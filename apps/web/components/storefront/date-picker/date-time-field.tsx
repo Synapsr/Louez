@@ -30,20 +30,23 @@ export const DateTimeField = ({
   const locale = useLocale();
 
   return (
-    <span className={cn("flex min-w-0 flex-col gap-1.5", className)}>
-      <span className="text-xs font-medium text-muted-foreground">{label}</span>
+    <span className={cn("flex min-w-0 flex-col gap-s", className)}>
+      <span className="text-body-s font-medium text-muted-foreground">{label}</span>
       <span
         className={cn(
-          "flex h-12 items-center gap-2 rounded-lg border bg-background px-3 transition-[color,background-color,box-shadow] duration-200 lg:h-11",
+          "flex h-12 items-center gap-m",
+          "corner-m edge-s px-l",
+          "bg-background transition-[color,background-color,box-shadow] duration-200",
+          "lg:h-11",
           value ? "text-foreground" : "text-muted-foreground",
         )}
       >
         <CalendarIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-        <span className="min-w-0 flex-1 truncate text-sm font-medium">
+        <span className="min-w-0 flex-1 truncate text-body-m font-medium">
           {value ? formatStoreDate(value, timezone, "d MMM", locale) : placeholder}
         </span>
         {value ? (
-          <span className="inline-flex shrink-0 items-center gap-1 text-sm tabular-nums text-muted-foreground">
+          <span className="inline-flex shrink-0 items-center gap-xs text-body-m tabular-nums text-muted-foreground">
             <ClockIcon className="size-3.5" aria-hidden />
             {formatStoreDate(value, timezone, "TIME_ONLY", locale)}
           </span>

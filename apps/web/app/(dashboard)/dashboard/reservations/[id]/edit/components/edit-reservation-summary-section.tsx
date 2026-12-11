@@ -60,14 +60,14 @@ const Row = ({
 }) => (
   <div
     className={cn(
-      "flex min-h-7 items-center justify-between gap-3",
+      "flex min-h-7 items-center justify-between gap-l",
       tone === "saving" && "text-success-ink",
     )}
   >
     <span
       className={cn(
         "min-w-0",
-        strong ? "text-foreground font-semibold" : tone !== "saving" && "text-muted-foreground",
+        strong ? "text-foreground font-heavy" : tone !== "saving" && "text-muted-foreground",
       )}
     >
       {label}
@@ -76,7 +76,7 @@ const Row = ({
       className={cn(
         "tabular-nums",
         tone === "muted" && "text-muted-foreground",
-        strong && "text-foreground font-semibold",
+        strong && "text-foreground font-heavy",
       )}
     >
       {children}
@@ -142,31 +142,31 @@ export const EditReservationSummarySection = ({
       <CardHeader>
         <CardTitle render={<h2 />}>{t("edit.summary")}</CardTitle>
       </CardHeader>
-      <CardContent className="space-y-5">
+      <CardContent className="space-y-xxl">
         {/* Who and when, as the new reservation's recap shows them. */}
-        <div className="flex min-w-0 items-center gap-3 text-sm">
+        <div className="flex min-w-0 items-center gap-l text-body-m">
           <CustomerIdentity customer={customer} />
         </div>
 
         {hasPeriod && startDate && endDate && (
-          <div className="space-y-1 text-sm">
-            <div className="flex justify-between gap-2">
+          <div className="space-y-xs text-body-m">
+            <div className="flex justify-between gap-m">
               <span className="text-muted-foreground">{tForm("startDate")}</span>
               <span className="tabular-nums">
                 {formatStoreDate(startDate, tz, "d MMM yyyy HH:mm", formatLocale)}
               </span>
             </div>
-            <div className="flex justify-between gap-2">
+            <div className="flex justify-between gap-m">
               <span className="text-muted-foreground">{tForm("endDate")}</span>
               <span className="tabular-nums">
                 {formatStoreDate(endDate, tz, "d MMM yyyy HH:mm", formatLocale)}
               </span>
             </div>
-            <div className="flex justify-between gap-2 font-medium">
+            <div className="flex justify-between gap-m font-medium">
               <span>{tForm("duration")}</span>
               <span>{durationLabel}</span>
             </div>
-            <div className="flex justify-between gap-2">
+            <div className="flex justify-between gap-m">
               <span className="text-muted-foreground">{tForm("steps.products")}</span>
               <span className="tabular-nums">{t("itemsCount", { count: itemCount })}</span>
             </div>
@@ -176,7 +176,7 @@ export const EditReservationSummarySection = ({
         <Separator />
 
         {/* The amounts, in the order they are reckoned, one height per row. */}
-        <div className="text-sm">
+        <div className="text-body-m">
           {lineSavings > 0 && (
             <Row label={tForm("originalPrice")} tone="muted">
               {money(calculations.subtotal + lineSavings)}
@@ -197,7 +197,7 @@ export const EditReservationSummarySection = ({
           {(deliveryFee > 0 || originalDeliveryFee > 0) && (
             <Row label={t("edit.delivery.deliveryFee")}>
               {originalDeliveryFee !== deliveryFee && originalDeliveryFee > 0 && (
-                <span className="text-muted-foreground mr-2 line-through">
+                <span className="text-muted-foreground mr-m line-through">
                   {money(originalDeliveryFee)}
                 </span>
               )}
@@ -211,8 +211,8 @@ export const EditReservationSummarySection = ({
           )}
           {figures.taxLines && <Row label={tForm("taxLine")}>{money(figures.taxLines.tax)}</Row>}
 
-          <Separator className="my-2" />
-          <div className="flex min-h-8 items-center justify-between gap-3 text-base font-semibold">
+          <Separator className="my-m" />
+          <div className="flex min-h-8 items-center justify-between gap-l text-body-l font-heavy">
             <span>{tForm("total")}</span>
             <span className="tabular-nums">{money(figures.after)}</span>
           </div>
@@ -222,11 +222,11 @@ export const EditReservationSummarySection = ({
           <Row label={t("edit.before")} tone="muted">
             {money(figures.before)}
           </Row>
-          <div className="flex min-h-7 items-center justify-between gap-3">
+          <div className="flex min-h-7 items-center justify-between gap-l">
             <span className="font-medium">{t("edit.difference")}</span>
             <span
               className={cn(
-                "font-semibold tabular-nums",
+                "font-heavy tabular-nums",
                 difference > 0 && "text-success-ink",
                 difference < 0 && "text-destructive",
               )}
@@ -237,7 +237,7 @@ export const EditReservationSummarySection = ({
           </div>
           {/* What the edit leaves to give back or to pay, from what was paid, not the difference. */}
           {difference !== 0 && balance && (
-            <p className="text-muted-foreground mt-1 text-xs">
+            <p className="text-muted-foreground mt-xs text-body-s">
               {balance.kind === "refund"
                 ? t("edit.adjustmentNegative", { amount: money(balance.amount) })
                 : t("payment.rentalRemaining", { formattedAmount: money(balance.amount) })}
@@ -245,10 +245,10 @@ export const EditReservationSummarySection = ({
           )}
 
           {/* The deposit is held, not charged: after the total, on its own tinted row. */}
-          <div className="bg-muted/60 -mx-3 mt-3 rounded-lg px-3 py-1">
+          <div className="bg-muted -mx-l mt-l corner-m px-l py-xs">
             <Row label={t("edit.deposit")}>
               {originalDeposit !== calculations.deposit && (
-                <span className="text-muted-foreground mr-2 line-through">
+                <span className="text-muted-foreground mr-m line-through">
                   {money(originalDeposit)}
                 </span>
               )}
@@ -258,8 +258,8 @@ export const EditReservationSummarySection = ({
         </div>
 
         {availabilityWarnings.length > 0 && (
-          <div className="flex items-center justify-between gap-2 text-sm">
-            <span className="flex min-w-0 items-center gap-1.5 text-warning-ink">
+          <div className="flex items-center justify-between gap-m text-body-m">
+            <span className="flex min-w-0 items-center gap-s text-warning-ink">
               <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
               <span className="truncate">
                 {t("edit.availabilityConflicts", {
@@ -271,7 +271,8 @@ export const EditReservationSummarySection = ({
               type="button"
               variant="ghost"
               size="sm"
-              className="h-7 shrink-0 px-2 text-xs max-sm:h-11"
+              touch
+              className="h-7 shrink-0 px-m text-body-s"
               onClick={scrollToFirstConflict}
             >
               {t("edit.seeConflict")}
@@ -285,8 +286,8 @@ export const EditReservationSummarySection = ({
           htmlFor="notifyCustomerByEmailSummary"
           className={cn(
             // A tinted surface, no frame inside the card.
-            "flex items-start gap-3 rounded-xl p-3 text-sm",
-            hasChanges ? "cursor-pointer bg-muted/50" : "cursor-not-allowed bg-muted/30",
+            "flex items-start gap-l corner-l p-l text-body-m",
+            hasChanges ? "cursor-pointer bg-muted" : "cursor-not-allowed bg-muted/60",
           )}
         >
           <Checkbox
@@ -294,13 +295,13 @@ export const EditReservationSummarySection = ({
             checked={notifyCustomerByEmail}
             disabled={!hasChanges || isLoading}
             onCheckedChange={(checked) => onNotifyCustomerByEmailChange(checked === true)}
-            className="mt-0.5"
+            className="mt-xxs"
           />
-          <span className="space-y-1">
+          <span className="space-y-xs">
             <span className="block font-medium">{t("edit.notifyCustomerByEmail")}</span>
             {/* What the e-mail will say, only once it is going to be sent. */}
             {(!hasChanges || notifyCustomerByEmail) && (
-              <span className="text-muted-foreground block text-xs">
+              <span className="text-muted-foreground block text-body-s">
                 {!hasChanges
                   ? t("edit.notifyCustomerDisabledHelp")
                   : hasScheduleChanges

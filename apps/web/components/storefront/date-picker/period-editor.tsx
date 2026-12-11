@@ -141,7 +141,7 @@ export const PeriodEditor = ({
       !canSubmit;
   const availabilityStatus =
     productId && (failed || unavailable) ? (
-      <div role="status" aria-live="polite" className="text-sm text-muted-foreground">
+      <div role="status" aria-live="polite" className="text-body-m text-muted-foreground">
         {failed ? (
           <button
             type="button"
@@ -195,10 +195,10 @@ export const PeriodEditor = ({
   }
 
   return (
-    <div className={cn("flex flex-col gap-3 p-3", className)}>
+    <div className={cn("flex flex-col gap-l p-l", className)}>
       {panel}
       {availabilityStatus}
-      <div className="flex items-center justify-between gap-3 border-t pt-3">
+      <div className="flex items-center justify-between gap-l edge-t-s pt-l">
         <PeriodSummary
           period={core.period}
           timezone={rules.timezone}

@@ -124,12 +124,12 @@ export const RetireDialog = ({
           </DialogDescription>
         </DialogHeader>
         <DialogPanel>
-          <div className="space-y-4">
-            <p className="bg-muted/40 rounded-lg border p-3 text-sm">
+          <div className="space-y-xl">
+            <p className="bg-muted corner-m edge-s p-l text-body-m">
               {t('confirmationCopy')}
             </p>
 
-            <div className="grid gap-2">
+            <div className="grid gap-m">
               <Label id="retirement-reason-label">{t('reason')}</Label>
               <Select
                 value={reason}
@@ -158,7 +158,7 @@ export const RetireDialog = ({
               </Select>
             </div>
 
-            <div className="grid gap-2">
+            <div className="grid gap-m">
               <Label htmlFor="retirement-note">{t('note')}</Label>
               <Textarea
                 id="retirement-note"

@@ -79,22 +79,22 @@ export const WhatsNewPageContent = () => {
   }, [announcements.length, posthog, unseenCount]);
 
   return (
-    <div className="space-y-6 sm:space-y-8">
-      <header className="min-w-0 space-y-1.5">
-        <h1 className="text-foreground text-2xl leading-tight font-bold tracking-[-0.02em] sm:text-[1.75rem]">
+    <div className="space-y-xxl sm:space-y-[calc(var(--space-xxl)*4/3)]">
+      <header className="min-w-0 space-y-s">
+        <h1 className="text-foreground text-body-xxl font-heavy sm:text-display-xs">
           {t("title")}
         </h1>
-        <p className="text-muted-foreground max-w-xl text-sm leading-relaxed text-pretty sm:text-[15px]">
+        <p className="text-muted-foreground max-w-xl text-body-m text-pretty sm:text-body-m">
           {t("pageDescription")}
         </p>
       </header>
 
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-x-l gap-y-m">
         <div className="min-w-0 max-sm:w-full">
           <WhatsNewFilters counts={counts} onValueChange={setFilter} value={filter} />
         </div>
         {unread.size > 0 && (
-          <Button className="max-sm:-ml-3" onClick={markAllSeen} size="sm" variant="ghost">
+          <Button className="max-sm:-ml-l" onClick={markAllSeen} size="sm" variant="ghost">
             <CheckCheck className="size-4" />
             {t("markAllAsRead")}
           </Button>
@@ -118,16 +118,16 @@ export const WhatsNewPageContent = () => {
           title={t("emptyTitle")}
         />
       ) : (
-        <div className="space-y-8 sm:space-y-10">
+        <div className="space-y-[calc(var(--space-xxl)*4/3)] sm:space-y-[calc(var(--space-xxl)*5/3)]">
           <WhatsNewLead announcement={lead} isUnread={unread.has(lead.id)} />
           {groups.map((group, groupIndex) => (
             <section key={group.key}>
-              <h2 className="text-muted-foreground px-1 text-[13px] font-semibold first-letter:uppercase">
+              <h2 className="text-muted-foreground px-xs text-body-m font-heavy first-letter:uppercase">
                 {format.dateTime(group.date, { month: "long", year: "numeric" })}
               </h2>
               {/* The month's entries as compact leads, one per line, the demo
                   on alternate sides. */}
-              <div className="mt-3 space-y-2.5">
+              <div className="mt-l space-y-l">
                 {group.announcements.map((announcement, index) => (
                   <WhatsNewEntryCard
                     announcement={announcement}

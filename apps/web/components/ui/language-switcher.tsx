@@ -20,7 +20,8 @@ import { CountryFlag } from "@louez/ui/icons/flags";
 import { useTranslations } from "next-intl";
 
 interface LanguageSwitcherProps {
-  variant?: "default" | "compact" | "minimal";
+  /** The only variant left; callers still name it. Defaults to "compact". */
+  variant?: "compact";
   className?: string;
 }
 
@@ -38,7 +39,7 @@ function setLocaleCookie(locale: Locale) {
   document.cookie = `NEXT_LOCALE=${locale};path=/;max-age=31536000;samesite=lax`;
 }
 
-export function LanguageSwitcher({ variant = "default", className }: LanguageSwitcherProps) {
+export function LanguageSwitcher({ className }: LanguageSwitcherProps) {
   const locale = useLocale() as Locale;
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
@@ -53,89 +54,26 @@ export function LanguageSwitcher({ variant = "default", className }: LanguageSwi
     router.refresh();
   };
 
-  if (variant === "minimal") {
-    return (
-      <div className={cn("flex flex-wrap items-center gap-1", className)}>
-        {locales.map((loc) => (
-          <button
-            key={loc}
-            aria-label={localeNames[loc]}
-            aria-pressed={locale === loc}
-            onClick={() => handleLocaleChange(loc)}
-            className={cn(
-              "px-2 py-1 text-sm rounded transition-colors",
-              locale === loc
-                ? "bg-primary/10 text-primary font-medium"
-                : "text-muted-foreground hover:text-foreground hover:bg-accent",
-            )}
-          >
-            <LanguageFlag locale={loc} />
-          </button>
-        ))}
-      </div>
-    );
-  }
-
-  if (variant === "compact") {
-    if (!mounted) {
-      return (
-        <Button variant="ghost" className={cn("gap-2", className)}>
-          <LanguageFlag locale={locale} />
-          <span className="text-xs uppercase">{locale}</span>
-        </Button>
-      );
-    }
-    return (
-      <DropdownMenu>
-        <DropdownMenuTrigger render={<Button variant="ghost" className={cn("gap-2", className)} />}>
-          <LanguageFlag locale={locale} />
-          <span className="text-xs uppercase">{locale}</span>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          {locales.map((loc) => (
-            <DropdownMenuItem
-              key={loc}
-              onClick={() => handleLocaleChange(loc)}
-              className={cn("gap-2 cursor-pointer", locale === loc && "bg-accent")}
-            >
-              <LanguageFlag locale={loc} />
-              <span>{localeNames[loc]}</span>
-            </DropdownMenuItem>
-          ))}
-        </DropdownMenuContent>
-      </DropdownMenu>
-    );
-  }
-
   if (!mounted) {
     return (
-      <Button variant="outline" className={cn("gap-2 w-full justify-start", className)}>
-        <GlobeIcon className="h-4 w-4" />
+      <Button variant="ghost" className={cn("gap-m", className)}>
         <LanguageFlag locale={locale} />
-        <span className="flex-1 text-left">{localeNames[locale]}</span>
+        <span className="text-body-s uppercase">{locale}</span>
       </Button>
     );
   }
-
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button variant="outline" className={cn("gap-2 w-full justify-start", className)} />
-        }
-      >
-        <GlobeIcon className="h-4 w-4" />
+      <DropdownMenuTrigger render={<Button variant="ghost" className={cn("gap-m", className)} />}>
         <LanguageFlag locale={locale} />
-        <span className="flex-1 text-left">{localeNames[locale]}</span>
+        <span className="text-body-s uppercase">{locale}</span>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-[var(--radix-dropdown-menu-trigger-width)]">
+      <DropdownMenuContent align="end">
         {locales.map((loc) => (
           <DropdownMenuItem
             key={loc}
-            aria-label={localeNames[loc]}
-            aria-pressed={locale === loc}
             onClick={() => handleLocaleChange(loc)}
-            className={cn("gap-2 cursor-pointer", locale === loc && "bg-accent")}
+            className={cn("gap-m cursor-pointer", locale === loc && "bg-accent")}
           >
             <LanguageFlag locale={loc} />
             <span>{localeNames[loc]}</span>
@@ -168,7 +106,7 @@ export function LanguageMenuSub() {
         <GlobeIcon />
         <span className="flex-1">{t("label")}</span>
         {/* The current language, read without opening the submenu. */}
-        <span className="text-muted-foreground text-[13px] font-normal">
+        <span className="text-muted-foreground text-body-m font-regular">
           {localeNames[locale]}
         </span>
       </DropdownMenuSubTrigger>

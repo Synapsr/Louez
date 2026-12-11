@@ -1,4 +1,5 @@
 import { Card, CardContent, CardHeader, Skeleton } from '@louez/ui'
+import { PageHeaderSkeleton } from '@louez/ui/components/page-header'
 
 /**
  * The new-customer form's outline while it loads: back and title, the fields
@@ -7,27 +8,24 @@ import { Card, CardContent, CardHeader, Skeleton } from '@louez/ui'
  */
 export default function NewCustomerLoading() {
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-6">
+    <div className="mx-auto w-full max-w-3xl space-y-xxl">
       {/* Back, title and description */}
-      <div className="flex items-center gap-3">
-        <Skeleton className="h-9 w-9 shrink-0 rounded-lg max-md:size-11" />
-        <div className="space-y-2">
-          <Skeleton className="h-8 w-48" />
-          <Skeleton className="h-4 w-72 max-w-full" />
-        </div>
+      <div className="flex items-center gap-l">
+        <Skeleton className="size-9 shrink-0 corner-m pointer-coarse:size-11" />
+        <PageHeaderSkeleton className="min-w-0 flex-1" />
       </div>
 
-      <div className="space-y-4 sm:space-y-6">
+      <div className="space-y-xl sm:space-y-xxl">
         {/* Fields: the type switch, then the essentials */}
         <Card>
           <CardHeader>
             <Skeleton className="h-5 w-32" />
           </CardHeader>
-          <CardContent className="grid gap-6">
+          <CardContent className="grid gap-xxl">
             <Skeleton className="h-9 w-64 max-w-full" />
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-xl sm:grid-cols-2">
               {Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="space-y-2">
+                <div key={i} className="space-y-m">
                   <Skeleton className="h-4 w-24" />
                   <Skeleton className="h-9 w-full" />
                 </div>
@@ -38,7 +36,7 @@ export default function NewCustomerLoading() {
 
         {/* Internal notes */}
         <Card>
-          <CardHeader className="space-y-2">
+          <CardHeader className="space-y-m">
             <Skeleton className="h-5 w-36" />
             <Skeleton className="h-4 w-64 max-w-full" />
           </CardHeader>
@@ -48,9 +46,9 @@ export default function NewCustomerLoading() {
         </Card>
 
         {/* Cancel, create */}
-        <div className="flex justify-end gap-3">
-          <Skeleton className="h-9 w-24 max-md:h-11 max-md:flex-1" />
-          <Skeleton className="h-9 w-36 max-md:h-11 max-md:flex-1" />
+        <div className="flex justify-end gap-l">
+          <Skeleton className="h-9 w-24 pointer-coarse:h-11 max-md:flex-1" />
+          <Skeleton className="h-9 w-36 pointer-coarse:h-11 max-md:flex-1" />
         </div>
       </div>
     </div>

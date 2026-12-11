@@ -31,16 +31,16 @@ export function PricingSecondaryOptions({
   if (!storeTaxEnabled) return null;
 
   return (
-    <Collapsible className="border-t">
-      <CollapsibleTrigger className="text-muted-foreground hover:text-foreground group flex w-full items-center gap-1.5 py-2.5 text-sm transition-colors">
+    <Collapsible className="edge-t-s">
+      <CollapsibleTrigger className="text-muted-foreground hover:text-foreground group flex w-full items-center gap-s py-l text-body-m transition-colors">
         <ChevronDown className="h-4 w-4 transition-transform group-data-panel-open:rotate-180" />
         {t("vatLabel")}
       </CollapsibleTrigger>
       <CollapsiblePanel>
-        <div className="flex min-h-8.5 flex-wrap items-center gap-x-4 gap-y-2 pt-1 pb-2">
+        <div className="flex min-h-8.5 flex-wrap items-center gap-x-xl gap-y-m pt-xs pb-m">
           <form.Field name="taxSettings.inheritFromStore">
             {(field) => (
-              <Label className="flex cursor-pointer items-center gap-2.5 text-sm font-normal">
+              <Label className="flex cursor-pointer items-center gap-l text-body-m font-regular">
                 <Switch
                   checked={field.state.value ?? true}
                   onCheckedChange={(checked: boolean) => field.handleChange(checked)}
@@ -60,7 +60,7 @@ export function PricingSecondaryOptions({
                     max="100"
                     step="any"
                     placeholder="20"
-                    className="pr-7"
+                    className="pr-[calc(var(--space-xxl)*1.25)]"
                     aria-label={t("customTaxRate")}
                     value={field.state.value ?? ""}
                     onChange={(event) =>
@@ -70,7 +70,7 @@ export function PricingSecondaryOptions({
                     }
                     onBlur={field.handleBlur}
                   />
-                  <span className="text-muted-foreground pointer-events-none absolute inset-y-0 right-2.5 z-10 flex items-center text-xs">
+                  <span className="text-muted-foreground pointer-events-none absolute inset-y-0 right-2.5 z-10 flex items-center text-body-s">
                     %
                   </span>
                 </div>

@@ -1,6 +1,11 @@
 'use client'
 
-import { Label } from '@louez/ui'
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from '@louez/ui/components/field'
 
 import { getFieldError, useFieldContext } from '@/hooks/form/form-context'
 
@@ -24,25 +29,20 @@ export function FormPriceDuration({
   const errors = field.state.meta.errors
   const error = errors[0]
 
+  // PriceDurationInput takes no id nor aria-describedby (two controls, each
+  // named on its own): it only learns that the field is invalid.
   return (
-    <div className="space-y-2">
-      {label && (
-        <Label htmlFor={field.name} data-error={errors.length > 0}>
-          {label}
-        </Label>
-      )}
+    <Field id={field.name} invalid={errors.length > 0}>
+      {label && <FieldLabel>{label}</FieldLabel>}
       <PriceDurationInput
         value={field.state.value}
         onChange={field.handleChange}
         currency={currency}
         className={className}
+        invalid={errors.length > 0}
       />
-      {description && (
-        <p className="text-muted-foreground text-sm">{description}</p>
-      )}
-      {error && (
-        <p className="text-destructive text-sm">{getFieldError(error)}</p>
-      )}
-    </div>
+      {description && <FieldDescription>{description}</FieldDescription>}
+      <FieldError>{error ? getFieldError(error) : null}</FieldError>
+    </Field>
   )
 }

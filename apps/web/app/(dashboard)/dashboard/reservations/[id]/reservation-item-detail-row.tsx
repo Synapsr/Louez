@@ -18,10 +18,10 @@ export const ReservationItemDetailRow = ({ row }: ReservationItemDetailRowProps)
   const t = useTranslations("dashboard.reservationDetails.itemDetails");
 
   return (
-    <li className="py-3 first:pt-0 last:pb-0">
+    <li className="py-l first:pt-zero last:pb-zero">
       {/* Wraps rather than squeezing the name: the badge drops under it on a phone. */}
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <p className="min-w-0 text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-x-l gap-y-xs">
+        <p className="min-w-0 text-body-m">
           <span className="font-medium">{row.productName}</span>
           {row.position && <span className="text-muted-foreground"> · {row.position}</span>}
           {row.participantName && <span className="font-medium"> · {row.participantName}</span>}
@@ -29,13 +29,13 @@ export const ReservationItemDetailRow = ({ row }: ReservationItemDetailRowProps)
         {row.isIncomplete && <Badge variant="warning">{t("incomplete")}</Badge>}
       </div>
       {row.entries.length > 0 ? (
-        <dl className="mt-1.5 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+        <dl className="mt-s flex flex-wrap gap-x-xxl gap-y-xs text-body-m">
           {row.entries.map(({ field, value }) => (
-            <div key={field.id} className="flex min-w-0 items-center gap-1.5">
+            <div key={field.id} className="flex min-w-0 items-center gap-s">
               <dt className="text-muted-foreground shrink-0">{field.label}</dt>
               <dd className="min-w-0">
                 {value === null ? (
-                  <span className="text-badge-warning-foreground">
+                  <span className="text-warning-ink">
                     <span aria-hidden="true">—</span>
                     <span className="sr-only">{t("incomplete")}</span>
                   </span>
@@ -47,7 +47,7 @@ export const ReservationItemDetailRow = ({ row }: ReservationItemDetailRowProps)
           ))}
         </dl>
       ) : (
-        <p className="text-muted-foreground mt-1 text-sm">{t("empty")}</p>
+        <p className="text-muted-foreground mt-xs text-body-m">{t("empty")}</p>
       )}
     </li>
   );

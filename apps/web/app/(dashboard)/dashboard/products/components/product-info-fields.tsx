@@ -7,6 +7,7 @@ import { ChevronRight, FolderOpen } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button, Label } from "@louez/ui";
+import { FieldError } from "@louez/ui/components/field";
 import { AI_ADVISOR_PRODUCT_CONTEXT_MAX_LENGTH } from "@louez/validations";
 
 import { CategoryManagerDrawer } from "@/components/categories/category-manager-drawer";
@@ -39,8 +40,8 @@ export function ProductInfoFields({
   const [categoryManagerOpen, setCategoryManagerOpen] = useState(false);
 
   return (
-    <div className="space-y-5">
-      <div className="grid items-center gap-5 sm:grid-cols-2">
+    <div className="space-y-xxl">
+      <div className="grid items-center gap-xxl sm:grid-cols-2">
         <form.AppField name="name">
           {(field) => (
             <field.Input
@@ -82,7 +83,7 @@ export function ProductInfoFields({
                     className="w-full justify-between text-muted-foreground hover:text-foreground"
                     onClick={() => setCategoryManagerOpen(true)}
                   >
-                    <span className="flex items-center  text gap-1 ">
+                    <span className="flex items-center  text gap-xs ">
                       <FolderOpen data-slot="icon" className="size-4" />
                       {t("manageCategories")}
                     </span>
@@ -108,7 +109,7 @@ export function ProductInfoFields({
 
       <form.Field name="description">
         {(field) => (
-          <div className="space-y-2">
+          <div className="space-y-m">
             <Label id="product-description-label">{t("description")}</Label>
             <RichTextEditor
               ariaLabelledBy="product-description-label"
@@ -116,11 +117,11 @@ export function ProductInfoFields({
               onChange={field.handleChange}
               placeholder={t("descriptionPlaceholder")}
             />
-            <p className="text-muted-foreground text-xs">{t("descriptionHint")}</p>
+            <p className="text-muted-foreground text-body-s">{t("descriptionHint")}</p>
             {field.state.meta.errors.length > 0 && (
-              <p className="text-destructive text-sm font-medium">
+              <FieldError className="font-medium">
                 {getFieldError(field.state.meta.errors[0])}
-              </p>
+              </FieldError>
             )}
           </div>
         )}

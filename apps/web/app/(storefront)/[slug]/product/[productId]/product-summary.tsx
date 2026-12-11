@@ -12,6 +12,7 @@ import {
 
 import { CategoryPill } from "@/components/storefront/ui/category-pill";
 import { Price } from "@/components/storefront/ui/price";
+import { SectionHeader } from "@/components/storefront/ui/section-header";
 
 import type { ProductPageBooking, ProductPageProduct } from "@/lib/storefront/product-page.loader";
 import { getSeasonalHeadline } from "@/lib/utils/util.storefront-seasonal-pricing";
@@ -65,7 +66,7 @@ export const ProductSummary = ({
       );
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-l">
       {product.category ? (
         <div>
           <CategoryPill
@@ -79,12 +80,10 @@ export const ProductSummary = ({
           </CategoryPill>
         </div>
       ) : null}
-      <h1 className="text-balance text-2xl leading-tight font-semibold tracking-tight sm:text-3xl">
-        {product.name}
-      </h1>
-      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+      <SectionHeader level="h1" title={product.name} className="mb-zero sm:mb-zero" />
+      <div className="flex flex-wrap items-baseline gap-x-l gap-y-xs">
         {headline.mode === "from" ? (
-          <span className="text-sm text-muted-foreground">{ts("from")}</span>
+          <span className="text-body-m text-muted-foreground">{ts("from")}</span>
         ) : null}
         <Price
           amount={offer.subtotal}
@@ -96,9 +95,11 @@ export const ProductSummary = ({
         {showsOffer && <Badge variant="promo">−{offer.promotion?.percentage}%</Badge>}
       </div>
       {headline.mode === "season" ? (
-        <p className="text-sm text-muted-foreground">{headline.seasonName ?? ts("baseSeason")}</p>
+        <p className="text-body-m text-muted-foreground">
+          {headline.seasonName ?? ts("baseSeason")}
+        </p>
       ) : headline.mode === "period" ? (
-        <p className="text-sm text-muted-foreground">{ts("averageRate")}</p>
+        <p className="text-body-m text-muted-foreground">{ts("averageRate")}</p>
       ) : null}
       {!booking.isAvailable ? (
         <div>

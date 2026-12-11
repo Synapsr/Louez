@@ -36,15 +36,15 @@ export const EmbedPeriodPanel = ({ period, slotIntervalMinutes }: EmbedPeriodPan
 
   return (
     <EmbedCollapse open={editing.active !== null} contentKey={shownStep}>
-      <div className="relative pt-4">
+      <div className="relative pt-xl">
         <motion.span
           aria-hidden
           animate={{ left: CARET_LEFT[shownStep] }}
           transition={reduceMotion ? { duration: 0 } : caretTransition}
-          className="absolute top-2.5 size-3 -translate-x-1/2 rotate-45 rounded-[2px] border-t border-l bg-background"
+          className="absolute top-2.5 size-3 -translate-x-1/2 rotate-45 corner-xs edge-t-s edge-l-s bg-background"
         />
-        <div className="flex flex-col gap-2 rounded-xl border bg-background p-3">
-          <p className="text-center text-xs font-medium text-muted-foreground">
+        <div className="flex flex-col gap-m corner-l edge-s bg-background p-l">
+          <p className="text-center text-body-s font-medium text-muted-foreground">
             {t(`steps.${shownStep}`)}
           </p>
           {embedStepPart(shownStep) === "date" ? (

@@ -99,9 +99,9 @@ export const ReservationRulesForm = ({
   const automaticExtensions = useStore(form.store, (state) => state.values.automaticExtensions);
 
   return (
-    <div className="space-y-4 sm:space-y-6">
+    <div className="space-y-xl sm:space-y-xxl">
       <form.AppForm>
-        <form.Form className="space-y-4 sm:space-y-6">
+        <form.Form className="space-y-xl sm:space-y-xxl">
           <RootError error={rootError} />
 
           <StoreSettingsRentalRulesSection

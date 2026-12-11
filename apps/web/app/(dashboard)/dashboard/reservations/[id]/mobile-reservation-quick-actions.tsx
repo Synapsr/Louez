@@ -1,10 +1,11 @@
 "use client";
 
 import { Button } from "@louez/ui";
+import { ActionBar, ActionBarActions } from "@louez/ui/components/action-bar";
 import { useIsMobile } from "@louez/ui/hooks/use-mobile";
 import { ArrowDownRight, ArrowUpRight, Check, ChevronUp } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { useHideMobileTabBar } from "@/hooks/use-mobile-tab-bar-hidden";
@@ -144,25 +145,31 @@ export const MobileReservationQuickActions = ({
     // Same mobile treatment as StepActions and the drawer footers: the
     // actions share the whole bar, on comfortable tap targets ending well
     // above the home indicator.
-    <div
-      className="fixed inset-x-0 bottom-[var(--dashboard-tabbar-h,0px)] z-40 border-t bg-background/95 px-4 pt-2 pb-[max(calc(env(safe-area-inset-bottom,0px)+--spacing(5)),--spacing(6))] backdrop-blur md:hidden [:root:has([data-mobile-tabbar])_&]:pb-2"
+    // A column (the pickup hint above the buttons), translucent, phones and
+    // tablets only (`md:hidden`, so `desktop` is left at its default): the
+    // bar's own row and padding are overridden to keep today's measures.
+    <ActionBar
+      placement="fixed"
+      className="z-40 block bg-background/95 px-xl pt-m pb-[max(calc(env(safe-area-inset-bottom,0px)+--spacing(5)),--spacing(6))] backdrop-blur sm:px-xl md:hidden [:root:has([data-mobile-tabbar])_&]:pb-m"
+      style={{ "--action-bar-offset": "var(--dashboard-tabbar-h,0px)" } as CSSProperties}
       data-testid="mobile-reservation-quick-actions"
     >
       {actions.statusAction === "pickup" && pickupPointsLeft > 0 && (
         <button
           type="button"
-          className="mx-auto flex min-h-11 w-full max-w-xl items-center gap-1.5 rounded-md text-left text-xs font-medium text-muted-foreground outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+          className="mx-auto flex min-h-11 w-full max-w-xl items-center gap-s corner-s text-left text-body-s font-medium text-muted-foreground outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           onClick={onShowPickupPoints}
         >
           <ChevronUp className="size-3.5 shrink-0" aria-hidden />
           {t("smartActions.pointsBeforePickup", { count: pickupPointsLeft })}
         </button>
       )}
-      <div className="mx-auto flex w-full max-w-xl gap-2">
+      <ActionBarActions className="mx-auto w-full max-w-xl">
         {actions.showPaymentAction && (
           <Button
             size="lg"
-            className="h-12 min-w-0 flex-1 rounded-xl px-4 text-sm font-semibold"
+            touch="lg"
+            className="min-w-0 flex-1 corner-l px-xl text-body-m font-heavy"
             disabled={disabled}
             onClick={handleRecordPayment}
           >
@@ -174,7 +181,8 @@ export const MobileReservationQuickActions = ({
 
         <Button
           size="lg"
-          className="h-12 min-w-0 flex-1 rounded-xl px-4 text-sm font-semibold"
+          touch="lg"
+          className="min-w-0 flex-1 corner-l px-xl text-body-m font-heavy"
           disabled={disabled}
           onClick={handleStatusAction}
           variant={actions.showPaymentAction ? "outline" : "default"}
@@ -188,8 +196,8 @@ export const MobileReservationQuickActions = ({
           )}
           <span className="truncate">{statusLabel}</span>
         </Button>
-      </div>
-    </div>,
+      </ActionBarActions>
+    </ActionBar>,
     portalRoot,
   );
 };

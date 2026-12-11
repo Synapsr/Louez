@@ -63,19 +63,17 @@ export function FormSwitch({
   }
 
   return (
-    <div
-      className={className ?? "flex flex-row items-center justify-between rounded-lg border p-4"}
-    >
+    <div className={className ?? "flex flex-row items-center justify-between corner-m edge-s p-xl"}>
       {/* pe-4 rather than a gap on the row: callers replace the row classes. */}
-      <div className="flex min-w-0 items-center gap-3 pe-4">
+      <div className="flex min-w-0 items-center gap-l pe-xl">
         {icon && <span className="text-muted-foreground shrink-0">{icon}</span>}
-        <div className="space-y-0.5">
+        <div className="space-y-xxs">
           {label && (
-            <Label id={labelId} htmlFor={field.name} className="text-base">
+            <Label id={labelId} htmlFor={field.name} className="text-body-l">
               {label}
             </Label>
           )}
-          {description && <p className="text-muted-foreground text-sm">{description}</p>}
+          {description && <p className="text-muted-foreground text-body-m">{description}</p>}
         </div>
       </div>
       {control}

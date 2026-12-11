@@ -28,7 +28,7 @@ export const AdvisorConversationOutcome = ({
   const t = useTranslations('dashboard.settings.aiAdvisor.conversations');
 
   return (
-    <span className={cn('inline-flex flex-wrap items-center gap-x-2 gap-y-1', className)}>
+    <span className={cn('inline-flex flex-wrap items-center gap-x-m gap-y-xs', className)}>
       {outcome === 'converted' ? (
         <>
           <Badge variant="success">{t('statusConverted')}</Badge>
@@ -37,7 +37,7 @@ export const AdvisorConversationOutcome = ({
             <Link
               href={`/dashboard/reservations/${reservationId}`}
               onClick={(event) => event.stopPropagation()}
-              className="text-primary focus-visible:ring-ring relative z-10 rounded-sm text-sm font-medium hover:underline focus-visible:ring-2 focus-visible:outline-none"
+              className="text-primary focus-visible:ring-ring relative z-10 corner-s text-body-m font-medium hover:underline focus-visible:ring-2 focus-visible:outline-none"
             >
               {reservationNumber ?? t('viewReservation')}
             </Link>
@@ -46,7 +46,7 @@ export const AdvisorConversationOutcome = ({
       ) : outcome === 'validated' ? (
         <>
           <Badge variant="info">{t('statusValidated')}</Badge>
-          <span className="text-muted-foreground text-xs">{t('noReservation')}</span>
+          <span className="text-muted-foreground text-body-s">{t('noReservation')}</span>
         </>
       ) : (
         <Badge variant="outline">{t('statusNotConverted')}</Badge>

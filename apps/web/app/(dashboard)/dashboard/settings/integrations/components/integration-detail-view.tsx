@@ -131,7 +131,7 @@ export function IntegrationDetailView({ integrationId }: IntegrationDetailViewPr
   const backLink = (
     <Link
       href="/dashboard/settings/integrations"
-      className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-sm transition"
+      className="text-muted-foreground hover:text-foreground inline-flex items-center gap-s text-body-m transition"
     >
       <ArrowLeftIcon className="h-4 w-4" aria-hidden="true" />
       {resolveMessage("dashboard.settings.embed.backToIntegrations", "Integrations")}
@@ -139,7 +139,7 @@ export function IntegrationDetailView({ integrationId }: IntegrationDetailViewPr
   );
 
   // Same width and rhythm as SettingsPageShell, the frame of every settings page.
-  const pageClassName = "mx-auto w-full min-w-0 max-w-4xl space-y-4 sm:space-y-6";
+  const pageClassName = "mx-auto w-full min-w-0 max-w-4xl space-y-xl sm:space-y-xxl";
 
   if (detailQuery.isLoading) {
     return (
@@ -147,8 +147,8 @@ export function IntegrationDetailView({ integrationId }: IntegrationDetailViewPr
         <DashboardBreadcrumbLabel label={breadcrumbLabel} />
         <div className={pageClassName}>
           <Skeleton className="h-5 w-40" />
-          <Skeleton className="h-20 rounded-2xl" />
-          <Skeleton className="h-48 rounded-2xl" />
+          <Skeleton className="h-20 corner-xl" />
+          <Skeleton className="h-48 corner-xl" />
         </div>
       </>
     );
@@ -162,7 +162,7 @@ export function IntegrationDetailView({ integrationId }: IntegrationDetailViewPr
           {backLink}
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
+              <CardTitle className="flex items-center gap-m">
                 <WarningIcon className="h-5 w-5 shrink-0" />
                 {resolveMessage(
                   "dashboard.settings.integrationsHub.detailNotFoundTitle",
@@ -226,13 +226,13 @@ export function IntegrationDetailView({ integrationId }: IntegrationDetailViewPr
 
         {/* The page title, with the provider's logo: no card around it, as on
             every other settings page. */}
-        <div className="flex items-start gap-3 sm:gap-4">
-          <div className="bg-background size-12 shrink-0 overflow-hidden rounded-xl border p-1.5 sm:size-14 sm:p-2">
+        <div className="flex items-start gap-l sm:gap-xl">
+          <div className="bg-background size-12 shrink-0 overflow-hidden corner-l edge-s p-s sm:size-14 sm:p-m">
             <img src={integration.logoPath} alt="" className="h-full w-full object-contain" />
           </div>
-          <div className="min-w-0 flex-1 space-y-1">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <h2 className="text-lg font-semibold tracking-tight sm:text-xl">{name}</h2>
+          <div className="min-w-0 flex-1 space-y-xs">
+            <div className="flex flex-wrap items-center gap-x-m gap-y-xs">
+              <h2 className="text-body-l font-heavy sm:text-body-xl">{name}</h2>
               {/* The state the merchant acts on sits by the name; "Stable" told them
                   nothing, so only a beta or upcoming stage is flagged. */}
               <Badge variant={integration.enabled ? "success" : "expired"}>
@@ -259,8 +259,9 @@ export function IntegrationDetailView({ integrationId }: IntegrationDetailViewPr
                       )}
                 </Badge>
               )}
+              {/* Beta or upcoming: a fact about the integration, not an ended state. */}
               {integration.status !== "stable" && (
-                <Badge variant="expired">
+                <Badge variant="secondary">
                   {resolveMessage(
                     `dashboard.settings.integrationsHub.lifecycle.${integration.status}`,
                     integration.status,
@@ -268,7 +269,7 @@ export function IntegrationDetailView({ integrationId }: IntegrationDetailViewPr
                 </Badge>
               )}
             </div>
-            <p className="text-muted-foreground text-sm sm:text-base">
+            <p className="text-muted-foreground text-body-m sm:text-body-l">
               {resolveMessage(
                 integration.descriptionKey,
                 resolveMessage(
@@ -349,7 +350,7 @@ export function IntegrationDetailView({ integrationId }: IntegrationDetailViewPr
         <SettingsSection
           title={resolveMessage("dashboard.settings.integrationsHub.featuresTitle", "What it does")}
         >
-          <ul className="text-muted-foreground list-disc space-y-2 ps-5 text-sm">
+          <ul className="text-muted-foreground list-disc space-y-m ps-xxl text-body-m">
             {integration.featureKeys.map((featureKey: string) => (
               <li key={featureKey}>{resolveMessage(featureKey, featureKey)}</li>
             ))}
@@ -357,13 +358,13 @@ export function IntegrationDetailView({ integrationId }: IntegrationDetailViewPr
           {/* The gallery only when the provider gave screenshots: an empty
               "Gallery" title read as a broken page. */}
           {integration.galleryPaths.length > 0 && (
-            <div className="space-y-3">
-              <p className="text-[15px] leading-snug font-medium">
+            <div className="space-y-l">
+              <p className="text-body-m font-medium">
                 {resolveMessage("dashboard.settings.integrationsHub.galleryTitle", "Gallery")}
               </p>
-              <div className="grid gap-3 @md/section:grid-cols-2">
+              <div className="grid gap-l @md/section:grid-cols-2">
                 {integration.galleryPaths.map((imagePath: string) => (
-                  <div key={imagePath} className="bg-background overflow-hidden rounded-lg border">
+                  <div key={imagePath} className="bg-background overflow-hidden corner-m edge-s">
                     <img src={imagePath} alt={name} className="h-full w-full object-cover" />
                   </div>
                 ))}
@@ -382,7 +383,7 @@ export function IntegrationDetailView({ integrationId }: IntegrationDetailViewPr
                 layout="stack"
                 label={resolveMessage(section.titleKey, section.titleKey)}
               >
-                <ul className="text-muted-foreground list-disc space-y-1.5 ps-5 text-sm">
+                <ul className="text-muted-foreground list-disc space-y-s ps-xxl text-body-m">
                   {section.bodyKeys.map((bodyKey) => (
                     <li key={bodyKey}>{resolveMessage(bodyKey, bodyKey)}</li>
                   ))}
@@ -390,7 +391,7 @@ export function IntegrationDetailView({ integrationId }: IntegrationDetailViewPr
               </SettingsRow>
             ))
           ) : (
-            <p className="text-muted-foreground text-sm">
+            <p className="text-muted-foreground text-body-m">
               {resolveMessage(integration.aboutKey, integration.aboutKey)}
             </p>
           )}
@@ -405,13 +406,13 @@ export function IntegrationDetailView({ integrationId }: IntegrationDetailViewPr
           <SettingsRow
             layout="inline"
             label={resolveMessage("dashboard.settings.integrationsHub.metadata.provider", "Provider")}
-            control={<span className="text-muted-foreground text-sm">{integration.providerName}</span>}
+            control={<span className="text-muted-foreground text-body-m">{integration.providerName}</span>}
           />
           <SettingsRow
             layout="inline"
             label={resolveMessage("dashboard.settings.integrationsHub.metadata.category", "Category")}
             control={
-              <span className="text-muted-foreground text-sm">
+              <span className="text-muted-foreground text-body-m">
                 {resolveMessage(
                   `dashboard.settings.integrationsHub.categories.${integration.category}.name`,
                   integration.category,
@@ -426,14 +427,14 @@ export function IntegrationDetailView({ integrationId }: IntegrationDetailViewPr
               "Resources",
             )}
             control={
-              <ul className="flex flex-col gap-1.5 @md/section:items-end">
+              <ul className="flex flex-col gap-s @md/section:items-end">
                 {resourceLinks.map((resource) => (
                   <li key={resource.url}>
                     <a
                       href={resource.url}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-primary-ink inline-flex items-center gap-1 text-sm hover:underline"
+                      className="text-primary-ink inline-flex items-center gap-xs text-body-m hover:underline"
                     >
                       <span className="min-w-0 break-words">{resource.label}</span>
                       <ExternalLinkIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />

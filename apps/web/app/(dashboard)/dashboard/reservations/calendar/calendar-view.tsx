@@ -724,7 +724,7 @@ export function ReservationsCalendarView({
   const bodyHeight = lanes * ROW_HEIGHT;
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-2">
+    <div className="flex min-h-0 flex-1 flex-col gap-m">
       <TimelineToolbar
         products={products}
         filters={filters}
@@ -745,7 +745,7 @@ export function ReservationsCalendarView({
 
       {hasError && (
         <Alert variant="error">
-          <AlertDescription className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <AlertDescription className="flex flex-col gap-l sm:flex-row sm:items-center sm:justify-between">
             {tTimeline("loadError")}
             <Button variant="outline" size="sm" disabled={isFetching} onClick={() => void retry()}>
               {tTimeline("retry")}
@@ -760,26 +760,31 @@ export function ReservationsCalendarView({
           ref={scrollerRef}
           data-reservations-calendar-scroll
           onScroll={handleScroll}
-          className="bg-card absolute inset-0 overflow-auto overscroll-x-contain overscroll-y-none rounded-lg border select-none"
+          className="bg-card absolute inset-0 overflow-auto overscroll-x-contain overscroll-y-none corner-m edge-s select-none"
         >
           <div className="relative flex min-h-full flex-col" style={{ width: timelineWidth }}>
             {/* Sticky header: months + days */}
             <div
-              className="bg-card sticky top-0 z-30 shrink-0 border-b"
+              className="bg-card sticky top-0 z-30 shrink-0 edge-b-s"
               style={{ height: HEADER_HEIGHT }}
             >
               {/* Month row — labels stay pinned until pushed by the next month */}
-              <div className="relative border-b" style={{ height: MONTH_ROW_HEIGHT }}>
+              <div className="relative edge-b-s" style={{ height: MONTH_ROW_HEIGHT }}>
                 {monthSegments.map((segment) => (
                   <div
                     key={segment.startIndex}
-                    className="absolute inset-y-0 flex items-center overflow-clip border-r whitespace-nowrap last:border-r-0"
+                    className={cn(
+                      "absolute inset-y-0 flex items-center overflow-clip",
+                      "edge-r-s",
+                      "whitespace-nowrap",
+                      "last:edge-r-none",
+                    )}
                     style={{
                       left: segment.startIndex * dayWidth,
                       width: segment.days * dayWidth,
                     }}
                   >
-                    <span className="text-muted-foreground sticky left-0 inline-block px-2 text-[11px] font-medium">
+                    <span className="text-muted-foreground sticky left-0 inline-block px-m text-body-s font-medium">
                       {formatMonthLabel(segment.date)}
                     </span>
                   </div>
@@ -803,7 +808,7 @@ export function ReservationsCalendarView({
                       {zoom !== "month" && (
                         <span
                           className={cn(
-                            "text-[10px] font-medium uppercase",
+                            "text-body-xs font-medium uppercase",
                             isToday ? "text-primary" : "text-muted-foreground",
                           )}
                         >
@@ -812,7 +817,9 @@ export function ReservationsCalendarView({
                       )}
                       <span
                         className={cn(
-                          "flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs font-semibold tabular-nums",
+                          "flex h-5 min-w-5 items-center justify-center",
+                          "corner-full px-xs",
+                          "text-body-s font-heavy tabular-nums",
                           isToday && "text-primary",
                         )}
                       >
@@ -862,7 +869,11 @@ export function ReservationsCalendarView({
                 {/* Drag-to-create selection */}
                 {dragSelection && (
                   <div
-                    className="border-primary/60 bg-primary/10 pointer-events-none absolute inset-y-1 z-6 rounded-md border-2 border-dashed"
+                    className={cn(
+                      "absolute inset-y-1 z-6",
+                      "corner-s edge-m border-dashed",
+                      "border-primary/60 bg-primary/10 pointer-events-none",
+                    )}
                     style={{
                       left: dragSelection.startIndex * dayWidth + 1,
                       width: (dragSelection.endIndex - dragSelection.startIndex + 1) * dayWidth - 2,
@@ -905,19 +916,23 @@ export function ReservationsCalendarView({
 
         {showInitialLoadingOverlay && (
           <div
-            className="bg-card/60 absolute inset-x-px top-17 bottom-px z-50 flex items-center justify-center rounded-b-lg backdrop-blur-xs"
+            className={cn(
+              "absolute inset-x-px top-17 bottom-px z-50 flex items-center justify-center",
+              "corner-b-m",
+              "bg-card/60 backdrop-blur-xs",
+            )}
             role="status"
             aria-live="polite"
           >
-            <div className="flex flex-col items-center gap-3 text-center">
+            <div className="flex flex-col items-center gap-l text-center">
               <div className="relative flex size-16 items-center justify-center">
                 <span
                   aria-hidden
-                  className="border-muted border-t-primary motion-safe:animate-spin absolute inset-0 rounded-full border-2"
+                  className="border-muted border-t-primary motion-safe:animate-spin absolute inset-0 corner-full edge-m"
                 />
                 <ReservationsGlassIcon className="size-8" aria-hidden />
               </div>
-              <p className="text-muted-foreground text-sm font-medium">
+              <p className="text-muted-foreground text-body-m font-medium">
                 {tTimeline("loadingReservations")}
               </p>
             </div>
@@ -960,16 +975,27 @@ export function ReservationsCalendarView({
         )}
 
         {showEmptyVisiblePeriod && (
-          <div className="bg-card/60 pointer-events-none absolute inset-x-0 top-17 bottom-0 z-20 flex items-center justify-center rounded-b-lg p-6 backdrop-blur-xs">
+          <div
+            className={cn(
+              "absolute inset-x-0 top-17 bottom-0 z-20 flex items-center justify-center",
+              "corner-b-m p-xxl",
+              "bg-card/60 pointer-events-none backdrop-blur-xs",
+            )}
+          >
             <div
-              className="bg-card/95 pointer-events-none flex w-full max-w-sm flex-col items-center rounded-2xl border p-6 text-center shadow-raised"
+              className={cn(
+                "flex w-full max-w-sm flex-col items-center",
+                "corner-xl edge-s p-xxl",
+                "text-center",
+                "bg-card/95 pointer-events-none shadow-raised",
+              )}
               onWheel={forwardEmptyStateWheel}
             >
-              <ReservationsGlassIcon className="mb-3 size-10" aria-hidden />
-              <p className="text-sm font-semibold">
+              <ReservationsGlassIcon className="mb-l size-10" aria-hidden />
+              <p className="text-body-m font-heavy">
                 {tTimeline(storeHasReservations ? "emptyPeriodTitle" : "emptyStoreTitle")}
               </p>
-              <p className="text-muted-foreground mt-1 text-xs">
+              <p className="text-muted-foreground mt-xs text-body-s">
                 {tTimeline(
                   storeHasReservations ? "emptyPeriodDescription" : "emptyStoreDescription",
                 )}
@@ -979,14 +1005,14 @@ export function ReservationsCalendarView({
                   render={<Link href="/dashboard/reservations/new?source=reservations_page" />}
                   variant="outline"
                   size="default"
-                  className="pointer-events-auto mt-4"
+                  className="pointer-events-auto mt-xl"
                 >
                   <Plus />
                   {tTimeline("createFirstReservation")}
                 </Button>
               ) : (
                 (filters.hasActiveFilters || nearestReservation) && (
-                  <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                  <div className="mt-xl flex flex-wrap items-center justify-center gap-m">
                     {filters.hasActiveFilters && (
                       <Button
                         variant="outline"
@@ -1037,7 +1063,7 @@ export function ReservationsCalendarView({
       </div>
 
       {!readOnly && (
-        <p className="text-muted-foreground hidden text-xs sm:block">{tTimeline("dragHint")}</p>
+        <p className="text-muted-foreground hidden text-body-s sm:block">{tTimeline("dragHint")}</p>
       )}
     </div>
   );

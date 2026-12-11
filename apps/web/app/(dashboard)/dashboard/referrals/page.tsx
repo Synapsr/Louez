@@ -3,6 +3,13 @@ import { redirect } from 'next/navigation';
 
 import { getTranslations } from 'next-intl/server';
 
+import {
+  PageHeader,
+  PageHeaderContent,
+  PageHeaderDescription,
+  PageHeaderTitle,
+} from '@louez/ui/components/page-header';
+
 import { requireLegacyBilling, requirePlatformBilling } from '@/lib/billing/require-billing';
 import { getCurrentStore } from '@/lib/store-context';
 
@@ -33,7 +40,7 @@ export default async function ReferralsPage() {
   if (!data) redirect('/onboarding');
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="mx-auto max-w-4xl space-y-xxl">
       <ReferralHubViewedTracker
         storeId={data.storeId}
         totalReferrals={data.stats.total}
@@ -48,18 +55,20 @@ export default async function ReferralsPage() {
         currency={data.program.currency}
       />
 
-      <div>
-        <div className="flex items-center gap-2">
-          <h1 className="text-2xl font-bold tracking-tight">{t('title')}</h1>
-          <ReferralHowItWorks
-            referrerReward={data.program.referrerReward}
-            referrerRewardKind={data.program.referrerRewardKind}
-            minQualifyingAmountCents={data.program.minQualifyingAmountCents}
-            currency={data.program.currency}
-          />
-        </div>
-        <p className="text-muted-foreground mt-1">{t('description')}</p>
-      </div>
+      <PageHeader>
+        <PageHeaderContent>
+          <div className="flex items-center gap-m">
+            <PageHeaderTitle>{t('title')}</PageHeaderTitle>
+            <ReferralHowItWorks
+              referrerReward={data.program.referrerReward}
+              referrerRewardKind={data.program.referrerRewardKind}
+              minQualifyingAmountCents={data.program.minQualifyingAmountCents}
+              currency={data.program.currency}
+            />
+          </div>
+          <PageHeaderDescription>{t('description')}</PageHeaderDescription>
+        </PageHeaderContent>
+      </PageHeader>
 
       <ReferralLink
         storeId={data.storeId}

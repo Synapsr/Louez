@@ -56,24 +56,24 @@ export function MultiStoreHeader({ stores, userEmail, userImage, isPlatformAdmin
   return (
     // Sits on the page's blue ground, like the dashboard's sidebar brand row.
     <header className="bg-sidebar/85 supports-[backdrop-filter]:bg-sidebar/70 sticky top-0 z-50 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-m px-l sm:px-xxl lg:px-[calc(var(--space-xxl)*4/3)]">
         {/* Logo */}
-        <div className="flex min-w-0 items-center gap-4 sm:gap-6">
-          <Link href="/multi-store" aria-label={t('title')} prefetch={readOnly ? false : undefined} onClick={readOnly ? (event) => event.preventDefault() : undefined} className="focus-visible:ring-ring/40 flex shrink-0 items-center gap-2 rounded-lg outline-hidden focus-visible:ring-[3px]">
+        <div className="flex min-w-0 items-center gap-xl sm:gap-xxl">
+          <Link href="/multi-store" aria-label={t('title')} prefetch={readOnly ? false : undefined} onClick={readOnly ? (event) => event.preventDefault() : undefined} className="focus-visible:ring-ring/40 flex shrink-0 items-center gap-m corner-m outline-hidden focus-visible:ring-[3px]">
             {/* Phones get the monogram, as in the dashboard's top bar. */}
             <LogoIcon size={26} className="size-[26px] sm:hidden" />
             <Logo className="hidden h-6 w-auto sm:block" />
           </Link>
-          <span className="text-muted-foreground hidden truncate text-sm font-medium sm:inline">
+          <span className="text-muted-foreground hidden truncate text-body-m font-medium sm:inline">
             {t('title')}
           </span>
         </div>
 
         {/* Right side */}
-        <div className="flex shrink-0 items-center gap-1 sm:gap-2" inert={readOnly || undefined}>
+        <div className="flex shrink-0 items-center gap-xs sm:gap-m" inert={readOnly || undefined}>
           {/* Quick store access */}
           <DropdownMenu>
-            <DropdownMenuTrigger render={<Button variant="outline" aria-label={t('goToAStore')} className="gap-1 max-sm:in-[.theme-lagon]:gap-1 max-sm:in-[.theme-lagon]:px-2.5" />}>
+            <DropdownMenuTrigger render={<Button variant="outline" aria-label={t('goToAStore')} className="gap-xs max-sm:in-[.theme-lagon]:gap-xs max-sm:in-[.theme-lagon]:px-l" />}>
                 <Store className="h-4 w-4" />
                 <span className="hidden sm:inline">{t('goToAStore')}</span>
                 <ChevronDown className="h-3 w-3 opacity-50" />
@@ -85,9 +85,9 @@ export function MultiStoreHeader({ stores, userEmail, userImage, isPlatformAdmin
                   onClick={() => handleStoreSelect(store.id)}
                   className="cursor-pointer"
                 >
-                  <Avatar className="mr-2 h-6 w-6">
+                  <Avatar className="mr-m h-6 w-6">
                     <AvatarImage src={store.logoUrl || undefined} alt={store.name} />
-                    <AvatarFallback className="text-xs">
+                    <AvatarFallback className="text-body-s">
                       {store.name.slice(0, 2).toUpperCase()}
                     </AvatarFallback>
                   </Avatar>
@@ -101,21 +101,21 @@ export function MultiStoreHeader({ stores, userEmail, userImage, isPlatformAdmin
           <ThemeToggle />
 
           {/* Language */}
-          <LanguageSwitcher variant="compact" className="max-sm:in-[.theme-lagon]:gap-1.5 max-sm:in-[.theme-lagon]:px-2" />
+          <LanguageSwitcher variant="compact" className="max-sm:in-[.theme-lagon]:gap-s max-sm:in-[.theme-lagon]:px-m" />
 
           {/* User menu */}
           <DropdownMenu>
-            <DropdownMenuTrigger render={<Button variant="ghost" size="icon" className="rounded-full" />}>
+            <DropdownMenuTrigger render={<Button variant="ghost" size="icon" className="corner-full" />}>
                 <Avatar className="h-8 w-8">
                   <AvatarImage src={userImage || undefined} />
-                  <AvatarFallback className="bg-primary/10 text-primary text-xs font-medium">
+                  <AvatarFallback className="bg-primary/10 text-primary text-body-s font-medium">
                     {initials}
                   </AvatarFallback>
                 </Avatar>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">
-              <div className="px-2 py-1.5">
-                <p className="text-sm font-medium truncate">{userEmail}</p>
+              <div className="px-m py-s">
+                <p className="text-body-m font-medium truncate">{userEmail}</p>
               </div>
               <DropdownMenuSeparator />
               <DropdownMenuItem render={<Link href="/dashboard/account" className="cursor-pointer" />}>
@@ -125,7 +125,7 @@ export function MultiStoreHeader({ stores, userEmail, userImage, isPlatformAdmin
                 <>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem render={<Link href="/admin" className="cursor-pointer" />}>
-                    <Shield className="mr-2 h-4 w-4" />
+                    <Shield className="mr-m h-4 w-4" />
                     {tSettings('administration')}
                   </DropdownMenuItem>
                 </>
@@ -135,7 +135,7 @@ export function MultiStoreHeader({ stores, userEmail, userImage, isPlatformAdmin
                 onClick={() => authClient.signOut({ fetchOptions: { onSuccess: () => { window.location.href = '/login' } } })}
                 className="text-destructive cursor-pointer"
               >
-                <LogOut className="h-4 w-4 mr-2" />
+                <LogOut className="h-4 w-4 mr-m" />
                 {tAuth('logout')}
               </DropdownMenuItem>
             </DropdownMenuContent>

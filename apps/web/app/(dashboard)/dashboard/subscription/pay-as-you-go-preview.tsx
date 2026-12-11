@@ -64,17 +64,17 @@ export function PayAsYouGoPreview(props: PayAsYouGoPreviewProps) {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-xxl">
       <Link
         href="/dashboard/settings/subscription"
-        className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-sm"
+        className="text-muted-foreground hover:text-foreground inline-flex items-center gap-xs text-body-m"
       >
         <ChevronRight className="h-4 w-4 rotate-180" />
         {t('backToPlans')}
       </Link>
 
       <div>
-        <h2 className="flex items-center gap-2 text-xl font-semibold">
+        <h2 className="flex items-center gap-m text-body-xl font-heavy">
           <Zap className="h-5 w-5" />
           {t('previewTitle')}
         </h2>
@@ -92,7 +92,7 @@ export function PayAsYouGoPreview(props: PayAsYouGoPreviewProps) {
           <CardHeader>
             <CardDescription>{tBilling('offerTitle')}</CardDescription>
             {props.offerLabel ? (
-              <CardTitle className="text-2xl">{props.offerLabel}</CardTitle>
+              <CardTitle className="text-body-xxl">{props.offerLabel}</CardTitle>
             ) : (
               <CardDescription>{tBilling('offerPending')}</CardDescription>
             )}
@@ -105,7 +105,7 @@ export function PayAsYouGoPreview(props: PayAsYouGoPreviewProps) {
           <CardTitle>{t('previewHowTitle')}</CardTitle>
           <CardDescription>{t('previewHowDescription')}</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent className="space-y-xl">
           {error && (
             <Alert variant="error">
               <AlertDescription>{t('switchError')}</AlertDescription>

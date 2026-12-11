@@ -1,24 +1,24 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
+import { useMemo, useState, type ComponentType, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { Check, Copy, Loader2, MapPin, RefreshCw, Search } from "lucide-react";
+import { Check, Copy, MapPin, RefreshCw, Search } from "lucide-react";
 
 import {
   Alert,
+  AlertAction,
   AlertDescription,
   AlertTitle,
   Button,
   Label,
-  Radio,
-  RadioGroup,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Spinner,
   Tooltip,
   TooltipContent,
   TooltipProvider,
@@ -33,6 +33,14 @@ import {
   TriangleAlertIcon,
 } from "@louez/ui/icons";
 import { CountryFlag } from "@louez/ui/icons/flags";
+import {
+  RadioCard,
+  RadioCardContent,
+  RadioCardDescription,
+  RadioCardGroup,
+  RadioCardTitle,
+} from "@louez/ui/components/radio-card";
+import { useCopyToClipboard } from "@louez/ui/hooks/use-copy-to-clipboard";
 import { cn } from "@louez/utils";
 
 import {
@@ -117,7 +125,6 @@ export const VoiceNumberProvisioning = ({
   const [error, setError] = useState<string | null>(null);
   const [path, setPath] = useState<NumberPath>("rent");
   const [selectedNumber, setSelectedNumber] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
   const [manualNumber, setManualNumber] = useState("");
 
   /** Translate an 'errors.*' key, falling back to the raw key. */
@@ -132,25 +139,10 @@ export const VoiceNumberProvisioning = ({
 
   // The label says « Copié » too, not only the icon; a refused clipboard
   // (permissions, insecure context) says so instead of doing nothing.
-  const copiedTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(
-    () => () => {
-      if (copiedTimeout.current) clearTimeout(copiedTimeout.current);
-    },
-    [],
-  );
-  const copyWebhook = async () => {
-    try {
-      if (!navigator.clipboard) throw new Error("clipboard unavailable");
-      await navigator.clipboard.writeText(webhookUrl);
-    } catch {
-      toastManager.add({ title: tPaymentModal("copyFailed"), type: "error" });
-      return;
-    }
-    setCopied(true);
-    if (copiedTimeout.current) clearTimeout(copiedTimeout.current);
-    copiedTimeout.current = setTimeout(() => setCopied(false), 1500);
-  };
+  const { copy, copied } = useCopyToClipboard({
+    timeout: 1500,
+    onError: () => toastManager.add({ title: tPaymentModal("copyFailed"), type: "error" }),
+  });
 
   // Selecting a country (and optionally an area code) loads the available
   // numbers directly — no separate "search" step. Results are cached per query.
@@ -239,36 +231,32 @@ export const VoiceNumberProvisioning = ({
     description: string,
     chips: ReactNode,
   ) => (
-    <Label
-      className={cn(
-        "flex min-w-0 cursor-pointer flex-col items-start gap-2 rounded-xl border p-3.5 font-normal sm:p-4",
-        "hover:bg-accent/50 has-data-checked:border-primary/48 has-data-checked:bg-accent/50",
-      )}
-    >
-      <span className="flex w-full items-start justify-between gap-3">
+    // The radio sits at the card's top end, across from the icon tile.
+    <RadioCard value={value} className="min-w-0 flex-row-reverse gap-l corner-l p-xl">
+      <RadioCardContent className="items-start gap-m">
         <DashboardIconTile icon={icon} accent="primary" size="sm" />
-        <Radio value={value} />
-      </span>
-      <span className="space-y-0.5">
-        <span className="block text-sm font-semibold">{title}</span>
-        <span className="text-muted-foreground block text-[13px] leading-snug">{description}</span>
-      </span>
-      {chips && <span className="flex flex-wrap gap-1.5">{chips}</span>}
-    </Label>
+        <span className="space-y-xxs">
+          <RadioCardTitle>{title}</RadioCardTitle>
+          <RadioCardDescription>{description}</RadioCardDescription>
+        </span>
+        {chips && <span className="flex flex-wrap gap-s">{chips}</span>}
+      </RadioCardContent>
+    </RadioCard>
   );
 
   return (
-    <div className="space-y-4">
-      <p className="text-muted-foreground text-sm">{tSetup("why")}</p>
+    <div className="space-y-xl">
+      <p className="text-muted-foreground text-body-m">{tSetup("why")}</p>
 
-      <RadioGroup
+      <RadioCardGroup
         aria-label={tSetup("step1")}
         value={path}
         onValueChange={(value) => {
           setError(null);
           setPath(value as NumberPath);
         }}
-        className="grid gap-3 sm:grid-cols-2"
+        columns={2}
+        className="gap-l"
       >
         {choiceCard(
           "rent",
@@ -285,26 +273,28 @@ export const VoiceNumberProvisioning = ({
           </>,
         )}
         {choiceCard("link", LinkIcon, t("advanced"), t("manualSetup"), perMinuteChip)}
-      </RadioGroup>
+      </RadioCardGroup>
 
       {error && (
-        <p role="alert" className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm">
-          {error}
-        </p>
+        <Alert variant="error">
+          <TriangleAlertIcon />
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
       )}
 
       {path === "rent" && (
-        <div className="space-y-4">
+        <div className="space-y-xl">
           {lacksFunds && (
             <Alert variant="warning">
               <TriangleAlertIcon />
               <AlertTitle>{tSetup("insufficientTitle")}</AlertTitle>
-              <AlertDescription className="space-y-2">
+              <AlertDescription className="space-y-m">
                 <p>{tSetup("insufficientBody", { credits: numberRentalCredits })}</p>
                 <Button
                   type="button"
                   size="sm"
-                  className="gap-1.5 self-start transition-transform duration-150 ease-out active:scale-[0.96] max-sm:h-11"
+                  touch
+                  className="gap-s self-start transition-transform duration-150 ease-out active:scale-[0.96]"
                   onClick={openAiCreditsTopup}
                 >
                   <CreditCardIcon className="h-3.5 w-3.5" />
@@ -316,8 +306,8 @@ export const VoiceNumberProvisioning = ({
 
           {/* Pick a country — numbers load right away. The digits are an
               optional refinement applied on top. */}
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="grid gap-1.5">
+          <div className="grid gap-l sm:grid-cols-2">
+            <div className="grid gap-s">
               <Label htmlFor="voice-number-country">{t("country")}</Label>
               <Select value={country} onValueChange={(value) => value && selectCountry(value)}>
                 <SelectTrigger id="voice-number-country">
@@ -326,11 +316,11 @@ export const VoiceNumberProvisioning = ({
                       if (typeof value !== "string" || !value) return null;
                       const name = getCountryName(value, locale);
                       return (
-                        <span className="inline-flex items-center gap-2">
+                        <span className="inline-flex items-center gap-m">
                           <CountryFlag
                             country={value}
                             countryName={name}
-                            className="h-4 w-6 shrink-0 rounded-md [&_img]:size-full [&_svg]:size-full"
+                            className="h-4 w-6 shrink-0 corner-s [&_img]:size-full [&_svg]:size-full"
                           />
                           <span>{name}</span>
                         </span>
@@ -342,11 +332,11 @@ export const VoiceNumberProvisioning = ({
                   {countries.map(({ code, name }) => (
                     <SelectItem key={code} value={code} label={name}>
                       <span className="sr-only">{name}</span>
-                      <span aria-hidden className="inline-flex items-center gap-2">
+                      <span aria-hidden className="inline-flex items-center gap-m">
                         <CountryFlag
                           country={code}
                           countryName={name}
-                          className="h-4 w-6 shrink-0 rounded-md [&_img]:size-full [&_svg]:size-full"
+                          className="h-4 w-6 shrink-0 corner-s [&_img]:size-full [&_svg]:size-full"
                         />
                         <span>{name}</span>
                       </span>
@@ -355,8 +345,8 @@ export const VoiceNumberProvisioning = ({
                 </SelectContent>
               </Select>
             </div>
-            <div className="grid gap-1.5">
-              <div className="flex items-center gap-1.5">
+            <div className="grid gap-s">
+              <div className="flex items-center gap-s">
                 <Label htmlFor="voice-number-filter">
                   {isAreaCodeCountry ? t("areaCode") : t("contains")}
                 </Label>
@@ -373,7 +363,7 @@ export const VoiceNumberProvisioning = ({
                   </Tooltip>
                 </TooltipProvider>
               </div>
-              <div className="flex gap-2">
+              <div className="flex gap-m">
                 <SearchInput
                   id="voice-number-filter"
                   // The dashboard's search shortcut stays with the page search.
@@ -398,7 +388,7 @@ export const VoiceNumberProvisioning = ({
                   type="button"
                   variant="outline"
                   size="icon"
-                  className="max-sm:size-11"
+                  touch
                   aria-label={t("search")}
                   disabled={disabled || numbersQuery.isFetching}
                   onClick={() => setAppliedFilter(filterInput.trim())}
@@ -411,84 +401,96 @@ export const VoiceNumberProvisioning = ({
 
           {listError ? (
             // retry: false on the query, so the way to try again is here.
-            <div
-              role="alert"
-              className="bg-destructive/10 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg px-3 py-2.5"
-            >
-              <p className="text-destructive text-sm">{listError}</p>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="max-sm:h-11"
-                isPending={numbersQuery.isFetching}
-                onClick={() => void numbersQuery.refetch()}
-              >
-                <RefreshCw data-slot="icon" />
-                {te("tryAgain")}
-              </Button>
-            </div>
+            <Alert variant="error">
+              <TriangleAlertIcon />
+              <AlertDescription>{listError}</AlertDescription>
+              <AlertAction>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  touch
+                  isPending={numbersQuery.isFetching}
+                  onClick={() => void numbersQuery.refetch()}
+                >
+                  <RefreshCw data-slot="icon" />
+                  {te("tryAgain")}
+                </Button>
+              </AlertAction>
+            </Alert>
           ) : numbersQuery.isFetching ? (
-            <div className="text-muted-foreground flex items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-sm">
-              <Loader2 className="h-4 w-4 animate-spin" />
+            <div className={cn(
+              "flex items-center justify-center gap-m",
+              "corner-m edge-s border-dashed py-[calc(var(--space-xxl)*4/3)]",
+              "text-body-m",
+              "text-muted-foreground",
+            )}>
+              <Spinner aria-hidden className="size-4" />
               {t("searching")}
             </div>
           ) : !numbersResult ? (
-            <div className="text-muted-foreground rounded-lg border border-dashed px-4 py-8 text-center text-sm">
+            <div className={cn(
+              "corner-m edge-s border-dashed px-xl py-[calc(var(--space-xxl)*4/3)]",
+              "text-center text-body-m",
+              "text-muted-foreground",
+            )}>
               {t("searchHint")}
             </div>
           ) : numbers.length === 0 ? (
-            <div className="text-muted-foreground flex flex-col items-center gap-3 rounded-lg border border-dashed px-4 py-8 text-center text-sm">
+            <div className={cn(
+              "flex flex-col items-center gap-l",
+              "corner-m edge-s border-dashed px-xl py-[calc(var(--space-xxl)*4/3)]",
+              "text-center text-body-m",
+              "text-muted-foreground",
+            )}>
               <p>{t("noResults")}</p>
               {/* Digits narrowed the list to nothing: one click back to the
                   country's numbers. */}
               {appliedFilter && (
-                <Button type="button" variant="outline" size="sm" className="max-sm:h-11" onClick={clearFilter}>
+                <Button type="button" variant="outline" size="sm" touch onClick={clearFilter}>
                   {tProducts("clearSearch")}
                 </Button>
               )}
             </div>
           ) : (
             <>
-              <RadioGroup
+              <RadioCardGroup
                 aria-label={t("title")}
                 value={chosenNumber}
                 onValueChange={(value) => setSelectedNumber(String(value))}
                 disabled={disabled || lacksFunds || provisionMutation.isPending}
-                className="grid gap-2 sm:grid-cols-2"
+                density="row"
+                columns={2}
               >
                 {numbers.map((number) => (
-                  <Label
+                  <RadioCard
                     key={number.phoneNumber}
-                    className={cn(
-                      "flex min-h-14 min-w-0 cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 font-normal",
-                      "hover:bg-accent/50 has-data-checked:border-primary/48 has-data-checked:bg-accent/50",
-                      "has-data-disabled:cursor-not-allowed has-data-disabled:opacity-64 has-data-disabled:hover:bg-transparent",
-                    )}
+                    value={number.phoneNumber}
+                    className="min-h-14 min-w-0 gap-l py-l"
                   >
-                    <Radio value={number.phoneNumber} />
-                    <span className="min-w-0">
-                      <span className="block text-sm font-semibold tabular-nums">
+                    <RadioCardContent className="gap-zero">
+                      <RadioCardTitle className="tabular-nums">
                         {formatPhoneForDisplay(number.phoneNumber)}
-                      </span>
+                      </RadioCardTitle>
                       {(number.locality || number.region) && (
-                        <span className="text-muted-foreground flex items-center gap-1 text-xs">
+                        <RadioCardDescription className="flex items-center gap-xs text-body-s">
                           <MapPin className="h-3 w-3 shrink-0" aria-hidden />
                           <span className="truncate">
                             {[number.locality, number.region].filter(Boolean).join(", ")}
                           </span>
-                        </span>
+                        </RadioCardDescription>
                       )}
-                    </span>
-                  </Label>
+                    </RadioCardContent>
+                  </RadioCard>
                 ))}
-              </RadioGroup>
+              </RadioCardGroup>
 
               {/* The cost note already sits on the "phone number" card above. */}
               <div className="flex justify-end">
                 <Button
                   type="button"
-                  className="shrink-0 gap-2 max-sm:h-11 max-sm:w-full"
+                  touch
+                  className="shrink-0 gap-m max-sm:w-full"
                   isPending={provisionMutation.isPending}
                   disabled={disabled || lacksFunds || !chosenNumber || provisionMutation.isPending}
                   onClick={() => {
@@ -508,17 +510,18 @@ export const VoiceNumberProvisioning = ({
 
       {/* A number the store already owns: point its webhook here, then link it. */}
       {path === "link" && (
-        <div className="space-y-4">
-          <div className="space-y-1.5">
-            <p className="text-muted-foreground text-sm">{t("manualHint")}</p>
-            <div className="bg-muted/40 flex min-w-0 items-center gap-2 rounded-lg border py-1 ps-3 pe-1">
-              <code className="min-w-0 flex-1 truncate text-xs">{webhookUrl}</code>
+        <div className="space-y-xl">
+          <div className="space-y-s">
+            <p className="text-muted-foreground text-body-m">{t("manualHint")}</p>
+            <div className="bg-muted flex min-w-0 items-center gap-m corner-m edge-s py-xs ps-l pe-xs">
+              <code className="min-w-0 flex-1 truncate text-body-s">{webhookUrl}</code>
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
-                className="shrink-0 max-sm:h-11"
-                onClick={() => void copyWebhook()}
+                touch
+                className="shrink-0"
+                onClick={() => void copy(webhookUrl)}
               >
                 {copied ? <Check data-slot="icon" /> : <Copy data-slot="icon" />}
                 {copied ? tCustomerFields("copied") : t("copy")}
@@ -526,9 +529,9 @@ export const VoiceNumberProvisioning = ({
             </div>
           </div>
 
-          <div className="space-y-1.5">
+          <div className="space-y-s">
             <Label htmlFor="voice-manual-number">{t("manualNumber")}</Label>
-            <div className="flex flex-col gap-2 sm:flex-row">
+            <div className="flex flex-col gap-m sm:flex-row">
               <PhoneInput
                 id="voice-manual-number"
                 value={manualNumber}
@@ -538,7 +541,7 @@ export const VoiceNumberProvisioning = ({
               />
               <Button
                 type="button"
-                className="max-sm:h-11"
+                touch
                 isPending={linkMutation.isPending}
                 disabled={disabled || manualNumber.trim().length === 0}
                 onClick={() => {

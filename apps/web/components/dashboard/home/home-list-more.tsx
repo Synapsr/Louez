@@ -23,7 +23,11 @@ export const HomeListMore = ({ href, count, className }: HomeListMoreProps) => {
     <Link
       href={href}
       className={cn(
-        "text-primary-ink inline-flex items-center gap-1 px-2 py-2 text-sm font-semibold hover:underline sm:px-3",
+        "inline-flex items-center gap-xs",
+        "px-m py-m",
+        "text-body-m font-heavy",
+        "text-primary-ink",
+        "hover:underline",
         className,
       )}
     >

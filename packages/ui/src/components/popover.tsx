@@ -57,8 +57,9 @@ function PopoverPopup({
             POPUP_MOTION,
             // A popover also resizes when its content changes (nested views).
             "transition-[width,height,scale,opacity]",
+            // The tooltip look keeps the surface's `raised` elevation.
             tooltipStyle &&
-              "w-fit text-balance rounded-md text-xs shadow-md/5 before:rounded-[calc(var(--radius-md)-1px)]",
+              "w-fit text-balance corner-s text-body-s before:rounded-[calc(var(--radius-md)-1px)]",
             className,
           )}
           data-slot="popover-popup"
@@ -68,7 +69,7 @@ function PopoverPopup({
             className={cn(
               "relative size-full max-h-(--available-height) overflow-clip p-(--viewport-inline-padding) outline-none [--viewport-inline-padding:calc(var(--spacing)*2)] data-instant:transition-none **:data-current:data-ending-style:opacity-0 **:data-current:data-starting-style:opacity-0 **:data-previous:data-ending-style:opacity-0 **:data-previous:data-starting-style:opacity-0 **:data-current:w-[calc(var(--popup-width)-2*var(--viewport-inline-padding)-2px)] **:data-previous:w-[calc(var(--popup-width)-2*var(--viewport-inline-padding)-2px)] **:data-current:opacity-100 **:data-previous:opacity-100 **:data-current:transition-opacity **:data-previous:transition-opacity",
               tooltipStyle
-                ? "py-1 [--viewport-inline-padding:calc(var(--spacing)*2)]"
+                ? "py-xs [--viewport-inline-padding:calc(var(--spacing)*2)]"
                 : "not-data-transitioning:overflow-y-auto",
             )}
             data-slot="popover-viewport"
@@ -88,7 +89,7 @@ function PopoverClose({ ...props }: PopoverPrimitive.Close.Props) {
 function PopoverTitle({ className, ...props }: PopoverPrimitive.Title.Props) {
   return (
     <PopoverPrimitive.Title
-      className={cn("font-semibold text-lg leading-none", className)}
+      className={cn("font-heavy text-body-l leading-none", className)}
       data-slot="popover-title"
       {...props}
     />
@@ -98,7 +99,7 @@ function PopoverTitle({ className, ...props }: PopoverPrimitive.Title.Props) {
 function PopoverDescription({ className, ...props }: PopoverPrimitive.Description.Props) {
   return (
     <PopoverPrimitive.Description
-      className={cn("text-muted-foreground text-sm", className)}
+      className={cn("text-muted-foreground text-body-m", className)}
       data-slot="popover-description"
       {...props}
     />

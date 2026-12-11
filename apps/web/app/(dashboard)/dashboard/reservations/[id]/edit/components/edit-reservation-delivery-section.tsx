@@ -1,11 +1,13 @@
 'use client'
 
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { MapPin, Store, Truck } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import type { LegMethod } from '@louez/types'
 import {
+  Alert,
+  AlertDescription,
   Badge,
   Card,
   CardContent,
@@ -17,6 +19,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@louez/ui'
+import { Field, FieldError, FieldLabel } from '@louez/ui/components/field'
+import {
+  RadioCard,
+  RadioCardContent,
+  RadioCardDescription,
+  RadioCardGroup,
+  RadioCardIcon,
+  RadioCardTitle,
+} from '@louez/ui/components/radio-card'
+import { TriangleAlertIcon } from '@louez/ui/icons'
 import { cn, formatCurrency } from '@louez/utils'
 
 import { useFormatLocale } from '@/hooks/use-format-locale'
@@ -62,6 +74,8 @@ function DeliveryLegCard({
   const { intl: formatLocale } = useFormatLocale()
   const isOutbound = variant === 'outbound'
   const title = isOutbound ? t('outboundTitle') : t('returnTitle')
+  const titleId = useId()
+  const addressId = useId()
   const selectedLocation =
     locations.find((location) => location.id === leg.locationId) ??
     locations[0] ??
@@ -74,78 +88,74 @@ function DeliveryLegCard({
     : storeAddress
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-center gap-2">
+    <div className="space-y-l">
+      <div className="flex items-center gap-m">
         {icon}
-        <span className="text-sm font-medium">{title}</span>
+        <span id={titleId} className="text-body-m font-medium">{title}</span>
       </div>
 
-      <div className="grid grid-cols-2 gap-2">
-        <button
-          type="button"
-          onClick={() => onMethodChange('store')}
-          className={cn(
-            'flex items-center gap-2 rounded-lg border p-3 text-left text-sm transition-colors',
-            leg.method === 'store'
-              ? 'border-primary bg-primary/5 ring-1 ring-primary'
-              : 'hover:border-muted-foreground/30',
-          )}
-        >
-          <Store className="h-4 w-4 shrink-0" />
-          <div className="min-w-0">
-            <p className="font-medium">
+      <RadioCardGroup
+        density="card"
+        columns={2}
+        aria-labelledby={titleId}
+        value={leg.method}
+        onValueChange={(value) => onMethodChange(value as LegMethod)}
+      >
+        <RadioCard value="store">
+          <RadioCardIcon>
+            <Store />
+          </RadioCardIcon>
+          <RadioCardContent>
+            <RadioCardTitle>
               {isOutbound ? t('storePickup') : t('storeReturn')}
-            </p>
+            </RadioCardTitle>
             {selectedLocationAddress && (
-              <p className="truncate text-xs text-muted-foreground">
+              <RadioCardDescription className="truncate">
                 {selectedLocationAddress}
-              </p>
+              </RadioCardDescription>
             )}
-          </div>
-        </button>
+          </RadioCardContent>
+        </RadioCard>
 
-        <button
-          type="button"
-          onClick={() => onMethodChange('address')}
-          className={cn(
-            'flex items-center gap-2 rounded-lg border p-3 text-left text-sm transition-colors',
-            leg.method === 'address'
-              ? 'border-primary bg-primary/5 ring-1 ring-primary'
-              : 'hover:border-muted-foreground/30',
-          )}
-        >
-          <MapPin className="h-4 w-4 shrink-0" />
-          <div className="min-w-0">
-            <p className="font-medium">
+        <RadioCard value="address">
+          <RadioCardIcon>
+            <MapPin />
+          </RadioCardIcon>
+          <RadioCardContent>
+            <RadioCardTitle>
               {isOutbound ? t('deliverToAddress') : t('collectFromAddress')}
-            </p>
+            </RadioCardTitle>
             {isIncluded ? (
-              <p className="text-xs text-success">{t('included')}</p>
+              <RadioCardDescription className="text-success">{t('included')}</RadioCardDescription>
             ) : leg.fee > 0 ? (
-              <p className="text-xs text-muted-foreground">
+              <RadioCardDescription>
                 {formatCurrency(leg.fee, currency, formatLocale)}
-              </p>
+              </RadioCardDescription>
             ) : null}
-          </div>
-        </button>
-      </div>
+          </RadioCardContent>
+        </RadioCard>
+      </RadioCardGroup>
 
       {leg.method === 'store' && locations.length > 1 && (
-        <div className="space-y-2">
-          <Label className="text-xs">
+        <div className="space-y-m">
+          <Label className="text-body-s">
             {isOutbound ? t('pickupLocation') : t('returnLocation')}
           </Label>
           <Select
             value={leg.locationId ?? 'primary'}
             onValueChange={(value) => onLocationChange(value === 'primary' ? null : value)}
           >
-            <SelectTrigger className="h-auto min-h-10 w-full min-w-0 max-w-full items-start overflow-hidden py-2 text-left">
+            <SelectTrigger className={cn(
+              'h-auto min-h-10 w-full min-w-0 max-w-full items-start overflow-hidden',
+              'py-m',
+              'text-left',
+            )}>
               <SelectValue className="min-w-0">
-                <span className="block max-w-full truncate text-sm font-medium">
+                <span className="block max-w-full truncate text-body-m font-medium">
                   {selectedLocation?.name ?? t('storeLocationFallback')}
                 </span>
                 {selectedLocationAddress && (
-                  <span className="block max-w-full truncate text-xs text-muted-foreground">
+                  <span className="block max-w-full truncate text-body-s text-muted-foreground">
                     {selectedLocationAddress}
                   </span>
                 )}
@@ -161,11 +171,11 @@ function DeliveryLegCard({
 
                 return (
                   <SelectItem key={value} value={value} label={location.name}>
-                    <span className="block max-w-full truncate text-sm font-medium">
+                    <span className="block max-w-full truncate text-body-m font-medium">
                       {location.name}
                     </span>
                     {locationAddress && (
-                      <span className="block max-w-full truncate text-xs text-muted-foreground">
+                      <span className="block max-w-full truncate text-body-s text-muted-foreground">
                         {locationAddress}
                       </span>
                     )}
@@ -178,34 +188,46 @@ function DeliveryLegCard({
       )}
 
       {leg.method === 'address' && (
-        <div className="space-y-2">
-          <Label className="text-xs">{t('addressPlaceholder')}</Label>
-          <AddressInput
-            value={leg.address.address}
-            latitude={leg.address.latitude}
-            longitude={leg.address.longitude}
-            onChange={(address, latitude, longitude) => {
-              onAddressChange({
-                address,
-                city: leg.address.city,
-                postalCode: leg.address.postalCode,
-                country: leg.address.country,
-                latitude,
-                longitude,
-              })
-            }}
-            placeholder={t('addressPlaceholder')}
-            ariaInvalid={leg.error === ADDRESS_NOT_CHOSEN}
-            showChoiceHint={leg.error !== ADDRESS_NOT_CHOSEN}
-          />
+        <div className="space-y-m">
+          <Field id={addressId} invalid={leg.error === ADDRESS_NOT_CHOSEN}>
+            <FieldLabel className="text-body-s">{t('addressPlaceholder')}</FieldLabel>
+            <AddressInput
+              id={addressId}
+              value={leg.address.address}
+              latitude={leg.address.latitude}
+              longitude={leg.address.longitude}
+              onChange={(address, latitude, longitude) => {
+                onAddressChange({
+                  address,
+                  city: leg.address.city,
+                  postalCode: leg.address.postalCode,
+                  country: leg.address.country,
+                  latitude,
+                  longitude,
+                })
+              }}
+              placeholder={t('addressPlaceholder')}
+              ariaInvalid={leg.error === ADDRESS_NOT_CHOSEN}
+              showChoiceHint={leg.error !== ADDRESS_NOT_CHOSEN}
+            />
+            <FieldError role="alert" className="text-body-s">
+              {leg.error
+                ? leg.error === ADDRESS_NOT_CHOSEN
+                  ? isOutbound
+                    ? t('outboundAddressNotChosen')
+                    : t('returnAddressNotChosen')
+                  : t('tooFar', { maxDistance: '' })
+                : null}
+            </FieldError>
+          </Field>
 
           {leg.distance !== null && !leg.error && (
-            <div className="flex items-center justify-between text-xs text-muted-foreground">
+            <div className="flex items-center justify-between text-body-s text-muted-foreground">
               <span>
                 {t('distance')}: {leg.distance.toFixed(1)} km
               </span>
               {isIncluded ? (
-                <Badge variant="success" className="text-[10px]">
+                <Badge variant="success" size="xs">
                   {t('included')}
                 </Badge>
               ) : leg.fee > 0 ? (
@@ -213,22 +235,13 @@ function DeliveryLegCard({
                   {t('fee')}: {formatCurrency(leg.fee, currency, formatLocale)}
                 </span>
               ) : (
-                <Badge variant="success" className="text-[10px]">
+                <Badge variant="success" size="xs">
                   {t('free')}
                 </Badge>
               )}
             </div>
           )}
 
-          {leg.error && (
-            <p role="alert" className="text-xs text-destructive">
-              {leg.error === ADDRESS_NOT_CHOSEN
-                ? isOutbound
-                  ? t('outboundAddressNotChosen')
-                  : t('returnAddressNotChosen')
-                : t('tooFar', { maxDistance: '' })}
-            </p>
-          )}
         </div>
       )}
     </div>
@@ -280,8 +293,8 @@ export function EditReservationDeliverySection({
   if (isCollapsed) {
     return (
       <Card>
-        <CardContent className="p-4 sm:p-6">
-          <CardTitle render={<h2 />} className="mb-4 text-base">
+        <CardContent className="p-xl sm:p-xxl">
+          <CardTitle render={<h2 />} className="mb-xl text-body-l">
             {t('title')}
           </CardTitle>
           <ReservationStoreLegsSummary
@@ -306,16 +319,17 @@ export function EditReservationDeliverySection({
 
   return (
     <Card>
-      <CardContent className="p-4 sm:p-6">
-        <CardTitle render={<h2 />} className="mb-4 text-base">
+      <CardContent className="p-xl sm:p-xxl">
+        <CardTitle render={<h2 />} className="mb-xl text-body-l">
           {t('title')}
         </CardTitle>
 
-        <div className="space-y-4 sm:space-y-6">
+        <div className="space-y-xl sm:space-y-xxl">
           {deliveryMinimumWarning && (
-            <div className="rounded-lg border border-warning/30 bg-warning/10 p-3 text-sm text-warning-ink">
-              {deliveryMinimumWarning}
-            </div>
+            <Alert variant="warning">
+              <TriangleAlertIcon />
+              <AlertDescription>{deliveryMinimumWarning}</AlertDescription>
+            </Alert>
           )}
 
           <DeliveryLegCard
@@ -345,17 +359,17 @@ export function EditReservationDeliverySection({
           />
 
           {hasDeliveryLegs && !isDeliveryIncluded && totalFee > 0 && (
-            <div className="flex items-center justify-between rounded-lg bg-muted/50 px-3 py-2">
-              <span className="text-sm font-medium">{t('totalFee')}</span>
-              <span className="text-sm font-semibold">
+            <div className="flex items-center justify-between corner-m bg-muted px-l py-m">
+              <span className="text-body-m font-medium">{t('totalFee')}</span>
+              <span className="text-body-m font-heavy">
                 {formatCurrency(totalFee, currency, formatLocale)}
               </span>
             </div>
           )}
 
           {hasDeliveryLegs && isDeliveryIncluded && (
-            <div className="flex items-center justify-between rounded-lg bg-success/8 px-3 py-2">
-              <span className="text-sm font-medium">{t('totalFee')}</span>
+            <div className="flex items-center justify-between corner-m bg-success/8 px-l py-m">
+              <span className="text-body-m font-medium">{t('totalFee')}</span>
               <Badge variant="success" className="">
                 {t('included')}
               </Badge>

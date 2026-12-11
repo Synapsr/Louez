@@ -4,7 +4,8 @@ import { CalendarDays } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import type { TaxSettings } from "@louez/types";
-import { Button, Separator } from "@louez/ui";
+import { Button, cardVariants, Separator } from "@louez/ui";
+import { FieldError } from "@louez/ui/components/field";
 import { cn, isFixedPriceProduct } from "@louez/utils";
 
 import { ProductImage } from "@/components/product/product-image";
@@ -13,6 +14,7 @@ import { SeasonalPriceBreakdown } from "@/components/storefront/product/seasonal
 import { BillingDetail } from "@/components/storefront/product/billing-detail";
 import { getStorefrontBillingDetail } from "@/lib/utils/util.storefront-product-pricing";
 import { Price } from "@/components/storefront/ui/price";
+import { SectionHeader } from "@/components/storefront/ui/section-header";
 import type { CartItem } from "@/contexts/cart-context";
 import { useDiscountVisibility } from "@/contexts/store-context";
 import { useFormatLocale } from "@/hooks/use-format-locale";
@@ -73,7 +75,7 @@ const SummaryRow = ({
   value: React.ReactNode;
   tone?: "default" | "success" | "muted";
 }) => (
-  <div className="flex items-center justify-between gap-3 text-sm">
+  <div className="flex items-center justify-between gap-l text-body-m">
     <span className="text-muted-foreground">{label}</span>
     <span
       className={cn(
@@ -152,17 +154,35 @@ export const CheckoutOrderSummary = ({
   })();
 
   return (
+    // The card variant is the raised Card shell (its padding read from
+    // `--card-padding`); inline, the summary is a bare column.
     <div
       className={cn(
-        "flex flex-col gap-4",
-        variant === "card" && "rounded-2xl bg-card p-4 shadow-card sm:p-6",
+        "flex flex-col gap-xl",
+        variant === "card" && [cardVariants({ variant: "raised" }), "p-(--card-padding)"],
         className,
       )}
+      data-slot={variant === "card" ? "card" : undefined}
+      data-variant={variant === "card" ? "raised" : undefined}
     >
-      {variant === "card" && <h2 className="text-lg font-semibold leading-snug">{t("summary")}</h2>}
+      {variant === "card" && (
+        <SectionHeader
+          title={t("summary")}
+          level="h2"
+          size="subtitle"
+          className="mb-zero sm:mb-zero"
+        />
+      )}
 
       {periodLabel && (
-        <div className="flex items-center justify-between gap-2 rounded-lg bg-muted px-3 py-2 text-sm">
+        <div
+          className={cn(
+            "flex items-center justify-between gap-m",
+            "corner-m px-l py-m",
+            "text-body-m",
+            "bg-muted",
+          )}
+        >
           <span className="truncate">{periodLabel}</span>
           <Button
             type="button"
@@ -177,7 +197,7 @@ export const CheckoutOrderSummary = ({
         </div>
       )}
 
-      <ul className="flex flex-col gap-3">
+      <ul className="flex flex-col gap-l">
         {orderedLines.map(({ item, parentName }) => {
           const priceResult = calculateCartItemPrice(item, globalStartDate, globalEndDate);
           const showItemDiscount = isDiscountVisible(getEffectiveDiscountPercent(priceResult));
@@ -193,7 +213,7 @@ export const CheckoutOrderSummary = ({
           return (
             <li
               key={item.lineId}
-              className={cn("flex flex-wrap gap-x-3 gap-y-2", parentName && "ml-4 border-l pl-3")}
+              className={cn("flex flex-wrap gap-x-l gap-y-m", parentName && "ml-xl edge-l-s pl-l")}
             >
               <ProductImage
                 src={item.productImage}
@@ -202,19 +222,19 @@ export const CheckoutOrderSummary = ({
                 containerClassName="h-12 shrink-0"
               />
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1">
-                  <p className="truncate text-sm font-medium">{item.productName}</p>
+                <div className="flex items-center gap-xs">
+                  <p className="truncate text-body-m font-medium">{item.productName}</p>
                   {isCoverApplied &&
                     tulipQuote.preview.insuredProductIds.includes(item.productId) && (
                       <InsuredProductShield label={t("insuranceCoveredProductTooltip")} />
                     )}
                 </div>
                 {attributes && Object.keys(attributes).length > 0 && (
-                  <p className="truncate text-xs text-muted-foreground">
+                  <p className="truncate text-body-s text-muted-foreground">
                     {Object.values(attributes).join(" · ")}
                   </p>
                 )}
-                <p className="text-xs text-muted-foreground">
+                <p className="text-body-s text-muted-foreground">
                   {parentName && priceResult.subtotal === 0
                     ? t("included")
                     : `${item.quantity} × ${formatMoney(priceResult.subtotal / Math.max(1, item.quantity))}${
@@ -222,24 +242,24 @@ export const CheckoutOrderSummary = ({
                       }`}
                 </p>
                 {resolution?.status === "loading" && (
-                  <p className="text-xs text-muted-foreground">{t("lineCheckingAvailability")}</p>
+                  <p className="text-body-s text-muted-foreground">
+                    {t("lineCheckingAvailability")}
+                  </p>
                 )}
                 {(resolution?.status === "invalid" || item.unavailableReason) && (
-                  <p className="text-xs text-destructive">{t("lineNeedsUpdateInline")}</p>
+                  <FieldError className="text-body-s">{t("lineNeedsUpdateInline")}</FieldError>
                 )}
               </div>
               <div className="text-right">
-                <p className="text-sm font-medium tabular-nums">
-                  {formatMoney(priceResult.subtotal)}
-                </p>
+                <Price amount={priceResult.subtotal} size="sm" />
                 {showItemDiscount && priceResult.discountPercent != null && (
-                  <p className="text-xs text-success">
+                  <p className="text-body-s text-success">
                     -{Math.floor(priceResult.discountPercent)}%
                   </p>
                 )}
               </div>
               {billingDetail || priceResult.seasonalSegments?.length ? (
-                <div className="flex w-full flex-col gap-2">
+                <div className="flex w-full flex-col gap-m">
                   <BillingDetail detail={billingDetail} />
                   <SeasonalPriceBreakdown
                     segments={priceResult.seasonalSegments}
@@ -254,7 +274,7 @@ export const CheckoutOrderSummary = ({
 
       <Separator />
 
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-m">
         {totalSavings > 0 ? (
           <>
             <SummaryRow
@@ -305,8 +325,8 @@ export const CheckoutOrderSummary = ({
 
         <Separator />
 
-        <div className="flex items-baseline justify-between gap-3">
-          <span className="text-base font-medium">{t("pricing.total")}</span>
+        <div className="flex items-baseline justify-between gap-l">
+          <span className="text-body-l font-medium">{t("pricing.total")}</span>
           <Price amount={totals.total} size="lg" tone="primary" />
         </div>
 
@@ -314,22 +334,22 @@ export const CheckoutOrderSummary = ({
           <>
             <SummaryRow
               label={t("toPayNow")}
-              value={<span className="font-semibold">{formatMoney(totals.amountDueNow)}</span>}
+              value={<Price amount={totals.amountDueNow} size="sm" />}
             />
-            <p className="text-xs text-muted-foreground">
+            <p className="text-body-s text-muted-foreground">
               {t("remainingAtPickup", { amount: formatMoney(totals.remainingAmount) })}
             </p>
           </>
         )}
 
         {totalDeposit > 0 && (
-          <div className="mt-1 flex flex-col gap-1 border-t pt-2">
+          <div className="mt-xs flex flex-col gap-xs edge-t-s pt-m">
             <CheckoutDeposit amount={totalDeposit} reservationMode={reservationMode} />
           </div>
         )}
 
         {taxSettings?.enabled && (
-          <p className="text-xs text-muted-foreground">
+          <p className="text-body-s text-muted-foreground">
             {taxSettings.displayMode === "inclusive"
               ? t("pricesIncludeTax")
               : t("pricesExcludeTax")}

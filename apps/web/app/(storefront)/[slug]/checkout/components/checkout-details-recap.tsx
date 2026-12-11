@@ -25,8 +25,8 @@ export const CheckoutDetailsRecap = ({ lines, itemDetails, onEdit }: CheckoutDet
   if (askingLines.length === 0) return null;
 
   return (
-    <div className="flex flex-col gap-3 rounded-2xl bg-muted p-4 text-sm">
-      <div className="flex items-center justify-between gap-3">
+    <div className="flex flex-col gap-l corner-xl bg-muted p-xl text-body-m">
+      <div className="flex items-center justify-between gap-l">
         <span className="font-medium">{t("steps.details")}</span>
         <Button
           type="button"
@@ -39,14 +39,14 @@ export const CheckoutDetailsRecap = ({ lines, itemDetails, onEdit }: CheckoutDet
         </Button>
       </div>
       {askingLines.map((line) => (
-        <div key={line.lineId} className="flex flex-col gap-1">
+        <div key={line.lineId} className="flex flex-col gap-xs">
           <p className="font-medium">{line.productName}</p>
-          <ul className="flex flex-col gap-1">
+          <ul className="flex flex-col gap-xs">
             {Array.from({ length: line.quantity }, (_, unitIndex) => {
               const unitKey = toUnitKey(line.lineId, unitIndex);
               const unit = itemDetails[unitKey];
               return (
-                <li key={unitKey} className="flex gap-2">
+                <li key={unitKey} className="flex gap-m">
                   {line.quantity > 1 && (
                     <span className="shrink-0 tabular-nums text-muted-foreground">
                       {tFields("unitCounter", { index: unitIndex + 1, count: line.quantity })}

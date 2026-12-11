@@ -8,6 +8,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeftIcon, LockKeyholeIcon, MailIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { Card } from "@louez/ui";
+import { IconTile } from "@louez/ui/components/icon-tile";
+
+import { SectionHeader } from "@/components/storefront/ui/section-header";
 import { StorefrontLink } from "@/components/storefront/ui/storefront-link";
 import { useStorefrontBasePath } from "@/contexts/store-context";
 import type { LoginErrorCode } from "@/lib/customer-auth/util.account-redirect";
@@ -62,37 +66,38 @@ export const LoginForm = ({
   };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-xxl">
       <StorefrontLink
         href="/catalog"
         prefetch={prefetch}
-        className="inline-flex min-h-11 w-fit items-center gap-2 rounded-lg text-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="inline-flex min-h-11 w-fit items-center gap-m corner-m text-body-m text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <ArrowLeftIcon aria-hidden className="size-4" />
         {t("account.viewCatalog")}
       </StorefrontLink>
-      <div className="flex flex-col gap-6 rounded-3xl border bg-card p-6 shadow-card sm:gap-8 sm:p-8">
-        <div className="flex items-center gap-3">
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-            {email ? (
-              <MailIcon aria-hidden className="size-5" />
-            ) : (
-              <LockKeyholeIcon aria-hidden className="size-5" />
-            )}
-          </span>
-          <div className="min-w-0 text-sm">
+      <Card
+        variant="raised"
+        className="gap-xxl edge-s p-xxl sm:gap-[calc(var(--space-xxl)*4/3)] sm:p-[calc(var(--space-xxl)*4/3)]"
+      >
+        <div className="flex items-center gap-l">
+          <IconTile size="xl" tone="primary">
+            {email ? <MailIcon aria-hidden /> : <LockKeyholeIcon aria-hidden />}
+          </IconTile>
+          <div className="min-w-0 text-body-m">
             <p className="truncate font-medium">{storeName}</p>
             <p className="text-muted-foreground">{t("footer.account")}</p>
           </div>
         </div>
-        <div className="flex flex-col gap-3">
-          <h1 className="text-balance text-2xl font-semibold leading-tight tracking-tight sm:text-3xl">
-            {t("account.loginTitle")}
-          </h1>
-          <p className="text-pretty break-words text-sm leading-relaxed text-muted-foreground">
-            {email ? t("account.codeLine", { email }) : t("account.loginLine")}
-          </p>
-        </div>
+        <SectionHeader
+          level="h1"
+          title={t("account.loginTitle")}
+          description={
+            <span className="break-words">
+              {email ? t("account.codeLine", { email }) : t("account.loginLine")}
+            </span>
+          }
+          className="mb-zero sm:mb-zero"
+        />
 
         {email ? (
           <LoginCodeStep
@@ -114,10 +119,10 @@ export const LoginForm = ({
           />
         )}
 
-        <p className="border-t pt-5 text-center text-xs leading-relaxed text-muted-foreground">
+        <p className="edge-t-s pt-xxl text-center text-body-s text-muted-foreground">
           {t("account.securityNote")}
         </p>
-      </div>
+      </Card>
     </div>
   );
 };

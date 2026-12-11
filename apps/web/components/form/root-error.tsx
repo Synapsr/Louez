@@ -1,11 +1,15 @@
 'use client'
 
+import { Alert, AlertDescription } from '@louez/ui'
+import { TriangleAlertIcon } from '@louez/ui/icons'
+
 export function RootError({ error }: { error: string | null }) {
   if (!error) return null
 
   return (
-    <div className="rounded-lg bg-destructive/10 p-4 text-sm text-destructive">
-      {error}
-    </div>
+    <Alert variant="error">
+      <TriangleAlertIcon />
+      <AlertDescription>{error}</AlertDescription>
+    </Alert>
   )
 }

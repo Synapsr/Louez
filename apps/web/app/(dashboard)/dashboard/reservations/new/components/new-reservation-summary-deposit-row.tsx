@@ -44,7 +44,7 @@ export const NewReservationSummaryDepositRow = ({
     return (
       <NewReservationInlineEdit
         onClose={() => setIsEditing(false)}
-        className="flex items-center justify-between gap-2"
+        className="flex items-center justify-between gap-m"
       >
         <span className="text-muted-foreground">{t("deposit")}</span>
         <InputPrice
@@ -66,7 +66,7 @@ export const NewReservationSummaryDepositRow = ({
   }
 
   return (
-    <div className="flex min-h-7 items-center gap-2">
+    <div className="flex min-h-7 items-center gap-m">
       <span className="text-muted-foreground min-w-0 flex-1">{t("deposit")}</span>
       {depositOverride != null && (
         <Tooltip>
@@ -75,8 +75,9 @@ export const NewReservationSummaryDepositRow = ({
               <Button
                 type="button"
                 variant="ghost"
-                size="icon-sm"
-                className="text-muted-foreground hover:text-foreground size-11 sm:size-7"
+                size="icon-xs"
+                touch
+                className="text-muted-foreground hover:text-foreground"
                 aria-label={t("priceOverride.resetAuto")}
                 onClick={() => onDepositOverrideChange(null)}
               />
@@ -96,7 +97,9 @@ export const NewReservationSummaryDepositRow = ({
               type="button"
               onClick={startEditing}
               className={cn(
-                "focus-visible:ring-ring rounded-sm tabular-nums underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:outline-none max-sm:min-h-11",
+                "corner-s",
+                "tabular-nums underline-offset-4",
+                "focus-visible:ring-ring hover:underline focus-visible:ring-2 focus-visible:outline-none pointer-coarse:min-h-11",
                 depositOverride != null && "font-medium text-warning-ink",
               )}
             />
@@ -114,8 +117,9 @@ export const NewReservationSummaryDepositRow = ({
         <Button
           type="button"
           variant="ghost"
-          size="icon-sm"
-          className="text-muted-foreground hover:text-foreground size-11 sm:size-7"
+          size="icon-xs"
+          touch
+          className="text-muted-foreground hover:text-foreground"
           aria-label={t("depositEdit")}
           onClick={startEditing}
         >

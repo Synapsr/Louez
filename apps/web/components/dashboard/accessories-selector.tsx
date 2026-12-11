@@ -14,13 +14,13 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@louez/ui';
+import { SegmentedControl, SegmentedControlItem } from '@louez/ui/components/segmented-control';
 import { cn, formatCurrency } from '@louez/utils';
 
 import { CartGlassIcon, ProductGlassIcon } from '@louez/ui/icons/glass';
 
 import { AccessoriesPickerDialog } from '@/components/dashboard/accessories-picker-dialog';
 import { GlassIllustration } from '@/components/dashboard/shared/glass-illustration';
-import { PanelSegmentedControl } from '@/components/online-store/panel/panel-segmented-control';
 import { ProductImage } from '@/components/product/product-image';
 
 import type { ProductAccessoryLinkInput } from '@louez/validations';
@@ -83,10 +83,12 @@ function AccessoryRow({
     <div
       ref={ref}
       className={cn(
-        'bg-background flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-4',
+        'flex flex-wrap items-center gap-x-l gap-y-m',
+        'px-l py-xl',
+        'bg-background',
         // Room under the stepper for « par unité louée », clear of the rule.
-        link.required && 'sm:pb-7',
-        isDragging && 'relative z-10 rounded-lg shadow-lg ring-2 ring-ring/25',
+        link.required && 'sm:pb-[calc(var(--space-xxl)*1.25)]',
+        isDragging && 'relative z-10 corner-m shadow-raised ring-2 ring-ring/25',
       )}
     >
       <button
@@ -94,7 +96,7 @@ function AccessoryRow({
         type="button"
         aria-label={`${tProducts('reorder')} — ${product.name}`}
         disabled={disabled}
-        className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 -mx-1 flex size-8 cursor-grab touch-none items-center justify-center rounded-md outline-none focus-visible:ring-2 active:cursor-grabbing disabled:cursor-default"
+        className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 -mx-xs flex size-8 cursor-grab touch-none items-center justify-center corner-s outline-none focus-visible:ring-2 active:cursor-grabbing disabled:cursor-default"
       >
         <GripVertical className="size-4" />
       </button>
@@ -107,8 +109,8 @@ function AccessoryRow({
       />
 
       <div className="min-w-0 flex-1">
-        <p className="line-clamp-2 text-sm font-medium sm:truncate">{product.name}</p>
-        <p className="text-muted-foreground text-xs tabular-nums">
+        <p className="line-clamp-2 text-body-m font-medium sm:truncate">{product.name}</p>
+        <p className="text-muted-foreground text-body-s tabular-nums">
           {formatCurrency(parseFloat(product.price), currency)}
         </p>
       </div>
@@ -116,13 +118,14 @@ function AccessoryRow({
       {/* How many, then whether it is suggested or required: one control that
           names the state (each choice says what it means in a tooltip). On a
           computer the quantity has a fixed slot, empty while suggested, so
-          every control sits at the same place. */}
-      <div className="flex min-h-9 flex-wrap items-center gap-x-3 gap-y-2 max-sm:order-last max-sm:basis-full max-sm:ps-[5.25rem] sm:grid sm:grid-cols-[7rem_auto]">
+          every control sits at the same place. On a phone the controls wrap
+          under the name, past the handle and the photo. */}
+      <div className="flex min-h-9 flex-wrap items-center gap-x-l gap-y-m [--accessory-text-inset:calc(var(--space-xxl)*3.5)] max-sm:order-last max-sm:basis-full max-sm:ps-(--accessory-text-inset) sm:grid sm:grid-cols-[7rem_auto]">
         <div className="flex justify-end max-sm:order-last">
           {link.required ? (
             // « par unité louée » hangs under the stepper without taking part
             // in the line's centring: stepper, control and bin share one axis.
-            <div className="relative w-fit max-sm:mb-4">
+            <div className="relative w-fit max-sm:mb-xl">
               <InputQuantity
                 variant="field"
                 value={link.quantity}
@@ -131,30 +134,45 @@ function AccessoryRow({
                 disabled={disabled}
                 ariaLabel={t('accessoryQuantity')}
               />
-              <span className="text-muted-foreground absolute top-full left-1/2 mt-0.5 -translate-x-1/2 text-[11px] leading-tight whitespace-nowrap">
+              <span className={cn(
+                'absolute top-full left-1/2',
+                'mt-xxs',
+                'text-body-s whitespace-nowrap',
+                'text-muted-foreground -translate-x-1/2',
+              )}>
                 {t('accessoryQuantityPerUnit')}
               </span>
             </div>
           ) : null}
         </div>
-        <PanelSegmentedControl
+        <SegmentedControl
+          fullWidth
           aria-label={product.name}
           value={link.required ? 'required' : 'suggested'}
-          onChange={(next) => onChange({ required: next === 'required' })}
+          onValueChange={(next) => onChange({ required: next === 'required' })}
           disabled={disabled}
-          options={[
-            {
-              value: 'suggested',
-              label: t('accessorySuggested'),
-              hint: t('accessoryOptionalHint'),
-            },
-            {
-              value: 'required',
-              label: t('accessoryRequired'),
-              hint: t('accessoryRequiredHint'),
-            },
-          ]}
-        />
+        >
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <SegmentedControlItem value="suggested">
+                  {t('accessorySuggested')}
+                </SegmentedControlItem>
+              }
+            />
+            <TooltipContent>{t('accessoryOptionalHint')}</TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <SegmentedControlItem value="required">
+                  {t('accessoryRequired')}
+                </SegmentedControlItem>
+              }
+            />
+            <TooltipContent>{t('accessoryRequiredHint')}</TooltipContent>
+          </Tooltip>
+        </SegmentedControl>
       </div>
 
       <Tooltip>
@@ -262,7 +280,7 @@ export function AccessoriesSelector({
   // The picker keeps one place in the tree in both states: choosing the first
   // accessory turns the empty line into the list without closing the picker.
   return (
-    <div className="space-y-3">
+    <div className="space-y-l">
       {isEmptyPage ? (
         <AccessoriesEmptyIntro
           title={tDetail('noAccessories')}
@@ -271,7 +289,7 @@ export function AccessoriesSelector({
       ) : isEmpty ? null : (
         <>
           <DragDropProvider onDragEnd={handleDragEnd}>
-            <div className="bg-background divide-y overflow-hidden rounded-xl border">
+            <div className="bg-background divide-y overflow-hidden corner-l edge-s">
               {selectedLinks.map(({ link, product }, index) => (
                 <AccessoryRow
                   key={product.id}
@@ -297,14 +315,14 @@ export function AccessoriesSelector({
       <div
         className={cn(
           isEmptyPage
-            ? 'flex justify-center pb-6'
+            ? 'flex justify-center pb-xxl'
             : isEmpty
-              ? 'flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-xl border border-dashed px-4 py-2.5'
+              ? 'flex flex-wrap items-center justify-between gap-x-xl gap-y-xs corner-l edge-s border-dashed px-xl py-l'
               : 'flex',
         )}
       >
         {isEmpty && !isEmptyPage ? (
-          <p className="text-muted-foreground text-sm">
+          <p className="text-muted-foreground text-body-m">
             {t('accessoriesSelectedCount', { count: 0 })}
           </p>
         ) : null}
@@ -327,15 +345,20 @@ export function AccessoriesEmptyIntro({
   description: string;
 }) {
   return (
-    <div className="flex flex-col items-center gap-6 px-4 pt-10 text-center sm:pt-14">
+    <div className={cn(
+      'flex flex-col items-center gap-xxl',
+      'px-xl pt-[calc(var(--space-xxl)*5/3)]',
+      'text-center',
+      'sm:pt-[calc(var(--space-xxl)*7/3)]',
+    )}>
       <GlassIllustration
         main={ProductGlassIcon}
         companions={[ProductGlassIcon, CartGlassIcon]}
         size="sm"
       />
-      <div className="animate-enter flex max-w-md flex-col items-center gap-1.5 [animation-delay:80ms]">
-        <h3 className="text-lg font-bold tracking-tight text-balance">{title}</h3>
-        <p className="text-muted-foreground text-sm text-balance">{description}</p>
+      <div className="animate-enter flex max-w-md flex-col items-center gap-s [animation-delay:80ms]">
+        <h3 className="text-body-l font-heavy text-balance">{title}</h3>
+        <p className="text-muted-foreground text-body-m text-balance">{description}</p>
       </div>
     </div>
   );

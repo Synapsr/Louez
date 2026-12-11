@@ -12,6 +12,6 @@ export const SeasonSwatch = ({
 }) => (
   <span
     aria-hidden
-    className={cn("h-1 w-4 shrink-0 rounded-full", seasonToneClass(toneIndex), className)}
+    className={cn("h-1 w-4 shrink-0 corner-full", seasonToneClass(toneIndex), className)}
   />
 );

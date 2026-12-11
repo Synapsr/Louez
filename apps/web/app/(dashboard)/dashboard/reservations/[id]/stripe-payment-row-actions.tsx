@@ -91,15 +91,16 @@ export const StripePaymentRowActions = ({
       <MenuTrigger
         render={
           <Button
-            size="icon"
+            size="icon-xs"
+            touch
             variant="ghost"
             disabled={readOnly}
             aria-label={t("actions")}
-            className="h-7 w-7 shrink-0 text-muted-foreground max-sm:size-11"
+            className="shrink-0 text-muted-foreground"
           />
         }
       >
-        <MoreHorizontal className="h-4 w-4" />
+        <MoreHorizontal className="size-4" />
       </MenuTrigger>
       <MenuPopup align="end">
         {refund.state === "available" && (
@@ -116,7 +117,7 @@ export const StripePaymentRowActions = ({
               <Undo2 />
               <span className="flex flex-col">
                 <span>{t("action")}</span>
-                <span className="text-xs font-normal">
+                <span className="text-body-s font-regular">
                   {t(`blocked.${BLOCK_KEYS[refund.reason]}`)}
                 </span>
               </span>

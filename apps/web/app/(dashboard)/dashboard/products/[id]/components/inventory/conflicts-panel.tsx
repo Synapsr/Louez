@@ -10,6 +10,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 
 import {
+  Alert,
+  AlertDescription,
   AlertDialog,
   AlertDialogClose,
   AlertDialogContent,
@@ -18,6 +20,7 @@ import {
   AlertDialogHeader,
   AlertDialogIcon,
   AlertDialogTitle,
+  AlertTitle,
   Button,
   Select,
   SelectContent,
@@ -26,6 +29,7 @@ import {
   SelectValue,
   toastManager,
 } from '@louez/ui';
+import { TriangleAlertIcon } from '@louez/ui/icons';
 
 import { invalidateProductInventory } from '@/lib/orpc/invalidation';
 import { formatDateRange } from '@/lib/utils';
@@ -162,18 +166,16 @@ export const ConflictsPanel = ({
   }
 
   return (
-    <div className="space-y-3 rounded-lg border border-warning/30 bg-warning/5 p-4">
-      <div className="flex gap-2">
-        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning-ink" />
-        <div className="space-y-1">
-          <h4 className="text-sm font-medium">{t('title')}</h4>
-          <p className="text-muted-foreground text-sm">
-            {t('description', { count: unresolvedCount })}
-          </p>
-        </div>
-      </div>
+    <div className="space-y-l">
+      <Alert variant="warning">
+        <TriangleAlertIcon />
+        <AlertTitle>
+          <h4>{t('title')}</h4>
+        </AlertTitle>
+        <AlertDescription>{t('description', { count: unresolvedCount })}</AlertDescription>
+      </Alert>
 
-      <div className="space-y-3">
+      <div className="space-y-l">
         {conflicts.map((conflict) => {
           const resolution = resolutionByItemId[conflict.reservationItemId];
           const selectedCandidateId =
@@ -185,14 +187,14 @@ export const ConflictsPanel = ({
           return (
             <div
               key={conflict.reservationItemId}
-              className="bg-background rounded-md border p-3"
+              className="bg-background corner-s edge-s p-l"
             >
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                <div className="min-w-0 space-y-1">
+              <div className="flex flex-col gap-m sm:flex-row sm:items-start sm:justify-between">
+                <div className="min-w-0 space-y-xs">
                   {/* A dashboard session always sees the booking; the API leaves
                       its id and number out for a connection that may not. */}
                   {conflict.reservationId ? (
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-m">
                       <Link
                         href={`/dashboard/reservations/${conflict.reservationId}`}
                         className="font-medium hover:underline"
@@ -204,16 +206,16 @@ export const ConflictsPanel = ({
                       <ExternalLink className="text-muted-foreground h-3.5 w-3.5" />
                     </div>
                   ) : null}
-                  <p className="text-muted-foreground text-sm">
+                  <p className="text-muted-foreground text-body-m">
                     {formatDateRange(conflict.startDate, conflict.endDate, formatLocale)}
                   </p>
-                  <p className="text-muted-foreground text-sm">
+                  <p className="text-muted-foreground text-body-m">
                     {conflict.customerName ?? t('unknownCustomer')}
                   </p>
                 </div>
 
                 {resolution ? (
-                  <div className="text-muted-foreground flex items-center gap-1 text-sm">
+                  <div className="text-muted-foreground flex items-center gap-xs text-body-m">
                     <CheckCircle2 className="h-4 w-4 text-success" />
                     {resolution === 'reassigned'
                       ? t('reassigned')
@@ -223,7 +225,7 @@ export const ConflictsPanel = ({
               </div>
 
               {!resolution ? (
-                <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                <div className="mt-l flex flex-col gap-m sm:flex-row">
                   <Select
                     value={selectedCandidateId}
                     onValueChange={(value) => {
@@ -287,7 +289,7 @@ export const ConflictsPanel = ({
         }}
       >
         <AlertDialogContent>
-          <AlertDialogHeader sky="blue">
+          <AlertDialogHeader sky="lagon">
             <AlertDialogIcon tone="warning">
               <AlertTriangle />
             </AlertDialogIcon>

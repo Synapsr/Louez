@@ -106,10 +106,17 @@ function InputPrice({
         aria-label={ariaLabel}
         aria-invalid={ariaInvalid}
         autoFocus={autoFocus}
-        className={cn("h-auto w-28 *:pr-0  *:min-w-0 pr-8 text-right tabular-nums", className)}
+        className={cn(
+          "h-auto w-28 *:pr-zero  *:min-w-0 pr-[calc(var(--space-xxl)*4/3)] text-right tabular-nums",
+          className,
+        )}
       />
       <span
-        className="text-muted-foreground pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs select-none"
+        className={cn(
+          "absolute top-1/2 right-3",
+          "text-body-s",
+          "text-muted-foreground pointer-events-none -translate-y-1/2 select-none",
+        )}
         aria-hidden="true"
       >
         {suffix}

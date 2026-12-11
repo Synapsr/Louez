@@ -125,8 +125,8 @@ export const AiCreditsPrepaidCard = ({
 
   return (
     <Card className="@container/prepaid min-w-0 overflow-hidden">
-      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-x-4 gap-y-3">
-        <div className="flex min-w-0 items-center gap-1.5">
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-x-xl gap-y-l">
+        <div className="flex min-w-0 items-center gap-s">
           <CardTitle id={TITLE_ID} render={<h2 />} className="whitespace-nowrap">
             {t("page.prepaidTitle")}
           </CardTitle>
@@ -135,24 +135,28 @@ export const AiCreditsPrepaidCard = ({
         {canTopup && (
           <RechargeButton
             label={t("recharge")}
-            className="shrink-0 max-sm:h-11 @max-sm/prepaid:w-full"
+            touch
+            className="shrink-0 @max-sm/prepaid:w-full"
           />
         )}
       </CardHeader>
 
-      <CardPanel className="space-y-5">
-        <div className="space-y-1.5">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <CardPanel className="space-y-xxl">
+        <div className="space-y-s">
+          <div className="flex flex-wrap items-center gap-x-l gap-y-xs">
             <p
               className={cn(
-                "text-muted-foreground -mx-2 rounded-lg px-2 text-base transition-colors duration-700 motion-reduce:transition-none",
+                "-mx-m corner-m px-m",
+                "text-body-l",
+                "text-muted-foreground transition-colors duration-700",
+                "motion-reduce:transition-none",
                 lit && AI_WASH,
               )}
             >
               {t.rich("page.balanceValue", {
                 count: Math.round(prepaidCredits * 10) / 10,
                 value: (chunks) => (
-                  <span className="text-foreground me-0.5 text-4xl leading-tight font-extrabold tracking-tight tabular-nums sm:text-5xl">
+                  <span className="text-foreground me-xxs text-display-s font-heavy tabular-nums sm:text-display-l">
                     {chunks}
                   </span>
                 ),
@@ -161,12 +165,12 @@ export const AiCreditsPrepaidCard = ({
             {shownLevel === "low" && <Badge variant="warning">{t("lowBalance")}</Badge>}
             {/* The error wash with a deeper red ink: the token's red reads 4.2:1 on it. */}
             {shownLevel === "empty" && (
-              <Badge variant="error" className="font-semibold text-red-700 dark:text-red-300">
+              <Badge variant="error" className="text-destructive-ink font-heavy">
                 {t("emptyBalance")}
               </Badge>
             )}
           </div>
-          {line && <p className="text-muted-foreground max-w-prose text-sm">{line}</p>}
+          {line && <p className="text-muted-foreground max-w-prose text-body-m">{line}</p>}
         </div>
 
         {autoTopup}
@@ -177,8 +181,8 @@ export const AiCreditsPrepaidCard = ({
         <p
           role="status"
           className={cn(
-            "text-foreground px-4 py-3 text-sm leading-relaxed sm:px-6",
-            shownLevel === "empty" ? "bg-badge-failed-background" : "bg-badge-warning-background",
+            "text-foreground px-xl py-l text-body-m sm:px-xxl",
+            shownLevel === "empty" ? "bg-reservation-rejected-soft" : "bg-warning/10",
           )}
         >
           {alert}

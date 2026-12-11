@@ -43,6 +43,7 @@ import {
   getDepositStillToReturn,
   getDepositTotals,
   getRentalPaid,
+  hasLiveDepositAuthorization,
 } from "@/lib/reservations/util.payment-status";
 import { UnitAssignmentSelector } from "@/components/dashboard/unit-assignment-selector";
 import { describeLineAttributes } from "@/lib/reservations/util.line-attributes";
@@ -292,9 +293,7 @@ export function ReservationDetailClient({
       }
     : null;
   const depositAuthorizationExpiresAt = toDate(reservation.depositAuthorizationExpiresAt);
-  const hasActiveDepositAuthorization =
-    reservation.depositStatus === "authorized" &&
-    (!depositAuthorizationExpiresAt || depositAuthorizationExpiresAt > new Date());
+  const hasActiveDepositAuthorization = hasLiveDepositAuthorization(reservation);
   const rentalRemaining = getRentalRemaining(reservation, rentalPaid, currency);
   const showMobileQuickActions = hasMobileReservationQuickActions({
     status,
@@ -343,7 +342,14 @@ export function ReservationDetailClient({
     // window. At 1024 with the sidebar open the right column was ~210px and
     // its buttons (« Envoyer pour signature », « Demander un paiement ») ran
     // out of their cards; under 52rem the columns stack, as on a tablet.
-    <div className={cn("@container/detail space-y-4 sm:space-y-6", showMobileQuickActions && "pb-36 md:pb-0")}>
+    <div
+      className={cn(
+        "@container/detail space-y-xl sm:space-y-xxl",
+        // Room under the page for the phone's quick-actions bar.
+        showMobileQuickActions &&
+          "[--quick-actions-clearance:calc(var(--space-xxl)*6)] pb-(--quick-actions-clearance) md:pb-zero",
+      )}
+    >
       <ReservationHeader
         readOnly={readOnly}
         onBack={onBack}
@@ -368,6 +374,7 @@ export function ReservationDetailClient({
         depositCollected={depositCollected}
         depositReturned={depositReturned}
         depositStillToReturn={getDepositStillToReturn(reservation.payments || [])}
+        depositAuthorized={hasActiveDepositAuthorization}
         totalAmount={parseFloat(reservation.totalAmount)}
         contractSignature={{
           signedAt: reservation.signedAt,
@@ -388,10 +395,10 @@ export function ReservationDetailClient({
       {/* The action card comes first: right under the header on a phone, at the
           top of the right column on a wide screen (rows: the card, then the
           rest of the column, the left column spanning both). */}
-      <div className="grid gap-4 sm:gap-6 @min-[52rem]/detail:grid-cols-3 @min-[52rem]/detail:grid-rows-[auto_1fr] @min-[52rem]/detail:gap-y-4">
+      <div className="grid gap-xl sm:gap-xxl @min-[52rem]/detail:grid-cols-3 @min-[52rem]/detail:grid-rows-[auto_1fr] @min-[52rem]/detail:gap-y-xl">
         <div
           id={RESERVATION_ACTION_CARD_ID}
-          className="min-w-0 scroll-mt-4 space-y-4 @min-[52rem]/detail:col-start-3 @min-[52rem]/detail:row-start-1"
+          className="min-w-0 scroll-mt-4 space-y-xl @min-[52rem]/detail:col-start-3 @min-[52rem]/detail:row-start-1"
         >
           {actionCard}
           {/* A pending request is decided next to what the AI agreed with the
@@ -401,24 +408,28 @@ export function ReservationDetailClient({
           )}
         </div>
 
-        <div className="@min-[52rem]/detail:col-span-2 @min-[52rem]/detail:col-start-1 @min-[52rem]/detail:row-span-2 @min-[52rem]/detail:row-start-1 space-y-4 sm:space-y-6 min-w-0">
+        <div className="@min-[52rem]/detail:col-span-2 @min-[52rem]/detail:col-start-1 @min-[52rem]/detail:row-span-2 @min-[52rem]/detail:row-start-1 space-y-xl sm:space-y-xxl min-w-0">
           <Card>
-            <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-2">
-              <div className="flex items-start gap-3 min-w-0 flex-1">
-                <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center shrink-0">
+            <CardContent className="flex flex-col gap-l sm:flex-row sm:items-start sm:justify-between sm:gap-m">
+              <div className="flex items-start gap-l min-w-0 flex-1">
+                <div className={cn(
+                  "w-10 h-10 flex items-center justify-center shrink-0",
+                  "corner-full",
+                  "bg-muted",
+                )}>
                   {isBusinessBilling(billing) ? (
                     <Building2 className="h-5 w-5 text-foreground" />
                   ) : (
                     <User className="h-5 w-5 text-foreground" />
                   )}
                 </div>
-                <div className="min-w-0 flex-1 space-y-1">
+                <div className="min-w-0 flex-1 space-y-xs">
                   {/* Name(s) */}
-                  <div className="flex items-center gap-2 flex-wrap min-w-0">
+                  <div className="flex items-center gap-m flex-wrap min-w-0">
                     {isBusinessBilling(billing) ? (
                       <>
                         <span className="font-medium truncate">{billing.companyName}</span>
-                        <span className="text-sm text-muted-foreground truncate">
+                        <span className="text-body-m text-muted-foreground truncate">
                           {reservation.customer.firstName} {reservation.customer.lastName}
                         </span>
                       </>
@@ -441,13 +452,17 @@ export function ReservationDetailClient({
                     </Button>
                   </div>
                   {isBusinessBilling(billing) && (billing.companyNumber || billing.vatNumber) && (
-                    <p className="text-xs text-muted-foreground truncate">
+                    <p className="text-body-s text-muted-foreground truncate">
                       {[billing.companyNumber, billing.vatNumber].filter(Boolean).join(" · ")}
                     </p>
                   )}
 
                   {/* Contact (email + phone) */}
-                  <div className="flex items-center gap-x-3 gap-y-1 flex-wrap min-w-0 text-sm text-muted-foreground">
+                  <div className={cn(
+                    "flex items-center gap-x-l gap-y-xs flex-wrap min-w-0",
+                    "text-body-m",
+                    "text-muted-foreground",
+                  )}>
                     {isPlaceholderCustomerEmail(reservation.customer.email) ? (
                       // The voice agent's placeholder address is not the customer's.
                       <span>{t("emailNotProvided")}</span>
@@ -468,8 +483,8 @@ export function ReservationDetailClient({
                   </div>
 
                   {reservation.customer.address && (
-                    <p className="text-xs text-muted-foreground truncate flex items-start gap-1">
-                      <MapPin className="h-3 w-3 mt-0.5 shrink-0" />
+                    <p className="text-body-s text-muted-foreground truncate flex items-start gap-xs">
+                      <MapPin className="h-3 w-3 mt-xxs shrink-0" />
                       <span className="truncate">
                         {reservation.customer.address}
                         {reservation.customer.city && `, ${reservation.customer.city}`}
@@ -478,7 +493,7 @@ export function ReservationDetailClient({
                     </p>
                   )}
 
-                  <CustomerNotePreview note={customerNote} className="mt-2" />
+                  <CustomerNotePreview note={customerNote} className="mt-m" />
                 </div>
               </div>
               <Button
@@ -492,7 +507,7 @@ export function ReservationDetailClient({
                 }
               >
                 {t("viewCustomer")}
-                <ExternalLink className="ml-1.5 h-3.5 w-3.5" />
+                <ExternalLink className="ml-s h-3.5 w-3.5" />
               </Button>
               <Button
                 variant="ghost"
@@ -505,7 +520,7 @@ export function ReservationDetailClient({
                 }
               >
                 {t("viewCustomer")}
-                <ExternalLink className="ml-1.5 h-3.5 w-3.5" />
+                <ExternalLink className="ml-s h-3.5 w-3.5" />
               </Button>
             </CardContent>
           </Card>
@@ -575,7 +590,7 @@ export function ReservationDetailClient({
           </div>
         </div>
 
-        <div className="space-y-4 min-w-0 @min-[52rem]/detail:col-start-3 @min-[52rem]/detail:row-start-2">
+        <div className="space-y-xl min-w-0 @min-[52rem]/detail:col-start-3 @min-[52rem]/detail:row-start-2">
           <UnifiedPaymentSection
             readOnly={readOnly}
             reservationId={reservation.id}
@@ -624,14 +639,14 @@ export function ReservationDetailClient({
           {tulipContractUrl && (
             <Card>
               <CardHeader>
-                <CardTitle className="text-base flex items-center gap-2">
+                <CardTitle className="text-body-l flex items-center gap-m">
                   <Shield className="h-4 w-4" />
                   {t("tulipContractCardTitle")}
                 </CardTitle>
               </CardHeader>
-              <CardContent className="space-y-3">
-                <p className="text-sm text-muted-foreground">{t("tulipContractCardDescription")}</p>
-                <p className="text-xs font-mono text-muted-foreground break-all">
+              <CardContent className="space-y-l">
+                <p className="text-body-m text-muted-foreground">{t("tulipContractCardDescription")}</p>
+                <p className="text-body-s font-data text-muted-foreground break-all">
                   {tulipContractId}
                 </p>
                 <Button
@@ -640,7 +655,7 @@ export function ReservationDetailClient({
                   render={<a href={tulipContractUrl} target="_blank" rel="noopener noreferrer" />}
                 >
                   {t("actions.viewContract")}
-                  <ExternalLink className="ml-1.5 h-3.5 w-3.5" />
+                  <ExternalLink className="ml-s h-3.5 w-3.5" />
                 </Button>
               </CardContent>
             </Card>
@@ -649,7 +664,7 @@ export function ReservationDetailClient({
           {deliveryDisplayMode === "compact" && (
             <Card>
               <CardHeader>
-                <CardTitle className="text-base flex items-center gap-2">
+                <CardTitle className="text-body-l flex items-center gap-m">
                   <Store className="h-4 w-4" />
                   {t("pickupAndReturn")}
                 </CardTitle>
@@ -671,30 +686,30 @@ export function ReservationDetailClient({
           {deliveryDisplayMode === "full" && (
             <Card>
               <CardHeader>
-                <CardTitle className="text-base flex items-center gap-2">
+                <CardTitle className="text-body-l flex items-center gap-m">
                   <Truck className="h-4 w-4" />
                   {t("deliveryAndReturn")}
                 </CardTitle>
               </CardHeader>
-              <CardContent className="space-y-3">
+              <CardContent className="space-y-l">
                 {/* Outbound leg */}
-                <div className="space-y-1.5">
-                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                <div className="space-y-s">
+                  <p className="text-body-s font-medium text-muted-foreground uppercase">
                     {t("outboundLegLabel")}
                   </p>
                   {reservation.outboundMethod === "address" ||
                   (!reservation.outboundMethod && reservation.deliveryAddress) ? (
                     <>
-                      <div className="flex items-start gap-2">
-                        <MapPin className="h-3.5 w-3.5 mt-0.5 shrink-0 text-muted-foreground" />
-                        <p className="text-sm">
+                      <div className="flex items-start gap-m">
+                        <MapPin className="h-3.5 w-3.5 mt-xxs shrink-0 text-muted-foreground" />
+                        <p className="text-body-m">
                           {reservation.deliveryAddress}
                           {reservation.deliveryCity && `, ${reservation.deliveryCity}`}
                           {reservation.deliveryPostalCode && ` ${reservation.deliveryPostalCode}`}
                         </p>
                       </div>
                       {reservation.deliveryDistanceKm && (
-                        <p className="text-xs text-muted-foreground ml-5.5">
+                        <p className="text-body-s text-muted-foreground ml-xxl">
                           {formatNumber(
                             parseFloat(reservation.deliveryDistanceKm),
                             1,
@@ -705,14 +720,14 @@ export function ReservationDetailClient({
                       )}
                     </>
                   ) : (
-                    <div className="flex items-start gap-2">
+                    <div className="flex items-start gap-m">
                       <Store className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                       <div>
-                        <p className="text-sm">
+                        <p className="text-body-m">
                           {reservation.pickupLocationSnapshot?.name ?? t("storePickup")}
                         </p>
                         {reservation.pickupLocationSnapshot?.address && (
-                          <p className="text-muted-foreground text-xs">
+                          <p className="text-muted-foreground text-body-s">
                             {reservation.pickupLocationSnapshot.address}
                           </p>
                         )}
@@ -722,40 +737,40 @@ export function ReservationDetailClient({
                 </div>
 
                 {/* Return leg */}
-                <div className="space-y-1.5 border-t pt-3">
-                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                <div className="space-y-s edge-t-s pt-l">
+                  <p className="text-body-s font-medium text-muted-foreground uppercase">
                     {t("returnLegLabel")}
                   </p>
                   {reservation.returnMethod === "address" ||
                   (!reservation.returnMethod && reservation.returnAddress) ? (
                     <>
-                      <div className="flex items-start gap-2">
-                        <MapPin className="h-3.5 w-3.5 mt-0.5 shrink-0 text-muted-foreground" />
-                        <p className="text-sm">
+                      <div className="flex items-start gap-m">
+                        <MapPin className="h-3.5 w-3.5 mt-xxs shrink-0 text-muted-foreground" />
+                        <p className="text-body-m">
                           {reservation.returnAddress}
                           {reservation.returnCity && `, ${reservation.returnCity}`}
                           {reservation.returnPostalCode && ` ${reservation.returnPostalCode}`}
                         </p>
                       </div>
                       {reservation.returnDistanceKm && (
-                        <p className="text-xs text-muted-foreground ml-5.5">
+                        <p className="text-body-s text-muted-foreground ml-xxl">
                           {formatNumber(parseFloat(reservation.returnDistanceKm), 1, formatLocale)}{" "}
                           km
                         </p>
                       )}
                     </>
                   ) : (
-                    <div className="flex items-start gap-2">
+                    <div className="flex items-start gap-m">
                       <Store className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                       <div>
-                        <p className="text-sm">
+                        <p className="text-body-m">
                           {reservation.returnLocationSnapshot?.name ??
                             reservation.pickupLocationSnapshot?.name ??
                             t("storeReturn")}
                         </p>
                         {(reservation.returnLocationSnapshot?.address ||
                           reservation.pickupLocationSnapshot?.address) && (
-                          <p className="text-muted-foreground text-xs">
+                          <p className="text-muted-foreground text-body-s">
                             {reservation.returnLocationSnapshot?.address ??
                               reservation.pickupLocationSnapshot?.address}
                           </p>
@@ -766,7 +781,7 @@ export function ReservationDetailClient({
                 </div>
 
                 {reservation.deliveryFee && parseFloat(reservation.deliveryFee) > 0 && (
-                  <div className="flex justify-between items-center border-t pt-3 text-sm">
+                  <div className="flex justify-between items-center edge-t-s pt-l text-body-m">
                     <span className="text-muted-foreground">{t("deliveryFeeLabel")}</span>
                     <span className="font-medium">
                       {formatCurrency(parseFloat(reservation.deliveryFee), currency, formatLocale)}

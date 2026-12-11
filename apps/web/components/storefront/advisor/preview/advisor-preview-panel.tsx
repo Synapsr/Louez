@@ -19,9 +19,9 @@ export const AdvisorPreviewPanel = ({ displayName, welcomeMessage }: AdvisorPrev
   const t = useTranslations("storefront.advisor");
 
   return (
-    <div className="flex flex-col overflow-hidden rounded-2xl border bg-popover text-popover-foreground shadow-overlay">
+    <div className="flex flex-col overflow-hidden corner-xl edge-s bg-card text-foreground shadow-overlay">
       <AdvisorPanelHeader title={displayName.trim() || t("title")} />
-      <div className="px-4 py-4">
+      <div className="px-xl py-xl">
         <AdvisorMessages
           messages={[]}
           isLoading={false}

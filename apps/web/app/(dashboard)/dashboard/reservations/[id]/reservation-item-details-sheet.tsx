@@ -53,7 +53,7 @@ export const ReservationItemDetailsSheet = ({
               <SheetTitle>{t("title")}</SheetTitle>
               <SheetDescription>{t("sheetDescription")}</SheetDescription>
             </SheetHeader>
-            <SheetPanel className="flex-1 space-y-4">
+            <SheetPanel className="flex-1 space-y-xl">
               {/* The form values follow the lines' order, units past the quantity left out. */}
               {lines.map((line, itemPosition) =>
                 defaultValues.items[itemPosition]?.units.map((unit, unitPosition) => (
@@ -75,12 +75,12 @@ export const ReservationItemDetailsSheet = ({
             </SheetPanel>
             {/* Outside the scrolling panel: next to the button that was just pressed. */}
             {rootError && (
-              <div className="px-4 pb-3 sm:px-6">
+              <div className="px-xl pb-l sm:px-xxl">
                 <RootError error={rootError} />
               </div>
             )}
             <SheetFooter>
-              <Button type="button" variant="outline" onClick={onClose}>
+              <Button data-dismiss type="button" variant="outline" onClick={onClose}>
                 {tCommon("cancel")}
               </Button>
               <form.SubscribeButton>{tCommon("save")}</form.SubscribeButton>

@@ -21,14 +21,19 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
-  Label,
-  Radio,
-  RadioGroup,
 } from "@louez/ui";
+import { FieldError } from "@louez/ui/components/field";
+import {
+  RadioCard,
+  RadioCardAside,
+  RadioCardContent,
+  RadioCardDescription,
+  RadioCardGroup,
+  RadioCardTitle,
+} from "@louez/ui/components/radio-card";
 import { cn } from "@louez/utils";
 
 import { isLocale, localeNames } from "@/i18n/config";
@@ -104,67 +109,72 @@ export const VoicePicker = ({
   const languageScope = `${t("voiceModal.languageVoices")} · ${languageName}`;
 
   return (
-    <div className="space-y-2">
-      <RadioGroup
+    <div className="space-y-m">
+      <RadioCardGroup
         aria-labelledby={labelledBy}
         value={effectiveId}
         onValueChange={(next) => {
           preview.stop();
           onChange(String(next));
         }}
-        className="grid gap-2"
+        density="row"
       >
         {inlineVoices.map((voice) => {
           const playing = preview.playingId === voice.id;
           return (
-            <div
+            <RadioCard
               key={voice.id}
-              className="hover:bg-accent/50 has-data-checked:border-primary/48 has-data-checked:bg-accent/50 flex min-w-0 items-center gap-2 rounded-lg border py-1.5 ps-3 pe-1.5"
+              value={voice.id}
+              className="min-w-0 gap-l py-s pe-s"
             >
-              <Label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-2.5 sm:min-h-9">
-                <Radio value={voice.id} />
-                <span className="min-w-0">
-                  <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-                    <span className="truncate text-sm font-semibold">{voice.label}</span>
-                    {voice.recommended && (
-                      <Badge variant="info" className="shrink-0">
-                        {t("voiceRecommended")}
-                      </Badge>
-                    )}
-                  </span>
-                  {voice.gender && (
-                    <span className="text-muted-foreground block text-xs font-normal">
-                      {t(`voiceGender.${voice.gender}`)}
-                    </span>
+              {/* The old label's height (44px on a phone, 36px above), inside
+                  the card's padding as before. */}
+              <RadioCardContent className="min-h-11 justify-center gap-zero sm:min-h-9">
+                <RadioCardTitle className="flex min-w-0 flex-wrap items-center gap-x-m gap-y-xxs">
+                  <span className="truncate">{voice.label}</span>
+                  {voice.recommended && (
+                    <Badge variant="info" className="shrink-0">
+                      {t("voiceRecommended")}
+                    </Badge>
                   )}
-                </span>
-              </Label>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="shrink-0 max-sm:h-11"
-                aria-label={`${t("voicePreview")} ${voice.label}`}
-                aria-pressed={playing}
-                disabled={!previewEnabled}
-                title={!previewEnabled ? t("voicePreviewUnavailable") : undefined}
-                isPending={preview.loadingId === voice.id}
-                onClick={() => preview.toggle(voice.id)}
-              >
-                {playing ? <PauseIcon data-slot="icon" /> : <PlayIcon data-slot="icon" />}
-                {t("voicePreview")}
-              </Button>
-            </div>
+                </RadioCardTitle>
+                {voice.gender && (
+                  <RadioCardDescription className="text-body-s">
+                    {t(`voiceGender.${voice.gender}`)}
+                  </RadioCardDescription>
+                )}
+              </RadioCardContent>
+              {/* A button inside the card's label: clicking it plays the voice
+                  without choosing it (a label ignores clicks on its buttons). */}
+              <RadioCardAside>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  touch
+                  aria-label={`${t("voicePreview")} ${voice.label}`}
+                  aria-pressed={playing}
+                  disabled={!previewEnabled}
+                  title={!previewEnabled ? t("voicePreviewUnavailable") : undefined}
+                  isPending={preview.loadingId === voice.id}
+                  onClick={() => preview.toggle(voice.id)}
+                >
+                  {playing ? <PauseIcon data-slot="icon" /> : <PlayIcon data-slot="icon" />}
+                  {t("voicePreview")}
+                </Button>
+              </RadioCardAside>
+            </RadioCard>
           );
         })}
-      </RadioGroup>
+      </RadioCardGroup>
 
       {/* The link says "every voice": the dialog opens on the whole catalogue. */}
       <Button
         type="button"
         variant="link"
         size="sm"
-        className="px-0 max-sm:h-11 in-[.theme-lagon]:px-0"
+        touch
+        className="px-zero in-[.theme-lagon]:px-zero"
         onClick={() => {
           preview.stop();
           setShowAllVoices(true);
@@ -176,43 +186,32 @@ export const VoicePicker = ({
       </Button>
 
       {!previewEnabled && (
-        <p className="text-muted-foreground text-sm">{t("voicePreviewUnavailable")}</p>
+        <p className="text-muted-foreground text-body-m">{t("voicePreviewUnavailable")}</p>
       )}
-      {preview.failed && (
-        <p role="alert" className="text-destructive text-sm">
-          {t("voicePreviewError")}
-        </p>
-      )}
+      {preview.failed && <FieldError role="alert">{t("voicePreviewError")}</FieldError>}
 
       {/* Full picker in a dedicated dialog */}
       <Dialog open={modalOpen} onOpenChange={closeModal}>
         <DialogPopup className="sm:max-w-lg">
-          <DialogHeader sky="pink">
-            <DialogIcon tone="ai">
-              <AudioLinesIcon />
-            </DialogIcon>
+          <DialogHeader sky="prune" layout="hero" heroKey={<AudioLinesIcon />}>
             <DialogTitle>{t("voiceModal.title")}</DialogTitle>
             <DialogDescription>{t("voiceModal.description")}</DialogDescription>
           </DialogHeader>
 
           <DialogPanel>
-            {preview.failed && (
-              <p role="alert" className="text-destructive text-sm">
-                {t("voicePreviewError")}
-              </p>
-            )}
+            {preview.failed && <FieldError role="alert">{t("voicePreviewError")}</FieldError>}
             {!previewEnabled && (
-              <p className="text-muted-foreground text-sm">{t("voicePreviewUnavailable")}</p>
+              <p className="text-muted-foreground text-body-m">{t("voicePreviewUnavailable")}</p>
             )}
-            <div className="space-y-3 pt-1">
-              <p className="text-muted-foreground text-sm">
+            <div className="space-y-l pt-xs">
+              <p className="text-muted-foreground text-body-m">
                 {showAllVoices ? t("voiceModal.allVoices") : languageScope}
               </p>
 
               {/* Choosing between a handful of voices is listening, not
                   filtering: the gender filter only helps on a long list. */}
               {voices.length > GENDER_FILTER_MIN_VOICES && (
-                <div className="flex flex-wrap gap-1">
+                <div className="flex flex-wrap gap-xs">
                   {([null, "female", "male"] as const).map((option) => {
                     if (option !== null && !voices.some((voice) => voice.gender === option))
                       return null;
@@ -225,7 +224,7 @@ export const VoicePicker = ({
                         // Chosen is Outremer, ink being kept for actions.
                         className={cn(
                           activeGender === option &&
-                            "text-primary-ink bg-muted shadow-[0_0_0_1px_var(--primary)] hover:shadow-[0_0_0_1px_var(--primary)] dark:bg-primary/15",
+                            "text-primary-ink bg-muted inset-ring-2 inset-ring-primary dark:bg-primary/15",
                         )}
                         aria-pressed={activeGender === option}
                         onClick={() => {
@@ -240,14 +239,14 @@ export const VoicePicker = ({
                 </div>
               )}
 
-              <div className="bg-well max-h-80 divide-y overflow-y-auto rounded-xl">
+              <div className="bg-muted max-h-80 divide-y overflow-y-auto corner-l">
                 {filtered.map((voice) => {
                   const isSelected = effectiveId === voice.id;
                   return (
                     <div
                       key={voice.id}
                       className={cn(
-                        "flex min-h-12 items-center justify-between gap-2 px-3 py-1",
+                        "flex min-h-12 items-center justify-between gap-m px-l py-xs",
                         isSelected && "bg-primary/5",
                       )}
                     >
@@ -259,16 +258,21 @@ export const VoicePicker = ({
                           preview.stop();
                           onChange(voice.id);
                         }}
-                        className="h-auto min-h-10 min-w-0 flex-1 justify-start gap-2 px-0 py-1 text-left hover:bg-transparent [&>span]:min-w-0"
+                        className={cn(
+                          "h-auto min-h-10 min-w-0 flex-1 justify-start gap-m",
+                          "px-zero py-xs",
+                          "text-left",
+                          "hover:bg-transparent [&>span]:min-w-0",
+                        )}
                       >
                         {isSelected ? (
                           <CheckCircleIcon className="text-primary h-4 w-4 shrink-0" />
                         ) : (
                           <CircleIcon className="text-muted-foreground h-4 w-4 shrink-0" />
                         )}
-                        <span className="truncate text-sm font-medium">{voice.label}</span>
+                        <span className="truncate text-body-m font-medium">{voice.label}</span>
                         {voice.gender && (
-                          <span className="text-muted-foreground shrink-0 text-xs">
+                          <span className="text-muted-foreground shrink-0 text-body-s">
                             {t(`voiceGender.${voice.gender}`)}
                           </span>
                         )}
@@ -285,7 +289,7 @@ export const VoicePicker = ({
                         playing={preview.playingId === voice.id}
                         loading={preview.loadingId === voice.id}
                         onToggle={preview.toggle}
-                        className="size-10 rounded-full"
+                        className="size-10 corner-full"
                       />
                     </div>
                   );
@@ -296,7 +300,7 @@ export const VoicePicker = ({
                 type="button"
                 variant="link"
                 size="sm"
-                className="px-0 in-[.theme-lagon]:px-0"
+                className="px-zero in-[.theme-lagon]:px-zero"
                 onClick={() => {
                   preview.stop();
                   setShowAllVoices((value) => !value);
@@ -314,7 +318,7 @@ export const VoicePicker = ({
                 type="button"
                 variant="ghost"
                 size="lg"
-                className="gap-1.5"
+                className="gap-s"
                 onClick={() => {
                   preview.stop();
                   onChange("");

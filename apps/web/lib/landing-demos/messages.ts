@@ -145,6 +145,8 @@ const FEATURE_PATHS: Partial<Record<FeatureDemoScene, string[]>> = {
     "dashboard.inventory",
     "dashboard.calendar",
     "dashboard.reservations",
+    // The product card's base price reads its period with the storefront's unit words.
+    "storefront.product.pricingUnit",
   ],
   // A product's timeline bar opens the reservation file, as in the products list.
   "products-filter": [
@@ -154,6 +156,7 @@ const FEATURE_PATHS: Partial<Record<FeatureDemoScene, string[]>> = {
     "dashboard.inventory",
     "dashboard.calendar",
     "dashboard.reservations",
+    "storefront.product.pricingUnit",
   ],
   "products-list": [
     ...FRAME_PATHS,
@@ -162,6 +165,7 @@ const FEATURE_PATHS: Partial<Record<FeatureDemoScene, string[]>> = {
     "dashboard.inventory",
     "dashboard.calendar",
     "dashboard.reservations",
+    "storefront.product.pricingUnit",
   ],
   "analytics-fleet": [...FRAME_PATHS, "dashboard.analytics", "dashboard.statistics"],
   "analytics-sales": [...FRAME_PATHS, "dashboard.analytics", "dashboard.statistics"],

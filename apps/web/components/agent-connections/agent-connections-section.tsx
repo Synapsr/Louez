@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { Skeleton } from "@louez/ui";
 import { BotIcon } from "@louez/ui/icons";
 
-import { EmptyState } from "@/components/ui/empty-state";
+import { DashboardEmptyState } from "@/components/dashboard/shared/dashboard-empty-state";
 
 import { AgentConnectionEditDialog } from "./agent-connection-edit-dialog";
 import { AgentConnectionRevokeDialog } from "./agent-connection-revoke-dialog";
@@ -33,25 +33,25 @@ export const AgentConnectionsSection = () => {
   } = useAgentConnections();
 
   return (
-    <section className="space-y-4">
-      <div className="space-y-1">
-        <h3 className="text-sm font-medium">{t("list.title")}</h3>
-        <p className="text-muted-foreground text-sm">{t("list.description")}</p>
+    <section className="space-y-xl">
+      <div className="space-y-xs">
+        <h3 className="text-body-m font-medium">{t("list.title")}</h3>
+        <p className="text-muted-foreground text-body-m">{t("list.description")}</p>
       </div>
 
       {list.isPending ? (
-        <div className="space-y-2">
-          <Skeleton className="h-36 w-full rounded-lg" />
+        <div className="space-y-m">
+          <Skeleton className="h-36 w-full corner-m" />
         </div>
       ) : items.length === 0 ? (
-        <EmptyState
+        <DashboardEmptyState
           icon={BotIcon}
           title={t("list.empty")}
           description={t("list.emptyDescription")}
-          className="rounded-lg border py-10"
+          className="corner-m edge-s py-[calc(var(--space-xxl)*5/3)]"
         />
       ) : (
-        <div className="space-y-2">
+        <div className="space-y-m">
           {items.map((connection) => (
             <AgentConnectionRow
               key={connection.id}

@@ -35,23 +35,25 @@ export const SketchLegalPage = ({ palette: p, device, legal }: SketchLegalPagePr
   return (
     <div
       className={cn(
-        "mx-auto flex w-full max-w-3xl flex-col gap-8",
-        phone ? "px-4 py-8" : "px-8 py-12",
+        "mx-auto flex w-full max-w-3xl flex-col gap-[calc(var(--space-xxl)*4/3)]",
+        phone
+          ? "px-xl py-[calc(var(--space-xxl)*4/3)]"
+          : "px-[calc(var(--space-xxl)*4/3)] py-[calc(var(--space-xxl)*2)]",
       )}
       data-slot="sketch-legal"
     >
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-l">
         <SketchBar className={cn("h-3 w-16", p.inkSoft)} />
-        <h1 className={cn("font-semibold tracking-tight", phone ? "text-2xl" : "text-3xl", p.text)}>
+        <h1 className={cn("font-heavy", phone ? "text-body-xxl" : "text-display-xs", p.text)}>
           {t("cgv")}
         </h1>
       </div>
 
       {paragraphs.length > 0 ? (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-xxl">
           {paragraphs.map((index) => (
-            <div key={index} className="flex flex-col gap-2">
-              {index % 2 === 0 ? <SketchBar className={cn("mb-1 h-5 w-1/3", p.ink)} /> : null}
+            <div key={index} className="flex flex-col gap-m">
+              {index % 2 === 0 ? <SketchBar className={cn("mb-xs h-5 w-1/3", p.ink)} /> : null}
               {PARAGRAPH_LINES.map((width) => (
                 <SketchBar key={width} className={cn("h-3.5", width, p.inkSoft)} />
               ))}
@@ -61,7 +63,9 @@ export const SketchLegalPage = ({ palette: p, device, legal }: SketchLegalPagePr
       ) : (
         <div
           className={cn(
-            "flex h-40 items-center justify-center rounded-2xl border border-dashed text-sm",
+            "flex h-40 items-center justify-center",
+            "corner-xl edge-s border-dashed",
+            "text-body-m",
             p.line,
             p.textSoft,
           )}
@@ -70,7 +74,7 @@ export const SketchLegalPage = ({ palette: p, device, legal }: SketchLegalPagePr
         </div>
       )}
 
-      <div className={cn("flex gap-6 border-t pt-6 text-sm", p.line, p.textSoft)}>
+      <div className={cn("flex gap-xxl edge-t-s pt-xxl text-body-m", p.line, p.textSoft)}>
         <span className="underline underline-offset-4">{t("cgv")}</span>
         <span className="underline underline-offset-4">{t("legalNotice")}</span>
       </div>

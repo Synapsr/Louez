@@ -42,36 +42,36 @@ export const ConversationRow = ({ conversation, onOpen }: ConversationRowProps) 
     <TableRow
       className={cn(
         "cursor-pointer",
-        "has-[[data-row-link]:focus-visible]:bg-primary/5 has-[[data-row-link]:focus-visible]:shadow-[inset_3px_0_0_var(--color-primary)]",
+        "has-[[data-row-link]:focus-visible]:bg-primary/5 has-[[data-row-link]:focus-visible]:ring-2 has-[[data-row-link]:focus-visible]:ring-inset has-[[data-row-link]:focus-visible]:ring-ring",
         // Nobody spoke: the row recedes, its "View" stays readable.
         silent && "[&>td:not(:last-child)]:opacity-60",
       )}
       onClick={() => onOpen(conversation.id)}
     >
       {/* The channel at a glance: a chat bubble or a phone. */}
-      <TableCell className="w-px py-3 pe-0" title={channel}>
+      <TableCell className="w-px py-l pe-zero" title={channel}>
         <DashboardIconTile icon={isPhone ? Phone : MessagesSquare} size="sm" />
         <span className="sr-only">{channel}</span>
       </TableCell>
-      <TableCell className="w-px py-3 text-sm whitespace-nowrap">
+      <TableCell className="w-px py-l text-body-m whitespace-nowrap">
         <time dateTime={new Date(conversation.createdAt).toISOString()} className="flex flex-col">
           <span>{meta.day(conversation)}</span>
-          <span className="text-muted-foreground text-xs">{meta.time(conversation)}</span>
+          <span className="text-muted-foreground text-body-s">{meta.time(conversation)}</span>
         </time>
       </TableCell>
-      <TableCell className="max-w-0 w-full py-3">
+      <TableCell className="max-w-0 w-full py-l">
         <ConversationFirstMessage conversation={conversation} variant="row" />
       </TableCell>
-      <TableCell className="py-3 text-sm tabular-nums">{meta.exchange(conversation)}</TableCell>
-      <TableCell className="py-3 text-sm tabular-nums">{meta.credits(conversation)}</TableCell>
-      <TableCell className="py-3">
+      <TableCell className="py-l text-body-m tabular-nums">{meta.exchange(conversation)}</TableCell>
+      <TableCell className="py-l text-body-m tabular-nums">{meta.credits(conversation)}</TableCell>
+      <TableCell className="py-l">
         <AdvisorConversationOutcome
           outcome={getConversationOutcome(conversation)}
           reservationId={conversation.reservationId}
           reservationNumber={conversation.reservationNumber}
         />
       </TableCell>
-      <TableCell className="py-3 pe-0 text-right">
+      <TableCell className="py-l pe-zero text-right">
         <Button
           variant="ghost"
           size="sm"

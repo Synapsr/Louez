@@ -8,14 +8,15 @@ import Link from "next/link";
 
 import { useFormatter, useTranslations } from "next-intl";
 
+import { Button } from "@louez/ui";
+
 import { useInstanceConfig } from "@/components/instance-provider";
 import { useStoreHasPermission } from "@/contexts/store-context";
 import { accountMutations } from "@/lib/queries/account.queries";
 
-import { ReeentBannerAction } from "./reeent-banner-action";
 import { HomeOfferDismiss } from "./home-offer-dismiss";
 import { HomeOfferTile } from "./home-offer-tile";
-import { ReeentTileMark } from "./reeent-tile-mark";
+import { ReeentSeatsVignette } from "./home-offer-vignettes";
 import { reeentBannerTags } from "./util.reeent-banner-tags";
 
 interface ReeentOfferBannerProps {
@@ -32,7 +33,7 @@ interface ReeentOfferBannerProps {
  */
 export const ReeentOfferBanner = ({ remaining }: ReeentOfferBannerProps) => {
   const t = useTranslations("dashboard.settings.salesChannels.cohort");
-  // reeent's name styled as in its other tiles, not a link: this tile's link is its action.
+  // reeent's name styled as in its other tiles, not a link: the button goes to reeent's settings.
   const tags = reeentBannerTags(null);
   const tBanner = useTranslations("dashboard.home.reeentBanner");
   const format = useFormatter();
@@ -46,14 +47,14 @@ export const ReeentOfferBanner = ({ remaining }: ReeentOfferBannerProps) => {
   return (
     <HomeOfferTile
       tone="reeent"
-      mark={<ReeentTileMark />}
+      vignette={<ReeentSeatsVignette remaining={remaining} />}
       title={tBanner.rich("seats.title", tags)}
       text={tBanner("seats.text", { remaining: format.number(remaining) })}
-      action={
+      actions={
         canManage && (
-          <ReeentBannerAction render={<Link href="/dashboard/settings/marketplace" />}>
+          <Button size="sm" render={<Link href="/dashboard/settings/marketplace" />}>
             {tBanner("seats.action")}
-          </ReeentBannerAction>
+          </Button>
         )
       }
       dismiss={

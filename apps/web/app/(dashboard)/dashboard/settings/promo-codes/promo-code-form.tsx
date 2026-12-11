@@ -12,7 +12,6 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -26,6 +25,7 @@ import {
   Switch,
   toastManager,
 } from "@louez/ui";
+import { FieldError } from "@louez/ui/components/field";
 
 import { FormRadioCardGroup } from "@/components/form/form-radio-card-group";
 import { ReservationDatePickerControl } from "@/components/form/form-reservation-date-picker";
@@ -204,18 +204,15 @@ export function PromoCodeFormDialog({
         initialFocus={readOnly ? false : undefined}
         finalFocus={readOnly ? false : undefined}
       >
-        <DialogHeader sky="green">
-          <DialogIcon tone="primary">
-            <PercentageIcon />
-          </DialogIcon>
+        <DialogHeader sky="ambre" layout="hero" heroKey={<PercentageIcon />}>
           <DialogTitle>{isEditing ? t("editCode") : t("createCode")}</DialogTitle>
           <DialogDescription>
             {isEditing ? t("editDescription") : t("createDescription")}
           </DialogDescription>
         </DialogHeader>
-        <DialogPanel className="space-y-5">
+        <DialogPanel className="space-y-xxl">
           {/* Code */}
-          <div className="space-y-2">
+          <div className="space-y-m">
             <Label htmlFor="promo-code">{t("code")}</Label>
             <InputGroup>
               <InputGroupInput
@@ -224,7 +221,7 @@ export function PromoCodeFormDialog({
                 placeholder={t("codePlaceholder")}
                 value={code}
                 onChange={(e) => setCode(e.target.value.toUpperCase())}
-                className="font-mono uppercase"
+                className="font-data uppercase"
                 aria-invalid={errors.code ? true : undefined}
                 aria-describedby={errors.code ? "promo-code-error" : undefined}
               />
@@ -239,11 +236,7 @@ export function PromoCodeFormDialog({
                 </InputGroupButton>
               </InputGroupAddon>
             </InputGroup>
-            {errors.code && (
-              <p id="promo-code-error" className="text-sm text-destructive">
-                {errors.code}
-              </p>
-            )}
+            <FieldError id="promo-code-error">{errors.code}</FieldError>
           </div>
 
           {/* Type selector */}
@@ -253,11 +246,11 @@ export function PromoCodeFormDialog({
             options={typeOptions}
             label={t("type")}
             columns={2}
-            className="grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-4"
+            className="grid-cols-1 gap-m sm:grid-cols-2 sm:gap-xl"
           />
 
           {/* Value */}
-          <div className="space-y-2">
+          <div className="space-y-m">
             <Label htmlFor="promo-value">{t("value")}</Label>
             <InputGroup>
               <InputGroupInput
@@ -276,15 +269,11 @@ export function PromoCodeFormDialog({
                 <InputGroupText>{type === "percentage" ? "%" : currencySymbol}</InputGroupText>
               </InputGroupAddon>
             </InputGroup>
-            {errors.value && (
-              <p id="promo-value-error" className="text-sm text-destructive">
-                {errors.value}
-              </p>
-            )}
+            <FieldError id="promo-value-error">{errors.value}</FieldError>
           </div>
 
           {/* Minimum amount */}
-          <div className="space-y-2">
+          <div className="space-y-m">
             <Label htmlFor="promo-min-amount">{t("minimumAmount")}</Label>
             <InputGroup>
               <InputGroupInput
@@ -301,13 +290,13 @@ export function PromoCodeFormDialog({
                 <InputGroupText>{currencySymbol}</InputGroupText>
               </InputGroupAddon>
             </InputGroup>
-            <p id="promo-min-amount-help" className="text-sm text-muted-foreground">
+            <p id="promo-min-amount-help" className="text-body-m text-muted-foreground">
               {t("minimumAmountDescription")}
             </p>
           </div>
 
           {/* Max usage count */}
-          <div className="space-y-2">
+          <div className="space-y-m">
             <Label htmlFor="promo-max-usage">{t("maxUsage")}</Label>
             <Input
               id="promo-max-usage"
@@ -319,13 +308,13 @@ export function PromoCodeFormDialog({
               onChange={(e) => setMaxUsageCount(e.target.value)}
               aria-describedby="promo-max-usage-help"
             />
-            <p id="promo-max-usage-help" className="text-sm text-muted-foreground">
+            <p id="promo-max-usage-help" className="text-body-m text-muted-foreground">
               {t("maxUsageDescription")}
             </p>
           </div>
 
           {/* Date range */}
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-xl sm:grid-cols-2">
             <ReservationDatePickerControl
               id="promo-starts-at"
               disabled={readOnly}
@@ -347,7 +336,7 @@ export function PromoCodeFormDialog({
           </div>
 
           {/* Description */}
-          <div className="space-y-2">
+          <div className="space-y-m">
             <Label htmlFor="promo-description">{t("descriptionLabel")}</Label>
             <Input
               id="promo-description"
@@ -358,12 +347,12 @@ export function PromoCodeFormDialog({
           </div>
 
           {/* Active toggle: a plain row under a hairline, no box of its own */}
-          <div className="flex items-center justify-between gap-4 border-t pt-5">
-            <div className="min-w-0 space-y-0.5">
+          <div className="flex items-center justify-between gap-xl edge-t-s pt-xxl">
+            <div className="min-w-0 space-y-xxs">
               <Label id="promo-active-label" htmlFor="promo-active">
                 {t("activeToggle")}
               </Label>
-              <p id="promo-active-help" className="text-sm text-muted-foreground">
+              <p id="promo-active-help" className="text-body-m text-muted-foreground">
                 {t("activeToggleDescription")}
               </p>
             </div>

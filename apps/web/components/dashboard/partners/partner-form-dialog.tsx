@@ -166,13 +166,13 @@ export const PartnerFormDialog = ({
               <DialogTitle>{partner ? t("titleEdit") : t("titleCreate")}</DialogTitle>
               <DialogDescription>{t("description")}</DialogDescription>
             </DialogHeader>
-            <DialogPanel className="space-y-4">
+            <DialogPanel className="space-y-xl">
               <form.AppField name="name">
                 {(field) => (
                   <field.Input label={t("name")} placeholder={t("namePlaceholder")} autoFocus />
                 )}
               </form.AppField>
-              <div className="grid grid-cols-[1fr_7rem] items-start gap-3">
+              <div className="grid grid-cols-[1fr_7rem] items-start gap-l">
                 <form.AppField name="commissionType">
                   {(field) => (
                     <field.Select
@@ -198,7 +198,7 @@ export const PartnerFormDialog = ({
                   )}
                 </form.Subscribe>
               </div>
-              <p className="text-muted-foreground text-sm">
+              <p className="text-muted-foreground text-body-m">
                 {t("baseHint")}
                 {partner && ` ${t("rateChangeHint")}`}
               </p>
@@ -234,14 +234,14 @@ export const PartnerFormDialog = ({
 
               <Collapsible open={contactOpen} onOpenChange={setContactOpen}>
                 <CollapsibleTrigger
-                  render={<Button type="button" variant="ghost" size="sm" className="-ml-2" />}
+                  render={<Button type="button" variant="ghost" size="sm" className="-ml-m" />}
                 >
                   <ChevronDown
                     className={cn("transition-transform", contactOpen && "rotate-180")}
                   />
                   {t("contact")}
                 </CollapsibleTrigger>
-                <CollapsiblePanel className="space-y-4 pt-2">
+                <CollapsiblePanel className="space-y-xl pt-m">
                   <form.AppField name="contactName">
                     {(field) => <field.Input label={t("contactName")} />}
                   </form.AppField>
@@ -255,7 +255,12 @@ export const PartnerFormDialog = ({
               </Collapsible>
             </DialogPanel>
             <DialogFooter>
-              <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
+              <Button
+                data-dismiss
+                type="button"
+                variant="ghost"
+                onClick={() => onOpenChange(false)}
+              >
                 {t("cancel")}
               </Button>
               <form.SubscribeButton>{partner ? t("save") : t("create")}</form.SubscribeButton>

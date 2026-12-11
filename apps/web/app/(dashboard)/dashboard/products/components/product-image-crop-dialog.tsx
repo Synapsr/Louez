@@ -412,13 +412,13 @@ export function ProductImageCropDialog({
         )}
       >
         <DialogHeader>
-          <div className="min-w-0 space-y-2">
+          <div className="min-w-0 space-y-m">
             <DialogTitle>{t(headerCopy.titleKey)}</DialogTitle>
             <DialogDescription>{t(headerCopy.descriptionKey)}</DialogDescription>
             {/* Under the description rather than in the header's top-right,
                 where it ran into the close button. */}
             {aiSession && reviewItems.length > 1 && (
-              <span className="text-muted-foreground block text-xs font-medium tabular-nums">
+              <span className="text-muted-foreground block text-body-s font-medium tabular-nums">
                 {t("aiEnhanceRemaining", { count: reviewItems.length })}
               </span>
             )}
@@ -429,8 +429,8 @@ export function ProductImageCropDialog({
             the header, where it ran into the close button — and it belongs next
             to the thumbnails it steps through anyway. */}
         {showThumbnailStrip && (
-          <div className="bg-muted/40 flex items-center gap-4 border-y px-6 py-2.5">
-            <div className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto">
+          <div className="bg-muted flex items-center gap-xl edge-y-s px-xxl py-l">
+            <div className="flex min-w-0 flex-1 gap-s overflow-x-auto">
               {items.map((item, index) => {
                 const isActive = index === selectedIndex;
                 return (
@@ -438,7 +438,7 @@ export function ProductImageCropDialog({
                     key={item.id}
                     type="button"
                     onClick={() => onSelectIndex(index)}
-                    className={`relative size-11 shrink-0 overflow-hidden rounded-lg border-2 transition-all sm:size-12 ${
+                    className={`relative size-11 shrink-0 overflow-hidden corner-m edge-m transition-all sm:size-12 ${
                       isActive
                         ? "border-primary ring-primary/20 scale-[1.04] ring-2"
                         : "border-transparent opacity-60 hover:opacity-100"
@@ -451,14 +451,14 @@ export function ProductImageCropDialog({
                       className="size-full object-cover"
                     />
                     {item.resultMode === "cropped" && (
-                      <div className="bg-primary absolute right-0.5 bottom-0.5 size-2 rounded-full shadow-sm" />
+                      <div className="bg-primary absolute right-0.5 bottom-0.5 size-2 corner-full shadow-card" />
                     )}
                   </button>
                 );
               })}
             </div>
 
-            <div className="flex shrink-0 items-center gap-1">
+            <div className="flex shrink-0 items-center gap-xs">
               <Button
                 variant="ghost"
                 size="icon-sm"
@@ -468,7 +468,7 @@ export function ProductImageCropDialog({
               >
                 <ChevronLeftIcon className="size-4" />
               </Button>
-              <span className="text-muted-foreground text-xs font-medium whitespace-nowrap tabular-nums">
+              <span className="text-muted-foreground text-body-s font-medium whitespace-nowrap tabular-nums">
                 {t("cropCounter", {
                   current: selectedIndex + 1,
                   total: items.length,
@@ -494,8 +494,8 @@ export function ProductImageCropDialog({
         <DialogPanel
           className={cn(
             "flex flex-col",
-            isEditorShell && "p-0!",
-            showThumbnailStrip && !isEditorShell && "pt-5!",
+            isEditorShell && "p-zero!",
+            showThumbnailStrip && !isEditorShell && "pt-xxl!",
           )}
         >
           <AnimatePresence mode="wait" initial={false}>
@@ -508,7 +508,7 @@ export function ProductImageCropDialog({
               transition={{ duration: 0.22, ease: VIEW_EASE }}
             >
               {view === "empty" && (
-                <div className="text-muted-foreground flex min-h-40 flex-1 items-center justify-center gap-2">
+                <div className="text-muted-foreground flex min-h-40 flex-1 items-center justify-center gap-m">
                   <ImageIcon className="size-5" />
                   <span>{t("cropNoImage")}</span>
                 </div>
@@ -517,8 +517,8 @@ export function ProductImageCropDialog({
               {/* The editor's canvas, still empty: the photo drops into a frame
                   that is already there instead of arriving with the frame. */}
               {view === "loading" && (
-                <div className="flex min-h-[40vh] flex-1 items-center justify-center bg-zinc-950 lg:min-h-[55vh]">
-                  <Spinner className="size-6 text-white/70" />
+                <div className="flex min-h-[40vh] flex-1 items-center justify-center bg-stage lg:min-h-[55vh]">
+                  <Spinner className="size-6 text-stage-foreground/70" />
                 </div>
               )}
 
@@ -538,7 +538,14 @@ export function ProductImageCropDialog({
                   <div className="h-fit shrink-0 flex-col md:flex-1">
                     {/* Crop area — full dark, overflow-hidden clips the 9999px
                         box-shadow overlay */}
-                    <div className="flex min-h-[40vh] flex-1 items-center justify-center overflow-hidden bg-zinc-950 p-3 sm:p-4 lg:min-h-0">
+                    <div
+                      className={cn(
+                        "flex min-h-[40vh] flex-1 items-center justify-center overflow-hidden",
+                        "p-l",
+                        "bg-stage",
+                        "sm:p-xl lg:min-h-0",
+                      )}
+                    >
                       <ReactCrop
                         crop={displayCrop}
                         keepSelection
@@ -564,7 +571,13 @@ export function ProductImageCropDialog({
                     </div>
 
                     {/* Compact toolbar */}
-                    <div className="flex items-center gap-2 border-t px-3 py-2 sm:gap-3 sm:px-4 sm:py-2.5">
+                    <div
+                      className={cn(
+                        "flex items-center gap-m",
+                        "edge-t-s px-l py-m",
+                        "sm:gap-l sm:px-xl sm:py-l",
+                      )}
+                    >
                       <Button
                         variant="ghost"
                         size="icon-sm"
@@ -598,11 +611,11 @@ export function ProductImageCropDialog({
                         <ZoomInIcon className="size-3.5" />
                       </Button>
 
-                      <span className="text-muted-foreground hidden text-xs font-medium tabular-nums sm:inline">
+                      <span className="text-muted-foreground hidden text-body-s font-medium tabular-nums sm:inline">
                         {currentItem.cropSizePercent}%
                       </span>
 
-                      <div className="bg-border mx-0.5 hidden h-5 w-px sm:block" />
+                      <div className="bg-border mx-xxs hidden h-5 w-px sm:block" />
 
                       <input
                         ref={replaceImageInputRef}
@@ -617,7 +630,7 @@ export function ProductImageCropDialog({
                         size="sm"
                         onClick={handleReplaceImage}
                         disabled={isUploading}
-                        className="text-muted-foreground hover:text-foreground gap-1.5"
+                        className="text-muted-foreground hover:text-foreground gap-s"
                       >
                         <RefreshCcwIcon className="size-3.5" />
                         <span className="hidden sm:inline">{tCommon("edit")}</span>
@@ -636,20 +649,26 @@ export function ProductImageCropDialog({
               )}
 
               {(view === "failed" || view === "cancelled") && aiSession && (
-                <div className="space-y-4">
-                  <div className="flex items-start gap-3">
-                    <span className="bg-muted text-muted-foreground flex size-9 shrink-0 items-center justify-center rounded-full">
+                <div className="space-y-xl">
+                  <div className="flex items-start gap-l">
+                    <span
+                      className={cn(
+                        "flex size-9 shrink-0 items-center justify-center",
+                        "corner-full",
+                        "bg-muted text-muted-foreground",
+                      )}
+                    >
                       {view === "cancelled" ? (
                         <CircleSlashIcon className="size-4" />
                       ) : (
                         <TriangleAlertIcon className="size-4" />
                       )}
                     </span>
-                    <div className="space-y-1">
-                      <p className="text-sm font-medium">
+                    <div className="space-y-xs">
+                      <p className="text-body-m font-medium">
                         {t(view === "cancelled" ? "aiCancelledTitle" : "aiProcessingFailedTitle")}
                       </p>
-                      <p className="text-muted-foreground text-xs leading-relaxed">
+                      <p className="text-muted-foreground text-body-s">
                         {t(
                           view === "cancelled"
                             ? "aiCancelledDescription"
@@ -685,10 +704,11 @@ export function ProductImageCropDialog({
                 {/* The real choices are the cards above; the footer only carries
                   the batch shortcut and the two ways out. */}
                 <Button
+                  data-dismiss
                   variant="ghost"
                   onClick={onClose}
                   disabled={isUploading}
-                  className="text-muted-foreground hover:text-foreground sm:mr-auto"
+                  className="text-muted-foreground hover:text-foreground"
                 >
                   {tCommon("cancel")}
                 </Button>
@@ -731,10 +751,11 @@ export function ProductImageCropDialog({
                   </Button>
                 ) : (
                   <Button
+                    data-dismiss
                     variant="ghost"
                     onClick={onClose}
                     disabled={isUploading}
-                    className="text-muted-foreground hover:text-foreground sm:mr-auto"
+                    className="text-muted-foreground hover:text-foreground"
                   >
                     {tCommon("cancel")}
                   </Button>
@@ -782,10 +803,11 @@ export function ProductImageCropDialog({
                 {/* Cancelling is the way out, so it takes the leading slot;
                     continuing in the background is the encouraged path. */}
                 <Button
+                  data-dismiss
                   variant="ghost"
                   onClick={imageEnhance.cancelRun}
                   isPending={imageEnhance.isCancelling}
-                  className="text-muted-foreground hover:text-foreground sm:mr-auto"
+                  className="text-muted-foreground hover:text-foreground"
                 >
                   {tCommon("cancel")}
                 </Button>
@@ -818,9 +840,10 @@ export function ProductImageCropDialog({
             {(view === "failed" || view === "cancelled") && (
               <>
                 <Button
+                  data-dismiss
                   variant="ghost"
                   onClick={onClose}
-                  className="text-muted-foreground hover:text-foreground sm:mr-auto"
+                  className="text-muted-foreground hover:text-foreground"
                 >
                   {t("aiProcessingClose")}
                 </Button>
@@ -892,13 +915,20 @@ function ChoiceStepBody({
   const { credits } = imageEnhance;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-xl">
       {/* Side by side once there is room: the preview is what the choice is
           about, so it stays visible while the options are read. */}
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-stretch lg:gap-6">
+      <div className="grid gap-xl lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-stretch lg:gap-xxl">
         {/* `self-start` keeps the 4:3 box intact: only the options column ever
             stretches to match, never the preview. */}
-        <div className="bg-muted/30 relative aspect-4/3 max-h-[38vh] w-full overflow-hidden rounded-xl border lg:max-h-[46vh] lg:self-start">
+        <div
+          className={cn(
+            "relative aspect-4/3 max-h-[38vh] w-full overflow-hidden",
+            "corner-l edge-s",
+            "bg-muted",
+            "lg:max-h-[46vh] lg:self-start",
+          )}
+        >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={item.originalDataUrl}
@@ -909,7 +939,7 @@ function ChoiceStepBody({
 
         {/* `auto-rows-fr` + full height: the cards split the preview's height
             evenly, so they all match and the column ends flush with the image. */}
-        <div className="grid auto-rows-fr gap-2 lg:h-full">
+        <div className="grid auto-rows-fr gap-m lg:h-full">
           <IntentOption
             tone="ai"
             icon={SparklesIcon}
@@ -962,14 +992,17 @@ function ChoiceStepBody({
 }
 
 /**
- * The badge palette, borrowed: the icons then read as the same family as the
- * credit chips sitting on the very same cards.
+ * The status palette, borrowed the way the IconTile primitive pairs it (the
+ * soft wash, the -text ink): the icons read as the same family as the app's
+ * other tinted tiles.
  */
-const INTENT_TONES = {
-  ai: "bg-badge-submitted-background text-badge-submitted-foreground",
-  background: "bg-badge-progress-background text-badge-progress-foreground",
-  neutral: "bg-badge-gray-background text-badge-gray-foreground",
-} as const;
+type IntentTone = "ai" | "background" | "neutral";
+
+const INTENT_TONES: Record<IntentTone, string> = {
+  ai: "bg-reservation-quote-soft text-reservation-quote-text",
+  background: "bg-reservation-ongoing-soft text-reservation-ongoing-text",
+  neutral: "bg-muted text-muted-foreground",
+};
 
 interface IntentOptionProps {
   icon: ComponentType<{ className?: string }>;
@@ -977,7 +1010,7 @@ interface IntentOptionProps {
   description: string;
   onClick: () => void;
   disabled?: boolean;
-  tone?: keyof typeof INTENT_TONES;
+  tone?: IntentTone;
   /** Rendered as a sibling of the button: a tooltip trigger must not nest. */
   chip?: ReactNode;
   /** Same rule as the chip — an interactive element inside a button is invalid. */
@@ -1000,7 +1033,10 @@ function IntentOption({
         // The floor keeps the chip and the help button from crowding the
         // wrapped description on narrow screens, where nothing stretches the
         // card. Past `lg` the column already matches the preview's height.
-        "relative flex h-full min-h-24 w-full items-center gap-3 rounded-xl border p-3.5 text-left lg:min-h-0",
+        "relative flex h-full min-h-24 w-full items-center gap-l",
+        "corner-l edge-s p-xl",
+        "text-left",
+        "lg:min-h-0",
         "transition-[border-color,background-color,box-shadow,transform] duration-200 ease-[cubic-bezier(0.19,1,0.22,1)]",
         "border-border hover:border-muted-foreground/40 hover:bg-accent/40",
         // Press feedback is felt, not seen. Direct child only: pressing the
@@ -1017,16 +1053,14 @@ function IntentOption({
         onClick={onClick}
         disabled={disabled}
         aria-label={title}
-        className="focus-visible:ring-ring absolute inset-0 cursor-pointer rounded-xl outline-none focus-visible:ring-2"
+        className="focus-visible:ring-ring absolute inset-0 cursor-pointer corner-l outline-none focus-visible:ring-2"
       />
 
       <DashboardIconTile icon={icon} className={INTENT_TONES[tone]} />
 
       <span className="min-w-0 flex-1">
-        <span className="block text-sm font-medium">{title}</span>
-        <span className="text-muted-foreground mt-0.5 block text-xs leading-relaxed">
-          {description}
-        </span>
+        <span className="block text-body-m font-medium">{title}</span>
+        <span className="text-muted-foreground mt-xxs block text-body-s">{description}</span>
       </span>
 
       {/* Positioned, so they paint above the stretched target and keep their
@@ -1048,8 +1082,14 @@ function ProcessingBody({
   const { batchProgress } = imageEnhance;
 
   return (
-    <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:items-stretch sm:gap-6">
-      <div className="bg-muted/30 relative aspect-4/3 max-h-[32vh] w-full overflow-hidden rounded-xl border">
+    <div className="grid gap-xl sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:items-stretch sm:gap-xxl">
+      <div
+        className={cn(
+          "relative aspect-4/3 max-h-[32vh] w-full overflow-hidden",
+          "corner-l edge-s",
+          "bg-muted",
+        )}
+      >
         {/* Slightly scaled so the blur never reveals hard edges. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
@@ -1065,10 +1105,10 @@ function ProcessingBody({
 
       {/* Centred rather than top-aligned: the steps are shorter than the
           preview, and a gap split evenly reads as intentional. */}
-      <div className="flex flex-col justify-center gap-5">
+      <div className="flex flex-col justify-center gap-xxl">
         {batchProgress && (
-          <div className="space-y-2">
-            <p className="text-muted-foreground text-xs font-medium tabular-nums">
+          <div className="space-y-m">
+            <p className="text-muted-foreground text-body-s font-medium tabular-nums">
               {t("aiEnhanceBatchProgress", {
                 current: batchProgress.current,
                 total: batchProgress.total,
@@ -1076,12 +1116,12 @@ function ProcessingBody({
             </p>
             {/* One segment per photo: "where am I in the batch" at a glance,
                 which the counter alone only spells out. */}
-            <div className="flex gap-1" aria-hidden="true">
+            <div className="flex gap-xs" aria-hidden="true">
               {Array.from({ length: batchProgress.total }, (_, index) => (
                 <span
                   key={index}
                   className={cn(
-                    "h-1.5 flex-1 rounded-full transition-colors duration-300",
+                    "h-1.5 flex-1 corner-full transition-colors duration-300",
                     index < batchProgress.current - 1 && "bg-primary",
                     index === batchProgress.current - 1 &&
                       "bg-primary/40 motion-safe:animate-pulse",

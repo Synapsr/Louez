@@ -1,32 +1,35 @@
 # Louez — direction artistique
 
 Back-office (tableau de bord, mise en route, connexion). Les boutiques gardent la palette de chaque loueur.
-Le code vit dans `packages/ui/src/styles/globals.css`, sections « Louez — the back-office art direction », « Lumières » et « Formes ». La portée est `.theme-lagon`, nom historique de la portée du back-office.
+Le code vit dans `packages/ui/src/styles/globals.css`, sections « Louez — the back-office art direction », « Ciels » et « Formes ». La portée est `.theme-lagon`, nom historique de la portée du back-office.
 
 ## L'idée
 
 Un outil calme, net et technique, avec des moments de lumière.
-L'interface est en noir et blanc, sur une pierre chaude. La marque passe par des dégradés à grain saturés, posés rarement : connexion, bannières, états vides, assistant.
+L'interface est en noir et blanc, sur une pierre chaude. La marque passe par des dégradés à grain saturés, posés rarement : connexion, bannières, assistant.
 L'inspiration est ElevenLabs : peu de couleur dans l'interface, de la couleur dans les images, des contrôles en pilule et une finition plate.
 
 ## Couleurs : l'encre partout, la couleur pour les notifications
 
 | Rôle | Jeton | Valeur | Sert à |
 | --- | --- | --- | --- |
-| **Encre** | `--action`, `--primary`, `--foreground`, `--ring` | `#100e0b` (clair) / `#f3f1ed` (sombre) | Les actions principales, **et le choisi** : page en cours, jour choisi, case cochée, lien, focus |
-| **Pierre** | `--pierre-*` | `#f3f1ed` (sol), `#6e6b68` (texte secondaire) | Le sol de la navigation et du cadre, les survols, les puits, les bordures, les lavis de sélection |
-| **Notification** (Outremer) | `--notification` | `#4435f8` (clair) / `#5d6aff` (sombre) | **Uniquement les notifications** : le point de la cloche, les compteurs des onglets, les points « non lu », la pastille « nouveau » |
+| **Encre** | `--primary`, `--foreground`, `--ring` (survol : `--primary-hover`) | `#100e0b` (clair) / `#f3f1ed` (sombre) | Les actions principales, **et le choisi** : page en cours, jour choisi, case cochée, lien, focus |
+| **Pierre** | `--neutral-1` à `--neutral-10` (Graphical), lus par `--background`, `--card`, `--muted`, `--muted-foreground`, `--border`, `--input`, `--control` | `#f3f1ed` (sol), `#6e6b68` (texte secondaire) | Le sol de la navigation et du cadre, les zones, les bordures, le bord des cases et interrupteurs (`--neutral-7`) |
+| **Survol** | `--accent` = `--neutral-10-transparent` | l'encre à 5 % (clair) / 8 % (sombre), translucide | Le survol des boutons fantômes, des lignes de menu et de navigation, des onglets : visible sur le blanc comme sur la pierre |
+| **Notification** (Outremer) | `--info` = `--color-1` ; en texte `--info-ink` | `#4435f8` (clair) / `#5d6aff` (sombre) ; texte sombre `#879bff` | **Uniquement les notifications** : le point de la cloche, les compteurs des onglets, les points « non lu », la pastille « nouveau » |
 
 Règles :
-- Survol = pierre. Choisi = encre (ou pierre plus foncée pour une surface). Action = encre. Notification = Outremer.
-- La couleur de l'interface ne vient plus que des Lumières (bannières, Nouveautés, avatars, orbe) et des notifications.
+- Survol = le calque d'encre translucide (`--accent`). Choisi = encre (ou pierre plus foncée pour une surface). Action = encre. Notification = Outremer.
+- La couleur de l'interface ne vient plus que des Ciels (en-têtes, bannières, Nouveautés, avatars), de l'orbe et des notifications.
 - Les couleurs d'état (succès, attention, erreur, information, statuts de réservation) restent sémantiques, en pastilles douces. Les graphiques gardent leurs couleurs de données.
+- Une couleur d'état écrite en **texte** prend son encre : `--success-ink`, `--warning-ink`, `--destructive-ink`, `--info-ink` (`text-success`, `text-warning`, `text-destructive` et `text-info` les lisent déjà). Le jour, le remplissage mêlé de noir (vert 80 %, ambre 65 %, rouge 85 %) ; la nuit, vert et ambre tels quels, rouge et Outremer mêlés de blanc. Fonds, bordures et icônes gardent le remplissage vif.
+- Toutes les couleurs du back-office viennent des 14 de Graphical par mode (`--color-1`, `--neutral-1` à `--neutral-10`, `--success`, `--warning`, `--error`) ou d'un `color-mix` de celles-ci : une retouche dans l'éditeur atteint l'écran.
 - Les tuiles d'icônes qui nomment une section sont en pierre, icône encre. Seule une alerte garde son rouge.
 - Une action peut prendre la couleur « attention » quand elle passe outre un avertissement (confirmer un départ malgré une réserve).
 - Un lien dans un paragraphe est souligné (le soulignement, pas la couleur, le distingue). Un lien seul se reconnaît à sa place et à sa flèche.
 - Aujourd'hui, dans un calendrier, est souligné (un disque voudrait dire « choisi »).
 
-Contrastes mesurés : texte sur blanc 19:1 ; texte secondaire 5,3:1 sur blanc et 4,7:1 sur le sol ; blanc sur Outremer 600 6,8:1.
+Contrastes mesurés : texte sur blanc 19:1 ; texte secondaire 5,3:1 sur blanc et 4,7:1 sur le sol ; blanc sur Outremer (`--color-1`) 6,8:1.
 
 ## Badges et statuts
 
@@ -38,16 +41,16 @@ Une seule forme pour toutes les pastilles : pilule de 22 px, texte 12 px en 500,
 | **Fait** | Pierre, texte encre, **icône** en encre secondaire | Par téléphone, Marketplace, Payé, Contrat signé |
 | **À faire** | **Lavis** attention ou erreur, texte et icône de la même teinte | Contrat non signé, Partiel, Non payé |
 
-Couleurs des points (teintes prises dans les Lumières) :
+Couleurs des points (les teintes d'aujourd'hui, gardées telles quelles ; un sélecteur réservé au dev, `?statuts=`, compare les propositions ; entre parenthèses, le ciel que porte la carte d'état) :
 
 | État | Point |
 | --- | --- |
-| En attente, à vérifier | ambre (Soleil) |
-| Devis envoyé | violet (Lavande) |
-| Confirmée | vert (Menthe) |
-| En cours | bleu (Glacier) |
+| En attente, à vérifier | ambre (ambre) |
+| Devis envoyé | violet (violet) |
+| Confirmée | vert (jade) |
+| En cours | bleu (bleu) |
 | Terminée, expirée, devis refusé | pierre neutre |
-| Annulée, refusée | rouge (Rubis) |
+| Annulée, refusée | rouge (grenat) |
 
 - Le libellé dit toujours l'état : la couleur ne fait qu'aider à repérer. Libellés en encre sur pierre (16:1 environ) ; les lavis gardent les teintes d'alerte mises au niveau AA lors de l'audit du 30/11.
 - Les compteurs des onglets restent petits et neutres ; seul « En attente » non nul prend la couleur Notification.
@@ -98,11 +101,18 @@ Jour choisi : disque encre. Période : lavis pierre. Aujourd'hui : chiffre souli
 
 ## Élévation
 
-Plat.
-- `shadow-card` : un filet.
-- `shadow-raised` (menus, popovers) : anneau d'un demi-pixel et ombre neutre douce.
-- `shadow-overlay` (dialogues) : la même, plus profonde.
+Plat. Cinq niveaux, pas un de plus :
+- `shadow-none` : rien.
+- `shadow-hairline` (survol : `shadow-hairline-hover`) : le bord d'un contrôle sans bordure ou d'un cadre en creux, un anneau d'un demi-pixel et un souffle d'ombre.
+- `shadow-card` : une surface au repos, un filet de la couleur des séparateurs (`--border`).
+- `shadow-raised` : le survol qui soulève, les menus, popovers, selects et toasts ; anneau d'un demi-pixel et ombre neutre douce.
+- `shadow-overlay` : dialogues, panneaux, tiroirs, palette de commandes, barres flottantes, ce qui se pose sur une photo ; la même, plus profonde.
+- `shadow-key`, la seule exception : la clé blanche (`IconTile` `key`, `DialogIcon`, `StatusCover`).
 - Jamais d'ombre colorée.
+
+Le panneau Shadows de l'éditeur Graphical règle le back-office de jour : ses `s`, `m` et `l` nourrissent `hairline`, `raised` et `overlay` sous leur anneau. La nuit, les ombres restent écrites à la main dans `globals.css` (une ombre Graphical n'a qu'une opacité pour les deux modes ; sur fond sombre il faut 60 à 75 %). Les boutiques gardent les leurs, écrites par Louez.
+
+Exceptions documentées, hors échelle exprès : les bords teintés (tuile de la rangée d'accueil, anneau `tile-tone` des dialogues, bord `currentColor` de la frise) ; les `drop-shadow` sur des formes dessinées (barre d'onglets mobile, épingle de carte, aperçu de boutique) ; les modules CSS d'illustration (`feature-intro`, mascotte IA, visuel du conseiller) ; le mouvement et les outils de `app/globals.css` (halo IA, pulsation, recadrage) ; l'anneau intérieur des photos (`shared-image`) et le bord intérieur des pastilles de couleur. Le focus et la sélection sont des anneaux, pas de l'élévation.
 
 ## Mise en page
 
@@ -110,47 +120,97 @@ Deux tons : le **sol** (pierre, `--sidebar`) porte la navigation et le cadre ; l
 La navigation n'a ni carte ni verre. Ses icônes sont au trait (Nucleo UI Outline 18).
 - **Page en cours** : la pierre deux crans plus foncée (`--sidebar-current`, 7,5 % d'encre ; 10 % de blanc la nuit), libellé en 500, icône encre. Le survol est un cran (4,5 %).
   - Accessibilité : l'état ne repose pas sur une teinte. L'icône passe de la pierre à l'encre (3,6:1 entre les deux états), le libellé prend du poids, l'entrée porte `aria-current="page"`. Dans le rail, la section porte l'état quand la page en cours est une de ses sous-pages. Focus : anneau encre.
-- **Boutique** : une carte de la pierre elle-même, un cran plus foncée et cernée d'un filet, soulevée au survol et menu ouvert ; le logo est dans une tuile blanche avec son anneau.
-- **Mise en route** : une carte sur sa propre Lumière sombre et chaude, **Éveil** (`sky-eveil` : terre d'ombre → rouille → terre cuite, la chaleur de la pierre), texte blanc (blanc à 75 % : 7:1 et plus), arc de l'anneau blanc. La même image le jour et la nuit.
+- **Boutique** : une carte de la pierre elle-même, un cran plus foncée et cernée d'un filet ; au survol et menu ouvert, seul le filet fonce ; le logo est dans une tuile blanche avec son anneau.
+- **Mise en route** : une carte sur son propre ciel chaud, le Ciel **Terre cuite** vivant (la chaleur de la pierre) sous un voile terre d'ombre, texte blanc (blanc à 75 % compris, mesuré au pixel le plus clair), arc de l'anneau blanc. La même image le jour et la nuit.
 - **Recherche** de l'en-tête : un champ blanc avec son anneau d'un demi-pixel (la pilule `outline`), pour ne pas se lire comme un trou vers la pierre.
 
-## Lumières — les dégradés de la marque
+## Règles de composition
 
-Des dégradés flous, filés et grainés, **posés et ternes** : des couleurs sourdes, sombres d'un côté, os ou sable de l'autre, dans des accords inattendus (pétrole et sable, aubergine et pêche, terre d'ombre et ocre, sauge et moutarde). L'étalon est **Éveil**, la Lumière de Mise en route. Jamais de couleur pure ni de blanc franc. Chacun fait environ 20 Ko (`apps/web/public/images/textures/`), sous un grain vivant : une tuile de bruit en `overlay` qui reste nette à toutes les tailles.
+Les règles tirées des retours de Téo du 10 déc. 2026. Le principe : **l'œil avant la règle mathématique**, pour une interface dense calée sur une grille. Elles valent pour chaque écran et chaque composant, et seront complétées au fil des retours.
 
-| Lumière | Classe | Couleurs | Moments |
-| --- | --- | --- | --- |
-| **Aube** | `sky sky-blue` | pétrole → sauge → ocre sable → argile | Connexion, arrivée, boutique, nouveautés |
-| **Prisme** | `sky sky-pink` | aubergine → mauve poudré → os → ardoise | L'assistant IA |
-| **Braise** | `sky sky-green` | terre d'ombre → cuir → ocre → lin | Argent, abonnement, offres |
-| **Minuit** | `sky sky-night` | encre → ardoise → gris os | Moments sombres |
-| **Nacre** | `sky sky-nacre` | lilas, pêche, sauge, presque blancs | Sous du texte courant (conversation vide de l'assistant) : texte secondaire ≥ 4,5:1 |
+**Alignement**
+- **Optique d'abord.** On aligne le dessin (l'encre de l'icône), pas la zone cliquable. Le glyphe d'un bouton-icône est à la même distance du bord que le bord du bouton d'en face. Un glyphe étroit (chevron) reçoit plus de marge. Les symboles ⌘ ⌥ ⇧ ⌃ sont agrandis à la hauteur des capitales. Une icône fine et grise prend une taille de plus.
+- **Colonnes communes.** Une colonne de tête (marque du logo, tuile de boutique, icônes de navigation et de menu) et une colonne de fin (badges, compteurs, chevrons). Un badge qui coiffe un bloc (Ultra) finit sur le bord extérieur de ce bloc.
+- **Axes communs.** Une rangée se centre sur la bande voisine : la ligne du logo sur l'en-tête du contenu.
+- **En-tête de page.** Les boutons se centrent verticalement sur le bloc titre + description, jamais calés sur le haut du titre (`PageHeader` le fait seul). Le lien de retour se pose au-dessus de l'en-tête, hors de ce bloc.
 
-### Horizons — les bannières
+**Espacement**
+- **Marges égales.** Un conteneur ou une rangée a la même marge sur ses quatre côtés.
+- **Une vignette à la hauteur de son texte.** Une tuile ou un avatar à côté de deux lignes de texte fait leur hauteur exacte (`line-m` + `line-s`), pour que la marge du haut égale celle de gauche.
+- **Dense.** Peu de marge dans un élément, plus d'écart entre les éléments qu'en eux. Le rail replié reste serré.
+- **Jamais** de chevauchement, d'élément coupé ni de défilement horizontal.
 
-Des Lumières dessinées en panoramique (`sky sky-horizon sky-horizon-aube|prisme|braise`), dans la direction de la Pivoine : une diagonale en nuées filées, profonde en haut à gauche sous le texte, qui s'ouvre vers un coin clair en bas à droite, sous la clé. Une seule famille de teintes, sourde : Aube pétrole → sauge → sable → argile ; Prisme aubergine → mauve → os → pêche ; Braise terre d'ombre → cuir → ocre → lin. L'image est étirée à la carte, jamais rognée. Une seule image sert le jour et la nuit (la nuit, le voile des Lumières l'atténue d'un cran).
-- Le texte se pose en blanc (`sky-words`), mesuré au pixel le plus clair de sa colonne : 9,9:1 (Aube), 10,7:1 (Prisme), 10,6:1 (Braise) pour le titre ; le texte secondaire est blanc à 78 %. Les boutons et badges posés dessus retrouvent l'encre de la page.
-- Sur téléphone, la Lumière redevient une bande au-dessus du texte, qui se lit en encre sur la carte blanche.
+**Rayons**
+- **Concentriques.** Un enfant arrondi dans un parent arrondi et rembourré prend le rayon du parent moins la marge, au minimum `corner-s`.
+- Jamais de pilule ou de disque dans un rectangle : un bouton dans une carte ou une rangée est un rectangle arrondi.
+- Une forme ne change pas d'un état à l'autre : un bouton scindé garde ses angles extérieurs au survol, pressé et ouvert.
 
-### La collection — une Lumière par carte
+**Fenêtres (dialogue, alerte, panneau, tiroir)**
+- **La sortie à gauche.** Dans un pied en ligne, le bouton qui sort sans agir (Fermer, Annuler, Plus tard) est au bord gauche, l'action ou les actions à droite ; une confirmation destructive garde Annuler à gauche, le rouge à droite. Un bouton seul reste à droite. Dans un tiroir de filtres, Réinitialiser (qui ferme aussi) prend la place de gauche, Appliquer reste à droite. Sur téléphone, les boutons s'empilent, l'action en haut. Le pied le fait seul (`lib/modal-footer.ts`) : un `DialogClose`, `AlertDialogClose`, `SheetClose` ou `DrawerClose` y va de lui-même, un `Button` simple qui annule porte `data-dismiss`.
+- **24 px au-dessus du pied.** La dernière ligne du contenu garde la marge latérale de la fenêtre (24 px) au-dessus de la bande du pied, ou au-dessus des boutons d'un pied sans bande.
 
-Douze Lumières de plus, toutes sourdes : Lagune (pétrole, sable), Glacier (ardoise, os), Aurore (forêt, sauge, prune), Pivoine (lie-de-vin, rose poudré), Menthe (sauge, moutarde pâle), Terre (terre d'ombre, lin, lilas gris), Orage (graphite), Lavande (violet gris, argile), Corail (rouille, sable), Soleil (moutarde, lilas gris), Cobalt (encre bleue, os), Rubis (sang de bœuf, taupe) (`sky sky-<nom>`).
-- **Nouveautés** : chaque annonce sans vidéo ni image a sa propre Lumière, choisie par sa place dans le journal (elle la garde quel que soit le filtre, et deux voisines ne se ressemblent jamais). Une annonce avec une démo montre la démo, sans dégradé. C'est la seule page où plusieurs Lumières se côtoient.
-- **Avatars** : une personne sans photo reçoit un fragment, agrandi cinq fois, d'une Lumière douce (une ou deux teintes qui se fondent, jamais l'arc-en-ciel), choisi par son identifiant, avec le grain.
+**Raccourcis et infobulles**
+- **Tout raccourci est un `Kbd`.** Une combinaison avec modificateur tient dans une touche (« ⌘ K ») ; une séquence prend une touche par lettre (« N » « R »).
+- Le même écart sépare toujours le libellé de la touche (`TooltipContent shortcut`, `MenuShortcut`). Dans un champ, la touche est au bout.
+- **Tout bouton-icône a une infobulle** qui le nomme, avec son raccourci s'il en a un.
+
+**Survol**
+- **Toute la rangée.** Le survol couvre la rangée entière, actions de fin comprises (le bouton copier vit dans le survol).
+- **Le même partout dans un menu.** Ce qui réagit au survol mène quelque part : sinon, pas de survol. L'en-tête du menu de compte est le lien vers le compte.
+- **Visible mais discret.** Sur une surface teintée, un voile d'encre à 10 %, pas un fond aussi clair que la surface. Une carte ne se soulève pas : seul son filet fonce.
+
+**Cohérence**
+- Les icônes d'une même barre ont la même taille visuelle.
+- Dans une carte, l'action principale prend toute la largeur.
+- **Photos de produit en 4:3 partout**, vignettes comprises (à la hauteur du texte voisin).
+- Les compteurs dans un onglet ou un libellé restent des pastilles rondes : une pilule dans une pilule est concentrique.
+- On réutilise ce qui existe : le logo de la page de connexion, les jetons d'espacement et de rayon.
+
+**Pour les agents**
+- Vérifier dans le navigateur, chiffres à l'appui : marges calculées des quatre côtés, rayons du parent et de l'enfant, boîtes de l'encre, centres.
+- Vérifier en clair et en sombre, barre dépliée et repliée, au repos, au survol et ouvert.
+
+## États vides
+
+Le modèle est celui de l'accueil (`HomeEmptyState`), démontré dans le design system (Motifs Louez → États vides).
+- **Le dessin de ce qui remplira la carte** : `EmptyIllustration` (`@louez/ui`), 360 × 225 dessiné à 1:1, des pièces de l'app en squelette sur une grille qui s'efface vers les bords. Quatre variantes : `requests` (rangées de demandes, photo 4:3), `day` (la semaine et l'agenda du jour), `calendar` (le mois), `list` (toute autre liste). Une variante qui manque se dessine dans le même kit, pas ailleurs.
+- **Une seule pièce mise en avant**, en encre à 78 % (comme la page en cours de la navigation) ; les autres reculent en descendant. Seule couleur : le nombre en Outremer sur son coin, comme les compteurs de la navigation.
+- **Un titre, une phrase**, serrés sous le dessin qui porte son propre air (`gap-xs`) : titre `body-l` gras, phrase en muted.
+- **Au plus une action, discrète** : un bouton `outline`, seulement si elle aide. L'action principale vit dans l'en-tête de la page.
+- **Plus de tuile** : ni clé blanche, ni ombre, ni bordure autour du média, ni ciel (plusieurs cartes peuvent être vides à la fois). Le dessin est décoratif (`aria-hidden`) : le titre dit l'état.
+
+## Ciels — les ciels de la marque
+
+Les treize Ciels de Matière (`apps/web/lib/matieres/ciels.ts`), chacun en trois teintes (départ, lumière, fin) : Braise (orange, ciel pâle, bleu), Prune (lie-de-vin, rose, aubergine), Jade (vert jade, menthe, pétrole nuit), Violet (violet, lilas, nuit), Mousse (mousse, sauge claire, forêt), Outremer (outremer, bleu clair, nuit), Bleu (bleu, ciel, nuit), Lagon (pétrole, turquoise pâle, nuit), Ambre (ambre, sable, brun), Terre cuite (rouille, pêche, brun), Corail (corail, saumon pâle, nuit), Grenat (grenat, rose poudré, nuit), Ardoise (ardoise, gris bleu clair, nuit). Les anciennes Lumières (Aube, Prisme, Braise, Minuit, Nacre, Éveil, les Horizons et leurs variantes) ne servent plus.
+
+| Moment | Ciel |
+| --- | --- |
+| La boutique, les locations (dialogues, cartes d'offre de Louez, notifications, bienvenue, onboarding) | **Lagon** |
+| L'argent, l'abonnement, les offres (dialogues, carte d'offre reeent, bande de l'abonnement) | **Ambre** |
+| L'assistant IA (dialogues, conversation vide, offre de crédits, carte d'offre des assistants) | **Prune** |
+| Mise en route | **Terre cuite** |
+| Connexion | un ciel tiré au hasard, sauf Braise |
+
+- **Fixe** (partout où plusieurs ciels se côtoient : Nouveautés, avatars, couvertures d'état, notifications, cartes des réglages) : `sky sky-ciel-<nom>` (`sky-ciel-terre-cuite` pour Terre cuite), CSS pur. L'image est la première image du ciel tirée par le runtime Matière, en WebP 960 × 640 (`public/images/textures/ciels/<nom>.webp`) : à refaire quand une palette, une graine ou le look change. Elle ne bouge pas.
+- **Vivant** (en tête d'une vue : en-tête de dialogue, bannière, carte d'offre, Mise en route, Nouveautés, bienvenue, onboarding, conversation vide) : `<Ciel name="…" animated>` (`components/shared/ciel.tsx`) dessine le ciel en WebGL sur la même image fixe, qui sert d'affiche. Le serveur, un système qui demande moins d'animation, un navigateur sans WebGL, une première image sortie vide (noire) ou un contexte perdu en route gardent l'image fixe, qui reste sous le canevas jusqu'à sa première image. Les en-têtes de dialogue le portent par `DialogCielProvider` (posé à la racine du tableau de bord).
+- **Un seul bouge par vue.** Chaque ciel vivant entre dans une pile quand il paraît à l'écran et en sort quand il le quitte ; seul le dernier venu bouge (l'en-tête d'un dialogue sur la page, le héros d'une page sur la carte Mise en route), les autres tiennent leur image.
+- **Toujours le grain.** Fixe ou vivant, le ciel passe sous la même tuile de bruit en `overlay` (`.sky::after`, `grain.png`, 32 %), qui reste nette à toutes les tailles ; le canevas du ciel vivant est posé sous le voile et le grain.
+- **Cartes d'état d'une réservation** : chaque état porte son ciel (voir Compositions).
+- **Nouveautés** : chaque annonce sans vidéo ni image a son propre ciel (douze des treize, sans Braise), choisi par sa place dans le journal (elle le garde quel que soit le filtre, et deux voisines ne se ressemblent jamais). Celle qui ouvre le journal le porte vivant. Une annonce avec une démo montre la démo, sans ciel. C'est la seule page où plusieurs ciels se côtoient en grand.
+- **Avatars** : une personne sans photo reçoit un fragment, agrandi cinq fois, d'un ciel doux (Lagon, Bleu, Prune, Jade, Terre cuite, Violet, Corail, Ambre : une ou deux teintes qui se fondent, jamais l'arc-en-ciel), choisi par son identifiant, avec le grain (22 %).
 
 Règles :
-- Une Lumière par écran au plus, sauf la page Nouveautés.
-- Jamais sous un texte courant. Un texte posé dessus est mesuré au pire pixel, sinon il va sur une pilule ou une carte blanche.
-- `sky-soft` pose un voile clair (lueur plutôt qu'affiche) ; `sky-fade` et `sky-fade-up` fondent la Lumière dans la surface.
-- **Les Lumières vivent**, sans qu'on les touche. Leurs couleurs coulent dans la carte (la lumière, dessinée bien plus grande que sa boîte et rognée, voyage et tourne doucement : 22 s aller puis retour) pendant que leurs teintes respirent de quelques degrés (17 s, hors phase, pour qu'on ne sente jamais la boucle). Deux voisines ne bougent jamais ensemble. Une Lumière qui porte du texte (horizons, Mise en route, connexion, bienvenue, Nacre) coule dans un champ plus étroit : le côté profond reste sous le texte, blanc au-dessus de 10:1 sur toute la boucle. Au survol, elle se penche aussi vers le pointeur (4 %, `SkyPointer`). Transform et filter seulement (le compositeur), immobile si le système demande moins d'animation ; `sky-still` fige une Lumière (les avatars).
-- Le générateur `docs/design/lumieres/lumieres.py` (bruit déformé, interpolation OKLCH, filé anisotrope) et ses réglages `specs.json` produisent des images sans grain ; le grain est ajouté en CSS.
+- Jamais sous un texte courant sans voile. Un texte posé sur un ciel passe sous un voile (`veil` de `<Ciel>`, ou `--sky-veil`), mesuré au pire pixel : 4,5:1 au moins. Sinon il va sur une pilule ou une carte blanche, ou à côté du ciel (cartes d'offre).
+- La nuit, chaque ciel s'assombrit d'un voile (`.dark .sky`, 28 %) ; un voile donné le remplace et porte sa valeur de nuit.
+- Un ciel qui se fond dans la surface (conversation vide, notifications) le fait par un masque sur son élément (`mask-image`), pas par une variante.
 
 ### Compositions
 
-- **Bande de couverture des dialogues** (`<DialogHeader sky>`) : une bande Lumière en haut, qui s'arrête au milieu de la tuile d'icône. Le titre et le texte restent sur blanc. La croix de fermeture est posée sur une pilule blanche.
-- **La clé blanche** (`DialogIcon`, états vides) : une tuile blanche de 16 px, avec un anneau d'un demi-pixel et un souffle d'ombre, qui porte l'**icône verre d'une seule teinte, l'encre des boutons** : l'encre `#100e0b` vue à travers une vitre givrée neutre (comme le jeu d'origine l'était en Outremer) ; la nuit, comme les boutons, l'encre claire sous une vitre fumée sombre. Le relief reste, la couleur appartient aux Lumières. Les pages vides gardent leur composition (le sujet et deux compagnons). Une section vide ou une recherche sans résultat, qui n'ont pas d'icône verre, prennent la même clé avec l'icône au trait en encre (`EmptyKey`, 48 px pour une section). Une seule Lumière par écran, même quand plusieurs cartes sont vides.
-- **Carte d'état d'une réservation** (`StatusCover`) : une bande de la Lumière de l'état en haut de la carte (8 px, concentrique), l'icône de l'état sur la clé blanche à cheval sur son bord, le texte sur la carte blanche. En attente : Soleil ; paiement ou location en cours : Glacier ; confirmée : Menthe ; terminée : Lagune ; annulée ou refusée : Rubis ; devis envoyé : Lavande ; devis refusé : Orage.
-- **Tuiles d'offre de l'accueil** : une fenêtre Lumière pleine (8 px, concentrique à la carte de 16 px), avec la clé blanche flottante.
+- **Bande de couverture des dialogues** (`<DialogHeader sky="lagon" | "ambre" | "prune">`) : une bande de Ciel en haut, vivante, qui s'arrête au milieu de la tuile d'icône. Le titre et le texte restent sur blanc. La croix de fermeture est posée sur une pilule blanche.
+- **En-tête héros des dialogues** (`<DialogHeader sky="prune" layout="hero" heroKey={<Icône />}>`, le dialogue « Connecter votre assistant IA ») : le Ciel vivant remplit tout le haut du dialogue, bord à bord (176 px, 144 px sur téléphone), ses coins hauts suivent ceux du dialogue ; au centre, une clé de verre de 80 px (près de la moitié du ciel ; 64 px sur un écran bas) en lavis blanc à 16 %, flou d'arrière-plan, filet blanc et chute de `shadow-key`, porte l'icône en blanc ; sur téléphone, la poignée de la feuille passe en blanc sur le ciel ; dessous, titre et texte alignés au début, à 24 px des bords comme le reste du corps. Les choix d'un tel dialogue sont des rangées rectangulaires sur un filet (`corner-s`, le plancher concentrique sous les 24 px de marge), leur clé de logo de même ; le survol fonce le filet, rien ne se soulève.
+- **La clé blanche** (`DialogIcon`) : une tuile blanche de 16 px, avec un anneau d'un demi-pixel et un souffle d'ombre, qui porte l'**icône verre d'une seule teinte, l'encre des boutons** : l'encre `#100e0b` vue à travers une vitre givrée neutre (comme le jeu d'origine l'était en Outremer) ; la nuit, comme les boutons, l'encre claire sous une vitre fumée sombre. Le relief reste, la couleur appartient aux Ciels. Les états vides ne la portent plus (voir « États vides ») : les écrans qui ont encore la clé (`EmptyKey`, `DashboardEmptyState`) ou l'illustration de verre (`DashboardPageEmptyState`) passeront au dessin au trait.
+- **Carte d'état d'une réservation** (`StatusCover`) : une bande du ciel de l'état (`sky-ciel-<nom>`) en haut de la carte (8 px, concentrique), l'icône de l'état sur la clé blanche à cheval sur son bord, le texte sur la carte blanche. En attente : Ambre ; paiement ou location en cours : Bleu ; confirmée : Jade ; terminée : Lagon ; annulée ou refusée : Grenat ; devis envoyé : Violet ; devis refusé : Ardoise. La bande porte `data-status-cover="<état>"`, pour qu'une feuille de style de dev puisse changer de ciel par état.
+- **Cartes d'offre de l'accueil** (`HomeOfferTile`) : une carte blanche basse qui ne réagit pas au pointeur ; ses actions sont de vrais boutons `sm` sous les mots, en rectangle arrondi (`corner-s`, jamais de pilule dans la carte), le principal à l'encre, au plus un secondaire ghost (« Plus tard », « Comment c'est calculé », « Le faire avec l'IA »), calés en bas de la carte. Dès 55rem d'accueil, chaque carte prend la moitié de la rangée, sur les colonnes et l'écart des cartes du dessous ; plus étroit, pleine largeur. Deux au plus côte à côte, de même hauteur : titres alignés en haut, boutons en bas. Une carte seule a, à côté d'elle, la dernière entrée des Nouveautés dans la même forme (son ciel, sa catégorie et sa date, un bouton « Voir » outline qui ouvre l'entrée), ou un emplacement vide en pointillé. Une carte **mise en avant** (la réservation test : `FEATURED_HOME_NEXT_STEPS`, `util.next-step.ts`) prend toute la rangée, rien à côté : fenêtre de 336 × 160 px (mêmes 4 px, même coin de 12 px) et vignette élargie, mots limités à `max-w-prose` (65 caractères de la ligne grise), et dès 52rem de carte les boutons au bout de la ligne, centrés sur la hauteur ; plus étroite, elle se lit comme les autres (bande au-dessus des mots sur téléphone). À gauche, une fenêtre de Ciel (Lagon, Prune ou Ambre ; à 4 px du bord, coin concentrique de 12 px, 184 px de large, la hauteur des mots et 120 px au moins) porte une vignette par carte (`home-offer-vignettes.tsx`) : quelques pièces d'interface miniatures et blanches, en texte de 10 px, qui débordent exprès de la fenêtre ; l'abonnement montre deux barres chiffrées (ce que la boutique a payé, le prix du plan TTC), l'écart en pointillé vert, et son titre dit l'économie arrondie à l'euro ; le détail au centime est dans le dialogue « Comment c'est calculé », les places reeent la marque sur sa touche orange avec un compteur. Seul le ciel de la première carte bouge ; le second et celui des Nouveautés restent fixes. À droite, à 16 px partout, le titre en `body-xl` 500 (21 px même sur téléphone : le mot-symbole reeent y reste du grand texte, où #ff5533 passe 3:1) et toujours une ligne grise en `body-m`. Sur téléphone, la fenêtre devient une bande au-dessus des mots. L'attente de reeent garde son ambre plat.
 - **L'orbe de l'assistant, « Minuit »** : un disque d'encre — l'encre des actions — où brille une lumière de la marque (`orb-minuit.webp` : indigo, violet, rose, abricot), sous le grain. Ni reflet ni 3D. Elle vit par sa lumière : au repos, elle fait lentement le tour du disque (18 s) ; au survol, elle monte vers le centre et grandit ; elle tourne vite quand l'assistant réfléchit, enfle quand il parle, s'éteint quand il est fatigué ou en veille. CSS pur, sans WebGL.
 
 ## Mode sombre

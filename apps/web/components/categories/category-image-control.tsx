@@ -1,8 +1,8 @@
 "use client";
 
-import { ImageIcon, Loader2, Upload, X } from "lucide-react";
+import { ImageIcon, Upload, X } from "lucide-react";
 
-import { Button, buttonVariants } from "@louez/ui";
+import { Button, Spinner, buttonVariants } from "@louez/ui";
 
 import { cn } from "@/lib/utils";
 import { IMAGE_UPLOAD_MIME_TYPES } from "@/lib/uploads/image-upload";
@@ -33,12 +33,18 @@ export const CategoryImageControl = ({
   };
 
   return (
-    <div className="space-y-2">
-      <p className="text-sm font-medium">{label}</p>
-      <div className="flex items-center gap-3">
-        <div className="bg-muted/50 flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border">
+    <div className="space-y-m">
+      <p className="text-body-m font-medium">{label}</p>
+      <div className="flex items-center gap-l">
+        <div
+          className={cn(
+            "flex size-12 shrink-0 items-center justify-center overflow-hidden",
+            "corner-m edge-s",
+            "bg-muted",
+          )}
+        >
           {isUploading ? (
-            <Loader2 className="text-muted-foreground size-4 animate-spin" />
+            <Spinner className="text-muted-foreground size-4" />
           ) : imageUrl ? (
             <img src={imageUrl} alt="" className="size-full object-cover" />
           ) : (

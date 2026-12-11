@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { PageHeaderTitle } from "@louez/ui/components/page-header";
 import { ChevronLeftIcon } from "@louez/ui/icons";
 import { cn } from "@louez/utils";
 
@@ -32,11 +33,17 @@ export const SettingsLayoutFrame = ({ children, nav, title }: SettingsLayoutFram
     // From 1024 px the frame fills the visible height (the dashboard scroll area,
     // 76px short of the screen, less its 48px of vertical padding): the title
     // stays put and the menu and the page each scroll on their own.
-    <div className="space-y-4 sm:space-y-6 lg:flex lg:h-[calc(100svh-124px)] lg:flex-col lg:gap-6 lg:space-y-0">
+    <div className="space-y-xl sm:space-y-xxl lg:flex lg:h-[calc(100svh-124px)] lg:flex-col lg:gap-xxl lg:space-y-zero">
       {!isRoot && !isSubPage && (
         <Link
           href={SETTINGS_ROOT_HREF}
-          className="text-primary-ink -ml-1.5 inline-flex min-h-10 items-center gap-0.5 rounded-lg pr-2 text-[15px] font-semibold lg:hidden"
+          className={cn(
+            "inline-flex min-h-10 items-center gap-xxs",
+            "-ml-s corner-m pr-m",
+            "text-body-m font-heavy",
+            "text-primary-ink",
+            "lg:hidden",
+          )}
         >
           <ChevronLeftIcon className="size-5" aria-hidden />
           {title}
@@ -45,16 +52,18 @@ export const SettingsLayoutFrame = ({ children, nav, title }: SettingsLayoutFram
 
       {/* Below 1024 px a page shows the back link instead: the heading stays
           for screen readers, so every page still opens on its h1. */}
-      <h1
+      <PageHeaderTitle size="page" className={cn("shrink-0", !isRoot && "max-lg:sr-only")}>
+        {title}
+      </PageHeaderTitle>
+
+      <div
         className={cn(
-          "shrink-0 text-2xl font-extrabold tracking-tight sm:text-[26px]",
-          !isRoot && "max-lg:sr-only",
+          "flex flex-col gap-xl",
+          "sm:gap-xxl",
+          "lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-[240px_1fr] lg:gap-[calc(var(--space-xxl)*4/3)]",
+          "xl:grid-cols-[260px_1fr] xl:gap-[calc(var(--space-xxl)*5/3)]",
         )}
       >
-        {title}
-      </h1>
-
-      <div className="flex flex-col gap-4 sm:gap-6 lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-[240px_1fr] lg:gap-8 xl:grid-cols-[260px_1fr] xl:gap-10">
         <div className={cn("min-w-0 lg:min-h-0", !isRoot && "hidden lg:block")}>{nav}</div>
         {/* The negative margin and padding give focus rings and card shadows
             room inside the scroll box. A div, not a second <main>: the
@@ -62,7 +71,7 @@ export const SettingsLayoutFrame = ({ children, nav, title }: SettingsLayoutFram
         <div
           id="settings-content"
           className={cn(
-            "min-w-0 lg:-mx-2 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:px-2 lg:pb-6 lg:[scrollbar-width:thin]",
+            "min-w-0 lg:-mx-m lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:px-m lg:pb-xxl lg:[scrollbar-width:thin]",
             isRoot && "hidden lg:block",
           )}
         >

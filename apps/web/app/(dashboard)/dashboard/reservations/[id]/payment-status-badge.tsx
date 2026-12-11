@@ -31,6 +31,8 @@ interface PaymentStatusBadgeProps {
    * Without it, the deposit collected less the deposit returned.
    */
   depositStillToReturn?: number
+  /** A deposit hold the customer's card carries: it stands for the deposit. */
+  depositAuthorized?: boolean
   /** The reservation's status: a request, a quote or a cancelled reservation asks for no money. */
   status?: string
   className?: string
@@ -74,6 +76,7 @@ export function PaymentStatusBadge({
   depositCollected,
   depositReturned,
   depositStillToReturn = Math.max(0, depositCollected - depositReturned),
+  depositAuthorized = false,
   status,
   className,
   currency = 'EUR',
@@ -89,6 +92,7 @@ export function PaymentStatusBadge({
     depositCollected,
     depositReturned,
     depositStillToReturn,
+    depositAuthorized,
   })
   if (!badge) return null
 
@@ -110,8 +114,8 @@ export function PaymentStatusBadge({
           {t(config.label)}
         </TooltipTrigger>
         <TooltipContent side="bottom" className="max-w-xs">
-          <div className="space-y-1.5 text-xs">
-            <div className="flex items-center justify-between gap-4">
+          <div className="space-y-s text-body-s">
+            <div className="flex items-center justify-between gap-xl">
               <span>{t('payment.rental')}</span>
               <span className="tabular-nums">
                 {money(rentalPaid)} / {money(rentalAmount)}
@@ -119,21 +123,24 @@ export function PaymentStatusBadge({
             </div>
             {depositAmount > 0 && (
               <>
-                <div className="flex items-center justify-between gap-4">
+                <div className="flex items-center justify-between gap-xl">
                   <span>{t('payment.deposit')}</span>
                   <span className="tabular-nums">
                     {money(depositCollected)} / {money(depositAmount)}
                   </span>
                 </div>
+                {depositAuthorized && depositCollected < depositAmount && (
+                  <p>{t('deposit.status.authorized')}</p>
+                )}
                 {depositReturned > 0 && (
-                  <div className="flex items-center justify-between gap-4">
+                  <div className="flex items-center justify-between gap-xl">
                     <span>{t('payment.types.depositReturn')}</span>
                     <span className="tabular-nums">-{money(depositReturned)}</span>
                   </div>
                 )}
                 {depositStillToReturn > 0 &&
                   (badge === 'depositToReturn' || badge === 'toRefund') && (
-                  <div className="flex items-center justify-between gap-4">
+                  <div className="flex items-center justify-between gap-xl">
                     <span>{t('payment.amountToReturn')}</span>
                     <span className="tabular-nums">{money(depositStillToReturn)}</span>
                   </div>

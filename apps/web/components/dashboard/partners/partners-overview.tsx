@@ -8,6 +8,12 @@ import { useFormatter, useTranslations } from "next-intl";
 
 import type { PartnerList } from "@louez/api/contracts/partners";
 import { Badge, Button, Card } from "@louez/ui";
+import {
+  PageHeader,
+  PageHeaderActions,
+  PageHeaderDescription,
+  PageHeaderTitle,
+} from "@louez/ui/components/page-header";
 import { cn, formatCurrency } from "@louez/utils";
 
 import { DashboardListRow } from "@/components/dashboard/shared/dashboard-list-row";
@@ -60,32 +66,37 @@ export const PartnersOverview = ({ storeId, initialList }: PartnersOverviewProps
   );
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="mx-auto max-w-4xl space-y-xxl">
       {/* The title and the page's actions on one row, the description under them at full width. */}
-      <div className="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
-        <h1 className="text-2xl font-bold tracking-tight">{t("title")}</h1>
+      <PageHeader className="grid grid-cols-1 gap-x-xl gap-y-l sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+        <PageHeaderTitle>{t("title")}</PageHeaderTitle>
         {!empty && (
-          <Button
-            onClick={() => setAdding(true)}
-            disabled={!canManage}
-            className="max-sm:order-last max-sm:h-11"
-          >
-            <Plus />
-            {t("add")}
-          </Button>
+          <PageHeaderActions className="max-sm:order-last">
+            <Button
+              onClick={() => setAdding(true)}
+              disabled={!canManage}
+              touch
+              className="max-sm:w-full"
+            >
+              <Plus />
+              {t("add")}
+            </Button>
+          </PageHeaderActions>
         )}
         {/* Before the first partner, the empty state says it. */}
         {!empty && (
-          <p className="text-muted-foreground -mt-2 max-w-3xl sm:col-span-2">{t("description")}</p>
+          <PageHeaderDescription className="-mt-m max-w-3xl sm:col-span-2">
+            {t("description")}
+          </PageHeaderDescription>
         )}
-      </div>
+      </PageHeader>
 
       {!canManage && <PartnersReadOnlyNotice />}
 
       {empty ? (
         <PartnersEmptyState canManage={canManage} onAdd={() => setAdding(true)} />
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-l">
           {/* The link's duration counts for every partner: it heads the list. */}
           <div className="flex">
             <Button
@@ -93,28 +104,34 @@ export const PartnersOverview = ({ storeId, initialList }: PartnersOverviewProps
               size="sm"
               onClick={() => setSettingsOpen(true)}
               disabled={!canManage}
-              className="max-sm:h-10"
+              touch
             >
               <Clock />
               {t("settings.title")}
-              <span className="text-muted-foreground font-normal tabular-nums">
+              <span className="text-muted-foreground font-regular tabular-nums">
                 · {t("settings.days", { count: list.settings.attributionDays })}
               </span>
             </Button>
           </div>
-          <Card className="gap-0 overflow-hidden p-0">
-            <div className="flex items-end justify-between gap-3 px-4 pt-4 pb-3 sm:px-5 sm:pt-5">
+          <Card className="gap-zero overflow-hidden p-zero">
+            <div
+              className={cn(
+                "flex items-end justify-between gap-l",
+                "px-xl pt-xl pb-l",
+                "sm:px-xxl sm:pt-xxl",
+              )}
+            >
               <div className="min-w-0">
-                <p className="text-muted-foreground text-sm">{t("statement.remaining")}</p>
-                <p className="text-[28px] leading-tight font-bold tracking-tight tabular-nums">
+                <p className="text-muted-foreground text-body-m">{t("statement.remaining")}</p>
+                <p className="text-display-xs font-heavy tabular-nums">
                   {formatCurrency(remaining, list.currency)}
                 </p>
               </div>
-              <span className="text-muted-foreground pb-1 text-sm first-letter:uppercase">
+              <span className="text-muted-foreground pb-xs text-body-m first-letter:uppercase">
                 {monthLabel}
               </span>
             </div>
-            <ul className="space-y-0.5 px-2 pb-2 sm:px-2.5">
+            <ul className="space-y-xxs px-m pb-m sm:px-l">
               {list.partners.map((partner) => (
                 <li key={partner.id}>
                   <DashboardListRow
@@ -135,7 +152,7 @@ export const PartnersOverview = ({ storeId, initialList }: PartnersOverviewProps
                         {/* Phone: the figures come under the rule, the name keeps the width. */}
                         <span className="truncate sm:hidden">
                           {partner.totals.remaining > 0 && (
-                            <span className="text-foreground font-semibold tabular-nums">
+                            <span className="text-foreground font-heavy tabular-nums">
                               {t("dueAmount", {
                                 amount: formatCurrency(partner.totals.remaining, list.currency),
                               })}
@@ -149,13 +166,13 @@ export const PartnersOverview = ({ storeId, initialList }: PartnersOverviewProps
                     meta={
                       <div className="text-right max-sm:hidden">
                         {partner.totals.remaining > 0 && (
-                          <p className="font-semibold">
+                          <p className="font-heavy">
                             {t("dueAmount", {
                               amount: formatCurrency(partner.totals.remaining, list.currency),
                             })}
                           </p>
                         )}
-                        <p className="text-muted-foreground font-normal">
+                        <p className="text-muted-foreground font-regular">
                           {t("bookings", { count: partner.totals.bookings })}
                         </p>
                       </div>

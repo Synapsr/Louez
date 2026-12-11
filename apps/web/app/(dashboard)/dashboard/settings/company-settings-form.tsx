@@ -106,7 +106,7 @@ export const CompanySettingsForm = ({ settings, storeAddress }: CompanySettingsF
 
   return (
     <form.AppForm>
-      <form.Form className="space-y-4 sm:space-y-6">
+      <form.Form className="space-y-xl sm:space-y-xxl">
         <RootError error={rootError} />
 
         {/* No title: "Pays et devise" only repeated the two labels. What each one

@@ -1,0 +1,398 @@
+import type { CSSProperties, ReactNode } from "react";
+
+import { cn } from "@louez/utils";
+
+/**
+ * The line drawings of the empty states: a few of the app's own pieces (a
+ * request row with its 4:3 photo, the week strip and the day's agenda, the
+ * month), drawn as quiet skeletons on a grid that fades out. One piece is
+ * put forward in ink (softened to 78 %), the way the sidebar marks its
+ * current page; its count stays in Outremer, like the sidebar's counters.
+ * The others step back as they go down.
+ *
+ * Drawn at 1:1 (360 × 225, one unit a pixel), every 1px edge on a half
+ * pixel, so it stays sharp at 1x and 2x: sized for the home's large empty
+ * cards, redrawn at that size rather than scaled. The grid continues the
+ * drawing: its columns run on from the pieces' sides and the thread (half a
+ * row apart), its lines from the top of each row (60 apart).
+ * Tokens only (ink, card, Outremer), so it follows the mode. Decorative:
+ * hidden from assistive tech, the title next to it says the state.
+ */
+
+export type EmptyIllustrationVariant = "requests" | "day" | "calendar" | "list";
+
+const WIDTH = 360;
+const HEIGHT = 225;
+/** The width of a row, and of every piece: two columns of the grid. */
+const ROW = { x: 90, width: 180, height: 45, radius: 12, inset: 9 } as const;
+/** The gap between two stacked pieces, crossed by the thread. */
+const GAP = 15;
+/** Where the first piece starts: on the first line of the grid. */
+const TOP = 30;
+/** How far down the stack each piece steps back. */
+const FADE = [1, 0.64, 0.4] as const;
+/**
+ * The grid's 1px lines, on the drawing's own edges: the pieces' sides and
+ * the thread, half a row apart, and the top of each row (the last one
+ * closes the field, on the month's bottom edge). The lines run out to the
+ * sides and fade there.
+ */
+const GRID = {
+  columns: [ROW.x + 0.5, ROW.x + ROW.width / 2 + 0.5, ROW.x + ROW.width - 0.5],
+  lines: [TOP + 0.5, TOP + 60.5, TOP + 120.5, TOP + 179.5],
+} as const;
+
+const ink = (percent: number) => `color-mix(in oklab, var(--foreground) ${percent}%, transparent)`;
+/** The piece put forward: the ink softened a touch, so it leads without shouting. */
+const INK_CHOSEN = ink(78);
+
+const S = {
+  sheet: { fill: "var(--card)", stroke: ink(13), strokeWidth: 1 },
+  sheetDashed: { fill: "var(--card)", stroke: ink(16), strokeWidth: 1, strokeDasharray: "4 4" },
+  /** The piece put forward: in ink, like the sidebar's current page. */
+  sheetChosen: { fill: "var(--card)", stroke: INK_CHOSEN, strokeWidth: 1 },
+  halo: { fill: ink(5) },
+  /** A chosen piece inside another: tinted, no halo to crowd its container. */
+  cellChosen: { fill: ink(6), stroke: INK_CHOSEN, strokeWidth: 1 },
+  /** What the chosen piece carries (the chosen day's date, its dot). */
+  mark: { fill: INK_CHOSEN },
+  bar: { fill: ink(9) },
+  barSoft: { fill: ink(6) },
+  slot: { fill: ink(6) },
+  slotChosen: { fill: ink(10) },
+  cell: { fill: ink(4) },
+  thread: { stroke: ink(13), strokeWidth: 1 },
+} satisfies Record<string, CSSProperties>;
+
+/** A rounded box whose 1px edge falls inside `x, y, w, h`. */
+const Box = ({
+  x,
+  y,
+  w,
+  h,
+  r,
+  style,
+}: {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  r: number;
+  style: CSSProperties;
+}) => <rect x={x + 0.5} y={y + 0.5} width={w - 1} height={h - 1} rx={r - 0.5} style={style} />;
+
+/** A grey text line. */
+const Bar = ({ x, y, w, soft }: { x: number; y: number; w: number; soft?: boolean }) => (
+  <rect x={x} y={y} width={w} height={6} rx={3} style={soft ? S.barSoft : S.bar} />
+);
+
+/** The thread between two stacked pieces, down the middle. */
+const Thread = ({ x, from, to }: { x: number; from: number; to: number }) => (
+  <line x1={x + 0.5} y1={from} x2={x + 0.5} y2={to} style={S.thread} />
+);
+
+/**
+ * The card's own ground under the whole stack, gaps included: the grid
+ * stops at its sides, and only the thread crosses from row to row.
+ */
+const Ground = ({ y, rows }: { y: number; rows: number }) => (
+  <rect
+    x={ROW.x}
+    y={y}
+    width={ROW.width}
+    height={rows * ROW.height + (rows - 1) * GAP}
+    style={{ fill: "var(--card)" }}
+  />
+);
+
+/** The Outremer count that caps a highlighted piece, on its top right corner. */
+const Count = ({ cx, cy }: { cx: number; cy: number }) => (
+  <g>
+    <circle cx={cx} cy={cy} r={10.5} style={{ fill: "var(--card)" }} />
+    <circle cx={cx} cy={cy} r={8.5} style={{ fill: "var(--info)" }} />
+    <text
+      x={cx}
+      y={cy}
+      dy="0.35em"
+      textAnchor="middle"
+      style={{ fill: "var(--info-foreground)", fontSize: 10.5, fontWeight: 700 }}
+    >
+      1
+    </text>
+  </g>
+);
+
+/**
+ * One row of a list: the leading slot (a 4:3 photo, or a square icon), two
+ * lines of text at its height, and, for a request, its amount at the end.
+ */
+const Row = ({
+  y,
+  chosen,
+  slot,
+  amount,
+}: {
+  y: number;
+  chosen?: boolean;
+  slot: "photo" | "icon";
+  amount?: boolean;
+}) => {
+  const { x, width, height, radius, inset } = ROW;
+  const slotH = height - inset * 2;
+  // A 4:3 photo, the way products show everywhere; an icon is square.
+  const slotW = slot === "photo" ? (slotH * 4) / 3 : slotH;
+  const text = x + inset + slotW + 12;
+  return (
+    <g>
+      {chosen ? (
+        <rect
+          x={x - 3}
+          y={y - 3}
+          width={width + 6}
+          height={height + 6}
+          rx={radius + 3}
+          style={S.halo}
+        />
+      ) : null}
+      <Box x={x} y={y} w={width} h={height} r={radius} style={chosen ? S.sheetChosen : S.sheet} />
+      {/* Concentric: the row's radius less its inset, never under 3. */}
+      <rect
+        x={x + inset}
+        y={y + inset}
+        width={slotW}
+        height={slotH}
+        rx={Math.max(radius - inset, 3)}
+        style={chosen ? S.slotChosen : S.slot}
+      />
+      <Bar x={text} y={y + 13} w={slot === "photo" ? 60 : 70} />
+      <Bar x={text} y={y + 25} w={slot === "photo" ? 40 : 45} soft />
+      {amount ? <Bar x={x + width - inset - 21} y={y + 13} w={21} soft /> : null}
+    </g>
+  );
+};
+
+/** Three rows stacked on a thread, the first one put forward. */
+const Stack = ({ slot, amount }: { slot: "photo" | "icon"; amount?: boolean }) => {
+  const top = TOP;
+  const step = ROW.height + GAP;
+  const threadX = ROW.x + ROW.width / 2;
+  return (
+    <g>
+      <Ground y={top} rows={FADE.length} />
+      {FADE.map((opacity, index) => {
+        const y = top + index * step;
+        return (
+          <g key={y} opacity={opacity}>
+            {index > 0 ? <Thread x={threadX} from={y - GAP} to={y} /> : null}
+            <Row y={y} chosen={index === 0} slot={slot} amount={amount} />
+          </g>
+        );
+      })}
+      <Count cx={ROW.x + ROW.width - 3} cy={top + 3} />
+    </g>
+  );
+};
+
+/**
+ * The week strip as a row of days, the chosen one in ink with an empty
+ * dot (nothing on it), and under it the day's agenda: empty slots hanging
+ * on the day's thread.
+ */
+const Day = () => {
+  const { x, width, height, radius } = ROW;
+  const cells = 5;
+  // The days sit in the strip with one inset all round, each on whole pixels.
+  const inset = 8;
+  const cellW = (width - inset * 2) / cells;
+  const cellH = height - inset * 2;
+  const edge = (index: number) => Math.round(x + inset + index * cellW);
+  const top = TOP;
+  const chosen = 2;
+  const step = height + GAP;
+  const center = Math.round((edge(chosen) + edge(chosen + 1)) / 2);
+  return (
+    <g>
+      <Ground y={top} rows={FADE.length} />
+      <Box x={x} y={top} w={width} h={height} r={radius} style={S.sheet} />
+      {Array.from({ length: cells }, (_, index) => {
+        const cellX = edge(index);
+        const mid = Math.round((cellX + edge(index + 1)) / 2);
+        const isChosen = index === chosen;
+        // Concentric: the strip's radius less its inset.
+        const r = Math.max(radius - inset, 3);
+        return (
+          <g key={index}>
+            {isChosen ? (
+              <Box
+                x={cellX}
+                y={top + inset}
+                w={edge(index + 1) - cellX}
+                h={cellH}
+                r={r}
+                style={S.cellChosen}
+              />
+            ) : null}
+            {/* The weekday, the date, and a dot when something is on. */}
+            <rect x={mid - 6} y={top + inset + 6} width={12} height={3} rx={1.5} style={S.barSoft} />
+            <rect
+              x={mid - 6}
+              y={top + inset + 12}
+              width={12}
+              height={6}
+              rx={3}
+              style={isChosen ? S.mark : S.bar}
+            />
+            {isChosen ? (
+              <circle
+                cx={mid}
+                cy={top + inset + 23}
+                r={2}
+                style={{ fill: "none", stroke: INK_CHOSEN, strokeWidth: 1 }}
+              />
+            ) : index === 1 || index === 4 ? (
+              <circle cx={mid} cy={top + inset + 23} r={2} style={S.bar} />
+            ) : null}
+          </g>
+        );
+      })}
+      {FADE.slice(1).map((opacity, index) => {
+        const y = top + (index + 1) * step;
+        return (
+          <g key={y} opacity={opacity}>
+            <Thread x={center} from={y - GAP} to={y} />
+            <Box x={x} y={y} w={width} h={height} r={radius} style={S.sheetDashed} />
+            {/* An hour with nothing after it. */}
+            <Bar x={x + ROW.inset + 3} y={y + 19} w={21} soft />
+          </g>
+        );
+      })}
+    </g>
+  );
+};
+
+/** The month: a card, its title, the weekdays and five weeks, one day chosen. */
+const Calendar = () => {
+  const card = { x: ROW.x, y: TOP, w: ROW.width, h: 180, r: 15 };
+  const cell = 21;
+  const gap = 3;
+  // Centred, on a whole pixel (the half left over goes to the right).
+  const gridX = card.x + Math.floor((card.w - (cell * 7 + gap * 6)) / 2);
+  const gridY = card.y + 51;
+  const chosen = { week: 1, day: 3 };
+  return (
+    <g>
+      <Box x={card.x} y={card.y} w={card.w} h={card.h} r={card.r} style={S.sheet} />
+      <Bar x={gridX + 1} y={card.y + 15} w={54} />
+      <rect
+        x={card.x + card.w - 35}
+        y={card.y + 15}
+        width={6}
+        height={6}
+        rx={1.5}
+        style={S.barSoft}
+      />
+      <rect
+        x={card.x + card.w - 23}
+        y={card.y + 15}
+        width={6}
+        height={6}
+        rx={1.5}
+        style={S.barSoft}
+      />
+      {Array.from({ length: 7 }, (_, day) => (
+        <rect
+          key={day}
+          x={gridX + day * (cell + gap) + 6}
+          y={card.y + 36}
+          width={9}
+          height={4}
+          rx={2}
+          style={S.barSoft}
+        />
+      ))}
+      {Array.from({ length: 5 }, (_, week) =>
+        Array.from({ length: 7 }, (_, day) => {
+          const x = gridX + day * (cell + gap);
+          const y = gridY + week * (cell + gap);
+          const isChosen = week === chosen.week && day === chosen.day;
+          // A cell this small keeps the minimum radius.
+          return isChosen ? (
+            <Box key={`${week}-${day}`} x={x} y={y} w={cell} h={cell} r={3} style={S.cellChosen} />
+          ) : (
+            <rect
+              key={`${week}-${day}`}
+              x={x}
+              y={y}
+              width={cell}
+              height={cell}
+              rx={3}
+              style={S.cell}
+              opacity={1 - week * 0.16}
+            />
+          );
+        }),
+      )}
+    </g>
+  );
+};
+
+const DRAWINGS: Record<EmptyIllustrationVariant, () => ReactNode> = {
+  requests: () => <Stack slot="photo" amount />,
+  day: () => <Day />,
+  calendar: () => <Calendar />,
+  list: () => <Stack slot="icon" />,
+};
+
+interface EmptyIllustrationProps {
+  /** Which piece of the app it draws: request rows, the day, the month, any list. */
+  variant: EmptyIllustrationVariant;
+  className?: string;
+}
+
+function EmptyIllustration({ variant, className }: EmptyIllustrationProps) {
+  return (
+    <div
+      aria-hidden
+      data-slot="empty-illustration"
+      data-variant={variant}
+      className={cn("relative shrink-0", className)}
+      // Full size wherever it fits; on a phone's narrower card it shrinks
+      // with it, its 1px strokes kept at 1px (`non-scaling-stroke`).
+      style={{ width: WIDTH, maxWidth: "100%", aspectRatio: `${WIDTH} / ${HEIGHT}` }}
+    >
+      {/* The grid, on the drawing's own edges (`GRID`), fading out from the
+          middle; the stack's ground hides it under the pieces. */}
+      <svg
+        width="100%"
+        height="100%"
+        viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+        fill="none"
+        className="absolute inset-0 [&_*]:[vector-effect:non-scaling-stroke]"
+        style={{
+          maskImage: "radial-gradient(closest-side at 50% 50%, black 40%, transparent 100%)",
+          WebkitMaskImage: "radial-gradient(closest-side at 50% 50%, black 40%, transparent 100%)",
+        }}
+      >
+        <g style={{ stroke: ink(8), strokeWidth: 1 }}>
+          {GRID.columns.map((x) => (
+            <line key={`c${x}`} x1={x} y1={0} x2={x} y2={HEIGHT} />
+          ))}
+          {GRID.lines.map((y) => (
+            <line key={`l${y}`} x1={0} y1={y} x2={WIDTH} y2={y} />
+          ))}
+        </g>
+      </svg>
+      <svg
+        width="100%"
+        height="100%"
+        viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+        fill="none"
+        className="relative block overflow-visible [&_*]:[vector-effect:non-scaling-stroke]"
+      >
+        {DRAWINGS[variant]()}
+      </svg>
+    </div>
+  );
+}
+
+export { EmptyIllustration };

@@ -507,12 +507,12 @@ export function SubscriptionManagement({
     : null;
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-[calc(var(--space-xxl)*4/3)]">
       {/* Pay-as-you-go store here only to pick a subscription plan. */}
       {showBackToPayAsYouGo && (
         <Link
           href="/dashboard/settings/subscription"
-          className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-sm"
+          className="text-muted-foreground hover:text-foreground inline-flex items-center gap-xs text-body-m"
         >
           <ChevronRight className="h-4 w-4 rotate-180" />
           {t('payAsYouGo.backToUsage')}
@@ -563,7 +563,7 @@ export function SubscriptionManagement({
                 })}
             <Button
               variant="link"
-              className="ml-2 h-auto p-0"
+              className="ml-m h-auto p-zero"
               onClick={handleReactivate}
               disabled={loading !== null}
             >
@@ -591,7 +591,7 @@ export function SubscriptionManagement({
             })}
             <Button
               variant="link"
-              className="ml-2 h-auto p-0"
+              className="ml-m h-auto p-zero"
               onClick={handleKeepCurrentPlan}
               disabled={loading !== null}
             >
@@ -608,7 +608,7 @@ export function SubscriptionManagement({
             {t('alerts.pastDue')}
             <Button
               variant="link"
-              className="ml-2 h-auto p-0"
+              className="ml-m h-auto p-zero"
               onClick={handleOpenPortal}
               disabled={loading !== null}
             >
@@ -619,16 +619,16 @@ export function SubscriptionManagement({
       )}
 
       {/* Current Plan Overview */}
-      <Card className="overflow-hidden pt-0">
-        {/* Money's light (Braise) as a thin band: the plan is named below. */}
-        <div aria-hidden className="sky sky-green relative h-2" />
+      <Card className="overflow-hidden pt-zero">
+        {/* Money's sky (the Ambre Ciel, still) as a thin band: the plan is named below. */}
+        <div aria-hidden className="sky sky-ciel-ambre relative h-2" />
         <CardHeader>
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-l">
               <div
                 // The white key: the plan's mark in ink, colour being kept
                 // for what is chosen.
-                className="bg-card shadow-hairline text-foreground rounded-xl p-2"
+                className="bg-card shadow-hairline text-foreground corner-l p-m"
               >
                 {currentPlanSlug === 'ultra' ? (
                   <Crown className="h-6 w-6" />
@@ -639,7 +639,7 @@ export function SubscriptionManagement({
                 )}
               </div>
               <div>
-                <CardTitle className="text-2xl">
+                <CardTitle className="text-body-xxl">
                   {currentPlan?.name || 'Pay as you go'}
                 </CardTitle>
                 <CardDescription>{currentPlan?.description}</CardDescription>
@@ -649,21 +649,21 @@ export function SubscriptionManagement({
               getStatusBadge(subscription?.status || 'active')}
           </div>
         </CardHeader>
-        <CardContent className="space-y-6">
+        <CardContent className="space-y-xxl">
           {/* The billing service's words for pay-as-you-go, for a store it bills;
               otherwise the price, in the actual billing currency and interval. */}
           {showsOfferLabel ? (
-            <div className="space-y-1">
-              <p className="text-muted-foreground text-sm">{tBilling('offerTitle')}</p>
+            <div className="space-y-xs">
+              <p className="text-muted-foreground text-body-m">{tBilling('offerTitle')}</p>
               {offerLabel ? (
-                <p className="text-2xl font-bold">{offerLabel}</p>
+                <p className="text-body-xxl font-heavy">{offerLabel}</p>
               ) : (
-                <p className="text-muted-foreground text-sm">{tBilling('offerPending')}</p>
+                <p className="text-muted-foreground text-body-m">{tBilling('offerPending')}</p>
               )}
             </div>
           ) : (
-            <div className="flex items-baseline gap-1">
-              <span className="text-4xl font-bold">
+            <div className="flex items-baseline gap-xs">
+              <span className="text-display-s font-heavy">
                 {currentPlanPrice === null ? '—' : formatPrice(currentPlanPrice, currency)}
               </span>
               {currentPlan?.price !== 0 && (
@@ -675,7 +675,7 @@ export function SubscriptionManagement({
                 </span>
               )}
               {currentPlan?.price === 0 && (
-                <span className="text-muted-foreground ml-2">
+                <span className="text-muted-foreground ml-m">
                   {t('payAsYouGo.badge')}
                 </span>
               )}
@@ -684,7 +684,7 @@ export function SubscriptionManagement({
 
           {/* Billing period */}
           {hasPaidSubscription && subscription?.currentPeriodEnd && (
-            <div className="text-muted-foreground flex items-center gap-2 text-sm">
+            <div className="text-muted-foreground flex items-center gap-m text-body-m">
               <Calendar className="h-4 w-4" />
               <span>
                 {t('currentPlan.nextBilling', {
@@ -699,17 +699,21 @@ export function SubscriptionManagement({
           {/* Usage indicators: four across only when the card is wide enough
               for each label in full (a tablet with the sidebar open is not). */}
           <div className="@container">
-            <div className="grid grid-cols-2 gap-3 @2xl:grid-cols-4">
+            <div className="grid grid-cols-2 gap-l @2xl:grid-cols-4">
               {/* Products */}
-              <div className="bg-muted/30 flex items-center gap-3 rounded-lg border px-3 py-2">
+              <div className={cn(
+                'flex items-center gap-l',
+                'corner-m edge-s px-l py-m',
+                'bg-muted',
+              )}>
                 <Package className="text-muted-foreground h-4 w-4 flex-shrink-0" />
                 <div className="min-w-0">
-                  <p className="text-muted-foreground truncate text-xs">
+                  <p className="text-muted-foreground truncate text-body-s">
                     {t('usage.products')}
                   </p>
-                  <p className="text-sm font-medium">
+                  <p className="text-body-m font-medium">
                     {usage.products}
-                    <span className="text-muted-foreground font-normal">
+                    <span className="text-muted-foreground font-regular">
                       /{currentPlan?.features.maxProducts ?? '∞'}
                     </span>
                   </p>
@@ -717,15 +721,19 @@ export function SubscriptionManagement({
               </div>
 
               {/* Reservations */}
-              <div className="bg-muted/30 flex items-center gap-3 rounded-lg border px-3 py-2">
+              <div className={cn(
+                'flex items-center gap-l',
+                'corner-m edge-s px-l py-m',
+                'bg-muted',
+              )}>
                 <CalendarDays className="text-muted-foreground h-4 w-4 flex-shrink-0" />
                 <div className="min-w-0">
-                  <p className="text-muted-foreground truncate text-xs">
+                  <p className="text-muted-foreground truncate text-body-s">
                     {t('usage.reservations')}
                   </p>
-                  <p className="text-sm font-medium">
+                  <p className="text-body-m font-medium">
                     {usage.reservations}
-                    <span className="text-muted-foreground font-normal">
+                    <span className="text-muted-foreground font-regular">
                       /{currentPlan?.features.maxReservationsPerMonth ?? '∞'}
                     </span>
                   </p>
@@ -733,15 +741,19 @@ export function SubscriptionManagement({
               </div>
 
               {/* Collaborators */}
-              <div className="bg-muted/30 flex items-center gap-3 rounded-lg border px-3 py-2">
+              <div className={cn(
+                'flex items-center gap-l',
+                'corner-m edge-s px-l py-m',
+                'bg-muted',
+              )}>
                 <Users className="text-muted-foreground h-4 w-4 flex-shrink-0" />
                 <div className="min-w-0">
-                  <p className="text-muted-foreground truncate text-xs">
+                  <p className="text-muted-foreground truncate text-body-s">
                     {t('usage.collaborators')}
                   </p>
-                  <p className="text-sm font-medium">
+                  <p className="text-body-m font-medium">
                     {usage.collaborators}
-                    <span className="text-muted-foreground font-normal">
+                    <span className="text-muted-foreground font-regular">
                       /{usage.collaboratorsLimit ?? '∞'}
                     </span>
                   </p>
@@ -751,16 +763,21 @@ export function SubscriptionManagement({
               {/* SMS - with link to SMS page */}
               <Link
                 href="/dashboard/sms"
-                className="bg-muted/30 hover:bg-muted/50 group flex items-center gap-3 rounded-lg border px-3 py-2 transition-colors"
+                className={cn(
+                  'group flex items-center gap-l',
+                  'corner-m edge-s px-l py-m',
+                  'bg-muted transition-colors',
+                  'hover:bg-well-hover',
+                )}
               >
                 <MessageSquare className="text-muted-foreground h-4 w-4 flex-shrink-0" />
                 <div className="min-w-0 flex-1">
-                  <p className="text-muted-foreground truncate text-xs">
+                  <p className="text-muted-foreground truncate text-body-s">
                     {t('usage.sms')}
                   </p>
-                  <p className="text-sm font-medium">
+                  <p className="text-body-m font-medium">
                     {usage.sms}
-                    <span className="text-muted-foreground font-normal">
+                    <span className="text-muted-foreground font-regular">
                       /{usage.smsLimit ?? '∞'}
                     </span>
                   </p>
@@ -773,30 +790,29 @@ export function SubscriptionManagement({
           <Separator />
 
           {/* Actions */}
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap gap-l">
             {canAccessBillingPortal && (
               <Button
                 variant="outline"
                 onClick={handleOpenPortal}
                 disabled={loading === 'portal'}
               >
-                <FileText className="mr-2 h-4 w-4" />
+                <FileText className="mr-m h-4 w-4" />
                 {t('billingPortal.openPortal')}
-                <ExternalLink className="ml-2 h-3 w-3" />
+                <ExternalLink className="ml-m h-3 w-3" />
               </Button>
             )}
 
             {billingSettingsHref && (
               <Button variant="outline" render={<Link href={billingSettingsHref} />}>
-                <CreditCard className="mr-2 h-4 w-4" />
+                <CreditCard className="mr-m h-4 w-4" />
                 {tBilling('manage')}
               </Button>
             )}
 
             {hasPaidSubscription && !subscription?.cancelAtPeriodEnd && (
               <Button
-                variant="ghost"
-                className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                variant="destructive-ghost"
                 onClick={handleCancelClick}
                 disabled={loading === 'cancel'}
               >
@@ -816,7 +832,7 @@ export function SubscriptionManagement({
                     <Link href="/dashboard/settings/subscription?payg=1" />
                   }
                 >
-                  <Zap className="mr-2 h-4 w-4" />
+                  <Zap className="mr-m h-4 w-4" />
                   {t('payAsYouGo.switchCta')}
                 </Button>
               )}
@@ -825,34 +841,34 @@ export function SubscriptionManagement({
       </Card>
 
       {/* Plans Section */}
-      <div className="space-y-4">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="space-y-xl">
+        <div className="flex flex-col gap-xl sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="flex items-center gap-2 text-xl font-semibold">
+            <h2 className="flex items-center gap-m text-body-xl font-heavy">
               <Crown className="h-5 w-5" />
               {hasPaidSubscription
                 ? t('changePlan')
                 : t('noSubscription.title')}
             </h2>
-            <p className="text-muted-foreground mt-1 text-sm">
+            <p className="text-muted-foreground mt-xs text-body-m">
               {hasPaidSubscription
                 ? t('changePlanDescription')
                 : t('noSubscription.description')}
             </p>
             {currencyNote && (
-              <p className="text-muted-foreground mt-1 text-xs">{currencyNote}</p>
+              <p className="text-muted-foreground mt-xs text-body-s">{currencyNote}</p>
             )}
           </div>
 
           {/* Billing Toggle */}
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-l">
             {/* Billing Toggle */}
-            <div className="bg-muted/50 flex items-center gap-2 rounded-full px-3 py-1.5">
+            <div className="bg-muted flex items-center gap-m corner-full px-l py-s">
               <Label
                 htmlFor="billing-toggle"
                 className={cn(
-                  'cursor-pointer text-sm',
-                  !isYearly && 'font-semibold',
+                  'cursor-pointer text-body-m',
+                  !isYearly && 'font-heavy',
                 )}
               >
                 {t('monthly')}
@@ -865,12 +881,12 @@ export function SubscriptionManagement({
               <Label
                 htmlFor="billing-toggle"
                 className={cn(
-                  'flex cursor-pointer items-center gap-1.5 text-sm',
-                  isYearly && 'font-semibold',
+                  'flex cursor-pointer items-center gap-s text-body-m',
+                  isYearly && 'font-heavy',
                 )}
               >
                 {t('yearly')}
-                <Badge variant="success" className="text-xs">
+                <Badge variant="success" className="text-body-s">
                   -17%
                 </Badge>
               </Label>
@@ -880,23 +896,23 @@ export function SubscriptionManagement({
 
         {/* Discount Banner - integrated into plans section */}
         {hasDiscount && (
-          <div className="mb-8 flex justify-center">
-            <div className="inline-flex items-center gap-2 rounded-lg border border-green-500/20 bg-green-500/10 px-3 py-2 text-sm">
-              <Gift className="h-4 w-4 flex-shrink-0 text-success" />
-              <span className="text-green-700 dark:text-green-400">
+          <div className="mb-[calc(var(--space-xxl)*4/3)] flex justify-center">
+            <Alert variant="success" className="w-fit">
+              <Gift />
+              <AlertTitle>
                 {discountDurationMonths === 0
                   ? t('discount.permanent', { percent: discountPercent })
                   : t('discount.limited', {
                       percent: discountPercent,
                       months: discountDurationMonths,
                     })}
-              </span>
-            </div>
+              </AlertTitle>
+            </Alert>
           </div>
         )}
 
         {/* Plan Cards */}
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-xl md:grid-cols-2">
           {plans.map((plan) => {
             // Null: no amount in this currency, and the plan is not available.
             const planPrice = getPrice(plan);
@@ -946,7 +962,7 @@ export function SubscriptionManagement({
               >
                 {plan.isPopular && !isCurrent && (
                   <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                    <Badge className="flex items-center gap-1 px-3 py-1">
+                    <Badge className="flex items-center gap-xs px-l py-xs">
                       <SparklesSolidIcon className="h-3 w-3" />
                       {t('popular')}
                     </Badge>
@@ -955,49 +971,51 @@ export function SubscriptionManagement({
 
                 {isCurrent && (
                   <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                    <Badge variant="expired" className="flex items-center gap-1 px-3 py-1">
+                    <Badge variant="secondary" className="flex items-center gap-xs px-l py-xs">
                       <CheckSolidIcon className="h-3 w-3" />
                       {t('currentPlanBadge')}
                     </Badge>
                   </div>
                 )}
 
-                <CardHeader className="pt-6 pb-0 text-center">
+                <CardHeader className="pt-xxl pb-zero text-center">
                   {/* Plan icon */}
                   <div
                     className={cn(
-                      'bg-card shadow-hairline text-foreground mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-full',
+                      'flex h-10 w-10 items-center justify-center',
+                      'mx-auto mb-m corner-full',
+                      'bg-card shadow-hairline text-foreground',
                     )}
                   >
                     {plan.slug === 'pro' && <Sparkles className="h-5 w-5" />}
                     {plan.slug === 'ultra' && <Crown className="h-5 w-5" />}
                   </div>
-                  <CardTitle className="text-lg">{plan.name}</CardTitle>
-                  <CardDescription className="text-xs">
+                  <CardTitle className="text-body-l">{plan.name}</CardTitle>
+                  <CardDescription className="text-body-s">
                     {plan.description}
                   </CardDescription>
                 </CardHeader>
 
-                <CardContent className="flex-1 pt-3">
+                <CardContent className="flex-1 pt-l">
                   {/* Pricing with discount */}
-                  <div className="mb-4 text-center">
+                  <div className="mb-xl text-center">
                     {planPrice === null ? (
-                      <span className="text-muted-foreground text-3xl font-bold">—</span>
+                      <span className="text-muted-foreground text-display-xs font-heavy">—</span>
                     ) : hasDiscount && !isFree ? (
-                      <div className="space-y-0.5">
-                        <div className="flex items-center justify-center gap-2">
-                          <span className="text-muted-foreground text-lg line-through">
+                      <div className="space-y-xxs">
+                        <div className="flex items-center justify-center gap-m">
+                          <span className="text-muted-foreground text-body-l line-through">
                             {formatPrice(originalPrice, currency)}
                           </span>
-                          <Badge variant="success" className="text-xs">
+                          <Badge variant="success" className="text-body-s">
                             -{discountPercent}%
                           </Badge>
                         </div>
                         <div>
-                          <span className="text-3xl font-bold text-success">
+                          <span className="text-display-xs font-heavy text-success">
                             {formatPrice(discountedPrice, currency)}
                           </span>
-                          <span className="text-muted-foreground ml-1 text-sm">
+                          <span className="text-muted-foreground ml-xs text-body-m">
                             {t('excludingTax')} /{' '}
                             {isYearly ? t('year') : t('month')}
                           </span>
@@ -1005,11 +1023,11 @@ export function SubscriptionManagement({
                       </div>
                     ) : (
                       <div>
-                        <span className="text-3xl font-bold">
+                        <span className="text-display-xs font-heavy">
                           {formatPrice(originalPrice, currency)}
                         </span>
                         {!isFree && (
-                          <span className="text-muted-foreground ml-1 text-sm">
+                          <span className="text-muted-foreground ml-xs text-body-m">
                             {t('excludingTax')} /{' '}
                             {isYearly ? t('year') : t('month')}
                           </span>
@@ -1019,25 +1037,25 @@ export function SubscriptionManagement({
                   </div>
 
                   {/* All included features */}
-                  <ul className="space-y-2">
+                  <ul className="space-y-m">
                     {/* Key limits */}
                     {getKeyLimits(plan).map((feature, index) => (
                       <li
                         key={`limit-${index}`}
-                        className="flex items-start gap-2"
+                        className="flex items-start gap-m"
                       >
-                        <Check className="text-primary mt-0.5 h-4 w-4 flex-shrink-0" />
-                        <span className="text-sm">{feature}</span>
+                        <Check className="text-primary mt-xxs h-4 w-4 flex-shrink-0" />
+                        <span className="text-body-m">{feature}</span>
                       </li>
                     ))}
                     {/* Included extras */}
                     {getIncludedExtras(plan).map((feature, index) => (
                       <li
                         key={`extra-${index}`}
-                        className="flex items-start gap-2"
+                        className="flex items-start gap-m"
                       >
-                        <Check className="text-primary mt-0.5 h-4 w-4 flex-shrink-0" />
-                        <span className="text-sm">{feature}</span>
+                        <Check className="text-primary mt-xxs h-4 w-4 flex-shrink-0" />
+                        <span className="text-body-m">{feature}</span>
                       </li>
                     ))}
                   </ul>
@@ -1045,15 +1063,15 @@ export function SubscriptionManagement({
                   {/* Separator and not included features (only show if there are some) */}
                   {getNotIncludedFeatures(plan).length > 0 && (
                     <>
-                      <Separator className="my-3" />
-                      <ul className="space-y-2">
+                      <Separator className="my-l" />
+                      <ul className="space-y-m">
                         {getNotIncludedFeatures(plan).map((feature, index) => (
                           <li
                             key={`not-${index}`}
-                            className="flex items-start gap-2"
+                            className="flex items-start gap-m"
                           >
-                            <X className="text-muted-foreground/70 mt-0.5 h-4 w-4 flex-shrink-0" />
-                            <span className="text-muted-foreground/85 text-sm">
+                            <X className="text-muted-foreground/70 mt-xxs h-4 w-4 flex-shrink-0" />
+                            <span className="text-muted-foreground/85 text-body-m">
                               {feature}
                             </span>
                           </li>
@@ -1063,7 +1081,7 @@ export function SubscriptionManagement({
                   )}
                 </CardContent>
 
-                <CardFooter className="pt-3">
+                <CardFooter className="pt-l">
                   <Button
                     className="w-full"
                     variant={
@@ -1095,7 +1113,7 @@ export function SubscriptionManagement({
         </div>
 
         {/* Prices excluding tax note */}
-        <p className="text-muted-foreground text-center text-xs">
+        <p className="text-muted-foreground text-center text-body-s">
           {t('pricesExcludingTax')}
         </p>
       </div>
@@ -1109,10 +1127,7 @@ export function SubscriptionManagement({
         }}
       >
         <DialogPopup className="sm:max-w-md">
-          <DialogHeader sky="green">
-            <DialogIcon tone="primary">
-              <Crown />
-            </DialogIcon>
+          <DialogHeader sky="ambre" layout="hero" heroKey={<Crown />}>
             <DialogTitle>{t('changePlan')}</DialogTitle>
           </DialogHeader>
           <DialogPanel>
@@ -1170,23 +1185,23 @@ export function SubscriptionManagement({
           </DialogHeader>
 
           <DialogPanel>
-            <div className="space-y-3 py-4">
-              <div className="border-destructive/20 bg-destructive/5 flex items-center gap-3 rounded-lg border p-3">
-                <Package className="text-destructive/70 h-5 w-5" />
-                <span className="text-sm">{t('cancelModal.limit1')}</span>
-              </div>
-              <div className="border-destructive/20 bg-destructive/5 flex items-center gap-3 rounded-lg border p-3">
-                <CalendarDays className="text-destructive/70 h-5 w-5" />
-                <span className="text-sm">{t('cancelModal.limit2')}</span>
-              </div>
-              <div className="border-destructive/20 bg-destructive/5 flex items-center gap-3 rounded-lg border p-3">
-                <Users className="text-destructive/70 h-5 w-5" />
-                <span className="text-sm">{t('cancelModal.limit3')}</span>
-              </div>
+            <div className="space-y-l py-xl">
+              <Alert variant="error">
+                <Package />
+                <AlertTitle>{t('cancelModal.limit1')}</AlertTitle>
+              </Alert>
+              <Alert variant="error">
+                <CalendarDays />
+                <AlertTitle>{t('cancelModal.limit2')}</AlertTitle>
+              </Alert>
+              <Alert variant="error">
+                <Users />
+                <AlertTitle>{t('cancelModal.limit3')}</AlertTitle>
+              </Alert>
             </div>
 
             {subscription?.currentPeriodEnd && (
-              <div className="bg-muted text-muted-foreground rounded-lg p-3 text-center text-sm">
+              <div className="bg-muted text-muted-foreground corner-m p-l text-center text-body-m">
                 {t('cancelModal.keepAccess', {
                   date: format(subscription.currentPeriodEnd, 'dd MMMM yyyy', {
                     locale: dateLocale,

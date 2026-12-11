@@ -13,15 +13,15 @@ export const ReviewPromptCard = ({ storeName, reviewUrl }: ReviewPromptCardProps
   const t = useTranslations("storefront.account.reviewPrompt");
 
   return (
-    <div className="flex flex-col gap-3 rounded-2xl bg-warning/12 p-4 sm:flex-row sm:items-center sm:gap-4 sm:p-6">
-      <div aria-hidden className="flex items-center gap-0.5 text-warning">
+    <div className="flex flex-col gap-l corner-xl bg-warning/12 p-xl sm:flex-row sm:items-center sm:gap-xl sm:p-xxl">
+      <div aria-hidden className="flex items-center gap-xxs text-warning">
         {Array.from({ length: 5 }).map((_, index) => (
           <StarIcon key={index} className="size-5 fill-current" />
         ))}
       </div>
       <div className="min-w-0 flex-1">
-        <p className="text-base font-medium leading-snug">{t("title")}</p>
-        <p className="text-sm text-muted-foreground">{t("description", { name: storeName })}</p>
+        <p className="text-body-l font-medium">{t("title")}</p>
+        <p className="text-body-m text-muted-foreground">{t("description", { name: storeName })}</p>
       </div>
       <Button
         size="lg"

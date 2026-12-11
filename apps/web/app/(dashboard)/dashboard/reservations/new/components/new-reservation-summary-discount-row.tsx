@@ -50,10 +50,10 @@ export const NewReservationSummaryDiscountRow = ({
     return (
       <NewReservationInlineEdit
         onClose={() => setIsEditing(false)}
-        className="flex items-center justify-between gap-2"
+        className="flex items-center justify-between gap-m"
       >
         <span className="text-muted-foreground">{t("globalDiscount.label")}</span>
-        <span className="flex items-center gap-1.5">
+        <span className="flex items-center gap-s">
           {/* Keeps the focus in the field, so switching the unit does not end the edit. */}
           <span onMouseDown={(event) => event.preventDefault()}>
             <ToggleGroup
@@ -63,10 +63,10 @@ export const NewReservationSummaryDiscountRow = ({
                 if (mode) setDraftMode(mode);
               }}
             >
-              <ToggleGroupItem value="amount" aria-label="€" className="h-8 min-w-8 px-2">
+              <ToggleGroupItem value="amount" aria-label="€" className="h-8 min-w-8 px-m">
                 €
               </ToggleGroupItem>
-              <ToggleGroupItem value="percent" aria-label="%" className="h-8 min-w-8 px-2">
+              <ToggleGroupItem value="percent" aria-label="%" className="h-8 min-w-8 px-m">
                 %
               </ToggleGroupItem>
             </ToggleGroup>
@@ -101,7 +101,8 @@ export const NewReservationSummaryDiscountRow = ({
       <Button
         type="button"
         variant="ghost"
-        className="text-primary hover:text-primary -ml-2.5 h-7 text-sm max-sm:h-11"
+        touch
+        className="text-primary hover:text-primary -ml-l h-7 text-body-m"
         onClick={startEditing}
       >
         <Plus data-slot="icon" className="size-4" />
@@ -111,7 +112,7 @@ export const NewReservationSummaryDiscountRow = ({
   }
 
   return (
-    <div className="flex min-h-7 items-center gap-2 text-badge-success-foreground">
+    <div className="flex min-h-7 items-center gap-m text-reservation-confirmed-text">
       <span className="min-w-0 flex-1">
         {t("globalDiscount.label")}
         {discount.mode === "percent" && ` (${formatPercent(discount.value, formatLocale)})`}
@@ -120,7 +121,7 @@ export const NewReservationSummaryDiscountRow = ({
         type="button"
         onClick={startEditing}
         aria-label={t("globalDiscount.edit")}
-        className="rounded-sm tabular-nums underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none max-sm:min-h-11"
+        className="corner-s tabular-nums underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none pointer-coarse:min-h-11"
       >
         -{formatCurrency(discountAmount)}
       </button>
@@ -128,8 +129,9 @@ export const NewReservationSummaryDiscountRow = ({
         <Button
           type="button"
           variant="ghost"
-          size="icon-sm"
-          className="text-muted-foreground hover:text-destructive size-11 sm:size-7"
+          size="icon-xs"
+          touch
+          className="text-muted-foreground hover:text-destructive"
           aria-label={t("globalDiscount.remove")}
           onClick={() => onDiscountChange({ mode: discount.mode, value: null })}
         >

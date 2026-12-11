@@ -20,7 +20,6 @@ import {
 import { useAppForm } from "@/hooks/form/form";
 
 import { useCallbackUrl } from "./use-callback-url";
-import { rememberLastSignInMethod } from "./util.last-sign-in-method";
 
 interface UseNewPasswordStepParams {
   email: string;
@@ -79,7 +78,6 @@ export const useNewPasswordStep = ({ email, otp }: UseNewPasswordStepParams) => 
 
       try {
         await resetPasswordMutation.mutateAsync(value.password);
-        rememberLastSignInMethod("password");
         window.location.href = callbackUrl;
       } catch (error) {
         setRootError(resolveAuthErrorMessage(t, getMutationAuthCode(error)));

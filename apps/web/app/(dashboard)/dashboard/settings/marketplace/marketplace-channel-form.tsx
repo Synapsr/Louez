@@ -120,7 +120,7 @@ export const MarketplaceChannelForm = ({
     <>
       {/* One card, one row per channel: the list reads like every other settings page. */}
       <SettingsSection className="min-w-0">
-        <ul className="divide-border/70 divide-y *:py-5 *:first:pt-0 *:last:pb-0">
+        <ul className="divide-border/70 divide-y *:py-xxl *:first:pt-zero *:last:pb-zero">
           <SalesChannelRow
             icon={<DashboardIconTile icon={StoreIcon} />}
             name={t("channels.storefront.name")}
@@ -144,7 +144,7 @@ export const MarketplaceChannelForm = ({
             }
           />
           <SalesChannelRow
-            icon={<ReeentMark className="size-9 rounded-lg" />}
+            icon={<ReeentMark className="size-9 corner-m" />}
             name={<ReeentWordmark>reeent</ReeentWordmark>}
             badge={<Badge variant="default">{t("channels.marketplace.recommended")}</Badge>}
             description={t("channels.marketplace.description")}
@@ -166,13 +166,13 @@ export const MarketplaceChannelForm = ({
           >
             {/* The benefits are the pitch: they matter while the channel is off. */}
             {!isEnabled && (
-              <ul className="space-y-1.5">
+              <ul className="space-y-s">
                 {MARKETPLACE_BENEFITS.map((benefit) => (
                   <li
                     key={benefit}
-                    className="text-muted-foreground flex items-start gap-2 text-sm"
+                    className="text-muted-foreground flex items-start gap-m text-body-m"
                   >
-                    <CheckIcon className="text-reeent mt-0.5 size-4 shrink-0" />
+                    <CheckIcon className="text-reeent mt-xxs size-4 shrink-0" />
                     <span>{t(`channels.marketplace.benefits.${benefit}`)}</span>
                   </li>
                 ))}
@@ -187,19 +187,19 @@ export const MarketplaceChannelForm = ({
             />
 
             {channel && (
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <div className="flex flex-wrap items-center gap-x-l gap-y-m">
                 <Badge variant={STATUS_VARIANT[channel.status]}>
                   {t(`status.values.${channel.status}`)}
                 </Badge>
                 {channel.publishedAt && (
-                  <span className="text-muted-foreground text-sm">
+                  <span className="text-muted-foreground text-body-m">
                     {t("status.publishedAt", {
                       date: format.dateTime(new Date(channel.publishedAt), { dateStyle: "medium" }),
                     })}
                   </span>
                 )}
                 {statusReasonText && (
-                  <span className="text-muted-foreground text-sm">{statusReasonText}</span>
+                  <span className="text-muted-foreground text-body-m">{statusReasonText}</span>
                 )}
                 {isEnabled && !checklist.complete && (
                   <PublicationChecklistDialog
@@ -225,10 +225,10 @@ export const MarketplaceChannelForm = ({
             <AlertDialogDescription>{t("disable.description")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogPanel>
-            <ul className="text-muted-foreground space-y-2 text-sm">
+            <ul className="text-muted-foreground space-y-m text-body-m">
               {DISABLE_CONSEQUENCES.map((consequence) => (
-                <li key={consequence} className="flex items-start gap-2">
-                  <ArrowRightIcon className="mt-0.5 size-4 shrink-0" />
+                <li key={consequence} className="flex items-start gap-m">
+                  <ArrowRightIcon className="mt-xxs size-4 shrink-0" />
                   <span>{t(`disable.consequences.${consequence}`)}</span>
                 </li>
               ))}

@@ -6,6 +6,7 @@ import { Plus, User } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from "@louez/ui";
+import { Field, FieldError } from "@louez/ui/components/field";
 
 import { CustomerCombobox } from "@/components/dashboard/customer-combobox";
 import { CustomerCreateDialog } from "@/components/dashboard/customer-create-dialog";
@@ -47,7 +48,7 @@ export function NewReservationStepCustomer({
     <>
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
+          <CardTitle className="flex items-center gap-m">
             <User className="h-5 w-5" />
             {t("customer")}
           </CardTitle>
@@ -56,7 +57,7 @@ export function NewReservationStepCustomer({
         <CardContent>
           <form.Field name="customerId">
             {(field) => (
-              <div className="space-y-2">
+              <Field invalid={field.state.meta.errors.length > 0}>
                 <CustomerCombobox
                   customers={customers}
                   value={field.state.value}
@@ -70,7 +71,8 @@ export function NewReservationStepCustomer({
                 <Button
                   type="button"
                   variant="ghost"
-                  className="text-primary hover:text-primary -ml-2.5 text-sm max-sm:h-11"
+                  touch
+                  className="text-primary hover:text-primary -ml-l text-body-m"
                   onClick={openCreateDialog}
                 >
                   <Plus data-slot="icon" className="size-4" />
@@ -85,12 +87,12 @@ export function NewReservationStepCustomer({
                   key={field.state.value}
                   note={customers.find((customer) => customer.id === field.state.value)?.notes}
                 />
-                {field.state.meta.errors.length > 0 && (
-                  <p className="text-sm font-medium text-destructive">
-                    {getFieldErrorMessage(field.state.meta.errors[0])}
-                  </p>
-                )}
-              </div>
+                <FieldError className="font-medium">
+                  {field.state.meta.errors.length > 0
+                    ? getFieldErrorMessage(field.state.meta.errors[0])
+                    : null}
+                </FieldError>
+              </Field>
             )}
           </form.Field>
         </CardContent>

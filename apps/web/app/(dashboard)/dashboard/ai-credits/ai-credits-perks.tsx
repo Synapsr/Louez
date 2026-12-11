@@ -138,7 +138,7 @@ export const AiCreditsPerks = ({
       <CardHeader>
         <CardTitle render={<h2 />}>{t("page.pitchTitle")}</CardTitle>
       </CardHeader>
-      <CardPanel className="flex flex-col gap-3">
+      <CardPanel className="flex flex-col gap-l">
         <ul
           ref={listRef}
           onScroll={handleScroll}
@@ -147,36 +147,49 @@ export const AiCreditsPerks = ({
           aria-label={t("page.pitchTitle")}
           className={cn(
             // `relative`: the tiles' offsets are measured from the row itself.
-            "relative rounded-xl outline-none focus-visible:ring-[3px]",
+            "relative corner-l outline-none focus-visible:ring-[3px]",
             AI_FOCUS,
             // Phone: a swipeable row that bleeds to the card's edges. The
             // bottom padding keeps the links' focus halo inside the scroller.
-            "-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto overscroll-x-contain px-4 pb-1 [scrollbar-width:none] sm:-mx-5 sm:scroll-px-5 sm:px-5 [&::-webkit-scrollbar]:hidden",
+            "flex gap-xl overflow-x-auto overscroll-x-contain [scrollbar-width:none]",
+            "-mx-xl scroll-px-4 px-xl pb-xs",
+            "snap-x snap-mandatory",
+            "sm:-mx-xxl sm:scroll-px-5 sm:px-xxl [&::-webkit-scrollbar]:hidden",
             // Tablet up: three tiles side by side.
-            "@3xl/perks:mx-0 @3xl/perks:grid @3xl/perks:grid-cols-3 @3xl/perks:gap-6 @3xl/perks:overflow-visible @3xl/perks:px-0",
+            "@3xl/perks:mx-zero @3xl/perks:grid @3xl/perks:grid-cols-3 @3xl/perks:gap-xxl @3xl/perks:overflow-visible @3xl/perks:px-zero",
           )}
         >
           {perks.map(({ key, visual, title, description, rates, enabled, href, link }) => (
             <li
               key={key}
-              className="flex w-[80%] shrink-0 snap-start flex-col gap-2 @lg/perks:w-[46%] @3xl/perks:w-auto"
+              className={cn(
+                "flex w-[80%] shrink-0 flex-col gap-m",
+                "snap-start",
+                "@lg/perks:w-[46%] @3xl/perks:w-auto",
+              )}
             >
-              <div className="mb-1">{visual}</div>
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <p className="text-sm leading-snug font-semibold">{title}</p>
+              <div className="mb-xs">{visual}</div>
+              <div className="flex flex-wrap items-center gap-x-m gap-y-xs">
+                <p className="text-body-m font-heavy">{title}</p>
                 {enabled && (
                   <Badge variant="success" size="sm">
                     {t("page.perkEnabled")}
                   </Badge>
                 )}
               </div>
-              <p className="text-muted-foreground text-sm leading-relaxed">{description}</p>
-              <p className="text-muted-foreground text-xs">{rates.filter(Boolean).join(" · ")}</p>
-              <div className="mt-auto pt-1">
+              <p className="text-muted-foreground text-body-m">{description}</p>
+              <p className="text-muted-foreground text-body-s">
+                {rates.filter(Boolean).join(" · ")}
+              </p>
+              <div className="mt-auto pt-xs">
                 <Link
                   href={href}
                   className={cn(
-                    "inline-flex min-h-11 items-center gap-1 rounded-md text-sm font-medium outline-none focus-visible:ring-[3px] @3xl/perks:min-h-0",
+                    "inline-flex min-h-11 items-center gap-xs",
+                    "corner-s",
+                    "text-body-m font-medium",
+                    "outline-none",
+                    "focus-visible:ring-[3px] @3xl/perks:min-h-0",
                     AI_LINK,
                     AI_FOCUS,
                   )}
@@ -190,7 +203,7 @@ export const AiCreditsPerks = ({
         </ul>
 
         {/* Where the phone's row stands; each dot also jumps to its tile (44px targets). */}
-        <div className="-my-3 flex justify-center @3xl/perks:hidden">
+        <div className="-my-l flex justify-center @3xl/perks:hidden">
           {perks.map(({ key, title }, index) => (
             <button
               key={key}
@@ -199,13 +212,13 @@ export const AiCreditsPerks = ({
               aria-label={title}
               aria-current={index === activeIndex ? "true" : undefined}
               className={cn(
-                "flex size-11 items-center justify-center rounded-full outline-none focus-visible:ring-[3px]",
+                "flex size-11 items-center justify-center corner-full outline-none focus-visible:ring-[3px]",
                 AI_FOCUS,
               )}
             >
               <span
                 className={cn(
-                  "block h-1.5 rounded-full transition-all duration-200 motion-reduce:transition-none",
+                  "block h-1.5 corner-full transition-all duration-200 motion-reduce:transition-none",
                   index === activeIndex ? cn(AI_DOT, "w-4") : "bg-muted-foreground/75 w-1.5",
                 )}
               />

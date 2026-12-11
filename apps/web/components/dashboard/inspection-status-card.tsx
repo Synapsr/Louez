@@ -42,62 +42,51 @@ interface InspectionStatusCardProps {
   className?: string
 }
 
-function getStatusConfig(status: InspectionStatus | null, hasDamage?: boolean) {
+/** Where a slot stands: its status, read with damage. */
+type SlotState = 'notStarted' | 'draft' | 'damaged' | 'completed' | 'signed' | 'unknown'
+
+function getSlotState(status: InspectionStatus | null, hasDamage?: boolean): SlotState {
   if (!status) {
-    return {
-      icon: ClockSolidIcon,
-      color: 'text-muted-foreground',
-      bgColor: 'bg-muted',
-      badgeVariant: 'expired' as const,
-    }
+    return 'notStarted'
   }
 
   switch (status) {
     case 'draft':
-      return {
-        icon: ClockSolidIcon,
-        color: 'text-warning-ink',
-        bgColor: 'bg-warning/10',
-        badgeVariant: 'pending' as const,
-      }
+      return 'draft'
     case 'completed':
-      if (hasDamage) {
-        return {
-          icon: FailedSolidIcon,
-          color: 'text-destructive',
-          bgColor: 'bg-destructive/10',
-          badgeVariant: 'failed' as const,
-        }
-      }
-      return {
-        icon: SuccessSolidIcon,
-        color: 'text-success',
-        bgColor: 'bg-success/10',
-        badgeVariant: 'success' as const,
-      }
+      return hasDamage ? 'damaged' : 'completed'
     case 'signed':
-      if (hasDamage) {
-        return {
-          icon: FailedSolidIcon,
-          color: 'text-destructive',
-          bgColor: 'bg-destructive/10',
-          badgeVariant: 'failed' as const,
-        }
-      }
-      return {
-        icon: SubmittedSolidIcon,
-        color: 'text-success',
-        bgColor: 'bg-success/10',
-        badgeVariant: 'success' as const,
-      }
+      return hasDamage ? 'damaged' : 'signed'
     default:
-      return {
-        icon: FailedSolidIcon,
-        color: 'text-muted-foreground',
-        bgColor: 'bg-muted',
-        badgeVariant: 'expired' as const,
-      }
+      return 'unknown'
   }
+}
+
+const SLOT_ICONS: Record<SlotState, typeof ClockSolidIcon> = {
+  notStarted: ClockSolidIcon,
+  draft: ClockSolidIcon,
+  damaged: FailedSolidIcon,
+  completed: SuccessSolidIcon,
+  signed: SubmittedSolidIcon,
+  unknown: FailedSolidIcon,
+}
+
+const SLOT_BADGE_VARIANTS: Record<SlotState, 'expired' | 'pending' | 'failed' | 'success'> = {
+  notStarted: 'expired',
+  draft: 'pending',
+  damaged: 'failed',
+  completed: 'success',
+  signed: 'success',
+  unknown: 'expired',
+}
+
+const SLOT_CLASSES: Record<SlotState, { icon: string; background: string }> = {
+  notStarted: { icon: 'text-muted-foreground', background: 'bg-muted' },
+  draft: { icon: 'text-warning-ink', background: 'bg-warning/10' },
+  damaged: { icon: 'text-destructive', background: 'bg-destructive/10' },
+  completed: { icon: 'text-success', background: 'bg-success/10' },
+  signed: { icon: 'text-success', background: 'bg-success/10' },
+  unknown: { icon: 'text-muted-foreground', background: 'bg-muted' },
 }
 
 function InspectionSlot({
@@ -116,8 +105,8 @@ function InspectionSlot({
   const t = useTranslations('dashboard.settings.inspection')
 
   const status = inspection?.status || null
-  const config = getStatusConfig(status, inspection?.hasDamage)
-  const Icon = config.icon
+  const state = getSlotState(status, inspection?.hasDamage)
+  const Icon = SLOT_ICONS[state]
 
   const showStartButton =
     canStart &&
@@ -130,33 +119,33 @@ function InspectionSlot({
   return (
     <div
       className={cn(
-        'flex items-center justify-between rounded-xl p-4',
-        inspection ? config.bgColor : 'bg-muted/50'
+        'flex items-center justify-between corner-l p-xl',
+        inspection ? SLOT_CLASSES[state].background : 'bg-muted'
       )}
     >
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-l">
         <div
           className={cn(
-            'bg-card flex h-10 w-10 items-center justify-center rounded-full'
+            'bg-card flex h-10 w-10 items-center justify-center corner-full'
           )}
         >
           <Icon
             className={cn(
               'h-5 w-5',
-              inspection ? config.color : 'text-muted-foreground'
+              inspection ? SLOT_CLASSES[state].icon : 'text-muted-foreground'
             )}
           />
         </div>
         <div>
           <p className="font-medium">{t(`types.${type}`)}</p>
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <div className="flex items-center gap-m text-body-m text-muted-foreground">
             {inspection ? (
               <>
-                <Badge variant={config.badgeVariant} className="text-xs">
+                <Badge variant={SLOT_BADGE_VARIANTS[state]} className="text-body-s">
                   {t(`status.${inspection.status}`)}
                 </Badge>
                 {inspection.photoCount > 0 && (
-                  <span className="flex items-center gap-1">
+                  <span className="flex items-center gap-xs">
                     <Camera className="h-3 w-3" />
                     {inspection.photoCount}
                   </span>
@@ -172,12 +161,12 @@ function InspectionSlot({
       {showStartButton && (
         <Button render={<Link href={`/dashboard/reservations/${reservationId}/inspection/${type}`} />}>
             {t('card.start')}
-            <ArrowRight className="ml-2 h-4 w-4" />
+            <ArrowRight className="ml-m h-4 w-4" />
         </Button>
       )}
 
       {showViewButton && (
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-xs">
           <Button variant="outline" render={<Link href={`/dashboard/reservations/${reservationId}/inspection/${type}`} />}>
               {t('card.view')}
           </Button>
@@ -189,7 +178,7 @@ function InspectionSlot({
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuItem render={<a href={`/api/inspections/${inspection.id}/report`} download className="flex items-center" />}>
-                    <Download className="mr-2 h-4 w-4" />
+                    <Download className="mr-m h-4 w-4" />
                     {t('card.downloadPdf')}
                 </DropdownMenuItem>
               </DropdownMenuContent>
@@ -238,12 +227,12 @@ export function InspectionStatusCard({
     <Card className={className}>
       <CardHeader>
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-m">
             <ClipboardCheck className="h-5 w-5 text-primary" />
-            <CardTitle className="text-base">{t('card.title')}</CardTitle>
+            <CardTitle className="text-body-l">{t('card.title')}</CardTitle>
           </div>
           {inspectionMode !== 'optional' && (
-            <Badge variant="expired" className="text-xs">
+            <Badge variant="secondary" className="text-body-s">
               {t(`mode${inspectionMode.charAt(0).toUpperCase() + inspectionMode.slice(1)}`)}
             </Badge>
           )}
@@ -257,7 +246,7 @@ export function InspectionStatusCard({
         )}
       </CardHeader>
 
-      <CardContent className="space-y-3">
+      <CardContent className="space-y-l">
         <InspectionSlot
           type="departure"
           inspection={departureInspection}

@@ -18,6 +18,7 @@ import {
   Separator,
   toastManager,
 } from "@louez/ui";
+import { ActionBar, ActionBarActions } from "@louez/ui/components/action-bar";
 import type { CustomerFormLayoutItem } from "@louez/validations";
 
 import { RootError } from "@/components/form/root-error";
@@ -84,7 +85,7 @@ export const CustomerForm = ({
 
   return (
     <form.AppForm>
-      <form.Form className="space-y-4 sm:space-y-6" formName="customer-create">
+      <form.Form className="space-y-xl sm:space-y-xxl" formName="customer-create">
         {/* A taken e-mail is told under its field. */}
         <RootError error={emailOwner ? null : rootError} />
         {leaveDialog}
@@ -93,7 +94,7 @@ export const CustomerForm = ({
           <CardHeader>
             <CardTitle>{t("form.fieldsTitle")}</CardTitle>
           </CardHeader>
-          <CardContent className="grid gap-6">
+          <CardContent className="grid gap-xxl">
             <CustomerFormEssentials
               form={form}
               groups={essentials}
@@ -109,7 +110,7 @@ export const CustomerForm = ({
             {canCustomize && (
               <Link
                 href="/dashboard/settings/customer-fields"
-                className="text-muted-foreground hover:text-foreground justify-self-start text-sm underline underline-offset-2"
+                className="text-muted-foreground hover:text-foreground justify-self-start text-body-m underline underline-offset-2"
               >
                 {t("form.customizeFields")}
               </Link>
@@ -130,20 +131,27 @@ export const CustomerForm = ({
         </Card>
 
         {/* Phones keep the actions in reach: the bar runs down under the floating tab
-            bar, its buttons just above it, and takes the page's bottom padding over. */}
-        <div className="flex justify-end gap-3 max-md:sticky max-md:bottom-0 max-md:z-10 max-md:mb-[calc(-1*(var(--dashboard-tabbar-h,0px)+--spacing(2)))] max-md:border-t max-md:bg-background/95 max-md:pt-3 max-md:pb-[calc(var(--dashboard-tabbar-h,0px)+--spacing(3))] max-md:backdrop-blur max-sm:-mx-4 max-sm:px-4 sm:max-md:-mx-6 sm:max-md:px-6">
-          <Button
-            type="button"
-            variant="outline"
-            className="max-md:h-11 max-md:flex-1"
-            onClick={() => guard(() => router.back())}
-          >
-            {tCommon("cancel")}
-          </Button>
-          <form.SubscribeButton className="max-md:h-11 max-md:flex-1" isPending={isRedirecting}>
-            {t("form.createCustomer")}
-          </form.SubscribeButton>
-        </div>
+            bar, its buttons just above it, and takes the page's bottom padding over.
+            From `md` up it drops back into the flow as the form's last row. */}
+        <ActionBar
+          placement="sticky"
+          className="z-10 -mx-xl mb-[calc(-1*(var(--dashboard-tabbar-h,0px)+--spacing(2)))] bg-background/95 pb-[calc(var(--dashboard-tabbar-h,0px)+--spacing(3))] backdrop-blur sm:-mx-xxl md:static md:mx-zero md:mb-zero md:edge-none md:bg-transparent md:p-zero md:backdrop-blur-none"
+        >
+          <ActionBarActions className="gap-l">
+            <Button
+              type="button"
+              variant="outline"
+              touch
+              className="max-md:flex-1"
+              onClick={() => guard(() => router.back())}
+            >
+              {tCommon("cancel")}
+            </Button>
+            <form.SubscribeButton touch className="max-md:flex-1" isPending={isRedirecting}>
+              {t("form.createCustomer")}
+            </form.SubscribeButton>
+          </ActionBarActions>
+        </ActionBar>
       </form.Form>
     </form.AppForm>
   );

@@ -23,16 +23,16 @@ export const CustomerFieldTargetOption = ({ item }: CustomerFieldTargetOptionPro
         : null;
 
   return (
-    <span className="flex min-w-0 items-center gap-2.5">
+    <span className="flex min-w-0 items-center gap-l">
       {item.target.type === "category" ? (
-        <span className="bg-well text-muted-foreground flex h-7 w-9 shrink-0 items-center justify-center rounded-lg">
+        <span className="bg-muted text-muted-foreground flex h-7 w-9 shrink-0 items-center justify-center corner-m">
           <Folder className="size-4" />
         </span>
       ) : (
         <ProductImage src={item.image} alt="" sizes="48px" containerClassName="h-7 shrink-0" />
       )}
       <span className="text-foreground min-w-0 flex-1 truncate">{item.label}</span>
-      {hint && <span className="text-muted-foreground shrink-0 text-xs">{hint}</span>}
+      {hint && <span className="text-muted-foreground shrink-0 text-body-s">{hint}</span>}
     </span>
   );
 };

@@ -18,7 +18,7 @@ import { env } from "@/env";
 export async function GET(request: Request) {
   const cookieStore = await cookies();
   const demo = parseDemoSessionCookie(cookieStore.get(DEMO_COOKIE)?.value);
-  const response = NextResponse.redirect(new URL("/login", env.NEXT_PUBLIC_APP_URL));
+  const response = NextResponse.redirect(new URL("/signup", env.NEXT_PUBLIC_APP_URL));
   response.headers.set("Cache-Control", "no-store");
 
   if (demo) {

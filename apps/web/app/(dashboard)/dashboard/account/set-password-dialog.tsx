@@ -15,13 +15,13 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
   DialogTrigger,
   toastManager,
 } from "@louez/ui";
+import { FieldError } from "@louez/ui/components/field";
 
 import { useSetPasswordForm } from "./use-set-password-form";
 
@@ -50,17 +50,14 @@ export const SetPasswordDialog = () => {
         {t("setPassword")}
       </DialogTrigger>
       <DialogPopup>
-        <DialogHeader sky="blue">
-          <DialogIcon>
-            <KeyRoundIcon />
-          </DialogIcon>
+        <DialogHeader sky="lagon" layout="hero" heroKey={<KeyRoundIcon />}>
           <DialogTitle>{t("setPasswordTitle")}</DialogTitle>
           <DialogDescription>{t("setPasswordDescription")}</DialogDescription>
         </DialogHeader>
 
         <form.AppForm>
           <form.Form className="contents" formName="account.set-password">
-            <DialogPanel className="space-y-4">
+            <DialogPanel className="space-y-xl">
               <form.AppField name="newPassword">
                 {(field) => (
                   <field.Password
@@ -72,11 +69,7 @@ export const SetPasswordDialog = () => {
                 )}
               </form.AppField>
 
-              {rootError && (
-                <p className="text-destructive text-sm" role="alert">
-                  {rootError}
-                </p>
-              )}
+              <FieldError role="alert">{rootError}</FieldError>
             </DialogPanel>
 
             <DialogFooter variant="stacked">

@@ -12,6 +12,7 @@ import { useTranslations } from "next-intl";
 
 import { Calendar } from "@louez/ui";
 import { LoaderIcon } from "@louez/ui/icons";
+import { FieldError } from "@louez/ui/components/field";
 import { cn, findSeasonalPricingForDate } from "@louez/utils";
 
 import { labelDayButton } from "react-day-picker";
@@ -142,15 +143,26 @@ export const PeriodPanel = ({
         touchTarget={isPopover}
         autoFocus={autoFocus && isPopover}
         components={{ DayButton: PeriodCalendarDayButton }}
-        className={cn(!isPopover && "p-0")}
+        className={cn(!isPopover && "p-zero")}
       />
       {isCheckingAvailability ? (
         <div
           role="status"
           aria-live="polite"
-          className="absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-background/70 backdrop-blur-[2px]"
+          className={cn(
+            "absolute inset-0 z-10 flex items-center justify-center",
+            "corner-m",
+            "bg-background/70 backdrop-blur-[2px]",
+          )}
         >
-          <span className="flex items-center gap-2 rounded-full border bg-background px-4 py-2 text-sm shadow-sm">
+          <span
+            className={cn(
+              "flex items-center gap-m",
+              "corner-full edge-s px-xl py-m",
+              "text-body-m",
+              "bg-background shadow-raised",
+            )}
+          >
             <LoaderIcon aria-hidden className="size-4 motion-safe:animate-spin" />
             {t("availabilityChecking")}
           </span>
@@ -162,8 +174,8 @@ export const PeriodPanel = ({
   const times = (
     <div
       className={cn(
-        "grid grid-cols-2 gap-3",
-        isPopover ? "items-center justify-between border-t pt-3" : "items-start",
+        "grid grid-cols-2 gap-l",
+        isPopover ? "items-center justify-between edge-t-s pt-l" : "items-start",
       )}
     >
       <TimeSelectField
@@ -191,16 +203,16 @@ export const PeriodPanel = ({
   );
 
   return (
-    <div className={cn("flex flex-col", isPopover ? "gap-3" : "gap-4", className)}>
+    <div className={cn("flex flex-col", isPopover ? "gap-l" : "gap-xl", className)}>
       {calendar}
       {visibleSeasonalPricing?.seasons.length ? (
         <SeasonalCalendarLegend pricing={visibleSeasonalPricing} />
       ) : null}
       {times}
       {message ? (
-        <p role="status" className="text-xs text-destructive">
+        <FieldError role="status" className="text-body-s">
           {message}
-        </p>
+        </FieldError>
       ) : null}
     </div>
   );

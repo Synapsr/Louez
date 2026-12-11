@@ -18,10 +18,10 @@ export const LegalPage = async ({ namespace, sectionCount }: LegalPageProps) => 
   const sections = Array.from({ length: sectionCount }, (_, i) => i + 1);
 
   return (
-    <div className="container mx-auto max-w-3xl px-4 py-8 md:py-12">
-      <div className="mb-8 flex items-center justify-between">
+    <div className="container mx-auto max-w-3xl px-xl py-[calc(var(--space-xxl)*4/3)] md:py-[calc(var(--space-xxl)*2)]">
+      <div className="mb-[calc(var(--space-xxl)*4/3)] flex items-center justify-between">
         <Button variant="ghost" render={<Link href="/login" />}>
-          <ArrowLeft className="mr-2 h-4 w-4" />
+          <ArrowLeft className="mr-m h-4 w-4" />
           {tCommon('back')}
         </Button>
         <Link href="/" aria-label={tApp('name')}>
@@ -29,23 +29,25 @@ export const LegalPage = async ({ namespace, sectionCount }: LegalPageProps) => 
         </Link>
       </div>
 
-      <article className="space-y-8">
-        <header className="space-y-3">
-          <h1 className="text-3xl font-bold tracking-tight md:text-4xl">
+      {/* Legal text reads as long-form: leading-relaxed overrides the body
+          line height, kept in graphical/install/analyze-styles.mjs. */}
+      <article className="space-y-[calc(var(--space-xxl)*4/3)]">
+        <header className="space-y-l">
+          <h1 className="text-display-xs font-heavy md:text-display-s">
             {t('title')}
           </h1>
-          <p className="text-muted-foreground text-sm">
+          <p className="text-muted-foreground text-body-m">
             {tCommon('lastUpdated')}
           </p>
-          <p className="text-muted-foreground text-base leading-relaxed">
+          <p className="text-muted-foreground text-body-l leading-relaxed">
             {t('intro')}
           </p>
         </header>
 
-        <div className="space-y-8">
+        <div className="space-y-[calc(var(--space-xxl)*4/3)]">
           {sections.map((n) => (
-            <section key={n} className="space-y-2">
-              <h2 className="text-xl font-semibold">
+            <section key={n} className="space-y-m">
+              <h2 className="text-body-xl font-heavy">
                 {t(`s${n}.title`)}
               </h2>
               <p className="text-muted-foreground leading-relaxed whitespace-pre-line">
@@ -55,8 +57,8 @@ export const LegalPage = async ({ namespace, sectionCount }: LegalPageProps) => 
           ))}
         </div>
 
-        <footer className="border-t pt-6">
-          <p className="text-muted-foreground text-sm">
+        <footer className="edge-t-s pt-xxl">
+          <p className="text-muted-foreground text-body-m">
             {tCommon('contactPrompt')}{' '}
             <a
               href={`mailto:${tCommon('contactEmail')}`}

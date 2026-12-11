@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { CheckCircle2, Loader2 } from "lucide-react";
+import { AlertCircle, CheckCircle2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import {
@@ -13,6 +13,7 @@ import {
   Card,
   CardContent,
   Separator,
+  Spinner,
 } from "@louez/ui";
 import { cn } from "@louez/utils";
 
@@ -167,12 +168,12 @@ export const CheckoutAdvisorVerificationPanel = ({
       </div>
 
       {gate.isValidated ? (
-        <Card className="mb-4 border-success/40">
-          <CardContent className="flex items-center gap-3 py-4">
+        <Card className="mb-xl edge-s border-success/40">
+          <CardContent className="flex items-center gap-l py-xl">
             <CheckCircle2 className="h-5 w-5 shrink-0 text-success" />
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-medium text-foreground">{t("validatedTitle")}</p>
-              <p className="text-xs text-muted-foreground">{t("validatedDescription")}</p>
+              <p className="text-body-m font-medium text-foreground">{t("validatedTitle")}</p>
+              <p className="text-body-s text-muted-foreground">{t("validatedDescription")}</p>
             </div>
             {/* Phones already have the submit button stuck to the bottom. */}
             <Button
@@ -187,8 +188,8 @@ export const CheckoutAdvisorVerificationPanel = ({
           </CardContent>
         </Card>
       ) : (
-        <Card className={cn("mb-4", isStale ? "border-warning/40" : "border-primary/30")}>
-          <CardContent className="space-y-4 pt-6">
+        <Card className={cn("mb-xl edge-s", isStale ? "border-warning/40" : "border-primary/30")}>
+          <CardContent className="space-y-xl pt-xxl">
             {/* One header: the notice is its description, or the
                 re-verification prompt takes its place after a cart/date change */}
             <AdvisorVerificationHeader showDescription={!isStale} />
@@ -209,11 +210,11 @@ export const CheckoutAdvisorVerificationPanel = ({
               aria-relevant="additions text"
               aria-label={t("transcriptLabel")}
               tabIndex={0}
-              className="max-h-[min(60vh,420px)] overflow-y-auto pr-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+              className="max-h-[min(60vh,420px)] overflow-y-auto pr-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
             >
               {isChecking ? (
-                <div className="flex items-center gap-2 py-6 text-sm text-muted-foreground">
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                <div className="flex items-center gap-m py-xxl text-body-m text-muted-foreground">
+                  <Spinner aria-hidden className="h-4 w-4" />
                   {t("statusChecking")}
                 </div>
               ) : (
@@ -228,23 +229,21 @@ export const CheckoutAdvisorVerificationPanel = ({
 
             {/* Error banner */}
             {errorMessage && (
-              <div
-                role="alert"
-                className="rounded-xl border border-destructive/20 bg-destructive/5 px-3 py-2.5 text-xs text-destructive"
-              >
-                {errorMessage}
-              </div>
+              <Alert variant="error">
+                <AlertCircle />
+                <AlertTitle>{errorMessage}</AlertTitle>
+              </Alert>
             )}
 
             {/* Composer + AI transparency note */}
             <AdvisorInput
               onSend={send}
               isLoading={isLoading}
-              className="mx-0"
+              className="mx-zero"
               placeholder={t("placeholder")}
               highlight={highlightInput}
             />
-            <p className="text-center text-xs text-muted-foreground">
+            <p className="text-center text-body-s text-muted-foreground">
               {tAdvisor("disclaimer")}
             </p>
           </CardContent>

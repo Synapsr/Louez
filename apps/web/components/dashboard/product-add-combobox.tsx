@@ -138,7 +138,7 @@ export function ProductAddCombobox({
       disabled={disabled}
       className={cn(
         "group h-9 w-fit justify-between",
-        emphasis === "link" && "text-primary hover:text-primary aria-expanded:text-primary -ml-2.5",
+        emphasis === "link" && "text-primary hover:text-primary aria-expanded:text-primary -ml-l",
         className,
       )}
     />
@@ -152,7 +152,7 @@ export function ProductAddCombobox({
       </>
     ) : (
       <>
-        <span className="w-full min-w-0 flex-1 justify-start gap-2">
+        <span className="w-full min-w-0 flex-1 justify-start gap-m">
           <span className="truncate">{placeholder}</span>
         </span>
         <ChevronsUpDown
@@ -178,7 +178,7 @@ export function ProductAddCombobox({
           at the bottom of the window instead of running under it. */}
       <CommandList
         className={cn(
-          "max-h-[max(10rem,min(20rem,calc(var(--available-height)-8rem)))] not-empty:pt-0",
+          "max-h-[max(10rem,min(20rem,calc(var(--available-height)-8rem)))] not-empty:pt-zero",
           isMobile && "max-h-[50vh]",
         )}
       >
@@ -203,7 +203,11 @@ export function ProductAddCombobox({
                 }}
                 // Press feedback is felt more than seen: the row gives under
                 // the finger, so the tap registers before the list updates.
-                className="flex items-center gap-2 transition-transform duration-150 ease-out active:scale-[0.98] motion-reduce:active:scale-100"
+                className={cn(
+                  "flex items-center gap-m",
+                  "transition-transform duration-150 ease-out",
+                  "active:scale-[0.98] motion-reduce:active:scale-100",
+                )}
               >
                 <ProductImage
                   src={product.images?.[0]}
@@ -218,14 +222,14 @@ export function ProductAddCombobox({
                 <span className="min-w-0 flex-1">
                   <span
                     className={cn(
-                      "line-clamp-2 leading-snug",
+                      "line-clamp-2",
                       isUnavailable && "text-muted-foreground",
                     )}
                   >
                     {product.name}
                   </span>
                   {priceLabel && (
-                    <span className="text-muted-foreground block text-xs tabular-nums">
+                    <span className="text-muted-foreground block text-body-s tabular-nums">
                       {priceLabel}
                     </span>
                   )}
@@ -247,7 +251,7 @@ export function ProductAddCombobox({
                   </Badge>
                 ) : (
                   remaining !== undefined && (
-                    <Badge variant="expired" className="tabular-nums">
+                    <Badge variant="secondary" className="tabular-nums">
                       {remaining === null ? availableLabel : `${remaining} ${availableLabel}`}
                     </Badge>
                   )
@@ -268,12 +272,12 @@ export function ProductAddCombobox({
       <Drawer open={open} onOpenChange={handleOpenChange} position="bottom">
         <DrawerTrigger render={trigger}>{triggerChildren}</DrawerTrigger>
         <DrawerPopup showCloseButton>
-          <DrawerHeader className="pb-2">
+          <DrawerHeader className="pb-m">
             <DrawerTitle>{placeholder}</DrawerTitle>
           </DrawerHeader>
           {/* touch-auto, as DrawerPanel does: the popup is touch-none so it
               can be swiped away, which would otherwise eat the list's scroll. */}
-          <div className="flex min-h-0 touch-auto flex-col px-2">{command}</div>
+          <div className="flex min-h-0 touch-auto flex-col px-m">{command}</div>
           {/* Tapping a product keeps the sheet open so several can be added in
               a row, so the phone needs an explicit way out. */}
           <DrawerFooter>
@@ -290,7 +294,7 @@ export function ProductAddCombobox({
     <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger render={trigger}>{triggerChildren}</PopoverTrigger>
       <PopoverContent
-        className="w-(--radix-popover-trigger-width) p-0 pt-1 sm:w-90 *:p-0"
+        className="w-(--radix-popover-trigger-width) p-zero pt-xs sm:w-90 *:p-zero"
         align="end"
       >
         {command}

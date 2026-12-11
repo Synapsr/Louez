@@ -27,12 +27,12 @@ export const SeasonalRateRow = ({ rate }: { rate: StorefrontSeasonalRate }) => {
 
   const heading = (
     <>
-      <span className="flex min-w-0 flex-1 flex-col gap-1 text-left">
-        <span className="flex items-center gap-2 text-sm font-medium">
+      <span className="flex min-w-0 flex-1 flex-col gap-xs text-left">
+        <span className="flex items-center gap-m text-body-m font-medium">
           <SeasonSwatch toneIndex={rate.toneIndex} />
           {rate.name ?? t("baseSeason")}
         </span>
-        <span className="pl-6 text-xs font-normal text-muted-foreground">
+        <span className="pl-xxl text-body-s font-regular text-muted-foreground">
           {rate.startDate && rate.endDate
             ? formatSeasonDateRange(rate.startDate, rate.endDate, locale)
             : t("outsideSeasons")}
@@ -49,12 +49,12 @@ export const SeasonalRateRow = ({ rate }: { rate: StorefrontSeasonalRate }) => {
   );
 
   if (rate.rows.length === 1) {
-    return <div className="flex items-center justify-between gap-4 py-4">{heading}</div>;
+    return <div className="flex items-center justify-between gap-xl py-xl">{heading}</div>;
   }
 
   return (
     <Collapsible>
-      <CollapsibleTrigger className="group flex w-full items-center justify-between gap-3 rounded-md py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      <CollapsibleTrigger className="group flex w-full items-center justify-between gap-l corner-s py-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
         {heading}
         <ChevronDown
           aria-hidden
@@ -66,7 +66,7 @@ export const SeasonalRateRow = ({ rate }: { rate: StorefrontSeasonalRate }) => {
         <RateRows
           rows={rate.rows.filter((row) => row.id !== base.id)}
           comparisonPeriodMinutes={base.periodMinutes}
-          className="pb-3"
+          className="pb-l"
         />
       </CollapsibleContent>
     </Collapsible>

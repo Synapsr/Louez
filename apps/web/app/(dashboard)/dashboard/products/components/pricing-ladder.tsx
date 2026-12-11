@@ -6,6 +6,7 @@ import { Plus, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button, Input, Popover, PopoverPopup, PopoverTrigger, Slider } from "@louez/ui";
+import { FieldError } from "@louez/ui/components/field";
 import { formatCurrency } from "@louez/utils";
 import { PRODUCT_LIST_LIMITS } from "@louez/validations";
 
@@ -82,10 +83,10 @@ export function PricingLadder({
 
   if (scope === "fixed") {
     return (
-      <div className="space-y-5">
+      <div className="space-y-xxl">
         {/* Price and deposit side by side, each half the card, one field
             style; stacked full width on a phone. */}
-        <div className="grid items-start gap-4 sm:grid-cols-2">
+        <div className="grid items-start gap-xl sm:grid-cols-2">
           <form.AppField name="price">
             {(field) => (
               <field.Input
@@ -103,11 +104,11 @@ export function PricingLadder({
   }
 
   return (
-    <div className="space-y-5">
-      <div className="divide-y overflow-hidden rounded-xl border">
+    <div className="space-y-xxl">
+      <div className="divide-y overflow-hidden corner-l edge-s">
         {/* Once tiers exist, the base row stands out as the reference they discount. */}
         <LadderRow invalid={missingBaseRate} highlighted={hasTiers}>
-          <div className="flex min-w-0 flex-col gap-1">
+          <div className="flex min-w-0 flex-col gap-xs">
             <PriceDurationInput
               value={draft.baseRate}
               onChange={draft.setBaseRate}
@@ -116,11 +117,11 @@ export function PricingLadder({
               invalid={missingBaseRate}
             />
             {missingBaseRate && (
-              <p className="text-destructive text-xs font-medium">{tValidation("positive")}</p>
+              <FieldError className="text-body-s font-medium">{tValidation("positive")}</FieldError>
             )}
           </div>
           {/* « minimum facturé » as a blue pill, tiers or not; the row's tint comes with tiers. */}
-          <span className="bg-primary/10 text-primary-ink ml-auto shrink-0 rounded-full px-2 py-0.5 text-xs font-medium">
+          <span className="bg-primary/10 text-primary-ink ml-auto shrink-0 corner-full px-m py-xxs text-body-s font-medium">
             {isSeason ? t("seasonReplacesBase") : t("minimumCharged")}
           </span>
         </LadderRow>
@@ -130,7 +131,7 @@ export function PricingLadder({
           const isDuplicate = duplicateRows.has(index);
           return (
             <LadderRow key={tier.id ?? `rate-${index}`} invalid={isDuplicate}>
-              <div className="flex min-w-0 flex-col gap-1">
+              <div className="flex min-w-0 flex-col gap-xs">
                 <PriceDurationInput
                   value={{ price: tier.price, duration: tier.duration, unit: tier.unit }}
                   onChange={(next) =>
@@ -141,12 +142,12 @@ export function PricingLadder({
                   invalid={isDuplicate}
                 />
                 {isDuplicate && (
-                  <p className="text-destructive text-xs font-medium">
+                  <FieldError className="text-body-s font-medium">
                     {t("pricingTiers.duplicateDurationError")}
-                  </p>
+                  </FieldError>
                 )}
               </div>
-              <div className="ml-auto flex shrink-0 items-center gap-1">
+              <div className="ml-auto flex shrink-0 items-center gap-xs">
                 <DiscountChip
                   autoFocus={autoFocus}
                   value={Math.round(economics.discountPercent)}
@@ -173,21 +174,22 @@ export function PricingLadder({
 
         {/* A blue link, as « Ajouter une remise » in the reservation form; one
             label before and after the first rate, the word the table uses. */}
-        <div className="px-3 py-1.5">
+        <div className="px-l py-s">
           <Button
             data-demo-target="pricing-add-tier"
             type="button"
             variant="ghost"
             onClick={() => draft.addTier()}
             disabled={disabled || !draft.hasBaseRate || !draft.canAddTier}
-            className="text-primary-ink hover:text-primary-ink -ml-2.5 h-7 text-sm max-sm:h-11"
+            touch
+            className="text-primary-ink hover:text-primary-ink -ml-l h-7 text-body-m"
           >
             <Plus data-slot="icon" className="size-4" />
             {isSeason && !hasTiers ? t("addSeasonRate") : t("addRate")}
           </Button>
         </div>
         {!draft.canAddTier && (
-          <p className="text-muted-foreground px-3 pb-2.5 text-xs">
+          <p className="text-muted-foreground px-l pb-l text-body-s">
             {t("pricingTiers.limitReached", { max: PRODUCT_LIST_LIMITS.rateTiers })}
           </p>
         )}
@@ -230,13 +232,13 @@ export function PricingLadder({
           base deposit (see seasonalSettingsHint below). Alone here, it keeps the
           half width it has beside a flat price. */}
       {isSeason ? null : (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-xl sm:grid-cols-2">
           <PricingDepositField form={form} currencySymbol={currencySymbol} />
         </div>
       )}
 
       {isSeason ? (
-        <p className="text-muted-foreground border-t pt-3 text-xs">
+        <p className="text-muted-foreground edge-t-s pt-l text-body-s">
           {t("seasonalSettingsHint")}{" "}
           <button
             type="button"
@@ -267,7 +269,7 @@ function LadderRow({
 }) {
   return (
     <div
-      className={`flex flex-wrap items-center gap-3 px-3 py-2.5 transition-colors ${
+      className={`flex flex-wrap items-center gap-l px-l py-l transition-colors ${
         invalid ? "bg-destructive/5" : highlighted ? "bg-primary/5" : "hover:bg-accent/20"
       }`}
     >
@@ -299,7 +301,7 @@ function DiscountChip({
       <PopoverTrigger
         type="button"
         disabled={disabled}
-        className={`h-7 rounded-full px-2.5 text-xs font-medium tabular-nums transition-colors disabled:pointer-events-none disabled:opacity-40 ${
+        className={`h-7 corner-full px-l text-body-s font-medium tabular-nums transition-colors disabled:pointer-events-none disabled:opacity-40 ${
           value > 0
             ? "bg-success/12 text-success hover:bg-success/20"
             : "text-muted-foreground hover:bg-accent"
@@ -308,9 +310,9 @@ function DiscountChip({
         {value > 0 ? `−${value} %` : t("pricingTiers.discount")}
       </PopoverTrigger>
       <PopoverPopup className="w-72" align="end" initialFocus={autoFocus} finalFocus={autoFocus}>
-        <div className="space-y-3 p-2">
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-muted-foreground text-xs">{t("rateReduction")}</span>
+        <div className="space-y-l p-m">
+          <div className="flex items-center justify-between gap-l">
+            <span className="text-muted-foreground text-body-s">{t("rateReduction")}</span>
             <PercentInput
               value={value}
               onCommit={onChange}
@@ -326,7 +328,7 @@ function DiscountChip({
             onValueChange={(next) => onChange(Array.isArray(next) ? next[0] : next)}
           />
           {reference > 0 && (
-            <p className="text-muted-foreground text-xs">
+            <p className="text-muted-foreground text-body-s">
               {t("pricingTiers.insteadOf")}{" "}
               <span className="line-through">{formatCurrency(reference, currency)}</span>
             </p>
@@ -390,9 +392,9 @@ function PercentInput({
         }}
         disabled={disabled}
         aria-label={label}
-        className="pr-7 text-sm [&_input]:[-moz-appearance:textfield] [&_input::-webkit-inner-spin-button]:appearance-none [&_input::-webkit-outer-spin-button]:appearance-none"
+        className="pr-[calc(var(--space-xxl)*1.25)] text-body-m [&_input]:[-moz-appearance:textfield] [&_input::-webkit-inner-spin-button]:appearance-none [&_input::-webkit-outer-spin-button]:appearance-none"
       />
-      <span className="text-muted-foreground pointer-events-none absolute inset-y-0 right-2.5 z-10 flex items-center text-xs">
+      <span className="text-muted-foreground pointer-events-none absolute inset-y-0 right-2.5 z-10 flex items-center text-body-s">
         %
       </span>
     </div>

@@ -26,6 +26,16 @@ import { Label } from "@louez/ui";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@louez/ui";
 import { Badge } from "@louez/ui";
 import { Progress } from "@louez/ui";
+import { ActionBar, ActionBarStatus } from "@louez/ui/components/action-bar";
+import { IconTile } from "@louez/ui/components/icon-tile";
+import {
+  DetailHeader,
+  DetailHeaderActions,
+  DetailHeaderContent,
+  DetailHeaderLeading,
+  DetailHeaderMeta,
+  DetailHeaderTitle,
+} from "@louez/ui/components/page-header";
 import { cn } from "@louez/utils";
 
 import { invalidateReservationDetail } from "@/lib/orpc/invalidation";
@@ -112,33 +122,33 @@ function StepOverview({
   const t = useTranslations("dashboard.settings.inspection");
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-xxl">
       {/* Header info */}
-      <div className="rounded-2xl bg-muted p-6">
-        <div className="flex items-start gap-4">
-          <div className="bg-background flex h-12 w-12 items-center justify-center rounded-full">
+      <div className="corner-xl bg-muted p-xxl">
+        <div className="flex items-start gap-xl">
+          <div className="bg-background flex h-12 w-12 items-center justify-center corner-full">
             <ClipboardCheck className="text-foreground h-6 w-6" />
           </div>
-          <div className="flex-1 space-y-1">
-            <h3 className="font-semibold">{t(`wizard.${type}Inspection`)}</h3>
-            <p className="text-muted-foreground text-sm">
+          <div className="flex-1 space-y-xs">
+            <h3 className="font-heavy">{t(`wizard.${type}Inspection`)}</h3>
+            <p className="text-muted-foreground text-body-m">
               {t("wizard.reservation")} #{reservationNumber}
             </p>
-            <p className="text-muted-foreground text-sm">{customerName}</p>
+            <p className="text-muted-foreground text-body-m">{customerName}</p>
           </div>
         </div>
       </div>
 
       {/* Quick summary */}
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-xl sm:grid-cols-2">
         <Card>
-          <CardContent className="flex items-center gap-4 p-4">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-muted">
-              <Package className="h-5 w-5 text-muted-foreground" />
-            </div>
+          <CardContent className="flex items-center gap-xl p-xl">
+            <IconTile size="lg" shape="round" tone="neutral">
+              <Package className="text-muted-foreground" />
+            </IconTile>
             <div>
-              <p className="text-2xl font-bold">{itemCount}</p>
-              <p className="text-muted-foreground text-sm">
+              <p className="text-body-xxl font-heavy">{itemCount}</p>
+              <p className="text-muted-foreground text-body-m">
                 {t("wizard.itemsToInspect", { count: itemCount })}
               </p>
             </div>
@@ -147,19 +157,19 @@ function StepOverview({
       </div>
 
       {/* Instructions */}
-      <div className="space-y-3">
-        <h4 className="text-muted-foreground text-sm font-medium">{t("wizard.instructions")}</h4>
-        <ul className="space-y-2 text-sm">
-          <li className="flex items-start gap-2">
-            <Check className="text-primary mt-0.5 h-4 w-4 shrink-0" />
+      <div className="space-y-l">
+        <h4 className="text-muted-foreground text-body-m font-medium">{t("wizard.instructions")}</h4>
+        <ul className="space-y-m text-body-m">
+          <li className="flex items-start gap-m">
+            <Check className="text-primary mt-xxs h-4 w-4 shrink-0" />
             <span>{t(`wizard.instruction1_${type}`)}</span>
           </li>
-          <li className="flex items-start gap-2">
-            <Check className="text-primary mt-0.5 h-4 w-4 shrink-0" />
+          <li className="flex items-start gap-m">
+            <Check className="text-primary mt-xxs h-4 w-4 shrink-0" />
             <span>{t("wizard.instruction2")}</span>
           </li>
-          <li className="flex items-start gap-2">
-            <Check className="text-primary mt-0.5 h-4 w-4 shrink-0" />
+          <li className="flex items-start gap-m">
+            <Check className="text-primary mt-xxs h-4 w-4 shrink-0" />
             <span>{t("wizard.instruction3")}</span>
           </li>
         </ul>
@@ -167,7 +177,7 @@ function StepOverview({
 
       {/* Quick action */}
       <Button variant="outline" className="w-full" onClick={onAllOk}>
-        <CheckCircle2 className="mr-2 h-4 w-4" />
+        <CheckCircle2 className="mr-m h-4 w-4" />
         {t("wizard.allItemsOk")}
       </Button>
     </div>
@@ -217,10 +227,10 @@ function StepItems({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-xxl">
       {/* Item progress dots - tap to jump to any item */}
       {items.length > 1 && (
-        <div className="flex justify-center gap-1.5">
+        <div className="flex justify-center gap-s">
           {items.map((item, index) => {
             const inspection = inspections.get(item.id);
             const hasIssue = inspection?.condition === "wear" || inspection?.condition === "damage";
@@ -231,11 +241,11 @@ function StepItems({
                 type="button"
                 onClick={() => onItemIndexChange(index)}
                 className={cn(
-                  "h-2 rounded-full transition-all",
+                  "h-2 corner-full transition-all",
                   index === currentItemIndex
                     ? "bg-primary w-6"
                     : hasIssue
-                      ? "w-2 bg-badge-warning-foreground"
+                      ? "w-2 bg-warning"
                       : inspection
                         ? "w-2 bg-success"
                         : "bg-muted-foreground/30 w-2",
@@ -249,10 +259,10 @@ function StepItems({
 
       {/* Current item card */}
       <Card>
-        <CardHeader className="pb-4">
-          <div className="flex items-start gap-4">
+        <CardHeader className="pb-xl">
+          <div className="flex items-start gap-xl">
             {currentItem.product.images[0] && (
-              <div className="bg-muted h-16 w-16 overflow-hidden rounded-lg">
+              <div className="bg-muted h-16 w-16 overflow-hidden corner-m">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={currentItem.product.images[0]}
@@ -262,7 +272,7 @@ function StepItems({
               </div>
             )}
             <div className="flex-1">
-              <CardTitle className="text-lg">{currentItem.product.name}</CardTitle>
+              <CardTitle className="text-body-l">{currentItem.product.name}</CardTitle>
               <CardDescription>
                 {currentItem.unitIdentifier
                   ? t("wizard.unitReference", {
@@ -274,9 +284,9 @@ function StepItems({
           </div>
         </CardHeader>
 
-        <CardContent className="space-y-6">
+        <CardContent className="space-y-xxl">
           {/* Condition selector */}
-          <div className="space-y-3">
+          <div className="space-y-l">
             <Label>{t("wizard.condition")}</Label>
             <QuickConditionSelector
               value={currentInspection.condition}
@@ -285,7 +295,7 @@ function StepItems({
           </div>
 
           {/* Photos */}
-          <div className="space-y-3">
+          <div className="space-y-l">
             <Label>{t("wizard.photos")}</Label>
             <PhotoCapture
               photos={currentInspection.photos}
@@ -297,7 +307,7 @@ function StepItems({
 
           {/* Notes (expanded for issues) */}
           {(currentInspection.condition === "wear" || currentInspection.condition === "damage") && (
-            <div className="space-y-3">
+            <div className="space-y-l">
               <Label htmlFor="item-notes">{t("wizard.notes")}</Label>
               <Textarea
                 data-demo-target="inspection-item-notes"
@@ -350,25 +360,25 @@ function StepSummary({ items, inspections, globalNotes, onGlobalNotesChange }: S
   const hasDamage = summary.damage > 0;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-xxl">
       {/* Summary header */}
       <div
         className={cn(
-          "rounded-2xl p-6",
+          "corner-xl p-xxl",
           hasDamage ? "bg-destructive/10" : "bg-success/8",
         )}
       >
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-xl">
           {hasDamage ? (
             <AlertCircle className="h-10 w-10 text-destructive" />
           ) : (
             <CheckCircle2 className="h-10 w-10 text-success" />
           )}
           <div>
-            <h3 className="font-semibold">
+            <h3 className="font-heavy">
               {hasDamage ? t("wizard.damageDetected") : t("wizard.allGood")}
             </h3>
-            <p className="text-muted-foreground text-sm">
+            <p className="text-muted-foreground text-body-m">
               {t("wizard.summaryItems", { count: items.length })}
             </p>
           </div>
@@ -376,26 +386,26 @@ function StepSummary({ items, inspections, globalNotes, onGlobalNotesChange }: S
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-3 gap-3">
-        <div className="rounded-xl border p-3 text-center">
-          <p className="text-2xl font-bold text-success">{summary.ok}</p>
-          <p className="text-muted-foreground text-xs">{t("conditions.ok")}</p>
+      <div className="grid grid-cols-3 gap-l">
+        <div className="corner-l edge-s p-l text-center">
+          <p className="text-body-xxl font-heavy text-success">{summary.ok}</p>
+          <p className="text-muted-foreground text-body-s">{t("conditions.ok")}</p>
         </div>
-        <div className="rounded-xl border p-3 text-center">
-          <p className="text-2xl font-bold text-warning-ink">{summary.wear}</p>
-          <p className="text-muted-foreground text-xs">{t("conditions.wear")}</p>
+        <div className="corner-l edge-s p-l text-center">
+          <p className="text-body-xxl font-heavy text-warning-ink">{summary.wear}</p>
+          <p className="text-muted-foreground text-body-s">{t("conditions.wear")}</p>
         </div>
-        <div className="rounded-xl border p-3 text-center">
-          <p className="text-2xl font-bold text-destructive">{summary.damage}</p>
-          <p className="text-muted-foreground text-xs">{t("conditions.damage")}</p>
+        <div className="corner-l edge-s p-l text-center">
+          <p className="text-body-xxl font-heavy text-destructive">{summary.damage}</p>
+          <p className="text-muted-foreground text-body-s">{t("conditions.damage")}</p>
         </div>
       </div>
 
       {/* Items with issues */}
       {(summary.wear > 0 || summary.damage > 0) && (
-        <div className="space-y-3">
-          <h4 className="text-sm font-medium">{t("wizard.itemsWithIssues")}</h4>
-          <div className="space-y-2">
+        <div className="space-y-l">
+          <h4 className="text-body-m font-medium">{t("wizard.itemsWithIssues")}</h4>
+          <div className="space-y-m">
             {items.map((item) => {
               const inspection = inspections.get(item.id);
               if (!inspection || inspection.condition === "ok") return null;
@@ -403,11 +413,11 @@ function StepSummary({ items, inspections, globalNotes, onGlobalNotesChange }: S
               return (
                 <div
                   key={item.id}
-                  className="flex items-center justify-between rounded-lg border p-3"
+                  className="flex items-center justify-between corner-m edge-s p-l"
                 >
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-l">
                     {item.product.images[0] && (
-                      <div className="bg-muted h-10 w-10 overflow-hidden rounded-lg">
+                      <div className="bg-muted h-10 w-10 overflow-hidden corner-m">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={item.product.images[0]}
@@ -417,9 +427,9 @@ function StepSummary({ items, inspections, globalNotes, onGlobalNotesChange }: S
                       </div>
                     )}
                     <span className="min-w-0">
-                      <span className="block text-sm font-medium">{item.product.name}</span>
+                      <span className="block text-body-m font-medium">{item.product.name}</span>
                       {item.unitIdentifier ? (
-                        <span className="text-muted-foreground block text-xs">
+                        <span className="text-muted-foreground block text-body-s">
                           {t("wizard.unitReference", {
                             identifier: item.unitIdentifier,
                           })}
@@ -438,7 +448,7 @@ function StepSummary({ items, inspections, globalNotes, onGlobalNotesChange }: S
       )}
 
       {/* Global notes */}
-      <div className="space-y-3">
+      <div className="space-y-l">
         <Label htmlFor="global-notes">{t("wizard.globalNotes")}</Label>
         <Textarea
           id="global-notes"
@@ -462,16 +472,16 @@ function StepSignature({ customerName, signature, onSignatureChange }: StepSigna
   const t = useTranslations("dashboard.settings.inspection");
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-xxl">
       {/* Header */}
-      <div className="rounded-2xl bg-muted p-6">
-        <div className="flex items-center gap-4">
-          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-background">
+      <div className="corner-xl bg-muted p-xxl">
+        <div className="flex items-center gap-xl">
+          <div className="flex h-12 w-12 items-center justify-center corner-full bg-background">
             <PenLine className="h-6 w-6 text-foreground" />
           </div>
           <div>
-            <h3 className="font-semibold">{t("wizard.signatureTitle")}</h3>
-            <p className="text-muted-foreground text-sm">{t("wizard.signatureDescription")}</p>
+            <h3 className="font-heavy">{t("wizard.signatureTitle")}</h3>
+            <p className="text-muted-foreground text-body-m">{t("wizard.signatureDescription")}</p>
           </div>
         </div>
       </div>
@@ -806,43 +816,46 @@ export function InspectionWizard({
     // Break out of dashboard padding for full-screen experience
     // Mobile: account for MobileHeader (h-14 = 3.5rem)
     // Desktop: full viewport height (sidebar is separate)
-    <div className="-mx-4 -mt-6 -mb-6 flex min-h-[calc(100dvh-3.5rem)] flex-col sm:-mx-6 lg:-mx-8 lg:min-h-dvh">
-      {/* Header */}
-      <div className="bg-background/95 supports-[backdrop-filter]:bg-background/60 sticky top-0 z-10 border-b backdrop-blur">
-        <div className="mx-auto max-w-2xl px-4 py-3 sm:px-6 lg:px-8">
+    <div className={cn(
+      "flex min-h-[calc(100dvh-3.5rem)] flex-col",
+      "-mx-xl -mt-xxl -mb-xxl",
+      "sm:-mx-xxl lg:-mx-[calc(var(--space-xxl)*4/3)] lg:min-h-dvh",
+    )}>
+      {/* Header: full width, its title row and progress on the page's column. */}
+      <DetailHeader sticky compact className="z-10 block py-zero">
+        <div className="mx-auto max-w-2xl px-xl py-l sm:px-xxl lg:px-[calc(var(--space-xxl)*4/3)]">
           {/* Title row with close button */}
-          <div className="mb-3 flex items-center justify-between">
-            <div className="flex items-center gap-3">
+          <div className="mb-l flex items-center gap-l">
+            <DetailHeaderLeading>
               <Button
                 variant="ghost"
-                size="icon"
-                className="h-8 w-8 shrink-0"
+                size="icon-sm"
                 disabled={readOnly}
                 onClick={() => guard(() => router.push(`/dashboard/reservations/${reservationId}`))}
               >
                 <ArrowLeft className="h-4 w-4" />
                 <span className="sr-only">{t("wizard.back")}</span>
               </Button>
-              <div>
-                <h1 className="text-sm font-semibold">{t(`wizard.${type}Inspection`)}</h1>
-                <p className="text-muted-foreground text-xs">
-                  {t("wizard.reservation")} #{reservationNumber}
-                </p>
-              </div>
-            </div>
-            <span className="text-muted-foreground text-xs">
+            </DetailHeaderLeading>
+            <DetailHeaderContent className="space-y-zero">
+              <DetailHeaderTitle>{t(`wizard.${type}Inspection`)}</DetailHeaderTitle>
+              <DetailHeaderMeta className="text-body-s">
+                {t("wizard.reservation")} #{reservationNumber}
+              </DetailHeaderMeta>
+            </DetailHeaderContent>
+            <DetailHeaderActions className="text-muted-foreground text-body-s">
               {currentStepIndex + 1} / {activeSteps.length}
-            </span>
+            </DetailHeaderActions>
           </div>
 
           {/* Progress bar */}
-          <Progress value={progress} className="h-1" />
+          <Progress value={progress} size="xs" />
         </div>
-      </div>
+      </DetailHeader>
 
       {/* Content */}
       <div className="flex-1 overflow-auto">
-        <div className="mx-auto max-w-2xl px-4 py-6 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-2xl px-xl py-xxl sm:px-xxl lg:px-[calc(var(--space-xxl)*4/3)]">
           {currentStep === "overview" && (
             <StepOverview
               type={type}
@@ -884,24 +897,29 @@ export function InspectionWizard({
         </div>
       </div>
 
-      {/* Footer */}
-      <div className="bg-background/95 supports-[backdrop-filter]:bg-background/60 sticky bottom-0 border-t backdrop-blur">
-        <div className="mx-auto flex max-w-2xl items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
-          <Button variant="ghost" onClick={handleBack} disabled={isBackDisabled}>
-            <ArrowLeft className="mr-2 h-4 w-4" />
+      {/* Footer: full width, its buttons on the page's column. */}
+      <ActionBar placement="sticky" className="px-zero sm:px-zero">
+        <div className={cn(
+          "flex w-full min-w-0 max-w-2xl items-center justify-between gap-xl",
+          "mx-auto px-xl",
+          "sm:px-xxl lg:px-[calc(var(--space-xxl)*4/3)]",
+        )}>
+          <Button variant="ghost" touch onClick={handleBack} disabled={isBackDisabled}>
+            <ArrowLeft className="mr-m h-4 w-4" />
             {t("wizard.back")}
           </Button>
 
           {/* Item counter when on items step */}
           {isOnItemsStep && (
-            <span className="text-muted-foreground text-sm">
+            <ActionBarStatus className="text-muted-foreground">
               {currentItemIndex + 1} / {items.length}
-            </span>
+            </ActionBarStatus>
           )}
 
           {isLastStep ? (
             <Button
               data-demo-target="inspection-complete"
+              touch
               onClick={handleSubmit}
               isPending={isSubmitting}
               disabled={!canProceed}
@@ -910,13 +928,18 @@ export function InspectionWizard({
               {t("wizard.complete")}
             </Button>
           ) : (
-            <Button data-demo-target="inspection-next" onClick={handleNext} disabled={!canProceed}>
+            <Button
+              data-demo-target="inspection-next"
+              touch
+              onClick={handleNext}
+              disabled={!canProceed}
+            >
               {isOnItemsStep && !isLastItem ? t("wizard.next") : t("wizard.continue")}
-              <ArrowRight className="ml-2 h-4 w-4" />
+              <ArrowRight className="ml-m h-4 w-4" />
             </Button>
           )}
         </div>
-      </div>
+      </ActionBar>
 
       {!readOnly && (
         <RepairDowntimeSuggestionDialog

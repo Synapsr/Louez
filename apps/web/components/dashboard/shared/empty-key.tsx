@@ -11,11 +11,11 @@ export type LineIcon = ComponentType<LineIconProps & { strokeWidth?: number | st
  * The picture of an empty state: the white key (the dialogs' tile, a
  * half-pixel ring and a soft lift) holding the subject's line icon in ink,
  * the same glyph the nav shows for it. Flat like the rest of the interface:
- * the colour of the brand lives in the Lumières, not in the icons.
+ * the colour of the brand lives in the Ciels, not in the icons.
  * The 18px glyph drawn at 28px keeps a 2px stroke (1.3 on its own grid).
  */
 export const EmptyKey = ({ icon: Icon, className }: { icon: LineIcon; className?: string }) => (
-  <DialogIcon className={cn("mb-0", className)}>
+  <DialogIcon className={cn("mb-zero", className)}>
     <Icon size={28} strokeWidth={1.3} aria-hidden />
   </DialogIcon>
 );

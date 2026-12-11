@@ -69,9 +69,9 @@ export const LinkForm = ({
   };
 
   return (
-    <div className={cn("grid gap-3", className)}>
+    <div className={cn("grid gap-l", className)}>
       {withText ? (
-        <div className="grid gap-1.5">
+        <div className="grid gap-s">
           <Label htmlFor={`${id}-text`}>{t("linkText")}</Label>
           <Input
             id={`${id}-text`}
@@ -84,7 +84,7 @@ export const LinkForm = ({
         </div>
       ) : null}
 
-      <div className="grid gap-1.5">
+      <div className="grid gap-s">
         <Label htmlFor={`${id}-href`}>{t("linkUrl")}</Label>
         <Input
           id={`${id}-href`}
@@ -105,13 +105,13 @@ export const LinkForm = ({
         />
         <p
           id={`${id}-hint`}
-          className={cn("text-xs", invalid ? "text-destructive" : "text-muted-foreground")}
+          className={cn("text-body-s", invalid ? "text-destructive" : "text-muted-foreground")}
         >
           {invalid ? t("linkInvalid") : t("linkHint")}
         </p>
       </div>
 
-      <div className="flex items-center justify-end gap-2">
+      <div className="flex items-center justify-end gap-m">
         {onRemove ? (
           <Button type="button" variant="ghost" size="sm" onClick={onRemove} className="me-auto">
             <Unlink />

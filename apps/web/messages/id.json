@@ -156,6 +156,13 @@
       "selectCustomer": "Pilih pelanggan",
       "createCustomer": "Buat pelanggan",
       "createNamed": "Buat “{query}”"
+    },
+    "pagination": {
+      "showing": "{start}–{end} dari {total}",
+      "perPage": "Per halaman",
+      "page": "Halaman {current} dari {total}",
+      "previous": "Halaman sebelumnya",
+      "next": "Halaman berikutnya"
     }
   },
   "auth": {
@@ -180,10 +187,14 @@
     "verify": "Verifikasi",
     "verifying": "Memverifikasi...",
     "or": "atau",
-    "loginTitle": "Selamat datang di Louez",
-    "loginDescription": "Masukkan email Anda untuk melanjutkan. Jika Anda tidak memiliki akun, akun akan dibuatkan untuk Anda.",
+    "loginTitle": "Selamat datang kembali",
+    "loginDescription": "Masuk untuk kembali ke reservasi dan toko Anda.",
     "reeentLoginTitle": "Selamat datang di louez × <reeent>reent</reeent>",
     "reeentLoginDescription": "reent adalah etalase, louez adalah alat Anda: pemesanan, pembayaran, dan kalender ditangani di sini. Jika Anda tidak memiliki akun, akun akan dibuatkan untuk Anda.",
+    "signupTitle": "Buat toko rental Anda",
+    "signupDescription": "Reservasi, pembayaran, dan kontrak di satu tempat. Mulai dengan email Anda.",
+    "signupLink": "Buat toko saya",
+    "lastUsed": "Terakhir digunakan",
     "linkWillBeSent": "Kode sekali pakai akan dikirim ke email Anda. Kata sandi tetap opsional.",
     "checkEmail": "Periksa email Anda",
     "emailSentTo": "Tautan login telah dikirim ke",
@@ -238,8 +249,8 @@
     "createAccount": "Buat akun",
     "noAccountYet": "Belum punya akun?",
     "alreadyHaveAccount": "Sudah punya akun?",
-    "usePasswordInstead": "Masuklah dengan kata sandi",
-    "useEmailCodeInstead": "Masuk dengan kode email saja",
+    "usePassword": "Gunakan kata sandi",
+    "useEmailCode": "Gunakan kode email",
     "passwordLoginDescription": "Masuk dengan email dan kata sandi Anda.",
     "forgotPasswordTitle": "Lupa kata sandi",
     "forgotPasswordDescription": "Masukkan email akun Anda. Kami akan mengirim kode untuk membuat kata sandi baru.",
@@ -269,15 +280,12 @@
         "waiting": "Konfirmasikan di perangkat…",
         "later": "Nanti saja",
         "successTitle": "Kunci sandi Anda siap",
-        "successDescription": "Metode ini akan ditawarkan terlebih dahulu saat Anda login lagi di browser ini.",
+        "successDescription": "Kunci ini akan ditawarkan di kolom email saat Anda login berikutnya.",
         "done": "Lanjutkan"
       },
       "login": {
-        "title": "Selamat datang kembali",
-        "description": "Login dengan kunci sandi Anda. Perangkat akan meminta Anda mengonfirmasi identitas.",
-        "continue": "Login dengan kunci sandi",
-        "waiting": "Menunggu perangkat Anda…",
-        "otherMethod": "Gunakan metode lain"
+        "continue": "Gunakan kunci sandi",
+        "waiting": "Menunggu perangkat Anda…"
       },
       "settings": {
         "title": "Kunci sandi",
@@ -299,7 +307,8 @@
         "alreadyRegistered": "Kunci sandi ini sudah terdaftar. Anda dapat menggunakannya untuk login.",
         "reauthenticate": "Untuk melindungi akun Anda, login kembali sebelum mengelola kunci sandi.",
         "rateLimited": "Terlalu banyak percobaan. Tunggu satu menit sebelum mencoba lagi.",
-        "failed": "Kunci sandi ini tidak dapat digunakan. Coba lagi atau pilih metode lain."
+        "failed": "Kunci sandi ini tidak dapat digunakan. Coba lagi atau pilih metode lain.",
+        "notFound": "Kunci sandi ini tidak lagi dikenali. Lanjutkan dengan email Anda."
       }
     }
   },
@@ -342,8 +351,10 @@
         "description": "Toko Anda sudah siap. Buat reservasi uji untuk melihat apa yang dialami pelanggan Anda."
       },
       "homeCard": {
-        "title": "Uji toko Anda seperti pelanggan, tidak ada yang dibayar.",
-        "dismiss": "Sembunyikan"
+        "title": "Uji toko Anda seperti pelanggan",
+        "text": "Tidak ada yang dibayar: Anda memesan, lalu mengelola reservasinya di sini.",
+        "start": "Uji toko saya",
+        "later": "Nanti"
       },
       "guide": {
         "title": "Reservasi uji",
@@ -490,12 +501,6 @@
         "deadlineDescription": "Mulai September 2026, setiap perusahaan Perancis harus bisa menerima invoicenya secara elektronik.",
         "howItWorks": "Setelah terhubung, invoice masuk muncul di sini secara otomatis. Anda dapat mengunduhnya dan mengakui, menerima atau menolaknya.",
         "connectAction": "Siapkan faktur elektronik"
-      },
-      "pagination": {
-        "total": "{count,plural,one{1 faktur} other{# faktur} =0{Tidak ada faktur}}",
-        "page": "Halaman {current} dari {total}",
-        "previous": "Halaman sebelumnya",
-        "next": "Halaman berikutnya"
       },
       "sync": "Sinkronisasi",
       "syncSuccess": "Faktur disinkronkan",
@@ -1263,10 +1268,8 @@
       },
       "planOffer": {
         "title": "Dengan {plan}, Anda bisa hemat {savings}",
-        "lineCurrentCommission": "Bulan ini: komisi {paid}, dibanding {price} belum termasuk pajak dengan {plan}. Tanpa ikatan.",
-        "linePreviousCommission": "Bulan lalu: komisi {paid}, dibanding {price} belum termasuk pajak dengan {plan}. Tanpa ikatan.",
-        "lineCurrentFees": "Bulan ini: biaya pemesanan {paid}, dibanding {price} belum termasuk pajak dengan {plan}. Tanpa ikatan.",
-        "linePreviousFees": "Bulan lalu: biaya pemesanan {paid}, dibanding {price} belum termasuk pajak dengan {plan}. Tanpa ikatan.",
+        "textPrevious": "Dihitung dari bulan lalu. Tanpa ikatan.",
+        "textCurrent": "Dihitung dari bulan ini. Tanpa ikatan.",
         "cta": "Beralih ke {plan}",
         "dismiss": "Sembunyikan selama 30 hari",
         "detailsToggle": "Cara menghitungnya",
@@ -1277,11 +1280,14 @@
         "detailsPlanPrice": "{price} per bulan, belum termasuk pajak",
         "detailsPlanPriceWithVat": "{price} per bulan belum termasuk PPN, atau {priceWithVat} dengan PPN {vatRate}",
         "detailsSavings": "Penghematan",
+        "vignettePaid": "Dibayar",
         "detailsNote": "Dihitung dengan tarif toko Anda. Dengan paket langganan, biaya Stripe dan biaya marketplace reeent tetap berlaku."
       },
       "nextStep": {
         "firstProduct": {
-          "title": "Sewakan produk pertama Anda"
+          "title": "Sewakan produk pertama Anda",
+          "text": "Cukup satu foto dan satu harga untuk mulai menyewakan.",
+          "withAssistant": "Lakukan dengan AI"
         }
       },
       "share": {
@@ -1301,9 +1307,9 @@
       },
       "month": {
         "title": "Bulan ini",
-        "revenue": "<strong>{amount}</strong> diterima",
-        "reservations": "{count, plural, one {<strong>#</strong> pemesanan} other {<strong>#</strong> pemesanan}}",
-        "customers": "{count, plural, one {<strong>#</strong> pelanggan baru} other {<strong>#</strong> pelanggan baru}}",
+        "revenue": "Diterima",
+        "reservations": "Pemesanan",
+        "customers": "Pelanggan baru",
         "seeAnalytics": "Lihat analitik",
         "growthHint": "Dibandingkan dengan tanggal yang sama bulan lalu"
       },
@@ -1326,7 +1332,10 @@
           "now": "Sekarang",
           "moreProducts": "{count, plural, other {+ # lainnya}}",
           "productsCount": "{count, plural, other {# barang}}",
-          "allDone": "Semua beres untuk hari ini"
+          "allDone": "Semua beres untuk hari ini",
+          "placeMoved": "Diambil di {from}, dikembalikan di {to}",
+          "deliveredTo": "Dikirim ke {city}",
+          "collectedFrom": "Dijemput dari {city}"
         },
         "quiet": {
           "none": "Belum ada pemesanan mendatang.",
@@ -1416,6 +1425,7 @@
       "reeentBanner": {
         "start": {
           "title": "Aktifkan pembayaran online agar tampil di <reeent>reeent</reeent>",
+          "text": "reeent menampilkan toko Anda begitu Stripe dapat menerima pembayaran pelanggan Anda.",
           "action": "Aktifkan"
         },
         "resume": {
@@ -1433,14 +1443,7 @@
           "title": "Tampil di <reeent>reeent</reeent>, marketplace penyewaan",
           "text": "Penawaran peluncuran: komisi 0 € seumur hidup, tersisa {remaining} tempat.",
           "action": "Kenali reeent"
-        },
-        "member": {
-          "title": "Toko Anda ada di <reeent>reeent</reeent>",
-          "text": "<em>Tanpa komisi seumur hidup</em>, di antara {total, number} toko pertama",
-          "textRank": "<em>Tanpa komisi seumur hidup</em>, no. {rank, number} dari {total, number}",
-          "action": "Lihat halaman saya"
-        },
-        "dismiss": "Sembunyikan"
+        }
       },
       "shop": {
         "copy": "Salin tautan",
@@ -3117,11 +3120,6 @@
       },
       "awaitingResponse": "Menunggu tanggapan",
       "itemsCount": "{count,plural,one{# barang} other{# item}}",
-      "pagination": {
-        "showing": "Menampilkan {start} ke {end} dari {total}",
-        "perPage": "Per halaman",
-        "page": "Halaman {current} dari {total}"
-      },
       "rejectConfirmTitle": "Tolak permintaan?",
       "rejectConfirmDescription": "Ini akan menolak permintaan reservasi. Pelanggan akan diberitahu melalui email.",
       "activity": {
@@ -3315,7 +3313,6 @@
         "currencyNotSupported": "Pembayaran dalam {currency} tidak dapat dicatat: Louez tidak mendukung mata uang dengan tiga desimal.",
         "deleteConfirmTitle": "Hapus pembayaran ini?",
         "deleteConfirmDescription": "Tindakan ini tidak dapat diubah. Pembayaran akan dihapus secara permanen dari riwayat.",
-        "unpaidWarning": "Masih ada {formattedAmount} yang harus dikumpulkan pada reservasi ini",
         "allPaid": "Semua pembayaran telah dilakukan",
         "allPaidBadge": "Sudah dibayar",
         "pendingBadge": "Tertunda",
@@ -3499,21 +3496,9 @@
         "stripeNotConfiguredDescription": "Konfigurasikan Stripe di pengaturan untuk mengirim permintaan pembayaran online."
       },
       "onlinePayment": {
-        "title": "Pembayaran Daring",
         "received": "Diterima",
-        "pending": "Tertunda",
         "paymentInProgress": "Pembayaran sedang berlangsung",
-        "paymentInProgressDescription": "Pelanggan telah diarahkan ke halaman pembayaran. Menunggu kepastian.",
-        "rentalPayment": "Pembayaran sewa",
-        "paidOn": "Dibayar",
-        "cardSavedForDeposit": "Kartu disimpan untuk deposit",
-        "cardNotSaved": "Kartu tidak dapat disimpan. Pelanggan perlu memberikan metode pembayaran lain untuk deposit tersebut.",
-        "transactionId": "Transaksi"
-      },
-      "paymentStatus": {
-        "paid": "Sudah dibayar",
-        "unpaid": "Belum dibayar",
-        "partial": "Sebagian"
+        "paymentInProgressDescription": "Pelanggan telah diarahkan ke halaman pembayaran. Menunggu kepastian."
       },
       "paymentInProgress": "Pembayaran sedang berlangsung",
       "paymentBadge": {
@@ -3878,13 +3863,6 @@
         "upcoming": "Mendatang / berlangsung",
         "past": "Sebelumnya",
         "showAllPast": "Lihat semua {count} reservasi"
-      },
-      "pagination": {
-        "showing": "{from}–{to} dari {total}",
-        "perPage": "Per halaman",
-        "previous": "Halaman sebelumnya",
-        "next": "Halaman berikutnya",
-        "pageOf": "Halaman {page} dari {pages}"
       }
     },
     "calendar": {
@@ -6772,9 +6750,6 @@
           "statusConverted": "Berkonversi",
           "statusValidated": "Divalidasi",
           "statusNotConverted": "Tidak dikonversi",
-          "pagination": "Halaman {page} dari {totalPages}",
-          "previousPage": "Halaman sebelumnya",
-          "nextPage": "Halaman berikutnya",
           "transcriptTitle": "Percakapan",
           "transcriptError": "Tidak dapat memuat percakapan ini",
           "channelPhone": "Panggilan telepon",
@@ -7936,9 +7911,6 @@
           "pending": "Tertunda",
           "failed": "Gagal"
         },
-        "pagination": "Halaman {page} dari {totalPages}",
-        "previousPage": "Halaman sebelumnya",
-        "nextPage": "Halaman berikutnya",
         "perkEnabled": "Aktif",
         "balanceValue": "{count, plural, other {<value>#</value> kredit}}",
         "viewImage": "Lihat gambar",
@@ -8187,12 +8159,11 @@
       },
       "homeCard": {
         "title": "Dapatkan pelanggan pertama Anda",
-        "lines": {
-          "share_contacts": "Dapatkan pelanggan pertama Anda: mulailah dengan mengabari orang terdekat.",
-          "qr_poster": "Dapatkan pelanggan pertama Anda: pasang kode QR di toko Anda.",
-          "google_business": "Dapatkan pelanggan pertama Anda: tambahkan tautan Anda ke Google Maps."
+        "actions": {
+          "share_contacts": "Beri tahu kenalan saya",
+          "qr_poster": "Siapkan kode QR saya",
+          "google_business": "Tambahkan saya ke Google Maps"
         },
-        "action": "Lanjutkan",
         "dismiss": "Sembunyikan"
       },
       "ai": {
@@ -9205,13 +9176,6 @@
       "acceptCgvRich": "Saya menerima syarat dan ketentuan sewa <terms></terms>",
       "returningCustomer": {
         "loginLink": "Sudah punya akun? <signin>Masuk</signin>",
-        "prompt": "Sudah menjadi pelanggan?",
-        "sendCode": "Kirimi saya kode",
-        "codeSent": "Kode dikirim ke {email}",
-        "codeLabel": "Kode verifikasi",
-        "cancel": "Batalkan",
-        "resend": "Resend",
-        "verifying": "Memverifikasi…",
         "signedInAs": "Masuk sebagai {name}",
         "notYou": "Bukan kamu?"
       },
@@ -11074,7 +11038,8 @@
       "infoLabel": "Pelajari lebih lanjut",
       "action": "Hubungkan",
       "dismiss": "Sembunyikan",
-      "tileTitle": "Siapkan toko Anda dengan AI"
+      "tileTitle": "Siapkan toko Anda dengan AI",
+      "tileText": "Claude, ChatGPT, atau Mistral Vibe menambahkan produk dan mengatur harga untuk Anda."
     },
     "declaredBy": "Nama dinyatakan oleh {origin}",
     "declaredByItself": "Nama dinyatakan oleh aplikasi itu sendiri (pendaftaran dinamis)",

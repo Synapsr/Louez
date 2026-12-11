@@ -12,7 +12,6 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -56,33 +55,30 @@ export function ProductImageEnhancePromoDialog({
       }}
     >
       <DialogPopup className="max-w-md">
-        <DialogHeader sky="pink">
-          <DialogIcon tone="ai">
-            <Sparkles />
-          </DialogIcon>
+        <DialogHeader sky="prune" layout="hero" heroKey={<Sparkles />}>
           <DialogTitle>{t("aiEnhancePromoTitle")}</DialogTitle>
           <DialogDescription>{t("aiEnhancePromoDescription")}</DialogDescription>
         </DialogHeader>
 
         <DialogPanel>
-          <ul className="space-y-2.5">
+          <ul className="space-y-l">
             {BENEFIT_KEYS.map((key) => (
-              <li key={key} className="flex items-start gap-2.5 text-sm">
-                <span className="bg-muted text-foreground mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full">
+              <li key={key} className="flex items-start gap-l text-body-m">
+                <span className="bg-muted text-foreground mt-xxs flex size-5 shrink-0 items-center justify-center corner-full">
                   <Check className="size-3" />
                 </span>
                 {t(key)}
               </li>
             ))}
           </ul>
-          <p className="text-muted-foreground mt-4 text-xs">
+          <p className="text-muted-foreground mt-xl text-body-s">
             {creditsRequired
               ? t("aiCreditsLearnMoreCost", { count: creditsPerImage })
               : t("aiEnhancePromoNote")}
           </p>
           <WhatsNewLinkCard
             announcementId="product-image-ai"
-            className="mt-4"
+            className="mt-xl"
             onMediaViewerOpenChange={setIsDemoViewerOpen}
           />
         </DialogPanel>

@@ -16,7 +16,7 @@ export const CustomerFormItemPanel = () => {
   const isEmpty = items.item.length === 0 && draft?.scope !== "item";
 
   return (
-    <Card className="gap-3 p-2 sm:p-3">
+    <Card className="gap-l p-m sm:p-l">
       <CustomerFormItemGrid
         scope="item"
         items={items.item}

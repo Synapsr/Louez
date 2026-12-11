@@ -101,7 +101,7 @@ export const LegalSection = withForm({
             </TabsPanel>
           </Tabs>
 
-          <div className="-mt-1 flex items-center justify-between gap-2">
+          <div className="-mt-xs flex items-center justify-between gap-m">
             <Button type="button" variant="ghost" size="sm" onClick={applyTemplate}>
               <AccentSparklesIcon aria-hidden className="size-4 text-primary" />
               {t("useTemplate")}

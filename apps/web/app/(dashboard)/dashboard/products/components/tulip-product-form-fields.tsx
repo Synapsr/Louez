@@ -19,6 +19,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@louez/ui'
+import { FieldError } from '@louez/ui/components/field'
 
 import { ReservationDatePickerControl } from '@/components/form/form-reservation-date-picker'
 import type {
@@ -222,7 +223,7 @@ export function TulipProductFormFields({
   return (
     <>
       {/* Product title */}
-      <div className="space-y-2">
+      <div className="space-y-m">
         <Label>{t('fields.productTitle')}</Label>
         <Input
           value={draft.title}
@@ -235,7 +236,7 @@ export function TulipProductFormFields({
       </div>
 
       {/* Category */}
-      <div className="space-y-2">
+      <div className="space-y-m">
         <Label>{t('fields.category')}</Label>
         <Combobox
           items={categoryItems}
@@ -272,12 +273,12 @@ export function TulipProductFormFields({
           </ComboboxPopup>
         </Combobox>
         {validation.hasMissingProductType && (
-          <p className="text-destructive text-xs">{t('categoryRequired')}</p>
+          <FieldError className="text-body-s">{t('categoryRequired')}</FieldError>
         )}
       </div>
 
       {/* Subtype */}
-      <div className="space-y-2">
+      <div className="space-y-m">
         <Label>{t('fields.productSubtype')}</Label>
         <Combobox
           items={subtypeItems}
@@ -306,14 +307,14 @@ export function TulipProductFormFields({
           </ComboboxPopup>
         </Combobox>
         {validation.hasMissingSubtype && (
-          <p className="text-destructive text-xs">
+          <FieldError className="text-body-s">
             {t('productSubtypeRequired')}
-          </p>
+          </FieldError>
         )}
       </div>
 
       {/* Brand */}
-      <div className="space-y-2">
+      <div className="space-y-m">
         <Label>{t('fields.brand')}</Label>
         <Combobox
           items={brandItems}
@@ -356,12 +357,12 @@ export function TulipProductFormFields({
           </ComboboxPopup>
         </Combobox>
         {validation.hasMissingBrand && (
-          <p className="text-destructive text-xs">{t('brandRequired')}</p>
+          <FieldError className="text-body-s">{t('brandRequired')}</FieldError>
         )}
       </div>
 
       {/* Model */}
-      <div className="space-y-2">
+      <div className="space-y-m">
         <Label>{t('fields.model')}</Label>
         <Combobox
           items={modelItems}
@@ -404,7 +405,7 @@ export function TulipProductFormFields({
           </ComboboxPopup>
         </Combobox>
         {validation.hasMissingModel && (
-          <p className="text-destructive text-xs">{t('modelRequired')}</p>
+          <FieldError className="text-body-s">{t('modelRequired')}</FieldError>
         )}
       </div>
 
@@ -429,7 +430,7 @@ export function TulipProductFormFields({
       />
 
       {/* Purchase price */}
-      <div className="space-y-2">
+      <div className="space-y-m">
         <Label>{t('fields.purchasePriceHt')}</Label>
         <Input
           value={draft.valueExcl}
@@ -440,18 +441,18 @@ export function TulipProductFormFields({
           disabled={disabled}
         />
         {validation.hasMissingValueExcl ? (
-          <p className="text-destructive text-xs">
+          <FieldError className="text-body-s">
             {t('purchasePriceRequired')}
-          </p>
+          </FieldError>
         ) : validation.hasInvalidValueExcl ? (
-          <p className="text-destructive text-xs">{t('invalidPurchasePrice')}</p>
+          <FieldError className="text-body-s">{t('invalidPurchasePrice')}</FieldError>
         ) : null}
       </div>
 
       {/* Margin */}
       {supportsMargin && (
-        <div className="space-y-2">
-          <div className="flex items-center gap-1.5">
+        <div className="space-y-m">
+          <div className="flex items-center gap-s">
             <Label>{t('fields.margin')}</Label>
             <TooltipProvider delay={100}>
               <Tooltip>
@@ -461,7 +462,7 @@ export function TulipProductFormFields({
                 <TooltipContent>
                   <p>{t('marginTooltip')}</p>
                   {disableMargin && (
-                    <p className="text-muted-foreground mt-1">
+                    <p className="text-muted-foreground mt-xs">
                       {t('marginLockedTooltip')}
                     </p>
                   )}
@@ -478,7 +479,7 @@ export function TulipProductFormFields({
             disabled={isMarginDisabled}
           />
           {validation.hasInvalidMargin && (
-            <p className="text-destructive text-xs">{t('invalidMargin')}</p>
+            <FieldError className="text-body-s">{t('invalidMargin')}</FieldError>
           )}
         </div>
       )}

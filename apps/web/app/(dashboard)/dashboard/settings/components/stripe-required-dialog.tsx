@@ -10,7 +10,6 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -29,16 +28,13 @@ export const StripeRequiredDialog = ({ open, onOpenChange }: StripeRequiredDialo
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup className="sm:max-w-md">
-        <DialogHeader sky="green">
-          <DialogIcon tone="primary">
-            <CreditCardIcon />
-          </DialogIcon>
+        <DialogHeader sky="ambre" layout="hero" heroKey={<CreditCardIcon />}>
           <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>
         <DialogPanel>
-          <div className="bg-muted rounded-xl p-4">
-            <p className="text-muted-foreground text-sm">{t("benefits")}</p>
+          <div className="bg-muted corner-l p-xl">
+            <p className="text-muted-foreground text-body-m">{t("benefits")}</p>
           </div>
         </DialogPanel>
         <DialogFooter variant="stacked">
@@ -52,7 +48,7 @@ export const StripeRequiredDialog = ({ open, onOpenChange }: StripeRequiredDialo
           </Button>
           <Button size="xl" render={<Link href="/dashboard/settings/payments" />}>
             {t("configureStripe")}
-            <ArrowRightIcon className="ml-2 h-4 w-4" />
+            <ArrowRightIcon className="ml-m h-4 w-4" />
           </Button>
         </DialogFooter>
       </DialogPopup>

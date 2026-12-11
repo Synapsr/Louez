@@ -6,6 +6,14 @@ import { ArrowLeft, Building2, Mail, Pencil, Phone, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Badge, Button } from "@louez/ui";
+import {
+  DetailHeader,
+  DetailHeaderActions,
+  DetailHeaderContent,
+  DetailHeaderLeading,
+  DetailHeaderMeta,
+  DetailHeaderTitle,
+} from "@louez/ui/components/page-header";
 import { cn } from "@louez/utils";
 
 import { EmailContactPopover } from "@/components/dashboard/email-contact-popover";
@@ -29,9 +37,12 @@ interface CustomerDetailHeaderProps {
   onEdit: () => void;
 }
 
-/** On a phone, a 44 px chip the whole of which opens the menu; from `sm` up, a line of text. */
+/**
+ * On a phone, a chip the whole of which opens the menu (44 px under a finger);
+ * from `sm` up, a line of text.
+ */
 const CONTACT_CHIP =
-  "relative flex min-w-0 items-center gap-1.5 max-sm:h-11 max-sm:flex-1 max-sm:rounded-lg max-sm:border max-sm:bg-card max-sm:px-3";
+  "relative flex min-w-0 items-center gap-s max-sm:h-9 max-sm:pointer-coarse:h-11 max-sm:flex-1 max-sm:corner-m max-sm:edge-s max-sm:bg-card max-sm:px-l";
 const CONTACT_TRIGGER =
   "min-w-0 truncate text-left text-foreground after:absolute after:inset-0 after:content-[''] sm:after:hidden";
 
@@ -55,40 +66,44 @@ export const CustomerDetailHeader = ({
   const tCommon = useTranslations("common");
 
   return (
-    <div className="grid grid-cols-[auto_auto_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-3 sm:grid-cols-[auto_auto_minmax(0,1fr)_auto_auto] sm:gap-y-1">
-      <Button
-        variant="ghost"
-        size="icon"
-        className="-ml-2 max-sm:size-11 sm:row-span-3"
-        aria-label={tCommon("back")}
-        disabled={readOnly && !onBack}
-        render={readOnly ? undefined : <Link href="/dashboard/customers" />}
-        onClick={onBack}
-      >
-        <ArrowLeft className="size-4" />
-      </Button>
+    <DetailHeader className="grid grid-cols-[auto_auto_minmax(0,1fr)_auto] items-start gap-x-l gap-y-l sm:grid-cols-[auto_auto_minmax(0,1fr)_auto_auto] sm:gap-y-xs">
+      <DetailHeaderLeading className="-ml-m flex sm:row-span-3">
+        <Button
+          variant="ghost"
+          size="icon"
+          touch
+          aria-label={tCommon("back")}
+          disabled={readOnly && !onBack}
+          render={readOnly ? undefined : <Link href="/dashboard/customers" />}
+          onClick={onBack}
+        >
+          <ArrowLeft className="size-4" />
+        </Button>
+      </DetailHeaderLeading>
       <UserAvatar seed={customer.email} size={44} className="sm:row-span-3" />
 
-      <div className="col-start-3 row-start-1 min-w-0 space-y-0.5 sm:space-y-0">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <h1 className="min-w-0 text-xl font-bold tracking-tight break-words max-sm:line-clamp-2 sm:truncate sm:text-2xl">
+      <DetailHeaderContent className="col-start-3 row-start-1 sm:space-y-zero">
+        <div className="flex flex-wrap items-center gap-x-m gap-y-xs">
+          <DetailHeaderTitle className="min-w-0 break-words max-sm:line-clamp-2 max-sm:whitespace-normal">
             {displayName}
-          </h1>
+          </DetailHeaderTitle>
           {customer.customerType === "business" && (
-            <Badge variant="expired" className="font-normal">
-              <Building2 className="size-3" />
-              {t("customerType.business")}
-            </Badge>
+            <DetailHeaderMeta>
+              <Badge variant="secondary" className="font-regular">
+                <Building2 className="size-3" />
+                {t("customerType.business")}
+              </Badge>
+            </DetailHeaderMeta>
           )}
         </div>
         {/* Phone: under the name. From `sm` up, the contact line comes first. */}
-        <p className="text-muted-foreground text-sm sm:hidden">
+        <p className="text-muted-foreground text-body-m sm:hidden">
           {t("customerSince")}{" "}
           {formatStoreDate(customer.createdAt, timezone, "MEDIUM_DATE", formatLocale)}
         </p>
-      </div>
+      </DetailHeaderContent>
 
-      <div className="col-span-4 col-start-1 row-start-2 flex flex-wrap gap-x-4 gap-y-2 text-sm sm:col-span-1 sm:col-start-3">
+      <div className="col-span-4 col-start-1 row-start-2 flex flex-wrap gap-x-xl gap-y-m text-body-m sm:col-span-1 sm:col-start-3">
         <span className={CONTACT_CHIP}>
           <Mail className="text-muted-foreground size-3.5 shrink-0" aria-hidden />
           <EmailContactPopover
@@ -111,7 +126,7 @@ export const CustomerDetailHeader = ({
 
       <p
         className={cn(
-          "text-muted-foreground col-span-4 col-start-1 row-start-3 text-sm sm:col-span-1 sm:col-start-3",
+          "text-muted-foreground col-span-4 col-start-1 row-start-3 text-body-m sm:col-span-1 sm:col-start-3",
           !contactName && !customer.createdVia && "max-sm:hidden",
         )}
       >
@@ -125,10 +140,11 @@ export const CustomerDetailHeader = ({
           t("detail.createdVia", { channel: t(`channels.${customer.createdVia}`) })}
       </p>
 
-      <div className="col-span-4 col-start-1 row-start-4 flex gap-2 sm:col-span-1 sm:col-start-4 sm:row-start-1">
+      <DetailHeaderActions className="col-span-4 col-start-1 row-start-4 sm:col-span-1 sm:col-start-4 sm:row-start-1">
         <Button
           variant="outline"
-          className="max-sm:h-11 max-sm:flex-1"
+          touch
+          className="max-sm:flex-1"
           disabled={readOnly}
           onClick={onEdit}
         >
@@ -136,7 +152,8 @@ export const CustomerDetailHeader = ({
           {t("detail.edit")}
         </Button>
         <Button
-          className="max-sm:h-11 max-sm:flex-[2]"
+          touch
+          className="max-sm:flex-[2]"
           disabled={readOnly}
           render={
             readOnly ? undefined : (
@@ -147,13 +164,14 @@ export const CustomerDetailHeader = ({
           <Plus className="size-4" />
           {t("detail.newReservation")}
         </Button>
-      </div>
+      </DetailHeaderActions>
 
       <CustomerMoreActions
         customer={{ id: customer.id, displayName, reservationCount }}
         readOnly={readOnly}
-        className="col-start-4 row-start-1 max-sm:size-11 sm:col-start-5"
+        // The menu's Button takes no `touch` through this component: the same 44 px by hand.
+        className="col-start-4 row-start-1 pointer-coarse:size-11 sm:col-start-5"
       />
-    </div>
+    </DetailHeader>
   );
 };

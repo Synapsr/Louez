@@ -31,17 +31,15 @@ export const CustomerFieldSheetHeader = ({
   const t = useTranslations("dashboard.settings.customerFields.builder.inspector");
 
   return (
-    <div className="flex items-start gap-3 border-b px-4 py-3.5 sm:px-5">
+    <div className="flex items-start gap-l edge-b-s px-xl py-xl sm:px-xxl">
       <div className="min-w-0 flex-1">
-        <SheetTitle className="line-clamp-2 text-base leading-snug font-semibold break-words">
-          {title}
-        </SheetTitle>
-        <p className="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-          <span className="inline-flex items-center gap-1">
+        <SheetTitle className="line-clamp-2 text-body-l font-heavy break-words">{title}</SheetTitle>
+        <p className="text-muted-foreground mt-xs flex flex-wrap items-center gap-x-m gap-y-xs text-body-s">
+          <span className="inline-flex items-center gap-xs">
             <KindIcon aria-hidden className="size-3.5" />
             {kindLabel}
           </span>
-          <span aria-live="polite" className="inline-flex items-center gap-1">
+          <span aria-live="polite" className="inline-flex items-center gap-xs">
             {status === "saving" && (
               <>
                 <LoaderCircle aria-hidden className="size-3.5 animate-spin" />
@@ -50,14 +48,14 @@ export const CustomerFieldSheetHeader = ({
             )}
             {status === "saved" && (
               <>
-                <Check aria-hidden className="text-badge-success-foreground size-3.5" />
+                <Check aria-hidden className="text-reservation-confirmed size-3.5" />
                 {t("saved")}
               </>
             )}
           </span>
         </p>
       </div>
-      <div className="-me-1.5 -mt-0.5 flex shrink-0 items-center gap-1">
+      <div className="-me-s -mt-xxs flex shrink-0 items-center gap-xs">
         {menu}
         {/* Closing only changes the view: read-only members may too. */}
         <DisabledControlsProvider disabled={false}>
@@ -65,9 +63,10 @@ export const CustomerFieldSheetHeader = ({
             type="button"
             variant="ghost"
             size="icon-sm"
+            touch
             aria-label={t("close")}
             // Full screen on a phone: the way out reads as a button, like every Sheet's.
-            className="text-muted-foreground max-sm:bg-well max-sm:size-11"
+            className="text-muted-foreground max-sm:bg-muted"
             onClick={onClose}
           >
             <X className="size-4" />

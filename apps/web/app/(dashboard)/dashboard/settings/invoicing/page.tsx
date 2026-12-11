@@ -74,11 +74,11 @@ const InvoicingSettingsPage = async ({ searchParams }: InvoicingSettingsPageProp
       : null;
 
   const pageActions = (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-m">
       {inboxPage !== null && (
         <PurchaseInvoicesDialog>
           {inboxPage.totalCount === 0 ? (
-            <p className="text-muted-foreground text-sm">{tPurchase("empty.title")}</p>
+            <p className="text-muted-foreground text-body-m">{tPurchase("empty.title")}</p>
           ) : (
             <PurchaseInvoicesTable invoices={inboxPage.invoices} />
           )}

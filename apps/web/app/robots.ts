@@ -28,6 +28,7 @@ const PRIVATE_PATHS = [
   // Dashboard/auth surface (path-routed in standalone mode)
   "/dashboard",
   "/login",
+  "/signup",
   "/register",
   "/onboarding",
   "/invitation",

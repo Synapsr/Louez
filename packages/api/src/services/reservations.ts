@@ -443,6 +443,8 @@ export async function listReservations(reader: ReservationReader, input: ListRes
             subtotalAmount: true,
             depositAmount: true,
             totalAmount: true,
+            depositStatus: true,
+            depositAuthorizationExpiresAt: true,
             signedAt: true,
             signatureMethod: true,
             // Read for what settles the rental; not part of the list item.
@@ -942,6 +944,8 @@ export async function listCalendarPeriod(
       returnCity: true,
       returnPostalCode: true,
       returnCountry: true,
+      pickupLocationSnapshot: true,
+      returnLocationSnapshot: true,
     },
     with: {
       customer: { columns: { id: true, firstName: true, lastName: true } },

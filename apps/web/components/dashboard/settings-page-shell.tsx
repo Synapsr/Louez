@@ -2,6 +2,14 @@ import type { ReactNode } from "react";
 
 import Link from "next/link";
 
+import {
+  PageHeader,
+  PageHeaderActions,
+  PageHeaderBack,
+  PageHeaderContent,
+  PageHeaderDescription,
+  PageHeaderTitle,
+} from "@louez/ui/components/page-header";
 import { ArrowLeftIcon } from "@louez/ui/icons";
 
 import { cn } from "@louez/utils";
@@ -39,36 +47,38 @@ export const SettingsPageShell = ({
           title stays. Actions (if any) keep their place. */}
       <div
         className={cn(
-          "mx-auto w-full min-w-0 space-y-4 sm:space-y-6",
+          "mx-auto w-full min-w-0 space-y-xl sm:space-y-xxl",
           "[&:has([data-feature-intro])_[data-page-description]]:hidden sm:[&:has([data-feature-intro])_[data-page-title]]:sr-only sm:[&:has([data-feature-intro])_[data-page-actions]]:ms-auto",
           width === "wide" ? "max-w-5xl" : "max-w-4xl",
         )}
       >
         {back && (
-          <Link
-            href={back.href}
-            className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-sm transition"
-          >
+          <PageHeaderBack render={<Link href={back.href} />}>
             <ArrowLeftIcon className="h-4 w-4" />
             {back.label}
-          </Link>
+          </PageHeaderBack>
         )}
 
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div data-page-title="" className="min-w-0 flex-1 space-y-1">
-            <Title className="text-lg sm:text-xl font-semibold tracking-tight">{title}</Title>
+        {/* The settings already open on their h1 ("Paramètres"): a page here
+            takes the section title step. The description keeps its larger
+            size from `sm` and the actions stay on one line, as before. */}
+        <PageHeader>
+          <PageHeaderContent data-page-title="">
+            <PageHeaderTitle size="section" render={<Title />}>
+              {title}
+            </PageHeaderTitle>
             {description && (
-              <p data-page-description="" className="text-sm sm:text-base text-muted-foreground">
+              <PageHeaderDescription data-page-description="" className="sm:text-body-l">
                 {description}
-              </p>
+              </PageHeaderDescription>
             )}
-          </div>
+          </PageHeaderContent>
           {actions && (
-            <div data-page-actions="" className="flex shrink-0 items-center gap-2">
+            <PageHeaderActions data-page-actions="" className="flex-nowrap">
               {actions}
-            </div>
+            </PageHeaderActions>
           )}
-        </div>
+        </PageHeader>
 
         {children}
       </div>

@@ -3,6 +3,8 @@
 import { ArrowUpRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { Button } from "@louez/ui";
+
 import { trackDemoStep } from "./track-demo-step";
 
 /**
@@ -32,9 +34,9 @@ export function DemoBanner({
     <div
       role="region"
       aria-label={t("short")}
-      className="relative z-30 flex h-10 shrink-0 items-center gap-3 border-b border-white/10 bg-neutral-950 px-3 text-white sm:px-4"
+      className="relative z-30 flex h-10 shrink-0 items-center gap-l edge-b-s border-inverse-foreground/10 bg-inverse px-l text-inverse-foreground sm:px-xl"
     >
-      <p className="min-w-0 flex-1 truncate text-[13px] text-white/75">
+      <p className="min-w-0 flex-1 truncate text-body-m text-inverse-foreground/75">
         <span className="sm:hidden">{t("short")}</span>
         <span className="hidden sm:inline">{line}</span>
       </p>
@@ -43,18 +45,15 @@ export function DemoBanner({
         target="_blank"
         rel="noopener noreferrer"
         onClick={() => trackDemoStep("storefront_opened")}
-        className="hidden shrink-0 items-center gap-1 text-[13px] text-white/75 transition-colors hover:text-white md:inline-flex"
+        className="hidden shrink-0 items-center gap-xs text-body-m text-inverse-foreground/75 transition-colors hover:text-inverse-foreground md:inline-flex"
       >
         {t("openStorefront")}
         <ArrowUpRight className="size-3.5" aria-hidden />
       </a>
-      <a
-        href={signupUrl}
-        className="inline-flex h-7 shrink-0 items-center rounded-full bg-white px-3 text-[13px] font-medium text-neutral-950 transition-colors hover:bg-white/90"
-      >
+      <Button variant="inverse" size="xs" className="shrink-0" render={<a href={signupUrl} />}>
         <span className="sm:hidden">{t("signupShort")}</span>
         <span className="hidden sm:inline">{t("signup")}</span>
-      </a>
+      </Button>
     </div>
   );
 }

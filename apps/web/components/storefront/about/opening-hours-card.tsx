@@ -1,6 +1,12 @@
 import { getLocale, getTranslations } from "next-intl/server";
 
 import type { BusinessHours } from "@louez/types";
+import {
+  DescriptionDetails,
+  DescriptionItem,
+  DescriptionList,
+  DescriptionTerm,
+} from "@louez/ui/components/description-list";
 import { cn } from "@louez/utils";
 
 import { StoreStatusBadge } from "@/components/storefront/store-status-badge";
@@ -21,7 +27,7 @@ export const OpeningHoursCard = async ({ businessHours, timezone }: OpeningHours
   const closures = getUpcomingClosures(businessHours?.closurePeriods);
 
   return (
-    <section aria-labelledby="about-hours" className="flex flex-col gap-4">
+    <section aria-labelledby="about-hours" className="flex flex-col gap-xl">
       <SectionHeader
         id="about-hours"
         level="h2"
@@ -33,33 +39,32 @@ export const OpeningHoursCard = async ({ businessHours, timezone }: OpeningHours
             initialStatus={getStoreStatus(businessHours, timezone)}
           />
         }
-        className="mb-0"
+        className="mb-zero"
       />
       {rows.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t("noHours")}</p>
+        <p className="text-body-m text-muted-foreground">{t("noHours")}</p>
       ) : (
-        <dl className="divide-y divide-border rounded-2xl bg-muted px-4 sm:px-6">
+        <DescriptionList className="gap-zero divide-y divide-border corner-xl bg-muted px-xl sm:px-xxl">
           {rows.map((row) => (
-            <div key={row.days} className="flex items-start justify-between gap-4 py-3 text-sm">
-              <dt className="font-medium capitalize">{row.days}</dt>
-              <dd
-                className={cn(
-                  "flex flex-col items-end tabular-nums",
-                  row.isOpen ? "text-foreground" : "text-foreground/60",
-                )}
+            <DescriptionItem key={row.days} className="items-start py-l">
+              <DescriptionTerm className="font-medium capitalize text-foreground">
+                {row.days}
+              </DescriptionTerm>
+              <DescriptionDetails
+                className={cn("flex flex-col items-end", !row.isOpen && "text-foreground/60")}
               >
                 {row.isOpen
                   ? row.ranges.map((range) => <span key={range}>{range}</span>)
                   : t("closed")}
-              </dd>
-            </div>
+              </DescriptionDetails>
+            </DescriptionItem>
           ))}
-        </dl>
+        </DescriptionList>
       )}
       {closures.length > 0 ? (
-        <div className="flex flex-col gap-1 text-sm">
+        <div className="flex flex-col gap-xs text-body-m">
           <p className="font-medium">{t("closuresTitle")}</p>
-          <ul className="flex flex-col gap-0.5 text-muted-foreground">
+          <ul className="flex flex-col gap-xxs text-muted-foreground">
             {closures.map((closure) => (
               <li key={closure.id}>
                 {closure.name} ·{" "}

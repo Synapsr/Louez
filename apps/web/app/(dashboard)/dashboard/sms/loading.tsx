@@ -1,33 +1,28 @@
 import { Card, CardContent, CardHeader, Skeleton } from "@louez/ui";
+import { PageHeaderSkeleton } from "@louez/ui/components/page-header";
 
 /** The SMS page's shape: title and month, the quota card, then the history table. */
 const SmsLoading = () => (
-  <div className="space-y-6">
-    <div className="flex items-start justify-between gap-4">
-      <div className="space-y-1">
-        <Skeleton className="h-8 w-32" />
-        <Skeleton className="h-4 w-72 max-w-full" />
-      </div>
-      <Skeleton className="h-9 w-[180px] shrink-0" />
-    </div>
+  <div className="space-y-xxl">
+    <PageHeaderSkeleton actions={1} />
 
     <Card>
-      <CardHeader className="pb-2">
-        <div className="flex items-center gap-3">
-          <Skeleton className="size-9 rounded-lg" />
-          <div className="space-y-1.5">
+      <CardHeader className="pb-m">
+        <div className="flex items-center gap-l">
+          <Skeleton className="size-9 corner-m" />
+          <div className="space-y-s">
             <Skeleton className="h-5 w-40" />
             <Skeleton className="h-4 w-56" />
           </div>
         </div>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <Skeleton className="h-10 w-28 rounded-md" />
-        <div className="flex items-center gap-4">
-          <Skeleton className="h-14 flex-1 rounded-lg" />
-          <Skeleton className="h-14 flex-1 rounded-lg" />
+      <CardContent className="space-y-xl">
+        <Skeleton className="h-10 w-28 corner-s" />
+        <div className="flex items-center gap-xl">
+          <Skeleton className="h-14 flex-1 corner-m" />
+          <Skeleton className="h-14 flex-1 corner-m" />
         </div>
-        <Skeleton className="h-2 w-full rounded-full" />
+        <Skeleton className="h-2 w-full corner-full" />
       </CardContent>
     </Card>
 
@@ -37,12 +32,12 @@ const SmsLoading = () => (
         <Skeleton className="h-4 w-64 max-w-full" />
       </CardHeader>
       <CardContent>
-        <div className="rounded-md border">
+        <div className="corner-s edge-s">
           {["row-1", "row-2", "row-3", "row-4", "row-5"].map((row) => (
-            <div key={row} className="grid grid-cols-4 gap-4 border-b p-4 last:border-0">
+            <div key={row} className="grid grid-cols-4 gap-xl edge-b-s p-xl last:edge-none">
               <Skeleton className="h-4 w-24" />
               <Skeleton className="h-4 w-32" />
-              <Skeleton className="h-5 w-20 rounded-full" />
+              <Skeleton className="h-5 w-20 corner-full" />
               <Skeleton className="h-4 w-16 justify-self-center" />
             </div>
           ))}

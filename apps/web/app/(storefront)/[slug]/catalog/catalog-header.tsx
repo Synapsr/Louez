@@ -19,7 +19,7 @@ export const CatalogHeader = ({ title, count }: CatalogHeaderProps) => {
       level="h1"
       title={title}
       description={t("productCountPlural", { count })}
-      className="mb-0 sm:mb-0"
+      className="mb-zero sm:mb-zero"
     />
   );
 };

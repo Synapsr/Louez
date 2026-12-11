@@ -29,9 +29,10 @@ const SIDEBAR_STORAGE_KEY = SIDEBAR_COOKIE_NAME;
 const SIDEBAR_COMPACT_MEDIA_QUERY = "(min-width: 768px) and (max-width: 1279px)";
 const SIDEBAR_WIDTH = "16rem";
 const SIDEBAR_WIDTH_MOBILE = "18rem";
-// A 40px icon square with room around it: the rail shows icons alone, each
-// named in its tooltip (labels under the icons were cut in several locales).
-const SIDEBAR_WIDTH_ICON = "3.5rem";
+// A 40px icon square with a little room around it: the rail shows icons alone,
+// each named in its tooltip (labels under the icons were cut in several
+// locales). 3rem keeps the rail tight (about 12px each side of the 40px tiles).
+const SIDEBAR_WIDTH_ICON = "3rem";
 type SidebarContextProps = {
   state: "expanded" | "collapsed";
   open: boolean;
@@ -218,7 +219,7 @@ function Sidebar({
       <div
         data-slot="sidebar"
         className={cn(
-          "bg-sidebar relative z-10 text-sidebar-foreground flex h-full w-(--sidebar-width) flex-col",
+          "bg-sidebar relative z-10 text-foreground flex h-full w-(--sidebar-width) flex-col",
           className,
         )}
         {...props}
@@ -237,9 +238,9 @@ function Sidebar({
           data-slot="sidebar"
           data-mobile="true"
           className={cn(
-            "bg-sidebar text-sidebar-foreground p-0 [&>button]:hidden",
+            "bg-sidebar text-foreground p-zero [&>button]:hidden",
             drawerSide === "bottom"
-              ? "max-h-[88svh] rounded-t-[20px] border-t-0 pb-[env(safe-area-inset-bottom,0px)]"
+              ? "max-h-[88svh] corner-t-xl edge-t-none pb-[env(safe-area-inset-bottom,0px)]"
               : "w-(--sidebar-width)",
           )}
           style={
@@ -257,7 +258,7 @@ function Sidebar({
             <>
               <span
                 aria-hidden
-                className="bg-sidebar-border mx-auto mt-2 h-1.5 w-9 shrink-0 rounded-full"
+                className="bg-sidebar-border mx-auto mt-m h-1.5 w-9 shrink-0 corner-full"
               />
               {/* One scroll for the whole sheet: the footer flows after the nav
                   instead of staying pinned and eating the scrollable height. */}
@@ -275,7 +276,7 @@ function Sidebar({
 
   return (
     <div
-      className="group peer relative z-10 text-sidebar-foreground hidden md:block"
+      className="group peer relative z-10 text-foreground hidden md:block"
       data-state={state}
       data-collapsible={state === "collapsed" ? collapsible : ""}
       data-variant={variant}
@@ -301,8 +302,8 @@ function Sidebar({
           "fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width) data-[side=left]:left-0 data-[side=left]:group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)] data-[side=right]:right-0 data-[side=right]:group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)] md:flex",
           // Adjust the padding for floating and inset variants.
           variant === "floating" || variant === "inset"
-            ? "p-2 group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4))+2px)]"
-            : "group-data-[collapsible=icon]:w-(--sidebar-width-icon) group-data-[side=left]:border-r group-data-[side=right]:border-l",
+            ? "p-m group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4))+2px)]"
+            : "group-data-[collapsible=icon]:w-(--sidebar-width-icon) group-data-[side=left]:edge-r-s group-data-[side=right]:edge-l-s",
           className,
         )}
         {...props}
@@ -310,7 +311,7 @@ function Sidebar({
         <div
           data-sidebar="sidebar"
           data-slot="sidebar-inner"
-          className="bg-sidebar group-data-[variant=floating]:ring-sidebar-border flex size-full flex-col group-data-[variant=floating]:rounded-lg group-data-[variant=floating]:shadow-sm group-data-[variant=floating]:ring-1"
+          className="bg-sidebar flex size-full flex-col group-data-[variant=floating]:corner-m group-data-[variant=floating]:shadow-card"
         >
           {children}
         </div>
@@ -374,7 +375,9 @@ function SidebarInset({ className, ...props }: React.ComponentProps<"main">) {
       className={cn(
         // Inset: the white sheet laid on the stone ground the nav sits on.
         // Flat: a 16px card edged by a hairline, no drop shadow.
-        "bg-background md:peer-data-[variant=inset]:overflow-clip relative flex w-full flex-1 flex-col md:peer-data-[variant=inset]:m-2.5 md:peer-data-[variant=inset]:rounded-[16px] md:peer-data-[variant=inset]:shadow-card md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ml-2.5",
+        "relative flex w-full flex-1 flex-col",
+        "bg-background",
+        "md:peer-data-[variant=inset]:overflow-clip md:peer-data-[variant=inset]:m-l md:peer-data-[variant=inset]:corner-xl md:peer-data-[variant=inset]:shadow-card md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ml-l",
         className,
       )}
       {...props}
@@ -398,7 +401,7 @@ function SidebarHeader({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="sidebar-header"
       data-sidebar="header"
-      className={cn("flex flex-col gap-2 p-2", className)}
+      className={cn("flex flex-col gap-m p-m", className)}
       {...props}
     />
   );
@@ -409,7 +412,7 @@ function SidebarFooter({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="sidebar-footer"
       data-sidebar="footer"
-      className={cn("flex flex-col gap-2 p-2", className)}
+      className={cn("flex flex-col gap-m p-m", className)}
       {...props}
     />
   );
@@ -420,7 +423,7 @@ function SidebarSeparator({ className, ...props }: React.ComponentProps<typeof S
     <Separator
       data-slot="sidebar-separator"
       data-sidebar="separator"
-      className={cn("bg-sidebar-border mx-2 data-[orientation=horizontal]:w-auto", className)}
+      className={cn("bg-sidebar-border mx-m data-[orientation=horizontal]:w-auto", className)}
       {...props}
     />
   );
@@ -432,7 +435,7 @@ function SidebarContent({ className, ...props }: React.ComponentProps<"div">) {
       data-slot="sidebar-content"
       data-sidebar="content"
       className={cn(
-        "no-scrollbar flex min-h-0 flex-1 flex-col gap-0 overflow-x-hidden overflow-y-auto",
+        "no-scrollbar flex min-h-0 flex-1 flex-col gap-zero overflow-x-hidden overflow-y-auto",
         className,
       )}
       {...props}
@@ -445,7 +448,7 @@ function SidebarGroup({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="sidebar-group"
       data-sidebar="group"
-      className={cn("relative flex w-full min-w-0 flex-col py-2 px-0.5", className)}
+      className={cn("relative flex w-full min-w-0 flex-col py-m px-xxs", className)}
       {...props}
     />
   );
@@ -461,7 +464,11 @@ function SidebarGroupLabel({
     props: mergeProps<"div">(
       {
         className: cn(
-          "text-sidebar-primary/85 ring-sidebar-ring flex h-7 shrink-0 items-center rounded-lg px-2 text-[11px] font-bold tracking-[0.06em] uppercase outline-hidden group-data-[collapsible=icon]:hidden focus-visible:ring-2 [&>svg]:size-4 [&>svg]:shrink-0",
+          "flex h-7 shrink-0 items-center",
+          "corner-m px-m",
+          "text-body-s font-heavy tracking-[0.06em] uppercase",
+          "text-neutral-9/85 ring-ring outline-hidden",
+          "group-data-[collapsible=icon]:hidden focus-visible:ring-2 [&>svg]:size-4 [&>svg]:shrink-0",
           className,
         ),
       },
@@ -485,7 +492,15 @@ function SidebarGroupAction({
     props: mergeProps<"button">(
       {
         className: cn(
-          "text-sidebar-foreground ring-sidebar-ring hover:bg-sidebar-accent hover:text-sidebar-accent-foreground absolute top-3.5 right-3 flex aspect-square w-5 items-center justify-center rounded-lg p-0 outline-hidden transition-transform group-data-[collapsible=icon]:hidden after:absolute after:-inset-2 focus-visible:ring-2 md:after:hidden [&>svg]:size-4 [&>svg]:shrink-0",
+          "absolute top-3.5 right-3 flex aspect-square w-5 items-center justify-center",
+          "corner-m p-zero",
+          "text-foreground ring-ring outline-hidden transition-transform",
+          "hover:bg-accent hover:text-foreground",
+          "group-data-[collapsible=icon]:hidden",
+          "after:absolute after:-inset-2",
+          "focus-visible:ring-2",
+          "md:after:hidden",
+          "[&>svg]:size-4 [&>svg]:shrink-0",
           className,
         ),
       },
@@ -504,7 +519,7 @@ function SidebarGroupContent({ className, ...props }: React.ComponentProps<"div"
     <div
       data-slot="sidebar-group-content"
       data-sidebar="group-content"
-      className={cn("w-full text-sm", className)}
+      className={cn("w-full text-body-m", className)}
       {...props}
     />
   );
@@ -515,7 +530,7 @@ function SidebarMenu({ className, ...props }: React.ComponentProps<"ul">) {
     <ul
       data-slot="sidebar-menu"
       data-sidebar="menu"
-      className={cn("flex w-full min-w-0 flex-col gap-0.5", className)}
+      className={cn("flex w-full min-w-0 flex-col gap-xxs", className)}
       {...props}
     />
   );
@@ -534,14 +549,17 @@ function SidebarMenuItem({ className, ...props }: React.ComponentProps<"li">) {
 
 const sidebarMenuButtonVariants = cva(
   [
-    // --- Base: a 36px pill, ink label, line icon in stone.
-    "peer/menu-button group/menu-button text-sidebar-foreground font-[450] ring-sidebar-ring",
-    "flex w-full items-center gap-2.5 overflow-hidden rounded-full px-3 text-left text-sm",
+    // --- Base: a 36px pill, ink label, line icon in stone. Its side inset
+    // (px-m) is the sidebar's one column: the store card pads by the same
+    // step, so the brand mark, the store tile and the icons share a left edge,
+    // and the badges and chevrons a right one (--space-m).
+    "peer/menu-button group/menu-button text-foreground font-medium ring-ring",
+    "flex w-full items-center gap-l overflow-hidden corner-full px-m text-left text-body-m",
 
     // --- States. Hover is stone (the ground a step darker); the current page
     // is the stone two steps darker (`--sidebar-current`), label and icon in
     // ink. Flat: no lift, no glow, no tinted shadow.
-    "hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent data-open:hover:bg-sidebar-accent",
+    "hover:bg-accent hover:text-foreground active:bg-accent data-open:hover:bg-accent",
     "data-active:bg-sidebar-current data-active:text-foreground data-active:font-medium data-active:hover:bg-sidebar-current",
     "not-in-[.theme-lagon]:data-active:shadow-hairline",
     // The state does not rest on hue: the icon turns from stone to ink
@@ -562,7 +580,7 @@ const sidebarMenuButtonVariants = cva(
     // icon alone, its name in the tooltip (or the section's flyout). The
     // labels under the icons were dropped: they cost a wide rail and were cut
     // in German, Russian, Polish, Spanish and Dutch.
-    "group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0!",
+    "group-has-data-[sidebar=menu-action]/menu-item:pr-[calc(var(--space-xxl)*4/3)] group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-zero!",
     // Alone in its disc the icon takes 20px; the label stays for screen
     // readers only.
     "group-data-[collapsible=icon]:[&_svg]:size-5 [&>span:last-child]:truncate group-data-[collapsible=icon]:[&>span:last-child]:sr-only",
@@ -570,14 +588,14 @@ const sidebarMenuButtonVariants = cva(
   {
     variants: {
       variant: {
-        default: "hover:text-sidebar-accent-foreground",
+        default: "hover:text-foreground",
         outline: "bg-card shadow-hairline hover:bg-card hover:shadow-hairline-hover",
       },
       size: {
         // 36px rows for 14px labels, the height of the back office's controls.
-        default: "h-9 text-sm",
-        sm: "h-7 text-xs",
-        lg: "h-12 text-sm",
+        default: "h-9 text-body-m",
+        sm: "h-7 text-body-s",
+        lg: "h-12 text-body-m",
       },
     },
     defaultVariants: {
@@ -660,9 +678,21 @@ function SidebarMenuAction({
     props: mergeProps<"button">(
       {
         className: cn(
-          "text-sidebar-foreground ring-sidebar-ring peer-hover/menu-button:text-sidebar-accent-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground absolute top-1.5 right-1 flex aspect-square w-5 items-center justify-center rounded-full p-0 outline-hidden transition-transform group-data-[collapsible=icon]:hidden peer-data-[size=default]/menu-button:top-1.5 peer-data-[size=lg]/menu-button:top-2.5 peer-data-[size=sm]/menu-button:top-1 after:absolute after:-inset-2 focus-visible:ring-2 md:after:hidden [&>svg]:size-4 [&>svg]:shrink-0",
+          "absolute top-1.5 right-1 flex aspect-square w-5 items-center justify-center",
+          "corner-full p-zero",
+          "text-foreground ring-ring outline-hidden transition-transform",
+          "peer-hover/menu-button:text-foreground",
+          "hover:bg-accent hover:text-foreground",
+          "group-data-[collapsible=icon]:hidden",
+          "peer-data-[size=default]/menu-button:top-1.5",
+          "peer-data-[size=lg]/menu-button:top-2.5",
+          "peer-data-[size=sm]/menu-button:top-1",
+          "after:absolute after:-inset-2",
+          "focus-visible:ring-2",
+          "md:after:hidden",
+          "[&>svg]:size-4 [&>svg]:shrink-0",
           showOnHover &&
-            "peer-data-active/menu-button:text-sidebar-accent-foreground group-focus-within/menu-item:opacity-100 group-hover/menu-item:opacity-100 aria-expanded:opacity-100 md:opacity-0",
+            "peer-data-active/menu-button:text-foreground group-focus-within/menu-item:opacity-100 group-hover/menu-item:opacity-100 aria-expanded:opacity-100 md:opacity-0",
           className,
         ),
       },
@@ -682,7 +712,11 @@ function SidebarMenuBadge({ className, ...props }: React.ComponentProps<"div">) 
       data-slot="sidebar-menu-badge"
       data-sidebar="menu-badge"
       className={cn(
-        "text-sidebar-foreground peer-hover/menu-button:text-sidebar-accent-foreground peer-data-active/menu-button:text-sidebar-accent-foreground pointer-events-none absolute right-1.5 flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-medium tabular-nums select-none group-data-[collapsible=icon]:hidden peer-data-[size=default]/menu-button:top-1.5 peer-data-[size=lg]/menu-button:top-2.5 peer-data-[size=sm]/menu-button:top-1",
+        "absolute right-(--space-m) flex h-5 min-w-5 items-center justify-center",
+        "corner-full px-s",
+        "text-body-s font-medium tabular-nums",
+        "text-foreground pointer-events-none select-none",
+        "peer-hover/menu-button:text-foreground peer-data-active/menu-button:text-foreground group-data-[collapsible=icon]:hidden peer-data-[size=default]/menu-button:top-1.5 peer-data-[size=lg]/menu-button:top-2.5 peer-data-[size=sm]/menu-button:top-1",
         className,
       )}
       {...props}
@@ -706,10 +740,10 @@ function SidebarMenuSkeleton({
     <div
       data-slot="sidebar-menu-skeleton"
       data-sidebar="menu-skeleton"
-      className={cn("flex h-8 items-center gap-2 rounded-lg px-2", className)}
+      className={cn("flex h-8 items-center gap-m corner-m px-m", className)}
       {...props}
     >
-      {showIcon && <Skeleton className="size-4 rounded-lg" data-sidebar="menu-skeleton-icon" />}
+      {showIcon && <Skeleton className="size-4 corner-m" data-sidebar="menu-skeleton-icon" />}
       <Skeleton
         className="h-4 max-w-(--skeleton-width) flex-1"
         data-sidebar="menu-skeleton-text"
@@ -729,7 +763,10 @@ function SidebarMenuSub({ className, ...props }: React.ComponentProps<"ul">) {
       data-slot="sidebar-menu-sub"
       data-sidebar="menu-sub"
       className={cn(
-        "border-sidebar-border mx-3.5 flex min-w-0 translate-x-px flex-col gap-1 border-l px-2.5 py-0.5 group-data-[collapsible=icon]:hidden",
+        "flex min-w-0 flex-col gap-xs",
+        "mx-xl edge-l-s px-l py-xxs",
+        "border-sidebar-border translate-x-px",
+        "group-data-[collapsible=icon]:hidden",
         className,
       )}
       {...props}
@@ -764,7 +801,21 @@ function SidebarMenuSubButton({
     props: mergeProps<"a">(
       {
         className: cn(
-          "text-sidebar-foreground ring-sidebar-ring hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent active:text-sidebar-accent-foreground data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground [&>svg]:text-sidebar-accent-foreground flex h-7 min-w-0 -translate-x-px items-center gap-2 overflow-hidden rounded-full px-3 outline-hidden group-data-[collapsible=icon]:hidden focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[size=md]:text-sm data-[size=sm]:text-xs [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0",
+          "flex h-7 min-w-0 items-center gap-m overflow-hidden",
+          "corner-full px-l",
+          "text-foreground ring-ring -translate-x-px outline-hidden",
+          "hover:bg-accent hover:text-foreground",
+          "active:bg-accent active:text-foreground",
+          "data-active:bg-accent data-active:text-foreground",
+          "[&>svg]:text-foreground",
+          "group-data-[collapsible=icon]:hidden",
+          "focus-visible:ring-2",
+          "disabled:pointer-events-none disabled:opacity-50",
+          "aria-disabled:pointer-events-none aria-disabled:opacity-50",
+          "data-[size=md]:text-body-m",
+          "data-[size=sm]:text-body-s",
+          "[&>span:last-child]:truncate",
+          "[&>svg]:size-4 [&>svg]:shrink-0",
           className,
         ),
         "aria-current": isActive ? "page" : undefined,

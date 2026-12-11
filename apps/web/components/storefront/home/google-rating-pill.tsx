@@ -31,12 +31,15 @@ export const GoogleRatingPill = ({
       <StarIcon aria-hidden className="size-4 fill-warning text-warning" />
       <span className="tabular-nums">{formattedRating}</span>
       {reviewCount !== null ? (
-        <span className="text-xs text-muted-foreground">({reviewCount})</span>
+        <span className="text-body-s text-muted-foreground">({reviewCount})</span>
       ) : null}
     </>
   );
   const pillClassName = cn(
-    "inline-flex h-8 items-center gap-1.5 rounded-full bg-background/90 px-3 text-sm font-medium text-foreground backdrop-blur",
+    "inline-flex h-8 items-center gap-s",
+    "corner-full px-l",
+    "text-body-m font-medium",
+    "bg-background/90 text-foreground backdrop-blur",
     className,
   );
 

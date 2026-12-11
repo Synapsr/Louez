@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 
 import { Button, toastManager } from "@louez/ui";
+import { useCopyToClipboard } from "@louez/ui/hooks/use-copy-to-clipboard";
 import { CopyIcon } from "@louez/ui/icons";
 
 import { VoiceTariffChip } from "./voice-tariff-chip";
@@ -31,39 +32,36 @@ export const VoiceNumberDetails = ({
   const tNumber = useTranslations("dashboard.settings.aiVoiceAgent.number");
   const tPhone = useTranslations("dashboard.phoneContact");
 
-  const copyNumber = async () => {
-    try {
-      await navigator.clipboard.writeText(number);
-      toastManager.add({ title: tPhone("copySuccess"), type: "success" });
-    } catch {
-      toastManager.add({ title: tPhone("copyError"), type: "error" });
-    }
-  };
+  const { copy } = useCopyToClipboard({
+    onCopy: () => toastManager.add({ title: tPhone("copySuccess"), type: "success" }),
+    onError: () => toastManager.add({ title: tPhone("copyError"), type: "error" }),
+  });
 
   return (
-    <div className="space-y-3 rounded-xl border p-3 sm:p-4">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0 space-y-0.5">
-          <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="text-xl leading-tight font-bold tracking-tight tabular-nums sm:text-2xl">
+    <div className="space-y-l corner-l edge-s p-l sm:p-xl">
+      <div className="flex items-start justify-between gap-l">
+        <div className="min-w-0 space-y-xxs">
+          <p className="flex flex-wrap items-center gap-x-m gap-y-xs">
+            <span className="text-body-xl font-heavy tabular-nums sm:text-body-xxl">
               {displayNumber}
             </span>
           </p>
-          <p className="text-muted-foreground text-sm">{tNumber("activeHint")}</p>
+          <p className="text-muted-foreground text-body-m">{tNumber("activeHint")}</p>
         </div>
         <Button
           type="button"
           variant="outline"
           size="sm"
-          className="shrink-0 max-sm:h-11"
-          onClick={copyNumber}
+          touch
+          className="shrink-0"
+          onClick={() => void copy(number)}
         >
           <CopyIcon data-slot="icon" />
           {tNumber("copy")}
         </Button>
       </div>
       {(rentalTariff || perMinuteTariff) && (
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-s">
           {rentalTariff && <VoiceTariffChip>{rentalTariff}</VoiceTariffChip>}
           {perMinuteTariff && <VoiceTariffChip>{perMinuteTariff}</VoiceTariffChip>}
         </div>

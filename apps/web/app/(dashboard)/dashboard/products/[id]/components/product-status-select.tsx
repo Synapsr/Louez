@@ -25,9 +25,9 @@ const STATUS_VARIANTS = {
 } as const satisfies Record<ProductStatus, string>;
 
 const STATUS_DOTS: Record<ProductStatus, string> = {
-  active: 'bg-badge-success-foreground',
-  draft: 'bg-badge-pending-foreground',
-  archived: 'bg-badge-expired-foreground',
+  active: 'bg-reservation-confirmed',
+  draft: 'bg-reservation-pending',
+  archived: 'bg-muted-foreground',
 };
 
 const isProductStatus = (value: unknown): value is ProductStatus =>
@@ -67,7 +67,7 @@ export const ProductStatusSelect = ({
           <Badge
             variant={STATUS_VARIANTS[status]}
             size="lg"
-            className={cn('gap-1.5', className)}
+            className={cn('gap-s', className)}
             render={<button type="button" />}
           />
         }
@@ -83,15 +83,15 @@ export const ProductStatusSelect = ({
           }}
         >
           {STATUSES.map((option) => (
-            <MenuRadioItem key={option} value={option} closeOnClick className="items-start py-2">
-              <span className="flex items-start gap-2.5">
+            <MenuRadioItem key={option} value={option} closeOnClick className="items-start py-m">
+              <span className="flex items-start gap-l">
                 <span
                   aria-hidden
-                  className={cn('mt-1.5 size-2 shrink-0 rounded-full', STATUS_DOTS[option])}
+                  className={cn('mt-s size-2 shrink-0 corner-full', STATUS_DOTS[option])}
                 />
-                <span className="flex min-w-0 flex-col gap-0.5">
-                  <span className="text-sm">{tForm(STATUS_COPY[option].label)}</span>
-                  <span className="text-muted-foreground text-xs font-normal">
+                <span className="flex min-w-0 flex-col gap-xxs">
+                  <span className="text-body-m">{tForm(STATUS_COPY[option].label)}</span>
+                  <span className="text-muted-foreground text-body-s font-regular">
                     {tForm(STATUS_COPY[option].description)}
                   </span>
                 </span>

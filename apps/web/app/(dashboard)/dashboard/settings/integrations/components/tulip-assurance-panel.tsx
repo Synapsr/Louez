@@ -210,7 +210,7 @@ export function TulipAssurancePanel() {
   if (tulipStateQuery.isLoading) {
     return (
       <SettingsSection title={t('title')} description={t('description')}>
-        <p className="text-muted-foreground text-sm">{t('loading')}</p>
+        <p className="text-muted-foreground text-body-m">{t('loading')}</p>
       </SettingsSection>
     );
   }
@@ -222,7 +222,7 @@ export function TulipAssurancePanel() {
   const isConnected = state.connected;
 
   return (
-    <div className="space-y-4 sm:space-y-6">
+    <div className="space-y-xl sm:space-y-xxl">
       <TulipSetupSection
         connected={state.connected}
         renterUid={state.settings.renterUid}

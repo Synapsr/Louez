@@ -12,6 +12,7 @@ import type {
 } from "@louez/validations";
 
 import type { CustomerProfileFormValues } from "@/components/storefront/customer-fields/customer-fields.types";
+import { SectionHeader } from "@/components/storefront/ui/section-header";
 import { StorefrontLink } from "@/components/storefront/ui/storefront-link";
 import type { AddressInputSource } from "@/components/ui/address-input";
 import { buildLoginPath } from "@/lib/customer-auth/util.account-redirect";
@@ -102,20 +103,18 @@ export const CheckoutContactStep = withForm({
 
     return (
       <>
-        <StepContent className="flex flex-col gap-4" direction={stepDirection}>
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex flex-col gap-1">
-              <h2 className="text-xl font-semibold leading-tight tracking-tight sm:text-2xl">
-                {t("steps.contact")}
-              </h2>
+        <StepContent className="flex flex-col gap-xl" direction={stepDirection}>
+          <div className="flex items-start justify-between gap-l">
+            <div className="flex flex-col gap-xs">
+              <SectionHeader title={t("steps.contact")} level="h2" className="mb-zero sm:mb-zero" />
               {!sessionCustomer && !testModeEmail && (
-                <p className="text-sm text-muted-foreground">
+                <p className="text-body-m text-muted-foreground">
                   {t.rich("returningCustomer.loginLink", {
                     signin: (chunks) => (
                       <StorefrontLink
                         href={buildLoginPath({ redirect: "/checkout" })}
                         prefetch={false}
-                        className="rounded-sm font-medium text-foreground underline underline-offset-4 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        className="corner-s font-medium text-foreground underline underline-offset-4 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         {chunks}
                       </StorefrontLink>
@@ -133,7 +132,7 @@ export const CheckoutContactStep = withForm({
           </div>
 
           {sessionCustomer && (
-            <div className="flex items-center justify-between gap-3 rounded-lg bg-muted px-3 py-2 text-sm">
+            <div className="flex items-center justify-between gap-l corner-m bg-muted px-l py-m text-body-m">
               <span className="truncate">
                 {t("returningCustomer.signedInAs", {
                   name:
@@ -171,7 +170,7 @@ export const CheckoutContactStep = withForm({
             )}
           </form.AppField>
 
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-l sm:grid-cols-2">
             <form.AppField name="firstName">
               {(field) => (
                 <field.Input
@@ -215,7 +214,7 @@ export const CheckoutContactStep = withForm({
             {(field) => (
               <field.Checkbox
                 label={t("isBusinessCustomer")}
-                className="flex min-h-11 items-center gap-2"
+                className="flex min-h-11 items-center gap-m"
               />
             )}
           </form.AppField>
@@ -234,18 +233,18 @@ export const CheckoutContactStep = withForm({
           />
 
           <Collapsible defaultOpen={hasNotes}>
-            <CollapsibleTrigger className="text-sm text-muted-foreground transition-colors duration-200 hover:text-foreground">
+            <CollapsibleTrigger className="text-body-m text-muted-foreground transition-colors duration-200 hover:text-foreground">
               {t("notesDisclosure")}
             </CollapsibleTrigger>
             <CollapsiblePanel>
-              <div className="pt-3">
+              <div className="pt-l">
                 <form.AppField name="notes">
                   {(field) => (
                     <field.Textarea
                       label={t("notes")}
                       placeholder={t("notesPlaceholder")}
                       rows={3}
-                      className="text-base sm:text-sm"
+                      className="text-body-l sm:text-body-m"
                     />
                   )}
                 </form.AppField>

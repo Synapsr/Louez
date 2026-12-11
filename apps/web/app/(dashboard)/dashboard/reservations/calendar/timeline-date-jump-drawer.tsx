@@ -110,12 +110,15 @@ export const TimelineDateJumpDrawer = ({
     setQuery("");
   };
 
+  // A flex column of its own: the popover wraps its children in a padded
+  // viewport, so a `space-y` on the popover never reaches these sections and
+  // the shortcuts ended up glued to the search field.
   const panel = (
-    <>
-          <div className="space-y-2">
+    <div className="flex flex-col gap-l">
+          <div className="space-y-m">
             {/* The group zeroes the control's own inline padding, so the gap
                 comes from here — otherwise the text sits on the icon. */}
-            <InputGroup className="gap-2">
+            <InputGroup className="gap-m">
               <InputGroupAddon>
                 <Search />
               </InputGroupAddon>
@@ -150,7 +153,7 @@ export const TimelineDateJumpDrawer = ({
                 {parsedDate && resultLabel ? (
                   <Button
                     size="lg"
-                    className="w-full justify-between text-sm [&>span]:min-w-0"
+                    className="w-full justify-between text-body-m [&>span]:min-w-0"
                     aria-label={`${t("goToDate")}: ${resultLabel}`}
                     onClick={() => handleDateChange(parsedDate)}
                   >
@@ -158,15 +161,17 @@ export const TimelineDateJumpDrawer = ({
                     <ArrowRight data-slot="icon" />
                   </Button>
                 ) : (
-                  <p className="text-muted-foreground px-1 text-sm">{t("noDateFound")}</p>
+                  <p className="text-muted-foreground px-xs text-body-m">{t("noDateFound")}</p>
                 )}
               </div>
             )}
           </div>
 
           {/* Labelled rather than titled: the shortcuts read fine without a
-              heading, and screen readers still get the grouping. */}
-          <div className="flex flex-wrap gap-2" role="group" aria-label={t("quickDates")}>
+              heading, and screen readers still get the grouping. Chips share
+              the row and wrap when a label (fr "Semaine prochaine") cannot fit
+              in a third, so none ever runs past the popover inset. */}
+          <div className="flex flex-wrap gap-m" role="group" aria-label={t("quickDates")}>
             {quickDates.map((shortcut) => {
               const isCurrent = isSameDay(shortcut.date, currentDate);
 
@@ -175,8 +180,9 @@ export const TimelineDateJumpDrawer = ({
                   key={shortcut.label}
                   variant={isCurrent ? "secondary" : "outline"}
                   size="sm"
-                  // flex-auto, not flex-1: equal thirds are narrower than the
-                  // longest label, which then spills out of its chip.
+                  // flex-auto, not flex-1: the row wraps on the labels' real
+                  // width, so a long one moves down instead of being squeezed
+                  // into a third and spilling out of its chip.
                   className="min-w-24 flex-auto [&>span]:min-w-0"
                   aria-current={isCurrent ? "date" : undefined}
                   onClick={() => handleDateChange(shortcut.date)}
@@ -189,7 +195,7 @@ export const TimelineDateJumpDrawer = ({
 
           {/* A rule instead of a heading: it splits jumping from browsing
               without adding a line of text to an already tall sheet. */}
-          <div role="group" aria-label={t("chooseDate")} className="border-t pt-1">
+          <div role="group" aria-label={t("chooseDate")} className="edge-t-s pt-xs">
             <Calendar
               mode="single"
               selected={currentDate}
@@ -207,7 +213,7 @@ export const TimelineDateJumpDrawer = ({
               // Day cells are square by default, so a full-width grid grows as
               // tall as it is wide. Keeping the width but capping the height
               // gives back ~80px — a six-week month then fits without scrolling.
-              className="w-full p-0 [--cell-size:2.25rem] [&_td]:aspect-auto [&_td]:h-(--cell-size) [&_td_button]:aspect-auto [&_td_button]:h-(--cell-size)"
+              className="w-full p-zero [--cell-size:2.25rem] [&_td]:aspect-auto [&_td]:h-(--cell-size) [&_td_button]:aspect-auto [&_td_button]:h-(--cell-size)"
               classNames={{
                 root: "w-full",
                 month: "flex w-full flex-col gap-2",
@@ -218,7 +224,7 @@ export const TimelineDateJumpDrawer = ({
               }}
             />
           </div>
-    </>
+    </div>
   );
 
   if (variant === "popover") {
@@ -229,7 +235,7 @@ export const TimelineDateJumpDrawer = ({
             <Button
               variant="ghost"
               size="sm"
-              className="h-9 min-w-0 px-2 text-sm font-medium"
+              className="h-9 min-w-0 px-m text-body-m font-medium"
               aria-label={`${t("goToDate")}: ${currentLabel}`}
             />
           }
@@ -237,7 +243,7 @@ export const TimelineDateJumpDrawer = ({
           <span className="block truncate first-letter:uppercase">{monthLabel ?? triggerLabel}</span>
           <ChevronDown data-slot="icon" className="text-muted-foreground size-3.5" />
         </PopoverTrigger>
-        <PopoverContent align="start" className="w-80 space-y-3">
+        <PopoverContent align="start" className="w-80">
           {panel}
         </PopoverContent>
       </Popover>
@@ -265,7 +271,7 @@ export const TimelineDateJumpDrawer = ({
           {/* The sheet covers the timeline, so it restates where the user is */}
           <DrawerDescription>{t("currentlyViewing", { date: currentLabel })}</DrawerDescription>
         </DrawerHeader>
-        <DrawerPanel className="space-y-3 pb-[calc(env(safe-area-inset-bottom,0px)+--spacing(6))]">
+        <DrawerPanel className="pb-[calc(env(safe-area-inset-bottom,0px)+--spacing(6))]">
           {panel}
         </DrawerPanel>
       </DrawerPopup>

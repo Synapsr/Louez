@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@louez/ui";
+import { FieldError } from "@louez/ui/components/field";
 import { cn } from "@louez/utils";
 
 import type { DemoVerticalKey } from "@/lib/demo/verticals/types";
@@ -98,18 +99,22 @@ export function DemoLauncher({
 
   if (state.kind === "starting" || state.kind === "ready") {
     return (
-      <div className="mt-8 flex w-full flex-col items-center" role="status" aria-live="polite">
-        <div className="h-[3px] w-40 overflow-hidden rounded-full bg-foreground/10">
+      <div
+        className="mt-[calc(var(--space-xxl)*4/3)] flex w-full flex-col items-center"
+        role="status"
+        aria-live="polite"
+      >
+        <div className="h-[3px] w-40 overflow-hidden corner-full bg-foreground/10">
           <div
             className={cn(
-              "h-full rounded-full bg-(--demo-accent)",
+              "h-full corner-full bg-(--demo-accent)",
               state.kind === "ready"
                 ? "w-full transition-[width] duration-150 ease-out"
                 : "w-0 motion-safe:animate-[demo-progress_2.4s_cubic-bezier(0.16,1,0.3,1)_forwards] motion-reduce:w-2/3 [[data-demo-ready]_&]:w-full [[data-demo-ready]_&]:animate-none",
             )}
           />
         </div>
-        <p className="mt-4 text-sm text-muted-foreground">
+        <p className="mt-xl text-body-m text-muted-foreground">
           {state.kind === "ready" ? t("ready") : t("preparing")}
         </p>
       </div>
@@ -117,14 +122,12 @@ export function DemoLauncher({
   }
 
   return (
-    <div className="mt-8 flex w-full flex-col items-center gap-4">
+    <div className="mt-[calc(var(--space-xxl)*4/3)] flex w-full flex-col items-center gap-xl">
       {state.kind === "error" ? (
-        <p className="text-sm text-destructive" role="alert">
-          {t(`errors.${state.error}`)}
-        </p>
+        <FieldError role="alert">{t(`errors.${state.error}`)}</FieldError>
       ) : null}
       {signedIn && state.kind === "idle" ? (
-        <p className="text-sm text-muted-foreground">{t("signedInNotice")}</p>
+        <p className="text-body-m text-muted-foreground">{t("signedInNotice")}</p>
       ) : null}
       <Button size="lg" onClick={() => void start()}>
         {state.kind === "error" ? t("retry") : t("start")}

@@ -3,21 +3,32 @@
 import { useState } from 'react'
 import { useTranslations, useLocale } from 'next-intl'
 import Link from 'next/link'
-import { CreditCard, Sparkles, Check, X, ArrowRight } from 'lucide-react'
+import { CreditCard, Sparkles, X, ArrowRight } from 'lucide-react'
 
 import {
+  Alert,
+  AlertDescription,
+  Badge,
   Dialog,
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
 } from '@louez/ui'
 import { Button } from '@louez/ui'
+import {
+  RadioCard,
+  RadioCardAside,
+  RadioCardContent,
+  RadioCardGroup,
+  RadioCardTitle,
+} from '@louez/ui/components/radio-card'
+import { TriangleAlertIcon } from '@louez/ui/icons'
 import { cn } from '@louez/utils'
 
+import { InfoCallout } from '@/components/dashboard/info-callout'
 import { DashboardIconTile } from '@/components/dashboard/shared/dashboard-icon-tile'
 import { SMS_TOPUP_PACKAGES } from '@/lib/sms/sms-topup.constants'
 
@@ -78,10 +89,7 @@ export function TopupModal({ open, onOpenChange, priceCents, planSlug }: TopupMo
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup className="sm:max-w-md">
-        <DialogHeader sky="green">
-          <DialogIcon tone="primary">
-            <CreditCard />
-          </DialogIcon>
+        <DialogHeader sky="ambre" layout="hero" heroKey={<CreditCard />}>
           <DialogTitle>{t('title')}</DialogTitle>
           <DialogDescription>
             {t('description', {
@@ -92,28 +100,33 @@ export function TopupModal({ open, onOpenChange, priceCents, planSlug }: TopupMo
         </DialogHeader>
 
         <DialogPanel>
-          <div className="space-y-4 pt-2">
+          <div className="space-y-xl pt-m">
             {/* Upsell banner for Pro users */}
             {isPro && showUpsell && (
-              <div className="relative overflow-hidden rounded-2xl bg-muted p-3.5">
+              <div className="relative overflow-hidden corner-xl bg-muted p-xl">
                 <button
                   type="button"
                   onClick={() => setShowUpsell(false)}
                   aria-label={tCommon('close')}
-                  className="absolute right-2.5 top-2.5 rounded-full p-1 text-muted-foreground transition-colors hover:bg-well-hover hover:text-foreground"
+                  className={cn(
+                    'absolute right-2.5 top-2.5',
+                    'corner-full p-xs',
+                    'text-muted-foreground transition-colors',
+                    'hover:bg-well-hover hover:text-foreground',
+                  )}
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
-                <div className="flex items-start gap-3 pr-6">
+                <div className="flex items-start gap-l pr-xxl">
                   <DashboardIconTile
                     icon={Sparkles}
                     accent="primary"
                     size="sm"
-                    className="mt-0.5"
+                    className="mt-xxs"
                   />
-                  <div className="flex-1 space-y-2">
-                    <p className="text-sm font-medium text-primary">{t('upsell.didYouKnow')}</p>
-                    <p className="text-xs leading-relaxed text-muted-foreground">
+                  <div className="flex-1 space-y-m">
+                    <p className="text-body-m font-medium text-primary">{t('upsell.didYouKnow')}</p>
+                    <p className="text-body-s text-muted-foreground">
                       {t('upsell.ultraBenefit', {
                         price: PLAN_DETAILS.ultra.topupPrice,
                         count: PLAN_DETAILS.ultra.smsIncluded,
@@ -121,11 +134,11 @@ export function TopupModal({ open, onOpenChange, priceCents, planSlug }: TopupMo
                     </p>
                     <Button
                       variant="outline"
-                      className="h-7 text-xs"
+                      className="h-7 text-body-s"
                       render={<Link href="/dashboard/settings/subscription" />}
                     >
                       {t('upsell.upgradeToUltra')}
-                      <ArrowRight className="ml-1.5 h-3 w-3" />
+                      <ArrowRight className="ml-s h-3 w-3" />
                     </Button>
                   </div>
                 </div>
@@ -133,60 +146,42 @@ export function TopupModal({ open, onOpenChange, priceCents, planSlug }: TopupMo
             )}
 
             {/* Package selection */}
-            <div className="grid grid-cols-2 gap-3">
+            <RadioCardGroup
+              aria-label={t('title')}
+              value={selectedPackage}
+              onValueChange={(value) => setSelectedPackage(Number(value))}
+              density="row"
+              columns={2}
+            >
               {SMS_TOPUP_PACKAGES.map((pkg) => {
                 const totalCents = pkg * priceCents
-                const isSelected = selectedPackage === pkg
                 const isPopular = pkg === 100
 
                 return (
-                  <button
-                    key={pkg}
-                    onClick={() => setSelectedPackage(pkg)}
-                    className={cn(
-                      'relative flex flex-col items-center justify-center rounded-2xl border p-4 transition-all',
-                      isSelected
-                        ? 'border-primary bg-muted dark:bg-primary/10'
-                        : 'border-border bg-card hover:bg-accent',
-                    )}
-                  >
-                    {isPopular && (
-                      <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 rounded-full bg-primary px-2.5 py-0.5 text-[10px] font-medium text-primary-foreground">
-                        {t('popular')}
-                      </span>
-                    )}
-                    {isSelected && (
-                      <div className="absolute right-2 top-2">
-                        <div className="flex h-5 w-5 items-center justify-center rounded-full bg-primary">
-                          <Check className="h-3 w-3 text-primary-foreground" />
-                        </div>
-                      </div>
-                    )}
-                    <span className={cn('text-2xl font-bold', isSelected && 'text-primary')}>
-                      {pkg}
-                    </span>
-                    <span className="text-xs text-muted-foreground">SMS</span>
-                    <span className={cn('mt-2 font-semibold', isSelected && 'text-primary')}>
+                  <RadioCard key={pkg} value={pkg}>
+                    <RadioCardContent>
+                      <RadioCardTitle className="flex flex-wrap items-center gap-m">
+                        <span className="tabular-nums">{pkg} SMS</span>
+                        {isPopular && <Badge size="xs">{t('popular')}</Badge>}
+                      </RadioCardTitle>
+                    </RadioCardContent>
+                    <RadioCardAside className="font-heavy">
                       {formatPrice(totalCents)}
-                    </span>
-                  </button>
+                    </RadioCardAside>
+                  </RadioCard>
                 )
               })}
-            </div>
+            </RadioCardGroup>
 
             {/* Info message */}
-            <div className="flex items-start gap-2.5 rounded-xl bg-muted p-3">
-              <div className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-background">
-                <Sparkles className="h-3 w-3 text-foreground" />
-              </div>
-              <p className="text-xs leading-relaxed text-muted-foreground">{t('info')}</p>
-            </div>
+            <InfoCallout>{t('info')}</InfoCallout>
 
             {/* Error message */}
             {error && (
-              <div className="rounded-lg bg-destructive/10 p-3">
-                <p className="text-sm text-destructive">{error}</p>
-              </div>
+              <Alert variant="error">
+                <TriangleAlertIcon />
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
             )}
           </div>
         </DialogPanel>

@@ -51,9 +51,9 @@ export const CustomersMoreFiltersFields = ({
 
   return (
     <>
-      <div className="space-y-2">
+      <div className="space-y-m">
         <Label>{t("filter.created")}</Label>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 gap-m">
           <Input
             type="date"
             aria-label={t("filter.createdFrom")}
@@ -70,7 +70,7 @@ export const CustomersMoreFiltersFields = ({
           />
         </div>
       </div>
-      <div className="space-y-2">
+      <div className="space-y-m">
         <Label htmlFor={`${id}-source`}>{t("filter.source")}</Label>
         <Select
           items={sourceOptions}
@@ -89,7 +89,7 @@ export const CustomersMoreFiltersFields = ({
           </SelectContent>
         </Select>
       </div>
-      <div className="space-y-2">
+      <div className="space-y-m">
         <Label htmlFor={`${id}-channel`}>{t("filter.channel")}</Label>
         <Select
           items={channelOptions}

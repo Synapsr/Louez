@@ -7,6 +7,7 @@ import { getTranslations } from "next-intl/server";
 
 import { db, products } from "@louez/db";
 import { Button, Card } from "@louez/ui";
+import { PageHeader, PageHeaderContent, PageHeaderTitle } from "@louez/ui/components/page-header";
 
 import { DashboardEmptyState } from "@/components/dashboard/shared/dashboard-empty-state";
 import { VisibilityGuide } from "@/components/dashboard/visibility/visibility-guide";
@@ -47,9 +48,13 @@ export default async function VisibilityPage() {
   // Sharing a store nobody can book wastes its first impression.
   if (!checklist.online || !checklist.catalog.hasActiveProduct) {
     return (
-      <div className="mx-auto max-w-3xl space-y-6">
-        <h1 className="text-2xl font-bold tracking-tight">{t("title")}</h1>
-        <Card className="items-center pb-8">
+      <div className="mx-auto max-w-3xl space-y-xxl">
+        <PageHeader>
+          <PageHeaderContent>
+            <PageHeaderTitle>{t("title")}</PageHeaderTitle>
+          </PageHeaderContent>
+        </PageHeader>
+        <Card className="items-center pb-[calc(var(--space-xxl)*4/3)]">
           <DashboardEmptyState
             icon={Megaphone}
             title={t("notReady.title")}

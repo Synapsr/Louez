@@ -4,6 +4,13 @@ import type { ReactNode } from "react";
 
 import { useTranslations } from "next-intl";
 
+import {
+  RadioCard,
+  RadioCardContent,
+  RadioCardDescription,
+  RadioCardGroup,
+  RadioCardTitle,
+} from "@louez/ui/components/radio-card";
 import { cn, formatCurrency } from "@louez/utils";
 
 import { useDurationFormat } from "./use-duration-format";
@@ -80,94 +87,68 @@ export function PricingModeControl({
   if (readOnly) {
     const option = MODE_OPTIONS.find((candidate) => candidate.prorated === draft.isProrated);
     return (
-      <div className={cn("flex flex-col gap-2", className)}>
-        <p id="pricing-mode-question" className="text-sm font-medium">
+      <div className={cn("flex flex-col gap-m", className)}>
+        <p id="pricing-mode-question" className="text-body-m font-medium">
           {t(hasTiers ? "calculationMode.question" : "calculationMode.questionNoTiers")}
         </p>
         {option ? (
-          <div className="bg-muted/50 flex flex-col gap-0.5 rounded-xl px-3 py-2.5">
-            <span className="text-sm font-semibold">{t(option.key)}</span>
-            <span className="text-muted-foreground text-xs">
+          <div className="bg-muted flex flex-col gap-xxs corner-l px-l py-l">
+            <span className="text-body-m font-heavy">{t(option.key)}</span>
+            <span className="text-muted-foreground text-body-s">
               {t(hasTiers ? option.tiersDescription : option.description)}
             </span>
-            <span className="text-muted-foreground text-xs tabular-nums">
+            <span className="text-muted-foreground text-body-s tabular-nums">
               {t.rich("calculationMode.exampleLine", {
                 duration: exampleDuration,
                 price: formatCurrency(draft.priceInMode(minutes, option.prorated), currency),
-                b: (chunks) => <span className="text-foreground font-semibold">{chunks}</span>,
+                b: (chunks) => <span className="text-foreground font-heavy">{chunks}</span>,
               })}
             </span>
-            <span className="text-muted-foreground mt-1 text-xs">
+            <span className="text-muted-foreground mt-xs text-body-s">
               {t("calculationMode.inheritedFromBase")}
             </span>
           </div>
         ) : null}
-        {trailing && <div className="mt-1">{trailing}</div>}
+        {trailing && <div className="mt-xs">{trailing}</div>}
       </div>
     );
   }
 
   return (
-    <div className={cn("flex flex-col gap-2", className)}>
+    <div className={cn("flex flex-col gap-m", className)}>
       {/* The one choice of the card, asked as a question; each answer is named,
           explained, then priced on the same example duration. */}
-      <p id="pricing-mode-question" className="text-sm font-medium">
+      <p id="pricing-mode-question" className="text-body-m font-medium">
         {t(hasTiers ? "calculationMode.question" : "calculationMode.questionNoTiers")}
       </p>
-      <div
-        role={readOnly ? undefined : "radiogroup"}
+      <RadioCardGroup<boolean>
         aria-labelledby="pricing-mode-question"
-        className={cn("grid gap-2", !stacked && "sm:grid-cols-2")}
+        value={draft.isProrated}
+        onValueChange={(prorated) => draft.setProrated(prorated)}
+        disabled={disabled}
+        columns={stacked ? 1 : 2}
+        className="gap-m"
       >
-        {options.map((option) => {
-          const isActive = option.prorated === draft.isProrated;
-          return (
-            <button
-              data-pricing-mode={option.glyph}
-              key={option.key}
-              type="button"
-              role={readOnly ? undefined : "radio"}
-              aria-checked={readOnly ? undefined : isActive}
-              onClick={() => !readOnly && draft.setProrated(option.prorated)}
-              disabled={disabled || readOnly}
-              className={cn(
-                // Both options look alike, as two answers to one question.
-                "flex items-start gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/24",
-                readOnly ? "cursor-default" : "disabled:pointer-events-none disabled:opacity-40",
-                isActive
-                  ? "border-primary bg-primary/5"
-                  : "border-input bg-background hover:bg-accent/50",
-              )}
-            >
-              {!readOnly && (
-                <span
-                  aria-hidden
-                  className={cn(
-                    "mt-1 flex size-4 shrink-0 items-center justify-center rounded-full border",
-                    isActive ? "border-primary" : "border-input",
-                  )}
-                >
-                  {isActive && <span className="bg-primary size-2 rounded-full" />}
-                </span>
-              )}
-              <span className="flex min-w-0 flex-col gap-0.5">
-                <span className="text-sm font-semibold">{t(option.key)}</span>
-                <span className="text-muted-foreground text-xs">
-                  {t(hasTiers ? option.tiersDescription : option.description)}
-                </span>
-                <span className="text-muted-foreground text-xs tabular-nums">
-                  {t.rich("calculationMode.exampleLine", {
-                    duration: exampleDuration,
-                    price: formatCurrency(draft.priceInMode(minutes, option.prorated), currency),
-                    b: (chunks) => <span className="text-foreground font-semibold">{chunks}</span>,
-                  })}
-                </span>
+        {options.map((option) => (
+          // Both options look alike, as two answers to one question.
+          <RadioCard data-pricing-mode={option.glyph} key={option.key} value={option.prorated}>
+            <RadioCardContent className="gap-xxs">
+              <RadioCardTitle>{t(option.key)}</RadioCardTitle>
+              <RadioCardDescription className="text-body-s">
+                {t(hasTiers ? option.tiersDescription : option.description)}
+              </RadioCardDescription>
+              <span className="text-muted-foreground text-body-s tabular-nums">
+                {t.rich("calculationMode.exampleLine", {
+                  duration: exampleDuration,
+                  price: formatCurrency(draft.priceInMode(minutes, option.prorated), currency),
+                  b: (chunks) => <span className="text-foreground font-heavy">{chunks}</span>,
+                })}
               </span>
-            </button>
-          );
-        })}
-      </div>
-      {trailing && <div className="mt-1">{trailing}</div>}
+            </RadioCardContent>
+          </RadioCard>
+        ))}
+      </RadioCardGroup>
+      {trailing && <div className="mt-xs">{trailing}</div>}
     </div>
   );
 }

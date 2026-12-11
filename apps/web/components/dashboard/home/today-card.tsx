@@ -12,7 +12,7 @@ import Link from "next/link";
 import { ArrowDownRight, ArrowUpRight, CalendarDays, Undo2 } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 
-import { Button } from "@louez/ui";
+import { Badge, Button } from "@louez/ui";
 import { ReservationsGlassIcon } from "@louez/ui/icons/glass";
 import { cn } from "@louez/utils";
 
@@ -64,6 +64,8 @@ interface TodayCardProps {
   today: Date;
   /** Server-side "now", so times and the agenda's "now" match the markup. */
   now: Date;
+  /** The store has several places: each agenda row says where it happens. */
+  showPlaces: boolean;
   className?: string;
 }
 
@@ -90,6 +92,7 @@ export const TodayCard = ({
   nextActivity,
   today,
   now,
+  showPlaces,
   className,
 }: TodayCardProps) => {
   const t = useTranslations("dashboard.home");
@@ -180,18 +183,18 @@ export const TodayCard = ({
   );
 
   const counts = (
-    <span className="flex flex-wrap items-center justify-end gap-1.5">
+    <span className="flex flex-wrap items-center justify-end gap-s">
       {/* The late ones are counted once, in their own block below. */}
       {hasOperations ? (
         <>
-          <span className="bg-success/12 text-badge-success-foreground inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold">
+          <Badge variant="secondary">
             <ArrowUpRight className="size-3" strokeWidth={3} />
             {t("today.departures", { count: metrics.todaysDepartures })}
-          </span>
-          <span className="bg-accent text-primary-ink inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold">
+          </Badge>
+          <Badge variant="secondary">
             <ArrowDownRight className="size-3" strokeWidth={3} />
             {t("today.returns", { count: metrics.todaysReturns })}
-          </span>
+          </Badge>
         </>
       ) : null}
       {calendarLink}
@@ -244,6 +247,7 @@ export const TodayCard = ({
   if (isOtherDay) {
     return (
       <DashboardSectionCard
+        density="compact"
         title={format.dateTime(selectedDate, {
           weekday: "long",
           day: "numeric",
@@ -251,18 +255,23 @@ export const TodayCard = ({
           timeZone,
         })}
         action={
-          <span className="flex items-center gap-1.5">
+          <span className="flex items-center gap-s">
             {/* Where today's header shows its counts, a tinted pill of the same
                 family: the header keeps its shape from one day to the next and
                 the way back reads at a glance. On a phone the pill keeps its
                 icon, its name for touch and screen readers. */}
             <Button
               size="xs"
-              variant="ghost"
+              variant="secondary"
               onClick={backToToday}
               aria-label={t("today.otherDay.backToToday")}
               title={t("today.otherDay.backToToday")}
-              className="bg-accent text-primary-ink hover:bg-lagon-100 hover:text-primary-ink dark:hover:bg-accent/80 h-7 rounded-full px-2.5 font-bold max-sm:w-7 max-sm:px-0"
+              className={cn(
+                "h-7",
+                "corner-full px-l",
+                "font-heavy",
+                "max-sm:w-7 max-sm:px-zero",
+              )}
             >
               <Undo2 className="size-3.5" strokeWidth={2.5} />
               <span className="max-sm:sr-only">{t("today.otherDay.backToToday")}</span>
@@ -289,6 +298,7 @@ export const TodayCard = ({
           now={now}
           knownNextActivity={nextActivity}
           onGoToDay={goToDay}
+          showPlaces={showPlaces}
         />
       </DashboardSectionCard>
     );
@@ -296,6 +306,7 @@ export const TodayCard = ({
 
   return (
     <DashboardSectionCard
+      density="compact"
       title={t("today.title")}
       action={counts}
       className={cn("@min-[55rem]/home:min-h-0", className)}
@@ -310,6 +321,7 @@ export const TodayCard = ({
             total={metrics.todaysDepartures + metrics.todaysReturns}
             now={now}
             isToday
+            showPlaces={showPlaces}
           />
         </HomeScrollZone>
       ) : (

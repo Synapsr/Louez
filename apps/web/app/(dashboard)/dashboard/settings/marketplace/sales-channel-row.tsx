@@ -35,18 +35,20 @@ export const SalesChannelRow = ({
   className,
 }: SalesChannelRowProps) => (
   <li className={cn("min-w-0", className)}>
-    <div className="flex items-start gap-3 sm:gap-4">
+    <div className="flex items-start gap-l sm:gap-xl">
       {icon}
-      <div className="min-w-0 flex-1 space-y-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <h3 className="text-base font-semibold tracking-tight">{name}</h3>
+      <div className="min-w-0 flex-1 space-y-xs">
+        <div className="flex flex-wrap items-center gap-m">
+          <h3 className="text-body-l font-heavy">{name}</h3>
           {badge}
         </div>
-        <p className="text-muted-foreground max-w-prose text-sm">{description}</p>
-        {actions && <div className="flex flex-wrap items-center gap-2 pt-2">{actions}</div>}
+        <p className="text-muted-foreground max-w-prose text-body-m">{description}</p>
+        {actions && <div className="flex flex-wrap items-center gap-m pt-m">{actions}</div>}
       </div>
-      {aside && <div className="flex shrink-0 items-center gap-2">{aside}</div>}
+      {aside && <div className="flex shrink-0 items-center gap-m">{aside}</div>}
     </div>
-    {children && <div className="mt-4 space-y-3 @md/section:ps-13">{children}</div>}
+    {children && (
+      <div className="mt-xl space-y-l @md/section:ps-[calc(var(--space-xxl)*2.25)]">{children}</div>
+    )}
   </li>
 );

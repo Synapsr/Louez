@@ -63,7 +63,7 @@ export const RejectRequestDialog = ({
           <DialogDescription>{t("rejectDialog.description")}</DialogDescription>
         </DialogHeader>
         <DialogPanel>
-          <div className="space-y-2">
+          <div className="space-y-m">
             <Label htmlFor="rejection-reason">{t("rejectDialog.reasonLabel")}</Label>
             <Textarea
               id="rejection-reason"
@@ -72,7 +72,7 @@ export const RejectRequestDialog = ({
               placeholder={t("rejectDialog.reasonPlaceholder")}
               rows={3}
             />
-            <p className="text-xs text-muted-foreground">{t("rejectDialog.reasonHint")}</p>
+            <p className="text-body-s text-muted-foreground">{t("rejectDialog.reasonHint")}</p>
           </div>
         </DialogPanel>
         <DialogFooter variant="stacked">

@@ -8,7 +8,7 @@ export {
   TEST_RESERVATION_NOTICE_ID,
   canClaimLaunchSeat,
   isEstablishedStore,
-  pickHomeNextStep,
+  pickHomeNextSteps,
 } from "./util.next-step";
 export { ShareModal } from "./share-modal";
 export { TodayCard } from "./today-card";

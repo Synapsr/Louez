@@ -1,10 +1,22 @@
 @import "tailwindcss";
+/* Graphical's install reports list every class the source used before the
+   install, and its guidance quotes classes as examples: neither is source. */
+@source not "../graphical/install";
+@source not "../GUI.md";
+@source not "../gui";
+/* Graphical's classes (text styles, spacing, corner-*, edge-*), right after Tailwind. */
+@import "../graphical/generated/tailwind-theme.css";
 @import "tw-animate-css";
 @import "react-image-crop/dist/ReactCrop.css";
 @import "maplibre-gl/dist/maplibre-gl.css";
 @plugin "@tailwindcss/typography";
 
+/* Graphical's variables load before the shared tokens: the storefronts'
+   `:root` and `.dark` colors in @louez/ui win outside `.theme-lagon`. */
+@import "../graphical/generated/theme.css";
 @import "@louez/ui/styles";
+/* The back office's color aliases install couldn't write in place (`.theme-lagon`). */
+@import "../graphical/generated/aliases.css";
 @import "./styles/dashboard-theme.css";
 
 @keyframes ai-glow {
@@ -115,27 +127,37 @@
 }
 
 .product-image-crop .ReactCrop__crop-selection {
-  border: 2px solid rgb(255 255 255 / 94%);
-  border-radius: 14px;
+  border: var(--border-m) solid rgb(255 255 255 / 94%);
+  border-radius: var(--radius-xl);
   box-shadow: 0 0 0 9999px rgb(8 11 18 / 64%);
 }
 
 .product-image-crop .ReactCrop__drag-handle {
   background: rgb(255 255 255 / 96%);
-  border: 2px solid rgb(12 16 24 / 22%);
-  border-radius: 999px;
+  border: var(--border-m) solid rgb(12 16 24 / 22%);
+  border-radius: var(--radius-full);
   box-shadow: 0 6px 12px rgb(0 0 0 / 22%);
 }
 
-/* Keep native CJK glyph shapes and line breaking without loading web fonts. */
+/* Keep native CJK glyph shapes and line breaking without loading web fonts:
+   Inter still sets Latin text and digits, the system CJK face the rest.
+   `<body>` reads --font-body and headings --font-display; both are defined on
+   `:root` by graphical/generated/theme.css, which this file loads earlier. */
 :lang(zh) {
-  --font-sans: "Inter Variable", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-body:
+    "Inter Variable", "Inter Variable Fallback", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-display: var(--font-body);
 }
 :lang(ja) {
-  --font-sans: "Inter Variable", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+  --font-body:
+    "Inter Variable", "Inter Variable Fallback", "Hiragino Kaku Gothic ProN", "Yu Gothic",
+    sans-serif;
+  --font-display: var(--font-body);
 }
 :lang(ko) {
-  --font-sans: "Inter Variable", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --font-body:
+    "Inter Variable", "Inter Variable Fallback", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --font-display: var(--font-body);
 }
 
 /*

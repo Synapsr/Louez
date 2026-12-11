@@ -18,6 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@louez/ui'
+import { IconTile } from '@louez/ui/components/icon-tile'
 
 import { FloatingSaveBar } from '@/components/dashboard/floating-save-bar'
 import { FeatureBanner } from '@/components/dashboard/shared/feature-intro/feature-banner'
@@ -175,8 +176,8 @@ export function ReviewBoosterForm({
   const renderDelay = (key: 'emailDelayHours' | 'smsDelayHours') => {
     const id = `${fieldId}-${key}`
     return (
-      <div className="flex flex-col gap-2 @md/section:flex-row @md/section:items-center @md/section:gap-3">
-        <Label htmlFor={id} className="text-muted-foreground font-normal">
+      <div className="flex flex-col gap-m @md/section:flex-row @md/section:items-center @md/section:gap-l">
+        <Label htmlFor={id} className="text-muted-foreground font-regular">
           {t('delayHours')}
         </Label>
         <Select
@@ -204,23 +205,23 @@ export function ReviewBoosterForm({
   // Locked state for Start plan
   if (!hasFeatureAccess) {
     return (
-      <div className="space-y-4 sm:space-y-6">
+      <div className="space-y-xl sm:space-y-xxl">
         {/* Locked Banner */}
         <Card className="@container/section">
-          <CardContent className="p-6">
-            <div className="flex flex-col items-start justify-between gap-4 @lg/section:flex-row @lg/section:items-center">
-              <div className="flex min-w-0 items-start gap-4">
-                <div aria-hidden="true" className="flex h-12 w-12 items-center justify-center rounded-full bg-muted flex-shrink-0">
-                  <StarIcon className="h-6 w-6 text-foreground" />
-                </div>
+          <CardContent className="p-xxl">
+            <div className="flex flex-col items-start justify-between gap-xl @lg/section:flex-row @lg/section:items-center">
+              <div className="flex min-w-0 items-start gap-xl">
+                <IconTile size="xl" shape="round">
+                  <StarIcon className="size-6" />
+                </IconTile>
                 <div className="min-w-0">
-                  <h3 className="font-semibold text-lg">{t('locked.title')}</h3>
-                  <p className="text-sm text-muted-foreground mt-1">
+                  <h3 className="font-heavy text-body-l">{t('locked.title')}</h3>
+                  <p className="text-body-m text-muted-foreground mt-xs">
                     {t('locked.description')}
                   </p>
                 </div>
               </div>
-              <Button onClick={handleUpgrade} className="w-full gap-2 flex-shrink-0 @lg/section:w-auto">
+              <Button onClick={handleUpgrade} className="w-full gap-m flex-shrink-0 @lg/section:w-auto">
                 <ZapIcon className="h-4 w-4" />
                 {t('locked.upgrade')}
                 <ArrowRightIcon className="h-4 w-4" />
@@ -230,12 +231,12 @@ export function ReviewBoosterForm({
         </Card>
 
         {/* Preview of the settings, locked */}
-        <div className="relative overflow-hidden rounded-xl">
+        <div className="relative overflow-hidden corner-l">
           <div className="absolute inset-0 z-10 flex items-center justify-center bg-background/80 backdrop-blur-[2px]">
-            <div className="text-center p-6">
-              <Lock aria-hidden="true" className="h-8 w-8 mx-auto mb-3 text-muted-foreground" />
+            <div className="text-center p-xxl">
+              <Lock aria-hidden="true" className="h-8 w-8 mx-auto mb-l text-muted-foreground" />
               <p className="font-medium">{t('locked.featureLocked')}</p>
-              <p className="text-sm text-muted-foreground mt-1">
+              <p className="text-body-m text-muted-foreground mt-xs">
                 {t('locked.upgradeToUnlock')}
               </p>
             </div>
@@ -245,7 +246,7 @@ export function ReviewBoosterForm({
               <SettingsRow
                 layout="stack"
                 label={t('searchPlace')}
-                control={<div className="h-10 rounded-md border bg-well" />}
+                control={<div className="h-10 corner-s edge-s bg-muted" />}
               />
               <SettingsRow layout="inline" label={t('displayOnStorefront')} control={<Switch disabled />} />
               <SettingsRow layout="inline" label={t('showPromptInPortal')} control={<Switch disabled />} />
@@ -282,7 +283,7 @@ export function ReviewBoosterForm({
 
   // Full access for Pro/Ultra plans
   return (
-    <div className="min-w-0 space-y-4 sm:space-y-6">
+    <div className="min-w-0 space-y-xl sm:space-y-xxl">
       {showsIntro ? (
         <FeatureIntro
           tags={[
@@ -301,10 +302,10 @@ export function ReviewBoosterForm({
             <div className="min-w-0">
               <label
                 htmlFor={`${fieldId}-placeSearch`}
-                className="mb-2.5 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm font-extrabold"
+                className="mb-l flex flex-wrap items-baseline gap-x-m gap-y-xs text-body-m font-heavy"
               >
                 {t('intro.searchLabel')}
-                <span className="text-muted-foreground text-[12.5px] font-medium">
+                <span className="text-muted-foreground text-body-s font-medium">
                   {t('intro.searchLabelHint')}
                 </span>
               </label>
@@ -314,7 +315,7 @@ export function ReviewBoosterForm({
                 inputId={`${fieldId}-placeSearch`}
                 describedBy={`${fieldId}-placeSearchHelp`}
               />
-              <p id={`${fieldId}-placeSearchHelp`} className="text-muted-foreground mt-2 text-[12.5px]">
+              <p id={`${fieldId}-placeSearchHelp`} className="text-muted-foreground mt-m text-body-s">
                 {t('intro.searchHelp')}
               </p>
             </div>
@@ -391,7 +392,7 @@ export function ReviewBoosterForm({
                   href={`/${store.slug}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 text-sm font-medium text-primary-ink underline-offset-4 hover:underline"
+                  className="inline-flex items-center gap-m text-body-m font-medium text-primary-ink underline-offset-4 hover:underline"
                 >
                   <ExternalLinkIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
                   {t('previewOnStorefront')}
@@ -470,7 +471,7 @@ export function ReviewBoosterForm({
                 <Button
                   variant="outline"
                   onClick={handleOpenTemplateSheet}
-                  className="w-full gap-2 @md/section:w-auto"
+                  className="w-full gap-m @md/section:w-auto"
                 >
                   <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                   {t('customizeTemplate')}

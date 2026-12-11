@@ -333,7 +333,7 @@ function ProductFilterCombobox({
             className={cn(
               "group w-full justify-between [&>span]:min-w-0 [&>span]:first:w-full",
               TIMELINE_CONTROL_HEIGHT,
-              isActive && cn(TIMELINE_ACTIVE_CONTROL, "pe-9"),
+              isActive && cn(TIMELINE_ACTIVE_CONTROL, "pe-[calc(var(--space-xxl)*1.5)]"),
               triggerClassName,
             )}
           />
@@ -347,7 +347,7 @@ function ProductFilterCombobox({
           />
         )}
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-72 p-0 pt-1 sm:w-80 *:p-0">
+      <PopoverContent align="end" className="w-72 p-zero pt-xs sm:w-80 *:p-zero">
         <Command open items={filteredProducts} filter={null}>
           <CommandInput
             placeholder={tTimeline("searchProductsPlaceholder", { count: products.length })}
@@ -355,7 +355,7 @@ function ProductFilterCombobox({
             onChange={(event) => setSearchQuery(event.target.value)}
           />
           <CommandEmpty>{tTimeline("noProductsFound")}</CommandEmpty>
-          <CommandList className="max-h-[320px] not-empty:pt-0">
+          <CommandList className="max-h-[320px] not-empty:pt-zero">
             <CommandGroup>
               {filteredProducts.map((product) => {
                 const isSelected = selectedProductIds.has(product.id);
@@ -365,7 +365,7 @@ function ProductFilterCombobox({
                     key={product.id}
                     value={product.id}
                     onClick={() => toggleProduct(product.id)}
-                    className="flex items-center gap-2"
+                    className="flex items-center gap-m"
                   >
                     <ProductImage
                       src={product.images?.[0]}
@@ -374,7 +374,7 @@ function ProductFilterCombobox({
                       containerClassName="w-8 shrink-0 rounded-md"
                     />
                     <span className="min-w-0 flex-1 truncate">{product.name}</span>
-                    <Badge variant="expired" className="tabular-nums">
+                    <Badge variant="secondary" className="tabular-nums">
                       {product.stockKind === "untracked"
                         ? tProducts("stockKindUntracked")
                         : t("productsView.units", { count: product.quantity })}
@@ -387,7 +387,7 @@ function ProductFilterCombobox({
           </CommandList>
         </Command>
         {selectedProductIds.size > 0 && (
-          <div className="border-t p-1">
+          <div className="edge-t-s p-xs">
             <Button variant="ghost" size="sm" className="w-full" onClick={() => onChange([])}>
               {t("allProducts")}
             </Button>
@@ -402,7 +402,7 @@ function ProductFilterCombobox({
           type="button"
           aria-label={t("allProducts")}
           onClick={() => onChange([])}
-          className="bg-primary text-primary-foreground hover:bg-primary/90 focus-visible:ring-ring absolute end-2 top-1/2 inline-flex size-5 -translate-y-1/2 items-center justify-center rounded-full outline-none focus-visible:ring-2 pointer-coarse:after:absolute pointer-coarse:after:size-11"
+          className="bg-primary text-primary-foreground hover:bg-primary/90 focus-visible:ring-ring absolute end-2 top-1/2 inline-flex size-5 -translate-y-1/2 items-center justify-center corner-full outline-none focus-visible:ring-2 pointer-coarse:after:absolute pointer-coarse:after:size-11"
         >
           <X className="size-3" />
         </button>
@@ -528,7 +528,7 @@ export function TimelineToolbar({
   };
 
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-2">
+    <div className="flex min-w-0 flex-wrap items-center gap-m">
       {start ? <div className="flex shrink-0 items-center max-sm:basis-full">{start}</div> : null}
 
       <TimelineRangeSelect range={filters.range} onRangeChange={onRangeChange} className="max-sm:hidden" />
@@ -552,7 +552,7 @@ export function TimelineToolbar({
       {isFetching && <Spinner className="text-muted-foreground size-3.5 shrink-0" />}
 
       {/* Phone: what the view shows, behind one trigger, and the date */}
-      <div className="ms-auto flex shrink-0 items-center gap-1 sm:hidden">
+      <div className="ms-auto flex shrink-0 items-center gap-xs sm:hidden">
         <TimelineFiltersDrawer
           {...statusProps}
           range={filters.range}
@@ -562,14 +562,14 @@ export function TimelineToolbar({
           extraSections={
             lockedToProduct ? null : (
               <>
-                <section className="space-y-2">
-                  <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+                <section className="space-y-m">
+                  <p className="text-muted-foreground text-body-s font-medium uppercase">
                     {tTimeline("sectionOperation")}
                   </p>
                   <OperationSelect filters={filters} onToday={onToday} className="w-full" />
                 </section>
-                <section className="space-y-2">
-                  <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+                <section className="space-y-m">
+                  <p className="text-muted-foreground text-body-s font-medium uppercase">
                     {tTimeline("sectionProducts")}
                   </p>
                   <ProductFilterCombobox
@@ -587,7 +587,11 @@ export function TimelineToolbar({
       </div>
 
       {/* Computer: the filters inline, the reset at the end */}
-      <div className="ms-auto hidden min-w-0 flex-wrap items-center justify-end gap-2 sm:flex">
+      <div className={cn(
+        "hidden min-w-0 flex-wrap items-center justify-end gap-m",
+        "ms-auto",
+        "sm:flex",
+      )}>
         {lockedToProduct ? null : <OperationSelect filters={filters} onToday={onToday} />}
         <TimelineStatusFilterPopover {...statusProps} />
         {lockedToProduct ? null : (

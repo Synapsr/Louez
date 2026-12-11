@@ -341,7 +341,7 @@ export function RatesEditor({
   const progressiveDiscountEnabled = !enforceStrictTiers;
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-l">
       {hasBaseRate && !hideProgressiveToggle && (
         <PricingCalculationMode
           basePrice={basePrice}
@@ -373,12 +373,12 @@ export function RatesEditor({
         return (
           <div
             key={rate.id ?? `new-${index}`}
-            className={`group bg-card relative overflow-hidden rounded-lg border ${
+            className={`group bg-card relative overflow-hidden corner-m edge-s ${
               isInvalidRate ? "border-destructive/70 bg-destructive/5" : ""
             }`}
           >
-            <div className="flex flex-wrap items-center gap-3 p-2.5 sm:flex-nowrap">
-              <div className="flex min-w-0 flex-col gap-1">
+            <div className="flex flex-wrap items-center gap-l p-l sm:flex-nowrap">
+              <div className="flex min-w-0 flex-col gap-xs">
                 <PriceDurationInput
                   value={{
                     price: rate.price,
@@ -399,7 +399,7 @@ export function RatesEditor({
                   invalid={isInvalidRate}
                 />
                 {hasDiscount && (
-                  <div className="text-muted-foreground flex items-center gap-1.5 text-xs">
+                  <div className="text-muted-foreground flex items-center gap-s text-body-s">
                     <span>
                       {t("pricingTiers.insteadOf")}{" "}
                       <span className="line-through">
@@ -413,12 +413,12 @@ export function RatesEditor({
                 )}
               </div>
 
-              <div className="ml-auto flex items-center gap-2.5">
+              <div className="ml-auto flex items-center gap-l">
                 {discountPct > 0 && (
-                  <div className="hidden items-center gap-2 md:flex">
-                    <div className="bg-muted h-1.5 w-16 overflow-hidden rounded-full">
+                  <div className="hidden items-center gap-m md:flex">
+                    <div className="bg-muted h-1.5 w-16 overflow-hidden corner-full">
                       <div
-                        className="h-full rounded-full bg-success transition-all duration-500"
+                        className="h-full corner-full bg-success transition-all duration-500"
                         style={{
                           width: `${Math.min(100, discountPct)}%`,
                         }}
@@ -447,7 +447,7 @@ export function RatesEditor({
               </div>
             </div>
             {isInvalidRate && (
-              <div className="px-2.5 pb-2 text-sm font-medium text-red-600">
+              <div className="px-l pb-m text-body-m font-medium text-destructive">
                 {t("pricingTiers.duplicateDurationError")}
               </div>
             )}
@@ -460,13 +460,13 @@ export function RatesEditor({
           type="button"
           onClick={addRate}
           disabled={disabled}
-          className="border-muted-foreground/25 text-muted-foreground hover:border-muted-foreground/40 hover:text-foreground flex w-full flex-col items-center gap-1 rounded-lg border border-dashed px-4 py-5 transition-colors disabled:pointer-events-none disabled:opacity-50"
+          className="border-muted-foreground/25 text-muted-foreground hover:border-muted-foreground/40 hover:text-foreground flex w-full flex-col items-center gap-xs corner-m edge-s border-dashed px-xl py-xxl transition-colors disabled:pointer-events-none disabled:opacity-50"
         >
-          <span className="flex items-center gap-2 text-sm font-medium">
+          <span className="flex items-center gap-m text-body-m font-medium">
             <Plus className="h-4 w-4" />
             {t("addRate")}
           </span>
-          <span className="text-xs">{t("additionalRatesDescription")}</span>
+          <span className="text-body-s">{t("additionalRatesDescription")}</span>
         </button>
       ) : (
         <Button
@@ -477,7 +477,7 @@ export function RatesEditor({
           onClick={addRate}
           disabled={disabled}
         >
-          <Plus className="mr-2 h-4 w-4" />
+          <Plus className="mr-m h-4 w-4" />
           {t("addRate")}
         </Button>
       )}
@@ -559,10 +559,10 @@ function ReductionInput({
           }
         }}
         disabled={disabled}
-        className="h-9 w-28 pr-7 text-sm [&_input]:[-moz-appearance:textfield] [&_input::-webkit-inner-spin-button]:appearance-none [&_input::-webkit-outer-spin-button]:appearance-none"
+        className="h-9 w-28 pr-[calc(var(--space-xxl)*1.25)] text-body-m [&_input]:[-moz-appearance:textfield] [&_input::-webkit-inner-spin-button]:appearance-none [&_input::-webkit-outer-spin-button]:appearance-none"
         aria-label={label}
       />
-      <span className="text-muted-foreground pointer-events-none absolute inset-y-0 right-2.5 z-10 flex items-center text-xs">
+      <span className="text-muted-foreground pointer-events-none absolute inset-y-0 right-2.5 z-10 flex items-center text-body-s">
         %
       </span>
     </div>
@@ -590,8 +590,8 @@ export function PricingChart({
 }) {
   const strictGradId = `strictGradient-${gradientId}`;
   const progressiveGradId = `progressiveGradient-${gradientId}`;
-  const activeColor = isProgressive ? "#22c55e" : "#3b82f6";
-  const inactiveColor = isProgressive ? "#3b82f6" : "#22c55e";
+  const activeColor = isProgressive ? "var(--chart-2)" : "var(--chart-1)";
+  const inactiveColor = isProgressive ? "var(--chart-1)" : "var(--chart-2)";
   const activeKey: keyof ChartDataPoint = isProgressive ? "progressiveTotal" : "strictTotal";
   const inactiveKey: keyof ChartDataPoint = isProgressive ? "strictTotal" : "progressiveTotal";
   const activeName = isProgressive
@@ -611,27 +611,27 @@ export function PricingChart({
       const label = formatDurationLong(point.durationMinutes, tCommon);
       const activePrice = point[activeKey] as number;
       const inactivePrice = point[inactiveKey] as number;
-      // Categorical: the swatches match the chart's two series (#22c55e / #3b82f6).
-      const activeBg = isProgressive ? "bg-emerald-500" : "bg-blue-500";
-      const inactiveBg = isProgressive ? "bg-blue-500" : "bg-emerald-500";
+      // Categorical: the swatches match the chart's two series (chart-2 / chart-1).
+      const activeBg = isProgressive ? "bg-chart-2" : "bg-chart-1";
+      const inactiveBg = isProgressive ? "bg-chart-1" : "bg-chart-2";
       const savings = point.strictTotal - point.progressiveTotal;
 
       return (
-        <div className="rounded-lg border bg-background p-3 text-sm shadow-raised">
-          <p className="mb-2 font-medium">{label}</p>
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between gap-6">
-              <div className="flex items-center gap-2">
-                <span className={`inline-block h-0.5 w-3 rounded ${activeBg}`} />
+        <div className="corner-m edge-s bg-background p-l text-body-m shadow-raised">
+          <p className="mb-m font-medium">{label}</p>
+          <div className="space-y-s">
+            <div className="flex items-center justify-between gap-xxl">
+              <div className="flex items-center gap-m">
+                <span className={`inline-block h-0.5 w-3 corner-s ${activeBg}`} />
                 <span className="font-medium">{activeName}</span>
               </div>
-              <span className="font-semibold tabular-nums">
+              <span className="font-heavy tabular-nums">
                 {formatCurrency(activePrice, currency)}
               </span>
             </div>
-            <div className="flex items-center justify-between gap-6">
-              <div className="flex items-center gap-2">
-                <span className={`inline-block h-0.5 w-3 rounded ${inactiveBg} opacity-40`} />
+            <div className="flex items-center justify-between gap-xxl">
+              <div className="flex items-center gap-m">
+                <span className={`inline-block h-0.5 w-3 corner-s ${inactiveBg} opacity-40`} />
                 <span className="text-muted-foreground">{inactiveName}</span>
               </div>
               <span className="text-muted-foreground tabular-nums">
@@ -639,7 +639,7 @@ export function PricingChart({
               </span>
             </div>
             {savings > 0 && (
-              <p className="mt-1 border-t pt-1.5 text-xs text-success">
+              <p className="mt-xs edge-t-s pt-s text-body-s text-success">
                 {t("pricingTiers.chart.savings")}: −{formatCurrency(savings, currency)}
               </p>
             )}
@@ -651,28 +651,30 @@ export function PricingChart({
   );
 
   return (
-    <div className="bg-card rounded-lg border">
-      <div className="flex items-start justify-between gap-3 px-4 pt-3.5">
+    <div className="bg-card corner-m edge-s">
+      <div className="flex items-start justify-between gap-l px-xl pt-xl">
         <div className="min-w-0">
-          <p className="flex items-center gap-1.5 text-sm font-medium">
+          <p className="flex items-center gap-s text-body-m font-medium">
             <ChartSpline className="text-muted-foreground h-4 w-4" />
             {t("pricingTiers.chart.title")}
           </p>
-          <p className="text-muted-foreground mt-0.5 text-xs">{t("pricingTiers.chart.subtitle")}</p>
+          <p className="text-muted-foreground mt-xxs text-body-s">
+            {t("pricingTiers.chart.subtitle")}
+          </p>
         </div>
         {headerAddon}
       </div>
-      <div className="h-[200px] w-full px-2 pb-2 pt-1">
+      <div className="h-[200px] w-full px-m pb-m pt-xs">
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={data} margin={{ top: 18, right: 14, left: 0, bottom: 0 }}>
             <defs>
               <linearGradient id={strictGradId} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.2} />
-                <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
+                <stop offset="5%" stopColor="var(--chart-1)" stopOpacity={0.2} />
+                <stop offset="95%" stopColor="var(--chart-1)" stopOpacity={0} />
               </linearGradient>
               <linearGradient id={progressiveGradId} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#22c55e" stopOpacity={0.2} />
-                <stop offset="95%" stopColor="#22c55e" stopOpacity={0} />
+                <stop offset="5%" stopColor="var(--chart-2)" stopOpacity={0.2} />
+                <stop offset="95%" stopColor="var(--chart-2)" stopOpacity={0} />
               </linearGradient>
             </defs>
             <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
@@ -700,7 +702,7 @@ export function PricingChart({
                 height={28}
                 iconType="line"
                 formatter={(value: string) => (
-                  <span className="text-xs text-muted-foreground">{value}</span>
+                  <span className="text-body-s text-muted-foreground">{value}</span>
                 )}
               />
             )}

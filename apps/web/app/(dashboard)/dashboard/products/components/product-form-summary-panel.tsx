@@ -75,9 +75,16 @@ function StoreCatalogCardPreview({
 
   return (
     <article className="group relative" data-slot="product-card-preview">
-      <div className="shadow-card bg-card relative flex h-full flex-col gap-2 rounded-2xl text-left">
-        <div className="p-1 pb-0">
-          <div className="bg-muted relative aspect-4/3 overflow-hidden rounded-xl shadow-[0_0_1px_0.75px_var(--color-border)]">
+      <div
+        className={cn(
+          "relative flex h-full flex-col gap-m",
+          "corner-xl",
+          "text-left",
+          "shadow-card bg-card",
+        )}
+      >
+        <div className="p-xs pb-zero">
+          <div className="bg-muted relative aspect-4/3 overflow-hidden corner-l shadow-hairline">
             <ProductImage
               src={product.images?.[0]}
               alt={product.name}
@@ -94,11 +101,11 @@ function StoreCatalogCardPreview({
             ) : null}
           </div>
         </div>
-        <div className="flex flex-col gap-1 px-2 pb-2">
+        <div className="flex flex-col gap-xs px-m pb-m">
           {hasName ? (
-            <h3 className="line-clamp-1 text-sm font-medium sm:text-base">{product.name}</h3>
+            <h3 className="line-clamp-1 text-body-m font-medium sm:text-body-l">{product.name}</h3>
           ) : (
-            <span aria-hidden className="bg-muted my-1 block h-4 w-2/3 rounded" />
+            <span aria-hidden className="bg-muted my-xs block h-4 w-2/3 corner-s" />
           )}
           {hasPrice ? (
             <Price
@@ -109,10 +116,10 @@ function StoreCatalogCardPreview({
               size="md"
             />
           ) : (
-            <span className="text-base font-semibold">
+            <span className="text-body-l font-heavy">
               —
               {pricing.per || pricing.label ? (
-                <span className="text-muted-foreground ms-1 text-xs font-normal">
+                <span className="text-muted-foreground ms-xs text-body-s font-regular">
                   {pricing.per ? `/ ${pricing.per}` : pricing.label}
                 </span>
               ) : null}
@@ -200,13 +207,13 @@ export function ProductFormSummaryPanel({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
+        <CardTitle className="flex items-center gap-m">
           <EyeIcon className="h-5 w-5 shrink-0" />
           {t("previewTitle")}
         </CardTitle>
         <CardDescription>{t("previewDescription")}</CardDescription>
       </CardHeader>
-      <CardContent className="space-y-5">
+      <CardContent className="space-y-xxl">
         {/* The card alone, in the store's palette (`.dark` or `.light`
             re-declares it on this subtree): no frame of its own around it. */}
         <div
@@ -221,19 +228,21 @@ export function ProductFormSummaryPanel({
         </div>
 
         {/* Completeness, as one line of pills: the column fits the screen. */}
-        <div className="space-y-2">
+        <div className="space-y-m">
           <div className="flex items-center justify-between">
             <Label render={<span />}>{t("summary.checklistTitle")}</Label>
-            <span className="text-muted-foreground text-xs tabular-nums">
+            <span className="text-muted-foreground text-body-s tabular-nums">
               {doneCount}/{checklist.length}
             </span>
           </div>
-          <ul className="flex flex-wrap gap-1.5">
+          <ul className="flex flex-wrap gap-s">
             {checklist.map((item) => (
               <li
                 key={item.key}
                 className={cn(
-                  "inline-flex h-6 items-center gap-1 rounded-full px-2 text-xs font-medium",
+                  "inline-flex h-6 items-center gap-xs",
+                  "corner-full px-m",
+                  "text-body-s font-medium",
                   item.done
                     ? "bg-success/10 text-success"
                     : item.required
@@ -248,7 +257,7 @@ export function ProductFormSummaryPanel({
                 )}
                 {item.label}
                 {item.required && !item.done ? (
-                  <span className="font-semibold">· {t("summary.required")}</span>
+                  <span className="font-heavy">· {t("summary.required")}</span>
                 ) : null}
               </li>
             ))}

@@ -13,7 +13,6 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -72,14 +71,11 @@ export const PartnerSettingsDialog = ({
       }}
     >
       <DialogPopup className="sm:max-w-sm">
-        <DialogHeader sky="blue">
-          <DialogIcon>
-            <Clock />
-          </DialogIcon>
+        <DialogHeader sky="lagon" layout="hero" heroKey={<Clock />}>
           <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>
-        <DialogPanel className="space-y-2">
+        <DialogPanel className="space-y-m">
           <Label>{t("window")}</Label>
           <Select items={items} value={days} onValueChange={(value) => value && setDays(value)}>
             {/* The label above is not tied to the trigger: name it, a combobox takes none from its value. */}

@@ -156,6 +156,13 @@
       "selectCustomer": "Selecteer een klant",
       "createCustomer": "Klant aanmaken",
       "createNamed": "“{query}” aanmaken"
+    },
+    "pagination": {
+      "showing": "{start}–{end} van {total}",
+      "perPage": "Per pagina",
+      "page": "Pagina {current} van {total}",
+      "previous": "Vorige pagina",
+      "next": "Volgende pagina"
     }
   },
   "auth": {
@@ -180,10 +187,14 @@
     "verify": "Verifiëren",
     "verifying": "Verifiëren...",
     "or": "of",
-    "loginTitle": "Welkom bij louez",
-    "loginDescription": "Voer uw e-mail in om door te gaan. Als u geen account heeft, wordt er automatisch een aangemaakt.",
+    "loginTitle": "Welkom terug",
+    "loginDescription": "Log in om verder te gaan met je reserveringen en je winkel.",
     "reeentLoginTitle": "Welkom bij louez × <reeent>reeent</reeent>",
     "reeentLoginDescription": "reeent is de etalage, louez is uw tool: reserveringen, betalingen en agenda beheert u hier. Als u geen account heeft, wordt er automatisch een aangemaakt.",
+    "signupTitle": "Maak je verhuurwinkel aan",
+    "signupDescription": "Reserveringen, betalingen en contracten op één plek. Begin met je e-mail.",
+    "signupLink": "Mijn winkel aanmaken",
+    "lastUsed": "Laatst gebruikt",
     "linkWillBeSent": "U ontvangt een eenmalige code per e-mail. Een wachtwoord blijft optioneel.",
     "checkEmail": "Controleer uw e-mail",
     "emailSentTo": "Een inloglink is verzonden naar",
@@ -238,8 +249,8 @@
     "createAccount": "Account aanmaken",
     "noAccountYet": "Nog geen account?",
     "alreadyHaveAccount": "Heb je al een account?",
-    "usePasswordInstead": "Inloggen met een wachtwoord",
-    "useEmailCodeInstead": "Inloggen met een e-mailcode",
+    "usePassword": "Een wachtwoord gebruiken",
+    "useEmailCode": "Een e-mailcode gebruiken",
     "passwordLoginDescription": "Log in met je e-mailadres en wachtwoord.",
     "forgotPasswordTitle": "Wachtwoord vergeten",
     "forgotPasswordDescription": "Vul het e-mailadres van uw account in: we sturen u een code waarmee u een nieuw wachtwoord kiest.",
@@ -269,15 +280,12 @@
         "waiting": "Bevestig op je apparaat…",
         "later": "Misschien later",
         "successTitle": "Je passkey is klaar",
-        "successDescription": "Deze wordt als eerste aangeboden wanneer je je weer aanmeldt in deze browser.",
+        "successDescription": "Bij je volgende aanmelding wordt deze aangeboden in het e-mailveld.",
         "done": "Doorgaan"
       },
       "login": {
-        "title": "Welkom terug",
-        "description": "Meld je aan met je passkey. Je apparaat vraagt je om je identiteit te bevestigen.",
-        "continue": "Aanmelden met een passkey",
-        "waiting": "Wachten op je apparaat…",
-        "otherMethod": "Een andere methode gebruiken"
+        "continue": "Een passkey gebruiken",
+        "waiting": "Wachten op je apparaat…"
       },
       "settings": {
         "title": "Passkeys",
@@ -299,7 +307,8 @@
         "alreadyRegistered": "Deze passkey is al geregistreerd. Je kunt deze gebruiken om je aan te melden.",
         "reauthenticate": "Meld je opnieuw aan voordat je je passkeys beheert om je account te beschermen.",
         "rateLimited": "Te veel pogingen. Wacht een minuut voordat je het opnieuw probeert.",
-        "failed": "Deze passkey kan niet worden gebruikt. Probeer het opnieuw of kies een andere methode."
+        "failed": "Deze passkey kan niet worden gebruikt. Probeer het opnieuw of kies een andere methode.",
+        "notFound": "Deze passkey wordt niet meer herkend. Ga verder met je e-mail."
       }
     }
   },
@@ -342,8 +351,10 @@
         "description": "Je winkel is klaar. Maak een testreservering om te zien wat je klanten meemaken."
       },
       "homeCard": {
-        "title": "Test je winkel zoals een klant, er wordt niets betaald.",
-        "dismiss": "Verbergen"
+        "title": "Test je winkel zoals een klant",
+        "text": "Er wordt niets betaald: je boekt en beheert de reservering daarna hier.",
+        "start": "Mijn winkel testen",
+        "later": "Later"
       },
       "guide": {
         "title": "Testreservering",
@@ -490,12 +501,6 @@
         "deadlineDescription": "Vanaf september 2026 moet elk Frans bedrijf zijn facturen elektronisch kunnen ontvangen.",
         "howItWorks": "Zodra je verbonden bent, verschijnen inkomende facturen hier automatisch. Je kunt ze downloaden, de ontvangst bevestigen, ze accepteren of weigeren.",
         "connectAction": "Elektronische facturatie instellen"
-      },
-      "pagination": {
-        "total": "{count, plural, =0 {Geen facturen} one {1 factuur} other {# facturen}}",
-        "page": "Pagina {current} van {total}",
-        "previous": "Vorige pagina",
-        "next": "Volgende pagina"
       },
       "sync": "Synchroniseren",
       "syncSuccess": "Facturen gesynchroniseerd",
@@ -1224,10 +1229,8 @@
       },
       "planOffer": {
         "title": "Met {plan} had je {savings} bespaard",
-        "lineCurrentCommission": "Deze maand: {paid} aan commissie, tegenover {price} excl. btw met {plan}. Geen verplichting.",
-        "linePreviousCommission": "Vorige maand: {paid} aan commissie, tegenover {price} excl. btw met {plan}. Geen verplichting.",
-        "lineCurrentFees": "Deze maand: {paid} aan reserveringskosten, tegenover {price} excl. btw met {plan}. Geen verplichting.",
-        "linePreviousFees": "Vorige maand: {paid} aan reserveringskosten, tegenover {price} excl. btw met {plan}. Geen verplichting.",
+        "textPrevious": "Berekend op vorige maand. Geen verplichting.",
+        "textCurrent": "Berekend op deze maand. Geen verplichting.",
         "cta": "Overstappen naar {plan}",
         "dismiss": "30 dagen verbergen",
         "detailsToggle": "Zo wordt het berekend",
@@ -1238,11 +1241,14 @@
         "detailsPlanPrice": "{price} excl. btw per maand",
         "detailsPlanPriceWithVat": "{price} excl. btw per maand, dus {priceWithVat} met {vatRate} btw",
         "detailsSavings": "Besparing",
+        "vignettePaid": "Betaald",
         "detailsNote": "Berekend met de tarieven van je winkel. Met een abonnement blijven Stripe-kosten en kosten van de reeent-marktplaats verschuldigd."
       },
       "nextStep": {
         "firstProduct": {
-          "title": "Zet je eerste product te huur"
+          "title": "Zet je eerste product te huur",
+          "text": "Een foto en een prijs zijn genoeg om te beginnen met verhuren.",
+          "withAssistant": "Doe het met AI"
         }
       },
       "share": {
@@ -1262,9 +1268,9 @@
       },
       "month": {
         "title": "Deze maand",
-        "revenue": "<strong>{amount}</strong> ontvangen",
-        "reservations": "{count, plural, one {<strong>#</strong> reservering} other {<strong>#</strong> reserveringen}}",
-        "customers": "{count, plural, one {<strong>#</strong> nieuwe klant} other {<strong>#</strong> nieuwe klanten}}",
+        "revenue": "Ontvangen",
+        "reservations": "Reserveringen",
+        "customers": "Nieuwe klanten",
         "seeAnalytics": "Bekijk de analyses",
         "growthHint": "Vergeleken met dezelfde datum vorige maand"
       },
@@ -1287,7 +1293,10 @@
           "now": "Nu",
           "moreProducts": "{count, plural, one {+ # ander} other {+ # andere}}",
           "productsCount": "{count, plural, one {# artikel} other {# artikelen}}",
-          "allDone": "Alles gedaan voor vandaag"
+          "allDone": "Alles gedaan voor vandaag",
+          "placeMoved": "Opgehaald in {from}, teruggebracht in {to}",
+          "deliveredTo": "Bezorgd in {city}",
+          "collectedFrom": "Opgehaald bij de klant in {city}"
         },
         "quiet": {
           "none": "Voorlopig geen komende reservering.",
@@ -1377,6 +1386,7 @@
       "reeentBanner": {
         "start": {
           "title": "Schakel online betalen in om op <reeent>reeent</reeent> te verschijnen",
+          "text": "reeent toont je winkel zodra Stripe betalingen van je klanten kan ontvangen.",
           "action": "Inschakelen"
         },
         "resume": {
@@ -1394,14 +1404,7 @@
           "title": "Word zichtbaar op <reeent>reeent</reeent>, de marktplaats voor verhuur",
           "text": "Lanceeraanbieding: 0 € commissie voor het leven, nog {remaining} plaatsen.",
           "action": "Ontdek reeent"
-        },
-        "member": {
-          "title": "Uw winkel staat op <reeent>reeent</reeent>",
-          "text": "<em>Voor altijd zonder commissie</em>, bij de eerste {total, number}",
-          "textRank": "<em>Voor altijd zonder commissie</em>, nr. {rank, number} van {total, number}",
-          "action": "Mijn pagina bekijken"
-        },
-        "dismiss": "Verbergen"
+        }
       },
       "shop": {
         "copy": "Link kopiëren",
@@ -3078,11 +3081,6 @@
       },
       "awaitingResponse": "Wacht op reactie",
       "itemsCount": "{count, plural, one {# artikel} other {# artikelen}}",
-      "pagination": {
-        "showing": "Toont {start} tot {end} van {total}",
-        "perPage": "Per pagina",
-        "page": "Pagina {current} van {total}"
-      },
       "rejectConfirmTitle": "Aanvraag afwijzen?",
       "rejectConfirmDescription": "Dit zal de reserveringsaanvraag afwijzen. De klant wordt per e-mail op de hoogte gesteld.",
       "activity": {
@@ -3276,7 +3274,6 @@
         "currencyNotSupported": "Betalingen in {currency} kunnen niet worden geregistreerd: Louez ondersteunt geen valuta met drie decimalen.",
         "deleteConfirmTitle": "Deze betaling verwijderen?",
         "deleteConfirmDescription": "Deze actie is onomkeerbaar. De betaling wordt permanent uit de geschiedenis verwijderd.",
-        "unpaidWarning": "Er moet nog {formattedAmount} worden geïnd voor deze reservering",
         "allPaid": "Alle betalingen zijn voldaan",
         "allPaidBadge": "Betaald",
         "pendingBadge": "In behandeling",
@@ -3460,21 +3457,9 @@
         "stripeNotConfiguredDescription": "Configureer Stripe in de instellingen om online betalingsverzoeken te verzenden."
       },
       "onlinePayment": {
-        "title": "Online Betaling",
         "received": "Ontvangen",
-        "pending": "In afwachting",
         "paymentInProgress": "Betaling bezig",
-        "paymentInProgressDescription": "De klant is doorgestuurd naar de betaalpagina. Wachten op bevestiging.",
-        "rentalPayment": "Huurbetaling",
-        "paidOn": "Betaald op",
-        "cardSavedForDeposit": "Kaart opgeslagen voor borg",
-        "cardNotSaved": "De kaart kon niet worden opgeslagen. De klant moet een andere betaalmethode voor de borg opgeven.",
-        "transactionId": "Transactie"
-      },
-      "paymentStatus": {
-        "paid": "Betaald",
-        "unpaid": "Onbetaald",
-        "partial": "Gedeeltelijk"
+        "paymentInProgressDescription": "De klant is doorgestuurd naar de betaalpagina. Wachten op bevestiging."
       },
       "paymentInProgress": "Betaling bezig",
       "paymentBadge": {
@@ -3839,13 +3824,6 @@
         "upcoming": "Aankomend / lopend",
         "past": "Afgelopen",
         "showAllPast": "Alle {count} reserveringen bekijken"
-      },
-      "pagination": {
-        "showing": "{from}–{to} van {total}",
-        "perPage": "Per pagina",
-        "previous": "Vorige pagina",
-        "next": "Volgende pagina",
-        "pageOf": "Pagina {page} van {pages}"
       }
     },
     "calendar": {
@@ -6773,9 +6751,6 @@
           "statusConverted": "Geconverteerd",
           "statusValidated": "Gevalideerd",
           "statusNotConverted": "Niet geconverteerd",
-          "pagination": "Pagina {page} van {totalPages}",
-          "previousPage": "Vorige pagina",
-          "nextPage": "Volgende pagina",
           "transcriptTitle": "Gesprek",
           "transcriptError": "Kan dit gesprek niet laden",
           "channelPhone": "Telefoongesprek",
@@ -7936,9 +7911,6 @@
           "pending": "In behandeling",
           "failed": "Mislukt"
         },
-        "pagination": "Pagina {page} van {totalPages}",
-        "previousPage": "Vorige pagina",
-        "nextPage": "Volgende pagina",
         "perkEnabled": "Ingeschakeld",
         "balanceValue": "{count, plural, one {<value>#</value> credit} other {<value>#</value> credits}}",
         "viewImage": "Afbeelding bekijken",
@@ -8187,12 +8159,11 @@
       },
       "homeCard": {
         "title": "Vind je eerste klanten",
-        "lines": {
-          "share_contacts": "Vind je eerste klanten: vertel het eerst aan je naasten.",
-          "qr_poster": "Vind je eerste klanten: hang een QR-code op in je winkel.",
-          "google_business": "Vind je eerste klanten: voeg je link toe aan Google Maps."
+        "actions": {
+          "share_contacts": "Mijn contacten laten weten",
+          "qr_poster": "Mijn QR-code klaarzetten",
+          "google_business": "Mij toevoegen aan Google Maps"
         },
-        "action": "Doorgaan",
         "dismiss": "Verbergen"
       },
       "ai": {
@@ -9205,13 +9176,6 @@
       "acceptCgvRich": "Ik accepteer de <terms>algemene huurvoorwaarden</terms>",
       "returningCustomer": {
         "loginLink": "Heb je al een account? <signin>Inloggen</signin>",
-        "prompt": "Al klant?",
-        "sendCode": "Stuur mij een code",
-        "codeSent": "Code verzonden naar {email}",
-        "codeLabel": "Verificatiecode",
-        "cancel": "Annuleren",
-        "resend": "Opnieuw versturen",
-        "verifying": "Verifiëren…",
         "signedInAs": "Ingelogd als {name}",
         "notYou": "Bent u dit niet?"
       },
@@ -11074,7 +11038,8 @@
       "infoLabel": "Meer informatie",
       "action": "Koppelen",
       "dismiss": "Verbergen",
-      "tileTitle": "Richt uw winkel in met AI"
+      "tileTitle": "Richt uw winkel in met AI",
+      "tileText": "Claude, ChatGPT of Mistral Vibe voegt je producten toe en stelt je prijzen voor je in."
     },
     "declaredBy": "Naam opgegeven door {origin}",
     "declaredByItself": "Naam opgegeven door de app (dynamisch geregistreerd)",

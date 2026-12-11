@@ -34,6 +34,8 @@ interface OtherDayProps {
   /** The page's next activity after today: beyond what is loaded here, the best known. */
   knownNextActivity: HomeNextActivity | null;
   onGoToDay: (date: Date) => void;
+  /** The store has several places: each row says where it happens. */
+  showPlaces: boolean;
 }
 
 /**
@@ -51,6 +53,7 @@ export const OtherDay = ({
   now,
   knownNextActivity,
   onGoToDay,
+  showPlaces,
 }: OtherDayProps) => {
   const t = useTranslations("dashboard.home.today.otherDay");
   const tErrors = useTranslations("errors");
@@ -60,9 +63,9 @@ export const OtherDay = ({
 
   if (isLoading) {
     return (
-      <div aria-busy className="flex flex-col gap-2">
+      <div aria-busy className="flex flex-col gap-m">
         {Array.from({ length: SKELETON_ROWS }, (_, index) => (
-          <Skeleton key={index} className="h-12 w-full rounded-lg" />
+          <Skeleton key={index} className="h-12 w-full corner-m" />
         ))}
       </div>
     );
@@ -70,8 +73,8 @@ export const OtherDay = ({
 
   if (isError) {
     return (
-      <div role="alert" className="flex flex-col items-center gap-3 py-6 text-center">
-        <p className="text-muted-foreground text-sm">{t("error")}</p>
+      <div role="alert" className="flex flex-col items-center gap-l py-xxl text-center">
+        <p className="text-muted-foreground text-body-m">{t("error")}</p>
         <Button variant="outline" size="sm" isPending={isRetrying} onClick={onRetry}>
           <RefreshCw />
           {tErrors("tryAgain")}
@@ -120,6 +123,7 @@ export const OtherDay = ({
         total={agenda.entries.length}
         calendarHref={calendarHref}
         now={now}
+        showPlaces={showPlaces}
       />
     </HomeScrollZone>
   );

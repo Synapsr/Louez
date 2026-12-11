@@ -146,7 +146,7 @@ export function PayAsYouGoSummary({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-xxl">
       {!hasPaymentMethod && (
         <Alert variant="warning" className="max-w-2xl">
           <AlertCircle className="h-4 w-4" />
@@ -156,7 +156,7 @@ export function PayAsYouGoSummary({
             <Button
               variant="outline"
               size="sm"
-              className="mt-3 self-start"
+              className="mt-l self-start"
               onClick={handleManageBilling}
               isPending={isPending}
             >
@@ -192,16 +192,16 @@ export function PayAsYouGoSummary({
 
       <Card>
         <CardHeader>
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="space-y-1">
-              <CardTitle className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-xl">
+            <div className="space-y-xs">
+              <CardTitle className="flex items-center gap-m">
                 <Gauge className="h-5 w-5" />
                 {t('title')}
               </CardTitle>
               <CardDescription>{t('description')}</CardDescription>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge className="gap-1">
+            <div className="flex flex-wrap items-center gap-m">
+              <Badge className="gap-xs">
                 <ZapSolidIcon className="h-3.5 w-3.5" />
                 {t('badge')}
               </Badge>
@@ -210,7 +210,7 @@ export function PayAsYouGoSummary({
                 size="sm"
                 render={<Link href="/dashboard/settings/subscription?plans=1" />}
               >
-                <Package className="mr-2 h-4 w-4" />
+                <Package className="mr-m h-4 w-4" />
                 {t('switchToPlan')}
               </Button>
               <Button
@@ -227,41 +227,41 @@ export function PayAsYouGoSummary({
         </CardHeader>
         <CardContent>
           {locationCount === 0 && (
-            <p className="text-muted-foreground mb-4 text-sm">{t('emptyState')}</p>
+            <p className="text-muted-foreground mb-xl text-body-m">{t('emptyState')}</p>
           )}
 
-          <div className="grid gap-4 sm:grid-cols-3">
-            <div className="rounded-lg border p-4">
-              <div className="text-muted-foreground flex items-center gap-2 text-sm">
+          <div className="grid gap-xl sm:grid-cols-3">
+            <div className="corner-m edge-s p-xl">
+              <div className="text-muted-foreground flex items-center gap-m text-body-m">
                 <CalendarClock className="h-4 w-4" />
                 {t('locationsThisMonth')}
               </div>
-              <p className="mt-1 text-2xl font-bold">{locationCount}</p>
-              <p className="text-muted-foreground mt-1 text-xs capitalize">
+              <p className="mt-xs text-body-xxl font-heavy">{locationCount}</p>
+              <p className="text-muted-foreground mt-xs text-body-s capitalize">
                 {monthLabel(billingMonth)}
               </p>
             </div>
-            <div className="rounded-lg border p-4">
-              <div className="text-muted-foreground flex items-center gap-2 text-sm">
+            <div className="corner-m edge-s p-xl">
+              <div className="text-muted-foreground flex items-center gap-m text-body-m">
                 <Receipt className="h-4 w-4" />
                 {t('estimatedInvoice')}
               </div>
-              <p className="mt-1 text-2xl font-bold">{money(dueCents)}</p>
-              <p className="text-muted-foreground mt-1 text-xs">
+              <p className="mt-xs text-body-xxl font-heavy">{money(dueCents)}</p>
+              <p className="text-muted-foreground mt-xs text-body-s">
                 {t('dueOn', { date: nextBillingDate })}
               </p>
             </div>
-            <div className="rounded-lg border p-4">
-              <div className="text-muted-foreground flex items-center gap-2 text-sm">
+            <div className="corner-m edge-s p-xl">
+              <div className="text-muted-foreground flex items-center gap-m text-body-m">
                 <Zap className="h-4 w-4" />
                 {t('collectedAtSource')}
               </div>
-              <p className="mt-1 text-2xl font-bold">{money(collectedAtSourceCents)}</p>
-              <p className="text-muted-foreground mt-1 text-xs">{t('collectedAtSourceHint')}</p>
+              <p className="mt-xs text-body-xxl font-heavy">{money(collectedAtSourceCents)}</p>
+              <p className="text-muted-foreground mt-xs text-body-s">{t('collectedAtSourceHint')}</p>
             </div>
           </div>
 
-          <p className="text-muted-foreground mt-4 text-sm">
+          <p className="text-muted-foreground mt-xl text-body-m">
             {t('billingNote', { gross: money(grossCents) })}
           </p>
         </CardContent>
@@ -269,12 +269,12 @@ export function PayAsYouGoSummary({
 
       {/* Pricing and invoice history side by side: the tariff ladder is narrow, so
           giving it its own column keeps the rates easy to read. Stacks on mobile. */}
-      <div className="grid items-start gap-6 lg:grid-cols-2">
+      <div className="grid items-start gap-xxl lg:grid-cols-2">
         <PayAsYouGoPricing flatRateCents={flatRateCents} bands={bands} currency={currency} />
 
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
+            <CardTitle className="flex items-center gap-m">
               <Receipt className="h-5 w-5" />
               {t('invoiceHistoryTitle')}
             </CardTitle>
@@ -282,17 +282,17 @@ export function PayAsYouGoSummary({
           </CardHeader>
           <CardContent>
             {invoices.length === 0 ? (
-              <p className="text-muted-foreground text-sm">{t('noInvoicesYet')}</p>
+              <p className="text-muted-foreground text-body-m">{t('noInvoicesYet')}</p>
             ) : (
               <ul className="divide-y">
                 {invoices.map((invoice) => (
                   <li
                     key={invoice.billingMonth}
-                    className="flex flex-wrap items-center justify-between gap-2 py-3"
+                    className="flex flex-wrap items-center justify-between gap-m py-l"
                   >
                     <div className="min-w-0">
                       <p className="font-medium capitalize">{monthLabel(invoice.billingMonth)}</p>
-                      <p className="text-muted-foreground text-xs">
+                      <p className="text-muted-foreground text-body-s">
                         {t('invoiceLocations', {
                           count: invoice.locationCount,
                         })}
@@ -301,7 +301,7 @@ export function PayAsYouGoSummary({
                           : ''}
                       </p>
                     </div>
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-l">
                       <span className="font-medium">
                         {money(invoice.invoicedAmountCents, invoice.currency)}
                       </span>

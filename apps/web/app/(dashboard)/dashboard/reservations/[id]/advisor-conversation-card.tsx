@@ -51,7 +51,7 @@ export const AdvisorConversationCard = ({
   return (
     <Card className={className}>
       <CardHeader>
-        <CardTitle className="text-base flex items-center gap-2">
+        <CardTitle className="text-body-l flex items-center gap-m">
           {isPhone ? (
             <Phone className="h-4 w-4" />
           ) : (
@@ -65,10 +65,10 @@ export const AdvisorConversationCard = ({
           )}
         </CardTitle>
       </CardHeader>
-      <CardContent className="space-y-3">
+      <CardContent className="space-y-l">
         {isPhone && (
           <>
-            <p className="text-muted-foreground text-sm">
+            <p className="text-muted-foreground text-body-m">
               {[
                 tConversations('channelPhone'),
                 conversation.durationSeconds
@@ -96,7 +96,7 @@ export const AdvisorConversationCard = ({
           className="h-11 w-full sm:h-9"
           onClick={() => setSheetOpen(true)}
         >
-          <MessageSquare className="mr-1.5 h-3.5 w-3.5" />
+          <MessageSquare className="mr-s h-3.5 w-3.5" />
           {t('viewConversation')}
         </Button>
         <AdvisorConversationSheet

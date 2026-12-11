@@ -25,9 +25,9 @@ const BAR_HEIGHTS = [
 ] as const;
 
 /**
- * A call in progress, in miniature: the pink night sky, the AI's still orb
- * (no WebGL), a voice's wave and "Appel vocal". A picture, hidden from
- * assistive tech. The sky drifts and the wave moves only without
+ * A call in progress, in miniature: the Prune Ciel (still) under a night
+ * veil, the AI's still orb (no WebGL), a voice's wave and "Appel vocal". A
+ * picture, hidden from assistive tech. The wave moves only without
  * `prefers-reduced-motion`. The sky and its veil are the same in both themes:
  * the white ink is measured on them, not on the card.
  */
@@ -39,7 +39,7 @@ export const VoiceMiniature = () => {
       aria-hidden
       className="relative isolate grid aspect-4/3 place-items-center overflow-hidden rounded-xl bg-[oklch(0.17_0.05_290)] select-none"
     >
-      <span className="pointer-events-none absolute inset-y-0 -inset-x-[12%] -z-20 bg-[url(/images/sky/pink-night.webp)] bg-cover bg-center motion-safe:animate-[sky-drift_80s_ease-in-out_infinite_alternate]" />
+      <span className="sky sky-ciel-prune pointer-events-none absolute inset-0 -z-20 [--sky-veil:transparent]" />
       <span className="pointer-events-none absolute inset-0 -z-10 bg-linear-to-b from-[oklch(0.17_0.05_290/40%)] to-[oklch(0.17_0.05_290/70%)]" />
 
       <div className="flex flex-col items-center gap-3 text-white">

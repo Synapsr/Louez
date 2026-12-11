@@ -38,11 +38,11 @@ export const ProductCustomerFieldsCard = ({ productId }: ProductCustomerFieldsCa
         {fields.map((field) => (
           <li
             key={field.id}
-            className="flex items-start justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
+            className="flex items-start justify-between gap-l py-l first:pt-zero last:pb-zero"
           >
             <div className="min-w-0">
-              <p className="truncate text-sm font-medium">{field.label}</p>
-              <p className="text-muted-foreground mt-0.5 flex items-center gap-1.5 text-xs">
+              <p className="truncate text-body-m font-medium">{field.label}</p>
+              <p className="text-muted-foreground mt-xxs flex items-center gap-s text-body-s">
                 {field.collectMode === "never" ? (
                   <Users aria-hidden className="size-3.5 shrink-0" />
                 ) : (
@@ -51,7 +51,7 @@ export const ProductCustomerFieldsCard = ({ productId }: ProductCustomerFieldsCa
                 {t(`collect.${field.collectMode}`)}
               </p>
             </div>
-            <Badge variant="secondary" size="sm" className="mt-0.5">
+            <Badge variant="secondary" size="sm" className="mt-xxs">
               {t(`scope.${field.scope}`)}
             </Badge>
           </li>
@@ -60,7 +60,7 @@ export const ProductCustomerFieldsCard = ({ productId }: ProductCustomerFieldsCa
       <Button
         variant="outline"
         size="sm"
-        className="mt-4 w-full"
+        className="mt-xl w-full"
         render={<Link href="/dashboard/settings/customer-fields" />}
       >
         {t("manage")}

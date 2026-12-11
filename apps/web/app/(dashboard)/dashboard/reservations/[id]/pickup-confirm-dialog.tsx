@@ -11,7 +11,6 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -84,7 +83,7 @@ export const PickupConfirmDialog = ({
       <Button
         size="sm"
         variant="outline"
-        className="max-md:h-11"
+        touch
         disabled={readOnly}
         render={<Link href={href} />}
       >
@@ -94,7 +93,7 @@ export const PickupConfirmDialog = ({
       <Button
         size="sm"
         variant="outline"
-        className="max-md:h-11"
+        touch
         disabled={readOnly || !onRecord}
         onClick={() => onRecord?.(kind, amount)}
       >
@@ -106,16 +105,17 @@ export const PickupConfirmDialog = ({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup className="max-w-md">
-        <DialogHeader sky="blue">
-          <DialogIcon tone={hasWarnings ? "warning" : "primary"}>
-            {hasWarnings ? <AlertTriangle /> : <ArrowUpRight />}
-          </DialogIcon>
+        <DialogHeader
+          sky="lagon"
+          layout="hero"
+          heroKey={hasWarnings ? <AlertTriangle /> : <ArrowUpRight />}
+        >
           <DialogTitle>{t("smartActions.pickupConfirmTitle")}</DialogTitle>
           <DialogDescription>{t("smartActions.pickupConfirmDescription")}</DialogDescription>
         </DialogHeader>
 
         <DialogPanel>
-          <div className="space-y-4">
+          <div className="space-y-xl">
             <CustomerNotePreview note={customerNote} />
 
             <ActionChecklist variant="blocks">
@@ -140,7 +140,7 @@ export const PickupConfirmDialog = ({
                     <Button
                       size="sm"
                       variant="outline"
-                      className="max-md:h-11"
+                      touch
                       disabled={readOnly}
                       onClick={onSignInStore}
                     >
@@ -199,7 +199,7 @@ export const PickupConfirmDialog = ({
             </ActionChecklist>
 
             {needsAcknowledgement && (
-              <div className="flex items-start space-x-3">
+              <div className="flex items-start space-x-l">
                 <Checkbox
                   id="acknowledge-pickup"
                   checked={acknowledged}
@@ -207,7 +207,7 @@ export const PickupConfirmDialog = ({
                 />
                 <label
                   htmlFor="acknowledge-pickup"
-                  className="cursor-pointer text-sm leading-tight text-muted-foreground"
+                  className="cursor-pointer text-body-m text-muted-foreground"
                 >
                   {contract.warned && !contract.blocking
                     ? t("smartActions.acknowledgePickupWithoutSignature")

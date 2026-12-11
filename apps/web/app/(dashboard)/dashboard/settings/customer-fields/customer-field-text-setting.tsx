@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { Input, Label } from "@louez/ui";
+import { FieldError } from "@louez/ui/components/field";
 
 interface CustomerFieldTextSettingProps {
   id: string;
@@ -51,7 +52,7 @@ export const CustomerFieldTextSetting = ({
   };
 
   return (
-    <div className="flex min-w-0 flex-col gap-2">
+    <div className="flex min-w-0 flex-col gap-m">
       <Label htmlFor={id} data-error={Boolean(error)}>
         {label}
       </Label>
@@ -81,11 +82,7 @@ export const CustomerFieldTextSetting = ({
           }
         }}
       />
-      {error && (
-        <p id={`${id}-error`} className="text-destructive text-sm">
-          {error}
-        </p>
-      )}
+      <FieldError id={`${id}-error`}>{error}</FieldError>
     </div>
   );
 };

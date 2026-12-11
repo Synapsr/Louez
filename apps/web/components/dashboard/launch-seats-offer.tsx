@@ -49,7 +49,7 @@ export const LaunchSeatsOffer = ({
 
   const line = (
     <>
-      <Badge variant="success" className="me-2 align-middle">
+      <Badge variant="success" className="me-m align-middle">
         {t("incentiveBadge")}
       </Badge>
       {t("incentiveLine", { remaining: format.number(remaining) })}
@@ -57,17 +57,17 @@ export const LaunchSeatsOffer = ({
   );
 
   if (!asHomeInvitation) {
-    return <p className={cn("text-muted-foreground text-sm", className)}>{line}</p>;
+    return <p className={cn("text-muted-foreground text-body-m", className)}>{line}</p>;
   }
 
   return (
-    <div className={cn("flex items-center gap-2", className)}>
+    <div className={cn("flex items-center gap-m", className)}>
       <Link
         href="/dashboard/settings/marketplace"
-        className="group text-muted-foreground hover:text-foreground text-sm"
+        className="group text-muted-foreground hover:text-foreground text-body-m"
       >
         {line}
-        <ArrowRight className="ms-1 inline size-3.5 align-[-2px] transition-transform group-hover:translate-x-0.5" />
+        <ArrowRight className="ms-xs inline size-3.5 align-[-2px] transition-transform group-hover:translate-x-0.5" />
       </Link>
       <Button
         variant="ghost"
@@ -76,7 +76,7 @@ export const LaunchSeatsOffer = ({
         disabled={dismissal.isPending}
         aria-label={t("dismiss")}
         title={t("dismiss")}
-        className="text-muted-foreground -my-1 ms-auto shrink-0"
+        className="text-muted-foreground -my-xs ms-auto shrink-0"
       >
         <X />
       </Button>

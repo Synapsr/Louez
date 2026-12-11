@@ -11,6 +11,7 @@ import {
   CollapsibleTrigger,
   Label,
 } from "@louez/ui";
+import { List, ListItem } from "@louez/ui/components/list";
 import { ChevronDownIcon } from "@louez/ui/icons";
 import { cn } from "@louez/utils";
 
@@ -62,10 +63,12 @@ export const SettingsSection = ({
   defaultOpen = false,
 }: SettingsSectionProps) => {
   const hasHeader = Boolean(title || description || action);
-  const contentClasses = cn(
-    "divide-border/70 divide-y *:py-4 *:first:pt-0 *:last:pb-0",
-    contentClassName,
-  );
+  // The hairlines between rows come from List's `divided` recipe; the rows'
+  // own rhythm stays here.
+  const contentClasses = cn("*:py-xl *:first:pt-zero *:last:pb-zero", contentClassName);
+  // The rows container is the card's panel (it keeps `card-panel`, which the
+  // card's header and some pages read) drawn by List's `divided` recipe.
+  const rowsList = <List variant="divided" render={<div />} />;
 
   if (collapsible && title) {
     return (
@@ -74,23 +77,25 @@ export const SettingsSection = ({
           {/* Heading > button, the accessible accordion pattern: the button
               carries the open state, the heading keeps the page outline. */}
           <h3 id={titleId}>
-            <CollapsibleTrigger className="group focus-visible:ring-ring/50 flex w-full items-start justify-between gap-4 rounded-2xl p-4 text-left outline-none focus-visible:ring-[3px] sm:p-6">
-              <span className="min-w-0 space-y-1.5">
-                <span className="block text-lg leading-none font-semibold">{title}</span>
+            <CollapsibleTrigger className="group focus-visible:ring-ring/50 flex w-full items-start justify-between gap-xl corner-xl p-xl text-left outline-none focus-visible:ring-[3px] sm:p-xxl">
+              <span className="min-w-0 space-y-s">
+                <span className="block text-body-l leading-none font-heavy">{title}</span>
                 {description && (
-                  <span className="text-muted-foreground block text-sm">{description}</span>
+                  <span className="text-muted-foreground block text-body-m">{description}</span>
                 )}
               </span>
               <ChevronDownIcon
                 aria-hidden
-                className="text-muted-foreground mt-0.5 size-5 shrink-0 transition-transform duration-200 group-data-panel-open:rotate-180"
+                className="text-muted-foreground mt-xxs size-5 shrink-0 transition-transform duration-200 group-data-panel-open:rotate-180"
               />
             </CollapsibleTrigger>
           </h3>
           {/* Kept in the page while folded, so the settings search can find a
               match inside and open the card (openFoldedSettingsSection). */}
           <CollapsiblePanel keepMounted>
-            <CardContent className={cn("pt-0 sm:pt-0", contentClasses)}>{children}</CardContent>
+            <CardContent render={rowsList} className={cn("pt-zero sm:pt-zero", contentClasses)}>
+              {children}
+            </CardContent>
           </CollapsiblePanel>
         </Collapsible>
       </Card>
@@ -100,8 +105,8 @@ export const SettingsSection = ({
   return (
     <Card id={id} className={cn("@container/section min-w-0", className)}>
       {hasHeader && (
-        <CardHeader className="flex flex-col gap-3 @lg/section:flex-row @lg/section:items-start @lg/section:justify-between @lg/section:gap-6">
-          <div className="min-w-0 space-y-1.5">
+        <CardHeader className="flex flex-col gap-l @lg/section:flex-row @lg/section:items-start @lg/section:justify-between @lg/section:gap-xxl">
+          <div className="min-w-0 space-y-s">
             {title && (
               <CardTitle id={titleId} render={<h3 />}>
                 {title}
@@ -109,10 +114,12 @@ export const SettingsSection = ({
             )}
             {description && <CardDescription>{description}</CardDescription>}
           </div>
-          {action && <div className="flex shrink-0 flex-wrap items-center gap-2">{action}</div>}
+          {action && <div className="flex shrink-0 flex-wrap items-center gap-m">{action}</div>}
         </CardHeader>
       )}
-      <CardContent className={contentClasses}>{children}</CardContent>
+      <CardContent render={rowsList} className={contentClasses}>
+        {children}
+      </CardContent>
     </Card>
   );
 };
@@ -147,28 +154,30 @@ export const SettingsRow = ({
   children,
   className,
 }: SettingsRowProps) => (
-  <div className={cn("min-w-0", className)}>
+  // A list item for the design system, laid out as before: a block holding
+  // the row, then what sits under it.
+  <ListItem density="none" render={<div />} className={cn("block min-w-0", className)}>
     <div
       className={cn(
         "flex min-w-0",
-        layout === "inline" && "items-center justify-between gap-4",
+        layout === "inline" && "items-center justify-between gap-xl",
         layout === "auto" &&
-          "flex-col gap-3 @md/section:flex-row @md/section:items-center @md/section:justify-between @md/section:gap-6",
-        layout === "stack" && "flex-col gap-3",
+          "flex-col gap-l @md/section:flex-row @md/section:items-center @md/section:justify-between @md/section:gap-xxl",
+        layout === "stack" && "flex-col gap-l",
       )}
     >
-      <div className="min-w-0 space-y-0.5">
+      <div className="min-w-0 space-y-xxs">
         {htmlFor ? (
-          <Label id={labelId} htmlFor={htmlFor} className="text-[15px] leading-snug font-medium">
+          <Label id={labelId} htmlFor={htmlFor} className="text-body-m font-medium">
             {label}
           </Label>
         ) : (
-          <p id={labelId} className="text-[15px] leading-snug font-medium">
+          <p id={labelId} className="text-body-m font-medium">
             {label}
           </p>
         )}
         {description && (
-          <p className="text-muted-foreground max-w-prose text-sm">{description}</p>
+          <p className="text-muted-foreground max-w-prose text-body-m">{description}</p>
         )}
       </div>
       {control && (
@@ -183,6 +192,6 @@ export const SettingsRow = ({
         </div>
       )}
     </div>
-    {children && <div className="mt-3 space-y-3">{children}</div>}
-  </div>
+    {children && <div className="mt-l space-y-l">{children}</div>}
+  </ListItem>
 );

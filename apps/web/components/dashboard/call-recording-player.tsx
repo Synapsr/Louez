@@ -2,8 +2,9 @@
 
 import { useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2, Pause, Play, TriangleAlert } from 'lucide-react'
+import { Pause, Play, TriangleAlert } from 'lucide-react'
 
+import { Spinner } from '@louez/ui'
 import { cn } from '@louez/utils'
 
 /** mm:ss for a (possibly fractional) number of seconds. */
@@ -79,21 +80,21 @@ export const CallRecordingPlayer = ({
   const label = error ? t('error') : loading ? tCommon('loading') : t('play')
 
   return (
-    <div className="bg-muted/50 flex items-center gap-3 rounded-xl px-3 py-2.5">
+    <div className="bg-muted flex items-center gap-l corner-l px-l py-l">
       <button
         type="button"
         onClick={toggle}
         aria-label={error ? t('retry') : playing ? t('pause') : t('play')}
         className={cn(
-          'flex size-11 shrink-0 items-center justify-center rounded-full',
-          'bg-action text-action-foreground hover:bg-action-hover transition-colors',
+          'flex size-11 shrink-0 items-center justify-center corner-full',
+          'bg-primary text-primary-foreground hover:bg-primary-hover transition-colors',
           'focus-visible:ring-ring focus-visible:ring-offset-background focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none',
         )}
       >
         {error ? (
           <TriangleAlert className="h-4 w-4" />
         ) : loading ? (
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <Spinner aria-hidden className="h-4 w-4" />
         ) : playing ? (
           <Pause className="h-4 w-4" />
         ) : (
@@ -101,14 +102,14 @@ export const CallRecordingPlayer = ({
         )}
       </button>
 
-      <div className="min-w-0 flex-1 space-y-1">
+      <div className="min-w-0 flex-1 space-y-xs">
         <p
           aria-live="polite"
-          className={cn('text-sm font-medium', error && 'text-destructive')}
+          className={cn('text-body-m font-medium', error && 'text-destructive')}
         >
           {label}
         </p>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-m">
           <input
             type="range"
             min={0}
@@ -118,10 +119,15 @@ export const CallRecordingPlayer = ({
             onChange={(event) => seek(Number(event.target.value))}
             aria-label={t('seek')}
             disabled={error || max === 0}
-            className="accent-primary bg-foreground/10 block h-1.5 min-w-0 flex-1 cursor-pointer appearance-none rounded-full disabled:cursor-not-allowed disabled:opacity-50"
+            className={cn(
+              'block h-1.5 min-w-0 flex-1',
+              'corner-full',
+              'accent-primary bg-foreground/10 cursor-pointer appearance-none',
+              'disabled:cursor-not-allowed disabled:opacity-50',
+            )}
           />
           {!error && (
-            <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
+            <span className="text-muted-foreground shrink-0 text-body-s tabular-nums">
               {formatTime(currentTime)} / {formatTime(max)}
             </span>
           )}

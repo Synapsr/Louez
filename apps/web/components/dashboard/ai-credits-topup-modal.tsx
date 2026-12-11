@@ -8,7 +8,6 @@ import { motion } from 'framer-motion'
 import {
   ArrowRight,
   BadgePercent,
-  Check,
   CreditCard,
   MessagesSquare,
   Phone,
@@ -19,21 +18,33 @@ import {
 import { useLocale, useTranslations } from 'next-intl'
 
 import {
+  Alert,
+  AlertAction,
+  AlertDescription,
+  AlertTitle,
   Badge,
   Button,
   Dialog,
   DialogDescription,
   DialogHeader,
-  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
 } from '@louez/ui'
+import { IconTile } from '@louez/ui/components/icon-tile'
+import {
+  RadioCard,
+  RadioCardAside,
+  RadioCardContent,
+  RadioCardDescription,
+  RadioCardGroup,
+  RadioCardTitle,
+} from '@louez/ui/components/radio-card'
+import { TriangleAlertIcon } from '@louez/ui/icons'
 import { cn } from '@louez/utils'
 
 import { createAiCreditTopupCheckout } from '@/app/(dashboard)/dashboard/ai-assistant/credit-actions'
 import type { AiCreditsOffer } from '@/components/dashboard/ai-credits/util.ai-credits-offer'
-import { DashboardIconTile } from '@/components/dashboard/shared/dashboard-icon-tile'
 import type { AiCreditPackage } from '@/lib/plans'
 
 type AiCreditsTopupModalProps = {
@@ -160,10 +171,7 @@ export function AiCreditsTopupModal({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup className="sm:max-w-2xl">
-        <DialogHeader sky="pink">
-          <DialogIcon tone="ai">
-            <CreditCard />
-          </DialogIcon>
+        <DialogHeader sky="prune" layout="hero" heroKey={<CreditCard />}>
           <DialogTitle>{t('title')}</DialogTitle>
           <DialogDescription>{t('description')}</DialogDescription>
         </DialogHeader>
@@ -172,13 +180,13 @@ export function AiCreditsTopupModal({
           {/* The same nudge as the SMS recharge: a plan that includes credits
               every month, before paying for a pack. */}
           {upgrade && (
-            <div className="border-primary/20 bg-primary/5 mt-2 mb-2 flex items-start gap-3 rounded-xl border p-3.5">
-              <DashboardIconTile icon={Sparkles} accent="primary" size="sm" className="mt-0.5" />
-              <div className="min-w-0 flex-1 space-y-2">
-                <p className="text-primary text-sm font-medium">{tUpsell('didYouKnow')}</p>
-                <p className="text-muted-foreground text-xs leading-relaxed">
-                  {tUpsell('benefit', { plan: upgrade.name, count: upgrade.monthlyCredits })}
-                </p>
+            <Alert variant="info" role={undefined} className="mt-m mb-m">
+              <Sparkles />
+              <AlertTitle>{tUpsell('didYouKnow')}</AlertTitle>
+              <AlertDescription>
+                {tUpsell('benefit', { plan: upgrade.name, count: upgrade.monthlyCredits })}
+              </AlertDescription>
+              <AlertAction>
                 <Button
                   variant="outline"
                   size="sm"
@@ -187,96 +195,86 @@ export function AiCreditsTopupModal({
                   {tUpsell('upgrade', { plan: upgrade.name })}
                   <ArrowRight aria-hidden />
                 </Button>
-              </div>
-            </div>
+              </AlertAction>
+            </Alert>
           )}
-          <div className="grid gap-4 pt-2 sm:grid-cols-[1fr_240px]">
+          <div className="grid gap-xl pt-m sm:grid-cols-[1fr_240px]">
             {/* Packs */}
-            <div className="space-y-2">
+            <RadioCardGroup
+              aria-label={t('title')}
+              value={selectedIndex}
+              onValueChange={(value) => setSelectedIndex(Number(value))}
+              density="row"
+              className="content-start"
+            >
               {packages.map((pkg, index) => {
                 const isSelected = index === selectedIndex
                 const savings = savingsFor(pkg)
                 return (
-                  <button
+                  <RadioCard
                     key={`${pkg.credits}-${pkg.priceCents}`}
-                    type="button"
-                    onClick={() => setSelectedIndex(index)}
-                    className={cn(
-                      'flex w-full items-center justify-between gap-3 rounded-xl border p-3.5 text-left transition-[transform,border-color,background-color,box-shadow] duration-150 ease-out active:scale-[0.98]',
-                      isSelected
-                        ? 'border-primary bg-primary/5'
-                        : 'border-border bg-card hover:border-foreground/20',
-                    )}
+                    value={index}
+                    className="gap-l corner-l p-xl"
                   >
-                    <div className="flex items-center gap-3">
-                      <div
-                        className={cn(
-                          'flex h-5 w-5 shrink-0 items-center justify-center rounded-full border',
-                          isSelected
-                            ? 'border-primary bg-primary'
-                            : 'border-muted-foreground/30',
-                        )}
-                      >
-                        {isSelected && (
-                          <Check className="text-primary-foreground h-3 w-3" />
-                        )}
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span
-                            className={cn(
-                              'text-lg font-bold leading-tight tabular-nums',
-                              isSelected && 'text-primary',
-                            )}
-                          >
-                            {pkg.credits}
-                          </span>
-                          <span className="text-muted-foreground text-xs">
-                            {t('credits')}
-                          </span>
-                          {index === popularIndex && (
-                            <Badge variant="info" className="text-[10px]">
-                              {t('popular')}
-                            </Badge>
+                    <RadioCardContent className="gap-zero">
+                      <RadioCardTitle className="flex flex-wrap items-center gap-m font-regular">
+                        <span
+                          className={cn(
+                            'text-body-l font-heavy tabular-nums',
+                            isSelected && 'text-primary',
                           )}
-                        </div>
-                        <p className="text-muted-foreground text-xs tabular-nums">
-                          {t('perCredit', {
-                            amount: formatUnitPrice(
-                              pkg.priceCents / pkg.credits,
-                            ),
-                          })}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <p
+                        >
+                          {pkg.credits}
+                        </span>
+                        <span className="text-muted-foreground text-body-s">
+                          {t('credits')}
+                        </span>
+                        {index === popularIndex && (
+                          <Badge variant="info" size="xs">
+                            {t('popular')}
+                          </Badge>
+                        )}
+                      </RadioCardTitle>
+                      <RadioCardDescription className="text-body-s tabular-nums">
+                        {t('perCredit', {
+                          amount: formatUnitPrice(
+                            pkg.priceCents / pkg.credits,
+                          ),
+                        })}
+                      </RadioCardDescription>
+                    </RadioCardContent>
+                    <RadioCardAside className="text-end font-regular">
+                      <span
                         className={cn(
-                          'font-semibold tabular-nums',
+                          'block font-heavy',
                           isSelected && 'text-primary',
                         )}
                       >
                         {formatPrice(pkg.priceCents)}
-                      </p>
+                      </span>
                       {savings !== null && (
-                        <p className="text-primary flex items-center justify-end gap-0.5 text-xs font-medium tabular-nums">
+                        <span className={cn(
+                          'flex items-center justify-end gap-xxs',
+                          'text-body-s font-medium',
+                          'text-primary',
+                        )}>
                           <BadgePercent className="h-3 w-3" />
                           {t('savings', { percent: savings })}
-                        </p>
+                        </span>
                       )}
-                    </div>
-                  </button>
+                    </RadioCardAside>
+                  </RadioCard>
                 )
               })}
-            </div>
+            </RadioCardGroup>
 
             {/* What the selected pack represents. The "or" separators make it
                 unambiguous these are ALTERNATIVE ways to spend the same
                 credits, each with its exchange rate as fine print. Keyed on the
                 selection so a pack change softly fades the numbers in. */}
-            <div className="bg-muted/40 flex flex-col rounded-xl border p-4">
-              <p className="text-sm font-semibold">{t('valueTitle')}</p>
-              <p className="text-muted-foreground mt-0.5 text-xs">
+            <div className="bg-muted flex flex-col corner-l edge-s p-xl">
+              <p className="text-body-m font-heavy">{t('valueTitle')}</p>
+              <p className="text-muted-foreground mt-xxs text-body-s">
                 {t('valueIntro')}
               </p>
               <motion.div
@@ -284,28 +282,28 @@ export function AiCreditsTopupModal({
                 initial={{ opacity: 0, y: 4 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.15, ease: 'easeOut' }}
-                className="mt-3 space-y-1.5"
+                className="mt-l space-y-s"
               >
                 {valueRows.map((row, index) => (
                   <div key={row.rate}>
                     {index > 0 && (
-                      <div className="flex items-center gap-2 pb-1.5">
+                      <div className="flex items-center gap-m pb-s">
                         <div className="bg-border h-px flex-1" />
-                        <span className="text-muted-foreground text-[10px] font-medium uppercase tracking-wide">
+                        <span className="text-muted-foreground text-body-xs font-medium uppercase">
                           {t('valueOr')}
                         </span>
                         <div className="bg-border h-px flex-1" />
                       </div>
                     )}
-                    <div className="flex items-center gap-3">
-                      <div className="bg-muted text-foreground flex h-8 w-8 shrink-0 items-center justify-center rounded-md">
-                        <row.icon className="h-4 w-4" />
-                      </div>
+                    <div className="flex items-center gap-l">
+                      <IconTile size="sm">
+                        <row.icon />
+                      </IconTile>
                       <div className="min-w-0">
-                        <p className="text-sm font-semibold leading-tight tabular-nums">
+                        <p className="text-body-m font-heavy tabular-nums">
                           {row.headline}
                         </p>
-                        <p className="text-muted-foreground text-xs tabular-nums">
+                        <p className="text-muted-foreground text-body-s tabular-nums">
                           {row.rate}
                         </p>
                       </div>
@@ -313,20 +311,26 @@ export function AiCreditsTopupModal({
                   </div>
                 ))}
               </motion.div>
-              <div className="text-muted-foreground mt-auto flex items-start gap-2 border-t pt-3 text-xs">
-                <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+              <div className={cn(
+                'flex items-start gap-m',
+                'mt-auto edge-t-s pt-l',
+                'text-body-s',
+                'text-muted-foreground',
+              )}>
+                <ShieldCheck className="mt-xxs h-3.5 w-3.5 shrink-0" />
                 {t('noExpiry')}
               </div>
             </div>
           </div>
 
           {error && (
-            <div className="bg-destructive/10 mt-4 rounded-lg p-3">
-              <p className="text-destructive text-sm">{error}</p>
-            </div>
+            <Alert variant="error" className="mt-xl">
+              <TriangleAlertIcon />
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
           )}
 
-          <div className="flex gap-3 pt-4">
+          <div className="flex gap-l pt-xl">
             <Button
               type="button"
               variant="outline"

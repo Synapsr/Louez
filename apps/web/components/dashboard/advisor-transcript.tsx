@@ -2,6 +2,12 @@
 
 import { useFormatter, useTranslations } from 'next-intl';
 
+import {
+  DescriptionDetails,
+  DescriptionItem,
+  DescriptionList,
+  DescriptionTerm,
+} from '@louez/ui/components/description-list';
 import { cn } from '@louez/utils';
 
 import {
@@ -67,30 +73,30 @@ export const AdvisorCollectedData = ({
   };
 
   return (
-    <div className={cn('bg-muted/50 space-y-2 rounded-xl p-3', className)}>
-      {summary && <p className="text-foreground/80 text-sm italic">{summary}</p>}
+    <div className={cn('bg-muted space-y-m corner-l p-l', className)}>
+      {summary && <p className="text-foreground/80 text-body-m italic">{summary}</p>}
       {facts.length > 0 && (
-        <dl className="space-y-1 text-sm">
+        <DescriptionList className="gap-xs">
           {facts.map((fact) => {
             // A sentence (a message, a description) reads better under its label.
             const isLong = fact.value.kind === 'text' && fact.value.text.length > LONG_VALUE_LENGTH;
             return (
-              <div
+              <DescriptionItem
                 key={fact.id}
-                className={cn('flex gap-3', isLong ? 'flex-col gap-0.5' : 'justify-between')}
+                className={cn('gap-l', isLong && 'flex-col items-start gap-xxs')}
               >
-                <dt className="text-muted-foreground shrink-0">{labelOf(fact.label)}</dt>
-                <dd className={cn('min-w-0 font-medium break-words', !isLong && 'text-right')}>
+                <DescriptionTerm className="shrink-0">{labelOf(fact.label)}</DescriptionTerm>
+                <DescriptionDetails className={cn('min-w-0 break-words', isLong && 'text-start')}>
                   {fact.label.kind === 'known' &&
                   fact.label.key === 'callbackNumber' &&
                   fact.value.kind === 'text'
                     ? formatPhoneForDisplay(fact.value.text)
                     : valueOf(fact.value)}
-                </dd>
-              </div>
+                </DescriptionDetails>
+              </DescriptionItem>
             );
           })}
-        </dl>
+        </DescriptionList>
       )}
     </div>
   );
@@ -128,7 +134,7 @@ export const AdvisorTranscriptMessages = ({
   const firstDay = messages[0] ? new Date(messages[0].createdAt).toDateString() : null;
 
   return (
-    <ol className="space-y-1.5">
+    <ol className="space-y-s">
       {groupTranscript(messages).map((message, index) => {
         const isCustomer = message.role === 'user';
         const speaker = isCustomer ? tReservations('customer') : agentLabel;
@@ -136,13 +142,13 @@ export const AdvisorTranscriptMessages = ({
           <li
             key={message.id}
             className={cn(
-              'flex flex-col gap-1',
+              'flex flex-col gap-xs',
               isCustomer ? 'items-end' : 'items-start',
-              message.showMeta && index > 0 && 'pt-2.5',
+              message.showMeta && index > 0 && 'pt-l',
             )}
           >
             {message.showMeta ? (
-              <p className="text-muted-foreground text-xs">
+              <p className="text-muted-foreground text-body-s">
                 <span className="font-medium">{speaker}</span>
                 {' · '}
                 <time dateTime={new Date(message.createdAt).toISOString()}>
@@ -159,7 +165,7 @@ export const AdvisorTranscriptMessages = ({
             )}
             <div
               className={cn(
-                'max-w-[85%] rounded-lg px-3 py-2 text-sm break-words whitespace-pre-wrap',
+                'max-w-[85%] corner-m px-l py-m text-body-m break-words whitespace-pre-wrap',
                 // Two neutral voices: Outremer is kept for what is chosen.
                 isCustomer ? 'bg-card text-foreground shadow-hairline' : 'bg-muted text-foreground',
               )}

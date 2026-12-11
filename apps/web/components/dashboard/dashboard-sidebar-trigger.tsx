@@ -26,15 +26,19 @@ export const DashboardSidebarTrigger = () => {
   return (
     <TooltipProvider>
       <Tooltip>
+        {/* A corner element of the content panel. The header pads it by s
+            (6px) on the left so its glyph, not its hit box, sits as far from
+            the panel's edge (about 14px) as the split button's edge does on
+            the right (12px). Hover floored at corner-s. */}
         <TooltipTrigger
-          render={<SidebarTrigger className="-ml-1 shrink-0" aria-label={t("sidebar")} />}
+          render={
+            <SidebarTrigger
+              className="shrink-0 corner-s in-[.theme-lagon]:corner-s"
+              aria-label={t("sidebar")}
+            />
+          }
         />
-        <TooltipContent className="flex items-center gap-3">
-          <span>{t("sidebar")}</span>
-          <kbd className="bg-muted text-muted-foreground rounded border px-1.5 py-0.5 font-mono text-[10px] font-medium">
-            {shortcut.label}
-          </kbd>
-        </TooltipContent>
+        <TooltipContent shortcut={shortcut.label}>{t("sidebar")}</TooltipContent>
       </Tooltip>
     </TooltipProvider>
   );

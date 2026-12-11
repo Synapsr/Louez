@@ -3,7 +3,7 @@
 import { ArrowRight } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 
-import { HomeGlassIcon } from "@louez/ui/icons/glass";
+import { Button } from "@louez/ui";
 
 import { useStore } from "@/contexts/store-context";
 import { resolveStoreTimezone } from "@/lib/dashboard/util.store-day";
@@ -24,8 +24,8 @@ interface NothingPlannedProps {
 
 /**
  * A day with no hand-over and no return — today or any other — and, so the
- * owner knows where to look, the next day that has some: a click opens it
- * right here, in the card.
+ * owner knows where to look, the next day that has some: a button, like the
+ * requests card's, that opens it right here, in the card.
  */
 export const NothingPlanned = ({
   title,
@@ -39,15 +39,12 @@ export const NothingPlanned = ({
 
   return (
     <HomeEmptyState
-      icon={HomeGlassIcon}
+      illustration="day"
       title={title ?? t("today.otherDay.emptyTitle")}
-      description={
+      description={nextActivity ? undefined : noneText}
+      action={
         nextActivity ? (
-          <button
-            type="button"
-            onClick={() => onGoToDay(nextActivity.date)}
-            className="text-primary-ink focus-visible:ring-ring inline-flex items-center gap-1 rounded-sm font-semibold hover:underline focus-visible:ring-2 focus-visible:outline-none"
-          >
+          <Button variant="outline" onClick={() => onGoToDay(nextActivity.date)}>
             {t("today.quiet.nextLine", {
               date: format.dateTime(nextActivity.date, {
                 weekday: "long",
@@ -56,11 +53,9 @@ export const NothingPlanned = ({
                 timeZone,
               }),
             })}
-            <ArrowRight className="size-3.5" />
-          </button>
-        ) : (
-          noneText
-        )
+            <ArrowRight />
+          </Button>
+        ) : undefined
       }
     />
   );

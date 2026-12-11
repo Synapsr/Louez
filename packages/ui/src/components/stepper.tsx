@@ -2,9 +2,11 @@
 
 import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 
-import { Check } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { motion } from "motion/react";
 
+import { ActionBar } from "@louez/ui/components/action-bar";
+import { Progress } from "@louez/ui/components/progress";
+import { StepMarker } from "@louez/ui/components/step-marker";
 import { cn } from "@louez/utils";
 
 interface Step {
@@ -21,7 +23,6 @@ interface StepperProps {
 }
 
 const SPRING = { type: "spring", duration: 0.55, bounce: 0 } as const;
-const ICON_SPRING = { type: "spring", duration: 0.3, bounce: 0 } as const;
 
 export function Stepper({ steps, currentStep, onStepClick, className }: StepperProps) {
   const progress = steps.length > 1 ? currentStep / (steps.length - 1) : 0;
@@ -36,7 +37,7 @@ export function Stepper({ steps, currentStep, onStepClick, className }: StepperP
           {/* Track (filled) */}
           <motion.span
             aria-hidden
-            className="bg-primary in-[.theme-lagon]:bg-action absolute top-3 right-3 left-3 h-px origin-left"
+            className="bg-primary absolute top-3 right-3 left-3 h-px origin-left"
             initial={false}
             animate={{ scaleX: progress }}
             transition={SPRING}
@@ -58,7 +59,7 @@ export function Stepper({ steps, currentStep, onStepClick, className }: StepperP
                   disabled={!isClickable}
                   aria-current={isCurrent ? "step" : undefined}
                   className={cn(
-                    "group relative -my-2 flex w-6 flex-col items-center py-2",
+                    "group relative -my-m flex w-6 flex-col items-center py-m",
                     isClickable && "cursor-pointer active:scale-[0.98]",
                     !isReachable && "opacity-100",
                   )}
@@ -67,76 +68,19 @@ export function Stepper({ steps, currentStep, onStepClick, className }: StepperP
                     transitionDuration: "200ms",
                   }}
                 >
-                  {/* Chip */}
-                  <span
-                    className={cn(
-                      "bg-background relative flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] leading-none font-medium tabular-nums",
-                      "transition-[background-color,color,box-shadow,border-color] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]",
-                      // Back office: a done step is ink, the current one
-                      // Outremer (chosen), flat.
-                      isCompleted
-                        ? "bg-primary text-primary-foreground in-[.theme-lagon]:bg-action in-[.theme-lagon]:text-action-foreground"
-                        : isCurrent
-                          ? "bg-primary text-primary-foreground shadow-[0_0_0_1.5px_color-mix(in_oklab,var(--color-primary)_15%,transparent)] in-[.theme-lagon]:shadow-none"
-                          : "bg-background text-muted-foreground border-border border",
-                    )}
+                  {/* Chip — the back office reads the current step Outremer
+                      (chosen) and done steps ink, flat (StepMarker). */}
+                  <StepMarker
+                    state={isCompleted ? "done" : isCurrent ? "current" : "upcoming"}
                   >
-                    <AnimatePresence mode="wait" initial={false}>
-                      {isCompleted ? (
-                        <motion.span
-                          key="check"
-                          initial={{
-                            scale: 0.25,
-                            opacity: 0,
-                            filter: "blur(4px)",
-                          }}
-                          animate={{
-                            scale: 1,
-                            opacity: 1,
-                            filter: "blur(0px)",
-                          }}
-                          exit={{
-                            scale: 0.25,
-                            opacity: 0,
-                            filter: "blur(4px)",
-                          }}
-                          transition={ICON_SPRING}
-                          className="absolute inset-0 flex items-center justify-center leading-none"
-                        >
-                          <Check className="h-3 w-3" strokeWidth={3} />
-                        </motion.span>
-                      ) : (
-                        <motion.span
-                          key="num"
-                          initial={{
-                            scale: 0.25,
-                            opacity: 0,
-                            filter: "blur(4px)",
-                          }}
-                          animate={{
-                            scale: 1,
-                            opacity: 1,
-                            filter: "blur(0px)",
-                          }}
-                          exit={{
-                            scale: 0.25,
-                            opacity: 0,
-                            filter: "blur(4px)",
-                          }}
-                          transition={ICON_SPRING}
-                          className="absolute inset-0 flex items-center justify-center leading-none"
-                        >
-                          {index + 1}
-                        </motion.span>
-                      )}
-                    </AnimatePresence>
-                  </span>
+                    {index + 1}
+                  </StepMarker>
 
                   {/* Label */}
                   <span
                     className={cn(
-                      "absolute top-full mt-2 whitespace-nowrap pb-1",
-                      "text-[13px] leading-tight tracking-tight transition-colors duration-200 ease-out",
+                      "absolute top-full mt-m whitespace-nowrap pb-xs",
+                      "text-body-m tracking-xs transition-colors duration-200 ease-out",
                       isFirst ? "left-0" : isLast ? "right-0" : "left-1/2 -translate-x-1/2",
                       isCurrent
                         ? "text-foreground font-medium"
@@ -156,25 +100,20 @@ export function Stepper({ steps, currentStep, onStepClick, className }: StepperP
 
       {/* Mobile */}
       <div className="sm:hidden">
-        <div className="mb-2 flex items-baseline justify-between">
-          <span className="text-foreground text-sm font-medium tracking-tight">
+        <div className="mb-m flex items-baseline justify-between">
+          <span className="text-foreground text-body-m font-medium tracking-xs">
             {steps[currentStep]?.title}
           </span>
-          <span className="text-muted-foreground text-xs tabular-nums">
+          <span className="text-muted-foreground text-body-s tabular-nums">
             {currentStep + 1} / {steps.length}
           </span>
         </div>
-        <div className="bg-border/60 relative h-[2px] w-full overflow-hidden rounded-full">
-          <motion.span
-            aria-hidden
-            className="bg-primary absolute inset-y-0 left-0 rounded-full"
-            initial={false}
-            animate={{ width: `${((currentStep + 1) / steps.length) * 100}%` }}
-            transition={SPRING}
-          />
-        </div>
+        {/* The text above already says where the visitor stands. */}
+        <Progress aria-hidden segments={steps.length} size="xs" value={currentStep + 1} />
         {steps[currentStep]?.description && (
-          <p className="text-muted-foreground mt-1.5 text-xs">{steps[currentStep]?.description}</p>
+          <p className="text-muted-foreground mt-s text-body-s">
+            {steps[currentStep]?.description}
+          </p>
         )}
       </div>
     </nav>
@@ -225,24 +164,27 @@ export function StepActions({ children, className, position = "sticky" }: StepAc
   const showScrollBorder = useShowScrollBorder(ref);
 
   return (
-    <div
+    <ActionBar
       ref={ref}
+      placement={position}
       className={cn(
-        "bottom-0 z-20 flex items-center justify-between gap-3 border-t p-3 backdrop-blur-2xl transition-colors sm:px-6 lg:px-8",
+        "z-20 justify-between p-l",
+        "backdrop-blur-2xl transition-colors",
+        "sm:px-xxl lg:px-[calc(var(--space-xxl)*4/3)]",
         // Same mobile treatment as the drawer footers: comfortable tap targets
         // ending above the home indicator, clear of the screen's rounded corners.
-        "max-sm:px-4 max-sm:pb-[max(calc(env(safe-area-inset-bottom,0px)+--spacing(4)),--spacing(5))]",
+        "max-sm:px-xl max-sm:pb-[max(calc(env(safe-area-inset-bottom,0px)+--spacing(4)),--spacing(5))]",
         // Above the dashboard's mobile tab bar, which already clears the home indicator.
-        "max-sm:[:root:has([data-mobile-tabbar])_&]:pb-3",
-        "max-sm:**:data-[slot=button]:h-12 max-sm:**:data-[slot=button]:rounded-xl in-[.theme-lagon]:max-sm:**:data-[slot=button]:rounded-full",
-        "max-sm:**:data-[slot=button]:text-sm max-sm:**:data-[slot=button]:font-semibold",
+        "max-sm:[:root:has([data-mobile-tabbar])_&]:pb-l",
+        "max-sm:**:data-[slot=button]:h-12 max-sm:**:data-[slot=button]:corner-l in-[.theme-lagon]:max-sm:**:data-[slot=button]:corner-full",
+        "max-sm:**:data-[slot=button]:text-body-m max-sm:**:data-[slot=button]:font-heavy",
         showScrollBorder ? "border-border bg-background/70" : "bg-background/70 border-transparent",
-        position === "fixed" ? "fixed inset-x-0" : "sticky -mx-4 sm:-mx-6 lg:-mx-8",
+        position === "sticky" && "-mx-xl sm:-mx-xxl lg:-mx-[calc(var(--space-xxl)*4/3)]",
         className,
       )}
     >
       {children}
-    </div>
+    </ActionBar>
   );
 }
 

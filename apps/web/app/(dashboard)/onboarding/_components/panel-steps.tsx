@@ -1,3 +1,5 @@
+import { IconTile } from "@louez/ui/components/icon-tile";
+
 interface PanelStepsProps {
   steps: ReadonlyArray<{ key: string; title: string; detail?: string }>;
 }
@@ -7,18 +9,26 @@ interface PanelStepsProps {
  * a sequence (activating Stripe, handling a booking request).
  */
 export const PanelSteps = ({ steps }: PanelStepsProps) => (
-  <ol className="space-y-0">
+  <ol className="space-y-zero">
     {steps.map((step, index) => (
-      <li key={step.key} className="relative flex gap-3 pb-3.5 last:pb-0">
+      <li key={step.key} className="relative flex gap-l pb-xl last:pb-zero">
         {index < steps.length - 1 && (
-          <span aria-hidden className="bg-border absolute start-3.25 top-7.5 bottom-0.5 w-0.5 rounded-full" />
+          <span aria-hidden className="bg-border absolute start-3.75 top-8.5 bottom-0.5 w-0.5 corner-full" />
         )}
-        <span className="bg-accent text-primary flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-bold tabular-nums">
+        {/* The tile holds the step's number, read as before (a list styled
+            without markers does not announce its numbers). */}
+        <IconTile
+          aria-hidden={false}
+          size="sm"
+          shape="round"
+          tone="primary"
+          className="text-body-s font-heavy tabular-nums"
+        >
           {index + 1}
-        </span>
-        <div className="flex min-w-0 flex-col pt-1 text-sm">
+        </IconTile>
+        <div className="flex min-w-0 flex-col pt-xs text-body-m">
           <span className="font-medium">{step.title}</span>
-          {step.detail && <span className="text-muted-foreground text-xs">{step.detail}</span>}
+          {step.detail && <span className="text-muted-foreground text-body-s">{step.detail}</span>}
         </div>
       </li>
     ))}

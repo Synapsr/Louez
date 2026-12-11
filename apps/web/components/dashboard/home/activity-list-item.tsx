@@ -57,7 +57,9 @@ export const ActivityListItem = ({
         <span
           aria-hidden="true"
           className={cn(
-            "flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
+            "flex size-9 shrink-0 items-center justify-center",
+            "corner-full",
+            "text-body-s font-heavy",
             DASHBOARD_ACCENT_SURFACE[accent],
           )}
         >
@@ -69,7 +71,7 @@ export const ActivityListItem = ({
           <span className="truncate font-medium">
             {reservation.customer.firstName} {reservation.customer.lastName}
           </span>
-          <Badge variant="expired" size="sm" className="shrink-0 font-mono">
+          <Badge variant="secondary" size="sm" className="shrink-0 font-data">
             #{reservation.number}
           </Badge>
           {reservation.isOverdue && (

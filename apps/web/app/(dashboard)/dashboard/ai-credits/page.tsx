@@ -153,7 +153,7 @@ export default async function AiCreditsPage({
       {/* One column of sections: the plan, the prepaid wallet, what credits
           unlock, then the ledgers. */}
       <div className="@container/credits">
-        <div className="flex flex-col gap-4 sm:gap-6">
+        <div className="flex flex-col gap-xl sm:gap-xxl">
           <AiCreditsPlanCard balance={balance} upgrade={upgrade} />
 
           <AiCreditsPrepaidCard

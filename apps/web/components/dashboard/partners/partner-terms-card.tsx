@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 
 import type { Partner } from "@louez/api/contracts/partners";
 import { Button, Card, toastManager } from "@louez/ui";
+import { useCopyToClipboard } from "@louez/ui/hooks/use-copy-to-clipboard";
 import { cn } from "@louez/utils";
 
 interface PartnerTermsCardProps {
@@ -34,14 +35,10 @@ export const PartnerTermsCard = ({
   const tCommon = useTranslations("common");
   const tShare = useTranslations("dashboard.visibility.share");
 
-  const copyEmail = async (email: string) => {
-    try {
-      await navigator.clipboard.writeText(email);
-      toastManager.add({ title: tShare("copied"), type: "success" });
-    } catch (error) {
-      log.warn({ action: "partner_email_copy_failed", error: String(error) });
-    }
-  };
+  const { copy: copyEmail } = useCopyToClipboard({
+    onCopy: () => toastManager.add({ title: tShare("copied"), type: "success" }),
+    onError: (error) => log.warn({ action: "partner_email_copy_failed", error: String(error) }),
+  });
   const { contact } = partner;
   const contactLines = [
     contact.name && { icon: User, value: contact.name, copyable: false },
@@ -52,14 +49,14 @@ export const PartnerTermsCard = ({
   );
 
   return (
-    <Card className={cn("gap-0 p-4 sm:p-5", className)}>
-      <div className="flex items-start justify-between gap-2">
+    <Card className={cn("gap-zero p-xl sm:p-xxl", className)}>
+      <div className="flex items-start justify-between gap-m">
         <div className="min-w-0">
-          <p className="text-muted-foreground text-sm">{t("form.commission")}</p>
-          <p className="mt-0.5 text-xl leading-snug font-bold tracking-tight">{rule}</p>
+          <p className="text-muted-foreground text-body-m">{t("form.commission")}</p>
+          <p className="mt-xxs text-body-xl font-heavy">{rule}</p>
         </div>
         <Button
-          className="-my-1 h-auto shrink-0 px-0 py-1"
+          className="-my-xs h-auto shrink-0 px-zero py-xs"
           disabled={!canManage}
           onClick={onEdit}
           size="sm"
@@ -70,7 +67,7 @@ export const PartnerTermsCard = ({
       </div>
 
       {partner.perk && (
-        <p className="mt-2 flex items-center gap-1.5 text-sm">
+        <p className="mt-m flex items-center gap-s text-body-m">
           <Tag aria-hidden className="text-muted-foreground size-3.5 shrink-0" />
           <span className="first-letter:uppercase">
             {t("perkLine", { code: partner.perk.code })}
@@ -78,25 +75,25 @@ export const PartnerTermsCard = ({
         </p>
       )}
 
-      <div className="mt-4 space-y-2 border-t pt-4 text-sm">
-        <p className="flex items-start gap-2">
+      <div className="mt-xl space-y-m edge-t-s pt-xl text-body-m">
+        <p className="flex items-start gap-m">
           {partner.notified ? (
-            <Bell aria-hidden className="text-success mt-0.5 size-3.5 shrink-0" />
+            <Bell aria-hidden className="text-success mt-xxs size-3.5 shrink-0" />
           ) : (
-            <BellOff aria-hidden className="text-muted-foreground mt-0.5 size-3.5 shrink-0" />
+            <BellOff aria-hidden className="text-muted-foreground mt-xxs size-3.5 shrink-0" />
           )}
           <span className={cn(!partner.notified && "text-muted-foreground")}>
             {partner.notified ? t("notified.yes") : t("notified.no")}
           </span>
         </p>
         {contactLines.map(({ icon: Icon, value, copyable }) => (
-          <div key={value} className="group/line flex min-w-0 items-center gap-2">
+          <div key={value} className="group/line flex min-w-0 items-center gap-m">
             <Icon aria-hidden className="text-muted-foreground size-3.5 shrink-0" />
             <span className="min-w-0 flex-1 truncate">{value}</span>
             {copyable && (
               <Button
                 aria-label={tCommon("copy")}
-                className="text-muted-foreground hover:text-foreground -my-1 -mr-1.5 size-7 shrink-0"
+                className="text-muted-foreground hover:text-foreground -my-xs -mr-s size-7 shrink-0"
                 onClick={() => void copyEmail(value)}
                 size="icon-sm"
                 title={tCommon("copy")}

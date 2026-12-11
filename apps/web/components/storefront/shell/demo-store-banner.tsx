@@ -1,5 +1,7 @@
 import { getTranslations } from "next-intl/server";
 
+import { Button } from "@louez/ui";
+
 import { env } from "@/env";
 
 /**
@@ -16,25 +18,27 @@ export const DemoStoreBanner = async () => {
       data-slot="demo-store-banner"
       role="region"
       aria-label={t("short")}
-      className="flex h-10 items-center gap-3 border-b border-white/10 bg-neutral-950 px-3 text-white sm:px-4"
+      className="flex h-10 items-center gap-l edge-b-s border-inverse-foreground/10 bg-inverse px-l text-inverse-foreground sm:px-xl"
     >
-      <p className="min-w-0 flex-1 truncate text-[13px] text-white/75">
+      <p className="min-w-0 flex-1 truncate text-body-m text-inverse-foreground/75">
         <span className="sm:hidden">{t("short")}</span>
         <span className="hidden sm:inline">{t("line")}</span>
       </p>
       <a
         href={`${appUrl}/demo/rental-side`}
-        className="hidden shrink-0 text-[13px] text-white/75 transition-colors hover:text-white md:inline"
+        className="hidden shrink-0 text-body-m text-inverse-foreground/75 transition-colors hover:text-inverse-foreground md:inline"
       >
         {t("dashboard")}
       </a>
-      <a
-        href={`${appUrl}/demo/signup?from=storefront`}
-        className="inline-flex h-7 shrink-0 items-center rounded-md bg-white px-3 text-[13px] font-medium text-neutral-950 transition-colors hover:bg-white/90"
+      <Button
+        variant="inverse"
+        size="xs"
+        className="px-l text-body-m"
+        render={<a href={`${appUrl}/demo/signup?from=storefront`} />}
       >
         <span className="sm:hidden">{t("signupShort")}</span>
         <span className="hidden sm:inline">{t("signup")}</span>
-      </a>
+      </Button>
     </div>
   );
 };

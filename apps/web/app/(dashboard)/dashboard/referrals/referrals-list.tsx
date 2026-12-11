@@ -8,6 +8,7 @@ import { Users } from 'lucide-react'
 import { SparklesSolidIcon, StarSolidIcon, ZapSolidIcon } from '@louez/ui/icons'
 import { useTranslations } from 'next-intl'
 import { formatDate } from '@louez/utils'
+import { DashboardEmptyState } from '@/components/dashboard/shared/dashboard-empty-state'
 import { useFormatLocale } from '@/hooks/use-format-locale'
 import type { ReferralData } from './actions'
 
@@ -81,15 +82,11 @@ export function ReferralsList({ referrals }: ReferralsListProps) {
   if (referrals.length === 0) {
     return (
       <Card>
-        <CardContent className="flex flex-col items-center justify-center py-16 text-center">
-          <div className="flex h-14 w-14 items-center justify-center rounded-full bg-muted mb-4">
-            <Users className="h-7 w-7 text-muted-foreground" />
-          </div>
-          <h3 className="text-lg font-semibold">{t('empty')}</h3>
-          <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-            {t('emptyDescription')}
-          </p>
-        </CardContent>
+        <DashboardEmptyState
+          icon={Users}
+          title={t('empty')}
+          description={t('emptyDescription')}
+        />
       </Card>
     )
   }
@@ -118,16 +115,16 @@ export function ReferralsList({ referrals }: ReferralsListProps) {
               {referrals.map((referral) => (
                 <TableRow key={referral.id}>
                   <TableCell>
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-l">
                       <Avatar className="h-8 w-8">
                         <AvatarImage src={referral.logoUrl || undefined} />
-                        <AvatarFallback className="text-xs">
+                        <AvatarFallback className="text-body-s">
                           {referral.name.slice(0, 2).toUpperCase()}
                         </AvatarFallback>
                       </Avatar>
                       <div className="min-w-0">
                         <div className="truncate font-medium">{referral.name}</div>
-                        <div className="truncate text-sm text-muted-foreground">
+                        <div className="truncate text-body-m text-muted-foreground">
                           {referral.slug}
                         </div>
                       </div>

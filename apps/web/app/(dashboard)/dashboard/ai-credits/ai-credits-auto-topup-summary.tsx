@@ -24,7 +24,7 @@ export const AutoTopupSummary = ({
     credits: pack.credits,
     amount: format.number(pack.priceCents / 100, { style: "currency", currency: "EUR" }),
     strong: (chunks) => (
-      <strong className="text-foreground font-semibold whitespace-nowrap tabular-nums">
+      <strong className="text-foreground font-heavy whitespace-nowrap tabular-nums">
         {chunks}
       </strong>
     ),

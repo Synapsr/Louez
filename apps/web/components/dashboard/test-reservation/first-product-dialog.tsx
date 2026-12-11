@@ -12,7 +12,6 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogIcon,
   DialogPopup,
   DialogTitle,
   toastManager,
@@ -68,10 +67,7 @@ export const FirstProductDialog = ({ open, onClose, onExistingTest }: FirstProdu
       }}
     >
       <DialogPopup className="sm:max-w-md">
-        <DialogHeader sky="green">
-          <DialogIcon tone="success">
-            <PackageCheck />
-          </DialogIcon>
+        <DialogHeader sky="ambre" layout="hero" heroKey={<PackageCheck />}>
           <DialogTitle>{tForm("productCreated")}</DialogTitle>
           <DialogDescription>{t("toast.description")}</DialogDescription>
         </DialogHeader>
@@ -83,7 +79,7 @@ export const FirstProductDialog = ({ open, onClose, onExistingTest }: FirstProdu
             size="xl"
             isPending={isPending}
             onClick={handleStart}
-            className="gap-2 active:scale-[0.96]"
+            className="gap-m active:scale-[0.96]"
           >
             {t("start")}
             <ExternalLink className="size-4" />

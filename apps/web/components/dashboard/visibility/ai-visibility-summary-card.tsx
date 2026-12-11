@@ -65,9 +65,9 @@ export const AiVisibilityCard = ({ storeId, view }: AiVisibilityCardProps) => {
       icon={Sparkles}
       title={t("title")}
     >
-      <p className="text-muted-foreground text-sm text-pretty">{t("description")}</p>
+      <p className="text-muted-foreground text-body-m text-pretty">{t("description")}</p>
       <StatList items={stats} />
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-m">
         <Button
           onClick={() => analytics.aiFixOpened("summary", "ai_page")}
           render={<Link href="/dashboard/visibility/ai" />}

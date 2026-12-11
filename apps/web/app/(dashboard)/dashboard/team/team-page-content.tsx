@@ -5,6 +5,12 @@ import { useTranslations } from "next-intl";
 
 import type { MemberLimit, TeamInvitation, TeamMember } from "@louez/api/contracts/team";
 import { Card } from "@louez/ui";
+import {
+  PageHeader,
+  PageHeaderContent,
+  PageHeaderDescription,
+  PageHeaderTitle,
+} from "@louez/ui/components/page-header";
 
 import { TeamInviteForm } from "./team-invite-form";
 import { TeamList } from "./team-list";
@@ -37,11 +43,15 @@ export const TeamPageContent = ({
   const t = useTranslations("dashboard.team");
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4 sm:space-y-6">
-      <div className="min-w-0 space-y-1">
-        <h1 className="truncate text-xl font-bold tracking-tight sm:text-2xl">{t("title")}</h1>
-        <p className="text-muted-foreground text-sm sm:text-base">{t("description")}</p>
-      </div>
+    <div className="mx-auto max-w-3xl space-y-xl sm:space-y-xxl">
+      <PageHeader>
+        <PageHeaderContent>
+          <PageHeaderTitle className="truncate">{t("title")}</PageHeaderTitle>
+          <PageHeaderDescription className="sm:text-body-l">
+            {t("description")}
+          </PageHeaderDescription>
+        </PageHeaderContent>
+      </PageHeader>
 
       <Card className="@container/team min-w-0 overflow-hidden">
         {canManageMembers && (
@@ -57,7 +67,7 @@ export const TeamPageContent = ({
       </Card>
 
       {canManageMembers && (
-        <p className="text-muted-foreground px-1 text-sm">
+        <p className="text-muted-foreground px-xs text-body-m">
           {t("googleAccessReminder")}{" "}
           <Link
             href="/online-store/seo"

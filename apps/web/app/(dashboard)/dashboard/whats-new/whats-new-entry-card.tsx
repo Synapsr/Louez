@@ -57,7 +57,10 @@ export const WhatsNewEntryCard = ({
   return (
     <article
       className={cn(
-        "group relative isolate grid min-w-0 scroll-mt-24 grid-cols-1 gap-3 overflow-hidden rounded-2xl p-2 transition-[background-color,box-shadow] duration-200 sm:items-center sm:gap-6",
+        "group relative isolate grid min-w-0 grid-cols-1 gap-l overflow-hidden",
+        "scroll-mt-24 corner-xl p-m",
+        "transition-[background-color,box-shadow] duration-200",
+        "sm:items-center sm:gap-xxl",
         mediaSide === "start"
           ? "sm:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]"
           : "sm:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]",
@@ -75,34 +78,36 @@ export const WhatsNewEntryCard = ({
 
       <div
         className={cn(
-          "flex min-w-0 flex-col gap-1 px-2 pb-2 sm:gap-1.5 sm:px-0 sm:py-2",
-          mediaSide === "start" ? "sm:pe-3" : "sm:ps-3",
+          "flex min-w-0 flex-col gap-xs",
+          "px-m pb-m",
+          "sm:gap-s sm:px-zero sm:py-m",
+          mediaSide === "start" ? "sm:pe-l" : "sm:ps-l",
         )}
       >
-        <div className="flex min-h-7 flex-wrap items-center gap-x-2 gap-y-1">
+        <div className="flex min-h-7 flex-wrap items-center gap-x-m gap-y-xs">
           {isUnread && (
-            <span className="bg-notification size-2 shrink-0 rounded-full">
-              <span className="sr-only">{t("unread")}</span>
-            </span>
+            <Badge size="count" dot variant="notification">
+              {t("unread")}
+            </Badge>
           )}
           <Badge size="sm" variant={category.badgeVariant}>
             {t(category.labelKey)}
           </Badge>
-          <time className="text-muted-foreground text-xs" dateTime={announcement.date}>
+          <time className="text-muted-foreground text-body-s" dateTime={announcement.date}>
             {format.dateTime(parseWhatsNewDate(announcement.date), { dateStyle: "medium" })}
           </time>
         </div>
 
-        <h3 className="text-foreground text-[15px] leading-snug font-semibold tracking-[-0.01em] text-balance sm:text-lg">
+        <h3 className="text-foreground text-body-m font-heavy text-balance sm:text-body-l">
           <Link
-            className="focus-visible:ring-ring decoration-foreground/30 rounded-sm underline-offset-4 outline-none after:absolute after:inset-0 after:content-[''] group-hover:underline focus-visible:ring-2"
+            className="focus-visible:ring-ring decoration-foreground/30 corner-s underline-offset-4 outline-none after:absolute after:inset-0 after:content-[''] group-hover:underline focus-visible:ring-2"
             href={getWhatsNewDetailHref(announcement.id)}
           >
             {title}
           </Link>
         </h3>
 
-        <p className="text-muted-foreground line-clamp-2 text-[13px] leading-relaxed text-pretty sm:text-[15px]">
+        <p className="text-muted-foreground line-clamp-2 text-body-m text-pretty sm:text-body-m">
           {t(announcement.descriptionKey)}
         </p>
 
@@ -110,7 +115,7 @@ export const WhatsNewEntryCard = ({
             label on a phone too. Once read, a quiet « Lue » keeps the place. */}
         {isUnread ? (
           <Button
-            className="text-muted-foreground hover:text-foreground relative z-10 -ml-2 self-start font-medium"
+            className="text-muted-foreground hover:text-foreground relative z-10 -ml-m self-start font-medium"
             onClick={() => markSeen(announcement.id)}
             size="xs"
             variant="ghost"
@@ -119,7 +124,13 @@ export const WhatsNewEntryCard = ({
             {t("markAsRead")}
           </Button>
         ) : (
-          <span className="text-muted-foreground inline-flex h-7 items-center gap-1.5 self-start text-xs font-medium">
+          <span
+            className={cn(
+              "inline-flex h-7 items-center gap-s self-start",
+              "text-body-s font-medium",
+              "text-muted-foreground",
+            )}
+          >
             <Check aria-hidden className="size-3.5" />
             {t("read")}
           </span>

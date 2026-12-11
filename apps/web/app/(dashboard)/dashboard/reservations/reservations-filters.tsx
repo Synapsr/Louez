@@ -248,7 +248,8 @@ export const ReservationsFilters = ({
     <Select value={currentPeriod} onValueChange={handlePeriodChange}>
       <SelectTrigger
         aria-label={t("period")}
-        className={cn("h-11 sm:h-9", width, currentPeriod !== "all" && ACTIVE_FILTER_CONTROL)}
+        touch
+        className={cn(width, currentPeriod !== "all" && ACTIVE_FILTER_CONTROL)}
       >
         <SelectValue placeholder={t("period")}>
           {getPeriodLabel(urlToPeriodMap[currentPeriod] || "all")}
@@ -268,7 +269,8 @@ export const ReservationsFilters = ({
     <Select value={currentPaymentMethod} onValueChange={handlePaymentMethodChange}>
       <SelectTrigger
         aria-label={t("paymentMethod")}
-        className={cn("h-11 sm:h-9", width, currentPaymentMethod !== "all" && ACTIVE_FILTER_CONTROL)}
+        touch
+        className={cn(width, currentPaymentMethod !== "all" && ACTIVE_FILTER_CONTROL)}
       >
         <SelectValue placeholder={t("paymentMethod")}>
           {currentPaymentMethod === "all"
@@ -294,7 +296,7 @@ export const ReservationsFilters = ({
     (currentPeriod !== "all" ? 1 : 0) + (currentPaymentMethod !== "all" ? 1 : 0);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-xl">
       {/* Row 1: Status filter — underlined tabs, so it reads as "narrow the
           data" next to the segmented view switcher above it */}
       <div className="h-[45px] overflow-x-auto sm:h-[41px]">
@@ -306,24 +308,21 @@ export const ReservationsFilters = ({
           {/* Seven counted tabs: 2px less between the pills and between a
               label and its count keep them whole at 1024 (they ran 13px past
               the page there); narrower, the strip scrolls. */}
-          <TabsList variant="underline" className="gap-x-0">
+          <TabsList variant="underline" className="gap-x-zero">
             {STATUS_KEYS.map((key) => {
               const count = getCount(key);
               const isActive = currentStatus === key;
+              const isNotification = key === "pending" && count > 0;
 
               return (
-                <TabsTab key={key} value={key} className="gap-1">
+                <TabsTab key={key} value={key} className="gap-xs">
                   {getStatusLabel(key)}
                   {/* Counts are neutral; requests waiting are a notification,
                       in the notification colour (the sidebar's counter). */}
                   <Badge
-                    variant="tertiary"
-                    size="sm"
-                    className={cn(
-                      key === "pending" && count > 0
-                        ? "bg-notification text-notification-foreground"
-                        : isActive && "text-foreground",
-                    )}
+                    variant={isNotification ? "notification" : "tertiary"}
+                    size={isNotification ? "count" : "sm"}
+                    className={cn(!isNotification && isActive && "text-foreground")}
                   >
                     {count}
                   </Badge>

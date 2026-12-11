@@ -37,9 +37,9 @@ interface TrendChartProps {
   labels?: { visitors: string; conversions: string };
 }
 
-/** Same hues as the badge tokens, so charts and badges agree. */
+/** Same hues as the reservation status tokens, so charts and badges agree. */
 const VISITORS_COLOR = "var(--primary)";
-const CONVERSIONS_COLOR = "var(--badge-success-foreground)";
+const CONVERSIONS_COLOR = "var(--reservation-confirmed)";
 
 export const TrendChart = ({ data, showConversions = true, labels }: TrendChartProps) => {
   const t = useTranslations("dashboard.analytics");
@@ -86,23 +86,23 @@ export const TrendChart = ({ data, showConversions = true, labels }: TrendChartP
             content={({ active, payload, label }: TooltipContentProps<ValueType, NameType>) => {
               if (active && payload && payload.length) {
                 return (
-                  <div className="bg-popover text-popover-foreground min-w-36 rounded-xl border p-3 shadow-raised">
-                    <p className="mb-1.5 text-sm font-medium">{label}</p>
-                    <div className="space-y-1">
+                  <div className="bg-card text-foreground min-w-36 corner-l edge-s p-l shadow-raised">
+                    <p className="mb-s text-body-m font-medium">{label}</p>
+                    <div className="space-y-xs">
                       {payload.map((entry: Payload<ValueType, NameType>) => (
                         <div
                           key={String(entry.name)}
-                          className="flex items-center justify-between gap-4 text-sm"
+                          className="flex items-center justify-between gap-xl text-body-m"
                         >
-                          <span className="text-muted-foreground flex items-center gap-1.5">
+                          <span className="text-muted-foreground flex items-center gap-s">
                             <span
                               aria-hidden="true"
-                              className="size-2 shrink-0 rounded-full"
+                              className="size-2 shrink-0 corner-full"
                               style={{ backgroundColor: entry.color }}
                             />
                             {entry.name}
                           </span>
-                          <span className="font-semibold tabular-nums">
+                          <span className="font-heavy tabular-nums">
                             {typeof entry.value === "number"
                               ? numberFormat(entry.value)
                               : entry.value}
@@ -123,7 +123,7 @@ export const TrendChart = ({ data, showConversions = true, labels }: TrendChartP
             iconSize={8}
             itemSorter={null}
             formatter={(value: string) => (
-              <span className="text-muted-foreground text-sm">{value}</span>
+              <span className="text-muted-foreground text-body-m">{value}</span>
             )}
           />
           <Area

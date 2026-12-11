@@ -82,7 +82,7 @@ export const AdvisorWidgetPreview = ({
 
   if (!values.enabled) {
     return (
-      <div className={cn("flex flex-col gap-3", className)}>
+      <div className={cn("flex flex-col gap-l", className)}>
         <AdvisorPreviewFrame
           storeName={store.name}
           logoUrl={store.logoUrl}
@@ -91,7 +91,7 @@ export const AdvisorWidgetPreview = ({
         >
           <AdvisorPreviewHome storeName={store.name} />
         </AdvisorPreviewFrame>
-        <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+        <p className="flex items-center gap-s text-body-s text-muted-foreground">
           <EyeOffIcon aria-hidden className="size-3.5 shrink-0" />
           {t("hidden")}
         </p>
@@ -112,7 +112,7 @@ export const AdvisorWidgetPreview = ({
   ) : null;
 
   return (
-    <div className={cn("flex flex-col gap-3", className)}>
+    <div className={cn("flex flex-col gap-l", className)}>
       <AdvisorPreviewViewSwitch
         value={view}
         onChange={setView}
@@ -137,8 +137,9 @@ export const AdvisorWidgetPreview = ({
             <div className="absolute inset-0 overflow-hidden">
               <AdvisorPreviewHome storeName={store.name} />
             </div>
-            {/* The panel sets the height: it grows with the welcome message. */}
-            <div className="relative z-10 mx-3 mt-3 mb-20 @[30rem]/advisor-preview:ml-auto @[30rem]/advisor-preview:w-96">
+            {/* The panel sets the height: it grows with the welcome message.
+                Below it, room for the launcher. */}
+            <div className="relative z-10 [--launcher-clearance:calc(var(--space-xxl)*10/3)] mx-l mt-l mb-(--launcher-clearance) @[30rem]/advisor-preview:ml-auto @[30rem]/advisor-preview:w-96">
               <AdvisorPreviewPanel
                 displayName={values.displayName}
                 welcomeMessage={values.welcomeMessage}
@@ -150,10 +151,10 @@ export const AdvisorWidgetPreview = ({
       </AdvisorPreviewFrame>
 
       {isCheckout && values.mode === "optional" ? (
-        <p className="text-xs text-muted-foreground">{t("optionalCheckout")}</p>
+        <p className="text-body-s text-muted-foreground">{t("optionalCheckout")}</p>
       ) : null}
       {isCheckout && values.mode === "required" ? (
-        <p className="text-xs text-muted-foreground">{t("requiredCheckout")}</p>
+        <p className="text-body-s text-muted-foreground">{t("requiredCheckout")}</p>
       ) : null}
     </div>
   );

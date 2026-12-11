@@ -25,6 +25,8 @@ import {
   DropdownMenuTrigger,
   toastManager,
 } from "@louez/ui";
+import { IconTile } from "@louez/ui/components/icon-tile";
+import { useCopyToClipboard } from "@louez/ui/hooks/use-copy-to-clipboard";
 
 import { orpcClient } from "@/lib/orpc/client";
 import { orpc } from "@/lib/orpc/react";
@@ -48,6 +50,7 @@ export const TeamInvitationRow = ({
   const tErrors = useTranslations("errors");
   const format = useFormatter();
   const router = useRouter();
+  const { copy } = useCopyToClipboard();
 
   const onError = () => toastManager.add({ title: tErrors("generic"), type: "error" });
   const resendMutation = useMutation(
@@ -60,10 +63,7 @@ export const TeamInvitationRow = ({
         }
         // This instance sends no e-mail: the user shares the new link.
         const { url } = await orpcClient.dashboard.team.invitationLink({ id: invitation.id });
-        const copied = await navigator.clipboard
-          ?.writeText(url)
-          .then(() => true)
-          .catch(() => false);
+        const copied = await copy(url);
         toastManager.add({ title: copied ? t("invitationLinkCopied") : url, type: "success" });
       },
       onError,
@@ -95,20 +95,24 @@ export const TeamInvitationRow = ({
     <TeamRow
       data-demo-target="team-pending-invitation"
       avatar={
-        <span
-          aria-hidden
-          className="border-muted-foreground/40 text-muted-foreground flex size-9 shrink-0 items-center justify-center rounded-full border border-dashed text-sm font-medium uppercase"
+        // Not a member yet: an outline drawn dashed, no fill (no colour variant).
+        <IconTile
+          size="md"
+          shape="round"
+          tone="muted"
+          variant={null}
+          className="border-muted-foreground/40 text-muted-foreground edge-s border-dashed text-body-m font-medium uppercase"
         >
           {invitation.email.charAt(0)}
-        </span>
+        </IconTile>
       }
       title={<span className="text-foreground/80">{invitation.email}</span>}
       meta={<span>{meta}</span>}
       status={
         invitation.expired ? (
-          <Badge variant="failed" className="text-xs">{t("expiredBadge")}</Badge>
+          <Badge variant="failed" className="text-body-s">{t("expiredBadge")}</Badge>
         ) : (
-          <Badge variant="pending" className="text-xs">{t("pendingBadge")}</Badge>
+          <Badge variant="pending" className="text-body-s">{t("pendingBadge")}</Badge>
         )
       }
       // An expired link is useless: resending is the one thing to do, so it is in view.

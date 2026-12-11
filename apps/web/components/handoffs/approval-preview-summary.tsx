@@ -8,7 +8,7 @@ import type { ShownPreview } from "@louez/api/services/approval-page";
  * word breaks only when nothing else can.
  */
 export const ApprovalPreviewSummary = ({ preview }: { preview: Pick<ShownPreview, "summary"> }) => (
-  <p className="text-foreground overflow-hidden text-base leading-relaxed font-medium wrap-break-word">
+  <p className="text-foreground overflow-hidden text-body-l font-medium wrap-break-word">
     {preview.summary}
   </p>
 );

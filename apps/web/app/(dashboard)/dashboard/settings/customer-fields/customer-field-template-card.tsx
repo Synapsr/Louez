@@ -29,18 +29,18 @@ export const CustomerFieldTemplateCard = ({
   const t = useTranslations("dashboard.settings.customerFields.templates");
 
   return (
-    <div className="flex h-full flex-col gap-3 rounded-lg border p-3">
-      <div className="flex items-start gap-3">
+    <div className="flex h-full flex-col gap-l corner-m edge-s p-l">
+      <div className="flex items-start gap-l">
         {template.country && (
           <CountryFlag
             country={template.country}
             countryName={template.name}
-            className="mt-0.5 h-4 w-6 shrink-0 rounded-md [&_img]:size-full [&_svg]:size-full"
+            className="mt-xxs h-4 w-6 shrink-0 corner-s [&_img]:size-full [&_svg]:size-full"
           />
         )}
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <p className="text-sm font-semibold">{template.name}</p>
+          <div className="flex flex-wrap items-center gap-x-m gap-y-xs">
+            <p className="text-body-m font-heavy">{template.name}</p>
             {/* Its values go on each rented unit: worth knowing before adding it. */}
             {template.scope === "item" && (
               <Badge variant="secondary" size="sm">
@@ -49,17 +49,17 @@ export const CustomerFieldTemplateCard = ({
               </Badge>
             )}
           </div>
-          <p className="text-muted-foreground text-xs">
+          <p className="text-muted-foreground text-body-s">
             {compact ? t("fieldsCount", { count: template.fields.length }) : template.description}
           </p>
         </div>
       </div>
       {!compact && (
-        <ul className="text-muted-foreground flex-1 space-y-1 text-xs">
+        <ul className="text-muted-foreground flex-1 space-y-xs text-body-s">
           {template.fields.map((field) => {
             const Icon = CUSTOMER_FIELD_TYPE_ICONS[field.type];
             return (
-              <li key={field.key} className="flex items-center gap-2">
+              <li key={field.key} className="flex items-center gap-m">
                 <Icon className="size-3.5 shrink-0" />
                 <span className="truncate">{field.label}</span>
               </li>

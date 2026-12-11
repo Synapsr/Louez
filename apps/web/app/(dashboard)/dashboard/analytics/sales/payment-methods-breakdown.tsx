@@ -67,8 +67,8 @@ export const PaymentMethodsBreakdown = ({
   }));
 
   return (
-    <div className={cn("@container space-y-4", className)}>
-      <div className="bg-muted flex h-2.5 w-full overflow-hidden rounded-full">
+    <div className={cn("@container space-y-xl", className)}>
+      <div className="bg-muted flex h-2.5 w-full overflow-hidden corner-full">
         {methods.map((method) => (
           <div
             key={method.method}
@@ -85,26 +85,26 @@ export const PaymentMethodsBreakdown = ({
           container: the count and share only show when there is room, and the
           amount wraps to its own right-aligned line rather than colliding with
           the label. */}
-      <div className="space-y-2">
+      <div className="space-y-m">
         {methods.map((method) => (
           <div
             key={method.method}
-            className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5"
+            className="flex flex-wrap items-center justify-between gap-x-l gap-y-xxs"
           >
-            <div className="flex min-w-0 items-center gap-2">
+            <div className="flex min-w-0 items-center gap-m">
               <span
                 aria-hidden="true"
                 className={cn(
-                  "size-2.5 shrink-0 rounded-full",
+                  "size-2.5 shrink-0 corner-full",
                   DASHBOARD_ACCENT_FILL[method.accent],
                 )}
               />
-              <span className="truncate text-sm">{method.label}</span>
-              <span className="text-muted-foreground hidden shrink-0 text-xs @min-[22rem]:inline">
+              <span className="truncate text-body-m">{method.label}</span>
+              <span className="text-muted-foreground hidden shrink-0 text-body-s @min-[22rem]:inline">
                 {t("paymentsCount", { count: method.count })}
               </span>
             </div>
-            <div className="ml-auto flex shrink-0 items-center gap-2 text-sm">
+            <div className="ml-auto flex shrink-0 items-center gap-m text-body-m">
               <span className="font-medium tabular-nums">
                 {formatCurrency(method.amount, currency, formatLocale)}
               </span>

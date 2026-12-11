@@ -26,18 +26,18 @@ export const WhatsNewFilters = ({ counts, onValueChange, value }: WhatsNewFilter
     // The row bleeds 4px each side (room for the focus ring), so its cap is
     // the parent's width plus that bleed: capped at `max-w-full` it came out
     // 8px short and scrolled by 4px on every screen.
-    <div className="-mx-1 max-w-[calc(100%+0.5rem)] min-w-0 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <div className="-mx-xs max-w-[calc(100%+0.5rem)] min-w-0 overflow-x-auto px-xs [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       <Tabs
         onValueChange={(next) => {
           if (isWhatsNewFilter(next)) onValueChange(next);
         }}
         value={value}
       >
-        <TabsList className="bg-well max-sm:w-max max-sm:min-w-full max-sm:justify-start">
+        <TabsList className="bg-muted max-sm:w-max max-sm:min-w-full max-sm:justify-start">
           {WHATS_NEW_FILTERS.map((filter) => (
-            <TabsTab className="px-2 text-[13px] sm:h-8 sm:px-3 sm:text-sm" key={filter} value={filter}>
+            <TabsTab className="px-m text-body-m sm:h-8 sm:px-l sm:text-body-m" key={filter} value={filter}>
               {filter === "all" ? t("filters.all") : t(WHATS_NEW_CATEGORIES[filter].labelKey)}
-              <span className="text-muted-foreground dark:in-data-active:text-foreground/80 text-xs font-medium tabular-nums">
+              <span className="text-muted-foreground dark:in-data-active:text-foreground/80 text-body-s font-medium tabular-nums">
                 {counts[filter]}
               </span>
             </TabsTab>

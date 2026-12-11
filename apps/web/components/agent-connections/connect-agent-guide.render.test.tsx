@@ -53,7 +53,7 @@ test("the first step offers the four assistants, one button each, and nothing el
   }
   assert.doesNotMatch(html, /<ol/);
   assert.doesNotMatch(html, /Ajouter à Claude/);
-  assert.doesNotMatch(html, new RegExp(`>${MCP_URL}</code>`));
+  assert.doesNotMatch(html, new RegExp(`value="${MCP_URL}"`));
   assert.doesNotMatch(html, /Ensuite, Louez vous demandera/);
 });
 
@@ -81,7 +81,7 @@ test("choosing Claude shows the button that opens Claude with Louez filled in, i
   assert.match(link, /target="_blank"/);
   assert.match(link, /rel="noopener noreferrer"/);
   // Claude takes the address from the link: no field to copy it from.
-  assert.doesNotMatch(html, new RegExp(`>${MCP_URL}</code>`));
+  assert.doesNotMatch(html, new RegExp(`value="${MCP_URL}"`));
   assert.equal(html.match(/<li>/g)?.length, 3);
   assert.match(html, /Sur un compte Claude Team ou Enterprise/);
   assert.match(html, /Ensuite, Louez vous demandera/);
@@ -90,8 +90,8 @@ test("choosing Claude shows the button that opens Claude with Louez filled in, i
 test("choosing ChatGPT shows the address to copy, then its steps with their link", () => {
   const html = renderStep("chatgpt");
   assert.match(html, />Adresse de connexion</);
-  assert.equal(html.split(`>${MCP_URL}</code>`).length - 1, 1);
-  assert.match(html, />Copier</);
+  assert.equal(html.split(`value="${MCP_URL}"`).length - 1, 1);
+  assert.match(html, /aria-label="Copier"/);
   assert.match(html, /href="https:\/\/chatgpt\.com\/plugins"/);
   assert.doesNotMatch(html, /Ajouter à/);
   assert.ok(html.indexOf(MCP_URL) < html.indexOf("<ol"), "the address comes before the steps");
@@ -111,7 +111,7 @@ test("without OAuth, the guide says so, skips the choice and opens the developer
   assert.match(html, /HTTPS/);
   assert.doesNotMatch(html, /data-assistant=/);
   assert.doesNotMatch(html, /Quel assistant utilisez-vous/);
-  assert.equal(html.split(`>${MCP_URL}</code>`).length - 1, 1);
+  assert.equal(html.split(`value="${MCP_URL}"`).length - 1, 1);
   assert.match(html, /aria-expanded="true"[^>]*>Pour les développeurs/);
   assert.match(html, /Authorization: Bearer/);
 });

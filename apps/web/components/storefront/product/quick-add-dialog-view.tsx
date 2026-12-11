@@ -2,8 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useTranslations } from "next-intl";
-import { Dialog, DialogHeader, DialogPopup, DialogTitle } from "@louez/ui";
-import { cn } from "@louez/utils";
+import { Dialog, DialogHeader, DialogPopup, DialogTitle, Progress } from "@louez/ui";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import type { QuickAddStep } from "./use-quick-add";
 
@@ -70,31 +69,21 @@ export const QuickAddDialogView = ({
       }}
     >
       <DialogPopup initialFocus={autoFocus} finalFocus={autoFocus} className="sm:max-w-3xl">
-        <DialogHeader className="gap-4">
+        <DialogHeader className="gap-xl">
           {/* The onboarding's progress bars: one per step, no words. */}
           {steps.length > 1 && step ? (
-            <div
-              role="progressbar"
+            <Progress
+              segments={steps.length}
+              size="xs"
+              value={current + 1}
               aria-valuemin={1}
-              aria-valuemax={steps.length}
-              aria-valuenow={current + 1}
               aria-valuetext={t(`quickAdd.steps.${STEP_LABEL_KEY[step]}`)}
-              className="flex gap-1.5 sm:pe-6"
-            >
-              {steps.map((entry, index) => (
-                <div
-                  key={entry}
-                  className={cn(
-                    "h-[4px] flex-1 rounded-full transition-colors duration-500",
-                    index <= current ? "bg-foreground" : "bg-border",
-                  )}
-                />
-              ))}
-            </div>
+              className="sm:pe-xxl"
+            />
           ) : null}
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-m">
             <DialogTitle>{title}</DialogTitle>
-            <p className="text-muted-foreground text-sm">{subtitle}</p>
+            <p className="text-muted-foreground text-body-m">{subtitle}</p>
           </div>
         </DialogHeader>
 

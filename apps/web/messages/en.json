@@ -156,6 +156,13 @@
       "selectCustomer": "Select a customer",
       "createCustomer": "Create a customer",
       "createNamed": "Create “{query}”"
+    },
+    "pagination": {
+      "showing": "{start}–{end} of {total}",
+      "perPage": "Per page",
+      "page": "Page {current} of {total}",
+      "previous": "Previous page",
+      "next": "Next page"
     }
   },
   "auth": {
@@ -180,10 +187,14 @@
     "verify": "Verify",
     "verifying": "Verifying...",
     "or": "or",
-    "loginTitle": "Welcome to louez",
-    "loginDescription": "Enter your email to continue. If you don't have an account, one will be created for you.",
+    "loginTitle": "Welcome back",
+    "loginDescription": "Sign in to get back to your bookings and your store.",
     "reeentLoginTitle": "Welcome to louez × <reeent>reeent</reeent>",
     "reeentLoginDescription": "reeent is the storefront, louez is your tool: bookings, payments and calendar are handled here. If you don't have an account, one will be created for you.",
+    "signupTitle": "Create your rental store",
+    "signupDescription": "Bookings, payments and contracts in one place. Start with your email.",
+    "signupLink": "Create my store",
+    "lastUsed": "Last used",
     "linkWillBeSent": "A one-time code will be sent to your email. A password stays optional.",
     "checkEmail": "Check your email",
     "emailSentTo": "A login link has been sent to",
@@ -238,8 +249,8 @@
     "createAccount": "Create an account",
     "noAccountYet": "No account yet?",
     "alreadyHaveAccount": "Already have an account?",
-    "usePasswordInstead": "Sign in with a password instead",
-    "useEmailCodeInstead": "Sign in with an email code instead",
+    "usePassword": "Use a password",
+    "useEmailCode": "Use an email code",
     "passwordLoginDescription": "Sign in with your email and password.",
     "forgotPasswordTitle": "Forgot your password",
     "forgotPasswordDescription": "Enter the email of your account: we'll send you a code to choose a new password.",
@@ -269,15 +280,12 @@
         "waiting": "Confirm on your device…",
         "later": "Maybe later",
         "successTitle": "Your passkey is ready",
-        "successDescription": "It will be offered first the next time you sign in on this browser.",
+        "successDescription": "It will be offered in the email field the next time you sign in.",
         "done": "Continue"
       },
       "login": {
-        "title": "Welcome back",
-        "description": "Sign in with your passkey. Your device will ask you to confirm your identity.",
-        "continue": "Sign in with a passkey",
-        "waiting": "Waiting for your device…",
-        "otherMethod": "Use another method"
+        "continue": "Use a passkey",
+        "waiting": "Waiting for your device…"
       },
       "settings": {
         "title": "Passkeys",
@@ -299,7 +307,8 @@
         "alreadyRegistered": "This passkey is already registered. You can use it to sign in.",
         "reauthenticate": "To protect your account, sign in again before managing your passkeys.",
         "rateLimited": "Too many attempts. Wait a minute before trying again.",
-        "failed": "Unable to use this passkey. Try again or choose another method."
+        "failed": "Unable to use this passkey. Try again or choose another method.",
+        "notFound": "This passkey is no longer recognised. Continue with your email."
       }
     }
   },
@@ -342,8 +351,10 @@
         "description": "Your store is ready. Make a test booking to see what your customers go through."
       },
       "homeCard": {
-        "title": "Test your store as a customer would, nothing is charged.",
-        "dismiss": "Hide"
+        "title": "Test your store as a customer would",
+        "text": "Nothing is charged: you book, then manage the booking here.",
+        "start": "Test my store",
+        "later": "Later"
       },
       "guide": {
         "title": "Test booking",
@@ -490,12 +501,6 @@
         "deadlineDescription": "From September 2026, every French company must be able to receive its invoices electronically.",
         "howItWorks": "Once connected, incoming invoices appear here automatically. You can download them and acknowledge, accept or refuse them.",
         "connectAction": "Set up electronic invoicing"
-      },
-      "pagination": {
-        "total": "{count, plural, =0 {No invoices} one {1 invoice} other {# invoices}}",
-        "page": "Page {current} of {total}",
-        "previous": "Previous page",
-        "next": "Next page"
       },
       "sync": "Sync",
       "syncSuccess": "Invoices synced",
@@ -1263,10 +1268,8 @@
       },
       "planOffer": {
         "title": "With {plan}, you would have saved {savings}",
-        "lineCurrentCommission": "This month: {paid} in commission, versus {price} excl. VAT with {plan}. No commitment.",
-        "linePreviousCommission": "Last month: {paid} in commission, versus {price} excl. VAT with {plan}. No commitment.",
-        "lineCurrentFees": "This month: {paid} in booking fees, versus {price} excl. VAT with {plan}. No commitment.",
-        "linePreviousFees": "Last month: {paid} in booking fees, versus {price} excl. VAT with {plan}. No commitment.",
+        "textPrevious": "Based on last month. No commitment.",
+        "textCurrent": "Based on this month so far. No commitment.",
         "cta": "Switch to {plan}",
         "dismiss": "Hide for 30 days",
         "detailsToggle": "How this is calculated",
@@ -1277,11 +1280,14 @@
         "detailsPlanPrice": "{price} excl. VAT per month",
         "detailsPlanPriceWithVat": "{price} excl. VAT per month, or {priceWithVat} with {vatRate} VAT",
         "detailsSavings": "Savings",
+        "vignettePaid": "Paid",
         "detailsNote": "Calculated with your store's own rates. On a plan, Stripe fees and reeent marketplace fees still apply."
       },
       "nextStep": {
         "firstProduct": {
-          "title": "Put your first product up for rent"
+          "title": "Put your first product up for rent",
+          "text": "A photo and a price are all it takes to start renting.",
+          "withAssistant": "Do it with AI"
         }
       },
       "share": {
@@ -1301,9 +1307,9 @@
       },
       "month": {
         "title": "This month",
-        "revenue": "<strong>{amount}</strong> collected",
-        "reservations": "{count, plural, one {<strong>#</strong> booking} other {<strong>#</strong> bookings}}",
-        "customers": "{count, plural, one {<strong>#</strong> new customer} other {<strong>#</strong> new customers}}",
+        "revenue": "Collected",
+        "reservations": "Bookings",
+        "customers": "New customers",
         "seeAnalytics": "See analytics",
         "growthHint": "Compared with the same date last month"
       },
@@ -1326,7 +1332,10 @@
           "now": "Now",
           "moreProducts": "{count, plural, one {+ # more} other {+ # more}}",
           "productsCount": "{count, plural, one {# item} other {# items}}",
-          "allDone": "All done for today"
+          "allDone": "All done for today",
+          "placeMoved": "Picked up at {from}, returned to {to}",
+          "deliveredTo": "Delivered to {city}",
+          "collectedFrom": "Collected from {city}"
         },
         "quiet": {
           "none": "No upcoming booking for now.",
@@ -1416,6 +1425,7 @@
       "reeentBanner": {
         "start": {
           "title": "Turn on online payment to appear on <reeent>reeent</reeent>",
+          "text": "reeent lists your store as soon as Stripe can take your customers' payments.",
           "action": "Turn on"
         },
         "resume": {
@@ -1433,14 +1443,7 @@
           "title": "Be seen on <reeent>reeent</reeent>, the rental marketplace",
           "text": "Launch offer: 0 € commission for life, {remaining} spots left.",
           "action": "Discover reeent"
-        },
-        "member": {
-          "title": "Your store is on <reeent>reeent</reeent>",
-          "text": "<em>No commission for life</em>, among the first {total, number}",
-          "textRank": "<em>No commission for life</em>, no. {rank, number} of {total, number}",
-          "action": "See my page"
-        },
-        "dismiss": "Hide"
+        }
       },
       "shop": {
         "copy": "Copy link",
@@ -3120,11 +3123,6 @@
       },
       "awaitingResponse": "Awaiting response",
       "itemsCount": "{count, plural, one {# item} other {# items}}",
-      "pagination": {
-        "showing": "Showing {start} to {end} of {total}",
-        "perPage": "Per page",
-        "page": "Page {current} of {total}"
-      },
       "rejectConfirmTitle": "Reject request?",
       "rejectConfirmDescription": "This will reject the reservation request. The customer will be notified by email.",
       "activity": {
@@ -3318,7 +3316,6 @@
         "currencyNotSupported": "Payments in {currency} cannot be recorded: Louez does not count three-decimal currencies.",
         "deleteConfirmTitle": "Delete this payment?",
         "deleteConfirmDescription": "This action is irreversible. The payment will be permanently deleted from history.",
-        "unpaidWarning": "There is still {formattedAmount} to collect on this reservation",
         "allPaid": "All payments have been made",
         "allPaidBadge": "Paid",
         "pendingBadge": "Pending",
@@ -3502,21 +3499,9 @@
         "stripeNotConfiguredDescription": "Configure Stripe in settings to send online payment requests."
       },
       "onlinePayment": {
-        "title": "Online Payment",
         "received": "Received",
-        "pending": "Pending",
         "paymentInProgress": "Payment in progress",
-        "paymentInProgressDescription": "Customer has been redirected to the payment page. Waiting for confirmation.",
-        "rentalPayment": "Rental payment",
-        "paidOn": "Paid on",
-        "cardSavedForDeposit": "Card saved for deposit",
-        "cardNotSaved": "The card could not be saved. The customer will need to provide another payment method for the deposit.",
-        "transactionId": "Transaction"
-      },
-      "paymentStatus": {
-        "paid": "Paid",
-        "unpaid": "Unpaid",
-        "partial": "Partial"
+        "paymentInProgressDescription": "Customer has been redirected to the payment page. Waiting for confirmation."
       },
       "paymentInProgress": "Payment in progress",
       "paymentBadge": {
@@ -3878,13 +3863,6 @@
         "upcoming": "Upcoming / ongoing",
         "past": "Past",
         "showAllPast": "View all {count} reservations"
-      },
-      "pagination": {
-        "showing": "{from}–{to} of {total}",
-        "perPage": "Per page",
-        "previous": "Previous page",
-        "next": "Next page",
-        "pageOf": "Page {page} of {pages}"
       }
     },
     "calendar": {
@@ -6792,9 +6770,6 @@
           "statusConverted": "Converted",
           "statusValidated": "Validated",
           "statusNotConverted": "Not converted",
-          "pagination": "Page {page} of {totalPages}",
-          "previousPage": "Previous page",
-          "nextPage": "Next page",
           "transcriptTitle": "Conversation",
           "transcriptError": "Unable to load this conversation",
           "channelPhone": "Phone call",
@@ -7948,9 +7923,6 @@
           "pending": "Pending",
           "failed": "Failed"
         },
-        "pagination": "Page {page} of {totalPages}",
-        "previousPage": "Previous page",
-        "nextPage": "Next page",
         "showMore": "Show more",
         "monthlyRenewal": "Renewed on the 1st of each month",
         "monthlyUsedValue": "<value>{used}</value> of {included} used"
@@ -8187,12 +8159,11 @@
       },
       "homeCard": {
         "title": "Get your first customers",
-        "lines": {
-          "share_contacts": "Get your first customers: start by telling the people close to you.",
-          "qr_poster": "Get your first customers: put a QR code up in your shop.",
-          "google_business": "Get your first customers: add your link to Google Maps."
+        "actions": {
+          "share_contacts": "Tell my contacts",
+          "qr_poster": "Get my QR code",
+          "google_business": "Add me to Google Maps"
         },
-        "action": "Continue",
         "dismiss": "Hide"
       },
       "ai": {
@@ -9205,13 +9176,6 @@
       "acceptCgvRich": "I accept the <terms>rental terms and conditions</terms>",
       "returningCustomer": {
         "loginLink": "Already have an account? <signin>Sign in</signin>",
-        "prompt": "Already a customer?",
-        "sendCode": "Send me a code",
-        "codeSent": "Code sent to {email}",
-        "codeLabel": "Verification code",
-        "cancel": "Cancel",
-        "resend": "Resend",
-        "verifying": "Verifying…",
         "signedInAs": "Signed in as {name}",
         "notYou": "Not you?"
       },
@@ -11074,7 +11038,8 @@
       "infoLabel": "Learn more",
       "action": "Connect",
       "dismiss": "Hide",
-      "tileTitle": "Set up your store with AI"
+      "tileTitle": "Set up your store with AI",
+      "tileText": "Claude, ChatGPT or Mistral Vibe adds your products and sets your prices for you."
     },
     "declaredBy": "Name declared by {origin}",
     "declaredByItself": "Name declared by the app (registered dynamically)",

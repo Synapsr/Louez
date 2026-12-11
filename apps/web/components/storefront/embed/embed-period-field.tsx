@@ -41,11 +41,15 @@ export const EmbedPeriodField = ({
   const lift = reduceMotion ? 0 : 8;
 
   return (
-    <div className="flex min-w-0 flex-col gap-1.5">
-      <span className="text-xs font-medium text-muted-foreground">{label}</span>
+    <div className="flex min-w-0 flex-col gap-s">
+      <span className="text-body-s font-medium text-muted-foreground">{label}</span>
       <div
         className={cn(
-          "flex h-12 min-w-0 overflow-hidden rounded-xl border bg-background text-sm font-semibold transition-[border-color,box-shadow,color] duration-200 lg:h-11",
+          "flex h-12 min-w-0 overflow-hidden",
+          "corner-l edge-s",
+          "text-body-m font-heavy",
+          "bg-background transition-[border-color,box-shadow,color] duration-200",
+          "lg:h-11",
           empty && "text-foreground/60",
           active ? "border-primary ring-3 ring-primary/15" : "hover:border-foreground/30",
         )}
@@ -55,7 +59,10 @@ export const EmbedPeriodField = ({
           aria-pressed={active === "date"}
           onClick={() => onTap("date")}
           className={cn(
-            "flex min-w-0 flex-1 items-center gap-2 px-3 text-left transition-colors duration-150",
+            "flex min-w-0 flex-1 items-center gap-m",
+            "px-l",
+            "text-left",
+            "transition-colors duration-150",
             active === "date" ? "bg-primary/10" : "hover:bg-muted/60",
           )}
         >
@@ -76,7 +83,7 @@ export const EmbedPeriodField = ({
             </AnimatePresence>
           </span>
         </button>
-        <span aria-hidden className="my-2 w-px shrink-0 bg-border" />
+        <span aria-hidden className="my-m w-px shrink-0 bg-border" />
         <button
           type="button"
           // A time without a day means nothing: the day comes first.
@@ -84,7 +91,11 @@ export const EmbedPeriodField = ({
           aria-pressed={active === "time"}
           onClick={() => onTap("time")}
           className={cn(
-            "flex shrink-0 items-center gap-1.5 px-3 tabular-nums transition-colors duration-150 disabled:cursor-default",
+            "flex shrink-0 items-center gap-s",
+            "px-l",
+            "tabular-nums",
+            "transition-colors duration-150",
+            "disabled:cursor-default",
             active === "time" ? "bg-primary/10" : "enabled:hover:bg-muted/60",
           )}
         >

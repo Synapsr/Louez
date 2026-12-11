@@ -9,7 +9,6 @@ import {
   AlertTriangle,
   Check,
   ChevronsUpDown,
-  Loader2,
   Package,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -17,6 +16,7 @@ import { useTranslations } from 'next-intl';
 import { toastManager } from '@louez/ui';
 import { Button } from '@louez/ui';
 import { Badge } from '@louez/ui';
+import { Spinner } from '@louez/ui';
 import {
   AlertDialog,
   AlertDialogClose,
@@ -24,7 +24,6 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
-  AlertDialogIcon,
   AlertDialogTitle,
 } from '@louez/ui';
 import {
@@ -401,32 +400,32 @@ export function UnitAssignmentSelector({
 
   if (isLoading) {
     return (
-      <div className="text-muted-foreground mt-2 flex items-center gap-2 text-sm">
-        <Loader2 className="h-3 w-3 animate-spin" />
+      <div className="text-muted-foreground mt-m flex items-center gap-m text-body-m">
+        <Spinner aria-hidden className="h-3 w-3" />
         <span>{tCommon('loading')}</span>
       </div>
     );
   }
 
   return (
-    <div className="bg-muted/50 mt-2 space-y-3 rounded-xl p-3.5">
+    <div className="bg-muted mt-m space-y-l corner-l p-xl">
       {/* Header with status badge */}
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-m">
           <Package className="text-muted-foreground h-4 w-4" />
           <div className="flex flex-col">
-            <span className="text-sm font-medium">{t('title')}</span>
-            <span className="text-muted-foreground text-xs">{productName}</span>
+            <span className="text-body-m font-medium">{t('title')}</span>
+            <span className="text-muted-foreground text-body-s">{productName}</span>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-m">
           {allAssigned ? (
             <Badge variant="success" className="">
-              <CheckSolidIcon className="mr-1 h-3 w-3" />
+              <CheckSolidIcon className="mr-xs h-3 w-3" />
               {t('allAssigned')}
             </Badge>
           ) : noneAssigned ? (
-            <Badge variant="expired" className="">
+            <Badge variant="secondary" className="">
               {t('noneAssigned')}
             </Badge>
           ) : (
@@ -438,13 +437,13 @@ export function UnitAssignmentSelector({
       </div>
 
       {lineAttributes.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-muted-foreground text-xs">
+        <div className="flex flex-wrap items-center gap-m">
+          <span className="text-muted-foreground text-body-s">
             {t('optionsLabel')}
           </span>
-          <div className="flex flex-wrap gap-1">
+          <div className="flex flex-wrap gap-xs">
             {lineAttributes.map((attr) => (
-              <Badge key={attr.key} variant="expired" className="text-xs">
+              <Badge key={attr.key} variant="secondary" className="text-body-s">
                 {attr.label}: {attr.value ?? tReservations('openChoice')}
               </Badge>
             ))}
@@ -453,15 +452,15 @@ export function UnitAssignmentSelector({
       )}
 
       {/* Unit slots */}
-      <div className="space-y-2">
+      <div className="space-y-m">
         {Array.from({ length: quantity }).map((_, index) => {
           const selectedUnitId = selectedUnitIds[index] || '';
           const selectedUnit = selectedUnitId ? getUnit(selectedUnitId) : null;
           const availableForSlot = getAvailableForSlot(index);
 
           return (
-            <div key={index} className="flex items-center gap-2">
-              <span className="text-muted-foreground w-16 text-xs">
+            <div key={index} className="flex items-center gap-m">
+              <span className="text-muted-foreground w-16 text-body-s">
                 {t('unit', { number: index + 1 })}
               </span>
               <Popover
@@ -477,7 +476,7 @@ export function UnitAssignmentSelector({
                       role="combobox"
                       aria-expanded={openPopovers[index]}
                       className={cn(
-                        'flex-1 justify-between font-normal',
+                        'flex-1 justify-between font-regular',
                         !selectedUnit && 'text-muted-foreground',
                       )}
                       disabled={isPending}
@@ -485,7 +484,7 @@ export function UnitAssignmentSelector({
                   }
                 >
                   {selectedUnit ? (
-                    <span className="flex items-center gap-2">
+                    <span className="flex items-center gap-m">
                       <span className="font-medium">
                         {selectedUnit.identifier}
                       </span>
@@ -498,7 +497,7 @@ export function UnitAssignmentSelector({
                               }
                             />
                             <TooltipContent>
-                              <p className="max-w-[200px] text-xs">
+                              <p className="max-w-[200px] text-body-s">
                                 {selectedUnit.notes}
                               </p>
                             </TooltipContent>
@@ -509,9 +508,9 @@ export function UnitAssignmentSelector({
                   ) : (
                     t('selectUnit')
                   )}
-                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                  <ChevronsUpDown className="ml-m h-4 w-4 shrink-0 opacity-50" />
                 </PopoverTrigger>
-                <PopoverContent className="w-[280px] p-0" align="start">
+                <PopoverContent className="w-[280px] p-zero" align="start">
                   <Command open items={availableForSlot}>
                     <CommandInput placeholder={t('selectUnit')} />
                     <CommandEmpty>{t('noUnitsAvailable')}</CommandEmpty>
@@ -537,7 +536,7 @@ export function UnitAssignmentSelector({
                           >
                             <Check
                               className={cn(
-                                'mr-2 h-4 w-4',
+                                'mr-m h-4 w-4',
                                 selectedUnitId === unit.id
                                   ? 'opacity-100'
                                   : 'opacity-0',
@@ -548,7 +547,7 @@ export function UnitAssignmentSelector({
                                 {unit.identifier}
                               </span>
                               {unit.notes && (
-                                <span className="text-muted-foreground line-clamp-1 text-xs">
+                                <span className="text-muted-foreground line-clamp-1 text-body-s">
                                   {unit.notes}
                                 </span>
                               )}
@@ -566,9 +565,9 @@ export function UnitAssignmentSelector({
       </div>
 
       {/* Footer with the suggestion action */}
-      <div className="flex items-center justify-between pt-1">
-        <div className="space-y-0.5">
-          <p className="text-muted-foreground text-xs">{t('optional')}</p>
+      <div className="flex items-center justify-between pt-xs">
+        <div className="space-y-xxs">
+          <p className="text-muted-foreground text-body-s">{t('optional')}</p>
         </div>
         {!allAssigned && availableUnits.length > 0 && (
           <Button
@@ -589,10 +588,7 @@ export function UnitAssignmentSelector({
         }}
       >
         <AlertDialogContent>
-          <AlertDialogHeader sky="blue">
-            <AlertDialogIcon tone="warning">
-              <AlertTriangle />
-            </AlertDialogIcon>
+          <AlertDialogHeader sky="lagon" layout="hero" heroKey={<AlertTriangle />}>
             <AlertDialogTitle>{t('bufferConflictTitle')}</AlertDialogTitle>
             <AlertDialogDescription>
               {t('bufferConflictDescription', {

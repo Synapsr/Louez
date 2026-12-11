@@ -11,6 +11,8 @@
     "**/node_modules/**",
     "**/routeTree.gen.ts",
     "**/*.generated.ts",
+    "**/*.min.js",
+    "**/*.matiere.json",
     "packages/db/src/migrations/**"
   ]
 }

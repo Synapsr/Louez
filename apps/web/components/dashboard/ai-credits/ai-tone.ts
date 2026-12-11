@@ -1,6 +1,6 @@
 /**
  * The accents of the surfaces that belong to the AI (the AI credits page).
- * The AI's colour lives in its Lumière (Prisme); in the interface it speaks
+ * The AI's colour lives in its sky (the Prune Ciel); in the interface it speaks
  * the back office's three roles like every page: what is put forward (inks,
  * links, washes, markers, focus) is Outremer; what carries a state (success,
  * errors, Low / Used up) keeps its own semantic colour. The names stay so

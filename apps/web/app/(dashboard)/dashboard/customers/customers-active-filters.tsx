@@ -27,15 +27,15 @@ export const CustomersActiveFilters = ({
   if (filters.length === 0) return null;
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-m">
       {filters.map((filter) => (
-        <Badge key={filter.key} variant="secondary" className="gap-1 pr-1">
+        <Badge key={filter.key} variant="secondary" className="gap-xs pr-xs">
           {filter.label}
           <button
             type="button"
             aria-label={`${t("remove")} : ${filter.label}`}
             // A 44 px touch area around the small cross, on touch screens.
-            className="hover:bg-background/60 relative rounded-lg p-0.5 pointer-coarse:after:absolute pointer-coarse:after:top-1/2 pointer-coarse:after:left-1/2 pointer-coarse:after:size-11 pointer-coarse:after:-translate-x-1/2 pointer-coarse:after:-translate-y-1/2"
+            className="hover:bg-background/60 relative corner-m p-xxs pointer-coarse:after:absolute pointer-coarse:after:top-1/2 pointer-coarse:after:left-1/2 pointer-coarse:after:size-11 pointer-coarse:after:-translate-x-1/2 pointer-coarse:after:-translate-y-1/2"
             onClick={() => onRemove(filter.key)}
           >
             <X className="size-3" />

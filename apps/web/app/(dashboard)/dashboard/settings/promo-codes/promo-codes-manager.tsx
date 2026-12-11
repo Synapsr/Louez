@@ -26,7 +26,7 @@ import {
 import { TagIcon } from "@louez/ui/icons";
 
 import { SettingsSection } from "@/components/dashboard/settings-section";
-import { EmptyState } from "@/components/ui/empty-state";
+import { DashboardEmptyState } from "@/components/dashboard/shared/dashboard-empty-state";
 
 import { togglePromoCode, deletePromoCode } from "./actions";
 import { PromoCodeFormDialog } from "./promo-code-form";
@@ -182,7 +182,7 @@ export function PromoCodesManager({ codes, currency, readOnly = false }: PromoCo
       {codes.length === 0 ? (
         // The page title already names the list: the empty card needs no header.
         <SettingsSection>
-          <EmptyState
+          <DashboardEmptyState
             icon={TagIcon}
             title={t("noPromoCodes")}
             description={t("noPromoCodesDescription")}
@@ -196,18 +196,18 @@ export function PromoCodesManager({ codes, currency, readOnly = false }: PromoCo
             const dateRange = formatDateRange(code);
 
             return (
-              <div key={code.id} className="flex items-start justify-between gap-3">
-                <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <code className="bg-well rounded px-2 py-0.5 text-sm font-semibold break-all">
+              <div key={code.id} className="flex items-start justify-between gap-l">
+                <div className="min-w-0 flex-1 space-y-xs">
+                  <div className="flex flex-wrap items-center gap-m">
+                    <code className="bg-muted corner-s px-m py-xxs text-body-m font-heavy break-all">
                       {code.code}
                     </code>
                     <StatusBadge status={status} />
-                    <span className="text-primary-ink text-sm font-medium">
+                    <span className="text-primary-ink text-body-m font-medium">
                       -{formatValue(code)}
                     </span>
                   </div>
-                  <div className="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+                  <div className="text-muted-foreground flex flex-wrap items-center gap-x-xl gap-y-xs text-body-m">
                     <span>
                       {t("usageLabel")}: {formatUsage(code)}
                     </span>
@@ -219,7 +219,7 @@ export function PromoCodesManager({ codes, currency, readOnly = false }: PromoCo
                     {dateRange && <span>{dateRange}</span>}
                   </div>
                   {code.description && (
-                    <p className="text-muted-foreground line-clamp-2 text-sm italic">
+                    <p className="text-muted-foreground line-clamp-2 text-body-m italic">
                       {code.description}
                     </p>
                   )}
@@ -231,7 +231,7 @@ export function PromoCodesManager({ codes, currency, readOnly = false }: PromoCo
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="-my-1 shrink-0"
+                        className="-my-xs shrink-0"
                         aria-label={`${tCommon("actions")} ${code.code}`}
                       />
                     }

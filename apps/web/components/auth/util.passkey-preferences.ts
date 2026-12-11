@@ -1,4 +1,3 @@
-const PREFERRED_KEY = "louez:passkey-preferred:v1";
 // v1 recorded an appearance, not a dismissal. Do not let that passive marker
 // suppress the new non-modal invitation when the user never chose “Later”.
 const PROMPT_PREFIX = "louez:passkey-prompt:v2:";
@@ -11,24 +10,6 @@ const browserStorage = (): PreferenceStorage | null => {
     return typeof window === "undefined" ? null : window.localStorage;
   } catch {
     return null;
-  }
-};
-
-/** A UI hint only: no email, credential identifier, or authorization lives here. */
-export const prefersPasskey = (storage = browserStorage()): boolean => {
-  try {
-    return storage?.getItem(PREFERRED_KEY) === "1";
-  } catch {
-    return false;
-  }
-};
-
-export const rememberPasskey = (enabled: boolean, storage = browserStorage()): void => {
-  try {
-    if (enabled) storage?.setItem(PREFERRED_KEY, "1");
-    else storage?.removeItem(PREFERRED_KEY);
-  } catch {
-    // A blocked preference must never prevent signing in.
   }
 };
 

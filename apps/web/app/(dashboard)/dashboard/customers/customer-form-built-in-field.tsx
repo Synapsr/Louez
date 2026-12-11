@@ -69,7 +69,7 @@ export const CustomerFormBuiltInField = ({
           {(field) => {
             const owner = emailOwner?.email === field.state.value ? emailOwner : null;
             return (
-              <div className="grid min-w-0 gap-2">
+              <div className="grid min-w-0 gap-m">
                 <field.Input
                   type="email"
                   label={t("email")}
@@ -173,7 +173,7 @@ export const CustomerFormBuiltInField = ({
       return (
         <form.Field name="socialLinks">
           {(field) => (
-            <div className="flex min-w-0 flex-col gap-2">
+            <div className="flex min-w-0 flex-col gap-m">
               <Label>{t("socialSection")}</Label>
               <SocialLinksInput value={field.state.value} onChange={field.handleChange} />
             </div>

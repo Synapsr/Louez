@@ -72,7 +72,7 @@ export const StripePayoutList = ({ className, payouts }: StripePayoutListProps) 
   const t = useTranslations("dashboard.settings.payments.finances");
 
   return (
-    <ul className={cn("divide-border/70 divide-y border-y", className)}>
+    <ul className={cn("divide-border/70 divide-y edge-y-s", className)}>
       {payouts.map((payout) => {
         const payoutDate = formatPayoutDate(
           payout.status,
@@ -84,14 +84,19 @@ export const StripePayoutList = ({ className, payouts }: StripePayoutListProps) 
         return (
           <li
             key={payout.id}
-            className="flex items-center justify-between gap-3 py-3"
+            className="flex items-center justify-between gap-l py-l"
           >
             <div className="min-w-0">
-              <p className="font-semibold tabular-nums">
+              <p className="font-heavy tabular-nums">
                 {formatStripeAmount(payout.amount, payout.currency, locale)}
               </p>
-              <div className="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-                <span className="inline-flex items-center gap-1">
+              <div className={cn(
+                "flex flex-wrap items-center gap-x-m gap-y-xs",
+                "mt-xs",
+                "text-body-s",
+                "text-muted-foreground",
+              )}>
+                <span className="inline-flex items-center gap-xs">
                   <ClockIcon className="size-3.5" />
                   {t(`payoutDates.${payoutDate.key}`, { date: payoutDate.date })}
                 </span>

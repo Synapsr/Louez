@@ -75,7 +75,7 @@ export function PriceDurationInput({
   }
 
   return (
-    <div className={cn("flex items-center gap-2", className)}>
+    <div className={cn("flex items-center gap-m", className)}>
       <InputPrice
         value={parseFloat(value.price.replace(",", ".")) || 0}
         onValueCommitted={(price) => handleChange({ ...value, price: String(price) })}
@@ -89,7 +89,7 @@ export function PriceDurationInput({
         className="w-32"
       />
 
-      <span className="text-muted-foreground text-sm">/</span>
+      <span className="text-muted-foreground text-body-m">/</span>
 
       <InputDuration
         value={value.duration}

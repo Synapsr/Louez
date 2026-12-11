@@ -13,7 +13,6 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -23,6 +22,7 @@ import {
   RadioGroup,
   StepContent,
 } from "@louez/ui";
+import { FieldError } from "@louez/ui/components/field";
 import { cn } from "@louez/utils";
 
 import { LOW_BALANCE_CREDITS } from "@/components/dashboard/ai-credits/util.ai-credits";
@@ -148,21 +148,18 @@ export const AiCreditsAutoTopupDialog = ({
     <Dialog open={open} onOpenChange={(next) => !saving && onOpenChange(next)}>
       <DialogPopup className="sm:max-w-lg">
         <form onSubmit={handleSubmit} className="contents" noValidate>
-          <DialogHeader sky="pink" className="gap-4">
-            <DialogIcon tone="ai">
-              <RefreshCw />
-            </DialogIcon>
+          <DialogHeader sky="prune" layout="hero" heroKey={<RefreshCw />}>
             <DialogTitle>{t("autoTopup.title")}</DialogTitle>
             <DialogDescription>{t("autoTopup.description")}</DialogDescription>
             {/* One bar per step, lit up to the current one; the steps are
                 named for assistive technologies, the current one marked. */}
-            <ol className="flex gap-1.5 self-stretch">
+            <ol className="mt-m flex gap-s">
               {STEPS.map((id, index) => (
                 <li
                   key={id}
                   aria-current={index === step ? "step" : undefined}
                   className={cn(
-                    "h-1 flex-1 rounded-full transition-colors duration-500 motion-reduce:transition-none",
+                    "h-1 flex-1 corner-full transition-colors duration-500 motion-reduce:transition-none",
                     index <= step ? "bg-foreground" : "bg-muted-foreground/70",
                   )}
                 >
@@ -173,13 +170,13 @@ export const AiCreditsAutoTopupDialog = ({
           </DialogHeader>
 
           <DialogPanel>
-            <StepContent key={step} direction={direction} className="space-y-4">
+            <StepContent key={step} direction={direction} className="space-y-xl">
               {stepId === "threshold" && (
-                <div className="space-y-2">
-                  <Label htmlFor={THRESHOLD_ID} className="text-[15px] leading-snug font-medium">
+                <div className="space-y-m">
+                  <Label htmlFor={THRESHOLD_ID} className="text-body-m font-medium">
                     {stepTitles[0]}
                   </Label>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-m">
                     <Input
                       id={THRESHOLD_ID}
                       type="number"
@@ -200,46 +197,46 @@ export const AiCreditsAutoTopupDialog = ({
                       }
                       className={cn("w-28 tabular-nums", FIRM_FIELD)}
                     />
-                    <span className="text-muted-foreground text-sm">{t("creditsUnit")}</span>
+                    <span className="text-muted-foreground text-body-m">{t("creditsUnit")}</span>
                   </div>
                   {thresholdError && (
-                    <p id={THRESHOLD_ERROR_ID} role="alert" className="text-destructive text-sm">
+                    <FieldError id={THRESHOLD_ERROR_ID} role="alert">
                       {thresholdError}
-                    </p>
+                    </FieldError>
                   )}
-                  <p id={THRESHOLD_HINT_ID} className="text-muted-foreground text-sm tabular-nums">
+                  <p
+                    id={THRESHOLD_HINT_ID}
+                    className="text-muted-foreground text-body-m tabular-nums"
+                  >
                     {t("autoTopup.thresholdHint", { count: LOW_BALANCE_CREDITS })}
                   </p>
                 </div>
               )}
 
               {stepId === "pack" && (
-                <div className="space-y-3">
-                  <p
-                    id="ai-credits-auto-pack-label"
-                    className="text-[15px] leading-snug font-medium"
-                  >
+                <div className="space-y-l">
+                  <p id="ai-credits-auto-pack-label" className="text-body-m font-medium">
                     {stepTitles[1]}
                   </p>
                   <RadioGroup
                     aria-labelledby="ai-credits-auto-pack-label"
                     value={String(pack)}
                     onValueChange={(value) => setPack(Number(value))}
-                    className="gap-2"
+                    className="gap-m"
                   >
                     {packages.map((item, index) => {
                       const savings = packSavingsPercent(item, packages);
                       return (
                         <label
                           key={`${item.credits}-${item.priceCents}`}
-                          className="bg-card ring-border not-has-data-checked:hover:ring-foreground/20 has-data-checked:ring-primary has-focus-visible:ring-ring/50 flex min-h-14 cursor-pointer items-center gap-3 rounded-xl px-3.5 py-3 ring-1 transition-[box-shadow] duration-150 ring-inset has-data-checked:ring-2 has-focus-visible:ring-[3px]"
+                          className="bg-card ring-border not-has-data-checked:hover:ring-foreground/20 has-data-checked:ring-primary has-focus-visible:ring-ring/50 flex min-h-14 cursor-pointer items-center gap-l corner-l px-xl py-l ring-1 transition-[box-shadow] duration-150 ring-inset has-data-checked:ring-2 has-focus-visible:ring-[3px]"
                         >
                           <Radio value={String(index)} className={FIRM_RADIO} />
-                          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                            <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                              <span className="text-sm font-semibold tabular-nums">
+                          <span className="flex min-w-0 flex-1 flex-col gap-xxs">
+                            <span className="flex flex-wrap items-center gap-x-m gap-y-xs">
+                              <span className="text-body-m font-heavy tabular-nums">
                                 {format.number(item.credits)}{" "}
-                                <span className="text-muted-foreground font-normal">
+                                <span className="text-muted-foreground font-regular">
                                   {t("topup.credits")}
                                 </span>
                               </span>
@@ -249,7 +246,7 @@ export const AiCreditsAutoTopupDialog = ({
                                 </Badge>
                               )}
                             </span>
-                            <span className="text-muted-foreground text-xs tabular-nums">
+                            <span className="text-muted-foreground text-body-s tabular-nums">
                               {t("topup.perCredit", {
                                 amount: formatUnitPrice(packUnitCents(item)),
                               })}
@@ -258,7 +255,7 @@ export const AiCreditsAutoTopupDialog = ({
                               )}
                             </span>
                           </span>
-                          <span className="shrink-0 text-sm font-semibold tabular-nums">
+                          <span className="shrink-0 text-body-m font-heavy tabular-nums">
                             {formatPrice(item.priceCents)}
                           </span>
                         </label>
@@ -269,21 +266,17 @@ export const AiCreditsAutoTopupDialog = ({
               )}
 
               {stepId === "confirm" && selected && (
-                <div className="space-y-4">
-                  <p aria-live="polite" className="text-base leading-relaxed text-pretty">
+                <div className="space-y-xl">
+                  <p aria-live="polite" className="text-body-l text-pretty">
                     <AutoTopupSummary threshold={Math.trunc(Number(threshold))} pack={selected} />
                   </p>
                   {!hasBillingCustomer && (
-                    <p className="text-muted-foreground flex items-start gap-2 text-sm">
-                      <CreditCard aria-hidden className="mt-0.5 size-4 shrink-0" />
+                    <p className="text-muted-foreground flex items-start gap-m text-body-m">
+                      <CreditCard aria-hidden className="mt-xxs size-4 shrink-0" />
                       {t("autoTopup.noCard")}
                     </p>
                   )}
-                  {error && (
-                    <p role="alert" className="text-destructive text-sm">
-                      {t("topup.errors.generic")}
-                    </p>
-                  )}
+                  {error && <FieldError role="alert">{t("topup.errors.generic")}</FieldError>}
                 </div>
               )}
             </StepContent>
@@ -291,7 +284,7 @@ export const AiCreditsAutoTopupDialog = ({
 
           <DialogFooter>
             {step === 0 ? (
-              <DialogClose render={<Button type="button" variant="ghost" className="sm:mr-auto" />}>
+              <DialogClose render={<Button type="button" variant="ghost" />}>
                 {tCommon("cancel")}
               </DialogClose>
             ) : (

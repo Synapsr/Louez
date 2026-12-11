@@ -10,12 +10,13 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { cn } from "@louez/utils";
+import { IconTile, type IconTileProps } from "@louez/ui/components/icon-tile";
 
 import { useFormatMoney } from "@/hooks/use-format-money";
 import {
-  RESERVATION_STATUS_TONE_CLASS,
+  RESERVATION_STATUS_BADGE_VARIANT,
   type ReservationStatus,
+  type ReservationStatusBadgeVariant,
 } from "@/components/storefront/account/reservation-status.constants";
 import type { CheckoutFailure } from "@/lib/reservations/util.checkout-failure";
 
@@ -46,8 +47,19 @@ const STATUS_ICON: Record<ReservationStatus, typeof ClockIcon> = {
   declined: XCircleIcon,
 };
 
+/** The status tile takes the tone of the status badge beside it. */
+const TILE_TONE: Record<ReservationStatusBadgeVariant, IconTileProps["tone"]> = {
+  pending: "pending",
+  success: "success",
+  progress: "progress",
+  tertiary: "muted",
+  failed: "error",
+  submitted: "submitted",
+  expired: "muted",
+};
+
 /**
- * Status disc, one title, one line: where the reservation stands and what
+ * Status tile, one title, one line: where the reservation stands and what
  * happens next. Sits in the page's status bar, so it brings no card of its own.
  * A confirmed reservation reads its balance: all set once nothing remains, a
  * balance due with its amount once part of it is paid.
@@ -68,11 +80,11 @@ export const ReservationStatusCard = ({
   const balanceDue = status === "confirmed" && rentalPaid > 0 && rentalDue > 0;
 
   const Icon = paymentRequired ? AlertCircleIcon : STATUS_ICON[status];
-  const toneClass = paymentRequired
-    ? "bg-warning/12 text-warning"
+  const tileTone: IconTileProps["tone"] = paymentRequired
+    ? "warning"
     : allSet
-      ? "bg-success/12 text-success"
-      : RESERVATION_STATUS_TONE_CLASS[status];
+      ? "success"
+      : TILE_TONE[RESERVATION_STATUS_BADGE_VARIANT[status]];
 
   const title = checkoutFailure
     ? t("status.checkoutFailed")
@@ -116,20 +128,16 @@ export const ReservationStatusCard = ({
       : null;
 
   return (
-    <div className="flex min-w-0 items-center gap-3">
-      <div
-        aria-hidden
-        className={cn(
-          "flex size-10 shrink-0 items-center justify-center rounded-full [&_svg]:size-5",
-          toneClass,
-        )}
-      >
+    <div className="flex min-w-0 items-center gap-l">
+      <IconTile size="lg" shape="round" tone={tileTone}>
         <Icon />
-      </div>
+      </IconTile>
       <div className="min-w-0">
-        <p className="font-semibold leading-snug">{title}</p>
-        {nextStep ? <p className="text-pretty text-sm text-muted-foreground">{nextStep}</p> : null}
-        <p className="text-pretty text-sm text-muted-foreground">{description}</p>
+        <p className="font-heavy">{title}</p>
+        {nextStep ? (
+          <p className="text-pretty text-body-m text-muted-foreground">{nextStep}</p>
+        ) : null}
+        <p className="text-pretty text-body-m text-muted-foreground">{description}</p>
       </div>
     </div>
   );

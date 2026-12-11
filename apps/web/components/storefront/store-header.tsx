@@ -79,24 +79,24 @@ export const StoreHeader = ({
       data-slot="store-header"
       data-variant={variant}
       className={cn(
-        "sticky top-0 z-40 border-b bg-background transition-colors duration-200",
+        "sticky top-0 z-40 edge-b-s bg-background transition-colors duration-200",
         scrolled ? "border-border" : "border-transparent",
       )}
     >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl px-xl sm:px-xxl lg:px-[calc(var(--space-xxl)*4/3)]">
         <div
           className={cn(
-            "flex flex-wrap items-center gap-x-2 md:h-18 md:flex-nowrap md:gap-x-3",
-            showCapsule ? "py-3 md:py-0" : "h-14 md:h-16",
+            "flex flex-wrap items-center gap-x-m md:h-18 md:flex-nowrap md:gap-x-l",
+            showCapsule ? "py-l md:py-zero" : "h-14 md:h-16",
           )}
         >
-          <div className="order-1 flex h-11 min-w-0 items-center gap-2 md:h-auto">
+          <div className="order-1 flex h-11 min-w-0 items-center gap-m md:h-auto">
             {websiteUrl ? (
               <a
                 href={websiteUrl}
                 rel="noopener noreferrer"
                 aria-label={t("header.backToWebsite")}
-                className="flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none max-md:w-9 max-md:justify-center md:px-3 md:text-sm md:font-medium"
+                className="flex h-9 shrink-0 items-center gap-s corner-full edge-s border-border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none max-md:w-9 max-md:justify-center md:px-l md:text-body-m md:font-medium"
               >
                 <ArrowLeftIcon aria-hidden className="size-4" />
                 <span className="hidden md:inline">{t("header.backToWebsite")}</span>
@@ -114,7 +114,7 @@ export const StoreHeader = ({
 
           {variant === "compact" ? (
             showSecurePayment ? (
-              <div className="order-2 ml-auto flex items-center gap-1.5 text-xs text-muted-foreground">
+              <div className="order-2 ml-auto flex items-center gap-s text-body-s text-muted-foreground">
                 <LockIcon aria-hidden className="size-4" />
                 <span className="hidden sm:inline">{t("header.secure")}</span>
               </div>
@@ -131,7 +131,7 @@ export const StoreHeader = ({
                   )}
                 >
                   <div className="min-h-0 overflow-hidden md:overflow-visible">
-                    <div className="pt-2 md:pt-0">
+                    <div className="pt-m md:pt-zero">
                       {searchControl ?? (
                         <HeaderSearchCapsule rules={periodRules} className="w-full" />
                       )}
@@ -141,13 +141,13 @@ export const StoreHeader = ({
               ) : null}
               <nav
                 aria-label={t("header.menu")}
-                className="order-2 ml-auto flex items-center gap-1 md:order-3"
+                className="order-2 ml-auto flex items-center gap-xs md:order-3"
               >
                 {phone ? (
                   <a
                     href={`tel:${phone}`}
                     aria-label={t("header.call")}
-                    className="flex size-12 items-center justify-center rounded-full text-foreground transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    className="flex size-12 items-center justify-center corner-full text-foreground transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                   >
                     <PhoneIcon aria-hidden className="size-5" />
                   </a>

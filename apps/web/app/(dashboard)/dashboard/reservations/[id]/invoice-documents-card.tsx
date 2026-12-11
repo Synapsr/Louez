@@ -87,8 +87,8 @@ export const InvoiceDocumentsCard = ({
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-start justify-between gap-3">
-          <CardTitle className="flex items-center gap-2 text-base">
+        <div className="flex items-start justify-between gap-l">
+          <CardTitle className="flex items-center gap-m text-body-l">
             <FileText className="h-4 w-4" />
             {t("title")}
           </CardTitle>
@@ -99,13 +99,13 @@ export const InvoiceDocumentsCard = ({
           )}
         </div>
       </CardHeader>
-      <CardContent className="space-y-3">
+      <CardContent className="space-y-l">
         {feedback && (
           <p
             className={
               feedback === "success"
-                ? "text-badge-success-foreground text-sm"
-                : "text-destructive text-sm"
+                ? "text-reservation-confirmed-text text-body-m"
+                : "text-destructive text-body-m"
             }
           >
             {t(feedback === "success" ? "generationSuccess" : "generationError")}
@@ -113,15 +113,15 @@ export const InvoiceDocumentsCard = ({
         )}
 
         {invoices.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t("empty")}</p>
+          <p className="text-body-m text-muted-foreground">{t("empty")}</p>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-l">
             {invoices.map((invoice) => (
-              <div key={invoice.id} className="group space-y-2 rounded-xl bg-muted/50 p-3">
-                <div className="flex items-start justify-between gap-3">
+              <div key={invoice.id} className="group space-y-m corner-l bg-muted p-l">
+                <div className="flex items-start justify-between gap-l">
                   <div className="min-w-0">
                     <p className="truncate font-medium">{invoice.number}</p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-body-s text-muted-foreground">
                       {t(`types.${invoice.type}`)}
                       {" • "}
                       {new Intl.DateTimeFormat(locale, {
@@ -134,8 +134,8 @@ export const InvoiceDocumentsCard = ({
                     {formatCurrency(Number(invoice.totalInclTax), invoice.currency)}
                   </p>
                 </div>
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1">
+                <div className="flex items-center justify-between gap-m">
+                  <div className="flex items-center gap-xs">
                     <Badge variant={TRANSMISSION_BADGE_VARIANTS[invoice.transmissionStatus]}>
                       {t(`transmission.${invoice.transmissionStatus}`)}
                     </Badge>

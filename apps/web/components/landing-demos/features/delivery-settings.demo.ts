@@ -1,9 +1,9 @@
 import type { FeatureDemoConfig } from "@/components/landing-demos/feature-demo.types";
 
 const required =
-  '[data-demo-target="delivery-mode"] [data-slot="radio-group"] > [data-slot="label"]:nth-child(2) [data-slot="radio"]';
+  '[data-demo-target="delivery-mode"] [data-slot="radio-card-group"] > [data-slot="radio-card"]:nth-child(2) [data-slot="radio"]';
 const optional =
-  '[data-demo-target="delivery-mode"] [data-slot="radio-group"] > [data-slot="label"]:nth-child(1) [data-slot="radio"]';
+  '[data-demo-target="delivery-mode"] [data-slot="radio-card-group"] > [data-slot="radio-card"]:nth-child(1) [data-slot="radio"]';
 const price = '[data-demo-target="delivery-price-per-km"]';
 
 export const demo: FeatureDemoConfig = {

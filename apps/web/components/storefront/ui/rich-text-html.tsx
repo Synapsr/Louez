@@ -30,7 +30,7 @@ export const RichTextHtml = ({ safeHtml, size = "base", className }: RichTextHtm
     <div
       className={cn(
         "prose max-w-none wrap-break-word dark:prose-invert",
-        "prose-headings:font-semibold prose-headings:tracking-tight prose-headings:text-foreground prose-h1:text-2xl prose-h2:text-xl prose-h3:text-lg",
+        "prose-headings:font-heavy prose-headings:tracking-xs prose-headings:text-foreground prose-h1:text-body-xxl prose-h2:text-body-xl prose-h3:text-body-l",
         "prose-p:text-muted-foreground prose-li:text-muted-foreground prose-a:text-foreground prose-a:underline prose-a:underline-offset-4 prose-strong:text-foreground",
         SIZE_CLASS_NAME[size],
         className,

@@ -18,7 +18,6 @@ const EASE_OUT_CUBIC = [0.215, 0.61, 0.355, 1] as const;
 
 interface SetupChecklistStepProps {
   item: SetupChecklistItem;
-  index: number;
   isCurrent: boolean;
   isExpanded: boolean;
   storeUrl: string;
@@ -33,7 +32,6 @@ interface SetupChecklistStepProps {
 /** One setup step: done, or expandable to its explanation and action. */
 export const SetupChecklistStep = ({
   item,
-  index,
   isCurrent,
   isExpanded,
   storeUrl,
@@ -55,19 +53,16 @@ export const SetupChecklistStep = ({
         aria-expanded={isExpandable ? isExpanded : undefined}
         onClick={onToggle}
         className={cn(
-          "group/trigger flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left",
+          "group/trigger flex w-full items-center gap-l",
+          "corner-m px-l py-l",
+          "text-left",
           isExpandable && "hover:bg-muted/50 transition-colors duration-150",
         )}
       >
-        <SetupStepIndicator
-          completed={item.completed}
-          isCurrent={isCurrent}
-          index={index}
-          reducedMotion={reducedMotion}
-        />
+        <SetupStepIndicator completed={item.completed} isCurrent={isCurrent} />
         <span
           className={cn(
-            "flex-1 text-[13px]",
+            "flex-1 text-body-m",
             item.completed &&
               "text-muted-foreground decoration-muted-foreground/40 line-through",
             isCurrent && "font-medium",
@@ -94,17 +89,17 @@ export const SetupChecklistStep = ({
             transition={reducedMotion ? { duration: 0 } : { duration: 0.48, ease: EASE_OUT_CUBIC }}
             className="overflow-hidden"
           >
-            <div className="px-3 pb-3.5 pl-10.5">
-              <p className="text-muted-foreground text-xs leading-relaxed">
+            <div className="px-l pb-xl pl-[calc(var(--space-xxl)*1.75)]">
+              <p className="text-muted-foreground text-body-s">
                 {t(`setup.descriptions.${item.description}`)}
               </p>
               {(item.href || item.showStoreLink) && (
-                <div className="mt-2.5 flex flex-col items-start gap-1">
+                <div className="mt-l flex flex-col items-start gap-xs">
                   {isFirstReservation && hasActiveProduct ? (
-                    <StartTestReservationButton size="sm" className="h-7.5 text-xs" />
+                    <StartTestReservationButton size="sm" className="h-7.5 text-body-s" />
                   ) : (
                     item.href && (
-                      <Button className="h-7.5 text-xs" render={<Link href={item.href} />}>
+                      <Button className="h-7.5 text-body-s" render={<Link href={item.href} />}>
                         {t(item.action || "setup.start")}
                         <ArrowRight />
                       </Button>
@@ -113,7 +108,7 @@ export const SetupChecklistStep = ({
                   {isFirstReservation && isOnline && hasActiveProduct && (
                     <Button
                       variant="outline"
-                      className="h-7.5 text-xs"
+                      className="h-7.5 text-body-s"
                       render={<Link href="/dashboard/visibility" />}
                     >
                       {tVisibility("homeCard.title")}
@@ -123,7 +118,7 @@ export const SetupChecklistStep = ({
                   {item.showStoreLink && (
                     <Button
                       variant="ghost"
-                      className="text-muted-foreground h-7.5 text-xs"
+                      className="text-muted-foreground h-7.5 text-body-s"
                       render={<a href={storeUrl} target="_blank" rel="noreferrer" />}
                     >
                       {t("setup.viewStore")}

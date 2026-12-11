@@ -81,7 +81,7 @@ function SearchInput(
           }
           onKeyDown?.(event);
         }}
-        className={cn(className, "pl-1")}
+        className={cn(className, "pl-xs")}
         {...props}
       />
       <InputGroupAddon align="inline-start">
@@ -90,7 +90,7 @@ function SearchInput(
       {hasValue && (
         // No vertical padding: the button is taller than the shortcut hint and
         // would otherwise grow the field as soon as something is typed
-        <InputGroupAddon align="inline-end" className="py-0">
+        <InputGroupAddon align="inline-end" className="py-zero">
           <InputGroupButton
             size="icon-sm"
             className="text-muted-foreground hover:text-foreground"

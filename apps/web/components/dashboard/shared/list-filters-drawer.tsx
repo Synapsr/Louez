@@ -50,7 +50,7 @@ export const ListFiltersDrawer = ({
       render={
         <Button
           variant="outline"
-          className={cn("h-11 shrink-0 px-3", activeCount > 0 && ACTIVE_FILTER_CONTROL)}
+          className={cn("h-11 shrink-0 px-l", activeCount > 0 && ACTIVE_FILTER_CONTROL)}
         />
       }
     >
@@ -66,7 +66,7 @@ export const ListFiltersDrawer = ({
       <DrawerHeader>
         <DrawerTitle>{label}</DrawerTitle>
       </DrawerHeader>
-      <DrawerPanel className="space-y-5">{children}</DrawerPanel>
+      <DrawerPanel className="space-y-xxl">{children}</DrawerPanel>
       <DrawerFooter>
         <DrawerClose
           render={
@@ -83,8 +83,8 @@ export const ListFiltersDrawer = ({
 
 /** One group of the sheet, under its small heading. */
 export const ListFiltersSection = ({ title, children }: { title: string; children: ReactNode }) => (
-  <section className="space-y-2">
-    <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">{title}</p>
+  <section className="space-y-m">
+    <p className="text-muted-foreground text-body-s font-medium uppercase">{title}</p>
     {children}
   </section>
 );

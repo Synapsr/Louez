@@ -2,11 +2,13 @@
 import { useTranslations } from "next-intl";
 import { Phone } from "lucide-react";
 import { Badge } from "@louez/ui";
+import { PageHeaderTitle } from "@louez/ui/components/page-header";
 import type { ComponentProps } from "react";
 import {
   ContractSignatureBadge,
   showsContractSignature,
 } from "@/components/dashboard/contract-signature-badge";
+import { ReservationStatusBadge } from "@/components/dashboard/reservation-status-badge";
 import { TestBadge } from "@/components/dashboard/test-reservation/test-badge";
 import { PaymentStatusBadge } from "./payment-status-badge";
 import { STATUS_CONFIG } from "../reservations-utils";
@@ -34,18 +36,17 @@ export const ReservationIdentity = ({
   depositCollected,
   depositReturned,
   depositStillToReturn,
+  depositAuthorized,
   currency,
   contractSignature,
 }: ReservationIdentityProps) => {
   const t = useTranslations("dashboard.reservations");
   return (
-    <div className="space-y-1">
+    <div className="space-y-xs">
       {/* Reservation number + Status badges */}
-      <div className="flex items-center gap-2 flex-wrap">
-        <h1 className="text-2xl font-bold tracking-tight">#{reservationNumber}</h1>
-        <Badge variant={STATUS_CONFIG[status].badgeVariant} className="font-medium">
-          {t(`status.${status}`)}
-        </Badge>
+      <div className="flex items-center gap-m flex-wrap">
+        <PageHeaderTitle>#{reservationNumber}</PageHeaderTitle>
+        <ReservationStatusBadge status={status} className="font-medium" />
         <TestBadge reservationId={reservationId} />
         <PaymentStatusBadge
           rentalAmount={rentalAmount}
@@ -54,6 +55,7 @@ export const ReservationIdentity = ({
           depositCollected={depositCollected}
           depositReturned={depositReturned}
           depositStillToReturn={depositStillToReturn}
+          depositAuthorized={depositAuthorized}
           status={status}
           currency={currency}
         />

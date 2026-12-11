@@ -15,7 +15,6 @@ import {
   Dialog,
   DialogFooter,
   DialogHeader,
-  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -148,18 +147,6 @@ function getDuplicateRateTierIndexes(rateTiers: RateTierInput[] | undefined): nu
 
   return Array.from(duplicates).sort((a, b) => a - b);
 }
-
-/**
- * The stock card inside its dialog: frame, fill and padding go (the dialog is
- * the frame), and its title, which the dialog's own title replaces, is kept
- * for screen readers only.
- */
-const STOCK_DIALOG_SECTION = [
-  "[&>[data-slot=card]]:rounded-none [&>[data-slot=card]]:border-0 [&>[data-slot=card]]:bg-transparent [&>[data-slot=card]]:shadow-none",
-  "[&_[data-slot=card-header]]:[--card-padding:0px] [&_[data-slot=card-panel]]:[--card-padding:0px] [&_[data-slot=card-footer]]:[--card-padding:0px]",
-  "[&>[data-slot=card]>[data-slot=card-header]>[data-slot=card-title]]:sr-only",
-  "[&_[data-slot=card-number]]:hidden",
-].join(" ");
 
 export function ProductForm({
   product,
@@ -801,6 +788,8 @@ export function ProductForm({
       disabled={isSaving}
       showValidationErrors={hasUnitsSubmitError || submissionAttempts > 0}
       prominentMode={isInPlace}
+      // With a stock dialog, the section only ever renders inside it.
+      inDialog={Boolean(stockDialog)}
     />
   ) : null;
 
@@ -826,10 +815,10 @@ export function ProductForm({
       <>
         <form.AppForm>
           <form.Form>
-            <div className="relative flex gap-10">
+            <div className="relative flex gap-[calc(var(--space-xxl)*5/3)]">
               {isInPlace ? null : <ProductFormEditToc />}
 
-              <div className="min-w-0 flex-1 space-y-6">
+              <div className="min-w-0 flex-1 space-y-xxl">
                 <div id="section-product" className="scroll-mt-8" hidden={hideSection("product")}>
                   <ProductFormSectionProduct
                     hideDescription={isInPlace}
@@ -869,7 +858,7 @@ export function ProductForm({
                     }
                   />
                   {isInPlace && productFootnote ? (
-                    <div className="mt-6">{productFootnote}</div>
+                    <div className="mt-xxl">{productFootnote}</div>
                   ) : null}
                 </div>
 
@@ -940,21 +929,19 @@ export function ProductForm({
                 onOpenChange={(open) => (open ? stockDialog.onOpenChange(true) : cancelStockDialog())}
               >
                 <DialogPopup className="sm:max-w-4xl">
-                  <DialogHeader sky="blue">
-                    <DialogIcon>
-                      <BoxesIcon />
-                    </DialogIcon>
+                  <DialogHeader sky="lagon" layout="hero" heroKey={<BoxesIcon />}>
                     <DialogTitle>{tDetail("inventory.manageStock")}</DialogTitle>
                   </DialogHeader>
                   {/* The card as the dialog's content: no frame of its own, no
                       title repeating the dialog's (« Stock »). */}
                   <DialogPanel>
-                    <div id="section-stock" className={STOCK_DIALOG_SECTION}>
+                    <div id="section-stock">
                       {stockSection}
                     </div>
                   </DialogPanel>
                   <DialogFooter>
                     <Button
+                      data-dismiss
                       type="button"
                       variant="outline"
                       onClick={cancelStockDialog}
@@ -1027,9 +1014,9 @@ export function ProductForm({
   return (
     <>
       <form.AppForm>
-        <form.Form className="space-y-6">
-          <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
-            <div className="min-w-0 flex-1 space-y-6">
+        <form.Form className="space-y-xxl">
+          <div className="flex flex-col gap-xxl lg:flex-row lg:items-start">
+            <div className="min-w-0 flex-1 space-y-xxl">
               <div id="section-product" className="scroll-mt-8">
                 <ProductFormSectionProduct
                   form={form as unknown as ProductFormComponentApi}
@@ -1091,7 +1078,7 @@ export function ProductForm({
             <aside
               ref={asideRef}
               style={{ top: asideTop }}
-              className="w-full shrink-0 space-y-6 lg:sticky lg:w-80 xl:w-88"
+              className="w-full shrink-0 space-y-xxl lg:sticky lg:w-80 xl:w-88"
             >
               {publicationCard}
               <ProductFormSummaryPanel
@@ -1133,7 +1120,7 @@ export function ProductForm({
               // Waits for what the Progression marks « Requis ».
               disabled={!isProductFormReadyToCreate(watchedValues)}
               menuLabel={t("createAndDuplicate")}
-              className="max-sm:h-12 max-sm:rounded-xl"
+              className="max-sm:h-12 max-sm:corner-l"
               menu={
                 <DropdownMenuContent align="end" className="w-56">
                   <DropdownMenuItem

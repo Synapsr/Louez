@@ -74,11 +74,11 @@ export const CustomerFieldsPreviewSheet = () => {
           side="right"
           className="max-sm:w-full max-sm:max-w-none sm:max-w-lg"
         >
-          <SheetHeader className="pe-14">
+          <SheetHeader className="pe-[calc(var(--space-xxl)*7/3)]">
             <SheetTitle>{t("open")}</SheetTitle>
             <SheetDescription>{t("description")}</SheetDescription>
           </SheetHeader>
-          <SheetPanel className="flex flex-col gap-4">
+          <SheetPanel className="flex flex-col gap-xl">
             <CustomerFieldsPreviewProductPicker
               products={products}
               value={product?.id ?? null}

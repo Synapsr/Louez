@@ -3,8 +3,8 @@
 import { useId } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { Button } from "@louez/ui";
-import { CheckIcon, FingerprintIcon } from "@louez/ui/icons";
+import { Alert, AlertDescription, Button } from "@louez/ui";
+import { CheckIcon, FingerprintIcon, TriangleAlertIcon } from "@louez/ui/icons";
 import { cn } from "@louez/utils";
 import { passkeyMutations } from "@/lib/queries/passkey.queries";
 import { PasskeyReauthenticate } from "./passkey-reauthenticate";
@@ -35,13 +35,21 @@ export const PasskeySetupCard = ({
       data-passkey-prompt=""
       aria-labelledby={titleId}
       className={cn(
-        "bg-popover text-popover-foreground ring-border/60 fixed right-4 left-4 z-40 max-h-[calc(100svh-6rem)] overflow-y-auto overscroll-contain rounded-2xl p-5 shadow-overlay ring-1 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-200 sm:right-6 sm:left-auto sm:w-96",
+        "fixed right-4 left-4 z-40 max-h-[calc(100svh-6rem)] overflow-y-auto overscroll-contain",
+        "corner-xl p-xxl",
+        "bg-card text-foreground shadow-overlay",
+        "motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-200",
+        "sm:right-6 sm:left-auto sm:w-96",
         aboveChecklist ? "bottom-20" : "bottom-[calc(var(--dashboard-tabbar-h,0px)+--spacing(4))] sm:bottom-6",
       )}
     >
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-l">
         <div
-          className="bg-primary/10 text-primary flex size-11 shrink-0 items-center justify-center rounded-xl"
+          className={cn(
+            "flex size-11 shrink-0 items-center justify-center",
+            "corner-l",
+            "bg-primary/10 text-primary",
+          )}
           aria-hidden="true"
         >
           {mutation.isSuccess ? (
@@ -51,34 +59,35 @@ export const PasskeySetupCard = ({
           )}
         </div>
         <div className="min-w-0">
-          <p className="text-muted-foreground text-xs">{t("settings.title")}</p>
-          <p className="mt-0.5 truncate text-sm font-medium" title={email}>
+          <p className="text-muted-foreground text-body-s">{t("settings.title")}</p>
+          <p className="mt-xxs truncate text-body-m font-medium" title={email}>
             {email}
           </p>
         </div>
       </div>
 
-      <div className="mt-4 space-y-2" role="status" aria-live="polite">
-        <h2 id={titleId} className="text-base font-semibold text-balance">
+      <div className="mt-xl space-y-m" role="status" aria-live="polite">
+        <h2 id={titleId} className="text-body-l font-heavy text-balance">
           {t(mutation.isSuccess ? "setup.successTitle" : "prompt.title")}
         </h2>
-        <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
+        <p className="text-muted-foreground text-body-m text-pretty">
           {t(mutation.isSuccess ? "setup.successDescription" : "setup.description")}
         </p>
       </div>
 
       {errorKey && (
-        <p className="text-destructive mt-3 text-sm" role="alert">
-          {t(errorKey)}
-        </p>
+        <Alert variant="error" className="mt-l">
+          <TriangleAlertIcon />
+          <AlertDescription>{t(errorKey)}</AlertDescription>
+        </Alert>
       )}
-      <div className="mt-4 flex flex-col gap-2">
+      <div className="mt-xl flex flex-col gap-m">
         {errorKey === "errors.reauthenticate" ? (
           <PasskeyReauthenticate />
         ) : (
           <Button
             size="lg"
-            className="h-auto min-h-10 w-full py-2.5 whitespace-normal"
+            className="h-auto min-h-10 w-full py-l whitespace-normal"
             onClick={mutation.isSuccess ? () => onClose(true) : () => mutation.mutate()}
             disabled={mutation.isPending}
             isPending={mutation.isPending}

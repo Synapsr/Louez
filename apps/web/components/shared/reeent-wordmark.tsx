@@ -7,9 +7,8 @@ import type { ReactNode } from "react";
  * running copy stay in body text so paragraphs remain readable.
  */
 export const ReeentWordmark = ({ children }: { children: ReactNode }) => (
-  <span className="font-reeent text-reeent font-extrabold tracking-[-0.02em] lowercase">
-    {children}
-  </span>
+  // 800 as reeent sets it, not the back office's heavy (560): a logo keeps its own weight.
+  <span className="font-reeent text-reeent font-extrabold tracking-xs lowercase">{children}</span>
 );
 
 /**

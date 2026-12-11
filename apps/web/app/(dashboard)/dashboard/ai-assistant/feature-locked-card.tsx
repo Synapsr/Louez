@@ -48,17 +48,17 @@ export const FeatureLockedCard = ({ variant, layout = "row" }: FeatureLockedCard
 
   if (layout === "stacked") {
     return (
-      <div className="flex flex-col items-center gap-4 text-center">
+      <div className="flex flex-col items-center gap-xl text-center">
         {variant === "assistant" ? (
           <AiMascot state="sleep" size={48} />
         ) : (
           <DashboardIconTile icon={Lock} accent="neutral" />
         )}
-        <div className="space-y-1">
-          <h3 className="text-base font-semibold text-balance">{title}</h3>
-          <p className="text-muted-foreground text-sm text-balance">{body}</p>
+        <div className="space-y-xs">
+          <h3 className="text-body-l font-heavy text-balance">{title}</h3>
+          <p className="text-muted-foreground text-body-m text-balance">{body}</p>
         </div>
-        <Button render={<Link href="/dashboard/subscription" />} className="w-full gap-2">
+        <Button render={<Link href="/dashboard/subscription" />} className="w-full gap-m">
           {upgrade}
         </Button>
       </div>
@@ -67,21 +67,21 @@ export const FeatureLockedCard = ({ variant, layout = "row" }: FeatureLockedCard
 
   return (
     <Card>
-      <CardPanel className="flex flex-col items-start justify-between gap-4 p-4 sm:flex-row sm:items-center sm:p-5">
-        <div className="flex min-w-0 items-start gap-3">
+      <CardPanel className="flex flex-col items-start justify-between gap-xl p-xl sm:flex-row sm:items-center sm:p-xxl">
+        <div className="flex min-w-0 items-start gap-l">
           {variant === "assistant" ? (
             <AiMascot state="sleep" size={40} className="shrink-0" />
           ) : (
             <DashboardIconTile icon={Lock} accent="neutral" />
           )}
           <div className="min-w-0">
-            <h3 className="font-semibold">{title}</h3>
-            <p className="text-muted-foreground mt-1 text-sm text-pretty">{body}</p>
+            <h3 className="font-heavy">{title}</h3>
+            <p className="text-muted-foreground mt-xs text-body-m text-pretty">{body}</p>
           </div>
         </div>
         <Button
           render={<Link href="/dashboard/subscription" />}
-          className="w-full shrink-0 gap-2 sm:w-auto"
+          className="w-full shrink-0 gap-m sm:w-auto"
         >
           {upgrade}
         </Button>

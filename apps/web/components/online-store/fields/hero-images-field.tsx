@@ -81,10 +81,10 @@ export const HeroImagesField = ({ value, savedValue, uploads, onChange }: HeroIm
   );
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-center justify-between gap-3">
+    <div className="flex flex-col gap-m">
+      <div className="flex items-center justify-between gap-l">
         <Label htmlFor="hero-images-upload">{tHome("photos")}</Label>
-        <span className="text-muted-foreground text-xs tabular-nums">
+        <span className="text-muted-foreground text-body-s tabular-nums">
           {value.length}/{MAX_HERO_IMAGES}
         </span>
       </div>
@@ -92,22 +92,19 @@ export const HeroImagesField = ({ value, savedValue, uploads, onChange }: HeroIm
       {value.length === 0 && !isUploading ? (
         <label
           htmlFor="hero-images-upload"
-          className="flex h-24 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed transition-colors hover:border-foreground/30 hover:bg-muted/40"
+          className="flex h-24 cursor-pointer flex-col items-center justify-center gap-s corner-m edge-s border-dashed transition-colors hover:border-foreground/30 hover:bg-muted/40"
         >
           <ImageIcon aria-hidden className="size-5 text-muted-foreground" />
-          <span className="font-medium text-sm">{t("addHeroImages")}</span>
+          <span className="font-medium text-body-m">{t("addHeroImages")}</span>
           {input}
         </label>
       ) : (
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-3 gap-m">
           {value.map((image, index) => (
-            <div
-              key={image}
-              className="group relative aspect-4/3 overflow-hidden rounded-lg border"
-            >
+            <div key={image} className="group relative aspect-4/3 overflow-hidden corner-m edge-s">
               <img src={image} alt="" className="h-full w-full object-cover" />
               {index === 0 ? (
-                <span className="absolute bottom-1 left-1 rounded bg-background/90 px-1.5 py-0.5 font-medium text-[10px]">
+                <span className="absolute bottom-1 left-1 corner-s bg-background/90 px-s py-xxs font-medium text-body-xs">
                   {t("heroImagesFirst")}
                 </span>
               ) : null}
@@ -124,14 +121,14 @@ export const HeroImagesField = ({ value, savedValue, uploads, onChange }: HeroIm
             </div>
           ))}
           {isUploading ? (
-            <div className="flex aspect-4/3 items-center justify-center rounded-lg border border-dashed border-primary/50 bg-primary/5">
+            <div className="flex aspect-4/3 items-center justify-center corner-m edge-s border-dashed border-primary/50 bg-primary/5">
               <Spinner className="size-5 text-primary" />
             </div>
           ) : null}
           {canAdd ? (
             <label
               htmlFor="hero-images-upload"
-              className="flex aspect-4/3 cursor-pointer items-center justify-center rounded-lg border border-dashed transition-colors hover:border-foreground/30 hover:bg-muted/40"
+              className="flex aspect-4/3 cursor-pointer items-center justify-center corner-m edge-s border-dashed transition-colors hover:border-foreground/30 hover:bg-muted/40"
             >
               <PlusIcon aria-hidden className="size-4 text-muted-foreground" />
               <span className="sr-only">{t("addHeroImages")}</span>

@@ -35,13 +35,13 @@ export const ApprovalDisplay = ({ display, timeZone, withHeadline = false }: App
   };
 
   return (
-    <div className="min-w-0 space-y-2">
+    <div className="min-w-0 space-y-m">
       {withHeadline && (
-        <p className="text-foreground text-base leading-snug font-semibold wrap-break-word">
+        <p className="text-foreground text-body-l font-heavy wrap-break-word">
           {t(`headline.${display.headline.key}`)}
         </p>
       )}
-      <ul className="text-muted-foreground list-disc space-y-1 pl-5 text-sm leading-relaxed">
+      <ul className="text-muted-foreground list-disc space-y-xs pl-xxl text-body-m">
         {display.facts.map((line, index) => (
           <li
             key={`${line.key}-${index}`}

@@ -40,7 +40,7 @@ import { EyeIcon, KeyIcon, TerminalIcon, WarningIcon } from "@louez/ui/icons";
 
 import { usePublicEnv } from "@/components/shared/public-env-provider";
 import { CopyButton } from "@/components/ui/copy-button";
-import { EmptyState } from "@/components/ui/empty-state";
+import { DashboardEmptyState } from "@/components/dashboard/shared/dashboard-empty-state";
 import { apiErrorKey } from "@/lib/orpc/errors";
 import { orpc } from "@/lib/orpc/react";
 
@@ -201,14 +201,14 @@ export function ApiKeysPageContent({
   const keys = suppliedKeys ?? ((keysQuery.data ?? []) as ApiKeyItem[]);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-[calc(var(--space-xxl)*4/3)]">
       {/* ── API Keys ──────────────────────────────────────────────────── */}
       {/* The connect guide's developer section links here. */}
-      <div id="api-keys" className="scroll-mt-8 space-y-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div className="min-w-0 space-y-1">
-            <h3 className="text-sm font-medium">{t("keysTitle")}</h3>
-            <p className="text-muted-foreground text-sm">{t("keysDescription")}</p>
+      <div id="api-keys" className="scroll-mt-8 space-y-xl">
+        <div className="flex flex-col gap-l sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0 space-y-xs">
+            <h3 className="text-body-m font-medium">{t("keysTitle")}</h3>
+            <p className="text-muted-foreground text-body-m">{t("keysDescription")}</p>
           </div>
           <Button
             size="sm"
@@ -216,38 +216,42 @@ export function ApiKeysPageContent({
             data-api-key-create
             onClick={() => setShowCreate(true)}
           >
-            <Plus className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+            <Plus className="mr-s h-3.5 w-3.5" aria-hidden="true" />
             {t("createKey")}
           </Button>
         </div>
 
         {!suppliedKeys && keysQuery.isLoading ? (
-          <div className="space-y-2">
+          <div className="space-y-m">
             {[1, 2].map((i) => (
-              <Skeleton key={i} className="h-16 w-full rounded-lg" />
+              <Skeleton key={i} className="h-16 w-full corner-m" />
             ))}
           </div>
         ) : keys.length === 0 ? (
-          <EmptyState icon={KeyIcon} title={t("noKeys")} className="rounded-xl border py-10" />
+          <DashboardEmptyState
+            icon={KeyIcon}
+            description={t("noKeys")}
+            className="corner-l edge-s py-[calc(var(--space-xxl)*5/3)]"
+          />
         ) : (
           // One frame, the keys split by hairlines: no card per key.
-          <ul className="bg-card divide-border/70 divide-y rounded-xl border">
+          <ul className="bg-card divide-border/70 divide-y corner-l edge-s">
             {keys.map((apiKey) => {
               const grantedDomains = API_KEY_DOMAINS.filter(
                 (d) => levelOf(apiKey.permissions, d) !== "none",
               );
               return (
-                <li key={apiKey.id} className="min-w-0 space-y-3 p-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex min-w-0 flex-1 items-start gap-3">
+                <li key={apiKey.id} className="min-w-0 space-y-l p-xl">
+                  <div className="flex items-start justify-between gap-l">
+                    <div className="flex min-w-0 flex-1 items-start gap-l">
                       <KeyIcon
-                        className="text-muted-foreground mt-0.5 h-4 w-4 shrink-0"
+                        className="text-muted-foreground mt-xxs h-4 w-4 shrink-0"
                         aria-hidden="true"
                       />
-                      <div className="min-w-0 space-y-1">
-                        <p className="text-sm font-medium break-words">{apiKey.name}</p>
-                        <p className="text-muted-foreground text-xs break-all">
-                          <span className="font-mono">{apiKey.keyPrefix}...</span>
+                      <div className="min-w-0 space-y-xs">
+                        <p className="text-body-m font-medium break-words">{apiKey.name}</p>
+                        <p className="text-muted-foreground text-body-s break-all">
+                          <span className="font-data">{apiKey.keyPrefix}...</span>
                           {apiKey.lastUsedAt && (
                             <>
                               {" · "}
@@ -260,9 +264,9 @@ export function ApiKeysPageContent({
                         </p>
                         {/* What the key may do, in words, on every width. */}
                         {grantedDomains.length > 0 && (
-                          <div className="flex flex-wrap gap-1 pt-1">
+                          <div className="flex flex-wrap gap-xs pt-xs">
                             {grantedDomains.map((d) => (
-                              <Badge key={d} variant="expired">
+                              <Badge key={d} variant="secondary">
                                 {t(`domains.${d}`)} · {t(`levels.${levelOf(apiKey.permissions, d)}`)}
                               </Badge>
                             ))}
@@ -281,11 +285,11 @@ export function ApiKeysPageContent({
                       <Trash2 className="h-4 w-4" aria-hidden="true" />
                     </Button>
                   </div>
-                  <div className="flex items-center justify-between gap-4 sm:ps-7">
+                  <div className="flex items-center justify-between gap-xl sm:ps-[calc(var(--space-xxl)*1.25)]">
                     <Label
                       id={`${fieldId}-confirm-${apiKey.id}-label`}
                       htmlFor={`${fieldId}-confirm-${apiKey.id}`}
-                      className="text-muted-foreground min-w-0 text-sm font-normal"
+                      className="text-muted-foreground min-w-0 text-body-m font-regular"
                     >
                       {t("confirmSensitive")}
                     </Label>
@@ -313,33 +317,33 @@ export function ApiKeysPageContent({
       <Separator />
 
       {/* ── Endpoints ─────────────────────────────────────────────────── */}
-      <div className="space-y-4">
-        <div className="space-y-1">
-          <h3 className="text-sm font-medium">{t("endpointsTitle")}</h3>
-          <p className="text-muted-foreground text-sm">{t("endpointsDescription")}</p>
+      <div className="space-y-xl">
+        <div className="space-y-xs">
+          <h3 className="text-body-m font-medium">{t("endpointsTitle")}</h3>
+          <p className="text-muted-foreground text-body-m">{t("endpointsDescription")}</p>
         </div>
 
         {/* Both servers in one frame, then the client configuration. */}
-        <ul className="bg-card divide-border/70 divide-y rounded-xl border">
-          <li className="min-w-0 space-y-2 p-4">
-            <p className="flex items-center gap-2 text-sm font-medium">
+        <ul className="bg-card divide-border/70 divide-y corner-l edge-s">
+          <li className="min-w-0 space-y-m p-xl">
+            <p className="flex items-center gap-m text-body-m font-medium">
               <TerminalIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
               {t("mcpServerTitle")}
             </p>
-            <p className="text-muted-foreground text-sm">{t("mcpDescription")}</p>
-            <code className="bg-well block rounded px-2 py-1 text-xs break-all">{mcpUrl}</code>
+            <p className="text-muted-foreground text-body-m">{t("mcpDescription")}</p>
+            <code className="bg-muted block corner-s px-m py-xs text-body-s break-all">{mcpUrl}</code>
           </li>
-          <li className="min-w-0 space-y-2 p-4">
-            <p className="flex items-center gap-2 text-sm font-medium">
+          <li className="min-w-0 space-y-m p-xl">
+            <p className="flex items-center gap-m text-body-m font-medium">
               <TerminalIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
               {t("stdioTitle")}
             </p>
-            <p className="text-muted-foreground text-sm">{t("stdioDescription")}</p>
-            <code className="bg-well block rounded px-2 py-1 text-xs break-all">
+            <p className="text-muted-foreground text-body-m">{t("stdioDescription")}</p>
+            <code className="bg-muted block corner-s px-m py-xs text-body-s break-all">
               npx tsx packages/mcp/bin/louez-mcp.ts
             </code>
           </li>
-          <li className="min-w-0 space-y-3 p-4">
+          <li className="min-w-0 space-y-l p-xl">
             <Button
               variant="outline"
               size="sm"
@@ -349,17 +353,17 @@ export function ApiKeysPageContent({
               onClick={() => setShowMcpConfig(!showMcpConfig)}
             >
               {showMcpConfig ? (
-                <EyeOff className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                <EyeOff className="mr-s h-3.5 w-3.5" aria-hidden="true" />
               ) : (
-                <EyeIcon className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                <EyeIcon className="mr-s h-3.5 w-3.5" aria-hidden="true" />
               )}
               {t("showMcpConfig")}
             </Button>
 
             {showMcpConfig && (
-              <div id={`${fieldId}-mcp-config`} className="space-y-3">
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                  <p className="text-muted-foreground min-w-0 text-sm break-words">
+              <div id={`${fieldId}-mcp-config`} className="space-y-l">
+                <div className="flex flex-col gap-m sm:flex-row sm:items-start sm:justify-between">
+                  <p className="text-muted-foreground min-w-0 text-body-m break-words">
                     {t("mcpConfigHint")}
                   </p>
                   <CopyButton
@@ -371,7 +375,7 @@ export function ApiKeysPageContent({
                   />
                 </div>
                 {/* Wraps instead of scrolling sideways; the copy button takes the exact text. */}
-                <pre className="bg-well rounded-lg p-4 text-xs whitespace-pre-wrap [overflow-wrap:anywhere]">
+                <pre className="bg-muted corner-m p-xl text-body-s whitespace-pre-wrap [overflow-wrap:anywhere]">
                   {mcpConfig}
                 </pre>
               </div>
@@ -398,16 +402,13 @@ export function ApiKeysPageContent({
         >
           {createdKey ? (
             <>
-              <DialogHeader sky="blue">
-                <DialogIcon tone="success">
-                  <KeyIcon />
-                </DialogIcon>
+              <DialogHeader sky="lagon" layout="hero" heroKey={<KeyIcon />}>
                 <DialogTitle>{t("keyCreatedTitle")}</DialogTitle>
                 <DialogDescription>{t("keyCreatedDescription")}</DialogDescription>
               </DialogHeader>
-              <DialogPanel className="space-y-3">
-                <div className="bg-well flex items-center gap-2 rounded-lg p-3">
-                  <code className="min-w-0 flex-1 text-sm break-all">{createdKey}</code>
+              <DialogPanel className="space-y-l">
+                <div className="bg-muted flex items-center gap-m corner-m p-l">
+                  <code className="min-w-0 flex-1 text-body-m break-all">{createdKey}</code>
                   <CopyButton
                     value={createdKey}
                     label={tCommon("copy")}
@@ -417,7 +418,7 @@ export function ApiKeysPageContent({
                   />
                 </div>
                 <Alert variant="error">
-                  <WarningIcon className="mt-0.5 h-4 w-4 shrink-0" />
+                  <WarningIcon className="mt-xxs h-4 w-4 shrink-0" />
                   <AlertDescription>{t("keyCreatedWarning")}</AlertDescription>
                 </Alert>
               </DialogPanel>
@@ -435,15 +436,12 @@ export function ApiKeysPageContent({
             </>
           ) : (
             <>
-              <DialogHeader sky="blue">
-                <DialogIcon tone="primary">
-                  <KeyIcon />
-                </DialogIcon>
+              <DialogHeader sky="lagon" layout="hero" heroKey={<KeyIcon />}>
                 <DialogTitle>{t("createKeyTitle")}</DialogTitle>
                 <DialogDescription>{t("createKeyDescription")}</DialogDescription>
               </DialogHeader>
-              <DialogPanel className="space-y-4">
-                <div className="space-y-2">
+              <DialogPanel className="space-y-xl">
+                <div className="space-y-m">
                   <Label htmlFor={`${fieldId}-name`}>{t("keyName")}</Label>
                   <Input
                     id={`${fieldId}-name`}
@@ -456,7 +454,7 @@ export function ApiKeysPageContent({
                   />
                 </div>
 
-                <div className="space-y-2">
+                <div className="space-y-m">
                   <Label htmlFor={`${fieldId}-preset`}>{t("permissionsPreset")}</Label>
                   <Select
                     value={selectedPreset}
@@ -503,17 +501,17 @@ export function ApiKeysPageContent({
                   </Select>
                 </div>
 
-                <div role="group" aria-labelledby={`${fieldId}-permissions`} className="space-y-2">
-                  <p id={`${fieldId}-permissions`} className="text-sm font-medium">
+                <div role="group" aria-labelledby={`${fieldId}-permissions`} className="space-y-m">
+                  <p id={`${fieldId}-permissions`} className="text-body-m font-medium">
                     {t("permissionsDetail")}
                   </p>
-                  <div className="grid grid-cols-1 gap-1.5">
+                  <div className="grid grid-cols-1 gap-s">
                     {API_KEY_DOMAINS.map((domain) => (
                       <div
                         key={domain}
-                        className="flex items-center justify-between gap-3 rounded-md border px-3 py-1.5"
+                        className="flex items-center justify-between gap-l corner-s edge-s px-l py-s"
                       >
-                        <span className="min-w-0 text-sm">{t(`domains.${domain}`)}</span>
+                        <span className="min-w-0 text-body-m">{t(`domains.${domain}`)}</span>
                         <Select
                           value={levelOf(permissions, domain)}
                           onValueChange={(value) => {

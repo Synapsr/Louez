@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 
-import { Plus, SearchX } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@louez/ui";
 
-import { DashboardIconTile } from "@/components/dashboard/shared/dashboard-icon-tile";
+import { FilteredEmptyState } from "@/components/dashboard/shared/filtered-empty-state";
 
 interface CustomersNoResultsProps {
   /** The search that found nothing, named in the title. */
@@ -33,31 +33,24 @@ export const CustomersNoResults = ({
   const t = useTranslations("dashboard.customers");
 
   return (
-    <section className="flex flex-col items-center justify-center gap-4 px-4 py-12 text-center sm:py-16">
-      <DashboardIconTile icon={SearchX} accent="neutral" />
-      <h2 className="font-semibold text-balance">{search ? t("filter.noResultsForSearch", { search }) : t("filter.noResults")}</h2>
-      <div className="flex flex-wrap items-center justify-center gap-2">
-        {onClearSearch && (
-          <Button variant="outline" className="max-sm:h-11" onClick={onClearSearch}>
-            {t("clearSearch")}
-          </Button>
-        )}
-        {onResetFilters && (
-          <Button variant="outline" className="max-sm:h-11" onClick={onResetFilters}>
-            {t("filter.reset")}
-          </Button>
-        )}
-        {!readOnly && (
+    <FilteredEmptyState
+      title={search ? t("filter.noResultsForSearch", { search }) : t("filter.noResults")}
+      onClearSearch={onClearSearch}
+      clearSearchLabel={t("clearSearch")}
+      onResetFilters={onResetFilters}
+      resetFiltersLabel={t("filter.reset")}
+      actions={
+        readOnly ? null : (
           <Button
             variant="outline"
-            className="max-sm:h-11"
+            touch
             render={<Link href="/dashboard/customers/new?source=customers_page" />}
           >
             <Plus />
             {t("addCustomer")}
           </Button>
-        )}
-      </div>
-    </section>
+        )
+      }
+    />
   );
 };

@@ -9,6 +9,8 @@ import { ArrowRight, Gift, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { usePostHog } from 'posthog-js/react';
 
+import { Card } from '@louez/ui';
+import { IconTile } from '@louez/ui/components/icon-tile';
 import { cn } from '@louez/utils';
 
 import { useInstanceConfig } from '@/components/instance-provider';
@@ -98,19 +100,24 @@ export const ReferralNudge = ({ className }: ReferralNudgeProps) => {
   };
 
   return (
-    <div
+    // A content card on the well, not an alert: an invitation, dismissible.
+    <Card
+      variant="inset"
       className={cn(
-        'flex flex-col gap-3 rounded-xl border border-border bg-muted p-4 sm:flex-row sm:items-center',
+        'gap-l',
+        'corner-l edge-s p-xl',
+        'border-border',
+        'sm:flex-row sm:items-center',
         className,
       )}
     >
-      <div className="flex min-w-0 flex-1 items-start gap-3 sm:items-center">
-        <div className="bg-card shadow-hairline text-foreground flex h-9 w-9 shrink-0 items-center justify-center rounded-full">
-          <Gift className="h-4 w-4" />
-        </div>
+      <div className="flex min-w-0 flex-1 items-start gap-l sm:items-center">
+        <IconTile shape="round" variant="key">
+          <Gift className="size-4" />
+        </IconTile>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium">{t('title')}</p>
-          <p className="text-muted-foreground text-xs">
+          <p className="text-body-m font-medium">{t('title')}</p>
+          <p className="text-muted-foreground text-body-s">
             {summary.rewardKind === 'invoice_credit'
               ? t('descriptionInvoiceCredit', { rewardValue })
               : t('description', {
@@ -120,7 +127,7 @@ export const ReferralNudge = ({ className }: ReferralNudgeProps) => {
           </p>
         </div>
       </div>
-      <div className="flex items-center gap-2 sm:shrink-0">
+      <div className="flex items-center gap-m sm:shrink-0">
         <Link
           href="/dashboard/settings/referrals"
           onClick={() => {
@@ -133,7 +140,13 @@ export const ReferralNudge = ({ className }: ReferralNudgeProps) => {
               currency: summary.currency,
             });
           }}
-          className="bg-card shadow-hairline hover:shadow-hairline-hover text-foreground inline-flex flex-1 items-center justify-center gap-1 rounded-full px-3 py-1.5 text-xs font-medium transition-shadow sm:flex-none"
+          className={cn(
+            'inline-flex flex-1 items-center justify-center gap-xs',
+            'corner-full px-l py-s',
+            'text-body-s font-medium',
+            'bg-card shadow-hairline text-foreground transition-shadow',
+            'hover:shadow-hairline-hover sm:flex-none',
+          )}
         >
           {t('cta')}
           <ArrowRight className="h-3 w-3" />
@@ -141,12 +154,12 @@ export const ReferralNudge = ({ className }: ReferralNudgeProps) => {
         <button
           type="button"
           onClick={dismiss}
-          className="text-muted-foreground hover:text-foreground shrink-0 p-1 transition-colors"
+          className="text-muted-foreground hover:text-foreground shrink-0 p-xs transition-colors"
           aria-label={t('dismiss')}
         >
           <X className="h-4 w-4" />
         </button>
       </div>
-    </div>
+    </Card>
   );
 };

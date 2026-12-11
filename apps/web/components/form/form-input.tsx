@@ -1,12 +1,21 @@
 "use client";
 
-import { Input, type InputProps, Label } from "@louez/ui";
+import { Input, type InputProps } from "@louez/ui";
+import {
+  Field,
+  FieldControl,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from "@louez/ui/components/field";
+import { cn } from "@louez/utils";
 
 import { getFieldError, useFieldContext } from "@/hooks/form/form-context";
 
 export function FormInput({
   label,
   labelHelper,
+  labelAside,
   description,
   suffix,
   className,
@@ -15,37 +24,43 @@ export function FormInput({
   label?: string;
   /** Extra detail shown in a tooltip beside the label. */
   labelHelper?: string;
+  /** Shown at the end of the label row (a badge, a link). */
+  labelAside?: React.ReactNode;
   description?: string;
   suffix?: React.ReactNode;
 } & InputProps) {
   const field = useFieldContext<string>();
   const errors = field.state.meta.errors;
   const error = errors[0];
-  // The hint and the error are read with the field, not only shown under it (audit AA 2026-11-30).
-  const descriptionId = description ? `${field.name}-description` : undefined;
-  const errorId = error ? `${field.name}-error` : undefined;
-  const describedBy = [descriptionId, errorId].filter(Boolean).join(" ") || undefined;
 
+  // The Field wires the label, the hint and the error to the input
+  // (`htmlFor`, `aria-describedby`, `aria-invalid`).
   const inputElement = (
-    <Input
-      id={field.name}
-      name={field.name}
-      value={field.state.value}
-      onChange={(e) => field.handleChange(e.target.value)}
-      onBlur={field.handleBlur}
-      aria-invalid={errors.length > 0}
-      aria-describedby={describedBy}
-      {...props}
-      className={suffix ? `pr-8 ${className ?? ""}`.trim() : className}
+    <FieldControl
+      render={
+        <Input
+          name={field.name}
+          value={field.state.value}
+          onChange={(e) => field.handleChange(e.target.value)}
+          onBlur={field.handleBlur}
+          {...props}
+          className={suffix ? cn("pr-[calc(var(--space-xxl)*4/3)]", className) : className}
+        />
+      }
     />
   );
 
+  const labelElement = label && <FieldLabel helper={labelHelper}>{label}</FieldLabel>;
+
   return (
-    <div className="flex flex-col gap-2 min-w-0">
-      {label && (
-        <Label htmlFor={field.name} helper={labelHelper} data-error={errors.length > 0}>
-          {label}
-        </Label>
+    <Field id={props.id ?? field.name} invalid={errors.length > 0}>
+      {labelElement && labelAside ? (
+        <div className="flex items-center justify-between gap-m">
+          {labelElement}
+          {labelAside}
+        </div>
+      ) : (
+        labelElement
       )}
       {suffix ? (
         <div className="relative">
@@ -57,16 +72,8 @@ export function FormInput({
       ) : (
         inputElement
       )}
-      {description && (
-        <p id={descriptionId} className="text-muted-foreground text-sm">
-          {description}
-        </p>
-      )}
-      {error && (
-        <p id={errorId} className="text-destructive text-sm">
-          {getFieldError(error)}
-        </p>
-      )}
-    </div>
+      {description && <FieldDescription>{description}</FieldDescription>}
+      <FieldError>{error ? getFieldError(error) : null}</FieldError>
+    </Field>
   );
 }

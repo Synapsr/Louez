@@ -4,7 +4,6 @@ import { useMemo, useState, type ReactNode } from "react";
 
 import {
   AlertTriangle,
-  Loader2,
   Package,
   PackageX,
   PenLine,
@@ -16,6 +15,7 @@ import type { PricingMode } from "@louez/types";
 import {
   Alert,
   AlertDescription,
+  AlertTitle,
   Button,
   Card,
   CardContent,
@@ -27,9 +27,9 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogIcon,
   DialogPopup,
   DialogTitle,
+  Spinner,
 } from "@louez/ui";
 import type { StockQuantityLimit } from "@louez/utils";
 import { cn, formatCurrency } from "@louez/utils";
@@ -244,7 +244,7 @@ export function NewReservationStepProducts({
   const renderAddActions = (emphasis: "link" | "primary") => (
     <div
       className={cn(
-        "flex items-center gap-2",
+        "flex items-center gap-m",
         // In the empty basket the product leads (first, or on top on a phone);
         // under the items it is a blue link, from the left, closing the list.
         emphasis === "primary" ? "flex-col sm:flex-row" : "flex-wrap",
@@ -293,23 +293,23 @@ export function NewReservationStepProducts({
     <>
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
+          <CardTitle className="flex items-center gap-m">
             <Package className="h-5 w-5" />
             {t("products")}
           </CardTitle>
           <CardDescription>{t("productsDescription")}</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-6">
+        <CardContent className="space-y-xxl">
           {/* The dates sit with the items: the prices and the stock read them. */}
           {period}
           {/* With items in the basket, how many it holds heads the list and
               the add actions close it. Empty, they are the empty state's. */}
           {hasItems && (
-            <div className="space-y-3">
-              <p className="text-sm font-medium tabular-nums">
+            <div className="space-y-l">
+              <p className="text-body-m font-medium tabular-nums">
                 {tReservations("itemsCount", { count: itemCount })}
               </p>
-              <ul className="min-w-0 space-y-3">
+              <ul className="min-w-0 space-y-l">
                 {selectedProductCards.map((product) => (
                   <NewReservationProductCard
                     key={product.id}
@@ -346,7 +346,7 @@ export function NewReservationStepProducts({
               </ul>
               {renderAddActions("link")}
               {!hasSelectedPeriod && (
-                <p role="status" className="text-sm text-warning-ink">
+                <p role="status" className="text-body-m text-warning-ink">
                   {t("customItem.selectPeriodFirst")}
                 </p>
               )}
@@ -356,38 +356,39 @@ export function NewReservationStepProducts({
           {/* The empty basket asks for the next step: what to do, then the
               button that does it. */}
           {hasSelectedPeriod && !hasItems && (
-            <div className="bg-muted/50 rounded-xl px-6 py-8 text-center">
-              <span className="bg-muted text-foreground mx-auto mb-3 flex size-11 items-center justify-center rounded-full">
+            <div className="bg-muted corner-l px-xxl py-[calc(var(--space-xxl)*4/3)] text-center">
+              <span className={cn(
+                "flex size-11 items-center justify-center",
+                "mx-auto mb-l corner-full",
+                "bg-muted text-foreground",
+              )}>
                 <ShoppingCart className="size-5" />
               </span>
               <p className="font-medium">{t("noProductsHint")}</p>
-              <div className="mt-4 flex justify-center">{renderAddActions("primary")}</div>
+              <div className="mt-xl flex justify-center">{renderAddActions("primary")}</div>
             </div>
           )}
 
           {availabilityWarnings.length > 0 && (
-            <div className="space-y-2">
+            <div className="space-y-m">
               {availabilityWarnings.map((warning) => (
-                <Alert
-                  key={warning.productId}
-                  className="border-warning/30 bg-warning/10"
-                >
-                  <PackageX className="h-4 w-4 text-warning-ink" />
-                  <AlertDescription className="ml-2">
-                    <div className="flex flex-col gap-0.5">
-                      <span className="font-medium text-warning-ink">
-                        {t("warnings.productConflict", {
-                          name: warning.productName,
-                        })}
-                      </span>
-                      <span className="text-sm text-warning-ink">
+                <Alert key={warning.productId} variant="warning">
+                  <PackageX />
+                  <AlertTitle>
+                    {t("warnings.productConflict", {
+                      name: warning.productName,
+                    })}
+                  </AlertTitle>
+                  <AlertDescription>
+                    <div className="flex flex-col gap-xxs">
+                      <span>
                         {t("warnings.productConflictDetails", {
                           requested: warning.requestedQuantity,
                           available: warning.availableQuantity,
                         })}
                       </span>
                       {(warning.turnoverBufferMinutes ?? 0) > 0 && (
-                        <span className="text-sm text-warning-ink">
+                        <span>
                           {t("warnings.turnoverBufferConflictDetails", {
                             duration: warning.turnoverBufferMinutes ?? 0,
                           })}
@@ -397,7 +398,7 @@ export function NewReservationStepProducts({
                   </AlertDescription>
                 </Alert>
               ))}
-              <p className="text-muted-foreground flex items-center gap-1 text-xs">
+              <p className="text-muted-foreground flex items-center gap-xs text-body-s">
                 <AlertTriangle className="h-3 w-3" />
                 {t("warnings.conflictCanContinue")}
               </p>
@@ -407,18 +408,18 @@ export function NewReservationStepProducts({
           {/* The amounts live in the summary only: one subtotal, one deposit,
               one total on the page. The insurance choice stays with the items. */}
           {hasItems && tulipInsuranceMode !== "no_public" && (
-            <div className="bg-muted/40 rounded-xl p-4">
-              <p className="text-sm font-medium">{t("tulipInsurance.title")}</p>
-              <p className="text-muted-foreground mt-1 text-xs">
+            <div className="bg-muted corner-l p-xl">
+              <p className="text-body-m font-medium">{t("tulipInsurance.title")}</p>
+              <p className="text-muted-foreground mt-xs text-body-s">
                 {t("tulipInsurance.appliesMappedProducts")}
               </p>
 
               {tulipInsuranceMode === "required" ? (
-                <p className="mt-3 text-sm font-medium text-success">
+                <p className="mt-l text-body-m font-medium text-success">
                   {t("tulipInsurance.required")}
                 </p>
               ) : (
-                <div className="mt-3 flex items-center space-x-2">
+                <div className="mt-l flex items-center space-x-m">
                   <Checkbox
                     id="manual-form-tulip-insurance-opt-in"
                     checked={tulipInsuranceOptIn}
@@ -426,7 +427,7 @@ export function NewReservationStepProducts({
                   />
                   <label
                     htmlFor="manual-form-tulip-insurance-opt-in"
-                    className="cursor-pointer text-sm"
+                    className="cursor-pointer text-body-m"
                   >
                     {t("tulipInsurance.optionalLabel")}
                   </label>
@@ -434,14 +435,14 @@ export function NewReservationStepProducts({
               )}
 
               {isTulipInsuranceEnabledForReservation && (
-                <div className="mt-3 space-y-2">
+                <div className="mt-l space-y-m">
                   {isTulipInsuranceQuoteLoading ? (
-                    <div className="text-muted-foreground flex items-center gap-2 text-xs">
-                      <Loader2 className="h-3 w-3 animate-spin" />
+                    <div className="text-muted-foreground flex items-center gap-m text-body-s">
+                      <Spinner className="h-3 w-3" />
                       <span>{t("tulipInsurance.calculating")}</span>
                     </div>
                   ) : visibleTulipInsuranceAmount > 0 ? (
-                    <p className="text-muted-foreground text-xs font-medium">
+                    <p className="text-muted-foreground text-body-s font-medium">
                       {t("tulipInsurance.estimatedAmount", {
                         amount: formatCurrency(visibleTulipInsuranceAmount),
                       })}
@@ -451,7 +452,7 @@ export function NewReservationStepProducts({
                   {tulipInsuranceQuoteErrorMessage && (
                     <Alert variant="warning">
                       <AlertTriangle className="h-4 w-4" />
-                      <AlertDescription className="ml-2 text-xs">
+                      <AlertDescription className="ml-m text-body-s">
                         {t("tulipInsurance.previewUnavailable")}{" "}
                         {tulipInsuranceQuoteErrorMessage}
                       </AlertDescription>
@@ -471,10 +472,7 @@ export function NewReservationStepProducts({
         }}
       >
         <DialogPopup className="sm:max-w-md">
-          <DialogHeader sky="blue">
-            <DialogIcon tone="warning">
-              <AlertTriangle />
-            </DialogIcon>
+          <DialogHeader sky="lagon" layout="hero" heroKey={<AlertTriangle />}>
             <DialogTitle>{t("addUnavailable.title")}</DialogTitle>
             <DialogDescription>
               {t("addUnavailable.description", {

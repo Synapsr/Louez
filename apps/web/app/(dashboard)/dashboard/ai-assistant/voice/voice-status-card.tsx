@@ -43,27 +43,31 @@ export const VoiceStatusCard = ({
 
   return (
     <SettingsSection className={cn(emphasis && "ring-primary/45 ring-2")}>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-3 sm:flex-nowrap sm:gap-x-4">
+      <div className="flex flex-wrap items-center gap-x-l gap-y-l sm:flex-nowrap sm:gap-x-xl">
         <AiMascot
           role="voice"
           state={getVoiceAgentMascotState({ online, balance })}
           size={44}
         />
-        <div className="min-w-0 flex-1 space-y-0.5">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <h3 className="text-base leading-snug font-semibold">
+        <div className="min-w-0 flex-1 space-y-xxs">
+          <div className="flex flex-wrap items-center gap-x-m gap-y-xs">
+            <h3 className="text-body-l font-heavy">
               {online ? t("status.online") : t("status.offline")}
             </h3>
             {online && <Badge variant="success">{t("number.active")}</Badge>}
           </div>
-          <p className="text-muted-foreground text-sm">
+          <p className="text-muted-foreground text-body-m">
             {online ? t("status.answers", { number: displayNumber }) : t("enabledDescription")}
           </p>
         </div>
         {/* The switch's name stays readable beside it; on a phone it takes
             its own line, under a hairline, so the status text keeps the width. */}
-        <label className="flex shrink-0 cursor-pointer items-center justify-between gap-3 max-sm:min-h-11 max-sm:w-full max-sm:border-t max-sm:pt-3">
-          <span className="text-sm font-medium">{t("enabled")}</span>
+        <label className={cn(
+          "flex shrink-0 items-center justify-between gap-l",
+          "cursor-pointer",
+          "max-sm:min-h-11 max-sm:w-full max-sm:edge-t-s max-sm:pt-l",
+        )}>
+          <span className="text-body-m font-medium">{t("enabled")}</span>
           {control}
         </label>
       </div>

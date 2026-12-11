@@ -8,7 +8,7 @@ import { UiLabelsProvider } from "@louez/ui";
 
 import { BillingReturnToastSlot } from "@/components/dashboard/billing-return-toast-slot";
 import { SwRegister } from "@/components/dashboard/sw-register";
-import { SkyPointer } from "@/components/shared/sky-pointer";
+import { DialogCielProvider } from "@/components/shared/dialog-ciel-provider";
 import { FromHelloProvider } from "@/components/fromhello-provider";
 import { GleapProvider } from "@/components/dashboard/gleap-provider";
 import { LagonThemeRoot } from "@/components/dashboard/lagon-theme-root";
@@ -46,14 +46,16 @@ export const DashboardLayoutContent = async ({ children }: { children: React.Rea
     return (
       <NextIntlClientProvider messages={messages}>
         <UiLabelsProvider labels={uiLabels}>
-          <ThemeProvider
-            attribute="class"
-            defaultTheme="system"
-            enableSystem
-            disableTransitionOnChange
-          >
-            <div className="bg-background min-h-screen">{children}</div>
-          </ThemeProvider>
+          <DialogCielProvider>
+            <ThemeProvider
+              attribute="class"
+              defaultTheme="system"
+              enableSystem
+              disableTransitionOnChange
+            >
+              <div className="bg-background min-h-screen">{children}</div>
+            </ThemeProvider>
+          </DialogCielProvider>
         </UiLabelsProvider>
       </NextIntlClientProvider>
     );
@@ -145,10 +147,9 @@ export const DashboardLayoutContent = async ({ children }: { children: React.Rea
                   nav (packages/ui/src/styles/globals.css, docs/design/DA.md). */}
                 <LagonThemeRoot />
                 <div className="theme-lagon bg-background text-foreground min-h-screen">
-                  {children}
+                  <DialogCielProvider>{children}</DialogCielProvider>
                 </div>
                 <SwRegister />
-                <SkyPointer />
                 <KlibonTag />
                 {/* The return from Stripe Checkout lands in the billing settings. */}
                 <BillingReturnToastSlot />

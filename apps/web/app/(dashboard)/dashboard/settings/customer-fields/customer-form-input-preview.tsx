@@ -20,7 +20,7 @@ interface CustomerFormInputPreviewProps {
 
 /** The input's frame, drawn with the tokens of `Input`: the row reads like the form. */
 const FRAME =
-  "border-input bg-background text-muted-foreground/85 flex w-full min-w-0 items-center gap-2 rounded-lg border px-3 text-sm shadow-xs/5 dark:bg-input/32";
+  "border-input bg-background text-muted-foreground/85 flex w-full min-w-0 items-center gap-m corner-m edge-s px-l text-body-m shadow-none dark:bg-input/32";
 
 /**
  * An empty input as the customer form draws it, only to be looked at: the
@@ -34,7 +34,15 @@ export const CustomerFormInputPreview = ({
 }: CustomerFormInputPreviewProps) => {
   if (kind === "button") {
     return (
-      <span className="border-border bg-background text-foreground dark:border-input dark:bg-input/30 inline-flex h-8 items-center gap-1 self-start rounded-lg border px-2.5 text-xs font-medium">
+      <span
+        className={cn(
+          "inline-flex h-8 items-center gap-xs self-start",
+          "corner-m edge-s px-l",
+          "text-body-s font-medium",
+          "border-border bg-background text-foreground",
+          "dark:border-input dark:bg-input/30",
+        )}
+      >
         <Plus aria-hidden className="size-4" />
         {placeholder}
       </span>
@@ -43,7 +51,7 @@ export const CustomerFormInputPreview = ({
 
   if (kind === "textarea") {
     return (
-      <span className={cn(FRAME, "h-16 items-start py-2")}>
+      <span className={cn(FRAME, "h-16 items-start py-m")}>
         <span className="truncate">{placeholder}</span>
       </span>
     );
@@ -58,9 +66,9 @@ export const CustomerFormInputPreview = ({
       {kind === "switch" && (
         <span
           aria-hidden
-          className="bg-input flex h-4 w-7 shrink-0 items-center rounded-full p-0.5"
+          className={cn("flex h-4 w-7 shrink-0 items-center", "corner-full p-xxs", "bg-input")}
         >
-          <span className="bg-background size-3 rounded-full shadow-xs" />
+          <span className="bg-background size-3 corner-full shadow-hairline" />
         </span>
       )}
     </span>

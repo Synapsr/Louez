@@ -51,7 +51,7 @@ export const TopCustomersTable = ({
   }
 
   return (
-    <div className="-mx-1 overflow-x-auto px-1">
+    <div className="-mx-xs overflow-x-auto px-xs">
       <Table>
         <TableHeader>
           <TableRow>
@@ -88,12 +88,12 @@ export const TopCustomersTable = ({
                   onClick={readOnly ? (event) => event.preventDefault() : undefined}
                   aria-disabled={readOnly || undefined}
                   title={getDisplayName(customer)}
-                  className="focus-visible:ring-ring block truncate rounded-sm font-medium hover:underline focus-visible:ring-2 focus-visible:outline-none"
+                  className="focus-visible:ring-ring block truncate corner-s font-medium hover:underline focus-visible:ring-2 focus-visible:outline-none"
                 >
                   {getDisplayName(customer)}
                 </Link>
                 {/* Each count stays whole: the pair wraps between them, never inside. */}
-                <span className="text-muted-foreground block text-xs whitespace-normal tabular-nums md:hidden">
+                <span className="text-muted-foreground block text-body-s whitespace-normal tabular-nums md:hidden">
                   <span className="whitespace-nowrap">
                     {t("reservationsCount", { count: customer.reservationCount })}
                   </span>{" "}

@@ -1,11 +1,14 @@
 'use client'
 
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { MapPin, Store, Truck } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import type { DeliverySettings, LegMethod } from '@louez/types'
 import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
   Card,
   CardContent,
   CardDescription,
@@ -18,6 +21,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@louez/ui'
+import {
+  RadioCard,
+  RadioCardContent,
+  RadioCardDescription,
+  RadioCardGroup,
+  RadioCardIcon,
+  RadioCardTitle,
+} from '@louez/ui/components/radio-card'
+import { TriangleAlertIcon } from '@louez/ui/icons'
 import { cn, formatCurrency } from '@louez/utils'
 
 import { ReservationStoreLegsSummary } from '@/components/dashboard/reservation-store-legs-summary'
@@ -100,6 +112,7 @@ function DeliveryLeg({
   currency: string
 }) {
   const t = useTranslations('dashboard.reservations.manualForm')
+  const legTitleId = useId()
   const selectedLocation =
     locations.find((location) => location.id === selectedLocationId) ??
     locations[0] ??
@@ -112,76 +125,65 @@ function DeliveryLeg({
     : storeAddress
 
   return (
-    <div className="space-y-4">
-      <h3 className="text-sm font-medium">
+    <div className="space-y-xl">
+      <h3 id={legTitleId} className="text-body-m font-medium">
         {leg === 'outbound' ? t('outboundLeg') : t('returnLeg')}
       </h3>
 
       {/* Method selector */}
       {!isForced && (
-        <div className="grid gap-3 sm:grid-cols-2">
-          <button
-            type="button"
-            onClick={() => onMethodChange('address')}
-            className={cn(
-              'flex items-center gap-3 rounded-lg border-2 p-4 text-left transition-all',
-              method === 'address'
-                ? 'border-primary bg-primary/5'
-                : 'border-border hover:border-muted-foreground/30 hover:bg-muted/50',
-            )}
-          >
-            <Truck className={cn(
-              'h-5 w-5 shrink-0',
-              method === 'address' ? 'text-primary' : 'text-muted-foreground',
-            )} />
-            <div>
-              <span className="text-sm font-medium">{t('deliveryYes')}</span>
-              <p className="text-muted-foreground text-xs mt-0.5">
+        <RadioCardGroup
+          density="card"
+          columns={2}
+          aria-labelledby={legTitleId}
+          value={method}
+          onValueChange={(value) => onMethodChange(value as LegMethod)}
+        >
+          <RadioCard value="address">
+            <RadioCardIcon>
+              <Truck />
+            </RadioCardIcon>
+            <RadioCardContent>
+              <RadioCardTitle>{t('deliveryYes')}</RadioCardTitle>
+              <RadioCardDescription>
                 {leg === 'outbound' ? t('outboundDeliveryDescription') : t('returnDeliveryDescription')}
-              </p>
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onMethodChange('store')}
-            className={cn(
-              'flex items-center gap-3 rounded-lg border-2 p-4 text-left transition-all',
-              method === 'store'
-                ? 'border-primary bg-primary/5'
-                : 'border-border hover:border-muted-foreground/30 hover:bg-muted/50',
-            )}
-          >
-            <Store className={cn(
-              'h-5 w-5 shrink-0',
-              method === 'store' ? 'text-primary' : 'text-muted-foreground',
-            )} />
-            <div>
-              <span className="text-sm font-medium">{t('deliveryNo')}</span>
+              </RadioCardDescription>
+            </RadioCardContent>
+          </RadioCard>
+          <RadioCard value="store">
+            <RadioCardIcon>
+              <Store />
+            </RadioCardIcon>
+            <RadioCardContent>
+              <RadioCardTitle>{t('deliveryNo')}</RadioCardTitle>
               {selectedLocationAddress && (
-                <p className="text-muted-foreground text-xs mt-0.5">{selectedLocationAddress}</p>
+                <RadioCardDescription>{selectedLocationAddress}</RadioCardDescription>
               )}
-            </div>
-          </button>
-        </div>
+            </RadioCardContent>
+          </RadioCard>
+        </RadioCardGroup>
       )}
 
       {method === 'store' && locations.length > 1 && (
-        <div className="space-y-2">
-          <label className="text-sm font-medium">
+        <div className="space-y-m">
+          <label className="text-body-m font-medium">
             {leg === 'outbound' ? t('pickupLocation') : t('returnLocation')}
           </label>
           <Select
             value={selectedLocationId ?? 'primary'}
             onValueChange={(value) => onLocationChange(value === 'primary' ? null : value)}
           >
-            <SelectTrigger className="h-auto min-h-10 w-full min-w-0 max-w-full items-start overflow-hidden py-2 text-left">
+            <SelectTrigger className={cn(
+              'h-auto min-h-10 w-full min-w-0 max-w-full items-start overflow-hidden',
+              'py-m',
+              'text-left',
+            )}>
               <SelectValue className="min-w-0">
-                <span className="block max-w-full truncate text-sm font-medium">
+                <span className="block max-w-full truncate text-body-m font-medium">
                   {selectedLocation?.name ?? t('storeLocationFallback')}
                 </span>
                 {selectedLocationAddress && (
-                  <span className="block max-w-full truncate text-xs text-muted-foreground">
+                  <span className="block max-w-full truncate text-body-s text-muted-foreground">
                     {selectedLocationAddress}
                   </span>
                 )}
@@ -197,11 +199,11 @@ function DeliveryLeg({
 
                 return (
                   <SelectItem key={value} value={value} label={location.name}>
-                    <span className="block max-w-full truncate text-sm font-medium">
+                    <span className="block max-w-full truncate text-body-m font-medium">
                       {location.name}
                     </span>
                     {locationAddress && (
-                      <span className="block max-w-full truncate text-xs text-muted-foreground">
+                      <span className="block max-w-full truncate text-body-s text-muted-foreground">
                         {locationAddress}
                       </span>
                     )}
@@ -215,37 +217,22 @@ function DeliveryLeg({
 
       {/* Forced delivery banner */}
       {isForced && (
-        <div className={cn(
-          'flex items-start gap-3 rounded-lg p-4',
-          isDeliveryIncluded
-            ? 'bg-success/10'
-            : 'bg-muted',
-        )}>
-          <Truck className={cn(
-            'mt-0.5 h-5 w-5 shrink-0',
-            isDeliveryIncluded
-              ? 'text-success'
-              : 'text-muted-foreground',
-          )} />
-          <p className={cn(
-            'text-sm font-medium',
-            isDeliveryIncluded
-              ? 'text-success-ink'
-              : 'text-foreground',
-          )}>
+        <Alert variant={isDeliveryIncluded ? 'success' : 'neutral'} role="status">
+          <Truck />
+          <AlertTitle className={cn(isDeliveryIncluded && 'text-success-ink')}>
             {isDeliveryIncluded ? t('deliveryIncludedBanner') : t('deliveryRequiredBanner')}
-          </p>
-        </div>
+          </AlertTitle>
+        </Alert>
       )}
 
       {/* Address input */}
       {method === 'address' && (
-        <div className="space-y-3">
+        <div className="space-y-l">
           <div>
-            <label className="text-sm font-medium">
+            <label className="text-body-m font-medium">
               {leg === 'outbound' ? t('deliveryAddress') : t('returnAddress')}
             </label>
-            <div className="mt-2">
+            <div className="mt-m">
               <AddressInput
                 value={address.address}
                 latitude={address.latitude}
@@ -258,24 +245,24 @@ function DeliveryLeg({
 
           {/* Distance & fee */}
           {distance !== null && !error && (
-            <div className="bg-muted/50 rounded-lg p-3">
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground flex items-center gap-1.5">
+            <div className="bg-muted corner-m p-l">
+              <div className="flex justify-between text-body-m">
+                <span className="text-muted-foreground flex items-center gap-s">
                   <MapPin className="h-3.5 w-3.5" />
                   {t('deliveryDistance')}
                 </span>
                 <span>{distance.toFixed(1)} km</span>
               </div>
               {!isDeliveryIncluded && (
-                <div className="mt-1 flex justify-between text-sm font-medium">
+                <div className="mt-xs flex justify-between text-body-m font-medium">
                   <span>{t('deliveryFee')}</span>
-                  <span className={fee === 0 ? 'text-badge-success-foreground' : ''}>
+                  <span className={fee === 0 ? 'text-reservation-confirmed-text' : ''}>
                     {fee === 0 ? t('free') : formatCurrency(fee, currency)}
                   </span>
                 </div>
               )}
               {isDeliveryIncluded && (
-                <div className="mt-1 flex justify-between text-sm font-medium text-badge-success-foreground">
+                <div className="mt-xs flex justify-between text-body-m font-medium text-reservation-confirmed-text">
                   <span>{t('deliveryFee')}</span>
                   <span>{t('included')}</span>
                 </div>
@@ -285,9 +272,10 @@ function DeliveryLeg({
 
           {/* Error */}
           {error && (
-            <div className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm">
-              {error}
-            </div>
+            <Alert variant="error">
+              <TriangleAlertIcon />
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
           )}
         </div>
       )}
@@ -337,7 +325,7 @@ export function NewReservationStepDelivery({
     return (
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
+          <CardTitle className="flex items-center gap-m">
             <Truck className="h-5 w-5" />
             {t('deliveryTitle')}
           </CardTitle>
@@ -366,19 +354,22 @@ export function NewReservationStepDelivery({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
+        <CardTitle className="flex items-center gap-m">
           <Truck className="h-5 w-5" />
           {t('deliveryTitle')}
         </CardTitle>
         <CardDescription>{t('deliveryStepDescription')}</CardDescription>
       </CardHeader>
-      <CardContent className="space-y-6">
+      <CardContent className="space-y-xxl">
         {hasAnyDelivery && isBelowDeliveryMinimum && (
-          <div className="rounded-lg bg-warning/10 p-3 text-sm text-foreground">
-            {t('deliveryMinimumOverrideWarning', {
-              amount: formatCurrency(deliveryMinimumAmount, currency),
-            })}
-          </div>
+          <Alert variant="warning">
+            <TriangleAlertIcon />
+            <AlertDescription>
+              {t('deliveryMinimumOverrideWarning', {
+                amount: formatCurrency(deliveryMinimumAmount, currency),
+              })}
+            </AlertDescription>
+          </Alert>
         )}
 
         {/* Outbound leg */}
@@ -425,9 +416,9 @@ export function NewReservationStepDelivery({
         {hasAnyDelivery && !isDeliveryIncluded && (
           <>
             <Separator />
-            <div className="flex justify-between text-base font-semibold">
+            <div className="flex justify-between text-body-l font-heavy">
               <span>{t('totalDeliveryFee')}</span>
-              <span className={totalFee === 0 ? 'text-badge-success-foreground' : 'text-primary'}>
+              <span className={totalFee === 0 ? 'text-reservation-confirmed-text' : 'text-primary'}>
                 {totalFee === 0 ? t('free') : formatCurrency(totalFee, currency)}
               </span>
             </div>

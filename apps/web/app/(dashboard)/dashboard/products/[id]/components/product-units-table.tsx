@@ -5,12 +5,13 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Info, Loader2, Package } from 'lucide-react';
+import { Info, Package } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import {
   Badge,
   Button,
+  Spinner,
   Table,
   TableBody,
   TableCell,
@@ -24,7 +25,7 @@ import {
 } from '@louez/ui';
 import type { UnitAttributes } from '@louez/types';
 
-import { EmptyState } from '@/components/ui/empty-state';
+import { DashboardEmptyState } from '@/components/dashboard/shared/dashboard-empty-state';
 import { formatDate, formatDateTime } from '@/lib/utils';
 import { useFormatLocale } from '@/hooks/use-format-locale';
 import { invalidateProductInventory } from '@/lib/orpc/invalidation';
@@ -143,7 +144,7 @@ export const ProductUnitsTable = ({
   };
 
   if (units.length === 0) {
-    return <EmptyState icon={Package} title={t('noUnits')} />;
+    return <DashboardEmptyState icon={Package} description={t('noUnits')} />;
   }
 
   // The notes column (conflicts, notes) only when one unit has something.
@@ -168,10 +169,10 @@ export const ProductUnitsTable = ({
     Boolean(unit.currentDowntime && new Date(unit.currentDowntime.startsAt) <= now);
 
   const renderIdentifier = (unit: ProductInventoryUnit) => (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-m">
       <span>{unit.identifier}</span>
       {pendingUnitId === unit.id ? (
-        <Loader2 className="text-muted-foreground h-3.5 w-3.5 animate-spin" />
+        <Spinner className="text-muted-foreground h-3.5 w-3.5" />
       ) : null}
     </div>
   );
@@ -181,7 +182,7 @@ export const ProductUnitsTable = ({
   const renderVariants = (unit: ProductInventoryUnit) => {
     if (variantAxes.length > 0 && isUnitAttributes(unit.attributes)) {
       return (
-        <span className="flex flex-wrap gap-1">
+        <span className="flex flex-wrap gap-xs">
           {variantAxes.map((axis) => {
             const value = (unit.attributes as Record<string, string>)[axis.key]?.trim();
             return value ? (
@@ -189,7 +190,7 @@ export const ProductUnitsTable = ({
                 key={axis.key}
                 title={axis.label}
                 className={cn(
-                  'inline-flex h-6 items-center rounded-md px-2 text-xs font-medium',
+                  'inline-flex h-6 items-center corner-s px-m text-body-s font-medium',
                   AXIS_TAG_CLASS,
                 )}
               >
@@ -211,7 +212,7 @@ export const ProductUnitsTable = ({
   const renderStatus = (unit: ProductInventoryUnit) => {
     if (unit.lifecycleStatus === 'retired') {
       return (
-        <span className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs">
+        <span className="text-muted-foreground flex flex-wrap items-center gap-x-s gap-y-xs text-body-s">
           <Badge variant="expired">{t('retired')}</Badge>
           {unit.retirementReason
             ? tInventory(`retirementReasons.${unit.retirementReason}`)
@@ -225,7 +226,7 @@ export const ProductUnitsTable = ({
     const inDowntime = hasStarted(unit);
 
     return (
-      <span className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs">
+      <span className="text-muted-foreground flex flex-wrap items-center gap-x-s gap-y-xs text-body-s">
         {inDowntime ? (
           <Badge variant="pending">{t('inDowntime')}</Badge>
         ) : unit.isBusyToday ? (
@@ -306,31 +307,31 @@ export const ProductUnitsTable = ({
     <>
       {/* Phone: one unit per line — its identifier (and its notes), under it
           its variants and status, its menu on the right. */}
-      <ul className="divide-y rounded-md border sm:hidden">
+      <ul className="divide-y corner-s edge-s sm:hidden">
         {orderedUnits.map((unit) => (
           <li
             key={unit.id}
             className={cn(
-              'flex items-start gap-2 py-3 ps-3 pe-1.5',
+              'flex items-start gap-m py-l ps-l pe-s',
               unit.lifecycleStatus === 'retired' && 'bg-muted/40',
             )}
           >
-            <div className="min-w-0 flex-1 space-y-2">
-              <div className="flex items-center justify-between gap-2 text-sm font-medium">
+            <div className="min-w-0 flex-1 space-y-m">
+              <div className="flex items-center justify-between gap-m text-body-m font-medium">
                 {renderIdentifier(unit)}
                 {unit.hasConflicts || unit.notes ? (
-                  <span className="-my-2">
+                  <span className="-my-m">
                     <IndicatorsCell row={unit} />
                   </span>
                 ) : null}
               </div>
-              <div className="text-muted-foreground flex flex-wrap items-center gap-1.5 text-sm">
+              <div className="text-muted-foreground flex flex-wrap items-center gap-s text-body-m">
                 {renderVariants(unit)}
                 {renderStatus(unit)}
               </div>
               {renderQuickAction(unit)}
             </div>
-            <div className="-mt-1 shrink-0">{renderActions(unit)}</div>
+            <div className="-mt-xs shrink-0">{renderActions(unit)}</div>
           </li>
         ))}
       </ul>
@@ -339,21 +340,21 @@ export const ProductUnitsTable = ({
           (with why and until when), notes when any — the menu at the end. */}
       <div className={cn(LIST_TABLE_FRAME, 'max-sm:hidden')}>
         <Table>
-          <TableHeader className="bg-muted/40">
+          <TableHeader className="bg-muted">
             <TableRow className="hover:bg-transparent">
-              <TableHead className="text-muted-foreground h-9 w-40 ps-4 text-xs font-medium">
+              <TableHead className="text-muted-foreground h-9 w-40 ps-xl text-body-s font-medium">
                 {t('identifier')}
               </TableHead>
               {showsVariants ? (
-                <TableHead className="text-muted-foreground h-9 text-xs font-medium">
+                <TableHead className="text-muted-foreground h-9 text-body-s font-medium">
                   {variantAxes.length > 0 ? tUnits('variantsTitle') : t('attributes')}
                 </TableHead>
               ) : null}
-              <TableHead className="text-muted-foreground h-9 text-xs font-medium">
+              <TableHead className="text-muted-foreground h-9 text-body-s font-medium">
                 {t('unitStatus')}
               </TableHead>
               {showsIndicators ? (
-                <TableHead className="text-muted-foreground h-9 w-20 text-center text-xs font-medium">
+                <TableHead className="text-muted-foreground h-9 w-20 text-center text-body-s font-medium">
                   {tInventory('table.notes')}
                 </TableHead>
               ) : null}
@@ -365,11 +366,11 @@ export const ProductUnitsTable = ({
               <TableRow
                 key={unit.id}
                 className={cn(
-                  'last:border-b-0',
+                  'last:edge-b-none',
                   unit.lifecycleStatus === 'retired' && 'bg-muted/40 text-muted-foreground',
                 )}
               >
-                <TableCell className="py-1.5 ps-4 font-medium tabular-nums">
+                <TableCell className="py-s ps-xl font-medium tabular-nums">
                   {renderIdentifier(unit)}
                 </TableCell>
                 {showsVariants ? (
@@ -383,8 +384,8 @@ export const ProductUnitsTable = ({
                     <IndicatorsCell row={unit} />
                   </TableCell>
                 ) : null}
-                <TableCell className="py-1.5 pe-2">
-                  <div className="flex items-center justify-end gap-1.5">
+                <TableCell className="py-s pe-m">
+                  <div className="flex items-center justify-end gap-s">
                     {renderQuickAction(unit)}
                     {renderActions(unit, true)}
                   </div>
@@ -446,7 +447,7 @@ function DowntimeNote({ note, label }: { note: string; label: string }) {
           <button
             type="button"
             aria-label={label}
-            className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 inline-flex size-5 items-center justify-center rounded-full focus-visible:ring-2 focus-visible:outline-none"
+            className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 inline-flex size-5 items-center justify-center corner-full focus-visible:ring-2 focus-visible:outline-none"
           />
         }
       >

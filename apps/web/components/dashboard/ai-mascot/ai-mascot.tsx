@@ -66,7 +66,7 @@ const useHovered = (hostRef: RefObject<HTMLElement | null>) => {
 /**
  * The AI's orb, « Minuit »: an ink disc — the ink of the back office's
  * actions — with a light of the brand glowing inside (the night horizon:
- * indigo, violet, rose, apricot), under the Lumières' grain. No gloss, no
+ * indigo, violet, rose, apricot), under the skies' grain. No gloss, no
  * 3D: it reads as one of the brand's lights held in a drop of ink. Its life
  * is the light's: it orbits while the assistant thinks, swells while it
  * speaks, dims when it tires or sleeps. Pure CSS (transform and opacity),
@@ -110,11 +110,11 @@ const AGENT_TILE_TONE: Record<AiMascotState, string> = {
   listen: "bg-primary/10 text-primary-ink",
   think: "bg-primary/10 text-primary-ink",
   speak: "bg-primary/10 text-primary-ink",
-  happy: "bg-badge-success-background text-badge-success-foreground",
-  tired: "bg-badge-pending-background text-badge-pending-foreground",
-  oops: "bg-badge-pending-background text-badge-pending-foreground",
-  sleep: "bg-badge-expired-background text-badge-expired-foreground",
-  empty: "bg-badge-expired-background text-badge-expired-foreground",
+  happy: "bg-reservation-confirmed-soft text-reservation-confirmed-text",
+  tired: "bg-reservation-pending-soft text-reservation-pending",
+  oops: "bg-reservation-pending-soft text-reservation-pending",
+  sleep: "bg-muted text-muted-foreground",
+  empty: "bg-muted text-muted-foreground",
 };
 
 /**

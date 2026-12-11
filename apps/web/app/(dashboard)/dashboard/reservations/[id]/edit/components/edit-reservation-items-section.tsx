@@ -101,20 +101,20 @@ export function EditReservationItemsSection({
   return (
     <Card>
       <CardHeader>
-        <CardTitle render={<h2 />} className="flex items-center gap-2">
+        <CardTitle render={<h2 />} className="flex items-center gap-m">
           <Package className="h-5 w-5" />
           {tForm("products")}
         </CardTitle>
         <CardDescription>{tForm("productsDescription")}</CardDescription>
       </CardHeader>
-      <CardContent className="space-y-6">
+      <CardContent className="space-y-xxl">
         {period}
 
-        <div className="space-y-3">
-          <p className="text-sm font-medium tabular-nums">
+        <div className="space-y-l">
+          <p className="text-body-m font-medium tabular-nums">
             {t("itemsCount", { count: unitCount })}
           </p>
-          <ul className="min-w-0 space-y-3">
+          <ul className="min-w-0 space-y-l">
             {calculations.items.map((item) => (
               <EditReservationItemCard
                 key={item.id}
@@ -139,7 +139,7 @@ export function EditReservationItemsSection({
 
           {/* The ways to add, closing the list as they do at creation: a
               product first, the custom item the quiet side door. */}
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-m">
             {availableToAdd.length > 0 && (
               <ProductAddCombobox
                 products={availableToAdd}
@@ -155,13 +155,15 @@ export function EditReservationItemsSection({
                 doneLabel={tCommon("done")}
                 selectedQuantityByProduct={selectedQuantityByProduct}
                 emphasis="link"
-                className="min-w-0 max-sm:h-11"
+                // Its trigger is a Button without the touch prop: the same 44px target.
+                className="min-w-0 pointer-coarse:h-11"
               />
             )}
             <Button
               type="button"
               variant="ghost"
-              className="text-muted-foreground hover:text-foreground min-w-0 shrink max-sm:h-11"
+              touch
+              className="text-muted-foreground hover:text-foreground min-w-0 shrink"
               onClick={onOpenCustomItemDialog}
             >
               <PenLine data-slot="icon" className="size-4" />

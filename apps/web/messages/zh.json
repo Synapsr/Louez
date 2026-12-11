@@ -156,6 +156,13 @@
       "selectCustomer": "选择客户",
       "createCustomer": "创建客户",
       "createNamed": "创建“{query}”"
+    },
+    "pagination": {
+      "showing": "{start}–{end}，共 {total} 条",
+      "perPage": "每页",
+      "page": "第 {current} 页，共 {total} 页",
+      "previous": "上一页",
+      "next": "下一页"
     }
   },
   "auth": {
@@ -180,10 +187,14 @@
     "verify": "验证",
     "verifying": "正在验证...",
     "or": "或",
-    "loginTitle": "欢迎使用 Louez",
-    "loginDescription": "输入您的电子邮件以继续。如果您没有帐户，我们将为您创建一个帐户。",
+    "loginTitle": "欢迎回来",
+    "loginDescription": "登录以继续管理您的预订和商店。",
     "reeentLoginTitle": "欢迎来到 louez × <reeent>reeen</reeent>",
     "reeentLoginDescription": "reeent 是店面，louez 是您的工具：预订、付款和日历都在这里处理。如果您没有帐户，我们将为您创建一个帐户。",
+    "signupTitle": "创建您的租赁商店",
+    "signupDescription": "预订、付款和合同集中管理。从您的电子邮件开始。",
+    "signupLink": "创建我的商店",
+    "lastUsed": "上次使用",
     "linkWillBeSent": "我们将向您的邮箱发送一次性验证码。密码仍为可选项。",
     "checkEmail": "检查您的电子邮件",
     "emailSentTo": "登录链接已发送至",
@@ -238,8 +249,8 @@
     "createAccount": "创建帐户",
     "noAccountYet": "还没有帐户？",
     "alreadyHaveAccount": "已经有帐户？",
-    "usePasswordInstead": "使用密码登录",
-    "useEmailCodeInstead": "请使用电子邮件代码登录",
+    "usePassword": "使用密码",
+    "useEmailCode": "使用邮箱验证码",
     "passwordLoginDescription": "使用您的电子邮件和密码登录。",
     "forgotPasswordTitle": "忘记密码",
     "forgotPasswordDescription": "请输入账户的电子邮箱，我们将发送验证码以便您设置新密码。",
@@ -269,15 +280,12 @@
         "waiting": "请在设备上确认…",
         "later": "稍后再说",
         "successTitle": "通行密钥已准备就绪",
-        "successDescription": "下次在此浏览器登录时，将优先显示此方式。",
+        "successDescription": "下次登录时，将在电子邮件字段中提供此通行密钥。",
         "done": "继续"
       },
       "login": {
-        "title": "欢迎回来",
-        "description": "使用通行密钥登录。您的设备会要求您确认身份。",
-        "continue": "使用通行密钥登录",
-        "waiting": "正在等待设备…",
-        "otherMethod": "使用其他方式"
+        "continue": "使用通行密钥",
+        "waiting": "正在等待设备…"
       },
       "settings": {
         "title": "通行密钥",
@@ -299,7 +307,8 @@
         "alreadyRegistered": "此通行密钥已注册，您可以使用它登录。",
         "reauthenticate": "为保护您的账户，请重新登录后再管理通行密钥。",
         "rateLimited": "尝试次数过多，请等待一分钟后重试。",
-        "failed": "无法使用此通行密钥。请重试或选择其他方式。"
+        "failed": "无法使用此通行密钥。请重试或选择其他方式。",
+        "notFound": "此通行密钥已无法识别。请使用电子邮件继续。"
       }
     }
   },
@@ -342,8 +351,10 @@
         "description": "您的店铺已准备就绪。进行一次测试预订，看看您的客户会经历什么。"
       },
       "homeCard": {
-        "title": "像客户一样测试您的店铺，不会产生任何付款。",
-        "dismiss": "隐藏"
+        "title": "像客户一样测试您的店铺",
+        "text": "不会产生任何付款：先预订，再在这里管理这笔预订。",
+        "start": "测试我的店铺",
+        "later": "稍后"
       },
       "guide": {
         "title": "测试预订",
@@ -490,12 +501,6 @@
         "deadlineDescription": "从 2026 年 9 月起，每家法国公司都必须能够以电子方式接收发票。",
         "howItWorks": "连接后，收到的发票会自动出现在此处。您可以下载它们并确认、接受或拒绝它们。",
         "connectAction": "设置电子发票"
-      },
-      "pagination": {
-        "total": "{count,plural,one{1 张发票} other{# 发票} =0{无发票}}",
-        "page": "{total} 的页面 {current}",
-        "previous": "上一页",
-        "next": "下一页"
       },
       "sync": "同步",
       "syncSuccess": "发票已同步",
@@ -1263,10 +1268,8 @@
       },
       "planOffer": {
         "title": "使用 {plan}，您本可节省 {savings}",
-        "lineCurrentCommission": "本月：佣金 {paid}，使用 {plan} 仅需 {price}（不含税）。无需长期合约。",
-        "linePreviousCommission": "上月：佣金 {paid}，使用 {plan} 仅需 {price}（不含税）。无需长期合约。",
-        "lineCurrentFees": "本月：预订费用 {paid}，使用 {plan} 仅需 {price}（不含税）。无需长期合约。",
-        "linePreviousFees": "上月：预订费用 {paid}，使用 {plan} 仅需 {price}（不含税）。无需长期合约。",
+        "textPrevious": "按上个月计算。无需长期合约。",
+        "textCurrent": "按本月计算。无需长期合约。",
         "cta": "切换到 {plan}",
         "dismiss": "30 天内不再显示",
         "detailsToggle": "计算方式",
@@ -1277,11 +1280,14 @@
         "detailsPlanPrice": "每月 {price}（不含税）",
         "detailsPlanPriceWithVat": "每月 {price}（不含增值税），按 {vatRate} 增值税计为 {priceWithVat}",
         "detailsSavings": "节省",
+        "vignettePaid": "已支付",
         "detailsNote": "按您店铺的实际费率计算。订阅套餐后，Stripe 手续费和 reeent 市场费用仍需支付。"
       },
       "nextStep": {
         "firstProduct": {
-          "title": "把您的第一个商品上架出租"
+          "title": "把您的第一个商品上架出租",
+          "text": "一张照片加一个价格，就能开始出租。",
+          "withAssistant": "用 AI 完成"
         }
       },
       "share": {
@@ -1301,9 +1307,9 @@
       },
       "month": {
         "title": "本月",
-        "revenue": "已收款 <strong>{amount}</strong>",
-        "reservations": "{count, plural, one {<strong>#</strong> 个预订} other {<strong>#</strong> 个预订}}",
-        "customers": "{count, plural, one {<strong>#</strong> 位新客户} other {<strong>#</strong> 位新客户}}",
+        "revenue": "已收款",
+        "reservations": "预订",
+        "customers": "新客户",
         "seeAnalytics": "查看分析",
         "growthHint": "与上月同一日期相比"
       },
@@ -1326,7 +1332,10 @@
           "now": "现在",
           "moreProducts": "{count, plural, other {另 # 件}}",
           "productsCount": "{count, plural, other {# 件物品}}",
-          "allDone": "今天的事都办完了"
+          "allDone": "今天的事都办完了",
+          "placeMoved": "在{from}取货，在{to}归还",
+          "deliveredTo": "配送至{city}",
+          "collectedFrom": "从{city}上门取回"
         },
         "quiet": {
           "none": "目前没有即将到来的预订。",
@@ -1416,6 +1425,7 @@
       "reeentBanner": {
         "start": {
           "title": "启用在线支付即可出现在 <reeent>reeent</reeent> 上",
+          "text": "一旦 Stripe 可以向您的客户收款，reeent 就会展示您的店铺。",
           "action": "启用"
         },
         "resume": {
@@ -1433,14 +1443,7 @@
           "title": "在租赁市场 <reeent>reeent</reeent> 上被更多人看到",
           "text": "首发优惠：终身 0 € 佣金，仅剩 {remaining} 个名额。",
           "action": "了解 reeent"
-        },
-        "member": {
-          "title": "您的店铺已在 <reeent>reeent</reeent> 上线",
-          "text": "<em>终身免佣金</em>，前 {total, number} 家之一",
-          "textRank": "<em>终身免佣金</em>，{total, number} 家中第 {rank, number} 家",
-          "action": "查看我的页面"
-        },
-        "dismiss": "隐藏"
+        }
       },
       "shop": {
         "copy": "复制链接",
@@ -3117,11 +3120,6 @@
       },
       "awaitingResponse": "等待回复",
       "itemsCount": "{count,plural,one{# 项目} other{# 项目}}",
-      "pagination": {
-        "showing": "显示 {total} 的 {start} 到 {end}",
-        "perPage": "每页",
-        "page": "{total} 的页面 {current}"
-      },
       "rejectConfirmTitle": "拒绝请求？",
       "rejectConfirmDescription": "这将拒绝预订请求。将通过电子邮件通知客户。",
       "activity": {
@@ -3315,7 +3313,6 @@
         "currencyNotSupported": "无法记录 {currency} 付款：Louez 不支持三位小数的货币。",
         "deleteConfirmTitle": "删除这笔付款吗？",
         "deleteConfirmDescription": "此操作是不可逆转的。该付款将从历史记录中永久删除。",
-        "unpaidWarning": "此预订仍有 {formattedAmount} 可供领取",
         "allPaid": "所有款项均已支付",
         "allPaidBadge": "已付款",
         "pendingBadge": "待定",
@@ -3499,21 +3496,9 @@
         "stripeNotConfiguredDescription": "在设置中配置 Stripe 以发送在线支付请求。"
       },
       "onlinePayment": {
-        "title": "网上支付",
         "received": "已收到",
-        "pending": "待定",
         "paymentInProgress": "付款正在进行中",
-        "paymentInProgressDescription": "客户已被重定向至付款页面。等待确认。",
-        "rentalPayment": "租金支付",
-        "paidOn": "已付款日期",
-        "cardSavedForDeposit": "卡已保存用于存款",
-        "cardNotSaved": "该卡无法保存。客户需要提供另一种押金支付方式。",
-        "transactionId": "交易"
-      },
-      "paymentStatus": {
-        "paid": "已付款",
-        "unpaid": "未付款",
-        "partial": "部分"
+        "paymentInProgressDescription": "客户已被重定向至付款页面。等待确认。"
       },
       "paymentInProgress": "付款正在进行中",
       "paymentBadge": {
@@ -3878,13 +3863,6 @@
         "upcoming": "即将 / 进行中",
         "past": "过往",
         "showAllPast": "查看全部 {count} 个预订"
-      },
-      "pagination": {
-        "showing": "{from}–{to}，共 {total} 条",
-        "perPage": "每页",
-        "previous": "上一页",
-        "next": "下一页",
-        "pageOf": "第 {page} 页，共 {pages} 页"
       }
     },
     "calendar": {
@@ -6772,9 +6750,6 @@
           "statusConverted": "已转换",
           "statusValidated": "已验证",
           "statusNotConverted": "未转换",
-          "pagination": "{totalPages} 的页面 {page}",
-          "previousPage": "上一页",
-          "nextPage": "下一页",
           "transcriptTitle": "对话",
           "transcriptError": "无法加载此对话",
           "channelPhone": "打电话",
@@ -7936,9 +7911,6 @@
           "pending": "待定",
           "failed": "失败"
         },
-        "pagination": "{totalPages} 的页面 {page}",
-        "previousPage": "上一页",
-        "nextPage": "下一页",
         "perkEnabled": "已启用",
         "balanceValue": "{count, plural, other {<value>#</value> 积分}}",
         "viewImage": "查看图片",
@@ -8187,12 +8159,11 @@
       },
       "homeCard": {
         "title": "获得你的第一批客户",
-        "lines": {
-          "share_contacts": "获得你的第一批客户：先告诉身边的人。",
-          "qr_poster": "获得你的第一批客户：在店里贴上二维码。",
-          "google_business": "获得你的第一批客户：把链接添加到 Google Maps。"
+        "actions": {
+          "share_contacts": "告诉身边的人",
+          "qr_poster": "准备我的二维码",
+          "google_business": "添加到 Google 地图"
         },
-        "action": "继续",
         "dismiss": "隐藏"
       },
       "ai": {
@@ -9205,13 +9176,6 @@
       "acceptCgvRich": "我接受 <terms> 租赁条款和条件</terms>",
       "returningCustomer": {
         "loginLink": "已经有帐户？ <signin>登录</signin>",
-        "prompt": "已经是客户？",
-        "sendCode": "给我发一个代码",
-        "codeSent": "代码发送至 {email}",
-        "codeLabel": "验证码",
-        "cancel": "取消",
-        "resend": "Resend",
-        "verifying": "正在验证...",
         "signedInAs": "以 {name} 身份登录",
         "notYou": "不是你吗？"
       },
@@ -11074,7 +11038,8 @@
       "infoLabel": "了解更多",
       "action": "连接",
       "dismiss": "隐藏",
-      "tileTitle": "用 AI 配置店铺"
+      "tileTitle": "用 AI 配置店铺",
+      "tileText": "Claude、ChatGPT 或 Mistral Vibe 会替您添加商品并设置价格。"
     },
     "declaredBy": "名称由 {origin} 声明",
     "declaredByItself": "名称由应用自行声明（动态注册）",

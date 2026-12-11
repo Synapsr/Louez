@@ -373,7 +373,7 @@ export const VoiceAgentForm = ({
               layout="stack"
               label={
                 answerMode === "after_hours" ? (
-                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className="flex flex-wrap items-center gap-x-m gap-y-xs">
                     {t("transferNumber")}
                     <Badge variant={transferNumber.trim() ? "secondary" : "warning"}>
                       {t("transferRequired")}
@@ -457,7 +457,7 @@ export const VoiceAgentForm = ({
               }
             >
               {current.voice && !isLiveVoice(current.voice) && (
-                <p role="status" className="text-muted-foreground text-sm">
+                <p role="status" className="text-muted-foreground text-body-m">
                   {t("voiceMigrated")}
                 </p>
               )}
@@ -475,7 +475,7 @@ export const VoiceAgentForm = ({
             layout="stack"
             label={t("pickup.notice", { setting: t("recordCalls") })}
             control={
-              <p className="bg-well w-fit rounded-xl px-3 py-2 text-sm">
+              <p className="bg-muted w-fit corner-l px-l py-m text-body-m">
                 {phoneStrings(selectedLanguage).recordingNotice}
               </p>
             }
@@ -537,7 +537,7 @@ export const VoiceAgentForm = ({
 
   return (
     <form.AppForm>
-      <form.Form className="space-y-6">
+      <form.Form className="space-y-xxl">
         <RootError error={rootError} />
 
         {!phoneConfigured && (
@@ -564,14 +564,14 @@ export const VoiceAgentForm = ({
               }
               ctaHint={
                 (numberRentalCredits !== null || voiceCreditsPerMinute !== null) && (
-                  <span className="flex flex-wrap gap-1.5">
+                  <span className="flex flex-wrap gap-s">
                     {numberRentalCredits !== null && (
-                      <span className="bg-well text-foreground rounded-lg px-2.5 py-1 font-bold tabular-nums">
+                      <span className="bg-muted text-foreground corner-m px-l py-xs font-heavy tabular-nums">
                         {t("setup.rentalChip", { credits: numberRentalCredits })}
                       </span>
                     )}
                     {voiceCreditsPerMinute !== null && (
-                      <span className="bg-well text-foreground rounded-lg px-2.5 py-1 font-bold tabular-nums">
+                      <span className="bg-muted text-foreground corner-m px-l py-xs font-heavy tabular-nums">
                         {t("setup.perMinuteChip", { credits: voiceCreditsPerMinute })}
                       </span>
                     )}
@@ -599,7 +599,7 @@ export const VoiceAgentForm = ({
                               link: (chunks) => (
                                 <Link
                                   href="/dashboard/ai-credits"
-                                  className="text-primary-ink font-semibold underline-offset-2 hover:underline"
+                                  className="text-primary-ink font-heavy underline-offset-2 hover:underline"
                                 >
                                   {chunks}
                                 </Link>
@@ -686,12 +686,10 @@ export const VoiceAgentForm = ({
               <AlertDialogPanel>
                 <VoiceStopDialogNotes isProvisioned={isProvisioned} />
                 {disableError && (
-                  <p
-                    role="alert"
-                    className="bg-destructive/10 text-destructive mt-3 rounded-lg p-3 text-sm"
-                  >
-                    {disableError}
-                  </p>
+                  <Alert variant="error" className="mt-l">
+                    <TriangleAlertIcon />
+                    <AlertDescription>{disableError}</AlertDescription>
+                  </Alert>
                 )}
               </AlertDialogPanel>
               <AlertDialogFooter variant="stacked">

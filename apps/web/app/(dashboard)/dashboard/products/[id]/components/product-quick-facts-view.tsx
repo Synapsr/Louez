@@ -37,25 +37,25 @@ export const ProductQuickFactsView = ({ product, currency }: ProductQuickFactsPr
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
+        <CardTitle className="flex items-center gap-m text-body-l">
           <Info className="h-4 w-4" />
           {t("title")}
         </CardTitle>
       </CardHeader>
-      <CardContent className="space-y-3 text-sm">
-        <div className="flex items-baseline justify-between gap-3">
+      <CardContent className="space-y-l text-body-m">
+        <div className="flex items-baseline justify-between gap-l">
           <span className="shrink-0 text-muted-foreground">{t("createdAt")}</span>
           <span className="min-w-0 text-right">
             {formatDate(product.createdAt, undefined, formatLocale)}
           </span>
         </div>
-        <div className="flex items-baseline justify-between gap-3">
+        <div className="flex items-baseline justify-between gap-l">
           <span className="shrink-0 text-muted-foreground">{t("updatedAt")}</span>
           <span className="min-w-0 text-right">
             {formatDate(product.updatedAt, undefined, formatLocale)}
           </span>
         </div>
-        <div className="flex items-baseline justify-between gap-3">
+        <div className="flex items-baseline justify-between gap-l">
           <span className="shrink-0 text-muted-foreground">{t("deposit")}</span>
           <span className="min-w-0 text-right">
             {depositAmount > 0
@@ -63,12 +63,12 @@ export const ProductQuickFactsView = ({ product, currency }: ProductQuickFactsPr
               : t("noDeposit")}
           </span>
         </div>
-        <div className="flex items-baseline justify-between gap-3">
+        <div className="flex items-baseline justify-between gap-l">
           <span className="shrink-0 text-muted-foreground">{t("tax")}</span>
           <span className="min-w-0 text-right">{taxLabel}</span>
         </div>
         {product.bookingAttributeAxes && product.bookingAttributeAxes.length > 0 && (
-          <div className="flex items-start justify-between gap-3">
+          <div className="flex items-start justify-between gap-l">
             <span className="shrink-0 text-muted-foreground">{t("bookingAxes")}</span>
             <span className="min-w-0 text-right">
               {product.bookingAttributeAxes.map((axis) => axis.label).join(", ")}

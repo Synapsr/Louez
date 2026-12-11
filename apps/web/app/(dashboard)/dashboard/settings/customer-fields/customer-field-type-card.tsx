@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 
 import type { CustomerFieldScope, CustomerFieldType } from "@louez/types";
+import { IconTile } from "@louez/ui/components/icon-tile";
 
 import { CUSTOMER_FIELD_TYPE_ICONS } from "./customer-field-type-icon";
 
@@ -21,15 +22,15 @@ export const CustomerFieldTypeCard = ({ type, scope, onPick }: CustomerFieldType
   return (
     <button
       type="button"
-      className="hover:border-primary/48 hover:bg-accent/50 focus-visible:ring-ring flex min-w-0 items-start gap-3 rounded-lg border p-3 text-left outline-none transition-colors focus-visible:ring-2"
+      className="hover:border-primary/48 hover:bg-accent/50 focus-visible:ring-ring flex min-w-0 items-start gap-l corner-m edge-s p-l text-left outline-none transition-colors focus-visible:ring-2"
       onClick={onPick}
     >
-      <span className="bg-well text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-lg">
-        <Icon aria-hidden className="size-4" />
-      </span>
-      <span className="flex min-w-0 flex-col gap-0.5">
-        <span className="text-sm font-semibold">{t(`dialog.types.${type}`)}</span>
-        <span className="text-muted-foreground text-xs">
+      <IconTile size="sm" tone="muted">
+        <Icon />
+      </IconTile>
+      <span className="flex min-w-0 flex-col gap-xxs">
+        <span className="text-body-m font-heavy">{t(`dialog.types.${type}`)}</span>
+        <span className="text-muted-foreground text-body-s">
           {t(`builder.picker.examples.${scope}.${type}`)}
         </span>
       </span>

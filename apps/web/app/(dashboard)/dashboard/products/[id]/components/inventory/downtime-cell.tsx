@@ -22,13 +22,13 @@ export const DowntimeCell = ({
 
   if (currentDowntime) {
     return (
-      <div className="space-y-1">
-        <p className="text-sm font-medium">
+      <div className="space-y-xs">
+        <p className="text-body-m font-medium">
           {t('downtime.current', {
             reason: tReasons(currentDowntime.reason),
           })}
         </p>
-        <p className="text-muted-foreground text-xs">
+        <p className="text-muted-foreground text-body-s">
           {currentDowntime.endsAt
             ? t('downtime.until', {
                 date: formatDateTime(currentDowntime.endsAt, formatLocale),
@@ -41,13 +41,13 @@ export const DowntimeCell = ({
 
   if (nextDowntime) {
     return (
-      <div className="space-y-1">
-        <p className="text-sm">
+      <div className="space-y-xs">
+        <p className="text-body-m">
           {t('downtime.next', {
             reason: tReasons(nextDowntime.reason),
           })}
         </p>
-        <p className="text-muted-foreground text-xs">
+        <p className="text-muted-foreground text-body-s">
           {formatDateTime(nextDowntime.startsAt, formatLocale)}
         </p>
       </div>
@@ -55,6 +55,6 @@ export const DowntimeCell = ({
   }
 
   return (
-    <span className="text-muted-foreground text-sm">{t('downtime.none')}</span>
+    <span className="text-muted-foreground text-body-m">{t('downtime.none')}</span>
   );
 };

@@ -24,7 +24,6 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -153,7 +152,7 @@ export function BusinessHoursForm({ store }: BusinessHoursFormProps) {
   // values while it is off.
   return (
     <form.AppForm>
-      <form.Form className="min-w-0 space-y-4 sm:space-y-6">
+      <form.Form className="min-w-0 space-y-xl sm:space-y-xxl">
         <RootError error={rootError} />
 
         <SettingsSection>
@@ -202,16 +201,16 @@ export function BusinessHoursForm({ store }: BusinessHoursFormProps) {
             }
           >
             {closurePeriods.length === 0 ? (
-              <div className="space-y-0.5">
-                <p className="text-sm font-medium">{t("noClosure")}</p>
-                <p className="text-muted-foreground text-sm">{t("noClosureDescription")}</p>
+              <div className="space-y-xxs">
+                <p className="text-body-m font-medium">{t("noClosure")}</p>
+                <p className="text-muted-foreground text-body-m">{t("noClosureDescription")}</p>
               </div>
             ) : (
               closurePeriods.map((closure, index) => (
-                <div key={closure.id} className="flex min-w-0 items-start justify-between gap-4">
-                  <div className="min-w-0 space-y-0.5">
-                    <p className="truncate text-[15px] leading-snug font-medium">{closure.name}</p>
-                    <p className="text-muted-foreground text-sm tabular-nums">
+                <div key={closure.id} className="flex min-w-0 items-start justify-between gap-xl">
+                  <div className="min-w-0 space-y-xxs">
+                    <p className="truncate text-body-m font-medium">{closure.name}</p>
+                    <p className="text-muted-foreground text-body-m tabular-nums">
                       {format(new Date(closure.startDate), "dd MMM yyyy", { locale: dateLocale })}
                       {" – "}
                       {format(new Date(closure.endDate), "dd MMM yyyy", { locale: dateLocale })}
@@ -225,14 +224,16 @@ export function BusinessHoursForm({ store }: BusinessHoursFormProps) {
                       )}
                     </p>
                     {closure.reason && (
-                      <p className="text-muted-foreground text-sm break-words">{closure.reason}</p>
+                      <p className="text-muted-foreground text-body-m break-words">
+                        {closure.reason}
+                      </p>
                     )}
                   </div>
                   <Button
                     type="button"
                     variant="ghost"
                     size="icon"
-                    className="text-muted-foreground hover:text-destructive -my-1.5 shrink-0"
+                    className="text-muted-foreground hover:text-destructive -my-s shrink-0"
                     onClick={() => removeClosurePeriod(index)}
                     aria-label={t("deleteClosure")}
                   >
@@ -301,9 +302,9 @@ function DayScheduleRow({
     <div className="min-w-0">
       {/* A closed day stays on one line, "Fermé" beside its name, at every width. */}
       <div
-        className={`flex min-w-0 gap-3 ${isOpen ? "flex-col @md/section:flex-row @md/section:items-start" : "flex-row items-center"}`}
+        className={`flex min-w-0 gap-l ${isOpen ? "flex-col @md/section:flex-row @md/section:items-start" : "flex-row items-center"}`}
       >
-        <div className="flex h-9 min-w-0 items-center gap-3 @md/section:w-36 @md/section:shrink-0">
+        <div className="flex h-9 min-w-0 items-center gap-l @md/section:w-36 @md/section:shrink-0">
           <form.Field name={`schedule.${dayKey}.isOpen` as any}>
             {(field: any) => (
               // Named by the day: the label's `for` reaches Base UI's hidden
@@ -319,16 +320,16 @@ function DayScheduleRow({
           <Label
             id={`${isOpenId}-label`}
             htmlFor={isOpenId}
-            className={`min-w-0 truncate text-[15px] font-medium ${!isOpen ? "text-muted-foreground" : ""}`}
+            className={`min-w-0 truncate text-body-m font-medium ${!isOpen ? "text-muted-foreground" : ""}`}
           >
             {dayLabel}
           </Label>
         </div>
 
         {isOpen ? (
-          <div className="flex min-w-0 flex-1 flex-col gap-2">
+          <div className="flex min-w-0 flex-1 flex-col gap-m">
             {ranges.map((_range: { openTime: string; closeTime: string }, rangeIndex: number) => (
-              <div key={rangeIndex} className="flex min-w-0 items-center gap-2">
+              <div key={rangeIndex} className="flex min-w-0 items-center gap-m">
                 <form.Field name={`schedule.${dayKey}.ranges[${rangeIndex}].openTime` as any}>
                   {(field: any) => (
                     <Select
@@ -353,7 +354,7 @@ function DayScheduleRow({
                     </Select>
                   )}
                 </form.Field>
-                <span className="text-muted-foreground shrink-0 text-sm" aria-hidden>
+                <span className="text-muted-foreground shrink-0 text-body-m" aria-hidden>
                   –
                 </span>
                 <form.Field name={`schedule.${dayKey}.ranges[${rangeIndex}].closeTime` as any}>
@@ -409,7 +410,7 @@ function DayScheduleRow({
           </div>
         ) : (
           <div className="flex h-9 items-center">
-            <Badge variant="expired" className="w-fit">
+            <Badge variant="secondary" className="w-fit">
               {t("closed")}
             </Badge>
           </div>
@@ -542,15 +543,12 @@ function ClosurePeriodDialog({
         {t("addClosure")}
       </DialogTrigger>
       <DialogPopup className="max-w-3xl">
-        <DialogHeader sky="blue">
-          <DialogIcon tone="primary">
-            <CalendarOff />
-          </DialogIcon>
+        <DialogHeader sky="lagon" layout="hero" heroKey={<CalendarOff />}>
           <DialogTitle>{t("closureForm.title")}</DialogTitle>
           <DialogDescription>{t("closurePeriodsDescription")}</DialogDescription>
         </DialogHeader>
 
-        <DialogPanel className="space-y-3">
+        <DialogPanel className="space-y-l">
           {error && (
             <Alert variant="error">
               <WarningIcon className="h-4 w-4" />
@@ -558,7 +556,7 @@ function ClosurePeriodDialog({
             </Alert>
           )}
 
-          <div className="space-y-2">
+          <div className="space-y-m">
             <Label htmlFor="closure-name">{t("closureForm.name")} *</Label>
             <Input
               id="closure-name"
@@ -568,7 +566,7 @@ function ClosurePeriodDialog({
             />
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-xl sm:grid-cols-2">
             <ReservationDatePickerControl
               id="closure-start-date"
               value={getClosureDateValue(startDate, startTime)}
@@ -602,7 +600,7 @@ function ClosurePeriodDialog({
             />
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-m">
             <Label htmlFor="closure-reason">{t("closureForm.reason")}</Label>
             <Textarea
               id="closure-reason"
@@ -615,7 +613,12 @@ function ClosurePeriodDialog({
         </DialogPanel>
 
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>
+          <Button
+            data-dismiss
+            type="button"
+            variant="outline"
+            onClick={() => handleOpenChange(false)}
+          >
             {tCommon("cancel")}
           </Button>
           <Button type="button" onClick={handleSubmit}>

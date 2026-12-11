@@ -7,11 +7,20 @@ import { format, addDays } from "date-fns";
 import { resolveFormatLocale } from "@/lib/i18n/format-locale";
 import { Mail, Smartphone } from "lucide-react";
 
-import { Dialog, DialogPopup, DialogHeader, DialogIcon, DialogTitle } from "@louez/ui";
+import {
+  Dialog,
+  DialogFooter,
+  DialogHeader,
+  DialogIcon,
+  DialogPopup,
+  DialogTitle,
+} from "@louez/ui";
 import { Button } from "@louez/ui";
 import { Input } from "@louez/ui";
 import { Textarea } from "@louez/ui";
 import { Label } from "@louez/ui";
+import { DisabledControlsProvider } from "@louez/ui";
+import { SegmentedControl, SegmentedControlItem } from "@louez/ui/components/segmented-control";
 import { cn } from "@louez/utils";
 import { SMS_TEMPLATE_MAX_LENGTH } from "@louez/validations";
 
@@ -716,8 +725,8 @@ export function NotificationTemplateSheet({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange} modal={modal}>
-      <DialogPopup initialFocus={autoFocus} finalFocus={autoFocus} className="sm:max-w-4xl p-0 gap-0 max-h-[90vh] overflow-hidden">
-        <DialogHeader sky="blue">
+      <DialogPopup initialFocus={autoFocus} finalFocus={autoFocus} className="sm:max-w-4xl p-zero gap-zero max-h-[90vh] overflow-hidden">
+        <DialogHeader sky="lagon">
           <DialogIcon tone="primary">
             <Mail />
           </DialogIcon>
@@ -725,53 +734,43 @@ export function NotificationTemplateSheet({
         </DialogHeader>
 
         {/* Tab Switcher */}
-        <div className="px-6 pt-4 shrink-0">
-          <div className="inline-flex rounded-lg bg-muted p-1">
-            <button
-              onClick={() => setActiveTab("email")}
-              className={cn(
-                "inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
-                activeTab === "email"
-                  ? "bg-background text-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
+        <div className="px-xxl pt-xl shrink-0">
+          {/* Switching the preview changes nothing: it stays live for a
+              read-only member and in the landing demo, as the buttons were. */}
+          <DisabledControlsProvider disabled={false}>
+            <SegmentedControl
+              value={activeTab}
+              onValueChange={(next) => setActiveTab(next as "email" | "sms")}
             >
-              <Mail className="h-3.5 w-3.5" />
-              Email
-            </button>
-            <button
-              data-demo-target="notification-template-sms"
-              onClick={() => setActiveTab('sms')}
-              className={cn(
-                "inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
-                activeTab === "sms"
-                  ? "bg-background text-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              <Smartphone className="h-3.5 w-3.5" />
-              SMS
-            </button>
-          </div>
+              <SegmentedControlItem value="email">
+                <Mail className="size-3.5" />
+                Email
+              </SegmentedControlItem>
+              <SegmentedControlItem value="sms" data-demo-target="notification-template-sms">
+                <Smartphone className="size-3.5" />
+                SMS
+              </SegmentedControlItem>
+            </SegmentedControl>
+          </DisabledControlsProvider>
         </div>
 
         {/* Content - Two columns */}
         <div className="flex-1 overflow-y-auto">
-          <div className="grid md:grid-cols-2 gap-6 p-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-xxl p-xxl">
             {/* Left Column - Form */}
-            <div className="space-y-4">
+            <div className="space-y-xl">
               {activeTab === "email" && (
                 <>
                   {/* Subject */}
-                  <div className="space-y-2">
+                  <div className="space-y-m">
                     <div className="flex items-center justify-between">
-                      <Label htmlFor="subject" className="text-sm font-medium">
+                      <Label htmlFor="subject" className="text-body-m font-medium">
                         {t("subject")}
                       </Label>
                       {isSubjectCustomized && (
                         <button
                           onClick={() => setSubject(defaultSubject)}
-                          className="text-xs text-muted-foreground hover:text-foreground"
+                          className="text-body-s text-muted-foreground hover:text-foreground"
                         >
                           {t("resetToDefault")}
                         </button>
@@ -785,15 +784,15 @@ export function NotificationTemplateSheet({
                   </div>
 
                   {/* Additional message */}
-                  <div className="space-y-2">
+                  <div className="space-y-m">
                     <div className="flex items-center justify-between">
-                      <Label htmlFor="emailMessage" className="text-sm font-medium">
+                      <Label htmlFor="emailMessage" className="text-body-m font-medium">
                         {t("additionalMessage")}
                       </Label>
                       {emailMessage && (
                         <button
                           onClick={() => setEmailMessage("")}
-                          className="text-xs text-muted-foreground hover:text-foreground"
+                          className="text-body-s text-muted-foreground hover:text-foreground"
                         >
                           {t("clearMessage")}
                         </button>
@@ -807,21 +806,21 @@ export function NotificationTemplateSheet({
                       rows={4}
                       className="resize-none"
                     />
-                    <p className="text-xs text-muted-foreground">{t("additionalMessageHint")}</p>
+                    <p className="text-body-s text-muted-foreground">{t("additionalMessageHint")}</p>
                   </div>
                 </>
               )}
 
               {activeTab === "sms" && (
-                <div className="space-y-2">
+                <div className="space-y-m">
                   <div className="flex items-center justify-between">
-                    <Label htmlFor="smsMessage" className="text-sm font-medium">
+                    <Label htmlFor="smsMessage" className="text-body-m font-medium">
                       {t("smsMessage")}
                     </Label>
                     {isSmsCustomized && (
                       <button
                         onClick={() => setSmsMessage(defaultSms)}
-                        className="text-xs text-muted-foreground hover:text-foreground"
+                        className="text-body-s text-muted-foreground hover:text-foreground"
                       >
                         {t("resetToDefault")}
                       </button>
@@ -833,9 +832,9 @@ export function NotificationTemplateSheet({
                     onChange={(e) => setSmsMessage(e.target.value)}
                     maxLength={SMS_TEMPLATE_MAX_LENGTH}
                     rows={6}
-                    className="font-mono text-sm resize-none"
+                    className="font-data text-body-m resize-none"
                   />
-                  <div className="flex items-center justify-between text-xs text-muted-foreground">
+                  <div className="flex items-center justify-between text-body-s text-muted-foreground">
                     {/* The hint lists `{placeholders}` literally: formatting it would read them as arguments. */}
                     <span>{t.raw('smsVariables')}</span>
                     <span className={smsMessage.length > 160 ? 'text-warning-ink font-medium' : ''}>
@@ -847,26 +846,26 @@ export function NotificationTemplateSheet({
             </div>
 
             {/* Right Column - Preview */}
-            <div className="space-y-3">
-              <p className="text-sm font-medium text-muted-foreground">{t("preview")}</p>
+            <div className="space-y-l">
+              <p className="text-body-m font-medium text-muted-foreground">{t("preview")}</p>
 
               {activeTab === "email" && (
-                <div className="rounded-lg border bg-muted/30 overflow-hidden">
+                <div className="corner-m edge-s bg-muted/30 overflow-hidden">
                   {/* Email client header */}
-                  <div className="bg-muted/50 px-4 py-3 border-b">
-                    <div className="flex items-center gap-1.5 mb-2">
-                      <div className="w-2.5 h-2.5 rounded-full bg-foreground/15" />
-                      <div className="w-2.5 h-2.5 rounded-full bg-foreground/15" />
-                      <div className="w-2.5 h-2.5 rounded-full bg-foreground/15" />
+                  <div className="bg-muted/50 px-xl py-l edge-b-s">
+                    <div className="flex items-center gap-s mb-m">
+                      <div className="w-2.5 h-2.5 corner-full bg-foreground/15" />
+                      <div className="w-2.5 h-2.5 corner-full bg-foreground/15" />
+                      <div className="w-2.5 h-2.5 corner-full bg-foreground/15" />
                     </div>
-                    <div className="space-y-1 text-xs">
-                      <div className="flex gap-2">
+                    <div className="space-y-xs text-body-s">
+                      <div className="flex gap-m">
                         <span className="text-muted-foreground w-10">De:</span>
                         <span className="font-medium truncate">
                           {store.name} &lt;{store.email || "noreply@louez.io"}&gt;
                         </span>
                       </div>
-                      <div className="flex gap-2">
+                      <div className="flex gap-m">
                         <span className="text-muted-foreground w-10">Objet:</span>
                         <span className="font-medium truncate">{subject}</span>
                       </div>
@@ -874,11 +873,11 @@ export function NotificationTemplateSheet({
                   </div>
 
                   {/* Email body */}
-                  <div className="bg-[#f6f9fc] dark:bg-muted/20 p-4">
-                    <div className="bg-white dark:bg-card rounded-lg shadow-sm overflow-hidden max-w-sm mx-auto">
+                  <div className="bg-[#f6f9fc] dark:bg-muted/20 p-xl">
+                    <div className="bg-white dark:bg-card corner-m shadow-sm overflow-hidden max-w-sm mx-auto">
                       {/* Header */}
                       <div
-                        className="px-4 py-3 text-center bg-muted/30"
+                        className="px-xl py-l text-center bg-muted/30"
                         style={{ borderBottom: `3px solid ${primaryColor}` }}
                       >
                         {store.logoUrl ? (
@@ -888,30 +887,30 @@ export function NotificationTemplateSheet({
                             className="h-8 mx-auto object-contain"
                           />
                         ) : (
-                          <span className="text-base font-bold" style={{ color: primaryColor }}>
+                          <span className="text-body-l font-heavy" style={{ color: primaryColor }}>
                             {store.name}
                           </span>
                         )}
                       </div>
 
                       {/* Content */}
-                      <div className="p-4 space-y-3">
-                        <h3 className="text-sm font-bold text-gray-900 dark:text-foreground">
+                      <div className="p-xl space-y-l">
+                        <h3 className="text-body-m font-heavy text-gray-900 dark:text-foreground">
                           {emailTitle}
                         </h3>
-                        <p className="text-xs text-gray-600 dark:text-muted-foreground">
+                        <p className="text-body-s text-gray-600 dark:text-muted-foreground">
                           {greetings[locale]}
                         </p>
-                        <p className="text-xs text-gray-600 dark:text-muted-foreground leading-relaxed">
+                        <p className="text-body-s text-gray-600 dark:text-muted-foreground">
                           {emailBody}
                         </p>
 
                         {/* Reservation info box */}
-                        <div className="bg-gray-100 dark:bg-muted rounded-md p-3">
-                          <p className="text-xs font-medium text-gray-900 dark:text-foreground">
+                        <div className="bg-gray-100 dark:bg-muted corner-s p-l">
+                          <p className="text-body-s font-medium text-gray-900 dark:text-foreground">
                             {reservationLabels[locale]} #{previewData.reservationNumber}
                           </p>
-                          <p className="text-xs text-gray-600 dark:text-muted-foreground">
+                          <p className="text-body-s text-gray-600 dark:text-muted-foreground">
                             {dateRangeLabels[locale].from} {previewData.formattedStartDate}{" "}
                             {dateRangeLabels[locale].to} {previewData.formattedEndDate}
                           </p>
@@ -919,8 +918,8 @@ export function NotificationTemplateSheet({
 
                         {/* Additional message */}
                         {emailMessage && (
-                          <div className="bg-blue-50 dark:bg-blue-950/30 border border-blue-100 dark:border-blue-900/50 rounded-md p-3">
-                            <p className="text-xs text-gray-700 dark:text-blue-100 whitespace-pre-wrap">
+                          <div className="bg-blue-50 dark:bg-blue-950/30 edge-s border-blue-100 dark:border-blue-900/50 corner-s p-l">
+                            <p className="text-body-s text-gray-700 dark:text-blue-100 whitespace-pre-wrap">
                               {emailMessage}
                             </p>
                           </div>
@@ -928,8 +927,8 @@ export function NotificationTemplateSheet({
                       </div>
 
                       {/* Footer */}
-                      <div className="bg-gray-50 dark:bg-muted/50 px-4 py-3 border-t text-center">
-                        <p className="text-[10px] text-gray-500 dark:text-muted-foreground">
+                      <div className="bg-gray-50 dark:bg-muted/50 px-xl py-l edge-t-s text-center">
+                        <p className="text-body-xs text-gray-500 dark:text-muted-foreground">
                           {store.name} • Propulsé par Louez.io
                         </p>
                       </div>
@@ -939,29 +938,38 @@ export function NotificationTemplateSheet({
               )}
 
               {activeTab === 'sms' && (renderSmsPreview ? renderSmsPreview(previewSms) : (
-                <div className="rounded-lg border overflow-hidden">
-                  <div className="bg-muted/50 px-4 py-3 border-b flex items-center gap-3">
-                    <div className="h-8 w-8 rounded-full bg-muted flex items-center justify-center shrink-0">
-                      <span className="text-xs font-bold text-foreground">
+                <div className="corner-m edge-s overflow-hidden">
+                  <div className="bg-muted/50 px-xl py-l edge-b-s flex items-center gap-l">
+                    <div className={cn(
+                      "h-8 w-8 flex items-center justify-center shrink-0",
+                      "corner-full",
+                      "bg-muted",
+                    )}>
+                      <span className="text-body-s font-heavy text-foreground">
                         {store.name.charAt(0).toUpperCase()}
                       </span>
                     </div>
                     <div>
-                      <p className="text-sm font-medium">{store.name}</p>
-                      <p className="text-xs text-muted-foreground">SMS</p>
+                      <p className="text-body-m font-medium">{store.name}</p>
+                      <p className="text-body-s text-muted-foreground">SMS</p>
                     </div>
                   </div>
-                  <div className="p-4 bg-muted/20 min-h-[200px]">
-                    <div className="bg-card border rounded-2xl rounded-tl-md px-4 py-3 max-w-[85%] shadow-sm">
-                      <p className="text-sm whitespace-pre-wrap break-words leading-relaxed">
+                  <div className="p-xl bg-muted/20 min-h-[200px]">
+                    <div className="bg-card edge-s corner-xl corner-tl-s px-xl py-l max-w-[85%] shadow-sm">
+                      <p className="text-body-m whitespace-pre-wrap break-words">
                         {previewSms}
                       </p>
-                      <p className="text-[10px] text-muted-foreground mt-2 text-right">
+                      <p className="text-body-xs text-muted-foreground mt-m text-right">
                         Maintenant
                       </p>
                     </div>
                   </div>
-                  <div className="px-4 py-2 border-t bg-muted/30 flex items-center justify-between text-xs text-muted-foreground">
+                  <div className={cn(
+                    "flex items-center justify-between",
+                    "px-xl py-m edge-t-s",
+                    "text-body-s",
+                    "bg-muted/30 text-muted-foreground",
+                  )}>
                     <span>{Math.ceil(smsMessage.length / 160) || 1} SMS</span>
                     <span className={smsMessage.length > 160 ? "text-warning-ink font-medium" : ""}>
                       {smsMessage.length} caractères
@@ -973,13 +981,12 @@ export function NotificationTemplateSheet({
           </div>
         </div>
 
-        {/* Footer */}
-        <div className="border-t px-6 py-4 flex justify-end gap-2 shrink-0">
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+        <DialogFooter>
+          <Button data-dismiss variant="outline" onClick={() => onOpenChange(false)}>
             {tc("cancel")}
           </Button>
           <Button onClick={handleSave}>{tc("save")}</Button>
-        </div>
+        </DialogFooter>
       </DialogPopup>
     </Dialog>
   );

@@ -55,8 +55,8 @@ const Calendar = ({
     <DayPicker
       showOutsideDays={showOutsideDays}
       className={cn(
-        "group/calendar p-3 [[data-slot=card-content]_&]:bg-transparent [[data-slot=popover-content]_&]:bg-transparent",
-        isCompact && "text-xs",
+        "group/calendar p-l [[data-slot=card-content]_&]:bg-transparent [[data-slot=popover-content]_&]:bg-transparent",
+        isCompact && "text-body-s",
         String.raw`rtl:**:[.rdp-button\_next>svg]:rotate-180`,
         String.raw`rtl:**:[.rdp-button\_previous>svg]:rotate-180`,
         className,
@@ -97,7 +97,7 @@ const Calendar = ({
           "has-focus:border-ring border-input has-focus:ring-ring/50 relative rounded-md border  has-focus:ring-[3px]",
           defaultClassNames.dropdown_root,
         ),
-        dropdown: cn("bg-popover absolute inset-0 opacity-0", defaultClassNames.dropdown),
+        dropdown: cn("bg-card absolute inset-0 opacity-0", defaultClassNames.dropdown),
         caption_label: cn(
           "font-medium select-none",
           captionLayout === "label"
@@ -140,7 +140,7 @@ const Calendar = ({
           defaultClassNames.range_end,
         ),
         today: cn(
-          "bg-accent text-accent-foreground rounded-md data-[selected=true]:rounded-none in-[.theme-lagon]:bg-transparent",
+          "bg-accent text-foreground rounded-md data-[selected=true]:rounded-none in-[.theme-lagon]:bg-transparent",
           defaultClassNames.today,
         ),
         outside: cn(
@@ -198,7 +198,8 @@ const CalendarDayButton = ({
   modifiers,
   ...props
 }: React.ComponentProps<typeof DayButton>) => {
-  const defaultClassNames = getDefaultClassNames();
+  // react-day-picker's own marker class (`rdp-day`), not a style of ours.
+  const { day: dayDefaultClassName } = getDefaultClassNames();
 
   const ref = React.useRef<HTMLButtonElement>(null);
   React.useEffect(() => {
@@ -221,10 +222,23 @@ const CalendarDayButton = ({
       data-range-end={modifiers.range_end}
       data-range-middle={modifiers.range_middle}
       className={cn(
-        "data-[selected-single=true]:bg-primary data-[selected-single=true]:text-primary-foreground data-[range-middle=true]:bg-accent data-[range-middle=true]:text-accent-foreground in-[.theme-lagon]:data-[range-middle=true]:bg-muted in-[.theme-lagon]:data-[range-middle=true]:text-foreground data-[range-start=true]:bg-primary data-[range-start=true]:text-primary-foreground data-[range-end=true]:bg-primary data-[range-end=true]:text-primary-foreground group-data-[focused=true]/day:border-ring group-data-[focused=true]/day:ring-ring/50 dark:hover:text-accent-foreground flex aspect-square size-auto w-full min-w-(--cell-size) flex-col gap-1 leading-none font-normal group-data-[focused=true]/day:relative group-data-[focused=true]/day:z-10 group-data-[focused=true]/day:ring-[3px] data-[range-end=true]:rounded-md data-[range-end=true]:rounded-r-md data-[range-middle=true]:rounded-none data-[range-start=true]:rounded-md data-[range-start=true]:rounded-l-md [&>span]:text-xs [&>span]:opacity-70",
+        "flex aspect-square size-auto w-full min-w-(--cell-size) flex-col gap-xs",
+        "leading-none font-regular",
+        "data-[selected-single=true]:bg-primary data-[selected-single=true]:text-primary-foreground",
+        "data-[range-middle=true]:bg-accent data-[range-middle=true]:text-foreground",
+        "in-[.theme-lagon]:data-[range-middle=true]:bg-muted in-[.theme-lagon]:data-[range-middle=true]:text-foreground",
+        "data-[range-start=true]:bg-primary data-[range-start=true]:text-primary-foreground",
+        "data-[range-end=true]:bg-primary data-[range-end=true]:text-primary-foreground",
+        "group-data-[focused=true]/day:border-ring group-data-[focused=true]/day:ring-ring/50",
+        "dark:hover:text-foreground",
+        "group-data-[focused=true]/day:relative group-data-[focused=true]/day:z-10 group-data-[focused=true]/day:ring-[3px]",
+        "data-[range-end=true]:corner-s data-[range-end=true]:corner-r-s",
+        "data-[range-middle=true]:corner-zero",
+        "data-[range-start=true]:corner-s data-[range-start=true]:corner-l-s",
+        "[&>span]:text-body-s [&>span]:opacity-70",
         // 44 px cells carry the body size so the digit does not float.
-        "in-data-[density=comfortable]:text-sm pointer-coarse:in-data-[touch-target=true]:text-sm",
-        defaultClassNames.day,
+        "in-data-[density=comfortable]:text-body-m pointer-coarse:in-data-[touch-target=true]:text-body-m",
+        dayDefaultClassName,
         className,
       )}
       {...props}

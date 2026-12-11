@@ -17,7 +17,7 @@ export const AdvisorCharCount = ({ count, max, className }: AdvisorCharCountProp
   return (
     <p
       className={cn(
-        "text-muted-foreground text-end text-xs tabular-nums",
+        "text-muted-foreground text-end text-body-s tabular-nums",
         count >= max && "text-warning",
         className,
       )}

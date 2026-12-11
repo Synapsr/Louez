@@ -38,10 +38,10 @@ export const DashboardBreadcrumbs = ({ inert = false }: { inert?: boolean }) => 
   return (
     <nav
       aria-label={t('label')}
-      className="ml-1 min-w-0 flex-1 overflow-hidden"
+      className="ml-xs min-w-0 flex-1 overflow-hidden"
     >
       {/* The gaps tighten on phones, where the monogram and three buttons share the header. */}
-      <ol className="text-muted-foreground flex min-w-0 items-center gap-(--crumb-gap) overflow-hidden text-sm [--crumb-gap:--spacing(1)] sm:[--crumb-gap:--spacing(1.5)]">
+      <ol className="text-muted-foreground flex min-w-0 items-center gap-(--crumb-gap) overflow-hidden text-body-m [--crumb-gap:--spacing(1)] sm:[--crumb-gap:--spacing(1.5)]">
         <li className="max-w-full shrink-0">
           {pathname !== '/dashboard' && !inert ? (
             <Link

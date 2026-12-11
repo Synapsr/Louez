@@ -4,6 +4,7 @@ import { CircleHelp } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Badge, Checkbox, Tooltip, TooltipPopup, TooltipTrigger } from "@louez/ui";
+import { radioCardVariants } from "@louez/ui/components/radio-card";
 import { cn } from "@louez/utils";
 import { isFixedPriceProduct, pricingModeToMinutes } from "@louez/utils";
 
@@ -68,22 +69,22 @@ export const ExtrasList = ({
         };
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-l">
       {required.length > 0 ? (
-        <ul className="flex flex-col gap-1.5" aria-label={t("booking.included")}>
+        <ul className="flex flex-col gap-s" aria-label={t("booking.included")}>
           {required.map((accessory) => {
             const units = getRequiredAccessoryUnitQuantity(accessory) * quantity;
             const isShort = accessory.quantity !== null && accessory.quantity < units;
             const unitPrice = parseStorefrontDecimal(accessory.price) ?? 0;
             return (
-              <li key={accessory.id} className="flex min-h-9 items-center gap-3 text-sm">
+              <li key={accessory.id} className="flex min-h-9 items-center gap-l text-body-m">
                 <ProductImage
                   src={accessory.images?.[0] ?? null}
                   alt=""
                   sizes="40px"
                   containerClassName="size-10 shrink-0 rounded-lg"
                 />
-                <span className="flex min-w-0 flex-1 items-center gap-1">
+                <span className="flex min-w-0 flex-1 items-center gap-xs">
                   <span className="min-w-0 truncate">
                     {accessory.name}
                     {units > 1 ? <span className="text-muted-foreground"> ×{units}</span> : null}
@@ -91,7 +92,7 @@ export const ExtrasList = ({
                   <Tooltip>
                     <TooltipTrigger
                       aria-label={t("booking.requiredHelp")}
-                      className="inline-flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="inline-flex size-6 shrink-0 items-center justify-center corner-full text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       <CircleHelp aria-hidden="true" className="size-3.5" />
                     </TooltipTrigger>
@@ -112,16 +113,18 @@ export const ExtrasList = ({
       ) : null}
 
       {optional.length > 0 ? (
-        <fieldset className="flex min-w-0 flex-col gap-2">
-          <legend className="mb-1.5 text-sm font-medium">{t("booking.extras")}</legend>
+        <fieldset className="flex min-w-0 flex-col gap-m">
+          <legend className="mb-s text-body-m font-medium">{t("booking.extras")}</legend>
           {optional.map((accessory) => {
             const checked = selectedIds.has(accessory.id);
             return (
+              // Checkboxes, not radios: the card keeps RadioCard's recipe
+              // (border, hover, checked wash, focus ring) without its group.
               <label
                 key={accessory.id}
                 className={cn(
-                  "flex min-w-0 cursor-pointer items-center gap-3 rounded-xl border p-2.5 text-sm transition-colors hover:bg-muted/50 has-focus-visible:ring-2 has-focus-visible:ring-ring",
-                  checked ? "border-primary/40 bg-primary/5" : "border-border",
+                  radioCardVariants({ density: "card" }),
+                  "min-w-0 items-center gap-l text-body-m",
                 )}
               >
                 <Checkbox checked={checked} onCheckedChange={() => onToggle(accessory.id)} />
@@ -131,8 +134,8 @@ export const ExtrasList = ({
                   sizes="40px"
                   containerClassName="size-10 shrink-0 rounded-lg"
                 />
-                <span className="flex min-w-0 flex-1 flex-col gap-1">
-                  <span className="wrap-break-word leading-snug">{accessory.name}</span>
+                <span className="flex min-w-0 flex-1 flex-col gap-xs">
+                  <span className="wrap-break-word">{accessory.name}</span>
                   <Price
                     amount={parseStorefrontDecimal(accessory.price) ?? 0}
                     size="sm"

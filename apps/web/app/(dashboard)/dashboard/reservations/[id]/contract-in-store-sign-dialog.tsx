@@ -7,7 +7,6 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -100,16 +99,13 @@ export const ContractInStoreSignDialog = ({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogPopup className="max-w-lg">
-        <DialogHeader sky="blue">
-          <DialogIcon tone="primary">
-            <PenLine />
-          </DialogIcon>
+        <DialogHeader sky="lagon" layout="hero" heroKey={<PenLine />}>
           <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>
 
         <DialogPanel>
-          <div className="space-y-4">
+          <div className="space-y-xl">
             <Button
               variant="outline"
               className="w-full"
@@ -125,7 +121,7 @@ export const ContractInStoreSignDialog = ({
               {t("viewContract")}
             </Button>
 
-            <div className="space-y-2">
+            <div className="space-y-m">
               <Label htmlFor="contract-signer-name">{t("signerName")}</Label>
               <Input
                 id="contract-signer-name"
@@ -144,7 +140,7 @@ export const ContractInStoreSignDialog = ({
               disabled={signMutation.isPending}
             />
 
-            <div className="flex items-start space-x-3">
+            <div className="flex items-start space-x-l">
               <Checkbox
                 id="contract-acceptance"
                 checked={accepted}
@@ -152,7 +148,7 @@ export const ContractInStoreSignDialog = ({
               />
               <label
                 htmlFor="contract-acceptance"
-                className="text-sm text-muted-foreground leading-tight cursor-pointer"
+                className="text-body-m text-muted-foreground cursor-pointer"
               >
                 {t("acceptance")}
               </label>

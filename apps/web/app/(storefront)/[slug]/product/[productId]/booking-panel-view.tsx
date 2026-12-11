@@ -107,7 +107,7 @@ export const BookingPanelView = ({
 
   return (
     <>
-      <div className="flex min-w-0 flex-col gap-6 lg:sticky lg:top-24 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+      <div className="flex min-w-0 flex-col gap-xxl lg:sticky lg:top-24 lg:col-start-2 lg:row-span-2 lg:row-start-1">
         <ProductSummary
           product={product}
           getCategoryHref={getCategoryHref}
@@ -120,7 +120,7 @@ export const BookingPanelView = ({
           }
           rentalMinutes={period ? calculateDurationMinutes(period.start, period.end) : undefined}
         />
-        <div className="flex flex-col gap-5 rounded-2xl bg-card p-4 shadow-card sm:p-6">
+        <div className="flex flex-col gap-xxl corner-xl bg-card p-xl shadow-card sm:p-xxl">
           <BookingPeriodField
             seasonalPricing={getSeasonalCalendarPricing(product, {
               timezone: promotionTimezone,
@@ -174,7 +174,7 @@ export const BookingPanelView = ({
             durationLabel={durationLabel}
           />
 
-          <div className="hidden flex-col gap-1.5 lg:flex">
+          <div className="hidden flex-col gap-s lg:flex">
             <Button
               data-demo-target="product-reserve"
               size="lg"
@@ -185,7 +185,7 @@ export const BookingPanelView = ({
               {ctaLabel}
             </Button>
             {blockedReason ? (
-              <p className="text-xs text-muted-foreground">{blockedReason}</p>
+              <p className="text-body-s text-muted-foreground">{blockedReason}</p>
             ) : null}
           </div>
         </div>

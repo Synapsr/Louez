@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import type { GetTestReservationOutput } from "@louez/api/contracts/test-reservations";
 import type { VisibilityView } from "@louez/api/contracts/visibility";
 
@@ -9,9 +11,10 @@ import type { PaymentsSetupState } from "@/lib/dashboard/util.payments-setup";
 import { AgentAssistantNotice } from "./agent-assistant-notice";
 import { FirstProductCard } from "./first-product-card";
 import { HomeNextStepViewed } from "./home-next-step-viewed";
+import { HomeOfferFeatured } from "./home-offer-tile";
 import { ReeentOfferBanner } from "./reeent-offer-banner";
 import { ReeentPaymentsBanner } from "./reeent-payments-banner";
-import type { HomeNextStep } from "./util.next-step";
+import { isFeaturedHomeNextStep, type HomeNextStep } from "./util.next-step";
 
 export interface HomeNextStepCardProps {
   step: Exclude<HomeNextStep, "planOffer">;
@@ -20,12 +23,6 @@ export interface HomeNextStepCardProps {
   paymentsSetup: PaymentsSetupState | null;
   /** reeent's home, linked from its name in its tiles; null without a marketplace. */
   reeentUrl: string | null;
-  /**
-   * The requests card walks the store to its first product (first-day path):
-   * the first product step then only brings its secondary option, the AI
-   * assistant, as its own tile.
-   */
-  firstDayPathShown: boolean;
   /** Where an assistant connects, while the home still offers one; null otherwise. */
   assistant: McpEndpoint | null;
   testReservation: GetTestReservationOutput | null;
@@ -34,34 +31,56 @@ export interface HomeNextStepCardProps {
   launchOfferSeats: number | null;
 }
 
+interface HomeNextStepCardOwnProps extends HomeNextStepCardProps {
+  /**
+   * The other cards shown beside this one. A card leaves out what its
+   * neighbour offers in full: the first product card its assistant button
+   * beside the assistant card, the visibility card its seats link beside the
+   * reeent seats card.
+   */
+  besides?: readonly HomeNextStep[];
+  /** False for the development preview (components/dev/home-card-preview-card.tsx): shown, never counted. */
+  countShown?: boolean;
+}
+
+/**
+ * Features the card it holds when its step is featured
+ * (FEATURED_HOME_NEXT_STEPS): the card then takes the offers' row alone.
+ */
+export const HomeNextStepFeature = ({ step, children }: { step: HomeNextStep; children: ReactNode }) =>
+  isFeaturedHomeNextStep(step) ? <HomeOfferFeatured>{children}</HomeOfferFeatured> : children;
+
 /** One of the home's next step cards, counted as shown. */
 export const HomeNextStepCard = ({
   step,
+  besides = [],
+  countShown = true,
   storeId,
   paymentsSetup,
   reeentUrl,
-  firstDayPathShown,
   assistant,
   testReservation,
   visibility,
   launchOfferSeats,
-}: HomeNextStepCardProps) => (
+}: HomeNextStepCardOwnProps) => (
   <>
-    <HomeNextStepViewed step={step} />
+    {countShown && <HomeNextStepViewed step={step} />}
     {step === "reeentStripe" && paymentsSetup && (
       <ReeentPaymentsBanner state={paymentsSetup} reeentUrl={reeentUrl} />
     )}
-    {step === "firstProduct" &&
-      (firstDayPathShown ? (
-        assistant && <AgentAssistantNotice {...assistant} />
-      ) : (
-        <FirstProductCard assistant={assistant} />
-      ))}
+    {step === "firstProduct" && (
+      <FirstProductCard assistant={besides.includes("agentAssistant") ? null : assistant} />
+    )}
     {step === "testReservation" && testReservation && (
       <TestReservationHomeCard initialState={testReservation} />
     )}
     {step === "visibility" && visibility && (
-      <VisibilityHomeCard storeId={storeId} view={visibility} launchOfferSeats={launchOfferSeats} />
+      <VisibilityHomeCard
+        storeId={storeId}
+        view={visibility}
+        launchOfferSeats={besides.includes("cohort") ? null : launchOfferSeats}
+        countShown={countShown}
+      />
     )}
     {step === "agentAssistant" && assistant && <AgentAssistantNotice {...assistant} />}
     {step === "cohort" && launchOfferSeats !== null && (

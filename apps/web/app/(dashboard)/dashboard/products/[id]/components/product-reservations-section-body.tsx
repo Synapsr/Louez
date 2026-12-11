@@ -23,7 +23,7 @@ import {
 import { ReservationsCardView } from '@/app/(dashboard)/dashboard/reservations/reservations-card-view';
 import type { Reservation } from '@/app/(dashboard)/dashboard/reservations/reservations-types';
 import type { StoreTargetStatus } from '@louez/api/contracts/reservations';
-import { EmptyState } from '@/components/ui/empty-state';
+import { DashboardEmptyState } from '@/components/dashboard/shared/dashboard-empty-state';
 
 import type { ProductTimelineData } from './reservations-timeline/types';
 
@@ -137,7 +137,7 @@ export const ProductReservationsSectionBody = ({
   return (
     <>
       <CardHeader className="sr-only">
-        <CardTitle className="flex items-center gap-2 text-base">
+        <CardTitle className="flex items-center gap-m text-body-l">
           <CalendarRange className="h-4 w-4" />
           {t('title')}
         </CardTitle>
@@ -181,9 +181,9 @@ export const ProductReservationsSectionBody = ({
           />
         ) : (
           <>
-            {viewSwitch ? <div className="mb-4 flex">{viewSwitch}</div> : null}
+            {viewSwitch ? <div className="mb-xl flex">{viewSwitch}</div> : null}
             {reservationsPage.items.length === 0 ? (
-              <EmptyState icon={CalendarRange} title={t('empty')} />
+              <DashboardEmptyState icon={CalendarRange} description={t('empty')} />
             ) : (
           <>
             <ReservationsCardView
@@ -200,7 +200,7 @@ export const ProductReservationsSectionBody = ({
               handleConfirmAnyway={handleConfirmAnywayAndRefresh}
             />
             {reservationsPage.total > reservationsPage.items.length && (
-              <p className="text-muted-foreground mt-3 text-center text-xs">
+              <p className="text-muted-foreground mt-l text-center text-body-s">
                 {t('viewAllHint', { total: reservationsPage.total })}{' '}
                 {/* The reservations page's Planning, on this product only */}
                 <Link

@@ -65,17 +65,20 @@ export const WeekDayButton = ({
             // "chosen"); today, when not chosen, is an Outremer figure only.
             // The weekend keeps a faint stone wash, never mistaken for either.
             className={cn(
-              "focus-visible:ring-ring relative flex flex-col items-center gap-0.5 rounded-xl py-1.5 transition-colors focus-visible:ring-2 focus-visible:outline-none",
+              "relative flex flex-col items-center gap-xxs",
+              "corner-l py-s",
+              "transition-colors",
+              "focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none",
               isSelected
                 ? "bg-primary text-primary-foreground"
-                : cn("hover:bg-accent", isWeekend && "bg-well/70"),
+                : cn("hover:bg-accent", isWeekend && "bg-muted/70"),
             )}
           />
         }
       >
         <span
           className={cn(
-            "text-[10px] font-medium uppercase",
+            "text-body-xs font-medium uppercase",
             isSelected
               ? "text-primary-foreground/80"
               : isToday
@@ -87,19 +90,21 @@ export const WeekDayButton = ({
         </span>
         <span
           className={cn(
-            "flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs font-semibold tabular-nums",
+            "flex h-5 min-w-5 items-center justify-center",
+            "corner-full px-xs",
+            "text-body-s font-heavy tabular-nums",
             isToday && !isSelected && "text-primary-ink",
           )}
         >
           {format.dateTime(day.date, { day: "numeric", timeZone })}
         </span>
-        <span className="flex h-3.5 items-center gap-1 font-mono text-[10px] font-semibold tabular-nums">
+        <span className="flex h-3.5 items-center gap-xs font-data text-body-xs font-heavy tabular-nums">
           {isLoading ? (
-            <span aria-hidden className="bg-border h-1.5 w-5 animate-pulse rounded-full" />
+            <span aria-hidden className="bg-border h-1.5 w-5 animate-pulse corner-full" />
           ) : (
             <>
               {day.departures > 0 && (
-                <span className={isSelected ? undefined : "text-badge-success-foreground"}>
+                <span className={isSelected ? undefined : "text-reservation-confirmed-text"}>
                   ↗{day.departures}
                 </span>
               )}
@@ -109,7 +114,7 @@ export const WeekDayButton = ({
               {!busy && (
                 <span
                   aria-hidden
-                  className={cn("size-1 rounded-full", isSelected ? "bg-primary-foreground/50" : "bg-border")}
+                  className={cn("size-1 corner-full", isSelected ? "bg-primary-foreground/50" : "bg-border")}
                 />
               )}
             </>

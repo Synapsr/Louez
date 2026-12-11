@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import { revalidateLogic } from '@tanstack/react-form';
 import { useMutation } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
+import { usePostHog } from 'posthog-js/react';
 import { z } from 'zod';
 
 import { authClient } from '@louez/auth/client';
@@ -17,17 +18,28 @@ import {
   resolveAuthErrorMessage,
 } from '@/lib/utils/util.auth-error';
 
+import {
+  authenticationAnalyticsBaseProperties,
+  productAnalyticsEvents,
+} from '@/lib/product-analytics/analytics-events';
+
 import { useAppForm } from '@/hooks/form/form';
 
 import { useCallbackUrl } from './use-callback-url';
-import { rememberLastSignInMethod } from './util.last-sign-in-method';
+import type { AuthMode } from './util.auth-door';
 
 export type PasswordMode = 'signIn' | 'signUp';
 
-export const usePasswordStep = () => {
+interface UsePasswordStepParams {
+  /** Fixed by the door: /signup on a standalone instance creates the account. */
+  mode: PasswordMode;
+  authMode: AuthMode;
+}
+
+export const usePasswordStep = ({ mode, authMode }: UsePasswordStepParams) => {
   const t = useTranslations('auth');
   const callbackUrl = useCallbackUrl();
-  const [mode, setMode] = useState<PasswordMode>('signIn');
+  const posthog = usePostHog();
   const [rootError, setRootError] = useState<string | null>(null);
 
   const signInMutation = useMutation({
@@ -89,6 +101,11 @@ export const usePasswordStep = () => {
     },
     onSubmit: async ({ value }) => {
       setRootError(null);
+      posthog.capture(productAnalyticsEvents.authMethodSelected, {
+        ...authenticationAnalyticsBaseProperties,
+        auth_mode: authMode,
+        method: 'password',
+      });
 
       try {
         if (mode === 'signUp') {
@@ -96,7 +113,6 @@ export const usePasswordStep = () => {
         } else {
           await signInMutation.mutateAsync(value);
         }
-        rememberLastSignInMethod('password');
         window.location.href = callbackUrl;
       } catch (error) {
         setRootError(resolveAuthErrorMessage(t, getMutationAuthCode(error)));
@@ -104,12 +120,7 @@ export const usePasswordStep = () => {
     },
   });
 
-  const toggleMode = () => {
-    setRootError(null);
-    setMode((prev) => (prev === 'signIn' ? 'signUp' : 'signIn'));
-  };
-
   const isPending = signInMutation.isPending || signUpMutation.isPending;
 
-  return { form, mode, toggleMode, isPending, rootError };
+  return { form, isPending, rootError };
 };

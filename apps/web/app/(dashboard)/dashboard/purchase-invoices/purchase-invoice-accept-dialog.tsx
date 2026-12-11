@@ -8,7 +8,6 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
-  AlertDialogIcon,
   AlertDialogPopup,
   AlertDialogTitle,
   Button,
@@ -39,10 +38,7 @@ export const PurchaseInvoiceAcceptDialog = ({
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogPopup className="sm:max-w-[460px]">
-        <AlertDialogHeader sky="green">
-          <AlertDialogIcon tone="success">
-            <CircleCheck />
-          </AlertDialogIcon>
+        <AlertDialogHeader sky="ambre" layout="hero" heroKey={<CircleCheck />}>
           <AlertDialogTitle>{t("title")}</AlertDialogTitle>
           <AlertDialogDescription>
             {t("description", { number: invoiceNumber })}

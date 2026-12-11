@@ -53,7 +53,7 @@ export const ProductFormPricingKindChoice = ({
     <div
       role="radiogroup"
       aria-label={t("pricingKindQuestion")}
-      className="grid gap-3 sm:grid-cols-2"
+      className="grid gap-l sm:grid-cols-2"
     >
       <ProductFormChoiceCard
         icon={<PRICING_KIND_ICONS.duration />}

@@ -206,7 +206,7 @@ export const CustomersFilters = ({
   // is the title row's. Narrower than the selects, type and sort go in the
   // « Filtres » sheet, as on a phone.
   return (
-    <div className="@container/toolbar space-y-3">
+    <div className="@container/toolbar space-y-l">
       <ListToolbar
         end={
           <>

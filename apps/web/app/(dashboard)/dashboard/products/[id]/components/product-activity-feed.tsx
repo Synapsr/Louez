@@ -10,11 +10,21 @@ import { resolveFormatLocale } from "@/lib/i18n/format-locale";
 import { Activity } from "lucide-react";
 
 import type { ProductUnitActivityPage } from "@louez/api/services";
-import { Badge, Button, Card, CardContent, CardHeader, CardTitle, ScrollArea } from "@louez/ui";
-import { RepeatSolidIcon, SpinnerSolidIcon } from "@louez/ui/icons";
+import {
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  ScrollArea,
+  Spinner,
+} from "@louez/ui";
+import { IconTile, type IconTileProps } from "@louez/ui/components/icon-tile";
+import { RepeatSolidIcon } from "@louez/ui/icons";
 import { cn } from "@louez/utils";
 
-import { EmptyState } from "@/components/ui/empty-state";
+import { DashboardEmptyState } from "@/components/dashboard/shared/dashboard-empty-state";
 import { orpc } from "@/lib/orpc/react";
 
 import { useStoreTimezone } from "@/contexts/store-context";
@@ -28,22 +38,21 @@ import {
 } from "./product-unit-activity.constants";
 
 /** The reservation history's tints, one per kind of event. */
-const UNIT_EVENT_TONES: Record<UnitActivityBadgeVariant, { bg: string; icon: string }> = {
-  success: {
-    bg: "bg-success/12",
-    icon: "text-success",
-  },
-  failed: { bg: "bg-destructive/10", icon: "text-destructive" },
-  pending: { bg: "bg-warning/10", icon: "text-warning-ink" },
-  progress: { bg: "bg-muted", icon: "text-muted-foreground" },
-  review: { bg: "bg-muted", icon: "text-muted-foreground" },
-  submitted: { bg: "bg-gray-100 dark:bg-gray-900/50", icon: "text-gray-600 dark:text-gray-400" },
-  expired: { bg: "bg-gray-100 dark:bg-gray-900/50", icon: "text-gray-600 dark:text-gray-400" },
+const UNIT_EVENT_TONES: Record<UnitActivityBadgeVariant, IconTileTone> = {
+  success: "success",
+  failed: "error",
+  pending: "warning",
+  progress: "muted",
+  review: "muted",
+  submitted: "muted",
+  expired: "muted",
 };
 
-/** A unit added reads as the reservation's own creation: the primary tint. */
-const CREATED_TONE = { bg: "bg-muted", icon: "text-foreground" };
+/** A unit added reads as the reservation's own creation: the neutral tile in ink. */
+const CREATED_TONE: IconTileTone = "neutral";
 import { groupReservationActivity } from "./util.product-activity";
+
+type IconTileTone = NonNullable<IconTileProps["tone"]>;
 
 interface ProductActivityFeedProps {
   initialPage: ProductUnitActivityPage;
@@ -149,7 +158,7 @@ export const ProductActivityFeed = ({
                 aria-hidden
                 className="bg-border absolute top-1 bottom-1 left-5 w-px -translate-x-1/2"
               />
-              <ul className="relative space-y-4 py-1 pr-1">
+              <ul className="relative space-y-xl py-xs pr-xs">
                 {groupedActivity.map(({ event, identifiers }) => {
                   const eventType = event.type as UnitEventType;
                   const config = UNIT_EVENT_CONFIG[eventType] ?? UNIT_EVENT_CONFIG.updated;
@@ -158,31 +167,29 @@ export const ProductActivityFeed = ({
                   const createdAt = new Date(event.createdAt);
 
                   return (
-                    <li key={event.id} className="relative flex gap-3 pl-1">
-                      <span
-                        aria-hidden
-                        className={cn(
-                          "relative z-10 flex size-8 shrink-0 items-center justify-center rounded-full",
-                          eventType === "created" ? CREATED_TONE.bg : tone.bg,
-                        )}
+                    <li key={event.id} className="relative flex gap-l pl-xs">
+                      <IconTile
+                        size="sm"
+                        shape="round"
+                        tone={eventType === "created" ? CREATED_TONE : tone}
+                        className="relative z-10"
                       >
-                        <Icon
-                          className={cn(
-                            "size-4",
-                            eventType === "created" ? CREATED_TONE.icon : tone.icon,
-                          )}
-                        />
-                      </span>
-                      <div className="flex min-w-0 flex-1 flex-col gap-1 pt-1.5 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
-                        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                          <p className="text-sm font-medium">
+                        <Icon />
+                      </IconTile>
+                      <div className={cn(
+                        "flex min-w-0 flex-1 flex-col gap-xs",
+                        "pt-s",
+                        "sm:flex-row sm:items-start sm:justify-between sm:gap-l",
+                      )}>
+                        <div className="flex min-w-0 flex-wrap items-center gap-s">
+                          <p className="text-body-m font-medium">
                             {t(`dashboard.products.detail.activity.types.${eventType}`)}
                           </p>
                           {identifiers.map((identifier) => (
                             <Badge
                               key={identifier}
                               variant="tertiary"
-                              className="h-4 border-0 px-1.5 py-0 font-mono text-[10px]"
+                              className="h-4 edge-none px-s py-zero font-data text-body-xs"
                             >
                               {identifier}
                             </Badge>
@@ -194,7 +201,7 @@ export const ProductActivityFeed = ({
                             addSuffix: true,
                             locale: dateFnsLocale,
                           })}
-                          className="text-muted-foreground shrink-0 text-xs tabular-nums"
+                          className="text-muted-foreground shrink-0 text-body-s tabular-nums"
                         >
                           {formatStoreDate(createdAt, timezone, "COMPACT_DATETIME", formatLocale)}
                         </time>
@@ -221,7 +228,7 @@ export const ProductActivityFeed = ({
                           className="text-muted-foreground inline-flex"
                           role="status"
                         >
-                          <SpinnerSolidIcon aria-hidden="true" className="size-4 animate-spin" />
+                          <Spinner aria-hidden="true" className="size-4" />
                         </span>
                       ) : null}
                     </div>
@@ -235,14 +242,17 @@ export const ProductActivityFeed = ({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
+        <CardTitle className="flex items-center gap-m text-body-l">
           <Activity className="size-4" />
           {t("dashboard.products.detail.activity.title")}
         </CardTitle>
       </CardHeader>
       <CardContent>
         {activity.length === 0 ? (
-          <EmptyState icon={Activity} title={t("dashboard.products.detail.activity.empty")} />
+          <DashboardEmptyState
+            icon={Activity}
+            description={t("dashboard.products.detail.activity.empty")}
+          />
         ) : (
           <div ref={scrollAreaRef}>
             {/* Bounded (a card among others): its own scroll, from 7 events.

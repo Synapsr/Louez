@@ -57,7 +57,7 @@ export const CustomerNotes = ({ customerId, initialNotes, readOnly = false }: Cu
 
   if (isEditing) {
     return (
-      <div className="space-y-4">
+      <div className="space-y-xl">
         {leaveDialog}
         <Textarea
           value={notes}
@@ -74,13 +74,13 @@ export const CustomerNotes = ({ customerId, initialNotes, readOnly = false }: Cu
           placeholder={t('notes.placeholder')}
           rows={4}
         />
-        <div className="flex gap-2">
-          <Button onClick={handleSave} disabled={isPending} className="max-sm:h-11">
-            <Save className="mr-2 h-4 w-4" />
+        <div className="flex gap-m">
+          <Button onClick={handleSave} disabled={isPending} touch>
+            <Save className="mr-m h-4 w-4" />
             {isPending ? t('notes.saving') : t('notes.save')}
           </Button>
-          <Button variant="outline" onClick={handleCancel} className="max-sm:h-11">
-            <X className="mr-2 h-4 w-4" />
+          <Button variant="outline" onClick={handleCancel} touch>
+            <X className="mr-m h-4 w-4" />
             {t('notes.cancel')}
           </Button>
         </div>
@@ -91,17 +91,18 @@ export const CustomerNotes = ({ customerId, initialNotes, readOnly = false }: Cu
   return (
     <div>
       {notes ? (
-        <p className="whitespace-pre-wrap text-sm">{notes}</p>
+        <p className="whitespace-pre-wrap text-body-m">{notes}</p>
       ) : (
-        <p className="text-sm text-muted-foreground">{t('notes.empty')}</p>
+        <p className="text-body-m text-muted-foreground">{t('notes.empty')}</p>
       )}
       <Button
         variant="outline"
-        className="mt-4 max-sm:h-11"
+        touch
+        className="mt-xl"
         onClick={() => setIsEditing(true)}
         disabled={readOnly}
       >
-        <Pencil className="mr-2 h-4 w-4" />
+        <Pencil className="mr-m h-4 w-4" />
         {notes ? t('notes.edit') : t('notes.add')}
       </Button>
     </div>

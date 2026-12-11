@@ -9,11 +9,11 @@ import { useTranslations } from "next-intl";
 import { Badge } from "@louez/ui";
 import { formatCurrency, isBusinessBilling, resolveReservationBilling } from "@louez/utils";
 
+import { ReservationStatusBadge } from "@/components/dashboard/reservation-status-badge";
 import { TestBadge } from "@/components/dashboard/test-reservation/test-badge";
 import { formatStoreDateRange } from "@/lib/utils/store-date";
 
 import { PaymentStatusBadge } from "../../reservations/[id]/payment-status-badge";
-import { STATUS_CONFIG } from "../../reservations/reservations-utils";
 import type { CustomerDetail, CustomerHistoryReservation } from "./customer-detail.types";
 import { isReservationOwing } from "./util.customer-stats";
 
@@ -57,14 +57,14 @@ export const CustomerReservationRow = ({
 
   return (
     <li
-      className="hover:bg-muted/50 grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1.5 px-4 py-3 transition-colors sm:px-5"
+      className="hover:bg-muted/50 grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] gap-x-l gap-y-s px-xl py-l transition-colors sm:px-xxl"
       onClick={() => {
         if (opensInPlace) onOpenReservation?.(reservation);
         else router.push(href);
       }}
     >
-      <div className="min-w-0 space-y-1">
-        <div className="flex flex-wrap items-baseline gap-x-2">
+      <div className="min-w-0 space-y-xs">
+        <div className="flex flex-wrap items-baseline gap-x-m">
           <Link
             href={href}
             prefetch={opensInPlace ? false : undefined}
@@ -77,11 +77,11 @@ export const CustomerReservationRow = ({
                 onOpenReservation?.(reservation);
               }
             }}
-            className="rounded-sm font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="corner-s font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             #{reservation.number}
           </Link>
-          <span className="text-muted-foreground text-sm">
+          <span className="text-muted-foreground text-body-m">
             {formatStoreDateRange(
               reservation.startDate,
               reservation.endDate,
@@ -90,7 +90,7 @@ export const CustomerReservationRow = ({
             )}
           </span>
         </div>
-        <p className="text-muted-foreground text-sm">
+        <p className="text-muted-foreground text-body-m">
           {reservation.items.map((item, index) => (
             <span key={item.id}>
               {index > 0 && ", "}
@@ -99,7 +99,7 @@ export const CustomerReservationRow = ({
                 : (item.product?.name ?? t("deletedProduct"))}
               {item.quantity > 1 && ` (x${item.quantity})`}
               {item.isCustomItem && (
-                <Badge variant="expired" className="ml-1.5 align-middle text-[10px]">
+                <Badge variant="secondary" size="xs" className="ml-s align-middle">
                   {tForm("customItem.badge")}
                 </Badge>
               )}
@@ -107,36 +107,36 @@ export const CustomerReservationRow = ({
           ))}
         </p>
         {isBusinessBilling(billing) && (
-          <p className="flex items-center gap-1.5 text-sm">
+          <p className="flex items-center gap-s text-body-m">
             <Building2 className="text-muted-foreground size-3.5 shrink-0" />
             {billing.companyName}
           </p>
         )}
       </div>
-      <div className="flex flex-col items-end gap-1.5">
-        <div className="flex items-center gap-1">
-          <Badge variant={STATUS_CONFIG[reservation.status].badgeVariant}>
-            {tReservations(`status.${reservation.status}`)}
-          </Badge>
+      <div className="flex flex-col items-end gap-s">
+        <div className="flex items-center gap-xs">
+          <ReservationStatusBadge status={reservation.status} />
           <TestBadge reservationId={reservation.id} />
         </div>
-        <span className="text-sm font-medium tabular-nums">
+        <span className="text-body-m font-medium tabular-nums">
           {formatCurrency(parseFloat(reservation.totalAmount), currency, formatLocale)}
         </span>
       </div>
       {balance && (
-        <div className="col-span-2 space-y-1">
+        <div className="col-span-2 space-y-xs">
           <PaymentStatusBadge
             rentalAmount={balance.rentalAmount}
             rentalPaid={balance.rentalPaid}
             depositAmount={balance.depositAmount}
             depositCollected={balance.depositCollected}
             depositReturned={balance.depositReturned}
+            depositStillToReturn={balance.depositStillToReturn}
+            depositAuthorized={balance.depositAuthorized}
             status={reservation.status}
             currency={currency}
           />
           {balance.rentalPaid > 0 && balance.rentalRemaining > 0 && (
-            <p className="flex items-center gap-1.5 text-xs text-warning-ink">
+            <p className="flex items-center gap-s text-body-s text-warning-ink">
               <CreditCard className="size-3 shrink-0" />
               {tReservations("smartActions.paymentIncomplete", {
                 remaining: formatCurrency(balance.rentalRemaining, currency, formatLocale),

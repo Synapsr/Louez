@@ -27,13 +27,13 @@ import {
   Dialog,
   DialogDescription,
   DialogHeader,
-  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
   Label,
   Textarea,
 } from "@louez/ui";
+import { useCopyToClipboard } from "@louez/ui/hooks/use-copy-to-clipboard";
 
 import { useVisibilityAnalytics } from "@/components/dashboard/visibility/use-visibility-analytics";
 import { useStore } from "@/contexts/store-context";
@@ -59,22 +59,11 @@ const toFileSlug = (name: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "") || "boutique";
 
-/** Copies text, and says for a moment that it did. */
-const useCopied = () => {
-  const [copied, setCopied] = useState(false);
-  const copy = async (text: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), COPIED_FEEDBACK_MS);
-      return true;
-    } catch {
-      // Clipboard refused (permissions, old browser): the text stays selectable.
-      return false;
-    }
-  };
-  return { copied, copy };
-};
+/**
+ * Copies text, and says for a moment that it did. A refused clipboard
+ * (permissions, old browser) resolves `false`: the text stays selectable.
+ */
+const useCopied = () => useCopyToClipboard({ timeout: COPIED_FEEDBACK_MS });
 
 /** The guide's other two ideas ("Se faire connaître"), opened at their step. */
 const GUIDE_STEPS = [
@@ -241,20 +230,17 @@ export function ShareModal({ open, onOpenChange, storeUrl, storeName }: ShareMod
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup className="sm:max-w-2xl">
-        <DialogHeader sky="blue">
-          <DialogIcon tone="primary">
-            <Share2 />
-          </DialogIcon>
+        <DialogHeader sky="lagon" layout="hero" heroKey={<Share2 />}>
           <DialogTitle>{tShare("title")}</DialogTitle>
           <DialogDescription>{tShare("description")}</DialogDescription>
         </DialogHeader>
 
         <DialogPanel>
-          <div className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_13rem]">
-            <div className="flex min-w-0 flex-col gap-5">
+          <div className="grid gap-xxl sm:grid-cols-[minmax(0,1fr)_13rem]">
+            <div className="flex min-w-0 flex-col gap-xxl">
               {/* The address, copied in one click. */}
-              <div className="bg-muted/40 flex items-center gap-2 rounded-xl border p-1.5 ps-3">
-                <span className="min-w-0 flex-1 truncate font-mono text-sm">{storeUrl}</span>
+              <div className="bg-muted flex items-center gap-m corner-l edge-s p-s ps-l">
+                <span className="min-w-0 flex-1 truncate font-data text-body-m">{storeUrl}</span>
                 <Button
                   size="sm"
                   variant={link.copied ? "outline" : "default"}
@@ -267,9 +253,9 @@ export function ShareModal({ open, onOpenChange, storeUrl, storeName }: ShareMod
 
               {/* The channels, as the apps people know show them: round icons,
                   their name underneath, the prepared message sent as is. */}
-              <div className="flex flex-col gap-2">
-                <p className="text-sm font-semibold">{t("sendVia")}</p>
-                <div className="flex flex-wrap gap-x-2 gap-y-3">
+              <div className="flex flex-col gap-m">
+                <p className="text-body-m font-heavy">{t("sendVia")}</p>
+                <div className="flex flex-wrap gap-x-m gap-y-l">
                   {[
                     ...(canNativeShare
                       ? [
@@ -293,12 +279,12 @@ export function ShareModal({ open, onOpenChange, storeUrl, storeName }: ShareMod
                       key={channel.key}
                       type="button"
                       onClick={channel.onClick}
-                      className="group focus-visible:ring-ring flex w-18 flex-col items-center gap-1.5 rounded-xl py-1 text-center focus-visible:ring-2 focus-visible:outline-none"
+                      className="group focus-visible:ring-ring flex w-18 flex-col items-center gap-s corner-l py-xs text-center focus-visible:ring-2 focus-visible:outline-none"
                     >
-                      <span className="bg-muted text-foreground group-hover:bg-accent group-hover:text-primary-ink flex size-11 items-center justify-center rounded-full transition-colors duration-150">
+                      <span className="bg-muted text-foreground group-hover:bg-accent group-hover:text-primary-ink flex size-11 items-center justify-center corner-full transition-colors duration-150">
                         <channel.icon className="size-5" />
                       </span>
-                      <span className="text-muted-foreground group-hover:text-foreground text-xs leading-tight font-medium">
+                      <span className="text-muted-foreground group-hover:text-foreground text-body-s font-medium">
                         {channel.label}
                       </span>
                     </button>
@@ -310,12 +296,12 @@ export function ShareModal({ open, onOpenChange, storeUrl, storeName }: ShareMod
                       key={step.key}
                       href={`/dashboard/visibility?step=${step.key}`}
                       onClick={() => onOpenChange(false)}
-                      className="group focus-visible:ring-ring flex w-18 flex-col items-center gap-1.5 rounded-xl py-1 text-center focus-visible:ring-2 focus-visible:outline-none"
+                      className="group focus-visible:ring-ring flex w-18 flex-col items-center gap-s corner-l py-xs text-center focus-visible:ring-2 focus-visible:outline-none"
                     >
-                      <span className="bg-muted text-foreground group-hover:bg-accent group-hover:text-primary-ink flex size-11 items-center justify-center rounded-full transition-colors duration-150">
+                      <span className="bg-muted text-foreground group-hover:bg-accent group-hover:text-primary-ink flex size-11 items-center justify-center corner-full transition-colors duration-150">
                         <step.icon className="size-5" />
                       </span>
-                      <span className="text-muted-foreground group-hover:text-foreground text-xs leading-tight font-medium">
+                      <span className="text-muted-foreground group-hover:text-foreground text-body-s font-medium">
                         {t(step.label)}
                       </span>
                     </Link>
@@ -324,12 +310,12 @@ export function ShareModal({ open, onOpenChange, storeUrl, storeName }: ShareMod
               </div>
 
               {/* The message, ready as is; whoever wants to adjust it can. */}
-              <details className="group/msg rounded-xl border">
-                <summary className="text-muted-foreground hover:text-foreground flex cursor-pointer list-none items-center gap-2 px-3 py-2.5 text-sm font-medium [&::-webkit-details-marker]:hidden">
+              <details className="group/msg corner-l edge-s">
+                <summary className="text-muted-foreground hover:text-foreground flex cursor-pointer list-none items-center gap-m px-l py-l text-body-m font-medium [&::-webkit-details-marker]:hidden">
                   <ChevronRight className="size-4 transition-transform duration-150 group-open/msg:rotate-90" />
                   {t("customizeMessage")}
                 </summary>
-                <div className="flex flex-col gap-1.5 px-3 pb-3">
+                <div className="flex flex-col gap-s px-l pb-l">
                   <Label htmlFor="share-store-message" className="sr-only">
                     {t("messageLabel")}
                   </Label>
@@ -338,16 +324,16 @@ export function ShareModal({ open, onOpenChange, storeUrl, storeName }: ShareMod
                     value={message}
                     onChange={(event) => setMessage(event.target.value)}
                     rows={3}
-                    className="text-sm [&_textarea]:resize-none"
+                    className="text-body-m [&_textarea]:resize-none"
                   />
-                  <p className="text-muted-foreground text-xs">{t("messageHint")}</p>
+                  <p className="text-muted-foreground text-body-s">{t("messageHint")}</p>
                 </div>
               </details>
             </div>
 
             {/* The QR code, always in view: for the counter, a flyer, the window. */}
-            <div className="bg-muted/40 flex flex-col items-center gap-3 rounded-xl border p-4 text-center">
-              <div className="rounded-xl bg-white p-3 shadow-sm ring-1 ring-black/5">
+            <div className="bg-muted flex flex-col items-center gap-l corner-l edge-s p-xl text-center">
+              <div className="corner-l bg-white p-l shadow-card">
                 {qrImage ? (
                   // eslint-disable-next-line @next/next/no-img-element -- a local blob URL
                   <img src={qrImage} alt="" width={148} height={148} className="size-37" />
@@ -355,7 +341,7 @@ export function ShareModal({ open, onOpenChange, storeUrl, storeName }: ShareMod
                   <div className="size-37" />
                 )}
               </div>
-              <p className="text-muted-foreground text-xs text-balance">{t("qrHint")}</p>
+              <p className="text-muted-foreground text-body-s text-balance">{t("qrHint")}</p>
               <Button
                 size="sm"
                 variant="outline"

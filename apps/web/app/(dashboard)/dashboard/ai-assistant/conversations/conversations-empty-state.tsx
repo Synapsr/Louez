@@ -47,32 +47,32 @@ export const ConversationsEmptyState = ({
   ];
 
   return (
-    <div className="mx-auto flex max-w-xl flex-col items-center gap-5 py-6 text-center sm:py-10">
+    <div className="mx-auto flex max-w-xl flex-col items-center gap-xxl py-xxl text-center sm:py-[calc(var(--space-xxl)*5/3)]">
       <AiMascot
         role="advisor"
         state={advisorEnabled || voiceEnabled ? "idle" : "sleep"}
         size={64}
       />
-      <div className="space-y-1.5">
-        <h2 className="text-lg font-semibold">{t("empty")}</h2>
-        <p className="text-muted-foreground text-sm text-balance">{t("emptyDescription")}</p>
+      <div className="space-y-s">
+        <h2 className="text-body-l font-heavy">{t("empty")}</h2>
+        <p className="text-muted-foreground text-body-m text-balance">{t("emptyDescription")}</p>
       </div>
 
-      <ul className="w-full divide-y border-y text-left">
+      <ul className="w-full divide-y edge-y-s text-left">
         {sources.map((source) => (
-          <li key={source.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
+          <li key={source.id} className="flex flex-wrap items-center gap-x-l gap-y-m py-l">
             <DashboardIconTile icon={source.icon} size="sm" />
             <div className="min-w-0 flex-1 basis-48">
-              <p className="text-sm font-medium">{source.title}</p>
-              <p className="text-muted-foreground text-xs">{source.description}</p>
+              <p className="text-body-m font-medium">{source.title}</p>
+              <p className="text-muted-foreground text-body-s">{source.description}</p>
             </div>
-            <div className="ml-11 flex items-center gap-2 sm:ml-0">
+            <div className="ml-[calc(var(--space-xxl)*1.75)] flex items-center gap-m sm:ml-zero">
               <Badge variant={source.enabled ? "success" : "tertiary"}>
                 {source.enabled ? t("sourceActive") : t("sourceInactive")}
               </Badge>
               <Button
                 variant="outline"
-                className="h-11 sm:h-9"
+                touch
                 render={<Link href={source.href} />}
               >
                 {source.enabled ? t("sourceManage") : tHero("activate")}

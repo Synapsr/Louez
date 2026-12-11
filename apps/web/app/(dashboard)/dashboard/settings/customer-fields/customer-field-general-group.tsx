@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 
 import type { CustomerFieldScope, CustomerFieldType } from "@louez/types";
 import { Label } from "@louez/ui";
+import { FieldError } from "@louez/ui/components/field";
 
 import { PanelGroup } from "@/components/online-store/panel/panel-group";
 
@@ -68,7 +69,7 @@ export const CustomerFieldGeneralGroup = ({
         onChange={(helpText) => onChange("helpText", { helpText })}
       />
       {type === "select" && (
-        <div className="flex min-w-0 flex-col gap-2">
+        <div className="flex min-w-0 flex-col gap-m">
           <Label htmlFor={`${idPrefix}-options`}>{t("dialog.options")}</Label>
           <CustomerFieldOptionsInput
             id={`${idPrefix}-options`}
@@ -77,7 +78,7 @@ export const CustomerFieldGeneralGroup = ({
             invalid={Boolean(errorFor("options"))}
             onChange={(options) => onChange("options", { options })}
           />
-          {errorFor("options") && <p className="text-destructive text-sm">{errorFor("options")}</p>}
+          <FieldError>{errorFor("options")}</FieldError>
         </div>
       )}
       {type === "number" && (

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { Card } from "@louez/ui";
 import { cn } from "@louez/utils";
 
 interface AccountCardProps {
@@ -10,17 +11,22 @@ interface AccountCardProps {
   children: ReactNode;
 }
 
-/** The one surface of the account pages: `rounded-2xl shadow-card`, h3 title. */
+/**
+ * The one surface of the account pages: the raised `Card` as a section,
+ * padded by the card's own `--card-padding`, h3 title.
+ */
 export const AccountCard = ({ title, aside, className, children }: AccountCardProps) => (
-  <section
-    className={cn("flex flex-col gap-4 rounded-2xl bg-card p-4 shadow-card sm:p-6", className)}
+  <Card
+    variant="raised"
+    render={<section />}
+    className={cn("gap-xl p-(--card-padding)", className)}
   >
     {title ? (
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="text-lg font-semibold leading-snug">{title}</h3>
+      <header className="flex flex-wrap items-center justify-between gap-l">
+        <h3 className="text-body-l font-heavy">{title}</h3>
         {aside ? <div className="ms-auto max-w-full">{aside}</div> : null}
       </header>
     ) : null}
     {children}
-  </section>
+  </Card>
 );

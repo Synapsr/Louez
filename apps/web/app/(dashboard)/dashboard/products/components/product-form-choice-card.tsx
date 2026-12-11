@@ -58,7 +58,9 @@ export const ProductFormChoiceCard = ({
   return (
     <div
       className={cn(
-        "bg-background relative flex gap-3 rounded-lg border px-3.5 py-3 transition-colors",
+        "relative flex gap-l",
+        "corner-m edge-s px-xl py-l",
+        "bg-background transition-colors",
         !disabled && "hover:border-primary/48 hover:bg-accent/50",
         // Chosen as the calculation-mode cards: blue border, soft blue ground.
         isCurrent && "border-primary bg-primary/5 hover:border-primary hover:bg-primary/5",
@@ -76,13 +78,15 @@ export const ProductFormChoiceCard = ({
         role="radio"
         aria-checked={isCurrent}
         aria-invalid={invalid || undefined}
-        className="focus-visible:ring-ring/50 absolute inset-0 rounded-lg outline-none focus-visible:ring-2 disabled:cursor-not-allowed"
+        className="focus-visible:ring-ring/50 absolute inset-0 corner-m outline-none focus-visible:ring-2 disabled:cursor-not-allowed"
       />
 
       <span
         aria-hidden
         className={cn(
-          "bg-muted text-foreground flex size-8 shrink-0 items-center justify-center rounded-md transition-colors",
+          "flex size-8 shrink-0 items-center justify-center",
+          "corner-s",
+          "bg-muted text-foreground transition-colors",
           isCurrent && "bg-primary/10 text-primary",
           disabled && "opacity-50",
         )}
@@ -91,12 +95,12 @@ export const ProductFormChoiceCard = ({
       </span>
 
       <div className="min-w-0 flex-1">
-        <div className="flex min-h-5 flex-wrap items-center gap-x-2 gap-y-1">
-          <p id={titleId} className={cn("text-sm font-semibold", disabled && "opacity-50")}>
+        <div className="flex min-h-5 flex-wrap items-center gap-x-m gap-y-xs">
+          <p id={titleId} className={cn("text-body-m font-heavy", disabled && "opacity-50")}>
             {title}
           </p>
           {badge ? (
-            <Badge variant="expired" size="sm" className={cn(disabled && "opacity-50")}>
+            <Badge variant="secondary" size="sm" className={cn(disabled && "opacity-50")}>
               {badge}
             </Badge>
           ) : null}
@@ -105,13 +109,13 @@ export const ProductFormChoiceCard = ({
         </div>
         <p
           id={descriptionId}
-          className={cn("text-muted-foreground mt-0.5 text-xs", disabled && "opacity-50")}
+          className={cn("text-muted-foreground mt-xxs text-body-s", disabled && "opacity-50")}
         >
           {description}
         </p>
-        {link ? <div className="relative z-10 mt-1 flex">{link}</div> : null}
+        {link ? <div className="relative z-10 mt-xs flex">{link}</div> : null}
         {note ? (
-          <p id={noteId} className="text-foreground mt-1.5 flex items-start gap-1.5 text-xs">
+          <p id={noteId} className="text-foreground mt-s flex items-start gap-s text-body-s">
             <InfoCircleIcon className="text-info mt-px size-3.5 shrink-0" />
             {note}
           </p>
@@ -123,12 +127,14 @@ export const ProductFormChoiceCard = ({
       <span
         aria-hidden
         className={cn(
-          "flex size-4 shrink-0 items-center justify-center self-center rounded-full border transition-colors",
+          "flex size-4 shrink-0 items-center justify-center self-center",
+          "corner-full edge-s",
+          "transition-colors",
           isCurrent ? "border-primary" : "border-input",
           disabled && "opacity-50",
         )}
       >
-        {isCurrent ? <span className="bg-primary size-2 rounded-full" /> : null}
+        {isCurrent ? <span className="bg-primary size-2 corner-full" /> : null}
       </span>
 
     </div>

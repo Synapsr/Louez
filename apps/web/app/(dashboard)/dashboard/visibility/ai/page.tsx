@@ -4,6 +4,7 @@ import { Sparkles } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
 import { Card } from "@louez/ui";
+import { PageHeader, PageHeaderContent, PageHeaderTitle } from "@louez/ui/components/page-header";
 
 import { DashboardEmptyState } from "@/components/dashboard/shared/dashboard-empty-state";
 import { AiVisibilityOverview } from "@/components/dashboard/visibility/ai-visibility-overview";
@@ -28,9 +29,13 @@ export default async function VisibilityAiPage() {
   if (!(await canUseAiVisibility(store))) {
     const t = await getTranslations("dashboard.visibility.ai");
     return (
-      <div className="mx-auto max-w-3xl space-y-6">
-        <h1 className="text-2xl font-bold tracking-tight">{t("title")}</h1>
-        <Card className="items-center pb-8">
+      <div className="mx-auto max-w-3xl space-y-xxl">
+        <PageHeader>
+          <PageHeaderContent>
+            <PageHeaderTitle>{t("title")}</PageHeaderTitle>
+          </PageHeaderContent>
+        </PageHeader>
+        <Card className="items-center pb-[calc(var(--space-xxl)*4/3)]">
           <DashboardEmptyState
             icon={Sparkles}
             title={t("notIncluded.title")}

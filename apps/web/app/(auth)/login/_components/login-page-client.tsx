@@ -1,38 +1,55 @@
-'use client';
+"use client";
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef } from "react";
 
-import { UserPlus } from 'lucide-react';
-import { useTranslations } from 'next-intl';
-import { usePostHog } from 'posthog-js/react';
+import { UserPlus } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { usePostHog } from "posthog-js/react";
 
+import { Alert, AlertDescription } from "@louez/ui";
+
+import { useInstanceConfig } from "@/components/instance-provider";
+import { LouezLockup } from "@/components/shared/louez-lockup";
+import { Matiere } from "@/components/shared/matiere";
 import {
   referralAnalyticsBaseProperties,
   referralAnalyticsEvents,
-} from '@/lib/referral/analytics-events';
-import type { ReferralInviteContext } from '@/lib/referral/invite';
-import type { SignupOrigin } from '@/lib/utils/signup-origin';
+} from "@/lib/referral/analytics-events";
+import type { ReferralInviteContext } from "@/lib/referral/invite";
+import type { SignupOrigin } from "@/lib/utils/signup-origin";
 
-import { LoginForm } from './login-form';
-import { LoginLegalNotice } from './login-legal-notice';
-import { LoginSocialProof } from './login-social-proof';
-import type { SignInMethods } from './sign-in-methods';
-import { SkyPointer } from "@/components/shared/sky-pointer";
+import { LoginForm } from "./login-form";
+import { LoginLegalNotice } from "./login-legal-notice";
+import { LOGIN_SKIES, type LoginSky } from "./login-panel";
+import { LOGIN_SKY_VEIL, LoginSocialProof } from "./login-social-proof";
+import type { SignInMethods } from "./sign-in-methods";
+import type { AuthMode } from "./util.auth-door";
+import type { LastSignInMethod } from "./util.last-sign-in-method";
 
 interface LoginPageClientProps {
+  mode: AuthMode;
   referral: ReferralInviteContext | null;
   /** Where the visitor came from, so the entry step can greet them for it. */
   signupOrigin: SignupOrigin | null;
   signInMethods: SignInMethods;
+  lastMethod: LastSignInMethod | null;
+  passkeyOrigin: string | null;
+  /** The visit's sky, drawn on the server. */
+  sky: LoginSky;
 }
 
 export const LoginPageClient = ({
+  mode,
   referral,
   signupOrigin,
   signInMethods,
+  lastMethod,
+  passkeyOrigin,
+  sky,
 }: LoginPageClientProps) => {
-  const t = useTranslations('auth');
+  const t = useTranslations("auth");
   const posthog = usePostHog();
+  const { billingEnabled } = useInstanceConfig();
   const hasTrackedReferralInvite = useRef(false);
 
   useEffect(() => {
@@ -41,44 +58,64 @@ export const LoginPageClient = ({
     hasTrackedReferralInvite.current = true;
     posthog.capture(referralAnalyticsEvents.inviteLanded, {
       ...referralAnalyticsBaseProperties,
-      placement: 'auth_login',
+      placement: mode === "signup" ? "auth_signup" : "auth_login",
+      auth_mode: mode,
       has_referrer_name: Boolean(referral.referrerName),
       referred_reward_free_reservations: referral.freeReservations,
     });
-  }, [posthog, referral]);
+  }, [mode, posthog, referral]);
 
   return (
-    <div className="flex min-h-screen p-2">
-      <SkyPointer />
-      {/* pb-24 under lg: room for the legal line (absolute, up to 3 lines on a phone) so it never
-          covers the form when the passkey button makes it taller (iPhone SE, zoom 200 %). */}
-      <div className="bg-background relative flex flex-1 items-center justify-center p-6 pb-24 lg:p-12 lg:pb-4">
-        <div className="w-full max-w-md space-y-4">
+    <div className="flex min-h-screen p-m">
+      {/* --legal-line-clearance under lg: room for the legal line (absolute, up to 3 lines on a
+          phone) so it never covers the form when its links row and errors make it taller
+          (iPhone SE, zoom 200 %). The step sits in the middle of the column (my-auto); the lockup
+          at the top has a twin spacer at the bottom, so the step stays centred on the column and
+          never runs under the lockup. */}
+      <div className="bg-background relative flex flex-1 flex-col items-center [--legal-line-clearance:calc(var(--space-xxl)*4)] p-xxl pb-(--legal-line-clearance) lg:p-[calc(var(--space-xxl)*2)] lg:pb-xl">
+        {/* The brand lockup, symbol and word in ink, at the column's top left. */}
+        <LouezLockup className="w-full" />
+
+        <div className="my-auto w-full max-w-md space-y-xl py-xxl">
+
           {referral ? (
-            <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm dark:border-amber-900/40 dark:bg-amber-950/30">
-              <UserPlus className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
-              <p className="text-amber-800 dark:text-amber-200">
+            <Alert variant="warning" role="status">
+              <UserPlus aria-hidden />
+              <AlertDescription>
                 {referral.referrerName
-                  ? t('referralBanner', { storeName: referral.referrerName })
-                  : t('referralBannerGeneric')}
-              </p>
-            </div>
+                  ? t("referralBanner", { storeName: referral.referrerName })
+                  : t("referralBannerGeneric")}
+              </AlertDescription>
+            </Alert>
           ) : null}
 
-          <LoginForm methods={signInMethods} signupOrigin={signupOrigin} />
+          <LoginForm
+            mode={mode}
+            methods={signInMethods}
+            lastMethod={lastMethod}
+            passkeyOrigin={passkeyOrigin}
+            signupOrigin={signupOrigin}
+          />
         </div>
+
+        <div aria-hidden className="h-7 shrink-0" />
 
         <LoginLegalNotice />
       </div>
 
-      {/* The Aube, drifting: the door of the back office is its first
-          Lumière. Short lines in ink sit on its pale middle (measured, 8.9:1
-          at worst); the quote sits on a white card (globals.css, Lumières). */}
-      <div className="sky sky-blue sky-drift text-foreground relative hidden flex-col items-center justify-center overflow-hidden rounded-2xl p-12 lg:flex lg:w-1/2">
-        <div className="relative z-10">
-          <LoginSocialProof />
-        </div>
-      </div>
+      {/* A sky, live (Matière): the door of the back office, with Louez Cloud's social proof on
+          both doors, which a self-hosted instance cannot claim. */}
+      <Matiere
+        settings={LOGIN_SKIES[sky]}
+        className="text-foreground hidden flex-col items-center justify-center overflow-hidden corner-xl p-[calc(var(--space-xxl)*2)] lg:flex lg:w-1/2"
+      >
+        {billingEnabled ? (
+          <>
+            <div aria-hidden className={LOGIN_SKY_VEIL} />
+            <LoginSocialProof />
+          </>
+        ) : null}
+      </Matiere>
     </div>
   );
 };

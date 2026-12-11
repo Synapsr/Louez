@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
 import { Skeleton, Spinner } from "@louez/ui";
+import { FieldError } from "@louez/ui/components/field";
 import { InfoCircleIcon } from "@louez/ui/icons";
 import { cn } from "@louez/utils";
 
@@ -75,8 +76,8 @@ export default function EmailPreviewRenderer({
   if (!rendered && isRendering) {
     return (
       <>
-        <Skeleton className="h-12 w-full rounded-lg" />
-        <Skeleton className={cn("w-full rounded-lg", frameClassName)} />
+        <Skeleton className="h-12 w-full corner-m" />
+        <Skeleton className={cn("w-full corner-m", frameClassName)} />
       </>
     );
   }
@@ -85,11 +86,13 @@ export default function EmailPreviewRenderer({
     return (
       <div
         className={cn(
-          "flex items-center justify-center rounded-lg border border-dashed p-6 text-center",
+          "flex items-center justify-center",
+          "corner-m edge-s border-dashed p-xxl",
+          "text-center",
           frameClassName,
         )}
       >
-        <p className="text-destructive text-xs">{t("previewError")}</p>
+        <FieldError className="text-body-s">{t("previewError")}</FieldError>
       </div>
     );
   }
@@ -98,25 +101,25 @@ export default function EmailPreviewRenderer({
 
   return (
     <>
-      <div className="flex items-start gap-2 rounded-lg border bg-muted/40 px-3 py-2">
+      <div className={cn("flex items-start gap-m", "corner-m edge-s px-l py-m", "bg-muted")}>
         <div className="min-w-0 flex-1">
-          <p className="text-muted-foreground text-xs">{t("previewSubject")}</p>
-          <p className="truncate font-medium text-sm">{rendered.subject}</p>
+          <p className="text-muted-foreground text-body-s">{t("previewSubject")}</p>
+          <p className="truncate font-medium text-body-m">{rendered.subject}</p>
         </div>
-        {isRendering && <Spinner className="mt-1 size-3.5 text-muted-foreground" />}
+        {isRendering && <Spinner className="mt-xs size-3.5 text-muted-foreground" />}
       </div>
 
       {/* Fully sandboxed: the email is untrusted markup as far as the
           dashboard is concerned, and its links must not navigate away. */}
       <iframe
-        className={cn("w-full rounded-lg border bg-white", frameClassName)}
+        className={cn("w-full corner-m edge-s bg-white", frameClassName)}
         sandbox=""
         srcDoc={inert ? createInertEmailDocument(rendered.html) : rendered.html}
         title={t("previewTitle")}
       />
 
-      <p className="flex items-start gap-2 text-muted-foreground text-xs">
-        <InfoCircleIcon className="mt-0.5 size-3.5 shrink-0" />
+      <p className="flex items-start gap-m text-muted-foreground text-body-s">
+        <InfoCircleIcon className="mt-xxs size-3.5 shrink-0" />
         {t("previewLinkNotice")}
       </p>
     </>

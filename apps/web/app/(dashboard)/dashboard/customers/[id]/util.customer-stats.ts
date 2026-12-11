@@ -114,11 +114,16 @@ export const splitCustomerHistory = <
     .toSorted((left, right) => right.startDate.getTime() - left.startDate.getTime()),
 });
 
-/** Whether a reservation still waits for money: part of the rental or of the deposit. */
+/**
+ * Whether a reservation still waits for money: part of the rental or of the
+ * deposit. A live deposit hold on the card stands for the deposit, as in
+ * `getReservationMoneyBadge`.
+ */
 export const isReservationOwing = (
   reservation: Pick<CustomerHistoryReservation, "status" | "balance">,
 ): reservation is typeof reservation & { balance: CustomerReservationBalance } =>
   PAYMENT_STATUSES.has(reservation.status) &&
   reservation.balance !== undefined &&
   (reservation.balance.rentalRemaining > 0 ||
-    reservation.balance.depositCollected < reservation.balance.depositAmount);
+    (reservation.balance.depositCollected < reservation.balance.depositAmount &&
+      !reservation.balance.depositAuthorized));

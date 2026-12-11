@@ -108,9 +108,9 @@ export const TabularExportCard = ({
           label={t("dateRange.label")}
           description={dateRangeHint}
           control={
-            <div className="grid gap-3 @md/section:grid-cols-2 @md/section:gap-4">
-              <div className="space-y-1.5" role="group" aria-labelledby={`${fieldId}-start`}>
-                <Label id={`${fieldId}-start`} className="text-muted-foreground font-normal">
+            <div className="grid gap-l @md/section:grid-cols-2 @md/section:gap-xl">
+              <div className="space-y-s" role="group" aria-labelledby={`${fieldId}-start`}>
+                <Label id={`${fieldId}-start`} className="text-muted-foreground font-regular">
                   {t("dateRange.startDate")}
                 </Label>
                 <DateTimePicker
@@ -120,8 +120,8 @@ export const TabularExportCard = ({
                   timezone={timezone}
                 />
               </div>
-              <div className="space-y-1.5" role="group" aria-labelledby={`${fieldId}-end`}>
-                <Label id={`${fieldId}-end`} className="text-muted-foreground font-normal">
+              <div className="space-y-s" role="group" aria-labelledby={`${fieldId}-end`}>
+                <Label id={`${fieldId}-end`} className="text-muted-foreground font-regular">
                   {t("dateRange.endDate")}
                 </Label>
                 <DateTimePicker
@@ -162,17 +162,17 @@ export const TabularExportCard = ({
             value={format}
             onValueChange={(value) => setFormat(value as ExportFormat)}
             aria-labelledby={`${fieldId}-format`}
-            className="flex flex-row flex-wrap gap-x-5 gap-y-2 @md/section:justify-end"
+            className="flex flex-row flex-wrap gap-x-xxl gap-y-m @md/section:justify-end"
           >
-            <div className="flex min-h-6 items-center gap-2">
+            <div className="flex min-h-6 items-center gap-m">
               <RadioGroupItem value="csv" id={`${fieldId}-csv`} />
-              <Label htmlFor={`${fieldId}-csv`} className="cursor-pointer font-normal">
+              <Label htmlFor={`${fieldId}-csv`} className="cursor-pointer font-regular">
                 {t("format.csv")}
               </Label>
             </div>
-            <div className="flex min-h-6 items-center gap-2">
+            <div className="flex min-h-6 items-center gap-m">
               <RadioGroupItem value="json" id={`${fieldId}-json`} />
-              <Label htmlFor={`${fieldId}-json`} className="cursor-pointer font-normal">
+              <Label htmlFor={`${fieldId}-json`} className="cursor-pointer font-regular">
                 {t("format.json")}
               </Label>
             </div>
@@ -187,7 +187,7 @@ export const TabularExportCard = ({
           pendingContent={t("exporting")}
           className="w-full @md/section:w-auto"
         >
-          <DownloadIcon className="mr-2 h-4 w-4" />
+          <DownloadIcon className="mr-m h-4 w-4" />
           {buttonLabel}
         </Button>
       </div>

@@ -6,7 +6,7 @@ import { passkey } from "@better-auth/passkey";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { toNextJsHandler } from "better-auth/next-js";
-import { emailOTP, magicLink } from "better-auth/plugins";
+import { emailOTP, lastLoginMethod, magicLink } from "better-auth/plugins";
 import { and, eq, gt } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { render } from "@react-email/render";
@@ -33,6 +33,7 @@ import {
 } from "./account-deletion";
 import { accountDeletionRequestBefore } from "./account-deletion-request";
 import { env } from "./env";
+import { shouldRememberLoginMethod } from "./last-login-method";
 import { sendPasswordChangedNotice } from "./password-notice";
 import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from "./password-policy";
 import { authIpAddressOptions, authRateLimitOptionsBehind } from "./rate-limit";
@@ -48,7 +49,7 @@ import {
   readOAuthConsentQuery,
   type OAuthConsentRequest,
 } from "./oauth";
-import { createPasskeyOptions, passkeyBefore } from "./passkey";
+import { createPasskeyOptions, passkeyBefore, passkeyOrigin } from "./passkey";
 
 // Standalone (self-host) deployments make email + password the primary
 // sign-in so the first owner can create an account with zero external
@@ -155,6 +156,16 @@ const AUTH_COOKIE_PREFIX = dbEnv.DATABASE_URL.endsWith(PROD_DATABASE_SUFFIX)
   : dbEnv.DATABASE_URL.endsWith(DEV_DATABASE_SUFFIX)
     ? "louez-dev"
     : "better-auth";
+
+/**
+ * The method of the last successful sign-in on this browser (google, passkey, email-otp, email),
+ * written by Better Auth's lastLoginMethod plugin with the session cookie. Not httpOnly, 30 days,
+ * the method name only: the sign-in page reads it on the server to open on that method.
+ */
+export const LAST_LOGIN_METHOD_COOKIE = `${AUTH_COOKIE_PREFIX}.last_used_login_method`;
+
+/** AUTH_URL's origin: the only one where a passkey ceremony can succeed (./passkey.ts). */
+export const PASSKEY_ORIGIN = passkeyOrigin(env.AUTH_URL);
 
 const isDevelopment = env.NODE_ENV === "development";
 
@@ -330,6 +341,11 @@ export const authInstance = betterAuth({
 
   plugins: [
     passkey(createPasskeyOptions(env.AUTH_URL)),
+    // No storeInDatabase: the cookie is enough, and there is no column to migrate.
+    lastLoginMethod({
+      cookieName: LAST_LOGIN_METHOD_COOKIE,
+      beforeStoreCookie: (ctx) => shouldRememberLoginMethod(ctx),
+    }),
     ...(mcpOAuth ? mcpOAuthPlugins(mcpOAuth, { currentGrantId, isGrantActive }) : []),
     magicLink({
       sendMagicLink: async ({ email, url }, ctx) => {

@@ -115,6 +115,7 @@
   "devDependencies": {
     "@faker-js/faker": "^10.2.0",
     "@formatjs/icu-messageformat-parser": "2.11.4",
+    "@graphical/editor": "file:graphical/packages/editor-1.0.4.tgz",
     "@tailwindcss/postcss": "^4",
     "@tailwindcss/typography": "^0.5.19",
     "@types/node": "^20",

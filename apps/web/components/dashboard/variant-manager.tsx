@@ -12,11 +12,10 @@ import {
 import { createPortal } from "react-dom";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { PencilSolidIcon, SpinnerSolidIcon, TrashSolidIcon } from "@louez/ui/icons";
+import { PencilSolidIcon, TrashSolidIcon } from "@louez/ui/icons";
 import {
   ChevronDown,
   ChevronLeft,
-  Loader2,
   MoreHorizontal,
   Pencil,
   Plus,
@@ -52,6 +51,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
   Input,
+  Spinner,
   Switch,
   toastManager,
 } from "@louez/ui";
@@ -183,7 +183,8 @@ function VariantDrawerForm({
           type="button"
           variant="ghost"
           size="sm"
-          className="text-muted-foreground -ms-2 self-start max-sm:h-11"
+          touch
+          className="text-muted-foreground -ms-m self-start"
           onClick={() => backRef.current()}
         >
           <ChevronLeft className="size-4" />
@@ -519,16 +520,16 @@ const VariantManager = ({
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <div className="space-y-0.5">
-          <p className="text-muted-foreground text-sm">
+    <div className="space-y-xl">
+      <div className="flex items-center justify-between gap-l">
+        <div className="space-y-xxs">
+          <p className="text-muted-foreground text-body-m">
             {t("activeVariantsCount", {
               active: activeCount,
               total: managedVariants.length,
             })}
           </p>
-          <p className="text-muted-foreground text-xs">{t("variantsInactiveHint")}</p>
+          <p className="text-muted-foreground text-body-s">{t("variantsInactiveHint")}</p>
         </div>
         <Button type="button" size="sm" onClick={() => setNewDialogOpen(true)}>
           <Plus className="size-4" />
@@ -537,11 +538,11 @@ const VariantManager = ({
       </div>
 
       {catalogQuery.isLoading ? (
-        <div className="flex justify-center py-12">
-          <Loader2 className="text-muted-foreground size-5 animate-spin" />
+        <div className="flex justify-center py-[calc(var(--space-xxl)*2)]">
+          <Spinner className="text-muted-foreground size-5" />
         </div>
       ) : (
-        <div className="divide-y overflow-hidden rounded-xl border">
+        <div className="divide-y overflow-hidden corner-l edge-s">
           {managedVariants.map((variant) => (
             <VariantDefinitionRow
               key={variant.key}
@@ -591,6 +592,7 @@ const VariantManager = ({
           footer={
             <>
               <Button
+                data-dismiss
                 type="button"
                 variant="outline"
                 onClick={() => {
@@ -635,7 +637,12 @@ const VariantManager = ({
           onBack={() => setEditing(null)}
           footer={
             <>
-              <Button type="button" variant="outline" onClick={() => setEditing(null)}>
+              <Button
+                data-dismiss
+                type="button"
+                variant="outline"
+                onClick={() => setEditing(null)}
+              >
                 {tCommon("cancel")}
               </Button>
               <Button
@@ -688,7 +695,7 @@ const VariantManager = ({
           </AlertDialogHeader>
           {toWithdraw && (
             <AlertDialogPanel>
-              <ul className="text-muted-foreground max-h-48 list-disc space-y-1 overflow-y-auto pl-5 text-sm">
+              <ul className="text-muted-foreground max-h-48 list-disc space-y-xs overflow-y-auto pl-xxl text-body-m">
                 {productsUsing(toWithdraw).map((product) => (
                   <li key={product.id}>{product.name}</li>
                 ))}
@@ -942,13 +949,15 @@ const VariantDefinitionRow = ({
     <Collapsible open={open} onOpenChange={setOpen}>
       <div
         className={cn(
-          "flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 transition-opacity",
+          "flex flex-wrap items-center gap-x-l gap-y-m",
+          "px-xl py-l",
+          "transition-opacity",
           !variant.isActive && "opacity-60",
         )}
       >
         <CollapsibleTrigger
           render={
-            <button type="button" className="flex min-w-44 flex-1 items-center gap-2 text-left" />
+            <button type="button" className="flex min-w-44 flex-1 items-center gap-m text-left" />
           }
         >
           <ChevronDown
@@ -958,11 +967,11 @@ const VariantDefinitionRow = ({
             )}
           />
           <span className="min-w-0 flex-1 truncate font-medium">{variant.label}</span>
-          <Badge variant="expired" className="shrink-0">
+          <Badge variant="secondary" className="shrink-0">
             {t("valuesCount", { count: variant.values.length })}
           </Badge>
         </CollapsibleTrigger>
-        <div className="ml-auto flex shrink-0 items-center gap-2">
+        <div className="ml-auto flex shrink-0 items-center gap-m">
           <Badge variant={variant.isActive ? "success" : "expired"} className="shrink-0">
             {variant.isActive ? t("variantActive") : t("variantInactive")}
           </Badge>
@@ -1030,32 +1039,32 @@ const VariantDefinitionRow = ({
         </div>
       </div>
       <CollapsibleContent>
-        <div className="space-y-3 px-4 pt-1 pb-4">
+        <div className="space-y-l px-xl pt-xs pb-xl">
           {variant.values.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-s">
               {variant.values.map((value) => {
                 const valueId = value.id;
                 const isOptimistic = valueId?.startsWith(OPTIMISTIC_VALUE_ID_PREFIX) ?? false;
                 return (
                   <Badge
                     key={valueId ?? `${variant.key}-${value.label}`}
-                    variant="expired"
-                    className="gap-1 pr-1"
+                    variant="secondary"
+                    className="gap-xs pr-xs"
                   >
                     {value.colorHex && (
                       <span
-                        className="h-2 w-2 rounded-full ring-1 ring-black/15 ring-inset"
+                        className="h-2 w-2 corner-full ring-1 ring-black/15 ring-inset"
                         style={{ backgroundColor: value.colorHex }}
                       />
                     )}
                     {value.label}
                     {isOptimistic ? (
-                      <SpinnerSolidIcon className="size-3 animate-spin" />
+                      <Spinner aria-hidden className="size-3" />
                     ) : (
                       <>
                         <button
                           type="button"
-                          className="rounded-sm p-0.5 hover:bg-black/10 dark:hover:bg-white/10"
+                          className="corner-s p-xxs hover:bg-black/10 dark:hover:bg-white/10"
                           onClick={() => void handleStartEditValue(value)}
                           disabled={disabled || updateValueMutation.isPending}
                           aria-label={`${tCommon("edit")} ${value.label}`}
@@ -1065,7 +1074,7 @@ const VariantDefinitionRow = ({
                         {onDelete && (
                           <button
                             type="button"
-                            className="rounded-sm p-0.5 hover:bg-black/10 dark:hover:bg-white/10"
+                            className="corner-s p-xxs hover:bg-black/10 dark:hover:bg-white/10"
                             onClick={() => void handleDeleteValue(value)}
                             disabled={disabled || deleteValueMutation.isPending}
                             aria-label={`${tCommon("delete")} ${value.label}`}
@@ -1080,7 +1089,7 @@ const VariantDefinitionRow = ({
               })}
             </div>
           )}
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-s">
             {variant.kind === "color" && (
               <VariantColorPicker value={newColor} onChange={setNewColor} disabled={disabled} />
             )}
@@ -1115,7 +1124,12 @@ const VariantDefinitionRow = ({
           onBack={() => setEditingValue(null)}
           footer={
             <>
-              <Button type="button" variant="outline" onClick={() => setEditingValue(null)}>
+              <Button
+                data-dismiss
+                type="button"
+                variant="outline"
+                onClick={() => setEditingValue(null)}
+              >
                 {tCommon("cancel")}
               </Button>
               <Button
@@ -1129,7 +1143,7 @@ const VariantDefinitionRow = ({
             </>
           }
         >
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-m">
             {variant.kind === "color" && (
               <VariantColorPicker
                 value={editValueColor}

@@ -20,8 +20,8 @@ export const SeasonalRatesDisplay = ({ product }: { product: StorefrontProductPr
   return (
     <Card data-seasonal-rates>
       <CardHeader>
-        <CardTitle className="text-lg font-semibold leading-snug">{t("title")}</CardTitle>
-        <p className="text-sm text-muted-foreground">{t("description")}</p>
+        <CardTitle className="text-body-l font-heavy">{t("title")}</CardTitle>
+        <p className="text-body-m text-muted-foreground">{t("description")}</p>
       </CardHeader>
       <CardContent>
         <div className="divide-y divide-border/60">

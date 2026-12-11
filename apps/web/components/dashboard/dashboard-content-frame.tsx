@@ -21,10 +21,10 @@ export const DashboardContentFrame = ({
           frosted glass (the page scrolls below it, never under it). A
           container: the search field shows by the room the header has, which
           the sidebar and the assistant panel change at any screen width. */}
-      <header className="@container/header bg-background z-30 flex h-14 shrink-0 items-center gap-2 border-b px-2.5">
-        <div className="flex min-w-0 flex-1 items-center gap-2">
+      <header className="@container/header bg-background z-30 flex h-14 shrink-0 items-center gap-m edge-b-s pr-l pl-s">
+        <div className="flex min-w-0 flex-1 items-center gap-m">
           {/* On phones the tab bar's "Menu" opens the sidebar instead. */}
-          <div className="hidden shrink-0 items-center gap-2 md:flex">
+          <div className="hidden shrink-0 items-center gap-m md:flex">
             {trigger}
             <Separator orientation="vertical" className="h-4 shrink-0" />
           </div>
@@ -33,7 +33,7 @@ export const DashboardContentFrame = ({
           <Link
             href="/dashboard"
             aria-label="Louez"
-            className="focus-visible:ring-ring/40 shrink-0 rounded-lg outline-hidden focus-visible:ring-[3px] md:hidden"
+            className="focus-visible:ring-ring/40 shrink-0 corner-m outline-hidden focus-visible:ring-[3px] md:hidden"
           >
             <LogoIcon size={26} className="size-[26px]" />
           </Link>
@@ -43,10 +43,10 @@ export const DashboardContentFrame = ({
       </header>
       <div
         data-dashboard-content
-        className="min-h-0 flex-1 overflow-x-clip overflow-y-auto overscroll-contain px-4 sm:px-6 lg:px-8"
+        className="min-h-0 flex-1 overflow-x-clip overflow-y-auto overscroll-contain px-xl sm:px-xxl lg:px-[calc(var(--space-xxl)*4/3)]"
       >
         {/* On phones the tab bar floats over the bottom: leave room to scroll past it. */}
-        <div className="min-h-full py-4 pb-2 max-md:pb-[calc(var(--dashboard-tabbar-h,0px)+--spacing(2))] md:py-6">
+        <div className="min-h-full py-xl pb-m max-md:pb-[calc(var(--dashboard-tabbar-h,0px)+--spacing(2))] md:py-xxl">
           {children}
         </div>
       </div>

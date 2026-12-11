@@ -15,13 +15,13 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
   DialogTrigger,
   toastManager,
 } from "@louez/ui";
+import { FieldError } from "@louez/ui/components/field";
 
 import { useChangePasswordForm } from "./use-change-password-form";
 
@@ -50,17 +50,14 @@ export const ChangePasswordDialog = () => {
         {t("signIn.changePassword")}
       </DialogTrigger>
       <DialogPopup>
-        <DialogHeader sky="blue">
-          <DialogIcon>
-            <KeyRoundIcon />
-          </DialogIcon>
+        <DialogHeader sky="lagon" layout="hero" heroKey={<KeyRoundIcon />}>
           <DialogTitle>{t("changePassword")}</DialogTitle>
           <DialogDescription>{t("signIn.changePasswordDescription")}</DialogDescription>
         </DialogHeader>
 
         <form.AppForm>
           <form.Form className="contents" formName="account.change-password">
-            <DialogPanel className="space-y-4">
+            <DialogPanel className="space-y-xl">
               <form.AppField name="currentPassword">
                 {(field) => (
                   <field.Password
@@ -81,11 +78,7 @@ export const ChangePasswordDialog = () => {
                 )}
               </form.AppField>
 
-              {rootError && (
-                <p className="text-destructive text-sm" role="alert">
-                  {rootError}
-                </p>
-              )}
+              <FieldError role="alert">{rootError}</FieldError>
             </DialogPanel>
 
             <DialogFooter variant="stacked">

@@ -40,11 +40,11 @@ export const BookingAttributeSelects = ({
   };
 
   return (
-    <div className="flex flex-col gap-1.5">
-      <Label className="text-sm font-medium">
+    <div className="flex flex-col gap-s">
+      <Label className="text-body-m font-medium">
         {axes.length === 1 ? axes[0].label : t("bookingAttributes")}
       </Label>
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className="grid gap-m sm:grid-cols-2">
         {axes.map((axis) => {
           const options = values[axis.key] ?? [];
           return (
@@ -53,7 +53,10 @@ export const BookingAttributeSelects = ({
               value={selected[axis.key] ?? null}
               onValueChange={(value: string | null) => setAxis(axis.key, value)}
             >
-              <SelectTrigger aria-label={axis.label} className="h-11 text-base sm:h-9 sm:text-sm">
+              <SelectTrigger
+                aria-label={axis.label}
+                className="h-11 text-body-l sm:h-9 sm:text-body-m"
+              >
                 <SelectValue>
                   {selected[axis.key]
                     ? `${axis.label} · ${selected[axis.key]}`
@@ -80,7 +83,7 @@ export const BookingAttributeSelects = ({
           );
         })}
       </div>
-      {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
+      {hint ? <p className="text-body-s text-muted-foreground">{hint}</p> : null}
     </div>
   );
 };

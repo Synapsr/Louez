@@ -1,10 +1,12 @@
 'use client'
 
-import { Card, CardContent, CardHeader, CardTitle } from '@louez/ui'
 import { Users, BadgeCheck, Gift, Wallet } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { Card } from '@louez/ui'
+import { IconTile } from '@louez/ui/components/icon-tile'
 import { formatCurrency } from '@/lib/utils'
 import { useFormatLocale } from '@/hooks/use-format-locale'
+import { DashboardStatCard } from '@/components/dashboard/shared/dashboard-stat-card'
 import type { ReferralStats as Stats } from './actions'
 
 interface ReferralStatsProps {
@@ -45,47 +47,36 @@ export function ReferralStats({ stats }: ReferralStatsProps) {
   ]
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-xl">
       {/* Remaining balance — the "what do I have right now" headline, for impact. */}
-      <div className="rounded-2xl bg-muted p-5 sm:p-6">
-        <div className="flex items-center gap-4">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-card text-foreground shadow-hairline">
-            <Wallet className="h-6 w-6" />
-          </div>
+      <Card variant="inset" className="p-xxl">
+        <div className="flex items-center gap-xl">
+          <IconTile size="xl" shape="round" variant="key">
+            <Wallet className="size-6" />
+          </IconTile>
           <div className="min-w-0">
-            <p className="text-sm font-medium text-muted-foreground">
+            <p className="text-body-m font-medium text-muted-foreground">
               {t('remainingTitle')}
             </p>
-            <p className="text-3xl font-bold tracking-tight">
+            <p className="text-display-xs font-heavy">
               {stats.freeReservationsRemaining}
             </p>
-            <p className="mt-0.5 text-xs text-muted-foreground">
+            <p className="mt-xxs text-body-s text-muted-foreground">
               {t('valueRemaining', { value: remainingValue })}
             </p>
           </div>
         </div>
-      </div>
+      </Card>
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-xl sm:grid-cols-3">
         {cards.map((card) => (
-          <Card key={card.title}>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
-                {card.title}
-              </CardTitle>
-              <card.icon className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-bold tracking-tight">
-                {card.value}
-              </div>
-              {card.subtitle ? (
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {card.subtitle}
-                </p>
-              ) : null}
-            </CardContent>
-          </Card>
+          <DashboardStatCard
+            key={card.title}
+            title={card.title}
+            value={card.value}
+            icon={card.icon}
+            subtitle={card.subtitle ?? undefined}
+          />
         ))}
       </div>
     </div>

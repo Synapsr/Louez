@@ -43,7 +43,7 @@ export const TopProductsAnalytics = ({ products }: TopProductsAnalyticsProps) =>
 
   return (
     // A ruled list, like the other dashboard lists: no bordered box inside the card.
-    <ul className="divide-border/60 -mt-1 divide-y">
+    <ul className="divide-border/60 -mt-xs divide-y">
       {products.map((product, index) => {
         const viewsPercentage = (product.views / maxViews) * 100;
         const conversionRate =
@@ -52,34 +52,34 @@ export const TopProductsAnalytics = ({ products }: TopProductsAnalyticsProps) =>
             : createAnalyticsNumberFormat(intl, { style: "percent" })(0);
 
         return (
-          <li key={product.productId} className="py-3">
-            <div className="flex min-w-0 flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-              <div className="flex min-w-0 items-center gap-2.5">
+          <li key={product.productId} className="py-l">
+            <div className="flex min-w-0 flex-col gap-s sm:flex-row sm:items-center sm:justify-between sm:gap-xl">
+              <div className="flex min-w-0 items-center gap-l">
                 <Badge
-                  variant="expired"
-                  className="size-6 shrink-0 justify-center rounded-full tabular-nums"
+                  variant="secondary"
+                  className="size-6 shrink-0 justify-center corner-full tabular-nums"
                 >
                   {index + 1}
                 </Badge>
                 <Link
                   href={`/dashboard/products/${product.productId}`}
                   title={product.productName}
-                  className="focus-visible:ring-ring truncate rounded-sm font-medium hover:underline focus-visible:ring-2 focus-visible:outline-none"
+                  className="focus-visible:ring-ring truncate corner-s font-medium hover:underline focus-visible:ring-2 focus-visible:outline-none"
                 >
                   {product.productName}
                 </Link>
               </div>
 
-              <div className="flex shrink-0 items-center gap-3 text-sm max-sm:pl-8.5">
-                <span className="text-muted-foreground flex items-center gap-1">
+              <div className="flex shrink-0 items-center gap-l text-body-m max-sm:pl-[calc(var(--space-xxl)*1.5)]">
+                <span className="text-muted-foreground flex items-center gap-xs">
                   <EyeIcon className="size-4" />
                   <span className="tabular-nums">{numberFormat(product.views)}</span>
                 </span>
-                <span className="text-muted-foreground flex items-center gap-1">
+                <span className="text-muted-foreground flex items-center gap-xs">
                   <CartSolidIcon className="size-4" />
                   <span className="tabular-nums">{numberFormat(product.cartAdditions)}</span>
                 </span>
-                <Badge variant="expired" className="tabular-nums">
+                <Badge variant="secondary" className="tabular-nums">
                   {conversionRate}
                 </Badge>
               </div>
@@ -88,10 +88,10 @@ export const TopProductsAnalytics = ({ products }: TopProductsAnalyticsProps) =>
             {/* Relative-volume bar: a thin meter under the row instead of a tinted box. */}
             <div
               aria-hidden="true"
-              className="bg-muted ms-8.5 mt-2 h-1 overflow-hidden rounded-full"
+              className="bg-muted ms-[calc(var(--space-xxl)*1.5)] mt-m h-1 overflow-hidden corner-full"
             >
               <div
-                className="bg-primary/50 h-full rounded-full"
+                className="bg-primary/50 h-full corner-full"
                 style={{ width: `${viewsPercentage}%` }}
               />
             </div>

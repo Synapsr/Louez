@@ -61,7 +61,7 @@ export const LoginEmailStep = ({
 
   return (
     <form.AppForm>
-      <form.Form data-demo-target="portal-email" className="flex flex-col gap-4">
+      <form.Form data-demo-target="portal-email" className="flex flex-col gap-xl">
         {inlineError ? (
           <Alert variant="error">
             <AlertCircleIcon />
@@ -77,7 +77,7 @@ export const LoginEmailStep = ({
               inputMode="email"
               autoComplete="email"
               placeholder={t("emailPlaceholder")}
-              className="h-12 items-center text-base [&_input]:h-full [&_input]:leading-normal"
+              className="h-12 items-center text-body-l [&_input]:h-full [&_input]:leading-normal"
             />
           )}
         </form.AppField>

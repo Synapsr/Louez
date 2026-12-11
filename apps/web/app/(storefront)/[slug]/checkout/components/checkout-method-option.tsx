@@ -1,6 +1,7 @@
 "use client";
 
 import { Radio } from "@louez/ui";
+import { radioCardVariants } from "@louez/ui/components/radio-card";
 import { cn } from "@louez/utils";
 
 interface CheckoutMethodOptionProps {
@@ -18,6 +19,11 @@ interface CheckoutMethodOptionProps {
 /**
  * One way to receive or return the equipment, carrying its own price so the
  * cost of each option is legible before it is chosen rather than after.
+ *
+ * Drawn with the pill recipe of `RadioCard` (the checked one on the store's
+ * colour, keyboard focus ringed). The enclosing group is a plain `RadioGroup`
+ * owned by the callers, so the recipe is applied here rather than through
+ * `RadioCardGroup`'s context. Full-width rows on phones, pills from `sm`.
  */
 export const CheckoutMethodOption = ({
   value,
@@ -29,9 +35,13 @@ export const CheckoutMethodOption = ({
 }: CheckoutMethodOptionProps) => (
   <label
     data-checkout-method={value}
+    data-slot="radio-card"
+    data-density="pill"
     className={cn(
-      "flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors duration-150 has-[[data-disabled]]:cursor-not-allowed has-[[data-disabled]]:opacity-50 motion-reduce:transition-none sm:w-auto sm:justify-start sm:rounded-full sm:py-1.5 sm:pe-1.5 sm:ps-3 sm:text-xs",
-      isSelected ? "bg-foreground text-background" : "bg-muted hover:bg-accent",
+      radioCardVariants({ density: "pill" }),
+      "w-full justify-between gap-m font-medium motion-reduce:transition-none",
+      "max-sm:corner-l max-sm:py-l",
+      "sm:w-auto sm:justify-start sm:pe-s sm:text-body-s",
     )}
   >
     <span className="sr-only">
@@ -40,14 +50,14 @@ export const CheckoutMethodOption = ({
     {label}
     <span
       className={cn(
-        "rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums",
+        "corner-full px-m py-xxs text-body-s font-heavy tabular-nums",
         isSelected
           ? isFree
-            ? "bg-success/25 text-background"
-            : "bg-background/20 text-background"
+            ? "bg-success/25 text-primary-foreground"
+            : "bg-primary-foreground/20 text-primary-foreground"
           : isFree
             ? "bg-success/15 text-success"
-            : "bg-background text-muted-foreground",
+            : "bg-muted text-muted-foreground",
       )}
     >
       {price}

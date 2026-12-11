@@ -13,6 +13,7 @@ import {
   TooltipTrigger,
   toastManager,
 } from "@louez/ui";
+import { useCopyToClipboard } from "@louez/ui/hooks/use-copy-to-clipboard";
 import { cn } from "@louez/utils";
 
 import { formatPhoneForDisplay } from "@/lib/sms/phone";
@@ -35,13 +36,13 @@ export const PhoneContactPopover = ({
   const t = useTranslations("dashboard.phoneContact");
   const whatsappPhone = normalizeForWhatsApp(phone);
 
-  const handleCopyPhone = async () => {
-    try {
-      await navigator.clipboard.writeText(phone);
-      toastManager.add({ title: t("copySuccess"), type: "success" });
-    } catch {
-      toastManager.add({ title: t("copyError"), type: "error" });
-    }
+  const { copy } = useCopyToClipboard({
+    onCopy: () => toastManager.add({ title: t("copySuccess"), type: "success" }),
+    onError: () => toastManager.add({ title: t("copyError"), type: "error" }),
+  });
+
+  const handleCopyPhone = () => {
+    void copy(phone);
   };
 
   const actions = [
@@ -77,22 +78,30 @@ export const PhoneContactPopover = ({
       <PopoverTrigger
         disabled={disabled}
         className={cn(
-          "cursor-pointer text-sm text-muted-foreground underline-offset-4 hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+          "text-body-m underline-offset-4",
+          "cursor-pointer text-muted-foreground",
+          "hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
           className,
         )}
       >
         {formatPhoneForDisplay(phone)}
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-64 p-1 *:p-0">
+      <PopoverContent align="start" className="w-64 p-xs *:p-zero">
         <TooltipProvider>
-          <div className="grid gap-1">
+          <div className="grid gap-xs">
             {actions.map((action) => {
               const Icon = action.icon;
 
               return (
                 <Tooltip key={action.key}>
                   <TooltipTrigger
-                    className="flex h-9 items-center gap-2 rounded-md px-2 text-sm outline-none hover:bg-accent focus-visible:bg-accent"
+                    className={cn(
+                      "flex h-9 items-center gap-m",
+                      "corner-s px-m",
+                      "text-body-m",
+                      "outline-none",
+                      "hover:bg-accent focus-visible:bg-accent",
+                    )}
                     render={
                       <a
                         href={action.href}
@@ -112,7 +121,13 @@ export const PhoneContactPopover = ({
             })}
             <Tooltip>
               <TooltipTrigger
-                className="flex h-9 w-full items-center gap-2 rounded-md px-2 text-left text-sm outline-none hover:bg-accent focus-visible:bg-accent"
+                className={cn(
+                  "flex h-9 w-full items-center gap-m",
+                  "corner-s px-m",
+                  "text-left text-body-m",
+                  "outline-none",
+                  "hover:bg-accent focus-visible:bg-accent",
+                )}
                 render={<button type="button" onClick={handleCopyPhone} />}
               >
                 <Copy className="h-4 w-4 text-muted-foreground" />

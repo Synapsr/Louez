@@ -7,7 +7,7 @@ import Link from "next/link";
 import { ArrowRight, Check, ChevronRight, ExternalLink } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { Button } from "@louez/ui";
+import { Badge, Button } from "@louez/ui";
 import { ProductSolidIcon } from "@louez/ui/icons";
 import { ReservationsGlassIcon } from "@louez/ui/icons/glass";
 import { cn } from "@louez/utils";
@@ -101,7 +101,7 @@ export const FirstDayPath = ({
    * step's as small buttons, the others' as a plain link to their page.
    */
   const linkClassName =
-    "text-primary-ink inline-flex w-fit items-center gap-1 text-[13px] font-semibold hover:underline focus-visible:ring-ring rounded-sm focus-visible:ring-2 focus-visible:outline-none";
+    "text-primary-ink inline-flex w-fit items-center gap-xs text-body-m font-heavy hover:underline focus-visible:ring-ring corner-s focus-visible:ring-2 focus-visible:outline-none";
 
   const stepLink = (href: string, label: string, external = false) =>
     external ? (
@@ -183,7 +183,7 @@ export const FirstDayPath = ({
 
   /**
    * The step's tile, as the card's other rows: green ticked when done, the
-   * orange ring when started and not finished (Stripe's form left, or Stripe
+   * warning-tone ring when started and not finished (Stripe's form left, or Stripe
    * checking), the number in blue for the step to do and in grey for the next.
    */
   const stepTile = (key: FirstDayStepKey, state: FirstDayStepState, index: number) => {
@@ -212,7 +212,7 @@ export const FirstDayPath = ({
 
   return (
     // The card's header carries the path's title and progress.
-    <div className="flex flex-col pt-1.5">
+    <div className="flex flex-col pt-s">
       {/* Drawn like the onboarding's steps: tiles joined by a line, no boxes. */}
       <ol>
         {path.steps.map((step, index) => {
@@ -225,26 +225,26 @@ export const FirstDayPath = ({
           const content = (
             <>
               {stepTile(step.key, step.state, index)}
-              <div className="flex min-w-0 flex-1 flex-col gap-1 pt-px">
+              <div className="flex min-w-0 flex-1 flex-col gap-xs pt-px">
                 <p
                   className={cn(
-                    "flex flex-wrap items-center gap-2 text-sm font-semibold",
+                    "flex flex-wrap items-center gap-m text-body-m font-heavy",
                     done && "text-muted-foreground",
                   )}
                 >
                   {stepTitle(step.key, step.state)}
                   {waiting && (
-                    <span className="bg-badge-warning-background text-badge-warning-foreground rounded-full px-2 py-0.5 text-[11px] font-bold">
+                    <Badge variant="pending">
                       {t("path.steps.payments.verifyingBadge")}
-                    </span>
+                    </Badge>
                   )}
                 </p>
                 {text && (
-                  <p className="text-muted-foreground text-[13px] leading-snug text-pretty">
+                  <p className="text-muted-foreground text-body-m text-pretty">
                     {text}
                   </p>
                 )}
-                {action && <div className="mt-1.5 flex flex-wrap gap-2">{action}</div>}
+                {action && <div className="mt-s flex flex-wrap gap-m">{action}</div>}
               </div>
             </>
           );
@@ -252,13 +252,13 @@ export const FirstDayPath = ({
             <li
               key={step.key}
               aria-current={current ? "step" : undefined}
-              className="relative pb-5.5 last:pb-0"
+              className="relative pb-xxl last:pb-zero"
             >
               {index < path.steps.length - 1 && (
                 <span
                   aria-hidden
                   className={cn(
-                    "absolute start-[19px] top-[46px] bottom-1.5 w-0.5 rounded-full",
+                    "absolute start-[19px] top-[46px] bottom-1.5 w-0.5 corner-full",
                     done ? "bg-success/35" : "bg-border",
                   )}
                 />
@@ -266,13 +266,13 @@ export const FirstDayPath = ({
               {href ? (
                 <Link
                   href={href}
-                  className="group hover:bg-well focus-visible:ring-ring -m-1.5 flex gap-3.5 rounded-xl p-1.5 transition-colors focus-visible:ring-2 focus-visible:outline-none"
+                  className="group hover:bg-muted focus-visible:ring-ring -m-s flex gap-xl corner-l p-s transition-colors focus-visible:ring-2 focus-visible:outline-none"
                 >
                   {content}
                   <ChevronRight className="text-muted-foreground/60 group-hover:text-muted-foreground size-4 shrink-0 self-center transition-transform group-hover:translate-x-0.5" />
                 </Link>
               ) : (
-                <div className="flex gap-3.5">{content}</div>
+                <div className="flex gap-xl">{content}</div>
               )}
             </li>
           );

@@ -31,7 +31,10 @@ export const AiCreditsUsageThumbnail = ({ src, label }: AiCreditsUsageThumbnailP
       aria-label={label}
       title={label}
       className={cn(
-        "bg-muted relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg focus-visible:ring-2 focus-visible:outline-none",
+        "relative flex size-10 shrink-0 items-center justify-center overflow-hidden",
+        "corner-m",
+        "bg-muted",
+        "focus-visible:ring-2 focus-visible:outline-none",
         AI_FOCUS,
       )}
     >

@@ -5,6 +5,7 @@ import type { ComponentType, ReactNode } from "react";
 import { Check } from "lucide-react";
 
 import { Card, CardPanel } from "@louez/ui";
+import { IconTile } from "@louez/ui/components/icon-tile";
 import { cn } from "@louez/utils";
 
 import { SetupProgressRing } from "@/components/dashboard/setup/setup-progress-ring";
@@ -30,14 +31,14 @@ export const ChecklistCard = ({
   className?: string;
 }) => (
   <Card className={cn("overflow-hidden", className)}>
-    <div className="flex items-center gap-3 border-b px-4 py-3.5 sm:px-5">
+    <div className="flex items-center gap-l edge-b-s px-xl py-xl sm:px-xxl">
       <SetupProgressRing className="size-6" progress={total > 0 ? (done / total) * 100 : 0} />
-      <div className="min-w-0 flex-1 text-sm font-medium text-pretty">{heading}</div>
-      <span className="text-muted-foreground text-sm font-medium tabular-nums">
+      <div className="min-w-0 flex-1 text-body-m font-medium text-pretty">{heading}</div>
+      <span className="text-muted-foreground text-body-m font-medium tabular-nums">
         {done}/{total}
       </span>
     </div>
-    <CardPanel className="p-0 py-1.5">{children}</CardPanel>
+    <CardPanel className="p-zero py-s">{children}</CardPanel>
   </Card>
 );
 
@@ -70,7 +71,13 @@ export const ChecklistRow = ({
   /** Read before the title by screen readers (« 1. »). */
   srPrefix?: string;
 }) => (
-  <div className="relative flex items-start gap-3 px-4 py-3.5 sm:items-center sm:gap-4 sm:px-5">
+  <div
+    className={cn(
+      "relative flex items-start gap-l",
+      "px-xl py-xl",
+      "sm:items-center sm:gap-xl sm:px-xxl",
+    )}
+  >
     {/* The path between the tiles: from this tile's centre to the next. */}
     <span
       aria-hidden
@@ -81,35 +88,34 @@ export const ChecklistRow = ({
         isFirst && isLast && "hidden",
       )}
     />
-    <span
-      aria-hidden
+    <IconTile
+      size="lg"
+      tone={status === "done" ? "success" : status === "skipped" ? "neutral" : "primary"}
       className={cn(
-        // Opaque tints, so the path stops at the tile.
-        "relative flex size-10 shrink-0 items-center justify-center rounded-xl ring-4 ring-card",
-        status === "done"
-          ? "bg-badge-success-background text-badge-success-foreground"
-          : status === "skipped"
-            ? "bg-muted text-muted-foreground/60"
-            : "bg-[color-mix(in_oklab,var(--primary)_10%,var(--card))] text-primary",
+        // Opaque grounds, so the path stops at the tile: the primary wash is
+        // mixed into the card rather than laid over it.
+        "relative ring-4 ring-card",
+        status === "skipped" && "text-muted-foreground/60",
+        status === "todo" && "bg-[color-mix(in_oklab,var(--primary)_10%,var(--card))] text-primary",
       )}
     >
       {/* The icon always stays, so the row still says what it is; done adds
           a check on its corner. */}
-      <Icon className="size-5" />
+      <Icon />
       {status === "done" && (
-        <span className="bg-success ring-card absolute -right-1 -bottom-1 flex size-4 items-center justify-center rounded-full text-white ring-2">
+        <span className="bg-success ring-card absolute -right-1 -bottom-1 flex size-4 items-center justify-center corner-full text-white ring-2">
           <Check className="size-2.5" strokeWidth={3.25} />
         </span>
       )}
-    </span>
+    </IconTile>
     {/* On a phone the action goes under the text, which keeps the full width. */}
-    <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+    <div className="flex min-w-0 flex-1 flex-col gap-m sm:flex-row sm:items-center sm:gap-xl">
       <div className="min-w-0 flex-1">
         <p className={cn("font-medium", status !== "todo" && "text-muted-foreground")}>
           {srPrefix && <span className="sr-only">{srPrefix}</span>}
           {title}
         </p>
-        {description && <p className="text-muted-foreground text-sm">{description}</p>}
+        {description && <p className="text-muted-foreground text-body-m">{description}</p>}
       </div>
       {action}
     </div>

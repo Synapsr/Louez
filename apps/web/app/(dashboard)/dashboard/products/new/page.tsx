@@ -6,6 +6,13 @@ import { getCurrentStore } from "@/lib/store-context";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
+import {
+  PageHeader,
+  PageHeaderContent,
+  PageHeaderDescription,
+  PageHeaderTitle,
+} from "@louez/ui/components/page-header";
+
 import { isImageBackgroundRemovalEnabled } from "@/lib/ai/image/background-removal";
 import { isAiImageEnhanceEnabled } from "@/lib/ai/image/credits";
 
@@ -40,11 +47,16 @@ export default async function NewProductPage() {
   const showAiContext = store.aiAdvisorSettings?.enabled === true;
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">{t("newProduct")}</h1>
-        <p className="text-muted-foreground">{t("newProductDescription")}</p>
-      </div>
+    <div className="space-y-xxl">
+      <PageHeader>
+        <PageHeaderContent>
+          <PageHeaderTitle>{t("newProduct")}</PageHeaderTitle>
+          {/* From sm up the products page's size, near the body size it had. */}
+          <PageHeaderDescription className="sm:text-body-l">
+            {t("newProductDescription")}
+          </PageHeaderDescription>
+        </PageHeaderContent>
+      </PageHeader>
 
       <ProductForm
         key="new-product"

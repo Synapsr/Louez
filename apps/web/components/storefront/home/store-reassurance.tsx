@@ -32,7 +32,7 @@ export const StoreReassurance = ({ items, tone, className }: StoreReassurancePro
   return (
     <ul
       className={cn(
-        "flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs sm:text-sm",
+        "flex flex-wrap items-center gap-x-xxl gap-y-s text-body-s sm:text-body-m",
         TONE_CLASS_NAMES[tone],
         className,
       )}
@@ -41,7 +41,7 @@ export const StoreReassurance = ({ items, tone, className }: StoreReassurancePro
       {items.map((key) => {
         const Icon = STORE_REASSURANCE_ICONS[key];
         return (
-          <li key={key} className="inline-flex items-center gap-1.5">
+          <li key={key} className="inline-flex items-center gap-s">
             <Icon aria-hidden className="size-4 shrink-0" />
             {t(key)}
           </li>

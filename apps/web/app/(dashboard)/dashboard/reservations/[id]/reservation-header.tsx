@@ -11,13 +11,13 @@ import {
   ExternalLink,
   Check,
   Pencil,
-  Loader2,
 } from "lucide-react";
 import { isReservationEditable } from "@louez/api/services/reservation-editable";
 import { toastManager } from "@louez/ui";
 import { useRouter } from "next/navigation";
 
-import { Button } from "@louez/ui";
+import { Button, Spinner } from "@louez/ui";
+import { useCopyToClipboard } from "@louez/ui/hooks/use-copy-to-clipboard";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -74,6 +74,8 @@ interface ReservationHeaderProps {
   depositReturned: number;
   /** `getDepositStillToReturn`: the deposit held, less the damages declared. */
   depositStillToReturn?: number;
+  /** A live deposit hold on the customer's card: it stands for the deposit. */
+  depositAuthorized?: boolean;
   totalAmount: number;
   contractSignature?: ReservationIdentityProps["contractSignature"];
   // Optional
@@ -102,6 +104,7 @@ export function ReservationHeader({
   depositCollected,
   depositReturned,
   depositStillToReturn,
+  depositAuthorized,
   totalAmount: _totalAmount,
   contractSignature,
   sentEmails = [],
@@ -119,7 +122,7 @@ export function ReservationHeader({
   const router = useRouter();
 
   const [emailModalOpen, setEmailModalOpen] = useState(false);
-  const [copiedLink, setCopiedLink] = useState(false);
+  const { copy: copyLink, copied: copiedLink } = useCopyToClipboard();
   const [isGeneratingLink, setIsGeneratingLink] = useState(false);
 
   const isFullyPaid =
@@ -184,13 +187,10 @@ export function ReservationHeader({
     const url = await handleGenerateAccessUrl(action);
     if (!url) return;
 
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopiedLink(true);
+    if (await copyLink(url)) {
       toastManager.add({ title: t("linkCopied"), type: "success" });
-      setTimeout(() => setCopiedLink(false), 2000);
       captureReservationActionSucceeded({ reservationId, reservationStatus: status, action });
-    } catch {
+    } else {
       captureReservationActionFailed({
         reservationId,
         reservationStatus: status,
@@ -234,14 +234,14 @@ export function ReservationHeader({
 
   return (
     <>
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-xl">
         {/* Top row: Back button + Title + Badges. The buttons drop to their
             own line, at the end, when the row has no room for them (a tablet
             with the sidebar open): they used to run out of the page. */}
-        <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex flex-wrap items-start justify-between gap-xl">
           {/* Wraps on its narrowest form (the number, the badges stacked),
               not its widest, so the buttons only drop when truly short. */}
-          <div className="flex min-w-min flex-1 basis-0 items-start gap-3">
+          <div className="flex min-w-min flex-1 basis-0 items-start gap-l">
             <ReservationBackButton onBack={onBack} readOnly={readOnly} />
 
             <ReservationIdentity
@@ -255,13 +255,14 @@ export function ReservationHeader({
               depositCollected={depositCollected}
               depositReturned={depositReturned}
               depositStillToReturn={depositStillToReturn}
+              depositAuthorized={depositAuthorized}
               currency={currency}
               contractSignature={contractSignature}
             />
           </div>
 
           {/* Action buttons */}
-          <div className="ms-auto flex items-center gap-2 shrink-0">
+          <div className="ms-auto flex items-center gap-m shrink-0">
             {/* Email button */}
             <Button
               variant="outline"
@@ -270,7 +271,7 @@ export function ReservationHeader({
               onClick={() => (onPreviewEmail ? onPreviewEmail() : setEmailModalOpen(true))}
               className="hidden sm:flex"
             >
-              <Mail className="h-4 w-4 mr-2" />
+              <Mail className="h-4 w-4 mr-m" />
               {t("actions.sendEmail")}
             </Button>
 
@@ -284,7 +285,7 @@ export function ReservationHeader({
               // The visible "Télécharger" does not say what: the name does (and still starts with it).
               aria-label={t("actions.downloadContract")}
             >
-              <FileText className="h-4 w-4 mr-2" />
+              <FileText className="h-4 w-4 mr-m" />
               {t("contract.download")}
             </Button>
 
@@ -300,11 +301,11 @@ export function ReservationHeader({
               <DropdownMenuContent align="end" className="w-48">
                 {/* Mobile-only items */}
                 <DropdownMenuItem onClick={() => setEmailModalOpen(true)} className="sm:hidden">
-                  <Mail className="h-4 w-4 mr-2" />
+                  <Mail className="h-4 w-4 mr-m" />
                   {t("actions.sendEmail")}
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={handleDownloadContract} className="sm:hidden">
-                  <FileText className="h-4 w-4 mr-2" />
+                  <FileText className="h-4 w-4 mr-m" />
                   {t("contract.download")}
                 </DropdownMenuItem>
                 <DropdownMenuSeparator className="sm:hidden" />
@@ -312,7 +313,7 @@ export function ReservationHeader({
                 {/* Edit reservation */}
                 {canEdit && (
                   <DropdownMenuItem onClick={handleEdit}>
-                    <Pencil className="h-4 w-4 mr-2" />
+                    <Pencil className="h-4 w-4 mr-m" />
                     {t("edit.button")}
                   </DropdownMenuItem>
                 )}
@@ -320,23 +321,23 @@ export function ReservationHeader({
 
                 {/* Common items */}
                 <DropdownMenuItem onClick={handlePrint}>
-                  <Printer className="h-4 w-4 mr-2" />
+                  <Printer className="h-4 w-4 mr-m" />
                   {t("actions.print")}
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={handleCopyLink}>
                   {copiedLink ? (
-                    <Check className="h-4 w-4 mr-2 text-success" />
+                    <Check className="h-4 w-4 mr-m text-success" />
                   ) : (
-                    <Copy className="h-4 w-4 mr-2" />
+                    <Copy className="h-4 w-4 mr-m" />
                   )}
                   {t("actions.copyLink")}
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={handleViewAsCustomer} disabled={isGeneratingLink}>
                   {isGeneratingLink ? (
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    <Spinner className="h-4 w-4 mr-m" />
                   ) : (
-                    <ExternalLink className="h-4 w-4 mr-2" />
+                    <ExternalLink className="h-4 w-4 mr-m" />
                   )}
                   {t("actions.viewAsCustomer")}
                 </DropdownMenuItem>

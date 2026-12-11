@@ -49,7 +49,7 @@ export const TeamInvitationApproval = ({
           reasonHint: t("reason.hint", { max: DECISION_REASON_MAX }),
         }}
       >
-        <ul className="text-muted-foreground list-disc space-y-1 pl-5 text-sm">
+        <ul className="text-muted-foreground list-disc space-y-xs pl-xxl text-body-m">
           <li>{t("role")}</li>
           <li>{invitation.joinsAtOnce ? t("joinsAtOnce", { email }) : t("byEmail", { email })}</li>
           <li>{t("access")}</li>

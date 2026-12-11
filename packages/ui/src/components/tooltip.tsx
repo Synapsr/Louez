@@ -2,6 +2,9 @@
 
 import { Tooltip as TooltipPrimitive } from "@base-ui/react/tooltip";
 
+import type * as React from "react";
+
+import { KbdShortcut } from "@louez/ui/components/kbd";
 import { cn } from "@louez/utils";
 
 const TooltipCreateHandle = TooltipPrimitive.createHandle;
@@ -34,9 +37,15 @@ function TooltipPopup({
   align = "center",
   sideOffset = 4,
   side = "top",
+  shortcut,
   children,
   ...props
 }: TooltipPrimitive.Popup.Props & {
+  /**
+   * The action's shortcut label (« ⌘⇧K », « N R »), shown after the text as
+   * key caps, one shared gap apart. Hidden on a touch screen.
+   */
+  shortcut?: React.ReactNode;
   align?: TooltipPrimitive.Positioner.Props["align"];
   side?: TooltipPrimitive.Positioner.Props["side"];
   sideOffset?: TooltipPrimitive.Positioner.Props["sideOffset"];
@@ -52,17 +61,41 @@ function TooltipPopup({
       >
         <TooltipPrimitive.Popup
           className={cn(
-            "relative flex h-(--popup-height,auto) w-(--popup-width,auto) origin-(--transform-origin) text-balance rounded-md border bg-popover not-dark:bg-clip-padding text-popover-foreground text-xs shadow-md/5 transition-[width,height,scale,opacity] before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--radius-md)-1px)] before:shadow-[0_1px_--theme(--color-black/4%)] data-ending-style:scale-98 data-starting-style:scale-98 data-ending-style:opacity-0 data-starting-style:opacity-0 data-instant:duration-0 dark:before:shadow-[0_-1px_--theme(--color-white/6%)] in-[.theme-lagon]:bg-clip-border in-[.theme-lagon]:before:hidden",
+            "relative flex h-(--popup-height,auto) w-(--popup-width,auto)",
+            "corner-s edge-s",
+            "text-balance text-body-s",
+            "origin-(--transform-origin) bg-card text-foreground shadow-raised transition-[width,height,scale,opacity]",
+            "not-dark:bg-clip-padding",
+            "before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--radius-md)-1px)] before:shadow-[0_1px_--theme(--color-black/4%)]",
+            "data-ending-style:scale-98",
+            "data-starting-style:scale-98",
+            "data-ending-style:opacity-0",
+            "data-starting-style:opacity-0",
+            "data-instant:duration-0",
+            "dark:before:shadow-[0_-1px_--theme(--color-white/6%)]",
+            "in-[.theme-lagon]:bg-clip-border in-[.theme-lagon]:before:hidden",
             className,
           )}
           data-slot="tooltip-popup"
           {...props}
         >
           <TooltipPrimitive.Viewport
-            className="relative size-full overflow-clip px-(--viewport-inline-padding) py-1 [--viewport-inline-padding:calc(var(--spacing)*2)] data-instant:transition-none **:data-current:data-ending-style:opacity-0 **:data-current:data-starting-style:opacity-0 **:data-previous:data-ending-style:opacity-0 **:data-previous:data-starting-style:opacity-0 **:data-current:w-[calc(var(--popup-width)-2*var(--viewport-inline-padding)-2px)] **:data-previous:w-[calc(var(--popup-width)-2*var(--viewport-inline-padding)-2px)] **:data-previous:truncate **:data-current:opacity-100 **:data-previous:opacity-100 **:data-current:transition-opacity **:data-previous:transition-opacity"
+            className={cn(
+              "relative size-full overflow-clip [--viewport-inline-padding:calc(var(--spacing)*2)]",
+              "px-(--viewport-inline-padding) py-xs",
+              "data-instant:transition-none",
+              "**:data-current:data-ending-style:opacity-0 **:data-current:data-starting-style:opacity-0 **:data-previous:data-ending-style:opacity-0 **:data-previous:data-starting-style:opacity-0 **:data-current:w-[calc(var(--popup-width)-2*var(--viewport-inline-padding)-2px)] **:data-previous:w-[calc(var(--popup-width)-2*var(--viewport-inline-padding)-2px)] **:data-previous:truncate **:data-current:opacity-100 **:data-previous:opacity-100 **:data-current:transition-opacity **:data-previous:transition-opacity",
+            )}
             data-slot="tooltip-viewport"
           >
-            {children}
+            {shortcut ? (
+              <span className="flex items-center gap-m" data-slot="tooltip-label">
+                <span>{children}</span>
+                <KbdShortcut keys={shortcut} className="pointer-coarse:hidden" />
+              </span>
+            ) : (
+              children
+            )}
           </TooltipPrimitive.Viewport>
         </TooltipPrimitive.Popup>
       </TooltipPrimitive.Positioner>

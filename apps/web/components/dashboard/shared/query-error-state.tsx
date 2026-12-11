@@ -3,10 +3,18 @@
 import { AlertTriangle, RefreshCw } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { Button } from "@louez/ui";
+import { Alert, AlertAction, AlertDescription, Button } from "@louez/ui";
+import { TriangleAlertIcon } from "@louez/ui/icons";
+import {
+  EmptyState,
+  EmptyStateActions,
+  EmptyStateContent,
+  EmptyStateDescription,
+  EmptyStateMedia,
+  EmptyStateTitle,
+} from "@louez/ui/components/empty-state";
+import { IconTile } from "@louez/ui/components/icon-tile";
 import { cn } from "@louez/utils";
-
-import { DashboardIconTile } from "@/components/dashboard/shared/dashboard-icon-tile";
 
 interface QueryErrorStateProps {
   /** Loads again (a query's `refetch`). */
@@ -32,39 +40,43 @@ export function QueryErrorState({
 
   if (variant === "inline") {
     return (
-      <div
-        role="alert"
-        className={cn(
-          "bg-destructive/6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg px-4 py-3",
-          className,
-        )}
-      >
-        <p className="text-sm">{t("pageLoadError")}</p>
-        <Button variant="outline" size="sm" isPending={isRetrying} onClick={onRetry}>
-          <RefreshCw />
-          {t("tryAgain")}
-        </Button>
-      </div>
+      <Alert variant="error" className={className}>
+        <TriangleAlertIcon />
+        <AlertDescription>{t("pageLoadError")}</AlertDescription>
+        <AlertAction>
+          <Button variant="outline" size="sm" isPending={isRetrying} onClick={onRetry}>
+            <RefreshCw />
+            {t("tryAgain")}
+          </Button>
+        </AlertAction>
+      </Alert>
     );
   }
 
   return (
-    <section
+    <EmptyState
+      size="page"
       role="alert"
-      className={cn(
-        "flex flex-col items-center justify-center gap-4 px-4 py-12 text-center sm:py-16",
-        className,
-      )}
+      render={<section />}
+      className={cn("gap-xl sm:py-[calc(var(--space-xxl)*8/3)]", className)}
     >
-      <DashboardIconTile icon={AlertTriangle} accent="neutral" />
-      <div className="space-y-1">
-        <h2 className="font-semibold text-balance">{t("generic")}</h2>
-        <p className="text-muted-foreground text-sm text-balance">{t("pageLoadError")}</p>
-      </div>
-      <Button variant="outline" className="max-sm:h-11" isPending={isRetrying} onClick={onRetry}>
-        <RefreshCw />
-        {t("tryAgain")}
-      </Button>
-    </section>
+      <EmptyStateMedia>
+        <IconTile variant="key" size="xl">
+          <AlertTriangle />
+        </IconTile>
+      </EmptyStateMedia>
+      <EmptyStateContent>
+        <EmptyStateTitle render={<h2 />} className="font-heavy text-balance">
+          {t("generic")}
+        </EmptyStateTitle>
+        <EmptyStateDescription>{t("pageLoadError")}</EmptyStateDescription>
+      </EmptyStateContent>
+      <EmptyStateActions>
+        <Button variant="outline" touch isPending={isRetrying} onClick={onRetry}>
+          <RefreshCw />
+          {t("tryAgain")}
+        </Button>
+      </EmptyStateActions>
+    </EmptyState>
   );
 }

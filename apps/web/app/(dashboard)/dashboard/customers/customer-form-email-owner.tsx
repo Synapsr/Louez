@@ -6,6 +6,8 @@ import Link from "next/link";
 
 import { useTranslations } from "next-intl";
 
+import { FieldError } from "@louez/ui/components/field";
+
 import type { CustomerEmailOwner } from "./customer-form.types";
 
 interface CustomerFormEmailOwnerProps {
@@ -26,7 +28,7 @@ export const CustomerFormEmailOwner = ({ id, owner, openAside }: CustomerFormEma
   }, [owner]);
 
   return (
-    <p ref={ref} id={id} role="alert" className="text-destructive text-sm">
+    <FieldError render={<p ref={ref} />} id={id} role="alert">
       {t("duplicate", { name: owner.name })}{" "}
       <Link
         href={`/dashboard/customers/${owner.id}`}
@@ -35,6 +37,6 @@ export const CustomerFormEmailOwner = ({ id, owner, openAside }: CustomerFormEma
       >
         {t("viewCustomer")}
       </Link>
-    </p>
+    </FieldError>
   );
 };

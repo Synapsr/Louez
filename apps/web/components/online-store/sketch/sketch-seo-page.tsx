@@ -33,42 +33,44 @@ export const SketchSeoPage = ({ palette: p, device, values, name, host }: Sketch
   return (
     <div
       className={cn(
-        "mx-auto flex w-full max-w-2xl flex-col gap-10",
-        phone ? "px-4 py-8" : "px-8 py-12",
+        "mx-auto flex w-full max-w-2xl flex-col gap-[calc(var(--space-xxl)*5/3)]",
+        phone
+          ? "px-xl py-[calc(var(--space-xxl)*4/3)]"
+          : "px-[calc(var(--space-xxl)*4/3)] py-[calc(var(--space-xxl)*2)]",
       )}
       data-slot="sketch-seo"
     >
-      <section className="flex flex-col gap-3">
-        <p className={cn("text-xs font-medium tracking-wider uppercase", p.textSoft)}>
+      <section className="flex flex-col gap-l">
+        <p className={cn("text-body-s font-medium tracking-wider uppercase", p.textSoft)}>
           {t("googleResult")}
         </p>
-        <div className={cn("flex flex-col gap-2 rounded-2xl border p-6", p.line, p.surface)}>
-          <div className="flex items-center gap-3">
+        <div className={cn("flex flex-col gap-m corner-xl edge-s p-xxl", p.line, p.surface)}>
+          <div className="flex items-center gap-l">
             <span
               className={cn(
-                "flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-full border",
+                "flex size-7 shrink-0 items-center justify-center overflow-hidden corner-full edge-s",
                 p.line,
                 p.fillSoft,
               )}
             >
               {icon ? (
-                <img src={icon} alt="" className="h-full w-full object-contain p-0.5" />
+                <img src={icon} alt="" className="h-full w-full object-contain p-xxs" />
               ) : (
-                <span className={cn("text-xs font-semibold", p.textSoft)}>
+                <span className={cn("text-body-s font-heavy", p.textSoft)}>
                   {name.charAt(0).toUpperCase()}
                 </span>
               )}
             </span>
             <span className="flex min-w-0 flex-col">
-              <span className={cn("truncate text-sm leading-tight", p.text)}>{name}</span>
-              <span className={cn("truncate text-xs leading-tight", p.textSoft)}>{host}</span>
+              <span className={cn("truncate text-body-m", p.text)}>{name}</span>
+              <span className={cn("truncate text-body-s", p.textSoft)}>{host}</span>
             </span>
           </div>
-          <p className="truncate text-xl leading-snug text-[#1a0dab] dark:text-[#8ab4f8]">{name}</p>
+          <p className="truncate text-body-xl text-[#1a0dab] dark:text-[#8ab4f8]">{name}</p>
           {description ? (
-            <p className={cn("line-clamp-2 text-sm leading-snug", p.textSoft)}>{description}</p>
+            <p className={cn("line-clamp-2 text-body-m", p.textSoft)}>{description}</p>
           ) : (
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-m">
               <SketchBar className={cn("h-3 w-full", p.fill)} />
               <SketchBar className={cn("h-3 w-2/3", p.fill)} />
             </div>
@@ -76,31 +78,25 @@ export const SketchSeoPage = ({ palette: p, device, values, name, host }: Sketch
         </div>
       </section>
 
-      <section className="flex flex-col gap-3">
-        <p className={cn("text-xs font-medium tracking-wider uppercase", p.textSoft)}>
+      <section className="flex flex-col gap-l">
+        <p className={cn("text-body-s font-medium tracking-wider uppercase", p.textSoft)}>
           {t("shareCard")}
         </p>
-        <div className={cn("overflow-hidden rounded-2xl border", p.line, p.surface)}>
+        <div className={cn("overflow-hidden corner-xl edge-s", p.line, p.surface)}>
           <div className={cn("relative aspect-[1.91/1]", p.fillSoft)}>
             {image ? (
               <img src={image} alt="" className="absolute inset-0 h-full w-full object-cover" />
             ) : (
               <div className="absolute inset-0 flex items-center justify-center">
-                <span className={cn("text-sm", p.textSoft)}>{t("noShareImage")}</span>
+                <span className={cn("text-body-m", p.textSoft)}>{t("noShareImage")}</span>
               </div>
             )}
           </div>
-          <div className={cn("flex flex-col gap-1 border-t p-4", p.line)}>
-            <span className={cn("truncate text-xs uppercase leading-tight", p.textSoft)}>
-              {host}
-            </span>
-            <span className={cn("truncate text-base font-semibold leading-tight", p.text)}>
-              {name}
-            </span>
+          <div className={cn("flex flex-col gap-xs edge-t-s p-xl", p.line)}>
+            <span className={cn("truncate text-body-s uppercase", p.textSoft)}>{host}</span>
+            <span className={cn("truncate text-body-l font-heavy", p.text)}>{name}</span>
             {description ? (
-              <span className={cn("line-clamp-1 text-sm leading-tight", p.textSoft)}>
-                {description}
-              </span>
+              <span className={cn("line-clamp-1 text-body-m", p.textSoft)}>{description}</span>
             ) : null}
           </div>
         </div>

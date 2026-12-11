@@ -39,14 +39,27 @@ export function mapAuthErrorCodeToMessageKey(
       return 'errors.passwordRemovalUnavailable';
     case 'UNAUTHORIZED':
       return 'errors.sessionExpired';
-    case 'OAuthAccountNotLinked':
-      return 'errors.accountNotLinked';
-    case 'OAuthSignin':
-    case 'OAuthCallback':
-      return 'errors.oauthError';
-    case 'AccessDenied':
+    // Google sends its failures back to the sign-in page as `?error=` (errorCallbackURL),
+    // with Better Auth's OAuth codes.
+    case 'access_denied':
       return 'errors.accessDenied';
-    case 'Verification':
+    case 'account_already_linked_to_different_user':
+    case 'unable_to_link_account':
+    case 'email_does_not_match':
+      return 'errors.accountNotLinked';
+    case 'no_code':
+    case 'invalid_code':
+    case 'state_not_found':
+    case 'state_mismatch':
+    case 'oauth_provider_not_found':
+    case 'unable_to_get_user_info':
+    case 'email_not_found':
+    case 'email_not_verified':
+    case 'issuer_missing':
+    case 'issuer_mismatch':
+    case 'invalid_callback_request':
+      return 'errors.oauthError';
+    case 'INVALID_TOKEN':
       return 'errors.verification';
     default:
       return 'errors.default';

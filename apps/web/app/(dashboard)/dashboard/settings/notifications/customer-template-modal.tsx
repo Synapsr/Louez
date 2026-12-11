@@ -8,7 +8,6 @@ import {
   Dialog,
   DialogPopup,
   DialogHeader,
-  DialogIcon,
   DialogTitle,
   DialogFooter,
   DialogPanel,
@@ -101,29 +100,26 @@ export function CustomerTemplateModal({
     <TooltipProvider>
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogPopup className="max-w-lg">
-          <DialogHeader sky="blue">
-            <DialogIcon tone="primary">
-              <MailIcon />
-            </DialogIcon>
+          <DialogHeader sky="lagon" layout="hero" heroKey={<MailIcon />}>
             <DialogTitle>{t("title")}</DialogTitle>
           </DialogHeader>
 
           <DialogPanel>
             {/* Email Section */}
-            <div className="space-y-4">
-              <div className="flex items-center gap-2 text-sm font-medium">
+            <div className="space-y-xl">
+              <div className="flex items-center gap-m text-body-m font-medium">
                 <MailIcon className="h-4 w-4" />
                 {t("emailSection")}
               </div>
 
               {/* Subject field */}
-              <div className="space-y-2">
+              <div className="space-y-m">
                 <div className="flex items-center justify-between">
-                  <Label className="text-xs">{t("subject")}</Label>
-                  <div className="flex items-center gap-2">
+                  <Label className="text-body-s">{t("subject")}</Label>
+                  <div className="flex items-center gap-m">
                     {isSubjectCustomized ? (
                       <>
-                        <Badge variant="submitted" className="text-[10px] px-1.5 py-0">
+                        <Badge variant="secondary" size="xs">
                           {t("customized")}
                         </Badge>
                         <Tooltip>
@@ -145,7 +141,7 @@ export function CustomerTemplateModal({
                         </Tooltip>
                       </>
                     ) : (
-                      <Badge variant="submitted" className="text-[10px] px-1.5 py-0">
+                      <Badge variant="secondary" size="xs">
                         {t("default")}
                       </Badge>
                     )}
@@ -154,18 +150,18 @@ export function CustomerTemplateModal({
                 <Input
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
-                  className="text-sm"
+                  className="text-body-m"
                 />
-                <p className="text-xs text-muted-foreground">{t("subjectHint")}</p>
+                <p className="text-body-s text-muted-foreground">{t("subjectHint")}</p>
               </div>
 
               {/* Additional message field */}
-              <div className="space-y-2">
+              <div className="space-y-m">
                 <div className="flex items-center justify-between">
-                  <Label className="text-xs">{t("additionalMessage")}</Label>
+                  <Label className="text-body-s">{t("additionalMessage")}</Label>
                   {isEmailMessageCustomized && (
-                    <div className="flex items-center gap-2">
-                      <Badge variant="expired" className="text-[10px] px-1.5 py-0">
+                    <div className="flex items-center gap-m">
+                      <Badge variant="secondary" size="xs">
                         {t("customized")}
                       </Badge>
                       <Tooltip>
@@ -193,26 +189,26 @@ export function CustomerTemplateModal({
                   onChange={(e) => setEmailMessage(e.target.value)}
                   placeholder={t("additionalMessagePlaceholder")}
                   rows={3}
-                  className="text-sm"
+                  className="text-body-m"
                 />
-                <p className="text-xs text-muted-foreground">{t("additionalMessageHint")}</p>
+                <p className="text-body-s text-muted-foreground">{t("additionalMessageHint")}</p>
               </div>
             </div>
 
             {/* SMS Section */}
-            <div className="space-y-4">
-              <div className="flex items-center gap-2 text-sm font-medium">
+            <div className="space-y-xl">
+              <div className="flex items-center gap-m text-body-m font-medium">
                 <MobileIcon className="h-4 w-4" />
                 {t("smsSection")}
               </div>
 
-              <div className="space-y-2">
+              <div className="space-y-m">
                 <div className="flex items-center justify-between">
-                  <Label className="text-xs">{t("smsMessage")}</Label>
-                  <div className="flex items-center gap-2">
+                  <Label className="text-body-s">{t("smsMessage")}</Label>
+                  <div className="flex items-center gap-m">
                     {isSmsCustomized ? (
                       <>
-                        <Badge variant="submitted" className="text-[10px] px-1.5 py-0">
+                        <Badge variant="secondary" size="xs">
                           {t("customized")}
                         </Badge>
                         <Tooltip>
@@ -234,7 +230,7 @@ export function CustomerTemplateModal({
                         </Tooltip>
                       </>
                     ) : (
-                      <Badge variant="expired" className="text-[10px] px-1.5 py-0">
+                      <Badge variant="secondary" size="xs">
                         {t("default")}
                       </Badge>
                     )}
@@ -244,9 +240,9 @@ export function CustomerTemplateModal({
                   value={smsMessage}
                   onChange={(e) => setSmsMessage(e.target.value)}
                   rows={4}
-                  className="text-sm font-mono"
+                  className="text-body-m font-data"
                 />
-                <div className="flex justify-between text-xs text-muted-foreground">
+                <div className="flex justify-between text-body-s text-muted-foreground">
                   <span>{t("smsVariables")}</span>
                   <span className={smsCharCount > 160 ? "text-destructive font-medium" : ""}>
                     {smsCharCount}/160

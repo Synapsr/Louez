@@ -1,11 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import {
-  canPromptPasskey,
-  dismissPasskeyPrompt,
-  prefersPasskey,
-  rememberPasskey,
-} from "./util.passkey-preferences";
+import { canPromptPasskey, dismissPasskeyPrompt } from "./util.passkey-preferences";
 
 const storage = () => {
   const values = new Map<string, string>();
@@ -19,15 +14,6 @@ const storage = () => {
     },
   };
 };
-
-test("only successful registration/sign-in opts this browser into the preferred method", () => {
-  const local = storage();
-  assert.equal(prefersPasskey(local), false);
-  rememberPasskey(true, local);
-  assert.equal(prefersPasskey(local), true);
-  rememberPasskey(false, local);
-  assert.equal(prefersPasskey(local), false);
-});
 
 test("dismissal is per account and lasts 30 days", () => {
   const local = storage();
@@ -61,9 +47,7 @@ test("blocked storage neither breaks login nor repeatedly opens an invitation", 
     },
   };
   for (const local of [blocked, null]) {
-    assert.equal(prefersPasskey(local), false);
     assert.equal(canPromptPasskey("one", local), false);
-    assert.doesNotThrow(() => rememberPasskey(true, local));
     assert.doesNotThrow(() => dismissPasskeyPrompt("one", local));
   }
 });

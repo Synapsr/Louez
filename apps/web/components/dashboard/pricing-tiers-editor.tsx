@@ -17,12 +17,13 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogIcon,
   DialogPanel,
   DialogTitle,
   DialogTrigger,
 } from "@louez/ui";
 import { Badge } from "@louez/ui";
+import { Alert, AlertDescription, AlertTitle } from "@louez/ui";
+import { CheckCircleIcon, TriangleAlertIcon } from "@louez/ui/icons";
 import { cn, formatCurrency } from "@louez/utils";
 import type { PricingMode, PricingTier } from "@louez/types";
 import { calculateRentalPrice, getUnitLabel, formatDuration } from "@louez/utils";
@@ -162,14 +163,14 @@ export function PricingTiersEditor({
   }, [tiers]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-xxl">
       {/* Toggle */}
-      <div className="flex items-center justify-between rounded-lg border p-4">
-        <div className="space-y-0.5">
-          <Label htmlFor="pricing-tiers-toggle" className="text-base font-medium">
+      <div className="flex items-center justify-between corner-m edge-s p-xl">
+        <div className="space-y-xxs">
+          <Label htmlFor="pricing-tiers-toggle" className="text-body-l font-medium">
             {t("enableTiers")}
           </Label>
-          <p className="text-sm text-muted-foreground">{t("enableTiersDescription")}</p>
+          <p className="text-body-m text-muted-foreground">{t("enableTiersDescription")}</p>
         </div>
         <Switch
           id="pricing-tiers-toggle"
@@ -182,25 +183,26 @@ export function PricingTiersEditor({
       {isEnabled && (
         <>
           {/* Tiers Editor */}
-          <div className="space-y-4">
+          <div className="space-y-xl">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-m">
                 <TrendingDown className="h-4 w-4 text-muted-foreground" />
                 <span className="font-medium">{t("tiersTitle")}</span>
               </div>
               <Button type="button" variant="outline" onClick={addTier} disabled={disabled}>
-                <Plus className="mr-2 h-4 w-4" />
+                <Plus className="mr-m h-4 w-4" />
                 {t("addTier")}
               </Button>
             </div>
 
             {hasDuplicates && (
-              <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
-                {t("duplicateDurationError")}
-              </div>
+              <Alert variant="error">
+                <TriangleAlertIcon />
+                <AlertDescription>{t("duplicateDurationError")}</AlertDescription>
+              </Alert>
             )}
 
-            <div className="space-y-3">
+            <div className="space-y-l">
               {tiers
                 .slice()
                 .sort((a, b) => a.minDuration - b.minDuration)
@@ -215,19 +217,19 @@ export function PricingTiersEditor({
                   return (
                     <div
                       key={originalIndex}
-                      className="flex items-start gap-3 rounded-lg border bg-card p-4"
+                      className="flex items-start gap-l corner-m edge-s bg-card p-xl"
                     >
                       <div
                         className={cn(
-                          "flex-1 grid gap-x-4 gap-y-3",
+                          "flex-1 grid gap-x-xl gap-y-l",
                           basePrice > 0 ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-2",
                         )}
                       >
-                        <div className="space-y-2">
-                          <Label className="text-xs text-muted-foreground">
+                        <div className="space-y-m">
+                          <Label className="text-body-s text-muted-foreground">
                             {t("fromDuration")}
                           </Label>
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-m">
                             <Input
                               type="number"
                               min={1}
@@ -269,14 +271,14 @@ export function PricingTiersEditor({
                               className="w-20"
                               disabled={disabled}
                             />
-                            <span className="text-sm text-muted-foreground">{unitLabel}</span>
+                            <span className="text-body-m text-muted-foreground">{unitLabel}</span>
                           </div>
                         </div>
 
-                        <div className="space-y-2">
-                          <Label className="text-xs text-muted-foreground">{t("discount")}</Label>
-                          <div className="flex items-center gap-2">
-                            <span className="text-sm text-muted-foreground">-</span>
+                        <div className="space-y-m">
+                          <Label className="text-body-s text-muted-foreground">{t("discount")}</Label>
+                          <div className="flex items-center gap-m">
+                            <span className="text-body-m text-muted-foreground">-</span>
                             <Input
                               type="number"
                               step="any"
@@ -319,17 +321,17 @@ export function PricingTiersEditor({
                               className="w-20"
                               disabled={disabled}
                             />
-                            <span className="text-sm text-muted-foreground">%</span>
+                            <span className="text-body-m text-muted-foreground">%</span>
                           </div>
                         </div>
 
                         {/* Column 3: Target unit price */}
                         {basePrice > 0 && (
-                          <div className="space-y-2">
-                            <Label className="text-xs text-muted-foreground">
+                          <div className="space-y-m">
+                            <Label className="text-body-s text-muted-foreground">
                               {t("targetPrice")}
                             </Label>
-                            <div className="flex items-center gap-1">
+                            <div className="flex items-center gap-xs">
                               <Input
                                 type="number"
                                 step={0.01}
@@ -385,7 +387,7 @@ export function PricingTiersEditor({
                                 disabled={disabled}
                                 aria-label={t("targetPrice")}
                               />
-                              <span className="text-sm text-muted-foreground whitespace-nowrap">
+                              <span className="text-body-m text-muted-foreground whitespace-nowrap">
                                 /{getUnitLabel(pricingMode, "short")}
                               </span>
                             </div>
@@ -394,11 +396,11 @@ export function PricingTiersEditor({
 
                         {/* Column 4: Total cost */}
                         {basePrice > 0 && (
-                          <div className="space-y-2">
-                            <Label className="text-xs text-muted-foreground">
+                          <div className="space-y-m">
+                            <Label className="text-body-s text-muted-foreground">
                               {t("tierTotal")}
                             </Label>
-                            <div className="flex items-center gap-1">
+                            <div className="flex items-center gap-xs">
                               <Input
                                 type="number"
                                 step={0.01}
@@ -458,7 +460,7 @@ export function PricingTiersEditor({
                                 aria-label={t("tierTotal")}
                               />
                             </div>
-                            <p className="text-xs text-muted-foreground tabular-nums">
+                            <p className="text-body-s text-muted-foreground tabular-nums">
                               {t("insteadOf")} {formatCurrency(basePrice * tier.minDuration)}
                             </p>
                           </div>
@@ -471,7 +473,7 @@ export function PricingTiersEditor({
                         size="icon"
                         onClick={() => removeTier(originalIndex)}
                         disabled={disabled}
-                        className="mt-6 shrink-0 text-muted-foreground hover:text-destructive"
+                        className="mt-xxl shrink-0 text-muted-foreground hover:text-destructive"
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>
@@ -480,16 +482,16 @@ export function PricingTiersEditor({
                 })}
 
               {tiers.length === 0 && (
-                <div className="rounded-lg border border-dashed p-6 text-center">
-                  <p className="text-sm text-muted-foreground">{t("noTiers")}</p>
+                <div className="corner-m edge-s border-dashed p-xxl text-center">
+                  <p className="text-body-m text-muted-foreground">{t("noTiers")}</p>
                   <Button
                     type="button"
                     variant="outline"
                     onClick={addTier}
-                    className="mt-3"
+                    className="mt-l"
                     disabled={disabled}
                   >
-                    <Plus className="mr-2 h-4 w-4" />
+                    <Plus className="mr-m h-4 w-4" />
                     {t("addFirstTier")}
                   </Button>
                 </div>
@@ -499,11 +501,11 @@ export function PricingTiersEditor({
 
           {/* Strict tiers toggle — only visible when tiers are defined */}
           {tiers.length > 0 && (
-            <div className="rounded-lg border p-4">
-              <div className="flex items-center justify-between gap-4">
-                <div className="min-w-0 space-y-0.5">
-                  <div className="flex items-center gap-1.5">
-                    <Label htmlFor="enforce-strict-tiers-toggle" className="text-base font-medium">
+            <div className="corner-m edge-s p-xl">
+              <div className="flex items-center justify-between gap-xl">
+                <div className="min-w-0 space-y-xxs">
+                  <div className="flex items-center gap-s">
+                    <Label htmlFor="enforce-strict-tiers-toggle" className="text-body-l font-medium">
                       {t("progressive.label")}
                     </Label>
                     <Dialog>
@@ -518,37 +520,33 @@ export function PricingTiersEditor({
                         <HelpCircle className="h-4 w-4" />
                       </DialogTrigger>
                       <DialogContent className="max-w-lg">
-                        <DialogHeader sky="green">
-                          <DialogIcon tone="success">
-                            <TrendingDown />
-                          </DialogIcon>
+                        <DialogHeader sky="ambre" layout="hero" heroKey={<TrendingDown />}>
                           <DialogTitle>{t("progressive.modal.title")}</DialogTitle>
                           <DialogDescription>{t("progressive.modal.intro")}</DialogDescription>
                         </DialogHeader>
                         <DialogPanel>
-                          <div className="space-y-3">
-                            <div className="rounded-lg border p-3">
-                              <p className="text-sm font-medium">
+                          <div className="space-y-l">
+                            <div className="corner-m edge-s p-l">
+                              <p className="text-body-m font-medium">
                                 {t("progressive.modal.withoutTitle")}
                               </p>
-                              <p className="text-muted-foreground mt-1 text-sm">
+                              <p className="text-muted-foreground mt-xs text-body-m">
                                 {t("progressive.modal.withoutText")}
                               </p>
-                              <div className="bg-muted/50 mt-2 rounded-md px-3 py-2 text-sm">
+                              <div className="bg-muted mt-m corner-s px-l py-m text-body-m">
                                 {t("progressive.modal.withoutExample")}
                               </div>
                             </div>
-                            <div className="rounded-lg border border-success/30 bg-success/10 p-3">
-                              <p className="text-sm font-medium text-success-ink">
-                                {t("progressive.modal.withTitle")}
-                              </p>
-                              <p className="text-muted-foreground mt-1 text-sm">
-                                {t("progressive.modal.withText")}
-                              </p>
-                              <div className="mt-2 rounded-md bg-success/10 px-3 py-2 text-sm">
-                                {t("progressive.modal.withExample")}
-                              </div>
-                            </div>
+                            <Alert variant="success" role={null}>
+                              <CheckCircleIcon />
+                              <AlertTitle>{t("progressive.modal.withTitle")}</AlertTitle>
+                              <AlertDescription>
+                                <p>{t("progressive.modal.withText")}</p>
+                                <div className="corner-s bg-success/10 px-l py-m text-foreground">
+                                  {t("progressive.modal.withExample")}
+                                </div>
+                              </AlertDescription>
+                            </Alert>
                           </div>
                         </DialogPanel>
                         <DialogFooter variant="stacked">
@@ -561,7 +559,7 @@ export function PricingTiersEditor({
                       </DialogContent>
                     </Dialog>
                   </div>
-                  <p className="text-sm text-muted-foreground">{t("progressive.description")}</p>
+                  <p className="text-body-m text-muted-foreground">{t("progressive.description")}</p>
                 </div>
                 <Switch
                   id="enforce-strict-tiers-toggle"
@@ -576,8 +574,8 @@ export function PricingTiersEditor({
           {/* Preview Table */}
           {basePrice > 0 && tiers.length > 0 && (
             <Card>
-              <CardHeader className="pb-3">
-                <CardTitle className="text-base">{t("preview")}</CardTitle>
+              <CardHeader className="pb-l">
+                <CardTitle className="text-body-l">{t("preview")}</CardTitle>
                 <CardDescription>{t("previewDescription")}</CardDescription>
               </CardHeader>
               <CardContent>
@@ -601,7 +599,7 @@ export function PricingTiersEditor({
                         <TableCell className="font-medium">
                           {preview.label}
                           {preview.discountPercent && (
-                            <Badge variant="success" className="ml-2">
+                            <Badge variant="success" className="ml-m">
                               -{Math.floor(preview.discountPercent)}%
                             </Badge>
                           )}

@@ -27,31 +27,31 @@ export const RentalActivitySection = ({
     maximumFractionDigits: 1,
   }).format(occupancy.rate / 100);
   return (
-    <div data-demo-target="analytics-occupancy" className="space-y-5">
-      <div className="space-y-2">
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-sm font-medium">{t("occupancyRate")}</span>
-          <span className="text-sm font-semibold tabular-nums">{formattedRate}</span>
+    <div data-demo-target="analytics-occupancy" className="space-y-xxl">
+      <div className="space-y-m">
+        <div className="flex items-center justify-between gap-l">
+          <span className="text-body-m font-medium">{t("occupancyRate")}</span>
+          <span className="text-body-m font-heavy tabular-nums">{formattedRate}</span>
         </div>
-        <div className="bg-muted h-2.5 w-full overflow-hidden rounded-full">
+        <div className="bg-muted h-2.5 w-full overflow-hidden corner-full">
           <div
             className={cn("h-full transition-all duration-500", DASHBOARD_ACCENT_FILL.progress)}
             style={{ width: `${Math.min(occupancy.rate, 100)}%` }}
           />
         </div>
-        <p className="text-muted-foreground text-xs">
+        <p className="text-muted-foreground text-body-s">
           {t("occupancySubtitle", { count: occupancy.availableUnits })}
         </p>
       </div>
 
-      <div className="flex items-center justify-between gap-3 border-t pt-5">
+      <div className="flex items-center justify-between gap-l edge-t-s pt-xxl">
         <div className="min-w-0">
-          <p className="text-sm font-medium">{t("upcomingRevenue")}</p>
-          <p className="text-muted-foreground text-xs">
+          <p className="text-body-m font-medium">{t("upcomingRevenue")}</p>
+          <p className="text-muted-foreground text-body-s">
             {t("upcomingRevenueCount", { count: upcoming.reservationCount })}
           </p>
         </div>
-        <span className="shrink-0 text-sm font-semibold tabular-nums">
+        <span className="shrink-0 text-body-m font-heavy tabular-nums">
           {formatCurrency(upcoming.revenue, currency, formatLocale)}
         </span>
       </div>

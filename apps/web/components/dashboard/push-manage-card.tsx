@@ -55,18 +55,15 @@ export function PushManageCard() {
   };
 
   return (
-    <Card className="gap-0 overflow-hidden sm:flex-row sm:items-stretch">
+    <Card className="gap-zero overflow-hidden sm:flex-row sm:items-stretch">
       {/* What it looks like: the notification as the phone shows it, on the
-          Aube (a cover, its corner concentric with the card's). */}
-      <div
-        className="sky sky-blue relative isolate m-2 mb-0 flex shrink-0 items-center justify-center overflow-hidden rounded-[8px] p-4 sm:mb-2 sm:w-64"
-        data-sky="blue"
-      >
+          Lagon Ciel, still (a cover, its corner concentric with the card's). */}
+      <div className="sky sky-ciel-lagon relative isolate m-m mb-zero flex shrink-0 items-center justify-center overflow-hidden corner-m p-xl sm:mb-m sm:w-64">
         <PushNotificationPreview />
       </div>
       <div className="flex min-w-0 flex-1 flex-col">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
+          <CardTitle className="flex items-center gap-m">
             <BellIcon className="shrink-0" />
             {t("title")}
           </CardTitle>
@@ -74,10 +71,10 @@ export function PushManageCard() {
         </CardHeader>
         <CardContent>
           {state === "ios-needs-install" && (
-            <p className="text-muted-foreground text-sm">{t("iosNeedsInstall")}</p>
+            <p className="text-muted-foreground text-body-m">{t("iosNeedsInstall")}</p>
           )}
 
-          {state === "denied" && <p className="text-muted-foreground text-sm">{t("denied")}</p>}
+          {state === "denied" && <p className="text-muted-foreground text-body-m">{t("denied")}</p>}
 
           {state === "prompt" && (
             <Button onClick={handleEnable} isPending={busy}>
@@ -87,8 +84,8 @@ export function PushManageCard() {
           )}
 
           {state === "subscribed" && (
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-success text-sm font-medium">{t("enabled")}</p>
+            <div className="flex flex-wrap items-center justify-between gap-l">
+              <p className="text-success text-body-m font-medium">{t("enabled")}</p>
               <Button variant="outline" size="sm" onClick={handleDisable} isPending={busy}>
                 <BellOff />
                 {t("disable")}

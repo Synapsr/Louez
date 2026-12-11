@@ -8,12 +8,14 @@ import { AlertCircle, UserPlus } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import {
+  Alert,
+  AlertAction,
+  AlertDescription,
   Button,
   Dialog,
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -106,38 +108,35 @@ export const CustomerCreateDialog = ({
       <DialogPopup className="sm:max-w-2xl">
         <form.AppForm>
           <form.Form className="flex min-h-0 flex-col" formName="customer-quick-create">
-            <DialogHeader sky="blue">
-              <DialogIcon tone="primary">
-                <UserPlus />
-              </DialogIcon>
+            <DialogHeader sky="lagon" layout="hero" heroKey={<UserPlus />}>
               <DialogTitle>{t("quickCreate.title")}</DialogTitle>
               <DialogDescription>{t("quickCreate.description")}</DialogDescription>
             </DialogHeader>
 
-            <DialogPanel className="space-y-6">
+            <DialogPanel className="space-y-xxl">
               {existingCustomer ? (
-                <div
-                  role="alert"
-                  className="bg-destructive/10 text-destructive flex flex-col gap-3 rounded-lg p-4 text-sm sm:flex-row sm:items-center"
-                >
-                  <AlertCircle className="h-4 w-4 shrink-0 max-sm:hidden" />
-                  <p className="min-w-0 flex-1">
-                    {rootError} · <span className="font-semibold">{existingCustomer.name}</span>
-                  </p>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    // Dark: the theme red reads 4.3:1 on its own tint; lifted as on the request card.
-                    className="shrink-0 max-sm:h-11 dark:text-[oklch(0.78_0.14_22)]"
-                    onClick={() => {
-                      onUseExisting(existingCustomer.id);
-                      onOpenChange(false);
-                    }}
-                  >
-                    {t("quickCreate.useExisting")}
-                  </Button>
-                </div>
+                <Alert variant="error">
+                  <AlertCircle />
+                  <AlertDescription>
+                    <p>
+                      {rootError} · <span className="font-heavy">{existingCustomer.name}</span>
+                    </p>
+                  </AlertDescription>
+                  <AlertAction>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      touch
+                      onClick={() => {
+                        onUseExisting(existingCustomer.id);
+                        onOpenChange(false);
+                      }}
+                    >
+                      {t("quickCreate.useExisting")}
+                    </Button>
+                  </AlertAction>
+                </Alert>
               ) : (
                 <RootError error={rootError} />
               )}
@@ -150,7 +149,12 @@ export const CustomerCreateDialog = ({
             </DialogPanel>
 
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+              <Button
+                data-dismiss
+                type="button"
+                variant="outline"
+                onClick={() => onOpenChange(false)}
+              >
                 {tCommon("cancel")}
               </Button>
               <form.SubscribeButton>{t("form.createCustomer")}</form.SubscribeButton>

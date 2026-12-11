@@ -21,12 +21,12 @@ export const IndicatorsCell = ({ row }: IndicatorsCellProps) => {
 
   return (
     <TooltipProvider>
-      <div className="flex justify-center gap-1">
+      <div className="flex justify-center gap-xs">
         {row.hasConflicts ? (
           <Tooltip>
             <TooltipTrigger
               render={
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-md text-warning-ink" />
+                <span className="inline-flex h-8 w-8 items-center justify-center corner-s text-warning-ink" />
               }
             >
               <AlertTriangle className="h-4 w-4" />
@@ -38,7 +38,7 @@ export const IndicatorsCell = ({ row }: IndicatorsCellProps) => {
           <Tooltip>
             <TooltipTrigger
               render={
-                <span className="text-muted-foreground inline-flex h-8 w-8 items-center justify-center rounded-md" />
+                <span className="text-muted-foreground inline-flex h-8 w-8 items-center justify-center corner-s" />
               }
             >
               <StickyNote className="h-4 w-4" aria-label={t('notes')} />
@@ -48,7 +48,7 @@ export const IndicatorsCell = ({ row }: IndicatorsCellProps) => {
           </Tooltip>
         ) : null}
         {!row.hasConflicts && !row.notes ? (
-          <span className="text-muted-foreground text-sm">-</span>
+          <span className="text-muted-foreground text-body-m">-</span>
         ) : null}
       </div>
     </TooltipProvider>

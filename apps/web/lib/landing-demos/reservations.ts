@@ -198,6 +198,8 @@ export function createDemoReservationPages(
     returnCity: null,
     returnPostalCode: null,
     returnCountry: null,
+    pickupLocationSnapshot: null,
+    returnLocationSnapshot: null,
     items: row.items.map((item) => {
       const product = DEMO_PRODUCTS.find((entry) => entry.id === item.product?.id);
       return {

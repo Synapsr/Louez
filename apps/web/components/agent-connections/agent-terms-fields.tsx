@@ -23,7 +23,7 @@ export const AgentTermsFields = ({
   onChange,
   disabled,
 }: AgentTermsFieldsProps) => (
-  <div className="space-y-6">
+  <div className="space-y-xxl">
     <AgentStoresField
       stores={stores}
       value={value.stores}

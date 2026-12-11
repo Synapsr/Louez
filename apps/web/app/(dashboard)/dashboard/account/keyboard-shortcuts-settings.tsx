@@ -15,6 +15,7 @@ import { useTranslations } from "next-intl";
 import { usePostHog } from "posthog-js/react";
 
 import { Button, toastManager } from "@louez/ui";
+import { Kbd, KbdGroup } from "@louez/ui/components/kbd";
 import { KeyboardIcon } from "@louez/ui/icons";
 import { cn } from "@louez/utils";
 
@@ -50,17 +51,14 @@ const ShortcutKeys = ({
   binding: KeyboardShortcutBinding;
   platform: ReturnType<typeof detectPlatform>;
 }) => (
-  <span className="flex items-center gap-1">
+  <KbdGroup className="flex">
     {(Array.isArray(binding) ? binding : [binding]).map((hotkey, index) => (
-      <kbd
-        // A sequence can repeat a key (G G): the position keeps each cap apart.
-        key={index}
-        className="bg-muted text-foreground/80 inline-flex h-5 min-w-5 items-center justify-center rounded-md px-1.5 font-sans text-[11px] font-semibold tracking-wide shadow-[inset_0_-1px_0_var(--border)]"
-      >
+      // A sequence can repeat a key (G G): the position keeps each cap apart.
+      <Kbd key={index} className="h-5 min-w-5">
         {formatForDisplay(hotkey, { platform })}
-      </kbd>
+      </Kbd>
     ))}
-  </span>
+  </KbdGroup>
 );
 
 export const KeyboardShortcutsSettings = ({
@@ -194,7 +192,7 @@ export const KeyboardShortcutsSettings = ({
       description={t("description")}
       icon={KeyboardIcon}
     >
-      <div className="space-y-5">
+      <div className="space-y-xxl">
         {/* Rows split by hairlines, no box inside the card. */}
         <div className="divide-border/70 divide-y">
           {keyboardShortcutIds.map((shortcutId) => {
@@ -216,10 +214,10 @@ export const KeyboardShortcutsSettings = ({
             return (
               <div
                 key={shortcutId}
-                className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
+                className="flex items-center justify-between gap-l py-l first:pt-zero last:pb-zero"
               >
-                <span className="min-w-0 text-sm font-medium">{tActions(shortcutId)}</span>
-                <div className="flex shrink-0 items-center gap-1">
+                <span className="min-w-0 text-body-m font-medium">{tActions(shortcutId)}</span>
+                <div className="flex shrink-0 items-center gap-xs">
                   <Button
                     type="button"
                     variant="outline"
@@ -248,7 +246,7 @@ export const KeyboardShortcutsSettings = ({
                       recordingBinding ? (
                         <ShortcutKeys binding={recordingBinding} platform={platform} />
                       ) : (
-                        <span className="text-xs">
+                        <span className="text-body-s">
                           {t(definition.kind === "sequence" ? "recordingSequence" : "recording")}
                         </span>
                       )
@@ -277,8 +275,8 @@ export const KeyboardShortcutsSettings = ({
 
         {/* Below the list, not in the header: there it would cut the description
             short on a phone. */}
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-muted-foreground text-xs">{t("hint")}</p>
+        <div className="flex flex-col gap-l sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-muted-foreground text-body-s">{t("hint")}</p>
           <Button
             type="button"
             variant="outline"

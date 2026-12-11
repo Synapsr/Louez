@@ -4,6 +4,8 @@ import type { ReactNode } from "react";
 
 import { useTranslations } from "next-intl";
 
+import { IconTile } from "@louez/ui/components/icon-tile";
+
 import { STOCK_OPTION_ICONS } from "../../components/product-kind.constants";
 import { useProductKindLabels } from "../../hooks/use-product-kind-labels";
 import type { StockOption } from "../../utils/util.product-kind-choices";
@@ -31,17 +33,14 @@ export const ProductStockModeSummary = ({ option, action }: ProductStockModeSumm
   };
 
   return (
-    <div className="bg-muted/50 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl p-3 sm:p-4">
-      <span
-        aria-hidden
-        className="bg-muted text-foreground flex size-10 shrink-0 items-center justify-center rounded-lg"
-      >
-        <Icon className="size-5" />
-      </span>
+    <div className="bg-muted flex flex-wrap items-center gap-x-xl gap-y-l corner-l p-l sm:p-xl">
+      <IconTile size="lg">
+        <Icon />
+      </IconTile>
       <div className="min-w-0 flex-1">
-        <p className="text-muted-foreground text-xs">{t("stockModeLabel")}</p>
-        <p className="font-semibold">{labels.stock[option]}</p>
-        <p className="text-muted-foreground text-sm">{descriptions[option]}</p>
+        <p className="text-muted-foreground text-body-s">{t("stockModeLabel")}</p>
+        <p className="font-heavy">{labels.stock[option]}</p>
+        <p className="text-muted-foreground text-body-m">{descriptions[option]}</p>
       </div>
       {action ? <div className="shrink-0 max-sm:w-full max-sm:*:w-full">{action}</div> : null}
     </div>

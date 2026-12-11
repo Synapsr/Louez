@@ -62,19 +62,19 @@ export const UnitRowActions = ({
         <DropdownMenuItem onClick={() => onDeclareDowntime(row)}>
           {row.currentDowntime ? (
             <>
-              <Pencil className="mr-2 h-4 w-4" />
+              <Pencil className="mr-m h-4 w-4" />
               {t('editDowntime')}
             </>
           ) : (
             <>
-              <Wrench className="mr-2 h-4 w-4" />
+              <Wrench className="mr-m h-4 w-4" />
               {t('declareDowntime')}
             </>
           )}
         </DropdownMenuItem>
         {row.currentDowntime ? (
           <DropdownMenuItem onClick={() => onCloseDowntime(row)}>
-            <XCircle className="mr-2 h-4 w-4" />
+            <XCircle className="mr-m h-4 w-4" />
             {/* Under way, it ends now: the unit is back in service. Still to
                 come, it is closed before it starts. */}
             {new Date(row.currentDowntime.startsAt) <= new Date()
@@ -85,21 +85,21 @@ export const UnitRowActions = ({
         <DropdownMenuSeparator />
         {isRetired ? (
           <DropdownMenuItem onClick={() => onReinstate(row)}>
-            <RotateCcw className="mr-2 h-4 w-4" />
+            <RotateCcw className="mr-m h-4 w-4" />
             {t('reinstate')}
           </DropdownMenuItem>
         ) : (
           <DropdownMenuItem onClick={() => onRetire(row)}>
-            <Archive className="mr-2 h-4 w-4" />
+            <Archive className="mr-m h-4 w-4" />
             {t('retire')}
           </DropdownMenuItem>
         )}
         <DropdownMenuItem onClick={() => onEditDetails(row)}>
-          <Pencil className="mr-2 h-4 w-4" />
+          <Pencil className="mr-m h-4 w-4" />
           {t('editDetails')}
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => onViewHistory(row)}>
-          <History className="mr-2 h-4 w-4" />
+          <History className="mr-m h-4 w-4" />
           {t('viewHistory')}
         </DropdownMenuItem>
       </DropdownMenuContent>

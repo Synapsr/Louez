@@ -27,6 +27,7 @@ import {
   Label,
   toastManager,
 } from '@louez/ui';
+import { FieldError } from '@louez/ui/components/field';
 import { ShieldCheckIcon } from '@louez/ui/icons';
 
 import { StoreSettingsAccess } from '@/components/dashboard/store-settings-access';
@@ -170,16 +171,16 @@ export const ProductAssuranceSection = ({
     return (
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
+          <CardTitle className="flex items-center gap-m">
             <ShieldCheckIcon className="h-5 w-5 shrink-0" />
             {t('title')}
           </CardTitle>
           <CardDescription>{t('description')}</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-3">
-          <p className="text-destructive text-sm">
+        <CardContent className="space-y-l">
+          <FieldError>
             {tErrors((loadErrorKey ?? 'errors.generic').replace('errors.', ''))}
-          </p>
+          </FieldError>
           <Button
             type="button"
             variant="outline"
@@ -265,8 +266,8 @@ export const ProductAssuranceSection = ({
     <StoreSettingsAccess>
       <div id="section-assurance" className="scroll-mt-8">
         <Card>
-          <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0">
-            <CardTitle className="flex items-center gap-2">
+          <CardHeader className="flex flex-row items-start justify-between gap-l space-y-zero">
+            <CardTitle className="flex items-center gap-m">
               <ShieldCheckIcon className="h-5 w-5 shrink-0" />
               {t('title')}
             </CardTitle>
@@ -274,21 +275,21 @@ export const ProductAssuranceSection = ({
               {state.connected ? t('statusConnected') : t('statusNotConnected')}
             </Badge>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="space-y-xl">
             {state.connectionIssue && (
-              <p className="text-destructive text-sm">
+              <FieldError>
                 {tErrors(state.connectionIssue.replace('errors.', ''))}
-              </p>
+              </FieldError>
             )}
 
-            <div className="space-y-3">
-              <p className="text-muted-foreground text-sm">
+            <div className="space-y-l">
+              <p className="text-muted-foreground text-body-m">
                 {t('linkOrCreateHelper')}
               </p>
 
-              <div className="flex flex-col gap-3 md:flex-row md:items-end">
-                <div className="flex min-w-0 flex-1 flex-col gap-2">
-                  <div className="flex items-center gap-2">
+              <div className="flex flex-col gap-l md:flex-row md:items-end">
+                <div className="flex min-w-0 flex-1 flex-col gap-m">
+                  <div className="flex items-center gap-m">
                     <Label htmlFor={`product-tulip-mapping-${productId}`}>{t('mappingLabel')}</Label>
                     <Badge variant={hasValidMapping ? 'success' : 'expired'} size="sm">
                       {hasValidMapping ? t('statusMapped') : t('statusNotMapped')}
@@ -326,7 +327,7 @@ export const ProductAssuranceSection = ({
                               <div className="truncate font-medium">
                                 {item.label}
                               </div>
-                              <div className="text-muted-foreground truncate text-xs">
+                              <div className="text-muted-foreground truncate text-body-s">
                                 {formatTulipProductMeta(item)}
                               </div>
                             </div>
@@ -342,7 +343,7 @@ export const ProductAssuranceSection = ({
                     <Button
                       type="button"
                       variant="outline"
-                      className="rounded-r-none"
+                      className="corner-r-zero"
                       onClick={() => openProductDialog('update')}
                       disabled={isDialogBusy}
                     >
@@ -355,7 +356,7 @@ export const ProductAssuranceSection = ({
                           <Button
                             type="button"
                             variant="outline"
-                            className="rounded-l-none border-l-0 px-2.5"
+                            className="corner-l-zero edge-l-none px-l"
                             aria-label={t('editMappedProductButton')}
                             disabled={isDialogBusy}
                           />
@@ -393,7 +394,7 @@ export const ProductAssuranceSection = ({
               </div>
 
               {mappingMutation.isPending && (
-                <p className="text-muted-foreground text-xs">
+                <p className="text-muted-foreground text-body-s">
                   {t('mappingSaving')}
                 </p>
               )}

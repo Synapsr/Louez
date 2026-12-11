@@ -27,6 +27,17 @@ export interface StoreMetrics {
   overdueReturns: number;
   monthlyRevenue: number;
   previousPeriodRevenue: number;
+  monthSeries: MonthSeries;
+}
+
+/**
+ * The month to date as running totals, one point per day of the store's
+ * month from the 1st to today; each last point is its figure above.
+ */
+export interface MonthSeries {
+  revenue: number[];
+  reservations: number[];
+  customers: number[];
 }
 
 export type StoreState = "virgin" | "building" | "starting" | "active" | "established";
@@ -44,6 +55,17 @@ export interface HomeReservation {
    */
   isOverdue?: boolean;
   totalAmount: string;
+  /**
+   * Where each leg happens, for a store with several places: "address" for a
+   * delivered leg, the store's place otherwise (frozen at booking; a missing
+   * return place is the pickup's, a missing pickup place the store itself).
+   */
+  outboundMethod?: string | null;
+  returnMethod?: string | null;
+  pickupLocationSnapshot?: { name: string } | null;
+  returnLocationSnapshot?: { name: string } | null;
+  deliveryCity?: string | null;
+  returnCity?: string | null;
   customer: {
     firstName: string;
     lastName: string;

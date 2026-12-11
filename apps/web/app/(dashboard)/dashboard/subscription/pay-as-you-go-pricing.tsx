@@ -44,7 +44,7 @@ export function PayAsYouGoPricing({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
+        <CardTitle className="flex items-center gap-m">
           <Sparkles className="h-5 w-5" />
           {t('pricingTitle')}
         </CardTitle>
@@ -56,8 +56,8 @@ export function PayAsYouGoPricing({
       </CardHeader>
       <CardContent>
         {flatRateCents !== null ? (
-          <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-bold">{money(flatRateCents)}</span>
+          <div className="flex items-baseline gap-m">
+            <span className="text-display-xs font-heavy">{money(flatRateCents)}</span>
             <span className="text-muted-foreground">{t('perLocation')}</span>
           </div>
         ) : (
@@ -65,7 +65,7 @@ export function PayAsYouGoPricing({
             {bands.map((band, index) => (
               <li
                 key={index}
-                className="flex items-center justify-between py-2.5 text-sm"
+                className="flex items-center justify-between py-l text-body-m"
               >
                 <span className="text-muted-foreground">
                   {band.to === null

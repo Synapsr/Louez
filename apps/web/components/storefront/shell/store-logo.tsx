@@ -20,14 +20,16 @@ export const StoreLogo = ({ storeName, logoUrl, href = "/", className, prefetch 
     prefetch={prefetch}
     aria-label={storeName}
     className={cn(
-      "flex min-h-11 min-w-0 items-center gap-2 rounded-lg focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+      "flex min-h-11 min-w-0 items-center gap-m",
+      "corner-m",
+      "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
       className,
     )}
   >
     {logoUrl ? (
       <img src={logoUrl} alt={storeName} className="h-8 w-auto max-w-32 object-contain md:h-9" />
     ) : (
-      <span className="truncate text-base font-semibold tracking-tight">{storeName}</span>
+      <span className="truncate text-body-l font-heavy">{storeName}</span>
     )}
   </StorefrontLink>
 );

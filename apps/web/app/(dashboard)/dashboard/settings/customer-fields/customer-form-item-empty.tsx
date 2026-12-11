@@ -19,12 +19,12 @@ export const CustomerFormItemEmpty = () => {
   const { featured, isAdopted } = useCustomerFieldTemplates("item");
 
   return (
-    <div className="flex flex-col gap-3 px-2.5 pb-1">
-      <p className="text-muted-foreground text-sm">{t("builder.item.empty")}</p>
+    <div className="flex flex-col gap-l px-l pb-xs">
+      <p className="text-muted-foreground text-body-m">{t("builder.item.empty")}</p>
       {!readOnly && (
         <>
           {featured.length > 0 && (
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid gap-m sm:grid-cols-2">
               {featured.map((template) => (
                 <CustomerFieldTemplateCard
                   key={template.id}

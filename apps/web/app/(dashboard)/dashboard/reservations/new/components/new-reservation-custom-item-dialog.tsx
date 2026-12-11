@@ -13,7 +13,6 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -129,23 +128,22 @@ export const NewReservationCustomItemDialog = ({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup className="sm:max-w-md">
+        {/* The header stays a direct child of the popup: on a phone the sheet's
+            grab handle turns white only when the hero sky follows it. */}
+        <DialogHeader sky="lagon" layout="hero" heroKey={<PenLine />}>
+          <DialogTitle>
+            {origin ? t("customItem.editDialogTitle") : t("customItem.dialogTitle")}
+          </DialogTitle>
+          <DialogDescription>
+            {origin ? t("customItem.editDialogDescription") : t("customItem.dialogDescription")}
+          </DialogDescription>
+        </DialogHeader>
         <form.AppForm>
           {/* The schema is the only check, as it was: the browser's own number
               checks would refuse a total or a deposit the dialog accepts. */}
           <form.Form className="contents" formName="custom-item" noValidate>
-            <DialogHeader sky="blue">
-              <DialogIcon tone="primary">
-                <PenLine />
-              </DialogIcon>
-              <DialogTitle>
-                {origin ? t("customItem.editDialogTitle") : t("customItem.dialogTitle")}
-              </DialogTitle>
-              <DialogDescription>
-                {origin ? t("customItem.editDialogDescription") : t("customItem.dialogDescription")}
-              </DialogDescription>
-            </DialogHeader>
             <DialogPanel>
-              <div className="space-y-4">
+              <div className="space-y-xl">
                 <form.AppField name="name">
                   {(field) => (
                     <field.Input
@@ -164,7 +162,7 @@ export const NewReservationCustomItemDialog = ({
                     />
                   )}
                 </form.AppField>
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-2 gap-xl">
                   <form.AppField
                     name="quantity"
                     listeners={{ onChange: ({ value }) => followPrice({ quantity: value }) }}
@@ -191,7 +189,7 @@ export const NewReservationCustomItemDialog = ({
                   listeners={{ onChange: ({ value }) => followPrice({ pricingMode: value }) }}
                 >
                   {(field) => (
-                    <div className="space-y-2">
+                    <div className="space-y-m">
                       <Label htmlFor="custom-item-pricing-mode">
                         {t("customItem.pricingPeriod")}
                       </Label>
@@ -217,15 +215,15 @@ export const NewReservationCustomItemDialog = ({
                   )}
                 </form.AppField>
                 {duration > 0 ? (
-                  <div className="bg-muted/30 space-y-3 rounded-lg border p-3">
-                    <div className="text-muted-foreground flex items-center justify-between gap-2 text-sm">
+                  <div className="bg-muted space-y-l corner-m edge-s p-l">
+                    <div className="text-muted-foreground flex items-center justify-between gap-m text-body-m">
                       <span>{t("customItem.pricingPeriod")}</span>
                       <span className="text-foreground font-medium">
                         {duration} {units(pricingMode, duration)} × {quantity || 1}{" "}
                         {t("customItem.units")}
                       </span>
                     </div>
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-2 gap-l">
                       <form.AppField
                         name="totalPrice"
                         listeners={{
@@ -266,7 +264,8 @@ export const NewReservationCustomItemDialog = ({
                             min="0"
                             placeholder="0.00"
                             suffix={`${currencySymbol}/${units(pricingMode, 1)}`}
-                            className="pr-20"
+                            // Room for the « €/jour » suffix inside the field.
+                            className="[--suffix-clearance:calc(var(--space-xxl)*10/3)] pr-(--suffix-clearance)"
                             onFocus={() => form.setFieldValue("priceField", "unit")}
                           />
                         )}
@@ -274,8 +273,8 @@ export const NewReservationCustomItemDialog = ({
                     </div>
                   </div>
                 ) : (
-                  <p className="bg-warning/10 flex items-start gap-2.5 rounded-lg p-3 text-sm">
-                    <AlertTriangle className="text-warning mt-0.5 h-4 w-4 shrink-0" />
+                  <p className="bg-warning/10 flex items-start gap-l corner-m p-l text-body-m">
+                    <AlertTriangle className="text-warning mt-xxs h-4 w-4 shrink-0" />
                     {t("customItem.selectPeriodFirst")}
                   </p>
                 )}

@@ -12,9 +12,9 @@ import { ProductPhoto } from "./product-photo";
 
 const URGENCY_TONE = {
   past: "text-muted-foreground",
-  today: "text-badge-failed-foreground",
-  tomorrow: "text-badge-failed-foreground",
-  soon: "text-badge-warning-foreground",
+  today: "text-reservation-rejected-text",
+  tomorrow: "text-reservation-rejected-text",
+  soon: "text-warning-ink",
 } as const;
 
 interface PendingListItemProps {
@@ -39,11 +39,12 @@ export const PendingListItem = ({ reservation, timeZone, now }: PendingListItemP
   return (
     <DashboardListRow
       href={getReservationDetailHref(reservation.id, "home_pending")}
-      leading={
-        <ProductPhoto src={photo} sizes="40px" className="size-10 shrink-0 rounded-[10px]" />
-      }
+      // The home card pads 12px and the list bleeds 8 of them: 8px inside
+      // keeps the text on the title's edge (a list row takes 12 on wide screens).
+      className="sm:px-m"
+      leading={<ProductPhoto src={photo} sizes="54px" className="h-10 w-auto shrink-0 corner-l" />}
       title={
-        <span className="truncate font-semibold">
+        <span className="truncate font-heavy">
           {reservation.customer.firstName} {reservation.customer.lastName}
         </span>
       }
@@ -60,7 +61,7 @@ export const PendingListItem = ({ reservation, timeZone, now }: PendingListItemP
             ·
           </span>
           {urgency ? (
-            <span className={cn("truncate font-semibold", URGENCY_TONE[urgency.kind])}>
+            <span className={cn("truncate font-heavy", URGENCY_TONE[urgency.kind])}>
               {urgency.kind === "soon"
                 ? t("urgency.soon", { count: urgency.days })
                 : t(`urgency.${urgency.kind}`)}

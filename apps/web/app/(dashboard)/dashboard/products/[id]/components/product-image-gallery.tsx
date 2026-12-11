@@ -49,9 +49,9 @@ export const ProductImageGallery = ({ images, readOnly = false }: ProductImageGa
   };
 
   return (
-    <div className="space-y-3">
-      <p className="text-sm font-medium">{t("gallery")}</p>
-      <div className="flex gap-3 overflow-x-auto pb-1">
+    <div className="space-y-l">
+      <p className="text-body-m font-medium">{t("gallery")}</p>
+      <div className="flex gap-l overflow-x-auto pb-xs">
         {images.map((image, index) => (
           <button
             key={image}
@@ -66,7 +66,7 @@ export const ProductImageGallery = ({ images, readOnly = false }: ProductImageGa
               setIsLightboxOpen(true);
             }}
             aria-label={tForm("openImageViewer")}
-            className="focus-visible:ring-ring h-20 w-28 shrink-0 cursor-pointer overflow-hidden rounded-lg transition-transform hover:scale-[1.02] focus-visible:ring-2 focus-visible:outline-none"
+            className="focus-visible:ring-ring h-20 w-28 shrink-0 cursor-pointer overflow-hidden corner-m transition-transform hover:scale-[1.02] focus-visible:ring-2 focus-visible:outline-none"
           >
             <ProductImage
               src={image}

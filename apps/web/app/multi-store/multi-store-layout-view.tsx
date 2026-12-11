@@ -12,10 +12,12 @@ export const MultiStoreLayoutView = ({
   header: ReactNode;
   children: ReactNode;
 }) => (
-  <div className="bg-sidebar flex min-h-screen flex-col md:pb-2.5">
+  <div className="bg-sidebar flex min-h-screen flex-col md:pb-l">
     {header}
-    <main className="bg-background min-w-0 flex-1 md:mx-2.5 md:rounded-[20px] md:shadow-overlay">
-      <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 md:py-6 lg:px-8">{children}</div>
+    <main className="bg-background min-w-0 flex-1 md:mx-l md:corner-xl md:shadow-overlay">
+      <div className="mx-auto max-w-7xl px-xl py-xl sm:px-xxl md:py-xxl lg:px-[calc(var(--space-xxl)*4/3)]">
+        {children}
+      </div>
     </main>
   </div>
 );

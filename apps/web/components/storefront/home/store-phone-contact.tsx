@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 
 import { Button } from "@louez/ui/components/button";
 import { Popover, PopoverPopup, PopoverTrigger } from "@louez/ui/components/popover";
+import { useCopyToClipboard } from "@louez/ui/hooks/use-copy-to-clipboard";
 import { cn } from "@louez/utils";
 import { ArrowUpRightIcon, CheckIcon, CopyIcon, PhoneCallIcon } from "@louez/ui/icons";
 
@@ -23,6 +24,8 @@ export const StorePhoneContact = ({
 }) => {
   const t = useTranslations("storefront.home");
   const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "error">("idle");
+  // The status stays until the popover opens again, so only `copy` is used.
+  const { copy } = useCopyToClipboard();
   const numbers = [
     ...new Set(
       phone
@@ -49,23 +52,30 @@ export const StorePhoneContact = ({
 
   return (
     <Popover onOpenChange={() => setCopyStatus("idle")}>
-      <PopoverTrigger className="group flex min-h-11 w-full cursor-pointer items-start gap-3 rounded-2xl px-3 py-2 transition-colors hover:bg-muted/40 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      <PopoverTrigger className="group flex min-h-11 w-full cursor-pointer items-start gap-l corner-xl px-l py-m transition-colors hover:bg-muted/40 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring">
         <span
           aria-hidden
           className={cn(
-            "flex size-11 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground",
+            "flex size-11 shrink-0 items-center justify-center",
+            "corner-full",
+            "bg-muted text-muted-foreground",
             iconClassName,
           )}
         >
           <PhoneCallIcon className="size-5" />
         </span>
-        <span className="flex min-w-0 flex-col gap-0.5">
-          <span className="text-xs text-foreground/60">{t("phone")}</span>
-          <span className="break-all text-sm font-medium sm:text-base">{phone}</span>
+        <span className="flex min-w-0 flex-col gap-xxs">
+          <span className="text-body-s text-foreground/60">{t("phone")}</span>
+          <span className="break-all text-body-m font-medium sm:text-body-l">{phone}</span>
         </span>
         <ArrowUpRightIcon
           aria-hidden
-          className="mt-3.5 ml-auto size-4 shrink-0 text-muted-foreground transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-visible:opacity-100 sm:group-aria-expanded:opacity-100"
+          className={cn(
+            "size-4 shrink-0",
+            "mt-xl ml-auto",
+            "text-muted-foreground transition-opacity",
+            "sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-visible:opacity-100 sm:group-aria-expanded:opacity-100",
+          )}
         />
       </PopoverTrigger>
       <PopoverPopup
@@ -74,30 +84,31 @@ export const StorePhoneContact = ({
         aria-label={t("phone")}
         align="start"
         sideOffset={8}
-        className="w-72 max-w-full rounded-2xl shadow-raised"
+        className="w-72 max-w-full corner-xl shadow-raised"
       >
-        <div className="grid gap-0.5">
+        <div className="grid gap-xxs">
           {providers.map(({ name, href }) => (
             <a
               key={name}
               href={href}
-              className="flex min-h-11 items-center justify-between gap-3 rounded-xl px-3 text-sm outline-none transition-colors hover:bg-muted focus-visible:bg-muted"
+              className={cn(
+                "flex min-h-11 items-center justify-between gap-l",
+                "corner-l px-l",
+                "text-body-m",
+                "outline-none transition-colors",
+                "hover:bg-muted focus-visible:bg-muted",
+              )}
             >
               {name}
               <ArrowUpRightIcon aria-hidden className="size-4 text-muted-foreground" />
             </a>
           ))}
-          <div className="mt-1 border-t pt-1">
+          <div className="mt-xs edge-t-s pt-xs">
             <Button
               variant="ghost"
-              className="min-h-11 w-full justify-start gap-3 rounded-xl px-3 text-sm"
+              className="min-h-11 w-full justify-start gap-l corner-l px-l text-body-m"
               onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(phone);
-                  setCopyStatus("copied");
-                } catch {
-                  setCopyStatus("error");
-                }
+                setCopyStatus((await copy(phone)) ? "copied" : "error");
               }}
             >
               {copyStatus === "copied" ? (
@@ -107,7 +118,7 @@ export const StorePhoneContact = ({
               )}
               {t(copyStatus === "copied" ? "phoneContact.copySuccess" : "phoneContact.copy")}
             </Button>
-            <p role="status" className="px-3 text-xs text-muted-foreground">
+            <p role="status" className="px-l text-body-s text-muted-foreground">
               {copyStatus === "error"
                 ? t("phoneContact.copyError")
                 : copyStatus === "copied"

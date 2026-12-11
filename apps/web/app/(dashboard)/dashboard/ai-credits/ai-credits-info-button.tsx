@@ -31,7 +31,7 @@ export const AiCreditsInfoButton = ({ subject, lines }: AiCreditsInfoButtonProps
             variant="ghost"
             size="icon-xs"
             aria-label={label}
-            className="text-muted-foreground hover:text-foreground aria-expanded:text-foreground -my-1 after:absolute after:-inset-2 sm:after:hidden"
+            className="text-muted-foreground hover:text-foreground aria-expanded:text-foreground -my-xs after:absolute after:-inset-2 sm:after:hidden"
           />
         }
       >
@@ -39,11 +39,11 @@ export const AiCreditsInfoButton = ({ subject, lines }: AiCreditsInfoButtonProps
       </PopoverTrigger>
       {/* The popup is a dialog: it takes the trigger's name. */}
       <PopoverPopup side="bottom" align="start" className="max-w-72" aria-label={label}>
-        <div className="space-y-1 p-1">
+        <div className="space-y-xs p-xs">
           {lines.map((line, index) => (
             // The lines are fixed for a render: their order is their identity.
             // eslint-disable-next-line react/no-array-index-key
-            <PopoverDescription key={index} className="text-sm">
+            <PopoverDescription key={index} className="text-body-m">
               {line}
             </PopoverDescription>
           ))}

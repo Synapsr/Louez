@@ -32,17 +32,21 @@ export const ChatSuggestionChip = ({
     onClick={onClick}
     disabled={!onClick}
     className={cn(
-      "focus-visible:ring-ring flex items-start gap-2.5 px-3 py-2.5 text-left text-sm transition-colors duration-200 focus-visible:ring-2 focus-visible:outline-none",
-      variant === "card" ? "rounded-xl border" : "w-full focus-visible:ring-inset",
+      "flex items-start gap-l",
+      "px-l py-l",
+      "text-left text-body-m",
+      "transition-colors duration-200",
+      "focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none",
+      variant === "card" ? "corner-l edge-s" : "w-full focus-visible:ring-inset",
       onClick
         ? "hover:bg-muted/60"
         : cn(
             "text-muted-foreground cursor-default",
-            variant === "card" ? "bg-muted/30 opacity-70" : "opacity-80",
+            variant === "card" ? "bg-muted opacity-70" : "opacity-80",
           ),
     )}
   >
-    <Icon className="text-muted-foreground mt-0.5 size-4 shrink-0" />
-    <span className="leading-snug">{label}</span>
+    <Icon className="text-muted-foreground mt-xxs size-4 shrink-0" />
+    <span>{label}</span>
   </button>
 );

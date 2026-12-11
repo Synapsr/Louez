@@ -12,7 +12,6 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogIcon,
   DialogPanel,
   DialogTitle,
 } from "@louez/ui";
@@ -60,10 +59,7 @@ export const AgentConnectionEditDialog = ({
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-lg">
-        <DialogHeader sky="pink">
-          <DialogIcon tone="ai">
-            <BotIcon />
-          </DialogIcon>
+        <DialogHeader sky="prune" layout="hero" heroKey={<BotIcon />}>
           <DialogTitle>{t("list.editTitle", { client: clientName })}</DialogTitle>
           <DialogDescription>{t("list.editDescription")}</DialogDescription>
         </DialogHeader>

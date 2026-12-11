@@ -52,14 +52,14 @@ const SourceRow = ({
   const Icon = SOURCE_ICONS[source];
 
   return (
-    <li className="grid grid-cols-[1.75rem_minmax(5rem,8rem)_minmax(0,1fr)_2.5rem] items-center gap-3 text-sm">
-      <span className="bg-muted text-muted-foreground flex size-7 items-center justify-center rounded-lg">
+    <li className="grid grid-cols-[1.75rem_minmax(5rem,8rem)_minmax(0,1fr)_2.5rem] items-center gap-l text-body-m">
+      <span className="bg-muted text-muted-foreground flex size-7 items-center justify-center corner-m">
         <Icon className="size-3.5" />
       </span>
       <span className="truncate">{t(`sources.${source}`)}</span>
-      <span className="bg-muted h-1.5 overflow-hidden rounded-full">
+      <span className="bg-muted h-1.5 overflow-hidden corner-full">
         <span
-          className="bg-primary block h-full rounded-full transition-[width] duration-500"
+          className="bg-primary block h-full corner-full transition-[width] duration-500"
           style={{ width: max > 0 ? `${(visits / max) * 100}%` : "0%" }}
         />
       </span>
@@ -86,7 +86,7 @@ export const VisibilityVisitsCard = ({ visits, className }: VisibilityVisitsCard
       accent="progress"
       action={
         isEmpty ? undefined : (
-          <span className="text-2xl font-semibold tabular-nums">{visits.total}</span>
+          <span className="text-body-xxl font-heavy tabular-nums">{visits.total}</span>
         )
       }
       className={className}
@@ -95,15 +95,15 @@ export const VisibilityVisitsCard = ({ visits, className }: VisibilityVisitsCard
       title={t("visits.title")}
     >
       {isEmpty ? (
-        <div className="flex flex-col items-center gap-2 px-4 py-6 text-center">
-          <VisibilityGlassIcon className="mb-1" size={44} uniqueId="visits-empty" />
-          <p className="font-semibold">{t("visits.emptyTitle")}</p>
-          <p className="text-muted-foreground max-w-xs text-sm text-pretty">
+        <div className="flex flex-col items-center gap-m px-xl py-xxl text-center">
+          <VisibilityGlassIcon className="mb-xs" size={44} uniqueId="visits-empty" />
+          <p className="font-heavy">{t("visits.emptyTitle")}</p>
+          <p className="text-muted-foreground max-w-xs text-body-m text-pretty">
             {t("visits.emptyHint")}
           </p>
         </div>
       ) : (
-        <ul className="space-y-2.5">
+        <ul className="space-y-l">
           {rows.map((row) => (
             <SourceRow key={row.source} max={max} source={row.source} visits={row.visits} />
           ))}

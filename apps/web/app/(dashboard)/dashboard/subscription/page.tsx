@@ -16,6 +16,13 @@ import { getAiCreditsInfo, microToCredits } from '@/lib/ai/advisor/credits'
 import { areAiCreditsEnabled, getAiCreditPackages } from '@/lib/plans'
 import { getPlanPagePricing } from '@/lib/billing/plan-pricing'
 import { Button } from '@louez/ui'
+import {
+  PageHeader,
+  PageHeaderActions,
+  PageHeaderContent,
+  PageHeaderDescription,
+  PageHeaderTitle,
+} from '@louez/ui/components/page-header'
 import { SubscriptionManagement } from './subscription-management'
 import { PayAsYouGoSummary } from './pay-as-you-go-summary'
 import { PayAsYouGoPreview } from './pay-as-you-go-preview'
@@ -115,11 +122,13 @@ export default async function SubscriptionPage({
     after(() => syncStorePaymentMethodStatus(store.id, hasPaymentMethod))
 
     return (
-      <div className="space-y-8">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">{t('label')}</h1>
-          <p className="text-muted-foreground">{t('description')}</p>
-        </div>
+      <div className="space-y-[calc(var(--space-xxl)*4/3)]">
+        <PageHeader>
+          <PageHeaderContent>
+            <PageHeaderTitle>{t('label')}</PageHeaderTitle>
+            <PageHeaderDescription>{t('description')}</PageHeaderDescription>
+          </PageHeaderContent>
+        </PageHeader>
 
         <PayAsYouGoSummary
           billingMonth={usage.billingMonth}
@@ -149,11 +158,13 @@ export default async function SubscriptionPage({
   // Subscription store previewing the pay-as-you-go tariffs before activating.
   if (params.payg && !isPayAsYouGo) {
     return (
-      <div className="space-y-8">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">{t('label')}</h1>
-          <p className="text-muted-foreground">{t('description')}</p>
-        </div>
+      <div className="space-y-[calc(var(--space-xxl)*4/3)]">
+        <PageHeader>
+          <PageHeaderContent>
+            <PageHeaderTitle>{t('label')}</PageHeaderTitle>
+            <PageHeaderDescription>{t('description')}</PageHeaderDescription>
+          </PageHeaderContent>
+        </PageHeader>
 
         <PayAsYouGoPreview
           flatRateCents={billing.config.flatRateCents}
@@ -187,17 +198,19 @@ export default async function SubscriptionPage({
   const tSms = await getTranslations('dashboard.sms')
 
   return (
-    <div className="space-y-8">
-      <div className="flex items-start justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">{t('label')}</h1>
-          <p className="text-muted-foreground">{t('description')}</p>
-        </div>
-        <Button variant="outline" render={<Link href="/dashboard/sms" />}>
-            <MessageSquare className="mr-2 h-4 w-4" />
+    <div className="space-y-[calc(var(--space-xxl)*4/3)]">
+      <PageHeader>
+        <PageHeaderContent>
+          <PageHeaderTitle>{t('label')}</PageHeaderTitle>
+          <PageHeaderDescription>{t('description')}</PageHeaderDescription>
+        </PageHeaderContent>
+        <PageHeaderActions>
+          <Button variant="outline" render={<Link href="/dashboard/sms" />}>
+            <MessageSquare className="mr-m h-4 w-4" />
             {tSms('title')}
-        </Button>
-      </div>
+          </Button>
+        </PageHeaderActions>
+      </PageHeader>
 
       <SubscriptionManagement
         subscription={subscription}

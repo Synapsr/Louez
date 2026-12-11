@@ -39,10 +39,10 @@ export function EmbedCodeSection({ embedUrl, storeName }: EmbedCodeSectionProps)
   });
 
   return (
-    <div className="space-y-4 sm:space-y-6">
+    <div className="space-y-xl sm:space-y-xxl">
       <SettingsSection title={t("preview")} description={t("previewDescription")}>
         {/* A subtle zone, not a frame inside the card. */}
-        <div className="bg-well flex justify-center rounded-xl p-3 sm:p-6">
+        <div className="bg-muted flex justify-center corner-l p-l sm:p-xxl">
           <iframe
             ref={previewIframeRef}
             src={embedUrl}
@@ -50,7 +50,7 @@ export function EmbedCodeSection({ embedUrl, storeName }: EmbedCodeSectionProps)
             height={EMBED_INITIAL_HEIGHT}
             style={{
               border: "none",
-              borderRadius: "16px",
+              borderRadius: "var(--radius-xl)",
               maxWidth: "600px",
               transition: "height 0.3s ease",
             }}
@@ -77,7 +77,7 @@ export function EmbedCodeSection({ embedUrl, storeName }: EmbedCodeSectionProps)
       >
         {/* The snippet wraps (the long URL breaks where it must) rather than
             scrolling sideways: it is read here and copied with the button. */}
-        <pre className="bg-well text-muted-foreground rounded-lg p-4 text-xs whitespace-pre-wrap [overflow-wrap:anywhere] sm:text-sm">
+        <pre className="bg-muted text-muted-foreground corner-m p-xl text-body-s whitespace-pre-wrap [overflow-wrap:anywhere] sm:text-body-m">
           <code>{embedSnippet}</code>
         </pre>
 
@@ -90,10 +90,10 @@ export function EmbedCodeSection({ embedUrl, storeName }: EmbedCodeSectionProps)
               href={embedUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-primary-ink min-w-0 text-sm break-all hover:underline"
+              className="text-primary-ink min-w-0 text-body-m break-all hover:underline"
             >
               {embedUrl}
-              <ExternalLinkIcon className="ms-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />
+              <ExternalLinkIcon className="ms-xs inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />
             </a>
           }
         />

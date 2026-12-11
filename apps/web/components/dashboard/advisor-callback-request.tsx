@@ -3,7 +3,8 @@
 import { Copy, PhoneCall } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import { Button, toastManager } from '@louez/ui';
+import { Alert, AlertAction, AlertDescription, AlertTitle, Button, toastManager } from '@louez/ui';
+import { useCopyToClipboard } from '@louez/ui/hooks/use-copy-to-clipboard';
 
 import { formatPhoneForDisplay } from '@/lib/sms/phone';
 
@@ -21,54 +22,57 @@ export const AdvisorCallbackRequest = ({ message, number }: AdvisorCallbackReque
   const tCommon = useTranslations('common');
   const tPhone = useTranslations('dashboard.phoneContact');
 
-  const copyNumber = async () => {
+  const { copy } = useCopyToClipboard({
+    onCopy: () => toastManager.add({ title: tPhone('copySuccess'), type: 'success' }),
+    onError: () => toastManager.add({ title: tPhone('copyError'), type: 'error' }),
+  });
+
+  const copyNumber = () => {
     if (!number) return;
-    try {
-      await navigator.clipboard.writeText(number);
-      toastManager.add({ title: tPhone('copySuccess'), type: 'success' });
-    } catch {
-      toastManager.add({ title: tPhone('copyError'), type: 'error' });
-    }
+    void copy(number);
   };
 
   return (
-    <section
-      aria-labelledby="advisor-callback-title"
-      className="space-y-3 rounded-xl bg-warning/10 p-3 sm:p-4"
-    >
-      <h3
-        id="advisor-callback-title"
-        className="flex items-center gap-2 text-sm font-semibold text-warning-ink"
-      >
-        <PhoneCall className="h-4 w-4 shrink-0" />
+    <Alert variant="warning" role="region" aria-labelledby="advisor-callback-title">
+      <PhoneCall />
+      <AlertTitle id="advisor-callback-title" role="heading" aria-level={3}>
         {t('title')}
-      </h3>
+      </AlertTitle>
 
-      {message && (
-        <div className="space-y-0.5">
-          <p className="text-muted-foreground text-xs">{t('message')}</p>
-          <p className="text-sm break-words whitespace-pre-wrap">{message}</p>
-        </div>
+      {(message || number) && (
+        <AlertDescription>
+          {message && (
+            <div className="space-y-xxs">
+              <p className="text-body-s">{t('message')}</p>
+              <p className="text-body-m text-foreground break-words whitespace-pre-wrap">
+                {message}
+              </p>
+            </div>
+          )}
+
+          {number && (
+            <div className="space-y-xxs">
+              <p className="text-body-s">{t('number')}</p>
+              <p className="text-body-m text-foreground font-medium tabular-nums">
+                {formatPhoneForDisplay(number)}
+              </p>
+            </div>
+          )}
+        </AlertDescription>
       )}
 
       {number && (
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div className="space-y-0.5">
-            <p className="text-muted-foreground text-xs">{t('number')}</p>
-            <p className="text-sm font-medium tabular-nums">{formatPhoneForDisplay(number)}</p>
-          </div>
-          <div className="flex gap-2">
-            <Button variant="outline" className="h-11 flex-1 sm:flex-none" onClick={copyNumber}>
-              <Copy className="h-4 w-4" />
-              {tCommon('copy')}
-            </Button>
-            <Button className="h-11 flex-1 sm:flex-none" render={<a href={`tel:${number}`} />}>
-              <PhoneCall className="h-4 w-4" />
-              {t('call')}
-            </Button>
-          </div>
-        </div>
+        <AlertAction>
+          <Button variant="outline" className="h-11 flex-1 sm:flex-none" onClick={copyNumber}>
+            <Copy className="h-4 w-4" />
+            {tCommon('copy')}
+          </Button>
+          <Button className="h-11 flex-1 sm:flex-none" render={<a href={`tel:${number}`} />}>
+            <PhoneCall className="h-4 w-4" />
+            {t('call')}
+          </Button>
+        </AlertAction>
       )}
-    </section>
+    </Alert>
   );
 };

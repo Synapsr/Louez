@@ -66,7 +66,7 @@ export const CatalogSidebar = ({
   const hasPriceRange = priceBounds.max > priceBounds.min;
 
   return (
-    <div className={cn("flex flex-col gap-5", className)} data-slot="catalog-sidebar">
+    <div className={cn("flex flex-col gap-xxl", className)} data-slot="catalog-sidebar">
       {showCategories ? (
         <CatalogFilterSection title={t("categories")}>
           <CatalogCategoryList
@@ -81,7 +81,7 @@ export const CatalogSidebar = ({
       ) : null}
 
       <CatalogFilterSection title={t("availability")}>
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-l">
           <CatalogAvailabilityFilter
             checked={!filters.availableOnly}
             onChange={(showUnavailable) => update({ availableOnly: !showUnavailable })}
@@ -123,7 +123,7 @@ export const CatalogSidebar = ({
         <Button
           type="button"
           variant="ghost"
-          className="h-11 self-start px-3 text-sm lg:h-9"
+          className="h-11 self-start px-l text-body-m lg:h-9"
           onClick={() => update(CLEAR_CATALOG_FILTERS_PATCH)}
         >
           {t("clearFilters")}

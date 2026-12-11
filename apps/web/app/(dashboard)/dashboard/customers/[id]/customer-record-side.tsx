@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 
 import type { CustomerFieldValues } from "@louez/types";
 import { Button } from "@louez/ui";
+import { DescriptionList } from "@louez/ui/components/description-list";
 import { type CustomerFormLayoutItem, selectCustomerFormItems } from "@louez/validations";
 
 import { DashboardSectionCard } from "@/components/dashboard/shared/dashboard-section-card";
@@ -70,7 +71,7 @@ export const CustomerRecordSide = ({
   };
 
   return (
-    <div className="min-w-0 space-y-4">
+    <div className="min-w-0 space-y-xl">
       <DashboardSectionCard
         title={title}
         action={
@@ -89,9 +90,10 @@ export const CustomerRecordSide = ({
           )
         }
       >
-        <div className="space-y-3">
+        <div className="space-y-l">
           {filled.length > 0 ? (
-            <dl className="space-y-2.5">
+            // Each row puts its value at the end of the line (`CustomerRecordRow`).
+            <DescriptionList layout="inline" className="gap-l">
               {filled.map((item) => (
                 <CustomerRecordRow
                   key={item.key}
@@ -107,16 +109,16 @@ export const CustomerRecordSide = ({
                   />
                 </CustomerRecordRow>
               ))}
-            </dl>
+            </DescriptionList>
           ) : (
-            <p className="text-muted-foreground text-sm">{t("detail.emptyInfo")}</p>
+            <p className="text-muted-foreground text-body-m">{t("detail.emptyInfo")}</p>
           )}
           {missing > 0 && !readOnly && (
             <Button
               type="button"
               variant="link"
               size="sm"
-              className="relative h-auto p-0 in-[.theme-lagon]:px-0 max-md:after:absolute max-md:after:-inset-x-2 max-md:after:-inset-y-3.5"
+              className="relative h-auto p-zero in-[.theme-lagon]:px-zero max-md:after:absolute max-md:after:-inset-x-2 max-md:after:-inset-y-3.5"
               onClick={() => onEditOpenChange(true)}
             >
               {t("fields.complete", { count: missing })}

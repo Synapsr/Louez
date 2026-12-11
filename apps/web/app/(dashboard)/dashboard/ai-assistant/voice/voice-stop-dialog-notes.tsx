@@ -16,15 +16,15 @@ export const VoiceStopDialogNotes = ({ isProvisioned }: VoiceStopDialogNotesProp
   const t = useTranslations("dashboard.settings.aiVoiceAgent.stopDialog");
 
   return (
-    <div className="space-y-3">
-      <div className="bg-well space-y-1 rounded-xl p-3 text-sm">
-        <p className="font-semibold">{t("keptTitle")}</p>
+    <div className="space-y-l">
+      <div className="bg-muted space-y-xs corner-l p-l text-body-m">
+        <p className="font-heavy">{t("keptTitle")}</p>
         <p className="text-muted-foreground">
           {t("keptBody")}
           {isProvisioned && <> {t("rentalStops")}</>}
         </p>
       </div>
-      <p className="text-muted-foreground text-xs">{t("immediate")}</p>
+      <p className="text-muted-foreground text-body-s">{t("immediate")}</p>
     </div>
   );
 };

@@ -30,26 +30,26 @@ export const WeekDayPreview = ({ day, agenda, timeZone }: WeekDayPreviewProps) =
   const shown = agenda?.entries.slice(0, PREVIEW_ROWS) ?? [];
 
   return (
-    <div className="flex w-60 flex-col gap-1.5 py-1 text-start">
-      <p className="font-semibold first-letter:uppercase">
+    <div className="flex w-60 flex-col gap-s py-xs text-start">
+      <p className="font-heavy first-letter:uppercase">
         {format.dateTime(day.date, { weekday: "long", day: "numeric", month: "long", timeZone })}
       </p>
       {total === 0 ? (
         <p className="text-muted-foreground">{t("otherDay.emptyTitle")}</p>
       ) : agenda === null ? (
-        <div aria-hidden className="flex flex-col gap-1.5 py-0.5">
+        <div aria-hidden className="flex flex-col gap-s py-xxs">
           {Array.from({ length: Math.min(total, PREVIEW_ROWS) }, (_, index) => (
-            <span key={index} className="bg-muted h-3 w-full animate-pulse rounded-full" />
+            <span key={index} className="bg-muted h-3 w-full animate-pulse corner-full" />
           ))}
         </div>
       ) : (
         <>
-          <ul className="flex flex-col gap-1">
+          <ul className="flex flex-col gap-xs">
             {shown.map(({ kind, at, reservation }) => {
               const Icon = kind === "departure" ? ArrowUpRight : ArrowDownRight;
               return (
-                <li key={`${kind}-${reservation.id}`} className="flex min-w-0 items-center gap-1.5">
-                  <span className="text-muted-foreground font-mono tabular-nums">
+                <li key={`${kind}-${reservation.id}`} className="flex min-w-0 items-center gap-s">
+                  <span className="text-muted-foreground font-data tabular-nums">
                     {format.dateTime(at, { hour: "2-digit", minute: "2-digit", timeZone })}
                   </span>
                   <Icon
@@ -68,8 +68,8 @@ export const WeekDayPreview = ({ day, agenda, timeZone }: WeekDayPreviewProps) =
             })}
           </ul>
           {total > shown.length && (
-            <p className="text-muted-foreground border-t pt-1.5">
-              <span className="text-foreground font-semibold">
+            <p className="text-muted-foreground edge-t-s pt-s">
+              <span className="text-foreground font-heavy">
                 {t("week.more", { count: total - shown.length })}
               </span>
               {" · "}

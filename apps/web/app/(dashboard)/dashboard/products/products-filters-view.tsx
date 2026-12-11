@@ -78,13 +78,13 @@ export const ProductsFiltersView = ({
 
   return (
     // Two rows, as on the reservations page: the status tabs, then the bar.
-    <div className="space-y-3 sm:space-y-4">
-      <div className="flex w-full min-w-0 items-center gap-2">
+    <div className="space-y-l sm:space-y-xl">
+      <div className="flex w-full min-w-0 items-center gap-m">
         {/* Status filter — same underlined tabs as the reservations page,
             horizontally scrollable when overflowing */}
         <div
           ref={tabsScrollRef}
-          className="-mx-1 min-w-0 max-w-full overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="-mx-xs min-w-0 max-w-full overflow-x-auto px-xs [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           <Tabs
             value={status}

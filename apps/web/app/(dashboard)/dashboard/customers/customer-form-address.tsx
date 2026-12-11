@@ -13,11 +13,11 @@ export const CustomerFormAddress = ({ form }: CustomerFormAddressProps) => {
   const t = useTranslations("dashboard.customers.form");
 
   return (
-    <div className="grid gap-4">
+    <div className="grid gap-xl">
       <form.AppField name="address">
         {(field) => <field.Input label={t("address")} placeholder={t("addressPlaceholder")} />}
       </form.AppField>
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-xl sm:grid-cols-3">
         <form.AppField name="postalCode">
           {(field) => (
             <field.Input label={t("postalCode")} placeholder={t("postalCodePlaceholder")} />

@@ -34,17 +34,20 @@ export const NewFeatureBadge = ({
   if (mode === "dot") {
     // The ring in the surface colour detaches the dot from whatever edge it
     // sits on — without it an 8px dot on a bordered button reads as noise.
-    const dotClassName = cn(
-      "bg-notification ring-background inline-block size-2.5 shrink-0 rounded-full ring-2",
-      className,
-    );
+    const dotClassName = cn("ring-background size-2.5 ring-2", className);
 
     return dismissOnClick ? (
-      <button aria-label={label} className={dotClassName} onClick={handleDismiss} type="button" />
+      <Badge
+        className={dotClassName}
+        dot
+        render={<button aria-label={label} onClick={handleDismiss} type="button" />}
+        size="count"
+        variant="notification"
+      />
     ) : (
-      <span className={dotClassName}>
-        <span className="sr-only">{label}</span>
-      </span>
+      <Badge className={dotClassName} dot size="count" variant="notification">
+        {label}
+      </Badge>
     );
   }
 

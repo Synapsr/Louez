@@ -34,7 +34,7 @@ export const FunnelChart = ({ steps, className }: FunnelChartProps) => {
   const maxValue = steps[0]?.value || 1;
 
   return (
-    <div className={cn("space-y-3", className)}>
+    <div className={cn("space-y-l", className)}>
       {steps.map((step, index) => {
         const percentage = maxValue > 0 ? (step.value / maxValue) * 100 : 0;
         const previousValue = steps[index - 1]?.value ?? 0;
@@ -42,20 +42,20 @@ export const FunnelChart = ({ steps, className }: FunnelChartProps) => {
           index === 0 ? 100 : previousValue > 0 ? (step.value / previousValue) * 100 : 0;
 
         return (
-          <div key={step.label} className="space-y-1.5">
-            <div className="flex items-center justify-between gap-3 text-sm">
+          <div key={step.label} className="space-y-s">
+            <div className="flex items-center justify-between gap-l text-body-m">
               <span className="truncate font-medium">{step.label}</span>
-              <div className="flex shrink-0 items-center gap-2">
-                <span className="font-semibold tabular-nums">{numberFormat(step.value)}</span>
+              <div className="flex shrink-0 items-center gap-m">
+                <span className="font-heavy tabular-nums">{numberFormat(step.value)}</span>
                 <span className="text-muted-foreground tabular-nums">
                   {percentFormat(Math.round(percentage) / 100)}
                 </span>
               </div>
             </div>
-            <div className="bg-muted relative h-7 w-full overflow-hidden rounded-lg">
+            <div className="bg-muted relative h-7 w-full overflow-hidden corner-m">
               <div
                 className={cn(
-                  "absolute inset-y-0 left-0 rounded-lg transition-all duration-500",
+                  "absolute inset-y-0 left-0 corner-m transition-all duration-500",
                   STEP_FILLS[index] || "bg-primary/30",
                 )}
                 // A later step can outnumber the first (more product views
@@ -64,7 +64,13 @@ export const FunnelChart = ({ steps, className }: FunnelChartProps) => {
                 style={{ width: `${Math.min(percentage, 100)}%` }}
               />
               {index > 0 && conversionRate < 100 && (
-                <span className="text-muted-foreground absolute inset-y-0 right-2 flex items-center text-xs tabular-nums">
+                <span
+                  className={cn(
+                    "absolute inset-y-0 right-2 flex items-center",
+                    "text-body-s tabular-nums",
+                    "text-muted-foreground",
+                  )}
+                >
                   {percentFormat(Math.round(conversionRate) / 100)}
                 </span>
               )}

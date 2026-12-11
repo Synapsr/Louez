@@ -5,13 +5,7 @@ import { useMemo, useState } from "react";
 import { Pencil, RefreshCw } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
-import {
-  Badge,
-  Button,
-  Tabs,
-  TabsList,
-  TabsTab,
-} from "@louez/ui";
+import { Badge, Button, Card, Tabs, TabsList, TabsTab } from "@louez/ui";
 import {
   Combobox,
   ComboboxEmpty,
@@ -258,13 +252,17 @@ export function TulipProductMappingSection({
       contentClassName="divide-y-0 space-y-4 *:py-0"
     >
         {disabled && (
-          <p className="bg-well text-muted-foreground rounded-lg px-3 py-2 text-sm">
+          <Card
+            variant="inset"
+            render={<p />}
+            className="text-muted-foreground corner-m px-l py-m text-body-m"
+          >
             {t("disabledMessage")}
-          </p>
+          </Card>
         )}
 
         {/* Filter bar */}
-        <div className="flex flex-col gap-3 @xl/section:flex-row @xl/section:items-center @xl/section:justify-between">
+        <div className="flex flex-col gap-l @xl/section:flex-row @xl/section:items-center @xl/section:justify-between">
           <Tabs
             value={statusFilter}
             onValueChange={(value) => setStatusFilter(value as "all" | "mapped" | "unmapped")}
@@ -292,8 +290,11 @@ export function TulipProductMappingSection({
         </div>
 
         {/* A subtle zone, not a box inside the card. */}
-        <div className="bg-well flex flex-wrap items-center justify-between gap-3 rounded-lg px-3 py-2">
-          <p className="text-muted-foreground text-sm">
+        <Card
+          variant="inset"
+          className="flex-row flex-wrap items-center justify-between gap-l corner-m px-l py-m"
+        >
+          <p className="text-muted-foreground text-body-m">
             {t("coverageSummary", {
               insured: statusCounts.mapped,
               total: statusCounts.all,
@@ -309,10 +310,10 @@ export function TulipProductMappingSection({
               {t("viewUnmappedCta", { count: statusCounts.unmapped })}
             </Button>
           )}
-        </div>
+        </Card>
 
         {/* Product table: straight on the card, its rows already split by hairlines. */}
-        <div className="-mx-1">
+        <div className="-mx-xs">
           <Table>
             <TableHeader>
               <TableRow>
@@ -326,7 +327,7 @@ export function TulipProductMappingSection({
             <TableBody>
               {products.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={4} className="text-muted-foreground py-8 text-center whitespace-normal">
+                  <TableCell colSpan={4} className="text-muted-foreground py-[calc(var(--space-xxl)*4/3)] text-center whitespace-normal">
                     {t("emptyState")}
                   </TableCell>
                 </TableRow>
@@ -334,7 +335,7 @@ export function TulipProductMappingSection({
 
               {products.length > 0 && filteredProducts.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={4} className="text-muted-foreground py-8 text-center whitespace-normal">
+                  <TableCell colSpan={4} className="text-muted-foreground py-[calc(var(--space-xxl)*4/3)] text-center whitespace-normal">
                     {t("noFilterResults")}
                   </TableCell>
                 </TableRow>
@@ -381,7 +382,7 @@ export function TulipProductMappingSection({
                                   <ComboboxItem key={item.value} value={item}>
                                     <div className="min-w-0">
                                       <div className="truncate font-medium">{item.label}</div>
-                                      <div className="text-muted-foreground truncate text-xs">
+                                      <div className="text-muted-foreground truncate text-body-s">
                                         {formatTulipProductMeta(item)}
                                       </div>
                                     </div>
@@ -391,7 +392,7 @@ export function TulipProductMappingSection({
                             </ComboboxPopup>
                           </Combobox>
                           {isMappingPending && mappingProductId === product.id && (
-                            <p className="text-muted-foreground mt-1 text-xs">
+                            <p className="text-muted-foreground mt-xs text-body-s">
                               {t("savingMapping")}
                             </p>
                           )}
@@ -436,9 +437,9 @@ export function TulipProductMappingSection({
             </SheetHeader>
             <SheetPanel>
               {editingProduct && sheetDraft && (
-                <div className="space-y-4">
+                <div className="space-y-xl">
                   {/* Current mapping status */}
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-m">
                     <Badge
                       variant={editingProductHasValidMapping ? "success" : "expired"}
                       size="sm"
@@ -448,7 +449,7 @@ export function TulipProductMappingSection({
                         : t("statusBadge.notMapped")}
                     </Badge>
                     {editingProductHasValidMapping && editingTulipProduct && (
-                      <span className="text-muted-foreground text-sm">
+                      <span className="text-muted-foreground text-body-m">
                         &rarr; {editingDefaultTitle}
                       </span>
                     )}
@@ -473,7 +474,12 @@ export function TulipProductMappingSection({
               )}
             </SheetPanel>
             <SheetFooter>
-              <Button type="button" variant="outline" onClick={() => setSheetOpen(false)}>
+              <Button
+                data-dismiss
+                type="button"
+                variant="outline"
+                onClick={() => setSheetOpen(false)}
+              >
                 {t("sheet.cancel")}
               </Button>
               <Button

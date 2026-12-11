@@ -7,8 +7,14 @@ import {
   InputOTPGroup,
   InputOTPSeparator,
   InputOTPSlot,
-  Label,
 } from '@louez/ui';
+import {
+  Field,
+  FieldControl,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from '@louez/ui/components/field';
 import { cn } from '@louez/utils';
 
 import { getFieldError, useFieldContext } from '@/hooks/form/form-context';
@@ -45,68 +51,62 @@ export const FormOtp = ({
   const field = useFieldContext<string>();
   const errors = field.state.meta.errors;
 
-  const slotClass = cn('h-12 w-10 text-lg sm:h-14 sm:w-12', slotClassName);
+  const slotClass = cn('h-12 w-10 text-body-l sm:h-14 sm:w-12', slotClassName);
   const shouldSplit =
     separatorAt !== undefined && separatorAt > 0 && separatorAt < length;
 
   return (
-    <div className="space-y-2">
-      {label && (
-        <Label htmlFor={field.name} data-error={errors.length > 0}>
-          {label}
-        </Label>
-      )}
-      <InputOTP
-        id={field.name}
-        name={field.name}
-        maxLength={length}
-        pattern={REGEXP_ONLY_DIGITS}
-        pasteTransformer={(pastedText) =>
-          pastedText.replace(/\D/g, '').slice(0, length)
+    <Field id={field.name} invalid={errors.length > 0}>
+      {label && <FieldLabel>{label}</FieldLabel>}
+      <FieldControl
+        render={
+          <InputOTP
+            name={field.name}
+            maxLength={length}
+            pattern={REGEXP_ONLY_DIGITS}
+            pasteTransformer={(pastedText) =>
+              pastedText.replace(/\D/g, '').slice(0, length)
+            }
+            value={field.state.value}
+            onChange={field.handleChange}
+            onComplete={onComplete}
+            onBlur={field.handleBlur}
+            aria-label={label ? undefined : ariaLabel}
+            autoFocus={autoFocus}
+            disabled={disabled}
+            className={className}
+            containerClassName={containerClassName}
+          >
+            {shouldSplit ? (
+              <>
+                <InputOTPGroup>
+                  {Array.from({ length: separatorAt }, (_, index) => (
+                    <InputOTPSlot key={index} index={index} className={slotClass} />
+                  ))}
+                </InputOTPGroup>
+                <InputOTPSeparator className="text-muted-foreground/60" />
+                <InputOTPGroup>
+                  {Array.from({ length: length - separatorAt }, (_, index) => (
+                    <InputOTPSlot
+                      key={separatorAt + index}
+                      index={separatorAt + index}
+                      className={slotClass}
+                    />
+                  ))}
+                </InputOTPGroup>
+              </>
+            ) : (
+              <InputOTPGroup>
+                {Array.from({ length }, (_, index) => (
+                  <InputOTPSlot key={index} index={index} className={slotClass} />
+                ))}
+              </InputOTPGroup>
+            )}
+          </InputOTP>
         }
-        value={field.state.value}
-        onChange={field.handleChange}
-        onComplete={onComplete}
-        onBlur={field.handleBlur}
-        aria-invalid={errors.length > 0}
-        aria-label={label ? undefined : ariaLabel}
-        autoFocus={autoFocus}
-        disabled={disabled}
-        className={className}
-        containerClassName={containerClassName}
-      >
-        {shouldSplit ? (
-          <>
-            <InputOTPGroup>
-              {Array.from({ length: separatorAt }, (_, index) => (
-                <InputOTPSlot key={index} index={index} className={slotClass} />
-              ))}
-            </InputOTPGroup>
-            <InputOTPSeparator className="text-muted-foreground/60" />
-            <InputOTPGroup>
-              {Array.from({ length: length - separatorAt }, (_, index) => (
-                <InputOTPSlot
-                  key={separatorAt + index}
-                  index={separatorAt + index}
-                  className={slotClass}
-                />
-              ))}
-            </InputOTPGroup>
-          </>
-        ) : (
-          <InputOTPGroup>
-            {Array.from({ length }, (_, index) => (
-              <InputOTPSlot key={index} index={index} className={slotClass} />
-            ))}
-          </InputOTPGroup>
-        )}
-      </InputOTP>
-      {description && (
-        <p className="text-muted-foreground text-sm">{description}</p>
-      )}
-      {errors.length > 0 && (
-        <p className="text-destructive text-sm">{getFieldError(errors[0])}</p>
-      )}
-    </div>
+      />
+      {description && <FieldDescription>{description}</FieldDescription>}
+      <FieldError>{errors.length > 0 ? getFieldError(errors[0]) : null}</FieldError>
+    </Field>
   );
 };

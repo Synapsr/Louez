@@ -32,7 +32,7 @@ export default async function McpIntegrationPage() {
       title={tHub("builtIn.mcp.name")}
       description={t("description")}
     >
-      <div className="space-y-8">
+      <div className="space-y-[calc(var(--space-xxl)*4/3)]">
         <ConnectAgentGuide {...getMcpEndpoint()} />
         <Separator />
         <AgentConnectionsSection />

@@ -84,12 +84,17 @@ export const StoreServicesCard = async ({
   }
 
   return (
-    <section aria-labelledby="about-services" className="flex flex-col gap-4">
-      <SectionHeader id="about-services" level="h2" title={t("servicesTitle")} className="mb-0" />
-      <ul className="flex flex-col gap-3 text-sm">
+    <section aria-labelledby="about-services" className="flex flex-col gap-xl">
+      <SectionHeader
+        id="about-services"
+        level="h2"
+        title={t("servicesTitle")}
+        className="mb-zero"
+      />
+      <ul className="flex flex-col gap-l text-body-m">
         {rows.map(({ key, icon: Icon, text }) => (
-          <li key={key} className="flex items-start gap-3">
-            <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+          <li key={key} className="flex items-start gap-l">
+            <Icon className="mt-xxs size-4 shrink-0 text-muted-foreground" aria-hidden />
             <span>{text}</span>
           </li>
         ))}

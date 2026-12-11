@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
@@ -19,8 +19,12 @@ import {
   Popover,
   PopoverPopup,
   PopoverTrigger,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
   toastManager,
 } from "@louez/ui";
+import { useCopyToClipboard } from "@louez/ui/hooks/use-copy-to-clipboard";
 import {
   AdminShieldIcon,
   BuildingIcon,
@@ -51,7 +55,10 @@ function StoreLogo({
   // A logo that fails to load (a deleted file, a dead host) falls back to the
   // initial: the row never shows a broken image and its alt text.
   const [failed, setFailed] = useState(false);
-  const dimensions = size === "sm" ? "size-6 rounded-md" : "size-8 rounded-lg";
+  // md is exactly the two text lines beside it (name line-m + meta line-s), so
+  // a row pads the same above the tile as to its left, and follows the editor.
+  const dimensions =
+    size === "sm" ? "size-6 corner-s" : "size-[calc(var(--line-m)+var(--line-s))] corner-m";
 
   if (logoUrl && !failed) {
     // Every logo sits in the same white tile, centred: wide marks and square
@@ -69,7 +76,7 @@ function StoreLogo({
           unoptimized={!canOptimizeImage(logoUrl)}
           alt=""
           fill
-          className="object-contain p-0.5"
+          className="object-contain p-xxs"
           sizes={size === "sm" ? "40px" : "48px"}
           onError={() => setFailed(true)}
         />
@@ -85,7 +92,7 @@ function StoreLogo({
         // Back office: the same white tile as a logo, so every row lines up.
         "bg-muted in-[.theme-lagon]:bg-card in-[.theme-lagon]:shadow-hairline text-foreground flex shrink-0 items-center justify-center font-medium",
         dimensions,
-        size === "sm" ? "text-[10px]" : "text-sm",
+        size === "sm" ? "text-body-xs" : "text-body-m",
         className,
       )}
     >
@@ -162,13 +169,13 @@ function StoreMeta({
   t: ReturnType<typeof useTranslations<"dashboard.storeSwitcher">>;
 }) {
   return (
-    <span className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs font-normal">
+    <span className="text-muted-foreground flex min-w-0 items-center gap-s text-body-s font-regular">
       {store.role === "platform_admin" && <AdminShieldIcon className="size-3" aria-hidden />}
       <span className="shrink-0">{t(`roles.${store.role}`)}</span>
       {!store.onboardingCompleted && (
         <>
-          <span aria-hidden className="bg-badge-warning-foreground size-1 shrink-0 rounded-full" />
-          <span className="text-badge-warning-foreground truncate">
+          <span aria-hidden className="bg-warning-ink size-1 shrink-0 corner-full" />
+          <span className="text-warning-ink truncate">
             {t("onboardingIncomplete")}
           </span>
         </>
@@ -180,9 +187,12 @@ function StoreMeta({
 /**
  * A row of the menu's actions: the storefront links above, the footer below.
  * Their icons stay stone: Outremer is kept for the store you are in (its tick).
+ * One inset on every side (p-m), so the icon sits as far from the left edge
+ * as from the top. Each section pads by p-xs and the popup itself by nothing,
+ * so every icon, tile and label of the menu starts on one column: xs + m.
  */
 const MENU_ACTION =
-  "text-foreground/85 hover:bg-accent hover:text-foreground focus-visible:ring-ring ease-lagon flex w-full min-w-0 items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm font-medium transition-colors duration-100 outline-hidden focus-visible:ring-2";
+  "text-foreground/85 hover:bg-accent hover:text-foreground focus-visible:ring-ring ease-lagon flex w-full min-w-0 items-center gap-l corner-m p-m text-left text-body-m font-medium transition-colors duration-100 outline-hidden focus-visible:ring-2";
 
 export function StoreSwitcher({
   stores,
@@ -195,13 +205,9 @@ export function StoreSwitcher({
   const tSidebar = useTranslations("dashboard.sidebar");
   const tErrors = useTranslations("errors");
   const share = useStoreShare();
-  const [linkCopied, setLinkCopied] = useState(false);
-
-  useEffect(() => {
-    if (!linkCopied) return;
-    const timeout = window.setTimeout(() => setLinkCopied(false), STORE_LINK_COPIED_MS);
-    return () => window.clearTimeout(timeout);
-  }, [linkCopied]);
+  const { copy: copyStoreLink, copied: linkCopied } = useCopyToClipboard({
+    timeout: STORE_LINK_COPIED_MS,
+  });
   const router = useRouter();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -281,25 +287,31 @@ export function StoreSwitcher({
             aria-expanded={open}
             aria-label={t("selectStore")}
             className={cn(
-              "h-auto w-full [&>span]:w-full justify-between p-2",
+              // One inset on every side: the back office's button size pads
+              // the sides wider (px-xl), restated under its scope to lose.
+              // 16px card, 8px inset, the 8px-cornered logo tile: concentric.
+              "h-auto w-full [&>span]:w-full justify-between p-m in-[.theme-lagon]:p-m",
+              // The chevron's glyph is narrow in its 16px box: a wider right
+              // inset (xl) gives it the same air on its right as above it.
+              "pr-xl in-[.theme-lagon]:pr-xl",
               // In the rail: the logo alone, wearing a small white switch badge
               // on its corner (below) in place of the row's chevron.
-              "group-data-[collapsible=icon]:w-auto group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0",
+              "group-data-[collapsible=icon]:w-auto group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-zero group-data-[collapsible=icon]:in-[.theme-lagon]:p-zero",
               appearance === "card"
                 ? // A white card on the stone ground, flat: a hairline at rest,
                   // a darker one on hover and while the menu is open.
-                  "bg-card shadow-hairline hover:bg-card hover:shadow-hairline-hover aria-expanded:bg-card aria-expanded:shadow-hairline-hover in-[.theme-lagon]:rounded-2xl"
+                  "bg-card shadow-hairline hover:bg-card hover:shadow-hairline-hover aria-expanded:bg-card aria-expanded:shadow-hairline-hover in-[.theme-lagon]:corner-xl"
                 : // The card around it already answers hover (its hairline).
                   // Restated under the back-office scope so it replaces the
                   // ghost button's stone hover rather than racing it.
-                  "in-[.theme-lagon]:hover:bg-transparent in-[.theme-lagon]:aria-expanded:bg-transparent in-[.theme-lagon]:rounded-2xl",
+                  "in-[.theme-lagon]:hover:bg-transparent in-[.theme-lagon]:aria-expanded:bg-transparent in-[.theme-lagon]:corner-xl",
               className,
             )}
             disabled={isPending}
           />
         }
       >
-        <div className="flex min-w-0 items-center gap-3 w-full group-data-[collapsible=icon]:w-auto">
+        <div className="flex min-w-0 items-center gap-l w-full group-data-[collapsible=icon]:w-auto">
           <span className="relative shrink-0">
             <StoreLogo
               logoUrl={currentStore?.logoUrl || null}
@@ -312,43 +324,54 @@ export function StoreSwitcher({
             {/* Rail only: the switch, as a white disc over the logo's corner. */}
             <span
               aria-hidden
-              className="bg-background shadow-card text-muted-foreground absolute -right-1.5 -bottom-1 hidden size-4 items-center justify-center rounded-full group-data-[collapsible=icon]:flex"
+              className={cn(
+                "absolute -right-1.5 -bottom-1 hidden size-4 items-center justify-center",
+                "corner-full",
+                "bg-background shadow-card text-muted-foreground",
+                "group-data-[collapsible=icon]:flex",
+              )}
             >
               <ChevronsUpDownIcon className="size-2.5" />
             </span>
           </span>
           <div className="flex min-w-0 flex-col items-start group-data-[collapsible=icon]:hidden">
-            <span className="w-full truncate text-sm font-medium">
+            <span className="w-full truncate text-body-m font-medium">
               {currentStore?.name || t("selectStore")}
             </span>
             {/* Embedded in the compact store card, the row is the name and,
                 once the store has a public page, a live dot: the role and the
                 setup state are in the menu's store list. */}
             {currentStore && appearance === "embedded" && storefront && (
-              <span className="text-muted-foreground flex items-center gap-1.5 text-xs">
-                <span aria-hidden className="bg-success ring-success/20 size-1.5 rounded-full ring-3" />
+              <span className="text-muted-foreground flex items-center gap-s text-body-s">
+                <span aria-hidden className="bg-success ring-success/20 size-1.5 corner-full ring-3" />
                 {t("online")}
               </span>
             )}
             {currentStore && appearance === "card" && <StoreMeta store={currentStore} t={t} />}
           </div>
         </div>
-        <ChevronsUpDownIcon className="ml-2 size-4 shrink-0 opacity-50 group-data-[collapsible=icon]:hidden" />
+        <ChevronsUpDownIcon className="ml-m size-4 shrink-0 opacity-50 group-data-[collapsible=icon]:hidden" />
       </PopoverTrigger>
-      <PopoverPopup className="w-[19.5rem] *:pt-0" align="start" sideOffset={8}>
+      {/* The viewport's own padding is dropped: each section below pads by
+          p-xs, the same on every side, and its rows by p-m. */}
+      <PopoverPopup className="w-[19.5rem] *:p-zero" align="start" sideOffset={8}>
         {storefront && (
           /* The public page in one line: its address opens it, the icon
-             copies it. Extra pages (a reeent listing) follow as plain rows. */
-          <div className="border-border/70 flex flex-col gap-0.5 border-b p-1">
+             copies it. Extra pages (a reeent listing) follow as plain rows.
+             The row is the hover surface, the copy button inside it. */
+          <div className="border-border/70 flex flex-col gap-xxs edge-b-s p-xs">
             {storefront.links.map((link, index) => (
-              <div key={link.href} className="flex items-center gap-0.5">
+              <div
+                key={link.href}
+                className="group/link ease-lagon flex items-center corner-m pr-xxs transition-colors duration-100 hover:bg-accent"
+              >
                 <a
                   href={link.href}
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => setOpen(false)}
                   title={link.label}
-                  className={cn(MENU_ACTION, "flex-1")}
+                  className={cn(MENU_ACTION, "flex-1 hover:bg-transparent group-hover/link:text-foreground")}
                 >
                   <OpenInNewIcon className="text-muted-foreground size-4 shrink-0" aria-hidden />
                   <span className="truncate">
@@ -357,28 +380,35 @@ export function StoreSwitcher({
                   <span className="sr-only">{link.label}</span>
                 </a>
                 {index === 0 && (
-                  <button
-                    type="button"
-                    aria-label={tSidebar("copyStoreLink")}
-                    title={tSidebar("copyStoreLink")}
-                    onClick={() => {
-                      void navigator.clipboard
-                        .writeText(storefront.copyUrl)
-                        .then(() => setLinkCopied(true));
-                    }}
-                    className="text-muted-foreground hover:text-foreground hover:bg-accent focus-visible:ring-ring ease-lagon flex size-8 shrink-0 items-center justify-center rounded-full transition-colors duration-100 outline-hidden focus-visible:ring-2 motion-safe:active:scale-95"
-                  >
-                    {/* The tick replaces the icon in place: the menu stays
-                        open, so the confirmation shows where you clicked. */}
-                    {linkCopied ? (
-                      <CheckIcon className="text-success animate-enter size-4" aria-hidden />
-                    ) : (
-                      <CopyIcon className="size-4" aria-hidden />
-                    )}
-                    <span aria-live="polite" className="sr-only">
-                      {linkCopied ? tSidebar("storeLinkCopied") : ""}
-                    </span>
-                  </button>
+                  <Tooltip>
+                    {/* 36px row, 32px button: a 2px inset, so 8px - 2px = a
+                        6px corner, concentric with the row (no pill). */}
+                    <TooltipTrigger
+                      render={
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label={tSidebar("copyStoreLink")}
+                          onClick={() => {
+                            void copyStoreLink(storefront.copyUrl);
+                          }}
+                          className="text-muted-foreground corner-s in-[.theme-lagon]:corner-s in-[.theme-lagon]:hover:bg-well-hover"
+                        />
+                      }
+                    >
+                      {/* The tick replaces the icon in place: the menu stays
+                          open, so the confirmation shows where you clicked. */}
+                      {linkCopied ? (
+                        <CheckIcon className="text-success animate-enter size-4" aria-hidden />
+                      ) : (
+                        <CopyIcon className="size-4" aria-hidden />
+                      )}
+                      <span aria-live="polite" className="sr-only">
+                        {linkCopied ? tSidebar("storeLinkCopied") : ""}
+                      </span>
+                    </TooltipTrigger>
+                    <TooltipContent side="top">{tSidebar("copyStoreLink")}</TooltipContent>
+                  </Tooltip>
                 )}
               </div>
             ))}
@@ -399,7 +429,9 @@ export function StoreSwitcher({
         )}
         <Command open filter={null} autoHighlight={false} keepHighlight={false}>
           {stores.length > 5 && (
-            <div className="border-b py-1.5">
+            /* The field's addon draws the icon 10px in from its box: px-xxs
+               puts it on the menu's column (xs + m). */
+            <div className="edge-b-s px-xxs py-s">
               <CommandInput
                 placeholder={t("searchStores")}
                 value={searchQuery}
@@ -407,14 +439,14 @@ export function StoreSwitcher({
               />
             </div>
           )}
-          <CommandList className="max-h-[300px] not-empty:p-1">
+          <CommandList className="max-h-[300px] not-empty:p-xs">
             {filteredStores.length === 0 && searchQuery && (
-              <div className="text-muted-foreground py-6 text-center text-sm">
+              <div className="text-muted-foreground py-xxl text-center text-body-m">
                 {t("noStoresFound")}
               </div>
             )}
-            <CommandGroup>
-              <CommandGroupLabel>{t("yourStores")}</CommandGroupLabel>
+            <CommandGroup className="flex flex-col gap-xs">
+              <CommandGroupLabel className="px-s">{t("yourStores")}</CommandGroupLabel>
               {filteredStores.map((store) => {
                 const isCurrent = store.id === currentStoreId;
                 return (
@@ -423,15 +455,15 @@ export function StoreSwitcher({
                     value={store.name}
                     onClick={() => handleStoreSelect(store.id)}
                     aria-current={isCurrent || undefined}
-                    className={cn("cursor-pointer gap-3 py-2", isCurrent && "bg-accent/60")}
+                    className={cn("cursor-pointer gap-l p-s", isCurrent && "bg-accent/60")}
                   >
                     <StoreLogo logoUrl={store.logoUrl} name={store.name} />
-                    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <div className="flex min-w-0 flex-1 flex-col">
                       <span
                         title={store.name}
                         className={cn(
-                          "truncate text-sm leading-tight",
-                          isCurrent && "text-foreground font-semibold",
+                          "truncate text-body-m",
+                          isCurrent && "text-foreground font-heavy",
                         )}
                       >
                         {store.name}
@@ -448,7 +480,7 @@ export function StoreSwitcher({
         {(showMultiStore || showCreateStore) && (
           /* Out of the scrolling list: the way to another view or a new
              store stays in sight however long the list is. */
-          <div className="border-border/70 flex flex-col gap-0.5 border-t p-1">
+          <div className="border-border/70 flex flex-col gap-xxs edge-t-s p-xs">
             {showMultiStore && (
               <button type="button" onClick={handleMultiStoreView} className={MENU_ACTION}>
                 <BuildingIcon className="text-muted-foreground size-4 shrink-0" aria-hidden />

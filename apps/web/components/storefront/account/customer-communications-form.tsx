@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { toastManager } from "@louez/ui";
+import { SectionHeader } from "@/components/storefront/ui/section-header";
 import { useAppForm } from "@/hooks/form/form";
 import { customerProfileMutations } from "@/lib/queries/customer-profile.queries";
 import type { CustomerReminderPreferences } from "@/lib/notifications/util.customer-reminder-preferences";
@@ -39,20 +40,21 @@ export const CustomerCommunicationsForm = ({
     },
   });
   return (
-    <section className="border-t pt-6">
-      <h2 className="text-xl font-semibold">{t("storefront.account.communications.title")}</h2>
-      <p className="mt-2 text-sm text-muted-foreground">
-        {t("storefront.account.communications.description")}
-      </p>
+    <section className="edge-t-s pt-xxl">
+      <SectionHeader
+        title={t("storefront.account.communications.title")}
+        description={t("storefront.account.communications.description")}
+        className="mb-zero sm:mb-zero"
+      />
       <form.AppForm>
-        <form.Form className="mt-4 flex flex-col gap-4">
+        <form.Form className="mt-xl flex flex-col gap-xl">
           <form.AppField name="emailReminders">
             {(field) => <field.Switch label={t("storefront.account.communications.email")} />}
           </form.AppField>
           <form.AppField name="smsReminders">
             {(field) => <field.Switch label={t("storefront.account.communications.sms")} />}
           </form.AppField>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-body-m text-muted-foreground">
             {t("storefront.account.communications.essential")}
           </p>
           <form.SubscribeButton type="submit" className="self-start">

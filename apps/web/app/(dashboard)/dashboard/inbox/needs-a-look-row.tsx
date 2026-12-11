@@ -80,7 +80,7 @@ export const NeedsALookRow = ({
       )}
       <CollapsibleTrigger
         aria-controls={detailsId}
-        className="text-muted-foreground hover:text-foreground focus-visible:ring-ring ms-13 flex min-h-8 items-center gap-1 rounded-md px-1 text-sm focus-visible:ring-2 focus-visible:outline-none sm:ms-14"
+        className="text-muted-foreground hover:text-foreground focus-visible:ring-ring ms-[calc(var(--space-xxl)*2.25)] flex min-h-8 items-center gap-xs corner-s px-xs text-body-m focus-visible:ring-2 focus-visible:outline-none sm:ms-[calc(var(--space-xxl)*7/3)]"
       >
         {t("details")}
         <ChevronDown

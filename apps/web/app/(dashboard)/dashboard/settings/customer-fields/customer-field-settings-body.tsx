@@ -6,8 +6,8 @@ import { useTranslations } from "next-intl";
 
 import type { CustomerFieldScope, CustomerFieldType } from "@louez/types";
 import { Label } from "@louez/ui";
-
-import { PanelSegmentedControl } from "@/components/online-store/panel/panel-segmented-control";
+import { FieldError } from "@louez/ui/components/field";
+import { SegmentedControl, SegmentedControlItem } from "@louez/ui/components/segmented-control";
 
 import { CustomerFieldAdvancedGroup } from "./customer-field-advanced-group";
 import { CustomerFieldGeneralGroup } from "./customer-field-general-group";
@@ -133,21 +133,23 @@ export const CustomerFieldSettingsBody = ({
               error={errorFor("showInList")}
               onCheckedChange={(showInList) => onChange("showInList", { showInList })}
             />
-            <div className="flex flex-col gap-2 border-t pt-4">
+            <div className="flex flex-col gap-m edge-t-s pt-xl">
               <Label>{t("dialog.appliesTo")}</Label>
-              <PanelSegmentedControl
+              <SegmentedControl
+                fullWidth
                 aria-label={t("dialog.appliesTo")}
                 value={values.appliesTo}
-                onChange={(appliesTo) => onChange("appliesTo", { appliesTo })}
-                options={[
-                  { value: "all", label: t("dialog.appliesToAll") },
-                  { value: "individual", label: t("dialog.appliesToIndividual") },
-                  { value: "business", label: t("dialog.appliesToBusiness") },
-                ]}
-              />
-              {errorFor("appliesTo") && (
-                <p className="text-destructive text-sm">{errorFor("appliesTo")}</p>
-              )}
+                onValueChange={(appliesTo) => onChange("appliesTo", { appliesTo })}
+              >
+                <SegmentedControlItem value="all">{t("dialog.appliesToAll")}</SegmentedControlItem>
+                <SegmentedControlItem value="individual">
+                  {t("dialog.appliesToIndividual")}
+                </SegmentedControlItem>
+                <SegmentedControlItem value="business">
+                  {t("dialog.appliesToBusiness")}
+                </SegmentedControlItem>
+              </SegmentedControl>
+              <FieldError>{errorFor("appliesTo")}</FieldError>
             </div>
           </>
         )}

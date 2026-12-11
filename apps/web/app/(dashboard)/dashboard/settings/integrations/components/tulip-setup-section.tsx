@@ -86,7 +86,7 @@ export function TulipSetupSection({
             htmlFor="tulip-renter-id"
             control={
               <form
-                className="flex flex-col gap-2 @md/section:flex-row"
+                className="flex flex-col gap-m @md/section:flex-row"
                 onSubmit={handleSubmit}
               >
                 <Input

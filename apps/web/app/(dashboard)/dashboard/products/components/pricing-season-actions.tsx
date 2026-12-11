@@ -10,7 +10,7 @@ import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
-import { Check, Copy, Loader2, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import { Check, Copy, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 
 import {
   AlertDialog,
@@ -27,6 +27,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  Spinner,
   toastManager,
 } from "@louez/ui";
 
@@ -40,10 +41,10 @@ export function SeasonalSaveIndicator({ status }: { status: SeasonalSaveStatus }
   const t = useTranslations("dashboard.products.form");
   if (status === "idle") return null;
   return (
-    <span className="text-muted-foreground flex shrink-0 items-center gap-1.5 text-xs">
+    <span className="text-muted-foreground flex shrink-0 items-center gap-s text-body-s">
       {status === "saving" ? (
         <>
-          <Loader2 className="h-3 w-3 animate-spin" />
+          <Spinner className="h-3 w-3" />
           {t("savingPeriod")}
         </>
       ) : (
@@ -173,19 +174,19 @@ export function SeasonalPeriodActionsButton({
       <DropdownMenuContent align="end">
         {onEdit ? (
           <DropdownMenuItem onClick={onEdit}>
-            <Pencil className="mr-2 h-4 w-4" />
+            <Pencil className="mr-m h-4 w-4" />
             {t("editPeriodMetadata")}
           </DropdownMenuItem>
         ) : null}
         <DropdownMenuItem onClick={onDuplicate}>
-          <Copy className="mr-2 h-4 w-4" />
+          <Copy className="mr-m h-4 w-4" />
           {t("duplicateSeason")}
         </DropdownMenuItem>
         {canDelete && (
           <>
             <DropdownMenuSeparator />
             <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={onDelete}>
-              <Trash2 className="mr-2 h-4 w-4" />
+              <Trash2 className="mr-m h-4 w-4" />
               {t("deleteSeason")}
             </DropdownMenuItem>
           </>

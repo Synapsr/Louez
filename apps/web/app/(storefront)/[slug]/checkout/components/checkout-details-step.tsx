@@ -9,6 +9,7 @@ import { cn } from "@louez/utils";
 import { CustomerFieldFormInput } from "@/components/storefront/customer-fields/customer-field-form-input";
 import { RentalUnitCard } from "@/components/storefront/customer-fields/rental-unit-card";
 import { RentalUnitParticipantInput } from "@/components/storefront/customer-fields/rental-unit-participant-input";
+import { SectionHeader } from "@/components/storefront/ui/section-header";
 import { withForm } from "@/hooks/form/form";
 
 import type { CheckoutFieldsLine } from "../checkout.types";
@@ -40,12 +41,10 @@ export const CheckoutDetailsStep = withForm({
 
     return (
       <>
-        <StepContent className="flex flex-col gap-4" direction={stepDirection}>
-          <div className="flex flex-col gap-1">
-            <h2 className="text-xl font-semibold leading-tight tracking-tight sm:text-2xl">
-              {t("steps.details")}
-            </h2>
-            <p className="text-sm text-muted-foreground">
+        <StepContent className="flex flex-col gap-xl" direction={stepDirection}>
+          <div className="flex flex-col gap-xs">
+            <SectionHeader title={t("steps.details")} level="h2" className="mb-zero sm:mb-zero" />
+            <p className="text-body-m text-muted-foreground">
               {t("customFields.detailsIntro", { store: storeName })}
             </p>
           </div>
@@ -61,7 +60,7 @@ export const CheckoutDetailsStep = withForm({
                   unitIndex={unitIndex}
                   quantity={line.quantity}
                 >
-                  <div className="grid items-start gap-3 sm:grid-cols-2">
+                  <div className="grid items-start gap-l sm:grid-cols-2">
                     <div className="sm:col-span-2">
                       <form.AppField name={toParticipantFieldName(unitKey)}>
                         {() => <RentalUnitParticipantInput />}
@@ -85,13 +84,7 @@ export const CheckoutDetailsStep = withForm({
         </StepContent>
 
         <CheckoutStepActions>
-          <Button
-            type="button"
-            variant="outline"
-            size="lg"
-            onClick={onBack}
-            className="h-12 lg:h-10"
-          >
+          <Button type="button" variant="outline" size="lg" onClick={onBack} touch="lg">
             <ChevronLeft data-slot="icon" />
             {t("back")}
           </Button>
@@ -99,7 +92,8 @@ export const CheckoutDetailsStep = withForm({
             type="button"
             size="lg"
             onClick={onContinue}
-            className="h-12 flex-1 lg:h-10 lg:flex-none"
+            touch="lg"
+            className="flex-1 lg:flex-none"
           >
             {t("continue")}
             <ArrowRight data-slot="icon" />

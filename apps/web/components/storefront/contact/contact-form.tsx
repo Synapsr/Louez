@@ -36,7 +36,7 @@ const EMPTY_VALUES: ContactMessageValues = {
   website: "",
 };
 
-const FIELD_CLASS_NAME = "h-12 items-center text-base [&_input]:h-full [&_input]:leading-normal";
+const FIELD_CLASS_NAME = "h-12 items-center text-body-l [&_input]:h-full [&_input]:leading-normal";
 
 class SendContactMessageFailure extends Error {
   code: SendContactMessageError;
@@ -79,11 +79,13 @@ export const ContactForm = ({ storeSlug, storeName, phoneField }: ContactFormPro
     return (
       <div
         role="status"
-        className="flex flex-col items-start gap-3 rounded-2xl border bg-background p-6"
+        className="flex flex-col items-start gap-l corner-xl edge-s bg-background p-xxl"
       >
         <CheckCircle2Icon aria-hidden className="size-8 text-primary" />
-        <p className="text-lg font-semibold">{t("sentTitle")}</p>
-        <p className="text-sm text-muted-foreground">{t("sentDescription", { name: storeName })}</p>
+        <p className="text-body-l font-heavy">{t("sentTitle")}</p>
+        <p className="text-body-m text-muted-foreground">
+          {t("sentDescription", { name: storeName })}
+        </p>
         <Button
           type="button"
           variant="outline"
@@ -110,7 +112,7 @@ export const ContactForm = ({ storeSlug, storeName, phoneField }: ContactFormPro
 
   return (
     <form.AppForm>
-      <form.Form formName="storefront-contact" className="flex flex-col gap-4" noValidate>
+      <form.Form formName="storefront-contact" className="flex flex-col gap-xl" noValidate>
         {inlineError ? (
           <Alert variant="error">
             <AlertCircleIcon />
@@ -118,7 +120,7 @@ export const ContactForm = ({ storeSlug, storeName, phoneField }: ContactFormPro
           </Alert>
         ) : null}
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-xl sm:grid-cols-2">
           <form.AppField name="firstName">
             {(field) => (
               <field.Input
@@ -172,7 +174,7 @@ export const ContactForm = ({ storeSlug, storeName, phoneField }: ContactFormPro
               rows={6}
               maxLength={CONTACT_MESSAGE_MAX_LENGTH}
               placeholder={t("messagePlaceholder")}
-              className="text-base"
+              className="text-body-l"
             />
           )}
         </form.AppField>
@@ -195,7 +197,7 @@ export const ContactForm = ({ storeSlug, storeName, phoneField }: ContactFormPro
           )}
         </form.Field>
 
-        <p className="text-xs text-muted-foreground">{t("privacyNote", { name: storeName })}</p>
+        <p className="text-body-s text-muted-foreground">{t("privacyNote", { name: storeName })}</p>
 
         <Button
           type="submit"

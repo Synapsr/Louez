@@ -33,8 +33,8 @@ const TABS: ProductDetailTab[] = [
 ];
 
 const FLAT_SECTIONS = [
-  "space-y-8",
-  "[&_[data-slot=card]]:rounded-none [&_[data-slot=card]]:bg-transparent [&_[data-slot=card]]:shadow-none",
+  "space-y-[calc(var(--space-xxl)*4/3)]",
+  "[&_[data-slot=card]]:corner-zero [&_[data-slot=card]]:bg-transparent [&_[data-slot=card]]:shadow-none",
   "[&_[data-slot=card-header]]:[--card-padding:0px] [&_[data-slot=card-panel]]:[--card-padding:0px] [&_[data-slot=card-footer]]:[--card-padding:0px]",
   "[&_[data-slot=card-number]]:hidden",
 ].join(" ");
@@ -149,15 +149,15 @@ export const ProductDetailTabs = ({
     tab === "reservations" || showsInventory ? null : (tab as ProductFormSectionKey);
 
   return (
-    <div className="space-y-4 sm:space-y-6">
+    <div className="space-y-xl sm:space-y-xxl">
       {/* The tab strip scrolls sideways on a phone rather than wrapping. The
           pills touch (no gap): with the sidebar open on a tablet the five
           tabs ran 3px past the page. */}
-      <div className="-mx-4 overflow-x-auto border-b px-4 sm:mx-0 sm:px-0">
+      <div className="-mx-xl overflow-x-auto edge-b-s px-xl sm:mx-zero sm:px-zero">
         <Tabs value={tab} onValueChange={(value) => go(value as ProductDetailTab)}>
-          <TabsList variant="underline" className="gap-x-0">
+          <TabsList variant="underline" className="gap-x-zero">
             {TABS.map((key) => (
-              <TabsTab key={key} value={key} className="grow-0 px-3 max-sm:h-11">
+              <TabsTab key={key} value={key} className="grow-0 px-l pointer-coarse:h-11">
                 {labels[key]}
               </TabsTab>
             ))}
@@ -180,7 +180,7 @@ export const ProductDetailTabs = ({
           reservation editor), centred like them. */}
       <div className={cn(FLAT_SECTIONS, HIDE_FORM_SECTION_TITLES, TAB_WIDTH)}>
         {showsInventory ? (
-          <div className="space-y-6">
+          <div className="space-y-xxl">
             {/* How the stock is followed first: the inventory reads by it. */}
             <ProductStockModeSummary
               option={getStockOption({
@@ -194,8 +194,8 @@ export const ProductDetailTabs = ({
                 </Button>
               }
             />
-            <section className="space-y-3" aria-labelledby="product-inventory-title">
-              <h2 id="product-inventory-title" className="flex items-center gap-2 text-base font-semibold">
+            <section className="space-y-l" aria-labelledby="product-inventory-title">
+              <h2 id="product-inventory-title" className="flex items-center gap-m text-body-l font-heavy">
                 {t("detail.inventory.title")}
                 <Badge variant="secondary" size="sm" className="tabular-nums">
                   {inventoryCount}
@@ -220,7 +220,7 @@ export const ProductDetailTabs = ({
               : undefined
           }
           productFootnote={
-            <p className="text-muted-foreground text-xs">
+            <p className="text-muted-foreground text-body-s">
               {t("detail.quickFacts.createdAt")} {formatDate(createdAt, undefined, formatLocale)}
               {" · "}
               {t("detail.quickFacts.updatedAt")} {formatDate(updatedAt, undefined, formatLocale)}

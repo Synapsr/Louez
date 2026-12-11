@@ -15,7 +15,10 @@ export const VoiceTariffChip = ({
 }) => (
   <span
     className={cn(
-      "bg-well text-foreground inline-flex items-center rounded-lg px-2.5 py-1 text-xs font-bold tabular-nums",
+      "inline-flex items-center",
+      "corner-m px-l py-xs",
+      "text-body-s font-heavy tabular-nums",
+      "bg-muted text-foreground",
       className,
     )}
   >

@@ -8,6 +8,7 @@ import { RefreshCw } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@louez/ui";
+import { SegmentedControl, SegmentedControlItem } from "@louez/ui/components/segmented-control";
 import { cn } from "@louez/utils";
 
 import { useAnalyticsTransition } from "./analytics-layout-content";
@@ -73,26 +74,25 @@ export const UnifiedPeriodFilter = ({
   };
 
   return (
-    <div className={cn("flex items-center gap-2", className)}>
+    <div className={cn("flex items-center gap-m", className)}>
       {/* Segmented control (desktop): the chosen period is the white pill of
-          the tabs, ink being kept for actions. */}
-      <div className="bg-muted hidden items-center gap-0.5 rounded-full p-[3px] md:flex">
+          the strip, ink being kept for actions. */}
+      <SegmentedControl
+        aria-label={tStatistics("period")}
+        className="hidden md:inline-grid"
+        value={currentPeriod}
+        onValueChange={handlePeriodChange}
+      >
         {periods.map((period) => (
-          <Button
+          <SegmentedControlItem
             key={period.value}
             data-analytics-period={period.value}
-            size="sm"
-            variant="ghost"
-            className={cn(
-              currentPeriod === period.value &&
-                "bg-card shadow-hairline hover:bg-card active:bg-card",
-            )}
-            onClick={() => handlePeriodChange(period.value)}
+            value={period.value}
           >
             {period.label}
-          </Button>
+          </SegmentedControlItem>
         ))}
-      </div>
+      </SegmentedControl>
 
       {/* Select (mobile) */}
       <Select

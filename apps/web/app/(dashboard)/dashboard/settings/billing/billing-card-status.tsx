@@ -20,7 +20,7 @@ export const BillingCardStatus = ({
         ? `${String(savedCard.expMonth).padStart(2, "0")}/${savedCard.expYear}`
         : null;
     return (
-      <div className="space-y-1">
+      <div className="space-y-xs">
         <p className="font-medium">
           {savedCard.last4
             ? t("saved", {
@@ -32,7 +32,9 @@ export const BillingCardStatus = ({
         {expiry && (
           <p
             className={
-              savedCard.expired ? "text-destructive text-sm" : "text-muted-foreground text-sm"
+              savedCard.expired
+                ? "text-destructive text-body-m"
+                : "text-muted-foreground text-body-m"
             }
           >
             {savedCard.expired ? t("expired", { date: expiry }) : t("expires", { date: expiry })}
@@ -48,5 +50,5 @@ export const BillingCardStatus = ({
     not_needed: t("notNeeded"),
     in_louez: t("inLouez"),
   }[card];
-  return <p className="text-muted-foreground text-sm">{text}</p>;
+  return <p className="text-muted-foreground text-body-m">{text}</p>;
 };

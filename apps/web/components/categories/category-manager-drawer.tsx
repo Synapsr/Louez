@@ -6,7 +6,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ChevronLeft,
   FolderOpen,
-  Loader2,
   MoreHorizontal,
   Pencil,
   Plus,
@@ -43,10 +42,14 @@ import {
   SelectPopup,
   SelectTrigger,
   SelectValue,
+  Spinner,
   Textarea,
   toastManager,
 } from '@louez/ui';
 
+import { Field, FieldControl, FieldError, FieldLabel } from '@louez/ui/components/field';
+
+import { DashboardEmptyState } from '@/components/dashboard/shared/dashboard-empty-state';
 import { DashboardIconTile } from '@/components/dashboard/shared/dashboard-icon-tile';
 import { SearchInput } from '@/components/ui/search-input';
 import {
@@ -334,8 +337,8 @@ export const CategoryManagerDrawer = ({
         <DrawerDescription>{t('categories.description')}</DrawerDescription>
       </DrawerHeader>
       <DrawerPanel>
-        <div className="space-y-4">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="space-y-xl">
+          <div className="flex flex-col gap-l sm:flex-row sm:items-center">
             {/* No "/" shortcut: the page behind keeps its own search's. */}
             <SearchInput
               enableShortcut={false}
@@ -353,63 +356,58 @@ export const CategoryManagerDrawer = ({
             </Button>
           </div>
 
-          <div className="overflow-hidden rounded-xl border">
-            <div className="bg-muted/40 flex items-center justify-between border-b px-4 py-3">
-              <p className="text-sm font-medium">
+          <div className="overflow-hidden corner-l edge-s">
+            <div className="bg-muted flex items-center justify-between edge-b-s px-xl py-l">
+              <p className="text-body-m font-medium">
                 {t('categories.totalCount', { count: categories.length })}
               </p>
               {categoriesQuery.isFetching && (
-                <Loader2 className="text-muted-foreground size-4 animate-spin" />
+                <Spinner className="text-muted-foreground size-4" />
               )}
             </div>
 
             {categoriesQuery.isLoading ? (
-              <div className="flex justify-center py-12">
-                <Loader2 className="text-muted-foreground size-5 animate-spin" />
+              <div className="flex justify-center py-[calc(var(--space-xxl)*2)]">
+                <Spinner className="text-muted-foreground size-5" />
               </div>
             ) : filteredCategories.length === 0 ? (
-              <div className="flex flex-col items-center px-6 py-12 text-center">
-                <FolderOpen className="text-muted-foreground size-10" />
-                <p className="mt-3 font-medium">
-                  {categories.length === 0
-                    ? t('categories.noCategories')
-                    : t('categories.noSearchResults')}
-                </p>
-                {categories.length === 0 ? (
-                  <p className="text-muted-foreground mt-1 max-w-sm text-sm">
-                    {t('categories.emptyDescription')}
-                  </p>
-                ) : (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="mt-4 max-sm:h-11"
-                    onClick={() => setSearch('')}
-                  >
-                    {t('dashboard.products.clearSearch')}
-                  </Button>
-                )}
-              </div>
+              categories.length === 0 ? (
+                <DashboardEmptyState
+                  icon={FolderOpen}
+                  title={t('categories.noCategories')}
+                  description={t('categories.emptyDescription')}
+                />
+              ) : (
+                <DashboardEmptyState
+                  icon={FolderOpen}
+                  description={t('categories.noSearchResults')}
+                  action={
+                    <Button type="button" variant="outline" touch onClick={() => setSearch('')}>
+                      {t('dashboard.products.clearSearch')}
+                    </Button>
+                  }
+                />
+              )
             ) : (
               <div className="divide-y">
                 {filteredCategories.map((category) => (
                   <div
                     key={category.id}
-                    className="flex items-center justify-between gap-4 px-4 py-3"
+                    className="flex items-center justify-between gap-xl px-xl py-l"
                   >
-                    <div className="flex min-w-0 items-center gap-3">
+                    <div className="flex min-w-0 items-center gap-l">
                       {category.imageUrl ? (
                         <img
                           src={category.imageUrl}
                           alt=""
-                          className="size-10 shrink-0 rounded-lg border object-cover"
+                          className="size-10 shrink-0 corner-m edge-s object-cover"
                         />
                       ) : (
                         <DashboardIconTile icon={FolderOpen} />
                       )}
                       <div className="min-w-0">
                         <p className="truncate font-medium">{category.name}</p>
-                        <p className="text-muted-foreground text-sm">
+                        <p className="text-muted-foreground text-body-m">
                           {t('categories.productCount', {
                             count: category.productCount ?? 0,
                           })}
@@ -464,7 +462,8 @@ export const CategoryManagerDrawer = ({
           type="button"
           variant="ghost"
           size="sm"
-          className="-ms-2 self-start text-muted-foreground max-sm:h-11"
+          touch
+          className="-ms-m self-start text-muted-foreground"
           onClick={() => guard(closeForm)}
           disabled={categoryFiles.isUploading}
         >
@@ -483,34 +482,31 @@ export const CategoryManagerDrawer = ({
         </DrawerDescription>
       </DrawerHeader>
       <DrawerPanel>
-        <div className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="category-name">{t('categories.name')}</Label>
-            <Input
-              id="category-name"
-              autoFocus
-              placeholder={t('categories.namePlaceholder')}
-              value={name}
-              aria-invalid={showNameError || undefined}
-              aria-describedby={showNameError ? 'category-name-error' : undefined}
-              onChange={(event) => {
-                setName(event.target.value);
-                setShowNameError(false);
-              }}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') {
-                  event.preventDefault();
-                  void handleSubmit();
-                }
-              }}
+        <div className="space-y-xl">
+          <Field id="category-name" invalid={showNameError}>
+            <FieldLabel>{t('categories.name')}</FieldLabel>
+            <FieldControl
+              render={
+                <Input
+                  autoFocus
+                  placeholder={t('categories.namePlaceholder')}
+                  value={name}
+                  onChange={(event) => {
+                    setName(event.target.value);
+                    setShowNameError(false);
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') {
+                      event.preventDefault();
+                      void handleSubmit();
+                    }
+                  }}
+                />
+              }
             />
-            {showNameError && (
-              <p id="category-name-error" className="text-destructive text-sm">
-                {t('validation.minLength', { min: 2 })}
-              </p>
-            )}
-          </div>
-          <div className="space-y-2">
+            <FieldError>{showNameError ? t('validation.minLength', { min: 2 }) : null}</FieldError>
+          </Field>
+          <div className="space-y-m">
             <Label htmlFor="category-description">
               {t('categories.categoryDescription')}
             </Label>
@@ -534,6 +530,7 @@ export const CategoryManagerDrawer = ({
       </DrawerPanel>
       <DrawerFooter>
         <Button
+          data-dismiss
           type="button"
           variant="outline"
           onClick={finishForm}
@@ -589,14 +586,14 @@ export const CategoryManagerDrawer = ({
 
         {categoryToDelete && (categoryToDelete.productCount ?? 0) > 0 && (
           // The dialog's body slot: its padding, like the header and footer.
-          <AlertDialogPanel className="space-y-3">
-            <p className="text-muted-foreground text-sm">
+          <AlertDialogPanel className="space-y-l">
+            <p className="text-muted-foreground text-body-m">
               {t('categories.deleteConfirm.productsWarning', {
                 count: categoryToDelete.productCount ?? 0,
               })}
             </p>
-            <div className="space-y-2">
-              <p className="text-sm font-medium">
+            <div className="space-y-m">
+              <p className="text-body-m font-medium">
                 {t('categories.deleteConfirm.reassignLabel')}
               </p>
               {/* `items` maps the value to its label: without it the

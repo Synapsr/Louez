@@ -10,23 +10,24 @@ import {
   AlertCircle,
   PenLine,
   Clock,
-  X,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { cn } from '@louez/utils'
-import { Button } from '@louez/ui'
+import { Button, MediaLightbox } from '@louez/ui'
+import {
+  DetailHeader,
+  DetailHeaderActions,
+  DetailHeaderContent,
+  DetailHeaderLeading,
+  DetailHeaderMeta,
+  DetailHeaderTitle,
+} from '@louez/ui/components/page-header'
 import { Badge } from '@louez/ui'
 import {
   Card,
   CardContent,
   CardHeader,
   CardTitle,
-} from '@louez/ui'
-import {
-  Dialog,
-  DialogPopup,
-  DialogHeader,
-  DialogTitle,
 } from '@louez/ui'
 import { formatStoreDate } from '@/lib/utils/store-date'
 import { useFormatLocale } from '@/hooks/use-format-locale'
@@ -67,6 +68,8 @@ interface InspectionViewProps {
   readOnly?: boolean
 }
 
+const DEFAULT_PHOTO_ASPECT_RATIO = 4 / 3
+
 const CONDITION_VARIANTS: Record<ConditionRating, 'success' | 'progress' | 'review' | 'failed'> = {
   excellent: 'success',
   good: 'progress',
@@ -74,10 +77,16 @@ const CONDITION_VARIANTS: Record<ConditionRating, 'success' | 'progress' | 'revi
   damaged: 'failed',
 }
 
-const statusConfig: Record<InspectionStatus, { icon: typeof CheckCircle2; color: string }> = {
-  draft: { icon: Clock, color: 'text-warning-ink' },
-  completed: { icon: CheckCircle2, color: 'text-success' },
-  signed: { icon: PenLine, color: 'text-success' },
+const STATUS_ICONS: Record<InspectionStatus, typeof CheckCircle2> = {
+  draft: Clock,
+  completed: CheckCircle2,
+  signed: PenLine,
+}
+
+const STATUS_ICON_CLASSES: Record<InspectionStatus, string> = {
+  draft: 'text-warning-ink',
+  completed: 'text-success',
+  signed: 'text-success',
 }
 
 export function InspectionView({
@@ -89,58 +98,84 @@ export function InspectionView({
 }: InspectionViewProps) {
   const router = useRouter()
   const t = useTranslations('dashboard.settings.inspection')
+  const tCommon = useTranslations('common')
   const { intl: formatLocale } = useFormatLocale()
   const timezone = useStoreTimezone()
-  const [previewPhoto, setPreviewPhoto] = useState<InspectionPhoto | null>(null)
+  // `viewer` outlives `isViewerOpen`: the closing animation flies back to the
+  // thumbnail of the photo on screen.
+  const [viewer, setViewer] = useState<{ photos: InspectionPhoto[]; index: number } | null>(null)
+  const [isViewerOpen, setIsViewerOpen] = useState(false)
+  const [aspectRatios, setAspectRatios] = useState<Record<string, number>>({})
+  const thumbnailsRef = useRef(new Map<string, HTMLElement>())
 
-  const StatusIcon = statusConfig[inspection.status].icon
+  const resolveViewerSource = useCallback(
+    (_index: number, photo: InspectionPhoto) => thumbnailsRef.current.get(photo.id) ?? null,
+    []
+  )
+
+  const getViewerAspectRatio = useCallback(
+    (photo: InspectionPhoto) => aspectRatios[photo.url] ?? DEFAULT_PHOTO_ASPECT_RATIO,
+    [aspectRatios]
+  )
+
+  const rememberAspectRatio = (url: string, node: HTMLImageElement) => {
+    if (!node.naturalWidth || !node.naturalHeight) return
+    setAspectRatios((current) =>
+      current[url] ? current : { ...current, [url]: node.naturalWidth / node.naturalHeight }
+    )
+  }
+
+  const StatusIcon = STATUS_ICONS[inspection.status]
   const totalPhotos = inspection.items.reduce((sum, item) => sum + item.photos.length, 0)
 
   return (
-    <div className="-mx-4 -mt-6 -mb-6 sm:-mx-6 lg:-mx-8 flex min-h-[calc(100dvh-3.5rem)] flex-col lg:min-h-dvh">
-      {/* Header */}
-      <div className="sticky top-0 z-10 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-        <div className="mx-auto max-w-2xl px-4 py-3 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8 shrink-0"
-                disabled={readOnly}
-                onClick={() => router.push(`/dashboard/reservations/${reservationId}`)}
-              >
-                <ArrowLeft className="h-4 w-4" />
-                <span className="sr-only">{t('wizard.back')}</span>
-              </Button>
-              <div>
-                <h1 className="text-sm font-semibold">
-                  {t(`wizard.${inspection.type}Inspection`)}
-                </h1>
-                <p className="text-xs text-muted-foreground">
-                  {t('wizard.reservation')} #{reservationNumber}
-                </p>
-              </div>
-            </div>
-            <Button variant="outline" disabled={readOnly} render={readOnly ? undefined : <a href={`/api/inspections/${inspection.id}/report`} download />}>
-                <Download className="mr-2 h-4 w-4" />
-                {t('card.downloadPdf')}
+    <div className={cn(
+      'flex min-h-[calc(100dvh-3.5rem)] flex-col',
+      '-mx-xl -mt-xxl -mb-xxl',
+      'sm:-mx-xxl lg:-mx-[calc(var(--space-xxl)*4/3)] lg:min-h-dvh',
+    )}>
+      {/* Header: full width, its content on the page's column. */}
+      <DetailHeader sticky compact className="z-10 py-zero">
+        <div className="mx-auto flex w-full min-w-0 max-w-2xl items-center gap-l px-xl py-l sm:px-xxl lg:px-[calc(var(--space-xxl)*4/3)]">
+          <DetailHeaderLeading>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              disabled={readOnly}
+              onClick={() => router.push(`/dashboard/reservations/${reservationId}`)}
+            >
+              <ArrowLeft className="h-4 w-4" />
+              <span className="sr-only">{t('wizard.back')}</span>
             </Button>
-          </div>
+          </DetailHeaderLeading>
+          <DetailHeaderContent className="space-y-zero">
+            <DetailHeaderTitle>
+              {t(`wizard.${inspection.type}Inspection`)}
+            </DetailHeaderTitle>
+            <DetailHeaderMeta className="text-body-s">
+              {t('wizard.reservation')} #{reservationNumber}
+            </DetailHeaderMeta>
+          </DetailHeaderContent>
+          <DetailHeaderActions>
+            <Button variant="outline" disabled={readOnly} render={readOnly ? undefined : <a href={`/api/inspections/${inspection.id}/report`} download />}>
+              <Download className="mr-m h-4 w-4" />
+              {t('card.downloadPdf')}
+            </Button>
+          </DetailHeaderActions>
         </div>
-      </div>
+      </DetailHeader>
 
       {/* Content */}
       <div className="flex-1 overflow-auto">
-        <div className="mx-auto max-w-2xl px-4 py-6 sm:px-6 lg:px-8 space-y-6">
+        <div className="mx-auto max-w-2xl px-xl py-xxl sm:px-xxl lg:px-[calc(var(--space-xxl)*4/3)] space-y-xxl">
           {/* Status Card */}
           <Card data-demo-target="inspection-result">
-            <CardContent className="p-4">
+            <CardContent className="p-xl">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-l">
                   <div
                     className={cn(
-                      'flex h-10 w-10 items-center justify-center rounded-full',
+                      'flex h-10 w-10 items-center justify-center corner-full',
                       inspection.hasDamage
                         ? 'bg-destructive/10'
                         : 'bg-success/12'
@@ -150,7 +185,7 @@ export function InspectionView({
                       <AlertCircle className="h-5 w-5 text-destructive" />
                     ) : (
                       <StatusIcon
-                        className={cn('h-5 w-5', statusConfig[inspection.status].color)}
+                        className={cn('h-5 w-5', STATUS_ICON_CLASSES[inspection.status])}
                       />
                     )}
                   </div>
@@ -160,7 +195,7 @@ export function InspectionView({
                         ? t('wizard.damageDetected')
                         : t(`status.${inspection.status}`)}
                     </p>
-                    <p className="text-sm text-muted-foreground">
+                    <p className="text-body-m text-muted-foreground">
                       {formatStoreDate(
                         new Date(inspection.createdAt),
                         timezone,
@@ -178,24 +213,24 @@ export function InspectionView({
           </Card>
 
           {/* Summary Stats */}
-          <div className="grid grid-cols-3 gap-3">
-            <div className="rounded-xl border p-3 text-center">
-              <p className="text-2xl font-bold text-primary">{inspection.items.length}</p>
-              <p className="text-xs text-muted-foreground">{t('summary.totalItems')}</p>
+          <div className="grid grid-cols-3 gap-l">
+            <div className="corner-l edge-s p-l text-center">
+              <p className="text-body-xxl font-heavy text-primary">{inspection.items.length}</p>
+              <p className="text-body-s text-muted-foreground">{t('summary.totalItems')}</p>
             </div>
-            <div className="rounded-xl border p-3 text-center">
-              <p className="text-2xl font-bold text-primary">{totalPhotos}</p>
-              <p className="text-xs text-muted-foreground">{t('summary.photos')}</p>
+            <div className="corner-l edge-s p-l text-center">
+              <p className="text-body-xxl font-heavy text-primary">{totalPhotos}</p>
+              <p className="text-body-s text-muted-foreground">{t('summary.photos')}</p>
             </div>
             <div
               className={cn(
-                'rounded-xl border p-3 text-center',
+                'corner-l edge-s p-l text-center',
                 inspection.hasDamage && 'border-destructive/30 bg-destructive/10'
               )}
             >
               <p
                 className={cn(
-                  'text-2xl font-bold',
+                  'text-body-xxl font-heavy',
                   inspection.hasDamage ? 'text-destructive' : 'text-success'
                 )}
               >
@@ -203,7 +238,7 @@ export function InspectionView({
               </p>
               <p
                 className={cn(
-                  'text-xs',
+                  'text-body-s',
                   inspection.hasDamage ? 'text-destructive' : 'text-muted-foreground'
                 )}
               >
@@ -214,11 +249,11 @@ export function InspectionView({
 
           {/* Details */}
           <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base">{t('sections.inspectionDetails')}</CardTitle>
+            <CardHeader className="pb-l">
+              <CardTitle className="text-body-l">{t('sections.inspectionDetails')}</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-3">
-              <div className="grid grid-cols-2 gap-4 text-sm">
+            <CardContent className="space-y-l">
+              <div className="grid grid-cols-2 gap-xl text-body-m">
                 <div>
                   <p className="text-muted-foreground">{t('parties.customer')}</p>
                   <p className="font-medium">{customerName}</p>
@@ -234,12 +269,12 @@ export function InspectionView({
           </Card>
 
           {/* Items */}
-          <div className="space-y-3">
-            <h3 className="font-semibold">{t('sections.equipment')}</h3>
+          <div className="space-y-l">
+            <h3 className="font-heavy">{t('sections.equipment')}</h3>
             {inspection.items.map((item) => (
               <Card key={item.id}>
-                <CardContent className="p-4">
-                  <div className="flex items-center justify-between mb-3">
+                <CardContent className="p-xl">
+                  <div className="flex items-center justify-between mb-l">
                     <span className="font-medium">{item.productName}</span>
                     <Badge variant={CONDITION_VARIANTS[item.condition]}>
                       {t(`conditions.${item.condition}`)}
@@ -247,22 +282,34 @@ export function InspectionView({
                   </div>
 
                   {item.notes && (
-                    <p className="text-sm text-muted-foreground mb-3">{item.notes}</p>
+                    <p className="text-body-m text-muted-foreground mb-l">{item.notes}</p>
                   )}
 
                   {item.photos.length > 0 && (
-                    <div className="grid grid-cols-4 gap-2">
-                      {item.photos.map((photo) => (
+                    <div className="grid grid-cols-4 gap-m">
+                      {item.photos.map((photo, photoIndex) => (
                         <button
                           key={photo.id}
                           type="button"
-                          onClick={() => setPreviewPhoto(photo)}
-                          className="aspect-square rounded-lg overflow-hidden border hover:ring-2 hover:ring-primary transition-all"
+                          ref={(node) => {
+                            if (node) thumbnailsRef.current.set(photo.id, node)
+                            else thumbnailsRef.current.delete(photo.id)
+                          }}
+                          onClick={() => {
+                            setViewer({ photos: item.photos, index: photoIndex })
+                            setIsViewerOpen(true)
+                          }}
+                          className="aspect-square corner-m overflow-hidden edge-s hover:ring-2 hover:ring-primary transition-all"
                         >
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
                             src={photo.thumbnailUrl || photo.url}
                             alt=""
+                            onLoad={
+                              photo.thumbnailUrl
+                                ? undefined
+                                : (event) => rememberAspectRatio(photo.url, event.currentTarget)
+                            }
                             className="h-full w-full object-cover"
                           />
                         </button>
@@ -271,7 +318,7 @@ export function InspectionView({
                   )}
 
                   {item.photos.length === 0 && (
-                    <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                    <div className="flex items-center gap-xs text-body-s text-muted-foreground">
                       <Camera className="h-3 w-3" />
                       {t('comparison.noPhotos')}
                     </div>
@@ -284,11 +331,11 @@ export function InspectionView({
           {/* Global Notes */}
           {inspection.notes && (
             <Card>
-              <CardHeader className="pb-3">
-                <CardTitle className="text-base">{t('sections.notes')}</CardTitle>
+              <CardHeader className="pb-l">
+                <CardTitle className="text-body-l">{t('sections.notes')}</CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-sm">{inspection.notes}</p>
+                <p className="text-body-m">{inspection.notes}</p>
               </CardContent>
             </Card>
           )}
@@ -296,11 +343,11 @@ export function InspectionView({
           {/* Signature */}
           {inspection.customerSignature && (
             <Card>
-              <CardHeader className="pb-3">
-                <CardTitle className="text-base">{t('sections.signature')}</CardTitle>
+              <CardHeader className="pb-l">
+                <CardTitle className="text-body-l">{t('sections.signature')}</CardTitle>
               </CardHeader>
-              <CardContent className="space-y-3">
-                <div className="rounded-lg border bg-white p-4">
+              <CardContent className="space-y-l">
+                <div className="corner-m edge-s bg-white p-xl">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={inspection.customerSignature}
@@ -309,7 +356,7 @@ export function InspectionView({
                   />
                 </div>
                 {inspection.signedAt && (
-                  <p className="text-xs text-muted-foreground text-center">
+                  <p className="text-body-s text-muted-foreground text-center">
                     {t('signature.signedAt')}:{' '}
                     {formatStoreDate(
                       new Date(inspection.signedAt),
@@ -325,38 +372,44 @@ export function InspectionView({
         </div>
       </div>
 
-      {/* Photo Preview Dialog */}
-      <Dialog modal={!readOnly} open={!!previewPhoto} onOpenChange={() => setPreviewPhoto(null)}>
-        <DialogPopup initialFocus={readOnly ? false : undefined} finalFocus={readOnly ? false : undefined} className="max-w-2xl p-0">
-          <DialogHeader className="sr-only">
-            <DialogTitle>{t('wizard.photoPreview')}</DialogTitle>
-          </DialogHeader>
-          {previewPhoto && (
-            <div className="relative">
-              <div className="relative aspect-[4/3] w-full bg-black">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={previewPhoto.url}
-                  alt=""
-                  className="h-full w-full object-contain"
-                />
-              </div>
-              {previewPhoto.caption && (
-                <div className="p-4 bg-background">
-                  <p className="text-sm text-muted-foreground">{previewPhoto.caption}</p>
-                </div>
-              )}
-              <button
-                type="button"
-                onClick={() => setPreviewPhoto(null)}
-                className="absolute right-4 top-4 rounded-full bg-black/50 p-2 text-white transition-colors hover:bg-black/70"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
+      {/* Photo viewer */}
+      {viewer && (
+        <MediaLightbox
+          items={viewer.photos}
+          initialIndex={viewer.index}
+          open={isViewerOpen}
+          getItemKey={(photo) => photo.id}
+          getAspectRatio={getViewerAspectRatio}
+          resolveSource={resolveViewerSource}
+          onOpenChange={(next) => {
+            if (!next) setIsViewerOpen(false)
+          }}
+          onClosed={() => setViewer(null)}
+          labels={{
+            dialog: t('wizard.photoPreview'),
+            close: tCommon('close'),
+            previous: tCommon('previous'),
+            next: tCommon('next'),
+          }}
+          renderItem={({ item }) => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={item.url}
+              alt=""
+              draggable={false}
+              onLoad={(event) => rememberAspectRatio(item.url, event.currentTarget)}
+              className="h-full w-full object-contain"
+            />
           )}
-        </DialogPopup>
-      </Dialog>
+          renderToolbar={({ item }) =>
+            item.caption ? (
+              <p className="corner-m bg-background px-xl py-m text-body-m text-muted-foreground">
+                {item.caption}
+              </p>
+            ) : null
+          }
+        />
+      )}
     </div>
   )
 }

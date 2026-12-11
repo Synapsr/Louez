@@ -7,6 +7,12 @@ import { useTranslations } from "next-intl";
 
 import type { AiVisibilityView } from "@louez/api/contracts/ai-visibility";
 import { Alert, AlertDescription } from "@louez/ui";
+import {
+  PageHeader,
+  PageHeaderContent,
+  PageHeaderDescription,
+  PageHeaderTitle,
+} from "@louez/ui/components/page-header";
 
 import { ChecklistCard } from "@/components/dashboard/shared/checklist-card";
 import { visibilityQueries } from "@/lib/queries/visibility.queries";
@@ -55,11 +61,13 @@ export const AiVisibilityOverview = ({
   }, [analytics, initialView]);
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">{t("title")}</h1>
-        <p className="text-muted-foreground mt-1">{t("description")}</p>
-      </div>
+    <div className="mx-auto max-w-3xl space-y-xxl">
+      <PageHeader>
+        <PageHeaderContent>
+          <PageHeaderTitle>{t("title")}</PageHeaderTitle>
+          <PageHeaderDescription>{t("description")}</PageHeaderDescription>
+        </PageHeaderContent>
+      </PageHeader>
 
       {!indexingEnabled && (
         <Alert variant="warning">
@@ -69,7 +77,7 @@ export const AiVisibilityOverview = ({
 
       {/* The same models as « Se faire connaître » (a checklist, one list of
           figures), in one column: the page holds little. */}
-      <div className="space-y-6">
+      <div className="space-y-xxl">
         <ChecklistCard done={readyCount} heading={t("readiness.title")} total={itemCount}>
           {view.readiness.map((item, index) => (
             <AiReadinessRow

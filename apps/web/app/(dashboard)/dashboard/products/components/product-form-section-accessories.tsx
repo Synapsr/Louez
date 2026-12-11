@@ -9,6 +9,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@louez/ui';
+import { FieldError } from '@louez/ui/components/field';
 import { PuzzleIcon } from '@louez/ui/icons';
 
 import {
@@ -46,7 +47,7 @@ export function ProductFormSectionAccessories({
 
   const header = (showDescription: boolean) => (
     <CardHeader>
-      <CardTitle className="flex items-center gap-2">
+      <CardTitle className="flex items-center gap-m">
         <ProductFormCardNumber value={4} />
         {t('accessories')}
       </CardTitle>
@@ -66,12 +67,12 @@ export function ProductFormSectionAccessories({
               description={t('noAccessoriesHint')}
             />
           ) : (
-            <div className="flex flex-col items-center justify-center py-8 text-center">
-              <div className="bg-muted mb-3 rounded-full p-3">
+            <div className="flex flex-col items-center justify-center py-[calc(var(--space-xxl)*4/3)] text-center">
+              <div className="bg-muted mb-l corner-full p-l">
                 <PuzzleIcon className="text-muted-foreground h-6 w-6" />
               </div>
-              <p className="text-sm font-medium">{t('noAccessoriesAvailable')}</p>
-              <p className="text-muted-foreground mt-1 max-w-[260px] text-sm">
+              <p className="text-body-m font-medium">{t('noAccessoriesAvailable')}</p>
+              <p className="text-muted-foreground mt-xs max-w-[260px] text-body-m">
                 {t('noAccessoriesHint')}
               </p>
             </div>
@@ -103,9 +104,9 @@ export function ProductFormSectionAccessories({
                 emptyPresentation={asTab ? 'page' : 'line'}
               />
               {field.state.meta.errors.length > 0 && (
-                <p className="text-destructive text-sm font-medium">
+                <FieldError className="font-medium">
                   {getFieldError(field.state.meta.errors[0])}
-                </p>
+                </FieldError>
               )}
             </CardContent>
           </Card>

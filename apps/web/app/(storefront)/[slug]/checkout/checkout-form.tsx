@@ -481,10 +481,10 @@ export const CheckoutForm = ({
         serverError &&
         serverErrorMessage &&
         serverError.message !== STORE_NOT_ACCEPTING_RESERVATIONS_ERROR && (
-          <Alert variant="error" className="mb-4">
+          <Alert variant="error" className="mb-xl">
             <AlertCircle />
             <AlertTitle>{t("submitError.title")}</AlertTitle>
-            <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+            <AlertDescription className="flex flex-wrap items-center justify-between gap-m">
               <span>{serverErrorMessage}</span>
               {serverError.step !== stepFlow.currentStep && (
                 <Button

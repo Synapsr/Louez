@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 
 import { usePricingNow } from "@/hooks/use-pricing-now";
 import { Badge, Button, Input, Label, Tooltip, TooltipContent, TooltipTrigger } from "@louez/ui";
+import { FieldError } from "@louez/ui/components/field";
 import { applyProductPromotion, cn, getProductPromotionStatus } from "@louez/utils";
 
 import { useFormatMoney } from "@/hooks/use-format-money";
@@ -57,7 +58,7 @@ export const ProductPromotionField = ({
     // A blue link, as « Ajouter une remise » in the reservation form: an
     // optional extra, set apart from the fields by the rule above it.
     return (
-      <div className="border-t pt-2.5">
+      <div className="edge-t-s pt-l">
         <Button
           type="button"
           variant="ghost"
@@ -66,7 +67,8 @@ export const ProductPromotionField = ({
             setJustAdded(true);
             form.setFieldValue("promotion", { percentage: 0, startsOn: null, endsOn: null });
           }}
-          className="text-primary-ink hover:text-primary-ink -ml-2.5 h-7 text-sm max-sm:h-11"
+          touch
+          className="text-primary-ink hover:text-primary-ink -ml-l h-7 text-body-m"
         >
           <Plus data-slot="icon" className="size-4" />
           {t("add")}
@@ -99,20 +101,24 @@ export const ProductPromotionField = ({
     <div
       // A stone well (Outremer is kept for what is chosen): the offer stands
       // out from the plain fields around it, the white inputs pop on it.
-      className="bg-muted flex flex-col gap-4 rounded-xl p-4"
+      className="bg-muted flex flex-col gap-xl corner-l p-xl"
       data-slot="product-promotion-field"
     >
       {/* Header, as the card's own (« Tarification »): title, whether it
           applies today, the bin, and what it does as the subtitle. */}
-      <div className="flex flex-col gap-1.5">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-col gap-s">
+        <div className="flex items-center gap-m">
           <span
             aria-hidden
-            className="bg-muted text-foreground flex size-7 shrink-0 items-center justify-center rounded-lg"
+            className={cn(
+              "flex size-7 shrink-0 items-center justify-center",
+              "corner-m",
+              "bg-muted text-foreground",
+            )}
           >
             <BadgePercent className="size-4" />
           </span>
-          <p className="text-lg leading-none font-semibold">{t("title")}</p>
+          <p className="text-body-l leading-none font-heavy">{t("title")}</p>
           {(status === "active" || status === "scheduled" || status === "expired") && (
             <Badge variant={PROMOTION_STATUS_VARIANTS[status]} size="sm">
               {t(status)}
@@ -126,7 +132,8 @@ export const ProductPromotionField = ({
                   type="button"
                   variant="destructive"
                   size="icon-sm"
-                  className="-me-1.5 ms-auto max-sm:size-11"
+                  touch
+                  className="-me-s ms-auto"
                   disabled={disabled}
                   aria-label={t("remove")}
                   onClick={() => {
@@ -141,15 +148,15 @@ export const ProductPromotionField = ({
             <TooltipContent>{t("remove")}</TooltipContent>
           </Tooltip>
         </div>
-        <p id="promotion-description" className="text-muted-foreground text-sm">
+        <p id="promotion-description" className="text-muted-foreground text-body-m">
           {t("description")}
         </p>
       </div>
 
       {/* As « Prix forfaitaire | Caution » above it: the reduction, and what
           the customer pays meanwhile — the current price until one is typed. */}
-      <div className="grid items-start gap-4 sm:grid-cols-2">
-        <div className="flex min-w-0 flex-col gap-2">
+      <div className="grid items-start gap-xl sm:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-m">
           <Label htmlFor="product-promotion-percentage">{t("reduction")}</Label>
           <div className="relative">
             <Input
@@ -166,7 +173,7 @@ export const ProductPromotionField = ({
                 invalidPercentage ? "promotion-percentage-error" : "promotion-description"
               }
               disabled={disabled}
-              className="pr-8 tabular-nums"
+              className="pr-[calc(var(--space-xxl)*4/3)] tabular-nums"
               onChange={(event) => {
                 if (!/^\d*$/.test(event.target.value)) return;
                 form.setFieldValue("promotion", {
@@ -180,7 +187,7 @@ export const ProductPromotionField = ({
             </span>
           </div>
           {/* Shortcuts under the field: one click fills it, the one in force stays marked. */}
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-s">
             {PERCENTAGE_SHORTCUTS.map((value) => (
               <button
                 key={value}
@@ -189,7 +196,13 @@ export const ProductPromotionField = ({
                 aria-pressed={promotion.percentage === value}
                 onClick={() => form.setFieldValue("promotion", { ...promotion, percentage: value })}
                 className={cn(
-                  "h-7 rounded-full border px-2.5 text-xs font-medium tabular-nums transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/24 disabled:pointer-events-none disabled:opacity-64 max-sm:h-9 max-sm:px-3 max-sm:text-sm",
+                  "h-7",
+                  "corner-full edge-s px-l",
+                  "text-body-s font-medium tabular-nums",
+                  "transition-colors outline-none",
+                  "focus-visible:ring-[3px] focus-visible:ring-ring/24",
+                  "disabled:pointer-events-none disabled:opacity-64",
+                  "max-sm:h-9 max-sm:px-l max-sm:text-body-m",
                   promotion.percentage === value
                     ? "border-primary bg-primary/10 text-primary"
                     : "border-input bg-background text-muted-foreground hover:text-foreground",
@@ -200,18 +213,16 @@ export const ProductPromotionField = ({
             ))}
           </div>
           {invalidPercentage && (
-            <p id="promotion-percentage-error" className="text-sm text-destructive">
-              {t("invalidPercentage")}
-            </p>
+            <FieldError id="promotion-percentage-error">{t("invalidPercentage")}</FieldError>
           )}
         </div>
-        <div className="flex min-w-0 flex-col gap-2">
+        <div className="flex min-w-0 flex-col gap-m">
           {/* Same label look as « Réduction »; it names a read-out, not a field. */}
           <Label render={<span />}>{t("discountedPrice")}</Label>
           <p
             aria-live="polite"
             className={cn(
-              "flex min-h-9 items-center gap-2 text-sm tabular-nums",
+              "flex min-h-9 items-center gap-m text-body-m tabular-nums",
               // An ended offer no longer changes the price: keep the figure, drop its weight.
               status === "expired" && "opacity-50",
             )}
@@ -220,7 +231,7 @@ export const ProductPromotionField = ({
               <>
                 <s className="text-muted-foreground">{formatMoney(basePrice, { currency })}</s>
                 <span aria-hidden className="text-muted-foreground">→</span>
-                <span className="text-base font-semibold">
+                <span className="text-body-l font-heavy">
                   {formatMoney(preview.subtotal, { currency })}
                 </span>
               </>
@@ -235,7 +246,7 @@ export const ProductPromotionField = ({
 
       {/* When it runs, as a sentence: « Début · Immédiatement », « Fin · Sans
           date de fin » until changed. */}
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-m">
         <ProductPromotionDateChips
           promotion={promotion}
           timezone={timezone}
@@ -243,7 +254,7 @@ export const ProductPromotionField = ({
           invalid={invalidDates}
           onChange={(next) => form.setFieldValue("promotion", next)}
         />
-        {invalidDates && <p className="text-sm text-destructive">{t("invalidDates")}</p>}
+        {invalidDates && <FieldError>{t("invalidDates")}</FieldError>}
       </div>
 
     </div>

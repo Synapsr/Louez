@@ -2,12 +2,18 @@
 
 import { useFieldContext, getFieldError } from '@/hooks/form/form-context'
 import {
-  Label,
   Select,
   SelectContent,
   SelectTrigger,
   SelectValue,
 } from '@louez/ui'
+import {
+  Field,
+  FieldControl,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from '@louez/ui/components/field'
 
 export function FormSelect({
   label,
@@ -32,25 +38,22 @@ export function FormSelect({
 }) {
   const field = useFieldContext<string>()
   const errors = field.state.meta.errors
+  const error = errors[0]
   // The trigger is a combobox: it takes its name from the visible label, not
-  // from <label for>, and reads the hint and the error with it (audit AA 2026-11-30).
+  // from <label for>; the Field has it read the hint and the error with it
+  // (audit AA 2026-11-30).
   const labelId = label ? `${field.name}-label` : undefined
-  const descriptionId = description ? `${field.name}-description` : undefined
-  const errorId = errors.length > 0 ? `${field.name}-error` : undefined
-  const describedBy =
-    [descriptionId, errorId].filter(Boolean).join(' ') || undefined
 
   return (
-    <div className="grid content-start gap-2">
+    <Field
+      id={field.name}
+      invalid={errors.length > 0}
+      className="grid content-start gap-m"
+    >
       {label && (
-        <Label
-          id={labelId}
-          htmlFor={field.name}
-          helper={labelHelper}
-          data-error={errors.length > 0}
-        >
+        <FieldLabel id={labelId} helper={labelHelper}>
           {label}
-        </Label>
+        </FieldLabel>
       )}
       <Select
         items={items}
@@ -59,27 +62,17 @@ export function FormSelect({
         }}
         value={field.state.value || null}
       >
-        <SelectTrigger
-          id={field.name}
-          aria-labelledby={labelId}
-          aria-describedby={describedBy}
-          aria-invalid={errors.length > 0 || undefined}
-          className={className}
-        >
-          <SelectValue placeholder={placeholder} />
-        </SelectTrigger>
+        <FieldControl
+          render={
+            <SelectTrigger aria-labelledby={labelId} className={className}>
+              <SelectValue placeholder={placeholder} />
+            </SelectTrigger>
+          }
+        />
         <SelectContent>{children}</SelectContent>
       </Select>
-      {description && (
-        <p id={descriptionId} className="text-muted-foreground text-sm">
-          {description}
-        </p>
-      )}
-      {errors.length > 0 && (
-        <p id={errorId} className="text-destructive text-sm">
-          {getFieldError(errors[0])}
-        </p>
-      )}
-    </div>
+      {description && <FieldDescription>{description}</FieldDescription>}
+      <FieldError>{error ? getFieldError(error) : null}</FieldError>
+    </Field>
   )
 }

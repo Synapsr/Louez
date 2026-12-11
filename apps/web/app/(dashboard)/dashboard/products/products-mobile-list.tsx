@@ -55,7 +55,7 @@ export const ProductsMobileList = ({
               sizes="48px"
               containerClassName="size-12 shrink-0"
             />
-            <div className="min-w-0 flex-1 space-y-1">
+            <div className="min-w-0 flex-1 space-y-xs">
               <Link
                 {...getLinkProps(product)}
                 data-product-open={product.id}
@@ -63,7 +63,7 @@ export const ProductsMobileList = ({
               >
                 {product.name}
               </Link>
-              <p className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm">
+              <p className="text-muted-foreground flex flex-wrap items-center gap-x-s gap-y-xs text-body-m">
                 <span className="font-medium text-foreground tabular-nums">
                   <span className="sr-only">{t('price')} : </span>
                   {formatPrice(product.price)}
@@ -108,14 +108,17 @@ const SortableItem = ({
     <li
       ref={canReorder ? ref : undefined}
       className={cn(
-        'has-[a:focus-visible]:bg-well active:bg-well relative flex items-center gap-3 py-2.5 ps-3 pe-1 transition-colors',
-        canReorder && 'ps-1',
+        'relative flex items-center gap-l',
+        'py-l ps-l pe-xs',
+        'transition-colors',
+        'has-[a:focus-visible]:bg-muted active:bg-muted',
+        canReorder && 'ps-xs',
         isDragging && 'z-30 bg-background shadow-raised',
       )}
     >
       {canReorder && (
         // Above the link that covers the card, so a press here never opens it.
-        <ProductDragHandle handleRef={handleRef} className="relative z-10 -me-2 size-8 shrink-0 text-muted-foreground/85" />
+        <ProductDragHandle handleRef={handleRef} className="relative z-10 -me-m size-8 shrink-0 text-muted-foreground/85" />
       )}
       {children}
     </li>

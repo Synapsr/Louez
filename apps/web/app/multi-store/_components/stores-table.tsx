@@ -2,9 +2,18 @@
 
 import { useRouter } from 'next/navigation'
 import { useLocale } from 'next-intl'
-import { Badge, Button } from '@louez/ui'
+import {
+  Badge,
+  Button,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@louez/ui'
 import { Avatar, AvatarFallback, AvatarImage } from '@louez/ui'
-import { StoreIcon, TrendingDownSolidIcon, TrendingUpSolidIcon } from '@louez/ui/icons'
+import { StoreIcon } from '@louez/ui/icons'
 import { formatCurrency } from '@louez/utils'
 import {
   ExternalLink,
@@ -14,10 +23,11 @@ import {
   Zap,
 } from 'lucide-react'
 import { DashboardSectionCard } from '@/components/dashboard/shared/dashboard-section-card'
+import { DashboardTrendBadge } from '@/components/dashboard/shared/dashboard-trend-badge'
 import { useInstanceConfig } from '@/components/instance-provider'
 import type { StorePerformance } from '@/lib/dashboard/multi-store-metrics'
 import { setCurrentStoreAction } from '../actions'
-import { formatCount, formatTrendPercent } from './format'
+import { formatCount } from './format'
 
 interface StoresTableProps {
   stores: StorePerformance[]
@@ -47,23 +57,9 @@ function PlanBadge({ planSlug, planName }: { planSlug: string; planName: string 
   const config = PLAN_BADGES[planSlug] || PLAN_BADGES.pay_as_you_go
 
   return (
-    <Badge variant={config.variant} className="max-w-full max-sm:text-xs">
+    <Badge variant={config.variant} className="max-w-full max-sm:text-body-s">
       {config.icon}
       <span className="truncate">{planName}</span>
-    </Badge>
-  )
-}
-
-function ChangeIndicator({ change }: { change: number }) {
-  const locale = useLocale()
-
-  return (
-    <Badge
-      variant={change > 0 ? 'success' : change < 0 ? 'failed' : 'expired'}
-      className="gap-0.5 tabular-nums"
-    >
-      {change > 0 ? <TrendingUpSolidIcon /> : change < 0 ? <TrendingDownSolidIcon /> : null}
-      {formatTrendPercent(change, locale)}
     </Badge>
   )
 }
@@ -85,42 +81,38 @@ export function StoresTable({ stores, translations, limitsMap = {}, readOnly = f
     <DashboardSectionCard title={translations.title} icon={StoreIcon} accent="primary">
       {/* Phones: the plan moves under the store name and the amounts tighten,
           so every remaining column fits without sideways scrolling. */}
-      <div className="-mx-1 overflow-x-auto px-1">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b text-left">
-              <th className="h-10 px-2 pl-0 font-medium">{translations.store}</th>
+      <div className="-mx-xs overflow-x-auto px-xs">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{translations.store}</TableHead>
               {billingEnabled && (
-                <th className="hidden h-10 px-2 font-medium sm:table-cell">{translations.plan}</th>
+                <TableHead className="hidden sm:table-cell">{translations.plan}</TableHead>
               )}
-              <th className="h-10 px-2 text-right font-medium whitespace-nowrap">{translations.revenue}</th>
-              <th className="hidden h-10 px-2 text-right font-medium whitespace-nowrap sm:table-cell">{translations.reservations}</th>
-              <th className="hidden h-10 px-2 text-right font-medium whitespace-nowrap md:table-cell">{translations.customers}</th>
-              <th className="h-10 px-2 pr-0 text-right font-medium"></th>
-            </tr>
-          </thead>
-          <tbody className="divide-y">
+              <TableHead className="text-right">{translations.revenue}</TableHead>
+              <TableHead className="hidden text-right sm:table-cell">{translations.reservations}</TableHead>
+              <TableHead className="hidden text-right md:table-cell">{translations.customers}</TableHead>
+              <TableHead className="text-right"></TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {stores.map((store) => (
-              <tr
-                key={store.storeId}
-                data-demo-store={store.storeId}
-                className="group hover:bg-muted/50 transition-colors"
-              >
-                <td className="w-full max-w-0 py-3 pr-2">
-                  <div className="flex items-center gap-2.5 sm:gap-3">
+              <TableRow key={store.storeId} data-demo-store={store.storeId}>
+                <TableCell className="w-full max-w-0">
+                  <div className="flex items-center gap-l sm:gap-l">
                     <Avatar className="size-8 shrink-0 sm:size-9">
                       <AvatarImage src={store.logoUrl || undefined} alt={store.storeName} />
-                      <AvatarFallback className="bg-primary/10 text-primary-ink text-xs font-semibold">
+                      <AvatarFallback className="bg-primary/10 text-primary-ink text-body-s font-heavy">
                         {store.storeName.slice(0, 2).toUpperCase()}
                       </AvatarFallback>
                     </Avatar>
-                    <div className="min-w-0 space-y-1">
-                      <div className="flex min-w-0 items-center gap-1.5">
+                    <div className="min-w-0 space-y-xs">
+                      <div className="flex min-w-0 items-center gap-s">
                         <span className="truncate font-medium" title={store.storeName}>
                           {store.storeName}
                         </span>
                         {limitsMap[store.storeId] && (
-                          <AlertTriangle className="text-badge-pending-ink size-4 shrink-0" />
+                          <AlertTriangle className="text-reservation-pending-text size-4 shrink-0" />
                         )}
                       </div>
                       {billingEnabled && (
@@ -130,46 +122,46 @@ export function StoresTable({ stores, translations, limitsMap = {}, readOnly = f
                       )}
                     </div>
                   </div>
-                </td>
+                </TableCell>
                 {billingEnabled && (
-                  <td className="hidden px-2 py-3 sm:table-cell">
+                  <TableCell className="hidden sm:table-cell">
                     <PlanBadge planSlug={store.planSlug} planName={store.planName} />
-                  </td>
+                  </TableCell>
                 )}
-                <td className="px-2 py-3 text-right">
-                  <div className="flex flex-col items-end gap-1">
+                <TableCell className="text-right">
+                  <div className="flex flex-col items-end gap-xs">
                     <span className="font-medium whitespace-nowrap tabular-nums">{formatCurrency(store.revenue)}</span>
-                    <ChangeIndicator change={store.revenueChange} />
+                    <DashboardTrendBadge trend={store.revenueChange} />
                   </div>
-                </td>
-                <td className="hidden px-2 py-3 text-right sm:table-cell">
-                  <div className="space-y-0.5">
+                </TableCell>
+                <TableCell className="hidden text-right sm:table-cell">
+                  <div className="space-y-xxs">
                     <span className="font-medium tabular-nums">{formatCount(store.reservations, locale)}</span>
                     {store.pendingReservations > 0 && (
-                      <p className="text-muted-foreground text-xs whitespace-nowrap">
+                      <p className="text-muted-foreground text-body-s whitespace-nowrap">
                         ({formatCount(store.pendingReservations, locale)} {translations.pending})
                       </p>
                     )}
                   </div>
-                </td>
-                <td className="hidden px-2 py-3 text-right md:table-cell">
+                </TableCell>
+                <TableCell className="hidden text-right md:table-cell">
                   <span className="font-medium tabular-nums">{formatCount(store.customers, locale)}</span>
-                </td>
-                <td className="py-3 pr-0 pl-2 text-right">
+                </TableCell>
+                <TableCell className="text-right">
                   <Button
                     variant="outline"
                     disabled={readOnly}
                     onClick={() => handleStoreClick(store.storeId)}
-                    className="group/btn text-primary-ink max-sm:px-3"
+                    className="group/btn text-primary-ink max-sm:px-l"
                   >
                     {translations.goToStore}
                     <ExternalLink className="hidden h-3.5 w-3.5 transition-transform group-hover/btn:translate-x-0.5 sm:block" />
                   </Button>
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
     </DashboardSectionCard>
   )

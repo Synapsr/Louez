@@ -82,7 +82,7 @@ export const CustomerRecordSheet = ({
               <SheetTitle>{t("editCustomer")}</SheetTitle>
               <SheetDescription>{t("editCustomerDescription")}</SheetDescription>
             </SheetHeader>
-            <SheetPanel className="flex-1 space-y-6">
+            <SheetPanel className="flex-1 space-y-xxl">
               {/* A taken e-mail is told under its field. */}
               <RootError error={emailOwner ? null : rootError} />
               <CustomerFormEssentials
@@ -100,15 +100,16 @@ export const CustomerRecordSheet = ({
               />
             </SheetPanel>
             <SheetFooter>
-              <Button type="button" variant="outline" onClick={close}>
+              <Button data-dismiss type="button" variant="outline" onClick={close}>
                 {t("detail.cancel")}
               </Button>
               <form.SubscribeButton>{t("detail.save")}</form.SubscribeButton>
-              {/* Last in the DOM: on top on a phone, on the left from `sm`. */}
+              {/* Last in the DOM: on top on a phone. From `sm`, right after
+                  Cancel, which takes the start: the link leads the actions. */}
               {canCustomize && (
                 <Link
                   href="/dashboard/settings/customer-fields"
-                  className="text-muted-foreground hover:text-foreground flex min-h-11 items-center self-center text-sm underline underline-offset-2 sm:order-first sm:mr-auto sm:min-h-0"
+                  className="text-muted-foreground hover:text-foreground flex min-h-11 items-center self-center text-body-m underline underline-offset-2 sm:order-first sm:min-h-0"
                 >
                   {t("form.customizeFields")}
                 </Link>

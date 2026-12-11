@@ -4,6 +4,13 @@ import Link from "next/link";
 
 import { useTranslations } from "next-intl";
 
+import {
+  DescriptionDetails,
+  DescriptionItem,
+  DescriptionList,
+  DescriptionTerm,
+} from "@louez/ui/components/description-list";
+
 import type { NeedsALookDisplay } from "@/lib/inbox/needs-a-look-display";
 
 import { NeedsALookHandleDialog } from "./needs-a-look-handle-dialog";
@@ -25,8 +32,8 @@ export const NeedsALookDetails = ({
   const t = useTranslations("dashboard.needsALook");
 
   return (
-    <div className="ms-13 space-y-3 pe-2 pt-1 pb-3 text-sm sm:ms-14">
-      <div className="space-y-1.5">
+    <div className="ms-[calc(var(--space-xxl)*2.25)] space-y-l pe-m pt-xs pb-l text-body-m sm:ms-[calc(var(--space-xxl)*7/3)]">
+      <div className="space-y-s">
         {display.sentences.map((sentence) => (
           <p key={sentence.key} className="text-pretty">
             {t(sentence.key, sentence.values)}
@@ -34,16 +41,20 @@ export const NeedsALookDetails = ({
         ))}
       </div>
       {display.facts.length > 0 && (
-        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1">
+        // The references as a two-column table: each term, then its value
+        // left-aligned in one column.
+        <DescriptionList className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-l gap-y-xs">
           {display.facts.map((fact) => (
-            <div key={fact.label} className="contents">
-              <dt className="text-muted-foreground">{t(fact.label)}</dt>
-              <dd className="truncate font-mono text-xs leading-5 select-all">{fact.value}</dd>
-            </div>
+            <DescriptionItem key={fact.label} className="contents">
+              <DescriptionTerm>{t(fact.label)}</DescriptionTerm>
+              <DescriptionDetails className="truncate text-start font-data text-body-s font-regular select-all">
+                {fact.value}
+              </DescriptionDetails>
+            </DescriptionItem>
           ))}
-        </dl>
+        </DescriptionList>
       )}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <div className="flex flex-wrap items-center gap-x-xl gap-y-m">
         {display.secondary && (
           <Link
             href={display.secondary.href}

@@ -25,11 +25,11 @@ export const LoginOtpStep = ({
   const { form, isPending, rootError } = useOtpStep({ email, flow });
 
   return (
-    <div className="space-y-8">
-      <div className="space-y-4 text-center">
-        <div className="space-y-2">
-          <h1 className="text-2xl font-semibold">{t('verifyEmailTitle')}</h1>
-          <p className="text-muted-foreground mx-auto max-w-sm text-sm leading-relaxed text-balance">
+    <div className="space-y-[calc(var(--space-xxl)*4/3)]">
+      <div className="space-y-xl text-center">
+        <div className="space-y-m">
+          <h1 className="text-body-xxl font-heavy">{t('verifyEmailTitle')}</h1>
+          <p className="text-muted-foreground mx-auto max-w-sm text-body-m text-balance">
             {t.rich(
               flow.purpose === 'sign-in'
                 ? 'codeSentDescription'
@@ -37,7 +37,7 @@ export const LoginOtpStep = ({
               {
                 email,
                 strong: (chunks) => (
-                  <strong className="text-foreground font-semibold">
+                  <strong className="text-foreground font-heavy">
                     {chunks}
                   </strong>
                 ),
@@ -47,11 +47,11 @@ export const LoginOtpStep = ({
         </div>
       </div>
 
-      <div className="space-y-4">
-        <div className="space-y-2">
+      <div className="space-y-xl">
+        <div className="space-y-m">
           <form.AppForm>
             <form.Form
-              className="space-y-6"
+              className="space-y-xxl"
               formName={
                 flow.purpose === 'sign-in'
                   ? 'auth.login.otp'

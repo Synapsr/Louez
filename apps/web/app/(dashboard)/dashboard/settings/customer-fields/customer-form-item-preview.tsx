@@ -38,14 +38,14 @@ export const CustomerFormItemPreview = ({ field }: CustomerFormItemPreviewProps)
   if (field.kind === "custom") {
     const { definition } = field;
     return (
-      <div className="flex min-w-0 flex-col gap-1.5">
+      <div className="flex min-w-0 flex-col gap-s">
         <CustomerFormInputPreview
           kind={CUSTOM_KINDS[definition.type]}
           placeholder={definition.type === "select" ? t("fields.selectPlaceholder") : undefined}
           unit={definition.type === "number" ? definition.unit : null}
         />
         {definition.helpText && (
-          <p className="text-muted-foreground truncate text-xs">{definition.helpText}</p>
+          <p className="text-muted-foreground truncate text-body-s">{definition.helpText}</p>
         )}
       </div>
     );

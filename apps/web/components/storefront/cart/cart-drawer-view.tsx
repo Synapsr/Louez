@@ -61,10 +61,10 @@ export const CartDrawerView = ({
         className="lg:max-w-md"
       >
         <DrawerHeader>
-          <DrawerTitle className="flex items-baseline gap-2 text-xl font-semibold tracking-tight">
+          <DrawerTitle className="flex items-baseline gap-m text-body-xl font-heavy">
             {t("title")}
             {summary.count > 0 ? (
-              <span className="text-sm font-normal text-muted-foreground">
+              <span className="text-body-m font-regular text-muted-foreground">
                 {t("itemsPlural", { count: summary.count })}
               </span>
             ) : null}
@@ -72,7 +72,7 @@ export const CartDrawerView = ({
         </DrawerHeader>
 
         {isEmpty ? (
-          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain touch-pan-y p-6">
+          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain touch-pan-y p-xxl">
             <div className="my-auto w-full">{emptyState}</div>
           </div>
         ) : (
@@ -80,10 +80,10 @@ export const CartDrawerView = ({
         )}
 
         {isEmpty ? null : (
-          <DrawerFooter variant="bare" className="flex-col gap-3 sm:flex-col">
+          <DrawerFooter variant="bare" className="flex-col gap-l sm:flex-col">
             <CartTotals summary={summary} />
             {blockedReasonKey ? (
-              <div className="flex flex-col gap-1">
+              <div className="flex flex-col gap-xs">
                 <Button
                   type="button"
                   size="xl"
@@ -92,7 +92,9 @@ export const CartDrawerView = ({
                 >
                   {t("checkout")}
                 </Button>
-                <p className="text-center text-xs text-muted-foreground">{t(blockedReasonKey)}</p>
+                <p className="text-center text-body-s text-muted-foreground">
+                  {t(blockedReasonKey)}
+                </p>
               </div>
             ) : (
               <Button

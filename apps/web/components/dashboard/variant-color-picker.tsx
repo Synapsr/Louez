@@ -170,7 +170,7 @@ export const VariantColorPicker = ({
         }
       >
         <span
-          className="size-7 rounded-md border border-black/10 shadow-xs dark:border-white/15"
+          className="size-7 corner-s edge-s border-black/10 dark:border-white/15"
           style={{ backgroundColor: normalizedValue }}
         />
       </PopoverTrigger>
@@ -178,27 +178,27 @@ export const VariantColorPicker = ({
         side="left"
         align="start"
         sideOffset={10}
-        className="w-72 overflow-visible px-4"
+        className="w-72 overflow-visible px-xl"
       >
-        <div className="space-y-4">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0 space-y-1">
-              <PopoverTitle className="text-sm">
+        <div className="space-y-xl">
+          <div className="flex items-start justify-between gap-l">
+            <div className="min-w-0 space-y-xs">
+              <PopoverTitle className="text-body-m">
                 {t('presets.color.label')}
               </PopoverTitle>
-              <PopoverDescription className="text-xs">
+              <PopoverDescription className="text-body-s">
                 {t('colorPickerDescription')}
               </PopoverDescription>
             </div>
             <span
-              className="size-9 shrink-0 rounded-lg border border-black/10 shadow-xs dark:border-white/15"
+              className="size-9 shrink-0 corner-m edge-s border-black/10 dark:border-white/15"
               style={{ backgroundColor: displayedColor }}
             />
           </div>
 
           <button
             type="button"
-            className="ring-ring relative h-40 w-full touch-none cursor-crosshair overflow-hidden rounded-lg border border-black/10 shadow-inner outline-none focus-visible:ring-2 focus-visible:ring-offset-2 dark:border-white/15"
+            className="ring-ring relative h-40 w-full touch-none cursor-crosshair overflow-hidden corner-m edge-s border-black/10 outline-none focus-visible:ring-2 focus-visible:ring-offset-2 dark:border-white/15"
             style={{ backgroundColor: hueColor }}
             aria-label={t('chooseColor')}
             disabled={disabled}
@@ -247,7 +247,7 @@ export const VariantColorPicker = ({
             <span className="absolute inset-0 bg-[linear-gradient(to_right,#fff,transparent)]" />
             <span className="absolute inset-0 bg-[linear-gradient(to_top,#000,transparent)]" />
             <span
-              className="ring-ring pointer-events-none absolute size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-md ring-offset-1"
+              className="ring-ring pointer-events-none absolute size-4 -translate-x-1/2 -translate-y-1/2 corner-full edge-m border-white shadow-raised ring-offset-1"
               style={{
                 left: `${hsvColor.saturation}%`,
                 top: `${100 - hsvColor.brightness}%`,
@@ -255,12 +255,12 @@ export const VariantColorPicker = ({
             />
           </button>
 
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between gap-3">
-              <label htmlFor={`${inputId}-hue`} className="text-xs font-medium">
+          <div className="space-y-s">
+            <div className="flex items-center justify-between gap-l">
+              <label htmlFor={`${inputId}-hue`} className="text-body-s font-medium">
                 {t('colorHue')}
               </label>
-              <span className="text-muted-foreground font-mono text-xs">
+              <span className="text-muted-foreground font-data text-body-s">
                 {Math.round(hsvColor.hue)}°
               </span>
             </div>
@@ -274,22 +274,22 @@ export const VariantColorPicker = ({
                 updateHsvColor({ hue: Number(event.target.value) })
               }
               disabled={disabled}
-              className="ring-ring h-3 w-full cursor-pointer appearance-none rounded-full bg-[linear-gradient(to_right,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)] outline-none focus-visible:ring-2 focus-visible:ring-offset-2 [&::-moz-range-thumb]:size-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-white [&::-moz-range-thumb]:bg-transparent [&::-moz-range-thumb]:shadow-md [&::-webkit-slider-thumb]:size-4 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-white [&::-webkit-slider-thumb]:bg-transparent [&::-webkit-slider-thumb]:shadow-md"
+              className="ring-ring h-3 w-full cursor-pointer appearance-none corner-full bg-[linear-gradient(to_right,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)] outline-none focus-visible:ring-2 focus-visible:ring-offset-2 [&::-moz-range-thumb]:size-4 [&::-moz-range-thumb]:corner-full [&::-moz-range-thumb]:edge-m [&::-moz-range-thumb]:border-white [&::-moz-range-thumb]:bg-transparent [&::-moz-range-thumb]:shadow-raised [&::-webkit-slider-thumb]:size-4 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:corner-full [&::-webkit-slider-thumb]:edge-m [&::-webkit-slider-thumb]:border-white [&::-webkit-slider-thumb]:bg-transparent [&::-webkit-slider-thumb]:shadow-raised"
             />
           </div>
 
-          <div className="space-y-2">
-            <p className="text-muted-foreground text-xs font-medium">
+          <div className="space-y-m">
+            <p className="text-muted-foreground text-body-s font-medium">
               {t('presetSuggestions')}
             </p>
-            <div className="grid grid-cols-6 gap-1.5">
+            <div className="grid grid-cols-6 gap-s">
               {COLOR_SUGGESTIONS.map((color) => {
                 const selected = color === displayedColor;
                 return (
                   <button
                     key={color}
                     type="button"
-                    className="ring-ring relative aspect-square rounded-md border border-black/10 shadow-xs outline-none transition-transform hover:scale-105 focus-visible:ring-2 focus-visible:ring-offset-2 dark:border-white/15"
+                    className="ring-ring relative aspect-square corner-s edge-s border-black/10 outline-none transition-transform hover:scale-105 focus-visible:ring-2 focus-visible:ring-offset-2 dark:border-white/15"
                     style={{ backgroundColor: color }}
                     onClick={() => selectColor(color)}
                     aria-label={color}
@@ -312,8 +312,8 @@ export const VariantColorPicker = ({
             </div>
           </div>
 
-          <div className="space-y-1.5">
-            <label htmlFor={inputId} className="text-xs font-medium">
+          <div className="space-y-s">
+            <label htmlFor={inputId} className="text-body-s font-medium">
               {t('hexColor')}
             </label>
             <Input
@@ -328,7 +328,7 @@ export const VariantColorPicker = ({
               onBlur={() => {
                 if (!draftIsValid) setDraft(null);
               }}
-              className="h-9 font-mono uppercase"
+              className="h-9 font-data uppercase"
               aria-invalid={!draftIsValid}
               spellCheck={false}
             />

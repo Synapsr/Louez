@@ -84,7 +84,7 @@ export default async function BillingSettingsPage({
         {details.ok && details.value.kind === "ready" ? (
           <BillingDetailsFormView details={details.value} readOnly={readOnly} />
         ) : details.ok ? (
-          <p className="text-muted-foreground text-sm">
+          <p className="text-muted-foreground text-body-m">
             {details.value.kind === "no_customer" ? t("details.noCustomer") : t("details.unavailable")}
           </p>
         ) : (

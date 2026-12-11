@@ -88,6 +88,10 @@ const paymentStatusSchema = z.enum([
  * `depositPaymentIntentId`.
  */
 const releaseOwedAtSchema = z.date().nullable();
+/** Where the reservation's deposit hold stands; `authorized` holds until its expiry. */
+const depositStatusSchema = z
+  .enum(["none", "pending", "card_saved", "authorized", "captured", "released", "failed"])
+  .nullable();
 const attributesSchema = z.record(z.string(), z.string());
 /** A JSON column kept as stored (pricing breakdowns, snapshots, activity details). */
 const jsonObjectSchema = z.record(z.string(), z.unknown());
@@ -204,6 +208,9 @@ const reservationListItemSchema = z.object({
   subtotalAmount: moneySchema,
   depositAmount: moneySchema,
   totalAmount: moneySchema,
+  /** The deposit hold, read with its expiry: a live one stands for the deposit. */
+  depositStatus: depositStatusSchema,
+  depositAuthorizationExpiresAt: z.date().nullable(),
   ...contractSignatureShape,
   customer: customerSummarySchema.nullable(),
   /** What was paid toward the rental, refunds taken off. */
@@ -332,9 +339,7 @@ export const reservationSchema = z.object({
   promoCodeSnapshot: z
     .object({ code: z.string(), type: z.enum(["percentage", "fixed"]), value: z.number() })
     .nullable(),
-  depositStatus: z
-    .enum(["none", "pending", "card_saved", "authorized", "captured", "released", "failed"])
-    .nullable(),
+  depositStatus: depositStatusSchema,
   depositAuthorizationExpiresAt: z.date().nullable(),
   /** The card saved for the deposit, by its Stripe id; null when none, or without payments read. */
   stripePaymentMethodId: z.string().nullable(),
@@ -641,6 +646,9 @@ export const calendarEntrySchema = z.object({
   returnCity: z.string().nullable(),
   returnPostalCode: z.string().nullable(),
   returnCountry: z.string().nullable(),
+  /** The store's places each leg was booked at, as frozen at booking; null on a delivered leg. */
+  pickupLocationSnapshot: locationSnapshotSchema.nullable(),
+  returnLocationSnapshot: locationSnapshotSchema.nullable(),
   customer: z.object({ id: z.string(), firstName: z.string(), lastName: z.string() }).nullable(),
   items: z.array(
     z.object({

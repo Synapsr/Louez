@@ -44,13 +44,15 @@ import {
 // =============================================================================
 // The controls every reservations timeline shares — the page's Calendrier and
 // Planning, the product page's Calendrier and Planning. One height for all of
-// them (36 px on a computer, 44 px on a phone), one order, one look for a
+// them (36 px with a mouse, 44 px on a touch screen), one order, one look for a
 // filter that no longer shows everything.
 // =============================================================================
 
-/** A toolbar control's height: 36 px from `sm`, a 44 px touch target below. */
-export const TIMELINE_CONTROL_HEIGHT = "h-11 sm:h-9";
-export const TIMELINE_ICON_CONTROL = "size-11 sm:size-9";
+/**
+ * A toolbar control's height: 36 px, a 44 px target on a touch screen (as a
+ * Button's `touch`), for the controls that are not a Button of their own.
+ */
+export const TIMELINE_CONTROL_HEIGHT = "h-9 pointer-coarse:h-11";
 
 /** A filter narrowed away from its default: tinted, so it shows even closed. */
 export const TIMELINE_ACTIVE_CONTROL = ACTIVE_FILTER_CONTROL;
@@ -89,7 +91,7 @@ export function TimelineNav({ onPrevious, onNext, onToday, isTodayVisible }: Tim
   const t = useTranslations("dashboard.calendar");
   const tTimeline = useTranslations("dashboard.calendar.timeline");
   const segment = cn(
-    "rounded-none border-0 shadow-none before:hidden",
+    "corner-zero edge-none shadow-none before:hidden",
     TIMELINE_CONTROL_HEIGHT,
   );
 
@@ -97,14 +99,14 @@ export function TimelineNav({ onPrevious, onNext, onToday, isTodayVisible }: Tim
     <div
       role="group"
       className={cn(
-        "bg-card shadow-hairline flex shrink-0 items-stretch overflow-hidden rounded-full",
+        "bg-card shadow-hairline flex shrink-0 items-stretch overflow-hidden corner-full",
         TIMELINE_CONTROL_HEIGHT,
       )}
     >
       <Button
         variant="ghost"
         size="icon-sm"
-        className={cn(segment, "w-11 sm:w-9")}
+        className={cn(segment, "w-9 pointer-coarse:w-11")}
         aria-label={tTimeline("previous")}
         onClick={onPrevious}
       >
@@ -113,7 +115,7 @@ export function TimelineNav({ onPrevious, onNext, onToday, isTodayVisible }: Tim
       <Button
         variant="ghost"
         size="sm"
-        className={cn(segment, "border-x px-3 max-sm:w-11 max-sm:px-0")}
+        className={cn(segment, "edge-x-s px-l max-sm:w-11 max-sm:px-zero")}
         disabled={isTodayVisible}
         aria-label={t("today")}
         onClick={onToday}
@@ -125,7 +127,7 @@ export function TimelineNav({ onPrevious, onNext, onToday, isTodayVisible }: Tim
       <Button
         variant="ghost"
         size="icon-sm"
-        className={cn(segment, "w-11 sm:w-9")}
+        className={cn(segment, "w-9 pointer-coarse:w-11")}
         aria-label={tTimeline("next")}
         data-timeline-nav="next"
         onClick={onNext}
@@ -199,25 +201,31 @@ export function TimelineStatusFilterList({
   const tTimeline = useTranslations("dashboard.calendar.timeline");
 
   return (
-    <div className="space-y-0.5">
+    <div className="space-y-xxs">
       {RESERVATION_STATUSES.map((status) => (
         <Label
           key={status}
-          className="hover:bg-muted/60 flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm font-normal"
+          className={cn(
+            "flex items-center gap-m",
+            "corner-s px-m py-s",
+            "text-body-m font-regular",
+            "cursor-pointer",
+            "hover:bg-muted/60",
+          )}
         >
           <Checkbox
             data-product-timeline-status={status}
             checked={!hiddenStatuses.has(status)}
             onCheckedChange={() => onToggleStatus(status)}
           />
-          <span className={cn("h-2 w-2 shrink-0 rounded-full", getStatusDotClass(status))} />
+          <span className={cn("h-2 w-2 shrink-0 corner-full", getStatusDotClass(status))} />
           <span className="flex-1">{t(`status.${status}`)}</span>
         </Label>
       ))}
       {hiddenStatuses.size > 0 && (
         <Button
           variant="tertiary"
-          className="mt-1 w-full"
+          className="mt-xs w-full"
           onClick={() => onSetVisibleStatuses(new Set(RESERVATION_STATUSES))}
         >
           {tTimeline("showAll")}
@@ -241,8 +249,9 @@ export function TimelineStatusFilterPopover({
         render={
           <Button
             variant="outline"
-            size="icon-sm"
-            className={cn(TIMELINE_ICON_CONTROL, badgeCount !== null && TIMELINE_ACTIVE_CONTROL)}
+            size="icon"
+            touch
+            className={cn(badgeCount !== null && TIMELINE_ACTIVE_CONTROL)}
             aria-label={tTimeline("statusFilter")}
           />
         }
@@ -308,7 +317,8 @@ export function TimelineFiltersDrawer({
           <Button
             variant="outline"
             size="icon"
-            className={cn(TIMELINE_ICON_CONTROL, activeCount > 0 && TIMELINE_ACTIVE_CONTROL)}
+            touch
+            className={cn(activeCount > 0 && TIMELINE_ACTIVE_CONTROL)}
             aria-label={tTimeline("filters")}
           />
         }
@@ -321,9 +331,9 @@ export function TimelineFiltersDrawer({
           <DrawerTitle>{tTimeline("filters")}</DrawerTitle>
           <DrawerDescription>{tTimeline("filtersDescription")}</DrawerDescription>
         </DrawerHeader>
-        <DrawerPanel className="space-y-5">
-          <section className="space-y-2">
-            <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+        <DrawerPanel className="space-y-xxl">
+          <section className="space-y-m">
+            <p className="text-muted-foreground text-body-s font-medium uppercase">
               {t("viewMode.label")}
             </p>
             <TimelineRangeSelect range={range} onRangeChange={onRangeChange} className="w-full" />
@@ -331,15 +341,17 @@ export function TimelineFiltersDrawer({
 
           {extraSections}
 
-          <section className="space-y-2">
-            <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+          <section className="space-y-m">
+            <p className="text-muted-foreground text-body-s font-medium uppercase">
               {tTimeline("sectionStatus")}
             </p>
             <TimelineStatusFilterList {...statusProps} />
           </section>
         </DrawerPanel>
         <DrawerFooter>
+          {/* Like the list filters' Reset: it leaves too, so it takes the start. */}
           <Button
+            data-dismiss
             variant="outline"
             disabled={activeCount === 0}
             onClick={() => {

@@ -6,6 +6,7 @@ import { Check, Copy, Share2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@louez/ui";
+import { useCopyToClipboard } from "@louez/ui/hooks/use-copy-to-clipboard";
 
 import { useStorefrontUrl } from "@/hooks/use-storefront-url";
 
@@ -25,18 +26,16 @@ interface ShareStoreActionsProps {
 export const ShareStoreActions = ({ storeSlug, storeName }: ShareStoreActionsProps) => {
   const t = useTranslations("dashboard.home");
   const { getAbsoluteUrl } = useStorefrontUrl(storeSlug);
-  const [copied, setCopied] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const storeUrl = getAbsoluteUrl();
+  // A refused copy opens the share sheet instead, where the link can be taken.
+  const { copy, copied } = useCopyToClipboard({
+    timeout: COPIED_FEEDBACK_MS,
+    onError: () => setShareOpen(true),
+  });
 
-  const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(storeUrl);
-      setCopied(true);
-      setTimeout(() => setCopied(false), COPIED_FEEDBACK_MS);
-    } catch {
-      setShareOpen(true);
-    }
+  const handleCopy = () => {
+    void copy(storeUrl);
   };
 
   return (

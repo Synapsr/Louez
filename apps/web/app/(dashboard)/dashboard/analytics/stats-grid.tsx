@@ -16,17 +16,17 @@ export const createAnalyticsNumberFormat = (locale: string, options?: Intl.Numbe
  * 48rem wide (`lg` with the sidebar folded). By the page's width, not the
  * screen's: with the assistant panel open four cards cut their titles.
  */
-export const STATS_GRID_CLASS_NAME = "grid grid-cols-2 gap-3 sm:gap-4 @3xl/analytics:grid-cols-4";
+export const STATS_GRID_CLASS_NAME = "grid grid-cols-2 gap-l sm:gap-xl @3xl/analytics:grid-cols-4";
 
 function StatCardSkeleton() {
   return (
     <Card>
-      <CardPanel className="flex flex-col gap-3 p-3 sm:p-4">
-        <div className="flex items-start justify-between gap-1.5 sm:gap-2">
+      <CardPanel className="flex flex-col gap-l p-l sm:p-xl">
+        <div className="flex items-start justify-between gap-s sm:gap-m">
           <Skeleton className="h-4 w-24" />
-          <Skeleton className="size-8 rounded-lg" />
+          <Skeleton className="size-8 corner-m" />
         </div>
-        <div className="space-y-1">
+        <div className="space-y-xs">
           <Skeleton className="h-7 w-20" />
           <Skeleton className="h-3 w-24" />
         </div>

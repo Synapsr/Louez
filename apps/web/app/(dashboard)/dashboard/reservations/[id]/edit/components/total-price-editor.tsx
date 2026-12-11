@@ -53,10 +53,8 @@ export function TotalPriceEditor({
 
   return (
     <div className="flex w-32 flex-col items-end">
-      <div className="flex h-9 items-center justify-end gap-1">
-        <p className="font-semibold tabular-nums">
-          {formatCurrency(value, currency, formatLocale)}
-        </p>
+      <div className="flex h-9 items-center justify-end gap-xs">
+        <p className="font-heavy tabular-nums">{formatCurrency(value, currency, formatLocale)}</p>
         <Tooltip>
           <TooltipTrigger
             render={
@@ -75,7 +73,7 @@ export function TotalPriceEditor({
         </Tooltip>
       </div>
       {savings > 0 && !isManual && (
-        <Badge variant="success" className="text-[10px] tabular-nums">
+        <Badge variant="success" size="xs" className="tabular-nums">
           -{formatCurrency(savings, currency, formatLocale)}
         </Badge>
       )}

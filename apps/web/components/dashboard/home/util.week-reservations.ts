@@ -29,6 +29,12 @@ export const toWeekReservations = (
         startDate: entry.startDate,
         endDate: entry.endDate,
         totalAmount: entry.totalAmount,
+        outboundMethod: entry.outboundMethod,
+        returnMethod: entry.returnMethod,
+        pickupLocationSnapshot: entry.pickupLocationSnapshot,
+        returnLocationSnapshot: entry.returnLocationSnapshot,
+        deliveryCity: entry.deliveryCity,
+        returnCity: entry.returnCity,
         customer: {
           firstName: entry.customer?.firstName ?? "",
           lastName: entry.customer?.lastName ?? "",

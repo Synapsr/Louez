@@ -37,13 +37,11 @@ export const AdvisorMessages = ({
     .filter(({ views }) => views.length > 0);
 
   return (
-    <div className="space-y-4 pb-2">
+    <div className="space-y-xl pb-m">
       {!hideWelcome && (
         <div className="flex justify-start">
           <AdvisorAssistantAvatar />
-          <div className="max-w-[85%] pt-0.5 text-sm leading-relaxed text-foreground">
-            {welcomeText}
-          </div>
+          <div className="max-w-[85%] pt-xxs text-body-m text-foreground">{welcomeText}</div>
         </div>
       )}
 
@@ -55,10 +53,10 @@ export const AdvisorMessages = ({
           {message.role === "assistant" && <AdvisorAssistantAvatar />}
           <div
             className={cn(
-              "min-w-0 max-w-[85%] text-sm leading-relaxed",
+              "min-w-0 max-w-[85%] text-body-m",
               message.role === "user"
-                ? "rounded-2xl rounded-br-md bg-primary px-3.5 py-2 text-primary-foreground"
-                : "flex-1 pt-0.5 text-foreground",
+                ? "corner-xl corner-br-s bg-primary px-xl py-m text-primary-foreground"
+                : "flex-1 pt-xxs text-foreground",
             )}
           >
             {views.map((view) => {

@@ -75,7 +75,7 @@ export const CatalogCategoryList = ({
   return (
     <ul
       aria-label={t("catalog.categories")}
-      className={cn("flex flex-col gap-0.5", className)}
+      className={cn("flex flex-col gap-xxs", className)}
       data-slot="catalog-category-list"
     >
       {rows.map((row) => {
@@ -87,7 +87,11 @@ export const CatalogCategoryList = ({
               aria-current={row.isSelected ? "true" : undefined}
               onClick={() => onSelect(row.id)}
               className={cn(
-                "flex w-full items-center justify-between gap-3 rounded-md px-3 py-2.5 text-left text-sm transition-colors lg:py-2",
+                "flex w-full items-center justify-between gap-l",
+                "corner-s px-l py-l",
+                "text-left text-body-m",
+                "transition-colors",
+                "lg:py-m",
                 "hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background",
                 row.isSelected ? "bg-muted font-medium text-foreground" : "text-muted-foreground",
                 isExhausted && !row.isSelected && "opacity-60",
@@ -95,7 +99,7 @@ export const CatalogCategoryList = ({
             >
               <span className="min-w-0 truncate">{row.label}</span>
               <span
-                className="shrink-0 text-xs tabular-nums text-muted-foreground"
+                className="shrink-0 text-body-s tabular-nums text-muted-foreground"
                 aria-label={
                   row.available === null
                     ? undefined

@@ -15,7 +15,6 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -150,18 +149,15 @@ export const DowntimeDialog = ({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup className="max-w-2xl">
-        <DialogHeader sky="blue">
-          <DialogIcon>
-            <WrenchIcon />
-          </DialogIcon>
+        <DialogHeader sky="lagon" layout="hero" heroKey={<WrenchIcon />}>
           <DialogTitle>{t(isEditing ? 'editTitle' : 'title')}</DialogTitle>
           <DialogDescription>
             {unit ? t('description', { identifier: unit.identifier }) : ''}
           </DialogDescription>
         </DialogHeader>
         <DialogPanel>
-          <div className="space-y-4">
-            <div className="grid gap-2">
+          <div className="space-y-xl">
+            <div className="grid gap-m">
               <Label>{t('reason')}</Label>
               <Select
                 value={reason}
@@ -188,7 +184,7 @@ export const DowntimeDialog = ({
               </Select>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-l sm:grid-cols-2">
               <ReservationDatePickerControl
                 id="downtime-starts-at"
                 label={t('startsAt')}
@@ -213,7 +209,7 @@ export const DowntimeDialog = ({
               />
             </div>
 
-            <div className="flex items-center justify-between rounded-lg border p-3">
+            <div className="flex items-center justify-between corner-m edge-s p-l">
               <Label htmlFor="downtime-open-ended">{t('openEnded')}</Label>
               <Switch
                 id="downtime-open-ended"
@@ -225,7 +221,7 @@ export const DowntimeDialog = ({
               />
             </div>
 
-            <div className="grid gap-2">
+            <div className="grid gap-m">
               <Label htmlFor="downtime-note">{t('note')}</Label>
               <Textarea
                 id="downtime-note"

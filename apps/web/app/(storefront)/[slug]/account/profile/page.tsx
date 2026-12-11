@@ -6,6 +6,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { CustomerProfileForm } from "@/components/storefront/account/customer-profile-form";
+import { SectionHeader } from "@/components/storefront/ui/section-header";
 import { StorefrontSection } from "@/components/storefront/ui/storefront-section";
 import { requireCustomerSession } from "@/lib/customer-auth/require-customer-session";
 import { getStoreBySlug } from "@/lib/storefront/get-store-by-slug";
@@ -35,10 +36,12 @@ const CustomerProfilePage = async ({ params }: { params: Promise<{ slug: string 
   const t = await getTranslations("storefront.account.profile");
   return (
     <StorefrontSection contentClassName="flex max-w-2xl flex-col gap-6 sm:gap-8">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{t("title")}</h1>
-        <p className="mt-2 text-sm text-muted-foreground">{t("description")}</p>
-      </header>
+      <SectionHeader
+        level="h1"
+        title={t("title")}
+        description={t("description")}
+        className="mb-zero sm:mb-zero"
+      />
       <CustomerProfileForm
         initialCustomer={toCheckoutInitialCustomer(session.customer)}
         storeSlug={slug}

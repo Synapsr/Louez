@@ -13,7 +13,6 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -100,21 +99,18 @@ export const ReviewPrompt = () => {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogPopup className="sm:max-w-md" initialFocus={reviewButtonRef}>
-        <DialogHeader sky="blue">
-          <DialogIcon tone="warning">
-            <MessageSquareText />
-          </DialogIcon>
+        <DialogHeader sky="lagon" layout="hero" heroKey={<MessageSquareText />}>
           <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>
 
         <DialogPanel>
-          <div className="space-y-3 pt-1">
+          <div className="space-y-l pt-xs">
             <motion.p
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ type: "spring", duration: 0.3, bounce: 0, delay: 0.05 }}
-              className="text-muted-foreground text-pretty text-sm"
+              className="text-muted-foreground text-pretty text-body-m"
             >
               {t("pitch")}
             </motion.p>
@@ -127,14 +123,14 @@ export const ReviewPrompt = () => {
               target="_blank"
               rel="noopener noreferrer"
               onClick={dismiss}
-              className="border-border bg-card hover:border-foreground/20 group flex items-center gap-2.5 rounded-xl border p-3 transition-[border-color,box-shadow,scale] duration-150 ease-out active:scale-[0.96]"
+              className="border-border bg-card hover:border-foreground/20 group flex items-center gap-l corner-l edge-s p-l transition-[border-color,box-shadow,scale] duration-150 ease-out active:scale-[0.96]"
             >
               <Github className="text-muted-foreground size-4 shrink-0" />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-medium">{REPOSITORY_LABEL}</span>
-                <span className="text-muted-foreground block text-xs">{t("star")}</span>
+                <span className="block truncate text-body-m font-medium">{REPOSITORY_LABEL}</span>
+                <span className="text-muted-foreground block text-body-s">{t("star")}</span>
               </span>
-              <Badge variant="tertiary" className="shrink-0 text-[10px]">
+              <Badge variant="tertiary" size="xs">
                 AGPL-3.0
               </Badge>
               <ExternalLink className="text-muted-foreground group-hover:text-foreground size-3.5 shrink-0 transition-colors duration-150" />
@@ -150,7 +146,7 @@ export const ReviewPrompt = () => {
             ref={reviewButtonRef}
             size="xl"
             onClick={handleReview}
-            className="gap-2 active:scale-[0.96]"
+            className="gap-m active:scale-[0.96]"
           >
             <SquarePen className="size-4" />
             {t("review")}

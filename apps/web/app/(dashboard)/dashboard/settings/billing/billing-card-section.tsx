@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 
 import { Button } from "@louez/ui";
+import { FieldError } from "@louez/ui/components/field";
 import { ShieldCheckIcon, WarningIcon } from "@louez/ui/icons";
 
 import { SettingsSection } from "@/components/dashboard/settings-section";
@@ -54,22 +55,22 @@ export const BillingCardSection = ({
       // The card's text says what is wrong; the icon makes it seen at a glance.
       action={needsAttention && <WarningIcon aria-hidden className="text-warning size-5" />}
     >
-      <div className="space-y-4">
+      <div className="space-y-xl">
       <BillingCardStatus card={card} savedCard={savedCard} />
       {balance && <BillingBalance balance={balance} />}
-      {asksForCard && <p className="text-muted-foreground text-sm">{t("addCardNotice")}</p>}
+      {asksForCard && <p className="text-muted-foreground text-body-m">{t("addCardNotice")}</p>}
 
       {canChange && (
-        <div className="space-y-2">
+        <div className="space-y-m">
           <Button className="w-full sm:w-fit" onClick={setup.start} isPending={setup.opening}>
             {setup.opening ? t("opening") : savedCard ? t("replace") : t("add")}
           </Button>
           {setup.failed ? (
-            <p className="text-destructive text-sm" role="alert">
+            <FieldError role="alert">
               {t("startFailed")}
-            </p>
+            </FieldError>
           ) : (
-            <p className="text-muted-foreground flex items-center gap-2 text-sm">
+            <p className="text-muted-foreground flex items-center gap-m text-body-m">
               <ShieldCheckIcon className="size-4 shrink-0" />
               {t("stripeNote")}
             </p>
@@ -77,7 +78,7 @@ export const BillingCardSection = ({
         </div>
       )}
       {!readOnly && unavailable === "off" && (
-        <p className="text-muted-foreground text-sm">{t("off")}</p>
+        <p className="text-muted-foreground text-body-m">{t("off")}</p>
       )}
       </div>
     </SettingsSection>

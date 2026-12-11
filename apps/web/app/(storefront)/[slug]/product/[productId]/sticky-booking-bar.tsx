@@ -53,7 +53,7 @@ export const StickyBookingBar = ({
         <div className="flex min-w-0 flex-1 flex-col">
           <Price amount={amount} per={per} label={label} size="lg" tone="primary" />
           {blockedReason ? (
-            <span className="truncate text-xs text-muted-foreground">{blockedReason}</span>
+            <span className="truncate text-body-s text-muted-foreground">{blockedReason}</span>
           ) : null}
         </div>
         <Button size="xl" className="flex-1" onClick={onClick} disabled={disabled}>

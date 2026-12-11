@@ -58,10 +58,10 @@ export const LinkBubbleMenu = ({
       className={cn(
         // The plugin positions its own wrapper; this div must be positioned
         // too, or the z-index is ignored and the fields below paint over it.
-        "relative z-50 rounded-lg border bg-popover text-popover-foreground shadow-md",
+        "relative z-50 corner-m edge-s bg-card text-foreground shadow-raised",
         editing
-          ? "w-[calc(100vw-2rem)] max-w-80 p-3"
-          : "flex max-w-[calc(100vw-2rem)] items-center gap-0.5 p-1",
+          ? "w-[calc(100vw-2rem)] max-w-80 p-l"
+          : "flex max-w-[calc(100vw-2rem)] items-center gap-xxs p-xs",
       )}
       data-slot="link-bubble-menu"
     >
@@ -79,14 +79,14 @@ export const LinkBubbleMenu = ({
             href={href}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex min-w-0 items-center gap-1.5 rounded-md px-2 py-1 text-sm text-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex min-w-0 items-center gap-s corner-s px-m py-xs text-body-m text-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             title={t("openLink")}
           >
             <LinkIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
             <span className="max-w-64 truncate">{displayLinkHref(href)}</span>
             <ExternalLink className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
           </a>
-          <span className="mx-0.5 h-5 w-px bg-border" aria-hidden />
+          <span className="mx-xxs h-5 w-px bg-border" aria-hidden />
           <Button type="button" variant="ghost" size="sm" onClick={onEdit}>
             <Pencil />
             {t("edit")}

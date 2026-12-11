@@ -12,7 +12,6 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -154,22 +153,19 @@ export function ProductAssuranceDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup className="sm:max-w-2xl">
-        <DialogHeader sky="blue">
-          <DialogIcon>
-            <ShieldCheckIcon />
-          </DialogIcon>
+        <DialogHeader sky="lagon" layout="hero" heroKey={<ShieldCheckIcon />}>
           <DialogTitle>{product.name}</DialogTitle>
           <DialogDescription>{t('description')}</DialogDescription>
         </DialogHeader>
         <DialogPanel>
           {draft && (
-            <div className="space-y-4 py-2">
-              <div className="flex items-center gap-2">
+            <div className="space-y-xl py-m">
+              <div className="flex items-center gap-m">
                 <Badge variant={hasValidMapping ? 'success' : 'expired'} size="sm">
                   {hasValidMapping ? tAssurance('statusMapped') : tAssurance('statusNotMapped')}
                 </Badge>
                 {hasValidMapping && mappedTulipProduct && (
-                  <span className="text-muted-foreground text-sm">
+                  <span className="text-muted-foreground text-body-m">
                     &rarr; {defaultTitle}
                   </span>
                 )}
@@ -192,7 +188,7 @@ export function ProductAssuranceDialog({
           )}
         </DialogPanel>
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+          <Button data-dismiss type="button" variant="outline" onClick={() => onOpenChange(false)}>
             {t('cancel')}
           </Button>
           <Button

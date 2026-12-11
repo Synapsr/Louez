@@ -189,14 +189,14 @@ export const ProductFormStockChoice = ({
   });
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-l">
       {stockKindChangeBlockers.length > 0 ? (
         <Alert>
           <InfoCircleIcon />
           <AlertTitle>{t("stockKindChangeBlockedTitle")}</AlertTitle>
           <AlertDescription>
             <p>{t("stockKindChangeBlocked")}</p>
-            <ul className="flex flex-wrap gap-1.5">
+            <ul className="flex flex-wrap gap-s">
               {stockKindChangeBlockers.map((reservation) => (
                 <li key={reservation.id}>
                   <Button
@@ -225,7 +225,7 @@ export const ProductFormStockChoice = ({
       <div
         role="radiogroup"
         aria-label={t("stockKindQuestion")}
-        className="grid gap-3 sm:grid-cols-2"
+        className="grid gap-l sm:grid-cols-2"
       >
         <ProductFormChoiceCard
           icon={<STOCK_OPTION_ICONS.quantity />}

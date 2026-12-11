@@ -202,10 +202,10 @@ export function SignaturePad({
   const isValid = hasSignature && (!showConfirmation || isConfirmed)
 
   return (
-    <div className={cn('space-y-4', className)}>
+    <div className={cn('space-y-xl', className)}>
       {/* Signer name display */}
       {signerName && (
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+        <div className="flex items-center gap-m text-body-m text-muted-foreground">
           <PenLine className="h-4 w-4" />
           <span>{t('wizard.signingAs', { name: signerName })}</span>
         </div>
@@ -215,7 +215,7 @@ export function SignaturePad({
       <div
         ref={containerRef}
         className={cn(
-          'relative h-40 w-full overflow-hidden rounded-xl border-2 bg-white',
+          'relative h-40 w-full overflow-hidden corner-l edge-m bg-white',
           disabled ? 'cursor-not-allowed opacity-50' : 'cursor-crosshair',
           hasSignature ? 'border-primary' : 'border-dashed border-muted-foreground/30'
         )}
@@ -236,7 +236,7 @@ export function SignaturePad({
         {/* Placeholder text */}
         {!hasSignature && (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-muted-foreground/85">
-            <span className="text-sm">{t('wizard.signHere')}</span>
+            <span className="text-body-m">{t('wizard.signHere')}</span>
           </div>
         )}
 
@@ -246,7 +246,7 @@ export function SignaturePad({
             type="button"
             variant="ghost"
             onClick={clearSignature}
-            className="absolute right-2 top-2 h-8 w-8 p-0"
+            className="absolute right-2 top-2 h-8 w-8 p-zero"
           >
             <Eraser className="h-4 w-4" />
             <span className="sr-only">{t('wizard.clearSignature')}</span>
@@ -256,7 +256,7 @@ export function SignaturePad({
 
       {/* Confirmation checkbox */}
       {showConfirmation && (
-        <div className="flex items-start gap-3 rounded-lg border bg-muted/30 p-3">
+        <div className="flex items-start gap-l corner-m edge-s bg-muted p-l">
           <Checkbox
             id="signature-confirmation"
             data-demo-target="inspection-signature-confirmation"
@@ -267,7 +267,7 @@ export function SignaturePad({
           <Label
             htmlFor="signature-confirmation"
             className={cn(
-              'text-sm leading-relaxed',
+              'text-body-m',
               !hasSignature && 'text-muted-foreground'
             )}
           >
@@ -278,7 +278,7 @@ export function SignaturePad({
 
       {/* Status indicator */}
       {isValid && (
-        <div className="flex items-center gap-2 text-sm text-success">
+        <div className="flex items-center gap-m text-body-m text-success">
           <Check className="h-4 w-4" />
           <span>{t('wizard.signatureComplete')}</span>
         </div>
@@ -306,8 +306,8 @@ export function SignatureDisplay({
   const t = useTranslations('dashboard.settings.inspection')
 
   return (
-    <div className={cn('space-y-2', className)}>
-      <div className="overflow-hidden rounded-lg border bg-white">
+    <div className={cn('space-y-m', className)}>
+      <div className="overflow-hidden corner-m edge-s bg-white">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={signature}
@@ -316,7 +316,7 @@ export function SignatureDisplay({
         />
       </div>
       {(signerName || signedAt) && (
-        <div className="flex items-center justify-between text-xs text-muted-foreground">
+        <div className="flex items-center justify-between text-body-s text-muted-foreground">
           {signerName && <span>{signerName}</span>}
           {signedAt && (
             <span>

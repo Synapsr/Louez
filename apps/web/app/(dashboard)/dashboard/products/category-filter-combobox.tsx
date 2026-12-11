@@ -107,7 +107,7 @@ export const CategoryFilterCombobox = ({
           className="size-4 shrink-0 opacity-70 transition-opacity group-hover:opacity-100"
         />
       </PopoverTrigger>
-      <PopoverContent initialFocus={autoFocus ? undefined : false} finalFocus={autoFocus ? undefined : false} align="start" className="w-72 p-0 pt-1 *:p-0">
+      <PopoverContent initialFocus={autoFocus ? undefined : false} finalFocus={autoFocus ? undefined : false} align="start" className="w-72 p-zero pt-xs *:p-zero">
         <Command open items={filteredCategories} filter={null}>
           <CommandInput
             autoFocus={autoFocus}
@@ -118,7 +118,7 @@ export const CategoryFilterCombobox = ({
           <CommandEmpty>
             {categories.length === 0 ? t("form.noCategories") : t("noCategoriesFound")}
           </CommandEmpty>
-          <CommandList className="max-h-80 not-empty:pt-0">
+          <CommandList className="max-h-80 not-empty:pt-zero">
             <CommandGroup>
               {filteredCategories.map((category) => {
                 const isSelected = selectedIds.has(category.id);
@@ -129,11 +129,11 @@ export const CategoryFilterCombobox = ({
                     data-product-category={category.id}
                     value={category.id}
                     onClick={() => toggleCategory(category.id)}
-                    className="flex items-center gap-2"
+                    className="flex items-center gap-m"
                   >
                     <span className="min-w-0 flex-1 truncate">{category.name}</span>
                     {category.productCount !== undefined && (
-                      <Badge variant="expired" className="tabular-nums">
+                      <Badge variant="secondary" className="tabular-nums">
                         {category.productCount}
                       </Badge>
                     )}
@@ -156,7 +156,7 @@ export const CategoryFilterCombobox = ({
           </CommandList>
         </Command>
         {(selectedIds.size > 0 || onManageCategories) && (
-          <div className="flex flex-col gap-0.5 border-t p-1">
+          <div className="flex flex-col gap-xxs edge-t-s p-xs">
             {selectedIds.size > 0 && (
               <Button data-demo-target="products-clear-categories" variant="ghost" size="sm" className="w-full" onClick={() => onChange([])}>
                 {t("allCategories")}
@@ -174,7 +174,7 @@ export const CategoryFilterCombobox = ({
                   onManageCategories();
                 }}
               >
-                <span className="flex items-center gap-1">
+                <span className="flex items-center gap-xs">
                   <FolderOpen data-slot="icon" className="size-4" />
                   {t("form.manageCategories")}
                 </span>
@@ -209,7 +209,7 @@ const CategoryActionsMenu = ({
 
   return (
     <span
-      className="-me-1 flex"
+      className="-me-xs flex"
       onClick={(event) => event.stopPropagation()}
       onPointerUp={(event) => event.stopPropagation()}
       onMouseUp={(event) => event.stopPropagation()}

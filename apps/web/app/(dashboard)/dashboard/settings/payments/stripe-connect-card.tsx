@@ -114,8 +114,8 @@ export function StripeConnectCard({
 
   const disconnectButton = (
     <AlertDialog>
-      <AlertDialogTrigger render={<Button variant="ghost" className="text-destructive" />}>
-        <UnlinkIcon className="mr-2 h-4 w-4" />
+      <AlertDialogTrigger render={<Button variant="destructive-ghost" />}>
+        <UnlinkIcon className="mr-m h-4 w-4" />
         {t("disconnect")}
       </AlertDialogTrigger>
       <AlertDialogContent>
@@ -157,12 +157,12 @@ export function StripeConnectCard({
           <Badge variant={isActive ? "progress" : "expired"}>
             {isActive ? (
               <>
-                <SuccessSolidIcon className="mr-1 h-3 w-3" />
+                <SuccessSolidIcon className="mr-xs h-3 w-3" />
                 {t("status.active")}
               </>
             ) : (
               <>
-                <ReviewSolidIcon className="mr-1 h-3 w-3" />
+                <ReviewSolidIcon className="mr-xs h-3 w-3" />
                 {t("status.incomplete")}
               </>
             )}
@@ -172,14 +172,14 @@ export function StripeConnectCard({
     >
       {/* One block: the account's state, then its actions under the text,
           left-aligned with it. */}
-      <div className="space-y-4">
+      <div className="space-y-xl">
         {!isConnected ? (
-          <p className="text-muted-foreground max-w-prose text-sm">
+          <p className="text-muted-foreground max-w-prose text-body-m">
             {t("notConnectedDescription")}
           </p>
         ) : isActive ? (
-          <p className="flex max-w-prose items-start gap-2 text-sm">
-            <CheckCircleIcon className="text-success mt-0.5 size-4 shrink-0" />
+          <p className="flex max-w-prose items-start gap-m text-body-m">
+            <CheckCircleIcon className="text-success mt-xxs size-4 shrink-0" />
             {t("activeDescription")}
           </p>
         ) : (
@@ -189,7 +189,7 @@ export function StripeConnectCard({
           </Alert>
         )}
 
-        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+        <div className="flex flex-col gap-m sm:flex-row sm:flex-wrap">
           {!isConnected ? (
             <Button onClick={handleConnect} isPending={isConnecting}>
               {t("connectStripe")}
@@ -201,7 +201,7 @@ export function StripeConnectCard({
                 onClick={handleOpenDashboard}
                 isPending={isOpeningDashboard}
               >
-                <ExternalLinkIcon className="mr-2 h-4 w-4" />
+                <ExternalLinkIcon className="mr-m h-4 w-4" />
                 {t("openDashboard")}
               </Button>
               {syncButton}

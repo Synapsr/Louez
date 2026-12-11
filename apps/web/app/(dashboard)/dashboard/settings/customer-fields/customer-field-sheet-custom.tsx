@@ -36,7 +36,7 @@ export const CustomerFieldSheetCustom = ({ scope, item }: CustomerFieldSheetCust
         menu={readOnly ? null : <CustomerFieldSheetMenu fieldId={field.id} label={field.label} />}
         onClose={closeSheet}
       />
-      <SheetPanel className="p-4 sm:p-5">
+      <SheetPanel className="p-xl sm:p-xxl">
         <CustomerFieldSettingsBody
           idPrefix={`sheet-${field.id}`}
           scope={scope}

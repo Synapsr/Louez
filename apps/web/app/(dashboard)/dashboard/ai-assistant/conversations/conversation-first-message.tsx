@@ -20,10 +20,10 @@ export const ConversationFirstMessage = ({ conversation, variant }: Conversation
   const silent = isSilentCall(conversation);
 
   return (
-    <div className="min-w-0 space-y-0.5">
+    <div className="min-w-0 space-y-xxs">
       <p
         className={cn(
-          "text-muted-foreground text-sm",
+          "text-muted-foreground text-body-m",
           variant === "row" ? "truncate" : "line-clamp-2",
           !silent && conversation.firstUserMessage && "italic",
         )}
@@ -31,7 +31,7 @@ export const ConversationFirstMessage = ({ conversation, variant }: Conversation
         {silent ? t("silentCall") : conversation.firstUserMessage || "—"}
       </p>
       {conversation.customerName && (
-        <p className="text-foreground/70 truncate text-xs font-medium">{conversation.customerName}</p>
+        <p className="text-foreground/70 truncate text-body-s font-medium">{conversation.customerName}</p>
       )}
     </div>
   );

@@ -96,12 +96,12 @@ export const ReservationTimeline = (props: ReservationTimelineProps) => {
             : t(`timeline.${step.key}`);
 
         return (
-          <li key={step.key} className="flex gap-3">
+          <li key={step.key} className="flex gap-l">
             <div className="relative flex shrink-0 flex-col items-center">
               <span
                 aria-hidden
                 className={cn(
-                  "relative z-10 mt-1 size-3 shrink-0 rounded-full border-2",
+                  "relative z-10 mt-xs size-3 shrink-0 corner-full edge-m",
                   step.state === "done" && "border-success bg-success",
                   step.state === "current" && "border-primary bg-primary ring-4 ring-primary/20",
                   step.state === "todo" && "border-border bg-background",
@@ -118,10 +118,10 @@ export const ReservationTimeline = (props: ReservationTimelineProps) => {
                 />
               ) : null}
             </div>
-            <div className={cn("flex flex-col pb-4", isLast && "pb-0")}>
+            <div className={cn("flex flex-col pb-xl", isLast && "pb-zero")}>
               <span
                 className={cn(
-                  "text-sm leading-5",
+                  "text-body-m",
                   step.state === "current"
                     ? "font-medium text-foreground"
                     : "text-muted-foreground",
@@ -131,7 +131,7 @@ export const ReservationTimeline = (props: ReservationTimelineProps) => {
                 {label}
               </span>
               {step.date ? (
-                <span className="text-xs text-muted-foreground">{step.date}</span>
+                <span className="text-body-s text-muted-foreground">{step.date}</span>
               ) : null}
             </div>
           </li>

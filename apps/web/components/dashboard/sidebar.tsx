@@ -9,14 +9,13 @@ import { useQuery } from "@tanstack/react-query";
 
 import { authClient } from "@louez/auth/client";
 import {
+  Badge,
   Button,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-  Logo,
-  LogoIcon,
   SidebarFooter,
   SidebarHeader,
   SidebarMenu,
@@ -37,7 +36,6 @@ import {
   HelpLineIcon,
   LogoutIcon,
   OpenInNewIcon,
-  UserCircleIcon,
 } from "@louez/ui/icons";
 
 // import { ReferralSidebarWidget } from '@/components/dashboard/referral-sidebar-widget';
@@ -52,6 +50,7 @@ import type { OnlinePaymentsStep, SetupProgressCounts } from "@/lib/dashboard/se
 import { usePushPrimerEntry } from "@/components/dashboard/push-primer";
 import { ReservationsPausedSidebarItem } from "@/components/dashboard/reservations-paused-sidebar-item";
 import { SidebarLink } from "@/components/dashboard/sidebar-link";
+import { LouezLockup } from "@/components/shared/louez-lockup";
 import { StoreSwitcher, type StoreSwitcherStorefront } from "@/components/dashboard/store-switcher";
 import { ThemeMenuSub } from "@/components/dashboard/theme-toggle";
 import { WhatsNewSidebarItem } from "@/components/dashboard/whats-new-sidebar-item";
@@ -185,31 +184,54 @@ const StoreHeader = ({
   const tNavigation = useTranslations("dashboard.navigation");
 
   return (
-    <SidebarHeader className="gap-3 px-0.5 max-md:px-2">
-      <div className="flex min-w-0 items-center gap-2 group-data-[collapsible=icon]:flex-col group-data-[state=expanded]:pl-3 max-md:pl-2">
-        {/* The wordmark is an unlabelled SVG: the link needs a name (WCAG 4.1.2). */}
+    <SidebarHeader className="gap-l px-xxs max-md:px-m md:group-data-[state=expanded]:pt-0">
+      {/* The login page's lockup, the plan badge pushed to the row's end. Its
+          left inset is the store card's and the nav rows' (m), so the mark,
+          the store tile and the nav icons start on one column; the badge
+          ends on the card's outer edge (no right inset). In the rail, the
+          mark alone. Beside the content panel the row is the panel header's
+          band: its height (h-14, dashboard-content-frame.tsx), from the
+          panel's top (the column's inner xs pulled back), so the lockup
+          centres on the breadcrumb's line. */}
+      <div className="flex min-w-0 items-center justify-between gap-m group-data-[collapsible=icon]:flex-col group-data-[state=expanded]:pl-m max-md:pl-m md:group-data-[state=expanded]:-mt-xs md:group-data-[state=expanded]:h-14">
+        {/* The link is named for where it goes, not for the lockup (WCAG 4.1.2). */}
         <SidebarLink
           href="/dashboard"
           aria-label={tNavigation("home")}
-          className="flex min-w-0 items-center gap-2"
+          className="flex min-w-0 items-center"
         >
-          <Logo className="h-5 w-auto shrink-0 group-data-[collapsible=icon]:hidden" />
-          <LogoIcon className="hidden size-8 shrink-0 group-data-[collapsible=icon]:block" />
+          <LouezLockup
+            className="group-data-[collapsible=icon]:h-8"
+            markClassName="group-data-[collapsible=icon]:size-8"
+            wordmarkClassName="group-data-[collapsible=icon]:hidden"
+          />
         </SidebarLink>
         <PlanBadge planSlug={planSlug} />
       </div>
       {/* The store card, like « Mise en route »: a card of the ground
-          itself, the stone a step darker edged by a line, lifted on hover
-          and while the menu is open. In the rail it is the logo tile alone. */}
-      <div className="bg-sidebar-accent shadow-card hover:shadow-raised has-[[aria-expanded=true]]:shadow-raised ease-lagon relative mx-auto w-fit rounded-2xl transition-shadow duration-150 group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:shadow-none group-data-[collapsible=icon]:hover:shadow-none group-data-[collapsible=icon]:has-[[aria-expanded=true]]:shadow-none group-data-[state=expanded]:w-full max-md:w-full">
+          itself, the stone a step darker edged by a line; on hover and while
+          the menu is open only its edge darkens (subtle, no lift). In the rail it is the logo tile alone. */}
+      <div className={cn(
+        "relative w-fit",
+        "mx-auto corner-xl",
+        "bg-accent shadow-card ease-lagon transition-shadow duration-150",
+        "hover:shadow-hairline-hover",
+        "has-[[aria-expanded=true]]:shadow-hairline-hover",
+        "group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:shadow-none group-data-[collapsible=icon]:hover:shadow-none group-data-[collapsible=icon]:has-[[aria-expanded=true]]:shadow-none",
+        "group-data-[state=expanded]:w-full",
+        "max-md:w-full",
+      )}>
         <StoreSwitcher
           stores={stores}
           currentStoreId={currentStoreId}
           appearance="embedded"
           storefront={storefront ?? undefined}
           /* Room for the "open" icon between the name and the chevron: it is
-             a sibling laid over the row, not nested in the switcher button. */
-          className={cn(storefront && "[&>svg:last-child]:ml-10")}
+             a sibling laid over the row, not nested in the switcher button.
+             Its 16px glyph sits one m (8px) before the chevron's: the 28px
+             hit box is offset by its own 6px inset so the glyphs, not the
+             boxes, are spaced. */
+          className={cn(storefront && "[&>svg:last-child]:ml-[calc(var(--space-m)*2+1rem+0.375rem)]")}
         />
         {storefront && (
           <Tooltip>
@@ -218,7 +240,7 @@ const StoreHeader = ({
                 <SidebarLink
                   href={storefront.primaryHref}
                   target="_blank"
-                  className="text-muted-foreground hover:text-foreground hover:bg-accent focus-visible:ring-ring ease-lagon absolute top-1/2 right-8 flex size-7 -translate-y-1/2 items-center justify-center rounded-full transition-colors duration-150 outline-hidden group-data-[collapsible=icon]:hidden focus-visible:ring-2"
+                  className="text-muted-foreground hover:text-foreground hover:bg-foreground/10 focus-visible:ring-ring ease-lagon absolute top-1/2 right-[calc(var(--space-xl)+var(--space-m)+1rem-0.375rem)] flex size-7 -translate-y-1/2 items-center justify-center corner-s transition-colors duration-150 outline-hidden group-data-[collapsible=icon]:hidden focus-visible:ring-2"
                 />
               }
             >
@@ -264,34 +286,44 @@ const UserMenu = ({
               /* Folded to the rail, the email is hidden: the avatar alone has
                  no name for screen readers without this. */
               aria-label={userEmail}
-              className="hover:bg-sidebar-accent aria-expanded:bg-sidebar-accent min-w-0 *:w-full h-12 w-full justify-start gap-3 px-2 group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:px-0"
+              className={cn(
+                "min-w-0 h-12 w-full justify-start gap-l",
+                /* The same 8px inset as the nav rows, so the avatar sits on
+                   their icon column. The Lagon button pads px-xl under
+                   `in-[.theme-lagon]:`, which outranks a bare px-m. */
+                "px-m in-[.theme-lagon]:px-m",
+                "hover:bg-accent aria-expanded:bg-accent *:w-full group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:px-zero",
+              )}
             />
           }
         >
           <UserAvatar src={userImage} seed={userId} size={32} />
-          <span className="truncate min-w-0 text-left text-sm font-medium group-data-[collapsible=icon]:hidden">
+          <span className="truncate min-w-0 text-left text-body-m font-medium group-data-[collapsible=icon]:hidden">
             {userEmail}
           </span>
         </DropdownMenuTrigger>
         {/* Opens upward from the footer, a breath away from the avatar. */}
         <DropdownMenuContent side="top" align="start" sideOffset={8} className="w-64">
-          {/* Who is signed in: the rail hides the email, the menu says it. */}
-          <div className="flex items-center gap-3 px-2.5 pt-2 pb-2.5">
+          {/* Who is signed in, and the way to their account: one row that
+              hovers like the others (the rail hides the email, the menu says
+              it). The avatar is the two text lines' height (line-m + line-s),
+              so with py-l the row pads the same above it as to its left (12),
+              its avatar on the other rows' icon column. */}
+          <DropdownMenuItem render={<SidebarLink href="/dashboard/account" />} className="gap-l py-l">
             <UserAvatar
               src={userImage}
               seed={userId}
-              size={36}
-              className="ring-popover shadow-card ring-2"
+              size={38}
+              className="ring-card shadow-card shrink-0 ring-2"
             />
-            <p className="text-foreground min-w-0 truncate text-sm font-semibold" title={userEmail}>
-              {userEmail}
-            </p>
-          </div>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem render={<SidebarLink href="/dashboard/account" />}>
-            <UserCircleIcon />
-            {t("title")}
+            <span className="flex min-w-0 flex-col">
+              <span className="text-foreground truncate text-body-m font-heavy" title={userEmail}>
+                {userEmail}
+              </span>
+              <span className="text-muted-foreground text-body-s">{t("title")}</span>
+            </span>
           </DropdownMenuItem>
+          <DropdownMenuSeparator />
           <ThemeMenuSub />
           <LanguageMenuSub />
           {push.visible && (
@@ -306,19 +338,38 @@ const UserMenu = ({
             // highlighted, the card's hairline darkens and its pill lifts a
             // step of ink; nothing moves. The whole card is the menu item.
             <DropdownMenuItem
-              className="group/install bg-card shadow-card data-highlighted:bg-card data-highlighted:shadow-hairline-hover mx-1 my-2 items-start gap-3.5 rounded-[16px] p-4 transition-shadow duration-150 ease-lagon"
+              className={cn(
+                "group/install flex-col items-stretch gap-m",
+                /* A row like the others: full width (no side margin, which
+                   overflowed the popover), the rows' 12px inset on every
+                   side and their radius. */
+                "my-xs corner-l p-m",
+                "bg-card shadow-card transition-shadow duration-150 ease-lagon",
+                "data-highlighted:bg-card data-highlighted:shadow-hairline-hover",
+              )}
               onClick={install.open}
             >
-              <AppTile size={44} />
-              <span className="flex min-w-0 flex-col items-start">
-                <span className="text-foreground text-sm font-semibold">{install.title}</span>
-                <span className="text-muted-foreground mt-1 text-xs leading-snug">
-                  {install.subtitle}
+              <span className="flex items-start gap-l">
+                <AppTile size={44} />
+                <span className="flex min-w-0 flex-col items-start">
+                  <span className="text-foreground text-body-m font-heavy">{install.title}</span>
+                  <span className="text-muted-foreground mt-xs text-body-s">
+                    {install.subtitle}
+                  </span>
                 </span>
-                <span className="bg-action text-action-foreground group-data-highlighted/install:bg-action-hover mt-3.5 inline-flex h-8 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium transition-[background-color,scale] duration-150 ease-lagon group-active/install:scale-[0.98]">
-                  <DownloadIcon className="text-action-foreground! size-3.5 opacity-100!" />
+              </span>
+              {/* The action spans the card's width under the text; inside a
+                  rounded rectangle it is a rounded rectangle too (concentric:
+                  the card's corner minus its 12px inset, floored at corner-s). */}
+              <span className={cn(
+                  "flex h-8 w-full items-center justify-center gap-s",
+                  "corner-s px-xl",
+                  "text-body-m font-medium",
+                  "bg-primary text-primary-foreground transition-[background-color,scale] duration-150 ease-lagon",
+                  "group-data-highlighted/install:bg-primary-hover group-active/install:scale-[0.98]",
+                )}>
+                  <DownloadIcon className="text-primary-foreground! size-3.5 opacity-100!" />
                   {install.action}
-                </span>
               </span>
             </DropdownMenuItem>
           )}
@@ -429,11 +480,11 @@ export const DashboardSidebar = ({
         />
         {/* Same side inset as the nav rows: the setup block, the store card and
             the active tab line up on one width. */}
-        <SidebarFooter className="md:px-0.5">
+        <SidebarFooter className="md:px-xxs">
           {/* Utilities, not destinations: in the rail they stay bare icons in
               a centred 40px square, their name in the tooltip. Stated from
               here (descendant selector) so it outranks the tile defaults. */}
-          <SidebarMenu className="group-data-[collapsible=icon]:[&_[data-sidebar=menu-button]]:mx-auto group-data-[collapsible=icon]:[&_[data-sidebar=menu-button]]:size-10! group-data-[collapsible=icon]:[&_[data-sidebar=menu-button]]:py-0! group-data-[collapsible=icon]:[&_[data-sidebar=menu-button]>span:last-child]:sr-only">
+          <SidebarMenu className="group-data-[collapsible=icon]:[&_[data-sidebar=menu-button]]:mx-auto group-data-[collapsible=icon]:[&_[data-sidebar=menu-button]]:size-10! group-data-[collapsible=icon]:[&_[data-sidebar=menu-button]]:py-zero! group-data-[collapsible=icon]:[&_[data-sidebar=menu-button]>span:last-child]:sr-only">
             {reservationsPaused && <ReservationsPausedSidebarItem />}
             <SidebarSetupChecklist
               counts={setup.counts}
@@ -462,17 +513,20 @@ export const DashboardSidebar = ({
 function PlanBadge({ planSlug }: { planSlug?: string }) {
   const plan = planSlug || "pay_as_you_go";
 
-  const planConfig: Record<string, { label: string; className: string; icon: React.ReactNode }> = {
+  // The top plan is the promo pill (ink), not a gold tint; Pro the stone one.
+  const planConfig: Record<
+    string,
+    { label: string; icon: React.ReactNode; variant: "secondary" | "promo" }
+  > = {
     pro: {
       label: "Pro",
-      className: "bg-muted text-foreground hover:bg-accent",
-      icon: <AccentSparklesIcon className="h-3 w-3" />,
+      icon: <AccentSparklesIcon />,
+      variant: "secondary",
     },
     ultra: {
       label: "Ultra",
-      // The top plan as the promo pill (ink), not a gold tint.
-      className: "bg-badge-promo-background text-badge-promo-foreground hover:bg-badge-promo-background/90",
-      icon: <CrownIcon className="h-3 w-3" />,
+      icon: <CrownIcon />,
+      variant: "promo",
     },
   };
 
@@ -482,15 +536,13 @@ function PlanBadge({ planSlug }: { planSlug?: string }) {
   if (!config) return null;
 
   return (
-    <Link
-      href="/dashboard/settings/subscription"
-      className={cn(
-        "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium transition-colors group-data-[collapsible=icon]:hidden",
-        config.className,
-      )}
+    <Badge
+      variant={config.variant}
+      render={<Link href="/dashboard/settings/subscription" />}
+      className="group-data-[collapsible=icon]:hidden"
     >
       {config.icon}
       {config.label}
-    </Link>
+    </Badge>
   );
 }

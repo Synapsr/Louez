@@ -1,6 +1,8 @@
 "use client";
 
-import { Minus, PenLine, Plus, Trash2 } from "lucide-react";
+import type * as React from "react";
+
+import { PenLine, Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import type { BookingAttributeAxis } from "@louez/types";
@@ -13,14 +15,24 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@louez/ui";
+import { InputQuantity } from "@louez/ui/components/input-quantity";
 import { cn, formatCurrency } from "@louez/utils";
 
 import type { ProductPricingDetails, SelectedProduct } from "../types";
 import type { AxisValueOption } from "../utils/variant-lines";
 
-import { ReservationQuantityInput } from "./reservation-quantity-input";
-
 const NO_VALUE = "__none__";
+
+/**
+ * Enter in a line's quantity settles the typed figure; inside the
+ * reservation's form it must never send the whole form. Only the typed
+ * figure: Enter on − or + still presses them.
+ */
+export const keepEnterFromSubmitting = (event: React.KeyboardEvent) => {
+  if (event.key === "Enter" && event.target instanceof HTMLInputElement) {
+    event.preventDefault();
+  }
+};
 
 /**
  * A line's discount, as a link under its price: "Ajouter une remise", then
@@ -40,7 +52,8 @@ export const DiscountLink = ({
       type="button"
       variant="ghost"
       size="sm"
-      className="text-primary hover:text-primary -mr-2.5 max-sm:h-11"
+      touch
+      className="text-primary hover:text-primary -mr-l"
       onClick={onClick}
     >
       {hasDiscount ? (
@@ -60,14 +73,10 @@ interface NewReservationProductLineRowProps {
   axes: BookingAttributeAxis[];
   axisOptions: Record<string, AxisValueOption[]>;
   pricing: ProductPricingDetails;
-  /** False once the line holds every unit it can: + then explains instead of adding. */
-  canIncrease: boolean;
   showLimitReached: boolean;
   /** The most units the line can hold; null when nothing caps it. */
   maxQuantity: number | null;
-  onDecrease: () => void;
-  onIncrease: () => void;
-  /** A quantity typed between − and +, already within 1…maxQuantity. */
+  /** A quantity typed or stepped with − and +, already within 1…maxQuantity. */
   onQuantityChange: (quantity: number) => void;
   /** The typed figure went over maxQuantity: the line says it is full. */
   onQuantityOverMax: () => void;
@@ -95,11 +104,8 @@ export const NewReservationProductLineRow = ({
   axes,
   axisOptions,
   pricing,
-  canIncrease,
   showLimitReached,
   maxQuantity,
-  onDecrease,
-  onIncrease,
   onQuantityChange,
   onQuantityOverMax,
   onAttributeChange,
@@ -116,19 +122,18 @@ export const NewReservationProductLineRow = ({
   const lineName = [productName, ...axes.map((axis) => line.selectedAttributes?.[axis.key])]
     .filter(Boolean)
     .join(" ");
-  const iconButtonClass = "size-11 sm:size-8";
 
   return (
-    <li className="py-3 first:pt-0 last:pb-0">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+    <li className="py-l first:pt-zero last:pb-zero">
+      <div className="flex flex-wrap items-center gap-x-l gap-y-m">
         {axes.length > 0 && (
-          <div className="flex min-w-0 basis-full flex-wrap items-center gap-x-3 gap-y-2 sm:flex-1 sm:basis-auto">
+          <div className="flex min-w-0 basis-full flex-wrap items-center gap-x-l gap-y-m sm:flex-1 sm:basis-auto">
             {axes.map((axis) => {
               const selectedValue = line.selectedAttributes?.[axis.key];
 
               return (
-                <div key={axis.key} className="flex min-w-0 flex-1 items-center gap-2 sm:flex-none">
-                  <span className="text-muted-foreground shrink-0 text-sm">{axis.label}</span>
+                <div key={axis.key} className="flex min-w-0 flex-1 items-center gap-m sm:flex-none">
+                  <span className="text-muted-foreground shrink-0 text-body-m">{axis.label}</span>
                   <Select
                     value={selectedValue || NO_VALUE}
                     onValueChange={(value) =>
@@ -156,9 +161,9 @@ export const NewReservationProductLineRow = ({
                           label={option.value}
                           disabled={option.value !== selectedValue && option.available <= 0}
                         >
-                          <span className="flex w-full items-center justify-between gap-4">
+                          <span className="flex w-full items-center justify-between gap-xl">
                             <span>{option.value}</span>
-                            <span className="text-muted-foreground text-xs tabular-nums">
+                            <span className="text-muted-foreground text-body-s tabular-nums">
                               {option.reserved
                                 ? tEdit("unavailableForPeriod")
                                 : `${option.available} ${t("available")}`}
@@ -174,35 +179,21 @@ export const NewReservationProductLineRow = ({
           </div>
         )}
 
-        <div className="flex items-center">
-          <Button
-            type="button"
-            variant="outline"
-            size="icon-sm"
-            className={iconButtonClass}
-            aria-label={tCart("decreaseQuantity", { name: lineName })}
-            onClick={onDecrease}
-          >
-            <Minus className="size-3.5" />
-          </Button>
-          <ReservationQuantityInput
+        {/* Enter settles the typed figure; it never sends the whole form. */}
+        <div className="flex items-center" onKeyDown={keepEnterFromSubmitting}>
+          <InputQuantity
+            variant="split"
+            bare
+            editable
+            touch
+            min={1}
+            // A line never caps under one unit, as typing always kept one.
+            max={maxQuantity === null ? null : Math.max(1, maxQuantity)}
             value={line.quantity}
-            max={maxQuantity}
             onChange={onQuantityChange}
             onOverMax={onQuantityOverMax}
             ariaLabel={tCart("quantityOf", { name: lineName })}
           />
-          <Button
-            type="button"
-            variant="outline"
-            size="icon-sm"
-            className={cn(iconButtonClass, !canIncrease && "text-muted-foreground opacity-50")}
-            aria-label={tCart("increaseQuantity", { name: lineName })}
-            aria-disabled={!canIncrease}
-            onClick={onIncrease}
-          >
-            <Plus className="size-3.5" />
-          </Button>
         </div>
 
         <div className="ml-auto flex items-center">
@@ -210,21 +201,26 @@ export const NewReservationProductLineRow = ({
               struck, above the price it has, so nothing wraps. A lone size
               line leaves it to the product's header: no column left empty. */}
           {showPrice && (
-            <span className="flex min-w-20 flex-col items-end pr-1 text-sm tabular-nums sm:w-24">
+            <span className={cn(
+              "flex min-w-20 flex-col items-end",
+              "pr-xs",
+              "text-body-m tabular-nums",
+              "sm:w-24",
+            )}>
               {reference && reference.original > pricing.lineSubtotal && (
-                <span className="flex items-center gap-1.5">
+                <span className="flex items-center gap-s">
                   {reference.percent != null && reference.percent >= 1 && (
-                    <Badge variant="success" className="text-xs">
+                    <Badge variant="success" className="text-body-s">
                       -{Math.floor(reference.percent)}%
                     </Badge>
                   )}
-                  <span className="text-muted-foreground text-xs line-through">
+                  <span className="text-muted-foreground text-body-s line-through">
                     {formatCurrency(reference.original)}
                   </span>
                 </span>
               )}
               {!reference && pricing.hasPriceOverride && (
-                <span className="text-muted-foreground text-xs line-through">
+                <span className="text-muted-foreground text-body-s line-through">
                   {formatCurrency(
                     pricing.calculatedPrice * line.quantity * pricing.productDuration,
                   )}
@@ -232,10 +228,10 @@ export const NewReservationProductLineRow = ({
               )}
               <span
                 className={cn(
-                  "font-semibold",
+                  "font-heavy",
                   pricing.hasPriceOverride &&
                     (pricing.effectivePrice < pricing.calculatedPrice
-                      ? "text-badge-success-foreground"
+                      ? "text-reservation-confirmed-text"
                       : "text-warning-ink"),
                 )}
               >
@@ -247,7 +243,8 @@ export const NewReservationProductLineRow = ({
             type="button"
             variant="ghost"
             size="icon-sm"
-            className={cn(iconButtonClass, "text-muted-foreground hover:text-destructive")}
+            touch
+            className="text-muted-foreground hover:text-destructive"
             aria-label={`${tCommon("remove")} ${lineName}`}
             onClick={onRemove}
           >
@@ -257,12 +254,12 @@ export const NewReservationProductLineRow = ({
       </div>
       {/* Under the price it changes, so the size picker keeps its room. */}
       {onDiscount && (
-        <div className="flex justify-end pr-11 sm:pr-8">
+        <div className="flex justify-end pr-[calc(var(--space-xxl)*1.75)] sm:pr-[calc(var(--space-xxl)*4/3)]">
           <DiscountLink hasDiscount={pricing.hasPriceOverride} onClick={onDiscount} />
         </div>
       )}
       {showLimitReached && (
-        <p role="status" className="mt-2 text-xs text-badge-warning-foreground">
+        <p role="status" className="mt-m text-body-s text-warning-ink">
           {t("lineMaxReached")}
         </p>
       )}

@@ -227,6 +227,22 @@ export const getDamageFees = (payments: readonly PaymentLike[]): number =>
 export const getDepositStillToReturn = (payments: readonly PaymentLike[]): number =>
   Math.max(0, getDepositTotals(payments).held - getDamageFees(payments));
 
+/**
+ * Whether the customer's card carries a live deposit hold: authorized and not yet
+ * expired. It stands for the deposit, as at pick-up, though no money was taken; an
+ * expired one leaves the deposit to collect.
+ */
+export const hasLiveDepositAuthorization = (
+  reservation: {
+    depositStatus?: string | null;
+    depositAuthorizationExpiresAt?: Date | string | null;
+  },
+  now: Date = new Date(),
+): boolean =>
+  reservation.depositStatus === "authorized" &&
+  (!reservation.depositAuthorizationExpiresAt ||
+    new Date(reservation.depositAuthorizationExpiresAt) > now);
+
 /** Less than a cent: what float sums of decimal amounts leave behind. */
 const MONEY_EPSILON = 0.005;
 
@@ -260,6 +276,11 @@ export interface ReservationMoneyReading {
   depositReturned: number;
   /** `getDepositStillToReturn`: the deposit held, less the damages declared. */
   depositStillToReturn: number;
+  /**
+   * A deposit hold the customer's card still carries (`hasLiveDepositAuthorization`):
+   * it stands for the deposit, nothing to collect.
+   */
+  depositAuthorized?: boolean;
 }
 
 /**
@@ -267,8 +288,9 @@ export interface ReservationMoneyReading {
  * card: what the store has to do next with the money, or that it is settled.
  * Nothing is asked of a request or a quote, and nothing is collected on a
  * cancelled, refused or declined reservation: there, money still held reads
- * "to refund". The deposit is "to return" once the items are back, never
- * before. Null when there is nothing to say.
+ * "to refund". A deposit hold the card carries leaves no deposit to collect.
+ * The deposit is "to return" once the items are back, never before. Null when
+ * there is nothing to say.
  */
 export const getReservationMoneyBadge = ({
   status,
@@ -278,6 +300,7 @@ export const getReservationMoneyBadge = ({
   depositCollected,
   depositReturned,
   depositStillToReturn,
+  depositAuthorized = false,
 }: ReservationMoneyReading): ReservationMoneyBadge | null => {
   const rentalSettled = rentalPaid + MONEY_EPSILON >= rentalAmount;
   if (isClosedWithoutRental(status)) {
@@ -291,7 +314,7 @@ export const getReservationMoneyBadge = ({
   if (depositAmount > 0) {
     // Once the items are back, a deposit never collected is no longer asked for.
     const depositOwed = depositCollected + MONEY_EPSILON < depositAmount;
-    if (depositOwed && status !== "completed") return "depositToCollect";
+    if (depositOwed && !depositAuthorized && status !== "completed") return "depositToCollect";
     // Before the items are back, a deposit collected is simply held.
     const itemsBack = !status || status === "completed";
     if (itemsBack && depositStillToReturn > MONEY_EPSILON) return "depositToReturn";

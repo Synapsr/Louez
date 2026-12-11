@@ -1,5 +1,8 @@
 export const productAnalyticsEvents = {
   accountCreated: 'account_created',
+  // The sign-in and sign-up pages (docs/analytics/README.md, « Compte et onboarding »).
+  authMethodSelected: 'auth_method_selected',
+  authPasskeyAutofillResult: 'auth_passkey_autofill_result',
   productCreated: 'product_created',
   dashboardReservationCreated: 'dashboard_reservation_created',
   dashboardReservationCreationStarted: 'dashboard_reservation_creation_started',

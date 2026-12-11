@@ -52,20 +52,26 @@ export const PartnerSpaceHeader = ({
         <div className="absolute inset-0 bg-linear-to-t from-black/50 to-transparent" />
       </>
     )}
-    <div className="relative mx-auto max-w-2xl px-4 pt-6 pb-10 sm:pt-8 sm:pb-12">
-      <div className="flex items-center justify-between gap-3">
+    <div
+      className={cn(
+        "relative max-w-2xl",
+        "mx-auto px-xl pt-xxl pb-[calc(var(--space-xxl)*5/3)]",
+        "sm:pt-[calc(var(--space-xxl)*4/3)] sm:pb-[calc(var(--space-xxl)*2)]",
+      )}
+    >
+      <div className="flex items-center justify-between gap-l">
         {logoUrl ? (
-          <span className="flex h-12 items-center rounded-xl bg-white px-3 shadow-sm">
+          <span className="flex h-12 items-center corner-l bg-white px-l shadow-card">
             <img src={logoUrl} alt={storeName} className="h-8 w-auto max-w-40 object-contain" />
           </span>
         ) : (
-          <span className="truncate text-lg font-semibold tracking-tight">{storeName}</span>
+          <span className="truncate text-body-l font-heavy">{storeName}</span>
         )}
         <a
           href={storeUrl}
           target="_blank"
           rel="noopener"
-          className="inline-flex shrink-0 items-center gap-1 rounded-full bg-black/15 px-3 py-1.5 text-sm font-medium backdrop-blur-sm transition-colors hover:bg-black/25 focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-2 focus-visible:ring-offset-white focus-visible:outline-none"
+          className="inline-flex shrink-0 items-center gap-xs corner-full bg-black/15 px-l py-s text-body-m font-medium backdrop-blur-sm transition-colors hover:bg-black/25 focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-2 focus-visible:ring-offset-white focus-visible:outline-none"
         >
           {visitStore}
           <ArrowUpRight className="size-4" aria-hidden />
@@ -73,9 +79,9 @@ export const PartnerSpaceHeader = ({
       </div>
       {/* Full foreground on the store's colour: at 85 % / 90 % these lines read 4.25:1 and
           4.57:1 on #0F766E, 3.75:1 and 4.1:1 on the default blue (AA asks 4.5:1). */}
-      <p className="mt-10 text-sm font-medium">{eyebrow}</p>
-      <h1 className="mt-1 text-3xl font-bold tracking-tight text-balance sm:text-4xl">{title}</h1>
-      <p className="mt-3 max-w-xl text-pretty">{intro}</p>
+      <p className="mt-[calc(var(--space-xxl)*5/3)] text-body-m font-medium">{eyebrow}</p>
+      <h1 className="mt-xs text-display-xs font-heavy text-balance sm:text-display-s">{title}</h1>
+      <p className="mt-l max-w-xl text-pretty">{intro}</p>
       {actions}
     </div>
   </header>

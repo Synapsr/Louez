@@ -11,8 +11,8 @@ import { useTranslations } from "next-intl";
 export const PartnersReadOnlyNotice = () => {
   const t = useTranslations("dashboard.partners");
   return (
-    <p className="text-muted-foreground flex items-start gap-2 text-sm">
-      <Lock aria-hidden className="mt-0.5 size-4 shrink-0" />
+    <p className="text-muted-foreground flex items-start gap-m text-body-m">
+      <Lock aria-hidden className="mt-xxs size-4 shrink-0" />
       {t("readOnly")}
     </p>
   );

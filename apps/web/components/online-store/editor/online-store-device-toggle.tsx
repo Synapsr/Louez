@@ -2,8 +2,8 @@
 
 import { useTranslations } from "next-intl";
 
+import { SegmentedControl, SegmentedControlItem } from "@louez/ui/components/segmented-control";
 import { MobileIcon, MonitorIcon } from "@louez/ui/icons";
-import { cn } from "@louez/utils";
 
 import type { OnlineStoreDevice } from "../online-store.constants";
 
@@ -27,31 +27,20 @@ export const OnlineStoreDeviceToggle = ({
   const t = useTranslations("dashboard.onlineStore.device");
 
   return (
-    <div
-      role="group"
+    <SegmentedControl
       aria-label={t("label")}
-      className={cn("flex items-center gap-0.5 rounded-lg bg-muted p-0.5", className)}
+      value={value}
+      onValueChange={onChange}
+      className={className}
     >
-      {DEVICES.map(({ id, icon: Icon }) => {
-        const selected = id === value;
-        return (
-          <button
-            key={id}
-            type="button"
-            aria-pressed={selected}
-            onClick={() => onChange(id)}
-            className={cn(
-              "flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-              selected
-                ? "bg-background text-foreground shadow-xs"
-                : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            <Icon className="size-4" />
-            <span className="hidden xl:inline">{t(id)}</span>
-          </button>
-        );
-      })}
-    </div>
+      {DEVICES.map(({ id, icon: Icon }) => (
+        <SegmentedControlItem key={id} value={id}>
+          <Icon aria-hidden />
+          {/* An element, not text: the segment keeps it whole. Read aloud
+              below xl, where only the icon shows. */}
+          <span className="max-xl:sr-only">{t(id)}</span>
+        </SegmentedControlItem>
+      ))}
+    </SegmentedControl>
   );
 };

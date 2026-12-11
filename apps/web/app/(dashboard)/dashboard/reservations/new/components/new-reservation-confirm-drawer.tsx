@@ -126,17 +126,17 @@ export function NewReservationConfirmDrawer({
           </DrawerDescription>
         </DrawerHeader>
 
-        <DrawerPanel className="space-y-4">
+        <DrawerPanel className="space-y-xl">
           {/* Warnings lead: they are the only reason to back out of this sheet. */}
           {hasWarnings && (
             // Amber only for a real warning: the quote's note alone is information.
             <div
               className={cn(
-                "space-y-2 rounded-xl px-3 py-2.5",
-                hasRuleWarnings ? "bg-warning/10" : "bg-muted/60",
+                "space-y-m corner-l px-l py-l",
+                hasRuleWarnings ? "bg-warning/10" : "bg-muted",
               )}
             >
-              <p className="flex items-center gap-2 text-xs font-semibold">
+              <p className="flex items-center gap-m text-body-s font-heavy">
                 <AlertTriangle
                   className={cn(
                     "h-3.5 w-3.5 shrink-0",
@@ -145,17 +145,17 @@ export function NewReservationConfirmDrawer({
                 />
                 {t("confirmDrawer.warningsTitle")}
               </p>
-              <ul className="space-y-1.5">
+              <ul className="space-y-s">
                 {periodWarnings.map((warning, index) => (
                   <li
                     key={`${warning.type}-${warning.field}-${index}`}
-                    className="text-muted-foreground text-xs"
+                    className="text-muted-foreground text-body-s"
                   >
                     {warning.message}
                   </li>
                 ))}
                 {availabilityWarnings.map((warning) => (
-                  <li key={warning.productId} className="text-muted-foreground text-xs">
+                  <li key={warning.productId} className="text-muted-foreground text-body-s">
                     {t("warnings.productConflict", { name: warning.productName })} —{" "}
                     {t("warnings.productConflictDetails", {
                       requested: warning.requestedQuantity,
@@ -164,7 +164,7 @@ export function NewReservationConfirmDrawer({
                   </li>
                 ))}
                 {asQuote && (
-                  <li className="text-muted-foreground text-xs">
+                  <li className="text-muted-foreground text-body-s">
                     {t("confirmDrawer.quoteHoldsNoStock")}
                   </li>
                 )}
@@ -174,45 +174,45 @@ export function NewReservationConfirmDrawer({
 
           {/* Customer */}
           {customer && (
-            <div className="space-y-1">
-              <p className="text-muted-foreground text-[11px] font-medium tracking-wide uppercase">
+            <div className="space-y-xs">
+              <p className="text-muted-foreground text-body-s font-medium uppercase">
                 {t("customer")}
               </p>
-              <div className="flex items-center justify-between gap-2">
-                <p className="truncate text-sm font-medium">
+              <div className="flex items-center justify-between gap-m">
+                <p className="truncate text-body-m font-medium">
                   {getCustomerDisplayName(customer)}
                 </p>
                 {isNewCustomer && (
-                  <Badge variant="progress" className="h-5 shrink-0 px-1.5 text-[10px]">
+                  <Badge variant="progress" size="xs" className="shrink-0">
                     {t("newCustomerBadge")}
                   </Badge>
                 )}
               </div>
               {customer.email && (
-                <p className="text-muted-foreground truncate text-xs">{customer.email}</p>
+                <p className="text-muted-foreground truncate text-body-s">{customer.email}</p>
               )}
             </div>
           )}
 
           {/* Period */}
           {startDate && endDate && (
-            <div className="space-y-1">
-              <p className="text-muted-foreground text-[11px] font-medium tracking-wide uppercase">
+            <div className="space-y-xs">
+              <p className="text-muted-foreground text-body-s font-medium uppercase">
                 {t("period")}
               </p>
-              <div className="flex items-baseline justify-between gap-3 text-sm">
+              <div className="flex items-baseline justify-between gap-l text-body-m">
                 <span className="text-muted-foreground">{t("startDate")}</span>
                 <span className="tabular-nums">
                   {formatStoreDate(startDate, timezone, "d MMM yyyy HH:mm", formatLocale)}
                 </span>
               </div>
-              <div className="flex items-baseline justify-between gap-3 text-sm">
+              <div className="flex items-baseline justify-between gap-l text-body-m">
                 <span className="text-muted-foreground">{t("endDate")}</span>
                 <span className="tabular-nums">
                   {formatStoreDate(endDate, timezone, "d MMM yyyy HH:mm", formatLocale)}
                 </span>
               </div>
-              <div className="flex items-baseline justify-between gap-3 text-sm font-medium">
+              <div className="flex items-baseline justify-between gap-l text-body-m font-medium">
                 <span>{t("duration")}</span>
                 <span>{durationLabel}</span>
               </div>
@@ -220,16 +220,20 @@ export function NewReservationConfirmDrawer({
           )}
 
           {/* Items */}
-          <div className="space-y-1.5">
-            <p className="text-muted-foreground text-[11px] font-medium tracking-wide uppercase">
+          <div className="space-y-s">
+            <p className="text-muted-foreground text-body-s font-medium uppercase">
               {t("products")}
             </p>
-            <ul className="space-y-2">
+            <ul className="space-y-m">
               {itemLines.map((line) => (
-                <li key={line.id} className="flex items-center gap-3 text-sm">
+                <li key={line.id} className="flex items-center gap-l text-body-m">
                   {/* A thumbnail, as in the basket: the product is known at a glance. */}
                   {line.isCustomItem ? (
-                    <span className="bg-muted text-muted-foreground flex size-9 shrink-0 items-center justify-center rounded-md">
+                    <span className={cn(
+                      "flex size-9 shrink-0 items-center justify-center",
+                      "corner-s",
+                      "bg-muted text-muted-foreground",
+                    )}>
                       <PenLine className="size-3.5" />
                     </span>
                   ) : (
@@ -240,18 +244,18 @@ export function NewReservationConfirmDrawer({
                       containerClassName="aspect-square size-9 shrink-0 rounded-md"
                     />
                   )}
-                  <div className="min-w-0 flex-1 space-y-0.5">
+                  <div className="min-w-0 flex-1 space-y-xxs">
                     <p title={line.name} className="line-clamp-2 font-medium wrap-break-word">
                       <span className="text-muted-foreground tabular-nums">{line.quantity}× </span>
                       {line.name}
                     </p>
                     {line.attributes.length > 0 && (
-                      <p className="text-muted-foreground truncate text-xs">
+                      <p className="text-muted-foreground truncate text-body-s">
                         {line.attributes.join(" · ")}
                       </p>
                     )}
                     {line.hasPriceOverride && (
-                      <p className="text-xs text-warning-ink">{t("priceOverride.modified")}</p>
+                      <p className="text-body-s text-warning-ink">{t("priceOverride.modified")}</p>
                     )}
                   </div>
                   <span className="shrink-0 tabular-nums">{formatCurrency(line.total)}</span>
@@ -262,14 +266,14 @@ export function NewReservationConfirmDrawer({
 
           {/* Delivery */}
           {hasDelivery && (
-            <div className="space-y-1.5">
-              <p className="text-muted-foreground text-[11px] font-medium tracking-wide uppercase">
+            <div className="space-y-s">
+              <p className="text-muted-foreground text-body-s font-medium uppercase">
                 {t("deliveryTitle")}
               </p>
               {legs.map(({ id, label, leg }) => (
-                <div key={id} className="flex items-start justify-between gap-3 text-sm">
+                <div key={id} className="flex items-start justify-between gap-l text-body-m">
                   <div className="min-w-0">
-                    <p className="text-muted-foreground text-xs">{label}</p>
+                    <p className="text-muted-foreground text-body-s">{label}</p>
                     <p className="truncate">
                       {leg?.label ??
                         (leg?.method === "address" ? t("deliveryYes") : t("storeLocationFallback"))}
@@ -286,54 +290,54 @@ export function NewReservationConfirmDrawer({
           <Separator />
 
           {/* Totals */}
-          <div className="space-y-1.5 text-sm">
-            <div className="flex items-baseline justify-between gap-3">
+          <div className="space-y-s text-body-m">
+            <div className="flex items-baseline justify-between gap-l">
               <span className="text-muted-foreground">{t("subtotal")}</span>
               <span className="tabular-nums">{formatCurrency(subtotal)}</span>
             </div>
             {tulipInsuranceAmount > 0 && (
-              <div className="flex items-baseline justify-between gap-3">
+              <div className="flex items-baseline justify-between gap-l">
                 <span className="text-muted-foreground">{t("tulipInsurance.title")}</span>
                 <span className="tabular-nums">{formatCurrency(tulipInsuranceAmount)}</span>
               </div>
             )}
             {deliveryFee > 0 && (
-              <div className="flex items-baseline justify-between gap-3">
+              <div className="flex items-baseline justify-between gap-l">
                 <span className="text-muted-foreground">{t("totalDeliveryFee")}</span>
                 <span className="tabular-nums">{formatCurrency(deliveryFee)}</span>
               </div>
             )}
             {discountAmount > 0 && (
-              <div className="flex items-baseline justify-between gap-3">
+              <div className="flex items-baseline justify-between gap-l">
                 <span className="text-muted-foreground">{t("globalDiscount.label")}</span>
-                <span className="tabular-nums text-badge-success-foreground">
+                <span className="tabular-nums text-reservation-confirmed-text">
                   -{formatCurrency(discountAmount)}
                 </span>
               </div>
             )}
 
             {taxDisplay?.mode === "exclusive" && (
-              <div className="flex items-baseline justify-between gap-3">
+              <div className="flex items-baseline justify-between gap-l">
                 <span className="text-muted-foreground">{t("taxLine")}</span>
                 <span className="tabular-nums">{formatCurrency(taxDisplay.taxOnTop)}</span>
               </div>
             )}
 
-            <Separator className="my-2" />
+            <Separator className="my-m" />
 
-            <div className="flex items-baseline justify-between gap-3 text-lg font-semibold">
+            <div className="flex items-baseline justify-between gap-l text-body-l font-heavy">
               <span>{t("total")}</span>
               <span className="tabular-nums">{formatCurrency(total)}</span>
             </div>
             {taxDisplay && (
-              <p className="text-muted-foreground text-xs">
+              <p className="text-muted-foreground text-body-s">
                 {tCheckout(
                   taxDisplay.mode === "inclusive" ? "pricesIncludeTax" : "pricesExcludeTax",
                 )}
               </p>
             )}
             {/* The deposit after the total, as on main: held, not charged. */}
-            <div className="flex items-baseline justify-between gap-3">
+            <div className="flex items-baseline justify-between gap-l">
               <span className="text-muted-foreground">{t("deposit")}</span>
               <span className="tabular-nums">{formatCurrency(deposit)}</span>
             </div>
@@ -341,11 +345,11 @@ export function NewReservationConfirmDrawer({
 
           {/* What happens on confirm, spelled out — the toggle itself lives in
               the summary panel and is not reachable from here. */}
-          <p className="text-muted-foreground flex items-start gap-2 text-xs">
+          <p className="text-muted-foreground flex items-start gap-m text-body-s">
             {willSendConfirmationEmail ? (
-              <Mail className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+              <Mail className="mt-xxs h-3.5 w-3.5 shrink-0" />
             ) : (
-              <MailX className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+              <MailX className="mt-xxs h-3.5 w-3.5 shrink-0" />
             )}
             <span className="min-w-0 break-words">
               {asQuote && customer?.email

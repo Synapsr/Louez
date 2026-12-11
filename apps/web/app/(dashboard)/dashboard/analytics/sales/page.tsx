@@ -60,8 +60,8 @@ async function RevenueHeroSection({ store, window }: { store: SalesStore; window
 /** Amount, period line and payments line, at the hero's own heights. */
 function RevenueHeroSkeleton() {
   return (
-    <div className="space-y-1.5">
-      <Skeleton className="h-8 w-44 rounded-md sm:h-9" />
+    <div className="space-y-s">
+      <Skeleton className="h-8 w-44 corner-s sm:h-9" />
       <Skeleton className="h-3 w-64 max-w-full" />
       <Skeleton className="h-4 w-56 max-w-full" />
     </div>
@@ -72,9 +72,9 @@ function StatStripSkeleton() {
   return (
     <StatStrip>
       {Array.from({ length: 3 }, (_, index) => (
-        <div key={index} className="flex flex-col gap-1.5 p-4 sm:p-5">
+        <div key={index} className="flex flex-col gap-s p-xl sm:p-xxl">
           <Skeleton className="h-4 w-28 sm:h-5" />
-          <Skeleton className="h-7 w-24 rounded-md sm:h-8" />
+          <Skeleton className="h-7 w-24 corner-s sm:h-8" />
           <Skeleton className="h-3 w-32" />
         </div>
       ))}
@@ -85,13 +85,13 @@ function StatStripSkeleton() {
 /** The share bar and four method rows. */
 function PaymentMethodsSkeleton() {
   return (
-    <div className="space-y-4">
-      <Skeleton className="h-2.5 w-full rounded-full" />
-      <div className="space-y-2">
+    <div className="space-y-xl">
+      <Skeleton className="h-2.5 w-full corner-full" />
+      <div className="space-y-m">
         {Array.from({ length: 4 }, (_, index) => (
-          <div key={index} className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <Skeleton className="size-2.5 rounded-full" />
+          <div key={index} className="flex items-center justify-between gap-l">
+            <div className="flex items-center gap-m">
+              <Skeleton className="size-2.5 corner-full" />
               <Skeleton className="h-4 w-24" />
             </div>
             <Skeleton className="h-4 w-20" />
@@ -106,14 +106,14 @@ function PaymentMethodsSkeleton() {
 function RankingSkeleton() {
   return (
     <div className="divide-y">
-      <div className="flex h-10 items-center gap-4 px-2">
+      <div className="flex h-10 items-center gap-xl px-m">
         <Skeleton className="h-4 w-4" />
         <Skeleton className="h-4 w-20" />
         <Skeleton className="ml-auto h-4 w-16" />
       </div>
       {Array.from({ length: 5 }, (_, index) => (
-        <div key={index} className="flex h-12 items-center gap-4 px-2">
-          <Skeleton className="size-5 rounded-md" />
+        <div key={index} className="flex h-12 items-center gap-xl px-m">
+          <Skeleton className="size-5 corner-s" />
           <Skeleton className="h-4 w-full max-w-56" />
           <Skeleton className="ml-auto h-4 w-16 shrink-0" />
         </div>
@@ -143,13 +143,13 @@ async function SalesStatStrip({ store, window }: { store: SalesStore; window: Sa
 
 function RentalActivitySkeleton() {
   return (
-    <div className="space-y-5">
-      <div className="space-y-2">
+    <div className="space-y-xxl">
+      <div className="space-y-m">
         <Skeleton className="h-4 w-full max-w-64" />
-        <Skeleton className="h-2.5 w-full rounded-full" />
+        <Skeleton className="h-2.5 w-full corner-full" />
         <Skeleton className="h-3 w-40" />
       </div>
-      <div className="border-t pt-5">
+      <div className="edge-t-s pt-xxl">
         <Skeleton className="h-9 w-full max-w-72" />
       </div>
     </div>
@@ -266,7 +266,7 @@ export default async function SalesAnalyticsPage({ searchParams }: SalesAnalytic
         </Suspense>
       }
       revenueChart={
-        <Suspense fallback={<Skeleton className="h-64 w-full rounded-xl sm:h-72" />}>
+        <Suspense fallback={<Skeleton className="h-64 w-full corner-l sm:h-72" />}>
           <RevenueChartSection store={sales} window={window} />
         </Suspense>
       }

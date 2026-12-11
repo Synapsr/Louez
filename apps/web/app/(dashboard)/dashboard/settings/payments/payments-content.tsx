@@ -35,7 +35,7 @@ export function PaymentsContent({
   if (!stripeConfigured) {
     return (
       <SettingsSection>
-        <p className="text-muted-foreground text-sm">{tErrors('stripeNotConfigured')}</p>
+        <p className="text-muted-foreground text-body-m">{tErrors('stripeNotConfigured')}</p>
       </SettingsSection>
     )
   }

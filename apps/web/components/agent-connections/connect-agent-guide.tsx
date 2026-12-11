@@ -51,18 +51,18 @@ export const ConnectAgentGuide = ({
   };
 
   return (
-    <section ref={sectionRef} className="space-y-4">
+    <section ref={sectionRef} className="space-y-xl">
       {variant === "page" && (
-        <div className="space-y-1">
-          <h3 className="text-sm font-medium">{t("title")}</h3>
-          <p className="text-muted-foreground text-sm">{t("description")}</p>
+        <div className="space-y-xs">
+          <h3 className="text-body-m font-medium">{t("title")}</h3>
+          <p className="text-muted-foreground text-body-m">{t("description")}</p>
         </div>
       )}
 
       {!oauthAvailable ? (
         <>
           <Alert variant="warning">
-            <WarningIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+            <WarningIcon className="mt-xxs size-4 shrink-0" aria-hidden="true" />
             <AlertDescription>{t("oauthUnavailable")}</AlertDescription>
           </Alert>
           <ConnectAgentAddress mcpUrl={mcpUrl} />
@@ -79,7 +79,7 @@ export const ConnectAgentGuide = ({
       ) : (
         <>
           <ConnectAgentPicker onChoose={choose} />
-          <ConnectAgentDevelopers mcpUrl={mcpUrl} oauthAvailable />
+          <ConnectAgentDevelopers mcpUrl={mcpUrl} oauthAvailable divider={variant === "page"} />
         </>
       )}
     </section>

@@ -128,7 +128,7 @@ const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(
     };
 
     return (
-      <div className={cn("flex gap-0 ", className)}>
+      <div className={cn("flex gap-zero ", className)}>
         <Combobox
           items={countries}
           value={selectedOption}
@@ -142,7 +142,12 @@ const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(
             render={
               <Button
                 variant="outline"
-                className="relative h-auto w-12 shrink-0 justify-center rounded-r-none px-0 font-normal focus-visible:z-10 in-[.theme-lagon]:h-auto in-[.theme-lagon]:px-0"
+                className={cn(
+                  "relative h-auto w-12 shrink-0 justify-center",
+                  "corner-r-zero px-zero",
+                  "font-regular",
+                  "focus-visible:z-10 in-[.theme-lagon]:h-auto in-[.theme-lagon]:px-zero",
+                )}
               />
             }
           >
@@ -157,14 +162,14 @@ const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(
             )}
           </ComboboxTrigger>
           <ComboboxPopup className="">
-            <div className="border-b p-1.5">
+            <div className="edge-b-s p-s">
               <ComboboxInput showTrigger={false} size="sm" placeholder={t("searchCountry")} />
             </div>
             <ComboboxEmpty>{t("noResults")}</ComboboxEmpty>
             <ComboboxList>
               {(country: CountryPhoneOption) => (
                 <ComboboxItem key={country.iso} value={country}>
-                  <span className="flex items-center gap-2">
+                  <span className="flex items-center gap-m">
                     <CountryFlag
                       country={country.iso}
                       countryName={country.name}
@@ -185,7 +190,7 @@ const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(
           value={inputValue}
           onChange={handleNumberChange}
           disabled={disabled}
-          className="flex-1 rounded-l-none before:rounded-l-none -ml-px focus-visible:z-10"
+          className="flex-1 corner-l-zero before:corner-l-zero -ml-px focus-visible:z-10"
           {...props}
         />
       </div>

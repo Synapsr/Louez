@@ -2,7 +2,14 @@
 
 import { useMemo } from "react";
 
-import { Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@louez/ui";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@louez/ui";
+import {
+  Field,
+  FieldControl,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from "@louez/ui/components/field";
 import { CountryFlag } from "@louez/ui/icons/flags";
 
 import {
@@ -37,7 +44,6 @@ export const FormCurrencySelect = ({
   const field = useFieldContext<string>();
   const errors = field.state.meta.errors;
   const error = errors[0];
-  const errorId = `${field.name}-error`;
   const sortedCurrencies = useMemo(
     () =>
       currencies
@@ -61,40 +67,36 @@ export const FormCurrencySelect = ({
   };
 
   return (
-    <div className="grid content-start gap-2">
-      {label && (
-        <Label htmlFor={field.name} data-error={errors.length > 0}>
-          {label}
-        </Label>
-      )}
+    <Field id={field.name} invalid={errors.length > 0} className="grid content-start gap-m">
+      {label && <FieldLabel>{label}</FieldLabel>}
       <Select value={field.state.value || null} onValueChange={handleValueChange}>
-        <SelectTrigger
-          id={field.name}
-          aria-describedby={error ? errorId : undefined}
-          aria-invalid={errors.length > 0}
-        >
-          <SelectValue placeholder={placeholder}>
-            {selectedCurrency && (
-              <span className="inline-flex items-center gap-2">
-                <CountryFlag
-                  country={getCurrencyFlagCountry(selectedCurrency)}
-                  countryName={selectedCurrency.name}
-                  className="h-4 w-6 shrink-0 [&_img]:size-full [&_svg]:size-full"
-                />
-                <span>{selectedCurrency.code}</span>
-              </span>
-            )}
-            {!selectedCurrency && legacy && field.state.value === legacy.code && (
-              <span>{legacy.code}</span>
-            )}
-          </SelectValue>
-        </SelectTrigger>
+        <FieldControl
+          render={
+            <SelectTrigger>
+              <SelectValue placeholder={placeholder}>
+                {selectedCurrency && (
+                  <span className="inline-flex items-center gap-m">
+                    <CountryFlag
+                      country={getCurrencyFlagCountry(selectedCurrency)}
+                      countryName={selectedCurrency.name}
+                      className="h-4 w-6 shrink-0 [&_img]:size-full [&_svg]:size-full"
+                    />
+                    <span>{selectedCurrency.code}</span>
+                  </span>
+                )}
+                {!selectedCurrency && legacy && field.state.value === legacy.code && (
+                  <span>{legacy.code}</span>
+                )}
+              </SelectValue>
+            </SelectTrigger>
+          }
+        />
         <SelectContent>
           {legacy && (
-            <SelectItem value={legacy.code} label={legacy.label} className="min-h-14 py-2">
+            <SelectItem value={legacy.code} label={legacy.label} className="min-h-14 py-m">
               <span className="grid">
-                <span className="text-xs font-medium">{legacy.code}</span>
-                <span className="text-[10px] text-muted-foreground">{legacy.label}</span>
+                <span className="text-body-s font-medium">{legacy.code}</span>
+                <span className="text-body-xs text-muted-foreground">{legacy.label}</span>
               </span>
             </SelectItem>
           )}
@@ -103,32 +105,28 @@ export const FormCurrencySelect = ({
               key={currency.code}
               value={currency.code}
               label={`${currency.code} ${currency.name}`}
-              className="min-h-14 py-2"
+              className="min-h-14 py-m"
             >
               <span className="sr-only">
                 {currency.code} {currency.name}
               </span>
-              <span aria-hidden className="flex items-center gap-2">
+              <span aria-hidden className="flex items-center gap-m">
                 <CountryFlag
                   country={getCurrencyFlagCountry(currency)}
                   countryName={currency.name}
-                  className="h-auto w-9 shrink-0 rounded-md [&_img]:size-full [&_svg]:size-full"
+                  className="h-auto w-9 shrink-0 corner-s [&_img]:size-full [&_svg]:size-full"
                 />
                 <span className="grid">
-                  <span className=" text-xs font-medium">{currency.code}</span>
-                  <span className="text-[10px] text-muted-foreground">{currency.name}</span>
+                  <span className=" text-body-s font-medium">{currency.code}</span>
+                  <span className="text-body-xs text-muted-foreground">{currency.name}</span>
                 </span>
               </span>
             </SelectItem>
           ))}
         </SelectContent>
       </Select>
-      {description && <p className="text-muted-foreground text-sm">{description}</p>}
-      {error && (
-        <p id={errorId} className="text-destructive text-sm">
-          {getFieldError(error)}
-        </p>
-      )}
-    </div>
+      {description && <FieldDescription>{description}</FieldDescription>}
+      <FieldError>{error ? getFieldError(error) : null}</FieldError>
+    </Field>
   );
 };

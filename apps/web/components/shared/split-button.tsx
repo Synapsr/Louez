@@ -4,7 +4,8 @@ import type { ReactNode } from "react";
 
 import { ChevronDown } from "lucide-react";
 
-import { DropdownMenu, DropdownMenuTrigger, Spinner } from "@louez/ui";
+import { Button, DropdownMenu, DropdownMenuTrigger } from "@louez/ui";
+import { ButtonGroup, ButtonGroupSeparator } from "@louez/ui/components/button-group";
 import { cn } from "@louez/utils";
 
 interface SplitButtonProps {
@@ -18,20 +19,22 @@ interface SplitButtonProps {
   onClick?: () => void;
   isPending?: boolean;
   disabled?: boolean;
-  /** `default` matches the header (36 px); `lg` matches a large Button. */
+  /** `default` matches the header (36 px); `lg` matches a large Button (40 px). */
   size?: "default" | "lg";
+  /** Applied to the group: a height here (`max-sm:h-12`) sets both halves. */
   className?: string;
 }
 
-const segment =
-  "flex items-center outline-hidden transition-colors duration-150 hover:bg-primary-foreground/10 focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-ring/40 disabled:pointer-events-none in-[.theme-lagon]:hover:bg-action-hover in-[.theme-lagon]:focus-visible:ring-2 in-[.theme-lagon]:focus-visible:ring-ring";
-
 /**
  * One button in two parts, as « + Nouvelle réservation » in the dashboard
- * header: the main action, and a narrow chevron opening the related ones. The
- * shell carries the primary look (gradient, radius, shadow) once so the halves
- * read as one control; each half only lightens on hover. In the back office
- * the shell is the main action's ink pill, flat, as `Button` default.
+ * header: the main action, and a narrow chevron opening the related ones. Two
+ * default `Button`s joined by a `ButtonGroup`, so each half has the Button's
+ * own look, hover and focus in both scopes.
+ *
+ * Decisions kept from the hand-made version (tunable in Graphical): the halves
+ * fill the group's height, so a caller's height reaches both; the separator is
+ * the old faint line inset by `my-m`, drawn over a strip of the button's fill
+ * so the inset does not open a notch between the halves.
  */
 export const SplitButton = ({
   children,
@@ -43,41 +46,47 @@ export const SplitButton = ({
   disabled = false,
   size = "default",
   className,
-}: SplitButtonProps) => (
-  <div
-    className={cn(
-      "inline-flex items-stretch overflow-hidden rounded-[10px] bg-linear-to-b from-primary/90 to-primary font-bold text-primary-foreground text-sm shadow-[0_1px_2px_--theme(--color-black/12%),inset_0_1px_0_--theme(--color-white/28%)]",
-      "in-[.theme-lagon]:rounded-full in-[.theme-lagon]:bg-action in-[.theme-lagon]:bg-none in-[.theme-lagon]:font-medium in-[.theme-lagon]:text-action-foreground in-[.theme-lagon]:shadow-none",
-      size === "lg" ? "h-10 in-[.theme-lagon]:h-11" : "h-9",
-      disabled && "opacity-64",
-      className,
-    )}
-  >
-    <button
-      type={type}
-      onClick={onClick}
-      disabled={disabled || isPending}
-      aria-busy={isPending || undefined}
-      className={cn(segment, "min-w-0 flex-1 justify-center gap-2 ps-3.5 pe-3 in-[.theme-lagon]:ps-4")}
-    >
-      {isPending && <Spinner className="size-4" />}
-      {children}
-    </button>
-    <span aria-hidden className="my-2 w-px bg-primary-foreground/25 in-[.theme-lagon]:bg-action-foreground/20" />
+}: SplitButtonProps) => {
+  const halfDisabled = disabled || isPending;
+
+  return (
+    // The menu's root renders nothing; its portal and focus guards land
+    // outside the group, so the chevron stays the group's last child.
     <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <button
-            type="button"
-            aria-label={menuLabel}
-            disabled={disabled || isPending}
-            className={cn(segment, "px-2.5 in-[.theme-lagon]:ps-2 in-[.theme-lagon]:pe-3")}
-          />
-        }
-      >
-        <ChevronDown className="size-4 opacity-90" />
-      </DropdownMenuTrigger>
+      <ButtonGroup className={cn(size === "lg" ? "h-10" : "h-9", className)}>
+        <Button
+          type={type}
+          size={size}
+          onClick={onClick}
+          isPending={isPending}
+          disabled={disabled}
+          className="h-auto min-w-0 flex-1 gap-m ps-xl pe-l in-[.theme-lagon]:ps-xl in-[.theme-lagon]:pe-l"
+        >
+          {children}
+        </Button>
+        <span
+          aria-hidden
+          className={cn(
+            "flex bg-primary",
+            halfDisabled && "opacity-50",
+          )}
+        >
+          <ButtonGroupSeparator className="my-m bg-primary-foreground/25 in-[.theme-lagon]:bg-primary-foreground/20" />
+        </span>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              size={size}
+              aria-label={menuLabel}
+              disabled={halfDisabled}
+              className="h-auto px-l in-[.theme-lagon]:ps-m in-[.theme-lagon]:pe-l"
+            />
+          }
+        >
+          <ChevronDown className="size-4 opacity-90" />
+        </DropdownMenuTrigger>
+      </ButtonGroup>
       {menu}
     </DropdownMenu>
-  </div>
-);
+  );
+};

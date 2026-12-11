@@ -136,7 +136,7 @@ const ChatPanel = ({ chat, access, onClose }: ChatPanelProps) => {
       aria-labelledby={titleId}
       tabIndex={-1}
       onKeyDown={handleKeyDown}
-      className="bg-background shadow-overlay relative isolate my-2.5 mr-2.5 flex w-[clamp(320px,34vw,400px)] shrink-0 flex-col overflow-hidden rounded-[20px] outline-hidden motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-right-4 motion-safe:duration-200"
+      className="bg-background shadow-overlay relative isolate my-l mr-l flex w-[clamp(320px,34vw,400px)] shrink-0 flex-col overflow-hidden corner-xl outline-hidden motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-right-4 motion-safe:duration-200"
     >
       <ChatSurface
         chat={chat}

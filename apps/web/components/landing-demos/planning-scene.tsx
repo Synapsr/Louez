@@ -132,6 +132,8 @@ export const PlanningScene = ({
                 overdueReturns: 0,
                 monthlyRevenue: 1280,
                 previousPeriodRevenue: 1080,
+                // The header reads no series; one day keeps the shape whole.
+                monthSeries: { revenue: [1280], reservations: [9], customers: [6] },
               }}
             />
             <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">

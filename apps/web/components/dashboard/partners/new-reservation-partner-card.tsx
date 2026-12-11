@@ -54,7 +54,7 @@ export const NewReservationPartnerCard = ({
         <CardTitle>{t("title")}</CardTitle>
         <CardDescription>{t("description")}</CardDescription>
       </CardHeader>
-      <CardContent className="space-y-3">
+      <CardContent className="space-y-l">
         <Select
           items={items}
           value={partnerId ?? NO_PARTNER}

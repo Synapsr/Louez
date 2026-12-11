@@ -28,6 +28,8 @@ interface DayAgendaProps {
   now: Date;
   /** Today's agenda can be finished; another day's is only read. */
   isToday?: boolean;
+  /** The store has several places: each row says where it happens. */
+  showPlaces?: boolean;
 }
 
 /**
@@ -40,6 +42,7 @@ export const DayAgenda = ({
   calendarHref = TODAY_CALENDAR_HREF,
   now,
   isToday = false,
+  showPlaces = false,
 }: DayAgendaProps) => {
   const t = useTranslations("dashboard.home");
   const timeZone = resolveStoreTimezone(useStore().timezone);
@@ -55,17 +58,20 @@ export const DayAgenda = ({
 
   return (
     <div className="flex flex-col">
-      <div className="-mx-2 space-y-0.5 sm:-mx-3">
+      <div className="-mx-m space-y-xxs">
         {entries.map((entry, index) => (
           <Fragment key={`${entry.kind}-${entry.reservation.id}`}>
             {showNow && index === nowIndex && (
               <div
                 className={cn(
-                  "text-destructive flex items-center gap-2 px-2 py-1 text-[11px] font-bold tracking-wider uppercase sm:px-3",
+                  "flex items-center gap-m",
+                  "px-m py-xs",
+                  "text-body-s font-heavy tracking-wider uppercase",
+                  "text-destructive",
                   index >= STACKED_ROWS && "@max-[55rem]/home:hidden",
                 )}
               >
-                <span aria-hidden className="bg-destructive size-1.5 rounded-full" />
+                <span aria-hidden className="bg-destructive size-1.5 corner-full" />
                 {t("today.agenda.now")}
                 <span aria-hidden className="bg-destructive/50 h-px flex-1" />
               </div>
@@ -84,16 +90,24 @@ export const DayAgenda = ({
               }
               isDone={index < nowIndex && !entry.reservation.isOverdue}
               now={now}
+              showPlaces={showPlaces}
               className={cn(index >= STACKED_ROWS && "@max-[55rem]/home:hidden")}
             />
           </Fragment>
         ))}
       </div>
       {isDayDone && (
-        <p className="text-badge-success-foreground flex items-center gap-2 px-0 pt-3 text-sm font-semibold">
+        <p
+          className={cn(
+            "flex items-center gap-m",
+            "px-zero pt-l",
+            "text-body-m font-heavy",
+            "text-reservation-confirmed-text",
+          )}
+        >
           <span
             aria-hidden
-            className="bg-success/12 flex size-6 items-center justify-center rounded-full"
+            className="bg-success/12 flex size-6 items-center justify-center corner-full"
           >
             <Check className="size-3.5" strokeWidth={3} />
           </span>
@@ -103,12 +117,12 @@ export const DayAgenda = ({
       <HomeListMore
         href={calendarHref}
         count={total - STACKED_ROWS}
-        className="-mx-2 @min-[55rem]/home:hidden sm:-mx-3"
+        className="-mx-m @min-[55rem]/home:hidden"
       />
       <HomeListMore
         href={calendarHref}
         count={total - entries.length}
-        className="-mx-2 @max-[55rem]/home:hidden sm:-mx-3"
+        className="-mx-m @max-[55rem]/home:hidden"
       />
     </div>
   );

@@ -36,7 +36,7 @@ function PreviewCardPopup({
           className={cn(
             // The same surface and motion as the app's menus: the sidebar's
             // flyout opens next to them and has to read as one family.
-            "relative flex w-64 text-balance p-4 text-sm",
+            "relative flex w-64 text-balance p-xl text-body-m",
             POPUP_SURFACE,
             POPUP_MOTION,
             className,

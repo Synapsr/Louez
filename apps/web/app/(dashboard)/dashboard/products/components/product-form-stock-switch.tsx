@@ -83,17 +83,25 @@ export const ProductFormStockSwitch = ({
           // The answer said plainly, and one named button to change it: a
           // « Modifier » reads better than a switch's chevrons for whom the
           // app is new.
-          <div className="border-primary/25 bg-primary/5 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border p-4">
+          <div className={cn(
+            "flex flex-wrap items-center gap-x-xl gap-y-l",
+            "corner-l edge-s p-xl",
+            "border-primary/25 bg-primary/5",
+          )}>
             <span
               aria-hidden
-              className="bg-background text-primary flex size-11 shrink-0 items-center justify-center rounded-lg shadow-xs"
+              className={cn(
+                "flex size-11 shrink-0 items-center justify-center",
+                "corner-m",
+                "bg-background text-primary shadow-hairline",
+              )}
             >
               <CurrentIcon className="size-5" />
             </span>
-            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <span className="text-muted-foreground text-xs">{t("stockModeLabel")}</span>
-              <span className="text-base font-semibold">{labels.stock[current]}</span>
-              <span className="text-muted-foreground text-sm">{descriptions[current]}</span>
+            <span className="flex min-w-0 flex-1 flex-col gap-xxs">
+              <span className="text-muted-foreground text-body-s">{t("stockModeLabel")}</span>
+              <span className="text-body-l font-heavy">{labels.stock[current]}</span>
+              <span className="text-muted-foreground text-body-m">{descriptions[current]}</span>
             </span>
             <MenuTrigger
               render={
@@ -169,25 +177,27 @@ export const ProductFormStockSwitch = ({
                   disabled={isBlocked(option)}
                   // A choice closes the menu, as a select does (radio items stay open by default).
                   closeOnClick
-                  className="group/option items-start py-2"
+                  className="group/option items-start py-m"
                 >
-                  <span className="flex items-start gap-3">
+                  <span className="flex items-start gap-l">
                     <span
                       aria-hidden
                       className={cn(
-                        "bg-muted text-foreground flex size-8 shrink-0 items-center justify-center rounded-md",
+                        "flex size-8 shrink-0 items-center justify-center",
+                        "corner-s",
+                        "bg-muted text-foreground",
                         "group-data-checked/option:bg-primary/10 group-data-checked/option:text-primary",
                       )}
                     >
                       <Icon className="size-4" />
                     </span>
-                    <span className="flex min-w-0 flex-col gap-0.5">
-                      <span className="text-sm">{labels.stock[option]}</span>
-                      <span className="text-muted-foreground text-xs font-normal">
+                    <span className="flex min-w-0 flex-col gap-xxs">
+                      <span className="text-body-m">{labels.stock[option]}</span>
+                      <span className="text-muted-foreground text-body-s font-regular">
                         {descriptions[option]}
                       </span>
                       {note ? (
-                        <span className="text-foreground mt-1 flex items-start gap-1.5 text-xs font-normal">
+                        <span className="text-foreground mt-xs flex items-start gap-s text-body-s font-regular">
                           <InfoCircleIcon className="text-info mt-px size-3.5 shrink-0" />
                           {note}
                         </span>

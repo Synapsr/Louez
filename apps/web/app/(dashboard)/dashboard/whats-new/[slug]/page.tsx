@@ -64,7 +64,7 @@ export default async function WhatsNewEntryPage({ params }: WhatsNewEntryPagePro
       <WhatsNewSeenMarker announcementId={announcement.id} />
 
       <Button
-        className="-ml-2"
+        className="-ml-m"
         render={<Link href={WHATS_NEW_PAGE_PATH} />}
         size="sm"
         variant="ghost"
@@ -73,22 +73,22 @@ export default async function WhatsNewEntryPage({ params }: WhatsNewEntryPagePro
         {t("backToList")}
       </Button>
 
-      <article className="mt-6">
+      <article className="mt-xxl">
         <header>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-m">
             <Badge variant={category.badgeVariant} size="sm">
               {t(category.labelKey)}
             </Badge>
-            <time className="text-muted-foreground text-xs" dateTime={announcement.date}>
+            <time className="text-muted-foreground text-body-s" dateTime={announcement.date}>
               {format.dateTime(parseWhatsNewDate(announcement.date), { dateStyle: "long" })}
             </time>
           </div>
 
-          <h1 className="mt-4 text-2xl font-bold tracking-tight text-balance sm:text-3xl">
+          <h1 className="mt-xl text-body-xxl font-heavy text-balance sm:text-display-xs">
             {title}
           </h1>
 
-          <p className="text-muted-foreground mt-3 text-base text-pretty sm:text-lg">
+          <p className="text-muted-foreground mt-l text-body-l text-pretty sm:text-body-l">
             {t(announcement.descriptionKey)}
           </p>
         </header>
@@ -97,7 +97,7 @@ export default async function WhatsNewEntryPage({ params }: WhatsNewEntryPagePro
             on its own until the video is recorded. */}
         {announcement.media && (
           <WhatsNewEntryMedia
-            className="mt-8 rounded-xl border"
+            className="mt-[calc(var(--space-xxl)*4/3)] corner-l edge-s"
             label={title}
             media={announcement.media}
           />
@@ -106,14 +106,14 @@ export default async function WhatsNewEntryPage({ params }: WhatsNewEntryPagePro
         {bodyHtml && (
           <div
             className={cn(
-              "prose prose-neutral dark:prose-invert mt-8 max-w-none",
-              "prose-headings:tracking-tight prose-h2:text-lg prose-h2:font-semibold sm:prose-h2:text-xl",
+              "prose prose-neutral dark:prose-invert mt-[calc(var(--space-xxl)*4/3)] max-w-none",
+              "prose-headings:tracking-xs prose-h2:text-body-l prose-h2:font-heavy sm:prose-h2:text-body-xl",
               "prose-p:text-pretty prose-li:text-pretty prose-li:marker:text-muted-foreground",
               // A table must scroll inside itself rather than widen the page.
               "prose-table:block prose-table:overflow-x-auto",
               // Typography wraps inline code in literal backticks; keyboard
               // shortcuts read better as plain chips.
-              "prose-code:bg-muted prose-code:text-foreground prose-code:rounded prose-code:px-1.5 prose-code:py-0.5 prose-code:font-medium prose-code:before:content-none prose-code:after:content-none",
+              "prose-code:bg-muted prose-code:text-foreground prose-code:corner-s prose-code:px-s prose-code:py-xxs prose-code:font-medium prose-code:before:content-none prose-code:after:content-none",
             )}
             // Repo-authored Markdown compiled at request time — never user input.
             dangerouslySetInnerHTML={{ __html: bodyHtml }}
@@ -121,7 +121,10 @@ export default async function WhatsNewEntryPage({ params }: WhatsNewEntryPagePro
         )}
 
         {announcement.href && (
-          <Button className="mt-8" render={<Link href={announcement.href} />}>
+          <Button
+            className="mt-[calc(var(--space-xxl)*4/3)]"
+            render={<Link href={announcement.href} />}
+          >
             {t("tryIt")}
             <ArrowRight className="size-4" />
           </Button>
@@ -135,7 +138,7 @@ export default async function WhatsNewEntryPage({ params }: WhatsNewEntryPagePro
           releaseDate={announcement.date}
         />
 
-        <footer className="mt-10 border-t pt-6">
+        <footer className="mt-[calc(var(--space-xxl)*5/3)] edge-t-s pt-xxl">
           <Button render={<Link href={WHATS_NEW_PAGE_PATH} />} size="sm" variant="outline">
             <ArrowLeft className="size-4" />
             {t("backToList")}

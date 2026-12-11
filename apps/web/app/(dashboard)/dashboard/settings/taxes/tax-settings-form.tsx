@@ -13,6 +13,7 @@ import {
   InputGroupText,
   toastManager,
 } from "@louez/ui";
+import { FieldError } from "@louez/ui/components/field";
 
 import { apiErrorKey } from "@/lib/orpc/errors";
 import { orpc } from "@/lib/orpc/react";
@@ -131,7 +132,7 @@ export function TaxSettingsForm({ store }: TaxSettingsFormProps) {
 
   return (
     <form.AppForm>
-      <form.Form className="space-y-4 sm:space-y-6">
+      <form.Form className="space-y-xl sm:space-y-xxl">
         <RootError error={rootError} />
 
         <SettingsSection>
@@ -173,9 +174,7 @@ export function TaxSettingsForm({ store }: TaxSettingsFormProps) {
                   }
                 >
                   {field.state.meta.errors.length > 0 && (
-                    <p className="text-destructive text-sm">
-                      {getFieldError(field.state.meta.errors[0])}
-                    </p>
+                    <FieldError>{getFieldError(field.state.meta.errors[0])}</FieldError>
                   )}
                 </SettingsRow>
               )}
@@ -213,7 +212,7 @@ export function TaxSettingsForm({ store }: TaxSettingsFormProps) {
                     />
                   }
                 >
-                  <p className="bg-well text-foreground/80 rounded-lg px-3 py-2 text-sm tabular-nums">
+                  <p className="bg-muted text-foreground/80 corner-m px-l py-m text-body-m tabular-nums">
                     {example}
                   </p>
                 </SettingsRow>

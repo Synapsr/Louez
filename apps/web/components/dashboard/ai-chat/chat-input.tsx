@@ -61,7 +61,10 @@ export const ChatInput = ({ onSend, isLoading, className }: ChatInputProps) => {
       className={cn(
         // Same focus signature as the design system's Input: border swap plus a
         // 3px ring, nothing tinted.
-        "has-focus-visible:border-ring has-focus-visible:ring-ring/24 mx-3 mb-3 flex items-center gap-2 rounded-xl border px-3 py-2 transition-colors duration-200 has-focus-visible:ring-[3px]",
+        "flex items-center gap-m",
+        "mx-l mb-l corner-l edge-s px-l py-m",
+        "transition-colors duration-200",
+        "has-focus-visible:border-ring has-focus-visible:ring-ring/24 has-focus-visible:ring-[3px]",
         className,
       )}
     >
@@ -78,7 +81,12 @@ export const ChatInput = ({ onSend, isLoading, className }: ChatInputProps) => {
         aria-label={t("placeholder")}
         autoFocus
         rows={1}
-        className="field-sizing-content placeholder:text-muted-foreground max-h-30 min-h-10 flex-1 resize-none bg-transparent text-sm outline-none max-md:text-base"
+        className={cn(
+          "field-sizing-content max-h-30 min-h-10 flex-1",
+          "text-body-m",
+          "resize-none bg-transparent outline-none",
+          "placeholder:text-muted-foreground max-md:text-body-l",
+        )}
       />
       <Button
         type="button"

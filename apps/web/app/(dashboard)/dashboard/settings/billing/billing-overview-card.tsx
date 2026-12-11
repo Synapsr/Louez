@@ -27,11 +27,11 @@ export const BillingOverviewCard = async ({ overview }: BillingOverviewCardProps
         </Badge>
       }
     >
-      <div className="space-y-4">
+      <div className="space-y-xl">
       {overview.offer ? (
         <p className="font-medium">{overview.offer}</p>
       ) : (
-        <p className="text-muted-foreground text-sm">{t("offerPending")}</p>
+        <p className="text-muted-foreground text-body-m">{t("offerPending")}</p>
       )}
 
       {overview.blockedReason && (
@@ -41,7 +41,7 @@ export const BillingOverviewCard = async ({ overview }: BillingOverviewCardProps
         </Alert>
       )}
 
-      {overview.notice && <p className="text-muted-foreground text-sm">{overview.notice}</p>}
+      {overview.notice && <p className="text-muted-foreground text-body-m">{overview.notice}</p>}
 
       {overview.readOnly && (
         <Alert variant="info">

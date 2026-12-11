@@ -46,6 +46,7 @@ test("a storefront's robots.txt names AI crawlers, allowed with the same private
   }
   assert.equal(ai.allow, "/");
   assert.deepEqual(ai.disallow, everyone.disallow);
+  assert.ok(Array.isArray(everyone.disallow) && everyone.disallow.includes("/signup"));
 });
 
 test("with LOUEZ_SEARCH_INDEXING=off, robots.txt disallows everything and names no sitemap", async () => {

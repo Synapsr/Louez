@@ -1,6 +1,7 @@
 import { Check, type LucideIcon } from "lucide-react";
 import { createContext, useContext, type ReactNode } from "react";
 
+import { IconTile } from "@louez/ui/components/icon-tile";
 import { cn } from "@louez/utils";
 
 /**
@@ -32,13 +33,13 @@ export function ActionChecklist({
 }) {
   return (
     <VariantContext.Provider value={variant}>
-      <section className={cn("space-y-2", className)}>
-        {title && <p className="text-xs font-semibold text-foreground/80">{title}</p>}
+      <section className={cn("space-y-m", className)}>
+        {title && <p className="text-body-s font-heavy text-foreground/80">{title}</p>}
         <ul
           className={
             variant === "blocks"
-              ? "space-y-2"
-              : "divide-y divide-border/60 rounded-xl bg-card px-3 shadow-hairline"
+              ? "space-y-m"
+              : "divide-y divide-border/60 corner-l bg-card px-l shadow-hairline"
           }
         >
           {children}
@@ -75,36 +76,29 @@ export function ActionChecklistItem({
   return (
     <li
       className={cn(
-        "@container/check flex flex-wrap gap-x-3 gap-y-2",
+        "@container/check flex flex-wrap gap-x-l gap-y-m",
         actions && actionBelow ? "items-start" : "items-center",
-        variant === "blocks" ? "rounded-xl bg-muted/60 p-3" : "py-2.5",
+        variant === "blocks" ? "corner-l bg-muted p-l" : "py-l",
       )}
     >
-      <span
-        className={cn(
-          "flex size-8 shrink-0 items-center justify-center rounded-lg",
-          done
-            ? "bg-success/12 text-success"
-            : "bg-muted text-foreground/75",
-        )}
-      >
+      <IconTile size="sm" tone={done ? "success" : "neutral"}>
         {done ? <Check className="size-3.5" aria-hidden /> : <Icon className="size-3.5" aria-hidden />}
-      </span>
+      </IconTile>
       <div className="min-w-0 flex-1">
-        <p className={cn("text-sm", done ? "text-muted-foreground" : "font-medium text-foreground")}>
+        <p className={cn("text-body-m", done ? "text-muted-foreground" : "font-medium text-foreground")}>
           {label}
         </p>
-        {detail && <p className="text-xs text-muted-foreground">{detail}</p>}
+        {detail && <p className="text-body-s text-muted-foreground">{detail}</p>}
       </div>
       {/* Its own line, lined up with the text when the line leaves room for
           the widest button (« Envoyer pour signature », ~195px, after the
           44px tile and gap): in the narrow side card at 1024-1280 the text
           column was narrower than the button, which ran out of the card. */}
       {actions && actionBelow && (
-        <div className="flex basis-full flex-wrap gap-1.5 @min-[15rem]/check:ps-11">{action}</div>
+        <div className="flex basis-full flex-wrap gap-s @min-[15rem]/check:ps-[calc(var(--space-xxl)*1.75)]">{action}</div>
       )}
       {actions && !actionBelow && (
-        <div className="ms-auto flex shrink-0 flex-wrap justify-end gap-1.5">{action}</div>
+        <div className="ms-auto flex shrink-0 flex-wrap justify-end gap-s">{action}</div>
       )}
     </li>
   );

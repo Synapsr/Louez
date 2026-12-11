@@ -4,8 +4,7 @@ import { Building2, User } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Label } from "@louez/ui";
-
-import { PanelSegmentedControl } from "@/components/online-store/panel/panel-segmented-control";
+import { SegmentedControl, SegmentedControlItem } from "@louez/ui/components/segmented-control";
 
 import type { CustomerFormApi } from "./use-customer-form";
 
@@ -20,17 +19,23 @@ export const CustomerFormTypeSwitch = ({ form }: CustomerFormTypeSwitchProps) =>
   return (
     <form.Field name="customerType">
       {(field) => (
-        <div className="space-y-2 sm:max-w-sm">
+        <div className="space-y-m sm:max-w-sm">
           <Label>{t("form.customerKind")}</Label>
-          <PanelSegmentedControl
+          <SegmentedControl
+            fullWidth
             aria-label={t("form.customerKind")}
             value={field.state.value}
-            onChange={field.handleChange}
-            options={[
-              { value: "individual", label: t("customerType.individual"), icon: User },
-              { value: "business", label: t("customerType.business"), icon: Building2 },
-            ]}
-          />
+            onValueChange={(next) => field.handleChange(next)}
+          >
+            <SegmentedControlItem value="individual">
+              <User aria-hidden />
+              {t("customerType.individual")}
+            </SegmentedControlItem>
+            <SegmentedControlItem value="business">
+              <Building2 aria-hidden />
+              {t("customerType.business")}
+            </SegmentedControlItem>
+          </SegmentedControl>
         </div>
       )}
     </form.Field>

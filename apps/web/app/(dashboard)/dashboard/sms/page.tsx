@@ -44,7 +44,7 @@ export default async function SmsPage({
     ])
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-xxl">
       <SmsContent
         quotaStatus={quotaStatus}
         smsLogs={smsLogs}

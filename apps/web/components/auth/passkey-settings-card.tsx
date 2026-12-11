@@ -28,36 +28,36 @@ export const PasskeySettingsCard = ({ userId, email, passkeys }: PasskeySettings
       description={t("settings.description")}
       icon={FingerprintIcon}
     >
-      <div className="space-y-5">
+      <div className="space-y-xxl">
         {passkeys.length > 0 ? (
           <ul className="divide-y">
             {passkeys.map((passkey) => (
               <li
                 key={passkey.id}
-                className="flex items-center justify-between gap-3 py-3 first:pt-0"
+                className="flex items-center justify-between gap-l py-l first:pt-zero"
               >
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-medium">
+                  <p className="truncate text-body-m font-medium">
                     {passkey.name || t("settings.defaultName")}
                   </p>
-                  <p className="text-muted-foreground mt-1 text-xs">
+                  <p className="text-muted-foreground mt-xs text-body-s">
                     {t("settings.created", { date: passkey.createdAt })}
                   </p>
                 </div>
-                <PasskeyRemoveDialog id={passkey.id} lastPasskey={passkeys.length === 1} />
+                <PasskeyRemoveDialog id={passkey.id} />
               </li>
             ))}
           </ul>
         ) : (
-          <p className="text-muted-foreground text-sm">{t("settings.empty")}</p>
+          <p className="text-muted-foreground text-body-m">{t("settings.empty")}</p>
         )}
-        <div className="space-y-2">
+        <div className="space-y-m">
           <Button variant="outline" size="lg" onClick={() => setOpen(true)} disabled={!supported}>
             <FingerprintIcon data-slot="icon" aria-hidden="true" />
             {t("settings.add")}
           </Button>
           {!supported && (
-            <p className="text-muted-foreground text-xs">{t("settings.unsupported")}</p>
+            <p className="text-muted-foreground text-body-s">{t("settings.unsupported")}</p>
           )}
         </div>
       </div>

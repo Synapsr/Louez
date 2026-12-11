@@ -10,7 +10,6 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -77,15 +76,12 @@ export const ReservationOverbookingDialog = ({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup className="sm:max-w-lg">
-        <DialogHeader sky="blue">
-          <DialogIcon tone="warning">
-            <AlertTriangle />
-          </DialogIcon>
+        <DialogHeader sky="lagon" layout="hero" heroKey={<AlertTriangle />}>
           <DialogTitle>{t(WORDING[intent].title)}</DialogTitle>
           <DialogDescription>{t(WORDING[intent].description)}</DialogDescription>
         </DialogHeader>
         <DialogPanel>
-          <div className="space-y-2">
+          <div className="space-y-m">
             {shortfalls.map((shortfall, index) => {
               // The combination, or what a line open on it chose (a confirmation's).
               const choice = shortfallChoice(shortfall);
@@ -97,15 +93,15 @@ export const ReservationOverbookingDialog = ({
                     shortfall.reservationItemId ??
                     `${shortfall.productId}:${shortfall.combinationKey || "product"}:${index}`
                   }
-                  className="rounded-md border p-3"
+                  className="corner-s edge-s p-l"
                 >
-                  <p className="text-sm font-medium">{shortfall.productName}</p>
+                  <p className="text-body-m font-medium">{shortfall.productName}</p>
                   {choice && (
-                    <p className="text-muted-foreground mt-1 text-xs">
+                    <p className="text-muted-foreground mt-xs text-body-s">
                       {t("combination", { combination: choice })}
                     </p>
                   )}
-                  <p className="text-muted-foreground mt-1 text-sm">
+                  <p className="text-muted-foreground mt-xs text-body-m">
                     {t(WORDING[intent].shortfall, {
                       requested: shortfall.requested,
                       available: shortfall.available,

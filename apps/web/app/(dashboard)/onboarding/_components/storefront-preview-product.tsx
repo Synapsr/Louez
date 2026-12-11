@@ -25,21 +25,21 @@ export const StorefrontPreviewProduct = ({
   return (
     <div
       className={cn(
-        "space-y-3 rounded-xl border p-3 transition-colors duration-500",
+        "space-y-l corner-l edge-s p-l transition-colors duration-500",
         isDark ? "border-zinc-800 bg-zinc-950" : "border-zinc-200 bg-white",
       )}
     >
       <div
-        className="aspect-4/3 overflow-hidden rounded-lg transition-colors duration-500"
+        className="aspect-4/3 overflow-hidden corner-m transition-colors duration-500"
         style={{ backgroundColor: rgba(primaryColor, isDark ? 0.16 : 0.08) }}
       >
         <ProductPlaceholderArt shape={shape} color={primaryColor} />
       </div>
-      <div className="space-y-2 px-0.5">
-        <div className={cn("h-2.5 w-3/4 rounded-full transition-colors duration-500", bar)} />
+      <div className="space-y-m px-xxs">
+        <div className={cn("h-2.5 w-3/4 corner-full transition-colors duration-500", bar)} />
         <p
           className={cn(
-            "text-xs font-semibold tabular-nums transition-colors duration-500",
+            "text-body-s font-heavy tabular-nums transition-colors duration-500",
             isDark ? "text-zinc-100" : "text-zinc-900",
           )}
         >
@@ -47,7 +47,12 @@ export const StorefrontPreviewProduct = ({
         </p>
       </div>
       <div
-        className="flex h-8 items-center justify-center rounded-lg text-xs font-medium transition-colors duration-500"
+        className={cn(
+          "flex h-8 items-center justify-center",
+          "corner-m",
+          "text-body-s font-medium",
+          "transition-colors duration-500",
+        )}
         style={{
           backgroundColor: primaryColor,
           color: readableTextColor(primaryColor),

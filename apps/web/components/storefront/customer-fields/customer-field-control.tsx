@@ -65,7 +65,7 @@ export const CustomerFieldControl = ({
           maxLength={VALUE_MAX_LENGTH}
           aria-invalid={invalid}
           aria-describedby={describedBy}
-          className="text-base sm:text-sm"
+          className="text-body-l sm:text-body-m"
           onChange={(event) => onChange(event.target.value)}
           onBlur={onBlur}
           {...sensitive}
@@ -116,13 +116,13 @@ export const CustomerFieldControl = ({
             maxLength={VALUE_MAX_LENGTH}
             aria-invalid={invalid}
             aria-describedby={describedBy}
-            className={field.unit ? "pr-12" : undefined}
+            className={field.unit ? "pr-[calc(var(--space-xxl)*2)]" : undefined}
             onChange={(event) => onChange(event.target.value)}
             onBlur={onBlur}
             {...sensitive}
           />
           {field.unit && (
-            <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-muted-foreground">
+            <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-body-m text-muted-foreground">
               {field.unit}
             </span>
           )}

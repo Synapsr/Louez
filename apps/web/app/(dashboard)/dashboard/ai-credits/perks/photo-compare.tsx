@@ -41,7 +41,7 @@ export const PhotoCompare = () => {
   return (
     <div
       style={style}
-      className="bg-well dark:bg-photo-ground relative isolate aspect-4/3 overflow-hidden rounded-xl select-none"
+      className="bg-muted dark:bg-photo-ground relative isolate aspect-4/3 overflow-hidden rounded-xl select-none"
     >
       <Image
         src={AFTER_SRC}
@@ -89,7 +89,7 @@ export const PhotoCompare = () => {
       <span
         aria-hidden
         className={cn(
-          "pointer-events-none absolute top-1/2 left-(--split) flex size-8 -translate-1/2 items-center justify-center rounded-full border border-[oklch(0.6_0_0)] bg-white text-[oklch(0.3_0_0)] shadow-[0_2px_8px_oklch(0_0_0/25%)]",
+          "pointer-events-none absolute top-1/2 left-(--split) flex size-8 -translate-1/2 items-center justify-center rounded-full border border-[oklch(0.6_0_0)] bg-white text-[oklch(0.3_0_0)] shadow-overlay",
           // Solid rose: the halo sits on the photo, the same in both themes.
           "peer-focus-visible:ring-[3px] peer-focus-visible:ring-[oklch(0.55_0.2_355)]",
         )}

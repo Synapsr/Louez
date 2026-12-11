@@ -1,5 +1,12 @@
 import type { ReactNode } from "react";
 
+import {
+  PageHeader,
+  PageHeaderContent,
+  PageHeaderDescription,
+  PageHeaderTitle,
+} from "@louez/ui/components/page-header";
+
 export function OnboardingStepHeader({
   title,
   description,
@@ -10,9 +17,11 @@ export function OnboardingStepHeader({
   description?: string;
 }) {
   return (
-    <div className="mb-8 space-y-2">
-      <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-      {description && <p className="text-muted-foreground text-sm leading-relaxed">{description}</p>}
-    </div>
+    <PageHeader className="mb-[calc(var(--space-xxl)*4/3)]">
+      <PageHeaderContent className="space-y-m">
+        <PageHeaderTitle size="page">{title}</PageHeaderTitle>
+        {description && <PageHeaderDescription>{description}</PageHeaderDescription>}
+      </PageHeaderContent>
+    </PageHeader>
   );
 }

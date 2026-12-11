@@ -18,6 +18,7 @@ import {
 
 import { AgentAssistantOption } from "@/components/agent-connections/agent-assistant-option";
 import { AgentLogos } from "@/components/agent-connections/agent-logos";
+import { Ciel } from "@/components/shared/ciel";
 import { useStorefrontUrl } from "@/hooks/use-storefront-url";
 import type { McpEndpoint } from "@/lib/agent-connections/mcp-endpoint";
 import type { OnlinePaymentsStep, SetupProgressCounts } from "@/lib/dashboard/setup-progress";
@@ -100,23 +101,31 @@ export const SidebarSetupChecklist = ({
           // Folded, the ring is all that shows: the tooltip's words name the button.
           aria-label={isFolded ? `${t("setup.title")} ${completedCount}/${items.length}` : undefined}
           render={<PopoverTrigger />}
-          /* A deep warm Lumière of its own (Éveil: umber to terracotta,
-             the stone's warmth), edged by a line, lifted on hover and while
-             its list is open; a card (16px), not a pill. White words (ink
-             tokens turned white here), the ring's arc white. */
-          className="sky sky-eveil shadow-card hover:shadow-raised data-popup-open:shadow-raised relative h-auto rounded-2xl py-2 text-white group-data-[collapsible=icon]:rounded-full [--foreground:#fff] [--success-ink:#fff] hover:bg-transparent hover:text-white data-open:hover:bg-transparent [&_svg]:text-white/70 hover:[&_svg]:text-white"
+          /* A warm sky of its own (the Terre cuite Ciel, live, the stone's
+             warmth) under an umber veil, edged by a line, lifted on hover and
+             while its list is open; a card (16px), not a pill. White words
+             (ink tokens turned white here), the ring's arc white. */
+          className="shadow-card hover:shadow-raised data-popup-open:shadow-raised relative isolate h-auto overflow-hidden corner-xl py-m text-white group-data-[collapsible=icon]:corner-full [--foreground:#fff] [--success-ink:#fff] hover:bg-transparent hover:text-white data-open:hover:bg-transparent [&_svg]:text-white/70 hover:[&_svg]:text-white"
         >
+          {/* The veil keeps the white words above 4.5:1 at the sky's lightest
+              pixel, by day and by night (one picture for both). */}
+          <Ciel
+            animated
+            className="pointer-events-none absolute inset-0 -z-1 rounded-[inherit]"
+            name="terreCuite"
+            veil="oklch(0.22 0.04 45 / 72%)"
+          />
           <SetupProgressRing progress={progress} />
           {!isFolded && (
             <>
               <span className="flex min-w-0 flex-1 flex-col text-left">
-                <span className="flex items-baseline gap-1.5 text-sm font-semibold">
+                <span className="flex items-baseline gap-s text-body-m font-heavy">
                   {t("setup.title")}
-                  <span className="text-foreground/75 text-xs font-medium tabular-nums">
+                  <span className="text-foreground/75 text-body-s font-medium tabular-nums">
                     {completedCount}/{items.length}
                   </span>
                 </span>
-                <span className="text-foreground/75 line-clamp-2 text-xs">
+                <span className="text-foreground/75 line-clamp-2 text-body-s">
                   {t(`setup.steps.${nextStep.key}`)}
                 </span>
               </span>
@@ -125,19 +134,18 @@ export const SidebarSetupChecklist = ({
           )}
         </SidebarMenuButton>
         <PopoverPopup side="right" align="end" sideOffset={12} className="w-80">
-          <div className="space-y-1 p-1">
-            <div className="px-3 pt-2 pb-1">
-              <p className="text-sm font-semibold">{t("setup.title")}</p>
-              <p className="text-muted-foreground text-xs">{t("setup.description")}</p>
+          <div className="space-y-xs p-xs">
+            <div className="px-l pt-m pb-xs">
+              <p className="text-body-m font-heavy">{t("setup.title")}</p>
+              <p className="text-muted-foreground text-body-s">{t("setup.description")}</p>
             </div>
-            <ul className="space-y-0.5">
-              {items.map((item, index) => {
+            <ul className="space-y-xxs">
+              {items.map((item) => {
                 const isExpanded = !item.completed && expandedKey === item.key;
                 return (
                   <SetupChecklistStep
                     key={item.key}
                     item={item}
-                    index={index}
                     isCurrent={item.key === nextStep.key}
                     isExpanded={isExpanded}
                     storeUrl={getAbsoluteUrl()}
@@ -150,12 +158,12 @@ export const SidebarSetupChecklist = ({
               })}
             </ul>
             {assistant && (
-              <div className="flex flex-col gap-2 border-t px-3 pt-3 pb-2">
+              <div className="flex flex-col gap-m edge-t-s px-l pt-l pb-m">
                 {/* The assistants' marks on their own line, then the sentence across
                     the panel's width and its button under it: the panel is too
                     narrow to hold them side by side. */}
                 <AgentLogos />
-                <AgentAssistantOption {...assistant} showLogos={false} stacked />
+                <AgentAssistantOption {...assistant} />
               </div>
             )}
           </div>

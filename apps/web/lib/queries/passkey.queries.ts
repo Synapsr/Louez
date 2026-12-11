@@ -1,5 +1,5 @@
 import { authClient } from "@louez/auth/client";
-import { rememberPasskey } from "@/components/auth/util.passkey-preferences";
+import { SUPERSEDED, runPasskeyCeremony } from "@/components/auth/util.passkey-ceremony";
 import { createAuthMutationError, getAuthErrorCode } from "@/lib/utils/util.auth-error";
 
 const assertSuccess = (result: { data?: unknown; error?: unknown }): void => {
@@ -14,15 +14,15 @@ export const passkeyMutations = {
       // Let the browser choose its passkey provider; the account email labels the credential.
       const result = await authClient.passkey.addPasskey();
       assertSuccess(result);
-      rememberPasskey(true);
     },
   }),
   signIn: () => ({
     mutationFn: async () => {
-      const result = await authClient.signIn.passkey();
-      if (getAuthErrorCode(result.error) === "PASSKEY_NOT_FOUND") rememberPasskey(false);
-      assertSuccess(result);
-      rememberPasskey(true);
+      // Queued behind the passkey offered in the e-mail field (components/auth/util.passkey-ceremony.ts).
+      const { result } = runPasskeyCeremony(() => authClient.signIn.passkey());
+      const outcome = await result;
+      if (outcome === SUPERSEDED) throw createAuthMutationError("ERROR_CEREMONY_ABORTED");
+      assertSuccess(outcome);
     },
   }),
   remove: () => ({

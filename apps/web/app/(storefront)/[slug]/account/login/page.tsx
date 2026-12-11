@@ -78,7 +78,7 @@ export default async function LoginPage({ params, searchParams }: LoginPageProps
       <PageTracker page="account" />
       <StorefrontSection
         width="narrow"
-        className="bg-background sm:py-16"
+        className="bg-background sm:py-[calc(var(--space-xxl)*8/3)]"
         contentClassName="max-w-lg"
       >
         <LoginForm

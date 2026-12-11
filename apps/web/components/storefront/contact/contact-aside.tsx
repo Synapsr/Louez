@@ -24,7 +24,11 @@ export const ContactAside = ({
   direction,
 }: ContactAsideProps) => (
   <div
-    className={direction === "row" ? "grid gap-8 lg:grid-cols-2 lg:gap-12" : "flex flex-col gap-8"}
+    className={
+      direction === "row"
+        ? "grid gap-[calc(var(--space-xxl)*4/3)] lg:grid-cols-2 lg:gap-[calc(var(--space-xxl)*2)]"
+        : "flex flex-col gap-[calc(var(--space-xxl)*4/3)]"
+    }
   >
     {address ? (
       <StoreMapPanel

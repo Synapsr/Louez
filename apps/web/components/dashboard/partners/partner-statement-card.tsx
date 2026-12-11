@@ -25,6 +25,12 @@ import {
   SelectValue,
   toastManager,
 } from "@louez/ui";
+import {
+  DescriptionDetails,
+  DescriptionItem,
+  DescriptionList,
+  DescriptionTerm,
+} from "@louez/ui/components/description-list";
 import { formatCurrency } from "@louez/utils";
 
 import { useStoreHasPermission } from "@/contexts/store-context";
@@ -165,9 +171,9 @@ export const PartnerStatementCard = ({
   return (
     <>
       {/* What the store owes this month, first: the figure to settle, then how it adds up. */}
-      <Card className="gap-0 p-4 sm:p-5 @3xl/partner:col-start-1 @3xl/partner:row-start-1">
-        <div className="flex items-center justify-between gap-3">
-          <h2 id={titleId} className="font-semibold">
+      <Card className="gap-zero p-xl sm:p-xxl @3xl/partner:col-start-1 @3xl/partner:row-start-1">
+        <div className="flex items-center justify-between gap-l">
+          <h2 id={titleId} className="font-heavy">
             {t("title")}
           </h2>
           <Select
@@ -185,14 +191,14 @@ export const PartnerStatementCard = ({
               {otherMonthDue && (
                 <span
                   aria-hidden
-                  className="bg-notification ring-card absolute -top-1 -right-1 size-2.5 rounded-full ring-2"
+                  className="bg-info ring-card absolute -top-1 -right-1 size-2.5 corner-full ring-2"
                 />
               )}
             </SelectTrigger>
             <SelectContent>
               {months.map((month) => (
                 <SelectItem key={month} value={month}>
-                  <span className="flex w-full items-center justify-between gap-3">
+                  <span className="flex w-full items-center justify-between gap-l">
                     <span className="first-letter:uppercase">{monthLabel(month)}</span>
                     {dueMonths.has(month) && (
                       <Badge size="sm" variant="warning">
@@ -206,15 +212,15 @@ export const PartnerStatementCard = ({
           </Select>
         </div>
 
-        <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="mt-xl flex flex-col gap-xl sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0">
-            <p className="text-muted-foreground text-sm">{t("remaining")}</p>
-            <p className="flex items-center gap-2 text-[34px] leading-tight font-bold tracking-tight tabular-nums">
+            <p className="text-muted-foreground text-body-m">{t("remaining")}</p>
+            <p className="flex items-center gap-m text-display-s font-heavy tabular-nums">
               {money(totals.remaining)}
               {settled && (
                 <span
                   aria-hidden
-                  className="bg-success grid size-6 place-items-center rounded-full text-white"
+                  className="bg-success grid size-6 place-items-center corner-full text-white"
                 >
                   <Check className="size-3.5" strokeWidth={3} />
                 </span>
@@ -223,7 +229,8 @@ export const PartnerStatementCard = ({
           </div>
           {totals.remaining > 0 && (
             <Button
-              className="max-sm:h-11 max-sm:w-full"
+              className="max-sm:w-full"
+              touch
               onClick={() => {
                 setPaidAttempt(crypto.randomUUID());
                 setConfirmPaid(true);
@@ -237,9 +244,9 @@ export const PartnerStatementCard = ({
         </div>
 
         {totals.due > 0 && (
-          <div aria-hidden className="bg-well mt-4 h-1.5 overflow-hidden rounded-full">
+          <div aria-hidden className="bg-muted mt-xl h-1.5 overflow-hidden corner-full">
             <div
-              className="bg-primary h-full rounded-full transition-[width] duration-500"
+              className="bg-primary h-full corner-full transition-[width] duration-500"
               style={{ width: `${paidShare * 100}%` }}
             />
           </div>
@@ -247,17 +254,17 @@ export const PartnerStatementCard = ({
 
         {/* Due and paid are term/value pairs; the upcoming amount and the visits are
             plain lines beside them (a <dl> only holds dt/dd groups). */}
-        <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm">
-          <dl className="flex flex-wrap gap-x-5 gap-y-1">
-            <div className="flex gap-1.5">
-              <dt className="text-muted-foreground">{t("due")}</dt>
-              <dd className="font-medium tabular-nums">{money(totals.due)}</dd>
-            </div>
-            <div className="flex gap-1.5">
-              <dt className="text-muted-foreground">{t("paid")}</dt>
-              <dd className="font-medium tabular-nums">{money(totals.paid)}</dd>
-            </div>
-          </dl>
+        <div className="mt-l flex flex-wrap gap-x-xxl gap-y-xs text-body-m">
+          <DescriptionList className="flex-row flex-wrap gap-x-xxl gap-y-xs">
+            <DescriptionItem className="justify-start gap-s">
+              <DescriptionTerm>{t("due")}</DescriptionTerm>
+              <DescriptionDetails>{money(totals.due)}</DescriptionDetails>
+            </DescriptionItem>
+            <DescriptionItem className="justify-start gap-s">
+              <DescriptionTerm>{t("paid")}</DescriptionTerm>
+              <DescriptionDetails>{money(totals.paid)}</DescriptionDetails>
+            </DescriptionItem>
+          </DescriptionList>
           {totals.upcoming > 0 && (
             <p className="text-muted-foreground tabular-nums">
               {t("upcoming", { amount: money(totals.upcoming) })}
@@ -269,10 +276,10 @@ export const PartnerStatementCard = ({
         </div>
 
         {statement.payouts.length > 0 && (
-          <ul className="bg-well/60 mt-4 space-y-0.5 rounded-[14px] px-3 py-1.5 text-sm">
+          <ul className="bg-muted/60 mt-xl space-y-xxs corner-xl px-l py-s text-body-m">
             {statement.payouts.map((payout) => (
-              <li key={payout.id} className="flex items-center justify-between gap-2">
-                <span className="flex min-w-0 items-center gap-2">
+              <li key={payout.id} className="flex items-center justify-between gap-m">
+                <span className="flex min-w-0 items-center gap-m">
                   <Check aria-hidden className="text-success size-3.5 shrink-0" strokeWidth={2.6} />
                   <span className="truncate tabular-nums">
                     {t("payout", {
@@ -284,7 +291,7 @@ export const PartnerStatementCard = ({
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="text-muted-foreground -mr-2"
+                  className="text-muted-foreground -mr-m"
                   disabled={!canManage || cancelPayout.isPending}
                   onClick={() => cancelPayout.mutate({ payoutId: payout.id })}
                 >
@@ -299,13 +306,13 @@ export const PartnerStatementCard = ({
       {aside}
 
       {/* The reservations behind the figure, then the rules they follow. */}
-      <Card className="gap-0 overflow-hidden p-0 @3xl/partner:col-start-1 @3xl/partner:row-start-2">
-        <div className="flex items-center justify-between gap-3 px-4 pt-4 pb-2 sm:px-5">
-          <h2 className="font-semibold">{tPartners("bookings", { count: totals.bookings })}</h2>
+      <Card className="gap-zero overflow-hidden p-zero @3xl/partner:col-start-1 @3xl/partner:row-start-2">
+        <div className="flex items-center justify-between gap-l px-xl pt-xl pb-m sm:px-xxl">
+          <h2 className="font-heavy">{tPartners("bookings", { count: totals.bookings })}</h2>
           <Button
             variant="ghost"
             size="sm"
-            className="-mr-2"
+            className="-mr-m"
             onClick={exportCsv}
             disabled={statement.bookings.length === 0}
           >
@@ -315,7 +322,7 @@ export const PartnerStatementCard = ({
         </div>
 
         {statement.bookings.length === 0 ? (
-          <p className="text-muted-foreground px-4 pt-4 pb-8 text-center text-sm sm:px-5">
+          <p className="text-muted-foreground px-xl pt-xl pb-[calc(var(--space-xxl)*4/3)] text-center text-body-m sm:px-xxl">
             {t("empty")}
           </p>
         ) : (
@@ -335,7 +342,7 @@ export const PartnerStatementCard = ({
           </ul>
         )}
 
-        <p className="text-muted-foreground bg-well/50 px-4 py-3.5 text-xs leading-relaxed sm:px-5">
+        <p className="text-muted-foreground bg-muted/50 px-xl py-xl text-body-s sm:px-xxl">
           {t("rules")}
         </p>
       </Card>

@@ -23,7 +23,7 @@ export function LoginLegalNotice() {
   );
 
   return (
-    <p className="text-muted-foreground absolute right-6 bottom-2 left-6 text-center text-[13.5px] lg:right-12 lg:bottom-2.5 lg:left-12">
+    <p className="text-muted-foreground absolute right-6 bottom-2 left-6 text-center text-body-m lg:right-12 lg:bottom-2.5 lg:left-12">
       {billingEnabled ? (
         <>
           {t('termsAgreement')}{' '}

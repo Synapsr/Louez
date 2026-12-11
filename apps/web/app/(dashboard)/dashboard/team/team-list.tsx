@@ -64,7 +64,7 @@ export const TeamList = ({
       ))}
       {others.map(memberRow)}
       {pending.length === 0 && others.length === 0 && (
-        <li className="text-muted-foreground px-4 py-4 text-sm sm:px-5">{t("noMembers")}</li>
+        <li className="text-muted-foreground px-xl py-xl text-body-m sm:px-xxl">{t("noMembers")}</li>
       )}
     </ul>
   );

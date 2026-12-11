@@ -2,6 +2,8 @@
 
 import { useTranslations } from "next-intl";
 
+import { Badge } from "@louez/ui";
+
 import { useFormatLocale } from "@/hooks/use-format-locale";
 import { getDetailedDuration } from "@/lib/utils/duration";
 import { formatStoreDate } from "@/lib/utils/store-date";
@@ -11,11 +13,11 @@ const TimelineDot = ({ delayed = false }: { delayed?: boolean }) => (
     <span
       className={
         delayed
-          ? "bg-primary timeline-dot-pulse absolute inset-0 rounded-full [animation-delay:1.2s]"
-          : "bg-primary timeline-dot-pulse absolute inset-0 rounded-full"
+          ? "bg-primary timeline-dot-pulse absolute inset-0 corner-full [animation-delay:1.2s]"
+          : "bg-primary timeline-dot-pulse absolute inset-0 corner-full"
       }
     />
-    <span className="bg-primary ring-primary/15 relative block h-2 w-2 rounded-full ring-[3px]" />
+    <span className="bg-primary ring-primary/15 relative block h-2 w-2 corner-full ring-[3px]" />
   </div>
 );
 
@@ -48,32 +50,38 @@ export const RentalPeriodTimeline = ({
 
   const end = (date: Date, align: "left" | "right") => (
     <div className={align === "right" ? "min-w-0 text-right" : "min-w-0"}>
-      <p className="text-xs font-medium tabular-nums">
+      <p className="text-body-s font-medium tabular-nums">
         {formatStoreDate(date, tz, "d MMM yyyy", formatLocale)}
       </p>
-      <p className="text-muted-foreground text-[11px] tabular-nums">
+      <p className="text-muted-foreground text-body-s tabular-nums">
         {formatStoreDate(date, tz, "HH:mm", formatLocale)}
       </p>
     </div>
   );
 
   return (
-    <div className="bg-card relative flex items-center justify-between gap-3 rounded-xl border px-4 py-3 sm:gap-4">
+    <div className="bg-card relative flex items-center justify-between gap-l corner-l edge-s px-xl py-l sm:gap-xl">
       {end(startDate, "left")}
 
       {/* Room for « 3 jours · 23h » on one line: at max-w-20 the pill broke
           before its separator (« 3 jours / · 23h ») with the row half empty. */}
-      <span className="bg-card max-w-28 shrink-0 rounded-full border px-2 py-0.5 text-center text-[11px] leading-tight font-semibold text-balance tabular-nums sm:hidden">
+      <Badge
+        variant="secondary"
+        className="max-w-28 whitespace-normal text-center text-balance tabular-nums sm:hidden"
+      >
         {durationLabel}
-      </span>
+      </Badge>
 
       <div className="relative hidden h-3 flex-1 items-center justify-between sm:flex">
         <div className="timeline-dash-flow absolute inset-x-0 top-1/2 h-px -translate-y-1/2" />
         <TimelineDot />
         <TimelineDot delayed />
-        <span className="bg-card absolute top-1/2 left-1/2 max-w-36 -translate-x-1/2 -translate-y-1/2 rounded-full border px-2 py-0.5 text-center text-[11px] leading-tight font-semibold text-balance tabular-nums">
+        <Badge
+          variant="secondary"
+          className="absolute top-1/2 left-1/2 max-w-36 -translate-x-1/2 -translate-y-1/2 whitespace-normal text-center text-balance tabular-nums"
+        >
           {durationLabel}
-        </span>
+        </Badge>
       </div>
 
       {end(endDate, "right")}

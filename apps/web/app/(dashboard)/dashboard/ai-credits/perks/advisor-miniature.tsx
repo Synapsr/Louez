@@ -44,7 +44,7 @@ export const AdvisorMiniature = ({
   return (
     <div
       aria-hidden
-      className="bg-well dark:bg-photo-ground @container/advisor-mini relative isolate aspect-4/3 overflow-hidden rounded-xl select-none"
+      className="bg-muted dark:bg-photo-ground @container/advisor-mini relative isolate aspect-4/3 overflow-hidden rounded-xl select-none"
     >
       {/* The ground is the dashboard's (as behind the photo tile); the
           storefront inside wears its own palette. */}
@@ -59,7 +59,7 @@ export const AdvisorMiniature = ({
           ))}
         </div>
 
-        <div className="bg-popover text-popover-foreground shadow-overlay absolute right-3 bottom-13 flex w-[74%] flex-col gap-2 rounded-xl p-2.5">
+        <div className="bg-card text-foreground shadow-overlay absolute right-3 bottom-13 flex w-[74%] flex-col gap-2 rounded-xl p-2.5">
           <div className="flex min-w-0 items-center gap-1.5">
             {logoUrl ? (
               <img

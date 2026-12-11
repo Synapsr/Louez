@@ -3,7 +3,7 @@
 import { useId, useMemo, useRef, useState } from 'react';
 import type { ChangeEvent, KeyboardEvent, ReactNode } from 'react';
 
-import { Loader2, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import {
@@ -17,8 +17,15 @@ import {
   ComboboxList,
   ComboboxPopup,
   ComboboxValue,
-  Label,
+  Spinner,
 } from '@louez/ui';
+import {
+  Field,
+  FieldControl,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from '@louez/ui/components/field';
 
 import { useFieldContext, getFieldError } from '@/hooks/form/form-context';
 
@@ -74,21 +81,12 @@ export const FormCombobox = ({
   const field = useFieldContext<string[] | string | null>();
   const errors = field.state.meta.errors;
   const tCommon = useTranslations('common');
-  // The label names the input and the list; the description and the error
-  // are read after it.
+  // The label names the input and the list; the Field has the description
+  // and the error read after it (`baseId` keeps the ids they always had).
   const baseId = useId();
   const labelId = `${baseId}-label`;
-  const descriptionId = `${baseId}-description`;
-  const errorId = `${baseId}-error`;
   const hasError = errors.length > 0;
-  const describedBy =
-    [description ? descriptionId : null, hasError ? errorId : null].filter(Boolean).join(' ') ||
-    undefined;
-  const inputA11y = {
-    'aria-labelledby': label ? labelId : undefined,
-    'aria-describedby': describedBy,
-    'aria-invalid': hasError || undefined,
-  };
+  const labelledBy = label ? labelId : undefined;
   const footerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState('');
@@ -227,13 +225,13 @@ export const FormCombobox = ({
   const popup = (
     <ComboboxPopup>
       {emptyText && <ComboboxEmpty>{emptyText}</ComboboxEmpty>}
-      <ComboboxList aria-labelledby={label ? labelId : undefined}>
+      <ComboboxList aria-labelledby={labelledBy}>
         {(item: ComboboxItemData) =>
           item.kind === 'create' ? (
             <ComboboxItem key={CREATE_OPTION_VALUE} value={item}>
-              <span className="text-primary flex items-center gap-1.5 font-medium">
+              <span className="text-primary flex items-center gap-s font-medium">
                 {isCreatingOption ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <Spinner className="h-3.5 w-3.5" />
                 ) : (
                   <Plus className="h-3.5 w-3.5" />
                 )}
@@ -250,7 +248,7 @@ export const FormCombobox = ({
         }
       </ComboboxList>
       {popupFooter && (
-        <div ref={footerRef} className="border-t p-1" onKeyDown={handleFooterKeyDown}>
+        <div ref={footerRef} className="edge-t-s p-xs" onKeyDown={handleFooterKeyDown}>
           {popupFooter}
         </div>
       )}
@@ -258,11 +256,11 @@ export const FormCombobox = ({
   );
 
   return (
-    <div className={className ?? 'flex flex-col gap-2'}>
+    <Field id={baseId} invalid={hasError} className={className}>
       {label && (
-        <Label id={labelId} helper={labelHelper} data-error={hasError}>
+        <FieldLabel id={labelId} helper={labelHelper}>
           {label}
-        </Label>
+        </FieldLabel>
       )}
       {multiple ? (
         <Combobox
@@ -288,24 +286,28 @@ export const FormCombobox = ({
                     <span
                       key={`${name}-${index}`}
                       aria-busy="true"
-                      className="bg-accent text-accent-foreground flex shrink-0 items-center gap-1.5 rounded-[calc(var(--radius-md)-1px)] px-2 text-sm font-medium opacity-70 sm:text-xs/(--text-xs--line-height)"
+                      className="bg-accent text-foreground flex shrink-0 items-center gap-s rounded-[calc(var(--radius-md)-1px)] px-m text-body-m font-medium opacity-70 sm:text-xs/(--text-xs--line-height)"
                     >
-                      <Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin" />
+                      <Spinner aria-hidden className="h-3.5 w-3.5" />
                       {name}
                     </span>
                   ))}
-                  <ComboboxChipsInput
-                    ref={inputRef}
-                    {...inputA11y}
-                    className="w-12"
-                    placeholder={
-                      value.length === 0 && pendingCreations.length === 0
-                        ? placeholder
-                        : undefined
+                  <FieldControl
+                    render={
+                      <ComboboxChipsInput
+                        ref={inputRef}
+                        aria-labelledby={labelledBy}
+                        className="w-12"
+                        placeholder={
+                          value.length === 0 && pendingCreations.length === 0
+                            ? placeholder
+                            : undefined
+                        }
+                        disabled={disabled}
+                        onChange={handleInputChange}
+                        onKeyDown={handleInputKeyDown}
+                      />
                     }
-                    disabled={disabled}
-                    onChange={handleInputChange}
-                    onKeyDown={handleInputKeyDown}
                   />
                 </>
               )}
@@ -320,29 +322,27 @@ export const FormCombobox = ({
           value={singleSelectedItem}
           onValueChange={handleSingleChange}
         >
-          <ComboboxInput
-            ref={inputRef}
-            {...inputA11y}
-            showTrigger
-            showClear={Boolean(field.state.value)}
-            placeholder={placeholder}
-            disabled={disabled || isCreatingOption}
-            onChange={handleInputChange}
-            onKeyDown={handleInputKeyDown}
+          <FieldControl
+            render={
+              <ComboboxInput
+                ref={inputRef}
+                aria-labelledby={labelledBy}
+                showTrigger
+                showClear={Boolean(field.state.value)}
+                placeholder={placeholder}
+                disabled={disabled || isCreatingOption}
+                onChange={handleInputChange}
+                onKeyDown={handleInputKeyDown}
+              />
+            }
           />
           {popup}
         </Combobox>
       )}
-      {description && (
-        <p id={descriptionId} className="text-muted-foreground text-sm">
-          {description}
-        </p>
-      )}
-      {errors.length > 0 && (
-        <p id={errorId} className="text-destructive text-sm font-medium">
-          {getFieldError(errors[0])}
-        </p>
-      )}
-    </div>
+      {description && <FieldDescription>{description}</FieldDescription>}
+      <FieldError className="font-medium">
+        {hasError ? getFieldError(errors[0]) : null}
+      </FieldError>
+    </Field>
   );
 };

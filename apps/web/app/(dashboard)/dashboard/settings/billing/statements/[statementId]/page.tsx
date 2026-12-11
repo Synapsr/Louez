@@ -75,10 +75,10 @@ export default async function BillingStatementPage({
           action={<span className="font-medium tabular-nums">{money(totalMinor)}</span>}
         >
           {lines.map((line) => (
-            <div key={line.key} className="flex items-start justify-between gap-4">
-              <div className="min-w-0 space-y-0.5">
-                <p className="text-sm font-medium">{t(`statement.lines.${line.kind}`)}</p>
-                <p className="text-muted-foreground text-sm">
+            <div key={line.key} className="flex items-start justify-between gap-xl">
+              <div className="min-w-0 space-y-xxs">
+                <p className="text-body-m font-medium">{t(`statement.lines.${line.kind}`)}</p>
+                <p className="text-muted-foreground text-body-m">
                   {[
                     line.reservationNumber &&
                       t("statement.reservation", { number: line.reservationNumber }),
@@ -91,7 +91,7 @@ export default async function BillingStatementPage({
                     .join(" · ")}
                 </p>
               </div>
-              <span className="shrink-0 text-sm tabular-nums">{money(line.amountMinor)}</span>
+              <span className="shrink-0 text-body-m tabular-nums">{money(line.amountMinor)}</span>
             </div>
           ))}
         </SettingsSection>

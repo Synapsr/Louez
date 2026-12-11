@@ -16,28 +16,31 @@ function PaymentPanel() {
   const iconId = useId();
 
   return (
-    <div key="payment" className="animate-in fade-in slide-in-from-bottom-2 space-y-7 duration-500">
-      <h2 className="text-xl font-extrabold tracking-tight text-balance">{t("headline")}</h2>
+    <div
+      key="payment"
+      className="animate-in fade-in slide-in-from-bottom-2 space-y-[calc(var(--space-xxl)*1.25)] duration-500"
+    >
+      <h2 className="text-body-xl font-heavy text-balance">{t("headline")}</h2>
 
-      <section className="space-y-3">
+      <section className="space-y-l">
         <PanelSectionTitle>{t("benefitsTitle")}</PanelSectionTitle>
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-2 gap-l">
           {PAYMENT_BENEFIT_CARDS.map(({ key, icon: Icon }) => (
-            <div key={key} className="bg-card shadow-card flex flex-col gap-2.5 rounded-xl p-3.5">
+            <div key={key} className="bg-card shadow-card flex flex-col gap-l corner-l p-xl">
               <Icon uniqueId={`${iconId}-${key}`} size={32} />
-              <p className="text-sm leading-snug">{t(key)}</p>
+              <p className="text-body-m">{t(key)}</p>
             </div>
           ))}
         </div>
       </section>
 
-      <section className="space-y-3">
+      <section className="space-y-l">
         <PanelSectionTitle>{t("kycTitle")}</PanelSectionTitle>
         <PanelSteps steps={PAYMENT_KYC_STEPS.map((key) => ({ key, title: t(key) }))} />
       </section>
 
-      <p className="text-muted-foreground text-sm">
-        <span className="text-foreground font-semibold">{t("laterTitle")}</span> {t("laterBody")}
+      <p className="text-muted-foreground text-body-m">
+        <span className="text-foreground font-heavy">{t("laterTitle")}</span> {t("laterBody")}
       </p>
     </div>
   );
@@ -55,25 +58,28 @@ function RequestPanel() {
   ];
 
   return (
-    <div key="request" className="animate-in fade-in slide-in-from-bottom-2 space-y-7 duration-500">
-      <h2 className="text-xl font-extrabold tracking-tight text-balance">{t("headline")}</h2>
+    <div
+      key="request"
+      className="animate-in fade-in slide-in-from-bottom-2 space-y-[calc(var(--space-xxl)*1.25)] duration-500"
+    >
+      <h2 className="text-body-xl font-heavy text-balance">{t("headline")}</h2>
 
-      <section className="space-y-3">
+      <section className="space-y-l">
         <PanelSectionTitle>{t("howTitle")}</PanelSectionTitle>
         <PanelSteps steps={steps} />
       </section>
 
-      <section className="space-y-3">
+      <section className="space-y-l">
         <PanelSectionTitle>{t("goodToKnow")}</PanelSectionTitle>
-        <ul className="space-y-2 text-sm">
+        <ul className="space-y-m text-body-m">
           {(["pros1", "pros2"] as const).map((key) => (
-            <li key={key} className="flex items-center gap-2.5">
+            <li key={key} className="flex items-center gap-l">
               <Check className="size-4 shrink-0 text-success" />
               {t(key)}
             </li>
           ))}
           {(["cons1", "cons2", "cons3"] as const).map((key) => (
-            <li key={key} className="text-muted-foreground flex items-center gap-2.5">
+            <li key={key} className="text-muted-foreground flex items-center gap-l">
               <Minus className="size-4 shrink-0 text-warning-ink" />
               {t(key)}
             </li>
@@ -81,7 +87,7 @@ function RequestPanel() {
         </ul>
       </section>
 
-      <p className="text-muted-foreground text-sm">{t("switchNote")}</p>
+      <p className="text-muted-foreground text-body-m">{t("switchNote")}</p>
     </div>
   );
 }

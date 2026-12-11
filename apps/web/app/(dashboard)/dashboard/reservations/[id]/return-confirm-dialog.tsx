@@ -9,7 +9,6 @@ import {
   Dialog,
   DialogDescription,
   DialogHeader,
-  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -71,8 +70,6 @@ export const ReturnConfirmDialog = ({
       {t("payment.recordDamage")}
     </>
   );
-  const damageClass =
-    "w-full border-destructive/30 text-destructive hover:bg-destructive/5 hover:text-destructive max-sm:h-11";
 
   // One summary line: its name, its figure, and a filled tick once settled.
   const SummaryRow = ({
@@ -84,9 +81,9 @@ export const ReturnConfirmDialog = ({
     value: string;
     settled: boolean;
   }) => (
-    <div className="flex items-center justify-between gap-3 text-sm">
+    <div className="flex items-center justify-between gap-l text-body-m">
       <span className="text-muted-foreground">{label}</span>
-      <span className="flex items-center gap-1.5 font-medium tabular-nums">
+      <span className="flex items-center gap-s font-medium tabular-nums">
         {value}
         {settled ? (
           <SuccessSolidIcon className="size-4 text-success" aria-hidden />
@@ -100,18 +97,15 @@ export const ReturnConfirmDialog = ({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup className="max-w-md">
-        <DialogHeader sky="blue">
-          <DialogIcon tone="success">
-            <ArrowDownRight />
-          </DialogIcon>
+        <DialogHeader sky="lagon" layout="hero" heroKey={<ArrowDownRight />}>
           <DialogTitle>{t("smartActions.returnConfirmTitle")}</DialogTitle>
           <DialogDescription>{t("smartActions.returnConfirmDescription")}</DialogDescription>
         </DialogHeader>
 
         <DialogPanel>
-          <div className="space-y-5">
+          <div className="space-y-xxl">
             {/* Where the money stands, then what goes back once confirmed. */}
-            <div className="space-y-2.5 rounded-xl bg-muted/50 p-3.5">
+            <div className="space-y-l corner-l bg-muted p-xl">
               <SummaryRow
                 label={t("payment.rental")}
                 value={
@@ -138,12 +132,12 @@ export const ReturnConfirmDialog = ({
                 />
               )}
               {depositToReturn > 0 && (
-                <div className="-mx-1 flex items-center justify-between gap-3 rounded-lg bg-background px-2.5 py-2 text-sm shadow-xs ring-1 ring-black/5 dark:ring-white/10">
-                  <span className="flex items-center gap-2 font-medium">
+                <div className="-mx-xs flex items-center justify-between gap-l corner-m bg-background px-l py-m text-body-m shadow-card">
+                  <span className="flex items-center gap-m font-medium">
                     <ArrowDownLeft className="size-4 text-primary" aria-hidden />
                     {t("smartActions.toReturnToCustomer")}
                   </span>
-                  <span className="font-semibold tabular-nums text-primary">
+                  <span className="font-heavy tabular-nums text-primary">
                     {money(depositToReturn)}
                   </span>
                 </div>
@@ -152,21 +146,23 @@ export const ReturnConfirmDialog = ({
 
             {/* The counter's answer: the expected one first and filled, the
                 other right under it. */}
-            <div className="space-y-2.5">
-              <p className="text-sm font-medium">{t("smartActions.returnQuestion")}</p>
+            <div className="space-y-l">
+              <p className="text-body-m font-medium">{t("smartActions.returnQuestion")}</p>
               <Button
                 disabled={readOnly}
                 onClick={onConfirm}
                 isPending={isPending}
-                className="w-full max-sm:h-11"
+                touch
+                className="w-full"
               >
                 <CheckCircle data-slot="icon" />
                 {t("smartActions.confirmReturn")}
               </Button>
               {damageHref ? (
                 <Button
-                  variant="outline"
-                  className={damageClass}
+                  variant="destructive-ghost"
+                  touch
+                  className="w-full"
                   disabled={readOnly}
                   render={<Link href={damageHref} />}
                 >
@@ -175,8 +171,9 @@ export const ReturnConfirmDialog = ({
               ) : (
                 onDeclareDamage && (
                   <Button
-                    variant="outline"
-                    className={damageClass}
+                    variant="destructive-ghost"
+                    touch
+                    className="w-full"
                     disabled={readOnly || isPending}
                     onClick={onDeclareDamage}
                   >

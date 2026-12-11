@@ -41,28 +41,28 @@ export const PlanChangeSummary = ({
   const { intl, dateFns } = useFormatLocale()
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between gap-3 rounded-lg border p-3">
+    <div className="space-y-l">
+      <div className="flex items-center justify-between gap-l corner-m edge-s p-l">
         <div className="min-w-0">
-          <p className="text-muted-foreground text-xs">{t('currentPlanBadge')}</p>
-          <p className="truncate text-sm font-medium">{currentPlanName}</p>
+          <p className="text-muted-foreground text-body-s">{t('currentPlanBadge')}</p>
+          <p className="truncate text-body-m font-medium">{currentPlanName}</p>
         </div>
         <ChevronRight className="text-muted-foreground h-4 w-4 flex-shrink-0" />
         <div className="min-w-0 text-right">
-          <p className="truncate text-sm font-medium">{newPlanName}</p>
-          <p className="text-muted-foreground text-xs">
+          <p className="truncate text-body-m font-medium">{newPlanName}</p>
+          <p className="text-muted-foreground text-body-s">
             {newPlanPrice} {t('excludingTax')} / {interval === 'yearly' ? t('year') : t('month')}
           </p>
         </div>
       </div>
       {preview.status === 'loading' && (
-        <p className="text-muted-foreground flex items-center gap-2 text-sm">
+        <p className="text-muted-foreground flex items-center gap-m text-body-m">
           <Spinner className="size-4" />
           {t('changePlanPreviewLoading')}
         </p>
       )}
       {preview.status === 'now' && (
-        <p className="text-muted-foreground text-sm">
+        <p className="text-muted-foreground text-body-m">
           {preview.amountDue > 0
             ? t('changePlanChargedNow', {
                 amount: formatCurrency(preview.amountDue / 100, preview.currency.toUpperCase(), intl),
@@ -71,7 +71,7 @@ export const PlanChangeSummary = ({
         </p>
       )}
       {preview.status === 'at_period_end' && (
-        <p className="text-muted-foreground text-sm">
+        <p className="text-muted-foreground text-body-m">
           {t('changePlanAtPeriodEnd', {
             date: format(preview.at, 'dd MMMM yyyy', { locale: dateFns }),
           })}

@@ -40,10 +40,10 @@ export function ReservationCustomerNotes({ notes }: ReservationCustomerNotesProp
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">{t("customerNotes")}</CardTitle>
+        <CardTitle className="text-body-l">{t("customerNotes")}</CardTitle>
       </CardHeader>
       <CardContent>
-        <p className="whitespace-pre-wrap text-sm leading-6">{trimmedNotes}</p>
+        <p className="whitespace-pre-wrap text-body-m">{trimmedNotes}</p>
       </CardContent>
     </Card>
   );
@@ -138,10 +138,10 @@ export function ReservationNotes({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">{t("notes.title")}</CardTitle>
+        <CardTitle className="text-body-l">{t("notes.title")}</CardTitle>
         <CardDescription>{t("notes.description")}</CardDescription>
       </CardHeader>
-      <CardContent className="space-y-3">
+      <CardContent className="space-y-l">
         <Textarea
           readOnly={readOnly}
           value={notes}

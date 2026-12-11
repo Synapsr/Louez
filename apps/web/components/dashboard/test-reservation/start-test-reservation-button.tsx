@@ -14,19 +14,16 @@ import { testReservationQueries } from "@/lib/queries/test-reservations.queries"
 
 import { openTestStorefront } from "./util.open-test-storefront";
 
-interface StartTestReservationButtonProps {
-  size?: "sm" | "default";
-  /** Written as a link in the home's tiles; a filled (or, to resume, outline) button otherwise. */
-  variant?: "link";
-  className?: string;
-}
+/**
+ * What starting the test does: open the test reservation still running, or
+ * start one (the storefront opens in test mode in a new tab). Null when the
+ * user may not start one. Shared by the button and the home's offer card.
+ */
+export type TestReservationAction =
+  | { label: string; href: string }
+  | { label: string; onClick: () => void; pending: boolean };
 
-/** "Faire une réservation test", or "Reprendre la réservation test" while one runs. */
-export const StartTestReservationButton = ({
-  size = "default",
-  variant,
-  className,
-}: StartTestReservationButtonProps) => {
+export const useTestReservationAction = (): TestReservationAction | null => {
   const t = useTranslations("dashboard.testReservation");
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -36,16 +33,7 @@ export const StartTestReservationButton = ({
   const existingReservationId = data?.reservation?.id;
 
   if (existingReservationId) {
-    return (
-      <Button
-        size={size}
-        variant={variant ?? "outline"}
-        className={className}
-        render={<Link href={`/dashboard/reservations/${existingReservationId}`} />}
-      >
-        {t("resume")}
-      </Button>
-    );
+    return { label: t("resume"), href: `/dashboard/reservations/${existingReservationId}` };
   }
 
   if (!canWrite) return null;
@@ -63,15 +51,38 @@ export const StartTestReservationButton = ({
     }
   };
 
+  return { label: t("start"), onClick: () => void handleStart(), pending: isPending };
+};
+
+interface StartTestReservationButtonProps {
+  size?: "sm" | "default";
+  className?: string;
+}
+
+/** "Faire une réservation test", or "Reprendre la réservation test" (outline) while one runs. */
+export const StartTestReservationButton = ({
+  size = "default",
+  className,
+}: StartTestReservationButtonProps) => {
+  const action = useTestReservationAction();
+  if (!action) return null;
+
+  if ("href" in action) {
+    return (
+      <Button
+        size={size}
+        variant="outline"
+        className={className}
+        render={<Link href={action.href} />}
+      >
+        {action.label}
+      </Button>
+    );
+  }
+
   return (
-    <Button
-      size={size}
-      variant={variant}
-      className={className}
-      isPending={isPending}
-      onClick={handleStart}
-    >
-      {t("start")}
+    <Button size={size} className={className} isPending={action.pending} onClick={action.onClick}>
+      {action.label}
       <ExternalLink />
     </Button>
   );

@@ -23,21 +23,21 @@ export const RevenueHero = ({ stats, window, currency, formatLocale }: RevenueHe
   });
 
   return (
-    <div className="space-y-1">
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <span className="text-2xl leading-tight font-bold tracking-tight tabular-nums sm:text-3xl">
+    <div className="space-y-xs">
+      <div className="flex flex-wrap items-center gap-x-m gap-y-xs">
+        <span className="text-body-xxl font-heavy tabular-nums sm:text-display-xs">
           {formatCurrency(stats.periodRevenue, currency, formatLocale)}
         </span>
         <DashboardTrendBadge trend={stats.revenueGrowth} />
         {stats.revenueGrowth !== null && (
-          <span className="text-muted-foreground text-xs">{t("vsLastPeriod")}</span>
+          <span className="text-muted-foreground text-body-s">{t("vsLastPeriod")}</span>
         )}
       </div>
-      <p className="text-muted-foreground text-xs">
+      <p className="text-muted-foreground text-body-s">
         {periodDateFormat.format(window.start)} – {periodDateFormat.format(window.end)} (
         {window.timezone})
       </p>
-      <p className="text-muted-foreground text-sm">
+      <p className="text-muted-foreground text-body-m">
         {t("paymentsCount", { count: stats.periodPaymentCount })} ·{" "}
         {t("avgPaymentInline", {
           amount: formatCurrency(stats.avgPaymentValue, currency, formatLocale),

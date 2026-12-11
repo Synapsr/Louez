@@ -126,7 +126,7 @@ export function ProductsPageContent({
   }
 
   return (
-    <div className="space-y-4 sm:space-y-6">
+    <div className="space-y-xl sm:space-y-xxl">
       {/* Header */}
       <ProductsPageHeading
         isAtLimit={isAtLimit}

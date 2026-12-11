@@ -3,9 +3,8 @@
 import { Building2, User } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { Badge, Button, Label, Radio, RadioGroup } from "@louez/ui";
+import { Badge, Button, Card, Label, Progress, Radio, RadioGroup } from "@louez/ui";
 import { ArrowLeftIcon, CheckIcon } from "@louez/ui/icons";
-import { cn } from "@louez/utils";
 
 import { DashboardIconTile } from "@/components/dashboard/shared/dashboard-icon-tile";
 import { reeentRichTags } from "@/components/shared/reeent-wordmark";
@@ -44,40 +43,41 @@ export function ReeentClientPage() {
           description={t("introDescription")}
         />
 
-        <div className="bg-muted/40 flex min-h-40 flex-col gap-3 rounded-xl p-5">
+        {/* An explanation, not an alert: the inset card, the page's ground. */}
+        <Card variant="inset" className="min-h-40 gap-l corner-l p-xxl">
           <DashboardIconTile icon={slide.icon} accent={slide.accent} />
-          <div className="space-y-1.5">
-            <p className="text-sm font-medium">{slide.title}</p>
+          <div className="space-y-s">
+            <p className="text-body-m font-medium">{slide.title}</p>
 
             {slide.amount && (
               <div>
                 <p>
-                  <span className="text-2xl font-semibold tracking-tight">
+                  <span className="text-body-xxl font-heavy">
                     {slide.amount.value}
                   </span>
                   {slide.amount.unit && (
                     <>
                       {" "}
-                      <span className="text-muted-foreground text-sm">{slide.amount.unit}</span>
+                      <span className="text-muted-foreground text-body-m">{slide.amount.unit}</span>
                     </>
                   )}
                 </p>
                 {slide.amount.detail && (
-                  <p className="text-muted-foreground text-sm">{slide.amount.detail}</p>
+                  <p className="text-muted-foreground text-body-m">{slide.amount.detail}</p>
                 )}
               </div>
             )}
 
             {slide.body && (
-              <p className="text-muted-foreground text-sm leading-relaxed">{slide.body}</p>
+              <p className="text-muted-foreground text-body-m">{slide.body}</p>
             )}
 
             {slide.bullets && (
-              <ul className="space-y-2 pt-1">
+              <ul className="space-y-m pt-xs">
                 {slide.bullets.map((bullet) => (
-                  <li key={bullet} className="flex items-start gap-2">
-                    <CheckIcon className="text-badge-success-foreground mt-0.5 size-4 shrink-0" />
-                    <span className="text-muted-foreground text-sm leading-relaxed">{bullet}</span>
+                  <li key={bullet} className="flex items-start gap-m">
+                    <CheckIcon className="text-reservation-confirmed mt-xxs size-4 shrink-0" />
+                    <span className="text-muted-foreground text-body-m">{bullet}</span>
                   </li>
                 ))}
               </ul>
@@ -86,12 +86,12 @@ export function ReeentClientPage() {
             {slide.badge && <Badge variant="success">{slide.badge}</Badge>}
 
             {slide.note && (
-              <p className="text-muted-foreground pt-1 text-xs leading-relaxed">{slide.note}</p>
+              <p className="text-muted-foreground pt-xs text-body-s">{slide.note}</p>
             )}
           </div>
-        </div>
+        </Card>
 
-        <div className="mt-6 flex items-center gap-3">
+        <div className="mt-xxl flex items-center gap-l">
           {phase > 0 && (
             <Button
               variant="ghost"
@@ -107,24 +107,12 @@ export function ReeentClientPage() {
           </Button>
         </div>
 
-        <div
-          role="progressbar"
-          aria-valuemin={1}
-          aria-valuemax={slides.length}
-          aria-valuenow={phase + 1}
+        <Progress
           aria-label={t("introDescription")}
-          className="mt-4 flex items-center justify-center gap-1.5"
-        >
-          {slides.map((item, index) => (
-            <span
-              key={item.key}
-              className={cn(
-                "h-1.5 rounded-full transition-all duration-300",
-                index === phase ? "bg-foreground w-6" : "bg-border w-1.5",
-              )}
-            />
-          ))}
-        </div>
+          segments={slides.length}
+          value={phase + 1}
+          className="mt-xl"
+        />
       </>
     );
   }
@@ -136,34 +124,34 @@ export function ReeentClientPage() {
         description={t("description")}
       />
 
-      <section className="space-y-2">
-        <p id={STATUS_LABEL_ID} className="text-sm font-medium">
+      <section className="space-y-m">
+        <p id={STATUS_LABEL_ID} className="text-body-m font-medium">
           {t("status.label")}
         </p>
         <RadioGroup
           aria-labelledby={STATUS_LABEL_ID}
-          className="space-y-2"
+          className="space-y-m"
           value={status}
           onValueChange={selectStatus}
         >
           {STATUS_OPTIONS.map(({ value, icon }) => (
             <Label
               key={value}
-              className="hover:bg-accent/30 has-data-checked:border-foreground/30 has-data-checked:bg-accent/50 has-focus-visible:ring-2 has-focus-visible:ring-ring flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors"
+              className="hover:bg-accent/30 has-data-checked:border-foreground/30 has-data-checked:bg-accent/50 has-focus-visible:ring-2 has-focus-visible:ring-ring flex cursor-pointer items-start gap-l corner-l edge-s p-xl transition-colors"
             >
               <Radio value={value} className="absolute size-px opacity-0 sm:size-px" aria-label={t(`status.${value}`)} />
               <DashboardIconTile icon={icon} />
-              <div className="space-y-1">
-                <p className="text-sm font-medium">{t(`status.${value}`)}</p>
-                <p className="text-muted-foreground text-sm">{t(`status.${value}Hint`)}</p>
+              <div className="space-y-xs">
+                <p className="text-body-m font-medium">{t(`status.${value}`)}</p>
+                <p className="text-muted-foreground text-body-m">{t(`status.${value}Hint`)}</p>
               </div>
             </Label>
           ))}
         </RadioGroup>
-        <p className="text-muted-foreground text-sm">{t("status.hint")}</p>
+        <p className="text-muted-foreground text-body-m">{t("status.hint")}</p>
       </section>
 
-      <div className="mt-6 flex items-center gap-3">
+      <div className="mt-xxl flex items-center gap-l">
         <Button variant="ghost" disabled={isPending} onClick={() => goToPhase(slides.length - 1)}>
           <ArrowLeftIcon className="size-4" />
           {tCommon("back")}

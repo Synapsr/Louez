@@ -33,17 +33,19 @@ interface StoresRevenueChartProps {
 }
 
 /**
- * Series colours from the theme (the dashboard's accent inks), so they follow
- * light and dark mode. The areas are washed out by their gradient.
+ * Series colours from the theme (the primary, the reservation status fills,
+ * then chart-2), so they follow light and dark mode: eight distinct hues in
+ * the back office (ink, green, amber, violet, red, blue, stone, teal). The
+ * areas are washed out by their gradient.
  */
 const CHART_COLORS = [
   { stroke: 'var(--primary)' },
-  { stroke: 'var(--badge-success-foreground)' },
-  { stroke: 'var(--badge-pending-foreground)' },
-  { stroke: 'var(--badge-submitted-foreground)' },
-  { stroke: 'var(--badge-failed-foreground)' },
-  { stroke: 'var(--badge-progress-foreground)' },
-  { stroke: 'var(--badge-review-foreground)' },
+  { stroke: 'var(--reservation-confirmed)' },
+  { stroke: 'var(--reservation-pending)' },
+  { stroke: 'var(--reservation-quote)' },
+  { stroke: 'var(--reservation-cancelled)' },
+  { stroke: 'var(--reservation-ongoing)' },
+  { stroke: 'var(--reservation-completed)' },
   { stroke: 'var(--chart-2)' },
 ]
 
@@ -74,31 +76,35 @@ function StoreLegendItem({
       onClick={onToggle}
       title={name}
       className={cn(
-        'focus-visible:ring-ring/40 inline-flex max-w-full min-w-0 items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium outline-hidden transition-colors focus-visible:ring-[3px]',
+        'inline-flex max-w-full min-w-0 items-center gap-m',
+        'corner-l px-l py-m',
+        'text-body-m font-medium',
+        'outline-hidden transition-colors',
+        'focus-visible:ring-ring/40 focus-visible:ring-[3px]',
         isVisible
-          ? 'bg-well hover:bg-well-hover'
+          ? 'bg-muted hover:bg-well-hover'
           : 'text-muted-foreground hover:bg-muted/60'
       )}
     >
       <span
         className={cn(
-          'size-2.5 shrink-0 rounded-full transition-opacity',
+          'size-2.5 shrink-0 corner-full transition-opacity',
           !isVisible && 'opacity-30'
         )}
         style={{ backgroundColor: color }}
       />
-      <span className="flex min-w-0 flex-col items-start gap-0.5">
+      <span className="flex min-w-0 flex-col items-start gap-xxs">
         <span className={cn('max-w-60 truncate', !isVisible && 'line-through')}>
           {name}
         </span>
-        <span className="text-muted-foreground text-xs tabular-nums">
+        <span className="text-muted-foreground text-body-s tabular-nums">
           {formatCurrency(totalRevenue, currency)}
         </span>
       </span>
       {isVisible ? (
-        <Eye className="text-muted-foreground ml-1 size-3.5 shrink-0" />
+        <Eye className="text-muted-foreground ml-xs size-3.5 shrink-0" />
       ) : (
-        <EyeOff className="ml-1 size-3.5 shrink-0" />
+        <EyeOff className="ml-xs size-3.5 shrink-0" />
       )}
     </button>
   )
@@ -208,7 +214,7 @@ export function StoresRevenueChart({
       contentClassName="space-y-4"
     >
         {/* Interactive Legend */}
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-m">
           {storesWithRevenue.map((name) => {
             const originalIndex = storeNames.indexOf(name)
             return (
@@ -284,17 +290,17 @@ export function StoresRevenueChart({
                       0
                     )
                     return (
-                      <div className="bg-background rounded-lg border p-3 shadow-md">
-                        <p className="mb-2 font-medium">{label}</p>
-                        <div className="space-y-1.5">
+                      <div className="bg-background corner-m edge-s p-l shadow-raised">
+                        <p className="mb-m font-medium">{label}</p>
+                        <div className="space-y-s">
                           {payload.map((entry: Payload<ValueType, NameType>, index: number) => (
                             <div
                               key={index}
-                              className="flex items-center justify-between gap-4 text-sm"
+                              className="flex items-center justify-between gap-xl text-body-m"
                             >
-                              <span className="flex items-center gap-2">
+                              <span className="flex items-center gap-m">
                                 <span
-                                  className="size-2.5 shrink-0 rounded-full"
+                                  className="size-2.5 shrink-0 corner-full"
                                   style={{ backgroundColor: entry.stroke }}
                                 />
                                 <span className="text-muted-foreground">
@@ -308,8 +314,8 @@ export function StoresRevenueChart({
                           ))}
                           {payload.length > 1 && sharedCurrency && (
                             <>
-                              <div className="border-t my-1.5" />
-                              <div className="flex items-center justify-between gap-4 text-sm font-medium">
+                              <div className="edge-t-s my-s" />
+                              <div className="flex items-center justify-between gap-xl text-body-m font-medium">
                                 <span>Total</span>
                                 <span className="tabular-nums">
                                   {formatCurrency(total, sharedCurrency)}

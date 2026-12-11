@@ -9,7 +9,7 @@ import {
   useState,
 } from 'react';
 
-import { Loader2, MapPin, Search, X } from 'lucide-react';
+import { MapPin, Search, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { createPortal } from 'react-dom';
 import { useDebouncedCallback } from 'use-debounce';
@@ -20,6 +20,7 @@ import {
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput,
+  Spinner,
 } from '@louez/ui';
 import { cn } from '@louez/utils';
 
@@ -513,14 +514,14 @@ export const AddressInput = ({
               ? {}
               : { 'data-form-type': 'other', 'data-lpignore': 'true' })}
           />
-          <InputGroupAddon align="inline-end" className="gap-0.5 py-1">
+          <InputGroupAddon align="inline-end" className="gap-xxs py-xs">
             {isLoading && (
               <InputGroupButton
                 type="button"
                 size="icon-xs"
                 title={t('editLocation')}
               >
-                <Loader2 className="text-muted-foreground size-4 animate-spin" />
+                <Spinner className="text-muted-foreground size-4" />
               </InputGroupButton>
             )}
             {!isLoading && showMapPicker && (
@@ -555,7 +556,7 @@ export const AddressInput = ({
         <p
           id={hintId}
           data-address-choice-hint=""
-          className="text-muted-foreground text-sm"
+          className="text-muted-foreground text-body-m"
         >
           {showMapPicker ? t('chooseFromListOrMap') : t('chooseFromList')}
         </p>
@@ -568,7 +569,7 @@ export const AddressInput = ({
           <div
             ref={dropdownRef}
             style={dropdownStyle}
-            className="bg-popover rounded-md border p-1 shadow-md"
+            className="bg-card corner-s edge-s p-xs shadow-raised"
           >
             {suggestions.map((suggestion, index) => (
               <button
@@ -580,17 +581,20 @@ export const AddressInput = ({
                 }}
                 onClick={() => handleSelect(suggestion)}
                 className={cn(
-                  'flex w-full items-start gap-2 rounded-sm px-2 py-2 text-left text-sm transition-colors',
+                  'flex w-full items-start gap-m',
+                  'corner-s px-m py-m',
+                  'text-left text-body-m',
+                  'transition-colors',
                   index === selectedIndex
-                    ? 'bg-accent text-accent-foreground'
-                    : 'hover:bg-accent hover:text-accent-foreground',
+                    ? 'bg-accent text-foreground'
+                    : 'hover:bg-accent hover:text-foreground',
                 )}
               >
-                <Search className="text-muted-foreground mt-0.5 h-4 w-4 shrink-0" />
+                <Search className="text-muted-foreground mt-xxs h-4 w-4 shrink-0" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium">{suggestion.mainText}</p>
                   {suggestion.secondaryText && (
-                    <p className="text-muted-foreground truncate text-xs">
+                    <p className="text-muted-foreground truncate text-body-s">
                       {suggestion.secondaryText}
                     </p>
                   )}

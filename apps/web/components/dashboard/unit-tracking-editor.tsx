@@ -10,7 +10,6 @@ import {
   ChevronRight,
   ChevronsUpDown,
   ImagePlus,
-  Loader2,
   Lock,
   MoreHorizontal,
   Plus,
@@ -22,12 +21,15 @@ import {
 import { useTranslations } from "next-intl";
 
 import {
+  Alert,
+  AlertDescription,
   Button,
   InputPrice,
   Menu,
   MenuItem,
   MenuPopup,
   MenuTrigger,
+  Spinner,
 } from "@louez/ui";
 import { Input } from "@louez/ui";
 import { InputQuantity } from "@louez/ui";
@@ -47,6 +49,7 @@ import {
   ComboboxTrigger,
 } from "@louez/ui";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@louez/ui";
+import { Field, FieldControl, FieldError } from "@louez/ui/components/field";
 import { UnitTrackingStockIcon } from "@louez/ui/icons";
 import { toastManager } from "@louez/ui";
 import { PRODUCT_LIST_LIMITS } from "@louez/validations";
@@ -142,7 +145,7 @@ const getVariantSearchRank = (label: string, query: string) => {
 function ColorSwatch({ colorHex }: { colorHex: string }) {
   return (
     <span
-      className="h-2 w-2 shrink-0 rounded-full ring-1 ring-black/15 ring-inset"
+      className="h-2 w-2 shrink-0 corner-full ring-1 ring-black/15 ring-inset"
       style={{ backgroundColor: colorHex }}
     />
   );
@@ -349,18 +352,24 @@ function UnitVariantsField({
           }
           aria-invalid={hasError || undefined}
           className={cn(
-            "border-input bg-background flex min-h-9 w-full min-w-0 items-center justify-between gap-2 rounded-lg border px-1.5 py-1 text-left text-base shadow-[0_1px_--theme(--color-black/4%)] outline-none transition-colors sm:text-sm",
+            "flex min-h-9 w-full min-w-0 items-center justify-between gap-m",
+            "corner-m edge-s px-s py-xs",
+            "text-left text-body-l",
+            "border-input bg-background outline-none transition-colors",
+            "sm:text-body-m",
             "hover:border-ring/48 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/24 data-[popup-open]:border-ring disabled:opacity-64",
             hasError && "border-destructive/60 hover:border-destructive/72",
           )}
         >
           {selectedItems.length || missingAxes.length ? (
-            <span className="flex min-w-0 flex-wrap items-center gap-1">
+            <span className="flex min-w-0 flex-wrap items-center gap-xs">
               {selectedItems.map((item) => (
                 <span
                   key={item.value}
                   className={cn(
-                    "inline-flex h-6 max-w-full items-center gap-1.5 rounded-md px-2 text-xs font-medium",
+                    "inline-flex h-6 max-w-full items-center gap-s",
+                    "corner-s px-m",
+                    "text-body-s font-medium",
                     AXIS_CHIP_CLASS,
                   )}
                 >
@@ -372,7 +381,9 @@ function UnitVariantsField({
                 <span
                   key={axis.key}
                   className={cn(
-                    "inline-flex h-6 max-w-full items-center rounded-md border border-dashed px-2 text-xs",
+                    "inline-flex h-6 max-w-full items-center",
+                    "corner-s edge-s border-dashed px-m",
+                    "text-body-s",
                     missingTone === "error"
                       ? "border-destructive/50 text-destructive"
                       : "border-input text-muted-foreground",
@@ -383,12 +394,12 @@ function UnitVariantsField({
               ))}
             </span>
           ) : (
-            <span className="text-muted-foreground truncate px-1">{placeholder}</span>
+            <span className="text-muted-foreground truncate px-xs">{placeholder}</span>
           )}
-          <ChevronsUpDown className="text-muted-foreground me-1 size-3.5 shrink-0" />
+          <ChevronsUpDown className="text-muted-foreground me-xs size-3.5 shrink-0" />
         </ComboboxTrigger>
         <ComboboxPopup anchor={anchorRef} className="min-w-60">
-          <div className="border-b p-1.5">
+          <div className="edge-b-s p-s">
             <ComboboxInput
               showTrigger={false}
               size="sm"
@@ -403,7 +414,7 @@ function UnitVariantsField({
                 <ComboboxGroupLabel>
                   <span
                     className={cn(
-                      "inline-flex items-center rounded-md px-1.5 py-0.5 text-xs font-medium",
+                      "inline-flex items-center corner-s px-s py-xxs text-body-s font-medium",
                       AXIS_CHIP_CLASS,
                     )}
                   >
@@ -414,14 +425,14 @@ function UnitVariantsField({
                   {(item: VariantItemData) =>
                     item.kind === "create" ? (
                       <ComboboxItem key={item.value} value={item}>
-                        <span className="text-primary flex items-center gap-1.5 font-medium">
+                        <span className="text-primary flex items-center gap-s font-medium">
                           <Plus className="h-3.5 w-3.5" />
                           {t("createVariantValue", { value: item.label, axis: item.axisLabel })}
                         </span>
                       </ComboboxItem>
                     ) : (
                       <ComboboxItem key={item.value} value={item}>
-                        <span className="flex w-full min-w-0 items-center gap-2">
+                        <span className="flex w-full min-w-0 items-center gap-m">
                           {item.colorHex && <ColorSwatch colorHex={item.colorHex} />}
                           <span className="min-w-0 flex-1 truncate">{item.label}</span>
                         </span>
@@ -432,7 +443,7 @@ function UnitVariantsField({
               </ComboboxGroup>
             )}
           </ComboboxList>
-          <div className="border-t p-1">
+          <div className="edge-t-s p-xs">
             <Button
               type="button"
               variant="ghost"
@@ -440,7 +451,7 @@ function UnitVariantsField({
               className="text-muted-foreground hover:text-foreground w-full justify-between"
               onClick={onManage}
             >
-              <span className="flex items-center gap-1.5">
+              <span className="flex items-center gap-s">
                 <Settings2 className="size-4" />
                 {t("manageVariants")}
               </span>
@@ -456,7 +467,7 @@ function UnitVariantsField({
 /** Shared column template of the header, the rows and the add line (CSS vars
  *  set on the table): identifier, the variants field, the row actions. */
 const UNIT_GRID =
-  "grid items-start gap-2 grid-cols-(--unit-cols-m) sm:grid-cols-(--unit-cols) sm:items-center";
+  "grid items-start gap-m grid-cols-(--unit-cols-m) sm:grid-cols-(--unit-cols) sm:items-center";
 
 function UnitRow({
   unit,
@@ -547,27 +558,34 @@ function UnitRow({
   return (
     <div
       className={cn(
-        "border-b transition-colors last:border-b-0",
+        "edge-b-s transition-colors last:edge-b-none",
         isDuplicate && "bg-destructive/5 hover:bg-destructive/5",
       )}
     >
       <Collapsible open={detailsOpen} onOpenChange={setDetailsOpen}>
-        <div className={cn(UNIT_GRID, "px-2 py-1.5")}>
-          <div className="flex min-w-0 flex-col gap-1">
-            <div className="flex min-w-0 items-center gap-2">
-              <Input
-                aria-label={t("identifier")}
-                placeholder={t("identifierPlaceholder")}
-                value={unit.identifier}
-                onChange={(e) => onUpdate(index, { identifier: e.target.value })}
-                onBlur={() => onTouch(index)}
-                className={cn("flex-1", (isDuplicate || isEmpty) && "border-destructive")}
-                disabled={disabled}
+        <div className={cn(UNIT_GRID, "px-m py-s")}>
+          <Field invalid={isEmpty} className="gap-xs">
+            <div className="flex min-w-0 items-center gap-m">
+              <FieldControl
+                render={
+                  <Input
+                    aria-label={t("identifier")}
+                    placeholder={t("identifierPlaceholder")}
+                    value={unit.identifier}
+                    onChange={(e) => onUpdate(index, { identifier: e.target.value })}
+                    onBlur={() => onTouch(index)}
+                    className={cn("flex-1", (isDuplicate || isEmpty) && "border-destructive")}
+                    disabled={disabled}
+                  />
+                }
               />
-              {hasActiveAssignment && <Badge variant="expired">{t("assignedUnit")}</Badge>}
+              {/* A fact about the unit (it is out on a reservation), not an end. */}
+              {hasActiveAssignment && <Badge variant="secondary">{t("assignedUnit")}</Badge>}
             </div>
-            {isEmpty && <p className="text-destructive px-1 text-xs">{t("identifierRequired")}</p>}
-          </div>
+            <FieldError className="px-xs text-body-s">
+              {isEmpty ? t("identifierRequired") : null}
+            </FieldError>
+          </Field>
 
           {variantsRegistry.length > 0 ? (
             <div className={cn(stackOnPhone && "col-span-2 row-start-2 sm:col-span-1 sm:row-start-auto")}>
@@ -592,7 +610,7 @@ function UnitRow({
           ) : null}
 
           {/* Details and delete, each named by its tooltip. */}
-          <div className="flex items-center justify-end gap-0.5">
+          <div className="flex items-center justify-end gap-xxs">
             <Tooltip>
               {/* The collapsible is controlled: the button toggles it itself, so
                   the tooltip can own the trigger. */}
@@ -643,12 +661,12 @@ function UnitRow({
         </div>
 
         {/* Expanded details: product form only edits details for new units. An
-            inset on the well tint, as the form's other insets; each field with
+            inset on the muted tint, as the form's other insets; each field with
             its own label, and what these details are for said first. */}
-        <CollapsibleContent className="px-2 pb-2">
-          <div className="bg-well/70 rounded-xl p-4">
+        <CollapsibleContent className="px-m pb-m">
+          <div className="bg-muted/70 corner-l p-xl">
             {isExistingUnit ? (
-              <p className="text-muted-foreground text-sm">
+              <p className="text-muted-foreground text-body-m">
                 {t("existingUnitDetailsHint")}{" "}
                 {inventoryHref && (
                   <a
@@ -660,15 +678,15 @@ function UnitRow({
                 )}
               </p>
             ) : (
-              <div className="flex flex-col gap-4">
-                <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
+              <div className="flex flex-col gap-xl">
+                <p className="text-muted-foreground flex items-center gap-s text-body-s">
                   <Lock aria-hidden className="size-3.5 shrink-0" />
                   {t("unitDetailsInternal")}
                 </p>
 
-                <div className="flex flex-col gap-2">
-                  <div className="grid items-start gap-4 sm:grid-cols-2">
-                    <div className="flex min-w-0 flex-col gap-2">
+                <div className="flex flex-col gap-m">
+                  <div className="grid items-start gap-xl sm:grid-cols-2">
+                    <div className="flex min-w-0 flex-col gap-m">
                       <Label render={<span />}>{t("purchasePrice")}</Label>
                       {/* As wide as the date beside it (the field is narrow by default). */}
                       <div className="*:w-full">
@@ -690,7 +708,7 @@ function UnitRow({
                       />
                       </div>
                     </div>
-                    <div className="flex min-w-0 flex-col gap-2">
+                    <div className="flex min-w-0 flex-col gap-m">
                       <Label render={<span />}>{t("purchasedAt")}</Label>
                       <ReservationDatePickerControl
                         value={toDatePickerValue(unit.purchasedAt)}
@@ -706,7 +724,8 @@ function UnitRow({
                     <Button
                       type="button"
                       variant="ghost"
-                      className="text-primary hover:text-primary -ml-2.5 h-7 self-start text-sm max-sm:h-11"
+                      touch
+                      className="text-primary hover:text-primary -ml-l h-7 self-start text-body-m"
                       onClick={() => onApplyPurchaseToAll(index)}
                       disabled={disabled}
                     >
@@ -715,19 +734,24 @@ function UnitRow({
                   )}
                 </div>
 
-                <div className="flex flex-col gap-2">
+                <div className="flex flex-col gap-m">
                   <Label render={<span />}>{t("unitImages")}</Label>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-wrap gap-m">
                     {(unit.images ?? []).map((url) => (
                       <div
                         key={url}
-                        className="group/image bg-background relative size-16 overflow-hidden rounded-lg border"
+                        className="group/image bg-background relative size-16 overflow-hidden corner-m edge-s"
                       >
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img src={url} alt="" className="h-full w-full object-cover" />
                         <button
                           type="button"
-                          className="bg-background/80 hover:text-destructive absolute top-0.5 right-0.5 rounded-sm p-0.5 opacity-0 transition-opacity group-hover/image:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
+                          className={cn(
+                            "absolute top-0.5 right-0.5",
+                            "corner-s p-xxs",
+                            "bg-background/80 opacity-0 transition-opacity",
+                            "hover:text-destructive group-hover/image:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100",
+                          )}
                           onClick={() => handleRemoveImage(url)}
                           disabled={disabled}
                           aria-label={tCommon("delete")}
@@ -739,12 +763,15 @@ function UnitRow({
                     {(unit.images?.length ?? 0) < MAX_UNIT_IMAGES && (
                       <label
                         className={cn(
-                          "border-input bg-background text-muted-foreground hover:border-ring/48 hover:text-foreground flex size-16 cursor-pointer items-center justify-center rounded-lg border border-dashed transition-colors",
+                          "flex size-16 items-center justify-center",
+                          "corner-m edge-s border-dashed",
+                          "border-input bg-background text-muted-foreground cursor-pointer transition-colors",
+                          "hover:border-ring/48 hover:text-foreground",
                           (disabled || isUploading) && "pointer-events-none opacity-50",
                         )}
                       >
                         {isUploading ? (
-                          <Loader2 className="h-4 w-4 animate-spin" />
+                          <Spinner aria-hidden className="h-4 w-4" />
                         ) : (
                           <ImagePlus className="h-4 w-4" />
                         )}
@@ -765,14 +792,14 @@ function UnitRow({
                   </div>
                 </div>
 
-                <div className="flex flex-col gap-2">
+                <div className="flex flex-col gap-m">
                   <Label htmlFor={`unit-notes-${index}`}>{t("notes")}</Label>
                   <Textarea
                     id={`unit-notes-${index}`}
                     placeholder={t("notesPlaceholder")}
                     value={unit.notes || ""}
                     onChange={(e) => onUpdate(index, { notes: e.target.value })}
-                    className="min-h-15 text-sm"
+                    className="min-h-15 text-body-m"
                     disabled={disabled}
                   />
                 </div>
@@ -1206,7 +1233,7 @@ export function UnitTrackingEditor({
   // Adding one unit: its reference and its variant values (which may add
   // variants to the product, as on a unit's line), then « Ajouter ».
   const addLine = (
-    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:grid-cols-(--unit-cols)">
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-m sm:grid-cols-(--unit-cols)">
       <Input
         ref={newRefInputRef}
         aria-label={t("identifier")}
@@ -1254,10 +1281,10 @@ export function UnitTrackingEditor({
   );
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-m">
       {/* Quantity field (simple mode) */}
       {!trackUnits && (
-        <div className="grid gap-2">
+        <div className="grid gap-m">
           <Label>{t("quantityLabel")}</Label>
           <InputQuantity
             variant="field"
@@ -1272,18 +1299,19 @@ export function UnitTrackingEditor({
       )}
 
       {trackUnits && (
-        <div className="space-y-3" style={unitGridVars}>
+        <div className="space-y-l" style={unitGridVars}>
           {/* Title and count; the shared variant catalogue stays one click
               away, units or not. */}
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-m">
             <Label>{t("title")}</Label>
-            <Badge variant="expired" className="border">
+            <Badge variant="secondary" className="edge-s">
               {trackedUnitsCount}
             </Badge>
             <Button
               type="button"
               variant="ghost"
-              className="text-primary hover:text-primary -me-2.5 ms-auto h-7 text-sm max-sm:h-11"
+              touch
+              className="text-primary hover:text-primary -me-l ms-auto h-7 text-body-m"
               onClick={openVariantManager}
               disabled={disabled}
             >
@@ -1292,23 +1320,31 @@ export function UnitTrackingEditor({
             </Button>
           </div>
 
-          <Collapsible open={generatorOpen} onOpenChange={setGeneratorOpen} className="space-y-3">
+          <Collapsible open={generatorOpen} onOpenChange={setGeneratorOpen} className="space-y-l">
             {units.length === 0 ? (
               // Nothing registered yet: what the list is for, and the usual
               // way to fill it — a series — as the main action.
-              <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed px-4 py-6 text-center">
+              <div className={cn(
+                "flex flex-col items-center gap-m",
+                "corner-l edge-s border-dashed px-xl py-xxl",
+                "text-center",
+              )}>
                 <span
                   aria-hidden
-                  className="bg-muted text-foreground mb-1 flex size-10 items-center justify-center rounded-lg"
+                  className={cn(
+                    "flex size-10 items-center justify-center",
+                    "mb-xs corner-m",
+                    "bg-muted text-foreground",
+                  )}
                 >
                   <UnitTrackingStockIcon className="size-5" />
                 </span>
-                <p className="text-sm font-semibold">{t("noUnitsRegistered")}</p>
-                <p className="text-muted-foreground max-w-sm text-sm text-balance">
+                <p className="text-body-m font-heavy">{t("noUnitsRegistered")}</p>
+                <p className="text-muted-foreground max-w-sm text-body-m text-balance">
                   {t("noUnitsHint")}
                 </p>
                 <CollapsibleTrigger
-                  render={<Button type="button" className="mt-2" disabled={disabled || unitsFull} />}
+                  render={<Button type="button" className="mt-m" disabled={disabled || unitsFull} />}
                 >
                   {t("generateSeries")}
                   <ChevronDown
@@ -1321,19 +1357,23 @@ export function UnitTrackingEditor({
                 </CollapsibleTrigger>
               </div>
             ) : (
-              <div className="bg-background overflow-hidden rounded-xl border">
+              <div className="bg-background overflow-hidden corner-l edge-s">
                 {/* Column names, with each variant's actions (remove it from
                     the product, open the shared catalog). Hidden on a phone,
                     where each cell names itself. */}
                 <div
                   className={cn(
                     UNIT_GRID,
-                    "bg-muted/50 text-muted-foreground hidden border-b px-2 py-1.5 text-xs font-medium sm:grid",
+                    "hidden",
+                    "edge-b-s px-m py-s",
+                    "text-body-s font-medium",
+                    "bg-muted text-muted-foreground",
+                    "sm:grid",
                   )}
                 >
-                  <span className="px-2.5">{t("identifier")}</span>
+                  <span className="px-l">{t("identifier")}</span>
                   {hasVariantsColumn ? (
-                    <div className="flex min-w-0 items-center gap-1 px-2.5">
+                    <div className="flex min-w-0 items-center gap-xs px-l">
                       <span className="truncate">{t("variantsTitle")}</span>
                       {/* Removing a variant from the product, one entry each. */}
                       {axisCount > 0 ? (
@@ -1405,14 +1445,14 @@ export function UnitTrackingEditor({
                 })}
 
                 {/* The table's last line adds one unit, with its variant values. */}
-                <div className="bg-muted/40 p-2">{addLine}</div>
+                <div className="bg-muted p-m">{addLine}</div>
               </div>
             )}
 
             {/* A product sold by size or colour usually wants a variant: said
                 once units exist and none is set. */}
             {units.length > 0 && axisCount === 0 && variantRegistry.length > 0 ? (
-              <p className="bg-muted/50 text-muted-foreground rounded-lg px-3 py-2.5 text-sm">
+              <p className="bg-muted text-muted-foreground corner-m px-l py-l text-body-m">
                 {t("variantsEmptyHint")}
               </p>
             ) : null}
@@ -1423,7 +1463,14 @@ export function UnitTrackingEditor({
                   <Button
                     type="button"
                     variant="ghost"
-                    className="text-primary hover:text-primary aria-expanded:text-primary -ml-2.5 h-7 bg-transparent text-sm hover:bg-transparent aria-expanded:bg-transparent data-[panel-open]:bg-transparent max-sm:h-11"
+                    touch
+                    className={cn(
+                      "h-7",
+                      "-ml-l",
+                      "text-body-m",
+                      "text-primary bg-transparent",
+                      "hover:text-primary aria-expanded:text-primary hover:bg-transparent aria-expanded:bg-transparent data-[panel-open]:bg-transparent",
+                    )}
                     disabled={disabled || unitsFull}
                   />
                 }
@@ -1440,10 +1487,10 @@ export function UnitTrackingEditor({
             ) : null}
 
             <CollapsibleContent>
-              <div className="bg-well/70 rounded-xl p-3">
-                <div className="flex flex-wrap items-end gap-2">
+              <div className="bg-muted/70 corner-l p-l">
+                <div className="flex flex-wrap items-end gap-m">
                   <div className="min-w-30 flex-1">
-                    <Label className="text-muted-foreground text-xs">{t("bulkPrefix")}</Label>
+                    <Label className="text-muted-foreground text-body-s">{t("bulkPrefix")}</Label>
                     <Input
                       placeholder={t("bulkPrefixPlaceholder")}
                       value={effectivePrefix}
@@ -1455,7 +1502,7 @@ export function UnitTrackingEditor({
                     />
                   </div>
                   <div>
-                    <Label className="text-muted-foreground text-xs">{t("generatorCount")}</Label>
+                    <Label className="text-muted-foreground text-body-s">{t("generatorCount")}</Label>
                     <InputQuantity
                       variant="field"
                       value={parseInt(genCount, 10) || 1}
@@ -1469,8 +1516,8 @@ export function UnitTrackingEditor({
                 </div>
                 {/* Values shared by the whole series, as a size run of one colour. */}
                 {variantRegistry.length > 0 ? (
-                  <div className="mt-2">
-                    <Label className="text-muted-foreground text-xs">{t("variantsTitle")}</Label>
+                  <div className="mt-m">
+                    <Label className="text-muted-foreground text-body-s">{t("variantsTitle")}</Label>
                     <UnitVariantsField
                       registry={variantsListed}
                       attributes={genAttributes}
@@ -1485,8 +1532,8 @@ export function UnitTrackingEditor({
                   </div>
                 ) : null}
                 {/* What it will create, then the action, after every field. */}
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-muted-foreground min-w-0 text-xs">
+                <div className="mt-l flex flex-wrap items-center justify-between gap-m">
+                  <p className="text-muted-foreground min-w-0 text-body-s">
                     {generationPreview
                       ? `${t("bulkPreview")} : ${generationPreview}`
                       : t("generatorHint")}
@@ -1509,27 +1556,29 @@ export function UnitTrackingEditor({
 
           {/* Warnings */}
           {unitsFull && (
-            <div className="bg-muted text-muted-foreground flex items-center gap-2 rounded-md p-3 text-sm">
-              <AlertCircle className="h-4 w-4 shrink-0" />
-              <span>{t("limitReached", { max: PRODUCT_LIST_LIMITS.units })}</span>
-            </div>
+            <Alert>
+              <AlertCircle />
+              <AlertDescription>
+                {t("limitReached", { max: PRODUCT_LIST_LIMITS.units })}
+              </AlertDescription>
+            </Alert>
           )}
           {duplicateIdentifiers.size > 0 && (
-            <div className="bg-destructive/10 text-destructive flex items-center gap-2 rounded-md p-3 text-sm">
-              <AlertCircle className="h-4 w-4 shrink-0" />
-              <span>{t("duplicateIdentifier")}</span>
-            </div>
+            <Alert variant="error">
+              <AlertCircle />
+              <AlertDescription>{t("duplicateIdentifier")}</AlertDescription>
+            </Alert>
           )}
 
           {missingAttributeCount > 0 && (
-            <div className="bg-destructive/10 text-destructive flex items-center gap-2 rounded-md p-3 text-sm">
-              <AlertCircle className="h-4 w-4 shrink-0" />
-              <span>
+            <Alert variant="error">
+              <AlertCircle />
+              <AlertDescription>
                 {t("missingAttributesWarning", {
                   count: missingAttributeCount,
                 })}
-              </span>
-            </div>
+              </AlertDescription>
+            </Alert>
           )}
         </div>
       )}

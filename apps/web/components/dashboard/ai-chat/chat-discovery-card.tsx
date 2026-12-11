@@ -38,7 +38,7 @@ export const ChatDiscoveryCard = ({ variant, hasAccess }: ChatDiscoveryCardProps
       // Phones have no room for the gate label next to a truncated pitch; the
       // chevron carries the affordance there.
       meta={
-        <span className="text-muted-foreground text-xs font-medium max-sm:hidden">
+        <span className="text-muted-foreground text-body-s font-medium max-sm:hidden">
           {hasAccess ? t("activate") : t("upgrade")}
         </span>
       }

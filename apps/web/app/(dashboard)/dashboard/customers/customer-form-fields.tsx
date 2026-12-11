@@ -30,7 +30,7 @@ export const CustomerFormFields = ({
   customerId,
   emailOwner,
 }: CustomerFormFieldsProps) => (
-  <div className="grid items-start gap-4 sm:grid-cols-2">
+  <div className="grid items-start gap-xl sm:grid-cols-2">
     {items.map((item) => (
       <div key={item.key} className={cn("min-w-0", item.width === "full" && "sm:col-span-2")}>
         {item.kind === "builtin" ? (

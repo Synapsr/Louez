@@ -1,24 +1,22 @@
 import { Card, CardContent, Skeleton } from "@louez/ui";
+import { PageHeaderSkeleton } from "@louez/ui/components/page-header";
 
 const PurchaseInvoicesLoading = () => (
-  <div className="mx-auto max-w-6xl space-y-6">
-    <div className="space-y-1">
-      <Skeleton className="h-8 w-56" />
-      <Skeleton className="h-4 w-80" />
-    </div>
+  <div className="mx-auto max-w-6xl space-y-xxl">
+    <PageHeaderSkeleton />
 
     <Card>
-      <CardContent className="p-0">
-        <div className="border-b p-4">
-          <div className="grid grid-cols-6 gap-4">
+      <CardContent className="p-zero">
+        <div className="edge-b-s p-xl">
+          <div className="grid grid-cols-6 gap-xl">
             {["seller", "number", "issueDate", "total", "status", "action"].map((column) => (
               <Skeleton key={column} className="h-4 w-20" />
             ))}
           </div>
         </div>
         {["row-1", "row-2", "row-3", "row-4", "row-5"].map((row) => (
-          <div key={row} className="border-b p-4 last:border-0">
-            <div className="grid grid-cols-6 gap-4">
+          <div key={row} className="edge-b-s p-xl last:edge-none">
+            <div className="grid grid-cols-6 gap-xl">
               <Skeleton className="h-5 w-32" />
               <Skeleton className="h-5 w-24" />
               <Skeleton className="h-5 w-24" />

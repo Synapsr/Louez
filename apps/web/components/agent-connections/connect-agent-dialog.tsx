@@ -7,7 +7,6 @@ import {
   DialogContent,
   DialogDescription,
   DialogHeader,
-  DialogIcon,
   DialogPanel,
   DialogTitle,
 } from "@louez/ui";
@@ -22,7 +21,13 @@ interface ConnectAgentDialogProps {
   oauthAvailable: boolean;
 }
 
-/** The connect guide of the MCP settings page, opened where the user is. */
+/**
+ * The connect guide of the MCP settings page, opened where the user is: a
+ * Prune hero with the assistant's glass key, then the title, the text and
+ * the guide, all aligned to the start. The cross is the way out: the first
+ * step has no action of its own (picking an assistant is the action), so a
+ * "Later" button would only repeat it.
+ */
 export const ConnectAgentDialog = ({
   open,
   onOpenChange,
@@ -32,11 +37,8 @@ export const ConnectAgentDialog = ({
   const t = useTranslations("agentConnections.guide");
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-xl">
-        <DialogHeader sky="pink">
-          <DialogIcon tone="ai">
-            <BotIcon />
-          </DialogIcon>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader sky="prune" layout="hero" heroKey={<BotIcon />}>
           <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>

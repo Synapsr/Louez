@@ -1,5 +1,12 @@
 import type { ReactNode } from "react";
 
+import {
+  DescriptionDetails,
+  DescriptionItem,
+  DescriptionList,
+  DescriptionTerm,
+} from "@louez/ui/components/description-list";
+
 /**
  * A few figures as one list: label on the left, the figure on the right, a
  * hairline between them. Lighter than a grid of tiles inside a card.
@@ -9,12 +16,12 @@ export const StatList = ({
 }: {
   items: readonly { label: ReactNode; value: ReactNode }[];
 }) => (
-  <dl className="divide-y rounded-xl border">
+  <DescriptionList className="gap-zero divide-y corner-l edge-s">
     {items.map((item, index) => (
-      <div className="flex items-baseline justify-between gap-4 px-3.5 py-2.5" key={index}>
-        <dt className="text-muted-foreground text-sm">{item.label}</dt>
-        <dd className="text-lg font-semibold tabular-nums">{item.value}</dd>
-      </div>
+      <DescriptionItem className="px-xl py-l" key={index}>
+        <DescriptionTerm>{item.label}</DescriptionTerm>
+        <DescriptionDetails className="text-body-l font-heavy">{item.value}</DescriptionDetails>
+      </DescriptionItem>
     ))}
-  </dl>
+  </DescriptionList>
 );

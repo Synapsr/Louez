@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { hasLiveDepositAuthorization } from "@/lib/reservations/util.payment-status";
+
 import type { CustomerReservationBalance } from "./customer-detail.types";
 import {
   getCustomerStats,
@@ -143,4 +145,39 @@ test("a reservation owes while its rental or deposit is short, never once closed
   assert.equal(isReservationOwing({ status: "quote", balance: balance() }), false);
   assert.equal(isReservationOwing({ status: "completed", balance: balance() }), false);
   assert.equal(isReservationOwing({ status: "confirmed" }), false);
+});
+
+test("a live deposit hold stands for the deposit; an expired one leaves it owed", () => {
+  const now = new Date("2026-11-20T12:00:00Z");
+  const depositShort = { rentalPaid: 100, rentalRemaining: 0, depositAmount: 50 };
+  const live = hasLiveDepositAuthorization(
+    { depositStatus: "authorized", depositAuthorizationExpiresAt: new Date("2026-11-25") },
+    now,
+  );
+  const expired = hasLiveDepositAuthorization(
+    { depositStatus: "authorized", depositAuthorizationExpiresAt: new Date("2026-11-19") },
+    now,
+  );
+  assert.equal(
+    isReservationOwing({
+      status: "confirmed",
+      balance: balance({ ...depositShort, depositAuthorized: live }),
+    }),
+    false,
+  );
+  assert.equal(
+    isReservationOwing({
+      status: "confirmed",
+      balance: balance({ ...depositShort, depositAuthorized: expired }),
+    }),
+    true,
+  );
+  // The hold covers only the deposit: a rental still short is owed.
+  assert.equal(
+    isReservationOwing({
+      status: "confirmed",
+      balance: balance({ depositAmount: 50, depositAuthorized: true }),
+    }),
+    true,
+  );
 });

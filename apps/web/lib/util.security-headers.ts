@@ -40,6 +40,10 @@ const getStorefrontWildcard = (appDomain?: string): string | null => {
   return `https://*.${baseDomain}`;
 };
 
+// The Graphical editor (development only, apps/web/graphical) previews fonts and
+// style images from its account service and signs in against it.
+const GRAPHICAL_EDITOR_ORIGIN = "https://www.graphicalui.com";
+
 const buildContentSecurityPolicy = ({
   appDomain,
   fromHelloApiUrl,
@@ -53,6 +57,7 @@ const buildContentSecurityPolicy = ({
   const openReplayOrigin = getOrigin(openReplayIngestPoint);
   const storefrontWildcard = getStorefrontWildcard(appDomain);
   const umamiOrigin = getOrigin(umamiScriptUrl);
+  const graphicalEditorOrigins = isDevelopment ? [GRAPHICAL_EDITOR_ORIGIN] : [];
   const directives = {
     "default-src": ["'self'"],
     "script-src": [
@@ -97,8 +102,9 @@ const buildContentSecurityPolicy = ({
       "https://*.linodeobjects.com",
       ...(fromHelloOrigin ? [fromHelloOrigin] : []),
       ...klibonOrigins,
+      ...graphicalEditorOrigins,
     ],
-    "font-src": ["'self'", "data:"],
+    "font-src": ["'self'", "data:", ...graphicalEditorOrigins],
     "connect-src": [
       "'self'",
       "https://api.stripe.com",
@@ -114,6 +120,7 @@ const buildContentSecurityPolicy = ({
       ...(openReplayOrigin ? [openReplayOrigin] : []),
       ...klibonOrigins,
       ...(umamiOrigin ? [umamiOrigin] : []),
+      ...graphicalEditorOrigins,
     ],
     "frame-src": [
       "'self'",

@@ -50,7 +50,9 @@ export const PurchaseInvoiceActions = ({
   // « Acceptée », « Refusée ») is what closed it.
   const closedBy =
     ourAction === "none" ? null : (
-      <span className="text-muted-foreground ms-auto ps-4 text-xs">{tOurActions(ourAction)}</span>
+      <span className="text-muted-foreground ms-auto ps-xl text-body-s">
+        {tOurActions(ourAction)}
+      </span>
     );
 
   const run = (
@@ -75,7 +77,7 @@ export const PurchaseInvoiceActions = ({
   };
 
   return (
-    <div className="flex items-center justify-end gap-1">
+    <div className="flex items-center justify-end gap-xs">
       {/* A quiet icon like the ⋯ beside it: one outlined button per row made
           the column the loudest thing on the page. */}
       <Button

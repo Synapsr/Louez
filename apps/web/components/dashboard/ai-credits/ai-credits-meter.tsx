@@ -65,10 +65,10 @@ export const AiCreditsMeter = ({ usage = "advisor", className }: AiCreditsMeterP
     <div
       role={alert ? "status" : undefined}
       className={cn(
-        "flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-2 text-sm",
-        alert && "rounded-xl px-3.5 py-2.5 ring-1 ring-inset",
-        level === "low" && "bg-badge-warning-background/60 ring-badge-warning-foreground/15",
-        level === "empty" && "bg-badge-failed-background/60 ring-badge-failed-foreground/15",
+        "flex min-w-0 flex-wrap items-center gap-x-l gap-y-m text-body-m",
+        alert && "corner-l px-xl py-l ring-1 ring-inset",
+        level === "low" && "bg-warning/6 ring-warning-ink/15",
+        level === "empty" && "bg-reservation-rejected-soft/60 ring-reservation-rejected/15",
         className,
       )}
     >
@@ -77,7 +77,7 @@ export const AiCreditsMeter = ({ usage = "advisor", className }: AiCreditsMeterP
           aria-hidden
           className={cn(
             "size-4 shrink-0",
-            level === "empty" ? "text-badge-failed-foreground" : "text-badge-warning-foreground",
+            level === "empty" ? "text-reservation-rejected" : "text-warning-ink",
           )}
         />
       ) : (
@@ -97,7 +97,7 @@ export const AiCreditsMeter = ({ usage = "advisor", className }: AiCreditsMeterP
             {t.rich("page.balanceValue", {
               count: Math.round(data.totalCredits * 10) / 10,
               value: (chunks) => (
-                <span className="text-foreground font-semibold tabular-nums">{chunks}</span>
+                <span className="text-foreground font-heavy tabular-nums">{chunks}</span>
               ),
             })}
           </span>
@@ -113,18 +113,18 @@ export const AiCreditsMeter = ({ usage = "advisor", className }: AiCreditsMeterP
       {level === "empty" && <Badge variant="failed">{t("emptyBalance")}</Badge>}
       {alert ? (
         canOpenTopup ? (
-          <Button type="button" size="sm" className="max-sm:h-11" onClick={openAiCreditsTopup}>
+          <Button type="button" size="sm" touch onClick={openAiCreditsTopup}>
             {t("recharge")}
           </Button>
         ) : (
-          <Button size="sm" className="max-sm:h-11" render={<Link href={`${CREDITS_PAGE}?recharge=1`} />}>
+          <Button size="sm" touch render={<Link href={`${CREDITS_PAGE}?recharge=1`} />}>
             {t("recharge")}
           </Button>
         )
       ) : (
         <Link
           href={CREDITS_PAGE}
-          className="text-primary-ink hover:text-primary focus-visible:ring-ring/50 inline-flex min-h-11 items-center gap-1 rounded-sm font-medium outline-none focus-visible:ring-[3px] sm:min-h-0"
+          className="text-primary-ink hover:text-primary focus-visible:ring-ring/50 inline-flex min-h-11 items-center gap-xs corner-s font-medium outline-none focus-visible:ring-[3px] sm:min-h-0"
         >
           {t("manage")}
           <ArrowRight aria-hidden className="size-3.5" />

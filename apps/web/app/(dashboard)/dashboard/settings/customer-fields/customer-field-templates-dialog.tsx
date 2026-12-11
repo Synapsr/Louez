@@ -7,7 +7,6 @@ import {
   Dialog,
   DialogDescription,
   DialogHeader,
-  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -38,14 +37,11 @@ export const CustomerFieldTemplatesDialog = () => {
   return (
     <Dialog open={galleryOpen} onOpenChange={setGalleryOpen}>
       <DialogPopup className="sm:max-w-5xl">
-        <DialogHeader sky="blue">
-          <DialogIcon tone="primary">
-            <LayoutTemplate />
-          </DialogIcon>
+        <DialogHeader sky="lagon" layout="hero" heroKey={<LayoutTemplate />}>
           <DialogTitle>{t("dialogTitle")}</DialogTitle>
           <DialogDescription>{t("dialogDescription")}</DialogDescription>
         </DialogHeader>
-        <DialogPanel className="space-y-4">
+        <DialogPanel className="space-y-xl">
           {/* Mounted per opening, so it starts on the right group for the tab shown. */}
           <Tabs key={tab} defaultValue={defaultGroup}>
             {groups.length > 1 && (
@@ -58,8 +54,8 @@ export const CustomerFieldTemplatesDialog = () => {
               </TabsList>
             )}
             {groups.map((group) => (
-              <TabsPanel key={group} value={group} className="pt-4">
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <TabsPanel key={group} value={group} className="pt-xl">
+                <div className="grid gap-l sm:grid-cols-2 lg:grid-cols-3">
                   {templates
                     .filter((template) => template.group === group)
                     .map((template) => (

@@ -24,9 +24,9 @@ export const CustomerFormEssentials = ({
   customerId,
   emailOwner,
 }: CustomerFormEssentialsProps) => (
-  <div className="grid gap-6">
+  <div className="grid gap-xxl">
     <CustomerFormTypeSwitch form={form} />
-    <div className="grid gap-4">
+    <div className="grid gap-xl">
       {groups.map((group) => (
         <CustomerFormFields
           key={group[0].key}

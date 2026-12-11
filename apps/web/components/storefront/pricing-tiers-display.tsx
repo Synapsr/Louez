@@ -80,9 +80,9 @@ export const PricingTiersDisplay = ({
     <Drawer open={isOpen} onOpenChange={setIsOpen} position={isSidePanel ? "right" : "bottom"}>
       <Card data-demo-target="product-rates" className={className}>
         <CardHeader>
-          <CardTitle className="text-lg font-semibold leading-snug">{t("ratesTitle")}</CardTitle>
+          <CardTitle className="text-body-l font-heavy">{t("ratesTitle")}</CardTitle>
         </CardHeader>
-        <CardContent className="flex flex-col gap-3">
+        <CardContent className="flex flex-col gap-l">
           <RateRows rows={visibleRows} />
           {hasHiddenRows ? (
             <DrawerTrigger

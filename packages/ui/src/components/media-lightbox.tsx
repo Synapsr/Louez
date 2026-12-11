@@ -114,6 +114,15 @@ type MediaLightboxProps<Item> = {
   reduceMotion?: boolean;
   /** Temporarily yields keyboard handling to a nested dialog or drawer. */
   suspendInteractions?: boolean;
+  /**
+   * `true` (default): a modal viewer — the rest of the page is inert and hidden
+   * from assistive tech, focus moves to the close button on open, is trapped
+   * inside while open and goes back to the trigger on close.
+   * `false`: the page stays live — no inert siblings, no `aria-modal`, focus is
+   * neither taken on open, trapped, nor restored on close. Gestures, the
+   * toolbar, the arrows and Escape behave the same. Read once, on mount.
+   */
+  modal?: boolean;
   className?: string;
   backdropClassName?: string;
   heroClassName?: string;
@@ -174,10 +183,14 @@ function MediaLightbox<Item>({
   labels,
   reduceMotion,
   suspendInteractions = false,
+  modal = true,
   className,
   backdropClassName,
   heroClassName,
 }: MediaLightboxProps<Item>) {
+  // The portal and the page's inert state are set up once, on mount: the
+  // mode is frozen there too, so it never disagrees with them.
+  const [isModal] = useState(modal);
   const prefersReducedMotion = Boolean(useReducedMotion());
   const reduce = reduceMotion ?? prefersReducedMotion;
   const [portalNode, setPortalNode] = useState<HTMLElement | null>(null);
@@ -215,12 +228,15 @@ function MediaLightbox<Item>({
   const resolvedLabels = { ...DEFAULT_LABELS, ...labels };
 
   useLayoutEffect(() => {
-    const trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    // Non-modal: focus stays where it is, so there is nothing to give back.
+    const trigger =
+      isModal && document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const node = document.createElement("div");
     node.dataset.mediaLightboxPortal = "";
     document.body.appendChild(node);
 
-    const siblings = Array.from(document.body.children)
+    // Non-modal: the rest of the page stays reachable.
+    const siblings = (isModal ? Array.from(document.body.children) : [])
       .filter(
         (element): element is HTMLElement => element instanceof HTMLElement && element !== node,
       )
@@ -249,7 +265,7 @@ function MediaLightbox<Item>({
         if (trigger?.isConnected) trigger.focus({ preventScroll: true });
       });
     };
-  }, []);
+  }, [isModal]);
 
   const stopRail = useCallback(() => {
     const controls = railControlsRef.current;
@@ -463,29 +479,42 @@ function MediaLightbox<Item>({
     const previousOverscroll = document.documentElement.style.overscrollBehavior;
     document.documentElement.style.overflow = "hidden";
     document.documentElement.style.overscrollBehavior = "none";
-    dialogRef.current
-      ?.querySelector<HTMLElement>("[data-media-lightbox-close]")
-      ?.focus({ preventScroll: true });
+    if (isModal) {
+      dialogRef.current
+        ?.querySelector<HTMLElement>("[data-media-lightbox-close]")
+        ?.focus({ preventScroll: true });
+    }
 
     return () => {
       document.documentElement.style.overflow = previousOverflow;
       document.documentElement.style.overscrollBehavior = previousOverscroll;
     };
-  }, [portalNode]);
+  }, [isModal, portalNode]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (!open || suspendInteractions) return;
+      // Non-modal: the page stays live, so arrows typed into one of its
+      // fields move the caret there instead of turning the viewer's pages.
+      const typingOutside =
+        !isModal &&
+        event.target instanceof HTMLElement &&
+        !dialogRef.current?.contains(event.target) &&
+        (event.target.isContentEditable ||
+          event.target.closest("input, textarea, select, [role='textbox']") !== null);
       if (event.key === "Escape") {
         event.preventDefault();
         requestClose("shared");
+      } else if (typingOutside) {
+        return;
       } else if (event.key === "ArrowLeft") {
         event.preventDefault();
         navigate(-1);
       } else if (event.key === "ArrowRight") {
         event.preventDefault();
         navigate(1);
-      } else if (event.key === "Tab") {
+      } else if (event.key === "Tab" && isModal) {
+        // Only a modal viewer keeps Tab inside itself.
         const dialog = dialogRef.current;
         if (!dialog) return;
         const focusable = Array.from(
@@ -510,7 +539,7 @@ function MediaLightbox<Item>({
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [navigate, open, requestClose, suspendInteractions]);
+  }, [isModal, navigate, open, requestClose, suspendInteractions]);
 
   if (!portalNode || item === undefined) return null;
 
@@ -522,7 +551,7 @@ function MediaLightbox<Item>({
           key="media-lightbox"
           data-slot="media-lightbox"
           role="dialog"
-          aria-modal="true"
+          aria-modal={isModal ? "true" : undefined}
           aria-label={resolvedLabels.dialog}
           initial={false}
           exit={{ opacity: 1 }}
@@ -691,9 +720,17 @@ function MediaLightbox<Item>({
                     <motion.div
                       data-slot="media-lightbox-slide"
                       className={cn(
-                        "pointer-events-none absolute inset-0 flex items-center justify-center px-4 pt-16 sm:px-20 sm:pt-14",
+                        "absolute inset-0 flex items-center justify-center",
+                        // Room for the arrows on each side, from a tablet up.
+                        "[--lightbox-arrow-clearance:var(--space-xl)]",
+                        "sm:[--lightbox-arrow-clearance:calc(var(--space-xxl)*10/3)]",
                         // Reserve the bar's height so the hero never sits under it.
-                        renderToolbar ? "pb-36 sm:pb-28" : "pb-24 sm:pb-14",
+                        renderToolbar
+                          ? "[--lightbox-bar-clearance:calc(var(--space-xxl)*6)] sm:[--lightbox-bar-clearance:calc(var(--space-xxl)*14/3)]"
+                          : "[--lightbox-bar-clearance:calc(var(--space-xxl)*4)] sm:[--lightbox-bar-clearance:calc(var(--space-xxl)*7/3)]",
+                        "px-(--lightbox-arrow-clearance) pt-[calc(var(--space-xxl)*8/3)] pb-(--lightbox-bar-clearance)",
+                        "pointer-events-none",
+                        "sm:pt-[calc(var(--space-xxl)*7/3)]",
                       )}
                       style={{ x: slot === 0 ? 0 : slideTravel(slot) }}
                     >
@@ -711,7 +748,7 @@ function MediaLightbox<Item>({
                           aspectRatio: aspect,
                           width: `min(92vw, calc(82dvh * ${aspect}))`,
                           borderRadius: active ? heroBorderRadius : HERO_RADIUS,
-                          boxShadow: active ? heroBoxShadow : "0 25px 50px -12px rgb(0 0 0 / 0.25)",
+                          boxShadow: active ? heroBoxShadow : "var(--shadow-overlay)",
                         }}
                       >
                         <Fragment key={itemKey}>
@@ -736,13 +773,13 @@ function MediaLightbox<Item>({
             // controls must stay click-to-dismiss.
             <div
               data-slot="media-lightbox-bottom-bar"
-              className="pointer-events-none absolute inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-20 flex flex-col items-center gap-2 transition-opacity duration-150"
+              className="pointer-events-none absolute inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-20 flex flex-col items-center gap-m transition-opacity duration-150"
               style={{ opacity: returningToSource ? 0 : 1 }}
             >
               {items.length > 1 ? (
                 <div
                   data-slot="media-lightbox-mobile-navigation"
-                  className="pointer-events-auto flex items-center justify-center gap-2 sm:hidden"
+                  className="pointer-events-auto flex items-center justify-center gap-m sm:hidden"
                 >
                   <Button
                     type="button"

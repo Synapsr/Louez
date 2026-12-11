@@ -12,7 +12,6 @@ import {
   Eraser,
   History,
   ImageUp,
-  Loader2,
   Pencil,
   Play,
   Sparkles,
@@ -30,18 +29,19 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
   Input,
   Label,
   MediaLightbox,
+  Spinner,
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from "@louez/ui";
+import { FieldError } from "@louez/ui/components/field";
 import {
   canApplyProductImageOperation,
   cn,
@@ -222,7 +222,7 @@ export function ProductMediaFields({
 
   const batchImageActions =
     imagesPreviews.length >= 2 ? (
-      <div className="ml-auto flex flex-wrap items-center justify-end gap-x-1.5 gap-y-1.5">
+      <div className="ml-auto flex flex-wrap items-center justify-end gap-x-s gap-y-s">
         <Button
           type="button"
           variant="outline"
@@ -246,8 +246,9 @@ export function ProductMediaFields({
           type="button"
           variant="ghost"
           size="icon-sm"
+          touch
           aria-label={t("aiCreditsLearnMore")}
-          className="text-primary-ink hover:text-primary-ink hover:bg-transparent max-sm:size-11"
+          className="text-primary-ink hover:text-primary-ink hover:bg-transparent"
           onClick={() => setIsLearnMoreOpen(true)}
         >
           <HelpCircleIcon data-slot="icon" strokeWidth={2.25} />
@@ -257,15 +258,15 @@ export function ProductMediaFields({
 
   return (
     <TooltipProvider delay={150}>
-      <div className="space-y-4">
+      <div className="space-y-xl">
         <form.Field name="images">
           {(field) => (
-            <div className="space-y-2.5">
+            <div className="space-y-l">
               {showPhotosLabel && (
-                <div className="flex flex-wrap items-center gap-2">
-                  <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-m">
+                  <div className="flex items-center gap-m">
                     <Label>{t("photos")}</Label>
-                    <span className="text-muted-foreground text-xs tabular-nums">
+                    <span className="text-muted-foreground text-body-s tabular-nums">
                       {imagesPreviews.length}/5
                     </span>
                     <NewFeatureBadge featureId="product-image-ai" />
@@ -279,7 +280,7 @@ export function ProductMediaFields({
                 onDragStart={() => setIsSortingImages(true)}
                 onDragEnd={finishImageReorder}
               >
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-m">
                   {imagesPreviews.map((preview, index) => {
                     const enhanceStatus = imageEnhance.statusByImage[preview] ?? "idle";
                     const isTileEnhancing = enhanceStatus === "enhancing";
@@ -306,7 +307,7 @@ export function ProductMediaFields({
                         />
                         <button
                           type="button"
-                          className="focus-visible:ring-ring absolute inset-0 cursor-grab rounded-lg active:cursor-grabbing focus-visible:ring-2 focus-visible:outline-none"
+                          className="focus-visible:ring-ring absolute inset-0 cursor-grab corner-m active:cursor-grabbing focus-visible:ring-2 focus-visible:outline-none"
                           onClick={() => openLightbox(index)}
                           aria-label={t("openImageViewer")}
                         />
@@ -320,7 +321,9 @@ export function ProductMediaFields({
                         <div
                           data-no-image-drag
                           className={cn(
-                            "absolute top-1.5 right-1.5 z-10 flex gap-1 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100",
+                            "absolute top-1.5 right-1.5 z-10 flex gap-xs",
+                            "opacity-0 transition-opacity",
+                            "group-focus-within:opacity-100 group-hover:opacity-100",
                             isSortingImages &&
                               "pointer-events-none opacity-0 group-focus-within:opacity-0 group-hover:opacity-0",
                           )}
@@ -362,8 +365,13 @@ export function ProductMediaFields({
                         </div>
                         {index === 0 && (
                           <Badge
-                            variant="expired"
-                            className="pointer-events-none absolute bottom-1.5 left-1.5 h-5 gap-1 px-1.5 text-[10px] shadow-xs backdrop-blur-sm"
+                            variant="overlay"
+                            className={cn(
+                              "absolute bottom-1.5 left-1.5 h-5 gap-xs",
+                              "px-s",
+                              "text-body-xs",
+                              "pointer-events-none",
+                            )}
                           >
                             <StarSolidIcon className="size-2.5 fill-current" />
                             {t("mainBadge")}
@@ -373,7 +381,7 @@ export function ProductMediaFields({
                             corner: a photo enhanced twice carries both. */}
                         <div
                           data-no-image-drag
-                          className="absolute right-1.5 bottom-1.5 flex items-center gap-1"
+                          className="absolute right-1.5 bottom-1.5 flex items-center gap-xs"
                         >
                           {processingKind && (
                             <TileBadgeWithTooltip
@@ -408,10 +416,7 @@ export function ProductMediaFields({
                             className="bg-background/55 pointer-events-none absolute inset-0 flex items-center justify-center rounded-[inherit] backdrop-blur-[1px]"
                             aria-busy="true"
                           >
-                            <Badge
-                              variant="tertiary"
-                              className="h-5 gap-1 px-1.5 text-[10px] shadow-xs backdrop-blur-sm"
-                            >
+                            <Badge variant="overlay" className="h-5 gap-xs px-s text-body-xs">
                               <Clock className="size-2.5" />
                               {t("aiEnhanceQueuedBadge")}
                             </Badge>
@@ -439,7 +444,10 @@ export function ProductMediaFields({
                   {imagesPreviews.length < 5 && (
                     <label
                       className={cn(
-                        "group/add max-w-[calc(50%-6px)]  sm:max-w-48 w-full flex aspect-4/3 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed transition-colors",
+                        "group/add max-w-[calc(50%-6px)] w-full flex aspect-4/3 flex-col items-center justify-center gap-s",
+                        "corner-m edge-s border-dashed",
+                        "cursor-pointer transition-colors",
+                        "sm:max-w-48",
                         isUploadingImages
                           ? "border-primary/40 bg-primary/5 cursor-wait"
                           : isDragging
@@ -453,14 +461,14 @@ export function ProductMediaFields({
                     >
                       <div
                         className={cn(
-                          "flex size-8 items-center justify-center rounded-full border transition-colors",
+                          "flex size-8 items-center justify-center corner-full edge-s transition-colors",
                           isDragging
                             ? "border-primary/30 bg-primary/10"
                             : "bg-muted group-hover/add:bg-background group-hover/add:border-border border-transparent",
                         )}
                       >
                         {isUploadingImages ? (
-                          <Loader2 className="text-muted-foreground size-4 animate-spin" />
+                          <Spinner className="text-muted-foreground size-4" />
                         ) : (
                           <ImageUp
                             className={cn(
@@ -472,7 +480,7 @@ export function ProductMediaFields({
                       </div>
                       <span
                         className={cn(
-                          "text-xs font-medium",
+                          "text-body-s font-medium",
                           isDragging ? "text-primary" : "text-muted-foreground",
                         )}
                       >
@@ -505,14 +513,14 @@ export function ProductMediaFields({
               <ProductImageCreditsAlert credits={imageEnhance.credits} />
 
               {!showPhotosLabel && (
-                <p className="text-muted-foreground text-xs">
+                <p className="text-muted-foreground text-body-s">
                   {t("imagesHint", { count: 5 - imagesPreviews.length })}
                 </p>
               )}
               {field.state.meta.errors.length > 0 && (
-                <p className="text-destructive text-sm font-medium">
+                <FieldError className="font-medium">
                   {getFieldError(field.state.meta.errors[0])}
-                </p>
+                </FieldError>
               )}
             </div>
           )}
@@ -640,7 +648,7 @@ function TileActionButton({
             size={isToolbar ? "icon" : "icon-sm"}
             className={cn(
               "backdrop-blur-sm text-muted-foreground hover:text-foreground",
-              isToolbar ? "rounded-full" : "rounded-md size-7",
+              isToolbar ? "corner-full" : "corner-s size-7",
               className,
             )}
             onClick={onClick}
@@ -684,7 +692,7 @@ function TileBadgeWithTooltip({
             tabIndex={0}
             aria-label={label}
             title={label}
-            className="size-6 justify-center p-0 shadow-xs backdrop-blur-sm"
+            className="size-6 justify-center p-zero shadow-raised backdrop-blur-sm"
           />
         }
       >
@@ -733,7 +741,7 @@ function ProductImageLightboxToolbar({
   const canRemoveBackground = canApplyProductImageOperation(preview, "remove-background");
 
   const shell =
-    "flex items-center gap-0.5 rounded-full border bg-background/72 p-1 shadow-sm backdrop-blur-md supports-[backdrop-filter]:bg-background/60";
+    "flex items-center gap-xxs corner-full edge-s bg-background/72 p-xs backdrop-blur-md supports-[backdrop-filter]:bg-background/60";
 
   // This very photo is being generated: show where it is and how to stop it,
   // rather than five buttons the merchant cannot press.
@@ -754,7 +762,14 @@ function ProductImageLightboxToolbar({
   if (status === "queued") {
     return (
       <div className={shell}>
-        <span className="text-muted-foreground flex items-center gap-1.5 px-2 text-xs font-medium whitespace-nowrap">
+        <span
+          className={cn(
+            "flex items-center gap-s",
+            "px-m",
+            "text-body-s font-medium whitespace-nowrap",
+            "text-muted-foreground",
+          )}
+        >
           <Clock className="size-3" />
           {t("aiEnhanceQueuedBadge")}
         </span>
@@ -846,7 +861,13 @@ function ProductVideoField({
   return (
     <>
       {value ? (
-        <div className="group/video bg-muted/20 relative aspect-4/3 w-full max-w-48 overflow-hidden rounded-lg border">
+        <div
+          className={cn(
+            "group/video relative aspect-4/3 w-full max-w-48 overflow-hidden",
+            "corner-m edge-s",
+            "bg-muted",
+          )}
+        >
           {videoId ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -860,12 +881,18 @@ function ProductVideoField({
             </div>
           )}
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-            <span className="flex size-9 items-center justify-center rounded-full bg-black/60 backdrop-blur-sm">
+            <span className="flex size-9 items-center justify-center corner-full bg-black/60 backdrop-blur-sm">
               <Play className="size-4 fill-white text-white" />
             </span>
           </div>
           <div className="pointer-events-none absolute inset-x-0 top-0 h-12 bg-linear-to-b from-black/40 to-transparent opacity-0 transition-opacity group-focus-within/video:opacity-100 group-hover/video:opacity-100" />
-          <div className="absolute top-1.5 right-1.5 flex gap-1 opacity-0 transition-opacity group-focus-within/video:opacity-100 group-hover/video:opacity-100">
+          <div
+            className={cn(
+              "absolute top-1.5 right-1.5 flex gap-xs",
+              "opacity-0 transition-opacity",
+              "group-focus-within/video:opacity-100 group-hover/video:opacity-100",
+            )}
+          >
             <TileActionButton label={t("editVideo")} onClick={openDialog}>
               <Pencil className="size-3" />
             </TileActionButton>
@@ -878,8 +905,8 @@ function ProductVideoField({
             </TileActionButton>
           </div>
           <Badge
-            variant="expired"
-            className="absolute bottom-1.5 left-1.5 h-5 gap-1 px-1.5 text-[10px] shadow-xs backdrop-blur-sm"
+            variant="overlay"
+            className={cn("absolute bottom-1.5 left-1.5 h-5 gap-xs", "px-s", "text-body-xs")}
           >
             <VideoSolidIcon className="size-2.5" />
             YouTube
@@ -890,26 +917,37 @@ function ProductVideoField({
           type="button"
           onClick={openDialog}
           title={t("addVideo")}
-          className="group/video border-input bg-background hover:border-muted-foreground/40 hover:bg-accent/50 flex aspect-4/3 w-full max-w-[calc(50%-6px)] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed transition-colors sm:max-w-48"
+          className={cn(
+            "group/video flex aspect-4/3 w-full max-w-[calc(50%-6px)] flex-col items-center justify-center gap-s",
+            "corner-m edge-s border-dashed",
+            "border-input bg-background cursor-pointer transition-colors",
+            "hover:border-muted-foreground/40 hover:bg-accent/50 sm:max-w-48",
+          )}
         >
-          <div className="bg-muted group-hover/video:bg-background group-hover/video:border-border flex size-8 items-center justify-center rounded-full border border-transparent transition-colors">
+          <div
+            className={cn(
+              "flex size-8 items-center justify-center",
+              "corner-full edge-s",
+              "bg-muted border-transparent transition-colors",
+              "group-hover/video:bg-background group-hover/video:border-border",
+            )}
+          >
             <Video className="text-muted-foreground size-4" />
           </div>
-          <span className="text-muted-foreground text-xs font-medium">{t("videoTileLabel")}</span>
+          <span className="text-muted-foreground text-body-s font-medium">
+            {t("videoTileLabel")}
+          </span>
         </button>
       )}
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogPopup className="max-w-md">
-          <DialogHeader sky="blue">
-            <DialogIcon>
-              <Video />
-            </DialogIcon>
+          <DialogHeader sky="lagon" layout="hero" heroKey={<Video />}>
             <DialogTitle>{t("videoUrl")}</DialogTitle>
             <DialogDescription>{t("videoUrlHelp")}</DialogDescription>
           </DialogHeader>
           <DialogPanel>
-            <div className="space-y-3 py-1">
+            <div className="space-y-l py-xs">
               <Input
                 autoFocus
                 value={draft}
@@ -924,10 +962,10 @@ function ProductVideoField({
                 }}
               />
               {isDraftInvalid && (
-                <p className="text-destructive text-sm font-medium">{t("videoInvalid")}</p>
+                <FieldError className="font-medium">{t("videoInvalid")}</FieldError>
               )}
               {draftVideoId && (
-                <div className="bg-muted relative aspect-video overflow-hidden rounded-lg border">
+                <div className="bg-muted relative aspect-video overflow-hidden corner-m edge-s">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={getYouTubeThumbnailUrl(draftVideoId)}
@@ -935,7 +973,7 @@ function ProductVideoField({
                     className="h-full w-full object-cover"
                   />
                   <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                    <span className="flex size-10 items-center justify-center rounded-full bg-black/60 backdrop-blur-sm">
+                    <span className="flex size-10 items-center justify-center corner-full bg-black/60 backdrop-blur-sm">
                       <Play className="size-4.5 fill-white text-white" />
                     </span>
                   </div>

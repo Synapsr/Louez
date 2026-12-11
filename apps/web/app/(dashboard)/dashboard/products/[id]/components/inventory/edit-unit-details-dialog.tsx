@@ -15,7 +15,6 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -99,18 +98,15 @@ export const EditUnitDetailsDialog = ({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup>
-        <DialogHeader sky="blue">
-          <DialogIcon>
-            <BarcodeIcon />
-          </DialogIcon>
+        <DialogHeader sky="lagon" layout="hero" heroKey={<BarcodeIcon />}>
           <DialogTitle>{t('title')}</DialogTitle>
           <DialogDescription>
             {unit ? t('description', { identifier: unit.identifier }) : ''}
           </DialogDescription>
         </DialogHeader>
         <DialogPanel>
-          <div className="space-y-4">
-            <div className="grid gap-2">
+          <div className="space-y-xl">
+            <div className="grid gap-m">
               <Label htmlFor="unit-notes">{t('notes')}</Label>
               <Textarea
                 id="unit-notes"
@@ -119,8 +115,8 @@ export const EditUnitDetailsDialog = ({
                 placeholder={t('notesPlaceholder')}
               />
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="grid gap-2">
+            <div className="grid gap-l sm:grid-cols-2">
+              <div className="grid gap-m">
                 <Label htmlFor="unit-purchase-price">
                   {t('purchasePrice')}
                 </Label>
@@ -132,7 +128,7 @@ export const EditUnitDetailsDialog = ({
                   placeholder={t('purchasePricePlaceholder')}
                 />
               </div>
-              <div className="grid gap-2">
+              <div className="grid gap-m">
                 <Label>{t('purchasedAt')}</Label>
                 <DatePicker
                   date={purchasedAt}

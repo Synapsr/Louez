@@ -1,162 +1,210 @@
 "use client";
 
-import type { ComponentType, ReactNode, Ref } from "react";
+import { createContext, useContext, type ReactNode, type Ref } from "react";
 
-import type { GlassIconProps } from "@louez/ui/icons/glass";
 import { cn } from "@louez/utils";
 
-/**
- * Whose offer it is, which picks the window's Lumière (globals.css,
- * Lumières). `louez`: a step of Louez's own (test reservation, first product,
- * "Se faire connaître", the plan offer), on the Aube. `agent`: an AI
- * assistant, on the Prisme. `reeent`: a payments offer, on the Braise (money
- * and offers). `waiting`: reeent while Stripe checks, a calm flat amber.
- */
-export type HomeOfferTone = "reeent" | "waiting" | "agent" | "louez";
+import { Ciel } from "@/components/shared/ciel";
+import type { Ciel as CielName } from "@/lib/matieres/ciels";
 
 /**
- * The tile's light per tone: a horizon (a Lumière drawn wide, deep under the
- * words, its glow rising on the right; the same by night), or a flat colour
- * for reeent's wait.
+ * Whose offer it is, which picks the window's Ciel (lib/matieres/ciels.ts).
+ * `louez`: a step of Louez's own (test reservation, first product, "Se faire
+ * connaître", the plan offer), on Lagon. `agent`: an AI assistant, on Prune.
+ * `reeent`: a payments offer, on Ambre (money and offers), Stripe's wait included.
  */
-const LIGHT: Record<HomeOfferTone, string> = {
-  louez: "sky sky-horizon sky-horizon-aube",
-  agent: "sky sky-horizon sky-horizon-prisme",
-  reeent: "sky sky-horizon sky-horizon-braise",
-  waiting: "bg-[oklch(0.93_0.05_85)] dark:bg-[oklch(0.3_0.05_68)]",
+export type HomeOfferTone = "reeent" | "agent" | "louez";
+
+/** The window's sky per tone. */
+const CIEL: Record<HomeOfferTone, CielName> = {
+  louez: "lagon",
+  agent: "prune",
+  reeent: "ambre",
 };
 
 /**
- * A tile's single action: an ink pill, the way a cover carries its one
- * button. It still arrives as a `Button variant="link"` (the callers keep
- * their markup); these utilities dress it as the `default` ink pill at the
- * `sm` height, its arrow nudged on hover.
+ * Whether the tiles under it draw their sky live. One sky moves per view: the
+ * home's first card keeps it, a second card beside it and the "Nouveautés"
+ * tile hold their still (home-next-step.tsx).
  */
-export const HOME_TILE_ACTION_CLASS =
-  "text-primary-ink h-auto px-0 font-medium in-[.theme-lagon]:h-auto in-[.theme-lagon]:px-0 [&_svg]:transition-transform [&_svg]:duration-150 hover:[&_svg]:translate-x-0.5 motion-reduce:[&_svg]:transition-none";
+const LiveSkyContext = createContext(true);
+
+/** Holds the skies of the tiles inside it still. */
+export const HomeOfferStillSky = ({ children }: { children: ReactNode }) => (
+  <LiveSkyContext.Provider value={false}>{children}</LiveSkyContext.Provider>
+);
 
 /**
- * What the window shows, always on a white key floating on the Lumière (the
- * dialogs' tile): a Louez step's Nucleo Glass icon, or a brand's own mark
- * (the AI assistants, reeent).
+ * Whether the tile is featured: it takes the whole row (the offers' row
+ * leaves nothing beside it), with a wider window. Set around a featured next
+ * step (FEATURED_HOME_NEXT_STEPS, util.next-step.ts), or by the tile's own
+ * `featured`; the tile hands it on to its vignette.
  */
-type HomeOfferPicture =
-  | { glass: ComponentType<GlassIconProps>; mark?: never }
-  | { mark: ReactNode; glass?: never };
+const FeaturedContext = createContext(false);
 
-type HomeOfferTileProps = HomeOfferPicture & {
+/** Features the tiles inside it. */
+export const HomeOfferFeatured = ({ children }: { children: ReactNode }) => (
+  <FeaturedContext.Provider value>{children}</FeaturedContext.Provider>
+);
+
+/** Whether the tile drawing this vignette is featured: its window is 336 × 160px. */
+export const useHomeOfferFeatured = () => useContext(FeaturedContext);
+
+/* The window: 4px inside the card on its outer sides, its corner concentric
+   (16 − 4px). A band across the top on a phone; from `sm`, a 184px column on
+   the left, the card's full height. */
+const WINDOW_CLASS =
+  "relative isolate m-xs mb-zero h-30 shrink-0 overflow-hidden corner-l sm:mb-xs sm:me-zero sm:h-auto sm:min-h-30 sm:w-46 sm:self-stretch";
+
+/* A featured tile's window, by the tile's own width (the sidebar changes it
+   more than the screen does): a 160px band across the top, then from 36rem a
+   336px column, 160px tall at least. Same 4px inset and concentric corner. */
+const FEATURED_WINDOW_CLASS =
+  "relative isolate m-xs mb-zero h-40 shrink-0 overflow-hidden corner-l @min-[36rem]/offer:mb-xs @min-[36rem]/offer:me-zero @min-[36rem]/offer:h-auto @min-[36rem]/offer:min-h-40 @min-[36rem]/offer:w-84 @min-[36rem]/offer:self-stretch";
+
+type HomeOfferTileProps = {
   tone: HomeOfferTone;
-  title?: ReactNode;
+  /** The whole row to itself (`HomeOfferFeatured` sets it around a featured step). */
+  featured?: boolean;
+  /** Another Ciel than the tone's, for a tile that is not an offer (the "Nouveautés" tile). */
+  ciel?: CielName;
   /**
-   * The line under the title. Left out, the tile reads in one line (a title
-   * and its link) and stands lower, so it does not look half empty.
+   * A small decorative composition on the window's sky, telling the offer at
+   * a glance (home-offer-vignettes.tsx). Hidden from assistive technology.
    */
-  text?: ReactNode;
-  /** One action under the text, an Outremer link (`HOME_TILE_ACTION_CLASS`): the
-   * home keeps one filled button per screen. */
-  action?: ReactNode;
-  /** The close button, in the window's corner. */
+  vignette: ReactNode;
+  /** A short line above the title (the "Nouveautés" tile's category and date). */
+  eyebrow?: ReactNode;
+  title: ReactNode;
+  /** The muted line under the title: every card has one, a title alone reads empty. */
+  text: ReactNode;
+  /**
+   * The card's buttons, under the words (a featured card on a wide row: at
+   * its far end): the primary one (ink, `sm`) first, then at most one quiet
+   * secondary (ghost, `sm`).
+   */
+  actions?: ReactNode;
+  /** The close button, in the card's top corner. */
   dismiss?: ReactNode;
-  /** What a step carries under its action (a secondary option, details). */
+  /** What a step carries between its line and its buttons (a secondary link). */
   children?: ReactNode;
   ref?: Ref<HTMLDivElement>;
   className?: string;
 };
 
-/* The white key: a half-pixel ring and a soft neutral lift, no tint. */
-const KEY_CLASS =
-  "bg-card flex items-center justify-center rounded-2xl shadow-[0_0_0_0.5px_oklch(0_0_0/14%),0_1px_2px_oklch(0_0_0/6%),0_10px_24px_-12px_oklch(0_0_0/28%)] dark:bg-popover dark:shadow-[0_0_0_0.5px_oklch(1_0_0/16%),0_10px_24px_-12px_oklch(0_0_0/60%)]";
-
-const WindowPicture = ({ glass: Glass, mark }: HomeOfferPicture) => {
-  if (Glass) {
-    return (
-      <span className={cn(KEY_CLASS, "size-18")}>
-        <Glass size={40} aria-hidden />
-      </span>
-    );
-  }
-  return (
-    <span className={cn(KEY_CLASS, "p-2.5")}>
-      <span className="block">{mark}</span>
-    </span>
-  );
-};
-
 /**
  * An offer or a next step on the home — a step of Louez's own, an AI
- * assistant, reeent — one at a time. From `sm`, the whole tile is its light:
- * the words sit in white on the deep side of the horizon, the white key
- * floats in its glow, the close pill in the corner. On a phone, the light is a band above the words, which read on
- * the white card.
+ * assistant, reeent — up to two side by side, each half the row, or one
+ * featured across it: a wider window, the words kept to a comfortable
+ * measure and, on a wide row, the buttons at the far end. A white
+ * card: a window of Ciel on the left with a vignette of tiny back-office
+ * pieces floating on it; on the right the title, one muted line and the
+ * card's real buttons. The buttons are the only actions; the card itself
+ * does not react to the pointer.
  */
 export const HomeOfferTile = ({
   tone,
+  featured: featuredProp,
+  ciel,
+  vignette,
+  eyebrow,
   title,
   text,
-  action,
+  actions,
   dismiss,
   children,
   ref,
   className,
-  ...picture
-}: HomeOfferTileProps) => (
-  <div
-    ref={ref}
-    className={cn(
-      "bg-card shadow-card animate-in fade-in slide-in-from-top-1 relative isolate grid min-w-0 overflow-hidden rounded-2xl duration-300 motion-reduce:animate-none",
-      tone !== "waiting" && "sky-words-scope",
-      "grid-cols-1 sm:grid-cols-[minmax(0,1fr)_40%]",
-      // Two lines of words want the taller tile; one line, a lower one.
-      text ? "sm:min-h-44" : "sm:min-h-32",
-      className,
-    )}
-  >
-    {/* The light: a band on a phone (concentric with the tile, 16 − 8px),
-        the tile's whole ground from `sm`, the key then floating in its
-        colour, over the tile's right column (rendered once: a brand mark's
-        SVG gradients would not paint from a hidden copy). */}
-    <div
-      className={cn(
-        "relative isolate m-2 mb-0 flex min-h-28 items-center justify-center overflow-hidden rounded-[8px]",
-        "sm:absolute sm:inset-0 sm:-z-10 sm:m-0 sm:justify-end sm:rounded-none sm:pe-[calc(20%-2.25rem)]",
-        LIGHT[tone],
-      )}
-    >
-      <WindowPicture {...picture} />
-    </div>
-    {/* From `sm` the words sit on the deep side of the horizon, in white
-        (`sky-words`: 8:1 and more for the title, 5:1 and more at 78 %). */}
-    <div
-      className={cn(
-        "flex min-w-0 flex-col justify-center gap-1.5 px-5 pt-3.5 pb-4 sm:py-7 sm:ps-8 sm:pe-4",
-        tone !== "waiting" && "sky-words",
-      )}
-    >
-      {title && (
-        <p className="text-foreground text-lg leading-snug font-semibold tracking-[-0.01em] sm:text-xl">
-          {title}
-        </p>
-      )}
-      {text && (
-        <p
-          className={cn(
-            "text-muted-foreground text-sm leading-relaxed",
-            // The amber wait is light: ink at 80 % there, the grey falls short.
-            tone === "waiting" && "sm:text-foreground/80",
-          )}
+}: HomeOfferTileProps) => {
+  const live = useContext(LiveSkyContext);
+  const featuredAround = useContext(FeaturedContext);
+  const featured = featuredProp ?? featuredAround;
+  const body = (
+    <>
+      <FeaturedContext.Provider value={featured}>
+        <Ciel
+          animated={live}
+          className={featured ? FEATURED_WINDOW_CLASS : WINDOW_CLASS}
+          name={ciel ?? CIEL[tone]}
         >
-          {text}
-        </p>
-      )}
-      {action && <div className="mt-1.5 flex flex-wrap items-center gap-2">{action}</div>}
-      {children}
-    </div>
-    {/* The right column holds the words' width; the key lives in the light. */}
-    <div aria-hidden className="hidden sm:block" />
-    {dismiss && (
-      <div className="bg-card dark:bg-popover absolute end-3 top-3 z-20 rounded-full shadow-[0_0_0_0.5px_oklch(0_0_0/12%)]">
-        {dismiss}
+          {vignette}
+        </Ciel>
+      </FeaturedContext.Provider>
+      <div
+        className={cn(
+          // 16px all round, the window's 4px plus its 12px corner: the words
+          // start where the window's curve ends. The words from the top, the
+          // buttons at the foot: two cards side by side (as tall as each
+          // other) line up their titles and their buttons.
+          "flex min-w-0 flex-1 flex-col p-xl",
+          // Featured on a wide row: the words and the buttons on one line,
+          // both centred on the window's height, the buttons at the far end.
+          featured &&
+            "@min-[52rem]/offer:flex-row @min-[52rem]/offer:items-center @min-[52rem]/offer:gap-xxl",
+          // Room for the close button beside the words, never under it; on a
+          // phone it sits on the window's band, above them.
+          dismiss &&
+            (featured
+              ? "@min-[36rem]/offer:pe-[calc(var(--space-xxl)+var(--space-xl))]"
+              : "sm:pe-[calc(var(--space-xxl)+var(--space-xl))]"),
+        )}
+      >
+        {/* Featured, the words keep a comfortable line however wide the
+            row: 65 characters of the grey line's size at most. */}
+        <div className={cn("flex min-w-0 flex-col", featured && "max-w-prose text-body-m")}>
+          {eyebrow && <p className="text-muted-foreground mb-xxs text-body-s">{eyebrow}</p>}
+          {/* 21px on every screen: reeent's wordmark in a title is then large
+              text, where its brand orange passes 3:1. */}
+          <p className="text-foreground text-body-xl font-medium text-pretty">{title}</p>
+          <p className="text-muted-foreground mt-xs text-body-m text-pretty">{text}</p>
+          {children && <div className="mt-m">{children}</div>}
+        </div>
+        {actions && (
+          <div
+            className={cn(
+              "mt-auto flex flex-wrap items-center gap-s pt-l",
+              featured &&
+                "@min-[52rem]/offer:ms-auto @min-[52rem]/offer:mt-zero @min-[52rem]/offer:shrink-0 @min-[52rem]/offer:pt-zero",
+              // Never a pill inside a card (DA.md, "Rayons"): the buttons sit
+              // 16px from the card's edge, so its 16px corner leaves nothing
+              // and they take the floor, corner-s. Beats the back office's
+              // pill on specificity.
+              "[&_[data-slot=button]]:corner-s",
+            )}
+          >
+            {actions}
+          </div>
+        )}
       </div>
-    )}
-  </div>
-);
+    </>
+  );
+  return (
+    <div
+      ref={ref}
+      data-slot="home-offer-tile"
+      data-featured={featured || undefined}
+      className={cn(
+        "fade-in slide-in-from-top-1 relative isolate flex min-w-0 flex-col",
+        // Featured: across every column of the row, laid out by its own
+        // width (the layout sits one level in: a container cannot query itself).
+        featured ? "@container/offer col-span-full" : "sm:flex-row",
+        "corner-xl",
+        "bg-card shadow-card animate-in duration-300 motion-reduce:animate-none",
+        className,
+      )}
+    >
+      {featured ? (
+        <div className="flex flex-1 flex-col @min-[36rem]/offer:flex-row">{body}</div>
+      ) : (
+        body
+      )}
+      {dismiss && (
+        // 8px from the card's top and end, its corner concentric (16 − 8px).
+        // The theme has no inset scale: the spacing token is read directly.
+        <div className="bg-card shadow-hairline absolute end-(--space-m) top-(--space-m) z-10 corner-m">
+          {dismiss}
+        </div>
+      )}
+    </div>
+  );
+};

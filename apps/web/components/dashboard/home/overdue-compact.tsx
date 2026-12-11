@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowDownRight, ArrowUpRight, ChevronRight, TriangleAlert } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 
+import { IconTile } from "@louez/ui/components/icon-tile";
 import { cn } from "@louez/utils";
 
 import { getOverdueListHref } from "@/lib/dashboard/util.home-links";
@@ -59,12 +60,12 @@ export const OverdueCompact = ({ summary, rows, now }: OverdueCompactProps) => {
   const titleIsRisk = !isMixed && isReturns;
 
   return (
-    <div className="border-border shrink-0 border-b pb-2">
+    <div className="border-border shrink-0 edge-b-s pb-m">
     <Link
       href={getOverdueListHref()}
       // Since when: on hover, and for assistive technologies, not in the row.
       title={oldest}
-      className="group hover:bg-well focus-visible:ring-ring -mx-2 flex min-w-0 items-center gap-3 rounded-xl px-2 py-2 text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none"
+      className="group hover:bg-muted focus-visible:ring-ring -mx-m flex min-w-0 items-center gap-l corner-l px-m py-m text-body-m transition-colors focus-visible:ring-2 focus-visible:outline-none"
     >
       {/* The gear concerned, when known; the alert mark otherwise. */}
       {rows.some((row) => row.items.some((item) => item.product)) ? (
@@ -72,19 +73,14 @@ export const OverdueCompact = ({ summary, rows, now }: OverdueCompactProps) => {
           <OverdueProductPile rows={rows} />
         </HomeRowTile>
       ) : (
-        <HomeRowTile
-          tone="muted"
-          className={cn(
-            isReturns &&
-              "[--tile-tone:var(--destructive)] bg-destructive/10 text-badge-failed-foreground",
-          )}
-        >
+        // Gear not back is the error tone; hand-overs to confirm stay grey.
+        <IconTile size="lg" tone={isReturns ? "error" : "muted"}>
           <TriangleAlert className="size-4.5" strokeWidth={2.25} />
-        </HomeRowTile>
+        </IconTile>
       )}
 
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className={cn("font-bold", titleIsRisk && "text-badge-failed-foreground")}>
+      <span className="flex min-w-0 flex-1 flex-col gap-xxs">
+        <span className={cn("font-heavy", titleIsRisk && "text-reservation-rejected-text")}>
           {/* One kind only: it names itself, no split line to repeat it. */}
           {isMixed
             ? t("overdue.compact", { count: summary.total })
@@ -94,13 +90,17 @@ export const OverdueCompact = ({ summary, rows, now }: OverdueCompactProps) => {
         </span>
         {oldest && <span className="sr-only">{oldest}</span>}
         {isMixed && (
-          <span className="text-muted-foreground flex min-w-0 flex-wrap items-center gap-x-1.5 text-xs font-medium">
-            <span className="text-badge-failed-foreground inline-flex items-center gap-1 font-semibold">
+          <span className={cn(
+            "flex min-w-0 flex-wrap items-center gap-x-s",
+            "text-body-s font-medium",
+            "text-muted-foreground",
+          )}>
+            <span className="text-reservation-rejected-text inline-flex items-center gap-xs font-heavy">
               <ArrowDownRight className="size-3" strokeWidth={3} />
               {t("overdue.groupedNotReturned", { count: summary.returns.count })}
             </span>
             <span aria-hidden>·</span>
-            <span className="inline-flex items-center gap-1">
+            <span className="inline-flex items-center gap-xs">
               <ArrowUpRight className="text-success size-3" strokeWidth={3} />
               {t("overdue.groupedToConfirm", { count: summary.departures.count })}
             </span>

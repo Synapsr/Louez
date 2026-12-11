@@ -156,6 +156,13 @@
       "selectCustomer": "Kunde auswählen",
       "createCustomer": "Kunde anlegen",
       "createNamed": "„{query}“ anlegen"
+    },
+    "pagination": {
+      "showing": "{start}–{end} von {total}",
+      "perPage": "Pro Seite",
+      "page": "Seite {current} von {total}",
+      "previous": "Vorherige Seite",
+      "next": "Nächste Seite"
     }
   },
   "auth": {
@@ -180,10 +187,14 @@
     "verify": "Bestätigen",
     "verifying": "Wird überprüft...",
     "or": "oder",
-    "loginTitle": "Willkommen bei louez",
-    "loginDescription": "Geben Sie Ihre E-Mail ein, um fortzufahren. Wenn Sie kein Konto haben, wird automatisch eines erstellt.",
+    "loginTitle": "Willkommen zurück",
+    "loginDescription": "Melden Sie sich an, um zu Ihren Buchungen und Ihrem Shop zurückzukehren.",
     "reeentLoginTitle": "Willkommen bei louez × <reeent>reeent</reeent>",
     "reeentLoginDescription": "reeent ist das Schaufenster, louez ist Ihr Werkzeug: Buchungen, Zahlungen und Kalender verwalten Sie hier. Wenn Sie kein Konto haben, wird automatisch eines erstellt.",
+    "signupTitle": "Erstellen Sie Ihren Verleih-Shop",
+    "signupDescription": "Buchungen, Zahlungen und Verträge an einem Ort. Starten Sie mit Ihrer E-Mail.",
+    "signupLink": "Meinen Shop erstellen",
+    "lastUsed": "Zuletzt verwendet",
     "linkWillBeSent": "Sie erhalten einen Einmalcode per E-Mail. Ein Passwort bleibt optional.",
     "checkEmail": "Überprüfen Sie Ihre E-Mail",
     "emailSentTo": "Ein Anmeldelink wurde gesendet an",
@@ -238,8 +249,8 @@
     "createAccount": "Konto erstellen",
     "noAccountYet": "Noch kein Konto?",
     "alreadyHaveAccount": "Sie haben bereits ein Konto?",
-    "usePasswordInstead": "Stattdessen mit Passwort anmelden",
-    "useEmailCodeInstead": "Stattdessen mit E-Mail-Code anmelden",
+    "usePassword": "Passwort verwenden",
+    "useEmailCode": "E-Mail-Code verwenden",
     "passwordLoginDescription": "Melden Sie sich mit Ihrer E-Mail und Ihrem Passwort an.",
     "forgotPasswordTitle": "Passwort vergessen",
     "forgotPasswordDescription": "Geben Sie die E-Mail-Adresse Ihres Kontos ein: Wir senden Ihnen einen Code, mit dem Sie ein neues Passwort festlegen.",
@@ -269,15 +280,12 @@
         "waiting": "Auf Ihrem Gerät bestätigen…",
         "later": "Später",
         "successTitle": "Ihr Passkey ist bereit",
-        "successDescription": "Bei Ihrer nächsten Anmeldung in diesem Browser wird er zuerst angeboten.",
+        "successDescription": "Bei Ihrer nächsten Anmeldung wird er im E-Mail-Feld angeboten.",
         "done": "Weiter"
       },
       "login": {
-        "title": "Willkommen zurück",
-        "description": "Melden Sie sich mit Ihrem Passkey an. Ihr Gerät bittet Sie, Ihre Identität zu bestätigen.",
-        "continue": "Mit einem Passkey anmelden",
-        "waiting": "Warten auf Ihr Gerät…",
-        "otherMethod": "Andere Methode verwenden"
+        "continue": "Passkey verwenden",
+        "waiting": "Warten auf Ihr Gerät…"
       },
       "settings": {
         "title": "Passkeys",
@@ -299,7 +307,8 @@
         "alreadyRegistered": "Dieser Passkey ist bereits registriert. Sie können sich damit anmelden.",
         "reauthenticate": "Melden Sie sich zum Schutz Ihres Kontos erneut an, bevor Sie Ihre Passkeys verwalten.",
         "rateLimited": "Zu viele Versuche. Warten Sie eine Minute und versuchen Sie es erneut.",
-        "failed": "Dieser Passkey konnte nicht verwendet werden. Versuchen Sie es erneut oder wählen Sie eine andere Methode."
+        "failed": "Dieser Passkey konnte nicht verwendet werden. Versuchen Sie es erneut oder wählen Sie eine andere Methode.",
+        "notFound": "Dieser Passkey wird nicht mehr erkannt. Fahren Sie mit Ihrer E-Mail fort."
       }
     }
   },
@@ -342,8 +351,10 @@
         "description": "Dein Shop ist bereit. Mach eine Testbuchung, um zu sehen, was deine Kunden erleben."
       },
       "homeCard": {
-        "title": "Testen Sie Ihren Shop wie ein Kunde, es wird nichts bezahlt.",
-        "dismiss": "Ausblenden"
+        "title": "Testen Sie Ihren Shop wie ein Kunde",
+        "text": "Es wird nichts bezahlt: Sie buchen und verwalten die Buchung dann hier.",
+        "start": "Meinen Shop testen",
+        "later": "Später"
       },
       "guide": {
         "title": "Testbuchung",
@@ -490,12 +501,6 @@
         "deadlineDescription": "Ab September 2026 muss jedes französische Unternehmen seine Rechnungen elektronisch empfangen können.",
         "howItWorks": "Nach der Verbindung erscheinen eingehende Rechnungen hier automatisch. Sie können sie herunterladen, den Empfang bestätigen, sie annehmen oder ablehnen.",
         "connectAction": "Elektronische Rechnungsstellung einrichten"
-      },
-      "pagination": {
-        "total": "{count, plural, =0 {Keine Rechnungen} one {1 Rechnung} other {# Rechnungen}}",
-        "page": "Seite {current} von {total}",
-        "previous": "Vorherige Seite",
-        "next": "Nächste Seite"
       },
       "sync": "Synchronisieren",
       "syncSuccess": "Rechnungen synchronisiert",
@@ -1263,10 +1268,8 @@
       },
       "planOffer": {
         "title": "Mit {plan} hätten Sie {savings} gespart",
-        "lineCurrentCommission": "Dieser Monat: {paid} Provision, gegenüber {price} zzgl. MwSt. mit {plan}. Ohne Vertragsbindung.",
-        "linePreviousCommission": "Letzter Monat: {paid} Provision, gegenüber {price} zzgl. MwSt. mit {plan}. Ohne Vertragsbindung.",
-        "lineCurrentFees": "Dieser Monat: {paid} Buchungsgebühren, gegenüber {price} zzgl. MwSt. mit {plan}. Ohne Vertragsbindung.",
-        "linePreviousFees": "Letzter Monat: {paid} Buchungsgebühren, gegenüber {price} zzgl. MwSt. mit {plan}. Ohne Vertragsbindung.",
+        "textPrevious": "Berechnet auf den letzten Monat. Ohne Vertragsbindung.",
+        "textCurrent": "Berechnet auf diesen Monat. Ohne Vertragsbindung.",
         "cta": "Zu {plan} wechseln",
         "dismiss": "30 Tage ausblenden",
         "detailsToggle": "So wird gerechnet",
@@ -1277,11 +1280,14 @@
         "detailsPlanPrice": "{price} zzgl. MwSt. pro Monat",
         "detailsPlanPriceWithVat": "{price} zzgl. MwSt. pro Monat, also {priceWithVat} mit {vatRate} MwSt.",
         "detailsSavings": "Ersparnis",
+        "vignettePaid": "Gezahlt",
         "detailsNote": "Berechnet mit den Tarifen Ihres Shops. Mit einem Abo bleiben Stripe-Gebühren und Gebühren des reeent-Marktplatzes fällig."
       },
       "nextStep": {
         "firstProduct": {
-          "title": "Bieten Sie Ihr erstes Produkt zur Miete an"
+          "title": "Bieten Sie Ihr erstes Produkt zur Miete an",
+          "text": "Ein Foto und ein Preis genügen, um mit dem Vermieten zu beginnen.",
+          "withAssistant": "Mit KI erledigen"
         }
       },
       "share": {
@@ -1301,9 +1307,9 @@
       },
       "month": {
         "title": "Diesen Monat",
-        "revenue": "<strong>{amount}</strong> eingenommen",
-        "reservations": "{count, plural, one {<strong>#</strong> Buchung} other {<strong>#</strong> Buchungen}}",
-        "customers": "{count, plural, one {<strong>#</strong> neuer Kunde} other {<strong>#</strong> neue Kunden}}",
+        "revenue": "Eingenommen",
+        "reservations": "Buchungen",
+        "customers": "Neue Kunden",
         "seeAnalytics": "Analysen ansehen",
         "growthHint": "Verglichen mit demselben Datum im Vormonat"
       },
@@ -1326,7 +1332,10 @@
           "now": "Jetzt",
           "moreProducts": "{count, plural, one {+ # weiteres} other {+ # weitere}}",
           "productsCount": "{count, plural, one {# Artikel} other {# Artikel}}",
-          "allDone": "Für heute ist alles erledigt"
+          "allDone": "Für heute ist alles erledigt",
+          "placeMoved": "Abholung in {from}, Rückgabe in {to}",
+          "deliveredTo": "Lieferung nach {city}",
+          "collectedFrom": "Rückholung aus {city}"
         },
         "quiet": {
           "none": "Derzeit keine anstehende Buchung.",
@@ -1416,6 +1425,7 @@
       "reeentBanner": {
         "start": {
           "title": "Aktivieren Sie die Online-Zahlung, um auf <reeent>reeent</reeent> zu erscheinen",
+          "text": "reeent listet Ihren Shop, sobald Stripe die Zahlungen Ihrer Kunden annehmen kann.",
           "action": "Aktivieren"
         },
         "resume": {
@@ -1433,14 +1443,7 @@
           "title": "Seien Sie sichtbar auf <reeent>reeent</reeent>, dem Marktplatz für Vermietungen",
           "text": "Startangebot: 0 € Provision auf Lebenszeit, noch {remaining} Plätze.",
           "action": "reeent entdecken"
-        },
-        "member": {
-          "title": "Ihr Shop ist auf <reeent>reeent</reeent>",
-          "text": "<em>Provisionsfrei auf Lebenszeit</em>, unter den ersten {total, number}",
-          "textRank": "<em>Provisionsfrei auf Lebenszeit</em>, Nr. {rank, number} von {total, number}",
-          "action": "Meine Seite ansehen"
-        },
-        "dismiss": "Ausblenden"
+        }
       },
       "shop": {
         "copy": "Link kopieren",
@@ -3117,11 +3120,6 @@
       },
       "awaitingResponse": "Warten auf Antwort",
       "itemsCount": "{count, plural, one {# Artikel} other {# Artikel}}",
-      "pagination": {
-        "showing": "Zeige {start} bis {end} von {total}",
-        "perPage": "Pro Seite",
-        "page": "Seite {current} von {total}"
-      },
       "rejectConfirmTitle": "Anfrage ablehnen?",
       "rejectConfirmDescription": "Diese Aktion lehnt die Reservierungsanfrage ab. Der Kunde wird per E-Mail benachrichtigt.",
       "activity": {
@@ -3315,7 +3313,6 @@
         "currencyNotSupported": "Zahlungen in {currency} können nicht erfasst werden: Louez unterstützt keine Währungen mit drei Nachkommastellen.",
         "deleteConfirmTitle": "Diese Zahlung löschen?",
         "deleteConfirmDescription": "Diese Aktion ist unwiderruflich. Die Zahlung wird dauerhaft aus dem Verlauf gelöscht.",
-        "unpaidWarning": "Es sind noch {formattedAmount} für diese Reservierung einzuziehen",
         "allPaid": "Alle Zahlungen wurden geleistet",
         "allPaidBadge": "Bezahlt",
         "pendingBadge": "Ausstehend",
@@ -3499,21 +3496,9 @@
         "stripeNotConfiguredDescription": "Konfigurieren Sie Stripe in den Einstellungen, um Online-Zahlungsanforderungen zu senden."
       },
       "onlinePayment": {
-        "title": "Online-Zahlung",
         "received": "Erhalten",
-        "pending": "Ausstehend",
         "paymentInProgress": "Zahlung läuft",
-        "paymentInProgressDescription": "Der Kunde wurde zur Zahlungsseite weitergeleitet. Warten auf Bestätigung.",
-        "rentalPayment": "Mietzahlung",
-        "paidOn": "Bezahlt am",
-        "cardSavedForDeposit": "Karte für Kaution gespeichert",
-        "cardNotSaved": "Die Karte konnte nicht gespeichert werden. Der Kunde muss eine andere Zahlungsmethode für die Kaution angeben.",
-        "transactionId": "Transaktion"
-      },
-      "paymentStatus": {
-        "paid": "Bezahlt",
-        "unpaid": "Unbezahlt",
-        "partial": "Teilweise"
+        "paymentInProgressDescription": "Der Kunde wurde zur Zahlungsseite weitergeleitet. Warten auf Bestätigung."
       },
       "paymentInProgress": "Zahlung läuft",
       "paymentBadge": {
@@ -3878,13 +3863,6 @@
         "upcoming": "Bevorstehend / laufend",
         "past": "Vergangen",
         "showAllPast": "Alle {count} Reservierungen anzeigen"
-      },
-      "pagination": {
-        "showing": "{from}–{to} von {total}",
-        "perPage": "Pro Seite",
-        "previous": "Vorherige Seite",
-        "next": "Nächste Seite",
-        "pageOf": "Seite {page} von {pages}"
       }
     },
     "calendar": {
@@ -6773,9 +6751,6 @@
           "statusConverted": "Konvertiert",
           "statusValidated": "Validiert",
           "statusNotConverted": "Nicht konvertiert",
-          "pagination": "Seite {page} von {totalPages}",
-          "previousPage": "Vorherige Seite",
-          "nextPage": "Nächste Seite",
           "transcriptTitle": "Gespräch",
           "transcriptError": "Dieses Gespräch konnte nicht geladen werden",
           "channelPhone": "Telefonanruf",
@@ -7936,9 +7911,6 @@
           "pending": "Ausstehend",
           "failed": "Fehlgeschlagen"
         },
-        "pagination": "Seite {page} von {totalPages}",
-        "previousPage": "Vorherige Seite",
-        "nextPage": "Nächste Seite",
         "perkEnabled": "Aktiviert",
         "balanceValue": "{count, plural, one {<value>#</value> Credit} other {<value>#</value> Credits}}",
         "viewImage": "Bild ansehen",
@@ -8187,12 +8159,11 @@
       },
       "homeCard": {
         "title": "Gewinnen Sie Ihre ersten Kunden",
-        "lines": {
-          "share_contacts": "Gewinnen Sie Ihre ersten Kunden: Sagen Sie es zuerst Ihrem Umfeld.",
-          "qr_poster": "Gewinnen Sie Ihre ersten Kunden: Hängen Sie einen QR-Code in Ihrem Laden auf.",
-          "google_business": "Gewinnen Sie Ihre ersten Kunden: Tragen Sie Ihren Link in Google Maps ein."
+        "actions": {
+          "share_contacts": "Kontakte informieren",
+          "qr_poster": "Meinen QR-Code holen",
+          "google_business": "Bei Google Maps eintragen"
         },
-        "action": "Weiter",
         "dismiss": "Ausblenden"
       },
       "ai": {
@@ -9205,13 +9176,6 @@
       "acceptCgvRich": "Ich akzeptiere die <terms>Mietbedingungen</terms>",
       "returningCustomer": {
         "loginLink": "Bereits ein Konto? <signin>Anmelden</signin>",
-        "prompt": "Schon Kunde?",
-        "sendCode": "Code zusenden",
-        "codeSent": "Code an {email} gesendet",
-        "codeLabel": "Bestätigungscode",
-        "cancel": "Abbrechen",
-        "resend": "Erneut senden",
-        "verifying": "Wird geprüft…",
         "signedInAs": "Angemeldet als {name}",
         "notYou": "Nicht Sie?"
       },
@@ -11074,7 +11038,8 @@
       "infoLabel": "Mehr erfahren",
       "action": "Verbinden",
       "dismiss": "Ausblenden",
-      "tileTitle": "Richten Sie Ihren Shop mit KI ein"
+      "tileTitle": "Richten Sie Ihren Shop mit KI ein",
+      "tileText": "Claude, ChatGPT oder Mistral Vibe fügt Ihre Produkte hinzu und legt Ihre Preise für Sie fest."
     },
     "declaredBy": "Name angegeben von {origin}",
     "declaredByItself": "Name von der App angegeben (dynamisch registriert)",

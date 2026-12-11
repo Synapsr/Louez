@@ -77,7 +77,7 @@ export const CustomersFiltersSheet = ({
     <Drawer position="bottom">
       <DrawerTrigger
         disabled={readOnly}
-        render={<Button variant="outline" className="h-11 shrink-0 px-3" />}
+        render={<Button variant="outline" className="h-11 shrink-0 px-l" />}
       >
         <SlidersHorizontal className="size-4" />
         {t("filter.more")}
@@ -91,8 +91,8 @@ export const CustomersFiltersSheet = ({
         <DrawerHeader>
           <DrawerTitle>{t("filter.more")}</DrawerTitle>
         </DrawerHeader>
-        <DrawerPanel className="space-y-5">
-          <div className="space-y-2">
+        <DrawerPanel className="space-y-xxl">
+          <div className="space-y-m">
             <Label id={`${id}-type`}>{t("filter.type")}</Label>
             <ToggleGroup
               aria-labelledby={`${id}-type`}
@@ -102,20 +102,20 @@ export const CustomersFiltersSheet = ({
                 const picked = next.find((value) => value !== type);
                 if (picked) onTypeChange(picked);
               }}
-              className="bg-well w-full rounded-lg p-0.5"
+              className="bg-muted w-full corner-m p-xxs"
             >
               {typeOptions.map((option) => (
                 <ToggleGroupItem
                   key={option.value}
                   value={option.value}
-                  className="text-muted-foreground data-pressed:bg-background data-pressed:text-foreground h-10 flex-1 border-transparent px-2 text-sm data-pressed:shadow-xs"
+                  className="text-muted-foreground data-pressed:bg-background data-pressed:text-foreground h-10 flex-1 border-transparent px-m text-body-m data-pressed:shadow-hairline"
                 >
                   {option.label}
                 </ToggleGroupItem>
               ))}
             </ToggleGroup>
           </div>
-          <div className="space-y-2">
+          <div className="space-y-m">
             <Label htmlFor={`${id}-sort`}>{t("sort.sortBy")}</Label>
             <Select
               items={sortOptions}

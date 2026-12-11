@@ -5,6 +5,7 @@ import type { Ref } from "react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@louez/ui";
+import { IconTile } from "@louez/ui/components/icon-tile";
 import { ArrowLeftIcon, OpenInNewIcon } from "@louez/ui/icons";
 
 import { ConnectAgentAddress } from "./connect-agent-address";
@@ -37,16 +38,18 @@ export const ConnectAgentAssistant = ({
 }: ConnectAgentAssistantProps) => {
   const t = useTranslations("agentConnections.guide");
   return (
-    <div className="space-y-4" data-assistant={key}>
-      <Button variant="ghost" size="sm" onClick={onBack} className="text-muted-foreground -ms-2.5">
+    <div className="space-y-xl" data-assistant={key}>
+      {/* Pulled back by its own padding, so the arrow lines up with the text below. */}
+      <Button variant="ghost" size="sm" onClick={onBack} className="text-muted-foreground -ms-xl">
         <ArrowLeftIcon aria-hidden="true" />
         {t("changeAssistant")}
       </Button>
-      <div className="flex items-center gap-3">
-        <span className="bg-background text-foreground flex size-8 shrink-0 items-center justify-center rounded-full border">
+      <div className="flex items-center gap-l">
+        {/* The same square key as the row the user picked. */}
+        <IconTile size="sm" variant="key" className="corner-s">
           <Icon aria-hidden="true" className="size-4" />
-        </span>
-        <Heading ref={headingRef} tabIndex={-1} className="text-sm font-medium outline-none">
+        </IconTile>
+        <Heading ref={headingRef} tabIndex={-1} className="text-body-m font-medium outline-none">
           {name}
         </Heading>
       </div>
@@ -58,7 +61,7 @@ export const ConnectAgentAssistant = ({
       ) : (
         <ConnectAgentAddress mcpUrl={mcpUrl} />
       )}
-      <ol className="text-muted-foreground list-decimal space-y-1 ps-5 text-sm marker:text-xs">
+      <ol className="text-muted-foreground list-decimal space-y-xs ps-xxl text-body-m marker:text-body-s">
         {STEPS.map((step) => (
           <li key={step}>
             {t.rich(`assistants.${key}.${step}`, {
@@ -76,8 +79,8 @@ export const ConnectAgentAssistant = ({
           </li>
         ))}
       </ol>
-      <p className="text-muted-foreground text-xs">{t(`assistants.${key}.note`)}</p>
-      <p className="text-muted-foreground text-sm">{t("whatHappens")}</p>
+      <p className="text-muted-foreground text-body-s">{t(`assistants.${key}.note`)}</p>
+      <p className="text-muted-foreground text-body-m">{t("whatHappens")}</p>
     </div>
   );
 };

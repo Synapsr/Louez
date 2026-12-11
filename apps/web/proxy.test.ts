@@ -104,6 +104,27 @@ describe("proxy billing gate", () => {
     const on = await visit(`/login?ref=${REFERRAL_CODE}`);
     assert.equal(on.cookies.get("louez_referral")?.value, REFERRAL_CODE);
   });
+
+  test("the sign-up page captures a referral code too", async () => {
+    process.env.LOUEZ_BILLING = "cloud";
+    const response = await visit(`/signup?ref=${REFERRAL_CODE}`);
+    assert.equal(response.cookies.get("louez_referral")?.value, REFERRAL_CODE);
+  });
+
+  test("on a standalone instance, /signup is the app's page, not the store's", async () => {
+    const realFetch = globalThis.fetch;
+    process.env.LOUEZ_MODE = "standalone";
+    try {
+      globalThis.fetch = async () => Response.json({ slug: "solo" });
+      for (const path of ["/signup", "/login"]) {
+        const response = await visit(path);
+        assert.equal(response.headers.get("x-middleware-rewrite"), null, path);
+      }
+    } finally {
+      globalThis.fetch = realFetch;
+      process.env.LOUEZ_MODE = "platform";
+    }
+  });
   test("a dashboard link naming its store goes to the active-store route, other requests do not", async () => {
     const rewrite = async (path: string, host?: string) =>
       (await visit(path, host)).headers.get("x-middleware-rewrite");

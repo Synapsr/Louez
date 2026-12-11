@@ -124,7 +124,7 @@ export function ProductFormStepPricing(props: PricingStepProps) {
 
   if (!showAccessories) {
     return (
-      <div className="grid gap-6">
+      <div className="grid gap-xxl">
         {card}
         {stock}
       </div>
@@ -133,7 +133,7 @@ export function ProductFormStepPricing(props: PricingStepProps) {
 
   return (
     <>
-      <div className="grid gap-6">
+      <div className="grid gap-xxl">
         {card}
         {stock}
       </div>
@@ -286,8 +286,8 @@ function PricingCard(props: PricingStepProps) {
   const ratesTabs =
     productId && pricingKind === "duration" ? (
       seasonalPricings.length === 0 ? (
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-          <h3 className="flex items-center gap-1.5 text-base font-semibold">
+        <div className="mb-l flex flex-wrap items-center justify-between gap-x-xl gap-y-xs">
+          <h3 className="flex items-center gap-s text-body-l font-heavy">
             <Home className="text-muted-foreground size-4" />
             {t("basePricing")}
           </h3>
@@ -296,7 +296,8 @@ function PricingCard(props: PricingStepProps) {
             <Button
               type="button"
               variant="ghost"
-              className="text-primary-ink hover:text-primary-ink -me-2.5 h-8 text-sm max-sm:h-11"
+              touch
+              className="text-primary-ink hover:text-primary-ink -me-l h-8 text-body-m"
               disabled={isSaving || isLoadingSeasonalPricings}
               onClick={openNewPeriod}
             >
@@ -306,8 +307,8 @@ function PricingCard(props: PricingStepProps) {
           )}
         </div>
       ) : (
-        <div className="mb-4 flex flex-col gap-2">
-          <div className="flex items-center gap-2">
+        <div className="mb-xl flex flex-col gap-m">
+          <div className="flex items-center gap-m">
           <SeasonTabsBar label={t("seasonalPricing")} activeKey={selectedSeasonalPeriodId ?? "base"}>
             {[null, ...orderedSeasons].map((period) => {
               const isActive = (period?.id ?? null) === selectedSeasonalPeriodId;
@@ -318,7 +319,7 @@ function PricingCard(props: PricingStepProps) {
                   key={period?.id ?? "base"}
                   data-tab-key={period?.id ?? "base"}
                   className={cn(
-                    "flex shrink-0 items-center rounded-full transition-colors",
+                    "flex shrink-0 items-center corner-full transition-colors",
                     isActive
                       ? "bg-card text-foreground shadow-hairline"
                       : "text-muted-foreground hover:text-foreground",
@@ -331,19 +332,19 @@ function PricingCard(props: PricingStepProps) {
                     aria-pressed={isActive}
                     disabled={isLoadingSeasonalPricings}
                     onClick={() => void selectPeriod(period?.id ?? null)}
-                    className="focus-visible:ring-ring/50 flex min-w-0 items-center gap-2 rounded-full px-3 py-1.5 text-left outline-none focus-visible:ring-2"
+                    className="focus-visible:ring-ring/50 flex min-w-0 items-center gap-m corner-full px-l py-s text-left outline-none focus-visible:ring-2"
                   >
                     {period ? (
                       <CalendarRange aria-hidden className="size-4 shrink-0" />
                     ) : (
                       <Home aria-hidden className="size-4 shrink-0" />
                     )}
-                    <span className="max-w-44 truncate text-sm font-medium">
+                    <span className="max-w-44 truncate text-body-m font-medium">
                       {period ? period.name : t("basePricing")}
                     </span>
                   </button>
                   {period && isActive && !readOnly ? (
-                    <span className="pe-1">
+                    <span className="pe-xs">
                       <SeasonalPeriodActionsButton
                         disabled={isSaving || seasonActions.isPending}
                         canDelete={canDeleteSeasons}
@@ -367,7 +368,8 @@ function PricingCard(props: PricingStepProps) {
               variant="ghost"
               size="sm"
               aria-label={t("addSeasonalPeriod")}
-              className="text-primary-ink hover:text-primary-ink shrink-0 max-sm:h-11"
+              touch
+              className="text-primary-ink hover:text-primary-ink shrink-0"
               disabled={isSaving || isLoadingSeasonalPricings}
               onClick={openNewPeriod}
             >
@@ -380,8 +382,8 @@ function PricingCard(props: PricingStepProps) {
               them (name and dates, in the season's dialog); its rates save
               themselves, said at the end of the line. */}
           {selectedPeriod ? (
-            <div className="flex min-h-8 flex-wrap items-center gap-x-2 gap-y-1 px-1">
-              <span className="text-muted-foreground text-sm tabular-nums">
+            <div className="flex min-h-8 flex-wrap items-center gap-x-m gap-y-xs px-xs">
+              <span className="text-muted-foreground text-body-m tabular-nums">
                 {format(new Date(`${selectedPeriod.startDate}T00:00:00`), "d MMM yyyy", {
                   locale: dateLocale,
                 })}
@@ -394,7 +396,8 @@ function PricingCard(props: PricingStepProps) {
                 <Button
                   type="button"
                   variant="link"
-                  className="h-auto p-0 text-sm max-sm:h-11"
+                  touch
+                  className="h-auto p-zero text-body-m"
                   disabled={isSaving}
                   onClick={() => {
                     setEditingPeriod(selectedPeriod);
@@ -432,7 +435,7 @@ function PricingCard(props: PricingStepProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
+        <CardTitle className="flex items-center gap-m">
           <ProductFormCardNumber value={2} />
           {t("pricing")}
         </CardTitle>
@@ -467,12 +470,12 @@ function PricingCard(props: PricingStepProps) {
         ) : (
           <>
             {layout === "columns" ? (
-              <div className="flex flex-col gap-6">
+              <div className="flex flex-col gap-xxl">
                 {/* The kind first, full width: everything under it depends on
                     it. The two answers side by side, as when the product was
                     created, the one in force marked — not a small switch. */}
-                <div className="flex flex-col gap-2">
-                  <h3 className="text-sm font-semibold">{t("pricingKindQuestion")}</h3>
+                <div className="flex flex-col gap-m">
+                  <h3 className="text-body-m font-heavy">{t("pricingKindQuestion")}</h3>
                   <ProductFormPricingKindChoice
                     form={form}
                     watchedValues={watchedValues}
@@ -486,7 +489,7 @@ function PricingCard(props: PricingStepProps) {
                 {pricingKind === "duration" ? (
                   // By duration: the rates of the period shown on the left, what
                   // holds for every period on the right; stacked on a phone.
-                  <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-8">
+                  <div className="grid items-start gap-xxl lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-[calc(var(--space-xxl)*4/3)]">
                     <div className="min-w-0">
                       {ratesTabs}
 
@@ -508,11 +511,11 @@ function PricingCard(props: PricingStepProps) {
                         }}
                       />
                       {/* Under the rates and their simulation: it applies to them all. */}
-                      <div className="mt-5">{promotionField}</div>
+                      <div className="mt-xxl">{promotionField}</div>
                     </div>
 
-                    <aside className="flex flex-col gap-5 rounded-xl lg:bg-muted/50 lg:p-4">
-                      <h3 className="text-sm font-semibold">{t("pricingCommonTitle")}</h3>
+                    <aside className="flex flex-col gap-xxl corner-l lg:bg-muted lg:p-xl">
+                      <h3 className="text-body-m font-heavy">{t("pricingCommonTitle")}</h3>
                       <PricingModeControl
                         draft={baseDraft}
                         currency={currency}
@@ -532,7 +535,7 @@ function PricingCard(props: PricingStepProps) {
                 ) : (
                   // Flat rate: no period, no rates to tell apart — one column, the
                   // price and the deposit side by side, then what goes with them.
-                  <div className="flex flex-col gap-5">
+                  <div className="flex flex-col gap-xxl">
                     <PricingLadder
                       draft={draft}
                       form={form}
@@ -555,15 +558,15 @@ function PricingCard(props: PricingStepProps) {
               <>
             {/* The mode first, on the left: what it does beside it, and what
                 switching would change under it. */}
-            <div className="mb-6 flex flex-col gap-1.5">
-              <div className="flex flex-col items-start gap-2">
+            <div className="mb-xxl flex flex-col gap-s">
+              <div className="flex flex-col items-start gap-m">
                 <ProductFormPricingKindSwitch
                   form={form}
                   watchedValues={watchedValues}
                   stockKindLocked={stockKindLocked}
                   disabled={isSaving || isSeason || readOnly}
                 />
-                <p className="text-muted-foreground inline-flex min-w-0 items-center gap-1 text-sm">
+                <p className="text-muted-foreground inline-flex min-w-0 items-center gap-xs text-body-m">
                   {t(
                     pricingKind === "fixed"
                       ? "pricingKindFixedDescription"
@@ -573,7 +576,7 @@ function PricingCard(props: PricingStepProps) {
                 </p>
               </div>
               {pricingKindSwitchNote && (
-                <p className="text-muted-foreground text-xs">{pricingKindSwitchNote}</p>
+                <p className="text-muted-foreground text-body-s">{pricingKindSwitchNote}</p>
               )}
             </div>
 
@@ -598,7 +601,7 @@ function PricingCard(props: PricingStepProps) {
             {/* Flush under the folded VAT row, so both read as one list; with no
                 VAT to fold, it keeps the rates' spacing. */}
             <div
-              className={isSeason ? "mt-3" : storeTaxSettings?.enabled ? undefined : "mt-5"}
+              className={isSeason ? "mt-l" : storeTaxSettings?.enabled ? undefined : "mt-xxl"}
             >
               {promotionField}
             </div>
@@ -741,7 +744,10 @@ function SeasonTabsBar({
       aria-label={label}
       onScroll={measure}
       className={cn(
-        "bg-muted/70 flex min-w-0 flex-1 items-stretch gap-1 overflow-x-auto rounded-full p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+        "flex min-w-0 flex-1 items-stretch gap-xs overflow-x-auto [scrollbar-width:none]",
+        "corner-full p-xs",
+        "bg-muted",
+        "[&::-webkit-scrollbar]:hidden",
         mask,
       )}
     >

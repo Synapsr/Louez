@@ -8,7 +8,7 @@ import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { usePostHog } from "posthog-js/react";
 
-import { Button, Logo } from "@louez/ui";
+import { Button, Logo, Progress } from "@louez/ui";
 import { ArrowLeftIcon } from "@louez/ui/icons";
 import { cn } from "@louez/utils";
 
@@ -105,7 +105,7 @@ export function OnboardingShell({
         <div className="dashboard bg-background flex min-h-svh">
           {/* Left: form column */}
           <div className="flex w-full flex-col lg:flex-1">
-            <header className="flex items-center justify-between gap-4 px-6 pt-8 lg:px-12">
+            <header className="flex items-center justify-between gap-xl px-xxl pt-[calc(var(--space-xxl)*4/3)] lg:px-[calc(var(--space-xxl)*2)]">
               <Logo className="h-5 w-auto" />
               {isPlatformAdmin && billingEnabled && (
                 <Button variant="ghost" size="sm" render={<Link href="/admin" />}>
@@ -115,29 +115,16 @@ export function OnboardingShell({
               )}
             </header>
 
-            <main className="flex flex-1 flex-col justify-center px-6 py-10 lg:px-12">
+            <main className="flex flex-1 flex-col justify-center px-xxl py-[calc(var(--space-xxl)*5/3)] lg:px-[calc(var(--space-xxl)*2)]">
               <div className="mx-auto w-full max-w-md">
-                <div
-                  role="progressbar"
-                  aria-valuemin={1}
-                  aria-valuemax={steps.length}
-                  aria-valuenow={currentStepIndex + 1}
+                {/* One segment per step, filled up to the step reached. */}
+                <Progress
                   aria-label={t("welcome.description")}
-                  className="mb-10 flex gap-1.5"
-                >
-                  {/* Each segment fills from the left as its step is reached,
-                      and empties back towards the left when the flow goes back. */}
-                  {steps.map((step, index) => (
-                    <div key={step.path} className="bg-border h-[4px] flex-1 overflow-hidden rounded-full">
-                      <div
-                        className={cn(
-                          "bg-foreground ease-lagon h-full origin-left transition-transform duration-500 motion-reduce:transition-none",
-                          index <= currentStepIndex ? "scale-x-100" : "scale-x-0",
-                        )}
-                      />
-                    </div>
-                  ))}
-                </div>
+                  segments={steps.length}
+                  size="xs"
+                  value={currentStepIndex + 1}
+                  className="mb-[calc(var(--space-xxl)*5/3)]"
+                />
 
                 <StepTransition stepKey={pathname} stepIndex={currentStepIndex}>
                   {children}
@@ -145,8 +132,8 @@ export function OnboardingShell({
               </div>
             </main>
 
-            <footer className="px-6 pb-8 lg:px-12">
-              <p className="text-muted-foreground text-xs">© Louez {new Date().getFullYear()}</p>
+            <footer className="px-xxl pb-[calc(var(--space-xxl)*4/3)] lg:px-[calc(var(--space-xxl)*2)]">
+              <p className="text-muted-foreground text-body-s">© Louez {new Date().getFullYear()}</p>
             </footer>
           </div>
 
@@ -155,11 +142,14 @@ export function OnboardingShell({
           <aside
             aria-hidden={!hasSideColumn}
             className={cn(
-              "bg-background ease-lagon relative hidden min-w-0 grow basis-0 items-center overflow-hidden border-l transition-[flex-grow,border-color] duration-700 motion-reduce:transition-none lg:flex",
+              "relative hidden min-w-0 grow basis-0 items-center overflow-hidden",
+              "edge-l-s",
+              "bg-background ease-lagon transition-[flex-grow,border-color] duration-700",
+              "motion-reduce:transition-none lg:flex",
               !hasSideColumn && "grow-0 border-l-transparent",
             )}
           >
-            <OnboardingSceneBackdrop lumiere={!sidePanel && hasSideColumn} />
+            <OnboardingSceneBackdrop shown={!sidePanel && hasSideColumn} />
             {/* Fades only when the panel itself changes: the storefront preview
                 stays put from the store step to the branding step. */}
             <StepTransition
@@ -168,8 +158,8 @@ export function OnboardingShell({
               slide={false}
               className={
                 sidePanel
-                  ? "relative mx-auto max-h-full w-full max-w-md overflow-y-auto px-10 py-10"
-                  : "relative w-216 shrink-0 pl-10 xl:pl-16"
+                  ? "relative mx-auto max-h-full w-full max-w-md overflow-y-auto px-[calc(var(--space-xxl)*5/3)] py-[calc(var(--space-xxl)*5/3)]"
+                  : "relative w-216 shrink-0 pl-[calc(var(--space-xxl)*5/3)] xl:pl-[calc(var(--space-xxl)*8/3)]"
               }
             >
               {sidePanel ?? (hasSideColumn ? <StorefrontPreview /> : null)}

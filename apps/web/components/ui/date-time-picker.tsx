@@ -209,16 +209,16 @@ export function DateTimePicker({
       <PopoverTrigger render={<Button
           variant="outline"
           className={cn(
-            'w-full justify-start text-left font-normal',
+            'w-full justify-start text-left font-regular',
             !date && 'text-muted-foreground',
             className
           )}
           disabled={disabled}
         />}>
-          <CalendarIcon className="mr-2 h-4 w-4" />
+          <CalendarIcon className="mr-m h-4 w-4" />
           {date ? formatDateTime(date) : actualPlaceholder}
       </PopoverTrigger>
-      <PopoverContent className="w-auto p-0" align="start">
+      <PopoverContent className="w-auto p-zero" align="start">
         <Calendar
           mode="single"
           selected={pickerDate}
@@ -228,10 +228,10 @@ export function DateTimePicker({
           locale={dateLocale}
         />
         {showTime && (
-          <div className="border-t p-3">
-            <div className="flex items-center gap-2">
+          <div className="edge-t-s p-l">
+            <div className="flex items-center gap-m">
               <Clock className="h-4 w-4 text-muted-foreground" />
-              <Label className="text-sm font-medium">{t('time')}</Label>
+              <Label className="text-body-m font-medium">{t('time')}</Label>
               <Select
                 value={currentTime}
                 onValueChange={handleTimeChange}
@@ -254,7 +254,7 @@ export function DateTimePicker({
           </div>
         )}
         {!autoCloseOnTimeSelect && (
-          <div className="border-t p-2 flex justify-end">
+          <div className="edge-t-s p-m flex justify-end">
             <Button
               onClick={() => setIsOpen(false)}
               disabled={!date}

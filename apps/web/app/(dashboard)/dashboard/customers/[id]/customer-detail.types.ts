@@ -55,6 +55,13 @@ export type CustomerReservationBalance = {
   depositAmount: number;
   depositCollected: number;
   depositReturned: number;
+  /**
+   * A deposit hold the customer's card still carries (`hasLiveDepositAuthorization`):
+   * it stands for the deposit. Left out (landing demos), no hold.
+   */
+  depositAuthorized?: boolean;
+  /** The deposit held, less the damages declared (`getDepositStillToReturn`). */
+  depositStillToReturn?: number;
 };
 
 export type CustomerStats = {

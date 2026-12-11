@@ -10,6 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@louez/ui'
+import { SegmentedControl, SegmentedControlItem } from '@louez/ui/components/segmented-control'
 import { RefreshCw } from 'lucide-react'
 import { cn } from '@louez/utils'
 
@@ -55,21 +56,24 @@ export function MultiStorePeriodFilter({ className, value, onChange }: MultiStor
   }
 
   return (
-    <div className={cn('flex items-center gap-2', className)}>
-      {/* Quick period buttons (desktop): the segmented control of Analyses */}
-      <div className="bg-muted hidden items-center gap-0.5 rounded-lg p-0.5 md:flex">
+    <div className={cn('flex items-center gap-m', className)}>
+      {/* Quick periods (desktop): the segmented control of Analyses */}
+      <SegmentedControl
+        aria-label={tStatistics('period')}
+        className="hidden md:inline-grid"
+        value={currentPeriod}
+        onValueChange={handlePeriodChange}
+      >
         {periods.map((period) => (
-          <Button
+          <SegmentedControlItem
             key={period.value}
             data-demo-period={period.value}
-            size="sm"
-            variant={currentPeriod === period.value ? 'default' : 'ghost'}
-            onClick={() => handlePeriodChange(period.value)}
+            value={period.value}
           >
             {period.label}
-          </Button>
+          </SegmentedControlItem>
         ))}
-      </div>
+      </SegmentedControl>
 
       {/* Select (mobile) */}
       <div className="min-w-0 flex-1 sm:w-[140px] sm:flex-none md:hidden">

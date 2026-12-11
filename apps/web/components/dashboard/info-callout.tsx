@@ -8,8 +8,9 @@ type InfoCalloutProps = {
   className?: string;
 };
 
+/** A note beside a form: it informs, it is not news, so it waits its turn (`status`). */
 export const InfoCallout = ({ children, className }: InfoCalloutProps) => (
-  <Alert variant="info" className={className}>
+  <Alert variant="info" role="status" className={className}>
     <InfoCircleIcon />
     <AlertDescription>{children}</AlertDescription>
   </Alert>

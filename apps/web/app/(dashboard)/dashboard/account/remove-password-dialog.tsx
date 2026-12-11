@@ -39,9 +39,7 @@ export const RemovePasswordDialog = () => {
 
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
-      <AlertDialogTrigger
-        render={<Button variant="ghost" size="sm" className="text-destructive" />}
-      >
+      <AlertDialogTrigger render={<Button variant="destructive-ghost" size="sm" />}>
         {t("removePassword")}
       </AlertDialogTrigger>
       <AlertDialogContent>

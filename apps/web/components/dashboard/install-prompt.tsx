@@ -15,10 +15,11 @@ import {
   DialogPanel,
   DialogPopup,
   DialogTitle,
+  LogoIcon,
   toastManager,
 } from "@louez/ui";
+import { IconTile } from "@louez/ui/components/icon-tile";
 
-import { AppTile } from "@/components/dashboard/app-tile";
 import { PromptBenefits } from "@/components/dashboard/prompt-benefits";
 
 import { useInstallPrompt } from "@/hooks/use-install-prompt";
@@ -54,12 +55,18 @@ const IosSteps = ({ safari }: { safari: boolean }) => {
   ];
 
   return (
-    <ol className="flex flex-col gap-3">
+    <ol className="flex flex-col gap-l">
       {steps.map((step, index) => (
-        <li key={step.label} className="flex items-center gap-3 text-sm">
-          <span className="bg-muted text-muted-foreground flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-medium">
+        <li key={step.label} className="flex items-center gap-l text-body-m">
+          <IconTile
+            size="xs"
+            shape="round"
+            tone="muted"
+            aria-hidden={false}
+            className="text-body-s font-medium"
+          >
             {index + 1}
-          </span>
+          </IconTile>
           <span className="text-muted-foreground shrink-0">{step.icon}</span>
           <span>{step.label}</span>
         </li>
@@ -107,12 +114,8 @@ export const useInstallPromptEntry = ({ ignoreSnooze = false }: { ignoreSnooze?:
   const dialog = (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogPopup className="max-w-sm">
-        <DialogHeader sky="blue">
-          {/* The app itself, as it will sit on the home screen. */}
-          <div className="flex flex-col items-center gap-1.5 pb-1">
-            <AppTile size={72} />
-            <span className="text-foreground/80 text-[11px] font-medium">Louez</span>
-          </div>
+        {/* The app's mark on the glass key: the app the sheet installs. */}
+        <DialogHeader sky="lagon" layout="hero" heroKey={<LogoIcon className="text-white" />}>
           <DialogTitle>{showIosSteps ? t("ios.title") : t("title")}</DialogTitle>
           <DialogDescription>{isWebview ? t("inApp") : t("subtitle")}</DialogDescription>
         </DialogHeader>

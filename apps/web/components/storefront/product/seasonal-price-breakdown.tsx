@@ -28,11 +28,11 @@ export const SeasonalPriceBreakdown = ({ segments, seasons }: SeasonalPriceBreak
   return (
     <ul
       aria-label={t("breakdownTitle")}
-      className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground"
+      className="flex flex-wrap gap-x-l gap-y-xs text-body-s text-muted-foreground"
       data-slot="seasonal-price-breakdown"
     >
       {shares.map((share) => (
-        <li key={share.id} className="flex min-w-0 items-center gap-2">
+        <li key={share.id} className="flex min-w-0 items-center gap-m">
           <SeasonSwatch toneIndex={share.toneIndex} />
           <span className="truncate">{share.name ?? t("baseSeason")}</span>
         </li>

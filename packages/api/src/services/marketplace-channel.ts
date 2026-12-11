@@ -541,9 +541,12 @@ export async function listMarketplaceDefaultPublicationCandidates(): Promise<
     .orderBy(stores.createdAt, stores.id);
 }
 
-export async function getMarketplaceCohortStatus(
-  total: number = DEFAULT_REEENT_LAUNCH_COHORT_SIZE,
-): Promise<MarketplaceCohortStatus> {
+/**
+ * The launch cohort's seats, taken and left. `total` is the instance's REEENT_LAUNCH_COHORT_SIZE,
+ * passed by every caller (never the code default), so the seats shown and the seats granted
+ * on publication always count against the same number.
+ */
+export async function getMarketplaceCohortStatus(total: number): Promise<MarketplaceCohortStatus> {
   const [{ taken }] = await db
     .select({ taken: sql<number>`count(*)` })
     .from(storeMarketplaceChannels)

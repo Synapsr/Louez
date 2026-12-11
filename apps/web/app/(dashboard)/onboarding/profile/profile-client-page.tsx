@@ -4,7 +4,6 @@ import { useStore } from "@tanstack/react-form";
 import { useTranslations } from "next-intl";
 
 import { SelectItem } from "@louez/ui";
-import { InfoCircleIcon } from "@louez/ui/icons";
 import {
   BUSINESS_TYPES,
   type BusinessType,
@@ -14,6 +13,7 @@ import {
   type ProductCategory,
 } from "@louez/validations";
 
+import { InfoCallout } from "@/components/dashboard/info-callout";
 import { UserAvatar } from "@/components/dashboard/shared/user-avatar";
 
 import { OnboardingStepHeader } from "../_components/step-header";
@@ -105,7 +105,7 @@ export function ProfileClientPage({
     <>
       <OnboardingStepHeader title={t("title")} description={t("description")} />
       <form.AppForm>
-        <form.Form className="space-y-3">
+        <form.Form className="space-y-l">
           <form.AppField name="image">
             {(field) => (
               <field.ImageUpload
@@ -147,10 +147,7 @@ export function ProfileClientPage({
           </form.AppField>
 
           {showIndividualNote && (
-            <p className="text-muted-foreground bg-muted/40 flex items-start gap-2 rounded-lg p-3 text-sm leading-relaxed">
-              <InfoCircleIcon className="mt-0.5 size-4 shrink-0" />
-              <span>{t("individualNote")}</span>
-            </p>
+            <InfoCallout>{t("individualNote")}</InfoCallout>
           )}
 
           <form.AppField name="productCategory">
@@ -185,7 +182,7 @@ export function ProfileClientPage({
             )}
           </form.AppField>
 
-          <form.SubscribeButton className="mt-2 w-full" isPending={isNavigating}>
+          <form.SubscribeButton className="mt-m w-full" isPending={isNavigating}>
             {tCommon("next")}
           </form.SubscribeButton>
         </form.Form>

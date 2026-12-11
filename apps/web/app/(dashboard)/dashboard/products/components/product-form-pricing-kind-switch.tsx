@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 
 import type { PricingKind } from "@louez/types";
 
-import { PanelSegmentedControl } from "@/components/online-store/panel/panel-segmented-control";
+import { SegmentedControl, SegmentedControlItem } from "@louez/ui/components/segmented-control";
 
 import type { ProductFormComponentApi, ProductFormValues } from "../types";
 import { getPricingKindImpact } from "../utils/util.product-kind-choices";
@@ -31,6 +31,9 @@ export const ProductFormPricingKindSwitch = ({
   const t = useTranslations("dashboard.products.form");
   const context = { stockKind: watchedValues.stockKind, stockKindLocked };
 
+  const DurationIcon = PRICING_KIND_ICONS.duration;
+  const FixedIcon = PRICING_KIND_ICONS.fixed;
+
   const choose = (kind: PricingKind) => {
     const impact = getPricingKindImpact(kind, context);
     if (impact.blockedByReservations) return;
@@ -39,20 +42,24 @@ export const ProductFormPricingKindSwitch = ({
   };
 
   return (
-    <PanelSegmentedControl<PricingKind>
+    <SegmentedControl<PricingKind>
+      fullWidth
       aria-label={t("pricingKindQuestion")}
       value={watchedValues.pricingKind ?? "duration"}
-      onChange={choose}
+      onValueChange={choose}
       disabled={disabled}
-      options={[
-        {
-          value: "duration",
-          label: t("pricingKindDuration"),
-          icon: PRICING_KIND_ICONS.duration,
-          disabled: getPricingKindImpact("duration", context).blockedByReservations,
-        },
-        { value: "fixed", label: t("pricingKindFixed"), icon: PRICING_KIND_ICONS.fixed },
-      ]}
-    />
+    >
+      <SegmentedControlItem
+        value="duration"
+        disabled={getPricingKindImpact("duration", context).blockedByReservations}
+      >
+        <DurationIcon aria-hidden />
+        {t("pricingKindDuration")}
+      </SegmentedControlItem>
+      <SegmentedControlItem value="fixed">
+        <FixedIcon aria-hidden />
+        {t("pricingKindFixed")}
+      </SegmentedControlItem>
+    </SegmentedControl>
   );
 };

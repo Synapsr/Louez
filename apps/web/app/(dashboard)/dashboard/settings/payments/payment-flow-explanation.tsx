@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 
 import { Alert, AlertDescription, AlertTitle, Badge, Button } from "@louez/ui";
+import { StepList } from "@louez/ui/components/step-marker";
 import {
   CheckCircleIcon,
   CreditCardIcon,
@@ -50,8 +51,9 @@ export const PaymentFlowExplanation = ({
   // Animation: cycle through steps every 2 seconds (only rendered pre-Stripe)
   const activeStep = useStepAnimation(4, 2000);
 
+  // The booking mode is a fact about the store, not a state that ended.
   const requestBadge = (
-    <Badge variant="expired" className="gap-1">
+    <Badge variant="secondary" className="gap-xs">
       <FileCheckSolidIcon className="h-3 w-3" />
       {t("modes.request")}
     </Badge>
@@ -68,19 +70,19 @@ export const PaymentFlowExplanation = ({
             {isRequestMode ? (
               requestBadge
             ) : (
-              <Badge variant="progress" className="gap-1">
+              <Badge variant="progress" className="gap-xs">
                 <ZapSolidIcon className="h-3 w-3" />
                 {t("modes.instant")}
               </Badge>
             )}
-            <Badge variant="progress" className="gap-1">
+            <Badge variant="progress" className="gap-xs">
               <CreditCardSolidIcon className="h-3 w-3" />
               {t("modes.stripeActive")}
             </Badge>
           </>
         }
       >
-        <p className="text-muted-foreground max-w-prose text-sm">
+        <p className="text-muted-foreground max-w-prose text-body-m">
           {isRequestMode ? t("info.requestWithStripe") : t("info.instantPayment")}
         </p>
         {isRequestMode && (
@@ -106,7 +108,7 @@ export const PaymentFlowExplanation = ({
     return (
       <SettingsSection title={t("title")} description={t("subtitle")} action={requestBadge}>
         <SettingsRow layout="stack" label={t("currentFlow")}>
-          <ol>
+          <StepList className="gap-zero">
             <FlowStep
               number={1}
               icon={FileCheckIcon}
@@ -131,7 +133,7 @@ export const PaymentFlowExplanation = ({
               text={t("steps.paymentOnSite")}
               isActive={activeStep === 4}
             />
-          </ol>
+          </StepList>
         </SettingsRow>
 
         {/* What Stripe would add, as a row: its button is the Stripe card's. */}
@@ -164,7 +166,7 @@ export const PaymentFlowExplanation = ({
       description={t("subtitle")}
       className="border-destructive/50"
       action={
-        <Badge variant="failed" className="gap-1">
+        <Badge variant="failed" className="gap-xs">
           <ReviewSolidIcon className="h-3 w-3" />
           {t("modes.configRequired")}
         </Badge>

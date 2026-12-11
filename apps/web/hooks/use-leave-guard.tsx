@@ -18,6 +18,8 @@ import {
 } from "@louez/ui";
 import { TriangleAlertIcon } from "@louez/ui/icons";
 
+import { isEditorInteraction } from "@/graphical/interaction-boundary";
+
 /**
  * Keeps what was typed from vanishing. While `isDirty`:
  * - closing or reloading the tab asks through the browser's own dialog;
@@ -50,6 +52,7 @@ export function useLeaveGuard(isDirty: boolean): {
     // the React root), so stopping here keeps the navigation from starting.
     const handleClick = (event: MouseEvent) => {
       if (event.defaultPrevented || event.button !== 0) return;
+      if (isEditorInteraction(event)) return;
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       const anchor = (event.target as Element | null)?.closest?.("a[href]");
       if (!(anchor instanceof HTMLAnchorElement)) return;

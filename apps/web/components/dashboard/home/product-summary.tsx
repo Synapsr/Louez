@@ -32,34 +32,36 @@ export const ProductSummary = ({ items }: ProductSummaryProps) => {
 
   return (
     <>
-      <span className="truncate">{first.product?.name}</span>
+      {/* On a narrow row the name gives way first; "+ N more" is cut only
+          once the name is gone, so it never runs under the photos. */}
+      <span className="min-w-0 grow basis-0 max-w-max truncate">{first.product?.name}</span>
       {rest.length > 0 && (
         <Tooltip>
           <TooltipTrigger
             render={
-              <span className="text-muted-foreground hover:text-foreground shrink-0 cursor-default underline decoration-dotted underline-offset-2" />
+              <span className="text-muted-foreground hover:text-foreground min-w-0 cursor-default truncate underline decoration-dotted underline-offset-2" />
             }
           >
             {t("moreProducts", { count: rest.length })}
           </TooltipTrigger>
           <TooltipContent side="bottom" align="start">
-            <div className="flex w-64 flex-col gap-2 py-1.5 text-start">
-              <p className="text-muted-foreground text-[11px] font-semibold tracking-wider uppercase">
+            <div className="flex w-64 flex-col gap-m py-s text-start">
+              <p className="text-muted-foreground text-body-s font-heavy tracking-wider uppercase">
                 {t("productsCount", { count: totalQuantity })}
               </p>
-              <ul className="flex flex-col gap-1.5">
+              <ul className="flex flex-col gap-s">
                 {listed.map((item) => (
-                  <li key={item.id} className="flex min-w-0 items-center gap-2">
+                  <li key={item.id} className="flex min-w-0 items-center gap-m">
                     <ProductPhoto
                       src={item.product?.images?.[0]}
-                      sizes="28px"
-                      className="size-7 shrink-0 rounded-md"
+                      sizes="38px"
+                      className="h-7 w-auto shrink-0 corner-s"
                     />
                     <span className="min-w-0 flex-1 truncate font-medium">
                       {item.product?.name}
                     </span>
                     {(item.quantity ?? 1) > 1 && (
-                      <span className="text-muted-foreground shrink-0 font-mono tabular-nums">
+                      <span className="text-muted-foreground shrink-0 font-data tabular-nums">
                         ×{item.quantity}
                       </span>
                     )}
@@ -67,7 +69,7 @@ export const ProductSummary = ({ items }: ProductSummaryProps) => {
                 ))}
               </ul>
               {hidden > 0 && (
-                <p className="text-muted-foreground border-t pt-1.5">
+                <p className="text-muted-foreground edge-t-s pt-s">
                   {t("moreProducts", { count: hidden })}
                 </p>
               )}

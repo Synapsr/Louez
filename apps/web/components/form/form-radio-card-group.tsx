@@ -4,14 +4,29 @@ import { createElement, isValidElement, useId } from "react";
 import type { ComponentType, ReactElement } from "react";
 
 import { getFieldError } from "@/hooks/form/form-context";
-import { Label, Radio, RadioGroup } from "@louez/ui";
-import { cn } from "@louez/utils";
+import {
+  Field,
+  FieldControl,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from "@louez/ui/components/field";
+import {
+  RadioCard,
+  RadioCardContent,
+  RadioCardDescription,
+  RadioCardGroup,
+  RadioCardIcon,
+  RadioCardTitle,
+} from "@louez/ui/components/radio-card";
 
 type RadioCardOption<TValue extends string> = {
   value: TValue;
   label: string;
   description?: string;
   icon?: ComponentType<{ className?: string }> | ReactElement;
+  /** Greys this card out on its own; the others stay choosable. */
+  disabled?: boolean;
 };
 
 type FormRadioCardGroupProps<TValue extends string> = {
@@ -25,14 +40,14 @@ type FormRadioCardGroupProps<TValue extends string> = {
   columns?: 1 | 2 | 3;
   /** The id of a label shown elsewhere (a SettingsRow), when `label` is left out. */
   labelledBy?: string;
+  disabled?: boolean;
 };
 
-const COLUMN_CLASSES = {
-  1: "grid-cols-1",
-  2: "grid-cols-1 sm:grid-cols-2",
-  3: "grid-cols-1 sm:grid-cols-3",
-} as const;
-
+/**
+ * A choice between a few options drawn as cards (RadioCard, density `card`).
+ * A disabled group or option is a whole dimmed card with a not-allowed
+ * cursor, built into RadioCard.
+ */
 export function FormRadioCardGroup<TValue extends string>({
   value,
   onChange,
@@ -43,57 +58,53 @@ export function FormRadioCardGroup<TValue extends string>({
   className,
   columns = 2,
   labelledBy,
+  disabled,
 }: FormRadioCardGroupProps<TValue>) {
   const labelId = useId();
 
   return (
-    <div className="grid content-start gap-2">
-      {label && <Label id={labelId}>{label}</Label>}
-      <RadioGroup
-        aria-labelledby={label ? labelId : labelledBy}
-        value={value}
-        onValueChange={(nextValue) => onChange(nextValue as TValue)}
-        className={cn("grid gap-4", COLUMN_CLASSES[columns], className)}
-      >
-        {options.map((option) => (
-          <Label
-            key={option.value}
-            className="flex items-start gap-2 rounded-lg border p-3 hover:bg-accent/50 has-data-checked:border-primary/48 has-data-checked:bg-accent/50"
+    <Field invalid={errors.length > 0} className="grid content-start gap-m">
+      {/* A group is named by its label's id: `for` cannot point at it. */}
+      {label && (
+        <FieldLabel id={labelId} htmlFor={undefined}>
+          {label}
+        </FieldLabel>
+      )}
+      <FieldControl
+        render={
+          <RadioCardGroup
+            aria-labelledby={label ? labelId : labelledBy}
+            value={value}
+            onValueChange={(nextValue) => onChange(nextValue as TValue)}
+            disabled={disabled}
+            density="card"
+            columns={columns}
+            className={className}
           >
-            {/* Named by its option's title (and described by its text): the wrapping
-                label reaches Base UI's hidden input, not always the role="radio". */}
-            <Radio
-              value={option.value}
-              aria-labelledby={`${labelId}-${option.value}`}
-              aria-describedby={option.description ? `${labelId}-${option.value}-desc` : undefined}
-            />
-            <div className="flex flex-col gap-1">
-              <div className="flex items-center gap-2">
-                {option.icon && (
-                  <span className="text-muted-foreground shrink-0 [&_svg]:size-4">
-                    {isValidElement(option.icon)
-                      ? option.icon
-                      : createElement(option.icon, { className: "size-4" })}
-                  </span>
-                )}
-                <p id={`${labelId}-${option.value}`} className="text-sm font-semibold">
-                  {option.label}
-                </p>
-              </div>
-              {option.description && (
-                <p
-                  id={`${labelId}-${option.value}-desc`}
-                  className="text-muted-foreground text-[13px] leading-snug"
-                >
-                  {option.description}
-                </p>
-              )}
-            </div>
-          </Label>
-        ))}
-      </RadioGroup>
-      {helpText && <p className="text-muted-foreground text-sm">{helpText}</p>}
-      {errors.length > 0 && <p className="text-destructive text-sm">{getFieldError(errors[0])}</p>}
-    </div>
+            {options.map((option) => (
+              <RadioCard key={option.value} value={option.value} disabled={option.disabled}>
+                <RadioCardContent>
+                  <div className="flex items-center gap-m">
+                    {option.icon && (
+                      <RadioCardIcon className="[&_svg]:size-4">
+                        {isValidElement(option.icon)
+                          ? option.icon
+                          : createElement(option.icon, { className: "size-4" })}
+                      </RadioCardIcon>
+                    )}
+                    <RadioCardTitle>{option.label}</RadioCardTitle>
+                  </div>
+                  {option.description && (
+                    <RadioCardDescription>{option.description}</RadioCardDescription>
+                  )}
+                </RadioCardContent>
+              </RadioCard>
+            ))}
+          </RadioCardGroup>
+        }
+      />
+      {helpText && <FieldDescription>{helpText}</FieldDescription>}
+      <FieldError>{errors.length > 0 ? getFieldError(errors[0]) : null}</FieldError>
+    </Field>
   );
 }

@@ -101,7 +101,7 @@ export const ChatSurface = ({ chat, access, container, titleId, onClose }: ChatS
 
   const failed = errorMessage !== null && messages[messages.length - 1]?.role === "user";
   const toggleHistory = () => setHistoryOpen((current) => !current);
-  const titleClassName = "truncate text-sm leading-none font-semibold";
+  const titleClassName = "truncate text-body-m leading-none font-heavy";
   const historyId = `ai-chat-${container}-history`;
 
   const empty = messages.length === 0;
@@ -116,7 +116,10 @@ export const ChatSurface = ({ chat, access, container, titleId, onClose }: ChatS
           the conversation. */}
       <div
         className={cn(
-          "relative flex items-center justify-between gap-3 border-b px-4 py-3 transition-colors sm:px-5",
+          "relative flex items-center justify-between gap-l",
+          "edge-b-s px-xl py-l",
+          "transition-colors",
+          "sm:px-xxl",
           empty && "border-transparent",
         )}
       >
@@ -131,10 +134,10 @@ export const ChatSurface = ({ chat, access, container, titleId, onClose }: ChatS
           {/* The open conversation, by its title; a new one keeps the invitation.
               Two lines before an ellipsis: in the panel and on a phone the
               invitation was cut at « sur votre bo… ». */}
-          <p className="text-muted-foreground mt-1 line-clamp-2 text-xs">{title ?? t("subtitle")}</p>
+          <p className="text-muted-foreground mt-xs line-clamp-2 text-body-s">{title ?? t("subtitle")}</p>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1">
+        <div className="flex shrink-0 items-center gap-xs">
           <TooltipProvider>
             {/* Open as full page */}
             <Tooltip>
@@ -143,7 +146,8 @@ export const ChatSurface = ({ chat, access, container, titleId, onClose }: ChatS
                   <Button
                     variant="ghost"
                     size="icon-sm"
-                    className="text-muted-foreground hover:text-foreground max-sm:size-11"
+                    touch
+                    className="text-muted-foreground hover:text-foreground"
                     onClick={handleOpenFullPage}
                     aria-label={t("openFullPage")}
                   />
@@ -161,8 +165,9 @@ export const ChatSurface = ({ chat, access, container, titleId, onClose }: ChatS
                   <Button
                     variant="ghost"
                     size="icon-sm"
+                    touch
                     className={cn(
-                      "text-muted-foreground hover:text-foreground max-sm:size-11",
+                      "text-muted-foreground hover:text-foreground",
                       historyOpen && "bg-muted text-foreground",
                     )}
                     onClick={toggleHistory}
@@ -185,7 +190,8 @@ export const ChatSurface = ({ chat, access, container, titleId, onClose }: ChatS
                     <Button
                       variant="ghost"
                       size="icon-sm"
-                      className="text-muted-foreground hover:text-foreground max-sm:size-11"
+                      touch
+                      className="text-muted-foreground hover:text-foreground"
                       onClick={handleNewChat}
                       aria-label={t("newConversation")}
                     />
@@ -204,7 +210,8 @@ export const ChatSurface = ({ chat, access, container, titleId, onClose }: ChatS
                   <Button
                     variant="ghost"
                     size="icon-sm"
-                    className="text-muted-foreground hover:text-foreground max-sm:size-11"
+                    touch
+                    className="text-muted-foreground hover:text-foreground"
                     onClick={onClose}
                     aria-label={t("close")}
                   />
@@ -228,7 +235,7 @@ export const ChatSurface = ({ chat, access, container, titleId, onClose }: ChatS
             onSelectChat={handleSelectChat}
             onNewChat={handleNewChat}
             open={historyOpen}
-            className={cn("bg-popover absolute inset-y-0 left-0 z-10", historyOpen && "w-full")}
+            className={cn("bg-card absolute inset-y-0 left-0 z-10", historyOpen && "w-full")}
           />
         </div>
 
@@ -242,7 +249,7 @@ export const ChatSurface = ({ chat, access, container, titleId, onClose }: ChatS
             className="relative min-h-0 flex-1 overflow-y-auto motion-safe:scroll-smooth"
           >
             <ChatOrbGroup id={`ai-chat-${container}`}>
-              <div className="relative flex min-h-full flex-col px-4 py-4 sm:px-5">
+              <div className="relative flex min-h-full flex-col px-xl py-xl sm:px-xxl">
                 {messages.length > 0 ? (
                   <ChatMessages
                     messages={messages}
@@ -272,15 +279,15 @@ export const ChatSurface = ({ chat, access, container, titleId, onClose }: ChatS
               limitKind={limitKind}
               canUpgrade={access.canUpgrade}
               onUpgradeNavigate={container === "dialog" ? onClose : undefined}
-              className="mx-4 mb-2"
+              className="mx-xl mb-m"
             />
           )}
 
           {/* Input: none on a plan without the assistant, it would only be refused. */}
           {access.available && (
             <>
-              <ChatInput onSend={send} isLoading={isLoading} className="mb-1.5" />
-              <p className="text-muted-foreground px-4 pb-2.5 text-center text-xs text-balance">
+              <ChatInput onSend={send} isLoading={isLoading} className="mb-s" />
+              <p className="text-muted-foreground px-xl pb-l text-center text-body-s text-balance">
                 {t("disclaimer")}
               </p>
             </>

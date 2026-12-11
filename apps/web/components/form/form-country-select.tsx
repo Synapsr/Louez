@@ -4,7 +4,14 @@ import { useMemo } from "react";
 
 import { useLocale } from "next-intl";
 
-import { Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@louez/ui";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@louez/ui";
+import {
+  Field,
+  FieldControl,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from "@louez/ui/components/field";
 import { CountryFlag } from "@louez/ui/icons/flags";
 
 import { getCountriesSortedByName, getCountryName, type Country } from "@louez/utils/countries";
@@ -33,7 +40,6 @@ export const FormCountrySelect = ({
   const locale = localeOverride ?? activeLocale;
   const errors = field.state.meta.errors;
   const error = errors[0];
-  const errorId = `${field.name}-error`;
   const sortedCountries = useMemo(
     () =>
       countries
@@ -59,31 +65,27 @@ export const FormCountrySelect = ({
   };
 
   return (
-    <div className="grid content-start gap-2">
-      {label && (
-        <Label htmlFor={field.name} data-error={errors.length > 0}>
-          {label}
-        </Label>
-      )}
+    <Field id={field.name} invalid={errors.length > 0} className="grid content-start gap-m">
+      {label && <FieldLabel>{label}</FieldLabel>}
       <Select value={field.state.value || null} onValueChange={handleValueChange}>
-        <SelectTrigger
-          id={field.name}
-          aria-describedby={error ? errorId : undefined}
-          aria-invalid={errors.length > 0}
-        >
-          <SelectValue placeholder={placeholder}>
-            {selectedCountry && selectedCountryName && (
-              <span className="inline-flex items-center gap-2">
-                <CountryFlag
-                  country={selectedCountry.code}
-                  countryName={selectedCountryName}
-                  className="h-4 w-6 shrink-0 rounded-md [&_img]:size-full [&_svg]:size-full"
-                />
-                <span>{selectedCountryName}</span>
-              </span>
-            )}
-          </SelectValue>
-        </SelectTrigger>
+        <FieldControl
+          render={
+            <SelectTrigger>
+              <SelectValue placeholder={placeholder}>
+                {selectedCountry && selectedCountryName && (
+                  <span className="inline-flex items-center gap-m">
+                    <CountryFlag
+                      country={selectedCountry.code}
+                      countryName={selectedCountryName}
+                      className="h-4 w-6 shrink-0 corner-s [&_img]:size-full [&_svg]:size-full"
+                    />
+                    <span>{selectedCountryName}</span>
+                  </span>
+                )}
+              </SelectValue>
+            </SelectTrigger>
+          }
+        />
         <SelectContent>
           {sortedCountries.map((country) => {
             const countryName = getCountryName(country.code, locale);
@@ -91,7 +93,7 @@ export const FormCountrySelect = ({
             return (
               <SelectItem key={country.code} value={country.code} label={countryName}>
                 <span className="sr-only">{countryName}</span>
-                <span aria-hidden className="inline-flex items-center gap-2">
+                <span aria-hidden className="inline-flex items-center gap-m">
                   <CountryFlag
                     country={country.code}
                     countryName={countryName}
@@ -104,12 +106,8 @@ export const FormCountrySelect = ({
           })}
         </SelectContent>
       </Select>
-      {description && <p className="text-muted-foreground text-sm">{description}</p>}
-      {error && (
-        <p id={errorId} className="text-destructive text-sm">
-          {getFieldError(error)}
-        </p>
-      )}
-    </div>
+      {description && <FieldDescription>{description}</FieldDescription>}
+      <FieldError>{error ? getFieldError(error) : null}</FieldError>
+    </Field>
   );
 };

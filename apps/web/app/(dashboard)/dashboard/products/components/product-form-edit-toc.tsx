@@ -161,7 +161,7 @@ export function ProductFormEditToc() {
       aria-label="Form navigation"
     >
       <div>
-        <ul className="border-border relative space-y-0.5 border-l">
+        <ul className="border-border relative space-y-xxs edge-l-s">
           {sections
             .filter((section) => availableIds.includes(section.id))
             .map((section) => {
@@ -175,7 +175,10 @@ export function ProductFormEditToc() {
                       scrollToSection(section.id);
                     }}
                     className={cn(
-                      '-ml-px flex items-center gap-2.5 border-l-2 py-2 pr-2 pl-4 text-[13px] transition-all duration-200',
+                      'flex items-center gap-l',
+                      '-ml-px edge-l-m py-m pr-m pl-xl',
+                      'text-body-m',
+                      'transition-all duration-200',
                       isActive
                         ? 'border-primary text-foreground font-medium'
                         : 'text-muted-foreground hover:text-foreground hover:border-muted-foreground/40 border-transparent',

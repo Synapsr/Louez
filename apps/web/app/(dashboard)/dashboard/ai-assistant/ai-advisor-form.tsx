@@ -176,7 +176,7 @@ export const AiAdvisorForm = ({
 
   return (
     <form.AppForm>
-      <form.Form className="space-y-6">
+      <form.Form className="space-y-xxl">
         <RootError error={rootError} />
 
         {!aiConfigured && (
@@ -220,7 +220,7 @@ export const AiAdvisorForm = ({
                       link: (chunks) => (
                         <Link
                           href="/dashboard/ai-credits"
-                          className="text-primary-ink font-semibold underline-offset-2 hover:underline"
+                          className="text-primary-ink font-heavy underline-offset-2 hover:underline"
                         >
                           {chunks}
                         </Link>
@@ -242,8 +242,8 @@ export const AiAdvisorForm = ({
             settings a 112px column). */}
         {!showIntro && (
           <div className="@container/advisor">
-            <div className="flex flex-col gap-6 @3xl/advisor:grid @3xl/advisor:grid-cols-[minmax(0,1fr)_24rem] @3xl/advisor:items-start">
-              <div className="min-w-0 space-y-6">
+            <div className="flex flex-col gap-xxl @3xl/advisor:grid @3xl/advisor:grid-cols-[minmax(0,1fr)_24rem] @3xl/advisor:items-start">
+              <div className="min-w-0 space-y-xxl">
                 <AdvisorStatusCard
                   status={status}
                   storefrontUrl={storefrontUrl}
@@ -264,7 +264,7 @@ export const AiAdvisorForm = ({
                 {/* Paused: still editable, toned down until a field is being edited. */}
                 <div
                   className={cn(
-                    "space-y-6 transition-opacity",
+                    "space-y-xxl transition-opacity",
                     status === "paused" &&
                       "opacity-40 focus-within:opacity-100",
                   )}
@@ -297,24 +297,26 @@ export const AiAdvisorForm = ({
                                 },
                               ]}
                               errors={field.state.meta.errors}
-                              className="gap-2 @2xl/section:grid-cols-3"
+                              className="gap-m @2xl/section:grid-cols-3"
                             />
                           )}
                         </form.Field>
                       </div>
                       {values.mode === "required" && (
-                        <p className="bg-warning/10 flex items-start gap-2 rounded-xl px-3.5 py-3 text-sm">
-                          <WarningIcon aria-hidden className="text-warning mt-0.5 size-4 shrink-0" />
-                          <span>
-                            {t("requiredNoCredits")}{" "}
-                            <Link
-                              href="/dashboard/ai-credits"
-                              className="text-primary-ink font-medium underline-offset-2 hover:underline"
-                            >
-                              {tNav("aiCredits")}
-                            </Link>
-                          </span>
-                        </p>
+                        <Alert variant="warning">
+                          <WarningIcon aria-hidden />
+                          <AlertDescription>
+                            <p>
+                              {t("requiredNoCredits")}{" "}
+                              <Link
+                                href="/dashboard/ai-credits"
+                                className="text-primary-ink font-medium underline-offset-2 hover:underline"
+                              >
+                                {tNav("aiCredits")}
+                              </Link>
+                            </p>
+                          </AlertDescription>
+                        </Alert>
                       )}
                     </SettingsRow>
 
@@ -324,7 +326,7 @@ export const AiAdvisorForm = ({
                       htmlFor="storeContext"
                       layout="stack"
                     >
-                      <div className="space-y-1.5">
+                      <div className="space-y-s">
                         <form.AppField name="storeContext">
                           {(field) => (
                             <field.Textarea
@@ -340,8 +342,13 @@ export const AiAdvisorForm = ({
                           max={AI_ADVISOR_STORE_CONTEXT_MAX_LENGTH}
                         />
                       </div>
-                      <p className="bg-muted/60 text-muted-foreground flex items-start gap-2 rounded-xl px-3.5 py-3 text-sm">
-                        <PackageIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
+                      <p className={cn(
+                        "flex items-start gap-m",
+                        "corner-l px-xl py-l",
+                        "text-body-m",
+                        "bg-muted text-muted-foreground",
+                      )}>
+                        <PackageIcon aria-hidden className="mt-xxs size-4 shrink-0" />
                         <span>
                           {t.rich("productContextHint", {
                             field: tProductForm("aiContext"),
@@ -387,7 +394,7 @@ export const AiAdvisorForm = ({
                         htmlFor="welcomeMessage"
                         layout="stack"
                         control={
-                          <div className="space-y-1.5">
+                          <div className="space-y-s">
                             <form.AppField name="welcomeMessage">
                               {(field) => (
                                 <field.Textarea
@@ -418,7 +425,7 @@ export const AiAdvisorForm = ({
                                 { value: "icon", label: t("launcherStyleIcon") },
                               ]}
                               errors={field.state.meta.errors}
-                              className="grid-cols-2 gap-2"
+                              className="grid-cols-2 gap-m"
                             />
                           )}
                         </form.Field>

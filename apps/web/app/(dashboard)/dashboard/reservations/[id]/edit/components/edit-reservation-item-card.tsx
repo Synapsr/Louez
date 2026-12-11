@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { AlertTriangle, Lock, Minus, PenLine, Plus, Trash2, Unlock } from "lucide-react";
+import { AlertTriangle, Lock, PenLine, Trash2, Unlock } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import type { PricingMode } from "@louez/types";
@@ -14,12 +14,12 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@louez/ui";
+import { InputQuantity } from "@louez/ui/components/input-quantity";
 import { cn, formatCurrency } from "@louez/utils";
 
 import { ProductImage } from "@/components/product/product-image";
 import { useFormatLocale } from "@/hooks/use-format-locale";
 
-import { ReservationQuantityInput } from "../../../new/components/reservation-quantity-input";
 import type { AvailabilityWarning, CalculatedEditableItem } from "../types";
 
 import { TotalPriceEditor } from "./total-price-editor";
@@ -128,13 +128,17 @@ export function EditReservationItemCard({
     <li
       id={item.productId ? `edit-item-product-${item.productId}` : undefined}
       className={cn(
-        "bg-muted min-w-0 rounded-xl p-3 transition-shadow duration-300",
-        warning && "ring-badge-review-foreground ring-1",
+        "bg-muted min-w-0 corner-l p-l transition-shadow duration-300",
+        warning && "ring-warning ring-1",
       )}
     >
-      <div className="flex min-w-0 items-start gap-3">
+      <div className="flex min-w-0 items-start gap-l">
         {isCustomItem ? (
-          <span className="bg-background text-muted-foreground flex size-10 shrink-0 items-center justify-center rounded-md">
+          <span className={cn(
+            "flex size-10 shrink-0 items-center justify-center",
+            "corner-s",
+            "bg-background text-muted-foreground",
+          )}>
             <PenLine className="size-4" />
           </span>
         ) : (
@@ -147,19 +151,19 @@ export function EditReservationItemCard({
         )}
         {/* The name and its note on the left, the price beside both at the
             right: no blank under the name. */}
-        <div className="flex min-w-0 flex-1 items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-1 items-start justify-between gap-l">
           <div className="min-w-0 flex-1">
-            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-              <p className="text-sm leading-tight font-medium wrap-break-word sm:text-base">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-m gap-y-xs">
+              <p className="text-body-m font-medium wrap-break-word sm:text-body-l">
                 {item.productSnapshot.name}
               </p>
               {!item.product && (
-                <Badge variant="expired" className="shrink-0 text-xs">
+                <Badge variant="secondary" className="shrink-0 text-body-s">
                   {tForm("customItem.badge")}
                 </Badge>
               )}
             </div>
-            <p className="text-muted-foreground mt-0.5 text-xs tabular-nums wrap-break-word">
+            <p className="text-muted-foreground mt-xxs text-body-s tabular-nums wrap-break-word">
               {note}
             </p>
             {warning &&
@@ -167,7 +171,12 @@ export function EditReservationItemCard({
                 <Tooltip>
                   <TooltipTrigger
                     render={
-                      <span className="mt-1 flex w-fit cursor-help items-center gap-1 text-xs text-warning-ink" />
+                      <span className={cn(
+                        "flex w-fit items-center gap-xs",
+                        "mt-xs",
+                        "text-body-s",
+                        "cursor-help text-warning-ink",
+                      )} />
                     }
                   >
                     <AlertTriangle className="h-3 w-3" />
@@ -183,7 +192,7 @@ export function EditReservationItemCard({
                   </TooltipContent>
                 </Tooltip>
               ) : (
-                <span className="mt-1 flex items-center gap-1 text-xs text-warning-ink">
+                <span className="mt-xs flex items-center gap-xs text-body-s text-warning-ink">
                   <AlertTriangle className="h-3 w-3" />
                   {t("edit.stockConflictInline", {
                     requested: warning.requestedQuantity,
@@ -195,24 +204,24 @@ export function EditReservationItemCard({
           {/* Its price, and above it the price it had and its saving. */}
           <span className="flex shrink-0 flex-col items-end tabular-nums">
             {originalTotal !== null && (
-              <span className="flex items-center gap-1.5">
+              <span className="flex items-center gap-s">
                 {savedPercent !== null && savedPercent >= 1 && (
-                  <Badge variant="success" className="text-xs">
+                  <Badge variant="success" className="text-body-s">
                     -{savedPercent}%
                   </Badge>
                 )}
-                <span className="text-muted-foreground text-xs line-through">
+                <span className="text-muted-foreground text-body-s line-through">
                   {formatCurrency(originalTotal, currency, formatLocale)}
                 </span>
               </span>
             )}
             <span
               className={cn(
-                "text-base font-semibold",
+                "text-body-l font-heavy",
                 item.isManualPrice &&
                   item.product &&
                   originalTotal !== null &&
-                  "text-badge-success-foreground",
+                  "text-reservation-confirmed-text",
               )}
             >
               {formatCurrency(item.totalPrice, currency, formatLocale)}
@@ -223,11 +232,11 @@ export function EditReservationItemCard({
 
       {/* As a line of the creation's basket: its option(s) at the start, its
           quantity and the bin at the end, the price's link under the price. */}
-      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+      <div className="mt-l flex flex-wrap items-center gap-x-l gap-y-m">
         {options.length > 0 && (
-          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-l gap-y-xs">
             {options.map((option) => (
-              <span key={option.key} className="flex items-center gap-2 text-sm">
+              <span key={option.key} className="flex items-center gap-m text-body-m">
                 <span className="text-muted-foreground">{option.label}</span>
                 <span className="font-medium">{option.value}</span>
               </span>
@@ -235,33 +244,17 @@ export function EditReservationItemCard({
           </div>
         )}
         <div className="ml-auto flex items-center">
-          <Button
-            type="button"
-            variant="outline"
-            size="icon-sm"
-            className={cn("size-11 sm:size-8", item.quantity <= 1 && "opacity-50")}
-            aria-label={tCart("decreaseQuantity", { name: item.productSnapshot.name })}
-            disabled={item.quantity <= 1}
-            onClick={() => onQuantityChange(item.id, item.quantity - 1)}
-          >
-            <Minus className="size-3.5" />
-          </Button>
-          <ReservationQuantityInput
-            value={item.quantity}
+          <InputQuantity
+            variant="split"
+            bare
+            editable
+            touch
+            min={1}
             max={null}
+            value={item.quantity}
             onChange={(quantity) => onQuantityChange(item.id, quantity)}
             ariaLabel={tCart("quantityOf", { name: item.productSnapshot.name })}
           />
-          <Button
-            type="button"
-            variant="outline"
-            size="icon-sm"
-            className="size-11 sm:size-8"
-            aria-label={tCart("increaseQuantity", { name: item.productSnapshot.name })}
-            onClick={() => onQuantityChange(item.id, item.quantity + 1)}
-          >
-            <Plus className="size-3.5" />
-          </Button>
           <Tooltip>
             <TooltipTrigger
               render={
@@ -269,11 +262,12 @@ export function EditReservationItemCard({
                   type="button"
                   variant="ghost"
                   size="icon-sm"
+                  touch
                   onClick={() => onRemoveItem(item.id)}
                   aria-disabled={isLastItem}
                   aria-label={`${tCommon("delete")} ${item.productSnapshot.name}`}
                   className={cn(
-                    "text-muted-foreground ml-3 size-11 shrink-0 sm:size-8",
+                    "text-muted-foreground ml-l shrink-0",
                     isLastItem ? "cursor-not-allowed opacity-50" : "hover:text-destructive",
                   )}
                 />
@@ -287,13 +281,14 @@ export function EditReservationItemCard({
           </Tooltip>
         </div>
       </div>
-      <div className="flex justify-end pr-11 sm:pr-8">
+      <div className="flex justify-end pr-[calc(var(--space-xxl)*1.75)] sm:pr-[calc(var(--space-xxl)*4/3)]">
         <Button
           type="button"
           variant="ghost"
           size="sm"
           aria-expanded={open}
-          className="text-primary hover:text-primary -mr-2.5 max-sm:h-11"
+          touch
+          className="text-primary hover:text-primary -mr-l"
           onClick={() => setOpen((current) => !current)}
         >
           <PenLine data-slot="icon" className="size-4" />
@@ -304,17 +299,21 @@ export function EditReservationItemCard({
       {/* The line's price, as the edit has always let it be typed: its unit
           price (and the lock that keeps it), its deposit, its total. */}
       {open && (
-        <div className="bg-background mt-3 flex flex-wrap items-start justify-between gap-x-6 gap-y-3 rounded-lg p-3">
-          <div className="space-y-1">
-            <p className="text-muted-foreground flex items-center gap-1.5 text-xs font-medium">
+        <div className={cn(
+          "flex flex-wrap items-start justify-between gap-x-xxl gap-y-l",
+          "mt-l corner-m p-l",
+          "bg-background",
+        )}>
+          <div className="space-y-xs">
+            <p className="text-muted-foreground flex items-center gap-s text-body-s font-medium">
               {t("edit.unitPrice")}
               {item.tierLabel && !item.isManualPrice && (
-                <Badge variant="success" className="h-4 px-1 py-0 text-[10px] tabular-nums">
+                <Badge variant="success" size="xs" className="tabular-nums">
                   {item.tierLabel}
                 </Badge>
               )}
             </p>
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-xs">
               <InputPrice
                 value={displayedUnitPrice}
                 onValueCommitted={(price) =>
@@ -334,8 +333,8 @@ export function EditReservationItemCard({
                       <Button
                         type="button"
                         variant="ghost"
-                        size="icon"
-                        className="size-11 sm:size-8"
+                        size="icon-sm"
+                        touch
                         aria-label={
                           item.isManualPrice ? t("edit.unlockPrice") : t("edit.lockPrice")
                         }
@@ -363,8 +362,8 @@ export function EditReservationItemCard({
             </div>
           </div>
 
-          <div className="space-y-1">
-            <p className="text-muted-foreground text-xs font-medium">{t("edit.deposit")}</p>
+          <div className="space-y-xs">
+            <p className="text-muted-foreground text-body-s font-medium">{t("edit.deposit")}</p>
             <InputPrice
               value={item.depositPerUnit}
               onValueCommitted={(depositPerUnit) => onDepositChange(item.id, depositPerUnit)}
@@ -373,8 +372,8 @@ export function EditReservationItemCard({
             />
           </div>
 
-          <div className="space-y-1">
-            <p className="text-muted-foreground text-xs font-medium">{t("edit.total")}</p>
+          <div className="space-y-xs">
+            <p className="text-muted-foreground text-body-s font-medium">{t("edit.total")}</p>
             <TotalPriceEditor
               value={item.totalPrice}
               savings={item.savings}

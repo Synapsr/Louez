@@ -36,15 +36,19 @@ export function AdminHeader({ userEmail, userImage }: AdminHeaderProps) {
   ]
 
   return (
-    <header className="bg-background/95 supports-[backdrop-filter]:bg-background/60 sticky top-0 z-50 border-b backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+    <header className="bg-background/95 supports-[backdrop-filter]:bg-background/60 sticky top-0 z-50 edge-b-s backdrop-blur">
+      <div className={cn(
+        'flex h-16 max-w-7xl items-center justify-between',
+        'mx-auto px-xl',
+        'sm:px-xxl lg:px-[calc(var(--space-xxl)*4/3)]',
+      )}>
         {/* Left: brand + section nav */}
-        <div className="flex items-center gap-6">
-          <Link href="/admin" className="flex items-center gap-2">
+        <div className="flex items-center gap-xxl">
+          <Link href="/admin" className="flex items-center gap-m">
             <Shield className="text-primary h-5 w-5" />
-            <span className="text-sm font-semibold">{t('title')}</span>
+            <span className="text-body-m font-heavy">{t('title')}</span>
           </Link>
-          <nav className="hidden items-center gap-1 sm:flex">
+          <nav className="hidden items-center gap-xs sm:flex">
             {navItems.map((item) => {
               const Icon = item.icon
               const active = pathname.startsWith(item.href)
@@ -53,7 +57,10 @@ export function AdminHeader({ userEmail, userImage }: AdminHeaderProps) {
                   key={item.href}
                   href={item.href}
                   className={cn(
-                    'flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
+                    'flex items-center gap-m',
+                    'corner-s px-l py-s',
+                    'text-body-m font-medium',
+                    'transition-colors',
                     active
                       ? 'bg-primary text-primary-foreground'
                       : 'text-muted-foreground hover:bg-muted hover:text-foreground',
@@ -68,11 +75,11 @@ export function AdminHeader({ userEmail, userImage }: AdminHeaderProps) {
         </div>
 
         {/* Right: back to dashboard, theme, language, user menu */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-m">
           <Button
             variant="outline"
             size="sm"
-            className="gap-2"
+            className="gap-m"
             render={<Link href="/dashboard" />}
           >
             <ArrowLeft className="h-4 w-4" />
@@ -85,19 +92,19 @@ export function AdminHeader({ userEmail, userImage }: AdminHeaderProps) {
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
-                <Button variant="ghost" size="icon" className="rounded-full" />
+                <Button variant="ghost" size="icon" className="corner-full" />
               }
             >
               <Avatar className="h-8 w-8">
                 <AvatarImage src={userImage || undefined} />
-                <AvatarFallback className="bg-primary/10 text-primary text-xs font-medium">
+                <AvatarFallback className="bg-primary/10 text-primary text-body-s font-medium">
                   {initials}
                 </AvatarFallback>
               </Avatar>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">
-              <div className="px-2 py-1.5">
-                <p className="truncate text-sm font-medium">{userEmail}</p>
+              <div className="px-m py-s">
+                <p className="truncate text-body-m font-medium">{userEmail}</p>
               </div>
               <DropdownMenuSeparator />
               <DropdownMenuItem
@@ -118,7 +125,7 @@ export function AdminHeader({ userEmail, userImage }: AdminHeaderProps) {
                 }
                 className="text-destructive cursor-pointer"
               >
-                <LogOut className="mr-2 h-4 w-4" />
+                <LogOut className="mr-m h-4 w-4" />
                 {tAuth('logout')}
               </DropdownMenuItem>
             </DropdownMenuContent>

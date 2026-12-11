@@ -21,8 +21,9 @@ import { useStartStripeOnboarding } from "./use-start-stripe-onboarding";
  * day is behind it (the first-day path says it before). It cannot be closed:
  * it leaves once Stripe charges. A row of the card, not a block on it: no
  * fill, a hairline under it sets it apart from the requests. It leads with
- * the orange ring of something started and not finished, filled as far as
- * Stripe is; then where it stands, what it takes, and the one action.
+ * the warning-tone ring of something started and not finished (the
+ * `unfinished` row tile), filled as far as Stripe is; then where it stands,
+ * what it takes, and the one action.
  */
 export const PaymentsSetupStatus = ({ state }: { state: PaymentsSetupState }) => {
   const canManage = useStoreHasPermission("manage_settings");
@@ -31,7 +32,7 @@ export const PaymentsSetupStatus = ({ state }: { state: PaymentsSetupState }) =>
   const verifying = state === "verifying";
 
   return (
-    <div className="border-border flex items-center gap-3 border-b px-0.5 pt-1 pb-3">
+    <div className="border-border flex items-center gap-l edge-b-s px-xxs pt-xs pb-l">
       <HomeRowTile tone="unfinished">
         <SetupProgressRing
           progress={PAYMENTS_SETUP_PROGRESS[state]}
@@ -40,16 +41,16 @@ export const PaymentsSetupStatus = ({ state }: { state: PaymentsSetupState }) =>
         />
       </HomeRowTile>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold">{t(`${state}Title`)}</p>
-        <p className="text-muted-foreground truncate text-xs">{t(`${state}Text`)}</p>
+        <p className="truncate text-body-m font-heavy">{t(`${state}Title`)}</p>
+        <p className="text-muted-foreground truncate text-body-s">{t(`${state}Text`)}</p>
       </div>
       {canManage && !verifying && (
         <Button
           variant="link"
-          size="sm"
+          size="inline"
           onClick={start}
           isPending={isPending}
-          className="text-primary-ink h-auto shrink-0 px-0 font-semibold in-[.theme-lagon]:h-auto in-[.theme-lagon]:px-0"
+          className="text-primary-ink shrink-0 font-heavy"
         >
           {t(`${state}Action`)}
           <ArrowRight />

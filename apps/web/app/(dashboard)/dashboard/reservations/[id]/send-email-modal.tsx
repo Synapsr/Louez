@@ -12,14 +12,11 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
   Input,
   Label,
-  Radio,
-  RadioGroup,
   Textarea,
   toastManager,
 } from "@louez/ui";
@@ -35,6 +32,14 @@ import {
   MailIcon,
   SendIcon,
 } from "@louez/ui/icons";
+import {
+  RadioCard,
+  RadioCardContent,
+  RadioCardDescription,
+  RadioCardGroup,
+  RadioCardIcon,
+  RadioCardTitle,
+} from "@louez/ui/components/radio-card";
 import { cn } from "@louez/utils";
 
 import { useLeaveGuard } from "@/hooks/use-leave-guard";
@@ -343,10 +348,7 @@ export function SendEmailModal({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange} modal={modal}>
       <DialogPopup initialFocus={autoFocus} finalFocus={autoFocus} className={cn("max-w-lg", showSidePreview && "lg:max-w-5xl")}>
-        <DialogHeader sky="blue">
-          <DialogIcon tone="primary">
-            <MailIcon />
-          </DialogIcon>
+        <DialogHeader sky="lagon" layout="hero" heroKey={<MailIcon />}>
           <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription>
             {t("description", {
@@ -357,15 +359,15 @@ export function SendEmailModal({
         </DialogHeader>
 
         <DialogPanel>
-          <div className={cn(showSidePreview && "lg:grid lg:grid-cols-2 lg:items-start lg:gap-6")}>
-            <div className="space-y-4">
-              <div className="space-y-2">
+          <div className={cn(showSidePreview && "lg:grid lg:grid-cols-2 lg:items-start lg:gap-xxl")}>
+            <div className="space-y-xl">
+              <div className="space-y-m">
                 <Label id={templateLabelId} render={<span />}>
                   {t("selectTemplate")}
                 </Label>
-                <RadioGroup
+                <RadioCardGroup
                   aria-labelledby={templateLabelId}
-                  className="gap-1.5"
+                  density="row"
                   value={selectedTemplate}
                   onKeyDownCapture={() => {
                     keyboardSelectionRef.current = true;
@@ -381,43 +383,41 @@ export function SendEmailModal({
                     const wasSent = sentEmails.includes(template.id);
 
                     return (
-                      <Label
+                      <RadioCard
                         key={template.id}
-                        className={cn(
-                          "flex cursor-pointer items-center gap-3 rounded-xl border p-3 font-normal transition-colors",
-                          "hover:bg-accent/40 has-data-checked:border-primary has-data-checked:bg-primary/5",
-                        )}
+                        value={template.id}
+                        data-demo-target={`email-template-${template.id}`}
                       >
-                        <DashboardIconTile accent={template.accent} icon={template.Icon} />
-                        <span className="min-w-0 flex-1">
-                          <span className="flex items-center gap-2">
-                            <span className="truncate font-medium text-foreground text-sm">
-                              {t(`templates.${template.id}.name`)}
-                            </span>
+                        <RadioCardIcon>
+                          <DashboardIconTile accent={template.accent} icon={template.Icon} />
+                        </RadioCardIcon>
+                        <RadioCardContent>
+                          {/* The badge sits in the title, so the radio's name still says « already sent ». */}
+                          <RadioCardTitle className="flex items-center gap-m">
+                            <span className="truncate">{t(`templates.${template.id}.name`)}</span>
                             {wasSent && (
                               <Badge size="sm" variant="success">
                                 <CheckSolidIcon className="size-2.5" />
                                 {t("alreadySent")}
                               </Badge>
                             )}
-                          </span>
-                          <span className="mt-0.5 block text-muted-foreground text-xs">
+                          </RadioCardTitle>
+                          <RadioCardDescription>
                             {t(`templates.${template.id}.description`)}
-                          </span>
-                        </span>
-                        <Radio data-demo-target={`email-template-${template.id}`} className="shrink-0" value={template.id} />
-                      </Label>
+                          </RadioCardDescription>
+                        </RadioCardContent>
+                      </RadioCard>
                     );
                   })}
-                </RadioGroup>
+                </RadioCardGroup>
               </div>
 
               {selectedTemplate === "custom" && (
                 <div
-                  className="animate-in fade-in slide-in-from-top-2 space-y-3 duration-200"
+                  className="animate-in fade-in slide-in-from-top-2 space-y-l duration-200"
                   ref={extraFieldsRef}
                 >
-                  <div className="space-y-2">
+                  <div className="space-y-m">
                     <Label htmlFor={subjectId}>{t("customSubject")}</Label>
                     <Input
                       id={subjectId}
@@ -426,7 +426,7 @@ export function SendEmailModal({
                       placeholder={t("customSubjectPlaceholder", { number: reservationNumber })}
                     />
                   </div>
-                  <div className="space-y-2">
+                  <div className="space-y-m">
                     <Label htmlFor={messageId}>
                       {t("customMessage")} <span className="text-destructive">*</span>
                     </Label>
@@ -443,12 +443,12 @@ export function SendEmailModal({
 
               {selectedTemplate && selectedTemplate !== "custom" && (
                 <div
-                  className="animate-in fade-in slide-in-from-top-2 space-y-2 duration-200"
+                  className="animate-in fade-in slide-in-from-top-2 space-y-m duration-200"
                   ref={extraFieldsRef}
                 >
                   <Label htmlFor={messageId}>
                     {t("additionalMessage")}
-                    <span className="ml-1 font-normal text-muted-foreground">
+                    <span className="ml-xs font-regular text-muted-foreground">
                       ({tCommon("optional")})
                     </span>
                   </Label>
@@ -468,7 +468,7 @@ export function SendEmailModal({
                 opening it over the choices that produced it. */}
             {showSidePreview && (
               <div className="hidden lg:sticky lg:top-0 lg:block">
-                <Label className="mb-2" render={<span />}>
+                <Label className="mb-m" render={<span />}>
                   {t("previewTitle")}
                 </Label>
                 <EmailPreview
@@ -486,7 +486,7 @@ export function SendEmailModal({
 
         <DialogFooter>
           <Button
-            className="mr-auto"
+            data-dismiss
             disabled={isLoading}
             onClick={() => handleOpenChange(false)}
             variant="outline"

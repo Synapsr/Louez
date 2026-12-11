@@ -54,12 +54,7 @@ export const ChatQuickAccess = ({ open, onToggle, thinking }: ChatQuickAccessPro
             one mark of colour in the header. */}
           <AiMascot state={thinking ? "think" : "idle"} role="assistant" size={28} />
         </TooltipTrigger>
-        <TooltipContent className="flex items-center gap-3">
-          <span>{t("open")}</span>
-          <kbd className="bg-muted text-muted-foreground rounded border px-1.5 py-0.5 font-mono text-[10px] font-medium pointer-coarse:hidden">
-            {shortcut.label}
-          </kbd>
-        </TooltipContent>
+        <TooltipContent shortcut={shortcut.label}>{t("open")}</TooltipContent>
       </Tooltip>
     </TooltipProvider>
   );

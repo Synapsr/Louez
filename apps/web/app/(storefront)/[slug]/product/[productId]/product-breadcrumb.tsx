@@ -28,7 +28,7 @@ export const ProductBreadcrumb = ({ productName, category, className, getHref }:
 
   return (
     <nav aria-label={t("label")} className={cn("min-w-0", className)}>
-      <ol className="flex min-w-0 items-center gap-x-2 whitespace-nowrap text-sm text-muted-foreground">
+      <ol className="flex min-w-0 items-center gap-x-m whitespace-nowrap text-body-m text-muted-foreground">
         {links.map((link) => (
           <li key={link.href} className="contents">
             <StorefrontLink

@@ -14,8 +14,8 @@ const MAX_THUMBS = 3;
  * list and table, where the photo is what tells one row from the next.
  */
 const SIZES = {
-  sm: { tile: "size-7 rounded-md", overlap: "-ms-2.5", sizes: "28px" },
-  lg: { tile: "size-10 rounded-lg", overlap: "-ms-3.5", sizes: "40px" },
+  sm: { tile: "h-7 w-auto rounded-md", overlap: "-ms-2.5", sizes: "38px" },
+  lg: { tile: "h-10 w-auto rounded-lg", overlap: "-ms-3.5", sizes: "54px" },
 } as const;
 
 interface ProductThumbsProps {

@@ -80,7 +80,7 @@ export const CustomerDetailView = ({
   const displayName = isBusiness ? (customer.companyName ?? fullName) : fullName;
 
   return (
-    <div className="space-y-4 sm:space-y-6">
+    <div className="space-y-xl sm:space-y-xxl">
       <DashboardBreadcrumbLabel label={displayName} />
 
       <CustomerDetailHeader
@@ -95,8 +95,8 @@ export const CustomerDetailView = ({
         onEdit={() => setEditOpen(true)}
       />
 
-      <div className="grid items-start gap-4 sm:gap-6 lg:grid-cols-3">
-        <div className="min-w-0 space-y-4 sm:space-y-6 lg:col-span-2">
+      <div className="grid items-start gap-xl sm:gap-xxl lg:grid-cols-3">
+        <div className="min-w-0 space-y-xl sm:space-y-xxl lg:col-span-2">
           <DashboardSectionCard title={t("notes.title")}>
             <CustomerNotes
               customerId={customer.id}
@@ -117,7 +117,7 @@ export const CustomerDetailView = ({
         </div>
 
         {/* Phone: the column dissolves into the page, the summary after the record. */}
-        <div className="contents lg:block lg:min-w-0 lg:space-y-6">
+        <div className="contents lg:block lg:min-w-0 lg:space-y-xxl">
           {reservations.length > 0 && (
             <CustomerSummaryCard
               stats={stats}

@@ -36,7 +36,7 @@ export const ReservationBackButton = ({ onBack, readOnly = false }: ReservationB
   };
 
   return (
-    <Button onClick={handleBack} variant="ghost" size="icon" className="shrink-0 -ml-2 mt-0.5">
+    <Button onClick={handleBack} variant="ghost" size="icon" className="shrink-0 -ml-m mt-xxs">
       <ArrowLeft className="h-4 w-4" />
       <span className="sr-only">{t("back")}</span>
     </Button>

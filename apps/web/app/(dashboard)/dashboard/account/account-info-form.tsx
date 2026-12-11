@@ -166,7 +166,7 @@ export const AccountInfoForm = ({
 
   return (
     <form.AppForm>
-      <form.Form className="space-y-4">
+      <form.Form className="space-y-xl">
         <form.AppField name="image">
           {(field) => (
             <field.ImageUpload

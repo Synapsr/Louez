@@ -9,11 +9,11 @@ import { ArrowRight } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 
 import type { VisibilityView } from "@louez/api/contracts/visibility";
-import { Badge, Button, toastManager } from "@louez/ui";
-import { VisibilityGlassIcon } from "@louez/ui/icons/glass";
+import { Button, toastManager } from "@louez/ui";
 
 import { HomeOfferDismiss } from "@/components/dashboard/home/home-offer-dismiss";
-import { HOME_TILE_ACTION_CLASS, HomeOfferTile } from "@/components/dashboard/home/home-offer-tile";
+import { HomeOfferTile } from "@/components/dashboard/home/home-offer-tile";
+import { VisibilityVignette } from "@/components/dashboard/home/home-offer-vignettes";
 import { apiErrorKey } from "@/lib/orpc/errors";
 import { accountMutations } from "@/lib/queries/account.queries";
 
@@ -33,18 +33,22 @@ interface VisibilityHomeCardProps {
    * more channel to be seen on; null when the store may not see it.
    */
   launchOfferSeats: number | null;
+  /** False for the development preview: shown, never counted. */
+  countShown?: boolean;
   className?: string;
 }
 
 /**
- * The home's way into "Se faire connaître": the next step only, and the
- * reeent launch offer under it while the store may take a seat. Gone once
+ * The home's way into "Se faire connaître": the next step only, why it
+ * matters, and a button naming it that opens the guide; the reeent launch
+ * offer as a small link under it while the store may take a seat. Gone once
  * every step is done or skipped, or once the user closes it for good.
  */
 export const VisibilityHomeCard = ({
   storeId,
   view,
   launchOfferSeats,
+  countShown = true,
   className,
 }: VisibilityHomeCardProps) => {
   const t = useTranslations("dashboard.visibility");
@@ -66,27 +70,22 @@ export const VisibilityHomeCard = ({
 
   const tracked = useRef(false);
   useEffect(() => {
-    if (tracked.current || !next) return;
+    if (tracked.current || !next || !countShown) return;
     tracked.current = true;
     analytics.viewed("home_card", visibilityCounts(view.steps));
-  }, [analytics, next, view.steps]);
+  }, [analytics, next, view.steps, countShown]);
 
   if (!next || dismissal.isSuccess) return null;
 
   return (
     <HomeOfferTile
       tone="louez"
-      glass={VisibilityGlassIcon}
-      title={t(`homeCard.lines.${next.key}`)}
-      action={
-        <Button
-          variant="link"
-          size="sm"
-          className={HOME_TILE_ACTION_CLASS}
-          render={<Link href="/dashboard/visibility" />}
-        >
-          {t("homeCard.action")}
-          <ArrowRight />
+      vignette={<VisibilityVignette />}
+      title={t("homeCard.title")}
+      text={t(`steps.${next.key}.description`)}
+      actions={
+        <Button size="sm" render={<Link href="/dashboard/visibility" />}>
+          {t(`homeCard.actions.${next.key}`)}
         </Button>
       }
       dismiss={
@@ -101,13 +100,11 @@ export const VisibilityHomeCard = ({
       {launchOfferSeats !== null && (
         <Link
           href="/dashboard/settings/marketplace"
-          className="group text-muted-foreground hover:text-foreground mt-2 block text-[0.8125rem] leading-snug"
+          // The line was written to follow a badge, in lower case: capitalised on its own.
+          className="group text-muted-foreground hover:text-foreground focus-visible:ring-ring block corner-s text-body-s first-letter:uppercase focus-visible:ring-2 focus-visible:outline-none"
         >
-          <Badge variant="success" className="me-2 align-middle">
-            {tCohort("incentiveBadge")}
-          </Badge>
           {tCohort("incentiveLine", { remaining: format.number(launchOfferSeats) })}
-          <ArrowRight className="ms-1 inline size-3.5 align-[-2px] transition-transform group-hover:translate-x-0.5" />
+          <ArrowRight className="ms-xs inline size-3.5 align-[-2px] transition-transform group-hover:translate-x-0.5" />
         </Link>
       )}
     </HomeOfferTile>

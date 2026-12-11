@@ -6,6 +6,7 @@ import type { TimeOfDay } from "@/lib/dashboard/util.store-day";
 import { cn } from "@louez/utils";
 
 import { HomeHeader } from "./home-header";
+import { HomeOffersRow } from "./home-offers-row";
 import { HomeShopLine } from "./home-shop-line";
 import type {
   HomeCalendarDay,
@@ -27,6 +28,8 @@ export interface HomeViewProps {
   metrics: StoreMetrics;
   storeSlug: string;
   storeName: string;
+  /** The store's favicon or logo, beside its address; a globe without one. */
+  storeIconUrl: string | null;
   /** Requests are the owner's work here; otherwise "Aujourd'hui" takes the width. */
   showRequests: boolean;
   pending: PendingHomeReservation[];
@@ -48,14 +51,17 @@ export interface HomeViewProps {
   paymentsSetup: PaymentsSetupState | null;
   isFromReeent: boolean;
   /**
-   * The home's one next step (`HomeNextStep`, chosen by `pickHomeNextStep`):
-   * reeent's payments, the AI assistant, the test reservation, a plan offer,
-   * "Se faire connaître" or the reeent launch seats.
+   * The home's next steps, two at most or a featured one alone (`HomeNextStep`, chosen by
+   * `pickHomeNextSteps`): reeent's payments, the first product, the AI
+   * assistant, the test reservation, a plan offer, "Se faire connaître" or
+   * the reeent launch seats.
    */
   nextStep: ReactNode;
   /** Start of the store's today and "now", both server-side. */
   today: Date;
   now: Date;
+  /** The store has several places: the agenda says where each row happens. */
+  showPlaces: boolean;
 }
 
 /**
@@ -69,6 +75,7 @@ export const HomeView = ({
   metrics,
   storeSlug,
   storeName,
+  storeIconUrl,
   showRequests,
   pending,
   pastPendingCount,
@@ -84,6 +91,7 @@ export const HomeView = ({
   nextStep,
   today,
   now,
+  showPlaces,
 }: HomeViewProps) => {
   const isNew = storeState === "virgin" || storeState === "building";
 
@@ -96,27 +104,30 @@ export const HomeView = ({
     // 30rem, so a tall banner above them makes the page scroll instead of
     // squeezing the cards until their content spills out.
     <div className="@container/home">
-      <div className="flex flex-col gap-4 sm:gap-5 @min-[55rem]/home:min-h-[max(34rem,calc(100svh-8.5rem))]">
-        <div className="flex flex-col gap-1.5">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1.5">
+      <div className="flex flex-col gap-xl sm:gap-xxl @min-[55rem]/home:min-h-[max(34rem,calc(100svh-8.5rem))]">
+        {/* The greeting and its address on the left, the month's figures in
+            the room on the right, centred on them; short of room, the
+            figures go under the greeting. */}
+        <div
+          data-home-head
+          className="flex flex-wrap items-center justify-between gap-x-xxl gap-y-xl"
+        >
+          <div data-home-greeting className="flex min-w-0 flex-col gap-xl">
             <HomeHeader firstName={firstName} timeOfDay={timeOfDay} />
-            {/* Once a reservation exists: a month of zeros says nothing yet. */}
-            {!isNew && metrics.totalReservations > 0 && <MonthSummary metrics={metrics} />}
+            {/* The first-day path has its own "share" step. */}
+            {firstDay === null && <HomeShopLine iconUrl={storeIconUrl} />}
           </div>
-          {/* The first-day path has its own "share" step. */}
-          {firstDay === null && <HomeShopLine />}
+          {/* Once a reservation exists: a month of zeros says nothing yet. */}
+          {!isNew && metrics.totalReservations > 0 && <MonthSummary metrics={metrics} />}
         </div>
 
-        {/* The one next step (docs/product/accueil-prochaine-etape.md), in
-            the offers' row above the cards: an offer tile (reeent, an AI
-            assistant) or the step's own card, the row's full width. */}
-        <div className="grid gap-4 empty:hidden lg:gap-5 *:only:col-span-full @min-[55rem]/home:grid-cols-2">
-          {nextStep}
-        </div>
+        {/* The next steps (docs/product/accueil-prochaine-etape.md), in the
+            offers' row above the cards. */}
+        <HomeOffersRow>{nextStep}</HomeOffersRow>
 
         <div
           className={cn(
-            "grid gap-4 @min-[55rem]/home:min-h-[30rem] @min-[55rem]/home:grow @min-[55rem]/home:basis-0 @min-[55rem]/home:grid-rows-[minmax(0,1fr)] lg:gap-5",
+            "grid gap-xl @min-[55rem]/home:min-h-[30rem] @min-[55rem]/home:grow @min-[55rem]/home:basis-0 @min-[55rem]/home:grid-rows-[minmax(0,1fr)] lg:gap-xxl",
             showRequests && "@min-[55rem]/home:grid-cols-2",
           )}
         >
@@ -145,6 +156,7 @@ export const HomeView = ({
             nextActivity={nextActivity}
             today={today}
             now={now}
+            showPlaces={showPlaces}
           />
         </div>
       </div>

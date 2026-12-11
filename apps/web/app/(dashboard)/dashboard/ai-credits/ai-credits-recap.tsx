@@ -40,26 +40,26 @@ export const AiCreditsRecap = ({ credits, spend }: AiCreditsRecapProps) => {
   const quiet = credits <= 0 || parts.length === 0;
 
   return (
-    <div className="space-y-3 pt-2">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-        <div className="flex min-w-0 items-center gap-1.5">
-          <p className="text-[15px] leading-snug font-medium">{t("page.recapTitle")}</p>
+    <div className="space-y-l pt-m">
+      <div className="flex flex-wrap items-center justify-between gap-x-xl gap-y-xs">
+        <div className="flex min-w-0 items-center gap-s">
+          <p className="text-body-m font-medium">{t("page.recapTitle")}</p>
           <AiCreditsInfoButton
             subject={t("page.recapTitle")}
             lines={[t("page.recapDescription")]}
           />
         </div>
         {!quiet && (
-          <p className="text-muted-foreground flex items-baseline gap-2 text-sm">
+          <p className="text-muted-foreground flex items-baseline gap-m text-body-m">
             {t("page.recapCredits")}
-            <span className="text-foreground text-xl leading-none font-extrabold tracking-tight tabular-nums">
+            <span className="text-foreground text-body-xl leading-none font-heavy tabular-nums">
               {formatCredits(credits, locale)}
             </span>
           </p>
         )}
       </div>
       {quiet ? (
-        <p className="text-muted-foreground text-sm">{t("page.recapQuiet")}</p>
+        <p className="text-muted-foreground text-body-m">{t("page.recapQuiet")}</p>
       ) : (
         <AiCreditsSpendBar parts={parts} label={t("page.recapCredits")} />
       )}

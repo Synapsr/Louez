@@ -2,6 +2,7 @@
 
 import { useFormatter, useTranslations } from "next-intl";
 
+import { Card } from "@louez/ui";
 import { RewardIcon } from "@louez/ui/icons";
 import { cn } from "@louez/utils";
 
@@ -42,22 +43,26 @@ export const MarketplaceCohortNotice = ({
 
   if (!lifetimeFeeWaiverAt) return <LaunchSeatsOffer remaining={remaining} className={className} />;
 
+  // A content card on the well, not an alert: nothing here asks for action.
   return (
-    <div
+    <Card
+      variant="inset"
       className={cn(
-        "bg-muted/40 ring-border flex items-start gap-3 rounded-xl p-4 ring-1 ring-inset",
+        "flex-row items-start gap-l",
+        "corner-l p-xl",
+        "ring-border ring-1 ring-inset",
         className,
       )}
     >
       <DashboardIconTile icon={RewardIcon} className="bg-background/70" />
-      <div className="min-w-0 flex-1 space-y-1">
-        <p className="text-sm font-medium">{t("memberTitle")}</p>
+      <div className="min-w-0 flex-1 space-y-xs">
+        <p className="text-body-m font-medium">{t("memberTitle")}</p>
         {cohortRank !== null && (
-          <p className="text-muted-foreground text-sm">
+          <p className="text-muted-foreground text-body-m">
             {t("memberRank", { rank: format.number(cohortRank) })}
           </p>
         )}
       </div>
-    </div>
+    </Card>
   );
 };

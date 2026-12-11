@@ -61,10 +61,10 @@ export const PurchaseInvoiceRefuseDialog = ({
         </DialogHeader>
 
         <DialogPanel>
-          <div className="space-y-2">
+          <div className="space-y-m">
             <Label htmlFor="purchase-invoice-refusal-reason">
               {t("reasonLabel")}{" "}
-              <span className="text-muted-foreground font-normal">({tCommon("optional")})</span>
+              <span className="text-muted-foreground font-regular">({tCommon("optional")})</span>
             </Label>
             <Textarea
               id="purchase-invoice-refusal-reason"
@@ -74,7 +74,7 @@ export const PurchaseInvoiceRefuseDialog = ({
               placeholder={t("reasonPlaceholder")}
               rows={3}
             />
-            <p className="text-muted-foreground text-sm">{t("reasonHelp")}</p>
+            <p className="text-muted-foreground text-body-m">{t("reasonHelp")}</p>
           </div>
         </DialogPanel>
 

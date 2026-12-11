@@ -1,61 +1,46 @@
-'use client';
+"use client";
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from "react";
 
-import { useSearchParams } from 'next/navigation';
+import { revalidateLogic } from "@tanstack/react-form";
+import { useMutation } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
+import { usePostHog } from "posthog-js/react";
+import { z } from "zod";
 
-import { revalidateLogic } from '@tanstack/react-form';
-import { useMutation } from '@tanstack/react-query';
-import { useTranslations } from 'next-intl';
-import { z } from 'zod';
+import { authClient } from "@louez/auth/client";
 
-import { authClient } from '@louez/auth/client';
-
+import {
+  authenticationAnalyticsBaseProperties,
+  productAnalyticsEvents,
+} from "@/lib/product-analytics/analytics-events";
 import {
   createAuthMutationError,
   getAuthErrorCode,
   getMutationAuthCode,
   hasAuthError,
   resolveAuthErrorMessage,
-} from '@/lib/utils/util.auth-error';
+} from "@/lib/utils/util.auth-error";
 
-import { useAppForm } from '@/hooks/form/form';
+import { useAppForm } from "@/hooks/form/form";
 
-import { useCallbackUrl } from './use-callback-url';
+import type { AuthMode } from "./util.auth-door";
 
 interface UseEmailStepParams {
+  mode: AuthMode;
   onOtpSent: (email: string) => void;
 }
 
-export const useEmailStep = ({ onOtpSent }: UseEmailStepParams) => {
-  const t = useTranslations('auth');
-  const callbackUrl = useCallbackUrl();
-
-  // The `error` search param comes from the OAuth callback redirect, so it
-  // only concerns this step.
-  const initialErrorCode = useSearchParams().get('error');
-
-  const initialErrorMessage = useMemo(
-    () => resolveAuthErrorMessage(t, initialErrorCode),
-    [initialErrorCode, t],
-  );
-  const [rootError, setRootError] = useState<string | null>(
-    initialErrorCode ? initialErrorMessage : null,
-  );
-
-  useEffect(() => {
-    if (!initialErrorCode) {
-      return;
-    }
-
-    setRootError(initialErrorMessage);
-  }, [initialErrorCode, initialErrorMessage]);
+export const useEmailStep = ({ mode, onOtpSent }: UseEmailStepParams) => {
+  const t = useTranslations("auth");
+  const posthog = usePostHog();
+  const [rootError, setRootError] = useState<string | null>(null);
 
   const sendOtpMutation = useMutation({
     mutationFn: async (email: string) => {
       const result = await authClient.emailOtp.sendVerificationOtp({
         email,
-        type: 'sign-in',
+        type: "sign-in",
       });
 
       if (hasAuthError(result)) {
@@ -64,43 +49,32 @@ export const useEmailStep = ({ onOtpSent }: UseEmailStepParams) => {
     },
   });
 
-  const googleSignInMutation = useMutation({
-    mutationFn: async () => {
-      const result = await authClient.signIn.social({
-        provider: 'google',
-        callbackURL: callbackUrl,
-      });
-
-      if (result.error) {
-        throw createAuthMutationError(getAuthErrorCode(result.error));
-      }
-    },
-    onError: (error) => {
-      setRootError(resolveAuthErrorMessage(t, getMutationAuthCode(error)));
-    },
-  });
-
   const emailSchema = useMemo(
     () =>
       z.object({
-        email: z.email(t('errors.invalidEmail')),
+        email: z.email(t("errors.invalidEmail")),
       }),
     [t],
   );
 
   const form = useAppForm({
     defaultValues: {
-      email: '',
+      email: "",
     },
     validationLogic: revalidateLogic({
-      mode: 'submit',
-      modeAfterSubmission: 'change',
+      mode: "submit",
+      modeAfterSubmission: "change",
     }),
     validators: {
       onSubmit: emailSchema,
     },
     onSubmit: async ({ value }) => {
       setRootError(null);
+      posthog.capture(productAnalyticsEvents.authMethodSelected, {
+        ...authenticationAnalyticsBaseProperties,
+        auth_mode: mode,
+        method: "email_otp",
+      });
 
       try {
         await sendOtpMutation.mutateAsync(value.email);
@@ -111,12 +85,5 @@ export const useEmailStep = ({ onOtpSent }: UseEmailStepParams) => {
     },
   });
 
-  const handleGoogleSignIn = () => {
-    setRootError(null);
-    googleSignInMutation.mutate();
-  };
-
-  const isPending = sendOtpMutation.isPending || googleSignInMutation.isPending;
-
-  return { form, handleGoogleSignIn, isPending, rootError };
+  return { form, isPending: sendOtpMutation.isPending, rootError };
 };

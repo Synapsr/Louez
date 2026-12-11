@@ -120,15 +120,15 @@ export function PricingSimulator({
     // A light card, as the mode cards above it: blue stays for what is chosen.
     // It stands out by its picture — the merchant's own curve — not by a fill,
     // and unfolds on the same white, where the chart reads best.
-    <Collapsible className={`bg-background rounded-xl border ${className ?? ""}`}>
+    <Collapsible className={`bg-background corner-l edge-s ${className ?? ""}`}>
       <CollapsibleTrigger
         data-demo-target="pricing-simulator"
         render={<button type="button" />}
-        className="group hover:bg-accent/40 flex w-full items-center gap-3 rounded-xl p-3 text-left transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/24 data-[panel-open]:rounded-b-none"
+        className="group hover:bg-accent/40 flex w-full items-center gap-l corner-l p-l text-left transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/24 data-[panel-open]:corner-b-zero"
       >
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="text-sm font-semibold">{t("simulationTitle")}</span>
-          <span className="text-muted-foreground text-xs">{t("simulationDescription")}</span>
+        <span className="flex min-w-0 flex-1 flex-col gap-xxs">
+          <span className="text-body-m font-heavy">{t("simulationTitle")}</span>
+          <span className="text-muted-foreground text-body-s">{t("simulationDescription")}</span>
         </span>
         {/* The curve of the rates above, in the chart's colour: a preview of
             what unfolds. */}
@@ -139,11 +139,11 @@ export function PricingSimulator({
         <ChevronDown className="text-muted-foreground size-4 shrink-0 transition-transform group-data-[panel-open]:rotate-180" />
       </CollapsibleTrigger>
       <CollapsiblePanel>
-        <div className="space-y-2 border-t px-3 pt-3 pb-3">
+        <div className="space-y-m edge-t-s px-l pt-l pb-l">
           {/* Which line is which, then how far the curve looks. */}
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+          <div className="flex flex-wrap items-center gap-x-xl gap-y-s">
             <CurveLegend draft={draft} />
-            <div className="ms-auto flex gap-0.5">
+            <div className="ms-auto flex gap-xxs">
               {presets.map((preset) => {
                 const isActive = preset.minutes === horizon;
                 const label =
@@ -154,7 +154,7 @@ export function PricingSimulator({
                     type="button"
                     onClick={() => setHorizon(preset.minutes)}
                     aria-pressed={isActive}
-                    className={`h-6 rounded-full px-2 text-xs transition-colors max-sm:h-9 max-sm:px-2.5 ${
+                    className={`h-6 corner-full px-m text-body-s transition-colors max-sm:h-9 max-sm:px-l ${
                       isActive
                         ? "bg-muted text-foreground font-medium dark:bg-primary/15"
                         : "text-muted-foreground hover:bg-accent hover:text-foreground"
@@ -185,16 +185,16 @@ function CurveLegend({ draft }: { draft: PricingDraft }) {
   const active = draft.isProrated ? t("progressiveLine") : t("strictLine");
   const other = draft.isProrated ? t("strictLine") : t("progressiveLine");
   return (
-    <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-      <span className="text-foreground inline-flex items-center gap-1.5 font-medium">
+    <div className="text-muted-foreground flex flex-wrap items-center gap-x-l gap-y-xs text-body-s">
+      <span className="text-foreground inline-flex items-center gap-s font-medium">
         <span
           aria-hidden
-          className="w-4 border-t-2 border-primary"
+          className="w-4 edge-t-m border-primary"
         />
         {active}
       </span>
-      <span className="inline-flex items-center gap-1.5">
-        <span aria-hidden className="border-muted-foreground/60 w-4 border-t border-dashed" />
+      <span className="inline-flex items-center gap-s">
+        <span aria-hidden className="border-muted-foreground/60 w-4 edge-t-s border-dashed" />
         {other}
       </span>
     </div>
@@ -268,7 +268,7 @@ function InteractiveCurve({
   if (!draft.hasBaseRate) return null;
 
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-s">
     {/* No focus box on the chart after a tap: the guide line and the read-out show the point. */}
     <div
       className="w-full cursor-crosshair [&_.recharts-surface]:outline-none [&_.recharts-wrapper]:outline-none"
@@ -385,13 +385,13 @@ function InteractiveCurve({
     </div>
       {/* A fixed read-out instead of a floating bubble: steady under the
           pointer, and readable on a phone where nothing hovers. */}
-      <div aria-live="polite" className="flex min-h-8 flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+      <div aria-live="polite" className="flex min-h-8 flex-wrap items-center gap-x-m gap-y-xs text-body-s">
         {pointed ? (
           <>
             <span className="tabular-nums">
               <span className="font-medium">{short(pointed.durationMinutes)}</span>
-              <span className="text-muted-foreground/85 mx-1.5">→</span>
-              <span className="font-semibold">{formatCurrency(pointed[activeKey], currency)}</span>
+              <span className="text-muted-foreground/85 mx-s">→</span>
+              <span className="font-heavy">{formatCurrency(pointed[activeKey], currency)}</span>
             </span>
             <span className="text-muted-foreground tabular-nums">
               · {otherLabel} {formatCurrency(pointed[shadowKey], currency)}
@@ -401,7 +401,7 @@ function InteractiveCurve({
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="text-primary hover:text-primary -me-2.5 ms-auto h-9"
+                className="text-primary hover:text-primary -me-l ms-auto h-9"
                 onClick={() => draft.addTier(pointed.durationMinutes)}
               >
                 <Plus data-slot="icon" className="size-4" />
@@ -412,7 +412,7 @@ function InteractiveCurve({
         ) : (
           !disabled &&
           !isMobile && (
-            <span className="text-muted-foreground flex items-center gap-1.5">
+            <span className="text-muted-foreground flex items-center gap-s">
               <Plus className="h-3 w-3 shrink-0" />
               {t("simulationHint")}
             </span>

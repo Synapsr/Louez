@@ -27,10 +27,9 @@ import {
   DialogPopup,
   DialogTitle,
   DialogTrigger,
-  Label,
-  Radio,
-  RadioGroup,
 } from "@louez/ui";
+import { FieldError } from "@louez/ui/components/field";
+import { RadioCard, RadioCardGroup, RadioCardTitle } from "@louez/ui/components/radio-card";
 
 import { useAppForm } from "@/hooks/form/form";
 import type { AccountDeletionPreview } from "@/lib/account-deletion/account-deletion";
@@ -174,8 +173,8 @@ export const AccountDeletionDialog = ({ preview, verification }: AccountDeletion
 
         {preview.status === "blocked" ? (
           <>
-            <DialogPanel className="space-y-4">
-              <ul className="list-disc space-y-2 ps-5 text-sm">
+            <DialogPanel className="space-y-xl">
+              <ul className="list-disc space-y-m ps-xxl text-body-m">
                 {preview.stores.map((store) => (
                   <li key={store.id}>
                     {t("accountDeletion.blockedStore", {
@@ -194,9 +193,9 @@ export const AccountDeletionDialog = ({ preview, verification }: AccountDeletion
           </>
         ) : emailSent ? (
           <>
-            <DialogPanel className="space-y-2">
+            <DialogPanel className="space-y-m">
               <p className="font-medium">{t("accountDeletion.emailSentTitle")}</p>
-              <p className="text-sm text-muted-foreground">
+              <p className="text-body-m text-muted-foreground">
                 {t("accountDeletion.emailSentDescription", { email: preview.email })}
               </p>
             </DialogPanel>
@@ -213,7 +212,8 @@ export const AccountDeletionDialog = ({ preview, verification }: AccountDeletion
                 <DialogPanel>
                   <form.Field name="reason">
                     {(field) => (
-                      <RadioGroup
+                      <RadioCardGroup
+                        density="row"
                         aria-label={t("accountDeletion.reasonTitle")}
                         value={field.state.value}
                         onValueChange={(value) => {
@@ -221,25 +221,23 @@ export const AccountDeletionDialog = ({ preview, verification }: AccountDeletion
                         }}
                       >
                         {accountDeletionReasons.map((reason) => (
-                          <Label
-                            key={reason}
-                            className="flex cursor-pointer items-center gap-3 rounded-lg border p-3 font-normal hover:bg-accent/50 has-data-checked:border-primary/48 has-data-checked:bg-accent/50"
-                          >
-                            <Radio value={reason} />
-                            <span className="text-sm">{t(reasonLabelKeys[reason])}</span>
-                          </Label>
+                          <RadioCard key={reason} value={reason}>
+                            <RadioCardTitle className="font-regular">
+                              {t(reasonLabelKeys[reason])}
+                            </RadioCardTitle>
+                          </RadioCard>
                         ))}
-                      </RadioGroup>
+                      </RadioCardGroup>
                     )}
                   </form.Field>
                 </DialogPanel>
               ) : (
-                <DialogPanel className="space-y-5">
-                  <div className="space-y-2 text-sm">
+                <DialogPanel className="space-y-xxl">
+                  <div className="space-y-m text-body-m">
                     {preview.stores.length > 0 && (
                       <div>
                         <p className="font-medium">{t("accountDeletion.storesDeleted")}</p>
-                        <ul className="mt-1 list-disc ps-5 text-muted-foreground">
+                        <ul className="mt-xs list-disc ps-xxl text-muted-foreground">
                           {preview.stores.map((store) => (
                             <li key={store.id}>{store.name}</li>
                           ))}
@@ -297,11 +295,7 @@ export const AccountDeletionDialog = ({ preview, verification }: AccountDeletion
                     </form.AppField>
                   )}
 
-                  {rootError && (
-                    <p className="text-sm text-destructive" role="alert">
-                      {rootError}
-                    </p>
-                  )}
+                  <FieldError role="alert">{rootError}</FieldError>
                 </DialogPanel>
               )}
 

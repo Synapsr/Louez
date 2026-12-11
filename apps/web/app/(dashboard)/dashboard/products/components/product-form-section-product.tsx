@@ -35,7 +35,7 @@ export function ProductFormSectionProduct(props: ProductFormSectionProductProps)
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
+        <CardTitle className="flex items-center gap-m">
           <ProductFormCardNumber value={1} />
           {t("productSection")}
         </CardTitle>
@@ -50,7 +50,7 @@ export function ProductFormSectionProduct(props: ProductFormSectionProductProps)
             <Button
               variant="outline"
               size="sm"
-              className="max-sm:col-span-2 max-sm:mt-1.5 max-sm:justify-self-end"
+              className="max-sm:col-span-2 max-sm:mt-s max-sm:justify-self-end"
               render={
                 <a href={props.storefrontUrl} target="_blank" rel="noopener noreferrer" />
               }
@@ -61,7 +61,7 @@ export function ProductFormSectionProduct(props: ProductFormSectionProductProps)
           </CardAction>
         ) : null}
       </CardHeader>
-      <CardContent className="space-y-6">
+      <CardContent className="space-y-xxl">
         <ProductMediaFields
           form={props.form}
           imagesPreviews={props.imagesPreviews}

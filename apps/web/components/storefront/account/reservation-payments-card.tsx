@@ -55,22 +55,22 @@ export const ReservationPaymentsCard = ({ payments }: ReservationPaymentsCardPro
           return (
             <li
               key={payment.id}
-              className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+              className="flex items-center justify-between gap-l py-l first:pt-zero last:pb-zero"
             >
               <div className="min-w-0">
-                <p className="text-sm font-medium">{typeLabel}</p>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-body-m font-medium">{typeLabel}</p>
+                <p className="text-body-s text-muted-foreground">
                   {t(`methods.${payment.method}`)}
                   <span aria-hidden> · </span>
                   {payment.dateLabel}
                 </p>
                 {payment.note ? (
-                  <p className="mt-1 whitespace-pre-line text-xs text-muted-foreground">
+                  <p className="mt-xs whitespace-pre-line text-body-s text-muted-foreground">
                     {payment.note}
                   </p>
                 ) : null}
               </div>
-              <div className="flex shrink-0 flex-col items-end gap-1">
+              <div className="flex shrink-0 flex-col items-end gap-xs">
                 <Price amount={isRefund ? -payment.amount : payment.amount} size="sm" />
                 <Badge variant={badge.variant} size="sm">
                   {t(badge.key)}

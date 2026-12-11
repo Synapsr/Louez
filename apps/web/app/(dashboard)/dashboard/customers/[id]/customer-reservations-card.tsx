@@ -58,10 +58,10 @@ export const CustomerReservationsCard = ({
         {reservations.length === 0 ? (
           <DashboardEmptyState icon={CalendarDays} description={t("noReservationsForCustomer")} />
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-l">
             {groups.map((group) => (
               <section key={group.key} aria-label={group.label}>
-                <h3 className="text-muted-foreground px-4 pb-1 text-xs font-medium tracking-wide uppercase sm:px-5">
+                <h3 className="text-muted-foreground px-xl pb-xs text-body-s font-medium uppercase sm:px-xxl">
                   {group.label}
                 </h3>
                 <ul className="divide-y">
@@ -82,10 +82,11 @@ export const CustomerReservationsCard = ({
               </section>
             ))}
             {past.length > PAST_PREVIEW && !showAllPast && (
-              <div className="px-4 sm:px-5">
+              <div className="px-xl sm:px-xxl">
                 <Button
                   variant="ghost"
-                  className="text-muted-foreground w-full max-sm:h-11"
+                  touch
+                  className="text-muted-foreground w-full"
                   onClick={() => setShowAllPast(true)}
                 >
                   <ChevronDown className="size-4" />

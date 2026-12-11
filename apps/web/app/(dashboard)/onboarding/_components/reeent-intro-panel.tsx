@@ -20,12 +20,12 @@ export const ReeentIntroPanel = () => {
   const { phase } = useReeentIntro();
 
   return (
-    <div className="animate-in fade-in slide-in-from-bottom-2 space-y-4 duration-500">
-      <h2 className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
+    <div className="animate-in fade-in slide-in-from-bottom-2 space-y-xl duration-500">
+      <h2 className="text-muted-foreground text-body-s font-medium tracking-wider uppercase">
         {t("title")}
       </h2>
 
-      <ol className="space-y-3">
+      <ol className="space-y-l">
         {slides.map((slide, index) => {
           const isRead = index < phase;
           const isCurrent = index === phase;
@@ -35,7 +35,7 @@ export const ReeentIntroPanel = () => {
               key={slide.key}
               aria-current={isCurrent ? "step" : undefined}
               className={cn(
-                "flex items-center gap-3 rounded-xl border p-4 transition-colors",
+                "flex items-center gap-l corner-l edge-s p-xl transition-colors",
                 isCurrent && "border-foreground/30 bg-accent/40",
                 !isCurrent && !isRead && "opacity-50",
               )}
@@ -43,14 +43,16 @@ export const ReeentIntroPanel = () => {
               <span
                 aria-hidden="true"
                 className={cn(
-                  "flex size-6 shrink-0 items-center justify-center rounded-full border text-xs tabular-nums",
+                  "flex size-6 shrink-0 items-center justify-center",
+                  "corner-full edge-s",
+                  "text-body-s tabular-nums",
                   isRead &&
-                    "bg-badge-success-background text-badge-success-foreground border-transparent",
+                    "bg-reservation-confirmed-soft text-reservation-confirmed-text border-transparent",
                 )}
               >
                 {isRead ? <CheckIcon className="size-3.5" /> : index + 1}
               </span>
-              <p className="text-sm font-medium">{slide.title}</p>
+              <p className="text-body-m font-medium">{slide.title}</p>
             </li>
           );
         })}

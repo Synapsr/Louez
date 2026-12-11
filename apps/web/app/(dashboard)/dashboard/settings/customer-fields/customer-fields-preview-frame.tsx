@@ -40,18 +40,18 @@ export const CustomerFieldsPreviewFrame = ({
     <div
       style={themeStyle}
       className={cn(
-        "@container/frame overflow-hidden rounded-2xl border bg-background text-foreground shadow-card",
+        "@container/frame overflow-hidden corner-xl edge-s bg-background text-foreground shadow-card",
         getStoreThemeClassName(theme.mode),
       )}
     >
-      <div className="flex items-center justify-between gap-3 border-b px-4 py-3">
-        <span className="truncate text-sm font-semibold">{storeName}</span>
-        <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
+      <div className="flex items-center justify-between gap-l edge-b-s px-xl py-l">
+        <span className="truncate text-body-m font-heavy">{storeName}</span>
+        <span className="flex shrink-0 items-center gap-xs text-body-s text-muted-foreground">
           <Lock aria-hidden className="size-3.5" />
           {t("header.secure")}
         </span>
       </div>
-      <div className="flex flex-col gap-8 p-4 sm:p-5">{children}</div>
+      <div className="flex flex-col gap-[calc(var(--space-xxl)*4/3)] p-xl sm:p-xxl">{children}</div>
     </div>
   );
 };

@@ -2,9 +2,16 @@
 
 import { useState } from "react";
 
-import { ImageIcon, Loader2, Upload } from "lucide-react";
+import { ImageIcon, Upload } from "lucide-react";
 
-import { Button, Label, buttonVariants, toastManager } from "@louez/ui";
+import { Button, Spinner, buttonVariants, toastManager } from "@louez/ui";
+import {
+  Field,
+  FieldControl,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from "@louez/ui/components/field";
 import { cn } from "@louez/utils";
 
 import {
@@ -85,27 +92,35 @@ export function FormImageUpload({
 
   const handleRemove = onRemove ?? (() => field.handleChange(null));
 
+  // The field's label names the file input too (next to the button's own
+  // text), and its hint and error are read with it.
   const fileInput = (
-    <input
-      type="file"
-      accept={IMAGE_UPLOAD_MIME_TYPES.join(",")}
-      disabled={isUploading}
-      className="sr-only"
-      onChange={handleFileChange}
+    <FieldControl
+      render={
+        <input
+          type="file"
+          accept={IMAGE_UPLOAD_MIME_TYPES.join(",")}
+          disabled={isUploading}
+          className="sr-only"
+          onChange={handleFileChange}
+        />
+      }
     />
   );
+  // `self-start`: a full-width label would open the picker from the empty row.
+  const labelElement = label && <FieldLabel className="self-start">{label}</FieldLabel>;
 
   const previewSlot = (
     <div
       className={cn(
         "flex shrink-0 items-center justify-center overflow-hidden",
         variant === "dropzone"
-          ? "bg-card shadow-card size-11 rounded-xl"
-          : cn("border", shape === "circle" ? "size-12 rounded-full" : "bg-muted/50 size-10 rounded-lg"),
+          ? "bg-card shadow-card size-11 corner-l"
+          : cn("edge-s", shape === "circle" ? "size-12 corner-full" : "bg-muted size-10 corner-m"),
       )}
     >
       {isUploading ? (
-        <Loader2 className="text-muted-foreground size-4 animate-spin" />
+        <Spinner className="text-muted-foreground size-4" />
       ) : displayValue ? (
         <img src={displayValue} alt="" className="size-full object-cover" />
       ) : variant === "dropzone" ? (
@@ -118,8 +133,8 @@ export function FormImageUpload({
 
   if (variant === "dropzone") {
     return (
-      <div className="space-y-2">
-        {label && <Label data-error={errors.length > 0}>{label}</Label>}
+      <Field id={field.name} invalid={errors.length > 0}>
+        {labelElement}
         <div
           onDragEnter={(event) => {
             event.preventDefault();
@@ -133,10 +148,12 @@ export function FormImageUpload({
             if (!isUploading) void handleFile(event.dataTransfer.files[0]);
           }}
           className={cn(
-            "ease-lagon flex items-center gap-3.5 rounded-2xl border-[1.5px] p-4 transition-[border-color,background-color,scale] duration-200",
+            "flex items-center gap-xl",
+            "corner-xl edge-m p-xl",
+            "ease-lagon transition-[border-color,background-color,scale] duration-200",
             displayValue
               ? "bg-card border-border border-solid"
-              : "bg-muted/60 border-input hover:border-foreground/30 hover:bg-accent border-dashed",
+              : "bg-muted border-input hover:border-foreground/30 hover:bg-accent border-dashed",
             isDragging && "border-primary bg-accent scale-[1.01]",
           )}
         >
@@ -144,12 +161,12 @@ export function FormImageUpload({
           <label
             aria-disabled={isUploading}
             className={cn(
-              "flex min-w-0 flex-1 cursor-pointer flex-col gap-0.5 text-sm",
+              "flex min-w-0 flex-1 cursor-pointer flex-col gap-xxs text-body-m",
               isUploading && "pointer-events-none",
             )}
           >
-            <span className="font-semibold">{displayValue ? uploadLabel : dropzoneTitle}</span>
-            {description && <span className="text-muted-foreground text-xs">{description}</span>}
+            <span className="font-heavy">{displayValue ? uploadLabel : dropzoneTitle}</span>
+            {description && <span className="text-muted-foreground text-body-s">{description}</span>}
             {fileInput}
           </label>
           {displayValue && !isUploading && (
@@ -158,15 +175,15 @@ export function FormImageUpload({
             </Button>
           )}
         </div>
-        {error && <p className="text-destructive text-sm">{getFieldError(error)}</p>}
-      </div>
+        <FieldError>{error ? getFieldError(error) : null}</FieldError>
+      </Field>
     );
   }
 
   return (
-    <div className="space-y-2">
-      {label && <Label data-error={errors.length > 0}>{label}</Label>}
-      <div className="flex items-center gap-3">
+    <Field id={field.name} invalid={errors.length > 0}>
+      {labelElement}
+      <div className="flex items-center gap-l">
         {previewSlot}
         <label
           aria-disabled={isUploading}
@@ -190,8 +207,8 @@ export function FormImageUpload({
           </Button>
         )}
       </div>
-      {description && <p className="text-muted-foreground text-xs">{description}</p>}
-      {error && <p className="text-destructive text-sm">{getFieldError(error)}</p>}
-    </div>
+      {description && <FieldDescription className="text-body-s">{description}</FieldDescription>}
+      <FieldError>{error ? getFieldError(error) : null}</FieldError>
+    </Field>
   );
 }

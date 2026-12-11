@@ -20,6 +20,7 @@ import {
   DialogTitle,
   toastManager,
 } from "@louez/ui";
+import { PageHeader, PageHeaderContent, PageHeaderTitle } from "@louez/ui/components/page-header";
 
 import { ChecklistCard } from "@/components/dashboard/shared/checklist-card";
 import { DashboardSectionCard } from "@/components/dashboard/shared/dashboard-section-card";
@@ -174,7 +175,7 @@ export const VisibilityGuide = ({
             description={t("other.reeent.description")}
             href="/dashboard/settings/marketplace"
             leading={
-              <ReeentMark className="size-10 shrink-0 rounded-[0.7rem] shadow-card" />
+              <ReeentMark className="size-10 shrink-0 corner-l shadow-card" />
             }
             title={t("other.reeent.title")}
           />
@@ -198,8 +199,12 @@ export const VisibilityGuide = ({
   );
 
   return (
-    <div className="@container/visibility mx-auto max-w-6xl space-y-6">
-      <h1 className="text-2xl font-bold tracking-tight">{t("title")}</h1>
+    <div className="@container/visibility mx-auto max-w-6xl space-y-xxl">
+      <PageHeader>
+        <PageHeaderContent>
+          <PageHeaderTitle>{t("title")}</PageHeaderTitle>
+        </PageHeaderContent>
+      </PageHeader>
 
       {/* Two columns, always in the same places: what to do on the left,
           what it brought on the right. Under 48rem of page one column that
@@ -207,9 +212,9 @@ export const VisibilityGuide = ({
           widest card's content and cut the texts at the phone's right edge.
           The page's width, not the screen's: beside the assistant panel the
           two columns ran their steps one word a line. */}
-      <div className="grid grid-cols-1 gap-6 @3xl/visibility:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] @3xl/visibility:items-start">
-        <div className="space-y-6">{actions}</div>
-        <div className="space-y-6">{results}</div>
+      <div className="grid grid-cols-1 gap-xxl @3xl/visibility:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] @3xl/visibility:items-start">
+        <div className="space-y-xxl">{actions}</div>
+        <div className="space-y-xxl">{results}</div>
       </div>
 
       <Dialog open={current !== null} onOpenChange={(open) => !open && setOpenStep(null)}>

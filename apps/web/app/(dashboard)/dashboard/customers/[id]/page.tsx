@@ -9,6 +9,10 @@ import {
 import { customers, db, reservations } from "@louez/db";
 import { resolveStoreCustomerFormLayout } from "@louez/validations";
 
+import {
+  getDepositStillToReturn,
+  hasLiveDepositAuthorization,
+} from "@/lib/reservations/util.payment-status";
 import { getCurrentStore } from "@/lib/store-context";
 
 import { CustomerDetailView } from "./customer-detail-view";
@@ -73,6 +77,8 @@ const CustomerPage = async ({ params }: CustomerPageProps) => {
         endDate: true,
         totalAmount: true,
         depositAmount: true,
+        depositStatus: true,
+        depositAuthorizationExpiresAt: true,
         currency: true,
         billingSnapshot: true,
         createdAt: true,
@@ -108,12 +114,27 @@ const CustomerPage = async ({ params }: CustomerPageProps) => {
 
   const currency = store.settings?.currency || "EUR";
   const history = customerReservations.map(
-    ({ payments, depositAmount, currency: reservationCurrency, ...reservation }) => ({
+    ({
+      payments,
+      depositAmount,
+      depositStatus,
+      depositAuthorizationExpiresAt,
+      currency: reservationCurrency,
+      ...reservation
+    }) => ({
       ...reservation,
-      balance: getReservationBalance(
-        { ...reservation, depositAmount, currency: reservationCurrency, payments },
-        currency,
-      ),
+      balance: {
+        ...getReservationBalance(
+          { ...reservation, depositAmount, currency: reservationCurrency, payments },
+          currency,
+        ),
+        // Read as the reservation list reads them, so both show the same badge.
+        depositAuthorized: hasLiveDepositAuthorization({
+          depositStatus,
+          depositAuthorizationExpiresAt,
+        }),
+        depositStillToReturn: getDepositStillToReturn(payments),
+      },
     }),
   );
 

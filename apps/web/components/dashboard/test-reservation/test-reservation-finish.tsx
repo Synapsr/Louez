@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { PartyPopper, Share2 } from "lucide-react";
 
 import { Button } from "@louez/ui";
+import { IconTile } from "@louez/ui/components/icon-tile";
 
 import { DeleteTestReservationButton } from "./delete-test-reservation-button";
 
@@ -24,17 +25,17 @@ export const TestReservationFinish = ({
   const t = useTranslations("dashboard.testReservation.done");
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-start gap-3">
-        <span className="bg-muted text-foreground flex size-9 shrink-0 items-center justify-center rounded-lg">
+    <div className="space-y-l">
+      <div className="flex items-start gap-l">
+        <IconTile size="md" tone="neutral">
           <PartyPopper className="size-4" />
-        </span>
-        <div className="min-w-0 space-y-1">
+        </IconTile>
+        <div className="min-w-0 space-y-xs">
           <p className="font-medium">{t("title")}</p>
-          <p className="text-muted-foreground text-sm">{t("description")}</p>
+          <p className="text-muted-foreground text-body-m">{t("description")}</p>
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-m">
         <Button render={<Link href="/dashboard/visibility" />}>
           <Share2 />
           {t("share")}

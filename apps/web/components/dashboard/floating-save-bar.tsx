@@ -1,13 +1,22 @@
 'use client';
 
-import { useEffect } from 'react';
+import { type CSSProperties, useEffect } from 'react';
 
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@louez/ui';
+import {
+  ActionBar,
+  ActionBarActions,
+  ActionBarSeparator,
+  ActionBarSpacer,
+  ActionBarStatus,
+} from '@louez/ui/components/action-bar';
+import { Kbd } from '@louez/ui/components/kbd';
 import { cn } from '@louez/utils';
 
+import { UnsavedChangesDot } from '@/components/dashboard/unsaved-changes-dot';
 import { useKeyboardHotkey } from '@/components/shared/keyboard-shortcuts-provider';
 import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { setSaveBarVisible } from '@/hooks/use-save-bar';
@@ -86,60 +95,62 @@ export function FloatingSaveBar({
 
   return (
     <>
-      <div
+      <ActionBar
+        placement="floating"
+        tone="inverse"
+        open={isDirty}
         role="status"
         aria-live="polite"
         aria-atomic="true"
-        className={cn(
-          'pointer-events-none fixed inset-x-0 bottom-[var(--dashboard-tabbar-h,0px)] z-40 flex justify-center px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] transition-all duration-300 ease-out sm:px-4 sm:pb-6',
-          isDirty ? 'translate-y-0 opacity-100' : 'translate-y-8 opacity-0',
-          className,
-        )}
+        // Above the phone's tab bar, when there is one.
+        style={{ '--action-bar-offset': 'var(--dashboard-tabbar-h, 0px)' } as CSSProperties}
+        className={className}
       >
         {/* A phone has no room for the pill: the status takes its own line and the
             two actions share the width below it. */}
-        <div className="pointer-events-auto relative flex w-full flex-col gap-2.5 rounded-2xl bg-zinc-900/90 p-3 shadow-lg sm:w-auto sm:flex-row sm:items-center sm:gap-4 sm:rounded-full sm:px-5 sm:py-2.5 ring-1 shadow-black/20 ring-white/10 backdrop-blur-xl dark:bg-zinc-800/90">
-          {/* Status indicator with pulsing animation (respects reduced motion) */}
-          <div className="flex items-center gap-2 px-1 text-sm text-zinc-200 sm:px-0">
-            <span className="relative flex h-1.5 w-1.5">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-badge-warning-foreground opacity-75 motion-reduce:animate-none" />
-              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-badge-warning-foreground" />
-            </span>
-            <span>{t('unsavedChanges')}</span>
-          </div>
+        <ActionBarStatus className="px-xs sm:px-zero">
+          <UnsavedChangesDot />
+          <span>{t('unsavedChanges')}</span>
+        </ActionBarStatus>
 
-          {/* Divider */}
-          <div className="hidden h-4 w-px bg-zinc-700 sm:block" />
+        <ActionBarSeparator />
 
-          {/* Action buttons */}
-          <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={onReset}
-              disabled={isLoading}
-              className="border-zinc-600 bg-transparent text-zinc-300 hover:border-zinc-500 hover:bg-zinc-800 hover:text-white"
-            >
-              {t('cancel')}
-            </Button>
-            <Button
-              type={onSubmit || formId ? 'button' : 'submit'}
-              form={formId}
-              isPending={isLoading}
-              data-keyboard-shortcut-save={isDirty ? '' : undefined}
-              onClick={onSubmit}
-            >
-              {t('save')}
-              <kbd className="hidden font-mono text-[10px] text-current/70 sm:inline">
-                {saveShortcut.label}
-              </kbd>
-            </Button>
-          </div>
-        </div>
-      </div>
+        <ActionBarActions>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onReset}
+            disabled={isLoading}
+            className={cn(
+              'border-primary-foreground/25 bg-transparent text-primary-foreground/80 hover:border-primary-foreground/40 hover:bg-primary-foreground/10 hover:text-primary-foreground',
+              'dark:border-primary-foreground/25 dark:bg-transparent dark:hover:bg-primary-foreground/10',
+              // The back office's outline is a white pill with no border:
+              // on the ink bar it keeps the stroke and lets the ink through.
+              'in-[.theme-lagon]:edge-s in-[.theme-lagon]:bg-transparent in-[.theme-lagon]:hover:bg-primary-foreground/10 in-[.theme-lagon]:active:bg-primary-foreground/10 in-[.theme-lagon]:dark:bg-transparent in-[.theme-lagon]:dark:hover:bg-primary-foreground/10',
+            )}
+          >
+            {t('cancel')}
+          </Button>
+          {/* The bar is the ink itself: the main action is its inverse (a
+              light pill, an ink label), so it never melts into it. */}
+          <Button
+            type={onSubmit || formId ? 'button' : 'submit'}
+            variant="inverse"
+            form={formId}
+            isPending={isLoading}
+            data-keyboard-shortcut-save={isDirty ? '' : undefined}
+            onClick={onSubmit}
+          >
+            {t('save')}
+            <Kbd variant="inline" className="hidden sm:inline">
+              {saveShortcut.label}
+            </Kbd>
+          </Button>
+        </ActionBarActions>
+      </ActionBar>
 
-      {/* Spacer to prevent content from being hidden behind the bar */}
-      {isDirty && reserveSpace && <div className="h-32 sm:h-20" />}
+      {/* Room under the form, so the bar never covers its last field. */}
+      <ActionBarSpacer active={isDirty && reserveSpace} />
 
       {leaveDialog}
     </>

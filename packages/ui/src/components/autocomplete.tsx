@@ -37,7 +37,12 @@ function AutocompleteInput({
       {startAddon && (
         <div
           aria-hidden="true"
-          className="[&_svg]:-mx-0.5 pointer-events-none absolute inset-y-0 start-px z-10 flex items-center ps-[calc(var(--spacing)*3_-_1px)] opacity-80 has-[+[data-size=sm]]:ps-[calc(var(--spacing)*2.5_-_1px)] [&_svg:not([class*='size-'])]:size-4.5 sm:[&_svg:not([class*='size-'])]:size-4"
+          className={cn(
+            "absolute inset-y-0 start-px z-10 flex items-center",
+            "ps-[calc(var(--spacing)*3_-_1px)]",
+            "pointer-events-none opacity-80",
+            "[&_svg]:-mx-xxs has-[+[data-size=sm]]:ps-[calc(var(--spacing)*2.5_-_1px)] [&_svg:not([class*='size-'])]:size-4.5 sm:[&_svg:not([class*='size-'])]:size-4",
+          )}
           data-slot="autocomplete-start-addon"
         >
           {startAddon}
@@ -48,8 +53,8 @@ function AutocompleteInput({
           startAddon &&
             "data-[size=sm]:*:data-[slot=autocomplete-input]:ps-[calc(var(--spacing)*7.5_-_1px)] *:data-[slot=autocomplete-input]:ps-[calc(var(--spacing)*8.5_-_1px)] sm:data-[size=sm]:*:data-[slot=autocomplete-input]:ps-[calc(var(--spacing)*7_-_1px)] sm:*:data-[slot=autocomplete-input]:ps-[calc(var(--spacing)*8_-_1px)]",
           sizeValue === "sm"
-            ? "has-[+[data-slot=autocomplete-trigger],+[data-slot=autocomplete-clear]]:*:data-[slot=autocomplete-input]:pe-6.5"
-            : "has-[+[data-slot=autocomplete-trigger],+[data-slot=autocomplete-clear]]:*:data-[slot=autocomplete-input]:pe-7",
+            ? "has-[+[data-slot=autocomplete-trigger],+[data-slot=autocomplete-clear]]:*:data-[slot=autocomplete-input]:pe-xxl"
+            : "has-[+[data-slot=autocomplete-trigger],+[data-slot=autocomplete-clear]]:*:data-[slot=autocomplete-input]:pe-[calc(var(--space-xxl)*1.25)]",
           className,
         )}
         data-slot="autocomplete-input"
@@ -59,7 +64,16 @@ function AutocompleteInput({
       {showTrigger && (
         <AutocompleteTrigger
           className={cn(
-            "-translate-y-1/2 absolute top-1/2 inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md border border-transparent opacity-80 outline-none transition-colors pointer-coarse:after:absolute pointer-coarse:after:min-h-11 pointer-coarse:after:min-w-11 hover:opacity-100 has-[+[data-slot=autocomplete-clear]]:hidden sm:size-7 [&_svg:not([class*='size-'])]:size-4.5 sm:[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+            "absolute top-1/2 inline-flex size-8 shrink-0 items-center justify-center",
+            "corner-s edge-s",
+            "-translate-y-1/2 cursor-pointer border-transparent opacity-80 outline-none transition-colors",
+            "pointer-coarse:after:absolute pointer-coarse:after:min-h-11 pointer-coarse:after:min-w-11",
+            "hover:opacity-100",
+            "has-[+[data-slot=autocomplete-clear]]:hidden",
+            "sm:size-7",
+            "[&_svg:not([class*='size-'])]:size-4.5",
+            "sm:[&_svg:not([class*='size-'])]:size-4",
+            "[&_svg]:pointer-events-none [&_svg]:shrink-0",
             sizeValue === "sm" ? "end-0" : "end-0.5",
           )}
         >
@@ -69,7 +83,16 @@ function AutocompleteInput({
       {showClear && (
         <AutocompleteClear
           className={cn(
-            "-translate-y-1/2 absolute top-1/2 inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md border border-transparent opacity-80 outline-none transition-colors pointer-coarse:after:absolute pointer-coarse:after:min-h-11 pointer-coarse:after:min-w-11 hover:opacity-100 has-[+[data-slot=autocomplete-clear]]:hidden sm:size-7 [&_svg:not([class*='size-'])]:size-4.5 sm:[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+            "absolute top-1/2 inline-flex size-8 shrink-0 items-center justify-center",
+            "corner-s edge-s",
+            "-translate-y-1/2 cursor-pointer border-transparent opacity-80 outline-none transition-colors",
+            "pointer-coarse:after:absolute pointer-coarse:after:min-h-11 pointer-coarse:after:min-w-11",
+            "hover:opacity-100",
+            "has-[+[data-slot=autocomplete-clear]]:hidden",
+            "sm:size-7",
+            "[&_svg:not([class*='size-'])]:size-4.5",
+            "sm:[&_svg:not([class*='size-'])]:size-4",
+            "[&_svg]:pointer-events-none [&_svg]:shrink-0",
             sizeValue === "sm" ? "end-0" : "end-0.5",
           )}
         >
@@ -163,7 +186,7 @@ function AutocompleteGroup({
 }: AutocompletePrimitive.Group.Props) {
   return (
     <AutocompletePrimitive.Group
-      className={cn("[[role=group]+&]:mt-1.5", className)}
+      className={cn("[[role=group]+&]:mt-s", className)}
       data-slot="autocomplete-group"
       {...props}
     />
@@ -193,7 +216,7 @@ function AutocompleteEmpty({
   return (
     <AutocompletePrimitive.Empty
       className={cn(
-        "not-empty:p-2 text-center text-base text-muted-foreground sm:text-sm",
+        "not-empty:p-m text-center text-body-l text-muted-foreground sm:text-body-m",
         className,
       )}
       data-slot="autocomplete-empty"
@@ -229,7 +252,7 @@ function AutocompleteList({
     <ScrollArea scrollbarGutter scrollFade>
       <AutocompletePrimitive.List
         className={cn(
-          "not-empty:scroll-py-1 not-empty:p-1 in-data-has-overflow-y:pe-3",
+          "not-empty:scroll-py-1 not-empty:p-xs in-data-has-overflow-y:pe-l",
           className,
         )}
         data-slot="autocomplete-list"
@@ -246,7 +269,15 @@ function AutocompleteClear({
   return (
     <AutocompletePrimitive.Clear
       className={cn(
-        "-translate-y-1/2 absolute end-0.5 top-1/2 inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md border border-transparent opacity-80 outline-none transition-[color,background-color,box-shadow,opacity] pointer-coarse:after:absolute pointer-coarse:after:min-h-11 pointer-coarse:after:min-w-11 hover:opacity-100 sm:size-7 [&_svg:not([class*='size-'])]:size-4.5 sm:[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+        "absolute end-0.5 top-1/2 inline-flex size-8 shrink-0 items-center justify-center",
+        "corner-s edge-s",
+        "-translate-y-1/2 cursor-pointer border-transparent opacity-80 outline-none transition-[color,background-color,box-shadow,opacity]",
+        "pointer-coarse:after:absolute pointer-coarse:after:min-h-11 pointer-coarse:after:min-w-11",
+        "hover:opacity-100",
+        "sm:size-7",
+        "[&_svg:not([class*='size-'])]:size-4.5",
+        "sm:[&_svg:not([class*='size-'])]:size-4",
+        "[&_svg]:pointer-events-none [&_svg]:shrink-0",
         className,
       )}
       data-slot="autocomplete-clear"
@@ -264,7 +295,7 @@ function AutocompleteStatus({
   return (
     <AutocompletePrimitive.Status
       className={cn(
-        "px-3 py-2 font-medium text-muted-foreground text-xs empty:m-0 empty:p-0",
+        "px-l py-m font-medium text-muted-foreground text-body-s empty:m-zero empty:p-zero",
         className,
       )}
       data-slot="autocomplete-status"

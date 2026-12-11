@@ -211,7 +211,18 @@ export async function getRevenueTimeSeries(
   store: SalesStore,
   window: SalesWindow,
 ): Promise<RevenueBucket[]> {
-  const { buckets } = window;
+  return getReceiptsByBucket(store, window.buckets);
+}
+
+/**
+ * Receipts per bucket, counted as getReceiptTotals counts them, in one
+ * grouped query. The buckets must follow each other with no gap, so their
+ * sum is getReceiptTotals over the first bucket's start to the last one's end.
+ */
+export async function getReceiptsByBucket(
+  store: SalesStore,
+  buckets: ReadonlyArray<{ start: Date; end: Date }>,
+): Promise<RevenueBucket[]> {
   const series = buckets.map((bucket) => ({
     start: bucket.start,
     end: bucket.end,

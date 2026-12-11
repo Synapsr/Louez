@@ -9,10 +9,11 @@ import { cn } from "@louez/utils";
 export const LIST_CONTROL = "h-11 sm:h-9";
 
 /**
- * The one frame around a list's table (finish A): a hairline, the cards'
- * 12 px corners, the card ground. A table already inside a card needs none.
+ * The one frame around a list's table (finish A): a hairline, the `Card`
+ * radius (`corner-xl`, 16 px), the card ground. A table already inside a card
+ * needs none.
  */
-export const LIST_TABLE_FRAME = "bg-card overflow-hidden rounded-xl border";
+export const LIST_TABLE_FRAME = "bg-card overflow-hidden corner-xl edge-s";
 
 /**
  * The bar above a list, read in two groups: what narrows the list on the
@@ -30,16 +31,16 @@ export const ListToolbar = ({
   end?: ReactNode;
   className?: string;
 }) => (
-  <div className={cn("flex flex-wrap items-center gap-2", className)}>
+  <div className={cn("flex flex-wrap items-center gap-m", className)}>
     {/* Sized to its controls: when the two groups no longer fit side by side,
         the end group drops under, aligned to the end. */}
-    <div className="flex min-w-0 flex-auto flex-wrap items-center gap-2">{children}</div>
+    <div className="flex min-w-0 flex-auto flex-wrap items-center gap-m">{children}</div>
     {/* On a phone the end group takes its own line, under the search. */}
-    {end && <div className="ms-auto flex shrink-0 items-center gap-2 max-sm:basis-full">{end}</div>}
+    {end && <div className="ms-auto flex shrink-0 items-center gap-m max-sm:basis-full">{end}</div>}
   </div>
 );
 
 /** How many rows the list holds, quiet, at the head of the end group. */
 export const ListCount = ({ children }: { children: ReactNode }) => (
-  <span className="text-muted-foreground px-1 text-sm whitespace-nowrap tabular-nums">{children}</span>
+  <span className="text-muted-foreground px-xs text-body-m whitespace-nowrap tabular-nums">{children}</span>
 );

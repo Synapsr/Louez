@@ -8,7 +8,13 @@ import { TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
 
-import { Badge, Button } from "@louez/ui";
+import { Alert, AlertDescription, Badge, Button } from "@louez/ui";
+import {
+  DescriptionDetails,
+  DescriptionItem,
+  DescriptionList,
+  DescriptionTerm,
+} from "@louez/ui/components/description-list";
 import { ClockIcon, ExternalLinkIcon } from "@louez/ui/icons";
 import { cn } from "@louez/utils";
 
@@ -102,10 +108,14 @@ export const ChatApprovalCard = ({ card, onContinue, continued }: ChatApprovalCa
   const done = status === "approved" || status === "completed";
 
   return (
-    <div className="border-border bg-card my-2 max-w-md space-y-3 rounded-xl border p-4">
+    <div className={cn(
+      "max-w-md space-y-l",
+      "my-m corner-l edge-s p-xl",
+      "border-border bg-card",
+    )}>
       {/* The badge goes under the title when the card is too narrow for both. */}
-      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1.5">
-        <p className="grow basis-48 text-sm font-semibold">{t(`title.${card.tool}`)}</p>
+      <div className="flex flex-wrap items-start justify-between gap-x-l gap-y-s">
+        <p className="grow basis-48 text-body-m font-heavy">{t(`title.${card.tool}`)}</p>
         <AnimatePresence initial={false}>
           {status === "pending" && (
             <motion.span
@@ -124,19 +134,22 @@ export const ChatApprovalCard = ({ card, onContinue, continued }: ChatApprovalCa
       </div>
 
       {(amount !== null || card.bookingNumber) && (
-        <dl className="flex flex-wrap gap-x-8 gap-y-2">
+        <DescriptionList
+          layout="stacked"
+          className="flex-row flex-wrap gap-x-[calc(var(--space-xxl)*4/3)] gap-y-m"
+        >
           {amount !== null && Number.isFinite(amount) && (
-            <div>
-              <dt className="text-muted-foreground text-xs">{t("amount")}</dt>
-              <dd className="text-xl font-semibold tabular-nums">
+            <DescriptionItem className="gap-zero">
+              <DescriptionTerm className="text-body-s">{t("amount")}</DescriptionTerm>
+              <DescriptionDetails className="text-body-xl font-heavy tabular-nums">
                 {format.number(amount, { style: "currency", currency })}
-              </dd>
-            </div>
+              </DescriptionDetails>
+            </DescriptionItem>
           )}
           {card.bookingNumber && (
-            <div className="min-w-0">
-              <dt className="text-muted-foreground text-xs">{t("booking")}</dt>
-              <dd className="truncate pt-1 text-sm font-medium">
+            <DescriptionItem className="min-w-0 gap-zero">
+              <DescriptionTerm className="text-body-s">{t("booking")}</DescriptionTerm>
+              <DescriptionDetails className="truncate pt-xs font-medium">
                 {reservationId ? (
                   <Link
                     href={`/dashboard/reservations/${encodeURIComponent(reservationId)}`}
@@ -147,13 +160,13 @@ export const ChatApprovalCard = ({ card, onContinue, continued }: ChatApprovalCa
                 ) : (
                   <bdi>#{card.bookingNumber.replace(/^#/, "")}</bdi>
                 )}
-              </dd>
-            </div>
+              </DescriptionDetails>
+            </DescriptionItem>
           )}
-        </dl>
+        </DescriptionList>
       )}
 
-      <p className="text-muted-foreground text-xs wrap-break-word">
+      <p className="text-muted-foreground text-body-s wrap-break-word">
         <bdi>{card.summary}</bdi>
       </p>
 
@@ -161,16 +174,16 @@ export const ChatApprovalCard = ({ card, onContinue, continued }: ChatApprovalCa
         {status === "pending" ? (
           <motion.div
             key="pending"
-            className="space-y-3"
+            className="space-y-l"
             exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
             transition={{ duration: 0.15 }}
           >
             {/* The approval page's own warning, word for word. */}
-            <p className="bg-warning/8 flex items-start gap-2 rounded-lg px-3 py-2 text-xs">
-              <TriangleAlert aria-hidden className="text-badge-warning-foreground mt-px size-3.5 shrink-0" />
-              {tStake("money")}
-            </p>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <Alert variant="warning" role="note">
+              <TriangleAlert aria-hidden />
+              <AlertDescription>{tStake("money")}</AlertDescription>
+            </Alert>
+            <div className="flex flex-wrap items-center gap-x-l gap-y-m">
               <Button
                 render={
                   <a
@@ -183,10 +196,10 @@ export const ChatApprovalCard = ({ card, onContinue, continued }: ChatApprovalCa
                 {t("open")}
                 <ExternalLinkIcon data-slot="icon" />
               </Button>
-              <span className="text-muted-foreground text-xs">{tChat("opensInNewTab")}</span>
+              <span className="text-muted-foreground text-body-s">{tChat("opensInNewTab")}</span>
             </div>
             {card.expiresAt && (
-              <p className="text-muted-foreground inline-flex items-center gap-1 text-xs">
+              <p className="text-muted-foreground inline-flex items-center gap-xs text-body-s">
                 <ClockIcon aria-hidden className="size-3.5" />
                 {t("expires", {
                   when: format.dateTime(card.expiresAt, {
@@ -200,7 +213,7 @@ export const ChatApprovalCard = ({ card, onContinue, continued }: ChatApprovalCa
         ) : (
           <motion.div
             key={status}
-            className="flex flex-wrap items-center justify-between gap-2"
+            className="flex flex-wrap items-center justify-between gap-m"
             initial={reducedMotion ? false : { opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.2, ease: "easeOut" }}
@@ -208,8 +221,8 @@ export const ChatApprovalCard = ({ card, onContinue, continued }: ChatApprovalCa
             <p
               role="status"
               className={cn(
-                "inline-flex items-center gap-1.5 text-sm",
-                status === "completed" && "text-badge-success-foreground font-medium",
+                "inline-flex items-center gap-s text-body-m",
+                status === "completed" && "text-reservation-confirmed-text font-medium",
               )}
             >
               {done && <DrawnCheck animate={!reducedMotion} />}

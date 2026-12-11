@@ -10,6 +10,7 @@ import { db, reservations } from "@louez/db";
 import { Button } from "@louez/ui";
 
 import { OutcomeHeader } from "@/components/storefront/ui/outcome-header";
+import { Price } from "@/components/storefront/ui/price";
 import { SectionHeader } from "@/components/storefront/ui/section-header";
 import { StorefrontLink } from "@/components/storefront/ui/storefront-link";
 import { StorefrontSection } from "@/components/storefront/ui/storefront-section";
@@ -127,13 +128,13 @@ const TestPaymentPage = async ({ params, searchParams }: TestPaymentPageProps) =
         title={t("title")}
         description={t("reservation", { number: reservation.number })}
       />
-      <div className="flex flex-col gap-4 rounded-2xl bg-card p-4 shadow-card sm:p-6">
-        <div className="flex flex-col items-center gap-1 rounded-2xl bg-muted p-4 text-center">
-          <span className="text-xs text-muted-foreground">{t("amountDue")}</span>
-          <span className="text-3xl font-semibold tabular-nums">{formatMoney(amount)}</span>
+      <div className="flex flex-col gap-xl corner-xl bg-card p-xl shadow-card sm:p-xxl">
+        <div className="flex flex-col items-center gap-xs corner-xl bg-muted p-xl text-center">
+          <span className="text-body-s text-muted-foreground">{t("amountDue")}</span>
+          <Price amount={amount} currency={currency} size="xl" />
         </div>
         {deposit > 0 ? (
-          <p className="flex justify-between gap-3 text-sm">
+          <p className="flex justify-between gap-l text-body-m">
             <span>
               {t("deposit")}{" "}
               <span className="text-muted-foreground">
@@ -143,7 +144,7 @@ const TestPaymentPage = async ({ params, searchParams }: TestPaymentPageProps) =
             <span className="tabular-nums">{formatMoney(deposit)}</span>
           </p>
         ) : null}
-        <p className="text-pretty text-sm text-muted-foreground">{t("description")}</p>
+        <p className="text-pretty text-body-m text-muted-foreground">{t("description")}</p>
         <SimulatePaymentButton
           slug={store.slug}
           reservationId={reservation.id}

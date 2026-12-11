@@ -46,7 +46,10 @@ export const CartPeriodSummary = ({ period, className }: CartPeriodSummaryProps)
   return (
     <div
       className={cn(
-        "flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-2xl bg-muted px-4 py-3 text-sm",
+        "flex flex-wrap items-baseline justify-between gap-x-l gap-y-xs",
+        "corner-xl px-xl py-l",
+        "text-body-m",
+        "bg-muted",
         className,
       )}
       data-slot="cart-period-summary"

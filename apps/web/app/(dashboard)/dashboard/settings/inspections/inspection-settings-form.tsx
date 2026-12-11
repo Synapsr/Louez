@@ -11,6 +11,7 @@ import {
   InputGroupText,
   toastManager,
 } from "@louez/ui";
+import { FieldError } from "@louez/ui/components/field";
 import { useStore } from "@tanstack/react-form";
 
 import { FloatingSaveBar } from "@/components/dashboard/floating-save-bar";
@@ -96,7 +97,7 @@ export function InspectionSettingsForm({ store, readOnly = false }: InspectionSe
   return (
     <form.AppForm>
       <form.Form
-        className="space-y-4 sm:space-y-6"
+        className="space-y-xl sm:space-y-xxl"
         {...(readOnly
           ? {
               onSubmit: (event: FormEvent<HTMLFormElement>) => {
@@ -193,9 +194,7 @@ export function InspectionSettingsForm({ store, readOnly = false }: InspectionSe
                   }
                 >
                   {field.state.meta.errors.length > 0 && (
-                    <p className="text-destructive text-sm">
-                      {getFieldError(field.state.meta.errors[0])}
-                    </p>
+                    <FieldError>{getFieldError(field.state.meta.errors[0])}</FieldError>
                   )}
                 </SettingsRow>
               )}

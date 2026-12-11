@@ -16,6 +16,8 @@ interface ConnectAgentDevelopersProps {
   oauthAvailable: boolean;
   /** Opens the panel at first: on an instance without OAuth, it is the only way in. */
   defaultOpen?: boolean;
+  /** A hairline above, on the settings page. The dialog leaves it out: the link sits quietly under the choices. */
+  divider?: boolean;
 }
 
 /**
@@ -26,12 +28,13 @@ export const ConnectAgentDevelopers = ({
   mcpUrl,
   oauthAvailable,
   defaultOpen = false,
+  divider = true,
 }: ConnectAgentDevelopersProps) => {
   const t = useTranslations("agentConnections.guide");
   const command = claudeCodeCommand(mcpUrl);
   return (
-    <Collapsible defaultOpen={defaultOpen} className="border-t pt-3">
-      <CollapsibleTrigger className="group text-muted-foreground hover:text-foreground focus-visible:ring-ring flex items-center gap-1.5 rounded-md text-sm font-medium outline-none focus-visible:ring-2">
+    <Collapsible defaultOpen={defaultOpen} className={divider ? "edge-t-s pt-l" : undefined}>
+      <CollapsibleTrigger className="group text-muted-foreground hover:text-foreground focus-visible:ring-ring flex items-center gap-s corner-s text-body-m font-medium outline-none focus-visible:ring-2">
         {t("developers.toggle")}
         <ChevronDown
           aria-hidden="true"
@@ -39,9 +42,9 @@ export const ConnectAgentDevelopers = ({
         />
       </CollapsibleTrigger>
       <CollapsiblePanel className="motion-reduce:transition-none">
-        <div className="text-muted-foreground space-y-4 pt-3 text-sm">
+        <div className="text-muted-foreground space-y-xl pt-l text-body-m">
           <p>{t(oauthAvailable ? "developers.server" : "developers.serverWithoutOAuth")}</p>
-          <div className="space-y-1">
+          <div className="space-y-xs">
             <p className="text-foreground font-medium">{t("developers.apiKeyTitle")}</p>
             <p>{t("developers.apiKeyDescription")}</p>
             <Link
@@ -54,10 +57,10 @@ export const ConnectAgentDevelopers = ({
           {/* Code tools sign in through OAuth too: without it, only API keys work. */}
           {oauthAvailable && (
             <>
-              <div className="space-y-1">
+              <div className="space-y-xs">
                 <p className="text-foreground font-medium">Claude Code</p>
-                <div className="bg-muted/50 flex items-center gap-2 rounded-lg border p-1 ps-3">
-                  <code className="min-w-0 flex-1 truncate font-mono text-xs">{command}</code>
+                <div className="bg-muted flex items-center gap-m corner-m edge-s p-xs ps-l">
+                  <code className="min-w-0 flex-1 truncate font-data text-body-s">{command}</code>
                   <CopyButton
                     value={command}
                     label={t("copy")}
@@ -68,9 +71,9 @@ export const ConnectAgentDevelopers = ({
                   />
                 </div>
               </div>
-              <div className="space-y-2">
+              <div className="space-y-m">
                 <p className="text-foreground font-medium">{t("developers.editorsTitle")}</p>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-m">
                   <Button
                     variant="outline"
                     size="sm"

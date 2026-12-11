@@ -7,7 +7,25 @@ import type { OnlineStoreDevice } from "../online-store.constants";
  * rather than ink: the sketch should read as a quiet miniature, not as a
  * page of black lines.
  */
-export const SKETCH_PALETTE = {
+export type SketchMode = "light" | "dark";
+
+/** The classes the sketch paints with in one store mode. */
+export interface SketchPalette {
+  page: string;
+  chrome: string;
+  line: string;
+  band: string;
+  surface: string;
+  ink: string;
+  inkSoft: string;
+  text: string;
+  textSoft: string;
+  fill: string;
+  fillSoft: string;
+  icon: string;
+}
+
+export const SKETCH_PALETTE: Record<SketchMode, SketchPalette> = {
   light: {
     page: "bg-white text-zinc-900",
     chrome: "bg-zinc-50 text-zinc-400 border-zinc-200/70",
@@ -36,9 +54,7 @@ export const SKETCH_PALETTE = {
     fillSoft: "bg-zinc-900",
     icon: "text-zinc-600",
   },
-} as const;
-
-export type SketchPalette = (typeof SKETCH_PALETTE)[keyof typeof SKETCH_PALETTE];
+};
 
 /** Page transition and layout moves share one curve; zero under reduced motion. */
 export const SKETCH_TRANSITION = { duration: 0.24, ease: [0.22, 1, 0.36, 1] as const };

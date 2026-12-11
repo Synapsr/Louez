@@ -42,7 +42,7 @@ export const OperationApprovalDone = ({
     <HandoffCard title={t(`done.${state}.title`)}>
       <div className="w-full">
         {approval.display && (
-          <div className="mb-4">
+          <div className="mb-xl">
             <ApprovalDisplay
               display={approval.display}
               timeZone={approval.store.timeZone}
@@ -51,24 +51,24 @@ export const OperationApprovalDone = ({
           </div>
         )}
         <HandoffDisclosure label={t("details")}>
-          <p className="text-muted-foreground text-sm">{t(`done.${state}.description`, { when })}</p>
+          <p className="text-muted-foreground text-body-m">{t(`done.${state}.description`, { when })}</p>
           {approval.preview && (
-            <section className="space-y-1">
-              <h2 className="text-muted-foreground text-xs font-medium">{t("done.request")}</h2>
-              <p className="text-muted-foreground text-sm wrap-break-word">{approval.store.name}</p>
+            <section className="space-y-xs">
+              <h2 className="text-muted-foreground text-body-s font-medium">{t("done.request")}</h2>
+              <p className="text-muted-foreground text-body-m wrap-break-word">{approval.store.name}</p>
               {approval.display && (
-                <h3 className="text-muted-foreground text-xs font-medium">{t("display.told")}</h3>
+                <h3 className="text-muted-foreground text-body-s font-medium">{t("display.told")}</h3>
               )}
               <ApprovalPreviewSummary preview={approval.preview} />
               {approval.preview.truncated && (
-                <p className="text-muted-foreground text-xs">{t("done.shortened")}</p>
+                <p className="text-muted-foreground text-body-s">{t("done.shortened")}</p>
               )}
             </section>
           )}
           {words && (
-            <section className="space-y-1">
-              <h2 className="text-muted-foreground text-xs font-medium">{t("done.yourWords")}</h2>
-              <p className="text-sm whitespace-pre-line wrap-break-word">{words}</p>
+            <section className="space-y-xs">
+              <h2 className="text-muted-foreground text-body-s font-medium">{t("done.yourWords")}</h2>
+              <p className="text-body-m whitespace-pre-line wrap-break-word">{words}</p>
             </section>
           )}
         </HandoffDisclosure>

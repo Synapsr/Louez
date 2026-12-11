@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { CircleCheck, Loader2 } from "lucide-react";
+import { CircleCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import {
@@ -12,7 +12,6 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
-  AlertDialogIcon,
   AlertDialogTitle,
   AlertDialogTrigger,
   Button,
@@ -36,15 +35,11 @@ export const NeedsALookHandleDialog = ({
 
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
-      <AlertDialogTrigger render={<Button variant="outline" size="sm" disabled={pending} />}>
-        {pending && <Loader2 className="me-2 size-4 animate-spin" aria-hidden="true" />}
+      <AlertDialogTrigger render={<Button variant="outline" size="sm" isPending={pending} />}>
         {t("markHandled")}
       </AlertDialogTrigger>
       <AlertDialogContent>
-        <AlertDialogHeader sky="blue">
-          <AlertDialogIcon tone="success">
-            <CircleCheck />
-          </AlertDialogIcon>
+        <AlertDialogHeader sky="lagon" layout="hero" heroKey={<CircleCheck />}>
           <AlertDialogTitle>{t("confirm.title")}</AlertDialogTitle>
           <AlertDialogDescription>
             {t("confirm.description")}

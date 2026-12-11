@@ -4,17 +4,18 @@ import { useRef } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import {
+  Alert,
+  AlertDescription,
   Button,
   Dialog,
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
 } from "@louez/ui";
-import { CheckIcon, FingerprintIcon, ShieldCheckIcon } from "@louez/ui/icons";
+import { CheckIcon, FingerprintIcon, ShieldCheckIcon, TriangleAlertIcon } from "@louez/ui/icons";
 import { passkeyMutations } from "@/lib/queries/passkey.queries";
 import { PasskeyReauthenticate } from "./passkey-reauthenticate";
 import { passkeyErrorKey } from "./util.passkey-errors";
@@ -48,8 +49,11 @@ export const PasskeySetupDialog = ({ open, email, onClose }: PasskeySetupDialogP
         initialFocus={actionRef}
         showCloseButton={!mutation.isPending}
       >
-        <DialogHeader sky="blue">
-          <DialogIcon>{mutation.isSuccess ? <CheckIcon /> : <FingerprintIcon />}</DialogIcon>
+        <DialogHeader
+          sky="lagon"
+          layout="hero"
+          heroKey={mutation.isSuccess ? <CheckIcon /> : <FingerprintIcon />}
+        >
           <DialogTitle>
             {t(mutation.isSuccess ? "setup.successTitle" : "setup.title")}
           </DialogTitle>
@@ -57,21 +61,22 @@ export const PasskeySetupDialog = ({ open, email, onClose }: PasskeySetupDialogP
             {t(mutation.isSuccess ? "setup.successDescription" : "setup.description")}
           </DialogDescription>
         </DialogHeader>
-        <DialogPanel className="space-y-4">
-          <div className="bg-muted/60 rounded-xl px-4 py-3 text-center">
-            <p className="text-muted-foreground mb-1 text-xs">{t("setup.account")}</p>
-            <p className="text-sm font-medium break-all">{email}</p>
+        <DialogPanel className="space-y-xl">
+          <div className="bg-muted corner-l px-xl py-l text-center">
+            <p className="text-muted-foreground mb-xs text-body-s">{t("setup.account")}</p>
+            <p className="text-body-m font-medium break-all">{email}</p>
           </div>
           {!mutation.isSuccess && (
-            <p className="text-muted-foreground flex gap-2.5 text-pretty text-sm leading-relaxed">
-              <ShieldCheckIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+            <p className="text-muted-foreground flex gap-l text-pretty text-body-m">
+              <ShieldCheckIcon className="mt-xxs size-4 shrink-0" aria-hidden="true" />
               {t("setup.privacy")}
             </p>
           )}
           {errorKey && (
-            <p className="text-destructive text-sm" role="alert">
-              {t(errorKey)}
-            </p>
+            <Alert variant="error">
+              <TriangleAlertIcon />
+              <AlertDescription>{t(errorKey)}</AlertDescription>
+            </Alert>
           )}
           {errorKey === "errors.reauthenticate" && <PasskeyReauthenticate />}
         </DialogPanel>

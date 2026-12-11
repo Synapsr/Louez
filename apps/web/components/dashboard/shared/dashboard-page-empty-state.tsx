@@ -1,5 +1,13 @@
 import type { ComponentProps, ReactNode } from "react";
 
+import {
+  EmptyState,
+  EmptyStateActions,
+  EmptyStateContent,
+  EmptyStateDescription,
+  EmptyStateMedia,
+  EmptyStateTitle,
+} from "@louez/ui/components/empty-state";
 import { cn } from "@louez/utils";
 
 import { GlassIllustration } from "./glass-illustration";
@@ -29,26 +37,42 @@ export const DashboardPageEmptyState = ({
   tip,
   className,
 }: DashboardPageEmptyStateProps) => (
-  <section
+  <EmptyState
+    size="page"
+    render={<section />}
     className={cn(
-      "flex flex-col items-center justify-center gap-7 px-4 py-12 text-center sm:py-16",
+      "gap-[calc(var(--space-xxl)*1.25)] sm:py-[calc(var(--space-xxl)*8/3)]",
       className,
     )}
   >
-    <GlassIllustration {...illustration} size="sm" />
-    <div className="animate-enter flex max-w-md flex-col items-center gap-2 [animation-delay:80ms]">
-      <h2 className="text-xl font-extrabold tracking-tight text-balance sm:text-2xl">{title}</h2>
-      <p className="text-muted-foreground text-sm text-balance sm:text-base">{description}</p>
-    </div>
+    <EmptyStateMedia>
+      <GlassIllustration {...illustration} size="sm" />
+    </EmptyStateMedia>
+    <EmptyStateContent className="animate-enter flex max-w-md flex-col items-center gap-m space-y-zero [animation-delay:80ms]">
+      <EmptyStateTitle
+        render={<h2 />}
+        className="text-body-xl font-heavy text-balance sm:text-body-xxl"
+      >
+        {title}
+      </EmptyStateTitle>
+      <EmptyStateDescription className="sm:text-body-l">{description}</EmptyStateDescription>
+    </EmptyStateContent>
     {actions && (
-      <div className="animate-enter flex flex-wrap items-center justify-center gap-2 [animation-delay:120ms]">
+      <EmptyStateActions className="animate-enter [animation-delay:120ms]">
         {actions}
-      </div>
+      </EmptyStateActions>
     )}
     {tip && (
-      <div className="animate-enter bg-muted text-muted-foreground w-full max-w-lg rounded-[14px] px-4 py-3 text-left text-sm shadow-[inset_0_0_0_1px_var(--color-border)] [animation-delay:160ms]">
+      <div
+        className={cn(
+          "w-full max-w-lg [animation-delay:160ms]",
+          "corner-xl px-xl py-l",
+          "text-left text-body-m",
+          "animate-enter bg-muted text-muted-foreground shadow-card",
+        )}
+      >
         {tip}
       </div>
     )}
-  </section>
+  </EmptyState>
 );

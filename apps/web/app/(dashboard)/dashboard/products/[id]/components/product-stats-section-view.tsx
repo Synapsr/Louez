@@ -4,8 +4,17 @@ import { useTranslations } from "next-intl";
 
 import { BarChart3, Boxes, CalendarRange, Euro } from "lucide-react";
 
+import {
+  DescriptionDetails,
+  DescriptionItem,
+  DescriptionList,
+  DescriptionTerm,
+} from "@louez/ui/components/description-list";
 import { formatCurrency } from "@louez/utils";
 import type { StockKind } from "@louez/types";
+
+import { DashboardStatCard } from "@/components/dashboard/shared/dashboard-stat-card";
+import { DashboardTrendBadge } from "@/components/dashboard/shared/dashboard-trend-badge";
 
 import type {
   ProductInventoryDetail,
@@ -13,7 +22,6 @@ import type {
   ProductRevenueStats,
   ProductUtilizationRate,
 } from "../queries";
-import { ProductStatCard, TrendPill } from "./product-stat-card";
 import { getTrackedStock } from "./util.product-stock";
 
 export interface ProductStatsSectionProps {
@@ -70,7 +78,14 @@ export const ProductStatsSectionView = ({
         key: "revenue",
         label: t("revenue"),
         value: formatCurrency(revenueStats.allTimeRevenue, currency),
-        detail: revenueTrend ? <TrendPill {...revenueTrend} /> : null,
+        detail: revenueTrend ? (
+          <span className="inline-flex flex-wrap items-center gap-x-s gap-y-xs">
+            <DashboardTrendBadge trend={revenueTrend.value} />
+            {revenueTrend.label && (
+              <span className="text-muted-foreground text-body-s">{revenueTrend.label}</span>
+            )}
+          </span>
+        ) : null,
       },
       {
         key: "reservations",
@@ -100,34 +115,38 @@ export const ProductStatsSectionView = ({
       // the widest label (~35rem), columns of one width (the widest figure's)
       // with a rule between them: the four read as one row, whatever their
       // lengths. Narrower (a phone, a tablet with the sidebar open), two by two.
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-3 @min-[35rem]/figures:inline-grid @min-[35rem]/figures:auto-cols-fr @min-[35rem]/figures:grid-flow-col @min-[35rem]/figures:grid-cols-none @min-[35rem]/figures:gap-x-0">
+      <DescriptionList
+        layout="grid"
+        className="grid-cols-2 @min-[35rem]/figures:inline-grid @min-[35rem]/figures:auto-cols-fr @min-[35rem]/figures:grid-flow-col @min-[35rem]/figures:grid-cols-none @min-[35rem]/figures:gap-x-zero"
+      >
         {figures.map((figure) => (
-          <div
+          <DescriptionItem
             key={figure.key}
-            className="min-w-0 @min-[35rem]/figures:border-l @min-[35rem]/figures:px-5 @min-[35rem]/figures:first:border-l-0 @min-[35rem]/figures:first:ps-0"
+            className="min-w-0 @min-[35rem]/figures:edge-l-s @min-[35rem]/figures:px-xxl @min-[35rem]/figures:first:edge-l-none @min-[35rem]/figures:first:ps-zero"
           >
-            <dt className="text-muted-foreground text-xs whitespace-nowrap">{figure.label}</dt>
-            <dd className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
-              <span className="text-base font-bold tabular-nums">{figure.value}</span>
+            <DescriptionTerm className="text-body-s whitespace-nowrap">{figure.label}</DescriptionTerm>
+            <DescriptionDetails className="flex flex-wrap items-baseline gap-x-s gap-y-xxs">
+              <span className="text-body-l font-heavy tabular-nums">{figure.value}</span>
               {figure.detail ? (
-                <span className="text-muted-foreground text-xs">{figure.detail}</span>
+                <span className="text-muted-foreground text-body-s">{figure.detail}</span>
               ) : null}
-            </dd>
-          </div>
+            </DescriptionDetails>
+          </DescriptionItem>
         ))}
-      </dl>
+      </DescriptionList>
     );
   }
 
   return (
-    <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-      <ProductStatCard
+    <div className="grid grid-cols-2 gap-l sm:gap-xl lg:grid-cols-4">
+      <DashboardStatCard
         title={t("revenue")}
         value={formatCurrency(revenueStats.allTimeRevenue, currency)}
         icon={Euro}
-        trend={revenueTrend}
+        trend={revenueTrend?.value}
+        subtitle={revenueTrend?.label}
       />
-      <ProductStatCard
+      <DashboardStatCard
         title={t("reservations")}
         value={revenueStats.reservationCount}
         subtitle={t("reservationsSubtitle", {
@@ -136,13 +155,13 @@ export const ProductStatsSectionView = ({
         })}
         icon={CalendarRange}
       />
-      <ProductStatCard
+      <DashboardStatCard
         title={t("utilization")}
         value={utilization ? `${Math.round(utilization.rate * 100)}%` : t("notApplicable")}
         subtitle={utilization ? t("utilizationSubtitle") : t("notTrackedSubtitle")}
         icon={BarChart3}
       />
-      <ProductStatCard
+      <DashboardStatCard
         title={t("stock")}
         value={stockValue}
         subtitle={trackedStock ? t("unitsInService") : undefined}

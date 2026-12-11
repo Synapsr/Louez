@@ -7,7 +7,7 @@ import {
   salesStore,
   type SalesStore,
 } from "@louez/api/services/sales-analytics";
-import { db, excludeTestReservations, reservations, users } from "@louez/db";
+import { db, excludeTestReservations, reservations, storeLocations, users } from "@louez/db";
 import type { StoreSettings } from "@louez/types";
 import { and, asc, count, eq, gte, inArray, lt, or } from "drizzle-orm";
 import { env } from "@/env";
@@ -40,6 +40,8 @@ import {
 import { getMcpEndpoint } from "@/lib/agent-connections/mcp-endpoint";
 import { getIntendedReservationMode, isStripeChargeable } from "@/lib/reservation-mode";
 import { REEENT_SIGNUP_ORIGIN } from "@/lib/utils/signup-origin";
+import { readHomeCardPreviews, type HomeCardPreview } from "@/components/dev/home-card-preview";
+import { HomeCardPreviewCards } from "@/components/dev/home-card-preview-card";
 import {
   HomeNextStep,
   HomeView,
@@ -47,7 +49,7 @@ import {
   TEST_RESERVATION_NOTICE_ID,
   canClaimLaunchSeat,
   isEstablishedStore,
-  pickHomeNextStep,
+  pickHomeNextSteps,
   shouldOfferAgentAssistant,
   type HomeCalendarDay,
   type HomeNextActivity,
@@ -122,6 +124,20 @@ async function getTodaysReturnsList(storeId: string, day: StoreDay) {
   // Same reading on the way back: still `ongoing` past its return time means
   // the gear is not back yet.
   return rows.map((row) => ({ ...row, isOverdue: row.endDate < day.now }));
+}
+
+/**
+ * The store offers more than its own address to pick up and return (the
+ * checkout's choice of places, `multiLocationEnabled`, with at least one
+ * other active place): the agenda then says where each row happens.
+ */
+async function hasSeveralPlaces(storeId: string, multiLocationEnabled: boolean) {
+  if (!multiLocationEnabled) return false;
+  const [row] = await db
+    .select({ count: count() })
+    .from(storeLocations)
+    .where(and(eq(storeLocations.storeId, storeId), eq(storeLocations.isActive, true)));
+  return (row?.count ?? 0) > 0;
 }
 
 /** Hand-overs and returns recorded today, late or on time: the day's done work. */
@@ -347,6 +363,8 @@ interface DashboardContentProps {
   sales: SalesStore;
   storeSlug: string;
   storeName: string;
+  /** Its favicon, else its logo: the mark beside its address on the home. */
+  storeIconUrl: string | null;
   firstName: string;
   day: StoreDay;
   isFromReeent: boolean;
@@ -363,6 +381,10 @@ interface DashboardContentProps {
   isStoreOwner: boolean;
   /** A demo store (lib/demo): no marketplace seat nor agent to offer. */
   isDemoStore: boolean;
+  /** Development only: the next step cards `?carte=` forces (components/dev/home-card-preview.ts). */
+  cardPreviews: HomeCardPreview[] | null;
+  /** The checkout offers a choice of pickup and return places. */
+  multiLocationEnabled: boolean;
 }
 
 async function DashboardContent({
@@ -370,6 +392,7 @@ async function DashboardContent({
   sales,
   storeSlug,
   storeName,
+  storeIconUrl,
   firstName,
   day,
   isFromReeent,
@@ -382,6 +405,8 @@ async function DashboardContent({
   visibility,
   isStoreOwner,
   isDemoStore,
+  cardPreviews,
+  multiLocationEnabled,
 }: DashboardContentProps) {
   const [
     metrics,
@@ -393,6 +418,7 @@ async function DashboardContent({
     hasAgentConnection,
     allTimeReceipts,
     launchCohort,
+    showPlaces,
   ] = await Promise.all([
     getStoreMetrics(sales, day),
     getTodaysDeparturesList(storeId, day),
@@ -404,6 +430,7 @@ async function DashboardContent({
     // A rental payment received makes the store established (isEstablishedStore).
     getReceiptTotals(sales, { end: day.now }),
     getLaunchCohort(storeId),
+    hasSeveralPlaces(storeId, multiLocationEnabled),
   ]);
   const pending = pendingList.rows;
   const hasPending = pending.length > 0 || pendingList.pastCount > 0;
@@ -448,11 +475,15 @@ async function DashboardContent({
       remainingSeats: launchCohort.remaining,
       dismissedNoticeIds,
     });
-  // One guidance card at a time (docs/product/accueil-prochaine-etape.md).
-  const nextStep = pickHomeNextStep({
+  // Until the first request, the requests card walks the store to its first product.
+  const firstDayPathShown = showRequests && firstDay !== null;
+  // Two guidance cards at most, side by side, or a featured one alone
+  // (docs/product/accueil-prochaine-etape.md).
+  const nextSteps = pickHomeNextSteps({
     dismissedNoticeIds,
     reeentAwaitsStripe: isFromReeent && onlinePaymentsStep === "todo",
     hasActiveProduct: launchChecklist.catalog.hasActiveProduct,
+    firstProductOnRequestsCard: firstDayPathShown,
     established: isEstablishedStore({ ...metrics, allTimeRevenue: allTimeReceipts.revenue }),
     hasRealReservation: launchChecklist.milestones?.firstReservation ?? false,
     testReservationStatus: testReservation?.reservation?.status ?? null,
@@ -465,6 +496,15 @@ async function DashboardContent({
   const week = isNew ? emptyWeek(day) : await getWeekCalendar(storeId, day, todayCounts);
   // Today's empty state names it, and so does any quiet day picked in the week.
   const nextActivity = isNew ? null : await getNextActivity(storeId, day, week);
+  const nextStepProps = {
+    storeId,
+    paymentsSetup,
+    reeentUrl: env.MARKETPLACE_URL ?? null,
+    assistant,
+    testReservation,
+    visibility,
+    launchOfferSeats: launchSeatOpen && launchCohort ? launchCohort.remaining : null,
+  };
 
   return (
     <>
@@ -476,6 +516,7 @@ async function DashboardContent({
         metrics={metrics}
         storeSlug={storeSlug}
         storeName={storeName}
+        storeIconUrl={storeIconUrl}
         showRequests={showRequests}
         pending={pending}
         pastPendingCount={pendingList.pastCount}
@@ -489,20 +530,19 @@ async function DashboardContent({
         paymentsSetup={paymentsSetup}
         isFromReeent={isFromReeent}
         nextStep={
-          <HomeNextStep
-            choice={nextStep}
-            storeId={storeId}
-            paymentsSetup={paymentsSetup}
-            reeentUrl={env.MARKETPLACE_URL ?? null}
-            firstDayPathShown={showRequests && firstDay !== null}
-            assistant={assistant}
-            testReservation={testReservation}
-            visibility={visibility}
-            launchOfferSeats={launchSeatOpen && launchCohort ? launchCohort.remaining : null}
-          />
+          cardPreviews ? (
+            <HomeCardPreviewCards
+              previews={cardPreviews}
+              launchCohortRemaining={launchCohort?.remaining ?? null}
+              {...nextStepProps}
+            />
+          ) : (
+            <HomeNextStep choice={nextSteps} {...nextStepProps} />
+          )
         }
         today={day.todayStart}
         now={day.now}
+        showPlaces={showPlaces}
       />
     </>
   );
@@ -512,7 +552,11 @@ async function DashboardContent({
 // Main Page Component
 // =============================================================================
 
-export default async function DashboardHomePage() {
+export default async function DashboardHomePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ carte?: string | string[] }>;
+}) {
   const store = await getCurrentStore();
   if (!store) return null;
 
@@ -559,6 +603,7 @@ export default async function DashboardHomePage() {
       sales={salesStore(store)}
       storeSlug={store.slug}
       storeName={store.name}
+      storeIconUrl={store.faviconUrl || store.logoUrl || null}
       firstName={firstName}
       day={getStoreDay(new Date(), settings?.timezone)}
       isFromReeent={store.signupOrigin === REEENT_SIGNUP_ORIGIN}
@@ -571,6 +616,8 @@ export default async function DashboardHomePage() {
       visibility={visibility}
       isStoreOwner={store.role === "owner"}
       isDemoStore={Boolean(store.demoVertical)}
+      cardPreviews={readHomeCardPreviews((await searchParams).carte)}
+      multiLocationEnabled={Boolean(settings?.delivery?.multiLocationEnabled)}
     />
   );
 }

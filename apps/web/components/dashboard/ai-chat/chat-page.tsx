@@ -118,13 +118,17 @@ export const ChatPage = ({ access, advisorDiscovery, voiceDiscovery }: ChatPageP
       //   md+    — 3.5rem header + 1rem SidebarInset m-2
       // svh, not dvh: the shell root is h-svh, so dvh would overflow it on
       // mobile browsers whose URL bar collapses.
-      className="-mx-4 -mt-4 -mb-2 flex h-[calc(100svh-3.5rem-var(--dashboard-tabbar-h,0px))] overflow-hidden sm:-mx-6 md:-mt-6 md:-mb-6 md:h-[calc(100svh-4.5rem)] lg:-mx-8"
+      className={cn(
+        "flex h-[calc(100svh-3.5rem-var(--dashboard-tabbar-h,0px))] overflow-hidden",
+        "-mx-xl -mt-xl -mb-m",
+        "sm:-mx-xxl md:-mt-xxl md:-mb-xxl md:h-[calc(100svh-4.5rem)] lg:-mx-[calc(var(--space-xxl)*4/3)]",
+      )}
     >
       {/* Desktop history rail */}
       {railOpen && (
         <div
           id="ai-chat-history-rail"
-          className="bg-muted/30 hidden w-64 shrink-0 border-r lg:block xl:w-72"
+          className="bg-muted hidden w-64 shrink-0 edge-r-s lg:block xl:w-72"
         >
           <ChatHistory
             ref={historyRef}
@@ -140,7 +144,7 @@ export const ChatPage = ({ access, advisorDiscovery, voiceDiscovery }: ChatPageP
       {/* Mobile history sheet */}
       <Sheet open={mobileHistoryOpen} onOpenChange={setMobileHistoryOpen}>
         <SheetPopup side="left" className="w-80 max-w-[85vw]">
-          <SheetTitle className="border-b px-4 py-3.5 text-sm font-medium">
+          <SheetTitle className="edge-b-s px-xl py-xl text-body-m font-medium">
             {t("history.title")}
           </SheetTitle>
           <ChatHistory
@@ -159,11 +163,11 @@ export const ChatPage = ({ access, advisorDiscovery, voiceDiscovery }: ChatPageP
         {/* Title line: the history (a sheet on phones, the rail folding away
             on desktop), the open conversation and when it was last active,
             and a new conversation where the rail does not offer one. */}
-        <div className="flex h-12 shrink-0 items-center gap-2 border-b px-2.5 lg:px-4">
+        <div className={cn("flex h-12 shrink-0 items-center gap-m", "edge-b-s px-l", "lg:px-xl")}>
           <Button
             variant="ghost"
             size="sm"
-            className="text-muted-foreground hover:text-foreground h-11 gap-1.5 px-2.5 lg:hidden"
+            className="text-muted-foreground hover:text-foreground h-11 gap-s px-l lg:hidden"
             onClick={() => setMobileHistoryOpen(true)}
             aria-haspopup="dialog"
           >
@@ -173,7 +177,7 @@ export const ChatPage = ({ access, advisorDiscovery, voiceDiscovery }: ChatPageP
           <Button
             variant="ghost"
             size="sm"
-            className="text-muted-foreground hover:text-foreground hidden gap-1.5 px-2 lg:inline-flex"
+            className="text-muted-foreground hover:text-foreground hidden gap-s px-m lg:inline-flex"
             onClick={toggleRail}
             aria-expanded={railOpen}
             aria-controls="ai-chat-history-rail"
@@ -182,12 +186,12 @@ export const ChatPage = ({ access, advisorDiscovery, voiceDiscovery }: ChatPageP
             {t("history.title")}
           </Button>
 
-          <div className="flex min-w-0 flex-1 items-baseline gap-2 max-sm:invisible lg:ps-2">
+          <div className="flex min-w-0 flex-1 items-baseline gap-m max-sm:invisible lg:ps-m">
             {hasConversation && title && (
               <>
-                <h2 className="truncate text-sm font-semibold">{title}</h2>
+                <h2 className="truncate text-body-m font-heavy">{title}</h2>
                 {lastActivity && (
-                  <span className="text-muted-foreground shrink-0 text-xs">{lastActivity}</span>
+                  <span className="text-muted-foreground shrink-0 text-body-s">{lastActivity}</span>
                 )}
               </>
             )}
@@ -217,7 +221,13 @@ export const ChatPage = ({ access, advisorDiscovery, voiceDiscovery }: ChatPageP
         >
           {!hasConversation && <ChatSky />}
           <ChatOrbGroup id="ai-chat-page">
-            <div className="relative mx-auto flex min-h-full w-full max-w-3xl flex-col px-4 py-6 sm:px-6">
+            <div
+              className={cn(
+                "relative flex min-h-full w-full max-w-3xl flex-col",
+                "mx-auto px-xl py-xxl",
+                "sm:px-xxl",
+              )}
+            >
               {hasConversation ? (
                 <ChatMessages
                   messages={messages}
@@ -243,21 +253,21 @@ export const ChatPage = ({ access, advisorDiscovery, voiceDiscovery }: ChatPageP
 
         {/* Error / rate limit banner */}
         {errorMessage && (
-          <div className="mx-auto w-full max-w-3xl px-4 sm:px-6">
+          <div className="mx-auto w-full max-w-3xl px-xl sm:px-xxl">
             <ChatErrorBanner
               message={errorMessage}
               limitKind={limitKind}
               canUpgrade={access.canUpgrade}
-              className="mb-2"
+              className="mb-m"
             />
           </div>
         )}
 
         {/* Input pinned at the bottom: none on a plan without the assistant. */}
         {access.available && (
-          <div className="mx-auto w-full max-w-3xl shrink-0 px-1 sm:px-3">
-            <ChatInput onSend={send} isLoading={isLoading} className="mb-1.5" />
-            <p className="text-muted-foreground px-3 pb-2.5 text-center text-xs text-balance">
+          <div className="mx-auto w-full max-w-3xl shrink-0 px-xs sm:px-l">
+            <ChatInput onSend={send} isLoading={isLoading} className="mb-s" />
+            <p className="text-muted-foreground px-l pb-l text-center text-body-s text-balance">
               {t("disclaimer")}
             </p>
           </div>

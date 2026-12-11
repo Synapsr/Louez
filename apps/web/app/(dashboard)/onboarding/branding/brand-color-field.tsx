@@ -47,8 +47,8 @@ export const BrandColorField = ({ value, onChange, onBlur }: BrandColorFieldProp
   };
 
   return (
-    <div className="space-y-3">
-      <div className="grid grid-cols-8 gap-2">
+    <div className="space-y-l">
+      <div className="grid grid-cols-8 gap-m">
         {PRESET_COLORS.map((color) => {
           const isSelected = value.toLowerCase() === color.toLowerCase();
           return (
@@ -62,8 +62,11 @@ export const BrandColorField = ({ value, onChange, onBlur }: BrandColorFieldProp
                 onChange(color);
               }}
               className={cn(
-                "ease-lagon flex aspect-square max-w-11 items-center justify-center rounded-[11px] shadow-[inset_0_0_0_1px_rgb(0_0_0/0.1)] transition-[translate,box-shadow] duration-200 hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background",
-                isSelected && "outline-2 outline-offset-2 outline-solid",
+                "flex aspect-square max-w-11 items-center justify-center",
+                "corner-l",
+                "ease-lagon shadow-[inset_0_0_0_1px_rgb(0_0_0/0.1)] transition-[translate,box-shadow] duration-200",
+                "hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background",
+                isSelected && "outline-(length:--border-m) outline-offset-2 outline-solid",
               )}
               style={{ backgroundColor: color, outlineColor: color }}
             >
@@ -81,11 +84,18 @@ export const BrandColorField = ({ value, onChange, onBlur }: BrandColorFieldProp
 
       <div
         className={cn(
-          "bg-card flex h-11 items-center gap-1 rounded-lg px-1.5 shadow-[inset_0_0_0_1px_var(--color-input)] transition-shadow focus-within:shadow-[inset_0_0_0_1.5px_var(--color-ring),0_0_0_3px_color-mix(in_oklch,var(--color-ring)_18%,transparent)]",
+          "flex h-11 items-center gap-xs",
+          "corner-m px-s",
+          "bg-card shadow-[inset_0_0_0_1px_var(--color-input)] transition-shadow",
+          "focus-within:shadow-[inset_0_0_0_1.5px_var(--color-ring),0_0_0_3px_color-mix(in_oklch,var(--color-ring)_18%,transparent)]",
           isInvalid && "shadow-[inset_0_0_0_1.5px_var(--color-destructive)]",
         )}
       >
-        <label className="relative size-8 shrink-0 cursor-pointer overflow-hidden rounded-md shadow-[inset_0_0_0_1px_rgb(0_0_0/0.12)] transition-colors duration-300" style={{ backgroundColor: value }}>
+        <label className={cn(
+          "relative size-8 shrink-0 overflow-hidden",
+          "corner-s",
+          "cursor-pointer shadow-[inset_0_0_0_1px_rgb(0_0_0/0.12)] transition-colors duration-300",
+        )} style={{ backgroundColor: value }}>
           <span className="sr-only">{t("customColor")}</span>
           <input
             type="color"
@@ -97,7 +107,7 @@ export const BrandColorField = ({ value, onChange, onBlur }: BrandColorFieldProp
             className="absolute inset-0 size-full cursor-pointer opacity-0"
           />
         </label>
-        <span className="text-muted-foreground ms-2 font-mono text-sm">#</span>
+        <span className="text-muted-foreground ms-m font-data text-body-m">#</span>
         <input
           value={shownCode}
           onChange={(event) => handleCodeChange(event.target.value)}
@@ -110,17 +120,24 @@ export const BrandColorField = ({ value, onChange, onBlur }: BrandColorFieldProp
           autoComplete="off"
           aria-label={t("hexLabel")}
           aria-invalid={isInvalid}
-          className="min-w-0 flex-1 bg-transparent font-mono text-sm tracking-wide uppercase outline-none"
+          className={cn(
+            "min-w-0 flex-1",
+            "font-data text-body-m tracking-xl uppercase",
+            "bg-transparent outline-none",
+          )}
         />
         <label
           className={cn(
-            "bg-muted relative inline-flex h-8 shrink-0 cursor-pointer items-center gap-2 rounded-md px-2.5 text-xs font-semibold",
+            "relative inline-flex h-8 shrink-0 items-center gap-m",
+            "corner-s px-l",
+            "text-body-s font-heavy",
+            "bg-muted cursor-pointer",
             isCustom && "shadow-[inset_0_0_0_1.5px_var(--color-foreground)]",
           )}
         >
           <span
             aria-hidden
-            className="size-3.5 rounded-full bg-[conic-gradient(#ef4444,#f59e0b,#84cc16,#10b981,#06b6d4,#0066ff,#8b5cf6,#ec4899,#ef4444)]"
+            className="size-3.5 corner-full bg-[conic-gradient(#ef4444,#f59e0b,#84cc16,#10b981,#06b6d4,#0066ff,#8b5cf6,#ec4899,#ef4444)]"
           />
           {t("customColor")}
           <input

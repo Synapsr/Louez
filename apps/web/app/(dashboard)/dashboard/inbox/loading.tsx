@@ -1,19 +1,17 @@
 import { Card, CardPanel, Skeleton } from "@louez/ui";
+import { PageHeaderSkeleton } from "@louez/ui/components/page-header";
 
 /** The "À vérifier" page's shape: title, then the card of items to check. */
 const InboxLoading = () => (
-  <div className="mx-auto max-w-4xl space-y-6">
-    <div className="space-y-1">
-      <Skeleton className="h-8 w-40" />
-      <Skeleton className="h-4 w-80 max-w-full" />
-    </div>
+  <div className="mx-auto max-w-4xl space-y-xxl">
+    <PageHeaderSkeleton />
 
     <Card>
-      <CardPanel className="divide-border divide-y p-2 sm:p-3">
+      <CardPanel className="divide-border divide-y p-m sm:p-l">
         {["row-1", "row-2", "row-3", "row-4"].map((row) => (
-          <div key={row} className="flex items-center gap-3 px-2 py-3">
-            <Skeleton className="size-9 shrink-0 rounded-lg" />
-            <div className="min-w-0 flex-1 space-y-1.5">
+          <div key={row} className="flex items-center gap-l px-m py-l">
+            <Skeleton className="size-9 shrink-0 corner-m" />
+            <div className="min-w-0 flex-1 space-y-s">
               <Skeleton className="h-4 w-56 max-w-full" />
               <Skeleton className="h-3 w-72 max-w-full" />
             </div>

@@ -4,16 +4,13 @@ import { useEffect, useRef, useState } from "react";
 
 import { useTranslations } from "next-intl";
 
-import { Tooltip, TooltipPopup, TooltipTrigger } from "@louez/ui";
+import { Badge, Tooltip, TooltipPopup, TooltipTrigger } from "@louez/ui";
 import { cn } from "@louez/utils";
 
 import styles from "./settings-nav-unfinished-marker.module.css";
 
 /** Space kept between the label and the marker. */
 const MARKER_GAP_PX = 8;
-
-const PILL_CLASSES =
-  "bg-badge-warning-background text-badge-warning-foreground inline-flex items-center gap-[5px] rounded-full px-[7px] py-0.5 text-[10.5px] leading-4 font-extrabold whitespace-nowrap";
 
 /**
  * "À terminer", on the right of a settings row whose feature was started and
@@ -70,12 +67,14 @@ export const SettingsNavUnfinishedMarker = ({ className }: { className?: string 
   return (
     <span
       ref={rootRef}
-      className={cn("relative ml-auto flex shrink-0 items-center pl-2", className)}
+      className={cn("relative ml-auto flex shrink-0 items-center pl-m", className)}
     >
       {/* A hidden copy of the pill, measured to know whether it fits. */}
-      <span ref={measureRef} aria-hidden="true" className={cn(PILL_CLASSES, "invisible absolute")}>
-        <span className={styles.dot} />
-        {t("label")}
+      <span ref={measureRef} aria-hidden="true" className="invisible absolute">
+        <Badge variant="warning" size="xs">
+          <span className={styles.dot} />
+          {t("label")}
+        </Badge>
       </span>
 
       {compact ? (
@@ -85,17 +84,17 @@ export const SettingsNavUnfinishedMarker = ({ className }: { className?: string 
             tabIndex={0}
             role="img"
             aria-label={t("tooltip")}
-            className="focus-visible:ring-ring grid size-4 cursor-help place-items-center rounded-full focus-visible:ring-2 focus-visible:outline-none"
+            className="focus-visible:ring-ring grid size-4 cursor-help place-items-center corner-full focus-visible:ring-2 focus-visible:outline-none"
           >
-            <span className={styles.dot} />
+            <Badge variant="warning" size="count" dot className={styles.dot} />
           </TooltipTrigger>
           <TooltipPopup>{t("tooltip")}</TooltipPopup>
         </Tooltip>
       ) : (
-        <span className={PILL_CLASSES}>
+        <Badge variant="warning" size="xs">
           <span aria-hidden="true" className={styles.dot} />
           {t("label")}
-        </span>
+        </Badge>
       )}
     </span>
   );

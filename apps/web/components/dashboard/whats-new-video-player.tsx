@@ -96,10 +96,10 @@ const WhatsNewVideoControls = ({ player }: { player: WhatsNewVideoPlayerApi }) =
   const max = duration || 1;
 
   return (
-    <div className="bg-background/72 supports-backdrop-filter:bg-background/60 flex w-[min(30rem,calc(100vw-2rem))] items-center gap-3 rounded-full border p-1.5 pr-3 shadow-sm backdrop-blur-md">
+    <div className="bg-background/72 supports-backdrop-filter:bg-background/60 flex w-[min(30rem,calc(100vw-2rem))] items-center gap-l corner-full edge-s p-s pr-l shadow-sm backdrop-blur-md">
       <Button
         aria-label={isPlaying ? t("pause") : t("play")}
-        className="rounded-full"
+        className="corner-full"
         onClick={toggle}
         size="icon"
         type="button"
@@ -116,7 +116,7 @@ const WhatsNewVideoControls = ({ player }: { player: WhatsNewVideoPlayerApi }) =
         aria-label={t("seek")}
         // Native on purpose: a range input is the accessible, keyboard-driven
         // scrubber, and it is what the call recording player already uses.
-        className="bg-muted accent-primary h-1.5 flex-1 cursor-pointer appearance-none rounded-full disabled:cursor-not-allowed disabled:opacity-50"
+        className="bg-muted accent-primary h-1.5 flex-1 cursor-pointer appearance-none corner-full disabled:cursor-not-allowed disabled:opacity-50"
         disabled={duration === 0}
         max={max}
         min={0}
@@ -126,7 +126,7 @@ const WhatsNewVideoControls = ({ player }: { player: WhatsNewVideoPlayerApi }) =
         value={Math.min(currentTime, max)}
       />
 
-      <span className="text-muted-foreground shrink-0 font-mono text-xs tabular-nums">
+      <span className="text-muted-foreground shrink-0 font-data text-body-s tabular-nums">
         {formatTime(currentTime)} / {formatTime(duration)}
       </span>
     </div>

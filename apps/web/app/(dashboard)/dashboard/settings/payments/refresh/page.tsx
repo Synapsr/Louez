@@ -67,12 +67,12 @@ export default async function StripeRefreshPage({
       <div className="flex min-h-[50vh] items-center justify-center">
         <Card className="w-full max-w-md">
           <CardHeader className="text-center">
-            <CardTitle className="flex items-center justify-center gap-2">
+            <CardTitle className="flex items-center justify-center gap-m">
               <WarningIcon className="h-5 w-5 shrink-0 text-muted-foreground" />
               {t('refresh.title')}
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4 text-center">
+          <CardContent className="space-y-xl text-center">
             <p className="text-muted-foreground">{t('refresh.description')}</p>
             <Button render={<Link href="/dashboard/settings/payments" />} className="w-full">
                 {t('refresh.backToSettings')}

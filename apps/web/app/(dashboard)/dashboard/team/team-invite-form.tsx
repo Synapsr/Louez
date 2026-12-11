@@ -8,6 +8,7 @@ import { z } from "zod";
 
 import type { MemberLimit } from "@louez/api/contracts/team";
 import { toastManager } from "@louez/ui";
+import { useCopyToClipboard } from "@louez/ui/hooks/use-copy-to-clipboard";
 import { cn } from "@louez/utils";
 
 import { useAppForm } from "@/hooks/form/form";
@@ -28,6 +29,7 @@ export const TeamInviteForm = ({ limits, readOnly = false, onInvite }: TeamInvit
   const tErrors = useTranslations("errors");
   const tValidation = useTranslations("validation");
   const router = useRouter();
+  const { copy } = useCopyToClipboard();
 
   const hasNoCollaboratorAccess = limits.limit === 0;
   const isAtLimit = !limits.canAddMember && limits.limit !== null && limits.limit > 0;
@@ -74,10 +76,8 @@ export const TeamInviteForm = ({ limits, readOnly = false, onInvite }: TeamInvit
         }
 
         if (result.invitationUrl) {
-          const copied = await navigator.clipboard
-            ?.writeText(result.invitationUrl)
-            .then(() => true)
-            .catch(() => false);
+          // No e-mail sent: the link goes to the clipboard, or into the toast when it can't.
+          const copied = await copy(result.invitationUrl);
           toastManager.add({
             title: copied ? t("invitationLinkCopied") : result.invitationUrl,
             type: "success",
@@ -101,8 +101,8 @@ export const TeamInviteForm = ({ limits, readOnly = false, onInvite }: TeamInvit
   const seatsUsage = showUsageBadge && (
     <span
       className={cn(
-        "shrink-0 text-xs tabular-nums",
-        limits.canAddMember ? "text-muted-foreground" : "text-badge-pending-ink font-medium",
+        "shrink-0 text-body-s tabular-nums",
+        limits.canAddMember ? "text-muted-foreground" : "text-reservation-pending-text font-medium",
       )}
     >
       {t("seatsUsage", { current: limits.current, limit: limits.limit ?? 0 })}
@@ -112,10 +112,10 @@ export const TeamInviteForm = ({ limits, readOnly = false, onInvite }: TeamInvit
   return (
     <section
       aria-labelledby="team-invite-title"
-      className="bg-muted/40 border-border/70 space-y-3 border-b p-4 sm:p-5"
+      className="bg-muted border-border/70 space-y-l edge-b-s p-xl sm:p-xxl"
     >
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 id="team-invite-title" className="text-sm font-semibold">
+      <div className="flex items-baseline justify-between gap-l">
+        <h2 id="team-invite-title" className="text-body-m font-heavy">
           {t("addMember")}
         </h2>
         {seatsUsage}
@@ -139,7 +139,7 @@ export const TeamInviteForm = ({ limits, readOnly = false, onInvite }: TeamInvit
       ) : (
         <form.AppForm>
           <form.Form
-            className="space-y-2"
+            className="space-y-m"
             formName="team-invite"
             {...(readOnly
               ? {
@@ -152,7 +152,7 @@ export const TeamInviteForm = ({ limits, readOnly = false, onInvite }: TeamInvit
                 }
               : {})}
           >
-            <div className="flex flex-col gap-2 @md/team:flex-row @md/team:items-start">
+            <div className="flex flex-col gap-m @md/team:flex-row @md/team:items-start">
               <div className="min-w-0 flex-1">
                 <form.AppField name="email">
                   {(field) => (
@@ -179,7 +179,7 @@ export const TeamInviteForm = ({ limits, readOnly = false, onInvite }: TeamInvit
                 {t("invite")}
               </form.SubscribeButton>
             </div>
-            <p id="team-invite-hint" className="text-muted-foreground text-xs">
+            <p id="team-invite-hint" className="text-muted-foreground text-body-s">
               {t("addMemberHint")}
             </p>
           </form.Form>

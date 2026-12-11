@@ -6,14 +6,15 @@ import { getLocale, getTranslations } from 'next-intl/server';
 // matches each visitor's language rather than a single fixed locale. The locale
 // is resolved by the shared next-intl config (NEXT_LOCALE cookie, then
 // Accept-Language) — see apps/web/i18n/request.ts.
-// Fixed brand blue for the install splash / standalone chrome (the live in-app
+// White for the install splash and standalone chrome, the icon's own tile, so
+// the warm-ink mark sits on the same white at launch (the live in-app
 // theme-color is handled responsively by the dashboard layout's viewport).
-const BRAND_COLOR = '#1f54dd';
+const BRAND_COLOR = '#ffffff';
 
 // Bumped whenever the mark changes. An installed PWA snapshots its icon at
 // install time and will not re-fetch an unchanged URL, so without this the new
 // symbol only reaches fresh installs.
-const ICON_VERSION = '2';
+const ICON_VERSION = '3';
 
 export async function GET() {
   const locale = await getLocale();

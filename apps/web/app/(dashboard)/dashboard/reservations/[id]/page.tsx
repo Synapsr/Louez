@@ -252,7 +252,7 @@ export default async function ReservationDetailPage({ params }: ReservationDetai
           reservationId={id}
           initialStatus={reservation.status}
           initialState={testReservation}
-          className="mb-6"
+          className="mb-xxl"
         />
       ) : null}
       <ReservationDetailClient

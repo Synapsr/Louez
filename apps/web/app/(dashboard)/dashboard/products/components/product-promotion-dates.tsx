@@ -35,7 +35,7 @@ const toDay = (date: Date) => format(date, "yyyy-MM-dd");
 /** The reservation date picker's phone calendar: full width, comfortable cells. */
 const SHEET_CALENDAR_PROPS = {
   className:
-    "w-full p-0 [--cell-size:2.25rem] [&_td]:aspect-auto [&_td]:h-(--cell-size) [&_td_button]:aspect-auto [&_td_button]:h-(--cell-size)",
+    "w-full p-zero [--cell-size:2.25rem] [&_td]:aspect-auto [&_td]:h-(--cell-size) [&_td_button]:aspect-auto [&_td_button]:h-(--cell-size)",
   classNames: { root: "w-full", month: "flex w-full flex-col gap-2", week: "mt-1 flex w-full" },
 };
 
@@ -72,7 +72,7 @@ export const ProductPromotionDateChips = ({
 
   return (
     // Two columns, as « Réduction | Prix pendant l'offre » above; stacked on a phone.
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className="grid gap-xl sm:grid-cols-2">
       <DateChip
         edge="start"
         day={startsOn}
@@ -164,7 +164,7 @@ const DateChip = ({ edge, day, today, minDay, disabled, invalid, presets, onPick
   const content = (inSheet: boolean): ReactNode =>
     view === "menu" ? (
       // The shortcuts, the current one checked, then the calendar for any other day.
-      <div className={cn("flex flex-col gap-0.5", inSheet ? "w-full" : "w-60")} role="menu">
+      <div className={cn("flex flex-col gap-xxs", inSheet ? "w-full" : "w-60")} role="menu">
         {presets.map((preset) => (
           <ChipOption
             key={preset.key}
@@ -174,7 +174,7 @@ const DateChip = ({ edge, day, today, minDay, disabled, invalid, presets, onPick
             onClick={() => pick(preset.day)}
           />
         ))}
-        <div className="my-1 h-px bg-border" />
+        <div className="my-xs h-px bg-border" />
         <ChipOption
           selected={Boolean(day) && !current}
           label={tCommon("dateTimePicker.chooseDate")}
@@ -204,7 +204,17 @@ const DateChip = ({ edge, day, today, minDay, disabled, invalid, presets, onPick
       disabled={disabled}
       aria-invalid={invalid || undefined}
       className={cn(
-        "scroll-mt-24 border-input bg-background ring-ring/24 hover:bg-accent/50 focus-visible:border-ring aria-invalid:border-destructive/36 inline-flex h-9 w-full min-w-0 items-center gap-1.5 rounded-full border px-3 text-sm tabular-nums shadow-[0_1px_--theme(--color-black/4%)] outline-none transition-colors focus-visible:ring-[3px] disabled:pointer-events-none disabled:opacity-64 max-sm:h-11 [&_svg]:size-4 [&_svg]:shrink-0",
+        "inline-flex h-9 w-full min-w-0 items-center gap-s",
+        "scroll-mt-24 corner-full edge-s px-l",
+        "text-body-m tabular-nums",
+        "border-input bg-background ring-ring/24 outline-none transition-colors",
+        "hover:bg-accent/50",
+        "focus-visible:border-ring",
+        "aria-invalid:border-destructive/36",
+        "focus-visible:ring-[3px]",
+        "disabled:pointer-events-none disabled:opacity-64",
+        "pointer-coarse:h-11",
+        "[&_svg]:size-4 [&_svg]:shrink-0",
         open && "border-ring ring-[3px]",
       )}
     />
@@ -240,7 +250,7 @@ const DateChip = ({ edge, day, today, minDay, disabled, invalid, presets, onPick
       <PopoverTrigger render={trigger}>{triggerContent}</PopoverTrigger>
       {/* No size animation: switching from the shortcuts to the calendar
           must take the calendar's width at once, or it is cut. */}
-      <PopoverPopup side="bottom" align="start" animateContent={false} className="w-auto p-1">
+      <PopoverPopup side="bottom" align="start" animateContent={false} className="w-auto p-xs">
         {content(false)}
       </PopoverPopup>
     </Popover>
@@ -262,13 +272,19 @@ const ChipOption = ({ selected, label, hint, icon, onClick }: ChipOptionProps) =
     role="menuitemradio"
     aria-checked={selected}
     onClick={onClick}
-    className="hover:bg-accent focus-visible:bg-accent flex min-h-9 w-full items-center gap-2 rounded-md px-2 text-left text-sm outline-none max-sm:min-h-12"
+    className={cn(
+      "flex min-h-9 w-full items-center gap-m",
+      "corner-s px-m",
+      "text-left text-body-m",
+      "outline-none",
+      "hover:bg-accent focus-visible:bg-accent max-sm:min-h-12",
+    )}
   >
     <span className="flex size-4 shrink-0 items-center justify-center text-primary">
       {selected ? <Check className="size-4" /> : icon}
     </span>
     <span className={cn("flex-1", selected && "font-medium")}>{label}</span>
-    {hint && <span className="text-muted-foreground text-xs tabular-nums">{hint}</span>}
+    {hint && <span className="text-muted-foreground text-body-s tabular-nums">{hint}</span>}
   </button>
 );
 
@@ -300,15 +316,16 @@ const DayPicker = ({ label, day, today, minDay, inSheet, backLabel, onBack, onPi
   const selected = readDay(text) ?? day;
 
   return (
-    <div className={cn("flex flex-col gap-2", inSheet ? "w-full" : "w-min p-1")}>
-      <div className="flex items-center gap-1">
+    <div className={cn("flex flex-col gap-m", inSheet ? "w-full" : "w-min p-xs")}>
+      <div className="flex items-center gap-xs">
         <Button
           type="button"
           variant="ghost"
           size="icon-sm"
+          touch
           aria-label={backLabel}
           onClick={onBack}
-          className="text-muted-foreground shrink-0 max-sm:size-11"
+          className="text-muted-foreground shrink-0"
         >
           <ChevronLeft />
         </Button>
@@ -332,7 +349,13 @@ const DayPicker = ({ label, day, today, minDay, inSheet, backLabel, onBack, onPi
             const next = readDay(text);
             if (next) onPick(next);
           }}
-          className="border-input bg-background ring-ring/24 focus-visible:border-ring h-8 w-full min-w-0 rounded-lg border px-2.5 text-sm tabular-nums outline-none focus-visible:ring-[3px] max-sm:h-11"
+          className={cn(
+            "h-8 w-full min-w-0",
+            "corner-m edge-s px-l",
+            "text-body-m tabular-nums",
+            "border-input bg-background ring-ring/24 outline-none",
+            "focus-visible:border-ring focus-visible:ring-[3px] pointer-coarse:h-11",
+          )}
         />
       </div>
       <Calendar

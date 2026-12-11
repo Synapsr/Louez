@@ -478,20 +478,20 @@ export const NotificationsForm = ({
 
   return (
     <TooltipProvider>
-      <div className="space-y-8">
+      <div className="space-y-[calc(var(--space-xxl)*4/3)]">
         {/* ================================================================ */}
         {/* ADMIN NOTIFICATIONS SECTION */}
         {/* ================================================================ */}
-        <div className="space-y-6">
-          <div className="space-y-1">
-            <h3 className="text-base font-semibold">{t("adminSection.title")}</h3>
-            <p className="text-sm text-muted-foreground">{t("adminSection.description")}</p>
+        <div className="space-y-xxl">
+          <div className="space-y-xs">
+            <h3 className="text-body-l font-heavy">{t("adminSection.title")}</h3>
+            <p className="text-body-m text-muted-foreground">{t("adminSection.description")}</p>
           </div>
 
           {/* Push notifications for this device */}
           {!readOnly && (
             <DisabledControlsProvider disabled={false}>
-              <div className="space-y-3">
+              <div className="space-y-l">
                 {/* The app on this device, then its notifications: on iPhone
                     push needs the app installed first. */}
                 <InstallAppCard />
@@ -507,7 +507,7 @@ export const NotificationsForm = ({
               layout="stack"
               labelId={`${fieldId}-phone`}
               label={
-                <span className="inline-flex flex-wrap items-center gap-2">
+                <span className="inline-flex flex-wrap items-center gap-m">
                   {t("phone.title")}
                   {isSmsConfigured && (
                     <Badge variant="success" size="sm">
@@ -533,7 +533,7 @@ export const NotificationsForm = ({
                 <Alert variant="error">
                   <WarningIcon className="h-4 w-4" />
                   <AlertTitle>{t("sms.noCreditsLeft")}</AlertTitle>
-                  <AlertDescription className="flex flex-col gap-3 @md/section:flex-row @md/section:items-center @md/section:justify-between">
+                  <AlertDescription className="flex flex-col gap-l @md/section:flex-row @md/section:items-center @md/section:justify-between">
                     <span className="min-w-0">{t("sms.noCreditsDescription")}</span>
                     <Button
                       variant="destructive"
@@ -545,14 +545,14 @@ export const NotificationsForm = ({
                   </AlertDescription>
                 </Alert>
               ) : (
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+                <div className="flex flex-wrap items-center gap-x-m gap-y-xs text-body-m">
                   <span className="text-muted-foreground">{t("sms.quotaLabel")}</span>
-                  <span className="font-semibold tabular-nums">
+                  <span className="font-heavy tabular-nums">
                     {smsQuota.remaining} / {smsQuota.totalAvailable}
                   </span>
                   <span className="text-muted-foreground">{t("sms.remaining")}</span>
                   {smsLow && (
-                    <span className="text-warning inline-flex items-center gap-1.5">
+                    <span className="text-warning inline-flex items-center gap-s">
                       <WarningIcon className="h-3.5 w-3.5 shrink-0" />
                       {t("sms.lowWarning")}
                     </span>
@@ -560,7 +560,7 @@ export const NotificationsForm = ({
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="-my-1 ms-auto"
+                    className="-my-xs ms-auto"
                     render={<Link href="/dashboard/sms" prefetch={readOnly ? false : undefined} onClick={readOnly ? (event) => event.preventDefault() : undefined} />}
                   >
                     {t("sms.manage")}
@@ -574,7 +574,7 @@ export const NotificationsForm = ({
               layout="stack"
               labelId={`${fieldId}-discord`}
               label={
-                <span className="inline-flex flex-wrap items-center gap-2">
+                <span className="inline-flex flex-wrap items-center gap-m">
                   {t("discord.title")}
                   {isDiscordConnected && (
                     <Badge variant="success" size="sm">
@@ -596,7 +596,7 @@ export const NotificationsForm = ({
                 />
               }
             >
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <div className="flex flex-wrap items-center gap-x-xl gap-y-m">
                 {isDiscordConnected && (
                   <Button
                     variant="outline"
@@ -612,7 +612,12 @@ export const NotificationsForm = ({
                   href="https://support.discord.com/hc/en-us/articles/228383668-Intro-to-Webhooks"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-muted-foreground hover:text-primary-ink inline-flex items-center gap-1 text-sm underline-offset-4 hover:underline"
+                  className={cn(
+                    "inline-flex items-center gap-xs",
+                    "text-body-m underline-offset-4",
+                    "text-muted-foreground",
+                    "hover:text-primary-ink hover:underline",
+                  )}
                 >
                   {t("discord.howTo")}
                   <ExternalLinkIcon className="h-3.5 w-3.5 shrink-0" aria-hidden />
@@ -626,7 +631,7 @@ export const NotificationsForm = ({
               landing demo, which plays inside them). */}
           {/* Admin Reservation Events */}
           <SettingsSection title={t("events.reservation.title")} collapsible defaultOpen>
-            <div className="space-y-1">
+            <div className="space-y-xs">
               <ChannelHeader
                 label={t("events.event")}
                 channels={ADMIN_CHANNEL_HEADERS}
@@ -654,7 +659,7 @@ export const NotificationsForm = ({
 
           {/* Admin Payment Events */}
           <SettingsSection title={t("events.payment.title")} collapsible defaultOpen={readOnly}>
-            <div className="space-y-1">
+            <div className="space-y-xs">
               <ChannelHeader
                 label={t("events.event")}
                 channels={ADMIN_CHANNEL_HEADERS}
@@ -784,7 +789,7 @@ export const NotificationsForm = ({
             )}
 
               {/* Reminder Channel Configuration */}
-              <div className="space-y-1">
+              <div className="space-y-xs">
                 <ChannelHeader
                   label={t("events.event")}
                   channels={ADMIN_CHANNEL_HEADERS.slice(0, 3)}
@@ -814,13 +819,18 @@ export const NotificationsForm = ({
         {/* ================================================================ */}
         {/* CUSTOMER NOTIFICATIONS SECTION */}
         {/* ================================================================ */}
-        <div className="space-y-6" data-demo-target="customer-notifications">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0 flex-1 space-y-1">
-              <h3 className="text-base font-semibold">{t("customerSection.title")}</h3>
-              <p className="text-sm text-muted-foreground">{t("customerSection.description")}</p>
+        <div className="space-y-xxl" data-demo-target="customer-notifications">
+          <div className="flex items-start justify-between gap-l">
+            <div className="min-w-0 flex-1 space-y-xs">
+              <h3 className="text-body-l font-heavy">{t("customerSection.title")}</h3>
+              <p className="text-body-m text-muted-foreground">{t("customerSection.description")}</p>
             </div>
-            <div className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground bg-well px-2.5 py-1.5 rounded-md">
+            <div className={cn(
+              "flex shrink-0 items-center gap-s",
+              "px-l py-s corner-s",
+              "text-body-s",
+              "text-muted-foreground bg-muted",
+            )}>
               <Globe className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{storeLanguageName}</span>
             </div>
@@ -832,7 +842,7 @@ export const NotificationsForm = ({
             collapsible
             defaultOpen={readOnly}
           >
-            <div className="space-y-1">
+            <div className="space-y-xs">
               <ChannelHeader
                 label={t("events.event")}
                 channels={CUSTOMER_CHANNEL_HEADERS}
@@ -894,7 +904,7 @@ export const NotificationsForm = ({
             />
 
               {/* Reminder Channel Configuration */}
-              <div className="space-y-1">
+              <div className="space-y-xs">
                 <ChannelHeader
                   label={t("events.event")}
                   channels={CUSTOMER_CHANNEL_HEADERS}
@@ -925,7 +935,7 @@ export const NotificationsForm = ({
         {smsLow && !smsLimitReached && (
           <Alert variant="default">
             <WarningIcon className="h-4 w-4" />
-            <AlertDescription className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <AlertDescription className="flex flex-col gap-l sm:flex-row sm:items-center sm:justify-between">
               <span className="min-w-0">
                 {t("sms.lowCredits", {
                   current: smsQuota.remaining,
@@ -1046,15 +1056,21 @@ const ChannelHeader = ({
     <>
       <div
         aria-hidden="true"
-        className="hidden items-start justify-between gap-4 border-b py-2 text-xs font-medium text-muted-foreground sm:flex"
+        className={cn(
+          "hidden items-start justify-between gap-xl",
+          "edge-b-s py-m",
+          "text-body-s font-medium",
+          "text-muted-foreground",
+          "sm:flex",
+        )}
       >
         <span>{label}</span>
-        <div className="flex shrink-0 items-start gap-6">
+        <div className="flex shrink-0 items-start gap-xxl">
           {channels.map((channel, index) => (
             <span key={channel} className="flex w-14 flex-col items-center text-center">
               {channel}
               {notes?.[index] && (
-                <span className="mt-1 w-20 text-[11px] leading-tight font-normal text-balance">
+                <span className="mt-xs w-20 text-body-s font-regular text-balance">
                   {notes[index]}
                 </span>
               )}
@@ -1066,7 +1082,7 @@ const ChannelHeader = ({
       {phoneNotes.length > 0 && (
         <div
           aria-hidden="true"
-          className="space-y-0.5 border-b pb-2 text-xs text-muted-foreground sm:hidden"
+          className="space-y-xxs edge-b-s pb-m text-body-s text-muted-foreground sm:hidden"
         >
           {phoneNotes.map(({ channel, note }) => (
             <p key={channel}>
@@ -1081,9 +1097,9 @@ const ChannelHeader = ({
 
 /** One switch cell: a caption above the switch on phones, a fixed column from `sm` up. */
 const ChannelCell = ({ channel, children }: { channel: string; children?: ReactNode }) => (
-  <div className="flex min-h-11 flex-col items-start justify-start gap-1.5 sm:w-14 sm:items-center sm:justify-center">
+  <div className="flex min-h-11 flex-col items-start justify-start gap-s sm:w-14 sm:items-center sm:justify-center">
     {children && (
-      <span aria-hidden="true" className="text-xs text-muted-foreground sm:hidden">
+      <span aria-hidden="true" className="text-body-s text-muted-foreground sm:hidden">
         {channel}
       </span>
     )}
@@ -1113,14 +1129,14 @@ const DisabledSwitch = ({
 );
 
 const EventLabel = ({ label, description }: { label: string; description: string }) => (
-  <div className="min-w-0 flex-1 space-y-0.5">
-    <p className="text-sm font-medium">{label}</p>
-    <p className="text-sm text-muted-foreground">{description}</p>
+  <div className="min-w-0 flex-1 space-y-xxs">
+    <p className="text-body-m font-medium">{label}</p>
+    <p className="text-body-m text-muted-foreground">{description}</p>
   </div>
 );
 
 const rowClassName =
-  "flex flex-col gap-2 border-b py-3 last:border-0 sm:flex-row sm:items-center sm:justify-between sm:gap-4";
+  "flex flex-col gap-m edge-b-s py-l last:edge-none sm:flex-row sm:items-center sm:justify-between sm:gap-xl";
 
 // ============================================================================
 // Admin Notification Row
@@ -1164,7 +1180,7 @@ const NotificationRow = ({
       <EventLabel label={label} description={description} />
       <div
         className={cn(
-          "grid shrink-0 gap-x-4 sm:flex sm:items-center sm:gap-6",
+          "grid shrink-0 gap-x-xl sm:flex sm:items-center sm:gap-xxl",
           showPush ? "grid-cols-4" : "grid-cols-3",
         )}
       >
@@ -1257,7 +1273,7 @@ const CustomerNotificationRow = ({
   return (
     <div className={rowClassName}>
       <EventLabel label={label} description={description} />
-      <div className="flex shrink-0 items-center gap-6">
+      <div className="flex shrink-0 items-center gap-xxl">
         <ChannelCell channel="Email">
           <Switch
             data-demo-target={`${eventType}-email`}
@@ -1280,7 +1296,7 @@ const CustomerNotificationRow = ({
             />
           )}
         </ChannelCell>
-        <div className="ml-auto flex sm:ml-0 sm:w-10 sm:justify-center">
+        <div className="ml-auto flex sm:ml-zero sm:w-10 sm:justify-center">
           <Button
             data-demo-target={`${eventType}-template`}
             variant="ghost"

@@ -26,8 +26,8 @@ export const BillingBalance = ({ balance }: { balance: BillingBalanceView }) => 
     <p
       className={
         balance.standing === "ok"
-          ? "text-muted-foreground text-sm tabular-nums"
-          : "text-sm font-medium tabular-nums"
+          ? "text-muted-foreground text-body-m tabular-nums"
+          : "text-body-m font-medium tabular-nums"
       }
     >
       {text}

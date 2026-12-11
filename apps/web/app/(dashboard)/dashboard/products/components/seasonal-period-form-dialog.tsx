@@ -15,7 +15,6 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogIcon,
   DialogPanel,
   DialogTitle,
   Input,
@@ -24,6 +23,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@louez/ui';
+import { FieldError } from '@louez/ui/components/field';
 
 import { orpc } from '@/lib/orpc/react';
 
@@ -205,10 +205,7 @@ export function SeasonalPeriodFormDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
-        <DialogHeader sky="green">
-          <DialogIcon tone="success">
-            <CalendarRangeIcon />
-          </DialogIcon>
+        <DialogHeader sky="ambre" layout="hero" heroKey={<CalendarRangeIcon />}>
           <DialogTitle>
             {isEditing ? t('editPeriodTitle') : t('createPeriodTitle')}
           </DialogTitle>
@@ -218,9 +215,9 @@ export function SeasonalPeriodFormDialog({
         </DialogHeader>
 
         <DialogPanel>
-          <div className="space-y-4">
+          <div className="space-y-xl">
             {/* Name */}
-            <div className="space-y-2">
+            <div className="space-y-m">
               <Label>{t('seasonName')}</Label>
               <Input
                 value={name}
@@ -231,8 +228,8 @@ export function SeasonalPeriodFormDialog({
             </div>
 
             {/* Date range */}
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
+            <div className="grid grid-cols-2 gap-xl">
+              <div className="space-y-m">
                 <Label>{t('seasonStartDate')}</Label>
                 <div className="relative">
                   <Input
@@ -257,7 +254,7 @@ export function SeasonalPeriodFormDialog({
                     }}
                     placeholder={datePlaceholder}
                     disabled={isPending}
-                    className="pr-10"
+                    className="pr-[calc(var(--space-xxl)*5/3)]"
                   />
                   <Popover>
                     <PopoverTrigger
@@ -273,7 +270,7 @@ export function SeasonalPeriodFormDialog({
                       <CalendarIcon className="h-4 w-4" />
                     </PopoverTrigger>
                     <PopoverContent
-                      className="w-auto overflow-hidden p-0 **:data-[slot=popover-viewport]:py-0"
+                      className="w-auto overflow-hidden p-zero **:data-[slot=popover-viewport]:py-zero"
                       align="start"
                     >
                       <Calendar
@@ -293,7 +290,7 @@ export function SeasonalPeriodFormDialog({
                   </Popover>
                 </div>
               </div>
-              <div className="space-y-2">
+              <div className="space-y-m">
                 <Label>{t('seasonEndDate')}</Label>
                 <div className="relative">
                   <Input
@@ -315,7 +312,7 @@ export function SeasonalPeriodFormDialog({
                     }}
                     placeholder={datePlaceholder}
                     disabled={isPending}
-                    className="pr-10"
+                    className="pr-[calc(var(--space-xxl)*5/3)]"
                   />
                   <Popover>
                     <PopoverTrigger
@@ -331,7 +328,7 @@ export function SeasonalPeriodFormDialog({
                       <CalendarIcon className="h-4 w-4" />
                     </PopoverTrigger>
                     <PopoverContent
-                      className="w-auto overflow-hidden p-0 **:data-[slot=popover-viewport]:py-0"
+                      className="w-auto overflow-hidden p-zero **:data-[slot=popover-viewport]:py-zero"
                       align="start"
                     >
                       <Calendar
@@ -357,7 +354,7 @@ export function SeasonalPeriodFormDialog({
 
             {/* Error */}
             {error && (
-              <p className="text-destructive text-sm font-medium">{error}</p>
+              <FieldError className="font-medium">{error}</FieldError>
             )}
           </div>
         </DialogPanel>

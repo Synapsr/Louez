@@ -21,16 +21,18 @@ export const PricingDepositField = ({ form, currencySymbol }: PricingDepositFiel
   const tCommon = useTranslations("common");
 
   return (
-    <div className="flex min-w-0 flex-col gap-2">
+    <div className="flex min-w-0 flex-col gap-m">
       {/* The field's id is its name: the label points at it. */}
       <Label htmlFor="deposit">
         {t("deposit")}{" "}
-        <span className="text-muted-foreground text-xs font-normal">({tCommon("optional")})</span>
+        <span className="text-muted-foreground text-body-s font-regular">
+          ({tCommon("optional")})
+        </span>
       </Label>
       <form.AppField name="deposit">
         {(field) => <field.Input suffix={currencySymbol} placeholder={t("depositPlaceholder")} />}
       </form.AppField>
-      <p className="text-muted-foreground text-sm">{t("depositHelp")}</p>
+      <p className="text-muted-foreground text-body-m">{t("depositHelp")}</p>
     </div>
   );
 };

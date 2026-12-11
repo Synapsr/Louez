@@ -25,7 +25,7 @@ export const RechargeButton = ({ label, className, ...props }: RechargeButtonPro
     className={cn("transition-transform duration-150 ease-out active:scale-[0.96]", className)}
     onClick={openAiCreditsTopup}
   >
-    <CreditCard className="mr-2 h-4 w-4" />
+    <CreditCard className="mr-m h-4 w-4" />
     {label}
   </Button>
 );

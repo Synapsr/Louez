@@ -89,14 +89,14 @@ export const QrPoster = ({
   };
 
   return (
-    <div className="space-y-4">
-      <div className="bg-muted/40 flex justify-center rounded-xl p-4">
+    <div className="space-y-xl">
+      <div className="bg-muted flex justify-center corner-l p-xl">
         {poster ? (
           // eslint-disable-next-line @next/next/no-img-element -- a data URL drawn in the browser
           <img
             src={poster.preview}
             alt={t("previewAlt")}
-            className="h-auto w-48 rounded-md shadow-sm ring-1 ring-black/10 sm:w-56"
+            className="h-auto w-48 corner-s shadow-card sm:w-56"
           />
         ) : (
           <div className="flex h-72 items-center justify-center">

@@ -1,5 +1,12 @@
 import type { ReactNode } from "react";
 
+import {
+  PageHeader,
+  PageHeaderContent,
+  PageHeaderDescription,
+  PageHeaderTitle,
+} from "@louez/ui/components/page-header";
+
 export const MultiStorePageShell = ({
   title,
   description,
@@ -11,15 +18,15 @@ export const MultiStorePageShell = ({
   periodFilter: ReactNode;
   children: ReactNode;
 }) => (
-  <div className="space-y-4 sm:space-y-6">
+  <div className="space-y-xl sm:space-y-xxl">
     {/* Same title block as the dashboard pages (Analyses, Clients…). */}
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-      <div className="min-w-0 space-y-1">
-        <h1 className="truncate text-xl font-bold tracking-tight sm:text-2xl">{title}</h1>
-        <p className="text-muted-foreground text-sm sm:text-base">{description}</p>
-      </div>
+    <PageHeader className="flex-col flex-nowrap items-stretch sm:flex-row sm:items-center sm:gap-xl">
+      <PageHeaderContent>
+        <PageHeaderTitle className="truncate">{title}</PageHeaderTitle>
+        <PageHeaderDescription className="sm:text-body-l">{description}</PageHeaderDescription>
+      </PageHeaderContent>
       {periodFilter}
-    </div>
+    </PageHeader>
     {children}
   </div>
 );

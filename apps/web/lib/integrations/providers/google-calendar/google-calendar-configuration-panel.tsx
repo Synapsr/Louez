@@ -14,6 +14,12 @@ import {
   Switch,
   toastManager,
 } from '@louez/ui';
+import {
+  DescriptionDetails,
+  DescriptionItem,
+  DescriptionList,
+  DescriptionTerm,
+} from '@louez/ui/components/description-list';
 
 import {
   SettingsRow,
@@ -103,7 +109,7 @@ export const GoogleCalendarConfigurationPanel = () => {
   if (stateQuery.isLoading) {
     return (
       <SettingsSection>
-        <p className="text-muted-foreground text-sm">{t('panel.loading')}</p>
+        <p className="text-muted-foreground text-body-m">{t('panel.loading')}</p>
       </SettingsSection>
     );
   }
@@ -143,7 +149,7 @@ export const GoogleCalendarConfigurationPanel = () => {
   }
 
   return (
-    <div className="space-y-4 sm:space-y-6">
+    <div className="space-y-xl sm:space-y-xxl">
       {/* The connection: which account, which calendar, how fresh. */}
       <SettingsSection>
         <SettingsRow
@@ -164,29 +170,29 @@ export const GoogleCalendarConfigurationPanel = () => {
             </Badge>
           }
         >
-          <dl className="grid gap-3 text-sm @md/section:grid-cols-2">
-            <div className="min-w-0">
-              <dt className="text-muted-foreground">
-                {t('panel.calendarLabel')}
-              </dt>
-              <dd className="font-medium break-words">
+          {/* Two columns once the section, not the window, has the room. */}
+          <DescriptionList
+            layout="grid"
+            className="gap-l sm:grid-cols-1 @md/section:grid-cols-2"
+          >
+            <DescriptionItem className="min-w-0 gap-zero">
+              <DescriptionTerm>{t('panel.calendarLabel')}</DescriptionTerm>
+              <DescriptionDetails className="font-medium break-words">
                 {calendarState.calendarName || t('panel.calendarFallback')}
-              </dd>
-            </div>
-            <div className="min-w-0">
-              <dt className="text-muted-foreground">
-                {t('panel.lastSyncLabel')}
-              </dt>
-              <dd className="font-medium">
+              </DescriptionDetails>
+            </DescriptionItem>
+            <DescriptionItem className="min-w-0 gap-zero">
+              <DescriptionTerm>{t('panel.lastSyncLabel')}</DescriptionTerm>
+              <DescriptionDetails className="font-medium">
                 {calendarState.lastSyncAt
                   ? format.dateTime(new Date(calendarState.lastSyncAt), {
                       dateStyle: 'medium',
                       timeStyle: 'short',
                     })
                   : t('panel.neverSynced')}
-              </dd>
-            </div>
-          </dl>
+              </DescriptionDetails>
+            </DescriptionItem>
+          </DescriptionList>
 
           {calendarState.lastError && (
             <Alert variant="error">
@@ -197,7 +203,7 @@ export const GoogleCalendarConfigurationPanel = () => {
             </Alert>
           )}
 
-          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+          <div className="flex flex-col gap-m sm:flex-row sm:flex-wrap">
             <Button
               type="button"
               variant="outline"

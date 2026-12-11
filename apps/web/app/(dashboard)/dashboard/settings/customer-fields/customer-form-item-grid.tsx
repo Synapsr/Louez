@@ -46,9 +46,9 @@ export const CustomerFormItemGrid = ({
   };
 
   return (
-    <div className="@container/grid flex flex-col gap-1">
+    <div className="@container/grid flex flex-col gap-xs">
       <DragDropProvider onDragEnd={finishMove}>
-        <ul className="grid items-start gap-1 @md/grid:grid-cols-2">
+        <ul className="grid items-start gap-xs @md/grid:grid-cols-2">
           {leading}
           {items.map((item, index) => (
             <CustomerFormItemRow key={item.key} scope={scope} item={item} index={index} />

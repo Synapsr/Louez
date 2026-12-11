@@ -16,8 +16,6 @@ import {
   ArrowRight,
   ArrowUpRight,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   History,
   ImagePlus,
   MessagesSquare,
@@ -44,6 +42,7 @@ import { AI_FOCUS, AI_LINK } from "@/components/dashboard/ai-credits/ai-tone";
 import { DashboardEmptyState } from "@/components/dashboard/shared/dashboard-empty-state";
 import { DashboardIconTile } from "@/components/dashboard/shared/dashboard-icon-tile";
 import { formatCredits, secondsToMinutes } from "@/components/dashboard/ai-credits/util.ai-credits";
+import { Pagination } from "@/components/ui/pagination";
 
 import { AiCreditsUsageThumbnail } from "./ai-credits-usage-thumbnail";
 
@@ -90,14 +89,18 @@ const PREVIEW_ROWS = 5;
 const ROW = "col-span-full grid grid-cols-subgrid items-center";
 
 /** Column names, shown from `sm` where the rows line up as columns. */
-const HEADER_ROW = cn(ROW, "text-muted-foreground hidden pb-2 text-xs font-medium sm:grid");
+const HEADER_ROW = cn(ROW, "text-muted-foreground hidden pb-m text-body-s font-medium sm:grid");
 
 /**
  * The way from a row to what it paid for: visible, not a hidden link, and
  * stretched over the whole row so a thumb never has to aim at it.
  */
 const ROW_LINK = cn(
-  "mt-0.5 inline-flex items-center gap-1 rounded-sm text-xs font-medium outline-none after:absolute after:inset-0 focus-visible:ring-[3px]",
+  "inline-flex items-center gap-xs",
+  "mt-xxs corner-s",
+  "text-body-s font-medium",
+  "outline-none",
+  "after:absolute after:inset-0 focus-visible:ring-[3px]",
   AI_LINK,
   AI_FOCUS,
 );
@@ -135,8 +138,10 @@ export const AiCreditsHistory = ({
   /** Day over time from `sm`, in its own column. */
   const dateCell = (value: string) => (
     <span className="hidden whitespace-nowrap sm:block">
-      <span className="block text-sm">{formatDay(value)}</span>
-      <span className="text-muted-foreground block text-xs tabular-nums">{formatTime(value)}</span>
+      <span className="block text-body-m">{formatDay(value)}</span>
+      <span className="text-muted-foreground block text-body-s tabular-nums">
+        {formatTime(value)}
+      </span>
     </span>
   );
 
@@ -171,7 +176,8 @@ export const AiCreditsHistory = ({
       <Button
         type="button"
         variant="outline"
-        className="w-full max-sm:h-11"
+        className="w-full"
+        touch
         aria-expanded={false}
         aria-controls={listId}
         onClick={handleShowMore}
@@ -237,20 +243,20 @@ export const AiCreditsHistory = ({
         <CardTitle render={<h2 />}>{t("page.historyTitle")}</CardTitle>
         <CardDescription>{t("page.historyDescription")}</CardDescription>
       </CardHeader>
-      <CardPanel className="space-y-4">
+      <CardPanel className="space-y-xl">
         {recap}
 
         {/* Underlined, like the app's other ledgers: the line runs the card's
             width, the tabs sit at its start. */}
-        <Tabs value={shownTab} onValueChange={handleTabChange} className={cn(recap && "pt-4")}>
+        <Tabs value={shownTab} onValueChange={handleTabChange} className={cn(recap && "pt-xl")}>
           <TabsList
             variant="underline"
-            className="border-border/70 w-full justify-start gap-x-5 border-b"
+            className="border-border/70 w-full justify-start gap-x-xxl edge-b-s"
           >
-            <TabsTab value="usage" className="grow-0 px-0">
+            <TabsTab value="usage" className="grow-0 px-zero">
               {t("page.tabUsage")}
             </TabsTab>
-            <TabsTab value="purchases" className="grow-0 px-0">
+            <TabsTab value="purchases" className="grow-0 px-zero">
               {t("page.tabPurchases")}
             </TabsTab>
           </TabsList>
@@ -259,7 +265,7 @@ export const AiCreditsHistory = ({
         <div
           aria-busy={isNavigating}
           className={cn(
-            "space-y-4 transition-opacity",
+            "space-y-xl transition-opacity",
             isNavigating && "pointer-events-none opacity-60",
           )}
         >
@@ -277,9 +283,9 @@ export const AiCreditsHistory = ({
                     label on a phone. */}
                 <ul
                   id={listId}
-                  className="divide-border/70 grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 divide-y sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-x-5"
+                  className="divide-border/70 grid grid-cols-[minmax(0,1fr)_auto] gap-x-l divide-y sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-x-xxl"
                 >
-                  <li aria-hidden className={cn(HEADER_ROW, "pt-0")}>
+                  <li aria-hidden className={cn(HEADER_ROW, "pt-zero")}>
                     <span>{t("page.columnDate")}</span>
                     <span>{t("page.columnDetail")}</span>
                     <span className="text-right">{t("page.columnCredits")}</span>
@@ -290,18 +296,18 @@ export const AiCreditsHistory = ({
                       <li
                         key={row.id}
                         {...revealedRowProps(index)}
-                        className={cn(ROW, "relative py-3 outline-none")}
+                        className={cn(ROW, "relative py-l outline-none")}
                       >
                         {dateCell(row.createdAt)}
-                        <div className="flex min-w-0 items-center gap-3">
+                        <div className="flex min-w-0 items-center gap-l">
                           {row.kind === "image_enhancement" && row.imageUrl ? (
                             <AiCreditsUsageThumbnail src={row.imageUrl} label={label} />
                           ) : (
                             <DashboardIconTile icon={Icon} accent="neutral" className="size-10" />
                           )}
                           <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-medium">{label}</p>
-                            <p className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 text-xs">
+                            <p className="truncate text-body-m font-medium">{label}</p>
+                            <p className="text-muted-foreground flex flex-wrap items-center gap-x-s text-body-s">
                               {inlineDate(row.createdAt)}
                               {detail && (
                                 <>
@@ -333,7 +339,7 @@ export const AiCreditsHistory = ({
                             ) : null}
                           </div>
                         </div>
-                        <span className="text-right text-sm font-semibold tabular-nums">
+                        <span className="text-right text-body-m font-heavy tabular-nums">
                           −{credits(row.credits)}
                         </span>
                       </li>
@@ -344,51 +350,13 @@ export const AiCreditsHistory = ({
                 {showMore(usage)}
 
                 {expanded && usageTotal > pageSize && (
-                  <div className="flex items-center justify-between">
-                    <p className="text-muted-foreground text-sm">
-                      {t("page.pagination", { page, totalPages })}
-                    </p>
-                    <div className="flex items-center gap-1">
-                      <Button
-                        variant="outline"
-                        size="icon"
-                        className="size-11 sm:size-8"
-                        aria-label={t("page.previousPage")}
-                        disabled={page <= 1}
-                        render={
-                          page > 1 ? (
-                            <Link
-                              href={hrefFor("usage", page - 1)}
-                              onClick={(event) =>
-                                handlePageClick(event, hrefFor("usage", page - 1))
-                              }
-                            />
-                          ) : undefined
-                        }
-                      >
-                        <ChevronLeft className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="icon"
-                        className="size-11 sm:size-8"
-                        aria-label={t("page.nextPage")}
-                        disabled={page >= totalPages}
-                        render={
-                          page < totalPages ? (
-                            <Link
-                              href={hrefFor("usage", page + 1)}
-                              onClick={(event) =>
-                                handlePageClick(event, hrefFor("usage", page + 1))
-                              }
-                            />
-                          ) : undefined
-                        }
-                      >
-                        <ChevronRight className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </div>
+                  <Pagination
+                    page={page}
+                    totalPages={totalPages}
+                    pageHref={{ pathname, searchParams: { tab: "usage" } }}
+                    onLinkClick={handlePageClick}
+                    className="px-zero"
+                  />
                 )}
               </>
             )
@@ -402,9 +370,9 @@ export const AiCreditsHistory = ({
             <>
               <ul
                 id={listId}
-                className="divide-border/70 grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-3 divide-y sm:grid-cols-[auto_minmax(0,1fr)_auto_auto_auto] sm:gap-x-5"
+                className="divide-border/70 grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-l divide-y sm:grid-cols-[auto_minmax(0,1fr)_auto_auto_auto] sm:gap-x-xxl"
               >
-                <li aria-hidden className={cn(HEADER_ROW, "pt-0")}>
+                <li aria-hidden className={cn(HEADER_ROW, "pt-zero")}>
                   <span>{t("page.columnDate")}</span>
                   <span>{t("page.columnDetail")}</span>
                   <span className="text-right">{t("page.columnCredits")}</span>
@@ -423,23 +391,23 @@ export const AiCreditsHistory = ({
                     <li
                       key={row.id}
                       {...revealedRowProps(index)}
-                      className={cn(ROW, "py-3 outline-none")}
+                      className={cn(ROW, "py-l outline-none")}
                     >
                       {dateCell(row.createdAt)}
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-medium">
+                        <p className="truncate text-body-m font-medium">
                           {t(`history.type.${row.type}`)}
                         </p>
-                        <p className="text-muted-foreground text-xs sm:hidden">
+                        <p className="text-muted-foreground text-body-s sm:hidden">
                           {inlineDate(row.createdAt)}
                           {amount && <span className="tabular-nums"> · {amount}</span>}
                         </p>
                       </div>
-                      <span className="text-right text-sm font-semibold tabular-nums">
+                      <span className="text-right text-body-m font-heavy tabular-nums">
                         {/* An adjustment can take credits back: its sign is its own. */}
                         {row.credits < 0 ? `−${credits(-row.credits)}` : `+${credits(row.credits)}`}
                       </span>
-                      <span className="text-muted-foreground hidden text-right text-sm tabular-nums sm:block">
+                      <span className="text-muted-foreground hidden text-right text-body-m tabular-nums sm:block">
                         {amount ?? "—"}
                       </span>
                       <span className="flex justify-end">

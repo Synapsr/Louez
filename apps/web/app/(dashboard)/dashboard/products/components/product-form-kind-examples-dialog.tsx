@@ -8,7 +8,6 @@ import {
   Dialog,
   DialogDescription,
   DialogHeader,
-  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -66,7 +65,7 @@ export const ProductFormKindExamplesDialog = (selection: ProductFormKindExamples
             type="button"
             variant="ghost"
             size="icon-xs"
-            className="text-primary hover:text-primary size-5 rounded-full hover:bg-transparent max-sm:-m-2 max-sm:size-9"
+            className="text-primary hover:text-primary size-5 corner-full hover:bg-transparent max-sm:-m-m max-sm:size-9"
           />
         }
         aria-label={t("title", { option })}
@@ -74,10 +73,11 @@ export const ProductFormKindExamplesDialog = (selection: ProductFormKindExamples
         <QuestionCircleIcon data-slot="icon" stroke={2.25} className="size-4" />
       </DialogTrigger>
       <DialogPopup className="sm:max-w-2xl">
-        <DialogHeader sky={selection.axis === "pricing" ? "green" : "blue"}>
-          <DialogIcon tone={selection.axis === "pricing" ? "success" : "primary"}>
-            <OptionIcon />
-          </DialogIcon>
+        <DialogHeader
+          sky={selection.axis === "pricing" ? "ambre" : "lagon"}
+          layout="hero"
+          heroKey={<OptionIcon />}
+        >
           <DialogTitle>{t("title", { option })}</DialogTitle>
           <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>
@@ -87,9 +87,9 @@ export const ProductFormKindExamplesDialog = (selection: ProductFormKindExamples
           <Tabs
             defaultValue={KIND_EXAMPLE_TRADES[0].id}
             orientation="vertical"
-            className="gap-4 max-sm:data-[orientation=vertical]:flex-col"
+            className="gap-xl max-sm:data-[orientation=vertical]:flex-col"
           >
-            <div className="-mx-1 shrink-0 overflow-x-auto px-1 pb-1 sm:mx-0 sm:w-48 sm:px-0">
+            <div className="-mx-xs shrink-0 overflow-x-auto px-xs pb-xs sm:mx-zero sm:w-48 sm:px-zero">
               <TabsList className="max-sm:data-[orientation=vertical]:flex-row sm:w-full">
                 {KIND_EXAMPLE_TRADES.map((trade) => (
                   <TabsTab
@@ -105,17 +105,19 @@ export const ProductFormKindExamplesDialog = (selection: ProductFormKindExamples
 
             {KIND_EXAMPLE_TRADES.map((trade) => (
               <TabsPanel key={trade.id} value={trade.id} className="min-w-0">
-                <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4">
-                  <div className="text-muted-foreground col-span-2 grid grid-cols-subgrid pb-2 text-xs">
+                <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-xl">
+                  <div className="text-muted-foreground col-span-2 grid grid-cols-subgrid pb-m text-body-s">
                     <span>{t("product")}</span>
                     <span>{selection.axis === "pricing" ? t("stock") : t("pricing")}</span>
                   </div>
                   {trade.products.filter(matches).map((product) => (
                     <div
                       key={product.id}
-                      className="col-span-2 grid grid-cols-subgrid items-center border-t py-2.5"
+                      className="col-span-2 grid grid-cols-subgrid items-center edge-t-s py-l"
                     >
-                      <span className="text-sm font-medium">{t(`${trade.id}.${product.id}`)}</span>
+                      <span className="text-body-m font-medium">
+                        {t(`${trade.id}.${product.id}`)}
+                      </span>
                       {selection.axis === "pricing" ? (
                         <ProductFormKindChip
                           icon={STOCK_OPTION_ICONS[product.stock]}

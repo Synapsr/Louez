@@ -20,6 +20,7 @@ import {
   Button,
   toastManager,
 } from "@louez/ui";
+import { FieldError } from "@louez/ui/components/field";
 import { cn } from "@louez/utils";
 
 import { releaseVoiceNumber } from "../voice-provisioning-actions";
@@ -76,12 +77,8 @@ export const VoiceNumberRelease = ({
   const releaseLabel = isProvisioned ? tNumber("release") : tNumber("unlink");
 
   return (
-    <div className={cn("flex flex-col items-end gap-2", className)}>
-      {error && (
-        <p role="alert" className="text-destructive text-sm">
-          {error}
-        </p>
-      )}
+    <div className={cn("flex flex-col items-end gap-m", className)}>
+      {error && <FieldError role="alert">{error}</FieldError>}
       <AlertDialog>
         <AlertDialogTrigger
           render={
@@ -89,7 +86,8 @@ export const VoiceNumberRelease = ({
               type="button"
               variant="outline"
               size="sm"
-              className="text-destructive max-sm:h-11"
+              touch
+              className="text-destructive"
               disabled={disabled || releaseMutation.isPending}
               isPending={releaseMutation.isPending}
             />

@@ -156,6 +156,13 @@
       "selectCustomer": "Selecionar um cliente",
       "createCustomer": "Criar um cliente",
       "createNamed": "Criar «{query}»"
+    },
+    "pagination": {
+      "showing": "{start}–{end} de {total}",
+      "perPage": "Por página",
+      "page": "Página {current} de {total}",
+      "previous": "Página anterior",
+      "next": "Página seguinte"
     }
   },
   "auth": {
@@ -180,10 +187,14 @@
     "verify": "Verificar",
     "verifying": "Verificando...",
     "or": "ou",
-    "loginTitle": "Bem-vindo ao louez",
-    "loginDescription": "Insira seu email para continuar. Se você não tem uma conta, ela será criada automaticamente.",
+    "loginTitle": "Bem-vindo de volta",
+    "loginDescription": "Inicie sessão para voltar às suas reservas e à sua loja.",
     "reeentLoginTitle": "Bem-vindo ao louez × <reeent>reeent</reeent>",
     "reeentLoginDescription": "reeent é a vitrine, louez é a sua ferramenta: reservas, pagamentos e calendário são gerenciados aqui. Se você não tem uma conta, ela será criada automaticamente.",
+    "signupTitle": "Crie a sua loja de aluguer",
+    "signupDescription": "Reservas, pagamentos e contratos num só lugar. Comece com o seu email.",
+    "signupLink": "Criar a minha loja",
+    "lastUsed": "Último utilizado",
     "linkWillBeSent": "Vai receber um código de utilização única por email. A palavra-passe continua a ser opcional.",
     "checkEmail": "Verifique seu email",
     "emailSentTo": "Um link de login foi enviado para",
@@ -238,8 +249,8 @@
     "createAccount": "Criar uma conta",
     "noAccountYet": "Ainda não tem conta?",
     "alreadyHaveAccount": "Já tem uma conta?",
-    "usePasswordInstead": "Entrar com uma palavra-passe",
-    "useEmailCodeInstead": "Entrar com um código por e-mail",
+    "usePassword": "Usar uma palavra-passe",
+    "useEmailCode": "Usar um código por e-mail",
     "passwordLoginDescription": "Inicie sessão com o seu e-mail e a sua palavra-passe.",
     "forgotPasswordTitle": "Palavra-passe esquecida",
     "forgotPasswordDescription": "Introduza o email da sua conta: enviamos-lhe um código para escolher uma nova palavra-passe.",
@@ -269,15 +280,12 @@
         "waiting": "Confirme no dispositivo…",
         "later": "Mais tarde",
         "successTitle": "A sua chave de acesso está pronta",
-        "successDescription": "Será apresentada primeiro na próxima vez que iniciar sessão neste navegador.",
+        "successDescription": "Será apresentada no campo de email na próxima vez que iniciar sessão.",
         "done": "Continuar"
       },
       "login": {
-        "title": "Bem-vindo de volta",
-        "description": "Entre com a sua chave de acesso. O dispositivo pedirá que confirme a sua identidade.",
-        "continue": "Entrar com uma chave de acesso",
-        "waiting": "A aguardar o dispositivo…",
-        "otherMethod": "Usar outro método"
+        "continue": "Usar uma chave de acesso",
+        "waiting": "A aguardar o dispositivo…"
       },
       "settings": {
         "title": "Chaves de acesso",
@@ -299,7 +307,8 @@
         "alreadyRegistered": "Esta chave de acesso já está registada. Pode usá-la para iniciar sessão.",
         "reauthenticate": "Para proteger a sua conta, inicie sessão novamente antes de gerir as chaves de acesso.",
         "rateLimited": "Demasiadas tentativas. Aguarde um minuto antes de tentar novamente.",
-        "failed": "Não foi possível usar esta chave de acesso. Tente novamente ou escolha outro método."
+        "failed": "Não foi possível usar esta chave de acesso. Tente novamente ou escolha outro método.",
+        "notFound": "Esta chave de acesso já não é reconhecida. Continue com o seu email."
       }
     }
   },
@@ -342,8 +351,10 @@
         "description": "A sua loja está pronta. Faça uma reserva de teste para ver o que os seus clientes vivem."
       },
       "homeCard": {
-        "title": "Teste a sua loja como um cliente, nada é pago.",
-        "dismiss": "Ocultar"
+        "title": "Teste a sua loja como um cliente",
+        "text": "Nada é pago: reserva e depois gere a reserva aqui.",
+        "start": "Testar a minha loja",
+        "later": "Mais tarde"
       },
       "guide": {
         "title": "Reserva de teste",
@@ -490,12 +501,6 @@
         "deadlineDescription": "A partir de setembro de 2026, todas as empresas francesas devem poder receber as suas faturas em formato eletrónico.",
         "howItWorks": "Depois de ligada, as faturas recebidas aparecem aqui automaticamente. Pode transferi-las, confirmar a receção, aceitá-las ou recusá-las.",
         "connectAction": "Configurar a faturação eletrónica"
-      },
-      "pagination": {
-        "total": "{count, plural, =0 {Sem faturas} one {1 fatura} other {# faturas}}",
-        "page": "Página {current} de {total}",
-        "previous": "Página anterior",
-        "next": "Página seguinte"
       },
       "sync": "Sincronizar",
       "syncSuccess": "Faturas sincronizadas",
@@ -1224,10 +1229,8 @@
       },
       "planOffer": {
         "title": "Com o {plan}, teria poupado {savings}",
-        "lineCurrentCommission": "Este mês: {paid} de comissão, contra {price} s/ IVA com o {plan}. Sem fidelização.",
-        "linePreviousCommission": "No mês passado: {paid} de comissão, contra {price} s/ IVA com o {plan}. Sem fidelização.",
-        "lineCurrentFees": "Este mês: {paid} em taxas por reserva, contra {price} s/ IVA com o {plan}. Sem fidelização.",
-        "linePreviousFees": "No mês passado: {paid} em taxas por reserva, contra {price} s/ IVA com o {plan}. Sem fidelização.",
+        "textPrevious": "Calculado com base no mês passado. Sem fidelização.",
+        "textCurrent": "Calculado com base neste mês. Sem fidelização.",
         "cta": "Mudar para {plan}",
         "dismiss": "Ocultar durante 30 dias",
         "detailsToggle": "Como é calculado",
@@ -1238,11 +1241,14 @@
         "detailsPlanPrice": "{price} s/ IVA por mês",
         "detailsPlanPriceWithVat": "{price} s/ IVA por mês, ou seja {priceWithVat} com IVA a {vatRate}",
         "detailsSavings": "Poupança",
+        "vignettePaid": "Pago",
         "detailsNote": "Calculado com as tarifas da sua loja. Com uma assinatura, as taxas da Stripe e do marketplace reeent continuam devidas."
       },
       "nextStep": {
         "firstProduct": {
-          "title": "Coloque o seu primeiro produto para alugar"
+          "title": "Coloque o seu primeiro produto para alugar",
+          "text": "Uma foto e um preço bastam para começar a alugar.",
+          "withAssistant": "Fazer com IA"
         }
       },
       "share": {
@@ -1262,9 +1268,9 @@
       },
       "month": {
         "title": "Este mês",
-        "revenue": "<strong>{amount}</strong> recebidos",
-        "reservations": "{count, plural, one {<strong>#</strong> reserva} other {<strong>#</strong> reservas}}",
-        "customers": "{count, plural, one {<strong>#</strong> novo cliente} other {<strong>#</strong> novos clientes}}",
+        "revenue": "Recebido",
+        "reservations": "Reservas",
+        "customers": "Novos clientes",
         "seeAnalytics": "Ver as análises",
         "growthHint": "Comparado com a mesma data do mês passado"
       },
@@ -1287,7 +1293,10 @@
           "now": "Agora",
           "moreProducts": "{count, plural, one {+ # outro} other {+ # outros}}",
           "productsCount": "{count, plural, one {# artigo} other {# artigos}}",
-          "allDone": "Tudo feito por hoje"
+          "allDone": "Tudo feito por hoje",
+          "placeMoved": "Retirado em {from}, devolvido em {to}",
+          "deliveredTo": "Entregue em {city}",
+          "collectedFrom": "Recolhido em {city}"
         },
         "quiet": {
           "none": "Nenhuma reserva prevista por agora.",
@@ -1377,6 +1386,7 @@
       "reeentBanner": {
         "start": {
           "title": "Ative o pagamento online para aparecer no <reeent>reeent</reeent>",
+          "text": "O reeent publica a sua loja assim que o Stripe puder cobrar os seus clientes.",
           "action": "Ativar"
         },
         "resume": {
@@ -1394,14 +1404,7 @@
           "title": "Fique visível no <reeent>reeent</reeent>, o marketplace do aluguer",
           "text": "Oferta de lançamento: 0 € de comissão vitalícia, ainda {remaining} lugares.",
           "action": "Descobrir o reeent"
-        },
-        "member": {
-          "title": "A sua loja está no <reeent>reeent</reeent>",
-          "text": "<em>Sem comissão para sempre</em>, entre as {total, number} primeiras",
-          "textRank": "<em>Sem comissão para sempre</em>, n.º {rank, number} de {total, number}",
-          "action": "Ver a minha página"
-        },
-        "dismiss": "Ocultar"
+        }
       },
       "shop": {
         "copy": "Copiar o link",
@@ -3078,11 +3081,6 @@
       },
       "awaitingResponse": "Aguardando resposta",
       "itemsCount": "{count, plural, one {# item} other {# itens}}",
-      "pagination": {
-        "showing": "Mostrando {start} a {end} de {total}",
-        "perPage": "Por página",
-        "page": "Página {current} de {total}"
-      },
       "rejectConfirmTitle": "Rejeitar solicitação?",
       "rejectConfirmDescription": "Isso rejeitará a solicitação de reserva. O cliente será notificado por email.",
       "activity": {
@@ -3276,7 +3274,6 @@
         "currencyNotSupported": "Não é possível registar pagamentos em {currency}: o Louez não suporta moedas com três casas decimais.",
         "deleteConfirmTitle": "Excluir este pagamento?",
         "deleteConfirmDescription": "Esta ação é irreversível. O pagamento será excluído permanentemente do histórico.",
-        "unpaidWarning": "Ainda há {formattedAmount} a coletar nesta reserva",
         "allPaid": "Todos os pagamentos foram feitos",
         "allPaidBadge": "Pago",
         "pendingBadge": "Pendente",
@@ -3460,21 +3457,9 @@
         "stripeNotConfiguredDescription": "Configure o Stripe nas definições para enviar pedidos de pagamento online."
       },
       "onlinePayment": {
-        "title": "Pagamento Online",
         "received": "Recebido",
-        "pending": "Pendente",
         "paymentInProgress": "Pagamento em curso",
-        "paymentInProgressDescription": "O cliente foi redirecionado para a página de pagamento. Aguardando confirmação.",
-        "rentalPayment": "Pagamento de aluguel",
-        "paidOn": "Pago em",
-        "cardSavedForDeposit": "Cartão guardado para caução",
-        "cardNotSaved": "Não foi possível guardar o cartão. O cliente terá de fornecer outro método de pagamento para a caução.",
-        "transactionId": "Transação"
-      },
-      "paymentStatus": {
-        "paid": "Pago",
-        "unpaid": "Não pago",
-        "partial": "Parcial"
+        "paymentInProgressDescription": "O cliente foi redirecionado para a página de pagamento. Aguardando confirmação."
       },
       "paymentInProgress": "Pagamento em andamento",
       "paymentBadge": {
@@ -3839,13 +3824,6 @@
         "upcoming": "Próximas / em andamento",
         "past": "Anteriores",
         "showAllPast": "Ver as {count} reservas"
-      },
-      "pagination": {
-        "showing": "{from}–{to} de {total}",
-        "perPage": "Por página",
-        "previous": "Página anterior",
-        "next": "Página seguinte",
-        "pageOf": "Página {page} de {pages}"
       }
     },
     "calendar": {
@@ -6773,9 +6751,6 @@
           "statusConverted": "Convertida",
           "statusValidated": "Validada",
           "statusNotConverted": "Não convertida",
-          "pagination": "Página {page} de {totalPages}",
-          "previousPage": "Página anterior",
-          "nextPage": "Próxima página",
           "transcriptTitle": "Conversa",
           "transcriptError": "Não foi possível carregar esta conversa",
           "channelPhone": "Chamada telefónica",
@@ -7936,9 +7911,6 @@
           "pending": "Pendente",
           "failed": "Falhou"
         },
-        "pagination": "Página {page} de {totalPages}",
-        "previousPage": "Página anterior",
-        "nextPage": "Página seguinte",
         "perkEnabled": "Ativado",
         "balanceValue": "{count, plural, one {<value>#</value> crédito} other {<value>#</value> créditos}}",
         "viewImage": "Ver a imagem",
@@ -8187,12 +8159,11 @@
       },
       "homeCard": {
         "title": "Conquiste os primeiros clientes",
-        "lines": {
-          "share_contacts": "Conquiste os primeiros clientes: comece por avisar as pessoas próximas.",
-          "qr_poster": "Conquiste os primeiros clientes: coloque um código QR na sua loja.",
-          "google_business": "Conquiste os primeiros clientes: adicione o seu link ao Google Maps."
+        "actions": {
+          "share_contacts": "Avisar os meus contactos",
+          "qr_poster": "Preparar o meu código QR",
+          "google_business": "Adicionar-me ao Google Maps"
         },
-        "action": "Continuar",
         "dismiss": "Ocultar"
       },
       "ai": {
@@ -9205,13 +9176,6 @@
       "acceptCgvRich": "Aceito as <terms>condições gerais de aluguer</terms>",
       "returningCustomer": {
         "loginLink": "Já tem uma conta? <signin>Iniciar sessão</signin>",
-        "prompt": "Já é cliente?",
-        "sendCode": "Receber um código",
-        "codeSent": "Código enviado para {email}",
-        "codeLabel": "Código de verificação",
-        "cancel": "Cancelar",
-        "resend": "Reenviar",
-        "verifying": "A verificar…",
         "signedInAs": "Com sessão iniciada como {name}",
         "notYou": "Não é você?"
       },
@@ -11074,7 +11038,8 @@
       "infoLabel": "Saiba mais",
       "action": "Conectar",
       "dismiss": "Ocultar",
-      "tileTitle": "Configure a sua loja com IA"
+      "tileTitle": "Configure a sua loja com IA",
+      "tileText": "O Claude, o ChatGPT ou o Mistral Vibe adiciona os seus produtos e define os seus preços por si."
     },
     "declaredBy": "Nome declarado por {origin}",
     "declaredByItself": "Nome declarado pelo aplicativo (registrado dinamicamente)",

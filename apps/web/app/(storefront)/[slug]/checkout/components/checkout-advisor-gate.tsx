@@ -21,7 +21,7 @@ export const CheckoutAdvisorGateCard = ({ gate }: CheckoutAdvisorGateProps) => {
   if (!gate.isActive || gate.isRequired || dismissed) return null;
 
   return (
-    <div className="mb-4">
+    <div className="mb-xl">
       <AdvisorRecommendedCard onAsk={gate.openAdvisor} onDismiss={() => setDismissed(true)} />
     </div>
   );

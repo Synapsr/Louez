@@ -2,9 +2,10 @@ import type { DismissibleNoticeId } from "@louez/api/contracts/dismissed-notices
 import type { ReservationStatus } from "@louez/api/contracts/reservations";
 
 /**
- * The home's one "next step" card (docs/product/accueil-prochaine-etape.md):
- * the guidance the store needs now, chosen from its real state. Everything
- * else waits in the "Mise en route" checklist or on its own page.
+ * The home's "next step" cards (docs/product/accueil-prochaine-etape.md): the
+ * guidance the store needs now, chosen from its real state, two at most side
+ * by side, or one featured card across the row. Everything else waits in
+ * the "Mise en route" checklist or on its own page.
  */
 export type HomeNextStep =
   | "reeentStripe"
@@ -30,6 +31,11 @@ export interface HomeNextStepFacts {
   /** The store signed up from reeent, and wants online payments Stripe cannot take yet. */
   reeentAwaitsStripe: boolean;
   hasActiveProduct: boolean;
+  /**
+   * The requests card already walks the store to its first product (first-day
+   * path): the home's first product card would say it twice.
+   */
+  firstProductOnRequestsCard: boolean;
   /** The store already rents to real customers (`isEstablishedStore`): no getting-started card. */
   established: boolean;
   /** A real (not test) reservation exists, whatever its status. */
@@ -66,14 +72,17 @@ export function isEstablishedStore(metrics: {
 
 /**
  * Every card the store could see now, the most useful first. The home shows
- * the first; `planOffer` is read from the billing service after the page, so
- * when it has no offer the one after it takes its place.
+ * the first two, or a featured one alone (`homeNextStepRow`); `planOffer` is
+ * read from the billing service after the page,
+ * so when it has no offer the next one in line takes its place.
  */
 export function homeNextSteps(facts: HomeNextStepFacts): HomeNextStep[] {
   const steps: HomeNextStep[] = [];
   // reeent does not publish the store until Stripe can charge.
   if (facts.reeentAwaitsStripe) steps.push("reeentStripe");
-  if (!facts.hasActiveProduct && !facts.established) steps.push("firstProduct");
+  if (!facts.hasActiveProduct && !facts.established && !facts.firstProductOnRequestsCard) {
+    steps.push("firstProduct");
+  }
   if (
     facts.hasActiveProduct &&
     !facts.hasRealReservation &&
@@ -93,13 +102,55 @@ export function homeNextSteps(facts: HomeNextStepFacts): HomeNextStep[] {
   return steps;
 }
 
-/** The card to show, and the one that replaces it when the plan offer turns out empty. */
-export function pickHomeNextStep(facts: HomeNextStepFacts): {
-  step: HomeNextStep | null;
+/** How many next step cards the home shows at once, side by side. */
+export const HOME_NEXT_STEP_COUNT = 2;
+
+/**
+ * The featured cards: each takes the whole row, nothing beside it, neither a
+ * second card nor the "Nouveautés" tile. The test reservation is the first
+ * thing a new store sees on its home and the step that matters most then.
+ * Add a step here to feature it too.
+ */
+export const FEATURED_HOME_NEXT_STEPS: ReadonlySet<HomeNextStep> = new Set(["testReservation"]);
+
+export const isFeaturedHomeNextStep = (step: HomeNextStep): boolean =>
+  FEATURED_HOME_NEXT_STEPS.has(step);
+
+/**
+ * The cards the row shows out of candidates in order, two at most. A
+ * featured card needs the row to itself: first in line, it shows alone;
+ * behind another card, it waits its turn and the card before it shows alone
+ * (the next candidates do not jump ahead of it).
+ */
+export function homeNextStepRow(candidates: readonly HomeNextStep[]): HomeNextStep[] {
+  const [first, ...rest] = candidates;
+  if (first === undefined) return [];
+  if (isFeaturedHomeNextStep(first)) return [first];
+  const row = [first];
+  for (const step of rest) {
+    if (row.length === HOME_NEXT_STEP_COUNT || isFeaturedHomeNextStep(step)) break;
+    row.push(step);
+  }
+  return row;
+}
+
+/**
+ * The cards to show, in order, and the one that takes the plan offer's place
+ * when the plan offer turns out empty (null when no plan offer is shown). A
+ * featured fallback only stands in for a plan offer shown alone.
+ */
+export function pickHomeNextSteps(facts: HomeNextStepFacts): {
+  steps: HomeNextStep[];
   fallback: HomeNextStep | null;
 } {
-  const [step = null, fallback = null] = homeNextSteps(facts);
-  return { step, fallback: step === "planOffer" ? fallback : null };
+  const all = homeNextSteps(facts);
+  const steps = homeNextStepRow(all);
+  const next = all[steps.length] ?? null;
+  const fallback =
+    steps.includes("planOffer") && next && !(isFeaturedHomeNextStep(next) && steps.length > 1)
+      ? next
+      : null;
+  return { steps, fallback };
 }
 
 /**

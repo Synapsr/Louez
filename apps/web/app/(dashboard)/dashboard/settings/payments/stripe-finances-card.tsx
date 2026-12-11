@@ -36,11 +36,11 @@ export const StripeFinancesCard = ({ defaultCurrency, finances }: StripeFinances
     : [{ currency: defaultCurrency, availableAmount: 0, pendingAmount: 0 }];
 
   const amounts = (key: "availableAmount" | "pendingAmount") => (
-    <div className="space-y-0.5 @md/section:text-end">
+    <div className="space-y-xxs @md/section:text-end">
       {balances.map((balance) => (
         <p
           key={`${key}-${balance.currency}`}
-          className="text-2xl font-semibold tracking-tight break-words tabular-nums"
+          className="text-body-xxl font-heavy break-words tabular-nums"
         >
           {formatStripeAmount(balance[key], balance.currency, locale)}
         </p>
@@ -69,11 +69,11 @@ export const StripeFinancesCard = ({ defaultCurrency, finances }: StripeFinances
           />
           <SettingsRow layout="stack" label={t("payoutsTitle")} description={t("payoutsDescription")}>
             {finances.payouts.length === 0 ? (
-              <p className="text-muted-foreground text-sm">{t("noPayouts")}</p>
+              <p className="text-muted-foreground text-body-m">{t("noPayouts")}</p>
             ) : (
               <StripePayoutList payouts={finances.payouts} />
             )}
-            <p className="text-muted-foreground max-w-prose text-sm">{t("paidHelp")}</p>
+            <p className="text-muted-foreground max-w-prose text-body-m">{t("paidHelp")}</p>
             {finances.payoutsNextCursor ? (
               <StripePayoutsDrawer
                 initialPage={{

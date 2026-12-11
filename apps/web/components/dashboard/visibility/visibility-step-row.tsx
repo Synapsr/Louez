@@ -39,7 +39,7 @@ export const VisibilityStepRow = ({
     <ChecklistRow
       action={
         decided ? (
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="flex shrink-0 items-center gap-xs">
             <Badge variant={step.status === "done" ? "success" : "tertiary"}>
               {t(`status.${step.status}`)}
             </Badge>

@@ -32,27 +32,27 @@ export const ProductFormUnitsLearnMore = () => {
         render={
           <button
             type="button"
-            className="text-primary-ink focus-visible:ring-ring/50 rounded-sm text-xs font-semibold underline-offset-2 outline-none hover:underline focus-visible:ring-2 max-sm:py-1.5"
+            className="text-primary-ink focus-visible:ring-ring/50 corner-s text-body-s font-heavy underline-offset-2 outline-none hover:underline focus-visible:ring-2 max-sm:py-s"
           />
         }
       >
         {t("learnMore")}
       </PopoverTrigger>
       <PopoverContent className="w-80">
-        <div className="space-y-3">
-          <p className="text-sm font-medium">{t("modeUnits")}</p>
-          <p className="text-muted-foreground text-sm">{t("toggleDescription")}</p>
-          <ul className="text-muted-foreground space-y-1.5 text-sm">
-            <li className="flex items-start gap-2">
-              <TagIcon className="mt-0.5 h-4 w-4 shrink-0" />
+        <div className="space-y-l">
+          <p className="text-body-m font-medium">{t("modeUnits")}</p>
+          <p className="text-muted-foreground text-body-m">{t("toggleDescription")}</p>
+          <ul className="text-muted-foreground space-y-s text-body-m">
+            <li className="flex items-start gap-m">
+              <TagIcon className="mt-xxs h-4 w-4 shrink-0" />
               {t("benefitIdentify")}
             </li>
-            <li className="flex items-start gap-2">
-              <CalendarCheckIcon className="mt-0.5 h-4 w-4 shrink-0" />
+            <li className="flex items-start gap-m">
+              <CalendarCheckIcon className="mt-xxs h-4 w-4 shrink-0" />
               {t("benefitAvailability")}
             </li>
-            <li className="flex items-start gap-2">
-              <PurchaseIcon className="mt-0.5 h-4 w-4 shrink-0" />
+            <li className="flex items-start gap-m">
+              <PurchaseIcon className="mt-xxs h-4 w-4 shrink-0" />
               {t("benefitInventory")}
             </li>
           </ul>

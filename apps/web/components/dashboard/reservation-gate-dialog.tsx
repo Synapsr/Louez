@@ -11,7 +11,6 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
-  AlertDialogIcon,
   AlertDialogTitle,
   Button,
 } from "@louez/ui";
@@ -39,10 +38,7 @@ export const ReservationGateDialog = ({ open, onOpenChange }: ReservationGateDia
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
-        <AlertDialogHeader sky="green">
-          <AlertDialogIcon tone="warning">
-            <PauseIcon />
-          </AlertDialogIcon>
+        <AlertDialogHeader sky="ambre" layout="hero" heroKey={<PauseIcon />}>
           <AlertDialogTitle>{t("pausedTitle")}</AlertDialogTitle>
           <AlertDialogDescription>{t("pausedDescription")}</AlertDialogDescription>
         </AlertDialogHeader>

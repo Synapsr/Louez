@@ -61,10 +61,10 @@ export default async function BillingStatementsPage() {
       {/* No card title: it would repeat the page's. */}
       <SettingsSection contentClassName="space-y-1 p-2 sm:p-3">
         {statements.value.statements.length === 0 ? (
-          <p className="text-muted-foreground p-2 text-sm sm:p-3">{t("statements.empty")}</p>
+          <p className="text-muted-foreground p-m text-body-m sm:p-l">{t("statements.empty")}</p>
         ) : (
           <>
-            <p className="text-muted-foreground px-2 pt-2 pb-2 text-sm sm:px-3 sm:pt-3">
+            <p className="text-muted-foreground px-m pt-m pb-m text-body-m sm:px-l sm:pt-l">
               {t("statements.notFinal")}
             </p>
             {statements.value.statements.map((statement) => (

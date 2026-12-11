@@ -70,6 +70,10 @@ Load only the `code-review/` docs that match what you're touching — not the fu
 | New or modified shared package       | [docs/from-scratch/03-packages.md](docs/from-scratch/03-packages.md) + [docs/architecture/module-ownership.md](docs/architecture/module-ownership.md) |
 | Env variables                        | [docs/from-scratch/01-monorepo-setup.md](docs/from-scratch/01-monorepo-setup.md#environment-variables)                                                |
 
+## UI and the Graphical theme
+
+The web app runs on Graphical: its project is `apps/web/graphical/`, its guidance is [apps/web/GUI.md](apps/web/GUI.md) with [apps/web/gui/themes.md](apps/web/gui/themes.md), and its skills are in `.agents/skills/`. For new or edited UI, follow GUI.md and use the installed theme with `graphical-ui`, even when the request doesn't name Graphical. `graphical-import` covers the initial conversion and editor installation; `graphical-adopt` covers editor batches (Copy for agent), theme changes and package updates.
+
 ## Step 3 — Final pass before every commit
 
 Run [docs/code-review/07-checklist.md](docs/code-review/07-checklist.md) against the diff — it's the condensed version of every code-review rule.

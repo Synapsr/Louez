@@ -127,7 +127,14 @@ export const DateRangePicker = ({
             ]}
             locale={dateLocale}
           />
-          <div className="text-muted-foreground flex min-h-8 items-center justify-between gap-3 border-t px-2 pt-2 text-xs">
+          <div
+            className={cn(
+              "flex min-h-8 items-center justify-between gap-l",
+              "edge-t-s px-m pt-m",
+              "text-body-s",
+              "text-muted-foreground",
+            )}
+          >
             <span>{draftStart === null ? t("pickStart") : t("pickEnd")}</span>
             {maxDays && <span className="shrink-0">{t("maxDays", { count: maxDays })}</span>}
           </div>

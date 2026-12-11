@@ -55,14 +55,14 @@ const STEP_NUMBER: Record<FeatureIntroStepStatus | "idle", string> = {
   idle: "bg-accent text-primary-ink",
   here: "bg-primary text-primary-foreground",
   done: "bg-success text-white",
-  wait: "bg-badge-warning-background text-badge-warning-foreground",
+  wait: "bg-warning/10 text-warning-ink",
   alert: "bg-destructive/12 text-destructive",
 };
 
 const STEP_LABEL: Record<FeatureIntroStepStatus, string> = {
   here: "text-primary-ink",
-  done: "text-badge-success-foreground",
-  wait: "text-badge-warning-foreground",
+  done: "text-reservation-confirmed-text",
+  wait: "text-warning-ink",
   alert: "text-destructive",
 };
 
@@ -99,7 +99,7 @@ export const FeatureIntro = ({
     <div
       data-feature-intro=""
       className={cn(
-        "@container/feature flex min-w-0 flex-col gap-6 @min-[40rem]/feature:gap-8",
+        "@container/feature flex min-w-0 flex-col gap-xxl @min-[40rem]/feature:gap-[calc(var(--space-xxl)*4/3)]",
         className,
       )}
     >
@@ -107,20 +107,20 @@ export const FeatureIntro = ({
 
       <div
         className={cn(
-          "grid grid-cols-[minmax(0,1fr)] gap-5",
-          "@min-[40rem]/feature:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] @min-[40rem]/feature:items-center @min-[40rem]/feature:gap-8",
+          "grid grid-cols-[minmax(0,1fr)] gap-xxl",
+          "@min-[40rem]/feature:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] @min-[40rem]/feature:items-center @min-[40rem]/feature:gap-[calc(var(--space-xxl)*4/3)]",
         )}
       >
-        <div className="flex min-w-0 flex-col gap-2.5">
+        <div className="flex min-w-0 flex-col gap-l">
           {tags && tags.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-s">
               {tags.map((tag, index) => (
                 <span
                   key={index}
                   className={cn(
-                    "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold",
+                    "inline-flex items-center corner-full px-l py-xxs text-body-s font-heavy",
                     tag.tone === "neutral"
-                      ? "bg-well text-muted-foreground"
+                      ? "bg-muted text-muted-foreground"
                       : "bg-accent text-primary-ink",
                   )}
                 >
@@ -130,20 +130,20 @@ export const FeatureIntro = ({
             </div>
           )}
 
-          <h3 className="text-[22px] leading-tight font-extrabold tracking-tight text-balance @min-[40rem]/feature:text-[26px]">
+          <h3 className="text-body-xl font-heavy text-balance @min-[40rem]/feature:text-display-xxs">
             {title}
           </h3>
-          <p className="text-muted-foreground text-[14.5px] text-pretty">{description}</p>
+          <p className="text-muted-foreground text-body-m text-pretty">{description}</p>
 
-          <ul className="mt-1 grid gap-1.5">
+          <ul className="mt-xs grid gap-s">
             {benefits.map((benefit, index) => (
               <li
                 key={index}
-                className="grid grid-cols-[20px_minmax(0,1fr)] items-start gap-2 text-sm font-semibold"
+                className="grid grid-cols-[20px_minmax(0,1fr)] items-start gap-m text-body-m font-heavy"
               >
                 <span
                   aria-hidden="true"
-                  className="bg-accent text-primary-ink mt-px grid size-5 place-items-center rounded-[7px]"
+                  className="bg-accent text-primary-ink mt-px grid size-5 place-items-center corner-m"
                 >
                   <Check className="size-3" strokeWidth={3} />
                 </span>
@@ -153,9 +153,9 @@ export const FeatureIntro = ({
           </ul>
 
           {(cta || ctaHint) && (
-            <div className="mt-1.5 flex flex-wrap items-center gap-2.5 *:data-[slot=button]:w-full @min-[40rem]/feature:*:data-[slot=button]:w-auto">
+            <div className="mt-s flex flex-wrap items-center gap-l *:data-[slot=button]:w-full @min-[40rem]/feature:*:data-[slot=button]:w-auto">
               {cta}
-              {ctaHint && <span className="text-muted-foreground text-[12.5px]">{ctaHint}</span>}
+              {ctaHint && <span className="text-muted-foreground text-body-s">{ctaHint}</span>}
             </div>
           )}
         </div>
@@ -170,7 +170,7 @@ export const FeatureIntro = ({
       {steps && steps.length > 0 && (
         <ol
           className={cn(
-            "grid grid-cols-[minmax(0,1fr)] gap-4 @min-[40rem]/feature:gap-6",
+            "grid grid-cols-[minmax(0,1fr)] gap-xl @min-[40rem]/feature:gap-xxl",
             // As many columns as steps, so two steps don't leave a gap.
             steps.length === 2
               ? "@min-[40rem]/feature:grid-cols-2"
@@ -182,13 +182,13 @@ export const FeatureIntro = ({
               key={index}
               aria-current={step.status === "here" ? "step" : undefined}
               className={cn(
-                "grid grid-cols-[28px_minmax(0,1fr)] items-start gap-2.5",
+                "grid grid-cols-[28px_minmax(0,1fr)] items-start gap-l",
               )}
             >
               <span
                 aria-hidden="true"
                 className={cn(
-                  "grid size-6 place-items-center rounded-full text-xs font-extrabold tabular-nums",
+                  "grid size-6 place-items-center corner-full text-body-s font-heavy tabular-nums",
                   STEP_NUMBER[step.status ?? "idle"],
                 )}
               >
@@ -199,10 +199,10 @@ export const FeatureIntro = ({
                 )}
               </span>
               <div className="min-w-0">
-                <p className="text-sm font-bold">{step.title}</p>
-                <p className="text-muted-foreground text-[13px]">{step.description}</p>
+                <p className="text-body-m font-heavy">{step.title}</p>
+                <p className="text-muted-foreground text-body-m">{step.description}</p>
                 {step.status && step.statusLabel && (
-                  <p className={cn("mt-0.5 text-[11.5px] font-extrabold", STEP_LABEL[step.status])}>
+                  <p className={cn("mt-xxs text-body-s font-heavy", STEP_LABEL[step.status])}>
                     {step.statusLabel}
                   </p>
                 )}
@@ -213,26 +213,31 @@ export const FeatureIntro = ({
       )}
 
       {trust && trust.length > 0 && (
-        <div className="bg-well/60 flex flex-col gap-2 rounded-2xl px-4 py-4 @min-[40rem]/feature:flex-row @min-[40rem]/feature:items-start @min-[40rem]/feature:gap-[18px] @min-[40rem]/feature:px-5">
-          <p className="text-muted-foreground text-xs font-extrabold tracking-[0.04em] uppercase @min-[40rem]/feature:pt-0.5 @min-[40rem]/feature:whitespace-nowrap">
+        <div className={cn(
+          "flex flex-col gap-m",
+          "corner-xl px-xl py-xl",
+          "bg-muted/60",
+          "@min-[40rem]/feature:flex-row @min-[40rem]/feature:items-start @min-[40rem]/feature:gap-xl @min-[40rem]/feature:px-xxl",
+        )}>
+          <p className="text-muted-foreground text-body-s font-heavy tracking-[0.04em] uppercase @min-[40rem]/feature:pt-xxs @min-[40rem]/feature:whitespace-nowrap">
             {t("trustTitle")}
           </p>
-          <ul className="grid grid-cols-[minmax(0,1fr)] gap-x-[18px] gap-y-1.5 @min-[40rem]/feature:flex-1 @min-[40rem]/feature:grid-cols-[repeat(auto-fit,minmax(180px,1fr))]">
+          <ul className="grid grid-cols-[minmax(0,1fr)] gap-x-xl gap-y-s @min-[40rem]/feature:flex-1 @min-[40rem]/feature:grid-cols-[repeat(auto-fit,minmax(180px,1fr))]">
             {trust.map((item, index) => (
               <li
                 key={index}
-                className="grid grid-cols-[18px_minmax(0,1fr)] items-start gap-2 text-[13.5px]"
+                className="grid grid-cols-[18px_minmax(0,1fr)] items-start gap-m text-body-m"
               >
                 {item.kind === "cost" ? (
                   <CirclePlus
                     aria-hidden="true"
-                    className="text-primary-ink mt-0.5 size-4"
+                    className="text-primary-ink mt-xxs size-4"
                     strokeWidth={2.4}
                   />
                 ) : (
                   <Check
                     aria-hidden="true"
-                    className="text-success mt-0.5 size-4"
+                    className="text-success mt-xxs size-4"
                     strokeWidth={2.4}
                   />
                 )}

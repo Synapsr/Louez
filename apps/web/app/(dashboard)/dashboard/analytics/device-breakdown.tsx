@@ -71,8 +71,8 @@ export const DeviceBreakdown = ({ data, className }: DeviceBreakdownProps) => {
     .sort((a, b) => b.value - a.value);
 
   return (
-    <div className={cn("space-y-4", className)}>
-      <div className="bg-muted flex h-2.5 w-full overflow-hidden rounded-full">
+    <div className={cn("space-y-xl", className)}>
+      <div className="bg-muted flex h-2.5 w-full overflow-hidden corner-full">
         {devices.map((device) => (
           <div
             key={device.key}
@@ -85,21 +85,21 @@ export const DeviceBreakdown = ({ data, className }: DeviceBreakdownProps) => {
         ))}
       </div>
 
-      <div className="space-y-2">
+      <div className="space-y-m">
         {devices.map((device) => (
-          <div key={device.key} className="flex items-center justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-2">
+          <div key={device.key} className="flex items-center justify-between gap-l">
+            <div className="flex min-w-0 items-center gap-m">
               <span
                 aria-hidden="true"
                 className={cn(
-                  "size-2.5 shrink-0 rounded-full",
+                  "size-2.5 shrink-0 corner-full",
                   DASHBOARD_ACCENT_FILL[device.accent],
                 )}
               />
               <device.icon className="text-muted-foreground size-4 shrink-0" />
-              <span className="truncate text-sm">{device.label}</span>
+              <span className="truncate text-body-m">{device.label}</span>
             </div>
-            <div className="flex shrink-0 items-center gap-2 text-sm">
+            <div className="flex shrink-0 items-center gap-m text-body-m">
               <span className="font-medium tabular-nums">{numberFormat(device.value)}</span>
               <span className="text-muted-foreground tabular-nums">
                 ({percentFormat(device.percentage / 100)})

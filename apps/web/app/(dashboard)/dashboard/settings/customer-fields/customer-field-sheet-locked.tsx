@@ -27,10 +27,10 @@ export const CustomerFieldSheetLocked = ({ item, label }: CustomerFieldSheetLock
         kind={{ icon: Lock, label: t("badges.louez") }}
         onClose={closeSheet}
       />
-      <SheetPanel className="p-4 sm:p-5">
+      <SheetPanel className="p-xl sm:p-xxl">
         <div className="flex flex-col divide-y">
-          <p className="text-muted-foreground flex items-start gap-2 pb-5 text-sm">
-            <Lock aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+          <p className="text-muted-foreground flex items-start gap-m pb-xxl text-body-m">
+            <Lock aria-hidden className="mt-xxs size-3.5 shrink-0" />
             {t("builder.locked.sheetNote")}
           </p>
           <CustomerFieldLayoutGroup

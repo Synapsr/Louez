@@ -4,7 +4,7 @@ import { type FormEvent, useEffect, useState } from "react";
 
 import { useTranslations } from "next-intl";
 
-import { Button } from "@louez/ui";
+import { Button, Card } from "@louez/ui";
 
 import { SettingsRow, SettingsSection } from "@/components/dashboard/settings-section";
 import { FormRadioCardGroup } from "@/components/form/form-radio-card-group";
@@ -49,9 +49,13 @@ export const TulipConfigurationSection = ({
             select that explained only the chosen one. */}
         <SettingsRow layout="stack" label={t("modeLabel")} labelId="assurance-mode-label">
           {disabled && (
-            <p className="bg-well text-muted-foreground rounded-lg px-3 py-2 text-sm">
+            <Card
+              variant="inset"
+              render={<p />}
+              className="text-muted-foreground corner-m px-l py-m text-body-m"
+            >
               {t("disabledMessage")}
-            </p>
+            </Card>
           )}
           <fieldset disabled={disabled || isPending} className="min-w-0">
             <FormRadioCardGroup

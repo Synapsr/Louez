@@ -57,14 +57,14 @@ export const CustomerRowMenu = ({
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" finalFocus={readOnly ? false : undefined}>
         <DropdownMenuItem render={<Link {...linkProps} />}>
-          <Eye className="mr-2 h-4 w-4" />
+          <Eye className="mr-m h-4 w-4" />
           {t("viewDetails")}
         </DropdownMenuItem>
         <DropdownMenuItem
           disabled={readOnly}
           render={readOnly ? undefined : <Link href={`/dashboard/customers/${customerId}/edit`} />}
         >
-          <Pencil className="mr-2 h-4 w-4" />
+          <Pencil className="mr-m h-4 w-4" />
           {tCommon("edit")}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
@@ -74,13 +74,13 @@ export const CustomerRowMenu = ({
           disabled={readOnly || hasReservations}
           aria-describedby={hasReservations ? reasonId : undefined}
         >
-          <Trash2 className="mr-2 h-4 w-4" />
+          <Trash2 className="mr-m h-4 w-4" />
           {tCommon("delete")}
         </DropdownMenuItem>
         {hasReservations && (
           <p
             id={reasonId}
-            className="text-muted-foreground max-w-60 px-2 pb-1.5 text-xs text-pretty"
+            className="text-muted-foreground max-w-60 px-m pb-s text-body-s text-pretty"
           >
             {tErrors("customerHasReservations")}
           </p>

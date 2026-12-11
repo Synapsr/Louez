@@ -1,6 +1,14 @@
 'use client';
 
-import { Checkbox, Label } from '@louez/ui';
+import { Checkbox } from '@louez/ui';
+import {
+  Field,
+  FieldControl,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from '@louez/ui/components/field';
+import { cn } from '@louez/utils';
 
 import { useFieldContext, getFieldError } from '@/hooks/form/form-context';
 
@@ -18,30 +26,30 @@ export function FormCheckbox({
   const error = errors[0];
 
   return (
-    <div className={className ?? 'flex flex-row items-center space-x-2'}>
-      <Checkbox
-        id={field.name}
-        checked={field.state.value}
-        onCheckedChange={(checked) => field.handleChange(checked as boolean)}
+    // The box sits beside its text: the field runs in a row (its gap-m is the
+    // old space-x-m), a caller's className still sets the rest.
+    <Field
+      id={field.name}
+      invalid={errors.length > 0}
+      className={cn('flex-row', className ?? 'items-center')}
+    >
+      <FieldControl
+        render={
+          <Checkbox
+            checked={field.state.value}
+            onCheckedChange={(checked) => field.handleChange(checked as boolean)}
+          />
+        }
       />
-      <div className="space-y-1 leading-none">
+      <div className="space-y-xs leading-none">
         {label && (
-          <Label
-            htmlFor={field.name}
-            className="cursor-pointer text-sm font-normal"
-          >
+          <FieldLabel className="cursor-pointer text-body-m font-regular">
             {label}
-          </Label>
+          </FieldLabel>
         )}
-        {description && (
-          <p className="text-muted-foreground text-sm">{description}</p>
-        )}
-        {errors.length > 0 && (
-          <p className="text-destructive text-sm">
-            {getFieldError(error)}
-          </p>
-        )}
+        {description && <FieldDescription>{description}</FieldDescription>}
+        <FieldError>{error ? getFieldError(error) : null}</FieldError>
       </div>
-    </div>
+    </Field>
   );
 }

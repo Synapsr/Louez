@@ -4,9 +4,7 @@ import * as React from "react";
 import { useTheme } from "next-themes";
 import { useTranslations } from "next-intl";
 
-import { cn } from "@louez/utils";
 import {
-  Button,
   DropdownMenuItem,
   DropdownMenuSub,
   DropdownMenuSubContent,
@@ -16,6 +14,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@louez/ui";
+import { SegmentedControl, SegmentedControlItem } from "@louez/ui/components/segmented-control";
 import { CheckIcon, MonitorIcon, MoonIcon, SunIcon } from "@louez/ui/icons";
 
 const themes = [
@@ -40,7 +39,7 @@ export function ThemeMenuSub() {
         <span className="flex-1">{t("label")}</span>
         {/* The current choice, read without opening the submenu. */}
         {mounted && theme && (
-          <span className="text-muted-foreground text-[13px] font-normal">
+          <span className="text-muted-foreground text-body-m font-regular">
             {t(theme as (typeof themes)[number]["labelKey"])}
           </span>
         )}
@@ -77,51 +76,39 @@ export function ThemeToggle() {
     setMounted(true);
   }, []);
 
-  if (!mounted) {
-    return (
-      <div className="bg-muted flex items-center justify-center gap-1 rounded-full p-1">
-        {themes.map((item) => (
-          <div key={item.value} className="size-8 rounded-full" />
-        ))}
-      </div>
-    );
-  }
+  // Nothing is chosen until mounted: the server cannot know the theme, so
+  // the first paint matches it (no hydration mismatch).
+  const value = mounted && theme ? theme : "";
 
   return (
     <TooltipProvider>
-      {/* A segmented control: a stone well, the chosen theme the white pill. */}
-      <div className="bg-muted flex items-center justify-center gap-1 rounded-full p-1">
+      {/* A segmented control: a well, the chosen theme the white segment. */}
+      <SegmentedControl
+        value={value}
+        onValueChange={(next) => setTheme(next as string)}
+        aria-label={t("label")}
+      >
         {themes.map((item) => {
           const Icon = item.icon;
-          const isActive = theme === item.value;
 
           return (
             <Tooltip key={item.value}>
               <TooltipTrigger
                 render={
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className={cn(
-                      "size-8 rounded-full transition-[background-color,color,box-shadow]",
-                      isActive
-                        ? "bg-card text-foreground shadow-hairline hover:bg-card"
-                        : "text-muted-foreground hover:text-foreground",
-                    )}
-                    onClick={() => setTheme(item.value)}
-                  />
+                  // Square, icon-only segments, as the icon buttons they were.
+                  <SegmentedControlItem value={item.value} className="w-8 px-zero" />
                 }
               >
-                <Icon className="h-4 w-4" />
+                <Icon className="size-4" />
                 <span className="sr-only">{t(item.labelKey)}</span>
               </TooltipTrigger>
-              <TooltipContent side="top" className="text-xs">
+              <TooltipContent side="top" className="text-body-s">
                 {t(item.labelKey)}
               </TooltipContent>
             </Tooltip>
           );
         })}
-      </div>
+      </SegmentedControl>
     </TooltipProvider>
   );
 }

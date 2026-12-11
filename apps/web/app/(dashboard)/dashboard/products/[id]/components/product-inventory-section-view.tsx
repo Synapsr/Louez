@@ -39,11 +39,11 @@ export const ProductInventorySectionView = ({
     <Card>
       {embedded ? null : (
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
+        <CardTitle className="flex items-center gap-m text-body-l">
           <Boxes className="h-4 w-4" />
           {t("title")}
           {isConsumable ? (
-            <Badge variant="expired" className="font-normal">
+            <Badge variant="secondary" className="font-regular">
               {t("consumableBadge")}
             </Badge>
           ) : null}
@@ -66,16 +66,16 @@ export const ProductInventorySectionView = ({
       )}
       <CardContent>
         {inventoryDetail.mode === "simple" ? (
-          <div className="flex items-center gap-8">
+          <div className="flex items-center gap-[calc(var(--space-xxl)*4/3)]">
             <div>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-body-s text-muted-foreground">
                 {isConsumable ? t("consumableQuantity") : t("quantity")}
               </p>
-              <p className="text-xl font-semibold">{inventoryDetail.quantity}</p>
+              <p className="text-body-xl font-heavy">{inventoryDetail.quantity}</p>
             </div>
             <div>
-              <p className="text-xs text-muted-foreground">{t("available")}</p>
-              <p className="text-xl font-semibold">{inventoryDetail.effectiveQuantity}</p>
+              <p className="text-body-s text-muted-foreground">{t("available")}</p>
+              <p className="text-body-xl font-heavy">{inventoryDetail.effectiveQuantity}</p>
             </div>
           </div>
         ) : (

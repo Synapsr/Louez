@@ -129,9 +129,9 @@ export const ContractExportCard = ({ timezone }: ContractExportCardProps) => {
         label={t("settings.export.dateRange.label")}
         description={t("settings.export.contracts.dateRangeHint")}
         control={
-          <div className="grid gap-3 @md/section:grid-cols-2 @md/section:gap-4">
-            <div className="space-y-1.5" role="group" aria-labelledby={`${fieldId}-start`}>
-              <Label id={`${fieldId}-start`} className="text-muted-foreground font-normal">
+          <div className="grid gap-l @md/section:grid-cols-2 @md/section:gap-xl">
+            <div className="space-y-s" role="group" aria-labelledby={`${fieldId}-start`}>
+              <Label id={`${fieldId}-start`} className="text-muted-foreground font-regular">
                 {t("settings.export.dateRange.startDate")}
               </Label>
               <DateTimePicker
@@ -141,8 +141,8 @@ export const ContractExportCard = ({ timezone }: ContractExportCardProps) => {
                 timezone={timezone}
               />
             </div>
-            <div className="space-y-1.5" role="group" aria-labelledby={`${fieldId}-end`}>
-              <Label id={`${fieldId}-end`} className="text-muted-foreground font-normal">
+            <div className="space-y-s" role="group" aria-labelledby={`${fieldId}-end`}>
+              <Label id={`${fieldId}-end`} className="text-muted-foreground font-regular">
                 {t("settings.export.dateRange.endDate")}
               </Label>
               <DateTimePicker
@@ -161,8 +161,8 @@ export const ContractExportCard = ({ timezone }: ContractExportCardProps) => {
         label={t("settings.export.contracts.statusesLabel")}
         labelId={`${fieldId}-statuses`}
         control={
-          <div className="space-y-2">
-            <Label className="text-muted-foreground flex min-h-6 w-fit cursor-pointer items-center gap-2 font-normal">
+          <div className="space-y-m">
+            <Label className="text-muted-foreground flex min-h-6 w-fit cursor-pointer items-center gap-m font-regular">
               <Checkbox
                 checked={allStatusesSelected}
                 indeterminate={someStatusesSelected}
@@ -175,12 +175,12 @@ export const ContractExportCard = ({ timezone }: ContractExportCardProps) => {
             <div
               role="group"
               aria-labelledby={`${fieldId}-statuses`}
-              className="grid grid-cols-2 gap-x-4 gap-y-1 @lg/section:grid-cols-4"
+              className="grid grid-cols-2 gap-x-xl gap-y-xs @lg/section:grid-cols-4"
             >
               {contractExportStatuses.map((status) => (
                 <Label
                   key={status}
-                  className="flex min-h-10 cursor-pointer items-center gap-2 font-normal @md/section:min-h-8"
+                  className="flex min-h-10 cursor-pointer items-center gap-m font-regular @md/section:min-h-8"
                 >
                   <Checkbox
                     checked={selectedStatuses.has(status)}
@@ -201,7 +201,7 @@ export const ContractExportCard = ({ timezone }: ContractExportCardProps) => {
           pendingContent={t("settings.export.contracts.exporting")}
           className="w-full @md/section:w-auto"
         >
-          <DownloadIcon className="mr-2 h-4 w-4" />
+          <DownloadIcon className="mr-m h-4 w-4" />
           {t("settings.export.contracts.button")}
         </Button>
       </div>

@@ -18,6 +18,7 @@ import {
   DialogTitle,
   toastManager,
 } from "@louez/ui";
+import { useCopyToClipboard } from "@louez/ui/hooks/use-copy-to-clipboard";
 import { cn } from "@louez/utils";
 
 import { QrPoster } from "@/components/dashboard/visibility/qr-poster";
@@ -55,15 +56,13 @@ export const PartnerLinkCard = ({
   const t = useTranslations("dashboard.partners.link");
   const [posterOpen, setPosterOpen] = useState(false);
 
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(link);
+  const { copy } = useCopyToClipboard({
+    onCopy: () => {
       onShared("copy");
       toastManager.add({ title: t("copied"), type: "success" });
-    } catch (error) {
-      log.warn({ action: "partner_link_copy_failed", error: String(error) });
-    }
-  };
+    },
+    onError: (error) => log.warn({ action: "partner_link_copy_failed", error: String(error) }),
+  });
 
   const open = (channel: PartnerShareChannel, href: string) => {
     onShared(channel);
@@ -102,26 +101,29 @@ export const PartnerLinkCard = ({
   ] as const;
 
   return (
-    <Card className={cn("gap-0 overflow-hidden p-0", className)}>
-      <div className="px-4 pt-4 sm:px-5 sm:pt-5">
-        <h2 className="font-semibold">{t("title")}</h2>
-        <p className="text-muted-foreground mt-1 text-xs leading-relaxed text-pretty">
+    <Card className={cn("gap-zero overflow-hidden p-zero", className)}>
+      <div className="px-xl pt-xl sm:px-xxl sm:pt-xxl">
+        <h2 className="font-heavy">{t("title")}</h2>
+        <p className="text-muted-foreground mt-xs text-body-s text-pretty">
           {t("description", { partner: partner.name })}
         </p>
       </div>
 
-      {/* The link itself, on the Aube like the posters it ends up on: a
-          white pill on a cover, flat (no glass, no tinted shadow). */}
-      <div
-        className="sky sky-blue relative isolate mx-2 mt-3 overflow-hidden rounded-[8px] p-2.5"
-        data-sky="blue"
-      >
-        <div className="bg-card dark:bg-popover flex items-center gap-2 rounded-full py-1 pr-1 pl-3.5 shadow-[0_0_0_0.5px_oklch(0_0_0/12%)] dark:shadow-[0_0_0_0.5px_oklch(1_0_0/16%)]">
+      {/* The link itself, on the Lagon Ciel (still) like the posters it ends
+          up on: a white pill on a cover, flat (no glass, no tinted shadow). */}
+      <div className="sky sky-ciel-lagon relative isolate mx-m mt-l overflow-hidden corner-m p-l">
+        <div
+          className={cn(
+            "flex items-center gap-m",
+            "corner-full py-xs pr-xs pl-xl",
+            "bg-card shadow-hairline",
+          )}
+        >
           <Link2 aria-hidden className="text-muted-foreground size-3.5 shrink-0" />
-          <p className="min-w-0 flex-1 truncate text-[13px] font-medium" title={link}>
+          <p className="min-w-0 flex-1 truncate text-body-m font-medium" title={link}>
             {toDisplayUrl(link)}
           </p>
-          <Button className="shrink-0" onClick={() => void copy()} size="sm">
+          <Button className="shrink-0" onClick={() => void copy(link)} size="sm">
             <Copy />
             {t("copy")}
           </Button>
@@ -129,18 +131,18 @@ export const PartnerLinkCard = ({
       </div>
 
       {/* Its kit: three ways to hand it over. */}
-      <div className="grid grid-cols-3 gap-2 p-2 pt-2.5">
+      <div className="grid grid-cols-3 gap-m p-m pt-l">
         {kit.map(({ key, icon: Icon, label, tint, onClick }) => (
           <button
-            className="hover:bg-well focus-visible:ring-ring flex min-w-0 flex-col items-center gap-1.5 rounded-xl px-1 py-2.5 transition-colors focus-visible:ring-2 focus-visible:outline-none active:scale-[0.97]"
+            className="hover:bg-muted focus-visible:ring-ring flex min-w-0 flex-col items-center gap-s corner-l px-xs py-l transition-colors focus-visible:ring-2 focus-visible:outline-none active:scale-[0.97]"
             key={key}
             onClick={onClick}
             type="button"
           >
-            <span className={cn("flex size-9 items-center justify-center rounded-full", tint)}>
+            <span className={cn("flex size-9 items-center justify-center corner-full", tint)}>
               <Icon className="size-4" />
             </span>
-            <span className="max-w-full truncate text-xs font-medium">{label}</span>
+            <span className="max-w-full truncate text-body-s font-medium">{label}</span>
           </button>
         ))}
       </div>

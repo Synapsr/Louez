@@ -36,10 +36,10 @@ export const NeedsALookList = ({ items, incomplete, canAcknowledge }: NeedsALook
   const [isRetrying, startRetry] = useTransition();
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-l">
       {incomplete && (
-        <div role="status" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <p className="text-muted-foreground text-sm">{t("incomplete")}</p>
+        <div role="status" className="flex flex-wrap items-center justify-between gap-x-xl gap-y-m">
+          <p className="text-muted-foreground text-body-m">{t("incomplete")}</p>
           <Button
             variant="outline"
             size="sm"
@@ -52,7 +52,7 @@ export const NeedsALookList = ({ items, incomplete, canAcknowledge }: NeedsALook
         </div>
       )}
       <Card>
-        <CardPanel className="p-2 sm:p-3">
+        <CardPanel className="p-m sm:p-l">
           {visible.length === 0 ? (
             <DashboardEmptyState
               icon={CircleCheck}
@@ -62,7 +62,7 @@ export const NeedsALookList = ({ items, incomplete, canAcknowledge }: NeedsALook
           ) : (
             <ul className="divide-border divide-y">
               {visible.map((item) => (
-                <li key={item.id} className="py-1 first:pt-0 last:pb-0 empty:hidden">
+                <li key={item.id} className="py-xs first:pt-zero last:pb-zero empty:hidden">
                   <NeedsALookRowBoundary>
                     <NeedsALookRow
                       item={item}

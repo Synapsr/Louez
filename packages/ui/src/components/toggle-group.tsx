@@ -18,9 +18,15 @@ import {
  * is a set of tiles that dresses its own items, so it keeps its look.
  */
 const SEGMENTED_WELL =
-  "in-[.theme-lagon]:not-[.flex-wrap]:gap-0.5 in-[.theme-lagon]:not-[.flex-wrap]:bg-well in-[.theme-lagon]:not-[.flex-wrap]:p-0.5";
+  "in-[.theme-lagon]:not-[.flex-wrap]:gap-xxs in-[.theme-lagon]:not-[.flex-wrap]:bg-muted in-[.theme-lagon]:not-[.flex-wrap]:p-xxs";
 const SEGMENTED_ITEM =
   "in-[.theme-lagon_[data-slot=toggle-group]:not(.flex-wrap)]:border-transparent in-[.theme-lagon_[data-slot=toggle-group]:not(.flex-wrap)]:bg-transparent in-[.theme-lagon_[data-slot=toggle-group]:not(.flex-wrap)]:shadow-none in-[.theme-lagon_[data-slot=toggle-group]:not(.flex-wrap)]:before:hidden in-[.theme-lagon_[data-slot=toggle-group]:not(.flex-wrap)]:text-muted-foreground in-[.theme-lagon_[data-slot=toggle-group]:not(.flex-wrap)]:hover:bg-transparent in-[.theme-lagon_[data-slot=toggle-group]:not(.flex-wrap)]:hover:text-foreground in-[.theme-lagon_[data-slot=toggle-group]:not(.flex-wrap)]:data-pressed:bg-card in-[.theme-lagon_[data-slot=toggle-group]:not(.flex-wrap)]:data-pressed:text-foreground in-[.theme-lagon_[data-slot=toggle-group]:not(.flex-wrap)]:data-pressed:shadow-hairline dark:in-[.theme-lagon_[data-slot=toggle-group]:not(.flex-wrap)]:bg-transparent dark:in-[.theme-lagon_[data-slot=toggle-group]:not(.flex-wrap)]:hover:bg-transparent dark:in-[.theme-lagon_[data-slot=toggle-group]:not(.flex-wrap)]:data-pressed:bg-card";
+
+/** `variant="segmented"`: the same well in every scope, not only in Lagon. */
+const SEGMENTED_VARIANT_WELL = {
+  horizontal: "gap-xxs corner-m bg-muted p-xxs",
+  vertical: "flex-col gap-xxs corner-m bg-muted p-xxs",
+} as const;
 
 const ToggleGroupContext = React.createContext<
   VariantProps<typeof toggleVariants>
@@ -45,10 +51,14 @@ function ToggleGroup({
           ? "*:pointer-coarse:after:min-w-auto"
           : "*:pointer-coarse:after:min-h-auto",
         variant === "default"
-          ? "gap-0.5"
-          : orientation === "horizontal"
-            ? "*:not-first:not-data-[slot=separator]:before:-start-[0.5px] *:not-last:not-data-[slot=separator]:before:-end-[0.5px] *:not-first:rounded-s-none *:not-last:rounded-e-none *:not-first:border-s-0 *:not-last:border-e-0 *:not-first:before:rounded-s-none *:not-last:before:rounded-e-none"
-            : "*:not-first:not-data-[slot=separator]:before:-top-[0.5px] *:not-last:not-data-[slot=separator]:before:-bottom-[0.5px] flex-col *:not-first:rounded-t-none *:not-last:rounded-b-none *:not-first:border-t-0 *:not-last:border-b-0 *:not-first:before:rounded-t-none *:not-last:before:rounded-b-none *:data-[slot=toggle]:not-last:before:hidden dark:*:last:before:hidden dark:*:first:before:block",
+          ? "gap-xxs"
+          : variant === "segmented"
+            ? // The Lagon well, in every scope: stone ground, the pressed
+              // segment a card (toggle.tsx, variant "segmented").
+              SEGMENTED_VARIANT_WELL[orientation]
+            : orientation === "horizontal"
+              ? "*:not-first:not-data-[slot=separator]:before:-start-[0.5px] *:not-last:not-data-[slot=separator]:before:-end-[0.5px] *:not-first:corner-s-zero *:not-last:corner-e-zero *:not-first:edge-s-none *:not-last:edge-e-none *:not-first:before:corner-s-zero *:not-last:before:corner-e-zero"
+              : "*:not-first:not-data-[slot=separator]:before:-top-[0.5px] *:not-last:not-data-[slot=separator]:before:-bottom-[0.5px] flex-col *:not-first:corner-t-zero *:not-last:corner-b-zero *:not-first:edge-t-none *:not-last:edge-b-none *:not-first:before:corner-t-zero *:not-last:before:corner-b-zero *:data-[slot=toggle]:not-last:before:hidden dark:*:last:before:hidden dark:*:first:before:block",
         SEGMENTED_WELL,
         className,
       )}

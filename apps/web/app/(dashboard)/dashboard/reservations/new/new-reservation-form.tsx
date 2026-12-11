@@ -21,7 +21,6 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -1344,11 +1343,11 @@ export function NewReservationForm({
   return (
     <>
       <form.AppForm>
-        <form.Form className="space-y-6">
-          <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
+        <form.Form className="space-y-xxl">
+          <div className="flex flex-col gap-xxl lg:flex-row lg:items-start">
             {/* Stacked, the column dissolves into the page's flex so the
                 amounts can come before the notes (order-last below). */}
-            <div className="min-w-0 flex-1 max-lg:contents lg:space-y-6">
+            <div className="min-w-0 flex-1 max-lg:contents lg:space-y-xxl">
               <div id="section-customer" className="scroll-mt-8">
                 <NewReservationStepCustomer
                   form={form as unknown as NewReservationFormComponentApi}
@@ -1364,7 +1363,7 @@ export function NewReservationForm({
                 <NewReservationStepProducts
                   period={
                     <div id="section-period" className="scroll-mt-8">
-                      <div className="grid gap-6 sm:grid-cols-2">
+                      <div className="grid gap-xxl sm:grid-cols-2">
                         <form.AppField name="startDate">
                           {(field) => {
                             const timeSlots = getTimeSlotsForDate(field.state.value);
@@ -1421,7 +1420,7 @@ export function NewReservationForm({
                       {isPeriodReversed && (
                         <p
                           role="alert"
-                          className="text-destructive mt-3 flex items-center gap-1.5 text-sm"
+                          className="text-destructive mt-l flex items-center gap-s text-body-m"
                         >
                           <AlertTriangle className="size-4 shrink-0" />
                           {tErrors("endDateBeforeStart")}
@@ -1429,7 +1428,7 @@ export function NewReservationForm({
                       )}
 
                       {watchStartDate && watchEndDate && !isPeriodReversed && duration > 0 && (
-                        <div className="mt-6 space-y-2.5">
+                        <div className="mt-xxl space-y-l">
                           <RentalPeriodTimeline
                             startDate={watchStartDate}
                             endDate={watchEndDate}
@@ -1437,26 +1436,26 @@ export function NewReservationForm({
                           />
 
                           {periodWarnings.length > 0 && (
-                            <div className="space-y-1.5">
+                            <div className="space-y-s">
                               {periodWarnings.map((warning, index) => (
                                 <div
                                   key={`${warning.type}-${warning.field}-${index}`}
-                                  className="bg-warning/10 flex items-start gap-2.5 rounded-lg px-3 py-2"
+                                  className="bg-warning/10 flex items-start gap-l corner-m px-l py-m"
                                 >
-                                  <AlertTriangle className="text-warning mt-0.5 h-3.5 w-3.5 shrink-0" />
-                                  <div className="min-w-0 space-y-0.5">
-                                    <p className="text-foreground text-xs font-medium">
+                                  <AlertTriangle className="text-warning mt-xxs h-3.5 w-3.5 shrink-0" />
+                                  <div className="min-w-0 space-y-xxs">
+                                    <p className="text-foreground text-body-s font-medium">
                                       {warning.message}
                                     </p>
                                     {warning.details && (
-                                      <p className="text-muted-foreground text-[11px]">
+                                      <p className="text-muted-foreground text-body-s">
                                         {warning.details}
                                       </p>
                                     )}
                                   </div>
                                 </div>
                               ))}
-                              <p className="text-muted-foreground flex items-center gap-1.5 px-1 pt-1 text-[11px]">
+                              <p className="text-muted-foreground flex items-center gap-s px-xs pt-xs text-body-s">
                                 <ShieldCheckIcon className="h-3 w-3" />
                                 {t("warnings.canContinue")}
                               </p>
@@ -1603,8 +1602,8 @@ export function NewReservationForm({
 
             {/* With the cancel gone on the phone, the two decisions share the
                 whole bar — flex-1 with a zero basis splits it evenly. */}
-            <div className="flex min-w-0 flex-col items-end gap-1.5 max-sm:flex-1 max-sm:items-stretch">
-              <div className="flex min-w-0 items-center gap-3 max-sm:gap-2">
+            <div className="flex min-w-0 flex-col items-end gap-s max-sm:flex-1 max-sm:items-stretch">
+              <div className="flex min-w-0 items-center gap-l max-sm:gap-m">
                 <Button
                   type="submit"
                   variant="outline"
@@ -1614,7 +1613,7 @@ export function NewReservationForm({
                   onClick={() => {
                     sendAsQuoteRef.current = true;
                   }}
-                  className="max-sm:flex-1 max-sm:px-4"
+                  className="max-sm:flex-1 max-sm:px-xl"
                 >
                   <FileText data-slot="icon" className="max-sm:hidden" />
                   {t("sendAsQuote")}
@@ -1627,7 +1626,7 @@ export function NewReservationForm({
                   onClick={() => {
                     sendAsQuoteRef.current = false;
                   }}
-                  className="max-sm:flex-1 max-sm:px-4"
+                  className="max-sm:flex-1 max-sm:px-xl"
                 >
                   <Check data-slot="icon" className="max-sm:hidden" />
                   {/* On the phone the bar sums up: what creating commits to. */}
@@ -1640,7 +1639,7 @@ export function NewReservationForm({
                 </Button>
               </div>
               {!isReady && missingMessage && (
-                <p className="text-muted-foreground text-right text-xs max-sm:text-center">
+                <p className="text-muted-foreground text-right text-body-s max-sm:text-center">
                   {missingMessage}
                 </p>
               )}
@@ -1697,19 +1696,16 @@ export function NewReservationForm({
         onOpenChange={(open) => !open && closePriceOverrideDialog()}
       >
         <DialogPopup className="sm:max-w-sm">
-          <DialogHeader sky="green">
-            <DialogIcon tone="primary">
-              <PenLine />
-            </DialogIcon>
+          <DialogHeader sky="ambre" layout="hero" heroKey={<PenLine />}>
             <DialogTitle>{t("priceOverride.dialogTitle")}</DialogTitle>
             <DialogDescription>{t("priceOverride.dialogDescription")}</DialogDescription>
           </DialogHeader>
           <DialogPanel>
-            <div className="space-y-4">
+            <div className="space-y-xl">
               {/* The calculated price for reference: the line's amount and how
                   it is reached, as the product card says it, then per period. */}
-              <div className="bg-muted/50 space-y-1 rounded-lg p-3">
-                <div className="flex items-center justify-between gap-3 text-sm">
+              <div className="bg-muted space-y-xs corner-m p-l">
+                <div className="flex items-center justify-between gap-l text-body-m">
                   <span className="text-muted-foreground">
                     {t("priceOverride.calculatedPrice")}
                   </span>
@@ -1717,7 +1713,7 @@ export function NewReservationForm({
                     {formatCurrency(priceOverrideDialog.currentPrice * priceOverrideDivisor)}
                   </span>
                 </div>
-                <div className="text-muted-foreground flex items-start justify-between gap-3 text-xs">
+                <div className="text-muted-foreground flex items-start justify-between gap-l text-body-s">
                   <span>{priceOverrideDialog.note}</span>
                   <span className="shrink-0 tabular-nums">
                     {formatCurrency(priceOverrideDialog.currentPrice)}/
@@ -1739,7 +1735,7 @@ export function NewReservationForm({
               </Tabs>
 
               {/* Value input */}
-              <div className="space-y-2">
+              <div className="space-y-m">
                 <Label htmlFor="override-price">{t("priceOverride.newPrice")} *</Label>
                 <InputPrice
                   value={priceOverrideDialog.value ?? 0}
@@ -1765,7 +1761,7 @@ export function NewReservationForm({
 
               {/* Live preview: resulting unit price + total, delta vs calculated */}
               {resolvedOverrideUnitPrice != null && priceOverrideDialog.duration > 0 && (
-                <div className="space-y-1 rounded-lg border p-3 text-sm">
+                <div className="space-y-xs corner-m edge-s p-l text-body-m">
                   <div className="flex items-center justify-between">
                     <span className="text-muted-foreground">
                       {t("priceOverride.resultingUnitPrice")}
@@ -1785,7 +1781,7 @@ export function NewReservationForm({
                   </div>
                   {Math.abs(resolvedOverrideUnitPrice - priceOverrideDialog.currentPrice) >=
                     0.005 && (
-                    <div className="flex items-center justify-between text-xs">
+                    <div className="flex items-center justify-between text-body-s">
                       <span className="text-muted-foreground">
                         vs.{" "}
                         {formatCurrency(priceOverrideDialog.currentPrice * priceOverrideDivisor)}
@@ -1793,7 +1789,7 @@ export function NewReservationForm({
                       <span
                         className={cn(
                           resolvedOverrideUnitPrice < priceOverrideDialog.currentPrice
-                            ? "text-badge-success-foreground"
+                            ? "text-reservation-confirmed-text"
                             : "text-warning-ink",
                         )}
                       >

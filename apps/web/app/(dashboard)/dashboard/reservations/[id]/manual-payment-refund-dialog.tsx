@@ -155,8 +155,8 @@ export const ManualPaymentRefundDialog = ({
           </DialogDescription>
         </DialogHeader>
         <DialogPanel>
-          <div className="space-y-4">
-            <div className="space-y-2">
+          <div className="space-y-xl">
+            <div className="space-y-m">
               <Label htmlFor="manual-refund-amount">{t("payment.amount")}</Label>
               <Input
                 id="manual-refund-amount"
@@ -167,7 +167,7 @@ export const ManualPaymentRefundDialog = ({
                 onChange={(event) => setAmount(event.target.value)}
               />
             </div>
-            <div className="space-y-2">
+            <div className="space-y-m">
               <Label>{t("payment.method")}</Label>
               <Select
                 value={method}
@@ -189,7 +189,7 @@ export const ManualPaymentRefundDialog = ({
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-2">
+            <div className="space-y-m">
               <Label htmlFor="manual-refund-notes">{t("payment.refundNote")}</Label>
               <Textarea
                 id="manual-refund-notes"

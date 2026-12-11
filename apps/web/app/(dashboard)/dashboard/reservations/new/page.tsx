@@ -28,6 +28,13 @@ import { reservationCurrency } from '@/lib/reservations/payment-billing-facts';
 import { getCurrentStore } from '@/lib/store-context';
 import { getCurrentDowntimeUnitIds } from '@/lib/utils/unit-current-downtime';
 
+import {
+  PageHeader,
+  PageHeaderContent,
+  PageHeaderDescription,
+  PageHeaderTitle,
+} from '@louez/ui/components/page-header';
+
 import { NewReservationFormBoundary } from './new-reservation-form-boundary';
 
 // TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
@@ -219,13 +226,13 @@ export default async function NewReservationPage({
     getDashboardTulipInsuranceModeFromSettings(tulipSettings);
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">
-          {t('addReservation')}
-        </h1>
-        <p className="text-muted-foreground">{t('createManually')}</p>
-      </div>
+    <div className="space-y-xxl">
+      <PageHeader>
+        <PageHeaderContent>
+          <PageHeaderTitle>{t('addReservation')}</PageHeaderTitle>
+          <PageHeaderDescription>{t('createManually')}</PageHeaderDescription>
+        </PageHeaderContent>
+      </PageHeader>
 
       <NewReservationFormBoundary
         openReplaySource={openReplaySource}

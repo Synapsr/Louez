@@ -6,6 +6,7 @@ import { RotateCcwIcon, SparklesIcon, XIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button, SheetClose, SheetDescription, SheetTitle } from "@louez/ui";
+import { IconTile } from "@louez/ui/components/icon-tile";
 
 interface AdvisorPanelHeaderProps {
   title: string;
@@ -29,19 +30,14 @@ export const AdvisorPanelHeader = ({
   );
 
   return (
-    <div className="flex items-center justify-between gap-3 border-b px-4 py-3">
-      <div className="flex min-w-0 items-center gap-2.5">
-        <div
-          aria-hidden
-          className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10"
-        >
-          <SparklesIcon className="size-4 text-primary" />
-        </div>
+    <div className="flex items-center justify-between gap-l edge-b-s px-xl py-l">
+      <div className="flex min-w-0 items-center gap-l">
+        <IconTile size="md" shape="round" tone="primary">
+          <SparklesIcon />
+        </IconTile>
         <div className="min-w-0">
-          <Title className="truncate font-heading text-base leading-tight font-semibold">
-            {title}
-          </Title>
-          <Description className="text-xs text-muted-foreground">{t("subtitle")}</Description>
+          <Title className="truncate font-display text-body-l font-heavy">{title}</Title>
+          <Description className="text-body-s text-muted-foreground">{t("subtitle")}</Description>
         </div>
       </div>
       <div className="flex shrink-0 items-center">

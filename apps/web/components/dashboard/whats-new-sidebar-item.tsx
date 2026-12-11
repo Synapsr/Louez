@@ -48,14 +48,19 @@ export const WhatsNewSidebarItem = () => {
                 raspberry stays for what waits on the owner. `top-3.5` has to be
                 restated under the same `peer-data-[size]` variant as the
                 default it replaces, otherwise the more specific default wins. */}
-          <SidebarMenuBadge className="bg-muted-foreground/50 peer-data-[size=default]/menu-button:top-3.5 right-3 size-2 min-w-0 rounded-full p-0">
+          <SidebarMenuBadge className="bg-muted-foreground/50 peer-data-[size=default]/menu-button:top-3.5 right-3 size-2 min-w-0 corner-full p-zero">
             <span className="sr-only">{t("unread")}</span>
           </SidebarMenuBadge>
           {/* Collapsed sidebar: the badge is hidden by its own styles, so the
                 icon carries the same dot. */}
           <span
             aria-hidden
-            className="bg-muted-foreground/50 absolute top-1 left-[calc(50%+10px)] hidden size-2 rounded-full group-data-[collapsible=icon]:block"
+            className={cn(
+              "absolute top-1 left-[calc(50%+10px)] hidden size-2",
+              "corner-full",
+              "bg-muted-foreground/50",
+              "group-data-[collapsible=icon]:block",
+            )}
           />
         </>
       )}

@@ -17,11 +17,18 @@ interface GlassIllustrationProps {
   className?: string;
 }
 
-const SIZES = {
-  // The md composition at 72/104: the companions and the box keep their proportions.
-  sm: { box: "h-25 w-36", main: 72, companion: 28 },
-  md: { box: "h-36 w-52", main: 104, companion: 40 },
-  lg: { box: "h-44 w-64", main: 128, companion: 48 },
+// The md composition at 72/104: the companions and the box keep their proportions.
+const BOX_SIZES = {
+  sm: "h-25 w-36",
+  md: "h-36 w-52",
+  lg: "h-44 w-64",
+} as const;
+
+/** The icons' sizes in pixels, for each box. */
+const ICON_SIZES = {
+  sm: { main: 72, companion: 28 },
+  md: { main: 104, companion: 40 },
+  lg: { main: 128, companion: 48 },
 } as const;
 
 /**
@@ -44,27 +51,27 @@ export const GlassIllustration = ({
   className,
 }: GlassIllustrationProps) => {
   const id = useId();
-  const dims = SIZES[size];
+  const iconSizes = ICON_SIZES[size];
   const [First, Second] = companions;
 
   return (
-    <div aria-hidden className={cn("relative shrink-0", dims.box, className)}>
+    <div aria-hidden className={cn("relative shrink-0", BOX_SIZES[size], className)}>
       <Main
         uniqueId={`${id}-main`}
-        size={dims.main}
+        size={iconSizes.main}
         className="animate-enter absolute top-1 left-1/2 -translate-x-1/2"
       />
       {First && (
         <First
           uniqueId={`${id}-first`}
-          size={dims.companion}
+          size={iconSizes.companion}
           className="animate-enter absolute bottom-1 left-0 [animation-delay:80ms]"
         />
       )}
       {Second && (
         <Second
           uniqueId={`${id}-second`}
-          size={dims.companion}
+          size={iconSizes.companion}
           className="animate-enter absolute top-0 right-0 [animation-delay:120ms]"
         />
       )}

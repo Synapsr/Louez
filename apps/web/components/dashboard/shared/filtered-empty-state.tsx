@@ -3,9 +3,14 @@
 import type { ReactNode } from "react";
 
 import { Button } from "@louez/ui";
+import {
+  EmptyState,
+  EmptyStateActions,
+  EmptyStateMedia,
+  EmptyStateTitle,
+} from "@louez/ui/components/empty-state";
+import { IconTile } from "@louez/ui/components/icon-tile";
 import { NoResultsLineIcon } from "@louez/ui/icons";
-
-import { EmptyKey } from "@/components/dashboard/shared/empty-key";
 
 interface FilteredEmptyStateProps {
   /** « Aucun … ne correspond » — with the search term when there is one. */
@@ -23,7 +28,7 @@ interface FilteredEmptyStateProps {
 /**
  * Items exist, none match: say so and offer the way back — clear the search,
  * reset the filters — before anything else. The customers list's pattern,
- * shared.
+ * shared. Its picture is the page's white key (`EmptyKey`, 64px).
  */
 export function FilteredEmptyState({
   title,
@@ -34,22 +39,32 @@ export function FilteredEmptyState({
   actions,
 }: FilteredEmptyStateProps) {
   return (
-    <section className="flex flex-col items-center justify-center gap-4 px-4 py-12 text-center sm:py-16">
-      <EmptyKey icon={NoResultsLineIcon} className="animate-enter" />
-      <h2 className="font-semibold text-balance">{title}</h2>
-      <div className="flex flex-wrap items-center justify-center gap-2">
+    <EmptyState
+      size="page"
+      render={<section />}
+      className="gap-xl sm:py-[calc(var(--space-xxl)*8/3)]"
+    >
+      <EmptyStateMedia>
+        <IconTile variant="key" size="2xl" className="animate-enter">
+          <NoResultsLineIcon size={28} strokeWidth={1.3} aria-hidden />
+        </IconTile>
+      </EmptyStateMedia>
+      <EmptyStateTitle render={<h2 />} className="font-heavy text-balance">
+        {title}
+      </EmptyStateTitle>
+      <EmptyStateActions>
         {onClearSearch && clearSearchLabel ? (
-          <Button variant="outline" className="max-sm:h-11" onClick={onClearSearch}>
+          <Button variant="outline" touch onClick={onClearSearch}>
             {clearSearchLabel}
           </Button>
         ) : null}
         {onResetFilters && resetFiltersLabel ? (
-          <Button variant="outline" className="max-sm:h-11" onClick={onResetFilters}>
+          <Button variant="outline" touch onClick={onResetFilters}>
             {resetFiltersLabel}
           </Button>
         ) : null}
         {actions}
-      </div>
-    </section>
+      </EmptyStateActions>
+    </EmptyState>
   );
 }

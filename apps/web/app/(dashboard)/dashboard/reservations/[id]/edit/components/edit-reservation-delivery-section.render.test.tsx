@@ -156,7 +156,8 @@ const renderSection = (
     requests,
     delivery,
     get input() {
-      return view.container.querySelector("input") as unknown as HTMLInputElement;
+      // The leg cards' radios carry hidden inputs of their own.
+      return view.container.querySelector("input:not([type=radio])") as unknown as HTMLInputElement;
     },
     legError: () => view.container.querySelector('[role="alert"]')?.textContent ?? null,
     fieldHint: () => view.container.querySelector("[data-address-choice-hint]"),
@@ -223,9 +224,11 @@ test("a delivery address stored without its place is an error until the leg goes
   assert.equal(section.legError(), LEG_ERROR);
   assert.equal(section.delivery.current?.hasErrors, true, "the save is refused");
 
-  const storePickup = [...section.container.querySelectorAll("button")].find((button) =>
-    button.textContent?.includes(messages.dashboard.reservations.edit.delivery.storePickup),
-  ) as unknown as HTMLButtonElement;
+  const storePickup = [...section.container.querySelectorAll('[data-slot="radio-card"]')]
+    .find((card) =>
+      card.textContent?.includes(messages.dashboard.reservations.edit.delivery.storePickup),
+    )
+    ?.querySelector('[data-slot="radio"]') as unknown as HTMLButtonElement;
   act(() => storePickup.click());
   await settle();
 

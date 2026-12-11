@@ -137,7 +137,7 @@ export const ProductsTable = ({ products, currency = 'EUR', readOnly = false, ca
           <TableHeader>
             <TableRow>
               {canReorder && (
-                <TableHead className="w-0 pe-0">
+                <TableHead className="w-0 pe-zero">
                   <span className="sr-only">{t('reorder')}</span>
                 </TableHead>
               )}
@@ -150,7 +150,7 @@ export const ProductsTable = ({ products, currency = 'EUR', readOnly = false, ca
               <TableHead
                 className={cn(
                   'sticky right-0 z-20 w-[70px] bg-[color-mix(in_oklab,var(--color-muted)_50%,var(--color-card))]',
-                  hasHorizontalOverflow && 'border-l',
+                  hasHorizontalOverflow && 'edge-l-s',
                   actionsFadeClassName,
                 )}
               >
@@ -204,7 +204,7 @@ export const ProductsTable = ({ products, currency = 'EUR', readOnly = false, ca
                     <TableCell
                       className={cn(
                         'sticky right-0 z-10 bg-card group-hover/row:bg-[color-mix(in_oklab,var(--color-muted)_40%,var(--color-card))]',
-                        hasHorizontalOverflow && 'border-l',
+                        hasHorizontalOverflow && 'edge-l-s',
                         actionsFadeClassName,
                       )}
                     >
@@ -260,7 +260,7 @@ const ProductTableRow = ({
       )}
     >
       {canReorder && (
-        <TableCell className="w-0 pe-0">
+        <TableCell className="w-0 pe-zero">
           <ProductDragHandle handleRef={handleRef} />
         </TableCell>
       )}

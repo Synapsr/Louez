@@ -27,7 +27,7 @@ export const RentalUnitParticipantField = ({
   const t = useTranslations("storefront.customerFields");
 
   return (
-    <div className="flex min-w-0 flex-col gap-2">
+    <div className="flex min-w-0 flex-col gap-m">
       <Label htmlFor={id}>{t("participantLabel")}</Label>
       <Input
         id={id}

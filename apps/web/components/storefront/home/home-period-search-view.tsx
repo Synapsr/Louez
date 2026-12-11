@@ -16,7 +16,7 @@ interface HomePeriodSearchViewProps {
 
 const TONE_CLASS_NAMES = {
   floating: "shadow-overlay",
-  flat: "border",
+  flat: "edge-s",
 };
 
 /** The hero's real search surface, with cart persistence and routing supplied by its caller. */
@@ -29,7 +29,7 @@ export const HomePeriodSearchView = ({
 }: HomePeriodSearchViewProps) => (
   <div
     className={cn(
-      "w-full max-w-2xl rounded-2xl bg-card p-4 text-card-foreground sm:p-5",
+      "w-full max-w-2xl corner-xl bg-card p-xl text-foreground sm:p-xxl",
       TONE_CLASS_NAMES[tone],
     )}
     data-slot="home-period-search"

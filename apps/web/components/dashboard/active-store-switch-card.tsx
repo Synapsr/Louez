@@ -27,13 +27,13 @@ export const ActiveStoreSwitchCard = async ({
 
   return (
     <Card>
-      <CardHeader className="space-y-2 p-5 sm:p-6">
-        <CardTitle className="text-xl">{t("title")}</CardTitle>
+      <CardHeader className="space-y-m p-xxl sm:p-xxl">
+        <CardTitle className="text-body-xl">{t("title")}</CardTitle>
         <CardDescription>
           {t("description", { target: target.name, current: current.name })}
         </CardDescription>
       </CardHeader>
-      <CardFooter className="flex flex-col-reverse gap-2 p-5 pt-0 sm:flex-row sm:justify-end sm:p-6 sm:pt-0">
+      <CardFooter className="flex flex-col-reverse gap-m p-xxl pt-zero sm:flex-row sm:justify-end sm:p-xxl sm:pt-zero">
         <Button variant="outline" render={<Link href={next} />}>
           {t("stay", { current: current.name })}
         </Button>

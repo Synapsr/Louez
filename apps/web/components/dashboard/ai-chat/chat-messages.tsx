@@ -92,7 +92,7 @@ export const ChatMessages = ({
         role="log"
         aria-label={t("title")}
         aria-busy={isLoading}
-        className="space-y-4 pb-2"
+        className="space-y-xl pb-m"
       >
         {messages.map((message, index) => {
           const isLast = index === messages.length - 1;
@@ -109,26 +109,26 @@ export const ChatMessages = ({
 
           return (
             <div key={message.id}>
-              <div className={cn("flex", isUser ? "justify-end" : "justify-start gap-3")}>
+              <div className={cn("flex", isUser ? "justify-end" : "justify-start gap-l")}>
                 {/* The live orb on the answer being written; earlier answers keep a
                     still mark in the same slot, so their text never shifts. */}
                 {carriesMascot ? (
-                  <ChatOrb className="mt-0.5">
+                  <ChatOrb className="mt-xxs">
                     <AiMascot state={mascotState} size={28} />
                   </ChatOrb>
                 ) : (
-                  !isUser && <AiOrbMark className="mt-0.5" />
+                  !isUser && <AiOrbMark className="mt-xxs" />
                 )}
                 <div
                   className={cn(
-                    "text-sm leading-relaxed",
+                    "text-body-m",
                     isUser
                       ? // Neutral, not `bg-primary`: `--primary` is near-white in dark
                         // mode, which turned the merchant's own bubble into a glare.
-                        "bg-muted text-foreground max-w-[80%] rounded-2xl rounded-br-md px-3.5 py-2"
+                        "bg-muted text-foreground max-w-[80%] corner-xl corner-br-s px-xl py-m"
                       : // The answer itself carries the turn: full width reads as
                         // the page speaking, a capped column as a stray bubble.
-                        "text-foreground min-w-0 flex-1 pt-0.5",
+                        "text-foreground min-w-0 flex-1 pt-xxs",
                   )}
                 >
                   {isChatFollowUp(message, followUpIds) ? (
@@ -151,7 +151,7 @@ export const ChatMessages = ({
         })}
 
         {waitsForAnswer && (
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-l">
             {!hideMascot && (
               <ChatOrb>
                 <AiMascot state="think" size={28} />
@@ -173,7 +173,7 @@ export const ChatMessages = ({
 const AnsweringLine = () => {
   const t = useTranslations("dashboard.aiChat");
   return (
-    <p aria-hidden className="text-muted-foreground text-sm">
+    <p aria-hidden className="text-muted-foreground text-body-m">
       {t("answering")}
     </p>
   );
@@ -184,8 +184,8 @@ const NotSentMark = ({ onRetry }: { onRetry?: () => void }) => {
   const t = useTranslations("dashboard.aiChat");
   const tErrors = useTranslations("errors");
   return (
-    <div className="mt-1 flex items-center justify-end gap-3 text-xs">
-      <span className="text-destructive inline-flex items-center gap-1">
+    <div className="mt-xs flex items-center justify-end gap-l text-body-s">
+      <span className="text-destructive inline-flex items-center gap-xs">
         <TriangleAlert aria-hidden className="size-3.5" />
         {t("notSent")}
       </span>
@@ -195,7 +195,7 @@ const NotSentMark = ({ onRetry }: { onRetry?: () => void }) => {
           onClick={onRetry}
           className={cn(
             LINK_CLASS,
-            "focus-visible:ring-ring rounded-sm focus-visible:ring-2 focus-visible:outline-none pointer-coarse:min-h-11",
+            "focus-visible:ring-ring corner-s focus-visible:ring-2 focus-visible:outline-none pointer-coarse:min-h-11",
           )}
         >
           {tErrors("tryAgain")}
@@ -217,9 +217,14 @@ const ToolTraceLines = ({ parts }: { parts: UIMessage["parts"] }) => {
   if (reads.length === 0 && writes.length === 0) return null;
 
   return (
-    <ul className="mt-2 flex flex-wrap gap-1.5" aria-label={t("label")}>
+    <ul className="mt-m flex flex-wrap gap-s" aria-label={t("label")}>
       {reads.length > 0 && (
-        <li className="bg-muted/60 text-muted-foreground inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs">
+        <li className={cn(
+          "inline-flex items-center gap-s",
+          "corner-m px-m py-xs",
+          "text-body-s",
+          "bg-muted text-muted-foreground",
+        )}>
           <Eye aria-hidden className="size-3.5 shrink-0" />
           {t("read", {
             topics: format.list(
@@ -232,7 +237,12 @@ const ToolTraceLines = ({ parts }: { parts: UIMessage["parts"] }) => {
       {writes.map((write, i) => (
         <li
           key={i}
-          className="bg-primary/8 text-primary inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs"
+          className={cn(
+            "inline-flex items-center gap-s",
+            "corner-m px-m py-xs",
+            "text-body-s",
+            "bg-primary/8 text-primary",
+          )}
         >
           <PencilLine aria-hidden className="size-3.5 shrink-0" />
           <WriteLabel write={write} />
@@ -296,7 +306,7 @@ const MessageParts = ({
 
 const ApprovalFollowUp = () => {
   const t = useTranslations("dashboard.aiChat.approval");
-  return <p className="text-muted-foreground text-xs">{t("followUp")}</p>;
+  return <p className="text-muted-foreground text-body-s">{t("followUp")}</p>;
 };
 
 /**
@@ -342,7 +352,7 @@ const InlineFormat = ({ text }: { text: string }) => {
               href={target.href}
               target="_blank"
               rel="noopener noreferrer"
-              className={cn(LINK_CLASS, "inline-flex items-center gap-0.5")}
+              className={cn(LINK_CLASS, "inline-flex items-center gap-xxs")}
             >
               {label}
               <ExternalLinkIcon aria-hidden className="size-3 shrink-0" />
@@ -352,7 +362,7 @@ const InlineFormat = ({ text }: { text: string }) => {
         }
         if (segment.startsWith("**") && segment.endsWith("**")) {
           return (
-            <strong key={j} className="font-semibold">
+            <strong key={j} className="font-heavy">
               {segment.slice(2, -2)}
             </strong>
           );
@@ -361,7 +371,7 @@ const InlineFormat = ({ text }: { text: string }) => {
           return (
             <code
               key={j}
-              className="bg-foreground/8 text-foreground rounded-md px-1.5 py-0.5 text-xs"
+              className="bg-foreground/8 text-foreground corner-s px-s py-xxs text-body-s"
             >
               {segment.slice(1, -1)}
             </code>
@@ -392,7 +402,7 @@ const TextContent = ({ text }: { text: string }) => {
       <Tag
         key={`list-${listStart}`}
         className={cn(
-          "marker:text-muted-foreground/60 my-1.5 ml-4 space-y-1",
+          "marker:text-muted-foreground/60 my-s ml-xl space-y-xs",
           listType === "ul" ? "list-disc" : "list-decimal",
         )}
       >
@@ -425,10 +435,10 @@ const TextContent = ({ text }: { text: string }) => {
       const content = headerMatch[2];
       const className =
         level === 1
-          ? "mt-3 mb-1 text-sm font-semibold"
+          ? "mt-l mb-xs text-body-m font-heavy"
           : level === 2
-            ? "mt-2.5 mb-1 text-sm font-semibold"
-            : "text-muted-foreground mt-2 mb-0.5 text-xs font-medium tracking-wide uppercase";
+            ? "mt-l mb-xs text-body-m font-heavy"
+            : "text-muted-foreground mt-m mb-xxs text-body-s font-medium uppercase";
       elements.push(
         <p key={i} className={className}>
           <InlineFormat text={content} />
@@ -470,5 +480,5 @@ const TextContent = ({ text }: { text: string }) => {
 
   flushList();
 
-  return <div className="space-y-1">{elements}</div>;
+  return <div className="space-y-xs">{elements}</div>;
 };

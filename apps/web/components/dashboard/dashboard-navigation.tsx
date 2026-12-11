@@ -3,6 +3,7 @@ import { createContext, useContext, useId, useState, type ComponentProps } from 
 import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
 import {
+  Badge,
   PreviewCard,
   PreviewCardPopup,
   PreviewCardTrigger,
@@ -265,21 +266,21 @@ const TAB_BAR_KEYS = new Set(["home", "reservations", "customers"]);
  * takes the menu's chosen ink (Outremer), not a second filled row.
  */
 const FLYOUT_ROW =
-  "ease-lagon hover:bg-accent hover:text-foreground focus-visible:bg-accent focus-visible:text-foreground data-active:text-primary flex min-h-8 items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm font-medium outline-none transition-colors duration-100";
+  "ease-lagon hover:bg-accent hover:text-foreground focus-visible:bg-accent focus-visible:text-foreground data-active:text-primary flex min-h-8 items-center gap-l corner-m px-l py-s text-body-m font-medium outline-none transition-colors duration-100";
 
-/**
- * Every notification marker of the dashboard shares one colour, `--notification`
- * (Outremer): requests waiting, AI credits running out, the bell. A small
- * pill with white figures, no ring around it.
+/*
+ * Every notification marker of the dashboard is the notification `Badge`
+ * (`size="count"`, `variant="notification"`, Outremer): requests waiting, AI
+ * credits running out, the bell. A small pill with white figures, or its
+ * `dot`, no ring around it.
  */
-const MARKER = "bg-notification text-notification-foreground";
 
 /**
  * A marker dot at the rail square's top-right, just past the icon's edge: on
  * the icon it bit the calendar and melted into the assistant's pink orb.
  */
 const RAIL_DOT =
-  "absolute top-1 left-[calc(50%+10px)] hidden size-2 rounded-full group-data-[collapsible=icon]:block";
+  "absolute top-1 left-[calc(50%+10px)] hidden group-data-[collapsible=icon]:block";
 
 /**
  * The parent's badge, shrunk to fit a sub-row: the AI wallet keeps showing its
@@ -293,28 +294,33 @@ const NavSubItemBadge = ({ alert, badgeCount }: { alert?: boolean; badgeCount?: 
     return null;
   }
 
+  // Nothing to count: the AI credits run low, the marker's dot says so.
+  if (badgeCount == null) {
+    return (
+      <Badge dot size="count" variant="notification" className="ml-auto">
+        {t("aiCreditsLow")}
+      </Badge>
+    );
+  }
+
   return (
     <span
       className={cn(
-        "ml-auto shrink-0 rounded-full",
-        badgeCount == null
-          ? cn(MARKER, "size-2")
-          : cn(
-              "inline-flex h-5 min-w-5 items-center justify-center px-1.5 text-[11px] leading-none font-semibold tabular-nums",
-              alert
-                ? /* A balance, not a count: the marker's colour as a wash, its
-                     figure in the same colour (the lighter step in dark mode). */
-                  "bg-notification/10 text-notification dark:text-outremer-400"
-                : "bg-sidebar-accent text-muted-foreground",
-            ),
+        "ml-auto inline-flex h-5 min-w-5 shrink-0 items-center justify-center corner-full",
+        "px-s",
+        "text-body-s leading-none font-heavy tabular-nums",
+        alert
+          ? /* A balance, not a count: the marker's colour as a wash, its
+               figure in the info ink. */
+            "bg-info/10 text-info-ink"
+          : "bg-accent text-muted-foreground",
       )}
     >
       {/* Under 10 the decimal is kept: 0.7 credit is not "0". */}
-      {badgeCount != null &&
-        format.number(badgeCount < 10 ? Math.floor(badgeCount * 10) / 10 : Math.floor(badgeCount), {
-          maximumFractionDigits: 1,
-          useGrouping: false,
-        })}
+      {format.number(badgeCount < 10 ? Math.floor(badgeCount * 10) / 10 : Math.floor(badgeCount), {
+        maximumFractionDigits: 1,
+        useGrouping: false,
+      })}
       {alert && <span className="sr-only">{t("aiCreditsLow")}</span>}
     </span>
   );
@@ -360,7 +366,7 @@ const DashboardNavItem = ({ item, pathname }: { item: NavigationItem; pathname: 
       /* The rail shows icons alone: a tab names itself in a tooltip, a section
          in its flyout (which lists its pages), so the two never stack. */
       tooltip={opensFlyout ? undefined : t(item.key)}
-      className={cn(openSection && "text-sidebar-accent-foreground")}
+      className={cn(openSection && "text-foreground")}
     >
       <item.icon />
       <span>{t(item.key)}</span>
@@ -381,8 +387,8 @@ const DashboardNavItem = ({ item, pathname }: { item: NavigationItem; pathname: 
           {/* A preview card waits ~600ms by default — right for a link
               preview, far too slow for a navigation rail. */}
           <PreviewCardTrigger delay={80} closeDelay={120} render={button} />
-          <PreviewCardPopup side="right" align="start" sideOffset={10} className="w-52 p-1">
-            <div className="flex w-full min-w-0 flex-col gap-0.5">
+          <PreviewCardPopup side="right" align="start" sideOffset={10} className="w-52 p-xs">
+            <div className="flex w-full min-w-0 flex-col gap-xxs">
               {/* The section's own page, when no row lists it (the assistant's
                   chat), heads the list as one more row: the section's pages
                   read as one list. A bold title over a separator looked like a
@@ -421,7 +427,9 @@ const DashboardNavItem = ({ item, pathname }: { item: NavigationItem; pathname: 
       {hasSubItems && (
         /* Says "this tab holds several pages" now that they no longer unfold
            on hover, and unfolds them on a click. It sits over the row's right
-           edge like a menu action; the rail has the flyout instead. */
+           edge like a menu action; the rail has the flyout instead. Its 16px
+           glyph in a 24px button: --space-xs puts the glyph on the row's inset
+           (--space-m), the column the count badge ends on. */
         <button
           type="button"
           /* Marks the row as carrying an action, which reserves its right edge
@@ -431,7 +439,7 @@ const DashboardNavItem = ({ item, pathname }: { item: NavigationItem; pathname: 
           aria-controls={subListId}
           aria-label={tSidebar("sectionPages", { section: t(item.key) })}
           onClick={() => setUnfolded({ value: !expanded, whenActive: active })}
-          className="text-muted-foreground hover:text-sidebar-accent-foreground hover:bg-sidebar-accent focus-visible:ring-sidebar-ring ease-lagon absolute top-1.5 right-1.5 flex size-6 items-center justify-center rounded-full transition-colors duration-150 outline-hidden group-data-[collapsible=icon]:hidden focus-visible:ring-2"
+          className="text-muted-foreground hover:text-foreground hover:bg-accent focus-visible:ring-ring ease-lagon absolute top-1.5 right-(--space-xs) flex size-6 items-center justify-center corner-full transition-colors duration-150 outline-hidden group-data-[collapsible=icon]:hidden focus-visible:ring-2"
         >
           <ChevronDownIcon
             aria-hidden
@@ -446,20 +454,16 @@ const DashboardNavItem = ({ item, pathname }: { item: NavigationItem; pathname: 
         <>
           {/* The base badge re-inks itself on the row's hover and active states,
               which turned the count dark on its blue: both are restated. */}
-          <SidebarMenuBadge
-            className={cn(
-              MARKER,
-              "peer-hover/menu-button:text-notification-foreground peer-data-active/menu-button:text-notification-foreground peer-data-[size=default]/menu-button:top-2 rounded-full px-1.5 text-[11px] leading-none font-medium tabular-nums",
-            )}
-          >
-            {item.badgeCount}
-            <span className="sr-only">{tSidebar("pendingRequests", { count: item.badgeCount })}</span>
+          {/* The menu badge only places it; the count is the notification
+              Badge, whose own ink holds on the row's hover and active states. */}
+          <SidebarMenuBadge className="px-zero peer-data-[size=default]/menu-button:top-2">
+            <Badge size="count" variant="notification">
+              {item.badgeCount}
+              <span className="sr-only">{tSidebar("pendingRequests", { count: item.badgeCount })}</span>
+            </Badge>
           </SidebarMenuBadge>
           {/* Collapsed to the rail, the count becomes a dot on the icon. */}
-          <span
-            aria-hidden
-            className={cn(RAIL_DOT, MARKER)}
-          />
+          <Badge aria-hidden dot size="count" variant="notification" className={RAIL_DOT} />
         </>
       )}
       {item.alert && (
@@ -470,21 +474,19 @@ const DashboardNavItem = ({ item, pathname }: { item: NavigationItem; pathname: 
            its dot steps left of it. */
         <SidebarMenuBadge
           className={cn(
-            MARKER,
-            "peer-data-[size=default]/menu-button:top-3.5 size-2 min-w-0 rounded-full p-0",
+            "peer-data-[size=default]/menu-button:top-3.5 size-2 min-w-0 p-zero",
             hasSubItems && "right-9",
           )}
         >
-          <span className="sr-only">{tSidebar("aiCreditsLow")}</span>
+          <Badge dot size="count" variant="notification">
+            {tSidebar("aiCreditsLow")}
+          </Badge>
         </SidebarMenuBadge>
       )}
       {item.alert && (
         /* Collapsed sidebar: the badge is hidden by its own styles, so the
            icon carries a bare dot instead. */
-        <span
-          aria-hidden
-          className={cn(RAIL_DOT, MARKER)}
-        />
+        <Badge aria-hidden dot size="count" variant="notification" className={RAIL_DOT} />
       )}
       {item.items && (
         /* Sub-entries are noise until the section is yours: they show once you
@@ -508,7 +510,7 @@ const DashboardNavItem = ({ item, pathname }: { item: NavigationItem; pathname: 
             {/* The guide line is pulled under the centre of the parent icon (12px
                 of pill padding + half an 18px icon) so the sub-entries hang off
                 it, and their labels land on the parent label's column. */}
-            <SidebarMenuSub className="mx-0 mt-0.5 ml-5 gap-0.5 py-1 pr-0 pl-2">
+            <SidebarMenuSub className="mx-zero mt-xxs ml-xxl gap-xxs py-xs pr-zero pl-m">
               {item.items.map((subItem) => {
                 const subActive = isSubItemActive(pathname, subItem, item.items ?? []);
 
@@ -518,7 +520,7 @@ const DashboardNavItem = ({ item, pathname }: { item: NavigationItem; pathname: 
                     /* Lights the stretch of guide line next to the current page
                        — the tree equivalent of the card, drawn on the line. */
                     className={cn(
-                      "before:bg-primary before:absolute before:top-1 before:bottom-1 before:-left-2.25 before:w-0.5 before:rounded-full before:opacity-0 before:transition-opacity before:duration-200 before:content-['']",
+                      "before:bg-primary before:absolute before:top-1 before:bottom-1 before:-left-2.25 before:w-0.5 before:corner-full before:opacity-0 before:transition-opacity before:duration-200 before:content-['']",
                       subActive && "before:opacity-100",
                     )}
                   >
@@ -528,7 +530,15 @@ const DashboardNavItem = ({ item, pathname }: { item: NavigationItem; pathname: 
                       /* A smaller copy of the top-level current row: the
                          Outremer wash, the label in ink. At rest the
                          sub-entries stay a step quieter than their parent. */
-                      className="text-muted-foreground hover:text-foreground hover:bg-sidebar-accent data-active:bg-sidebar-current data-active:text-foreground data-active:hover:bg-sidebar-current not-in-[.theme-lagon]:data-active:shadow-hairline h-8 transition-[background-color,color,box-shadow] duration-150 data-[size=md]:text-[13px] data-active:font-medium"
+                      className={cn(
+                        "h-8",
+                        "text-muted-foreground transition-[background-color,color,box-shadow] duration-150",
+                        "hover:text-foreground hover:bg-accent",
+                        "data-active:bg-sidebar-current data-active:text-foreground data-active:hover:bg-sidebar-current",
+                        "not-in-[.theme-lagon]:data-active:shadow-hairline",
+                        "data-[size=md]:text-body-m",
+                        "data-active:font-medium",
+                      )}
                     >
                       <span>{t(subItem.key)}</span>
                       <NavSubItemBadge alert={subItem.alert} badgeCount={subItem.badgeCount} />
@@ -558,7 +568,7 @@ export const DashboardNavigation = ({
 }) => {
   return (
     <NavigationContext value={localNavigation}>
-      <SidebarContent className="max-md:px-2 ">
+      <SidebarContent className="max-md:px-m ">
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu>

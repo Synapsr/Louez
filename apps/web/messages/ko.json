@@ -156,6 +156,13 @@
       "selectCustomer": "고객을 선택하세요",
       "createCustomer": "고객 생성",
       "createNamed": "“{query}” 생성"
+    },
+    "pagination": {
+      "showing": "{total}개 중 {start}–{end}",
+      "perPage": "페이지당",
+      "page": "{total}페이지 중 {current}페이지",
+      "previous": "이전 페이지",
+      "next": "다음 페이지"
     }
   },
   "auth": {
@@ -180,10 +187,14 @@
     "verify": "확인",
     "verifying": "확인 중...",
     "or": "또는",
-    "loginTitle": "Louez에 오신 것을 환영합니다",
-    "loginDescription": "계속하려면 이메일을 입력하세요. 계정이 없으면 계정이 생성됩니다.",
+    "loginTitle": "다시 오신 것을 환영합니다",
+    "loginDescription": "로그인하고 예약과 매장으로 돌아가세요.",
     "reeentLoginTitle": "루에즈 × <reeent>reeent</reeent>에 오신 것을 환영합니다",
     "reeentLoginDescription": "reeent는 매장이고 louez는 도구입니다. 예약, 결제 및 일정이 여기에서 처리됩니다. 계정이 없으면 계정이 생성됩니다.",
+    "signupTitle": "렌탈 매장을 만들어 보세요",
+    "signupDescription": "예약, 결제, 계약을 한곳에서. 이메일로 시작하세요.",
+    "signupLink": "매장 만들기",
+    "lastUsed": "최근 사용",
     "linkWillBeSent": "이메일로 일회용 코드를 보내드립니다. 비밀번호 설정은 선택 사항입니다.",
     "checkEmail": "이메일을 확인하세요",
     "emailSentTo": "로그인 링크가 다음 주소로 전송되었습니다.",
@@ -238,8 +249,8 @@
     "createAccount": "계정 만들기",
     "noAccountYet": "아직 계정이 없나요?",
     "alreadyHaveAccount": "이미 계정이 있나요?",
-    "usePasswordInstead": "대신 비밀번호로 로그인하세요.",
-    "useEmailCodeInstead": "대신 이메일 코드로 로그인하세요.",
+    "usePassword": "비밀번호 사용",
+    "useEmailCode": "이메일 코드 사용",
     "passwordLoginDescription": "이메일과 비밀번호로 로그인하세요.",
     "forgotPasswordTitle": "비밀번호를 잊으셨나요",
     "forgotPasswordDescription": "계정의 이메일 주소를 입력하세요. 새 비밀번호를 설정할 수 있는 코드를 보내드립니다.",
@@ -269,15 +280,12 @@
         "waiting": "기기에서 확인해 주세요…",
         "later": "나중에",
         "successTitle": "패스키가 준비되었습니다",
-        "successDescription": "다음에 이 브라우저에서 로그인할 때 가장 먼저 제안됩니다.",
+        "successDescription": "다음에 로그인할 때 이메일 입력란에 표시됩니다.",
         "done": "계속"
       },
       "login": {
-        "title": "다시 오신 것을 환영합니다",
-        "description": "패스키로 로그인하세요. 기기에서 본인 확인을 요청합니다.",
-        "continue": "패스키로 로그인",
-        "waiting": "기기 응답을 기다리는 중…",
-        "otherMethod": "다른 방법 사용"
+        "continue": "패스키 사용",
+        "waiting": "기기 응답을 기다리는 중…"
       },
       "settings": {
         "title": "패스키",
@@ -299,7 +307,8 @@
         "alreadyRegistered": "이미 등록된 패스키입니다. 이 패스키로 로그인할 수 있습니다.",
         "reauthenticate": "계정을 보호하기 위해 패스키를 관리하기 전에 다시 로그인해 주세요.",
         "rateLimited": "시도 횟수가 너무 많습니다. 1분 후에 다시 시도하세요.",
-        "failed": "이 패스키를 사용할 수 없습니다. 다시 시도하거나 다른 방법을 선택하세요."
+        "failed": "이 패스키를 사용할 수 없습니다. 다시 시도하거나 다른 방법을 선택하세요.",
+        "notFound": "이 패스키는 더 이상 인식되지 않습니다. 이메일로 계속하세요."
       }
     }
   },
@@ -342,8 +351,10 @@
         "description": "스토어가 준비되었습니다. 테스트 예약을 해서 고객이 겪는 과정을 확인해 보세요."
       },
       "homeCard": {
-        "title": "고객처럼 스토어를 테스트해 보세요. 결제는 발생하지 않습니다.",
-        "dismiss": "숨기기"
+        "title": "고객처럼 스토어를 테스트해 보세요",
+        "text": "결제는 발생하지 않습니다. 예약한 뒤 여기에서 관리하세요.",
+        "start": "내 스토어 테스트하기",
+        "later": "나중에"
       },
       "guide": {
         "title": "테스트 예약",
@@ -490,12 +501,6 @@
         "deadlineDescription": "2026년 9월부터 모든 프랑스 회사는 송장을 전자적으로 받을 수 있어야 합니다.",
         "howItWorks": "연결되면 수신 송장이 여기에 자동으로 표시됩니다. 귀하는 이를 다운로드하여 승인, 수락 또는 거부할 수 있습니다.",
         "connectAction": "전자 송장 설정"
-      },
-      "pagination": {
-        "total": "{count,plural,one{인보이스 1개} other{# 송장} =0{송장 없음}}",
-        "page": "{total}의 페이지 {current}",
-        "previous": "이전 페이지",
-        "next": "다음 페이지"
       },
       "sync": "동기화",
       "syncSuccess": "청구서가 동기화되었습니다",
@@ -1263,10 +1268,8 @@
       },
       "planOffer": {
         "title": "{plan} 요금제였다면 {savings} 절약할 수 있었습니다",
-        "lineCurrentCommission": "이번 달: 수수료 {paid}, {plan} 요금제라면 {price}(세금 별도). 약정 없음.",
-        "linePreviousCommission": "지난달: 수수료 {paid}, {plan} 요금제라면 {price}(세금 별도). 약정 없음.",
-        "lineCurrentFees": "이번 달: 예약 수수료 {paid}, {plan} 요금제라면 {price}(세금 별도). 약정 없음.",
-        "linePreviousFees": "지난달: 예약 수수료 {paid}, {plan} 요금제라면 {price}(세금 별도). 약정 없음.",
+        "textPrevious": "지난달 기준으로 계산했습니다. 약정 없음.",
+        "textCurrent": "이번 달 기준으로 계산했습니다. 약정 없음.",
         "cta": "{plan}(으)로 전환",
         "dismiss": "30일 동안 숨기기",
         "detailsToggle": "계산 방법",
@@ -1277,11 +1280,14 @@
         "detailsPlanPrice": "월 {price}(세금 별도)",
         "detailsPlanPriceWithVat": "월 {price}(부가세 별도), 부가세 {vatRate} 포함 시 {priceWithVat}",
         "detailsSavings": "절약액",
+        "vignettePaid": "지불액",
         "detailsNote": "스토어의 실제 요금으로 계산했습니다. 요금제를 사용해도 Stripe 수수료와 reeent 마켓플레이스 수수료는 계속 부과됩니다."
       },
       "nextStep": {
         "firstProduct": {
-          "title": "첫 상품을 대여 상품으로 등록하세요"
+          "title": "첫 상품을 대여 상품으로 등록하세요",
+          "text": "사진 한 장과 가격만 있으면 대여를 시작할 수 있어요.",
+          "withAssistant": "AI로 하기"
         }
       },
       "share": {
@@ -1301,9 +1307,9 @@
       },
       "month": {
         "title": "이번 달",
-        "revenue": "<strong>{amount}</strong> 수금",
-        "reservations": "{count, plural, one {예약 <strong>#</strong>건} other {예약 <strong>#</strong>건}}",
-        "customers": "{count, plural, one {신규 고객 <strong>#</strong>명} other {신규 고객 <strong>#</strong>명}}",
+        "revenue": "수금",
+        "reservations": "예약",
+        "customers": "신규 고객",
         "seeAnalytics": "분석 보기",
         "growthHint": "지난달 같은 날짜와 비교"
       },
@@ -1326,7 +1332,10 @@
           "now": "지금",
           "moreProducts": "{count, plural, other {외 #개}}",
           "productsCount": "{count, plural, other {#개 품목}}",
-          "allDone": "오늘 할 일을 모두 마쳤습니다"
+          "allDone": "오늘 할 일을 모두 마쳤습니다",
+          "placeMoved": "{from}에서 픽업, {to}에서 반납",
+          "deliveredTo": "{city}(으)로 배송",
+          "collectedFrom": "{city}에서 회수"
         },
         "quiet": {
           "none": "아직 예정된 예약이 없습니다.",
@@ -1416,6 +1425,7 @@
       "reeentBanner": {
         "start": {
           "title": "온라인 결제를 켜고 <reeent>reeent</reeent>에 노출되세요",
+          "text": "Stripe로 고객 결제를 받을 수 있게 되면 reeent에 스토어가 게시됩니다.",
           "action": "켜기"
         },
         "resume": {
@@ -1433,14 +1443,7 @@
           "title": "렌탈 마켓플레이스 <reeent>reeent</reeent>에서 더 많은 고객을 만나세요",
           "text": "출시 혜택: 평생 수수료 0 €, 남은 자리 {remaining}개.",
           "action": "reeent 알아보기"
-        },
-        "member": {
-          "title": "스토어가 <reeent>reeent</reeent>에 게시됨",
-          "text": "<em>수수료 평생 면제</em>, 선착순 {total, number}개 중 하나",
-          "textRank": "<em>수수료 평생 면제</em>, {total, number}개 중 {rank, number}번째",
-          "action": "내 페이지 보기"
-        },
-        "dismiss": "숨기기"
+        }
       },
       "shop": {
         "copy": "링크 복사",
@@ -3117,11 +3120,6 @@
       },
       "awaitingResponse": "응답을 기다리는 중",
       "itemsCount": "{count,plural,one{# 아이템} other{# 아이템}}",
-      "pagination": {
-        "showing": "{total}의 {start}부터 {end}까지 표시 중",
-        "perPage": "페이지당",
-        "page": "{total}의 페이지 {current}"
-      },
       "rejectConfirmTitle": "요청을 거부하시겠습니까?",
       "rejectConfirmDescription": "그러면 예약 요청이 거부됩니다. 고객에게 이메일로 알림이 전송됩니다.",
       "activity": {
@@ -3315,7 +3313,6 @@
         "currencyNotSupported": "{currency} 결제는 기록할 수 없습니다. Louez는 소수점 세 자리 통화를 지원하지 않습니다.",
         "deleteConfirmTitle": "이 결제를 삭제하시겠습니까?",
         "deleteConfirmDescription": "이 작업은 되돌릴 수 없습니다. 결제 내역에서 영구적으로 삭제됩니다.",
-        "unpaidWarning": "이 예약에는 아직 징수할 {formattedAmount}가 있습니다.",
         "allPaid": "모든 결제가 완료되었습니다.",
         "allPaidBadge": "결제 완료",
         "pendingBadge": "보류 중",
@@ -3499,21 +3496,9 @@
         "stripeNotConfiguredDescription": "온라인 결제 요청을 보내려면 설정에서 Stripe를 구성하세요."
       },
       "onlinePayment": {
-        "title": "온라인 결제",
         "received": "접수됨",
-        "pending": "보류 중",
         "paymentInProgress": "결제 진행 중",
-        "paymentInProgressDescription": "고객이 결제 페이지로 리디렉션되었습니다. 확인을 기다리고 있습니다.",
-        "rentalPayment": "임대료 지불",
-        "paidOn": "지불 날짜",
-        "cardSavedForDeposit": "입금을 위해 카드가 저장되었습니다.",
-        "cardNotSaved": "카드를 저장할 수 없습니다. 고객은 보증금에 대한 다른 결제 방법을 제공해야 합니다.",
-        "transactionId": "거래"
-      },
-      "paymentStatus": {
-        "paid": "결제 완료",
-        "unpaid": "미결제",
-        "partial": "부분"
+        "paymentInProgressDescription": "고객이 결제 페이지로 리디렉션되었습니다. 확인을 기다리고 있습니다."
       },
       "paymentInProgress": "결제 진행 중",
       "paymentBadge": {
@@ -3878,13 +3863,6 @@
         "upcoming": "예정 / 진행 중",
         "past": "지난 예약",
         "showAllPast": "예약 {count}건 모두 보기"
-      },
-      "pagination": {
-        "showing": "{total}명 중 {from}–{to}",
-        "perPage": "페이지당",
-        "previous": "이전 페이지",
-        "next": "다음 페이지",
-        "pageOf": "{pages}페이지 중 {page}페이지"
       }
     },
     "calendar": {
@@ -6772,9 +6750,6 @@
           "statusConverted": "변환됨",
           "statusValidated": "검증됨",
           "statusNotConverted": "변환되지 않음",
-          "pagination": "{totalPages}의 페이지 {page}",
-          "previousPage": "이전 페이지",
-          "nextPage": "다음 페이지",
           "transcriptTitle": "대화",
           "transcriptError": "이 대화를 로드할 수 없습니다.",
           "channelPhone": "전화통화",
@@ -7936,9 +7911,6 @@
           "pending": "보류 중",
           "failed": "실패"
         },
-        "pagination": "{totalPages}의 페이지 {page}",
-        "previousPage": "이전 페이지",
-        "nextPage": "다음 페이지",
         "perkEnabled": "활성",
         "balanceValue": "{count, plural, other {<value>#</value> 크레딧}}",
         "viewImage": "이미지 보기",
@@ -8187,12 +8159,11 @@
       },
       "homeCard": {
         "title": "첫 고객을 만나 보세요",
-        "lines": {
-          "share_contacts": "첫 고객을 만나 보세요: 먼저 가까운 지인에게 알리세요.",
-          "qr_poster": "첫 고객을 만나 보세요: 매장에 QR 코드를 붙이세요.",
-          "google_business": "첫 고객을 만나 보세요: Google Maps에 링크를 추가하세요."
+        "actions": {
+          "share_contacts": "지인에게 알리기",
+          "qr_poster": "QR 코드 준비하기",
+          "google_business": "Google 지도에 추가하기"
         },
-        "action": "계속",
         "dismiss": "숨기기"
       },
       "ai": {
@@ -9205,13 +9176,6 @@
       "acceptCgvRich": "<terms>렌탈 이용약관</terms>에 동의합니다.",
       "returningCustomer": {
         "loginLink": "이미 계정이 있나요? <signin>로그인</signin>",
-        "prompt": "이미 고객이신가요?",
-        "sendCode": "나에게 코드 보내기",
-        "codeSent": "{email}로 전송된 코드",
-        "codeLabel": "인증코드",
-        "cancel": "취소",
-        "resend": "Resend",
-        "verifying": "확인 중…",
         "signedInAs": "{name}로 로그인됨",
         "notYou": "당신은 아니죠?"
       },
@@ -11074,7 +11038,8 @@
       "infoLabel": "자세히 보기",
       "action": "연결",
       "dismiss": "숨기기",
-      "tileTitle": "AI로 스토어 설정하기"
+      "tileTitle": "AI로 스토어 설정하기",
+      "tileText": "Claude, ChatGPT, Mistral Vibe가 상품을 추가하고 가격을 대신 설정해 드려요."
     },
     "declaredBy": "{origin}에서 선언한 이름",
     "declaredByItself": "앱이 직접 선언한 이름(동적 등록)",

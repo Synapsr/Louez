@@ -21,7 +21,7 @@ export const PeriodSummary = ({ period, timezone, className }: PeriodSummaryProp
   const locale = useLocale();
 
   if (!period) {
-    return <p className={cn("text-sm text-muted-foreground", className)}>{t("chooseDates")}</p>;
+    return <p className={cn("text-body-m text-muted-foreground", className)}>{t("chooseDates")}</p>;
   }
 
   const duration = formatDetailedDuration(period.start, period.end, {
@@ -31,7 +31,7 @@ export const PeriodSummary = ({ period, timezone, className }: PeriodSummaryProp
   });
 
   return (
-    <p className={cn("text-sm", className)}>
+    <p className={cn("text-body-m", className)}>
       <span className="font-medium">
         {formatRentalPeriod(period.start, period.end, { timezone, locale })}
       </span>

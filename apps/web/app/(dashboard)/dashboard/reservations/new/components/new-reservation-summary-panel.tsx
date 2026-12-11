@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Loader2 } from "lucide-react";
+import { Check } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import {
@@ -13,6 +13,7 @@ import {
   CardTitle,
   Checkbox,
   Separator,
+  Spinner,
 } from "@louez/ui";
 import { formatCurrency } from "@louez/utils";
 
@@ -133,21 +134,21 @@ export function NewReservationSummaryPanel({
         {/* Everything filled: said once, beside the title, in the colour of done. */}
         {isReady && (
           <CardAction className="max-lg:hidden">
-            <Badge variant="success" className="gap-1">
+            <Badge variant="success" className="gap-xs">
               <Check className="size-3" />
               {t("ready")}
             </Badge>
           </CardAction>
         )}
       </CardHeader>
-      <CardContent className="space-y-5">
+      <CardContent className="space-y-xxl">
         {/* Customer recap — duplicated by the confirmation sheet on a phone. */}
         {selectedCustomer && (
-          <div className="max-lg:hidden flex min-w-0 items-center gap-3 text-sm">
+          <div className="max-lg:hidden flex min-w-0 items-center gap-l text-body-m">
             {/* The picker's own avatar and lines, so the customer reads the same. */}
             <CustomerIdentity customer={selectedCustomer} />
             {isNewCustomer && (
-              <Badge variant="progress" className="h-5 shrink-0 px-1.5 text-[10px]">
+              <Badge variant="progress" size="xs" className="shrink-0">
                 {t("newCustomerBadge")}
               </Badge>
             )}
@@ -156,25 +157,25 @@ export function NewReservationSummaryPanel({
 
         {/* Period recap — duplicated by the confirmation sheet on a phone. */}
         {isPeriodDone && startDate && endDate && (
-          <div className="max-lg:hidden space-y-1 pr-9 text-sm">
-            <div className="flex justify-between gap-2">
+          <div className="max-lg:hidden space-y-xs pr-[calc(var(--space-xxl)*1.5)] text-body-m">
+            <div className="flex justify-between gap-m">
               <span className="text-muted-foreground">{t("startDate")}</span>
               <span className="tabular-nums">
                 {formatStoreDate(startDate, timezone, "d MMM yyyy HH:mm", formatLocale)}
               </span>
             </div>
-            <div className="flex justify-between gap-2">
+            <div className="flex justify-between gap-m">
               <span className="text-muted-foreground">{t("endDate")}</span>
               <span className="tabular-nums">
                 {formatStoreDate(endDate, timezone, "d MMM yyyy HH:mm", formatLocale)}
               </span>
             </div>
-            <div className="flex justify-between gap-2 font-medium">
+            <div className="flex justify-between gap-m font-medium">
               <span>{t("duration")}</span>
               <span>{durationLabel}</span>
             </div>
             {itemCount > 0 && (
-              <div className="flex justify-between gap-2">
+              <div className="flex justify-between gap-m">
                 <span className="text-muted-foreground">{t("steps.products")}</span>
                 <span className="tabular-nums">
                   {tReservations("itemsCount", { count: itemCount })}
@@ -192,7 +193,7 @@ export function NewReservationSummaryPanel({
             pushed aside. */}
         {/* Rows of one height, close together; one equal step between the
             blocks: items, what is added or taken, the total, the deposit. */}
-        <div className="text-sm">
+        <div className="text-body-m">
           {/* The items' block, as main's totals read it, in the order it is
               reckoned: the price before savings; the savings; the
               subtotal they leave, green when savings brought it down. The
@@ -216,7 +217,7 @@ export function NewReservationSummaryPanel({
           {(tulipInsuranceAmount > 0 || isTulipInsuranceQuoteLoading) && (
             <AmountRow label={t("tulipInsurance.title")}>
               {isTulipInsuranceQuoteLoading ? (
-                <Loader2 className="text-muted-foreground h-4 w-4 animate-spin" />
+                <Spinner className="text-muted-foreground h-4 w-4" />
               ) : (
                 formatCurrency(tulipInsuranceAmount)
               )}
@@ -236,21 +237,21 @@ export function NewReservationSummaryPanel({
             <AmountRow label={t("taxLine")}>{formatCurrency(taxDisplay.taxOnTop)}</AmountRow>
           )}
 
-          <Separator className="my-2 mr-9" />
-          <div className="flex min-h-8 items-center gap-2 text-base font-semibold">
+          <Separator className="my-m mr-[calc(var(--space-xxl)*1.5)]" />
+          <div className="flex min-h-8 items-center gap-m text-body-l font-heavy">
             <span className="flex-1">{t("total")}</span>
             <span className="tabular-nums">{formatCurrency(total)}</span>
             <AmountActionSlot />
           </div>
           {taxDisplay && (
-            <p className="text-muted-foreground text-xs">
+            <p className="text-muted-foreground text-body-s">
               {tCheckout(taxDisplay.mode === "inclusive" ? "pricesIncludeTax" : "pricesExcludeTax")}
             </p>
           )}
 
           {/* The deposit is held, not charged: after the total, on its own
               tinted row, so it never reads as part of the sum. */}
-          <div className="bg-muted/60 -mx-3 mt-2 rounded-lg px-3 py-1">
+          <div className="bg-muted -mx-l mt-m corner-m px-l py-xs">
             <NewReservationSummaryDepositRow
               deposit={deposit}
               depositOverride={depositOverride}
@@ -261,7 +262,7 @@ export function NewReservationSummaryPanel({
 
         <Separator />
 
-        <div className="flex items-center space-x-2">
+        <div className="flex items-center space-x-m">
           <Checkbox
             id="sendConfirmationEmail"
             checked={sendConfirmationEmail}
@@ -269,7 +270,7 @@ export function NewReservationSummaryPanel({
           />
           <label
             htmlFor="sendConfirmationEmail"
-            className="text-muted-foreground min-w-0 cursor-pointer text-sm leading-tight"
+            className="text-muted-foreground min-w-0 cursor-pointer text-body-m"
           >
             {t("sendConfirmationEmail")}
           </label>

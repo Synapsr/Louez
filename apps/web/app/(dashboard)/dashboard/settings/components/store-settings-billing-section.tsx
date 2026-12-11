@@ -69,7 +69,7 @@ export function StoreSettingsBillingSection({
                 <ArrowRightIcon className="size-4" aria-hidden />
               </Button>
             ) : (
-              <div className="animate-in fade-in-0 slide-in-from-top-2 grid min-w-0 gap-4 duration-200">
+              <div className="animate-in fade-in-0 slide-in-from-top-2 grid min-w-0 gap-xl duration-200">
                 <form.AppField name="billingAddress">
                   {(addressField: any) => (
                     <addressField.Input
@@ -79,7 +79,7 @@ export function StoreSettingsBillingSection({
                   )}
                 </form.AppField>
 
-                <div className="grid min-w-0 gap-4 @md/section:grid-cols-2">
+                <div className="grid min-w-0 gap-xl @md/section:grid-cols-2">
                   <form.AppField name="billingPostalCode">
                     {(postalCodeField: any) => (
                       <postalCodeField.Input
@@ -106,8 +106,8 @@ export function StoreSettingsBillingSection({
                 </form.AppField>
 
                 {(billingAddress || billingCity) && (
-                  <div className="bg-well min-w-0 rounded-lg p-4 text-sm break-words">
-                    <p className="text-muted-foreground mb-1 font-medium">
+                  <div className="bg-muted min-w-0 corner-m p-xl text-body-m break-words">
+                    <p className="text-muted-foreground mb-xs font-medium">
                       {t("billingAddress.preview")}
                     </p>
                     <p>{billingAddress}</p>

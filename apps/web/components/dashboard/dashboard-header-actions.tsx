@@ -9,6 +9,7 @@ import { ChevronDown, Lock, PackagePlus, Plus, Share2, UserPlus } from "lucide-r
 import { useTranslations } from "next-intl";
 
 import {
+  Button,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -20,6 +21,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@louez/ui";
+import { ButtonGroup, ButtonGroupSeparator } from "@louez/ui/components/button-group";
 import { cn } from "@louez/utils";
 
 import { UpgradeModal } from "@/components/dashboard/upgrade-modal";
@@ -70,20 +72,15 @@ export const DashboardHeaderActions = ({
   };
 
   /**
-   * One button in two parts: "+ Nouvelle réservation", and a narrow chevron
-   * for the other creations. The shell carries the main action's look once
-   * (the ink pill, flat), so the halves read as one control; each half lifts
-   * a step of ink on hover. At the plan's limit it turns into the white
-   * outline pill, with the lock.
+   * One button in two parts, joined in a `ButtonGroup`: "+ Nouvelle
+   * réservation", and a narrow chevron for the other creations. Both halves
+   * are the main action's ink pill (`Button` default), lifting a step of ink
+   * on hover; a lighter ink seam parts them. At the plan's limit they turn
+   * into the white outline pill, with the lock. A group rather than
+   * `SplitButton`: the main half stays a link (opens in a new tab, carries
+   * the header's `source`) under its shortcut's tooltip.
    */
-  // The wrapper clips its children (overflow-hidden), so the focus ring is
-  // drawn inside each segment: a crisp white line on the ink button, the
-  // Outremer ring on the white "limit reached" one (audit AA 2026-11-30).
-  const segment = cn(
-    "flex items-center transition-colors duration-150 ease-lagon outline-hidden focus-visible:ring-2 focus-visible:ring-inset",
-    isAtReservationLimit ? "focus-visible:ring-ring" : "focus-visible:ring-action-foreground",
-  );
-  const segmentHover = isAtReservationLimit ? "hover:bg-accent" : "hover:bg-action-hover";
+  const segmentVariant = isAtReservationLimit ? "outline" : "default";
   // A tablet with the sidebar open leaves the header ~550px: the full label
   // then took the breadcrumb's room. Under 42rem of header the button says
   // « Nouvelle » (the calendar's own short label, beside the +) and screen
@@ -98,21 +95,25 @@ export const DashboardHeaderActions = ({
       <span className="sr-only @2xl/header:hidden">{t("sidebar.newReservation")}</span>
     </>
   );
+  // 40px, the height of the search, the bell and the assistant beside it.
   const newReservationButton = isAtReservationLimit ? (
-    <button
-      type="button"
+    <Button
+      variant={segmentVariant}
+      size="lg"
       onClick={handleCreateReservation}
-      className={cn(segment, segmentHover, "gap-2 ps-4 pe-3.5")}
+      className="in-[.theme-lagon]:px-xl"
     >
       {newReservationLabel}
-    </button>
+    </Button>
   ) : (
-    <Link
-      href="/dashboard/reservations/new?source=dashboard_header"
-      className={cn(segment, segmentHover, "gap-2 ps-4 pe-3.5")}
+    <Button
+      variant={segmentVariant}
+      size="lg"
+      render={<Link href="/dashboard/reservations/new?source=dashboard_header" />}
+      className="in-[.theme-lagon]:px-xl"
     >
       {newReservationLabel}
-    </Link>
+    </Button>
   );
 
   // The other things one creates in a hurry, and the store's share sheet.
@@ -147,7 +148,7 @@ export const DashboardHeaderActions = ({
 
   return (
     <>
-      <div className="ml-auto flex shrink-0 items-center gap-2">
+      <div className="ml-auto flex shrink-0 items-center gap-m">
         <DashboardCommandPalette
           isPlatformAdmin={isPlatformAdmin}
           legacyBillingEnabled={legacyBillingEnabled}
@@ -168,48 +169,38 @@ export const DashboardHeaderActions = ({
         )}
         {/* Phones create from the tab bar's + (mobile-tab-bar.tsx). Hidden with
             CSS, not useIsMobile, so the first paint never flashes this button. */}
-        <div
-          className={cn(
-            /* 40px, the height of the search, the bell and the assistant beside it. */
-            "hidden h-10 items-stretch overflow-hidden rounded-full text-sm font-medium md:flex",
-            isAtReservationLimit
-              ? "bg-card text-foreground shadow-hairline"
-              : "bg-action text-action-foreground",
-          )}
-        >
-          <TooltipProvider>
+        <TooltipProvider>
+          <ButtonGroup className="hidden md:inline-flex">
             <Tooltip>
               <TooltipTrigger render={newReservationButton} />
-              <TooltipContent className="flex items-center gap-3">
-                <span>{t("shortcuts.actions.createReservation")}</span>
-                <kbd className="bg-muted text-muted-foreground rounded border px-1.5 py-0.5 font-mono text-[10px] font-medium">
-                  {createReservationShortcut.label}
-                </kbd>
+              <TooltipContent shortcut={createReservationShortcut.label}>
+                {t("shortcuts.actions.createReservation")}
               </TooltipContent>
             </Tooltip>
-          </TooltipProvider>
-          <span
-            aria-hidden
-            className={cn(
-              "my-2 w-px",
-              isAtReservationLimit ? "bg-border" : "bg-action-foreground/20",
-            )}
-          />
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <button
-                  type="button"
-                  aria-label={t("headerMenu.more")}
-                  className={cn(segment, segmentHover, "ps-2.5 pe-3")}
-                />
-              }
-            >
-              <ChevronDown className="size-4 opacity-90" />
-            </DropdownMenuTrigger>
-            {createMenuItems}
-          </DropdownMenu>
-        </div>
+            <ButtonGroupSeparator className={cn(!isAtReservationLimit && "bg-primary-hover")} />
+            <DropdownMenu>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <DropdownMenuTrigger
+                      render={
+                        <Button
+                          variant={segmentVariant}
+                          size="icon-lg"
+                          aria-label={t("headerMenu.more")}
+                        />
+                      }
+                    />
+                  }
+                >
+                  <ChevronDown className="size-4 opacity-90" />
+                </TooltipTrigger>
+                <TooltipContent>{t("headerMenu.more")}</TooltipContent>
+              </Tooltip>
+              {createMenuItems}
+            </DropdownMenu>
+          </ButtonGroup>
+        </TooltipProvider>
       </div>
       <UpgradeModal
         open={showUpgradeModal}

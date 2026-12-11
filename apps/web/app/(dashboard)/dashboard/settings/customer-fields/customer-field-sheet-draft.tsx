@@ -38,7 +38,7 @@ export const CustomerFieldSheetDraft = () => {
             />
           )}
         </form.Subscribe>
-        <SheetPanel className="p-4 sm:p-5">
+        <SheetPanel className="p-xl sm:p-xxl">
           <form.Subscribe
             selector={(state) => ({ values: state.values, fieldMeta: state.fieldMeta })}
           >
@@ -69,7 +69,7 @@ export const CustomerFieldSheetDraft = () => {
           </form.Subscribe>
         </SheetPanel>
         <SheetFooter>
-          <Button type="button" variant="outline" onClick={closeSheet}>
+          <Button data-dismiss type="button" variant="outline" onClick={closeSheet}>
             {t("cancel")}
           </Button>
           <form.SubscribeButton>{t("add")}</form.SubscribeButton>

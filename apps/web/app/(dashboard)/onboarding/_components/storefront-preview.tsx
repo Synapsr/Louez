@@ -39,24 +39,29 @@ export function StorefrontPreview() {
   return (
     // An illustration of the storefront-to-be (sample prices, fake buttons):
     // screen readers skip it, the form beside it carries the real content.
-    <div aria-hidden className="bg-card shadow-overlay overflow-hidden rounded-2xl">
+    <div aria-hidden className="bg-card shadow-overlay overflow-hidden corner-xl">
       {/* Browser chrome — follows the theme picked during onboarding */}
       <div
         className={cn(
-          "grid grid-cols-[1fr_auto_1fr] items-center gap-4 border-b px-4 py-2.5 transition-colors duration-500",
+          "grid grid-cols-[1fr_auto_1fr] items-center gap-xl",
+          "edge-b-s px-xl py-l",
+          "transition-colors duration-500",
           isDark ? "border-zinc-800 bg-zinc-900" : "border-zinc-200 bg-zinc-100/80",
         )}
       >
-        <div className="flex gap-1.5">
-          <span className="size-2.5 rounded-full bg-[#ff5f57]" />
-          <span className="size-2.5 rounded-full bg-[#febc2e]" />
-          <span className="size-2.5 rounded-full bg-[#28c840]" />
+        <div className="flex gap-s">
+          <span className="size-2.5 corner-full bg-[#ff5f57]" />
+          <span className="size-2.5 corner-full bg-[#febc2e]" />
+          <span className="size-2.5 corner-full bg-[#28c840]" />
         </div>
 
         <div
           className={cn(
-            "flex h-6 min-w-0 items-center gap-1.5 rounded-full px-3 text-[11px] transition-colors duration-500",
-            isDark ? "bg-zinc-800 text-zinc-400" : "border border-zinc-200 bg-white text-zinc-500",
+            "flex h-6 min-w-0 items-center gap-s",
+            "corner-full px-l",
+            "text-body-s",
+            "transition-colors duration-500",
+            isDark ? "bg-zinc-800 text-zinc-400" : "edge-s border-zinc-200 bg-white text-zinc-500",
           )}
         >
           <Lock className="size-2.5 shrink-0 opacity-60" />
@@ -94,16 +99,23 @@ export function StorefrontPreview() {
         {/* Storefront header */}
         <div
           className={cn(
-            "flex items-center justify-between border-b px-6 py-4 transition-colors duration-500",
+            "flex items-center justify-between",
+            "edge-b-s px-xxl py-xl",
+            "transition-colors duration-500",
             isDark ? "border-zinc-800" : "border-zinc-200",
           )}
         >
-          <div className="flex min-w-0 items-center gap-2.5">
+          <div className="flex min-w-0 items-center gap-l">
             {preview.logoUrl ? (
               <img src={preview.logoUrl} alt="" className="size-7 shrink-0  object-contain" />
             ) : (
               <div
-                className="flex size-7 shrink-0 items-center justify-center rounded-md text-xs font-semibold transition-colors duration-500"
+                className={cn(
+                  "flex size-7 shrink-0 items-center justify-center",
+                  "corner-s",
+                  "text-body-s font-heavy",
+                  "transition-colors duration-500",
+                )}
                 style={{
                   backgroundColor: rgba(preview.primaryColor, 0.15),
                   color: preview.primaryColor,
@@ -115,39 +127,39 @@ export function StorefrontPreview() {
             {name ? (
               <span
                 className={cn(
-                  "truncate text-sm font-semibold transition-colors duration-500",
+                  "truncate text-body-m font-heavy transition-colors duration-500",
                   isDark ? "text-zinc-100" : "text-zinc-900",
                 )}
               >
                 {name}
               </span>
             ) : (
-              <span className={cn("h-3 w-24 rounded-full transition-colors duration-500", bar)} />
+              <span className={cn("h-3 w-24 corner-full transition-colors duration-500", bar)} />
             )}
           </div>
-          <div className="flex items-center gap-4">
-            <span className={cn("h-2 w-10 rounded-full transition-colors duration-500", bar)} />
-            <span className={cn("h-2 w-8 rounded-full transition-colors duration-500", bar)} />
+          <div className="flex items-center gap-xl">
+            <span className={cn("h-2 w-10 corner-full transition-colors duration-500", bar)} />
+            <span className={cn("h-2 w-8 corner-full transition-colors duration-500", bar)} />
             <span
-              className="h-7 w-16 rounded-lg transition-colors duration-500"
+              className="h-7 w-16 corner-m transition-colors duration-500"
               style={{ backgroundColor: rgba(preview.primaryColor, 0.9) }}
             />
           </div>
         </div>
 
         {/* Hero */}
-        <div className="space-y-3 px-6 pt-8 pb-6">
-          <div className={cn("h-4 w-2/5 rounded-full transition-colors duration-500", bar)} />
+        <div className="space-y-l px-xxl pt-[calc(var(--space-xxl)*4/3)] pb-xxl">
+          <div className={cn("h-4 w-2/5 corner-full transition-colors duration-500", bar)} />
           <div
             className={cn(
-              "h-2.5 w-3/5 rounded-full transition-colors duration-500",
+              "h-2.5 w-3/5 corner-full transition-colors duration-500",
               isDark ? "bg-zinc-900" : "bg-zinc-100",
             )}
           />
         </div>
 
         {/* Product grid */}
-        <div className="grid grid-cols-3 gap-4 px-6 pb-8">
+        <div className="grid grid-cols-3 gap-xl px-xxl pb-[calc(var(--space-xxl)*4/3)]">
           {SAMPLE_PRICES.map((amount, index) => (
             <StorefrontPreviewProduct
               key={amount}

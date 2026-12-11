@@ -253,9 +253,9 @@ export const CheckoutFulfillmentMap = ({
       ref={containerRef}
       className={cn(
         "relative overflow-hidden",
-        "[&_.maplibregl-ctrl-attrib]:bg-background/70! [&_.maplibregl-ctrl-attrib]:text-[10px] [&_.maplibregl-ctrl-attrib]:text-muted-foreground! [&_.maplibregl-ctrl-attrib_a]:text-muted-foreground! dark:[&_.maplibregl-ctrl-attrib-button]:invert",
-        "[&_.maplibregl-ctrl-group]:overflow-hidden [&_.maplibregl-ctrl-group]:rounded-full! [&_.maplibregl-ctrl-group]:bg-background! [&_.maplibregl-ctrl-group]:shadow-raised! dark:[&_.maplibregl-ctrl-icon]:invert",
-        "[&_.maplibregl-cooperative-gesture-screen]:bg-foreground/60! [&_.maplibregl-cooperative-gesture-screen]:font-sans [&_.maplibregl-cooperative-gesture-screen]:text-background! [&_.maplibregl-cooperative-gesture-screen]:text-sm",
+        "[&_.maplibregl-ctrl-attrib]:bg-background/70! [&_.maplibregl-ctrl-attrib]:text-body-xs [&_.maplibregl-ctrl-attrib]:text-muted-foreground! [&_.maplibregl-ctrl-attrib_a]:text-muted-foreground! dark:[&_.maplibregl-ctrl-attrib-button]:invert",
+        "[&_.maplibregl-ctrl-group]:overflow-hidden [&_.maplibregl-ctrl-group]:corner-full! [&_.maplibregl-ctrl-group]:bg-background! [&_.maplibregl-ctrl-group]:shadow-raised! dark:[&_.maplibregl-ctrl-icon]:invert",
+        "[&_.maplibregl-cooperative-gesture-screen]:bg-foreground/60! [&_.maplibregl-cooperative-gesture-screen]:font-body [&_.maplibregl-cooperative-gesture-screen]:text-background! [&_.maplibregl-cooperative-gesture-screen]:text-body-m",
         className,
       )}
       data-slot="checkout-fulfillment-map"
@@ -327,8 +327,8 @@ export const CheckoutFulfillmentMap = ({
                 anchor="center"
               >
                 <span className="relative flex size-3.5 items-center justify-center">
-                  <span className="absolute size-9 rounded-full bg-info/20" />
-                  <span className="size-3.5 rounded-full border-2 border-background bg-info shadow-raised" />
+                  <span className="absolute size-9 corner-full bg-info/20" />
+                  <span className="size-3.5 corner-full edge-m border-background bg-info shadow-raised" />
                   <span className="sr-only">{pin.label}</span>
                 </span>
               </Marker>
@@ -344,7 +344,13 @@ export const CheckoutFulfillmentMap = ({
                 latitude={pin.latitude}
                 anchor="center"
               >
-                <span className="flex size-7 items-center justify-center rounded-lg border-2 border-background bg-foreground text-background shadow-raised">
+                <span
+                  className={cn(
+                    "flex size-7 items-center justify-center",
+                    "corner-m edge-m",
+                    "border-background bg-foreground text-background shadow-raised",
+                  )}
+                >
                   <Store aria-hidden className="size-3.5" />
                   <span className="sr-only">{pin.label}</span>
                 </span>
@@ -362,8 +368,8 @@ export const CheckoutFulfillmentMap = ({
                 anchor="center"
               >
                 <span className="relative flex size-4 items-center justify-center">
-                  <span className="absolute size-8 rounded-full bg-foreground/15" />
-                  <span className="size-4 rounded-full border-[3px] border-background bg-foreground shadow-raised" />
+                  <span className="absolute size-8 corner-full bg-foreground/15" />
+                  <span className="size-4 corner-full edge-l border-background bg-foreground shadow-raised" />
                   <span className="sr-only">{pin.label}</span>
                 </span>
               </Marker>
@@ -394,7 +400,10 @@ export const CheckoutFulfillmentMap = ({
                   onSelect?.(pin.id);
                 }}
                 className={cn(
-                  "relative flex flex-col items-center rounded-lg transition-transform duration-200 ease-out focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 motion-reduce:transition-none",
+                  "relative flex flex-col items-center",
+                  "corner-m",
+                  "transition-transform duration-200 ease-out",
+                  "focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 motion-reduce:transition-none",
                   isSelected ? "z-10" : "scale-90 hover:scale-100",
                 )}
               >
@@ -402,7 +411,10 @@ export const CheckoutFulfillmentMap = ({
                     the head matches the number shown on the row. */}
                 <span
                   className={cn(
-                    "flex items-center justify-center rounded-lg border-2 text-xs font-semibold tabular-nums shadow-raised",
+                    "flex items-center justify-center",
+                    "corner-m edge-m",
+                    "text-body-s font-heavy tabular-nums",
+                    "shadow-raised",
                     isSelected
                       ? "size-9 border-background bg-primary text-primary-foreground"
                       : "size-8 border-background bg-background text-foreground",
@@ -413,7 +425,7 @@ export const CheckoutFulfillmentMap = ({
                 <span
                   aria-hidden
                   className={cn(
-                    "-mt-1 size-2.5 rotate-45 rounded-[2px] border-e-2 border-b-2 border-background",
+                    "-mt-xs size-2.5 rotate-45 corner-xs edge-e-m edge-b-m border-background",
                     isSelected ? "bg-primary" : "bg-background",
                   )}
                 />

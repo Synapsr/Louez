@@ -171,19 +171,19 @@ export const CustomersTable = ({
                   onClick={() => openCustomer(customer)}
                 >
                   <TableCell>
-                    <div className="min-w-0 space-y-1">
+                    <div className="min-w-0 space-y-xs">
                       {customer.customerType === 'business' && customer.companyName ? (
                         <>
                           <Link
                             {...getLinkProps(customer)}
                             data-customer-link={customer.id}
                             title={customer.companyName}
-                            className="flex min-w-0 items-center gap-1.5 font-medium hover:underline"
+                            className="flex min-w-0 items-center gap-s font-medium hover:underline"
                           >
                             <Building2 className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                             <span className="truncate">{customer.companyName}</span>
                           </Link>
-                          <div className="truncate text-sm text-muted-foreground">
+                          <div className="truncate text-body-m text-muted-foreground">
                             {customer.firstName} {customer.lastName}
                           </div>
                         </>
@@ -198,7 +198,7 @@ export const CustomersTable = ({
                         </Link>
                       )}
                       {customer.city && (
-                        <div className="flex min-w-0 items-center gap-1 text-sm text-muted-foreground">
+                        <div className="flex min-w-0 items-center gap-xs text-body-m text-muted-foreground">
                           <MapPin className="h-3 w-3 shrink-0" />
                           <span className="truncate">{customer.city}</span>
                         </div>
@@ -213,8 +213,8 @@ export const CustomersTable = ({
                     </div>
                   </TableCell>
                   <TableCell onClick={(event) => event.stopPropagation()} className="cursor-auto">
-                    <div className="min-w-0 space-y-1">
-                      <div className="flex min-w-0 items-center gap-1 text-sm" title={customer.email}>
+                    <div className="min-w-0 space-y-xs">
+                      <div className="flex min-w-0 items-center gap-xs text-body-m" title={customer.email}>
                         <Mail className="h-3 w-3 shrink-0 text-muted-foreground" />
                         <EmailContactPopover
                           disabled={readOnly}
@@ -223,7 +223,7 @@ export const CustomersTable = ({
                         />
                       </div>
                       {customer.phone && (
-                        <div className="flex min-w-0 items-center gap-1 text-sm">
+                        <div className="flex min-w-0 items-center gap-xs text-body-m">
                           <Phone className="h-3 w-3 shrink-0 text-muted-foreground" />
                           <PhoneContactPopover
                             disabled={readOnly}
@@ -235,7 +235,7 @@ export const CustomersTable = ({
                     </div>
                   </TableCell>
                   {listFields.map((field) => (
-                    <TableCell key={field.id} className={cn('text-sm', fieldsLayout.column)}>
+                    <TableCell key={field.id} className={cn('text-body-m', fieldsLayout.column)}>
                       <div className="flex min-w-0">
                         {customer.customFields?.[field.id] ? (
                           <CustomerFieldValue
@@ -249,13 +249,13 @@ export const CustomersTable = ({
                     </TableCell>
                   ))}
                   <TableCell className="text-center">
-                    <Badge variant="expired">{customer.reservationCount}</Badge>
+                    <Badge variant="secondary">{customer.reservationCount}</Badge>
                   </TableCell>
                   <TableCell className="text-right font-medium tabular-nums">
                     {formatMoney(Number.parseFloat(customer.totalSpent))}
                   </TableCell>
                   <TableCell>
-                    <span className="text-sm text-muted-foreground">
+                    <span className="text-body-m text-muted-foreground">
                       {customer.lastReservation
                         ? format(new Date(customer.lastReservation), 'dd MMM yyyy', { locale: dateLocale })
                         : '-'}

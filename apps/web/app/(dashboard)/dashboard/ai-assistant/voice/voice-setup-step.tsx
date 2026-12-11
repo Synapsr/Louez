@@ -48,12 +48,14 @@ export const VoiceSetupStep = ({
       state === "upcoming" && "bg-card/60",
     )}
   >
-    <CardPanel className="space-y-4">
-      <div className="flex min-h-8 items-center gap-3">
+    <CardPanel className="space-y-xl">
+      <div className="flex min-h-8 items-center gap-l">
         <span
           aria-hidden="true"
           className={cn(
-            "grid size-7 shrink-0 place-items-center rounded-full text-xs font-extrabold tabular-nums",
+            "grid size-7 shrink-0 place-items-center",
+            "corner-full",
+            "text-body-s font-heavy tabular-nums",
             NUMBER_CLASSES[state],
           )}
         >
@@ -63,7 +65,7 @@ export const VoiceSetupStep = ({
           id={`${id}-title`}
           tabIndex={-1}
           className={cn(
-            "min-w-0 flex-1 text-base leading-snug font-semibold outline-none",
+            "min-w-0 flex-1 text-body-l font-heavy outline-none",
             state === "upcoming" && "text-muted-foreground",
           )}
         >

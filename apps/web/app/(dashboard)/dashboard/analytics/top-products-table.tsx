@@ -73,7 +73,7 @@ export const TopProductsTable = ({
     );
 
   return (
-    <div data-demo-target="analytics-top-products" className="-mx-1 overflow-x-auto px-1">
+    <div data-demo-target="analytics-top-products" className="-mx-xs overflow-x-auto px-xs">
       <Table>
         <TableHeader>
           <TableRow>
@@ -108,11 +108,11 @@ export const TopProductsTable = ({
                   onClick={readOnly ? (event) => event.preventDefault() : undefined}
                   aria-disabled={readOnly || undefined}
                   title={product.productName}
-                  className="focus-visible:ring-ring line-clamp-2 rounded-sm font-medium break-words whitespace-normal hover:underline focus-visible:ring-2 focus-visible:outline-none md:block md:truncate md:line-clamp-none"
+                  className="focus-visible:ring-ring line-clamp-2 corner-s font-medium break-words whitespace-normal hover:underline focus-visible:ring-2 focus-visible:outline-none md:block md:truncate md:line-clamp-none"
                 >
                   {product.productName}
                 </Link>
-                <span className="text-muted-foreground block truncate text-xs tabular-nums md:hidden">
+                <span className="text-muted-foreground block truncate text-body-s tabular-nums md:hidden">
                   {t("topProducts.units", { count: product.totalQuantity })}
                 </span>
               </TableCell>
@@ -129,11 +129,11 @@ export const TopProductsTable = ({
         <TableFooter>
           {othersCount > 0 && (
             <TableRow>
-              <TableCell colSpan={3} className="text-muted-foreground font-normal whitespace-normal">
+              <TableCell colSpan={3} className="text-muted-foreground font-regular whitespace-normal">
                 {t("topProducts.othersRow", { count: othersCount })}
               </TableCell>
               <TableCell className="hidden md:table-cell" />
-              <TableCell className="text-muted-foreground text-right font-normal tabular-nums whitespace-nowrap">
+              <TableCell className="text-muted-foreground text-right font-regular tabular-nums whitespace-nowrap">
                 {money(othersRevenue)}
               </TableCell>
             </TableRow>

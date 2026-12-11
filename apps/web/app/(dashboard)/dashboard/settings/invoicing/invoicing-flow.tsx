@@ -17,13 +17,10 @@ import {
   Dialog,
   DialogFooter,
   DialogHeader,
-  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
-  Label,
-  Radio,
-  RadioGroup,
+  Progress,
   Select,
   SelectContent,
   SelectItem,
@@ -32,6 +29,7 @@ import {
   StepContent,
   toastManager,
 } from "@louez/ui";
+import { FieldError } from "@louez/ui/components/field";
 import {
   BuildingIcon,
   FileCheckIcon,
@@ -56,6 +54,7 @@ import {
   type FeatureIntroStepStatus,
 } from "@/components/dashboard/shared/feature-intro/feature-intro";
 import { SettingsRow, SettingsSection } from "@/components/dashboard/settings-section";
+import { FormRadioCardGroup } from "@/components/form/form-radio-card-group";
 import { RootError } from "@/components/form/root-error";
 import type { CompanySearchResult } from "@louez/api/adapters/company-registry";
 import type { LegalProfileView } from "@louez/api/contracts/legal-profile";
@@ -334,7 +333,7 @@ export const InvoicingFlow = ({
         </Alert>
       )}
 
-      <div className="grid gap-4 @lg/section:grid-cols-2">
+      <div className="grid gap-xl @lg/section:grid-cols-2">
         <form.AppField name="legalName">
           {(field) => (
             <field.Input
@@ -419,8 +418,8 @@ export const InvoicingFlow = ({
         </Alert>
       )}
 
-      <div className="space-y-4 border-t pt-6">
-        <p className="text-muted-foreground text-sm font-medium">{t("identity.addressSection")}</p>
+      <div className="space-y-xl edge-t-s pt-xxl">
+        <p className="text-muted-foreground text-body-m font-medium">{t("identity.addressSection")}</p>
         <form.AppField name="registeredAddress">
           {(field) => (
             <field.Input
@@ -434,7 +433,7 @@ export const InvoicingFlow = ({
             <field.Input label={`${t("identity.addressComplement")} (${tCommon("optional")})`} />
           )}
         </form.AppField>
-        <div className="grid gap-4 @lg/section:grid-cols-2">
+        <div className="grid gap-xl @lg/section:grid-cols-2">
           <form.AppField name="registeredPostalCode">
             {(field) => <field.Input label={t("identity.postalCode")} />}
           </form.AppField>
@@ -465,42 +464,31 @@ export const InvoicingFlow = ({
             label={t("louezInvoicing.choiceLabel")}
             labelId="invoicing-choice-label"
             control={
-              <RadioGroup
-                aria-labelledby="invoicing-choice-label"
+              <FormRadioCardGroup
+                labelledBy="invoicing-choice-label"
                 value={invoicingChoice ?? ""}
                 disabled={!isIdentityComplete}
-                className="grid gap-3 @lg/section:grid-cols-2"
-                onValueChange={(value) => {
+                columns={1}
+                className="@lg/section:grid-cols-2"
+                onChange={(value) => {
                   if (value !== "emissionAndReception" && value !== "receptionOnly") return;
                   setInvoicingChoice(value);
                   field.handleChange(value === "emissionAndReception");
                 }}
-              >
-                {(
+                options={(
                   [
                     ["emissionAndReception", "emissionAndReceptionDescription"],
                     ["receptionOnly", "receptionOnlyDescription"],
                   ] as const
-                ).map(([value, description]) => (
-                  <Label
-                    key={value}
-                    className="hover:bg-accent/50 has-data-checked:border-primary/48 has-data-checked:bg-accent/50 flex cursor-pointer items-start gap-3 rounded-lg border p-4 has-data-disabled:cursor-not-allowed has-data-disabled:opacity-64"
-                  >
-                    <Radio value={value} />
-                    <span className="space-y-1">
-                      <span className="block text-sm font-semibold">
-                        {t(`louezInvoicing.${value}`)}
-                      </span>
-                      <span className="text-muted-foreground block text-sm font-normal">
-                        {t(`louezInvoicing.${description}`)}
-                      </span>
-                    </span>
-                  </Label>
-                ))}
-              </RadioGroup>
+                ).map(([value, description]) => ({
+                  value,
+                  label: t(`louezInvoicing.${value}`),
+                  description: t(`louezInvoicing.${description}`),
+                }))}
+              />
             }
           >
-            <p className="text-muted-foreground max-w-prose text-sm">
+            <p className="text-muted-foreground max-w-prose text-body-m">
               {t("louezInvoicing.reformTimeline")}
             </p>
           </SettingsRow>
@@ -538,9 +526,7 @@ export const InvoicingFlow = ({
               }
             >
               {field.state.meta.errors.length > 0 && (
-                <p className="text-destructive text-sm">
-                  {getFieldError(field.state.meta.errors[0])}
-                </p>
+                <FieldError>{getFieldError(field.state.meta.errors[0])}</FieldError>
               )}
             </SettingsRow>
           )}
@@ -714,45 +700,35 @@ export const InvoicingFlow = ({
           <DialogPopup className="sm:max-w-4xl">
             <form.AppForm>
               <form.Form className="contents">
-                <DialogHeader sky="green" className="gap-4">
-                  <DialogIcon tone="primary">
-                    <FileCheckIcon />
-                  </DialogIcon>
+                <DialogHeader
+                  sky="ambre"
+                  layout="hero"
+                  heroKey={<FileCheckIcon />}
+                  className="gap-xl"
+                >
                   <DialogTitle>{t("title")}</DialogTitle>
-                  <div
-                    role="progressbar"
-                    aria-valuemin={1}
-                    aria-valuemax={INVOICING_SETUP_STEPS.length}
-                    aria-valuenow={step + 1}
+                  <Progress
                     aria-label={t("setup.intro.stepProgress", {
                       current: step + 1,
                       total: INVOICING_SETUP_STEPS.length,
                     })}
-                    className="flex gap-1.5 self-stretch"
-                  >
-                    {INVOICING_SETUP_STEPS.map((id, index) => (
-                      <div
-                        key={id}
-                        className={cn(
-                          "h-1 flex-1 rounded-full transition-colors duration-500",
-                          index <= step ? "bg-foreground" : "bg-border",
-                        )}
-                      />
-                    ))}
-                  </div>
+                    segments={INVOICING_SETUP_STEPS.length}
+                    size="xs"
+                    value={step + 1}
+                  />
                 </DialogHeader>
                 <DialogPanel>
                   <StepContent
                     key={step}
                     direction={direction}
-                    className="@container/section space-y-6"
+                    className="@container/section space-y-xxl"
                   >
-                    <div className="space-y-1">
-                      <h3 className="flex flex-wrap items-center gap-2 font-medium">
+                    <div className="space-y-xs">
+                      <h3 className="flex flex-wrap items-center gap-m font-medium">
                         {stepHeader.title}
                         {stepHeader.badge}
                       </h3>
-                      <p className="text-muted-foreground text-sm">{stepHeader.description}</p>
+                      <p className="text-muted-foreground text-body-m">{stepHeader.description}</p>
                     </div>
 
                     <RootError error={rootError} />
@@ -762,8 +738,12 @@ export const InvoicingFlow = ({
                     {stepId === "activation" && (
                       <>
                         {legalName.trim().length > 0 && (
-                          <div className="bg-well flex flex-wrap items-center justify-between gap-2 rounded-lg border px-4 py-3">
-                            <div className="min-w-0 text-sm">
+                          <div className={cn(
+                            "flex flex-wrap items-center justify-between gap-m",
+                            "corner-m edge-s px-xl py-l",
+                            "bg-muted",
+                          )}>
+                            <div className="min-w-0 text-body-m">
                               <p className="truncate font-medium">{legalName}</p>
                               <p className="text-muted-foreground">
                                 {companyNumberLabel} {companyNumber}
@@ -779,7 +759,7 @@ export const InvoicingFlow = ({
                             </Button>
                           </div>
                         )}
-                        <div className="divide-border/70 space-y-0 divide-y *:py-4 *:first:pt-0 *:last:pb-0">
+                        <div className="divide-border/70 space-y-zero divide-y *:py-xl *:first:pt-zero *:last:pb-zero">
                           {renderActivationFields()}
                         </div>
                       </>
@@ -843,19 +823,23 @@ export const InvoicingFlow = ({
   const showsIdentityForm = isEditingIdentity || !isIdentityComplete;
 
   return (
-    <div className="space-y-4 sm:space-y-6">
+    <div className="space-y-xl sm:space-y-xxl">
       <SettingsSection>
-        <div className="grid gap-4 @lg/section:grid-cols-3">
+        <div className="grid gap-xl @lg/section:grid-cols-3">
           {overviewTiles.map(({ badge, id }) => {
             const Icon = stepIcons[id];
             return (
-              <div key={id} className="flex items-center gap-3">
-                <span className="bg-well text-muted-foreground flex size-9 shrink-0 items-center justify-center rounded-lg">
+              <div key={id} className="flex items-center gap-l">
+                <span className={cn(
+                  "flex size-9 shrink-0 items-center justify-center",
+                  "corner-m",
+                  "bg-muted text-muted-foreground",
+                )}>
                   <Icon className="size-4" />
                 </span>
-                <div className="min-w-0 space-y-1">
-                  <p className="truncate text-sm font-medium">{t(`setup.steps.${id}`)}</p>
-                  <div className="flex flex-wrap items-center gap-1.5">{badge}</div>
+                <div className="min-w-0 space-y-xs">
+                  <p className="truncate text-body-m font-medium">{t(`setup.steps.${id}`)}</p>
+                  <div className="flex flex-wrap items-center gap-s">{badge}</div>
                 </div>
               </div>
             );
@@ -867,7 +851,7 @@ export const InvoicingFlow = ({
       {!isTransmissionConnected && (
         <SettingsSection
           title={
-            <span className="flex flex-wrap items-center gap-2">
+            <span className="flex flex-wrap items-center gap-m">
               {t("transmission.title")}
               {transmissionBadge}
             </span>
@@ -879,12 +863,12 @@ export const InvoicingFlow = ({
       )}
 
       <form.AppForm>
-        <form.Form className="space-y-4 sm:space-y-6">
+        <form.Form className="space-y-xl sm:space-y-xxl">
           <RootError error={rootError} />
 
           <SettingsSection
             title={
-              <span className="flex flex-wrap items-center gap-2">
+              <span className="flex flex-wrap items-center gap-m">
                 {t("louezInvoicing.title")}
                 {activationBadge}
               </span>
@@ -896,7 +880,7 @@ export const InvoicingFlow = ({
 
           <SettingsSection
             title={
-              <span className="flex flex-wrap items-center gap-2">
+              <span className="flex flex-wrap items-center gap-m">
                 {t("identity.title")}
                 {identityBadge}
               </span>
@@ -916,13 +900,13 @@ export const InvoicingFlow = ({
             }
           >
             {showsIdentityForm ? (
-              <div className="space-y-6">{renderIdentityFields()}</div>
+              <div className="space-y-xxl">{renderIdentityFields()}</div>
             ) : (
-              <div className="space-y-1 text-sm break-words">
+              <div className="space-y-xs text-body-m break-words">
                 <p className="font-medium">
                   {legalName}
                   {legalForm.trim().length > 0 && (
-                    <span className="text-muted-foreground font-normal"> · {legalForm}</span>
+                    <span className="text-muted-foreground font-regular"> · {legalForm}</span>
                   )}
                 </p>
                 <p className="text-muted-foreground">

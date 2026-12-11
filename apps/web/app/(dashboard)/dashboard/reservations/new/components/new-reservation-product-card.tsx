@@ -248,20 +248,8 @@ export const NewReservationProductCard = ({
             : {}
         }
         pricing={pricing}
-        canIncrease={canIncrease}
         showLimitReached={limitLineId === line.lineId && !canIncrease}
         maxQuantity={lineMaxQuantity}
-        onDecrease={() => {
-          setLimitLineId(null);
-          updateQuantity(line.lineId, -1);
-        }}
-        onIncrease={() => {
-          if (!canIncrease) {
-            setLimitLineId(line.lineId);
-            return;
-          }
-          updateQuantity(line.lineId, 1);
-        }}
         onQuantityChange={(quantity) => {
           setLimitLineId(null);
           updateQuantity(line.lineId, quantity - line.quantity);
@@ -288,11 +276,11 @@ export const NewReservationProductCard = ({
   return (
     <li
       className={cn(
-        "bg-muted min-w-0 rounded-xl p-3",
+        "bg-muted min-w-0 corner-l p-l",
         isOutOfStock && "opacity-60",
       )}
     >
-      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-l gap-y-m">
         <ProductImage
           src={product.images?.[0]}
           alt={product.name}
@@ -301,18 +289,18 @@ export const NewReservationProductCard = ({
         />
         {/* The name and its note on the left, the price beside both at the
             right: no blank under the name while the price takes two lines. */}
-        <div className="flex min-w-0 flex-1 items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-1 items-start justify-between gap-l">
           <div className="min-w-0 flex-1">
-            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-              <p className="text-sm leading-tight font-medium sm:text-base">{product.name}</p>
+            <div className="flex min-w-0 flex-wrap items-center gap-x-m gap-y-xs">
+              <p className="text-body-m font-medium sm:text-body-l">{product.name}</p>
               {product.tulipInsurable && (
                 <Badge variant="success" className="shrink-0">
-                  <ShieldSolidIcon className="mr-1 h-3 w-3" />
+                  <ShieldSolidIcon className="mr-xs h-3 w-3" />
                   {t("tulipInsurance.insurableProduct")}
                 </Badge>
               )}
             </div>
-            <p className="text-muted-foreground mt-0.5 text-xs wrap-break-word">
+            <p className="text-muted-foreground mt-xxs text-body-s wrap-break-word">
               {[
                 ...pricingNote,
                 isOutOfStock
@@ -327,7 +315,7 @@ export const NewReservationProductCard = ({
                 .filter(Boolean)
                 .join(" · ")}
               {isOutOfStock && (
-                <Badge variant="failed" className="ml-2 text-xs">
+                <Badge variant="failed" className="ml-m text-body-s">
                   {t("outOfStock")}
                 </Badge>
               )}
@@ -337,25 +325,25 @@ export const NewReservationProductCard = ({
           {showProductTotal && (
             <span className="flex shrink-0 flex-col items-end tabular-nums">
               {productSavings > 0 && (
-                <span className="flex items-center gap-1.5">
+                <span className="flex items-center gap-s">
                   {discountDisplay != null && discountDisplay >= 1 && (
-                    <Badge variant="success" className="text-xs">
+                    <Badge variant="success" className="text-body-s">
                       -{Math.floor(discountDisplay)}%
                     </Badge>
                   )}
-                  <span className="text-muted-foreground text-xs line-through">
+                  <span className="text-muted-foreground text-body-s line-through">
                     {formatCurrency(productOriginalTotal)}
                   </span>
                 </span>
               )}
-              <span className="text-base font-semibold">{formatCurrency(productTotal)}</span>
+              <span className="text-body-l font-heavy">{formatCurrency(productTotal)}</span>
             </span>
           )}
         </div>
         {isSingleLine && <ul className="basis-full sm:basis-auto">{lineRows}</ul>}
       </div>
       {canDiscountProduct && singleLineState && (
-        <div className="flex justify-end pr-11 sm:pr-8">
+        <div className="flex justify-end pr-[calc(var(--space-xxl)*1.75)] sm:pr-[calc(var(--space-xxl)*4/3)]">
           <DiscountLink
             hasDiscount={singleLineState.pricing.hasPriceOverride}
             onClick={() => openDiscount(singleLineState)}
@@ -365,16 +353,17 @@ export const NewReservationProductCard = ({
 
       {/* Several lines (sizes): one row each under the product, the sum above. */}
       {!isSingleLine && lineStates.length > 0 && (
-        <ul className="divide-border/60 mt-3 divide-y">{lineRows}</ul>
+        <ul className="divide-border/60 mt-l divide-y">{lineRows}</ul>
       )}
 
       {hasBookingAttributes && (
-        <div className="mt-1 flex flex-wrap items-center gap-x-1">
+        <div className="mt-xs flex flex-wrap items-center gap-x-xs">
           <Button
             type="button"
             variant="ghost"
             size="sm"
-            className="-ml-2.5 max-sm:h-11"
+            touch
+            className="-ml-l"
             onClick={() => addProduct(product.id)}
             disabled={!canAddLine}
           >
@@ -389,14 +378,15 @@ export const NewReservationProductCard = ({
                   type="button"
                   variant="ghost"
                   size="icon-sm"
-                  className="text-muted-foreground hover:text-foreground size-11 sm:size-8"
+                  touch
+                  className="text-muted-foreground hover:text-foreground"
                   aria-label={t("bookingAttributes")}
                 />
               }
             >
               <Info className="size-4" />
             </PopoverTrigger>
-            <PopoverContent className="max-w-72 text-sm" side="top">
+            <PopoverContent className="max-w-72 text-body-m" side="top">
               {hasFullSelectionLine
                 ? t("quantityPerCombinationHint")
                 : t("quantityCanSplitHint")}

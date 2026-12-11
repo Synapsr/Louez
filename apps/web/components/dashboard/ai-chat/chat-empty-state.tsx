@@ -93,8 +93,8 @@ export const ChatEmptyState = ({
   return (
     <motion.div
       className={cn(
-        "mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center gap-6 py-4",
-        !narrow && "sm:gap-8",
+        "mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center gap-xxl py-xl",
+        !narrow && "sm:gap-[calc(var(--space-xxl)*4/3)]",
       )}
       initial={reducedMotion ? false : "hidden"}
       animate="visible"
@@ -107,31 +107,31 @@ export const ChatEmptyState = ({
       ) : (
         <motion.div
           variants={itemVariants}
-          className="flex flex-col items-center gap-3 text-center"
+          className="flex flex-col items-center gap-l text-center"
         >
           {/* The chat's orb, centred until the first question carries it to the answer. */}
           <ChatOrb>
             <AiMascot state="idle" size={48} />
           </ChatOrb>
-          <div className="space-y-1">
-            <h2 className="text-lg font-semibold tracking-tight text-balance sm:text-xl">
+          <div className="space-y-xs">
+            <h2 className="text-body-l font-heavy text-balance sm:text-body-xl">
               {t("emptyState")}
             </h2>
-            <p className="text-muted-foreground text-sm text-balance">{t("emptyStateHint")}</p>
+            <p className="text-muted-foreground text-body-m text-balance">{t("emptyStateHint")}</p>
           </div>
         </motion.div>
       )}
 
-      <motion.div variants={itemVariants} className="space-y-2">
+      <motion.div variants={itemVariants} className="space-y-m">
         {locked && (
-          <p id={examplesId} className="text-muted-foreground px-1 text-xs font-medium">
+          <p id={examplesId} className="text-muted-foreground px-xs text-body-s font-medium">
             {t("examples")}
           </p>
         )}
         <div
           className={cn(
-            narrow ? "divide-y overflow-hidden rounded-xl border" : "grid gap-2 sm:grid-cols-2",
-            narrow && locked && "bg-muted/30",
+            narrow ? "divide-y overflow-hidden corner-l edge-s" : "grid gap-m sm:grid-cols-2",
+            narrow && locked && "bg-muted",
           )}
           role={locked ? "group" : undefined}
           aria-labelledby={locked ? examplesId : undefined}
@@ -152,9 +152,9 @@ export const ChatEmptyState = ({
       </motion.div>
 
       {showDiscovery && (
-        <motion.div variants={itemVariants} className="border-t pt-4">
-          <p className="text-muted-foreground px-2 text-xs sm:px-3">{tHero("eyebrow")}</p>
-          <div className="-mx-2 mt-1 space-y-0.5 sm:-mx-3">
+        <motion.div variants={itemVariants} className="edge-t-s pt-xl">
+          <p className="text-muted-foreground px-m text-body-s sm:px-l">{tHero("eyebrow")}</p>
+          <div className="-mx-m mt-xs space-y-xxs sm:-mx-l">
             {advisorDiscovery !== "hidden" && (
               <ChatDiscoveryCard variant="advisor" hasAccess={advisorDiscovery === "activate"} />
             )}

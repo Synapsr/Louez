@@ -128,7 +128,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
         });
 
   return (
-    <div className="space-y-4 sm:space-y-6">
+    <div className="space-y-xl sm:space-y-xxl">
       <DashboardBreadcrumbLabel label={product.name} />
 
       <ProductHeader
@@ -186,7 +186,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
           // `min-width: auto` — without it its min-content pushes the whole
           // page past the viewport instead of scrolling inside its container.
           // The custom fields asked when booking it follow.
-          <div className="grid gap-8">
+          <div className="grid gap-[calc(var(--space-xxl)*4/3)]">
             <div data-tab-section className={`min-w-0 ${HIDE_SECTION_TITLE}`}>
               <ProductReservationsSection
                 reservationsPage={reservationsPage}

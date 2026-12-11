@@ -30,7 +30,7 @@ export const CustomerFieldsBuilder = () => {
       <Tabs
         value={tab}
         onValueChange={(value) => setTab(value === "item" ? "item" : "customer")}
-        className="gap-3"
+        className="gap-l"
       >
         <TabsList variant="underline">
           <TabsTab value="customer">{t("title")}</TabsTab>
@@ -38,13 +38,13 @@ export const CustomerFieldsBuilder = () => {
         </TabsList>
         <TabsPanel value="customer">
           {isLoading ? (
-            <Skeleton className="h-96 w-full rounded-2xl" />
+            <Skeleton className="h-96 w-full corner-xl" />
           ) : (
             <CustomerFormCustomerPanel />
           )}
         </TabsPanel>
         <TabsPanel value="item">
-          {isLoading ? <Skeleton className="h-48 w-full rounded-2xl" /> : <CustomerFormItemPanel />}
+          {isLoading ? <Skeleton className="h-48 w-full corner-xl" /> : <CustomerFormItemPanel />}
         </TabsPanel>
       </Tabs>
 

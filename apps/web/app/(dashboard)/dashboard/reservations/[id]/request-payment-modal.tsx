@@ -24,13 +24,14 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogIcon,
   DialogTitle,
 } from "@louez/ui";
 import { Label } from "@louez/ui";
 import { Textarea } from "@louez/ui";
 import { Input } from "@louez/ui";
 import { Checkbox } from "@louez/ui";
+import { Field, FieldControl, FieldError, FieldLabel } from "@louez/ui/components/field";
+import { useCopyToClipboard } from "@louez/ui/hooks/use-copy-to-clipboard";
 import { cn, currencyMinorDigits } from "@louez/utils";
 import { paymentAmount } from "@louez/api/services/payment-amount";
 
@@ -101,7 +102,7 @@ export function RequestPaymentModal({
   const [paymentUrl, setPaymentUrl] = useState<string | null>(null);
   // What the server sent of the request, by the channels chosen.
   const [delivery, setDelivery] = useState<PaymentRequestDelivery | null>(null);
-  const [copied, setCopied] = useState(false);
+  const { copy, copied, reset: resetCopied } = useCopyToClipboard();
 
   // In hundredths, as the server compares it: 0.57 due with 0.07 paid leaves 0.50, not 0.4999….
   const remainingRental = (Math.round(totalAmount * 100) - Math.round(paidAmount * 100)) / 100;
@@ -244,12 +245,9 @@ export function RequestPaymentModal({
 
   const handleCopyLink = async () => {
     if (!paymentUrl) return;
-    try {
-      await navigator.clipboard.writeText(paymentUrl);
-      setCopied(true);
+    if (await copy(paymentUrl)) {
       toastManager.add({ title: t("linkCopied"), type: "success" });
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
+    } else {
       toastManager.add({ title: t("copyFailed"), type: "error" });
     }
   };
@@ -263,7 +261,7 @@ export function RequestPaymentModal({
     setCustomMessage("");
     setPaymentUrl(null);
     setDelivery(null);
-    setCopied(false);
+    resetCopied();
   };
 
   const handleOpenChange = (newOpen: boolean) => {
@@ -281,10 +279,11 @@ export function RequestPaymentModal({
     return (
       <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogPopup className="max-w-md">
-          <DialogHeader sky="green">
-            <DialogIcon tone={nothingSent ? "warning" : "success"}>
-              {nothingSent ? <AlertCircle /> : <Check />}
-            </DialogIcon>
+          <DialogHeader
+            sky="ambre"
+            layout="hero"
+            heroKey={nothingSent ? <AlertCircle /> : <Check />}
+          >
             <DialogTitle>{t(nothingSent ? "notSentTitle" : "successTitle")}</DialogTitle>
             {delivery && (
               <DialogDescription>
@@ -298,13 +297,18 @@ export function RequestPaymentModal({
           </DialogHeader>
 
           <DialogPanel>
-            <div className="space-y-4">
-              <div className="p-3 rounded-lg bg-muted/50 text-sm">
-                <Label className="text-xs text-muted-foreground mb-2 block">
+            <div className="space-y-xl">
+              <div className="p-l corner-m bg-muted text-body-m">
+                <Label className="text-body-s text-muted-foreground mb-m block">
                   {t("paymentLink")}
                 </Label>
-                <div className="flex items-center gap-2">
-                  <code className="flex-1 text-xs break-all font-mono bg-background p-2 rounded border">
+                <div className="flex items-center gap-m">
+                  <code className={cn(
+                    "flex-1",
+                    "p-m corner-s edge-s",
+                    "text-body-s break-all font-data",
+                    "bg-background",
+                  )}>
                     {paymentUrl}
                   </code>
                   {!linkFirst && (
@@ -347,10 +351,7 @@ export function RequestPaymentModal({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogPopup className="max-w-lg">
-        <DialogHeader sky="green">
-          <DialogIcon tone="primary">
-            <CreditCard />
-          </DialogIcon>
+        <DialogHeader sky="ambre" layout="hero" heroKey={<CreditCard />}>
           <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription>
             {t("description", {
@@ -361,23 +362,27 @@ export function RequestPaymentModal({
 
         <DialogPanel>
           {!stripeConfigured ? (
-            <div className="flex items-start gap-3 p-4 rounded-lg bg-warning/10 border border-warning/30">
-              <AlertCircle className="h-5 w-5 text-warning-ink shrink-0 mt-0.5" />
-              <div className="text-sm">
+            <div className={cn(
+              "flex items-start gap-l",
+              "p-xl corner-m edge-s",
+              "bg-warning/10 border-warning/30",
+            )}>
+              <AlertCircle className="h-5 w-5 text-warning-ink shrink-0 mt-xxs" />
+              <div className="text-body-m">
                 <p className="font-medium text-warning-ink">
                   {t("stripeNotConfigured")}
                 </p>
-                <p className="text-warning-ink mt-1">
+                <p className="text-warning-ink mt-xs">
                   {t("stripeNotConfiguredDescription")}
                 </p>
               </div>
             </div>
           ) : (
-            <div className="space-y-4">
+            <div className="space-y-xl">
               {/* Payment type selection */}
-              <div className="space-y-2">
+              <div className="space-y-m">
                 <Label>{t("paymentType")}</Label>
-                <div className="grid gap-2">
+                <div className="grid gap-m">
                   {paymentTypes.map((type) => {
                     const isSelected = selectedType === type.id;
 
@@ -387,35 +392,38 @@ export function RequestPaymentModal({
                         type="button"
                         onClick={() => setSelectedType(type.id)}
                         className={cn(
-                          "flex items-start gap-3 p-3 rounded-lg border text-left transition-all",
+                          "flex items-start gap-l",
+                          "p-l corner-m edge-s",
+                          "text-left",
+                          "transition-all",
                           "hover:border-primary/50 hover:bg-muted/50",
                           isSelected && "border-primary bg-primary/5 ring-1 ring-primary/20",
                         )}
                       >
-                        <div className={cn("mt-0.5 p-2 rounded-lg shrink-0", type.iconBg)}>
+                        <div className={cn("mt-xxs p-m corner-m shrink-0", type.iconBg)}>
                           {type.icon}
                         </div>
                         <div className="flex-1 min-w-0">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="font-medium text-sm">
+                          <div className="flex items-center justify-between gap-m">
+                            <span className="font-medium text-body-m">
                               {t(`types.${type.id}.name`)}
                             </span>
                             {type.amount && (
-                              <span className="text-sm font-semibold">{money(type.amount)}</span>
+                              <span className="text-body-m font-heavy">{money(type.amount)}</span>
                             )}
                           </div>
-                          <p className="text-xs text-muted-foreground mt-0.5">
+                          <p className="text-body-s text-muted-foreground mt-xxs">
                             {t(`types.${type.id}.description`)}
                           </p>
                         </div>
                         <div
                           className={cn(
-                            "w-4 h-4 rounded-full border-2 shrink-0 mt-1 transition-colors",
+                            "w-4 h-4 corner-full edge-m shrink-0 mt-xs transition-colors",
                             isSelected ? "border-primary bg-primary" : "border-muted-foreground/30",
                           )}
                         >
                           {isSelected && (
-                            <Check className="h-full w-full p-0.5 text-primary-foreground" />
+                            <Check className="h-full w-full p-xxs text-primary-foreground" />
                           )}
                         </div>
                       </button>
@@ -426,38 +434,45 @@ export function RequestPaymentModal({
 
               {/* Custom amount input */}
               {selectedType === "custom" && (
-                <div className="space-y-2 animate-in fade-in slide-in-from-top-2 duration-200">
-                  <Label htmlFor="amount">{t("customAmount")}</Label>
+                <Field
+                  id="amount"
+                  invalid={customTouched && Boolean(customRefusal)}
+                  className="animate-in fade-in slide-in-from-top-2 duration-200"
+                >
+                  <FieldLabel>{t("customAmount")}</FieldLabel>
                   <div className="relative">
-                    <Input
-                      id="amount"
-                      type="number"
-                      step={currencyMinorDigits(currency) === 0 ? "1" : "0.01"}
-                      min={fieldMinimum}
-                      value={customAmount}
-                      onChange={(e) => {
-                        setCustomAmount(e.target.value);
-                        setCustomTouched(true);
-                      }}
-                      placeholder="0.00"
-                      className="pr-12"
+                    <FieldControl
+                      render={
+                        <Input
+                          type="number"
+                          step={currencyMinorDigits(currency) === 0 ? "1" : "0.01"}
+                          min={fieldMinimum}
+                          value={customAmount}
+                          onChange={(e) => {
+                            setCustomAmount(e.target.value);
+                            setCustomTouched(true);
+                          }}
+                          placeholder="0.00"
+                          className="pr-[calc(var(--space-xxl)*2)]"
+                        />
+                      }
                     />
-                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-body-m text-muted-foreground">
                       {currency}
                     </span>
                   </div>
-                  {customTouched && customRefusal && (
-                    <p className="text-xs text-destructive">{customRefusal}</p>
-                  )}
-                </div>
+                  <FieldError className="text-body-s">
+                    {customTouched && customRefusal ? customRefusal : null}
+                  </FieldError>
+                </Field>
               )}
 
               {/* Send via channels */}
               {selectedType && (
-                <div className="space-y-3 animate-in fade-in slide-in-from-top-2 duration-200">
+                <div className="space-y-l animate-in fade-in slide-in-from-top-2 duration-200">
                   <Label>{t("sendVia")}</Label>
-                  <div className="space-y-2">
-                    <div className="flex items-center space-x-2">
+                  <div className="space-y-m">
+                    <div className="flex items-center space-x-m">
                       <Checkbox
                         id="email"
                         checked={sendEmail}
@@ -465,14 +480,14 @@ export function RequestPaymentModal({
                       />
                       <label
                         htmlFor="email"
-                        className="flex items-center gap-2 text-sm cursor-pointer"
+                        className="flex items-center gap-m text-body-m cursor-pointer"
                       >
                         <Mail className="h-4 w-4 text-muted-foreground" />
                         {t("email")}
                         <span className="text-muted-foreground">({customer.email})</span>
                       </label>
                     </div>
-                    <div className="flex items-center space-x-2">
+                    <div className="flex items-center space-x-m">
                       <Checkbox
                         id="sms"
                         checked={sendSms}
@@ -482,7 +497,7 @@ export function RequestPaymentModal({
                       <label
                         htmlFor="sms"
                         className={cn(
-                          "flex items-center gap-2 text-sm cursor-pointer",
+                          "flex items-center gap-m text-body-m cursor-pointer",
                           !hasPhone && "opacity-50 cursor-not-allowed",
                         )}
                       >
@@ -496,16 +511,16 @@ export function RequestPaymentModal({
                       </label>
                     </div>
                   </div>
-                  {!hasChannel && <p className="text-xs text-destructive">{t("selectChannel")}</p>}
+                  {!hasChannel && <FieldError className="text-body-s">{t("selectChannel")}</FieldError>}
                 </div>
               )}
 
               {/* Custom message */}
               {selectedType && (
-                <div className="space-y-2 animate-in fade-in slide-in-from-top-2 duration-200">
+                <div className="space-y-m animate-in fade-in slide-in-from-top-2 duration-200">
                   <Label htmlFor="message">
                     {t("customMessage")}
-                    <span className="text-muted-foreground font-normal ml-1">
+                    <span className="text-muted-foreground font-regular ml-xs">
                       ({tCommon("optional")})
                     </span>
                   </Label>
@@ -522,10 +537,15 @@ export function RequestPaymentModal({
 
               {/* Summary */}
               {selectedType && isValidAmount && (
-                <div className="p-3 rounded-lg bg-muted/50 text-sm animate-in fade-in slide-in-from-top-2 duration-200">
+                <div className={cn(
+                  "fade-in slide-in-from-top-2",
+                  "p-l corner-m",
+                  "text-body-m",
+                  "bg-muted animate-in duration-200",
+                )}>
                   <div className="flex items-center justify-between">
                     <span className="text-muted-foreground">{t("amountToRequest")}</span>
-                    <span className="font-semibold text-lg">{money(selectedAmount)}</span>
+                    <span className="font-heavy text-body-l">{money(selectedAmount)}</span>
                   </div>
                 </div>
               )}

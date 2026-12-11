@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 
 import { log } from "evlog/next/client";
 import { Check, Copy, Facebook, Link2, Mail, MessageCircle, Smartphone } from "lucide-react";
@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 
 import type { VisitSource } from "@louez/api/contracts/visibility";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@louez/ui";
+import { useCopyToClipboard } from "@louez/ui/hooks/use-copy-to-clipboard";
 import { cn } from "@louez/utils";
 
 import { withVisitSource } from "@/lib/visibility/util.visit-source";
@@ -50,15 +51,13 @@ export const SharePanel = ({
   const t = useTranslations("dashboard.visibility.share");
   const analytics = useVisibilityAnalytics(storeId);
   const [targetId, setTargetId] = useState(STORE_TARGET);
-  const [copied, setCopied] = useState<CopyKind | null>(null);
-  const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(
-    () => () => {
-      if (copiedTimer.current) clearTimeout(copiedTimer.current);
-    },
-    [],
-  );
+  // The hook says how long « Copié » shows; which of the two buttons says it is ours.
+  const [copiedKind, setCopiedKind] = useState<CopyKind | null>(null);
+  const clipboard = useCopyToClipboard({
+    timeout: COPIED_FEEDBACK_MS,
+    onError: (error) => log.warn({ action: "visibility_share_copy_failed", error: String(error) }),
+  });
+  const copied = clipboard.copied ? copiedKind : null;
 
   const product = products.find((candidate) => candidate.id === targetId) ?? null;
   const baseUrl = product?.url ?? storeUrl;
@@ -78,15 +77,9 @@ export const SharePanel = ({
 
   const copy = async (kind: CopyKind) => {
     const link = withVisitSource(baseUrl, "copy");
-    try {
-      await navigator.clipboard.writeText(kind === "link" ? link : messageFor(link));
-      used("copy");
-      setCopied(kind);
-      if (copiedTimer.current) clearTimeout(copiedTimer.current);
-      copiedTimer.current = setTimeout(() => setCopied(null), COPIED_FEEDBACK_MS);
-    } catch (error) {
-      log.warn({ action: "visibility_share_copy_failed", error: String(error) });
-    }
+    // Named before the copy settles, so « Copié » never shows on the other button.
+    setCopiedKind(kind);
+    if (await clipboard.copy(kind === "link" ? link : messageFor(link))) used("copy");
   };
 
   const channels: {
@@ -157,10 +150,10 @@ export const SharePanel = ({
   ];
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-xl">
       {products.length > 0 && (
-        <div className="space-y-1.5">
-          <p className="text-sm font-medium">{t("targetLabel")}</p>
+        <div className="space-y-s">
+          <p className="text-body-m font-medium">{t("targetLabel")}</p>
           <Select value={targetId} onValueChange={(value) => setTargetId(String(value))}>
             <SelectTrigger>
               <SelectValue>{product?.name ?? t("targetStore")}</SelectValue>
@@ -179,11 +172,11 @@ export const SharePanel = ({
         </div>
       )}
 
-      <p className="bg-muted/40 text-muted-foreground rounded-xl p-3 text-sm break-words whitespace-pre-line">
+      <p className="bg-muted text-muted-foreground corner-l p-l text-body-m break-words whitespace-pre-line">
         {messageFor(baseUrl)}
       </p>
 
-      <div className="grid grid-cols-2 gap-1">
+      <div className="grid grid-cols-2 gap-xs">
         {channels.map((channel) => (
           <button
             key={channel.key}
@@ -195,10 +188,7 @@ export const SharePanel = ({
               <channel.icon className="size-5" />
             </span>
             <span
-              className={cn(
-                "min-w-0 text-sm leading-tight font-medium",
-                channel.done && "text-success-ink",
-              )}
+              className={cn("min-w-0 text-body-m font-medium", channel.done && "text-success-ink")}
             >
               {channel.label}
             </span>

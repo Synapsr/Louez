@@ -23,7 +23,7 @@ export const CustomerFieldBadges = ({ flags }: CustomerFieldBadgesProps) => {
   if (!hidden && !required && !sensitive && collectMode === "never" && !noTarget) return null;
 
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-1">
+    <div className="flex min-w-0 flex-wrap items-center gap-xs">
       {hidden && (
         <Badge variant="secondary">
           <EyeOff aria-hidden />

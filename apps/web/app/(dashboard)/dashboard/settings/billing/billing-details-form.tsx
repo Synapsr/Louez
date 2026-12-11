@@ -105,7 +105,7 @@ export const BillingDetailsFormView = ({
   return (
     <DisabledControlsProvider disabled={readOnly}>
       <form.AppForm>
-        <form.Form className="space-y-4" formName="settings.billing.details">
+        <form.Form className="space-y-xl" formName="settings.billing.details">
           <form.AppField name="legalName">
             {(field) => (
               <field.Input
@@ -131,7 +131,7 @@ export const BillingDetailsFormView = ({
           <form.AppField name="line2">
             {(field) => <field.Input label={t("line2")} autoComplete="address-line2" />}
           </form.AppField>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-xl sm:grid-cols-2">
             <form.AppField name="postalCode">
               {(field) => <field.Input label={t("postalCode")} autoComplete="postal-code" />}
             </form.AppField>
@@ -139,7 +139,7 @@ export const BillingDetailsFormView = ({
               {(field) => <field.Input label={t("city")} autoComplete="address-level2" />}
             </form.AppField>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-xl sm:grid-cols-2">
             <form.AppField name="state">
               {(field) => <field.Input label={t("state")} autoComplete="address-level1" />}
             </form.AppField>

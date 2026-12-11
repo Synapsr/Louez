@@ -18,6 +18,7 @@ import {
   Label,
   toastManager,
 } from "@louez/ui";
+import { FieldError } from "@louez/ui/components/field";
 import { FloatingSaveBar } from "@/components/dashboard/floating-save-bar";
 import { SettingsRow, SettingsSection } from "@/components/dashboard/settings-section";
 import { FormRadioCardGroup } from "@/components/form/form-radio-card-group";
@@ -199,13 +200,11 @@ export function AdminSettingsForm({
   );
 
   const fieldError = (errors: unknown[]) =>
-    errors.length > 0 ? (
-      <p className="text-destructive text-sm">{getFieldError(errors[0])}</p>
-    ) : null;
+    errors.length > 0 ? <FieldError>{getFieldError(errors[0])}</FieldError> : null;
 
   return (
     <form.AppForm>
-      <form.Form className="space-y-4 sm:space-y-6">
+      <form.Form className="space-y-xl sm:space-y-xxl">
         <RootError error={rootError} />
 
         {/* How the platform bills this store: decides which settings below apply. */}
@@ -284,20 +283,20 @@ export function AdminSettingsForm({
                 labelId="payg-tiers-label"
                 description={t("payAsYouGo.tiersDescription")}
                 control={
-                  <div className="space-y-3">
+                  <div className="space-y-l">
                     <div
-                      className="space-y-3 @md/section:space-y-2"
+                      className="space-y-l @md/section:space-y-m"
                       role="group"
                       aria-labelledby="payg-tiers-label"
                     >
                       {tierRows.map((row, index) => (
-                        <div key={row.id} className="flex flex-wrap items-end gap-2">
+                        <div key={row.id} className="flex flex-wrap items-end gap-m">
                           <form.Field name={`tiers[${index}].upToCount`}>
                             {(field) => (
-                              <div className="grid min-w-0 flex-1 gap-1 @md/section:flex-none">
+                              <div className="grid min-w-0 flex-1 gap-xs @md/section:flex-none">
                                 <Label
                                   htmlFor={`${tierFieldId}-${index}-up-to`}
-                                  className="text-muted-foreground font-normal"
+                                  className="text-muted-foreground font-regular"
                                 >
                                   {t("payAsYouGo.tierUpTo")}
                                 </Label>
@@ -325,10 +324,10 @@ export function AdminSettingsForm({
                           </form.Field>
                           <form.Field name={`tiers[${index}].priceEuros`}>
                             {(field) => (
-                              <div className="grid min-w-0 flex-1 gap-1 @md/section:flex-none">
+                              <div className="grid min-w-0 flex-1 gap-xs @md/section:flex-none">
                                 <Label
                                   htmlFor={`${tierFieldId}-${index}-price`}
-                                  className="text-muted-foreground font-normal"
+                                  className="text-muted-foreground font-regular"
                                 >
                                   {t("payAsYouGo.tierPrice")} ({symbol})
                                 </Label>
@@ -360,7 +359,7 @@ export function AdminSettingsForm({
                           </Button>
                           {index === tierRows.length - 1 &&
                             (row.upToCount === null || row.upToCount === undefined) && (
-                              <span className="text-muted-foreground basis-full text-sm @md/section:basis-auto @md/section:pb-2">
+                              <span className="text-muted-foreground basis-full text-body-m @md/section:basis-auto @md/section:pb-m">
                                 {t("payAsYouGo.tierAndAbove")}
                               </span>
                             )}
@@ -379,7 +378,7 @@ export function AdminSettingsForm({
                         })
                       }
                     >
-                      <Plus className="mr-2 h-4 w-4" />
+                      <Plus className="mr-m h-4 w-4" />
                       {t("payAsYouGo.tierAdd")}
                     </Button>
                   </div>
@@ -389,7 +388,7 @@ export function AdminSettingsForm({
 
             {/* The pricing read back as it will be billed (the wrapper takes the row spacing). */}
             <div>
-              <div className="bg-well text-foreground/80 space-y-1 rounded-lg px-3 py-2 text-sm tabular-nums">
+              <div className="bg-muted text-foreground/80 space-y-xs corner-m px-l py-m text-body-m tabular-nums">
                 <p>{pricingBands}</p>
                 <p>{pricingExample}</p>
               </div>
@@ -485,7 +484,7 @@ export function AdminSettingsForm({
                 })}
               >
                 {fieldError(field.state.meta.errors)}
-                <p className="text-muted-foreground text-sm">
+                <p className="text-muted-foreground text-body-m">
                   {t("freeReservations.remaining", {
                     remaining: freeReservationsRemaining,
                     granted: freeReservationsGranted,

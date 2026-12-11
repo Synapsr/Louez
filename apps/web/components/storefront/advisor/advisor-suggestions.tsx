@@ -13,7 +13,7 @@ interface AdvisorSuggestionsProps {
 }
 
 const SUGGESTION_CLASS_NAME =
-  "min-h-11 rounded-full border px-4 text-left text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:min-h-9";
+  "min-h-11 corner-full edge-s px-xl text-left text-body-m text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:min-h-9";
 
 /**
  * Opening chips. Opened from checkout, the customer comes to check a choice,
@@ -30,14 +30,17 @@ export const AdvisorSuggestions = ({ intent, onPick }: AdvisorSuggestionsProps) 
   ] as const;
 
   return (
-    <div data-slot="advisor-suggestions" className="mt-4 flex flex-col items-start gap-2">
+    <div data-slot="advisor-suggestions" className="mt-xl flex flex-col items-start gap-m">
       {intent === "checkout" ? (
         <button
           type="button"
           onClick={() => onPick(t("validateChip"))}
           className={cn(
             SUGGESTION_CLASS_NAME,
-            "flex items-center gap-2 border-primary/40 bg-primary/5 font-medium text-primary hover:bg-primary/10 hover:text-primary",
+            "flex items-center gap-m",
+            "font-medium",
+            "border-primary/40 bg-primary/5 text-primary",
+            "hover:bg-primary/10 hover:text-primary",
           )}
         >
           <ShieldCheckIcon aria-hidden className="size-4 shrink-0" />

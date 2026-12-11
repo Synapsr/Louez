@@ -7,7 +7,6 @@ import {
   CalendarDays,
   ChevronRight,
   Coins,
-  Loader2,
   MessagesSquare,
   Phone,
   RefreshCw,
@@ -22,6 +21,7 @@ import {
   SheetHeader,
   SheetPanel,
   SheetTitle,
+  Spinner,
 } from '@louez/ui'
 
 import { AdvisorCallbackRequest } from '@/components/dashboard/advisor-callback-request'
@@ -85,8 +85,8 @@ export const AdvisorConversationSheet = ({
       }}
     >
       <SheetContent side="right" className="sm:max-w-lg">
-        <SheetHeader className="gap-3 pe-14">
-          <div className="flex items-center gap-3">
+        <SheetHeader className="gap-l pe-[calc(var(--space-xxl)*7/3)]">
+          <div className="flex items-center gap-l">
             {transcript && (
               <AiMascot
                 role={isPhone ? 'voice' : 'advisor'}
@@ -94,7 +94,7 @@ export const AdvisorConversationSheet = ({
                 size={40}
               />
             )}
-            <div className="min-w-0 space-y-1.5">
+            <div className="min-w-0 space-y-s">
               <SheetTitle>{t('transcriptTitle')}</SheetTitle>
               {transcript && (
                 <SheetDescription>
@@ -114,7 +114,7 @@ export const AdvisorConversationSheet = ({
           </div>
 
           {transcript && outcome && (
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-m">
               <AdvisorConversationOutcome
                 outcome={outcome}
                 reservationId={transcript.reservationId}
@@ -145,10 +145,10 @@ export const AdvisorConversationSheet = ({
             </div>
           )}
         </SheetHeader>
-        <SheetPanel className="space-y-4">
+        <SheetPanel className="space-y-xl">
           {transcriptQuery.isPending ? (
-            <div className="flex justify-center py-10">
-              <Loader2 className="text-muted-foreground h-5 w-5 animate-spin" />
+            <div className="flex justify-center py-[calc(var(--space-xxl)*5/3)]">
+              <Spinner className="text-muted-foreground h-5 w-5" />
             </div>
           ) : transcript ? (
             <>
@@ -161,7 +161,7 @@ export const AdvisorConversationSheet = ({
                   <CalendarDays className="h-4 w-4" />
                   {t('viewReservation')}
                   {transcript.reservationNumber && (
-                    <span className="font-semibold">#{transcript.reservationNumber}</span>
+                    <span className="font-heavy">#{transcript.reservationNumber}</span>
                   )}
                   <ChevronRight className="h-4 w-4" />
                 </Button>
@@ -184,11 +184,11 @@ export const AdvisorConversationSheet = ({
           ) : (
             // A failed load is often passing (network, timeout): the way to
             // try again sits right under the message.
-            <div role="alert" className="flex flex-col items-start gap-3">
-              <p className="text-muted-foreground text-sm">{t('transcriptError')}</p>
+            <div role="alert" className="flex flex-col items-start gap-l">
+              <p className="text-muted-foreground text-body-m">{t('transcriptError')}</p>
               <Button
                 variant="outline"
-                className="max-sm:h-11"
+                touch
                 isPending={transcriptQuery.isFetching}
                 onClick={() => void transcriptQuery.refetch()}
               >

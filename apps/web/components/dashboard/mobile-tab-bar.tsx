@@ -10,7 +10,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Lock, PackagePlus, Plus, Share2, UserPlus } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { Sheet, SheetContent, SheetTitle, useSidebar } from "@louez/ui";
+import { Badge, Sheet, SheetContent, SheetTitle, useSidebar } from "@louez/ui";
 import {
   CustomersLineIcon,
   HomeLineIcon,
@@ -68,8 +68,10 @@ const isActivePath = (pathname: string, href: string) =>
  * stone pill that glides between tabs. Flat: no glow, no tinted shadow.
  */
 const tabClassName = cn(
-  "relative z-10 flex h-full min-w-0 flex-col items-center justify-center gap-1 rounded-full outline-hidden",
-  "focus-visible:ring-sidebar-ring focus-visible:ring-2",
+  "relative z-10 flex h-full min-w-0 flex-col items-center justify-center gap-xs",
+  "corner-full",
+  "outline-hidden",
+  "focus-visible:ring-ring focus-visible:ring-2",
   "text-muted-foreground data-active:text-primary-ink transition-[color,scale] duration-200 ease-lagon motion-safe:active:scale-[0.94]",
 );
 
@@ -80,7 +82,9 @@ const TabIcon = ({ icon: Icon }: { icon: ComponentType<{ className?: string }> }
 const TabLabel = ({ active, children }: { active: boolean; children: ReactNode }) => (
   <span
     className={cn(
-      "max-w-full truncate text-[10.5px] leading-none font-medium tracking-[-0.01em] transition-colors duration-200",
+      "max-w-full",
+      "truncate text-body-xs leading-none font-medium tracking-s",
+      "transition-colors duration-200",
       active ? "text-primary-ink" : "text-muted-foreground",
     )}
   >
@@ -135,7 +139,7 @@ export const MobileTabBar = ({
 
   // The sheet's choices: white pills with the hairline on the stone sheet.
   const createItem =
-    "flex min-h-12 w-full items-center gap-3 rounded-full bg-card px-4 text-left text-sm font-medium shadow-hairline outline-hidden transition-colors focus-visible:ring-ring focus-visible:ring-2 active:bg-accent [&>svg]:size-5 [&>svg]:shrink-0 [&>svg]:text-muted-foreground";
+    "flex min-h-12 w-full items-center gap-l corner-full bg-card px-xl text-left text-body-m font-medium shadow-hairline outline-hidden transition-colors focus-visible:ring-ring focus-visible:ring-2 active:bg-accent [&>svg]:size-5 [&>svg]:shrink-0 [&>svg]:text-muted-foreground";
 
   return (
     <>
@@ -147,7 +151,12 @@ export const MobileTabBar = ({
         data-mobile-tabbar={saveBarVisible ? undefined : ""}
         hidden={saveBarVisible}
         aria-label={t("navigation.menu")}
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-30 flex h-(--dashboard-tabbar-h) items-end px-3 pb-[max(env(safe-area-inset-bottom,0px),10px)] md:hidden"
+        className={cn(
+          "absolute inset-x-0 bottom-0 z-30 flex h-(--dashboard-tabbar-h) items-end",
+          "px-l pb-[max(env(safe-area-inset-bottom,0px),10px)]",
+          "pointer-events-none",
+          "md:hidden",
+        )}
       >
         <span
           aria-hidden
@@ -162,17 +171,22 @@ export const MobileTabBar = ({
             aria-hidden
             className="absolute inset-0 [filter:drop-shadow(0_0_0.5px_oklch(0_0_0/0.32))_drop-shadow(0_8px_20px_oklch(0_0_0/0.08))] dark:[filter:drop-shadow(0_0_0.5px_oklch(1_0_0/0.32))_drop-shadow(0_8px_20px_oklch(0_0_0/0.5))]"
           >
-            <div className="bg-card size-full rounded-full [mask-image:radial-gradient(circle_34px_at_50%_6px,transparent_33.5px,#000_34px)] [-webkit-mask-image:radial-gradient(circle_34px_at_50%_6px,transparent_33.5px,#000_34px)]" />
+            <div className="bg-card size-full corner-full [mask-image:radial-gradient(circle_34px_at_50%_6px,transparent_33.5px,#000_34px)] [-webkit-mask-image:radial-gradient(circle_34px_at_50%_6px,transparent_33.5px,#000_34px)]" />
           </div>
 
-          <div className="relative grid h-full grid-cols-5 items-stretch px-1.5 py-1.5">
+          <div className="relative grid h-full grid-cols-5 items-stretch px-s py-s">
             {/* The current tab's stone pill, gliding from tab to tab. */}
             <span aria-hidden className="pointer-events-none absolute inset-1.5">
               <span
-                className="ease-lagon absolute inset-y-0 left-0 w-1/5 px-0.5 transition-transform duration-300 motion-reduce:transition-none"
+                className={cn(
+                  "absolute inset-y-0 left-0 w-1/5",
+                  "px-xxs",
+                  "ease-lagon transition-transform duration-300",
+                  "motion-reduce:transition-none",
+                )}
                 style={{ transform: `translateX(${activeIndex * 100}%)` }}
               >
-                <span className="bg-muted block size-full rounded-full" />
+                <span className="bg-muted block size-full corner-full" />
               </span>
             </span>
 
@@ -189,12 +203,16 @@ export const MobileTabBar = ({
                   <span className="relative">
                     <TabIcon icon={tab.icon} />
                     {tab.key === "reservations" && pendingCount > 0 && (
-                      <span className="bg-notification text-notification-foreground absolute -top-1.5 left-[calc(100%-7px)] flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] leading-none font-medium tabular-nums">
+                      <Badge
+                        size="count"
+                        variant="notification"
+                        className="absolute -top-1.5 left-[calc(100%-7px)]"
+                      >
                         {pendingCount}
                         <span className="sr-only">
                           {t("sidebar.pendingRequests", { count: pendingCount })}
                         </span>
-                      </span>
+                      </Badge>
                     )}
                   </span>
                   <TabLabel active={active}>{t(`navigation.${tab.key}`)}</TabLabel>
@@ -232,9 +250,12 @@ export const MobileTabBar = ({
               <span className="relative">
                 <TabIcon icon={MenuLineIcon} />
                 {creditsAlert && (
-                  <span
+                  <Badge
                     aria-hidden
-                    className="bg-notification absolute -top-0.5 -right-0.5 size-2 rounded-full"
+                    dot
+                    size="count"
+                    variant="notification"
+                    className="absolute -top-0.5 -right-0.5"
                   />
                 )}
               </span>
@@ -247,7 +268,7 @@ export const MobileTabBar = ({
               shows through around the +: it reads as a clean cut-out. */}
           <span
             aria-hidden
-            className="bg-background absolute -top-[27px] left-1/2 size-[68px] -translate-x-1/2 rounded-full"
+            className="bg-background absolute -top-[27px] left-1/2 size-[68px] -translate-x-1/2 corner-full"
           />
 
           {/* The desktop "Nouvelle réservation" button, resting in the notch:
@@ -259,7 +280,7 @@ export const MobileTabBar = ({
             aria-haspopup="dialog"
             aria-expanded={createOpen}
             onClick={() => setCreateOpen(true)}
-            className="bg-action text-action-foreground hover:bg-action-hover shadow-raised focus-visible:ring-ring focus-visible:ring-offset-background ease-lagon absolute -top-5 left-1/2 flex size-[54px] -translate-x-1/2 items-center justify-center rounded-full outline-hidden transition-[background-color,scale] duration-200 focus-visible:ring-2 focus-visible:ring-offset-2 motion-safe:active:scale-[0.94]"
+            className="bg-primary text-primary-foreground hover:bg-primary-hover shadow-raised focus-visible:ring-ring focus-visible:ring-offset-background ease-lagon absolute -top-5 left-1/2 flex size-[54px] -translate-x-1/2 items-center justify-center corner-full outline-hidden transition-[background-color,scale] duration-200 focus-visible:ring-2 focus-visible:ring-offset-2 motion-safe:active:scale-[0.94]"
           >
             <Plus
               className={cn(
@@ -278,11 +299,11 @@ export const MobileTabBar = ({
         <SheetContent
           side="bottom"
           showCloseButton={false}
-          className="bg-sidebar rounded-t-[20px] border-t-0 px-3 pt-2 pb-[calc(env(safe-area-inset-bottom,0px)+--spacing(6))] md:hidden"
+          className="bg-sidebar corner-t-xl edge-t-none px-l pt-m pb-[calc(env(safe-area-inset-bottom,0px)+--spacing(6))] md:hidden"
         >
-          <span aria-hidden className="bg-border mx-auto mb-2.5 h-1.5 w-9 rounded-full" />
-          <SheetTitle className="px-1.5 pb-2 text-sm font-semibold">{t("headerMenu.create")}</SheetTitle>
-          <div className="grid gap-1">
+          <span aria-hidden className="bg-border mx-auto mb-l h-1.5 w-9 corner-full" />
+          <SheetTitle className="px-s pb-m text-body-m font-heavy">{t("headerMenu.create")}</SheetTitle>
+          <div className="grid gap-xs">
             <button
               type="button"
               onClick={handleCreateReservation}
@@ -290,7 +311,7 @@ export const MobileTabBar = ({
                 createItem,
                 // The main action: the ink pill, as in the desktop header.
                 !isAtReservationLimit &&
-                  "bg-action text-action-foreground active:bg-action-hover shadow-none [&>svg]:text-action-foreground",
+                  "bg-primary text-primary-foreground active:bg-primary-hover shadow-none [&>svg]:text-primary-foreground",
               )}
             >
               {isAtReservationLimit ? <Lock /> : <Plus />}
@@ -314,7 +335,7 @@ export const MobileTabBar = ({
             </Link>
             {share.url && (
               <>
-                <span aria-hidden className="bg-border mx-2 my-1 h-px" />
+                <span aria-hidden className="bg-border mx-m my-xs h-px" />
                 <button
                   type="button"
                   onClick={() => {

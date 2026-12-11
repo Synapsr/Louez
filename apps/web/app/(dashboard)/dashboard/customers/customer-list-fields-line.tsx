@@ -21,16 +21,16 @@ export const CustomerListFieldsLine = ({ fields, values, className }: CustomerLi
 
   return (
     <div
-      className={cn("text-muted-foreground flex min-w-0 flex-wrap gap-x-3 gap-y-0.5 text-xs", className)}
+      className={cn("text-muted-foreground flex min-w-0 flex-wrap gap-x-l gap-y-xxs text-body-s", className)}
       // The row or card opens the record: a value's own popover or link must not.
       onClick={(event) => {
         if (event.target instanceof Element && event.target.closest("a, button")) event.stopPropagation();
       }}
     >
       {filled.map((field) => (
-        <span key={field.id} className="relative flex max-w-full min-w-0 items-center gap-1">
+        <span key={field.id} className="relative flex max-w-full min-w-0 items-center gap-xs">
           <span className="shrink-0">{field.label}</span>
-          <span className="text-foreground flex min-w-0 [&_button]:text-xs">
+          <span className="text-foreground flex min-w-0 [&_button]:text-body-s">
             <CustomerFieldValue definition={field} value={values?.[field.id] ?? ""} />
           </span>
         </span>

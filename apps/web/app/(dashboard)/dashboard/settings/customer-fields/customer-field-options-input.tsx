@@ -35,22 +35,22 @@ export const CustomerFieldOptionsInput = ({
   };
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-m">
       {value.length > 0 && (
-        <ul className="flex flex-wrap gap-1.5">
+        <ul className="flex flex-wrap gap-s">
           {value.map((option) => (
             <li key={option}>
               {/* A long choice wraps inside its chip instead of running off a phone screen. */}
               <Badge
                 variant="secondary"
-                className="h-auto max-w-full gap-1 pr-1 text-left whitespace-normal"
+                className="h-auto max-w-full gap-xs pr-xs text-left whitespace-normal"
               >
                 <span className="min-w-0 [overflow-wrap:anywhere]">{option}</span>
                 {!readOnly && (
                   <button
                     type="button"
                     aria-label={`${tCommon("remove")} ${option}`}
-                    className="hover:bg-background/60 focus-visible:ring-ring shrink-0 rounded-lg p-0.5 outline-none focus-visible:ring-2"
+                    className="hover:bg-background/60 focus-visible:ring-ring shrink-0 corner-m p-xxs outline-none focus-visible:ring-2"
                     onClick={() => onChange(value.filter((entry) => entry !== option))}
                   >
                     <X className="size-3" />

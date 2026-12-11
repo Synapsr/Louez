@@ -11,13 +11,13 @@ export const AdvisorTypingIndicator = () => {
   return (
     <div className="flex items-start">
       <AdvisorAssistantAvatar />
-      <span className="flex items-center gap-2 pt-1">
-        <span className="flex gap-1.5" aria-hidden="true">
-          <span className="size-1.5 animate-bounce rounded-full bg-primary/40 [animation-delay:0ms]" />
-          <span className="size-1.5 animate-bounce rounded-full bg-primary/40 [animation-delay:150ms]" />
-          <span className="size-1.5 animate-bounce rounded-full bg-primary/40 [animation-delay:300ms]" />
+      <span className="flex items-center gap-m pt-xs">
+        <span className="flex gap-s" aria-hidden="true">
+          <span className="size-1.5 animate-bounce corner-full bg-primary/40 [animation-delay:0ms]" />
+          <span className="size-1.5 animate-bounce corner-full bg-primary/40 [animation-delay:150ms]" />
+          <span className="size-1.5 animate-bounce corner-full bg-primary/40 [animation-delay:300ms]" />
         </span>
-        <span className="text-xs text-muted-foreground">{t("typing")}</span>
+        <span className="text-body-s text-muted-foreground">{t("typing")}</span>
       </span>
     </div>
   );

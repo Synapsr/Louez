@@ -33,7 +33,7 @@ export const QuickAddButton = ({ label, onClick, className }: QuickAddButtonProp
     className={cn(
       // Floating 6px inside the image frame: its 8px radius is concentric
       // with the frame's 14px (outer radius = inner radius + gap).
-      "absolute inset-x-1 bottom-1 z-10 h-8 rounded-xl font-medium",
+      "absolute inset-x-1 bottom-1 z-10 h-8 corner-l font-medium",
       // Parked below the frame — its full height plus the 6px gap.
       "translate-y-[calc(100%+0.375rem)] pointer-coarse:translate-y-0",
       // Shown on hover and on keyboard focus only: `:focus-within` would keep

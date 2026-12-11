@@ -29,7 +29,7 @@ export const PurchaseInvoicesTable = async ({ invoices }: PurchaseInvoicesTableP
 
   return (
     <Card>
-      <CardContent className="p-0">
+      <CardContent className="p-zero">
         <div className="overflow-x-auto">
           <Table>
             <TableHeader>
@@ -49,7 +49,7 @@ export const PurchaseInvoicesTable = async ({ invoices }: PurchaseInvoicesTableP
                   <TableCell>
                     <div className="min-w-0">
                       <div className="truncate font-medium">{invoice.sellerName}</div>
-                      <div className="text-muted-foreground truncate text-sm">
+                      <div className="text-muted-foreground truncate text-body-m">
                         {invoice.sellerIdentifier}
                       </div>
                     </div>

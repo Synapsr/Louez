@@ -41,7 +41,7 @@ export const CustomersMoreFilters = ({ value, onChange }: CustomersMoreFiltersPr
           </Badge>
         )}
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-80 space-y-4">
+      <PopoverContent align="end" className="w-80 space-y-xl">
         <CustomersMoreFiltersFields value={value} onChange={onChange} />
       </PopoverContent>
     </Popover>

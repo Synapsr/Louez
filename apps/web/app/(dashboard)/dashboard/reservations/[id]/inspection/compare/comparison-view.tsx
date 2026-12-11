@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import {
@@ -11,21 +11,21 @@ import {
   ImageIcon,
   ChevronLeft,
   ChevronRight,
-  X,
 } from 'lucide-react'
 import { cn } from '@louez/utils'
-import { Button } from '@louez/ui'
+import { Button, MediaLightbox } from '@louez/ui'
 import { Badge } from '@louez/ui'
 import { Card, CardContent, CardHeader, CardTitle } from '@louez/ui'
+import {
+  PageHeader,
+  PageHeaderContent,
+  PageHeaderDescription,
+  PageHeaderTitle,
+} from '@louez/ui/components/page-header'
+import { SegmentedControl, SegmentedControlItem } from '@louez/ui/components/segmented-control'
 import { formatStoreDate } from '@/lib/utils/store-date'
 import { useFormatLocale } from '@/hooks/use-format-locale'
 import { useStoreTimezone } from '@/contexts/store-context'
-import {
-  Dialog,
-  DialogPopup,
-  DialogHeader,
-  DialogTitle,
-} from '@louez/ui'
 import type { ConditionRating } from '@louez/types'
 
 interface InspectionPhoto {
@@ -65,6 +65,10 @@ interface ComparisonViewProps {
   readOnly?: boolean
 }
 
+type InspectionLayout = 'desktop' | 'mobile'
+
+const DEFAULT_PHOTO_ASPECT_RATIO = 4 / 3
+
 const CONDITION_VARIANTS: Record<ConditionRating, 'success' | 'progress' | 'review' | 'failed'> = {
   excellent: 'success',
   good: 'progress',
@@ -101,12 +105,42 @@ export function ComparisonView({
   readOnly = false,
 }: ComparisonViewProps) {
   const t = useTranslations('dashboard.settings.inspection')
+  const tCommon = useTranslations('common')
   const { intl: formatLocale } = useFormatLocale()
   const timezone = useStoreTimezone()
   const [activeTab, setActiveTab] = useState<'departure' | 'return'>(
     departure ? 'departure' : 'return'
   )
-  const [previewPhoto, setPreviewPhoto] = useState<InspectionPhoto | null>(null)
+  // `viewer` outlives `isViewerOpen`: the closing animation flies back to the
+  // thumbnail of the photo on screen.
+  const [viewer, setViewer] = useState<{
+    photos: InspectionPhoto[]
+    index: number
+    sourcePrefix: string
+  } | null>(null)
+  const [isViewerOpen, setIsViewerOpen] = useState(false)
+  const [aspectRatios, setAspectRatios] = useState<Record<string, number>>({})
+  // Each photo appears in the desktop and the mobile layout, and the same demo
+  // photo id in both inspections: the key carries the layout and the side.
+  const thumbnailsRef = useRef(new Map<string, HTMLElement>())
+
+  const resolveViewerSource = useCallback(
+    (_index: number, photo: InspectionPhoto) =>
+      viewer ? (thumbnailsRef.current.get(`${viewer.sourcePrefix}:${photo.id}`) ?? null) : null,
+    [viewer]
+  )
+
+  const getViewerAspectRatio = useCallback(
+    (photo: InspectionPhoto) => aspectRatios[photo.url] ?? DEFAULT_PHOTO_ASPECT_RATIO,
+    [aspectRatios]
+  )
+
+  const rememberAspectRatio = (url: string, node: HTMLImageElement) => {
+    if (!node.naturalWidth || !node.naturalHeight) return
+    setAspectRatios((current) =>
+      current[url] ? current : { ...current, [url]: node.naturalWidth / node.naturalHeight }
+    )
+  }
 
   // Find condition changes between departure and return
   const getConditionChanges = () => {
@@ -138,13 +172,17 @@ export function ComparisonView({
   const conditionChanges = getConditionChanges()
   const hasChanges = conditionChanges.length > 0 || return_?.hasDamage
 
-  const renderInspectionCard = (inspection: InspectionData | null, type: 'departure' | 'return') => {
+  const renderInspectionCard = (
+    inspection: InspectionData | null,
+    type: 'departure' | 'return',
+    layout: InspectionLayout
+  ) => {
     if (!inspection) {
       return (
         <Card className="h-full">
           <CardContent className="flex flex-col items-center justify-center h-64 text-center">
-            <FileText className="h-12 w-12 text-muted-foreground/30 mb-4" />
-            <p className="text-sm text-muted-foreground">
+            <FileText className="h-12 w-12 text-muted-foreground/30 mb-xl" />
+            <p className="text-body-m text-muted-foreground">
               {type === 'departure'
                 ? t('comparison.noDepartureInspection')
                 : t('comparison.noReturnInspection')}
@@ -156,9 +194,9 @@ export function ComparisonView({
 
     return (
       <Card className="h-full">
-        <CardHeader className="pb-3">
+        <CardHeader className="pb-l">
           <div className="flex items-center justify-between">
-            <CardTitle className="text-base">
+            <CardTitle className="text-body-l">
               {type === 'departure' ? t('comparison.departure') : t('comparison.return')}
             </CardTitle>
             <Badge
@@ -175,7 +213,7 @@ export function ComparisonView({
                 : t(`status.${inspection.status}`)}
             </Badge>
           </div>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-body-s text-muted-foreground">
             {formatStoreDate(
               new Date(inspection.createdAt),
               timezone,
@@ -184,7 +222,7 @@ export function ComparisonView({
             )}
           </p>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent className="space-y-xl">
           {inspection.items.map((item) => {
             const matchingDepartureItem = departure?.items.find(
               (departureItem) => inspectionItemsMatch(departureItem, item)
@@ -198,42 +236,59 @@ export function ComparisonView({
               <div
                 key={item.id}
                 className={cn(
-                  'p-3 rounded-lg border',
+                  'p-l corner-m edge-s',
                   hasConditionChange && 'border-warning/30 bg-warning/10'
                 )}
               >
-                <div className="flex items-center justify-between mb-2">
-                  <span className="font-medium text-sm">{formatInspectionItemName(item)}</span>
+                <div className="flex items-center justify-between mb-m">
+                  <span className="font-medium text-body-m">{formatInspectionItemName(item)}</span>
                   <Badge variant={CONDITION_VARIANTS[item.condition]}>
                     {t(`conditions.${item.condition}`)}
                   </Badge>
                 </div>
 
                 {hasConditionChange && (
-                  <div className="flex items-center gap-1 text-xs text-warning-ink mb-2">
+                  <div className="flex items-center gap-xs text-body-s text-warning-ink mb-m">
                     <AlertTriangle className="h-3 w-3" />
                     {t('comparison.conditionChanged')}
                   </div>
                 )}
 
                 {item.notes && (
-                  <p className="text-xs text-muted-foreground mb-2">{item.notes}</p>
+                  <p className="text-body-s text-muted-foreground mb-m">{item.notes}</p>
                 )}
 
                 {item.photos.length > 0 && (
-                  <div className="grid grid-cols-4 gap-1.5">
-                    {item.photos.map((photo) => (
+                  <div className="grid grid-cols-4 gap-s">
+                    {item.photos.map((photo, photoIndex) => (
                       <button
                         key={photo.id}
                         data-demo-photo={`${type}-${photo.id}`}
                         type="button"
-                        onClick={() => setPreviewPhoto(photo)}
-                        className="aspect-square rounded-md overflow-hidden border hover:ring-2 hover:ring-primary transition-all"
+                        ref={(node) => {
+                          const key = `${layout}:${type}:${photo.id}`
+                          if (node) thumbnailsRef.current.set(key, node)
+                          else thumbnailsRef.current.delete(key)
+                        }}
+                        onClick={() => {
+                          setViewer({
+                            photos: item.photos,
+                            index: photoIndex,
+                            sourcePrefix: `${layout}:${type}`,
+                          })
+                          setIsViewerOpen(true)
+                        }}
+                        className="aspect-square corner-s overflow-hidden edge-s hover:ring-2 hover:ring-primary transition-all"
                       >
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={photo.thumbnailUrl || photo.url}
                           alt=""
+                          onLoad={
+                            photo.thumbnailUrl
+                              ? undefined
+                              : (event) => rememberAspectRatio(photo.url, event.currentTarget)
+                          }
                           className="h-full w-full object-cover"
                         />
                       </button>
@@ -242,7 +297,7 @@ export function ComparisonView({
                 )}
 
                 {item.photos.length === 0 && (
-                  <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                  <div className="flex items-center gap-xs text-body-s text-muted-foreground">
                     <ImageIcon className="h-3 w-3" />
                     {t('comparison.noPhotos')}
                   </div>
@@ -252,14 +307,14 @@ export function ComparisonView({
           })}
 
           {inspection.notes && (
-            <div className="p-3 rounded-lg bg-muted/50">
-              <p className="text-xs font-medium mb-1">{t('wizard.globalNotes')}</p>
-              <p className="text-xs text-muted-foreground">{inspection.notes}</p>
+            <div className="p-l corner-m bg-muted">
+              <p className="text-body-s font-medium mb-xs">{t('wizard.globalNotes')}</p>
+              <p className="text-body-s text-muted-foreground">{inspection.notes}</p>
             </div>
           )}
 
           {inspection.hasSignature && (
-            <div className="flex items-center gap-2 text-xs text-success">
+            <div className="flex items-center gap-m text-body-s text-success">
               <CheckCircle className="h-3.5 w-3.5" />
               {t('wizard.signatureComplete')}
             </div>
@@ -270,43 +325,41 @@ export function ComparisonView({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-xxl">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" disabled={readOnly} render={readOnly ? undefined : <Link href={`/dashboard/reservations/${reservationId}`} />}>
-              <ArrowLeft className="h-4 w-4" />
-          </Button>
-          <div>
-            <h1 className="text-xl font-semibold">{t('comparison.title')}</h1>
-            <p className="text-sm text-muted-foreground">
-              {t('wizard.reservation')} #{reservationNumber} • {customerName}
-            </p>
-          </div>
-        </div>
-      </div>
+      <PageHeader className="flex-nowrap justify-start gap-xl">
+        <Button variant="ghost" size="icon" className="shrink-0" disabled={readOnly} render={readOnly ? undefined : <Link href={`/dashboard/reservations/${reservationId}`} />}>
+          <ArrowLeft className="h-4 w-4" />
+        </Button>
+        <PageHeaderContent>
+          <PageHeaderTitle>{t('comparison.title')}</PageHeaderTitle>
+          <PageHeaderDescription>
+            {t('wizard.reservation')} #{reservationNumber} • {customerName}
+          </PageHeaderDescription>
+        </PageHeaderContent>
+      </PageHeader>
 
       {/* Changes Summary */}
       {hasChanges && (
         <Card className="border-warning/30 bg-warning/10">
-          <CardContent className="p-4">
-            <div className="flex items-center gap-2">
+          <CardContent className="p-xl">
+            <div className="flex items-center gap-m">
               <AlertTriangle className="h-4 w-4 text-warning-ink" />
               <span className="font-medium text-warning-ink">
                 {t('comparison.changes')}
               </span>
             </div>
             {conditionChanges.length > 0 && (
-              <ul className="mt-2 space-y-1">
+              <ul className="mt-m space-y-xs">
                 {conditionChanges.map((change, i) => (
-                  <li key={i} className="text-sm text-warning-ink">
+                  <li key={i} className="text-body-m text-warning-ink">
                     {change.productName}: {t(`conditions.${change.departureCondition}`)} → {t(`conditions.${change.returnCondition}`)}
                   </li>
                 ))}
               </ul>
             )}
             {return_?.hasDamage && (
-              <p className="mt-2 text-sm text-destructive">
+              <p className="mt-m text-body-m text-destructive">
                 {t('wizard.damageDetected')}
               </p>
             )}
@@ -315,82 +368,77 @@ export function ComparisonView({
       )}
 
       {/* Desktop: Side by Side */}
-      <div data-demo-target="inspection-comparison-desktop" className="hidden md:grid md:grid-cols-2 gap-6">
-        {renderInspectionCard(departure, 'departure')}
-        {renderInspectionCard(return_, 'return')}
+      <div data-demo-target="inspection-comparison-desktop" className="hidden md:grid md:grid-cols-2 gap-xxl">
+        {renderInspectionCard(departure, 'departure', 'desktop')}
+        {renderInspectionCard(return_, 'return', 'desktop')}
       </div>
 
       {/* Mobile: Tabs */}
-      <div className="md:hidden space-y-4">
-        <div className="flex items-center justify-center gap-2 p-1 bg-muted rounded-lg">
-          <button
-            onClick={() => setActiveTab('departure')}
-            className={cn(
-              'flex-1 py-2 px-4 text-sm font-medium rounded-md transition-colors',
-              activeTab === 'departure'
-                ? 'bg-background shadow-sm'
-                : 'text-muted-foreground hover:text-foreground'
-            )}
-          >
+      <div className="md:hidden space-y-xl">
+        <SegmentedControl
+          fullWidth
+          aria-label={t('comparison.title')}
+          value={activeTab}
+          onValueChange={(value) => setActiveTab(value as typeof activeTab)}
+        >
+          {/* Phones and tablets only: a 44px target on a touch screen, as the old tabs. */}
+          <SegmentedControlItem value="departure" className="pointer-coarse:h-11">
             {t('comparison.departure')}
-          </button>
-          <button
-            onClick={() => setActiveTab('return')}
-            className={cn(
-              'flex-1 py-2 px-4 text-sm font-medium rounded-md transition-colors',
-              activeTab === 'return'
-                ? 'bg-background shadow-sm'
-                : 'text-muted-foreground hover:text-foreground'
-            )}
-          >
+          </SegmentedControlItem>
+          <SegmentedControlItem value="return" className="pointer-coarse:h-11">
             {t('comparison.return')}
-          </button>
-        </div>
+          </SegmentedControlItem>
+        </SegmentedControl>
 
         {/* Swipe hint */}
-        <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
+        <div className="flex items-center justify-center gap-m text-body-s text-muted-foreground">
           <ChevronLeft className="h-3 w-3" />
           {t('comparison.swipeHint')}
           <ChevronRight className="h-3 w-3" />
         </div>
 
-        {activeTab === 'departure' && renderInspectionCard(departure, 'departure')}
-        {activeTab === 'return' && renderInspectionCard(return_, 'return')}
+        {activeTab === 'departure' && renderInspectionCard(departure, 'departure', 'mobile')}
+        {activeTab === 'return' && renderInspectionCard(return_, 'return', 'mobile')}
       </div>
 
-      {/* Photo Preview Dialog */}
-      <Dialog modal={!readOnly} open={!!previewPhoto} onOpenChange={() => setPreviewPhoto(null)}>
-        <DialogPopup initialFocus={readOnly ? false : undefined} finalFocus={readOnly ? false : undefined} className="max-w-2xl p-0">
-          <DialogHeader className="sr-only">
-            <DialogTitle>{t('wizard.photoPreview')}</DialogTitle>
-          </DialogHeader>
-          {previewPhoto && (
-            <div className="relative">
-              <div className="relative aspect-[4/3] w-full bg-black">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={previewPhoto.url}
-                  alt=""
-                  className="h-full w-full object-contain"
-                />
-              </div>
-              {previewPhoto.caption && (
-                <div className="p-4 bg-background">
-                  <p className="text-sm text-muted-foreground">{previewPhoto.caption}</p>
-                </div>
-              )}
-              <button
-                type="button"
-                data-demo-target="inspection-photo-close"
-                onClick={() => setPreviewPhoto(null)}
-                className="absolute right-4 top-4 rounded-full bg-black/50 p-2 text-white transition-colors hover:bg-black/70"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
+      {/* Photo viewer */}
+      {viewer && (
+        <MediaLightbox
+          items={viewer.photos}
+          initialIndex={viewer.index}
+          open={isViewerOpen}
+          getItemKey={(photo) => photo.id}
+          getAspectRatio={getViewerAspectRatio}
+          resolveSource={resolveViewerSource}
+          onOpenChange={(next) => {
+            if (!next) setIsViewerOpen(false)
+          }}
+          onClosed={() => setViewer(null)}
+          labels={{
+            dialog: t('wizard.photoPreview'),
+            close: tCommon('close'),
+            previous: tCommon('previous'),
+            next: tCommon('next'),
+          }}
+          renderItem={({ item }) => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={item.url}
+              alt=""
+              draggable={false}
+              onLoad={(event) => rememberAspectRatio(item.url, event.currentTarget)}
+              className="h-full w-full object-contain"
+            />
           )}
-        </DialogPopup>
-      </Dialog>
+          renderToolbar={({ item }) =>
+            item.caption ? (
+              <p className="corner-m bg-background px-xl py-m text-body-m text-muted-foreground">
+                {item.caption}
+              </p>
+            ) : null
+          }
+        />
+      )}
     </div>
   )
 }

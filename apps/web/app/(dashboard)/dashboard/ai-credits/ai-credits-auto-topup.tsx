@@ -6,6 +6,7 @@ import { Check } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button, Switch } from "@louez/ui";
+import { FieldError } from "@louez/ui/components/field";
 
 import { updateAiCreditsAutoTopup } from "@/app/(dashboard)/dashboard/ai-assistant/credit-actions";
 import { LOW_BALANCE_CREDITS } from "@/components/dashboard/ai-credits/util.ai-credits";
@@ -121,19 +122,19 @@ export const AiCreditsAutoTopup = ({
   const pack = packages[saved.pack];
 
   return (
-    <div className="border-border/70 space-y-3 border-t pt-5">
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0 space-y-0.5">
-          <p id={LABEL_ID} className="text-[15px] leading-snug font-medium">
+    <div className="border-border/70 space-y-l edge-t-s pt-xxl">
+      <div className="flex items-start justify-between gap-xl">
+        <div className="min-w-0 space-y-xxs">
+          <p id={LABEL_ID} className="text-body-m font-medium">
             {t("autoTopup.title")}
           </p>
-          <p className="text-muted-foreground text-sm">{t("autoTopup.description")}</p>
+          <p className="text-muted-foreground text-body-m">{t("autoTopup.description")}</p>
         </div>
-        <div className="mt-0.5 flex shrink-0 items-center gap-3">
+        <div className="mt-xxs flex shrink-0 items-center gap-l">
           {/* Always in the page, so "Saved" is announced when it appears. */}
           <p
             role="status"
-            className="text-badge-success-foreground flex items-center gap-1.5 text-sm font-medium"
+            className="text-reservation-confirmed-text flex items-center gap-s text-body-m font-medium"
           >
             {justSaved && (
               <>
@@ -154,15 +155,16 @@ export const AiCreditsAutoTopup = ({
       </div>
 
       {saved.enabled && pack && (
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
-          <p className="text-muted-foreground max-w-prose text-sm leading-relaxed text-pretty">
+        <div className="flex flex-col gap-l sm:flex-row sm:items-center sm:justify-between sm:gap-xxl">
+          <p className="text-muted-foreground max-w-prose text-body-m text-pretty">
             <AutoTopupSummary threshold={saved.threshold} pack={pack} />
           </p>
           <Button
             type="button"
             variant="outline"
             size="sm"
-            className="shrink-0 self-start max-sm:h-11 sm:self-auto"
+            touch
+            className="shrink-0 self-start sm:self-auto"
             onClick={openDialog}
           >
             {tCommon("edit")}
@@ -170,11 +172,7 @@ export const AiCreditsAutoTopup = ({
         </div>
       )}
 
-      {error && (
-        <p role="alert" className="text-destructive text-sm">
-          {t("topup.errors.generic")}
-        </p>
-      )}
+      {error && <FieldError role="alert">{t("topup.errors.generic")}</FieldError>}
 
       {packages.length > 0 && (
         <AiCreditsAutoTopupDialog

@@ -33,7 +33,7 @@ export const SketchAnnouncementBar = ({
           data-slot="sketch-announcement"
         >
           <p
-            className="truncate px-4 py-2 text-center text-sm transition-colors duration-300"
+            className="truncate px-xl py-m text-center text-body-m transition-colors duration-300"
             style={{ backgroundColor: primaryColor, color }}
           >
             {text}

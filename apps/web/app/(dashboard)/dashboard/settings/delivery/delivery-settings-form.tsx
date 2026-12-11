@@ -29,12 +29,12 @@ import {
   DialogPopup,
   DialogDescription,
   DialogHeader,
-  DialogIcon,
   DialogTitle,
   DialogTrigger,
   DialogPanel,
   DialogFooter,
 } from "@louez/ui";
+import { FieldError } from "@louez/ui/components/field";
 import { AddressInput } from "@/components/ui/address-input";
 import { DeliveryTestMap } from "@/components/dashboard/delivery-test-map";
 import { FormRadioCardGroup } from "@/components/form/form-radio-card-group";
@@ -356,15 +356,13 @@ export const DeliverySettingsForm = ({
   };
 
   const fieldError = (errors: unknown[]) =>
-    errors.length > 0 ? (
-      <p className="text-destructive text-sm">{getFieldError(errors[0])}</p>
-    ) : null;
+    errors.length > 0 ? <FieldError>{getFieldError(errors[0])}</FieldError> : null;
 
   // "(optionnel)" after the label: these limits do nothing while left empty.
   const optionalLabel = (label: string) => (
     <>
       {label}{" "}
-      <span className="text-muted-foreground text-xs font-normal">({tCommon("optional")})</span>
+      <span className="text-muted-foreground text-body-s font-regular">({tCommon("optional")})</span>
     </>
   );
 
@@ -374,7 +372,7 @@ export const DeliverySettingsForm = ({
   return (
     <form.AppForm>
       <form.Form
-        className="space-y-4 sm:space-y-6"
+        className="space-y-xl sm:space-y-xxl"
         {...(readOnly
           ? {
               onSubmit: (event: FormEvent<HTMLFormElement>) => {
@@ -400,7 +398,7 @@ export const DeliverySettingsForm = ({
                 {!hasCoordinates && (
                   <Alert variant="error">
                     <WarningIcon className="h-4 w-4" />
-                    <AlertDescription className="flex flex-col items-start gap-3">
+                    <AlertDescription className="flex flex-col items-start gap-l">
                       <span className="min-w-0">{t("noCoordinatesWarning")}</span>
                       <Button
                         variant="outline"
@@ -460,7 +458,7 @@ export const DeliverySettingsForm = ({
                   }
                 >
                   {/* What the customer sees for the chosen mode. */}
-                  <p className="bg-well text-foreground/80 rounded-lg px-3 py-2 text-sm">
+                  <p className="bg-muted text-foreground/80 corner-m px-l py-m text-body-m">
                     {mode === "optional"
                       ? t("customerAddressNoteOptional")
                       : t("customerAddressNoteRequired")}
@@ -538,7 +536,7 @@ export const DeliverySettingsForm = ({
 
             {/* A worked example with the prices above: each trip is billed. */}
             <div>
-              <div className="bg-well text-foreground/80 space-y-1 rounded-lg px-3 py-2 text-sm tabular-nums">
+              <div className="bg-muted text-foreground/80 space-y-xs corner-m px-l py-m text-body-m tabular-nums">
                 <p className="text-foreground font-medium">{t("exampleTitle")}</p>
                 <p>
                   {t("example", {
@@ -690,17 +688,14 @@ export const DeliverySettingsForm = ({
                       {t("simulator.testAddress")}
                     </DialogTrigger>
                     <DialogPopup className="sm:max-w-lg">
-                      <DialogHeader sky="blue">
-                        <DialogIcon tone="primary">
-                          <SearchIcon />
-                        </DialogIcon>
+                      <DialogHeader sky="lagon" layout="hero" heroKey={<SearchIcon />}>
                         <DialogTitle>{t("simulator.testAddressTitle")}</DialogTitle>
                         <DialogDescription>
                           {t("simulator.testAddressDescription")}
                         </DialogDescription>
                       </DialogHeader>
                       <DialogPanel>
-                        <div className="space-y-4">
+                        <div className="space-y-xl">
                           <div>
                             <Label htmlFor={`${fieldId}-test-address`} className="sr-only">
                               {t("simulator.testAddressTitle")}
@@ -723,15 +718,15 @@ export const DeliverySettingsForm = ({
                           />
 
                           {testDistance !== null && (
-                            <div className="bg-well flex items-center justify-between gap-3 rounded-lg p-3">
-                              <div className="flex min-w-0 items-center gap-2 text-sm">
+                            <div className="bg-muted flex items-center justify-between gap-l corner-m p-l">
+                              <div className="flex min-w-0 items-center gap-m text-body-m">
                                 <MapPinIcon
                                   className="text-muted-foreground h-4 w-4 shrink-0"
                                   aria-hidden="true"
                                 />
                                 <span>{t("simulator.calculatedDistance")}</span>
                               </div>
-                              <span className="shrink-0 text-lg font-semibold tabular-nums">
+                              <span className="shrink-0 text-body-l font-heavy tabular-nums">
                                 {testDistance} km
                               </span>
                             </div>
@@ -760,10 +755,10 @@ export const DeliverySettingsForm = ({
               }
             >
               {/* Distance */}
-              <div className="space-y-3">
-                <div className="flex items-center justify-between gap-3">
+              <div className="space-y-l">
+                <div className="flex items-center justify-between gap-l">
                   <Label id={`${fieldId}-sim-distance`}>{t("simulator.distance")}</Label>
-                  <span className="text-sm font-medium tabular-nums">{simDistance} km</span>
+                  <span className="text-body-m font-medium tabular-nums">{simDistance} km</span>
                 </div>
                 <Slider
                   data-demo-target="delivery-distance"
@@ -775,7 +770,7 @@ export const DeliverySettingsForm = ({
                   step={1}
                   className="w-full"
                 />
-                <div className="text-muted-foreground flex justify-between text-xs">
+                <div className="text-muted-foreground flex justify-between text-body-s">
                   <span>1 km</span>
                   <span>{maximumDistance || 100} km</span>
                 </div>
@@ -783,10 +778,10 @@ export const DeliverySettingsForm = ({
 
               {/* Order total, when a threshold depends on it */}
               {(freeDeliveryThreshold || (minimumOrderAmountForDelivery && mode === "optional")) && (
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between gap-3">
+                <div className="space-y-l">
+                  <div className="flex items-center justify-between gap-l">
                     <Label id={`${fieldId}-sim-order`}>{t("simulator.orderTotal")}</Label>
-                    <span className="text-sm font-medium tabular-nums">
+                    <span className="text-body-m font-medium tabular-nums">
                       {formatCurrency(simOrderTotal, currency)}
                     </span>
                   </div>
@@ -806,9 +801,9 @@ export const DeliverySettingsForm = ({
                     step={10}
                     className="w-full"
                   />
-                  <div className="text-muted-foreground flex justify-between gap-3 text-xs">
+                  <div className="text-muted-foreground flex justify-between gap-l text-body-s">
                     <span className="shrink-0">{formatCurrency(0, currency)}</span>
-                    <div className="flex min-w-0 flex-col items-end gap-1 text-right">
+                    <div className="flex min-w-0 flex-col items-end gap-xs text-right">
                       {minimumOrderAmountForDelivery && mode === "optional" && (
                         <span className="text-primary-ink font-medium">
                           {t("simulator.availableAbove", {
@@ -832,43 +827,43 @@ export const DeliverySettingsForm = ({
               <div>
                 <div
                   data-demo-target="delivery-simulator-result"
-                  className="bg-well rounded-lg p-4"
+                  className="bg-muted corner-m p-xl"
                 >
-                  <div className="flex items-center justify-between gap-4">
-                    <div className="min-w-0 space-y-1">
-                      <p className="text-muted-foreground text-sm">{t("simulator.result")}</p>
+                  <div className="flex items-center justify-between gap-xl">
+                    <div className="min-w-0 space-y-xs">
+                      <p className="text-muted-foreground text-body-m">{t("simulator.result")}</p>
                       {simResult.reason === "tooFar" && maximumDistance && (
-                        <p className="text-destructive text-sm">
+                        <p className="text-destructive text-body-m">
                           {t("simulator.tooFar", { max: maximumDistance })}
                         </p>
                       )}
                       {simResult.reason === "minimumOrder" && minimumOrderAmountForDelivery && (
-                        <p className="text-destructive text-sm">
+                        <p className="text-destructive text-body-m">
                           {t("simulator.minimumOrderNotMet", {
                             amount: formatCurrency(minimumOrderAmountForDelivery, currency),
                           })}
                         </p>
                       )}
                       {simResult.reason === "threshold" && (
-                        <p className="text-success text-sm">{t("simulator.freeDeliveryApplied")}</p>
+                        <p className="text-success text-body-m">{t("simulator.freeDeliveryApplied")}</p>
                       )}
                       {simResult.reason === "calculated" && simResult.fee === minimumFee && (
-                        <p className="text-muted-foreground text-sm">
+                        <p className="text-muted-foreground text-body-m">
                           {t("simulator.minimumApplied")}
                         </p>
                       )}
                     </div>
                     <div className="shrink-0 text-right">
                       {simResult.reason === "tooFar" || simResult.reason === "minimumOrder" ? (
-                        <span className="text-destructive text-lg font-semibold">
+                        <span className="text-destructive text-body-l font-heavy">
                           {t("simulator.notAvailable")}
                         </span>
                       ) : simResult.isFree ? (
-                        <span className="text-success text-lg font-semibold">
+                        <span className="text-success text-body-l font-heavy">
                           {t("simulator.free")}
                         </span>
                       ) : (
-                        <span className="text-primary-ink text-2xl font-bold tabular-nums">
+                        <span className="text-primary-ink text-body-xxl font-heavy tabular-nums">
                           {formatCurrency(simResult.fee, currency)}
                         </span>
                       )}
@@ -876,19 +871,19 @@ export const DeliverySettingsForm = ({
                   </div>
 
                   {simResult.reason === "calculated" && (
-                    <div className="border-border/70 text-muted-foreground mt-3 space-y-1 border-t pt-3 text-xs tabular-nums">
-                      <div className="flex justify-between gap-3">
+                    <div className="border-border/70 text-muted-foreground mt-l space-y-xs edge-t-s pt-l text-body-s tabular-nums">
+                      <div className="flex justify-between gap-l">
                         <span>{t("simulator.distanceLabel")}</span>
                         <span>{simDistance} km</span>
                       </div>
-                      <div className="flex justify-between gap-3">
+                      <div className="flex justify-between gap-l">
                         <span>{t("simulator.rateLabel")}</span>
                         <span className="text-right">
                           {simDistance} km × {formatCurrency(pricePerKm, currency)}/km
                         </span>
                       </div>
                       {simResult.fee === minimumFee && (
-                        <div className="text-primary-ink flex justify-between gap-3">
+                        <div className="text-primary-ink flex justify-between gap-l">
                           <span>{t("simulator.minimumLabel")}</span>
                           <span>{formatCurrency(minimumFee, currency)}</span>
                         </div>
@@ -917,7 +912,7 @@ export const DeliverySettingsForm = ({
           {multiLocationEnabled && (
             <SettingsRow
               label={
-                <span className="inline-flex flex-wrap items-center gap-2">
+                <span className="inline-flex flex-wrap items-center gap-m">
                   <span className="break-words">{store.name}</span>
                   <Badge variant="progress">{t("locationsPrimary")}</Badge>
                 </span>
@@ -931,7 +926,7 @@ export const DeliverySettingsForm = ({
               <SettingsRow
                 key={location.id}
                 label={
-                  <span className="inline-flex flex-wrap items-center gap-2">
+                  <span className="inline-flex flex-wrap items-center gap-m">
                     <span className="break-words">{location.name}</span>
                     {!location.isActive && (
                       <Badge variant="expired">{t("locationsInactive")}</Badge>
@@ -940,7 +935,7 @@ export const DeliverySettingsForm = ({
                 }
                 description={location.address}
               >
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-m">
                   <Button
                     type="button"
                     variant="outline"
@@ -964,8 +959,8 @@ export const DeliverySettingsForm = ({
             ))}
 
           {multiLocationEnabled && (
-            <div className="space-y-3">
-              <p className="text-muted-foreground max-w-prose text-sm">
+            <div className="space-y-l">
+              <p className="text-muted-foreground max-w-prose text-body-m">
                 {t("locationsDescription")}
               </p>
               <Button
@@ -985,16 +980,13 @@ export const DeliverySettingsForm = ({
         {!readOnly && (
           <Dialog open={locationFormOpen} onOpenChange={setLocationFormOpen}>
             <DialogPopup>
-              <DialogHeader sky="blue">
-                <DialogIcon tone="primary">
-                  <MapPinIcon />
-                </DialogIcon>
+              <DialogHeader sky="lagon" layout="hero" heroKey={<MapPinIcon />}>
                 <DialogTitle>{editingLocation ? t("locationsEdit") : t("locationsAdd")}</DialogTitle>
                 <DialogDescription>{t("locationsDialogDescription")}</DialogDescription>
               </DialogHeader>
               <DialogPanel>
-                <div className="space-y-4">
-                  <div className="grid gap-2">
+                <div className="space-y-xl">
+                  <div className="grid gap-m">
                     <Label htmlFor="location-name">{t("locationsName")}</Label>
                     <Input
                       id="location-name"
@@ -1002,7 +994,7 @@ export const DeliverySettingsForm = ({
                       onChange={(event) => setLocationName(event.target.value)}
                     />
                   </div>
-                  <div className="grid gap-2">
+                  <div className="grid gap-m">
                     <Label htmlFor={`${fieldId}-location-address`}>{t("locationsAddress")}</Label>
                     <AddressInput
                       id={`${fieldId}-location-address`}

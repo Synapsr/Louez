@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 
 import { Input, Label } from "@louez/ui";
+import { FieldError } from "@louez/ui/components/field";
 
 import { getAgeFromBirthDate } from "@/lib/customers/util.customer-age";
 
@@ -30,11 +31,11 @@ export const CustomerBirthDateInput = ({
   const age = getAgeFromBirthDate(value);
 
   return (
-    <div className="flex min-w-0 flex-col gap-2">
+    <div className="flex min-w-0 flex-col gap-m">
       <Label htmlFor={id} data-error={Boolean(error)}>
         {required ? `${t("birthDate")} *` : t("birthDate")}
       </Label>
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-l">
         <Input
           id={id}
           type="date"
@@ -45,10 +46,12 @@ export const CustomerBirthDateInput = ({
           onBlur={onBlur}
         />
         {age !== null && (
-          <span className="text-muted-foreground shrink-0 text-sm">{t("ageYears", { age })}</span>
+          <span className="text-muted-foreground shrink-0 text-body-m">
+            {t("ageYears", { age })}
+          </span>
         )}
       </div>
-      {error && <p className="text-destructive text-sm">{error}</p>}
+      <FieldError>{error}</FieldError>
     </div>
   );
 };

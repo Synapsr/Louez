@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { useMutation } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@louez/ui";
+import { FieldError } from "@louez/ui/components/field";
 import { AccountCard } from "@/components/storefront/account/account-card";
 import { useAppForm } from "@/hooks/form/form";
 import { requestReturnDateChange } from "@/app/(storefront)/[slug]/account/reservations/[reservationId]/date-change-actions";
@@ -137,14 +138,14 @@ export const ReturnDateRequestCard = ({
   const checkout = extension?.status === "checkout" && extension.expiresMs > Date.now();
   const busy = readOnly || mutation.isPending || cancel.isPending;
   const errorAlert = error ? (
-    <p role="alert" className="text-sm text-destructive">
+    <FieldError role="alert">
       {t.has(`errors.${error}`) ? t(`errors.${error}`) : t("errors.unexpected")}
-    </p>
+    </FieldError>
   ) : null;
   return (
     <AccountCard title={t("title")}>
       {extension && extension.status !== "cancelled" ? (
-        <p role="status" className="rounded-lg bg-muted p-3 text-sm">
+        <p role="status" className="corner-m bg-muted p-l text-body-m">
           {t(
             checkout
               ? "checkoutPending"
@@ -155,14 +156,14 @@ export const ReturnDateRequestCard = ({
         </p>
       ) : null}
       {request ? (
-        <div className="rounded-lg bg-muted p-3 text-sm" role="status">
+        <div className="corner-m bg-muted p-l text-body-m" role="status">
           <p className="font-medium">{tRequest(`status.${request.status}`)}</p>
-          <p className="mt-1">{requestedDateLabel}</p>
+          <p className="mt-xs">{requestedDateLabel}</p>
         </div>
       ) : null}
       {checkout ? (
         <>
-          <p className="text-sm">{formatMoney(extension.supplement, extension.currency)}</p>
+          <p className="text-body-m">{formatMoney(extension.supplement, extension.currency)}</p>
           {errorAlert}
           <Button
             disabled={busy}
@@ -189,10 +190,10 @@ export const ReturnDateRequestCard = ({
           </Button>
         </>
       ) : pending ? (
-        <p className="text-sm text-muted-foreground">{tRequest("pendingHelp")}</p>
+        <p className="text-body-m text-muted-foreground">{tRequest("pendingHelp")}</p>
       ) : eligible ? (
         <>
-          <p className="text-sm text-muted-foreground">{t("description")}</p>
+          <p className="text-body-m text-muted-foreground">{t("description")}</p>
           {!expanded ? (
             <Button
               variant="outline"
@@ -206,7 +207,7 @@ export const ReturnDateRequestCard = ({
             </Button>
           ) : (
             <form.AppForm>
-              <form.Form className="flex flex-col gap-4">
+              <form.Form className="flex flex-col gap-xl">
                 <form.AppField
                   name="endDate"
                   listeners={{
@@ -227,7 +228,7 @@ export const ReturnDateRequestCard = ({
                   )}
                 </form.AppField>
                 {preview ? (
-                  <div className="space-y-2 rounded-lg bg-muted p-4 text-sm" aria-live="polite">
+                  <div className="space-y-m corner-m bg-muted p-xl text-body-m" aria-live="polite">
                     {preview.value.mode === "manual" ? (
                       <p>{t(`reasons.${preview.value.reason}`)}</p>
                     ) : (
@@ -247,7 +248,7 @@ export const ReturnDateRequestCard = ({
                     )}
                   </div>
                 ) : null}
-                <div className="flex flex-col gap-2">
+                <div className="flex flex-col gap-m">
                   {errorAlert}
                   {preview ? (
                     <Button

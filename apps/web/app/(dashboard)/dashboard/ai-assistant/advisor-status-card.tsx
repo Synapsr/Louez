@@ -58,7 +58,7 @@ export const AdvisorStatusCard = ({
       <Button
         variant="secondary"
         size="sm"
-        className="max-sm:h-10 max-sm:px-2.5"
+        className="max-sm:h-10 max-sm:px-l"
         render={<a href={storefrontUrl} target="_blank" rel="noreferrer" />}
       >
         <ExternalLinkIcon className="size-4" aria-hidden />
@@ -67,7 +67,7 @@ export const AdvisorStatusCard = ({
       <Button
         variant="secondary"
         size="sm"
-        className="max-sm:h-10 max-sm:px-2.5"
+        className="max-sm:h-10 max-sm:px-l"
         render={<Link href="/dashboard/ai-assistant/conversations" />}
       >
         <ChatIcon className="size-4" aria-hidden />
@@ -81,37 +81,37 @@ export const AdvisorStatusCard = ({
     // column (and with the assistant panel open) the card is phone-narrow on
     // a wide screen, and the buttons beside the mascot ran under the switch.
     <Card className={cn("@container/status min-w-0", className)}>
-      <CardPanel className="divide-border/70 divide-y p-0">
-        <div className="space-y-3 p-4 sm:p-5">
-          <div className="flex items-center gap-3">
+      <CardPanel className="divide-border/70 divide-y p-zero">
+        <div className="space-y-l p-xl sm:p-xxl">
+          <div className="flex items-center gap-l">
             <AiMascot role="advisor" state={mascotState} size={44} />
-            <div className="min-w-0 flex-1 space-y-2" aria-live="polite">
+            <div className="min-w-0 flex-1 space-y-m" aria-live="polite">
               {status === "pending" ? (
-                <p className="text-sm">
+                <p className="text-body-m">
                   {t.rich("status.pending", {
-                    b: (chunks) => <span className="block font-semibold">{chunks}</span>,
+                    b: (chunks) => <span className="block font-heavy">{chunks}</span>,
                   })}
                 </p>
               ) : (
-                <div className="space-y-0.5">
-                  <p className="flex items-center gap-2 font-semibold">
+                <div className="space-y-xxs">
+                  <p className="flex items-center gap-m font-heavy">
                     <span
                       aria-hidden
                       className={cn(
-                        "size-2 shrink-0 rounded-full",
+                        "size-2 shrink-0 corner-full",
                         status === "live" ? "bg-success" : "bg-muted-foreground/50",
                       )}
                     />
                     {status === "live" ? t("status.online") : tChannels("status.values.paused")}
                   </p>
                   {status === "paused" && (
-                    <p className="text-muted-foreground text-sm">{t("status.paused")}</p>
+                    <p className="text-muted-foreground text-body-m">{t("status.paused")}</p>
                   )}
                 </div>
               )}
               {/* Beside the mascot when the card has room, right under the state line. */}
               {status === "live" && (
-                <div className="hidden flex-wrap gap-2 @sm/status:flex">{links}</div>
+                <div className="hidden flex-wrap gap-m @sm/status:flex">{links}</div>
               )}
             </div>
             {toggle}
@@ -120,7 +120,7 @@ export const AdvisorStatusCard = ({
               width under the state, and stack when a label would not fit its
               half (never cut). */}
           {status === "live" && (
-            <div className="flex flex-wrap gap-2 @sm/status:hidden [&>*]:min-w-fit [&>*]:flex-1">
+            <div className="flex flex-wrap gap-m @sm/status:hidden [&>*]:min-w-fit [&>*]:flex-1">
               {links}
             </div>
           )}
@@ -129,17 +129,21 @@ export const AdvisorStatusCard = ({
         {level && (
           <div
             role={creditsAlert ? "status" : undefined}
-            className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3.5 sm:px-5"
+            className={cn(
+              "flex flex-wrap items-center gap-x-l gap-y-m",
+              "px-xl py-xl",
+              "sm:px-xxl",
+            )}
           >
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-medium">{tNav("aiCredits")}</p>
-              <p className="text-muted-foreground text-sm">
+              <p className="text-body-m font-medium">{tNav("aiCredits")}</p>
+              <p className="text-muted-foreground text-body-m">
                 {balance?.totalCredits == null
                   ? tCredits("unlimited")
                   : tCredits.rich("page.balanceValue", {
                       count: Math.round(balance.totalCredits * 10) / 10,
                       value: (chunks) => (
-                        <span className="text-foreground font-semibold tabular-nums">{chunks}</span>
+                        <span className="text-foreground font-heavy tabular-nums">{chunks}</span>
                       ),
                     })}
               </p>
@@ -159,7 +163,7 @@ export const AdvisorStatusCard = ({
             ) : (
               <Link
                 href={CREDITS_PAGE}
-                className="text-primary-ink hover:text-primary focus-visible:ring-ring/50 inline-flex min-h-11 items-center gap-1 rounded-sm text-sm font-medium outline-none focus-visible:ring-[3px] sm:min-h-0"
+                className="text-primary-ink hover:text-primary focus-visible:ring-ring/50 inline-flex min-h-11 items-center gap-xs corner-s text-body-m font-medium outline-none focus-visible:ring-[3px] sm:min-h-0"
               >
                 {tCredits("manage")}
                 <ArrowRight aria-hidden className="size-3.5" />

@@ -26,7 +26,11 @@ import {
   CommandSeparator,
   CommandShortcut,
   DialogTitle,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
 } from "@louez/ui";
+import { Kbd, KbdGroup } from "@louez/ui/components/kbd";
 import {
   AnalyticsIcon,
   BotIcon,
@@ -564,7 +568,13 @@ export const DashboardCommandPalette = ({
                  the screen's: with the sidebar open on a laptop or the
                  assistant panel beside the page, its 256px squeezed the
                  breadcrumb down to « Accueil › ». The icon takes over. */
-              className="bg-background/70 text-muted-foreground hover:bg-background hover:text-foreground hidden h-9 min-w-48 justify-start gap-2 in-[.theme-lagon]:h-10 in-[.theme-lagon]:min-w-64 in-[.theme-lagon]:font-normal @4xl/header:flex"
+              className={cn(
+                // The label's wrapper fills the field, so the shortcut sits
+                // at its far end rather than right after the placeholder.
+                "hidden h-9 min-w-48 justify-start gap-m *:min-w-0 *:flex-1",
+                "bg-background/70 text-muted-foreground",
+                "hover:bg-background hover:text-foreground in-[.theme-lagon]:h-10 in-[.theme-lagon]:min-w-64 in-[.theme-lagon]:font-regular @4xl/header:flex",
+              )}
             />
           }
         >
@@ -572,9 +582,7 @@ export const DashboardCommandPalette = ({
           <span className="min-w-0 flex-1 truncate text-left">{t("commandPalette.trigger")}</span>
           {/* No keyboard on a touch screen, so no shortcut either. */}
           {hydrated && (
-            <kbd className="bg-muted text-muted-foreground rounded-md border px-1.5 py-0.5 font-mono text-[10px] font-medium pointer-coarse:hidden">
-              {commandPaletteShortcut.label}
-            </kbd>
+            <Kbd className="pointer-coarse:hidden">{commandPaletteShortcut.label}</Kbd>
           )}
           {/* Corner dot: the trigger already carries a label and the shortcut hint. */}
           <NewFeatureBadge
@@ -584,17 +592,30 @@ export const DashboardCommandPalette = ({
           />
         </CommandDialogTrigger>
 
-        <CommandDialogTrigger
-          aria-label={t("commandPalette.title")}
-          render={<Button type="button" variant="outline" size="icon" className="@4xl/header:hidden" />}
-        >
-          <Search className="size-4" />
-          <NewFeatureBadge
-            className="absolute -top-1 -right-1"
-            featureId={SEARCH_FEATURE_ID}
-            mode="dot"
-          />
-        </CommandDialogTrigger>
+        {/* A narrow header keeps only the magnifier: the tooltip says what
+            it opens and its shortcut. */}
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <CommandDialogTrigger
+                aria-label={t("commandPalette.title")}
+                render={
+                  <Button type="button" variant="outline" size="icon" className="@4xl/header:hidden" />
+                }
+              />
+            }
+          >
+            <Search className="size-4" />
+            <NewFeatureBadge
+              className="absolute -top-1 -right-1"
+              featureId={SEARCH_FEATURE_ID}
+              mode="dot"
+            />
+          </TooltipTrigger>
+          <TooltipContent shortcut={commandPaletteShortcut.label}>
+            {t("commandPalette.title")}
+          </TooltipContent>
+        </Tooltip>
 
         <CommandDialogPopup>
           <DialogTitle className="sr-only">{t("commandPalette.title")}</DialogTitle>
@@ -633,18 +654,18 @@ export const DashboardCommandPalette = ({
                             key={action.value}
                             value={action}
                             onClick={() => runAction(action)}
-                            className={cn("gap-2.5 py-2", action.description && "items-start")}
+                            className={cn("gap-l py-m", action.description && "items-start")}
                           >
                             <action.icon
                               className={cn(
                                 "text-muted-foreground size-4 shrink-0",
-                                action.description && "mt-0.5",
+                                action.description && "mt-xxs",
                               )}
                             />
                             {action.description ? (
                               <span className="min-w-0 flex-1">
                                 <span className="block truncate font-medium">{action.label}</span>
-                                <span className="text-muted-foreground line-clamp-2 block text-xs">
+                                <span className="text-muted-foreground line-clamp-2 block text-body-s">
                                   {action.description}
                                 </span>
                               </span>
@@ -666,29 +687,27 @@ export const DashboardCommandPalette = ({
               </CommandList>
             </CommandPanel>
             <CommandFooter className="hidden sm:flex pointer-coarse:hidden">
-              <div className="flex items-center gap-4">
-                <div className="flex items-center gap-2">
-                  <span className="flex items-center gap-1">
-                    <kbd className="bg-muted rounded border p-0.5">
-                      <ArrowUp className="size-3" />
-                    </kbd>
-                    <kbd className="bg-muted rounded border p-0.5">
-                      <ArrowDown className="size-3" />
-                    </kbd>
-                  </span>
+              <div className="flex items-center gap-xl">
+                <div className="flex items-center gap-m">
+                  <KbdGroup>
+                    <Kbd size="icon">
+                      <ArrowUp />
+                    </Kbd>
+                    <Kbd size="icon">
+                      <ArrowDown />
+                    </Kbd>
+                  </KbdGroup>
                   <span>{t("commandPalette.footer.navigate")}</span>
                 </div>
-                <div className="flex items-center gap-2">
-                  <kbd className="bg-muted rounded border p-0.5">
-                    <CornerDownLeft className="size-3" />
-                  </kbd>
+                <div className="flex items-center gap-m">
+                  <Kbd size="icon">
+                    <CornerDownLeft />
+                  </Kbd>
                   <span>{t("commandPalette.footer.open")}</span>
                 </div>
               </div>
-              <div className="flex items-center gap-2">
-                <kbd className="bg-muted rounded border px-1.5 py-0.5 font-mono text-[10px]">
-                  Esc
-                </kbd>
+              <div className="flex items-center gap-m">
+                <Kbd>Esc</Kbd>
                 <span>{t("commandPalette.footer.close")}</span>
               </div>
             </CommandFooter>

@@ -40,28 +40,28 @@ export function TopupHistory({ transactions }: TopupHistoryProps) {
       case "completed":
         return (
           <Badge variant="success">
-            <SuccessSolidIcon className="mr-1 h-3 w-3" />
+            <SuccessSolidIcon className="mr-xs h-3 w-3" />
             {t("status.completed")}
           </Badge>
         );
       case "pending":
         return (
           <Badge variant="pending">
-            <ClockSolidIcon className="mr-1 h-3 w-3" />
+            <ClockSolidIcon className="mr-xs h-3 w-3" />
             {t("status.pending")}
           </Badge>
         );
       case "failed":
         return (
           <Badge variant="failed">
-            <XCircleSolidIcon className="mr-1 h-3 w-3" />
+            <XCircleSolidIcon className="mr-xs h-3 w-3" />
             {t("status.failed")}
           </Badge>
         );
       case "refunded":
         return (
           <Badge variant="expired">
-            <RepeatSolidIcon className="mr-1 h-3 w-3" />
+            <RepeatSolidIcon className="mr-xs h-3 w-3" />
             {t("status.refunded")}
           </Badge>
         );
@@ -80,12 +80,12 @@ export function TopupHistory({ transactions }: TopupHistoryProps) {
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center gap-3">
-          <div className="p-2 rounded-lg bg-muted">
+        <div className="flex items-center gap-l">
+          <div className="p-m corner-m bg-muted">
             <History className="h-5 w-5 text-muted-foreground" />
           </div>
           <div>
-            <CardTitle className="text-lg">{t("title")}</CardTitle>
+            <CardTitle className="text-body-l">{t("title")}</CardTitle>
             <CardDescription>{t("description")}</CardDescription>
           </div>
         </div>
@@ -107,12 +107,12 @@ export function TopupHistory({ transactions }: TopupHistoryProps) {
               {transactions.map((transaction) => (
                 <TableRow key={transaction.id}>
                   <TableCell>
-                    <div className="text-sm">
+                    <div className="text-body-m">
                       {format(new Date(transaction.createdAt), "dd MMM yyyy", {
                         locale: dateLocale,
                       })}
                     </div>
-                    <div className="text-xs text-muted-foreground">
+                    <div className="text-body-s text-muted-foreground">
                       {formatStoreDate(
                         new Date(transaction.createdAt),
                         timezone,
@@ -127,7 +127,7 @@ export function TopupHistory({ transactions }: TopupHistoryProps) {
                   <TableCell className="text-right text-muted-foreground">
                     {formatPrice(transaction.unitPriceCents)}
                   </TableCell>
-                  <TableCell className="text-right font-semibold">
+                  <TableCell className="text-right font-heavy">
                     {formatPrice(transaction.totalAmountCents)}
                   </TableCell>
                   <TableCell className="text-center">
@@ -141,7 +141,7 @@ export function TopupHistory({ transactions }: TopupHistoryProps) {
 
         {/* Summary */}
         {completedTransactions.length > 0 && (
-          <div className="mt-4 flex items-center justify-end gap-6 text-sm">
+          <div className="mt-xl flex items-center justify-end gap-xxl text-body-m">
             <div className="text-muted-foreground">
               {t("totalPurchased")}:{" "}
               <span className="font-medium text-foreground">{totalSms} SMS</span>

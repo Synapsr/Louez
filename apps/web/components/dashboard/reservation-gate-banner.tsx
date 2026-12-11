@@ -39,7 +39,14 @@ export const ReservationGateBanner = async ({ storeId, role }: ReservationGateBa
   const t = await getTranslations("dashboard.reservationGate");
   const paused = banner.kind === "paused";
   return (
-    <Alert variant={paused ? "warning" : "info"} className="mb-4">
+    // A strip across the top of the page. Paused reservations are news the
+    // owner must hear at once; a notice waits its turn.
+    <Alert
+      layout="banner"
+      variant={paused ? "warning" : "info"}
+      role={paused ? "alert" : "status"}
+      className="mb-xl"
+    >
       {paused ? <TriangleAlertIcon /> : <InfoCircleIcon />}
       <AlertTitle>{paused ? t("pausedTitle") : t("noticeTitle")}</AlertTitle>
       <AlertDescription>

@@ -60,7 +60,7 @@ export const CustomerMoreActions = ({
               {tCommon("delete")}
             </DropdownMenuItem>
             {hasReservations && (
-              <p className="text-muted-foreground px-2 pt-0.5 pb-1.5 text-xs">
+              <p className="text-muted-foreground px-m pt-xxs pb-s text-body-s">
                 {tErrors("customerHasReservations")}
               </p>
             )}

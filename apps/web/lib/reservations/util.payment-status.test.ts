@@ -11,6 +11,7 @@ import {
   getRentalPaid,
   getReservationMoneyBadge,
   getReservationPaymentStatus,
+  hasLiveDepositAuthorization,
   hasRentalPaymentInProgress,
   isFailedRefundRow,
   isRefundRow,
@@ -316,6 +317,26 @@ describe("getReservationMoneyBadge", () => {
       getReservationMoneyBadge({ ...reading, status: "confirmed", rentalPaid: 171.5 }),
       "depositToCollect",
     );
+  });
+
+  test("a deposit hold the card carries leaves no deposit to collect", () => {
+    const paid = { ...reading, rentalPaid: 171.5, depositAuthorized: true };
+    assert.equal(getReservationMoneyBadge({ ...paid, status: "confirmed" }), "paid");
+    assert.equal(getReservationMoneyBadge({ ...paid, status: "ongoing" }), "paid");
+    assert.equal(
+      getReservationMoneyBadge({ ...paid, status: "ongoing", rentalPaid: 60 }),
+      "partial",
+    );
+    const now = new Date("2026-12-09T12:00:00Z");
+    const hold = { depositStatus: "authorized", depositAuthorizationExpiresAt: "2026-12-12" };
+    assert.equal(hasLiveDepositAuthorization(hold, now), true);
+    assert.equal(hasLiveDepositAuthorization({ depositStatus: "authorized" }, now), true);
+    // Expired: the deposit is to collect again.
+    assert.equal(
+      hasLiveDepositAuthorization({ ...hold, depositAuthorizationExpiresAt: "2026-09-20" }, now),
+      false,
+    );
+    assert.equal(hasLiveDepositAuthorization({ ...hold, depositStatus: "released" }, now), false);
   });
 
   test("a deposit collected before the items are back is simply held", () => {

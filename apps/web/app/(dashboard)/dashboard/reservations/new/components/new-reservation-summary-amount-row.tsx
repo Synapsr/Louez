@@ -34,14 +34,14 @@ export const AmountRow = ({
   <div
     className={cn(
       // One height for every row, with or without its action: an even beat.
-      "flex min-h-7 items-center gap-2",
-      tone === "saving" && "text-badge-success-foreground",
+      "flex min-h-7 items-center gap-m",
+      tone === "saving" && "text-reservation-confirmed-text",
     )}
   >
     <span
       className={cn(
         "min-w-0 flex-1",
-        strong ? "text-foreground font-semibold" : tone !== "saving" && "text-muted-foreground",
+        strong ? "text-foreground font-heavy" : tone !== "saving" && "text-muted-foreground",
       )}
     >
       {label}
@@ -50,7 +50,7 @@ export const AmountRow = ({
       className={cn(
         "tabular-nums",
         muted && "text-muted-foreground",
-        strong && "text-foreground font-semibold",
+        strong && "text-foreground font-heavy",
       )}
     >
       {children}

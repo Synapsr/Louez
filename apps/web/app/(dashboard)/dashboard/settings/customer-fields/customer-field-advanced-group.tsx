@@ -19,9 +19,13 @@ export const CustomerFieldAdvancedGroup = ({
   title,
   children,
 }: CustomerFieldAdvancedGroupProps) => (
-  <Collapsible render={<section />} className="py-6 first:pt-0 last:pb-0" data-slot="panel-group">
-    <h2 className="text-base font-semibold leading-6">
-      <CollapsibleTrigger className="group -my-1 flex w-full items-center justify-between gap-3 rounded-md py-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring">
+  <Collapsible
+    render={<section />}
+    className="py-xxl first:pt-zero last:pb-zero"
+    data-slot="panel-group"
+  >
+    <h2 className="text-body-l font-heavy">
+      <CollapsibleTrigger className="group -my-xs flex w-full items-center justify-between gap-l corner-s py-xs text-left outline-none focus-visible:ring-2 focus-visible:ring-ring">
         <span className="truncate">{title}</span>
         <ChevronDown
           aria-hidden
@@ -29,8 +33,11 @@ export const CustomerFieldAdvancedGroup = ({
         />
       </CollapsibleTrigger>
     </h2>
-    <CollapsiblePanel keepMounted className="-mx-1 -mb-1 px-1 pb-1 motion-reduce:transition-none">
-      <div className="flex flex-col gap-4 pt-4">{children}</div>
+    <CollapsiblePanel
+      keepMounted
+      className="-mx-xs -mb-xs px-xs pb-xs motion-reduce:transition-none"
+    >
+      <div className="flex flex-col gap-xl pt-xl">{children}</div>
     </CollapsiblePanel>
   </Collapsible>
 );

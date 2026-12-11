@@ -4,8 +4,7 @@ import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
-import { Button } from "@louez/ui";
-import { cn } from "@louez/utils";
+import { Alert, AlertAction, AlertDescription, Button } from "@louez/ui";
 
 import { AiMascot } from "@/components/dashboard/ai-mascot/ai-mascot";
 import { useInstanceConfig } from "@/components/instance-provider";
@@ -25,8 +24,8 @@ interface ChatErrorBannerProps {
 
 /**
  * The chat's error strip, shared by the modal and the full-page chat so both
- * surfaces answer a failed request with exactly the same voice: destructive
- * red for real failures, a neutral muted strip when the merchant hit a limit.
+ * surfaces answer a failed request with exactly the same voice: an error
+ * alert for real failures, a neutral one when the merchant hit a limit.
  * The upgrade button only answers a plan's limit, and only when a plan above
  * exists: sending too fast is not a reason to buy one. The mascot carries the
  * mood (`oops`, `tired`), with no word of its own.
@@ -45,28 +44,23 @@ export const ChatErrorBanner = ({
   const offersUpgrade = isLimit && limitKind !== "minute" && canUpgrade && billingEnabled;
 
   return (
-    <div
-      role="alert"
-      className={cn(
-        "flex items-center gap-2.5 rounded-xl border px-3 py-2 text-xs",
-        isLimit
-          ? "bg-muted/50 text-foreground"
-          : "border-destructive/20 bg-destructive/5 text-destructive",
-        className,
-      )}
-    >
-      <AiMascot state={isLimit ? "tired" : "oops"} size={24} />
-      <span className="flex-1 text-pretty">{message}</span>
+    <Alert variant={isLimit ? "default" : "error"} className={className}>
+      {/* The mascot is not an svg glyph, so it rides in the description row. */}
+      <AlertDescription className="flex-row items-center">
+        <AiMascot state={isLimit ? "tired" : "oops"} size={24} />
+        <span className="flex-1 text-pretty">{message}</span>
+      </AlertDescription>
       {offersUpgrade && (
-        <Button
-          size="xs"
-          className="shrink-0"
-          render={<Link href="/dashboard/settings/subscription" onClick={onUpgradeNavigate} />}
-        >
-          {t("limits.upgrade")}
-          <ArrowRight data-slot="icon" />
-        </Button>
+        <AlertAction>
+          <Button
+            size="xs"
+            render={<Link href="/dashboard/settings/subscription" onClick={onUpgradeNavigate} />}
+          >
+            {t("limits.upgrade")}
+            <ArrowRight data-slot="icon" />
+          </Button>
+        </AlertAction>
       )}
-    </div>
+    </Alert>
   );
 };

@@ -243,7 +243,7 @@ export const SettingsNav = ({
         >
           <CommandInput
             className={cn(
-              "bg-muted border-transparent shadow-none has-focus-visible:border-ring has-focus-visible:shadow-[0_0_0_4px_var(--color-accent)]! has-focus-visible:ring-0",
+              "bg-muted border-transparent shadow-none has-focus-visible:border-ring has-focus-visible:ring-2! has-focus-visible:ring-ring",
             )}
             aria-label={t("search.label")}
             // The results list only shows while a query is typed; a combobox
@@ -256,7 +256,11 @@ export const SettingsNav = ({
           />
 
           {hasSearch && (
-            <CommandPanel className="mx-0 mt-1 rounded-xl border-b [clip-path:none] not-has-[+[data-slot=command-footer]]:mb-0 not-has-[+[data-slot=command-footer]]:rounded-b-xl not-has-[+[data-slot=command-footer]]:[clip-path:none]">
+            <CommandPanel className={cn(
+              "[clip-path:none]",
+              "mx-zero mt-xs corner-l edge-b-s",
+              "not-has-[+[data-slot=command-footer]]:mb-zero not-has-[+[data-slot=command-footer]]:corner-b-l not-has-[+[data-slot=command-footer]]:[clip-path:none]",
+            )}>
               <CommandEmpty>{t("search.noResults")}</CommandEmpty>
               <CommandList className="max-h-[calc(100dvh-17rem)]">
                 {(group: SettingsSearchGroup, groupIndex: number) => (
@@ -268,16 +272,16 @@ export const SettingsNav = ({
                           <CommandItem
                             key={item.id}
                             value={item}
-                            className="items-start gap-2.5 py-2"
+                            className="items-start gap-l py-m"
                             onClick={() => navigateToSearchMatch(item)}
                           >
-                            <item.icon className="text-muted-foreground mt-0.5 size-4 shrink-0" />
+                            <item.icon className="text-muted-foreground mt-xxs size-4 shrink-0" />
                             <span className="min-w-0">
-                              <span className="flex items-center gap-1.5 font-medium">
+                              <span className="flex items-center gap-s font-medium">
                                 <span className="truncate">{item.label}</span>
                                 <OtherSpaceIcon href={item.href} />
                               </span>
-                              <span className="text-muted-foreground line-clamp-2 block text-xs">
+                              <span className="text-muted-foreground line-clamp-2 block text-body-s">
                                 {item.description}
                               </span>
                             </span>
@@ -296,7 +300,7 @@ export const SettingsNav = ({
         {!hasSearch && (
           <>
             {mobileList && (
-              <nav className="mt-5 space-y-6 lg:hidden" aria-label={t("label")}>
+              <nav className="mt-xxl space-y-xxl lg:hidden" aria-label={t("label")}>
                 {navigationGroups
                   .filter(({ items }) => items.length > 0)
                   .map(({ group, items }) => {
@@ -306,19 +310,30 @@ export const SettingsNav = ({
                       <section key={group} aria-labelledby={`settings-mobile-group-${group}`}>
                         <h2
                           id={`settings-mobile-group-${group}`}
-                          className="text-foreground mb-2 flex items-center gap-2 px-1 text-[13px] font-medium"
+                          className={cn(
+                            "flex items-center gap-m",
+                            "mb-m px-xs",
+                            "text-body-m font-medium",
+                            "text-foreground",
+                          )}
                         >
                           <GroupIcon aria-hidden className="text-muted-foreground size-4.5 shrink-0" />
                           {t(`groups.${group}`)}
                         </h2>
-                        <ul className="bg-card divide-border/70 overflow-hidden rounded-2xl border divide-y">
+                        <ul className="bg-card divide-border/70 overflow-hidden corner-xl edge-s divide-y">
                           {items.map((item) => (
                             <li key={item.id}>
                               <Link
                                 {...linkProps(item.href)}
-                                className="ease-lagon hover:bg-well active:bg-well-hover flex min-h-12 items-center gap-3 px-4 py-2.5 text-[15px] font-medium transition-colors duration-150"
+                                className={cn(
+                                  "flex min-h-12 items-center gap-l",
+                                  "px-xl py-l",
+                                  "text-body-m font-medium",
+                                  "ease-lagon transition-colors duration-150",
+                                  "hover:bg-muted active:bg-well-hover",
+                                )}
                               >
-                                <span className="flex min-w-0 flex-1 items-center gap-1.5">
+                                <span className="flex min-w-0 flex-1 items-center gap-s">
                                   <span className="truncate">
                                     {getMessageText(messages, item.labelPath)}
                                   </span>
@@ -340,10 +355,14 @@ export const SettingsNav = ({
             )}
 
             <nav
-              className="-mx-1 mt-5 hidden min-h-0 overscroll-contain px-1 pb-2 [scrollbar-width:thin] lg:block lg:overflow-y-auto"
+              className={cn(
+                "hidden min-h-0 overscroll-contain [scrollbar-width:thin]",
+                "-mx-xs mt-xxl px-xs pb-m",
+                "lg:block lg:overflow-y-auto",
+              )}
               aria-label={t("label")}
             >
-              <div className="space-y-5">
+              <div className="space-y-xxl">
                 {navigationGroups.map(({ group, items }) => {
                   const GroupIcon = GROUP_ICONS[group];
                   const groupActive = items.some((item) => isActive(item.href));
@@ -352,7 +371,12 @@ export const SettingsNav = ({
                     <section key={group} aria-labelledby={`settings-group-${group}`}>
                       <h2
                         id={`settings-group-${group}`}
-                        className="text-foreground mb-1 flex items-center gap-2 px-3 text-[13px] font-medium"
+                        className={cn(
+                          "flex items-center gap-m",
+                          "mb-xs px-l",
+                          "text-body-m font-medium",
+                          "text-foreground",
+                        )}
                       >
                         {/* The category holding the current page draws its
                             icon in Outremer, like the main nav's current row. */}
@@ -365,7 +389,7 @@ export const SettingsNav = ({
                         />
                         {t(`groups.${group}`)}
                       </h2>
-                      <div className="space-y-0.5">
+                      <div className="space-y-xxs">
                         {items.map((item) => {
                           const active = isActive(item.href);
 
@@ -378,16 +402,19 @@ export const SettingsNav = ({
                                  label (12px + an 18px icon + 8px). The current
                                  page: a stone pill, its label in Outremer. */
                               className={cn(
-                                "ease-lagon flex h-9 items-center rounded-full pr-3 pl-9.5 text-sm transition-colors duration-150",
+                                "flex h-9 items-center",
+                                "corner-full pr-l pl-[calc(var(--space-xxl)*5/3)]",
+                                "text-body-m",
+                                "ease-lagon transition-colors duration-150",
                                 active
                                   ? "bg-accent text-primary-ink font-medium"
-                                  : "text-muted-foreground hover:bg-accent hover:text-foreground font-[450]",
+                                  : "text-muted-foreground hover:bg-accent hover:text-foreground font-medium",
                               )}
                             >
                               <span className="min-w-0 truncate">
                                 {getMessageText(messages, item.labelPath)}
                               </span>
-                              <OtherSpaceIcon href={item.href} className="ml-1.5" />
+                              <OtherSpaceIcon href={item.href} className="ml-s" />
                               {isUnfinished(item.id) && <SettingsNavUnfinishedMarker />}
                             </Link>
                           );

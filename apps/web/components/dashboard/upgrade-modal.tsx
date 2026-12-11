@@ -20,13 +20,14 @@ import {
   DialogPopup,
   DialogHeader,
   DialogPanel,
-  DialogIcon,
   DialogTitle,
   DialogDescription,
   DialogFooter,
 } from "@louez/ui";
 import { Button } from "@louez/ui";
 import { Badge } from "@louez/ui";
+import { Alert, AlertDescription, AlertTitle } from "@louez/ui";
+import { IconTile } from "@louez/ui/components/icon-tile";
 import { cn } from "@louez/utils";
 
 export type LimitType = "products" | "reservations" | "customers" | "sms";
@@ -76,10 +77,9 @@ export function UpgradeModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogPopup className="sm:max-w-md overflow-hidden p-0">
-        {/* The site's green sky (money, plans), fading into the body. */}
-        <DialogHeader sky="green">
-          <DialogIcon tone="primary">{isOverLimit ? <TrendingUp /> : <Icon />}</DialogIcon>
+      <DialogPopup className="sm:max-w-md overflow-hidden p-zero">
+        {/* Ambre, the sky of money and plans, as a hero. */}
+        <DialogHeader sky="ambre" layout="hero" heroKey={isOverLimit ? <TrendingUp /> : <Icon />}>
           <DialogTitle>
             {isOverLimit
               ? t(`${limitType}.overLimitTitle`)
@@ -102,45 +102,35 @@ export function UpgradeModal({
         <DialogPanel>
           {/* Success message */}
           {isOverLimit && (
-            <div className="mb-6 rounded-lg bg-success/5 border border-success/30 p-4">
-              <div className="flex gap-3">
-                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-success/10 flex-shrink-0">
-                  <Sparkles className="h-4 w-4 text-success" />
-                </div>
-                <div>
-                  <p className="font-medium text-success-ink">
-                    {t(`${limitType}.successMessage`)}
-                  </p>
-                  <p className="text-sm text-muted-foreground mt-1">
-                    {t(`${limitType}.successSubtext`)}
-                  </p>
-                </div>
-              </div>
-            </div>
+            <Alert variant="success" role={undefined} className="mb-xxl">
+              <Sparkles />
+              <AlertTitle>{t(`${limitType}.successMessage`)}</AlertTitle>
+              <AlertDescription>{t(`${limitType}.successSubtext`)}</AlertDescription>
+            </Alert>
           )}
 
           {/* Upgrade CTA card */}
-          <div className="rounded-lg border bg-card p-4">
-            <div className="flex items-center gap-3 mb-3">
-              <Badge variant="progress" className="border-0 gap-1">
+          <div className="corner-m edge-s bg-card p-xl">
+            <div className="flex items-center gap-l mb-l">
+              <Badge variant="progress" className="edge-none gap-xs">
                 <StarSolidIcon className="h-3 w-3" />
                 {targetPlanName}
               </Badge>
               <Badge variant="success">{t("earlyBird")}</Badge>
             </div>
 
-            <p className="text-sm text-muted-foreground mb-4">
+            <p className="text-body-m text-muted-foreground mb-xl">
               {t(`${limitType}.upgradeDescription`, { plan: targetPlanName })}
             </p>
 
             {/* Key benefits */}
-            <ul className="space-y-2 mb-4">
+            <ul className="space-y-m mb-xl">
               {[
                 t(`${limitType}.benefit1`, { plan: targetPlanName }),
                 t(`${limitType}.benefit2`),
                 t(`${limitType}.benefit3`),
               ].map((benefit, i) => (
-                <li key={i} className="flex items-center gap-2 text-sm">
+                <li key={i} className="flex items-center gap-m text-body-m">
                   <Check className="h-4 w-4 text-primary flex-shrink-0" />
                   <span>{benefit}</span>
                 </li>
@@ -158,7 +148,7 @@ export function UpgradeModal({
           >
             {t("maybeLater")}
           </Button>
-          <Button onClick={handleUpgrade} disabled={isNavigating} className="gap-2" size="xl">
+          <Button onClick={handleUpgrade} disabled={isNavigating} className="gap-m" size="xl">
             {isNavigating ? (
               t("loading")
             ) : (
@@ -205,17 +195,17 @@ export function BlurOverlay({
         className,
       )}
     >
-      <div className="text-center px-4 py-6 max-w-sm">
-        <div className="flex justify-center mb-4">
-          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted">
-            <Icon className="h-6 w-6 text-foreground" />
-          </div>
+      <div className="text-center px-xl py-xxl max-w-sm">
+        <div className="flex justify-center mb-xl">
+          <IconTile size="xl" shape="round">
+            <Icon className="size-6" />
+          </IconTile>
         </div>
-        <h3 className="font-semibold text-lg mb-2">{t(`${limitType}.blurTitle`)}</h3>
-        <p className="text-sm text-muted-foreground mb-4">
+        <h3 className="font-heavy text-body-l mb-m">{t(`${limitType}.blurTitle`)}</h3>
+        <p className="text-body-m text-muted-foreground mb-xl">
           {t(`${limitType}.blurDescription`, { plan: targetPlan })}
         </p>
-        <Button onClick={onUpgradeClick} className="gap-2">
+        <Button onClick={onUpgradeClick} className="gap-m">
           <Zap className="h-4 w-4" />
           {t("unlock", { plan: targetPlan })}
         </Button>
@@ -254,17 +244,17 @@ export function LimitBanner({
   return (
     <div
       className={cn(
-        "rounded-lg border p-4",
+        "corner-m edge-s p-xl",
         // Near the limit is information (stone); at the limit, a warning.
         isAtLimit ? "bg-warning/5 border-warning/30" : "bg-card border-border",
         className,
       )}
     >
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
+      <div className="flex items-center justify-between gap-xl">
+        <div className="flex items-center gap-l">
           <div
             className={cn(
-              "flex h-10 w-10 items-center justify-center rounded-full flex-shrink-0",
+              "flex h-10 w-10 items-center justify-center corner-full flex-shrink-0",
               isAtLimit ? "bg-warning/10" : "bg-muted",
             )}
           >
@@ -274,7 +264,7 @@ export function LimitBanner({
             <p className="font-medium">
               {isAtLimit ? t(`${limitType}.bannerAtLimit`) : t(`${limitType}.bannerNearLimit`)}
             </p>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-body-m text-muted-foreground">
               {t("usage", { current, limit, percent: percentUsed })}
             </p>
           </div>
@@ -282,7 +272,7 @@ export function LimitBanner({
         <Button
           onClick={onUpgradeClick}
           variant={isAtLimit ? "default" : "outline"}
-          className="flex-shrink-0 gap-1"
+          className="flex-shrink-0 gap-xs"
         >
           <Zap className="h-3.5 w-3.5" />
           {t("upgrade")}
@@ -290,10 +280,10 @@ export function LimitBanner({
       </div>
 
       {/* Progress bar */}
-      <div className="mt-3 h-2 rounded-full bg-muted overflow-hidden">
+      <div className="mt-l h-2 corner-full bg-muted overflow-hidden">
         <div
           className={cn(
-            "h-full rounded-full transition-all",
+            "h-full corner-full transition-all",
             isAtLimit ? "bg-warning" : "bg-foreground",
           )}
           style={{ width: `${percentUsed}%` }}

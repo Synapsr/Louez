@@ -6,6 +6,10 @@ import type React from "react";
 import { createContext, useContext, useEffect, useState } from "react";
 
 import { cn } from "@louez/utils";
+import {
+  MODAL_DISMISS_ATTRIBUTE,
+  MODAL_FOOTER_DISMISS_START,
+} from "@louez/ui/lib/modal-footer";
 
 import { Button } from "./button";
 import { ScrollArea } from "./scroll-area";
@@ -48,7 +52,10 @@ function DrawerTrigger(props: DrawerPrimitive.Trigger.Props) {
 }
 
 function DrawerClose(props: DrawerPrimitive.Close.Props) {
-  return <DrawerPrimitive.Close data-slot="drawer-close" {...props} />;
+  // `data-dismiss` reaches the rendered button: the footer puts it at its start.
+  return (
+    <DrawerPrimitive.Close data-slot="drawer-close" {...MODAL_DISMISS_ATTRIBUTE} {...props} />
+  );
 }
 
 function DrawerBackdrop({ className, ...props }: DrawerPrimitive.Backdrop.Props) {
@@ -88,8 +95,8 @@ function DrawerViewport({
       <DrawerPrimitive.Viewport
         className={cn(
           "fixed inset-x-0 top-(--drawer-visual-viewport-top,0px) bottom-auto z-50 h-(--drawer-visual-viewport-height,100dvh) touch-none [--bleed:--spacing(12)] [--inset:--spacing(0)]",
-          position === "bottom" && "grid grid-rows-[1fr_auto] pt-12",
-          position === "top" && "grid grid-rows-[auto_1fr] pb-12",
+          position === "bottom" && "grid grid-rows-[1fr_auto] pt-[calc(var(--space-xxl)*2)]",
+          position === "top" && "grid grid-rows-[auto_1fr] pb-[calc(var(--space-xxl)*2)]",
           position === "left" && "flex justify-start",
           position === "right" && "flex justify-end",
           variant === "inset" && "px-(--inset) sm:[--inset:--spacing(4)]",
@@ -214,7 +221,7 @@ function DrawerPopup({
       <DrawerViewport position={position} variant={variant}>
         <DrawerPrimitive.Popup
           className={cn(
-            "relative flex max-h-full min-h-0 w-full min-w-0 flex-col bg-popover text-popover-foreground shadow-lg/5 outline-none transition-[transform,box-shadow,height,background-color] duration-450 ease-[cubic-bezier(0.32,0.72,0,1)] will-change-transform [--inset:--spacing(0)] before:pointer-events-none before:absolute before:inset-0 before:shadow-[0_1px_--theme(--color-black/4%)] after:pointer-events-none after:absolute after:bg-popover data-swiping:select-none data-ending-style:shadow-transparent data-starting-style:shadow-transparent data-ending-style:duration-[calc(var(--drawer-swipe-strength)*400ms)] dark:before:shadow-[0_-1px_--theme(--color-white/6%)]",
+            "relative flex max-h-full min-h-0 w-full min-w-0 flex-col bg-card text-foreground shadow-lg/5 outline-none transition-[transform,box-shadow,height,background-color] duration-450 ease-[cubic-bezier(0.32,0.72,0,1)] will-change-transform [--inset:--spacing(0)] before:pointer-events-none before:absolute before:inset-0 before:shadow-[0_1px_--theme(--color-black/4%)] after:pointer-events-none after:absolute after:bg-card data-swiping:select-none data-ending-style:shadow-transparent data-starting-style:shadow-transparent data-ending-style:duration-[calc(var(--drawer-swipe-strength)*400ms)] dark:before:shadow-[0_-1px_--theme(--color-white/6%)]",
             "touch-none max-sm:in-data-virtual-keyboard-open:!block max-sm:in-data-virtual-keyboard-open:overflow-y-auto max-sm:in-data-virtual-keyboard-open:overscroll-none max-sm:in-data-virtual-keyboard-open:touch-pan-y max-sm:in-data-virtual-keyboard-open:[&>form]:!contents",
             // Once the popup is its own scroll container, the overscroll bleed
             // strip (`after:top-full`) resolves against the *visible* height
@@ -222,19 +229,19 @@ function DrawerPopup({
             // whatever you scroll past. No swipe happens while typing anyway.
             "max-sm:in-data-virtual-keyboard-open:after:hidden max-sm:in-data-virtual-keyboard-open:before:hidden",
             position === "bottom" &&
-              "row-start-2 border-t data-ending-style:transform-[translateY(calc(100%+env(safe-area-inset-bottom,0px)+var(--inset)))] data-starting-style:transform-[translateY(calc(100%+env(safe-area-inset-bottom,0px)+var(--inset)))] transform-[translateY(var(--drawer-swipe-movement-y))] after:inset-x-0 after:top-full after:h-(--bleed)",
+              "row-start-2 edge-t-s data-ending-style:transform-[translateY(calc(100%+env(safe-area-inset-bottom,0px)+var(--inset)))] data-starting-style:transform-[translateY(calc(100%+env(safe-area-inset-bottom,0px)+var(--inset)))] transform-[translateY(var(--drawer-swipe-movement-y))] after:inset-x-0 after:top-full after:h-(--bleed)",
             position === "top" &&
-              "border-b data-ending-style:transform-[translateY(calc(-100%-var(--inset)))] data-starting-style:transform-[translateY(calc(-100%-var(--inset)))] transform-[translateY(var(--drawer-swipe-movement-y))] after:inset-x-0 after:bottom-full after:h-(--bleed)",
+              "edge-b-s data-ending-style:transform-[translateY(calc(-100%-var(--inset)))] data-starting-style:transform-[translateY(calc(-100%-var(--inset)))] transform-[translateY(var(--drawer-swipe-movement-y))] after:inset-x-0 after:bottom-full after:h-(--bleed)",
             position === "left" &&
-              "w-[calc(100%-(--spacing(12)))] max-w-md border-e data-ending-style:transform-[translateX(calc(-100%-var(--inset)))] data-starting-style:transform-[translateX(calc(-100%-var(--inset)))] transform-[translateX(var(--drawer-swipe-movement-x))] after:inset-y-0 after:end-full after:w-(--bleed)",
+              "w-[calc(100%-(--spacing(12)))] max-w-md edge-e-s data-ending-style:transform-[translateX(calc(-100%-var(--inset)))] data-starting-style:transform-[translateX(calc(-100%-var(--inset)))] transform-[translateX(var(--drawer-swipe-movement-x))] after:inset-y-0 after:end-full after:w-(--bleed)",
             position === "right" &&
-              "col-start-2 w-[calc(100%-(--spacing(12)))] max-w-md border-s data-ending-style:transform-[translateX(calc(100%+var(--inset)))] data-starting-style:transform-[translateX(calc(100%+var(--inset)))] transform-[translateX(var(--drawer-swipe-movement-x))] after:inset-y-0 after:start-full after:w-(--bleed)",
+              "col-start-2 w-[calc(100%-(--spacing(12)))] max-w-md edge-s-s data-ending-style:transform-[translateX(calc(100%+var(--inset)))] data-starting-style:transform-[translateX(calc(100%+var(--inset)))] transform-[translateX(var(--drawer-swipe-movement-x))] after:inset-y-0 after:start-full after:w-(--bleed)",
             variant !== "straight" &&
               cn(
-                position === "bottom" && "rounded-t-2xl in-[.theme-lagon]:rounded-t-[20px]",
-                position === "top" && "rounded-b-2xl in-[.theme-lagon]:rounded-b-[20px]",
-                position === "left" && "rounded-e-2xl in-[.theme-lagon]:rounded-e-[20px]",
-                position === "right" && "rounded-s-2xl in-[.theme-lagon]:rounded-s-[20px]",
+                position === "bottom" && "corner-t-xl in-[.theme-lagon]:corner-t-xl",
+                position === "top" && "corner-b-xl in-[.theme-lagon]:corner-b-xl",
+                position === "left" && "corner-e-xl in-[.theme-lagon]:corner-e-xl",
+                position === "right" && "corner-s-xl in-[.theme-lagon]:corner-s-xl",
               ),
             // Back office: a sheet's panel is 20px and flat (no inner highlight).
             "in-[.theme-lagon]:before:hidden",
@@ -249,7 +256,7 @@ function DrawerPopup({
               // The viewport's gap has to travel with the exit transform, or
               // the popup stops a gap's width short of the edge and the last
               // sliver of it snaps away instead of sliding out.
-              "before:hidden sm:rounded-2xl sm:border sm:[--inset:--spacing(4)] sm:after:bg-transparent sm:before:rounded-[calc(var(--radius-2xl)-1px)] in-[.theme-lagon]:sm:rounded-[20px] in-[.theme-lagon]:sm:border-transparent in-[.theme-lagon]:sm:shadow-overlay",
+              "before:hidden sm:corner-xl sm:edge-s sm:[--inset:--spacing(4)] sm:after:bg-transparent sm:before:rounded-[calc(var(--radius-2xl)-1px)] in-[.theme-lagon]:sm:corner-xl in-[.theme-lagon]:sm:border-transparent in-[.theme-lagon]:sm:shadow-overlay",
             className,
           )}
           data-slot="drawer-popup"
@@ -267,7 +274,16 @@ function DrawerPopup({
           {position === "bottom" && showHandle && (
             <div
               aria-hidden
-              className="pointer-events-none sticky top-2 z-10 mx-auto mt-2 -mb-3 h-1 w-9 shrink-0 rounded-full bg-muted-foreground/25 transition-colors in-data-swiping:bg-muted-foreground/40"
+              className={cn(
+                "sticky top-2 z-10 h-1 w-9 shrink-0",
+                "mx-auto mt-m -mb-l corner-full",
+                "pointer-events-none bg-muted-foreground/25 transition-colors",
+                "in-data-swiping:bg-muted-foreground/40",
+                // On a dialog's hero sky, grey vanishes: the handle turns white,
+                // also when the header sits inside a wrapper such as a form.
+                "[&:has(~[data-slot=dialog-header][data-layout=hero])]:bg-white/64",
+                "[&:has(~*_[data-slot=dialog-header][data-layout=hero])]:bg-white/64",
+              )}
               data-slot="drawer-handle"
             />
           )}
@@ -300,7 +316,7 @@ function DrawerHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       className={cn(
-        "flex cursor-default flex-col gap-2 p-6 in-[[data-slot=drawer-popup]:has([data-slot=drawer-panel])]:pb-3 max-sm:pb-4",
+        "flex cursor-default flex-col gap-m p-xxl in-[[data-slot=drawer-popup]:has([data-slot=drawer-panel])]:pb-l max-sm:pb-xl",
         className,
       )}
       data-slot="drawer-header"
@@ -319,25 +335,26 @@ function DrawerFooter({
   return (
     <div
       className={cn(
-        "flex flex-col-reverse gap-2 px-4 sm:flex-row sm:justify-end sm:px-6",
+        "flex flex-col-reverse gap-m px-xl sm:flex-row sm:justify-end sm:px-xxl",
+        MODAL_FOOTER_DISMISS_START,
         // Mobile actions read as a native bottom sheet: full-width stacked
         // buttons on the same inset as the header, ending just above the home
         // indicator instead of a safe area stacked on top of a padding.
-        "max-sm:gap-1 max-sm:px-6 max-sm:pt-4 max-sm:pb-[max(calc(env(safe-area-inset-bottom,0px)+--spacing(2)),--spacing(6))]",
+        "max-sm:gap-xs max-sm:px-xxl max-sm:pt-xl max-sm:pb-[max(calc(env(safe-area-inset-bottom,0px)+--spacing(2)),--spacing(6))]",
         // Scrolling above the keyboard, the safe area is covered anyway — a
         // plain padding keeps the end of the scroll from feeling hollow.
-        "max-sm:in-data-virtual-keyboard-open:pb-4!",
-        "max-sm:**:data-[slot=button]:h-12 max-sm:**:data-[slot=button]:w-full max-sm:**:data-[slot=button]:rounded-xl in-[.theme-lagon]:max-sm:**:data-[slot=button]:rounded-full",
-        "max-sm:**:data-[slot=button]:text-sm max-sm:**:data-[slot=button]:font-semibold",
+        "max-sm:in-data-virtual-keyboard-open:pb-xl!",
+        "max-sm:**:data-[slot=button]:h-12 max-sm:**:data-[slot=button]:w-full max-sm:**:data-[slot=button]:corner-l in-[.theme-lagon]:max-sm:**:data-[slot=button]:corner-full",
+        "max-sm:**:data-[slot=button]:text-body-m max-sm:**:data-[slot=button]:font-heavy",
         variant === "default" &&
           // The toolbar band is a desktop affordance; on the phone the actions
-          // sit directly on the sheet surface, as native sheets do. The
-          // `border-t` class stays as the marker the panel spacing keys on.
-          "border-t bg-muted/72 pt-3 pb-[calc(env(safe-area-inset-bottom,0px)+--spacing(3))] max-sm:border-t-0 max-sm:bg-transparent sm:pt-4 sm:pb-[calc(env(safe-area-inset-bottom,0px)+--spacing(4))]",
+          // sit directly on the sheet surface, as native sheets do.
+          "edge-t-s bg-muted/72 pt-l pb-[calc(env(safe-area-inset-bottom,0px)+--spacing(3))] max-sm:edge-t-none max-sm:bg-transparent sm:pt-xl sm:pb-[calc(env(safe-area-inset-bottom,0px)+--spacing(4))]",
         variant === "bare" &&
-          "in-[[data-slot=drawer-popup]:has([data-slot=drawer-panel])]:pt-3 pt-3 pb-[calc(env(safe-area-inset-bottom,0px)+--spacing(4))] sm:pt-4 sm:pb-[calc(env(safe-area-inset-bottom,0px)+--spacing(6))]",
+          "in-[[data-slot=drawer-popup]:has([data-slot=drawer-panel])]:pt-l pt-l pb-[calc(env(safe-area-inset-bottom,0px)+--spacing(4))] sm:pt-xl sm:pb-[calc(env(safe-area-inset-bottom,0px)+--spacing(6))]",
         className,
       )}
+      data-band={variant === "default" || undefined}
       data-slot="drawer-footer"
       {...props}
     />
@@ -347,7 +364,7 @@ function DrawerFooter({
 function DrawerTitle({ className, ...props }: DrawerPrimitive.Title.Props) {
   return (
     <DrawerPrimitive.Title
-      className={cn("font-heading text-xl leading-none font-semibold", className)}
+      className={cn("text-body-xl leading-none font-heavy", className)}
       data-slot="drawer-title"
       {...props}
     />
@@ -357,7 +374,7 @@ function DrawerTitle({ className, ...props }: DrawerPrimitive.Title.Props) {
 function DrawerDescription({ className, ...props }: DrawerPrimitive.Description.Props) {
   return (
     <DrawerPrimitive.Description
-      className={cn("text-muted-foreground text-sm", className)}
+      className={cn("text-muted-foreground text-body-m", className)}
       data-slot="drawer-description"
       {...props}
     />
@@ -380,10 +397,12 @@ function DrawerPanel({
     >
       <div
         className={cn(
-          "p-6 in-[[data-slot=drawer-popup]:has([data-slot=drawer-header])]:pt-1 in-[[data-slot=drawer-popup]:has([data-slot=drawer-footer]:not(.border-t))]:pb-1",
-          // On the phone every footer is bandless, so the bare spacing applies
-          // even when the `border-t` marker is present for larger screens.
-          "max-sm:in-[[data-slot=drawer-popup]:has([data-slot=drawer-footer])]:pb-1",
+          "p-xxl in-[[data-slot=drawer-popup]:has([data-slot=drawer-header])]:pt-xs",
+          // 24px above the footer: the full padding over a band, 8px over
+          // bare actions, whose own top padding makes up the rest. On the
+          // phone every footer is bandless, `data-band` or not.
+          "in-[[data-slot=drawer-popup]:has([data-slot=drawer-footer]:not([data-band]))]:pb-m",
+          "max-sm:in-[[data-slot=drawer-popup]:has([data-slot=drawer-footer])]:pb-m",
           className,
         )}
         data-slot="drawer-panel"

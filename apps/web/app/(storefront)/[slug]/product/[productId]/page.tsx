@@ -194,7 +194,7 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
               information={<ProductRentalInformation store={store} />}
             />
           ) : (
-            <div className="flex flex-col gap-6 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+            <div className="flex flex-col gap-xxl lg:col-start-2 lg:row-span-2 lg:row-start-1">
               {summary}
               <EmptyState
                 icon={<PackageIcon />}
@@ -211,7 +211,10 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
           )
         }
         relatedProducts={
-          <RelatedProducts products={relatedProducts} className="min-w-0 border-t pt-8 sm:pt-10" />
+          <RelatedProducts
+            products={relatedProducts}
+            className="min-w-0 edge-t-s pt-[calc(var(--space-xxl)*4/3)] sm:pt-[calc(var(--space-xxl)*5/3)]"
+          />
         }
       />
     </>

@@ -124,14 +124,15 @@ export const HomeWeekCalendar = ({
   const { direction } = shown;
 
   return (
-    <div className="flex shrink-0 items-stretch gap-1">
+    <div className="flex shrink-0 items-stretch gap-xs">
       <Button
         variant="ghost"
         size="icon-sm"
         onClick={() => turn(-1)}
         aria-label={t("today.week.previous")}
         title={t("today.week.previous")}
-        className="text-muted-foreground h-auto"
+        // Narrow, its glyph flush with the card's inset (the title's left edge).
+        className="text-muted-foreground -ml-2.5 h-auto w-6"
       >
         <ChevronLeft />
       </Button>
@@ -171,7 +172,7 @@ export const HomeWeekCalendar = ({
                 event.preventDefault();
                 event.stopPropagation();
               }}
-              className="grid grid-cols-7 gap-1 select-none"
+              className="grid grid-cols-7 gap-xs select-none"
             >
               {days.map((day) => {
                 const key = storeDayKey(day.date, timeZone);
@@ -198,7 +199,8 @@ export const HomeWeekCalendar = ({
         onClick={() => turn(1)}
         aria-label={t("today.week.next")}
         title={t("today.week.next")}
-        className="text-muted-foreground h-auto"
+        // Its glyph flush with the card's inset, under the Calendar button's edge.
+        className="text-muted-foreground -mr-2.5 h-auto w-6"
       >
         <ChevronRight />
       </Button>

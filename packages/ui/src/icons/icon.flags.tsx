@@ -320,7 +320,7 @@ function CountryFlag({ country, countryName = country, className, ...props }: Co
 
   return (
     <span
-      className={cn(className, "rounded overflow-hidden")}
+      className={cn(className, "corner-s overflow-hidden")}
       role="img"
       aria-label={countryName}
       {...props}

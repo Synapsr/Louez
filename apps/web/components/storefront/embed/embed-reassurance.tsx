@@ -16,11 +16,11 @@ export const EmbedReassurance = ({ items }: EmbedReassuranceProps) => {
   if (items.length === 0) return null;
 
   return (
-    <ul className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
+    <ul className="flex flex-wrap items-center justify-center gap-x-xl gap-y-xs text-body-s text-muted-foreground">
       {items.map((key) => {
         const Icon = STORE_REASSURANCE_ICONS[key];
         return (
-          <li key={key} className="inline-flex items-center gap-1">
+          <li key={key} className="inline-flex items-center gap-xs">
             <Icon aria-hidden className="size-3 shrink-0 text-primary" />
             {t(key)}
           </li>

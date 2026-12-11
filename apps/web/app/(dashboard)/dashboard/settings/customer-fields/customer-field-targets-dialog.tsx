@@ -9,7 +9,6 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -50,10 +49,7 @@ export const CustomerFieldTargetsDialog = ({ followUp }: CustomerFieldTargetsDia
         <form.AppForm>
           {/* A flex column, so a long form scrolls in its panel and the footer stays put. */}
           <form.Form className="flex min-h-0 flex-col">
-            <DialogHeader sky="blue">
-              <DialogIcon tone="primary">
-                <Package />
-              </DialogIcon>
+            <DialogHeader sky="lagon" layout="hero" heroKey={<Package />}>
               <DialogTitle>{t("adoptedTitle")}</DialogTitle>
               <DialogDescription>
                 {t("adoptedDescription", { section: followUp.templateName })}
@@ -78,7 +74,7 @@ export const CustomerFieldTargetsDialog = ({ followUp }: CustomerFieldTargetsDia
               </form.Subscribe>
             </DialogPanel>
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={closeTargetsFollowUp}>
+              <Button data-dismiss type="button" variant="outline" onClick={closeTargetsFollowUp}>
                 {t("later")}
               </Button>
               <form.SubscribeButton>{t("apply")}</form.SubscribeButton>

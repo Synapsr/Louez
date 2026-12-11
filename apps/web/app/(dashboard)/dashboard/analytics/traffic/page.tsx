@@ -141,14 +141,14 @@ async function TopProductsByViewsSection({ storeId, period }: { storeId: string;
 /** Suspense fallbacks drawn in the shape of the blocks they stand for. */
 function FunnelSkeleton() {
   return (
-    <div className="space-y-3">
+    <div className="space-y-l">
       {Array.from({ length: 4 }, (_, index) => (
-        <div key={index} className="space-y-1.5">
-          <div className="flex items-center justify-between gap-3">
+        <div key={index} className="space-y-s">
+          <div className="flex items-center justify-between gap-l">
             <Skeleton className="h-4 w-24" />
             <Skeleton className="h-4 w-14" />
           </div>
-          <Skeleton className="h-7 w-full rounded-lg" />
+          <Skeleton className="h-7 w-full corner-m" />
         </div>
       ))}
     </div>
@@ -157,15 +157,15 @@ function FunnelSkeleton() {
 
 function TopProductsSkeleton() {
   return (
-    <div className="divide-border/60 -mt-1 divide-y">
+    <div className="divide-border/60 -mt-xs divide-y">
       {Array.from({ length: 5 }, (_, index) => (
-        <div key={index} className="py-3">
-          <div className="flex items-center gap-2.5">
-            <Skeleton className="size-6 shrink-0 rounded-full" />
+        <div key={index} className="py-l">
+          <div className="flex items-center gap-l">
+            <Skeleton className="size-6 shrink-0 corner-full" />
             <Skeleton className="h-4 w-40 max-w-[50%]" />
             <Skeleton className="ms-auto h-4 w-28" />
           </div>
-          <Skeleton className="ms-8.5 mt-2 h-1 rounded-full" />
+          <Skeleton className="ms-[calc(var(--space-xxl)*1.5)] mt-m h-1 corner-full" />
         </div>
       ))}
     </div>
@@ -174,11 +174,11 @@ function TopProductsSkeleton() {
 
 function DevicesSkeleton() {
   return (
-    <div className="space-y-4">
-      <Skeleton className="h-2.5 w-full rounded-full" />
-      <div className="space-y-2">
+    <div className="space-y-xl">
+      <Skeleton className="h-2.5 w-full corner-full" />
+      <div className="space-y-m">
         {Array.from({ length: 3 }, (_, index) => (
-          <div key={index} className="flex items-center justify-between gap-3">
+          <div key={index} className="flex items-center justify-between gap-l">
             <Skeleton className="h-4 w-28" />
             <Skeleton className="h-4 w-16" />
           </div>
@@ -199,7 +199,7 @@ export default async function TrafficAnalyticsPage({ searchParams }: TrafficAnal
   }
 
   return (
-    <div className="space-y-4 sm:space-y-6">
+    <div className="space-y-xl sm:space-y-xxl">
       <Suspense fallback={<StatsGridSkeleton />}>
         <TrafficStatsSection storeId={store.id} period={period} />
       </Suspense>
@@ -207,7 +207,7 @@ export default async function TrafficAnalyticsPage({ searchParams }: TrafficAnal
       {/* Three columns once the page is 50rem wide (`lg` with the sidebar
           folded); beside the assistant panel they stack, the funnel's labels
           no longer cut to « V. ». */}
-      <div className="grid gap-4 @[50rem]/analytics:grid-cols-3">
+      <div className="grid gap-xl @[50rem]/analytics:grid-cols-3">
         <DashboardSectionCard
           title={t("trafficTrend")}
           description={t("trafficTrendDescription")}
@@ -215,7 +215,7 @@ export default async function TrafficAnalyticsPage({ searchParams }: TrafficAnal
           accent="progress"
           className="@[50rem]/analytics:col-span-2"
         >
-          <Suspense fallback={<Skeleton className="h-64 w-full rounded-xl sm:h-80" />}>
+          <Suspense fallback={<Skeleton className="h-64 w-full corner-l sm:h-80" />}>
             <TrendChartSection storeId={store.id} period={period} />
           </Suspense>
         </DashboardSectionCard>
@@ -232,7 +232,7 @@ export default async function TrafficAnalyticsPage({ searchParams }: TrafficAnal
         </DashboardSectionCard>
       </div>
 
-      <div className="grid gap-4 @[50rem]/analytics:grid-cols-3">
+      <div className="grid gap-xl @[50rem]/analytics:grid-cols-3">
         <DashboardSectionCard
           title={t("topProducts")}
           description={t("topProductsDescription")}

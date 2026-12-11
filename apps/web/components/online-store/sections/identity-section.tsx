@@ -5,6 +5,8 @@ import { Moon, Sun } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Label, SelectItem } from "@louez/ui";
+import { FieldError } from "@louez/ui/components/field";
+import { SegmentedControl, SegmentedControlItem } from "@louez/ui/components/segmented-control";
 
 import { RichTextEditor } from "@/components/ui/rich-text-editor";
 import { getFieldError } from "@/hooks/form/form-context";
@@ -16,7 +18,6 @@ import { PrimaryColorField } from "../fields/primary-color-field";
 import { StoreUrlField } from "../fields/store-url-field";
 import { PanelGroup } from "../panel/panel-group";
 import { PanelRow } from "../panel/panel-row";
-import { PanelSegmentedControl } from "../panel/panel-segmented-control";
 import {
   MAX_TAGLINE_LENGTH,
   onlineStoreFormOptions,
@@ -43,7 +44,7 @@ export const IdentitySection = withForm({
 
           <form.Field name="identity.tagline">
             {(field) => (
-              <div className="grid min-w-0 gap-2">
+              <div className="grid min-w-0 gap-m">
                 <Label
                   id={`${field.name}-label`}
                   htmlFor={field.name}
@@ -59,9 +60,7 @@ export const IdentitySection = withForm({
                   placeholder={t("tagline.placeholder")}
                 />
                 {field.state.meta.errors.length > 0 ? (
-                  <p className="text-destructive text-sm">
-                    {getFieldError(field.state.meta.errors[0])}
-                  </p>
+                  <FieldError>{getFieldError(field.state.meta.errors[0])}</FieldError>
                 ) : null}
               </div>
             )}
@@ -69,7 +68,7 @@ export const IdentitySection = withForm({
 
           <form.Field name="identity.description">
             {(field) => (
-              <div className="grid min-w-0 gap-2">
+              <div className="grid min-w-0 gap-m">
                 <Label
                   id={`${field.name}-label`}
                   htmlFor={field.name}
@@ -84,9 +83,7 @@ export const IdentitySection = withForm({
                   placeholder={tStore("descriptionPlaceholder")}
                 />
                 {field.state.meta.errors.length > 0 ? (
-                  <p className="text-destructive text-sm">
-                    {getFieldError(field.state.meta.errors[0])}
-                  </p>
+                  <FieldError>{getFieldError(field.state.meta.errors[0])}</FieldError>
                 ) : null}
               </div>
             )}
@@ -94,7 +91,7 @@ export const IdentitySection = withForm({
         </PanelGroup>
 
         <PanelGroup title={tAppearance("branding")}>
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-l">
             <form.Field name="identity.logoUrl">
               {(field) => (
                 <LogoUploadField
@@ -151,10 +148,11 @@ export const IdentitySection = withForm({
           <form.Field name="identity.themeMode">
             {(field) => (
               <PanelRow label={tAppearance("theme")}>
-                <PanelSegmentedControl
+                {/* Beside its label in the row: sized to its segments, not stretched. */}
+                <SegmentedControl
                   aria-label={tAppearance("theme")}
                   value={field.state.value}
-                  onChange={(next) => {
+                  onValueChange={(next) => {
                     field.handleChange(next);
                     if (next === "light") {
                       // The dark-mode logo only exists for dark stores.
@@ -165,11 +163,16 @@ export const IdentitySection = withForm({
                       form.setFieldValue("identity.darkLogoUrl", null);
                     }
                   }}
-                  options={[
-                    { value: "light", label: tAppearance("themeLight"), icon: Sun },
-                    { value: "dark", label: tAppearance("themeDark"), icon: Moon },
-                  ]}
-                />
+                >
+                  <SegmentedControlItem value="light">
+                    <Sun aria-hidden />
+                    {tAppearance("themeLight")}
+                  </SegmentedControlItem>
+                  <SegmentedControlItem value="dark">
+                    <Moon aria-hidden />
+                    {tAppearance("themeDark")}
+                  </SegmentedControlItem>
+                </SegmentedControl>
               </PanelRow>
             )}
           </form.Field>

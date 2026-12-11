@@ -47,7 +47,7 @@ export const CustomerFieldSheetProfile = ({
         status={autosave.status}
         onClose={closeSheet}
       />
-      <SheetPanel className="p-4 sm:p-5">
+      <SheetPanel className="p-xl sm:p-xxl">
         <CustomerProfileFieldSettingsBody
           field={field}
           label={label}

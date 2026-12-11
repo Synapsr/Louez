@@ -2,6 +2,12 @@
 
 import { CircleHelp } from "lucide-react";
 import { Tooltip, TooltipTrigger, TooltipPopup } from "@louez/ui";
+import {
+  DescriptionDetails,
+  DescriptionItem,
+  DescriptionList,
+  DescriptionTerm,
+} from "@louez/ui/components/description-list";
 import type { SeasonalPricingConfig } from "@louez/utils";
 
 import { useTranslations } from "next-intl";
@@ -42,85 +48,87 @@ export const PriceSummary = ({ price, seasons, durationLabel }: PriceSummaryProp
   const shares = getSeasonalPriceShares(price.seasonalSegments ?? [], getSeasonToneMap(seasons));
 
   return (
-    <div className="flex flex-col gap-3">
-      <dl className="flex flex-col gap-2 text-sm">
-        <div className="flex items-baseline justify-between gap-4">
-          <dt className="text-muted-foreground">
+    <div className="flex flex-col gap-l">
+      <DescriptionList>
+        <DescriptionItem>
+          <DescriptionTerm>
             {t("subtotal")}
             {durationLabel ? ` · ${durationLabel}` : null}
-            <BillingDetail detail={price.billingDetail} className="mt-1" />
-          </dt>
-          <dd>
+            <BillingDetail detail={price.billingDetail} className="mt-xs" />
+          </DescriptionTerm>
+          <DescriptionDetails>
             <Price
               amount={price.subtotal}
               compareAt={price.discountPercent !== null ? price.originalSubtotal : null}
               size="sm"
             />
-          </dd>
-        </div>
+          </DescriptionDetails>
+        </DescriptionItem>
         {shares.length > 1
           ? shares.map((share) => (
-              <div key={share.id} className="flex items-baseline justify-between gap-4 text-xs">
-                <dt className="flex min-w-0 items-center gap-2 text-muted-foreground">
+              <DescriptionItem key={share.id}>
+                <DescriptionTerm className="flex min-w-0 items-center gap-m text-body-s">
                   <SeasonSwatch toneIndex={share.toneIndex} />
                   <span className="truncate">{share.name ?? ts("baseSeason")}</span>
-                </dt>
-                <dd>
+                </DescriptionTerm>
+                <DescriptionDetails className="text-body-s">
                   <Price amount={share.subtotal} size="sm" className="text-muted-foreground" />
-                </dd>
-              </div>
+                </DescriptionDetails>
+              </DescriptionItem>
             ))
           : null}
         {price.discountPercent !== null ? (
-          <div className="flex items-baseline justify-between gap-4 text-success">
-            <dt>{t("tieredPricing.discountApplied", { percent: price.discountPercent })}</dt>
-            <dd className="inline-flex items-baseline gap-0.5 tabular-nums">
+          <DescriptionItem>
+            <DescriptionTerm className="text-success">
+              {t("tieredPricing.discountApplied", { percent: price.discountPercent })}
+            </DescriptionTerm>
+            <DescriptionDetails className="inline-flex items-baseline gap-xxs text-success">
               −
               <Price
                 amount={price.originalSubtotal - price.subtotal}
                 size="sm"
                 className="text-success"
               />
-            </dd>
-          </div>
+            </DescriptionDetails>
+          </DescriptionItem>
         ) : null}
         {price.extras.map((extra) => (
-          <div key={extra.id} className="flex items-baseline justify-between gap-4">
-            <dt className="min-w-0 truncate text-muted-foreground">
+          <DescriptionItem key={extra.id}>
+            <DescriptionTerm className="min-w-0 truncate">
               {extra.name}
               {extra.quantity > 1 ? ` ×${extra.quantity}` : null}
-            </dt>
-            <dd>
+            </DescriptionTerm>
+            <DescriptionDetails>
               <Price amount={extra.amount} size="sm" />
-            </dd>
-          </div>
+            </DescriptionDetails>
+          </DescriptionItem>
         ))}
-        <div className="flex items-baseline justify-between gap-4 border-t pt-2">
-          <dt className="text-base font-medium">{t("total")}</dt>
-          <dd>
+        <DescriptionItem emphasis="total">
+          <DescriptionTerm className="text-body-l">{t("total")}</DescriptionTerm>
+          <DescriptionDetails>
             <Price amount={price.total} size="lg" tone="primary" />
-          </dd>
-        </div>
+          </DescriptionDetails>
+        </DescriptionItem>
         {price.deposit > 0 ? (
-          <div className="flex items-baseline justify-between gap-4">
-            <dt className="inline-flex items-center gap-1 text-muted-foreground">
+          <DescriptionItem>
+            <DescriptionTerm className="inline-flex items-center gap-xs">
               {t("booking.depositHold")}
               <Tooltip>
                 <TooltipTrigger
                   aria-label={t("booking.depositHold")}
-                  className="inline-flex size-6 items-center justify-center rounded-full text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="inline-flex size-6 items-center justify-center corner-full text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <CircleHelp aria-hidden="true" className="size-3.5" />
                 </TooltipTrigger>
                 <TooltipPopup className="max-w-64">{t("booking.depositNotCharged")}</TooltipPopup>
               </Tooltip>
-            </dt>
-            <dd>
+            </DescriptionTerm>
+            <DescriptionDetails>
               <Price amount={price.deposit} size="sm" className="text-muted-foreground" />
-            </dd>
-          </div>
+            </DescriptionDetails>
+          </DescriptionItem>
         ) : null}
-      </dl>
+      </DescriptionList>
     </div>
   );
 };

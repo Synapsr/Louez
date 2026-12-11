@@ -23,7 +23,7 @@ export const StoreSettingsAccess = ({ children }: { children: ReactNode }) => {
   return (
     <DisabledControlsProvider disabled={!canManage}>
       {!canManage && (
-        <Alert className="mb-4">
+        <Alert className="mb-xl">
           <AlertDescription>{t("readOnlyNotice")}</AlertDescription>
         </Alert>
       )}

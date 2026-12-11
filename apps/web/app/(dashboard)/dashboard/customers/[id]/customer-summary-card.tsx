@@ -3,6 +3,12 @@
 import { formatDistanceToNow } from "date-fns";
 import { useTranslations } from "next-intl";
 
+import {
+  DescriptionDetails,
+  DescriptionItem,
+  DescriptionList,
+  DescriptionTerm,
+} from "@louez/ui/components/description-list";
 import { formatCurrency } from "@louez/utils";
 
 import { DashboardSectionCard } from "@/components/dashboard/shared/dashboard-section-card";
@@ -56,17 +62,22 @@ export const CustomerSummaryCard = ({
 
   return (
     <DashboardSectionCard title={t("detail.summary")} className={className}>
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-4">
+      {/* Two columns at every width, as before: the card sits in a narrow side column. */}
+      <DescriptionList layout="grid" className="grid-cols-2 gap-y-xl">
         {figures.map((figure) => (
-          <div key={figure.key} className="min-w-0">
-            <dt className="text-muted-foreground text-xs">{figure.label}</dt>
-            <dd className="mt-0.5 text-lg font-semibold tabular-nums leading-tight">
+          <DescriptionItem key={figure.key} className="min-w-0">
+            <DescriptionTerm className="text-body-s">{figure.label}</DescriptionTerm>
+            <DescriptionDetails className="text-body-l font-heavy tabular-nums">
               {figure.value}
-            </dd>
-            {figure.hint && <dd className="text-muted-foreground mt-0.5 text-xs">{figure.hint}</dd>}
-          </div>
+            </DescriptionDetails>
+            {figure.hint && (
+              <DescriptionDetails className="text-muted-foreground text-body-s">
+                {figure.hint}
+              </DescriptionDetails>
+            )}
+          </DescriptionItem>
         ))}
-      </dl>
+      </DescriptionList>
     </DashboardSectionCard>
   );
 };

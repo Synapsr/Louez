@@ -3,6 +3,7 @@
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 import { ChevronRightIcon } from "lucide-react";
 import type * as React from "react";
+import { KbdShortcut } from "@louez/ui/components/kbd";
 import {
   POPUP_GROUP_LABEL,
   POPUP_INDICATOR,
@@ -57,7 +58,7 @@ function MenuPopup({
           data-slot="menu-popup"
           {...props}
         >
-          <div className="max-h-(--available-height) w-full overflow-y-auto p-1">{children}</div>
+          <div className="max-h-(--available-height) w-full overflow-y-auto p-xs">{children}</div>
         </MenuPrimitive.Popup>
       </MenuPrimitive.Positioner>
     </MenuPrimitive.Portal>
@@ -81,7 +82,7 @@ function MenuItem({
     <MenuPrimitive.Item
       className={cn(
         POPUP_ITEM,
-        "group/row w-full data-inset:ps-9",
+        "group/row w-full data-inset:ps-[calc(var(--space-xxl)*1.5)]",
         // Destructive rows keep their red through the highlight, on a red wash.
         "data-[variant=destructive]:text-destructive data-[variant=destructive]:data-highlighted:bg-destructive/10 data-[variant=destructive]:data-highlighted:text-destructive data-[variant=destructive]:[&_svg:not([class*='text-'])]:text-destructive",
         className,
@@ -109,7 +110,7 @@ function MenuCheckboxItem({
       className={cn(
         POPUP_ITEM,
         "grid in-data-[side=none]:min-w-[calc(var(--anchor-width)+1.25rem)] data-checked:text-foreground",
-        variant === "switch" ? "grid-cols-[1fr_auto] gap-4 pe-1.5" : "grid-cols-[1rem_1fr] pe-4",
+        variant === "switch" ? "grid-cols-[1fr_auto] gap-xl pe-s" : "grid-cols-[1rem_1fr] pe-xl",
         className,
       )}
       data-slot="menu-checkbox-item"
@@ -119,10 +120,10 @@ function MenuCheckboxItem({
         <>
           <span className="col-start-1">{children}</span>
           <MenuPrimitive.CheckboxItemIndicator
-            className="inset-shadow-[0_1px_--theme(--color-black/4%)] inline-flex h-[calc(var(--thumb-size)+2px)] w-[calc(var(--thumb-size)*2-2px)] shrink-0 items-center rounded-full p-px outline-none transition-[background-color,box-shadow] duration-200 [--thumb-size:var(--spacing)*4] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background data-checked:bg-primary data-unchecked:bg-input data-disabled:opacity-64 sm:[--thumb-size:var(--spacing)*3]"
+            className="inset-shadow-[0_1px_--theme(--color-black/4%)] in-[.theme-lagon]:inset-shadow-none inline-flex h-[calc(var(--thumb-size)+2px)] w-[calc(var(--thumb-size)*2-2px)] shrink-0 items-center corner-full p-px outline-none transition-[background-color,box-shadow] duration-200 [--thumb-size:var(--spacing)*4] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background data-checked:bg-primary data-unchecked:bg-input data-disabled:opacity-64 sm:[--thumb-size:var(--spacing)*3]"
             keepMounted
           >
-            <span className="pointer-events-none block aspect-square h-full in-[[data-slot=menu-checkbox-item][data-checked]]:origin-[var(--thumb-size)_50%] origin-left in-[[data-slot=menu-checkbox-item][data-checked]]:translate-x-[calc(var(--thumb-size)-4px)] in-[[data-slot=menu-checkbox-item]:active]:not-data-disabled:scale-x-110 in-[[data-slot=menu-checkbox-item]:active]:rounded-[var(--thumb-size)/calc(var(--thumb-size)*1.10)] rounded-(--thumb-size) bg-background shadow-sm/5 will-change-transform [transition:translate_.15s,border-radius_.15s,scale_.1s_.1s,transform-origin_.15s]" />
+            <span className="pointer-events-none block aspect-square h-full in-[[data-slot=menu-checkbox-item][data-checked]]:origin-[var(--thumb-size)_50%] origin-left in-[[data-slot=menu-checkbox-item][data-checked]]:translate-x-[calc(var(--thumb-size)-4px)] in-[[data-slot=menu-checkbox-item]:active]:not-data-disabled:scale-x-110 in-[[data-slot=menu-checkbox-item]:active]:rounded-[var(--thumb-size)/calc(var(--thumb-size)*1.10)] rounded-(--thumb-size) bg-background shadow-hairline will-change-transform [transition:translate_.15s,border-radius_.15s,scale_.1s_.1s,transform-origin_.15s]" />
           </MenuPrimitive.CheckboxItemIndicator>
         </>
       ) : (
@@ -195,7 +196,7 @@ function MenuGroupLabel({
 }) {
   return (
     <MenuPrimitive.GroupLabel
-      className={cn(POPUP_GROUP_LABEL, "data-inset:ps-9", className)}
+      className={cn(POPUP_GROUP_LABEL, "data-inset:ps-[calc(var(--space-xxl)*1.5)]", className)}
       data-inset={inset}
       data-slot="menu-label"
       {...props}
@@ -213,18 +214,19 @@ function MenuSeparator({ className, ...props }: MenuPrimitive.Separator.Props) {
   );
 }
 
-function MenuShortcut({ className, ...props }: React.ComponentProps<"kbd">) {
+/**
+ * A menu item's shortcut, at the item's end: always key caps (`KbdShortcut`),
+ * a sequence (« N R ») one cap per key. Pass the shortcut's label as text.
+ */
+function MenuShortcut({
+  className,
+  children,
+  ...props
+}: Omit<React.ComponentProps<typeof KbdShortcut>, "keys"> & { children?: React.ReactNode }) {
   return (
     // Never squeezed: in a narrow menu a two-key shortcut stacked « N »
     // over « R » and pushed its label onto two lines.
-    <kbd
-      className={cn(
-        "ms-auto shrink-0 whitespace-nowrap font-medium font-sans text-muted-foreground/85 text-xs tracking-widest",
-        className,
-      )}
-      data-slot="menu-shortcut"
-      {...props}
-    />
+    <KbdShortcut keys={children} className={cn("ms-auto", className)} data-slot="menu-shortcut" {...props} />
   );
 }
 
@@ -244,7 +246,7 @@ function MenuSubTrigger({
     <MenuPrimitive.SubmenuTrigger
       className={cn(
         POPUP_ITEM,
-        "data-popup-open:bg-accent data-popup-open:text-foreground data-inset:ps-9",
+        "data-popup-open:bg-accent data-popup-open:text-foreground data-inset:ps-[calc(var(--space-xxl)*1.5)]",
         className,
       )}
       data-inset={inset}
@@ -252,7 +254,7 @@ function MenuSubTrigger({
       {...props}
     >
       {children}
-      <ChevronRightIcon className="-me-0.5 ms-auto opacity-80" />
+      <ChevronRightIcon className="-me-xxs ms-auto opacity-80" />
     </MenuPrimitive.SubmenuTrigger>
   );
 }

@@ -4,6 +4,7 @@ import { EyeOff } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { DisabledControlsProvider, useControlsDisabled } from "@louez/ui";
+import { FieldError } from "@louez/ui/components/field";
 
 import { PanelGroup } from "@/components/online-store/panel/panel-group";
 
@@ -43,12 +44,12 @@ export const CustomerFieldOnlineGroup = ({
   return (
     <PanelGroup title={t("dialog.online.title")}>
       {hidden ? (
-        <p className="text-muted-foreground -mt-2 flex items-start gap-1.5 text-xs">
+        <p className="text-muted-foreground -mt-m flex items-start gap-s text-body-s">
           <EyeOff aria-hidden className="mt-px size-3.5 shrink-0" />
           {t("builder.online.hiddenNote")}
         </p>
       ) : (
-        <p className="text-muted-foreground -mt-2 text-xs">{t("dialog.online.description")}</p>
+        <p className="text-muted-foreground -mt-m text-body-s">{t("dialog.online.description")}</p>
       )}
       <DisabledControlsProvider disabled={readOnly || hidden}>
         <CustomerFieldOnlineControls
@@ -59,7 +60,7 @@ export const CustomerFieldOnlineGroup = ({
           onChange={onChange}
         />
       </DisabledControlsProvider>
-      {error && <p className="text-destructive text-sm">{error}</p>}
+      <FieldError>{error}</FieldError>
     </PanelGroup>
   );
 };

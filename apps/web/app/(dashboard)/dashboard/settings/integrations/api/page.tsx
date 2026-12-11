@@ -38,7 +38,7 @@ export default async function ApiIntegrationPage() {
           label={t("builtIn.api.betaTitle")}
           description={t("builtIn.api.betaDescription")}
         >
-          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+          <div className="flex flex-col gap-m sm:flex-row sm:flex-wrap">
             <Button render={<a href={API_REFERENCE_PATH} target="_blank" rel="noopener" />}>
               {t("builtIn.api.openReference")}
             </Button>

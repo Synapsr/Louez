@@ -14,6 +14,7 @@ import {
   CardTitle,
   InputQuantity,
 } from "@louez/ui";
+import { IconTile } from "@louez/ui/components/icon-tile";
 
 import { UnitTrackingEditor } from "@/components/dashboard/unit-tracking-editor";
 
@@ -44,6 +45,12 @@ interface ProductFormSectionStockProps {
    * stock is followed is the card's first block, not a small header menu.
    */
   prominentMode?: boolean;
+  /**
+   * The « Gérer le stock » dialog is the frame: the card goes flat with no
+   * fill or padding of its own, and its title, which the dialog's replaces,
+   * is kept for screen readers only.
+   */
+  inDialog?: boolean;
 }
 
 export function ProductFormSectionStock({
@@ -56,6 +63,7 @@ export function ProductFormSectionStock({
   showValidationErrors = false,
   canDelete = false,
   prominentMode = false,
+  inDialog = false,
 }: ProductFormSectionStockProps) {
   const t = useTranslations("dashboard.products.form");
 
@@ -97,10 +105,13 @@ export function ProductFormSectionStock({
   }, [watchedValues.name]);
 
   return (
-    <Card>
+    <Card
+      variant={inDialog ? "flat" : "default"}
+      className={inDialog ? "bg-transparent [--card-padding:0px]" : undefined}
+    >
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <ProductFormCardNumber value={3} />
+        <CardTitle className={inDialog ? "sr-only" : "flex items-center gap-m"}>
+          {inDialog ? null : <ProductFormCardNumber value={3} />}
           {t("stock")}
         </CardTitle>
         {showsModeBlock ? null : (
@@ -110,7 +121,7 @@ export function ProductFormSectionStock({
             pricing card: the answer beside the title, so the question keeps the
             card's width. On the product page of a product tracking units,
             this card is the « Gérer le stock » dialog. */}
-        <CardAction className="flex min-w-0 flex-wrap items-center justify-end gap-2 max-sm:contents">
+        <CardAction className="flex min-w-0 flex-wrap items-center justify-end gap-m max-sm:contents">
           {step.isChoosing || option === "untracked" || showsModeBlock ? null : (
             <div className="max-sm:col-start-2 max-sm:row-start-1">
               <ProductFormStockSwitch
@@ -126,7 +137,7 @@ export function ProductFormSectionStock({
       </CardHeader>
 
       {showsModeBlock ? (
-        <CardContent className="mb-6">
+        <CardContent className="mb-xxl">
           <ProductFormStockSwitch
             variant="block"
             form={form}
@@ -189,20 +200,17 @@ export function ProductFormSectionStock({
       ) : (
         // One block for the one thing to set: the option's icon, the field's
         // name and what the count means for this option, the stepper on the
-        // right — on the well tint of the app's insets, so the block reads against the white card.
+        // right — on the muted tint of the app's insets, so the block reads against the white card.
         <CardContent>
-          <div className="bg-well/70 flex flex-wrap items-center gap-x-4 max-sm:items-start gap-y-3 rounded-xl p-4">
-            <span
-              aria-hidden
-              className="bg-background text-primary flex size-10 shrink-0 items-center justify-center rounded-lg shadow-xs"
-            >
-              <OptionIcon className="size-5" />
-            </span>
-            <div className="flex min-w-0 flex-1 basis-48 flex-col gap-0.5">
-              <p className="text-sm font-semibold">
+          <div className="bg-muted/70 flex flex-wrap items-center gap-x-xl max-sm:items-start gap-y-l corner-l p-xl">
+            <IconTile size="lg" tone="primary" variant="key">
+              <OptionIcon />
+            </IconTile>
+            <div className="flex min-w-0 flex-1 basis-48 flex-col gap-xxs">
+              <p className="text-body-m font-heavy">
                 {t("unitTracking.quantityLabel")}
               </p>
-              <p className="text-muted-foreground text-sm">
+              <p className="text-muted-foreground text-body-m">
                 {option === "consumable"
                   ? t("consumableQuantityHelp")
                   : t("unitTracking.modeQuantityDescription")}
@@ -210,7 +218,7 @@ export function ProductFormSectionStock({
             </div>
             <InputQuantity
               variant="field"
-              className="max-sm:ms-14"
+              className="max-sm:ms-[calc(var(--space-xxl)*7/3)]"
               value={parseInt(watchedValues.quantity || "1", 10) || 1}
               onChange={(next) => setQuantity(String(next))}
               min={1}

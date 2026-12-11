@@ -8,6 +8,7 @@ import Image from "next/image";
 import { SearchIcon, StarIcon, StoreIcon } from "@louez/ui/icons";
 import { X, Check } from "lucide-react";
 import { Input, Spinner } from "@louez/ui";
+import { Kbd } from "@louez/ui/components/kbd";
 import { Button } from "@louez/ui";
 import { cn } from "@louez/utils";
 import { searchGooglePlaces, fetchGooglePlaceDetails } from "./actions";
@@ -158,28 +159,36 @@ export function GooglePlaceSearch({
   // If a place is already selected, show the selected place card
   if (selectedPlace.placeId) {
     return (
-      <div className="min-w-0 rounded-lg bg-well p-4">
-        <div className="flex min-w-0 flex-col gap-3 @md/section:flex-row @md/section:items-start @md/section:justify-between @md/section:gap-4">
-          <div className="flex min-w-0 items-start gap-3">
-            <div aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-full bg-muted flex-shrink-0">
+      <div className="min-w-0 corner-m bg-muted p-xl">
+        <div className="flex min-w-0 flex-col gap-l @md/section:flex-row @md/section:items-start @md/section:justify-between @md/section:gap-xl">
+          <div className="flex min-w-0 items-start gap-l">
+            <div aria-hidden="true" className={cn(
+              "flex h-10 w-10 items-center justify-center flex-shrink-0",
+              "corner-full",
+              "bg-muted",
+            )}>
               <StoreIcon className="h-5 w-5 text-foreground" />
             </div>
             <div className="min-w-0 flex-1">
-              <div className="flex min-w-0 items-center gap-2">
+              <div className="flex min-w-0 items-center gap-m">
                 <p className="min-w-0 font-medium break-words">{selectedPlace.name}</p>
-                <div aria-hidden="true" className="flex h-5 w-5 items-center justify-center rounded-full bg-success/10 flex-shrink-0">
+                <div aria-hidden="true" className={cn(
+                  "flex h-5 w-5 items-center justify-center flex-shrink-0",
+                  "corner-full",
+                  "bg-success/10",
+                )}>
                   <Check className="h-3 w-3 text-success" />
                 </div>
               </div>
-              <p className="text-sm text-muted-foreground break-words">{selectedPlace.address}</p>
+              <p className="text-body-m text-muted-foreground break-words">{selectedPlace.address}</p>
               {selectedPlace.rating && (
-                <div className="mt-1 flex min-w-0 items-center gap-2">
-                  <div className="flex shrink-0 items-center gap-1">
-                    <StarIcon className="h-4 w-4 shrink-0 fill-amber-400 text-amber-400" />
-                    <span className="text-sm font-medium">{selectedPlace.rating.toFixed(1)}</span>
+                <div className="mt-xs flex min-w-0 items-center gap-m">
+                  <div className="flex shrink-0 items-center gap-xs">
+                    <StarIcon className="h-4 w-4 shrink-0 fill-rating text-rating" />
+                    <span className="text-body-m font-medium">{selectedPlace.rating.toFixed(1)}</span>
                   </div>
                   {selectedPlace.reviewCount && (
-                    <span className="min-w-0 truncate text-sm text-muted-foreground">
+                    <span className="min-w-0 truncate text-body-m text-muted-foreground">
                       ({selectedPlace.reviewCount} {t("reviews")})
                     </span>
                   )}
@@ -223,19 +232,29 @@ export function GooglePlaceSearch({
           onChange={handleInputChange}
           onFocus={() => results.length > 0 && setIsOpen(true)}
           disabled={disabled || isLoadingDetails}
+          // The insets clear the search icon, the reset button and the key
+          // hint, which sit at fixed positions: they stay in pixels. The
+          // prominent field's thicker edge eats into its inset, so the text
+          // starts where the plain field's does.
           className={cn(
             "pl-10 pr-10",
             isProminent &&
-              "bg-card dark:bg-card h-14 border-[1.5px] border-primary pl-[39px] text-[15.5px] sm:text-[15.5px] *:h-full *:text-ellipsis @min-[40rem]/feature:pr-40",
+              "bg-card dark:bg-card h-14 edge-m border-primary pl-[calc(--spacing(10)+var(--border-s)-var(--border-m))] text-body-l sm:text-body-l *:h-full *:text-ellipsis @min-[40rem]/feature:pr-40",
           )}
         />
         {isProminent && !query && !isSearching && !isLoadingDetails && (
-          <kbd
+          <Kbd
             aria-hidden="true"
-            className="bg-well text-muted-foreground pointer-events-none absolute top-1/2 right-2 hidden -translate-y-1/2 rounded-[7px] px-2 py-[5px] font-sans text-[11.5px] font-bold whitespace-nowrap @min-[40rem]/feature:block"
+            className={cn(
+              "absolute top-1/2 right-2 hidden",
+              "px-m py-s",
+              "font-body text-body-s whitespace-nowrap",
+              "pointer-events-none -translate-y-1/2",
+              "@min-[40rem]/feature:inline-flex",
+            )}
           >
             {t("intro.searchKeyHint")}
-          </kbd>
+          </Kbd>
         )}
         {(isSearching || isLoadingDetails) && (
           <Spinner className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -249,7 +268,7 @@ export function GooglePlaceSearch({
               setIsOpen(false);
             }}
             aria-label={tc("reset")}
-            className="absolute right-1 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            className="absolute right-1 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center corner-s text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -260,19 +279,29 @@ export function GooglePlaceSearch({
       {isOpen && results.length > 0 && (
         <div
           ref={dropdownRef}
-          className="absolute z-50 mt-1 w-full min-w-0 rounded-xl border bg-popover shadow-raised"
+          className={cn(
+            "absolute z-50 w-full min-w-0",
+            "mt-xs corner-l edge-s",
+            "bg-card shadow-raised",
+          )}
         >
-          <ul className="py-1">
+          <ul className="py-xs">
             {results.map((place) => (
               <li key={place.placeId}>
                 <button disabled={controlsDisabled}
                   type="button"
                   onClick={() => handleSelectPlace(place)}
-                  className="w-full px-4 py-3 text-left transition-colors outline-none hover:bg-well-hover focus-visible:bg-well-hover"
+                  className={cn(
+                    "w-full",
+                    "px-xl py-l",
+                    "text-left",
+                    "transition-colors outline-none",
+                    "hover:bg-well-hover focus-visible:bg-well-hover",
+                  )}
                 >
-                  <div className="flex min-w-0 items-start gap-3">
+                  <div className="flex min-w-0 items-start gap-l">
                     {place.photoUrl ? (
-                      <div className="relative h-12 w-12 flex-shrink-0 overflow-hidden rounded-lg bg-well">
+                      <div className="relative h-12 w-12 flex-shrink-0 overflow-hidden corner-m bg-muted">
                         <Image
                           src={place.photoUrl}
                           alt=""
@@ -282,19 +311,23 @@ export function GooglePlaceSearch({
                         />
                       </div>
                     ) : (
-                      <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-well flex-shrink-0">
+                      <div className={cn(
+                        "flex h-12 w-12 items-center justify-center flex-shrink-0",
+                        "corner-m",
+                        "bg-muted",
+                      )}>
                         <StoreIcon className="h-5 w-5 text-muted-foreground" />
                       </div>
                     )}
                     <div className="min-w-0 flex-1">
                       <p className="font-medium truncate">{place.name}</p>
-                      <p className="text-sm text-muted-foreground truncate">{place.address}</p>
+                      <p className="text-body-m text-muted-foreground truncate">{place.address}</p>
                       {place.rating && (
-                        <div className="mt-1 flex min-w-0 items-center gap-1">
-                          <StarIcon className="h-3.5 w-3.5 shrink-0 fill-amber-400 text-amber-400" />
-                          <span className="text-xs">{place.rating.toFixed(1)}</span>
+                        <div className="mt-xs flex min-w-0 items-center gap-xs">
+                          <StarIcon className="h-3.5 w-3.5 shrink-0 fill-rating text-rating" />
+                          <span className="text-body-s">{place.rating.toFixed(1)}</span>
                           {place.reviewCount && (
-                            <span className="min-w-0 truncate text-xs text-muted-foreground">
+                            <span className="min-w-0 truncate text-body-s text-muted-foreground">
                               ({place.reviewCount})
                             </span>
                           )}
@@ -313,9 +346,13 @@ export function GooglePlaceSearch({
       {isOpen && results.length === 0 && query.length >= 2 && !isSearching && (
         <div
           ref={dropdownRef}
-          className="absolute z-50 mt-1 w-full rounded-xl border bg-popover p-4 shadow-raised"
+          className={cn(
+            "absolute z-50 w-full",
+            "mt-xs corner-l edge-s p-xl",
+            "bg-card shadow-raised",
+          )}
         >
-          <p className="text-sm text-muted-foreground text-center">{t("noResults")}</p>
+          <p className="text-body-m text-muted-foreground text-center">{t("noResults")}</p>
         </div>
       )}
     </div>

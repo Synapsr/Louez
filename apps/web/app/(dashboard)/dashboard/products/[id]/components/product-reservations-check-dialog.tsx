@@ -2,10 +2,12 @@
 
 import Link from 'next/link';
 
-import { AlertTriangle, Archive, Trash2 } from 'lucide-react';
+import { Archive, Trash2 } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 
 import {
+  Alert,
+  AlertDescription,
   AlertDialog,
   AlertDialogClose,
   AlertDialogDescription,
@@ -15,8 +17,10 @@ import {
   AlertDialogPanel,
   AlertDialogPopup,
   AlertDialogTitle,
+  AlertTitle,
   Button,
 } from '@louez/ui';
+import { TriangleAlertIcon } from '@louez/ui/icons';
 
 import { useStoreTimezone } from '@/contexts/store-context';
 
@@ -72,44 +76,46 @@ export const ProductReservationsCheckDialog = ({
           )}
         </AlertDialogHeader>
         <AlertDialogPanel>
-          <div className="bg-warning/10 space-y-2 rounded-xl px-3.5 py-3 text-sm">
-            <p className="flex items-center gap-2 font-medium">
-              <AlertTriangle className="text-warning size-4 shrink-0" aria-hidden="true" />
+          <Alert variant="warning">
+            <TriangleAlertIcon aria-hidden="true" />
+            <AlertTitle>
               {t('upcomingReservations.title', { count: reservations.total })}
-            </p>
-            <ul className="space-y-1">
-              {shown.map((reservation) => (
-                <li key={reservation.id} className="text-muted-foreground">
-                  <Link
-                    href={`/dashboard/reservations/${reservation.id}`}
-                    target="_blank"
-                    className="text-foreground font-medium underline-offset-4 hover:underline"
-                  >
-                    #{reservation.number}
-                  </Link>
-                  {' · '}
-                  {reservation.customerName}
-                  {' · '}
-                  {format.dateTimeRange(reservation.startDate, reservation.endDate, {
-                    day: 'numeric',
-                    month: 'short',
-                    year: 'numeric',
-                    timeZone,
-                  })}
-                </li>
-              ))}
-              {others > 0 && (
-                <li className="text-muted-foreground">
-                  {t('upcomingReservations.more', { count: others })}
-                </li>
+            </AlertTitle>
+            <AlertDescription>
+              <ul className="space-y-xs">
+                {shown.map((reservation) => (
+                  <li key={reservation.id} className="text-muted-foreground">
+                    <Link
+                      href={`/dashboard/reservations/${reservation.id}`}
+                      target="_blank"
+                      className="text-foreground font-medium underline-offset-4 hover:underline"
+                    >
+                      #{reservation.number}
+                    </Link>
+                    {' · '}
+                    {reservation.customerName}
+                    {' · '}
+                    {format.dateTimeRange(reservation.startDate, reservation.endDate, {
+                      day: 'numeric',
+                      month: 'short',
+                      year: 'numeric',
+                      timeZone,
+                    })}
+                  </li>
+                ))}
+                {others > 0 && (
+                  <li className="text-muted-foreground">
+                    {t('upcomingReservations.more', { count: others })}
+                  </li>
+                )}
+              </ul>
+              {canArchive && (
+                <p className="text-muted-foreground text-body-s">
+                  {t('upcomingReservations.archiveHint')}
+                </p>
               )}
-            </ul>
-            {canArchive && (
-              <p className="text-muted-foreground text-xs">
-                {t('upcomingReservations.archiveHint')}
-              </p>
-            )}
-          </div>
+            </AlertDescription>
+          </Alert>
         </AlertDialogPanel>
         <AlertDialogFooter variant="stacked">
           <AlertDialogClose render={<Button variant="ghost" size="lg" />}>

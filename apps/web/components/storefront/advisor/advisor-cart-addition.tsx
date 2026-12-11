@@ -39,9 +39,9 @@ export const AdvisorCartAddition = ({ addition }: AdvisorCartAdditionProps) => {
   };
 
   return (
-    <div className="my-2 flex flex-col gap-2.5 rounded-xl bg-success/8 p-2.5">
-      <div className="flex items-center gap-3">
-        <div className="relative size-12 shrink-0 overflow-hidden rounded-lg bg-muted">
+    <div className="my-m flex flex-col gap-l corner-l bg-success/8 p-l">
+      <div className="flex items-center gap-l">
+        <div className="relative size-12 shrink-0 overflow-hidden corner-m bg-muted">
           {image ? (
             <Image
               src={image}
@@ -58,17 +58,19 @@ export const AdvisorCartAddition = ({ addition }: AdvisorCartAdditionProps) => {
           )}
         </div>
         <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-1 text-xs font-medium text-success">
+          <p className="flex items-center gap-xs text-body-s font-medium text-success">
             <CheckIcon aria-hidden className="size-3.5" />
             {t("accessories.productAdded")}
           </p>
-          <p className="line-clamp-2 text-sm font-medium text-foreground">{addition.productName}</p>
-          <p className="text-xs text-muted-foreground">
+          <p className="line-clamp-2 text-body-m font-medium text-foreground">
+            {addition.productName}
+          </p>
+          <p className="text-body-s text-muted-foreground">
             {formatRentalPeriod(addition.startDate, addition.endDate, { timezone, locale })}
           </p>
         </div>
       </div>
-      <Button type="button" variant="outline" className="w-full max-sm:h-11" onClick={openCart}>
+      <Button type="button" variant="outline" touch className="w-full" onClick={openCart}>
         {t("advisor.viewCart")}
       </Button>
     </div>

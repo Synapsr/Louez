@@ -14,6 +14,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@louez/ui';
+import {
+  DetailHeader,
+  DetailHeaderActions,
+  DetailHeaderContent,
+  DetailHeaderLeading,
+  DetailHeaderTitle,
+} from '@louez/ui/components/page-header';
 
 import { ProductImage } from '@/components/product/product-image';
 
@@ -108,7 +115,7 @@ export const ProductHeader = ({
         {/* What the header does not already show: editing is in the tabs,
             the storefront link beside this menu. */}
         <DropdownMenuItem onClick={() => actions.handleDuplicate(productForActions)}>
-          <Copy className="mr-2 h-4 w-4" />
+          <Copy className="mr-m h-4 w-4" />
           {t('duplicate')}
         </DropdownMenuItem>
         {canDelete && (
@@ -118,7 +125,7 @@ export const ProductHeader = ({
               className="text-destructive focus:text-destructive"
               onClick={() => actions.requestDelete(productForActions)}
             >
-              <Trash2 className="mr-2 h-4 w-4" />
+              <Trash2 className="mr-m h-4 w-4" />
               {tCommon('delete')}
             </DropdownMenuItem>
           </>
@@ -133,27 +140,34 @@ export const ProductHeader = ({
           of the dashboard scroll area; negative margins cancel the layout
           padding so the bar spans the full content width, flush with the top.
           `z-40` keeps it above the timeline's own sticky header (`z-30`). */}
-      <div className="sticky top-0 z-40 -mx-4 -mt-4 h-0 sm:-mx-6 sm:-mt-6 lg:-mx-8">
-        <div
+      <div className="sticky top-0 z-40 -mx-xl -mt-xl h-0 sm:-mx-xxl sm:-mt-xxl lg:-mx-[calc(var(--space-xxl)*4/3)]">
+        {/* A div, not the primitive's header: the page's own header is the
+            landmark. Its h2 keeps the page's single h1. */}
+        <DetailHeader
+          sticky
+          compact
           hidden={!isHeaderScrolledOut}
-          className="bg-background flex items-center gap-2 border-b px-4 py-2 shadow-xs sm:px-6 lg:px-8"
+          render={<div />}
+          className="gap-m px-xl sm:px-xxl lg:px-[calc(var(--space-xxl)*4/3)]"
         >
-          <Button
-            disabled={readOnly && !onBack}
-            onClick={onBack}
-            render={readOnly || onBack ? undefined : <Link href="/dashboard/products" />}
-            variant="ghost"
-            size="icon"
-            className="-ml-2 shrink-0"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            <span className="sr-only">{tCommon('back')}</span>
-          </Button>
-          <h2 className="min-w-0 flex-1 truncate text-base font-semibold">
-            {product.name}
-          </h2>
-          <div className="flex shrink-0 items-center gap-2">{actionsMenu()}</div>
-        </div>
+          <DetailHeaderLeading>
+            <Button
+              disabled={readOnly && !onBack}
+              onClick={onBack}
+              render={readOnly || onBack ? undefined : <Link href="/dashboard/products" />}
+              variant="ghost"
+              size="icon"
+              className="-ml-m"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              <span className="sr-only">{tCommon('back')}</span>
+            </Button>
+          </DetailHeaderLeading>
+          <DetailHeaderContent>
+            <DetailHeaderTitle render={<h2 />}>{product.name}</DetailHeaderTitle>
+          </DetailHeaderContent>
+          <DetailHeaderActions>{actionsMenu()}</DetailHeaderActions>
+        </DetailHeader>
       </div>
 
       {/* From `sm` a grid: back, photo, the name and status, the actions, all
@@ -162,16 +176,16 @@ export const ProductHeader = ({
           dissolves into it (`contents`). */}
       <div
         ref={headerRef}
-        className="flex flex-col gap-3 sm:grid sm:grid-cols-[auto_auto_minmax(0,1fr)_auto] sm:items-center sm:gap-x-3 sm:gap-y-3"
+        className="flex flex-col gap-l sm:grid sm:grid-cols-[auto_auto_minmax(0,1fr)_auto] sm:items-center sm:gap-x-l sm:gap-y-l"
       >
-        <div className="flex min-w-0 items-start gap-2 sm:contents">
+        <div className="flex min-w-0 items-start gap-m sm:contents">
           <Button
             disabled={readOnly && !onBack}
             onClick={onBack}
             render={readOnly || onBack ? undefined : <Link href="/dashboard/products" />}
             variant="ghost"
             size="icon"
-            className="shrink-0 -ml-2 mt-0.5 sm:mt-0"
+            className="shrink-0 -ml-m mt-xxs sm:mt-zero"
           >
             <ArrowLeft className="h-4 w-4" />
             <span className="sr-only">{tCommon('back')}</span>
@@ -190,8 +204,8 @@ export const ProductHeader = ({
               shares the next one with the storefront (as an icon) and the
               menu. Dates live in their tabs (Produit, Historique). */}
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-              <h1 className="text-lg font-bold tracking-tight wrap-break-word max-sm:basis-full sm:text-2xl">
+            <div className="flex flex-wrap items-center gap-x-l gap-y-s">
+              <h1 className="text-body-l font-heavy wrap-break-word max-sm:basis-full sm:text-body-xxl">
                 {product.name}
               </h1>
               <ProductStatusSelect
@@ -200,7 +214,7 @@ export const ProductHeader = ({
                 disabled={isChanging}
                 readOnly={readOnly}
               />
-              <div className="ms-auto flex shrink-0 items-center gap-2 sm:hidden">
+              <div className="ms-auto flex shrink-0 items-center gap-m sm:hidden">
                 {storefrontHref && (
                   <Button
                     variant="outline"
@@ -224,7 +238,7 @@ export const ProductHeader = ({
         </div>
 
         {/* From `sm`: the storefront link and the menu on the right. */}
-        <div className="flex items-center gap-2 max-sm:hidden sm:ms-1">
+        <div className="flex items-center gap-m max-sm:hidden sm:ms-xs">
           {storefrontHref && (
             <Button
               variant="outline"
@@ -235,7 +249,7 @@ export const ProductHeader = ({
                 )
               }
             >
-              <ExternalLink className="mr-2 h-4 w-4" />
+              <ExternalLink className="mr-m h-4 w-4" />
               {tDetail('viewOnStorefront')}
             </Button>
           )}
@@ -250,7 +264,7 @@ export const ProductHeader = ({
         ) : null}
       </div>
 
-      {figures ? <div className="border-t pt-3 sm:hidden">{figures}</div> : null}
+      {figures ? <div className="edge-t-s pt-l sm:hidden">{figures}</div> : null}
 
       {!readOnly && (
         <ProductActionDialogs actions={actions} deleteRedirectTo="/dashboard/products" />

@@ -31,13 +31,15 @@ export function ReferralSidebarWidget() {
     return (
       <Link
         href="/dashboard/settings/referrals"
-        className="group bg-card shadow-hairline hover:shadow-hairline-hover block rounded-2xl px-3 py-2.5 transition-shadow"
+        className="group bg-card shadow-hairline hover:shadow-hairline-hover block corner-xl px-l py-l transition-shadow"
       >
-        <div className="flex items-center gap-1.5">
-          <Gift className="text-sidebar-foreground/80 h-3.5 w-3.5" />
-          <span className="text-sidebar-foreground/80 text-xs font-medium">{t("creditTitle")}</span>
+        <div className="flex items-center gap-s">
+          <Gift className="text-foreground/80 h-3.5 w-3.5" />
+          <span className="text-foreground/80 text-body-s font-medium">
+            {t("creditTitle")}
+          </span>
         </div>
-        <p className="text-sidebar-foreground/60 group-hover:text-sidebar-foreground/80 mt-1.5 text-[11px] transition-colors">
+        <p className="text-foreground/60 group-hover:text-foreground/80 mt-s text-body-s transition-colors">
           {t("creditCta")}
         </p>
       </Link>
@@ -47,17 +49,19 @@ export function ReferralSidebarWidget() {
   return (
     <Link
       href="/dashboard/settings/referrals"
-      className="group bg-card shadow-hairline hover:shadow-hairline-hover block rounded-2xl px-3 py-2.5 transition-shadow"
+      className="group bg-card shadow-hairline hover:shadow-hairline-hover block corner-xl px-l py-l transition-shadow"
     >
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-sidebar-foreground/80 flex items-center gap-1.5 text-xs font-medium">
-          <Gift className="text-sidebar-foreground/80 h-3.5 w-3.5" />
+      <div className="flex items-center justify-between gap-m">
+        <span className="text-foreground/80 flex items-center gap-s text-body-s font-medium">
+          <Gift className="text-foreground/80 h-3.5 w-3.5" />
           {t("title")}
         </span>
-        <span className="text-sidebar-foreground text-sm font-bold tabular-nums">{remaining}</span>
+        <span className="text-foreground text-body-m font-heavy tabular-nums">
+          {remaining}
+        </span>
       </div>
-      <Progress value={pct} className="mt-2 h-1.5" />
-      <p className="text-sidebar-foreground/60 group-hover:text-sidebar-foreground/80 mt-1.5 text-[11px] transition-colors">
+      <Progress value={pct} size="sm" className="mt-m" />
+      <p className="text-foreground/60 group-hover:text-foreground/80 mt-s text-body-s transition-colors">
         {t("cta")}
       </p>
     </Link>

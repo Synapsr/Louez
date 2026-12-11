@@ -7,6 +7,7 @@ import { Check, Copy, RefreshCw } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { Button, Input, toastManager } from '@louez/ui';
+import { useCopyToClipboard } from '@louez/ui/hooks/use-copy-to-clipboard';
 
 import {
   SettingsRow,
@@ -25,7 +26,7 @@ export const IcsCalendarConfigurationPanel = () => {
   );
   const [token, setToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [copied, setCopied] = useState(false);
+  const { copy, copied } = useCopyToClipboard();
   const [regenerating, setRegenerating] = useState(false);
   const stateQuery = useQuery(
     orpc.dashboard.integrations.getCalendarState.queryOptions({ input: {} }),
@@ -59,9 +60,7 @@ export const IcsCalendarConfigurationPanel = () => {
 
   const copyUrl = async () => {
     if (!url) return;
-    await navigator.clipboard.writeText(url);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    await copy(url);
   };
 
   const regenerate = async () => {
@@ -86,12 +85,12 @@ export const IcsCalendarConfigurationPanel = () => {
         description={t('panel.description')}
         htmlFor="ics-url"
         control={
-          <div className="flex gap-2">
+          <div className="flex gap-m">
             <Input
               id="ics-url"
               readOnly
               value={loading ? t('panel.loading') : url}
-              className="min-w-0 font-mono text-xs"
+              className="min-w-0 font-data text-body-s"
             />
             <Button
               type="button"
@@ -112,7 +111,7 @@ export const IcsCalendarConfigurationPanel = () => {
           </div>
         }
       >
-        <p className="text-muted-foreground text-sm">
+        <p className="text-muted-foreground text-body-m">
           {t('panel.refreshNote')}
         </p>
       </SettingsRow>

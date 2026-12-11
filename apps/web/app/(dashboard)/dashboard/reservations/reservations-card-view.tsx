@@ -1,14 +1,6 @@
 "use client";
 
-import {
-  CreditCardSolidIcon,
-  FailedSolidIcon,
-  PendingSolidIcon,
-  ProductSolidIcon,
-  SubmittedSolidIcon,
-  SuccessSolidIcon,
-  XCircleSolidIcon,
-} from "@louez/ui/icons";
+import { CreditCardSolidIcon } from "@louez/ui/icons";
 import { resolveStoreTimezone } from "@/lib/dashboard/util.store-day";
 import { formatStoreDateRange } from "@/lib/utils/store-date";
 import { useFormatLocale } from "@/hooks/use-format-locale";
@@ -22,24 +14,13 @@ import {
   ArrowUpRight,
   Calendar,
   CheckCircle,
-  CircleAlert,
   ChevronRight,
-  Loader2,
   Phone,
   User,
   XCircle,
 } from "lucide-react";
 
-import {
-  Badge,
-  Button,
-  Card,
-  CardContent,
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@louez/ui";
+import { Badge, Button, Card, CardContent, TooltipProvider } from "@louez/ui";
 
 import type { StoreTargetStatus } from "@louez/api/contracts/reservations";
 
@@ -48,30 +29,21 @@ import {
   ContractSignatureBadge,
   showsContractSignature,
 } from "@/components/dashboard/contract-signature-badge";
-import {
-  PAYMENT_STATUS_VARIANTS,
-  STATUS_CONFIG,
-  getPaymentStatus,
-  getTodayOperation,
-} from "./reservations-utils";
+import { ReservationStatusBadge } from "@/components/dashboard/reservation-status-badge";
+import { STATUS_CLASSES, getPaymentStatus, getTodayOperation } from "./reservations-utils";
+import { PaymentStatusBadge } from "./[id]/payment-status-badge";
 import { ProductThumbs } from "@/components/dashboard/home/product-thumbs";
-import { isMoneyCollectedInStatus } from "@/lib/reservations/util.payment-status";
+import {
+  getDepositStillToReturn,
+  getDepositTotals,
+  hasLiveDepositAuthorization,
+  isMoneyCollectedInStatus,
+} from "@/lib/reservations/util.payment-status";
 import {
   getReservationDetailHref,
   isReservationAnalyticsSource,
 } from "@/lib/product-analytics/reservation-analytics";
 import { TestBadge } from "@/components/dashboard/test-reservation/test-badge";
-
-const STATUS_ICON_MAP: Record<ReservationStatus, typeof PendingSolidIcon> = {
-  pending: PendingSolidIcon,
-  confirmed: SuccessSolidIcon,
-  ongoing: ProductSolidIcon,
-  completed: SuccessSolidIcon,
-  cancelled: FailedSolidIcon,
-  rejected: XCircleSolidIcon,
-  quote: SubmittedSolidIcon,
-  declined: FailedSolidIcon,
-};
 
 interface ReservationsCardViewProps {
   reservations: Reservation[];
@@ -113,11 +85,9 @@ export function ReservationsCardView({
 
   return (
     <TooltipProvider>
-      <div className="space-y-3">
+      <div className="space-y-l">
         {reservations.map((reservation) => {
           const status = (reservation.status ?? "pending") as ReservationStatus;
-          const statusConfig = STATUS_CONFIG[status];
-          const StatusIcon = STATUS_ICON_MAP[status];
           const isPending = status === "pending";
           const isConfirmed = status === "confirmed";
           const isOngoing = status === "ongoing";
@@ -129,6 +99,7 @@ export function ReservationsCardView({
           const isLoading = loadingAction?.startsWith(reservation.id);
 
           const paymentInfo = getPaymentStatus(reservation);
+          const depositTotals = getDepositTotals(reservation.payments);
           // A request owes nothing yet: it shows a payment only once money came in.
           const showPaymentStatus =
             !["cancelled", "rejected", "declined", "quote"].includes(status) &&
@@ -150,9 +121,9 @@ export function ReservationsCardView({
             >
               <Card
                 className={cn(
-                  "transition-all duration-200 hover:border-primary/20 border-l-4",
+                  "transition-all duration-200 hover:border-primary/20 edge-l-l",
                   " hover:bg-muted/50",
-                  statusConfig.borderClass,
+                  STATUS_CLASSES[status].border,
                   isPending && "overflow-hidden",
                 )}
               >
@@ -161,74 +132,48 @@ export function ReservationsCardView({
                 {isPending && (
                   <span
                     aria-hidden
-                    className="absolute inset-y-0 left-0 w-[3px] bg-badge-pending-foreground"
+                    className="absolute inset-y-0 left-0 w-[3px] bg-reservation-pending"
                   />
                 )}
-                <CardContent className="p-4">
+                <CardContent className="p-xl">
                   {/* The details on the left, the amount on the right. The row's
                       buttons sit under the amount; on a phone, across the card's
                       foot, labelled, rather than squeezed beside the text. */}
-                  <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-3 sm:gap-y-2">
+                  <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-xl gap-y-l sm:gap-y-m">
                     {/* Left: Main Info */}
-                    <div className={cn("min-w-0 space-y-2", hasActions && "sm:row-span-2")}>
+                    <div className={cn("min-w-0 space-y-m", hasActions && "sm:row-span-2")}>
                       {/* Header Row */}
-                      <div className="flex items-center gap-3 flex-wrap">
-                        <span className="font-mono text-sm font-semibold">
+                      <div className="flex items-center gap-l flex-wrap">
+                        <span className="font-data text-body-m font-heavy">
                           #{reservation.number}
                         </span>
                         {reservation.source === "marketplace" && (
-                          <Badge variant="tertiary" className="text-[10px]">
+                          <Badge variant="tertiary" size="xs">
                             {t("sourceMarketplace")}
                           </Badge>
                         )}
                         {reservation.source === "phone" && (
-                          <Badge variant="tertiary" className="text-[10px]">
+                          <Badge variant="tertiary" size="xs">
                             <Phone />
                             {t("sourcePhone")}
                           </Badge>
                         )}
-                        <Badge variant={statusConfig.badgeVariant} className="gap-1.5">
-                          <StatusIcon className="h-4 w-4" />
-                          {t(`status.${status}`)}
-                        </Badge>
+                        <ReservationStatusBadge status={status} />
                         <TestBadge reservationId={reservation.id} />
                         {/* Payment Status Badge */}
                         {showPaymentStatus && (
-                          <Tooltip>
-                            <TooltipTrigger
-                              render={
-                                <Badge
-                                  variant={PAYMENT_STATUS_VARIANTS[paymentInfo.status]}
-                                  className="gap-1 text-xs"
-                                />
-                              }
-                            >
-                              {paymentInfo.status === "paid" ? (
-                                <CheckCircle className="h-3 w-3" />
-                              ) : (
-                                <CircleAlert className="h-3 w-3" />
-                              )}
-                              {t(`paymentStatus.${paymentInfo.status}`)}
-                            </TooltipTrigger>
-                            <TooltipContent>
-                              <div className="text-xs">
-                                <p>
-                                  {formatCurrency(paymentInfo.totalPaid, currency)} /{" "}
-                                  {formatCurrency(paymentInfo.totalDue, currency)}
-                                </p>
-                                {paymentInfo.status !== "paid" && (
-                                  <p className="text-red-400">
-                                    {t("payment.unpaidWarning", {
-                                      formattedAmount: formatCurrency(
-                                        paymentInfo.totalDue - paymentInfo.totalPaid,
-                                        currency,
-                                      ),
-                                    })}
-                                  </p>
-                                )}
-                              </div>
-                            </TooltipContent>
-                          </Tooltip>
+                          <PaymentStatusBadge
+                            rentalAmount={paymentInfo.totalDue}
+                            rentalPaid={paymentInfo.rentalPaid}
+                            depositAmount={Number(reservation.depositAmount)}
+                            depositCollected={depositTotals.collected}
+                            depositReturned={depositTotals.returned}
+                            depositStillToReturn={getDepositStillToReturn(reservation.payments)}
+                            depositAuthorized={hasLiveDepositAuthorization(reservation)}
+                            status={reservation.status ?? undefined}
+                            currency={reservation.currency}
+                            className="text-body-s"
+                          />
                         )}
                         {showsContractSignature(status, reservation.signedAt) && (
                           <ContractSignatureBadge
@@ -239,8 +184,8 @@ export function ReservationsCardView({
                       </div>
 
                       {/* Customer & Items */}
-                      <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 text-sm">
-                        <span className="flex items-center gap-1.5 text-foreground">
+                      <div className="flex flex-col sm:flex-row sm:items-center gap-xs sm:gap-xl text-body-m">
+                        <span className="flex items-center gap-s text-foreground">
                           <User className="h-3.5 w-3.5 text-muted-foreground" />
                           {reservation.customer?.firstName} {reservation.customer?.lastName}
                         </span>
@@ -248,7 +193,7 @@ export function ReservationsCardView({
                       </div>
 
                       {/* Dates, after what the day holds for it on the "today" list */}
-                      <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                      <div className="flex items-center gap-s text-body-m text-muted-foreground">
                         {todayOperation === "departure" ? (
                           <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-foreground" />
                         ) : todayOperation === "return" ? (
@@ -273,16 +218,16 @@ export function ReservationsCardView({
                     </div>
 
                     {/* Right: what it takes, recognised at a glance, then the amount */}
-                    <div className="flex items-center gap-2 self-start justify-self-end">
+                    <div className="flex items-center gap-m self-start justify-self-end">
                       {/* On a phone a stack of three photos left the details
                           ~100px, narrower than a « Contrat non signé » badge:
                           the items line under the name says what it takes. */}
                       <ProductThumbs
                         items={reservation.items}
                         size="lg"
-                        className="me-2 max-sm:hidden"
+                        className="me-m max-sm:hidden"
                       />
-                      <span className="font-semibold text-lg">
+                      <span className="font-heavy text-body-l">
                         {formatCurrency(parseFloat(reservation.totalAmount), currency)}
                       </span>
                       <ChevronRight className="h-5 w-5 text-muted-foreground group-hover:text-primary transition-colors" />
@@ -290,13 +235,13 @@ export function ReservationsCardView({
 
                     {/* Actions: under the amount; across the foot on a phone */}
                     {hasActions && (
-                      <div className="col-span-2 flex items-center gap-2 *:flex-1 sm:col-span-1 sm:col-start-2 sm:justify-end sm:self-end sm:*:flex-none">
+                      <div className="col-span-2 flex items-center gap-m *:flex-1 sm:col-span-1 sm:col-start-2 sm:justify-end sm:self-end sm:*:flex-none">
                         {/* A request: refuse, or accept, the decision the list asks for */}
                         {isPending && !hasPendingOnlinePayment && (
                           <>
                             <Button
                               variant="outline"
-                              className="gap-1.5"
+                              className="gap-s"
                               onClick={(e) => openRejectDialog(e, reservation)}
                               disabled={isLoading}
                             >
@@ -305,15 +250,12 @@ export function ReservationsCardView({
                             </Button>
                             <Button
                               variant="default"
-                              className="gap-1.5"
+                              className="gap-s"
                               onClick={(e) => handleStatusChange(e, reservation, "confirmed")}
                               disabled={isLoading}
+                              isPending={loadingAction === `${reservation.id}-confirmed`}
                             >
-                              {loadingAction === `${reservation.id}-confirmed` ? (
-                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                              ) : (
-                                <CheckCircle className="h-3.5 w-3.5" />
-                              )}
+                              <CheckCircle data-slot="icon" className="h-3.5 w-3.5" />
                               {t("actions.accept")}
                             </Button>
                           </>
@@ -321,7 +263,7 @@ export function ReservationsCardView({
 
                         {/* Pending online payment indicator */}
                         {isPending && hasPendingOnlinePayment && (
-                          <Badge variant="progress" className="gap-1.5 justify-center">
+                          <Badge variant="progress" className="gap-s justify-center">
                             <CreditCardSolidIcon className="h-3.5 w-3.5" />
                             {t("paymentInProgress")}
                           </Badge>
@@ -330,15 +272,12 @@ export function ReservationsCardView({
                         {isConfirmed && (
                           <Button
                             variant="outline"
-                            className="gap-1.5"
+                            className="gap-s"
                             onClick={(e) => handleStatusChange(e, reservation, "ongoing")}
                             disabled={isLoading}
+                            isPending={loadingAction === `${reservation.id}-ongoing`}
                           >
-                            {loadingAction === `${reservation.id}-ongoing` ? (
-                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                            ) : (
-                              <ArrowUpRight className="h-3.5 w-3.5" />
-                            )}
+                            <ArrowUpRight data-slot="icon" className="h-3.5 w-3.5" />
                             {t("actions.markPickedUp")}
                           </Button>
                         )}
@@ -346,15 +285,12 @@ export function ReservationsCardView({
                         {isOngoing && (
                           <Button
                             variant="outline"
-                            className="gap-1.5"
+                            className="gap-s"
                             onClick={(e) => handleStatusChange(e, reservation, "completed")}
                             disabled={isLoading}
+                            isPending={loadingAction === `${reservation.id}-completed`}
                           >
-                            {loadingAction === `${reservation.id}-completed` ? (
-                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                            ) : (
-                              <ArrowDownRight className="h-3.5 w-3.5" />
-                            )}
+                            <ArrowDownRight data-slot="icon" className="h-3.5 w-3.5" />
                             {t("actions.markReturned")}
                           </Button>
                         )}

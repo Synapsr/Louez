@@ -20,7 +20,7 @@ import { useIsMobile } from "@louez/ui/hooks/use-mobile";
 import { cn, formatDateShort } from "@louez/utils";
 import type { StockKind } from "@louez/types";
 
-import { EmptyState } from "@/components/ui/empty-state";
+import { DashboardEmptyState } from "@/components/dashboard/shared/dashboard-empty-state";
 
 import { apiErrorKey } from "@/lib/orpc/errors";
 import { orpc } from "@/lib/orpc/react";
@@ -794,7 +794,7 @@ export function ProductReservationsTimeline({
   // ---------------------------------------------------------------------------
 
   if (trackUnits && lanes.length === 0) {
-    return <EmptyState icon={CalendarIcon} title={t("noUnits")} />;
+    return <DashboardEmptyState icon={CalendarIcon} description={t("noUnits")} />;
   }
 
   const timelineWidth = daysCount * dayWidth;
@@ -815,13 +815,13 @@ export function ProductReservationsTimeline({
     scrollerHeight === null ? 0 : Math.max(0, scrollerHeight - naturalHeight - 2);
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-m">
       {/* The reservations page's toolbar, for one product: the view switch,
           Semaine / 2 semaines / Mois, ‹ Aujourd'hui › and the month (it opens
           « Aller à une date »); then the statuses, and « Réinitialiser les
           filtres » once they are not the default. A phone keeps the
           navigation and puts the rest behind « Filtres » and the date. */}
-      <div className="flex min-w-0 flex-wrap items-center gap-2">
+      <div className="flex min-w-0 flex-wrap items-center gap-m">
         {toolbarStart ? (
           <div className="flex shrink-0 items-center max-sm:basis-full">{toolbarStart}</div>
         ) : null}
@@ -855,7 +855,7 @@ export function ProductReservationsTimeline({
           <Spinner className="text-muted-foreground size-3.5 shrink-0" />
         )}
 
-        <div inert={readOnly} className="ms-auto flex shrink-0 items-center gap-1 sm:hidden">
+        <div inert={readOnly} className="ms-auto flex shrink-0 items-center gap-xs sm:hidden">
           <TimelineFiltersDrawer
             hiddenStatuses={hiddenStatuses}
             onToggleStatus={toggleStatus}
@@ -868,7 +868,7 @@ export function ProductReservationsTimeline({
           <TimelineDateJumpDrawer currentDate={visibleDate} onDateChange={goToDate} />
         </div>
 
-        <div className="ms-auto hidden shrink-0 items-center gap-2 sm:flex">
+        <div className="ms-auto hidden shrink-0 items-center gap-m sm:flex">
           <TimelineStatusFilterPopover
             readOnly={readOnly}
             hiddenStatuses={hiddenStatuses}
@@ -883,7 +883,7 @@ export function ProductReservationsTimeline({
 
       {error && (
         <Alert variant="error">
-          <AlertDescription className="flex items-center justify-between gap-3">
+          <AlertDescription className="flex items-center justify-between gap-l">
             {tErrors(error.startsWith("errors.") ? error.replace("errors.", "") : "generic")}
             <Button
               variant="outline"
@@ -908,7 +908,7 @@ export function ProductReservationsTimeline({
         tabIndex={0}
         role="group"
         aria-label={t("bookings")}
-        className="bg-card focus-visible:ring-ring relative overflow-auto overscroll-x-contain rounded-lg border outline-none select-none focus-visible:ring-2"
+        className="bg-card focus-visible:ring-ring relative overflow-auto overscroll-x-contain corner-m edge-s outline-none select-none focus-visible:ring-2"
         style={
           scrollerHeight === null
             ? { maxHeight: headerHeight + MAX_BODY_HEIGHT }
@@ -917,7 +917,7 @@ export function ProductReservationsTimeline({
       >
         <div className="relative" style={{ width: unitColumnWidth + timelineWidth }}>
           {/* Sticky header: months, days, availability */}
-          <div className="bg-card sticky top-0 z-30 border-b" style={{ height: headerHeight }}>
+          <div className="bg-card sticky top-0 z-30 edge-b-s" style={{ height: headerHeight }}>
             <div
               className="absolute top-0 bottom-0"
               style={{ left: unitColumnWidth, width: timelineWidth }}
@@ -925,18 +925,23 @@ export function ProductReservationsTimeline({
               {/* Month row — labels stay pinned until pushed by the next
                   month (overflow-clip keeps position:sticky working, unlike
                   overflow-hidden which creates a scroll container) */}
-              <div className="relative border-b" style={{ height: MONTH_ROW_HEIGHT }}>
+              <div className="relative edge-b-s" style={{ height: MONTH_ROW_HEIGHT }}>
                 {monthSegments.map((segment) => (
                   <div
                     key={segment.startIndex}
-                    className="absolute inset-y-0 flex items-center overflow-clip border-r whitespace-nowrap last:border-r-0"
+                    className={cn(
+                      "absolute inset-y-0 flex items-center overflow-clip",
+                      "edge-r-s",
+                      "whitespace-nowrap",
+                      "last:edge-r-none",
+                    )}
                     style={{
                       left: segment.startIndex * dayWidth,
                       width: segment.days * dayWidth,
                     }}
                   >
                     <span
-                      className="text-muted-foreground sticky inline-block px-2 text-[11px] font-medium"
+                      className="text-muted-foreground sticky inline-block px-m text-body-s font-medium"
                       style={{ left: unitColumnWidth }}
                     >
                       {formatMonthLabel(segment.date)}
@@ -962,7 +967,7 @@ export function ProductReservationsTimeline({
                       {zoom !== "month" && (
                         <span
                           className={cn(
-                            "text-[10px] font-medium uppercase",
+                            "text-body-xs font-medium uppercase",
                             isToday ? "text-primary" : "text-muted-foreground",
                           )}
                         >
@@ -971,7 +976,9 @@ export function ProductReservationsTimeline({
                       )}
                       <span
                         className={cn(
-                          "flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs font-semibold tabular-nums",
+                          "flex h-5 min-w-5 items-center justify-center",
+                          "corner-full px-xs",
+                          "text-body-s font-heavy tabular-nums",
                           isToday && "text-primary",
                         )}
                       >
@@ -986,15 +993,15 @@ export function ProductReservationsTimeline({
               {isUntrackedStock ? null : (
                 <div
                   data-product-timeline-availability
-                  className="bg-muted/30 flex border-t"
+                  className="bg-muted/30 flex edge-t-s"
                   style={{ height: AVAILABILITY_ROW_HEIGHT }}
                 >
                   {availability.map((free, index) => (
                     <div
                       key={index}
                       className={cn(
-                        "flex shrink-0 items-center justify-center text-[10px] leading-none tabular-nums",
-                        free === 0 ? "text-destructive font-semibold" : "text-muted-foreground",
+                        "flex shrink-0 items-center justify-center text-body-xs leading-none tabular-nums",
+                        free === 0 ? "text-destructive font-heavy" : "text-muted-foreground",
                       )}
                       style={{ width: dayWidth }}
                       title={t("availableOn", {
@@ -1011,15 +1018,19 @@ export function ProductReservationsTimeline({
 
             {/* Corner cell */}
             <div
-              className="bg-card sticky left-0 z-40 flex h-full items-end border-r px-3 pb-1.5"
+              className={cn(
+                "sticky left-0 z-40 flex h-full items-end",
+                "edge-r-s px-l pb-s",
+                "bg-card",
+              )}
               style={{ width: unitColumnWidth }}
             >
-              <div className="flex w-full items-center justify-between gap-1">
-                <span className="text-muted-foreground text-xs font-medium">
+              <div className="flex w-full items-center justify-between gap-xs">
+                <span className="text-muted-foreground text-body-s font-medium">
                   {isUntrackedStock ? t("bookings") : t("stock")}
                 </span>
                 {isUntrackedStock ? null : (
-                  <span className="bg-muted text-muted-foreground rounded-full px-1.5 py-0.5 text-[10px] leading-none font-medium tabular-nums">
+                  <span className="bg-muted text-muted-foreground corner-full px-s py-xxs text-body-xs leading-none font-medium tabular-nums">
                     {totalUnits}
                   </span>
                 )}
@@ -1065,17 +1076,21 @@ export function ProductReservationsTimeline({
             {rows.map((row, rowIndex) => (
               <div
                 key={row.key}
-                className="relative flex border-b last:border-b-0"
+                className="relative flex edge-b-s last:edge-b-none"
                 style={{ height: ROW_HEIGHT }}
               >
                 <div
-                  className="bg-card sticky left-0 z-20 flex shrink-0 items-center border-r px-3"
+                  className={cn(
+                    "sticky left-0 z-20 flex shrink-0 items-center",
+                    "edge-r-s px-l",
+                    "bg-card",
+                  )}
                   style={{ width: unitColumnWidth }}
                 >
                   {row.label !== null && (
                     <span
                       className={cn(
-                        "truncate text-xs",
+                        "truncate text-body-s",
                         trackUnits ? "text-foreground font-medium" : "text-muted-foreground",
                       )}
                       title={row.label}
@@ -1100,7 +1115,11 @@ export function ProductReservationsTimeline({
                   {/* Drag-to-create selection */}
                   {dragSelection?.rowIndex === rowIndex && (
                     <div
-                      className="border-primary/60 bg-primary/10 pointer-events-none absolute inset-y-1 z-6 rounded-md border-2 border-dashed"
+                      className={cn(
+                        "absolute inset-y-1 z-6",
+                        "corner-s edge-m border-dashed",
+                        "border-primary/60 bg-primary/10 pointer-events-none",
+                      )}
                       style={{
                         left: dragSelection.startIndex * dayWidth + 1,
                         width:
@@ -1120,7 +1139,12 @@ export function ProductReservationsTimeline({
                       return (
                         <div
                           key={placed.downtime.id}
-                          className="text-muted-foreground absolute z-4 flex items-center gap-1 overflow-hidden rounded-md border border-dashed px-2 text-[11px]"
+                          className={cn(
+                            "absolute z-4 flex items-center gap-xs overflow-hidden",
+                            "corner-s edge-s border-dashed px-m",
+                            "text-body-s",
+                            "text-muted-foreground",
+                          )}
                           style={{
                             left: from * dayWidth + 2,
                             width: (to - from + 1) * dayWidth - 4,
@@ -1181,7 +1205,7 @@ export function ProductReservationsTimeline({
             {fillerHeight > 0 ? (
               <div aria-hidden className="relative flex" style={{ height: fillerHeight }}>
                 <div
-                  className="bg-card sticky left-0 z-20 shrink-0 border-r"
+                  className="bg-card sticky left-0 z-20 shrink-0 edge-r-s"
                   style={{ width: unitColumnWidth }}
                 />
               </div>
@@ -1192,7 +1216,7 @@ export function ProductReservationsTimeline({
 
       {/* Drag-to-create is mouse-only, so the hint has no audience on a phone */}
       {isCreateEnabled && (
-        <p className="text-muted-foreground text-xs max-sm:hidden">{t("dragHint")}</p>
+        <p className="text-muted-foreground text-body-s max-sm:hidden">{t("dragHint")}</p>
       )}
     </div>
   );

@@ -10,9 +10,9 @@ interface PromptBenefit {
  * Kept out of the sidebar on purpose — it only ever renders inside a dialog.
  */
 export const PromptBenefits = ({ items }: { items: PromptBenefit[] }) => (
-  <ul className="flex flex-col gap-3">
+  <ul className="flex flex-col gap-l">
     {items.map(({ icon: Icon, label }) => (
-      <li key={label} className="flex items-center gap-3 text-sm">
+      <li key={label} className="flex items-center gap-l text-body-m">
         <Icon className="text-muted-foreground size-4 shrink-0" />
         <span>{label}</span>
       </li>

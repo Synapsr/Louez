@@ -22,6 +22,13 @@ import {
   DropdownMenuTrigger,
   toastManager,
 } from "@louez/ui";
+import {
+  DetailHeader,
+  DetailHeaderActions,
+  DetailHeaderContent,
+  DetailHeaderTitle,
+} from "@louez/ui/components/page-header";
+import { useCopyToClipboard } from "@louez/ui/hooks/use-copy-to-clipboard";
 
 import { useStoreHasPermission } from "@/contexts/store-context";
 import { apiErrorKey } from "@/lib/orpc/errors";
@@ -117,87 +124,92 @@ export const PartnerDetail = ({
   const link = partnerLinkUrl(storeUrl, partner.code);
   const rule = formatPartnerRule(partner.commission, currency, t);
 
-  const copySpaceLink = async () => {
-    if (!spaceUrl) return;
-    try {
-      await navigator.clipboard.writeText(spaceUrl);
+  const { copy } = useCopyToClipboard({
+    onCopy: () => {
       analytics.linkShared("space_link");
       toastManager.add({ title: t("menu.spaceCopied"), type: "success" });
-    } catch (error) {
-      log.warn({ action: "partner_space_copy_failed", error: String(error) });
-    }
+    },
+    onError: (error) => log.warn({ action: "partner_space_copy_failed", error: String(error) }),
+  });
+  const copySpaceLink = async () => {
+    if (!spaceUrl) return;
+    await copy(spaceUrl);
   };
 
   return (
     // A container: the two columns below follow the page's width, which the
     // sidebar and the assistant panel take their share of (beside them, the
     // 20rem column left the month a 180px strip at `lg`).
-    <div className="@container/partner mx-auto max-w-5xl space-y-6">
+    <div className="@container/partner mx-auto max-w-5xl space-y-xxl">
       <div>
         <Button
           variant="ghost"
           size="sm"
-          className="text-muted-foreground -ml-2 mb-1"
+          className="text-muted-foreground -ml-m mb-xs"
           render={<Link href="/dashboard/visibility/partners" />}
         >
           <ArrowLeft />
           {t("title")}
         </Button>
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-3">
-            <h1 className="min-w-0 text-xl font-bold tracking-tight break-words sm:truncate sm:text-2xl">
+        <DetailHeader>
+          <DetailHeaderContent className="flex items-center gap-l space-y-zero">
+            {/* Phones wrap a long name rather than cut it. */}
+            <DetailHeaderTitle className="min-w-0 max-sm:overflow-visible max-sm:break-words max-sm:whitespace-normal">
               {partner.name}
-            </h1>
+            </DetailHeaderTitle>
             {partner.archived && (
               <Badge variant="tertiary" className="shrink-0">
                 {t("archived")}
               </Badge>
             )}
-          </div>
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <Button
-                  variant="outline"
-                  size="icon"
-                  className="shrink-0 max-sm:size-11"
-                  aria-label={t("menu.label")}
-                />
-              }
-            >
-              <MoreHorizontal className="size-4" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              {/* Its space (gains, e-mails): copy its link, or change it (the old one stops). */}
-              {canManage && (
-                <>
-                  <DropdownMenuItem disabled={!spaceUrl} onClick={() => void copySpaceLink()}>
-                    <Link2 className="size-4" />
-                    {t("menu.copySpace")}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => rotate.mutate({ partnerId })}>
-                    <RefreshCw className="size-4" />
-                    {t("menu.rotateSpace")}
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                </>
-              )}
-              <DropdownMenuItem
-                onClick={() => setArchived.mutate({ partnerId, archived: !partner.archived })}
-                disabled={!canManage}
+          </DetailHeaderContent>
+          <DetailHeaderActions>
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    touch
+                    className="shrink-0"
+                    aria-label={t("menu.label")}
+                  />
+                }
               >
-                {partner.archived ? (
-                  <ArchiveRestore className="size-4" />
-                ) : (
-                  <Archive className="size-4" />
+                <MoreHorizontal className="size-4" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {/* Its space (gains, e-mails): copy its link, or change it (the old one stops). */}
+                {canManage && (
+                  <>
+                    <DropdownMenuItem disabled={!spaceUrl} onClick={() => void copySpaceLink()}>
+                      <Link2 className="size-4" />
+                      {t("menu.copySpace")}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => rotate.mutate({ partnerId })}>
+                      <RefreshCw className="size-4" />
+                      {t("menu.rotateSpace")}
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                  </>
                 )}
-                {partner.archived ? t("menu.restore") : t("menu.archive")}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
+                <DropdownMenuItem
+                  onClick={() => setArchived.mutate({ partnerId, archived: !partner.archived })}
+                  disabled={!canManage}
+                >
+                  {partner.archived ? (
+                    <ArchiveRestore className="size-4" />
+                  ) : (
+                    <Archive className="size-4" />
+                  )}
+                  {partner.archived ? t("menu.restore") : t("menu.archive")}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </DetailHeaderActions>
+        </DetailHeader>
         {!canManage && (
-          <div className="mt-3">
+          <div className="mt-l">
             <PartnersReadOnlyNotice />
           </div>
         )}
@@ -212,14 +224,14 @@ export const PartnerDetail = ({
       {/* Wide: the month on the left (what is left to pay, then its reservations),
           the terms and the link in a narrow column on the right. Phone: what is
           left to pay, the terms and the link, then the reservations. */}
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 sm:gap-5 @3xl/partner:grid-cols-[minmax(0,1fr)_20rem] @3xl/partner:grid-rows-[auto_1fr]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-xl sm:gap-xxl @3xl/partner:grid-cols-[minmax(0,1fr)_20rem] @3xl/partner:grid-rows-[auto_1fr]">
         <PartnerStatementCard
           statement={view}
           months={view.months}
           onMonthChange={setMonth}
           analytics={analytics}
           aside={
-            <div className="space-y-4 sm:space-y-5 @3xl/partner:col-start-2 @3xl/partner:row-span-2 @3xl/partner:row-start-1">
+            <div className="space-y-xl sm:space-y-xxl @3xl/partner:col-start-2 @3xl/partner:row-span-2 @3xl/partner:row-start-1">
               <PartnerTermsCard
                 canManage={canManage}
                 onEdit={() => setEditing(true)}

@@ -9,8 +9,16 @@ import type { OverdueHomeReservation } from "./home-types";
 /** A small pile reads as "several things"; more would only blur it. */
 const PILE_MAX = 3;
 
-/** Each photo set slightly askew, the top one straight, like a stack on the counter. */
-const PILE_TILTS = ["-rotate-8 -translate-x-1", "rotate-6 translate-x-1", "rotate-0"];
+/**
+ * Each photo set slightly askew, the top one straight, like a stack on the
+ * counter. When the row is hovered or focused, the side photos fan out a
+ * little more (not under reduced motion).
+ */
+const PILE_TILTS = [
+  "-rotate-8 -translate-x-1 motion-safe:group-hover:-rotate-14 motion-safe:group-hover:-translate-x-2 motion-safe:group-focus-visible:-rotate-14 motion-safe:group-focus-visible:-translate-x-2",
+  "rotate-6 translate-x-1 motion-safe:group-hover:rotate-11 motion-safe:group-hover:translate-x-2 motion-safe:group-focus-visible:rotate-11 motion-safe:group-focus-visible:translate-x-2",
+  "rotate-0",
+];
 
 interface OverdueProductPileProps {
   rows: OverdueHomeReservation[];
@@ -36,18 +44,23 @@ export const OverdueProductPile = ({ rows }: OverdueProductPileProps) => {
   if (products.length === 0) return null;
   // The top of the pile is the last drawn: the first product.
   const pile = [...products].reverse();
-  const tilts = PILE_TILTS.slice(PILE_MAX - pile.length);
+  // A smaller pile keeps the tilts nearest the top.
+  const tiltOffset = PILE_MAX - pile.length;
 
   return (
-    <span aria-hidden className="relative size-8 shrink-0">
+    <span aria-hidden className="relative aspect-4/3 h-8 shrink-0">
       {pile.map((product, index) => (
         <ProductPhoto
           key={product.name}
           src={product.images?.[0]}
-          sizes="32px"
+          sizes="43px"
+          inset={false}
           className={cn(
-            "ring-border absolute inset-0 size-8 rounded-md shadow-sm ring-1",
-            tilts[index],
+            // A quiet hairline, not the card edge nor the photo's inner ring:
+            // the photos stay the subject.
+            "absolute inset-0 h-8 w-auto corner-s shadow-[0_0_0_0.5px_oklch(0_0_0/9%)]",
+            "transition-[rotate,translate] duration-200 ease-lagon",
+            PILE_TILTS[tiltOffset + index],
           )}
         />
       ))}

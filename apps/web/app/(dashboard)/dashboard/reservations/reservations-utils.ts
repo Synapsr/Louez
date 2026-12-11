@@ -14,58 +14,62 @@ export const STATUS_CONFIG: Record<
   ReservationStatus,
   {
     badgeVariant: "pending" | "progress" | "submitted" | "success" | "failed" | "expired";
-    className: string;
-    bgClass: string;
-    borderClass: string;
   }
 > = {
+  pending: { badgeVariant: 'pending' },
+  confirmed: { badgeVariant: 'success' },
+  ongoing: { badgeVariant: 'progress' },
+  completed: { badgeVariant: 'success' },
+  cancelled: { badgeVariant: 'failed' },
+  rejected: { badgeVariant: 'failed' },
+  quote: { badgeVariant: 'submitted' },
+  declined: { badgeVariant: 'expired' },
+};
+
+/** Each status's colours: its text, its soft background and its left edge. */
+export const STATUS_CLASSES: Record<
+  ReservationStatus,
+  { text: string; background: string; border: string }
+> = {
   pending: {
-    badgeVariant: 'pending',
-    className: 'text-reservation-pending-text',
-    bgClass: 'bg-reservation-pending-soft',
-    borderClass: 'border-l-reservation-pending',
+    text: 'text-reservation-pending-text',
+    background: 'bg-reservation-pending-soft',
+    border: 'border-l-reservation-pending',
   },
   confirmed: {
-    badgeVariant: 'success',
-    className: 'text-reservation-confirmed-text',
-    bgClass: 'bg-reservation-confirmed-soft',
-    borderClass: 'border-l-reservation-confirmed',
+    text: 'text-reservation-confirmed-text',
+    background: 'bg-reservation-confirmed-soft',
+    border: 'border-l-reservation-confirmed',
   },
   ongoing: {
-    badgeVariant: 'progress',
-    className: 'text-reservation-ongoing-text',
-    bgClass: 'bg-reservation-ongoing-soft',
-    borderClass: 'border-l-reservation-ongoing',
+    text: 'text-reservation-ongoing-text',
+    background: 'bg-reservation-ongoing-soft',
+    border: 'border-l-reservation-ongoing',
   },
   completed: {
-    badgeVariant: 'success',
-    className: 'text-reservation-completed-text',
-    bgClass: 'bg-reservation-completed-soft',
-    borderClass: 'border-l-reservation-completed',
+    text: 'text-reservation-completed-text',
+    background: 'bg-reservation-completed-soft',
+    border: 'border-l-reservation-completed',
   },
   cancelled: {
-    badgeVariant: 'failed',
-    className: 'text-reservation-cancelled-text',
-    bgClass: 'bg-reservation-cancelled-soft',
-    borderClass: 'border-l-reservation-cancelled',
+    text: 'text-reservation-cancelled-text',
+    background: 'bg-reservation-cancelled-soft',
+    border: 'border-l-reservation-cancelled',
   },
   rejected: {
-    badgeVariant: 'failed',
-    className: 'text-reservation-rejected-text',
-    bgClass: 'bg-reservation-rejected-soft',
-    borderClass: 'border-l-reservation-rejected',
+    text: 'text-reservation-rejected-text',
+    background: 'bg-reservation-rejected-soft',
+    border: 'border-l-reservation-rejected',
   },
   quote: {
-    badgeVariant: 'submitted',
-    className: 'text-reservation-quote-text',
-    bgClass: 'bg-reservation-quote-soft',
-    borderClass: 'border-l-reservation-quote',
+    text: 'text-reservation-quote-text',
+    background: 'bg-reservation-quote-soft',
+    border: 'border-l-reservation-quote',
   },
   declined: {
-    badgeVariant: 'expired',
-    className: 'text-reservation-declined-text',
-    bgClass: 'bg-reservation-declined-soft',
-    borderClass: 'border-l-reservation-declined',
+    text: 'text-reservation-declined-text',
+    background: 'bg-reservation-declined-soft',
+    border: 'border-l-reservation-declined',
   },
 };
 
@@ -96,14 +100,6 @@ export function getPaymentStatus(reservation: Reservation): {
 
   return { status, rentalPaid, depositCollected, totalDue, totalPaid };
 }
-
-// Paid is a fact; money still owed is something to do (an alert).
-export const PAYMENT_STATUS_VARIANTS: Record<PaymentStatusType, 'tertiary' | 'warning' | 'error'> =
-  {
-    paid: 'tertiary',
-    partial: 'warning',
-    unpaid: 'error',
-  }
 
 export type TodayOperation = 'departure' | 'return';
 

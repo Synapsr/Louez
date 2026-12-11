@@ -1,5 +1,13 @@
 import type { ReactNode } from "react";
 
+import {
+  ListItem,
+  ListItemContent,
+  ListItemDescription,
+  ListItemLeading,
+  ListItemTitle,
+  ListItemTrailing,
+} from "@louez/ui/components/list";
 import { cn } from "@louez/utils";
 
 interface TeamRowProps {
@@ -18,7 +26,11 @@ interface TeamRowProps {
   "data-demo-target"?: string;
 }
 
-/** One person in the team list: avatar, who, status, actions — every row the same grid. */
+/**
+ * One person in the team list: avatar, who, status, actions — every row the
+ * same grid. The team list already wraps each row in its `li`, so the row
+ * renders as a `div`; it opens nothing, its menu does.
+ */
 export const TeamRow = ({
   avatar,
   title,
@@ -29,20 +41,24 @@ export const TeamRow = ({
   className,
   ...rest
 }: TeamRowProps) => (
-  <div
+  <ListItem
     {...rest}
-    className={cn("flex items-center gap-3 px-4 py-3 sm:px-5 @md/team:gap-4", className)}
+    render={<div />}
+    density="none"
+    className={cn("px-xl py-l sm:px-xxl @md/team:gap-xl", className)}
   >
-    {avatar}
-    <div className="min-w-0 flex-1">
-      <div className="truncate text-sm font-medium">{title}</div>
-      <div className="text-muted-foreground flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+    <ListItemLeading className="flex">{avatar}</ListItemLeading>
+    <ListItemContent>
+      <ListItemTitle className="text-body-m font-medium">
+        <span className="truncate">{title}</span>
+      </ListItemTitle>
+      <ListItemDescription className="flex-wrap gap-x-m gap-y-xs text-body-s">
         {meta}
         {status && <span className="@md/team:hidden">{status}</span>}
-      </div>
-    </div>
-    {status && <div className="hidden shrink-0 @md/team:block">{status}</div>}
-    {action && <div className="hidden shrink-0 @sm/team:block">{action}</div>}
-    <div className="flex size-8 shrink-0 items-center justify-center">{menu}</div>
-  </div>
+      </ListItemDescription>
+    </ListItemContent>
+    {status && <ListItemTrailing className="hidden @md/team:block">{status}</ListItemTrailing>}
+    {action && <ListItemTrailing className="hidden @sm/team:block">{action}</ListItemTrailing>}
+    <ListItemTrailing className="flex size-8 items-center justify-center">{menu}</ListItemTrailing>
+  </ListItem>
 );

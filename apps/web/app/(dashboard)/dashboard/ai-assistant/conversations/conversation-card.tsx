@@ -37,13 +37,13 @@ export const ConversationCard = ({ conversation, onOpen }: ConversationCardProps
   return (
     <li
       className={cn(
-        "relative flex min-h-16 items-center gap-3 py-3",
-        "has-[[data-row-link]:focus-visible]:bg-primary/5 has-[[data-row-link]:focus-visible]:shadow-[inset_3px_0_0_var(--color-primary)]",
+        "relative flex min-h-16 items-center gap-l py-l",
+        "has-[[data-row-link]:focus-visible]:bg-primary/5 has-[[data-row-link]:focus-visible]:ring-2 has-[[data-row-link]:focus-visible]:ring-inset has-[[data-row-link]:focus-visible]:ring-ring",
       )}
     >
       <DashboardIconTile icon={isPhone ? Phone : MessagesSquare} size="sm" className="self-start" />
-      <div className={cn("min-w-0 flex-1 space-y-1", isSilentCall(conversation) && "opacity-60")}>
-        <div className="text-foreground/70 flex items-baseline justify-between gap-2 text-xs">
+      <div className={cn("min-w-0 flex-1 space-y-xs", isSilentCall(conversation) && "opacity-60")}>
+        <div className="text-foreground/70 flex items-baseline justify-between gap-m text-body-s">
           <span className="truncate">{date}</span>
           <span className="shrink-0 tabular-nums">
             {meta.exchange(conversation)} · {meta.credits(conversation)}
@@ -63,7 +63,7 @@ export const ConversationCard = ({ conversation, onOpen }: ConversationCardProps
         href={conversationHref(conversation.id)}
         scroll={false}
         aria-label={`${tCommon("view")} · ${isPhone ? t("channelPhone") : t("channelWeb")} · ${date}`}
-        className="absolute inset-0 rounded-lg focus-visible:outline-none"
+        className="absolute inset-0 corner-m focus-visible:outline-none"
         onClick={(event) => {
           if (!isPlainLeftClick(event)) return;
           event.preventDefault();

@@ -1,5 +1,12 @@
 import { useTranslations } from "next-intl";
 
+import {
+  DescriptionDetails,
+  DescriptionItem,
+  DescriptionList,
+  DescriptionTerm,
+} from "@louez/ui/components/description-list";
+
 import { ProductImage } from "@/components/product/product-image";
 import { AccountCard } from "@/components/storefront/account/account-card";
 import { InsuredProductShield } from "@/components/storefront/ui/insured-product-shield";
@@ -61,9 +68,9 @@ export const ReservationItemsCard = ({
 
   return (
     <AccountCard title={t("rentedItems")}>
-      <ul className="flex flex-col gap-3">
+      <ul className="flex flex-col gap-l">
         {items.map((item) => (
-          <li key={item.id} className="flex items-center gap-3">
+          <li key={item.id} className="flex items-center gap-l">
             <ProductImage
               src={item.imageUrl ?? undefined}
               alt={item.name}
@@ -71,11 +78,11 @@ export const ReservationItemsCard = ({
               containerClassName="w-16 shrink-0 rounded-lg bg-muted"
             />
             <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1">
-                <p className="truncate text-base font-medium leading-snug">{item.name}</p>
+              <div className="flex items-center gap-xs">
+                <p className="truncate text-body-l font-medium">{item.name}</p>
                 {item.insured ? <InsuredProductShield label={t("insuredProductTooltip")} /> : null}
               </div>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-body-s text-muted-foreground">
                 {t("quantityLabel")}: {item.quantity}
               </p>
             </div>
@@ -84,16 +91,16 @@ export const ReservationItemsCard = ({
         ))}
       </ul>
 
-      <dl className="flex flex-col gap-2 border-t pt-4 text-sm">
-        <div className="flex justify-between gap-4">
-          <dt className="text-muted-foreground">{t("subtotalRental")}</dt>
-          <dd>
+      <DescriptionList className="edge-t-s pt-xl">
+        <DescriptionItem>
+          <DescriptionTerm>{t("subtotalRental")}</DescriptionTerm>
+          <DescriptionDetails>
             <Price currency={currency} amount={subtotal} size="sm" />
-          </dd>
-        </div>
+          </DescriptionDetails>
+        </DescriptionItem>
         {deposit > 0 ? (
-          <div className="flex justify-between gap-4">
-            <dt className="text-muted-foreground">
+          <DescriptionItem>
+            <DescriptionTerm>
               {t("deposit")}
               {depositLabel ? (
                 <>
@@ -101,57 +108,64 @@ export const ReservationItemsCard = ({
                   {depositLabel}
                 </>
               ) : null}
-            </dt>
-            <dd>
+            </DescriptionTerm>
+            <DescriptionDetails>
               <Price currency={currency} amount={deposit} size="sm" />
-            </dd>
-          </div>
+            </DescriptionDetails>
+          </DescriptionItem>
         ) : null}
         {damageFees > 0 ? (
-          <div className="flex justify-between gap-4 text-destructive">
-            <dt>{t("damageFees")}</dt>
-            <dd>
+          <DescriptionItem>
+            <DescriptionTerm className="text-destructive">{t("damageFees")}</DescriptionTerm>
+            <DescriptionDetails>
               <Price
                 currency={currency}
                 amount={damageFees}
                 size="sm"
                 className="text-destructive"
               />
-            </dd>
-          </div>
+            </DescriptionDetails>
+          </DescriptionItem>
         ) : null}
-        <div className="flex items-baseline justify-between gap-4 border-t pt-2">
-          <dt className="text-base font-medium">{t("total")}</dt>
-          <dd>
+        <DescriptionItem emphasis="total">
+          <DescriptionTerm className="text-body-l">{t("total")}</DescriptionTerm>
+          <DescriptionDetails>
             <Price currency={currency} amount={total} size="lg" tone="primary" />
-          </dd>
-        </div>
+          </DescriptionDetails>
+        </DescriptionItem>
         {amountPaid > 0 ? (
-          <div className={`flex justify-between gap-4 text-[color-mix(in_oklch,var(--success)_75%,black)] dark:text-success`}>
-            <dt>{t("amountPaid")}</dt>
-            <dd>
-              <Price currency={currency} amount={amountPaid} size="sm" className="text-[color-mix(in_oklch,var(--success)_75%,black)] dark:text-success" />
-            </dd>
-          </div>
+          <DescriptionItem>
+            <DescriptionTerm className="text-[color-mix(in_oklch,var(--success)_75%,black)] dark:text-success">
+              {t("amountPaid")}
+            </DescriptionTerm>
+            <DescriptionDetails>
+              <Price
+                currency={currency}
+                amount={amountPaid}
+                size="sm"
+                className="text-[color-mix(in_oklch,var(--success)_75%,black)] dark:text-success"
+              />
+            </DescriptionDetails>
+          </DescriptionItem>
         ) : null}
         {amountPaid > 0 && remainingDue > 0 ? (
-          <div className="flex justify-between gap-4 text-warning">
-            <dt>{t("remainingDue")}</dt>
-            <dd>
+          <DescriptionItem>
+            <DescriptionTerm className="text-warning">{t("remainingDue")}</DescriptionTerm>
+            <DescriptionDetails>
               <Price currency={currency} amount={remainingDue} size="sm" className="text-warning" />
-            </dd>
-          </div>
+            </DescriptionDetails>
+          </DescriptionItem>
         ) : null}
-      </dl>
+      </DescriptionList>
 
       {isUnsettled ? (
-        <p className="text-xs text-muted-foreground">{t("nothingChargedYet")}</p>
+        <p className="text-body-s text-muted-foreground">{t("nothingChargedYet")}</p>
       ) : null}
 
       {notes ? (
-        <div className="rounded-lg bg-muted p-3">
-          <p className="text-xs font-medium text-muted-foreground">{t("notes")}</p>
-          <p className="mt-1 whitespace-pre-line text-sm">{notes}</p>
+        <div className="corner-m bg-muted p-l">
+          <p className="text-body-s font-medium text-muted-foreground">{t("notes")}</p>
+          <p className="mt-xs whitespace-pre-line text-body-m">{notes}</p>
         </div>
       ) : null}
     </AccountCard>

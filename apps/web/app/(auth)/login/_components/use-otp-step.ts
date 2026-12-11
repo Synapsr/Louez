@@ -19,7 +19,6 @@ import {
 import { useAppForm } from '@/hooks/form/form';
 
 import { useCallbackUrl } from './use-callback-url';
-import { rememberLastSignInMethod } from './util.last-sign-in-method';
 
 /**
  * What a valid code does. Signing in consumes it on the spot; a password
@@ -90,8 +89,6 @@ export const useOtpStep = ({ email, flow }: UseOtpStepParams) => {
         flow.onVerified(value.otp);
         return;
       }
-
-      rememberLastSignInMethod('emailOtp');
       window.location.href = callbackUrl;
     },
   });

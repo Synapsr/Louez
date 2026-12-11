@@ -1,5 +1,7 @@
 import { getTranslations } from "next-intl/server";
 
+import { Alert } from "@louez/ui";
+
 import { getStorefrontTestMode } from "@/lib/test-reservations/storefront-test-mode";
 
 type TestModeBannerProps = {
@@ -17,15 +19,11 @@ export const TestModeBanner = async ({ storeId, basePath }: TestModeBannerProps)
 
   const t = await getTranslations("storefront.testMode");
   return (
-    <div
-      data-slot="test-mode-banner"
-      role="status"
-      className="border-b border-warning/32 bg-warning/8 px-4 py-2 text-center text-sm text-balance"
-    >
+    <Alert layout="banner" variant="warning" role="status" className="text-balance">
       <span className="font-medium">{t("banner")}</span>{" "}
       <a href={`${basePath}/test-mode?leave=1`} className="underline underline-offset-4">
         {t("leave")}
       </a>
-    </div>
+    </Alert>
   );
 };

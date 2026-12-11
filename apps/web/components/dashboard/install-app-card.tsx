@@ -20,12 +20,12 @@ export const InstallAppCard = () => {
 
   return (
     <>
-      <div className="bg-card flex items-start gap-4 rounded-[16px] p-4 shadow-[inset_0_0_0_1px_var(--color-border)] sm:p-5">
+      <div className="bg-card flex items-start gap-xl corner-xl p-xl shadow-card sm:p-xxl">
         <AppTile size={52} />
         <div className="min-w-0 flex-1">
-          <p className="text-base font-semibold">{install.title}</p>
-          <p className="text-muted-foreground mt-0.5 text-sm">{install.subtitle}</p>
-          <Button className="mt-3" onClick={install.open} size="sm">
+          <p className="text-body-l font-heavy">{install.title}</p>
+          <p className="text-muted-foreground mt-xxs text-body-m">{install.subtitle}</p>
+          <Button className="mt-l" onClick={install.open} size="sm">
             <Download />
             {install.action}
           </Button>

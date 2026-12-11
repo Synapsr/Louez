@@ -11,7 +11,6 @@ import {
   Dialog,
   DialogDescription,
   DialogHeader,
-  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -44,15 +43,12 @@ export const CustomerFieldAddDialog = () => {
       }}
     >
       <DialogPopup className="sm:max-w-2xl" finalFocus={() => !picked.current}>
-        <DialogHeader sky="blue">
-          <DialogIcon tone="primary">
-            <Plus />
-          </DialogIcon>
+        <DialogHeader sky="lagon" layout="hero" heroKey={<Plus />}>
           <DialogTitle>{t("builder.picker.title")}</DialogTitle>
           <DialogDescription>{t(`dialog.scopes.${tab}Description`)}</DialogDescription>
         </DialogHeader>
-        <DialogPanel className="flex flex-col gap-5">
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <DialogPanel className="flex flex-col gap-xxl">
+          <div className="grid grid-cols-2 gap-m sm:grid-cols-3">
             {CUSTOMER_FIELD_TYPES.map((type) => (
               <CustomerFieldTypeCard
                 key={type}
@@ -66,9 +62,9 @@ export const CustomerFieldAddDialog = () => {
             ))}
           </div>
 
-          <div className="flex flex-col gap-3 border-t pt-5">
-            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-              <h3 className="text-sm font-semibold">
+          <div className="flex flex-col gap-l edge-t-s pt-xxl">
+            <div className="flex flex-wrap items-center justify-between gap-x-l gap-y-xs">
+              <h3 className="text-body-m font-heavy">
                 {suggestions.length > 0
                   ? t("builder.picker.suggested")
                   : t("builder.picker.templates")}
@@ -79,7 +75,7 @@ export const CustomerFieldAddDialog = () => {
               </Button>
             </div>
             {suggestions.length > 0 && (
-              <div className="grid gap-2 sm:grid-cols-3">
+              <div className="grid gap-m sm:grid-cols-3">
                 {suggestions.map((template) => (
                   <CustomerFieldTemplateCard
                     key={template.id}

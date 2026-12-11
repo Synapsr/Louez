@@ -28,12 +28,12 @@ export const AdvisorPreviewViewSwitch = ({
       if (option) onChange(option.value);
     }}
     aria-label={label}
-    className="grid auto-cols-fr grid-flow-col gap-0.5 rounded-lg bg-muted p-0.5"
+    className="grid auto-cols-fr grid-flow-col gap-xxs corner-m bg-muted p-xxs"
   >
     {options.map((option) => (
       <label
         key={option.value}
-        className="flex h-11 min-w-0 cursor-pointer items-center justify-center rounded-md px-2.5 text-center text-xs leading-tight font-medium text-muted-foreground transition-colors hover:text-foreground has-focus-visible:ring-2 has-focus-visible:ring-ring has-data-checked:bg-background has-data-checked:text-foreground has-data-checked:shadow-xs sm:h-8"
+        className="flex h-11 min-w-0 cursor-pointer items-center justify-center corner-s px-l text-center text-body-s font-medium text-muted-foreground transition-colors hover:text-foreground has-focus-visible:ring-2 has-focus-visible:ring-ring has-data-checked:bg-background has-data-checked:text-foreground has-data-checked:shadow-hairline sm:h-8"
       >
         <span className="sr-only">
           <Radio value={option.value} />

@@ -21,20 +21,20 @@ export const instant = false;
 
 function ReservationsTableSkeleton() {
   return (
-    <div className="space-y-4">
-      <div className="flex items-center gap-4">
+    <div className="space-y-xl">
+      <div className="flex items-center gap-xl">
         <Skeleton className="h-10 w-64" />
         <Skeleton className="h-10 w-32" />
       </div>
-      <div className="rounded-md border">
-        <div className="space-y-4 p-4">
+      <div className="corner-s edge-s">
+        <div className="space-y-xl p-xl">
           {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="flex items-center gap-4">
+            <div key={i} className="flex items-center gap-xl">
               <Skeleton className="h-4 w-16" />
               <Skeleton className="h-4 w-32" />
               <Skeleton className="h-4 w-24" />
               <Skeleton className="h-4 w-16" />
-              <Skeleton className="h-6 w-20 rounded-full" />
+              <Skeleton className="h-6 w-20 corner-full" />
             </div>
           ))}
         </div>

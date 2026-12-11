@@ -10,7 +10,6 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -88,7 +87,8 @@ export const AccessoriesPickerDialog = ({
             <Button
               type="button"
               variant="ghost"
-              className="text-primary hover:text-primary -ml-2.5 h-7 self-start text-sm max-sm:h-11"
+              touch
+              className="text-primary hover:text-primary -ml-l h-7 self-start text-body-m"
               disabled={disabled || options.length === 0}
             />
           )
@@ -99,14 +99,11 @@ export const AccessoriesPickerDialog = ({
       </DialogTrigger>
 
       <DialogPopup className="sm:max-w-md">
-        <DialogHeader sky="blue">
-          <DialogIcon tone="primary">
-            <PlusIcon />
-          </DialogIcon>
+        <DialogHeader sky="lagon" layout="hero" heroKey={<PlusIcon />}>
           <DialogTitle>{t('selectAccessories')}</DialogTitle>
           <DialogDescription>{t('selectAccessoriesDescription')}</DialogDescription>
           <SearchInput
-            groupClassName="mt-2 w-full text-left"
+            groupClassName="mt-2"
             placeholder={t('searchProducts')}
             clearLabel={t('clearSearch')}
             enableShortcut={false}
@@ -116,13 +113,13 @@ export const AccessoriesPickerDialog = ({
           />
         </DialogHeader>
 
-        <DialogPanel className="px-4">
+        <DialogPanel className="px-xl">
           {filteredOptions.length === 0 ? (
-            <p className="text-muted-foreground py-8 text-center text-sm">
+            <p className="text-muted-foreground py-[calc(var(--space-xxl)*4/3)] text-center text-body-m">
               {search ? t('noProductsFound') : t('noProductsAvailable')}
             </p>
           ) : (
-            <ul className="space-y-0.5">
+            <ul className="space-y-xxs">
               {filteredOptions.map((option) => {
                 const isSelected = selected.has(option.id);
 
@@ -134,7 +131,10 @@ export const AccessoriesPickerDialog = ({
                       disabled={disabled}
                       onClick={() => onToggle(option.id)}
                       className={cn(
-                        'flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left transition-colors',
+                        'flex w-full items-center gap-l',
+                        'corner-m px-m py-m',
+                        'text-left',
+                        'transition-colors',
                         'hover:bg-muted focus-visible:ring-ring/50 focus-visible:ring-1 focus-visible:outline-none',
                         'disabled:pointer-events-none disabled:opacity-64',
                         isSelected && 'bg-muted/64',
@@ -147,18 +147,20 @@ export const AccessoriesPickerDialog = ({
                         containerClassName="aspect-square size-9 shrink-0 rounded-md"
                       />
 
-                      <span className="min-w-0 flex-1 truncate text-sm font-medium">
+                      <span className="min-w-0 flex-1 truncate text-body-m font-medium">
                         {option.name}
                       </span>
 
-                      <span className="text-muted-foreground shrink-0 text-sm tabular-nums">
+                      <span className="text-muted-foreground shrink-0 text-body-m tabular-nums">
                         {formatCurrency(parseFloat(option.price), currency)}
                       </span>
 
                       <span
                         aria-hidden
                         className={cn(
-                          'flex size-5 shrink-0 items-center justify-center rounded-full border transition-colors',
+                          'flex size-5 shrink-0 items-center justify-center',
+                          'corner-full edge-s',
+                          'transition-colors',
                           isSelected
                             ? 'border-primary bg-primary text-primary-foreground'
                             : 'border-input text-transparent',
@@ -175,7 +177,7 @@ export const AccessoriesPickerDialog = ({
         </DialogPanel>
 
         <DialogFooter variant="stacked">
-          <p className="text-muted-foreground self-center text-center text-sm">
+          <p className="text-muted-foreground self-center text-center text-body-m">
             {t('accessoriesSelectedCount', { count: selectedCount })}
           </p>
           <Button type="button" size="xl" onClick={() => handleOpenChange(false)}>

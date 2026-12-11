@@ -9,6 +9,7 @@ import { CheckCircle, XCircle, Clock, Mail, AlertTriangle, LogIn, UserPlus } fro
 import { toastManager } from '@louez/ui'
 import { useTranslations } from 'next-intl'
 
+import { Alert, AlertDescription, AlertTitle } from '@louez/ui'
 import { Button } from '@louez/ui'
 import {
   Card,
@@ -89,18 +90,18 @@ export function InvitationContent({
   const getInitial = (value: string) => value.charAt(0).toUpperCase()
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-background to-muted/30 p-4">
+    <div className="min-h-screen flex items-center justify-center bg-background p-xl">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
-          <div className="flex justify-center mb-4">
+          <div className="flex justify-center mb-xl">
             <Avatar className="h-16 w-16">
               <AvatarImage src={storeLogoUrl || undefined} />
-              <AvatarFallback className="bg-primary/10 text-primary text-xl font-bold">
+              <AvatarFallback className="bg-primary/10 text-primary text-body-xl font-heavy">
                 {getInitial(storeName)}
               </AvatarFallback>
             </Avatar>
           </div>
-          <CardTitle render={<h1 />} className="text-xl">{storeName}</CardTitle>
+          <CardTitle render={<h1 />} className="text-body-xl">{storeName}</CardTitle>
           {(type === 'ready' || type === 'login_required') && (
             <CardDescription>
               {t('inviteToJoin', { name: inviterName || '' })}
@@ -108,17 +109,15 @@ export function InvitationContent({
           )}
         </CardHeader>
 
-        <CardContent className="space-y-4">
+        <CardContent className="space-y-xl">
           {type === 'ready' && (
-            <div className="space-y-4">
-              <div className="p-4 rounded-lg bg-green-50 dark:bg-green-950/30 text-center">
-                <CheckCircle className="h-12 w-12 text-success mx-auto mb-2" />
-                <p className="text-sm text-foreground/60">
-                  {t('readyToJoin', { storeName })}
-                </p>
-              </div>
+            <div className="space-y-xl">
+              <Alert variant="success">
+                <CheckCircle />
+                <AlertDescription>{t('readyToJoin', { storeName })}</AlertDescription>
+              </Alert>
               {needsName && (
-                <div className="space-y-2">
+                <div className="space-y-m">
                   <Label htmlFor="name">{t('nameLabel')}</Label>
                   <Input
                     id="name"
@@ -130,65 +129,53 @@ export function InvitationContent({
                   />
                 </div>
               )}
-              <p className="text-sm text-muted-foreground text-center">
+              <p className="text-body-m text-muted-foreground text-center">
                 {t('accessDescription')}
               </p>
             </div>
           )}
 
           {type === 'login_required' && (
-            <div className="text-center space-y-4">
-              <div className="p-4 rounded-lg bg-blue-50 dark:bg-blue-950/30">
-                <Mail className="h-12 w-12 text-blue-600 mx-auto mb-2" />
-                <p className="font-medium">{invitedEmail}</p>
-                <p className="text-sm text-foreground/60 mt-2">
-                  {t('loginRequired')}
-                </p>
-              </div>
-            </div>
+            <Alert variant="info">
+              <Mail />
+              <AlertTitle>{invitedEmail}</AlertTitle>
+              <AlertDescription>{t('loginRequired')}</AlertDescription>
+            </Alert>
           )}
 
           {type === 'email_mismatch' && (
-            <div className="text-center space-y-4">
-              <div className="p-4 rounded-lg bg-amber-50 dark:bg-amber-950/30">
-                <AlertTriangle className="h-12 w-12 text-amber-600 mx-auto mb-2" />
-                <p className="text-sm font-medium">{t('emailMismatchTitle')}</p>
-                <p className="text-sm text-foreground/60 mt-2">
+            <div className="space-y-xl">
+              <Alert variant="warning">
+                <AlertTriangle />
+                <AlertTitle>{t('emailMismatchTitle')}</AlertTitle>
+                <AlertDescription>
                   {t('emailMismatchDescription', { invitedEmail: invitedEmail || '', currentEmail: currentEmail || '' })}
-                </p>
-              </div>
-              <p className="text-sm text-muted-foreground">
+                </AlertDescription>
+              </Alert>
+              <p className="text-body-m text-muted-foreground text-center">
                 {t('emailMismatchHint')}
               </p>
             </div>
           )}
 
           {type === 'expired' && (
-            <div className="text-center space-y-4">
-              <div className="p-4 rounded-lg bg-orange-50 dark:bg-orange-950/30">
-                <Clock className="h-12 w-12 text-orange-600 mx-auto mb-2" />
-                <p className="font-medium">{t('expiredTitle')}</p>
-                <p className="text-sm text-foreground/60 mt-2">
-                  {t('expiredDescription')}
-                </p>
-              </div>
-            </div>
+            <Alert variant="warning">
+              <Clock />
+              <AlertTitle>{t('expiredTitle')}</AlertTitle>
+              <AlertDescription>{t('expiredDescription')}</AlertDescription>
+            </Alert>
           )}
 
           {type === 'used' && (
-            <div className="text-center space-y-4">
-              <div className="p-4 rounded-lg bg-gray-50 dark:bg-gray-950/30">
-                <XCircle className="h-12 w-12 text-gray-400 mx-auto mb-2" />
-                <p className="font-medium">{t('usedTitle')}</p>
-                <p className="text-sm text-foreground/60 mt-2">
-                  {t('usedDescription')}
-                </p>
-              </div>
-            </div>
+            <Alert variant="default">
+              <XCircle />
+              <AlertTitle>{t('usedTitle')}</AlertTitle>
+              <AlertDescription>{t('usedDescription')}</AlertDescription>
+            </Alert>
           )}
         </CardContent>
 
-        <CardFooter className="flex flex-col gap-3">
+        <CardFooter className="flex flex-col gap-l">
           {type === 'ready' && (
             <Button
               onClick={handleAccept}
@@ -196,7 +183,7 @@ export function InvitationContent({
               className="w-full"
               size="lg"
             >
-              <UserPlus className="mr-2 h-4 w-4" />
+              <UserPlus className="mr-m h-4 w-4" />
               {isPending ? t('accepting') : t('acceptInvitation')}
             </Button>
           )}
@@ -204,10 +191,10 @@ export function InvitationContent({
           {type === 'login_required' && (
             <>
               <Button className="w-full" size="lg" render={<Link href={`/login?callbackUrl=/invitation/${token}`} />}>
-                  <LogIn className="mr-2 h-4 w-4" />
+                  <LogIn className="mr-m h-4 w-4" />
                   {t('login')}
               </Button>
-              <p className="text-xs text-center text-muted-foreground">
+              <p className="text-body-s text-center text-muted-foreground">
                 {t('loginHint')}
               </p>
             </>

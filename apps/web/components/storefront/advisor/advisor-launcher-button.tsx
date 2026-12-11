@@ -36,14 +36,20 @@ export const AdvisorLauncherButton = ({
     <Button
       type="button"
       aria-label={t("open")}
+      // Icon alone: the floating action button, a 56px circle.
+      size={withLabel ? undefined : "fab"}
       className={cn(
-        // `in-[.theme-lagon]` keeps the bubble round inside the dashboard preview.
-        "h-14 min-w-14 gap-0 rounded-full px-0 text-sm font-semibold shadow-raised in-[.theme-lagon]:rounded-full",
         "transition-[opacity,scale,padding,gap] duration-200 motion-safe:hover:scale-105 motion-safe:active:scale-95",
-        // Icon alone: always a circle, whatever size or radius the theme gives buttons.
-        !withLabel && "size-14! rounded-full! p-0!",
-        withLabel && "sm:h-12 sm:gap-2 sm:ps-4 sm:pe-5",
-        withLabel && expanded && "gap-2 ps-4 pe-5",
+        // `in-[.theme-lagon]` keeps the bubble round inside the dashboard preview.
+        withLabel && [
+          "h-14 min-w-14 gap-zero",
+          "corner-full px-zero",
+          "text-body-m font-heavy",
+          "shadow-raised",
+          "in-[.theme-lagon]:corner-full",
+          "sm:h-12 sm:gap-m sm:ps-xl sm:pe-xxl",
+        ],
+        withLabel && expanded && "gap-m ps-xl pe-xxl",
         className,
       )}
       {...props}

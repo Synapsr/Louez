@@ -7,6 +7,13 @@ import { getTranslations } from "next-intl/server";
 
 import { db, reservations } from "@louez/db";
 import { Button } from "@louez/ui";
+import {
+  DescriptionDetails,
+  DescriptionItem,
+  DescriptionList,
+  DescriptionTerm,
+} from "@louez/ui/components/description-list";
+import { IconTile } from "@louez/ui/components/icon-tile";
 
 import { AccountCard } from "@/components/storefront/account/account-card";
 import { ReservationCartReset } from "@/components/storefront/account/reservation-cart-reset";
@@ -109,24 +116,24 @@ const ConfirmationPage = async ({ params }: ConfirmationPageProps) => {
       />
 
       <AccountCard title={t("reservationNumber", { number: reservation.number })}>
-        <dl className="flex flex-col gap-2 text-sm">
-          <div className="flex flex-wrap justify-between gap-x-4">
-            <dt className="text-muted-foreground">{t("pickup")}</dt>
-            <dd className="first-letter:uppercase">
+        <DescriptionList>
+          <DescriptionItem className="flex-wrap gap-y-zero">
+            <DescriptionTerm>{t("pickup")}</DescriptionTerm>
+            <DescriptionDetails className="first-letter:uppercase">
               {formatStoreDate(reservation.startDate, timezone, "DATE_AT_TIME", formatLocale)}
-            </dd>
-          </div>
-          <div className="flex flex-wrap justify-between gap-x-4">
-            <dt className="text-muted-foreground">{t("return")}</dt>
-            <dd className="first-letter:uppercase">
+            </DescriptionDetails>
+          </DescriptionItem>
+          <DescriptionItem className="flex-wrap gap-y-zero">
+            <DescriptionTerm>{t("return")}</DescriptionTerm>
+            <DescriptionDetails className="first-letter:uppercase">
               {formatStoreDate(reservation.endDate, timezone, "DATE_AT_TIME", formatLocale)}
-            </dd>
-          </div>
-        </dl>
+            </DescriptionDetails>
+          </DescriptionItem>
+        </DescriptionList>
 
-        <ul className="flex flex-col gap-2 border-t pt-4 text-sm">
+        <ul className="flex flex-col gap-m edge-t-s pt-xl text-body-m">
           {reservation.items.map((item) => (
-            <li key={item.id} className="flex justify-between gap-4">
+            <li key={item.id} className="flex justify-between gap-xl">
               <span className="min-w-0">
                 {item.productSnapshot.name} × {item.quantity}
               </span>
@@ -135,49 +142,53 @@ const ConfirmationPage = async ({ params }: ConfirmationPageProps) => {
           ))}
         </ul>
 
-        <dl className="flex flex-col gap-2 border-t pt-4 text-sm">
-          <div className="flex items-baseline justify-between gap-4">
-            <dt className="text-base font-medium">{t("totalLabel")}</dt>
-            <dd>
+        <DescriptionList className="edge-t-s pt-xl">
+          <DescriptionItem>
+            <DescriptionTerm className="text-body-l font-medium text-foreground">
+              {t("totalLabel")}
+            </DescriptionTerm>
+            <DescriptionDetails>
               <Price amount={Number.parseFloat(reservation.totalAmount)} size="lg" tone="primary" />
-            </dd>
-          </div>
+            </DescriptionDetails>
+          </DescriptionItem>
           {deposit > 0 ? (
-            <div className="flex justify-between gap-4">
-              <dt className="text-muted-foreground">{t("depositLabel")}</dt>
-              <dd>
+            <DescriptionItem>
+              <DescriptionTerm>{t("depositLabel")}</DescriptionTerm>
+              <DescriptionDetails>
                 <Price amount={deposit} size="sm" />
-              </dd>
-            </div>
+              </DescriptionDetails>
+            </DescriptionItem>
           ) : null}
-          <div className="flex flex-wrap justify-between gap-x-4">
-            <dt className="text-muted-foreground">{t("confirmationSentTo")}</dt>
-            <dd className="min-w-0 break-all font-medium">{reservation.customer.email}</dd>
-          </div>
-        </dl>
+          <DescriptionItem className="flex-wrap gap-y-zero">
+            <DescriptionTerm>{t("confirmationSentTo")}</DescriptionTerm>
+            <DescriptionDetails className="min-w-0 break-all">
+              {reservation.customer.email}
+            </DescriptionDetails>
+          </DescriptionItem>
+        </DescriptionList>
       </AccountCard>
 
       <AccountCard title={t("whatNext")}>
-        <ol className="flex flex-col gap-3 text-sm">
+        <ol className="flex flex-col gap-l text-body-m">
           {steps.map((step, index) => (
-            <li key={step} className="flex items-start gap-3">
-              <span
-                aria-hidden
-                className={
-                  index === 0
-                    ? "flex size-7 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-medium text-primary-foreground"
-                    : "flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-xs text-foreground/60"
-                }
+            <li key={step} className="flex items-start gap-l">
+              <IconTile
+                size="sm"
+                shape="round"
+                // The step to come first is the store's colour, the rest wait in grey.
+                tone={index === 0 ? "primary" : "muted"}
+                variant={index === 0 ? "solid" : "soft"}
+                className="text-body-s font-medium tabular-nums"
               >
                 {index + 1}
-              </span>
-              <span className={index === 0 ? "pt-1" : "pt-1 text-muted-foreground"}>{step}</span>
+              </IconTile>
+              <span className={index === 0 ? "pt-xs" : "pt-xs text-muted-foreground"}>{step}</span>
             </li>
           ))}
         </ol>
       </AccountCard>
 
-      <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
+      <div className="flex flex-col gap-m sm:flex-row sm:justify-center">
         <Button
           size="xl"
           className="h-12 w-full lg:h-10 sm:w-auto"

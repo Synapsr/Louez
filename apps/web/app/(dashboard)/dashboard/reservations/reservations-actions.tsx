@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { Loader2, XCircle } from "lucide-react";
+import { XCircle } from "lucide-react";
 import { usePostHog } from "posthog-js/react";
 
 import {
@@ -16,6 +16,7 @@ import {
   AlertDialogIcon,
   AlertDialogTitle,
   Button,
+  Spinner,
   toastManager,
 } from "@louez/ui";
 
@@ -698,9 +699,7 @@ export function ReservationConfirmDialogs({
               render={<Button variant="destructive" size="xl" />}
               onClick={handleCancel}
             >
-              {loadingAction?.includes("cancel") ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              ) : null}
+              {loadingAction?.includes("cancel") ? <Spinner className="mr-m h-4 w-4" /> : null}
               {t("cancelReservation")}
             </AlertDialogClose>
           </AlertDialogFooter>

@@ -17,7 +17,7 @@ export const HomeHeader = ({ firstName, timeOfDay }: HomeHeaderProps) => {
   const t = useTranslations("dashboard.home");
 
   return (
-    <h1 className="min-w-0 text-xl font-extrabold tracking-tight text-balance sm:text-2xl">
+    <h1 className="min-w-0 text-body-xl font-heavy text-balance sm:text-body-xxl">
       {firstName
         ? t(`header.greeting.${timeOfDay}`, { name: firstName })
         : t(`header.greeting.${timeOfDay}Anonymous`)}

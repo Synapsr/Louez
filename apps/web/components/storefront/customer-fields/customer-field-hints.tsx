@@ -3,6 +3,8 @@
 import { TriangleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { FieldError } from "@louez/ui/components/field";
+
 import { type CustomerFieldHintField, getCustomerFieldHintKind } from "./util.customer-field-hint";
 
 interface CustomerFieldHintsProps {
@@ -18,21 +20,17 @@ export const CustomerFieldHints = ({ id, field, value, error }: CustomerFieldHin
 
   switch (getCustomerFieldHintKind(field, value, error)) {
     case "error":
-      return (
-        <p id={id} className="text-sm text-destructive">
-          {error}
-        </p>
-      );
+      return <FieldError id={id}>{error}</FieldError>;
     case "warning":
       return (
-        <p id={id} className="flex items-start gap-1.5 text-sm">
-          <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
+        <p id={id} className="flex items-start gap-s text-body-m">
+          <TriangleAlert aria-hidden className="mt-xxs size-4 shrink-0 text-warning" />
           {t("suspicious")}
         </p>
       );
     case "help":
       return (
-        <p id={id} className="text-sm text-muted-foreground">
+        <p id={id} className="text-body-m text-muted-foreground">
           {field.helpText}
         </p>
       );

@@ -5,22 +5,24 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, Wrench } from 'lucide-react';
+import { Wrench } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import {
+  Alert,
+  AlertDescription,
   Button,
   Checkbox,
   Dialog,
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
   toastManager,
 } from '@louez/ui';
+import { TriangleAlertIcon } from '@louez/ui/icons';
 
 import { getApiErrorMessage } from '@/app/(dashboard)/dashboard/products/[id]/components/inventory/util.inventory-format';
 import { invalidateProductInventory } from '@/lib/orpc/invalidation';
@@ -187,29 +189,26 @@ export const RepairDowntimeSuggestionDialog = ({
       }}
     >
       <DialogPopup className="max-w-lg">
-        <DialogHeader sky="blue">
-          <DialogIcon tone="primary">
-            <Wrench />
-          </DialogIcon>
+        <DialogHeader sky="lagon" layout="hero" heroKey={<Wrench />}>
           <DialogTitle>{t('title')}</DialogTitle>
           <DialogDescription>{t('description')}</DialogDescription>
         </DialogHeader>
         <DialogPanel>
-          <div className="space-y-4">
-            <div className="bg-muted/40 flex gap-3 rounded-lg border p-3">
-              <Wrench className="text-muted-foreground mt-0.5 h-4 w-4 shrink-0" />
-              <p className="text-sm font-medium">
+          <div className="space-y-xl">
+            <div className="bg-muted flex gap-l corner-m edge-s p-l">
+              <Wrench className="text-muted-foreground mt-xxs h-4 w-4 shrink-0" />
+              <p className="text-body-m font-medium">
                 {units.length === 1
                   ? t('singleQuestion', { identifier: firstUnitIdentifier })
                   : t('multipleQuestion', { count: units.length })}
               </p>
             </div>
 
-            <div className="space-y-2">
+            <div className="space-y-m">
               {units.map((unit) => (
                 <label
                   key={unit.id}
-                  className="flex cursor-pointer items-start gap-3 rounded-lg border p-3"
+                  className="flex cursor-pointer items-start gap-l corner-m edge-s p-l"
                 >
                   <Checkbox
                     checked={selectedUnitIds.has(unit.id)}
@@ -218,11 +217,11 @@ export const RepairDowntimeSuggestionDialog = ({
                       handleCheckedChange(unit.id, checked === true)
                     }
                   />
-                  <span className="min-w-0 space-y-1">
-                    <span className="block text-sm font-medium">
+                  <span className="min-w-0 space-y-xs">
+                    <span className="block text-body-m font-medium">
                       {unit.identifier}
                     </span>
-                    <span className="text-muted-foreground block text-xs">
+                    <span className="text-muted-foreground block text-body-s">
                       {unit.productName}
                     </span>
                   </span>
@@ -231,11 +230,11 @@ export const RepairDowntimeSuggestionDialog = ({
             </div>
 
             {conflictsDetected ? (
-              <div className="flex gap-2 rounded-lg border border-warning/30 bg-warning/5 p-3">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning-ink" />
-                <div className="space-y-1 text-sm">
+              <Alert variant="warning">
+                <TriangleAlertIcon />
+                <AlertDescription>
                   <p>{t('conflictsDescription')}</p>
-                  <div className="flex flex-col items-start gap-0.5">
+                  <div className="flex flex-col items-start gap-xxs">
                     {conflictedProducts.map((product) => (
                       <Link
                         key={product.productId}
@@ -246,8 +245,8 @@ export const RepairDowntimeSuggestionDialog = ({
                       </Link>
                     ))}
                   </div>
-                </div>
-              </div>
+                </AlertDescription>
+              </Alert>
             ) : null}
           </div>
         </DialogPanel>

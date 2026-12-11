@@ -15,12 +15,12 @@ interface PanelRowProps {
 
 /** A setting on one line: the label on the left, its control on the right. */
 export const PanelRow = ({ htmlFor, label, hint, helper, children }: PanelRowProps) => (
-  <div className="flex min-h-8 items-center justify-between gap-4" data-slot="panel-row">
-    <div className="flex min-w-0 flex-col gap-1">
-      <Label htmlFor={htmlFor} helper={helper} className="font-normal">
+  <div className="flex min-h-8 items-center justify-between gap-xl" data-slot="panel-row">
+    <div className="flex min-w-0 flex-col gap-xs">
+      <Label htmlFor={htmlFor} helper={helper} className="font-regular">
         {label}
       </Label>
-      {hint ? <p className="text-muted-foreground text-xs">{hint}</p> : null}
+      {hint ? <p className="text-muted-foreground text-body-s">{hint}</p> : null}
     </div>
     {children}
   </div>

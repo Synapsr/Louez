@@ -12,7 +12,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
   ArrowRight,
-  Loader2,
   Plus,
   PenLine,
   AlertTriangle,
@@ -21,7 +20,7 @@ import {
   User,
 } from "lucide-react";
 
-import { Button } from "@louez/ui";
+import { Button, Spinner } from "@louez/ui";
 import { Card, CardContent, CardHeader, CardTitle } from "@louez/ui";
 import { Input } from "@louez/ui";
 import { Label } from "@louez/ui";
@@ -36,11 +35,26 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogIcon,
   DialogTitle,
 } from "@louez/ui";
 import { TooltipProvider } from "@louez/ui";
 import { Alert, AlertDescription } from "@louez/ui";
+import {
+  AlertDialog,
+  AlertDialogClose,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogPopup,
+  AlertDialogTitle,
+} from "@louez/ui";
+import {
+  DetailHeader,
+  DetailHeaderActions,
+  DetailHeaderContent,
+  DetailHeaderLeading,
+  DetailHeaderMeta,
+  DetailHeaderTitle,
+} from "@louez/ui/components/page-header";
 import { CustomerIdentity } from "@/components/dashboard/customer-combobox";
 import { DashboardBreadcrumbLabel } from "@/components/dashboard/dashboard-breadcrumbs-context";
 import { RentalPeriodTimeline } from "@/components/dashboard/rental-period-timeline";
@@ -291,6 +305,10 @@ export function EditReservationForm({
     ReservationValidationWarning[]
   >([]);
   const [showValidationConfirmDialog, setShowValidationConfirmDialog] = useState(false);
+  // The save the turnover buffer refused, waiting for the user to override it.
+  const [bufferConflictOverride, setBufferConflictOverride] = useState<{
+    allowOverbooking: boolean;
+  } | null>(null);
   // The server's refusal for lack of stock, with the save it answered: confirming sends it again.
   const [overbookingDialog, setOverbookingDialog] = useState<{
     isOpen: boolean;
@@ -789,10 +807,7 @@ export function EditReservationForm({
           properties: { error_code: result.error },
         });
         if (isBufferConflictResult(result)) {
-          const shouldOverride = window.confirm(tErrors("turnoverBufferConflict"));
-          if (shouldOverride) {
-            await saveReservation({ overrideTurnoverBuffer: true, allowOverbooking });
-          }
+          setBufferConflictOverride({ allowOverbooking });
           return;
         }
 
@@ -966,6 +981,13 @@ export function EditReservationForm({
     await saveReservation({ overrideTurnoverBuffer, allowOverbooking: true });
   };
 
+  const handleConfirmBufferOverride = async () => {
+    if (!bufferConflictOverride) return;
+    const { allowOverbooking } = bufferConflictOverride;
+    setBufferConflictOverride(null);
+    await saveReservation({ overrideTurnoverBuffer: true, allowOverbooking });
+  };
+
   const handleConfirmWarningSave = async () => {
     setShowValidationConfirmDialog(false);
     await saveReservation();
@@ -1129,87 +1151,84 @@ export function EditReservationForm({
         label={`#${reservation.number}`}
       />
       <DashboardBreadcrumbLabel label={tBreadcrumbs("reservationsEdit")} />
-      <div className="-mx-4 -my-6 sm:-mx-6 lg:-mx-8 min-h-screen bg-muted/30">
-        {/* Header */}
-        <div className="sticky top-0 z-10 bg-background border-b">
-          <div className="container max-w-5xl mx-auto px-3 py-3 sm:px-4 sm:py-4">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
-                <Button
-                  render={<Link href={`/dashboard/reservations/${reservation.id}`} />}
-                  variant="ghost"
-                  size="icon"
-                  className="shrink-0"
-                  aria-label={tCommon("back")}
-                >
-                  <ArrowLeft className="h-4 w-4" />
-                </Button>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <h1 className="text-base sm:text-lg font-semibold truncate">
-                      {t("edit.title")}
-                    </h1>
-                    <Badge variant="expired" className="font-mono shrink-0">
-                      #{reservation.number}
-                    </Badge>
-                  </div>
-                  <p className="text-xs sm:text-sm text-muted-foreground truncate">
-                    {reservation.customer.firstName} {reservation.customer.lastName}
-                  </p>
-                </div>
+      <div className="-mx-xl -my-xxl sm:-mx-xxl lg:-mx-[calc(var(--space-xxl)*4/3)] min-h-screen bg-muted">
+        {/* Header: full width, its content on the page's column. */}
+        <DetailHeader sticky compact className="z-10 py-l sm:py-xl">
+          <div className="container max-w-5xl mx-auto flex min-w-0 flex-1 items-center gap-m px-l sm:gap-l sm:px-xl">
+            <DetailHeaderLeading>
+              <Button
+                render={<Link href={`/dashboard/reservations/${reservation.id}`} />}
+                variant="ghost"
+                size="icon"
+                aria-label={tCommon("back")}
+              >
+                <ArrowLeft className="h-4 w-4" />
+              </Button>
+            </DetailHeaderLeading>
+            <DetailHeaderContent className="space-y-zero">
+              <div className="flex items-center gap-m min-w-0">
+                <DetailHeaderTitle>{t("edit.title")}</DetailHeaderTitle>
+                <Badge variant="secondary" className="font-data shrink-0">
+                  #{reservation.number}
+                </Badge>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <Button
-                  render={<Link href={`/dashboard/reservations/${reservation.id}`} />}
-                  variant="outline"
-                  size="icon"
-                  className="sm:hidden"
-                  title={tCommon("cancel")}
-                  aria-label={tCommon("cancel")}
-                >
-                  <ArrowLeft className="h-4 w-4" />
-                </Button>
-                <Button
-                  render={<Link href={`/dashboard/reservations/${reservation.id}`} />}
-                  variant="outline"
-                  className="hidden sm:inline-flex"
-                >
-                  {tCommon("cancel")}
-                </Button>
-                <Button
-                  onClick={handleSave}
-                  isPending={isLoading}
-                  disabled={delivery.isCalculating || !hasChanges}
-                  size="icon"
-                  className="sm:hidden"
-                  title={t("edit.save")}
-                >
-                  <Check data-slot="icon" />
-                </Button>
-                <Button
-                  onClick={handleSave}
-                  isPending={isLoading}
-                  disabled={delivery.isCalculating || !hasChanges}
-                  className="hidden sm:inline-flex"
-                >
-                  <Check data-slot="icon" />
-                  {t("edit.save")}
-                </Button>
-              </div>
-            </div>
+              <DetailHeaderMeta className="text-body-s sm:text-body-m">
+                <span className="truncate">
+                  {reservation.customer.firstName} {reservation.customer.lastName}
+                </span>
+              </DetailHeaderMeta>
+            </DetailHeaderContent>
+            <DetailHeaderActions>
+              <Button
+                render={<Link href={`/dashboard/reservations/${reservation.id}`} />}
+                variant="outline"
+                size="icon"
+                className="sm:hidden"
+                title={tCommon("cancel")}
+                aria-label={tCommon("cancel")}
+              >
+                <ArrowLeft className="h-4 w-4" />
+              </Button>
+              <Button
+                render={<Link href={`/dashboard/reservations/${reservation.id}`} />}
+                variant="outline"
+                className="hidden sm:inline-flex"
+              >
+                {tCommon("cancel")}
+              </Button>
+              <Button
+                onClick={handleSave}
+                isPending={isLoading}
+                disabled={delivery.isCalculating || !hasChanges}
+                size="icon"
+                className="sm:hidden"
+                title={t("edit.save")}
+              >
+                <Check data-slot="icon" />
+              </Button>
+              <Button
+                onClick={handleSave}
+                isPending={isLoading}
+                disabled={delivery.isCalculating || !hasChanges}
+                className="hidden sm:inline-flex"
+              >
+                <Check data-slot="icon" />
+                {t("edit.save")}
+              </Button>
+            </DetailHeaderActions>
           </div>
-        </div>
+        </DetailHeader>
 
-        <div className="container max-w-5xl mx-auto px-3 py-4 sm:px-4 sm:py-6">
+        <div className="container max-w-5xl mx-auto px-l py-xl sm:px-xl sm:py-xxl">
           {emailRetryWarning && (
-            <Alert variant="warning" className="mb-4 sm:mb-6">
+            <Alert variant="warning" className="mb-xl sm:mb-xxl">
               <Mail className="h-4 w-4" />
-              <AlertDescription className="ml-2">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <span className="text-sm font-medium text-warning-ink">
+              <AlertDescription className="ml-m">
+                <div className="flex flex-col gap-l sm:flex-row sm:items-center sm:justify-between">
+                  <span className="text-body-m font-medium text-warning-ink">
                     {emailRetryWarning}
                   </span>
-                  <div className="flex shrink-0 gap-2">
+                  <div className="flex shrink-0 gap-m">
                     <Button
                       type="button"
                       variant="outline"
@@ -1233,20 +1252,20 @@ export function EditReservationForm({
             </Alert>
           )}
 
-          <div className="grid gap-4 sm:gap-6 lg:grid-cols-3">
+          <div className="grid gap-xl sm:gap-xxl lg:grid-cols-3">
             {/* Main Content */}
-            <div className="lg:col-span-2 space-y-4 sm:space-y-6 min-w-0">
+            <div className="lg:col-span-2 space-y-xl sm:space-y-xxl min-w-0">
               {/* The customer, as the new reservation shows it: read here,
                   never changed by an edit. */}
               <Card>
                 <CardHeader>
-                  <CardTitle render={<h2 />} className="flex items-center gap-2">
+                  <CardTitle render={<h2 />} className="flex items-center gap-m">
                     <User className="h-5 w-5" />
                     {tForm("customer")}
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="flex min-w-0 items-center gap-3 text-sm">
+                  <div className="flex min-w-0 items-center gap-l text-body-m">
                     <CustomerIdentity customer={reservation.customer} />
                   </div>
                 </CardContent>
@@ -1255,10 +1274,10 @@ export function EditReservationForm({
               {/* The products, the dates first in the card, as at creation. */}
               <EditReservationItemsSection
                 period={
-                  <div className="space-y-3">
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      <div className="space-y-2">
-                        <Label className="text-xs">{t("edit.startDate")}</Label>
+                  <div className="space-y-l">
+                    <div className="grid gap-xl sm:grid-cols-2">
+                      <div className="space-y-m">
+                        <Label className="text-body-s">{t("edit.startDate")}</Label>
                         <ReservationDatePickerControl
                           id="edit-reservation-start-date"
                           value={startDate}
@@ -1274,8 +1293,8 @@ export function EditReservationForm({
                           }}
                         />
                       </div>
-                      <div className="space-y-2">
-                        <Label className="text-xs">{t("edit.endDate")}</Label>
+                      <div className="space-y-m">
+                        <Label className="text-body-s">{t("edit.endDate")}</Label>
                         <ReservationDatePickerControl
                           id="edit-reservation-end-date"
                           value={endDate}
@@ -1302,7 +1321,7 @@ export function EditReservationForm({
                     )}
                     {/* The length it had, struck, once the dates change it. */}
                     {newDurationLabel && newDurationLabel !== originalDurationLabel && (
-                      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+                      <p className="flex flex-wrap items-center gap-x-m gap-y-xs text-body-m">
                         <span className="text-muted-foreground line-through">
                           {originalDurationLabel}
                         </span>
@@ -1353,21 +1372,21 @@ export function EditReservationForm({
             </div>
 
             {/* Sidebar */}
-            <div className="space-y-4 sm:space-y-6 min-w-0">
+            <div className="space-y-xl sm:space-y-xxl min-w-0">
               {tulipInsuranceMode !== "no_public" && (
                 <Card>
-                  <CardContent className="p-4 sm:p-6 space-y-3">
-                    <CardTitle render={<h2 />} className="text-base">
+                  <CardContent className="p-xl sm:p-xxl space-y-l">
+                    <CardTitle render={<h2 />} className="text-body-l">
                       {tForm("tulipInsurance.title")}
                     </CardTitle>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-body-s text-muted-foreground">
                       {tForm("tulipInsurance.appliesMappedProducts")}
                     </p>
 
                     {isTulipInsurancePastDateBlocked && (
                       <Alert variant="warning">
                         <AlertTriangle className="h-4 w-4" />
-                        <AlertDescription className="ml-2 text-xs">
+                        <AlertDescription className="ml-m text-body-s">
                           {tForm("tulipInsurance.pastStartWarning")}
                         </AlertDescription>
                       </Alert>
@@ -1376,7 +1395,7 @@ export function EditReservationForm({
                     {tulipInsuranceMode === "required" ? (
                       <p
                         className={cn(
-                          "text-sm font-medium",
+                          "text-body-m font-medium",
                           isTulipInsurancePastDateBlocked
                             ? "text-warning-ink"
                             : "text-success",
@@ -1387,7 +1406,7 @@ export function EditReservationForm({
                           : tForm("tulipInsurance.required")}
                       </p>
                     ) : (
-                      <div className="flex items-center space-x-2">
+                      <div className="flex items-center space-x-m">
                         <Checkbox
                           id="edit-form-tulip-insurance-opt-in"
                           checked={effectiveTulipInsuranceOptIn}
@@ -1400,7 +1419,7 @@ export function EditReservationForm({
                         <label
                           htmlFor="edit-form-tulip-insurance-opt-in"
                           className={cn(
-                            "text-sm",
+                            "text-body-m",
                             isTulipInsurancePastDateBlocked
                               ? "cursor-not-allowed text-muted-foreground"
                               : "cursor-pointer",
@@ -1412,14 +1431,14 @@ export function EditReservationForm({
                     )}
 
                     {effectiveTulipInsuranceOptIn && !isTulipInsurancePastDateBlocked && (
-                      <div className="space-y-2">
+                      <div className="space-y-m">
                         {isTulipInsuranceQuoteLoading ? (
-                          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                            <Loader2 className="h-3 w-3 animate-spin" />
+                          <div className="flex items-center gap-m text-body-s text-muted-foreground">
+                            <Spinner className="h-3 w-3" />
                             <span>{tForm("tulipInsurance.calculating")}</span>
                           </div>
                         ) : fixedTulipInsuranceAmount > 0 ? (
-                          <p className="text-xs font-medium text-muted-foreground">
+                          <p className="text-body-s font-medium text-muted-foreground">
                             {tForm("tulipInsurance.estimatedAmount", {
                               amount: formatCurrency(fixedTulipInsuranceAmount, currency),
                             })}
@@ -1429,7 +1448,7 @@ export function EditReservationForm({
                         {tulipInsuranceQuoteErrorMessage && (
                           <Alert variant="warning">
                             <AlertTriangle className="h-4 w-4" />
-                            <AlertDescription className="ml-2 text-xs">
+                            <AlertDescription className="ml-m text-body-s">
                               {tForm("tulipInsurance.previewUnavailable")}{" "}
                               {tulipInsuranceQuoteErrorMessage}
                             </AlertDescription>
@@ -1473,17 +1492,14 @@ export function EditReservationForm({
       {/* Custom Item Dialog */}
       <Dialog open={showCustomItemDialog} onOpenChange={setShowCustomItemDialog}>
         <DialogPopup className="sm:max-w-md">
-          <DialogHeader sky="blue">
-            <DialogIcon tone="primary">
-              <PenLine />
-            </DialogIcon>
+          <DialogHeader sky="lagon" layout="hero" heroKey={<PenLine />}>
             <DialogTitle>{tForm("customItem.dialogTitle")}</DialogTitle>
             <DialogDescription>{tForm("customItem.dialogDescription")}</DialogDescription>
           </DialogHeader>
 
           <DialogPanel>
-            <div className="space-y-4 py-4">
-              <div className="space-y-2">
+            <div className="space-y-xl">
+              <div className="space-y-m">
                 <Label htmlFor="custom-name">{tForm("customItem.name")} *</Label>
                 <Input
                   id="custom-name"
@@ -1493,7 +1509,7 @@ export function EditReservationForm({
                 />
               </div>
 
-              <div className="space-y-2">
+              <div className="space-y-m">
                 <Label htmlFor="custom-description">{tForm("customItem.description")}</Label>
                 <Textarea
                   id="custom-description"
@@ -1507,8 +1523,8 @@ export function EditReservationForm({
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
+              <div className="grid grid-cols-2 gap-xl">
+                <div className="space-y-m">
                   <Label htmlFor="custom-quantity">{tForm("customItem.quantity")}</Label>
                   <Input
                     id="custom-quantity"
@@ -1518,7 +1534,7 @@ export function EditReservationForm({
                     onChange={(e) => handleCustomItemQuantityChange(e.target.value)}
                   />
                 </div>
-                <div className="space-y-2">
+                <div className="space-y-m">
                   <Label htmlFor="custom-deposit">{tForm("customItem.deposit")}</Label>
                   <div className="relative">
                     <Input
@@ -1531,9 +1547,9 @@ export function EditReservationForm({
                       onChange={(e) =>
                         setCustomItemForm({ ...customItemForm, deposit: e.target.value })
                       }
-                      className="pr-8"
+                      className="pr-[calc(var(--space-xxl)*4/3)]"
                     />
-                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-body-m text-muted-foreground">
                       {currencySymbol}
                     </span>
                   </div>
@@ -1541,8 +1557,8 @@ export function EditReservationForm({
               </div>
 
               {getDurationForMode(customItemForm.pricingMode) > 0 ? (
-                <div className="rounded-lg border bg-muted/30 p-4 space-y-4">
-                  <div className="flex items-center justify-between text-sm">
+                <div className="corner-m edge-s bg-muted p-xl space-y-xl">
+                  <div className="flex items-center justify-between text-body-m">
                     <span className="text-muted-foreground">
                       {tForm("customItem.pricingPeriod")}
                     </span>
@@ -1553,8 +1569,8 @@ export function EditReservationForm({
                     </span>
                   </div>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="custom-pricing-mode" className="text-xs">
+                  <div className="space-y-m">
+                    <Label htmlFor="custom-pricing-mode" className="text-body-s">
                       {tForm("pricingMode")}
                     </Label>
                     <Select
@@ -1588,9 +1604,9 @@ export function EditReservationForm({
                     </Select>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="custom-total" className="text-xs">
+                  <div className="grid grid-cols-2 gap-xl">
+                    <div className="space-y-m">
+                      <Label htmlFor="custom-total" className="text-body-s">
                         {tForm("customItem.totalPrice")} *
                       </Label>
                       <div className="relative">
@@ -1602,15 +1618,15 @@ export function EditReservationForm({
                           placeholder="0.00"
                           value={customItemForm.totalPrice}
                           onChange={(e) => handleTotalPriceChange(e.target.value)}
-                          className="pr-8"
+                          className="pr-[calc(var(--space-xxl)*4/3)]"
                         />
-                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
+                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-body-m text-muted-foreground">
                           {currencySymbol}
                         </span>
                       </div>
                     </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="custom-unit" className="text-xs">
+                    <div className="space-y-m">
+                      <Label htmlFor="custom-unit" className="text-body-s">
                         {tForm("customItem.unitPrice")}
                       </Label>
                       <div className="relative">
@@ -1622,9 +1638,9 @@ export function EditReservationForm({
                           placeholder="0.00"
                           value={customItemForm.unitPrice}
                           onChange={(e) => handleUnitPriceChange(e.target.value)}
-                          className="pr-12"
+                          className="pr-[calc(var(--space-xxl)*2)]"
                         />
-                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
+                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-body-m text-muted-foreground">
                           {currencySymbol}/{getDurationUnit(customItemForm.pricingMode)}
                         </span>
                       </div>
@@ -1658,7 +1674,7 @@ export function EditReservationForm({
               onClick={handleAddCustomItem}
               disabled={getDurationForMode(customItemForm.pricingMode) === 0}
             >
-              <Plus className="h-4 w-4 mr-2" />
+              <Plus className="h-4 w-4 mr-m" />
               {tForm("customItem.addButton")}
             </Button>
           </DialogFooter>
@@ -1667,25 +1683,23 @@ export function EditReservationForm({
 
       <Dialog open={showValidationConfirmDialog} onOpenChange={setShowValidationConfirmDialog}>
         <DialogPopup className="sm:max-w-lg">
-          <DialogHeader sky="blue">
-            <DialogIcon tone="warning">
-              <AlertTriangle />
-            </DialogIcon>
+          <DialogHeader sky="lagon" layout="hero" heroKey={<AlertTriangle />}>
             <DialogTitle>{t("edit.warningDialogTitle")}</DialogTitle>
             <DialogDescription>{t("edit.warningDialogDescription")}</DialogDescription>
           </DialogHeader>
 
           <DialogPanel>
-            <div className="space-y-2">
-              {validationWarningsToConfirm.map((warning, index) => (
-                <div
-                  key={`${warning.code}-${index}`}
-                  className="rounded-md border border-warning/30 bg-warning/10 px-3 py-2 text-sm text-warning-ink"
-                >
-                  {getWarningLabel(warning)}
-                </div>
-              ))}
-              <p className="text-sm text-muted-foreground">{tForm("warnings.canContinue")}</p>
+            <div className="space-y-m">
+              <Alert variant="warning" role={null}>
+                <AlertDescription className="text-warning-ink">
+                  <ul className="space-y-m">
+                    {validationWarningsToConfirm.map((warning, index) => (
+                      <li key={`${warning.code}-${index}`}>{getWarningLabel(warning)}</li>
+                    ))}
+                  </ul>
+                </AlertDescription>
+              </Alert>
+              <p className="text-body-m text-muted-foreground">{tForm("warnings.canContinue")}</p>
             </div>
           </DialogPanel>
 
@@ -1705,6 +1719,25 @@ export function EditReservationForm({
           </DialogFooter>
         </DialogPopup>
       </Dialog>
+
+      <AlertDialog
+        open={bufferConflictOverride !== null}
+        onOpenChange={(open) => {
+          if (!open) setBufferConflictOverride(null);
+        }}
+      >
+        <AlertDialogPopup>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{tErrors("turnoverBufferConflict")}</AlertDialogTitle>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogClose render={<Button variant="outline" />}>
+              {tCommon("cancel")}
+            </AlertDialogClose>
+            <Button onClick={handleConfirmBufferOverride}>{tCommon("confirm")}</Button>
+          </AlertDialogFooter>
+        </AlertDialogPopup>
+      </AlertDialog>
 
       <ReservationOverbookingDialog
         open={overbookingDialog.isOpen}

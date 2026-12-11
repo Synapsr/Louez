@@ -1,8 +1,8 @@
 "use client";
 
-import { XIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { Chip } from "@louez/ui/components/chip";
 import { cn } from "@louez/utils";
 
 import { useFormatMoney } from "@/hooks/use-format-money";
@@ -103,20 +103,18 @@ export const CatalogActiveFilters = ({
   return (
     <ul
       aria-label={t("catalog.activeFilters")}
-      className={cn("flex flex-wrap items-center gap-2", className)}
+      className={cn("flex flex-wrap items-center gap-m", className)}
       data-slot="catalog-active-filters"
     >
       {chips.map((chip) => (
         <li key={chip.key}>
-          <button
-            type="button"
-            onClick={() => update(chip.patch)}
-            className="inline-flex items-center gap-1.5 rounded-full border bg-background py-1.5 pl-3 pr-2 text-sm text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
+          <Chip
+            render={<button type="button" onClick={() => update(chip.patch)} />}
+            removable
+            removeLabel={t("catalog.removeFilter")}
           >
             {chip.label}
-            <XIcon className="size-3.5 text-muted-foreground" aria-hidden />
-            <span className="sr-only">{t("catalog.removeFilter")}</span>
-          </button>
+          </Chip>
         </li>
       ))}
     </ul>

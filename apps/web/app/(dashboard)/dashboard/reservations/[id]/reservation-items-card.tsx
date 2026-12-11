@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { Package, PenLine, Tag, Truck } from "lucide-react";
 import { Badge, Card, CardContent, CardHeader, CardTitle } from "@louez/ui";
+import { IconTile } from "@louez/ui/components/icon-tile";
 import { ShieldSolidIcon } from "@louez/ui/icons";
 import type { BookingAttributeAxis } from "@louez/types";
 import { formatCurrency, formatNumber } from "@louez/utils";
@@ -94,12 +95,12 @@ export const ReservationItemsCard = ({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base flex items-center gap-2">
+        <CardTitle className="text-body-l flex items-center gap-m">
           <Package className="h-4 w-4" />
           {t("items")}
         </CardTitle>
       </CardHeader>
-      <CardContent className="space-y-3">
+      <CardContent className="space-y-l">
         {/* The period as it reads when creating and editing. */}
         <RentalPeriodTimeline startDate={startDate} endDate={endDate} timezone={storeTimezone} />
 
@@ -108,7 +109,7 @@ export const ReservationItemsCard = ({
         <div className="@container">
           <div
             aria-hidden
-            className="hidden @lg:grid grid-cols-[minmax(0,1fr)_4rem_7rem_7rem] gap-x-4 border-b pb-2 text-xs font-medium text-muted-foreground"
+            className="hidden @lg:grid grid-cols-[minmax(0,1fr)_4rem_7rem_7rem] gap-x-xl edge-b-s pb-m text-body-s font-medium text-muted-foreground"
           >
             <span>{t("productName")}</span>
             <span className="text-center">{t("productQty")}</span>
@@ -148,9 +149,9 @@ export const ReservationItemsCard = ({
               return (
                 <li
                   key={item.id}
-                  className="grid grid-cols-[minmax(0,1fr)_auto] @lg:grid-cols-[minmax(0,1fr)_4rem_7rem_7rem] gap-x-4 gap-y-1 py-3.5 text-sm"
+                  className="grid grid-cols-[minmax(0,1fr)_auto] @lg:grid-cols-[minmax(0,1fr)_4rem_7rem_7rem] gap-x-xl gap-y-xs py-xl text-body-m"
                 >
-                  <div className="flex min-w-0 items-start gap-3">
+                  <div className="flex min-w-0 items-start gap-l">
                   {/* A thumbnail, as in the basket and the quote's recap. */}
                   {item.productId ? (
                     <ProductImage
@@ -160,12 +161,12 @@ export const ReservationItemsCard = ({
                       containerClassName="aspect-square size-10 shrink-0 rounded-md"
                     />
                   ) : (
-                    <span className="bg-muted text-muted-foreground flex size-10 shrink-0 items-center justify-center rounded-md">
+                    <IconTile size="lg" tone="muted">
                       <PenLine className="size-4" />
-                    </span>
+                    </IconTile>
                   )}
-                  <div className="min-w-0 space-y-1.5">
-                    <div className="flex flex-wrap items-center gap-2 font-medium">
+                  <div className="min-w-0 space-y-s">
+                    <div className="flex flex-wrap items-center gap-m font-medium">
                       {item.productId ? (
                         <Link
                           href={`/dashboard/products/${item.productId}`}
@@ -179,27 +180,27 @@ export const ReservationItemsCard = ({
                       )}
                       {isTulipInsured && (
                         <Badge variant="success" className="">
-                          <ShieldSolidIcon className="mr-1 h-3 w-3" />
+                          <ShieldSolidIcon className="mr-xs h-3 w-3" />
                           {t("tulipInsuredBadge")}
                         </Badge>
                       )}
                     </div>
                     {lineAttributes.length > 0 && (
-                      <div className="flex flex-wrap gap-1">
+                      <div className="flex flex-wrap gap-xs">
                         {lineAttributes.map((attribute) => (
                           <Badge
                             key={`${item.id}-${attribute.key}`}
-                            variant="expired"
-                            className="text-xs"
+                            variant="secondary"
+                            className="text-body-s"
                           >
                             {attribute.label}: {attribute.value ?? t("openChoice")}
                           </Badge>
                         ))}
                       </div>
                     )}
-                    {billingNote && <p className="text-xs text-muted-foreground">{billingNote}</p>}
+                    {billingNote && <p className="text-body-s text-muted-foreground">{billingNote}</p>}
                     {/* Narrow card: quantity and unit price under the name. */}
-                    <p className="@lg:hidden text-xs text-muted-foreground tabular-nums">
+                    <p className="@lg:hidden text-body-s text-muted-foreground tabular-nums">
                       {item.quantity} × {unitPrice}
                     </p>
                   </div>
@@ -212,13 +213,13 @@ export const ReservationItemsCard = ({
                       the basket. */}
                   <span className="flex flex-col items-end tabular-nums">
                     {lineOriginal !== null && (
-                      <span className="flex items-center gap-1.5">
+                      <span className="flex items-center gap-s">
                         {linePercent !== null && linePercent >= 1 && (
-                          <Badge variant="success" className="text-xs">
+                          <Badge variant="success" className="text-body-s">
                             -{linePercent}%
                           </Badge>
                         )}
-                        <span className="text-xs text-muted-foreground line-through">
+                        <span className="text-body-s text-muted-foreground line-through">
                           {formatCurrency(lineOriginal, currency, formatLocale)}
                         </span>
                       </span>
@@ -235,8 +236,8 @@ export const ReservationItemsCard = ({
         </div>
 
         {/* Pricing summary */}
-        <div className="flex justify-end border-t pt-4">
-          <div className="w-full sm:w-64 space-y-2 text-sm">
+        <div className="flex justify-end edge-t-s pt-xl">
+          <div className="w-full sm:w-64 space-y-m text-body-m">
             {totalSavings >= 0.01 && (
               <>
                 <div className="flex justify-between text-muted-foreground">
@@ -249,7 +250,7 @@ export const ReservationItemsCard = ({
                     )}
                   </span>
                 </div>
-                <div className="flex justify-between text-badge-success-foreground">
+                <div className="flex justify-between text-reservation-confirmed-text">
                   <span>{tForm("totalSavings")}</span>
                   <span className="tabular-nums">
                     -{formatCurrency(totalSavings, currency, formatLocale)}
@@ -298,15 +299,15 @@ export const ReservationItemsCard = ({
             )}
 
             {reservation.discountAmount && parseFloat(reservation.discountAmount) > 0 && (
-              <div className="flex justify-between text-badge-success-foreground">
-                <span className="flex items-center gap-1.5">
+              <div className="flex justify-between text-reservation-confirmed-text">
+                <span className="flex items-center gap-s">
                   <Tag className="h-3.5 w-3.5" />
                   {/* The discount typed at creation keeps its name; "Réduction promo" is a code's. */}
                   {reservation.promoCodeSnapshot
                     ? t("promoDiscount")
                     : t("manualForm.globalDiscount.label")}
                   {reservation.promoCodeSnapshot && (
-                    <Badge variant="success" className="ml-1 text-xs">
+                    <Badge variant="success" className="ml-xs text-body-s">
                       {reservation.promoCodeSnapshot.code}
                     </Badge>
                   )}
@@ -319,7 +320,7 @@ export const ReservationItemsCard = ({
 
             {reservation.deliveryFee && parseFloat(reservation.deliveryFee) > 0 && (
               <div className="flex justify-between text-muted-foreground">
-                <span className="flex items-center gap-1.5">
+                <span className="flex items-center gap-s">
                   <Truck className="h-3.5 w-3.5" />
                   {t("deliveryFeeLabel")}
                 </span>
@@ -329,7 +330,7 @@ export const ReservationItemsCard = ({
               </div>
             )}
 
-            <div className="flex justify-between border-t pt-2 font-semibold">
+            <div className="flex justify-between edge-t-s pt-m font-heavy">
               <span>{t("totalAmount")}</span>
               <span>{formatCurrency(rental, currency, formatLocale)}</span>
             </div>

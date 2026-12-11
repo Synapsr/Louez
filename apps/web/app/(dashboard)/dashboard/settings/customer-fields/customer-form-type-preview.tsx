@@ -4,8 +4,7 @@ import { Building2, User } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { DisabledControlsProvider, Label } from "@louez/ui";
-
-import { PanelSegmentedControl } from "@/components/online-store/panel/panel-segmented-control";
+import { SegmentedControl, SegmentedControlItem } from "@louez/ui/components/segmented-control";
 
 import { useCustomerFieldsBuilder } from "./customer-fields-builder-context";
 
@@ -20,17 +19,23 @@ export const CustomerFormTypePreview = () => {
 
   return (
     <DisabledControlsProvider disabled={false}>
-      <div className="flex flex-col gap-2 px-2.5 pt-1 sm:max-w-sm">
+      <div className="flex flex-col gap-m px-l pt-xs sm:max-w-sm">
         <Label render={<p />}>{t("form.customerKind")}</Label>
-        <PanelSegmentedControl
+        <SegmentedControl
+          fullWidth
           aria-label={t("form.customerKind")}
           value={customerType}
-          onChange={setCustomerType}
-          options={[
-            { value: "individual", label: t("customerType.individual"), icon: User },
-            { value: "business", label: t("customerType.business"), icon: Building2 },
-          ]}
-        />
+          onValueChange={(next) => setCustomerType(next)}
+        >
+          <SegmentedControlItem value="individual">
+            <User aria-hidden />
+            {t("customerType.individual")}
+          </SegmentedControlItem>
+          <SegmentedControlItem value="business">
+            <Building2 aria-hidden />
+            {t("customerType.business")}
+          </SegmentedControlItem>
+        </SegmentedControl>
       </div>
     </DisabledControlsProvider>
   );

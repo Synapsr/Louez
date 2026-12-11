@@ -9,6 +9,18 @@ import { format } from "date-fns";
 
 import { Alert, AlertDescription, Badge, Button } from "@louez/ui";
 import {
+  DescriptionDetails,
+  DescriptionItem,
+  DescriptionList,
+  DescriptionTerm,
+} from "@louez/ui/components/description-list";
+import {
+  PageHeader,
+  PageHeaderContent,
+  PageHeaderDescription,
+  PageHeaderTitle,
+} from "@louez/ui/components/page-header";
+import {
   CalendarIcon,
   LogoutIcon,
   MailIcon,
@@ -69,15 +81,15 @@ export default async function AccountSettingsPage({
 
   return (
     // One readable column: a form and a few rows never need the full screen.
-    <div className="mx-auto w-full max-w-3xl space-y-6">
-      <div className="min-w-0 space-y-1">
-        <h1 className="text-xl font-bold tracking-tight sm:text-2xl">
-          {t("accountSettings.title")}
-        </h1>
-        <p className="text-muted-foreground text-sm sm:text-base">
-          {t("accountSettings.description")}
-        </p>
-      </div>
+    <div className="mx-auto w-full max-w-3xl space-y-xxl">
+      <PageHeader>
+        <PageHeaderContent>
+          <PageHeaderTitle size="page">{t("accountSettings.title")}</PageHeaderTitle>
+          <PageHeaderDescription className="sm:text-body-l">
+            {t("accountSettings.description")}
+          </PageHeaderDescription>
+        </PageHeaderContent>
+      </PageHeader>
 
       {/* Who you are: the editable profile, then what the account just states. */}
       <DashboardSectionCard
@@ -91,30 +103,30 @@ export default async function AccountSettingsPage({
           avatarSeed={user.id}
         />
 
-        <dl className="bg-muted/50 mt-5 grid gap-4 rounded-xl p-4 sm:grid-cols-2">
-          <div className="min-w-0 space-y-1">
-            <dt className="text-muted-foreground flex items-center gap-1.5 text-xs font-medium">
+        <DescriptionList layout="grid" className="bg-muted mt-xxl corner-l p-xl">
+          <DescriptionItem className="min-w-0 gap-xs">
+            <DescriptionTerm className="flex items-center gap-s text-body-s font-medium">
               <MailIcon className="size-3.5" aria-hidden />
               {t("accountSettings.email")}
-            </dt>
-            <dd className="flex min-w-0 flex-wrap items-center gap-2">
-              <span className="truncate text-sm font-medium">{user.email}</span>
+            </DescriptionTerm>
+            <DescriptionDetails className="flex min-w-0 flex-wrap items-center gap-m">
+              <span className="truncate text-body-m font-medium">{user.email}</span>
               {user.emailVerified && (
                 <Badge variant="success">{t("accountSettings.emailVerified")}</Badge>
               )}
-            </dd>
-          </div>
+            </DescriptionDetails>
+          </DescriptionItem>
 
-          <div className="min-w-0 space-y-1">
-            <dt className="text-muted-foreground flex items-center gap-1.5 text-xs font-medium">
+          <DescriptionItem className="min-w-0 gap-xs">
+            <DescriptionTerm className="flex items-center gap-s text-body-s font-medium">
               <CalendarIcon className="size-3.5" aria-hidden />
               {t("accountSettings.memberSince")}
-            </dt>
-            <dd className="text-sm font-medium">
+            </DescriptionTerm>
+            <DescriptionDetails className="font-medium">
               {format(user.createdAt, "dd MMMM yyyy", { locale: dateLocale })}
-            </dd>
-          </div>
-        </dl>
+            </DescriptionDetails>
+          </DescriptionItem>
+        </DescriptionList>
       </DashboardSectionCard>
 
       {/* Security together: how you sign in, then the passkeys that do it faster. */}
@@ -146,10 +158,10 @@ export default async function AccountSettingsPage({
         icon={WarningIcon}
         accent="failed"
       >
-        <div className="bg-destructive/5 flex flex-col gap-3 rounded-xl p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="bg-destructive/5 flex flex-col gap-l corner-l p-xl sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
-            <p className="text-sm font-medium">{t("accountSettings.deleteAccount")}</p>
-            <p className="text-muted-foreground text-sm">
+            <p className="text-body-m font-medium">{t("accountSettings.deleteAccount")}</p>
+            <p className="text-muted-foreground text-body-m">
               {t("accountSettings.deleteAccountDescription")}
             </p>
           </div>
@@ -163,7 +175,7 @@ export default async function AccountSettingsPage({
       </DashboardSectionCard>
 
       {/* Sign out closes the page on its own: a single action needs no card. */}
-      <form action="/api/auth/signout" method="POST" className="flex justify-center pt-2 pb-4">
+      <form action="/api/auth/signout" method="POST" className="flex justify-center pt-m pb-xl">
         <Button variant="ghost" type="submit" className="text-muted-foreground">
           <LogoutIcon aria-hidden />
           {t("accountSettings.signOut")}

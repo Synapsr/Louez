@@ -51,30 +51,30 @@ export const ProductRowMenu = ({ product, actions, canDelete, triggerClassName }
       <DropdownMenuContent align="end">
         {/* Straight to the Produit tab: `/edit` only redirects there, after a blank page. */}
         <DropdownMenuItem render={<Link href={`/dashboard/products/${product.id}#section-product`} />}>
-          <Pencil className="mr-2 h-4 w-4" />
+          <Pencil className="mr-m h-4 w-4" />
           {tCommon('edit')}
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => actions.handleDuplicate(product)}>
-          <Copy className="mr-2 h-4 w-4" />
+          <Copy className="mr-m h-4 w-4" />
           {t('duplicate')}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         {!isActive && (
           <DropdownMenuItem onClick={() => actions.setStatus(product, 'active')}>
-            <Eye className="mr-2 h-4 w-4" />
+            <Eye className="mr-m h-4 w-4" />
             {t('publish')}
           </DropdownMenuItem>
         )}
         {/* An archived product comes back as a draft too, off the storefront. */}
         {(isActive || isArchived) && (
           <DropdownMenuItem onClick={() => actions.setStatus(product, 'draft')}>
-            <EyeOff className="mr-2 h-4 w-4" />
+            <EyeOff className="mr-m h-4 w-4" />
             {t('unpublish')}
           </DropdownMenuItem>
         )}
         {!isArchived && (
           <DropdownMenuItem onClick={() => actions.requestArchive(product)}>
-            <Archive className="mr-2 h-4 w-4" />
+            <Archive className="mr-m h-4 w-4" />
             {t('archive')}
           </DropdownMenuItem>
         )}
@@ -85,7 +85,7 @@ export const ProductRowMenu = ({ product, actions, canDelete, triggerClassName }
               className="text-destructive focus:text-destructive"
               onClick={() => actions.requestDelete(product)}
             >
-              <Trash2 className="mr-2 h-4 w-4" />
+              <Trash2 className="mr-m h-4 w-4" />
               {tCommon('delete')}
             </DropdownMenuItem>
           </>

@@ -57,25 +57,25 @@ export const AgentClientIdentity = ({ client, size = "default" }: AgentClientIde
   // The URL that failed, so a new URL is tried again.
   const [failedIconUrl, setFailedIconUrl] = useState<string | null>(null);
   const iconUrl = client.iconUrl !== failedIconUrl ? client.iconUrl : null;
-  const nameClassName = size === "large" ? "text-lg font-semibold" : "text-sm font-medium";
+  const nameClassName = size === "large" ? "text-body-l font-heavy" : "text-body-m font-medium";
 
   if (client.destination) {
     const { vendor, name, domain } = client.destination;
     const VendorIcon = VENDOR_ICONS[vendor];
     const declaredName = otherDeclaredName(client);
     return (
-      <div className="flex min-w-0 items-start gap-3">
+      <div className="flex min-w-0 items-start gap-l">
         <DashboardIconTile accent="neutral">
           <VendorIcon className="text-foreground size-5" />
         </DashboardIconTile>
-        <div className="min-w-0 space-y-1">
+        <div className="min-w-0 space-y-xs">
           <p className={nameClassName}>{name}</p>
-          <Badge variant="success" className="gap-1">
+          <Badge variant="success" className="gap-xs">
             <ShieldCheckIcon className="size-3.5" aria-hidden="true" />
             {t("verifiedDestination", { domain })}
           </Badge>
           {declaredName && (
-            <p className="text-muted-foreground text-xs break-all">
+            <p className="text-muted-foreground text-body-s break-all">
               {client.declaredBy
                 ? t("declaredNameBy", { origin: client.declaredBy, name: declaredName })
                 : t("declaredNameByItself", { name: declaredName })}
@@ -87,7 +87,7 @@ export const AgentClientIdentity = ({ client, size = "default" }: AgentClientIde
   }
 
   return (
-    <div className="flex min-w-0 items-start gap-3">
+    <div className="flex min-w-0 items-start gap-l">
       {iconUrl ? (
         <DashboardIconTile accent="neutral">
           <img
@@ -100,21 +100,21 @@ export const AgentClientIdentity = ({ client, size = "default" }: AgentClientIde
       ) : (
         <DashboardIconTile icon={BotIcon} accent="primary" />
       )}
-      <div className="min-w-0 space-y-1">
+      <div className="min-w-0 space-y-xs">
         <p className={nameClassName}>{client.name ?? t("unknownClient")}</p>
-        <div className="flex flex-wrap items-center gap-2 text-sm">
+        <div className="flex flex-wrap items-center gap-m text-body-m">
           <span className="text-muted-foreground min-w-0 break-all">
             {client.declaredBy
               ? t("declaredBy", { origin: client.declaredBy })
               : t("declaredByItself")}
           </span>
           {client.verified ? (
-            <Badge variant="success" className="gap-1">
+            <Badge variant="success" className="gap-xs">
               <ShieldCheckIcon className="size-3.5" aria-hidden="true" />
               {t("verified")}
             </Badge>
           ) : (
-            <Badge variant="warning" className="gap-1">
+            <Badge variant="warning" className="gap-xs">
               <WarningIcon className="size-3.5" aria-hidden="true" />
               {t("unverified")}
             </Badge>

@@ -1,0 +1,354 @@
+{
+  "schemaVersion": 2,
+  "name": "Louez",
+  "theme": {
+    "name": "Louez",
+    "iconStyle": "outlined",
+    "animation": {
+      "duration": 150,
+      "easing": [0.2, 0.8, 0.2, 1],
+      "large": {
+        "duration": 300,
+        "easing": [0.16, 1, 0.3, 1]
+      },
+      "popupScale": 0.96,
+      "pressDistance": 1
+    },
+    "colors": {
+      "light": {
+        "neutral-1": "#ffffff",
+        "neutral-2": "#f9f8f6",
+        "neutral-3": "#f3f1ed",
+        "neutral-4": "#ece9e5",
+        "neutral-5": "#e4e1dd",
+        "neutral-6": "#adaaa7",
+        "neutral-7": "#888682",
+        "neutral-8": "#6e6b68",
+        "neutral-9": "#373532",
+        "neutral-10": "#100e0b",
+        "success": "#009966",
+        "warning": "#f0b100",
+        "error": "#e40014",
+        "color-1": "#4435f8"
+      },
+      "dark": {
+        "neutral-1": "#161513",
+        "neutral-2": "#1b1a18",
+        "neutral-3": "#24221f",
+        "neutral-4": "#2b2926",
+        "neutral-5": "#3a3734",
+        "neutral-6": "#54524f",
+        "neutral-7": "#6e6b68",
+        "neutral-8": "#a8a49e",
+        "neutral-9": "#d3d0cd",
+        "neutral-10": "#f3f1ed",
+        "success": "#00bc7d",
+        "warning": "#fcbb00",
+        "error": "#ff6467",
+        "color-1": "#5d6aff"
+      }
+    },
+    "spacing": {
+      "zero": 0,
+      "xxs": 1.9949999999999999,
+      "xs": 3.9899999999999998,
+      "s": 5.984999999999999,
+      "m": 7.9799999999999995,
+      "l": 11.969999999999999,
+      "xl": 15.959999999999999,
+      "xxl": 23.939999999999998
+    },
+    "letterSpacing": {
+      "xs": -0.02,
+      "s": -0.01,
+      "m": 0,
+      "l": 0.01,
+      "xl": 0.02
+    },
+    "text": {
+      "xxs": {
+        "size": 8,
+        "lineHeight": 11.199999999441028
+      },
+      "xs": {
+        "size": 10,
+        "lineHeight": 13.333333333864053
+      },
+      "s": {
+        "size": 12,
+        "lineHeight": 17.14285714298509
+      },
+      "m": {
+        "size": 14,
+        "lineHeight": 21
+      },
+      "l": {
+        "size": 17.327098246,
+        "lineHeight": 23.102797661
+      },
+      "xl": {
+        "size": 21.444880973,
+        "lineHeight": 23.827645526
+      },
+      "xxl": {
+        "size": 23.592226,
+        "lineHeight": 25.558244833
+      }
+    },
+    "fonts": {
+      "body": {
+        "family": "\"Inter Variable\", \"Inter Variable Fallback\", sans-serif",
+        "weights": {
+          "regular": 420,
+          "medium": 500,
+          "heavy": 560
+        }
+      },
+      "display": {
+        "family": "\"Inter Variable\", \"Inter Variable Fallback\", sans-serif",
+        "weights": {
+          "regular": 420,
+          "medium": 500,
+          "heavy": 560
+        }
+      },
+      "data": {
+        "family": "ui-monospace, SFMono-Regular, \"SF Mono\", Menlo, Consolas, monospace",
+        "weights": {
+          "regular": 420,
+          "medium": 500,
+          "heavy": 560
+        }
+      }
+    },
+    "radius": {
+      "zero": 0,
+      "xs": 2,
+      "s": 6,
+      "m": 8,
+      "l": 12,
+      "xl": 16,
+      "full": 9999
+    },
+    "border": {
+      "none": 0,
+      "s": 1,
+      "m": 2,
+      "l": 4
+    },
+    "shadows": {
+      "s": {
+        "type": "box",
+        "position": "outside",
+        "x": 0,
+        "y": 1,
+        "blur": 2,
+        "spread": 0,
+        "opacity": 5,
+        "color": {
+          "light": "neutral-10",
+          "dark": "neutral-1"
+        }
+      },
+      "m": {
+        "type": "box",
+        "position": "outside",
+        "x": 0,
+        "y": 8,
+        "blur": 24,
+        "spread": -10,
+        "opacity": 14,
+        "color": {
+          "light": "neutral-10",
+          "dark": "neutral-1"
+        }
+      },
+      "l": {
+        "type": "box",
+        "position": "outside",
+        "x": 0,
+        "y": 28,
+        "blur": 70,
+        "spread": -24,
+        "opacity": 28,
+        "color": {
+          "light": "neutral-10",
+          "dark": "neutral-1"
+        }
+      }
+    },
+    "primaryActionColor": "neutral-10",
+    "colorTranslucency": {
+      "light": {
+        "neutral-10": 5
+      },
+      "dark": {
+        "neutral-10": 8,
+        "warning": 6
+      }
+    },
+    "display": {
+      "xxs": {
+        "size": 26,
+        "lineHeight": 28.16666666629931
+      },
+      "xs": {
+        "size": 30.419999999999998,
+        "lineHeight": 32.9549999995702
+      },
+      "s": {
+        "size": 35.59139999999999,
+        "lineHeight": 38.55734999949712
+      },
+      "m": {
+        "size": 41.641937999999996,
+        "lineHeight": 45.11209949941164
+      },
+      "l": {
+        "size": 48.721067459999986,
+        "lineHeight": 52.7811564143116
+      },
+      "xl": {
+        "size": 57.00364892819998,
+        "lineHeight": 61.75395300474457
+      },
+      "xxl": {
+        "size": 66.69426924599398,
+        "lineHeight": 72.25212501555116
+      }
+    },
+    "surfaceDetails": {
+      "edgeColor": "neutral-6-translucent",
+      "light": {
+        "highlight": 0,
+        "shade": 0,
+        "gradientTop": 0,
+        "gradientBottom": 0,
+        "recessedShade": 0
+      },
+      "dark": {
+        "highlight": 0,
+        "shade": 0,
+        "gradientTop": 0,
+        "gradientBottom": 0,
+        "recessedShade": 0
+      }
+    },
+    "colorTranslucent": {
+      "dark": {
+        "warning": 10
+      }
+    },
+    "characterProfile": "imported",
+    "adjustmentBaseline": {
+      "version": 1,
+      "textM": 14,
+      "text": {
+        "xxs": {
+          "size": 8,
+          "lineHeight": 11.199999999441028
+        },
+        "xs": {
+          "size": 10,
+          "lineHeight": 13.333333333864053
+        },
+        "s": {
+          "size": 12,
+          "lineHeight": 17.14285714298509
+        },
+        "m": {
+          "size": 14,
+          "lineHeight": 21
+        },
+        "l": {
+          "size": 17.327098246,
+          "lineHeight": 23.102797661
+        },
+        "xl": {
+          "size": 21.444880973,
+          "lineHeight": 23.827645526
+        },
+        "xxl": {
+          "size": 23.592226,
+          "lineHeight": 25.558244833
+        }
+      },
+      "display": {
+        "xxs": {
+          "size": 26,
+          "lineHeight": 28.16666666629931
+        },
+        "xs": {
+          "size": 30.419999999999998,
+          "lineHeight": 32.9549999995702
+        },
+        "s": {
+          "size": 35.59139999999999,
+          "lineHeight": 38.55734999949712
+        },
+        "m": {
+          "size": 41.641937999999996,
+          "lineHeight": 45.11209949941164
+        },
+        "l": {
+          "size": 48.721067459999986,
+          "lineHeight": 52.7811564143116
+        },
+        "xl": {
+          "size": 57.00364892819998,
+          "lineHeight": 61.75395300474457
+        },
+        "xxl": {
+          "size": 66.69426924599398,
+          "lineHeight": 72.25212501555116
+        }
+      },
+      "spacing": {
+        "zero": 0,
+        "xxs": 1.9949999999999999,
+        "xs": 3.9899999999999998,
+        "s": 5.984999999999999,
+        "m": 7.9799999999999995,
+        "l": 11.969999999999999,
+        "xl": 15.959999999999999,
+        "xxl": 23.939999999999998
+      },
+      "character": {
+        "profile": "imported",
+        "radius": {
+          "zero": 0,
+          "xs": 2,
+          "s": 6,
+          "m": 8,
+          "l": 12,
+          "xl": 16,
+          "full": 9999
+        },
+        "border": {
+          "none": 0,
+          "s": 1,
+          "m": 2,
+          "l": 4
+        },
+        "weights": {
+          "body": {
+            "regular": 420,
+            "medium": 500,
+            "heavy": 560
+          },
+          "display": {
+            "regular": 420,
+            "medium": 500,
+            "heavy": 560
+          },
+          "data": {
+            "regular": 420,
+            "medium": 500,
+            "heavy": 560
+          }
+        }
+      }
+    }
+  },
+  "componentTokens": {}
+}

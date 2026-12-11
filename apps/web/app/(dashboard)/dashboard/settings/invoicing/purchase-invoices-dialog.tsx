@@ -11,7 +11,6 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -42,10 +41,7 @@ export const PurchaseInvoicesDialog = ({ children }: PurchaseInvoicesDialogProps
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogPopup className="sm:max-w-4xl">
-          <DialogHeader sky="green">
-            <DialogIcon tone="primary">
-              <FileTextIcon />
-            </DialogIcon>
+          <DialogHeader sky="ambre" layout="hero" heroKey={<FileTextIcon />}>
             <DialogTitle>{t("title")}</DialogTitle>
             <DialogDescription>{t("description")}</DialogDescription>
             <SyncPurchaseInvoicesButton />

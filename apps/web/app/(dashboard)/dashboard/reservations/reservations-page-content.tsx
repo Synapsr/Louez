@@ -23,6 +23,7 @@ import { CalendarSyncIcon } from "@louez/ui/icons";
 import { CustomersGlassIcon, ProductGlassIcon, ReservationsGlassIcon } from "@louez/ui/icons/glass";
 import { cn } from "@louez/utils";
 
+import { Pagination } from "@/components/ui/pagination";
 import { DashboardPageEmptyState } from "@/components/dashboard/shared/dashboard-page-empty-state";
 import { FilteredEmptyState } from "@/components/dashboard/shared/filtered-empty-state";
 import { QueryErrorState } from "@/components/dashboard/shared/query-error-state";
@@ -43,7 +44,6 @@ import {
   ReservationsFilters,
   hasReservationListFilters,
 } from "./reservations-filters";
-import { ReservationsPagination } from "./reservations-pagination";
 import { ReservationsTableView } from "./reservations-table-view";
 import { ReservationsPageHeading } from "./reservations-page-heading";
 import { ReservationsViewSwitcher } from "./reservations-view-switcher";
@@ -54,6 +54,8 @@ import type {
   SortDirection,
   SortField,
 } from "./reservations-types";
+
+const RESERVATION_PAGE_SIZES = [10, 25, 50] as const;
 
 interface ReservationsPageContentProps {
   view: ReservationView;
@@ -210,6 +212,19 @@ export function ReservationsPageContent({
     [searchParams, currentSort, currentSortDirection, router],
   );
 
+  // Page and size live in the URL: the default size (25) and page 1 stay out of it.
+  const updatePaginationParams = useCallback(
+    (updates: Record<string, string | null>) => {
+      const params = new URLSearchParams(searchParams.toString());
+      for (const [key, value] of Object.entries(updates)) {
+        if (value === null) params.delete(key);
+        else params.set(key, value);
+      }
+      router.push(`/dashboard/reservations?${params.toString()}`);
+    },
+    [searchParams, router],
+  );
+
   const reservationsQuery = useQuery({
     ...reservationsQueries.list({
       status:
@@ -313,12 +328,9 @@ export function ReservationsPageContent({
         </Button>
       }
       tip={
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <p className="flex flex-wrap items-center gap-x-l gap-y-xs">
           <span className="flex-1">{t("emptyState.tip")}</span>
-          <Link
-            href="/dashboard/products/new"
-            className="text-primary font-semibold hover:underline"
-          >
+          <Link href="/dashboard/products/new" className="text-primary font-heavy hover:underline">
             {t("emptyState.tipLink")}
           </Link>
         </p>
@@ -371,7 +383,7 @@ export function ReservationsPageContent({
     <div
       className={cn(
         isListView
-          ? "space-y-6"
+          ? "space-y-xxl"
           : cn(
               // Fills the dashboard content box exactly. The subtracted height
               // mirrors the shell in app/(dashboard)/dashboard/layout.tsx:
@@ -379,7 +391,7 @@ export function ReservationsPageContent({
               //   md+    — 3.5rem header + 3rem wrapper (py-6) + 1rem SidebarInset m-2
               // svh, not dvh: the shell root is h-svh, so dvh would overflow it
               // on mobile browsers whose URL bar collapses.
-              "flex h-[calc(100svh-5rem)] flex-col gap-3 overflow-hidden md:h-[calc(100svh-7.5rem)] md:gap-6",
+              "flex h-[calc(100svh-5rem)] flex-col gap-l overflow-hidden md:h-[calc(100svh-7.5rem)] md:gap-xxl",
               activeView === "calendar" ? "min-h-[34rem]" : "min-h-0",
             ),
       )}
@@ -415,7 +427,7 @@ export function ReservationsPageContent({
               /* From md the header's "Nouvelle réservation" is the one creation
                  button, as on every page; two blue buttons for one action read
                  as two actions. Phones have no header button, so it stays. */
-              className="max-xl:size-9 max-xl:px-0 md:hidden"
+              className="max-xl:size-9 max-xl:px-zero md:hidden"
             >
               <Plus className="h-4 w-4" />
               <span className="max-xl:hidden">{t("createReservation")}</span>
@@ -529,12 +541,24 @@ export function ReservationsPageContent({
                 </div>
               )}
 
-              {/* Pagination */}
-              <ReservationsPagination
-                totalCount={totalCount}
-                currentPage={currentPage}
-                currentPageSize={currentPageSize}
-              />
+              {totalCount !== null && (
+                <Pagination
+                  page={currentPage}
+                  pageSize={currentPageSize}
+                  totalCount={totalCount}
+                  pageSizes={RESERVATION_PAGE_SIZES}
+                  onPageChange={(nextPage) =>
+                    updatePaginationParams({ page: nextPage > 1 ? String(nextPage) : null })
+                  }
+                  onPageSizeChange={(nextSize) =>
+                    // A new size starts again from the first page.
+                    updatePaginationParams({
+                      pageSize: nextSize !== 25 ? String(nextSize) : null,
+                      page: null,
+                    })
+                  }
+                />
+              )}
             </>
           )}
         </>

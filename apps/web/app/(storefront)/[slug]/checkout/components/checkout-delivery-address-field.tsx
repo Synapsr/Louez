@@ -1,7 +1,10 @@
 "use client";
 
-import { Crosshair, Loader2 } from "lucide-react";
+import { Crosshair } from "lucide-react";
 import { useTranslations } from "next-intl";
+
+import { Spinner } from "@louez/ui";
+import { FieldError } from "@louez/ui/components/field";
 
 import { AddressInput, type AddressInputSource } from "@/components/ui/address-input";
 import type { MyLocation } from "@/hooks/use-my-location";
@@ -44,7 +47,7 @@ export const CheckoutDeliveryAddressField = ({
   const isOutbound = leg === "outbound";
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-m">
       <AddressInput
         source={addressSource}
         showMapPicker={showMapPicker}
@@ -59,7 +62,7 @@ export const CheckoutDeliveryAddressField = ({
         placeholder={isOutbound ? t("outboundAddressPlaceholder") : t("returnAddressPlaceholder")}
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-m text-body-s">
         {geolocationEnabled && (
           <button
             type="button"
@@ -72,10 +75,10 @@ export const CheckoutDeliveryAddressField = ({
                 ),
               )
             }
-            className="inline-flex items-center gap-1 font-medium underline underline-offset-4"
+            className="inline-flex items-center gap-xs font-medium underline underline-offset-4"
           >
             {isLocating ? (
-              <Loader2 aria-hidden className="size-3 motion-safe:animate-spin" />
+              <Spinner aria-hidden className="size-3" />
             ) : (
               <Crosshair aria-hidden className="size-3" />
             )}
@@ -90,11 +93,7 @@ export const CheckoutDeliveryAddressField = ({
         ) : null}
       </div>
 
-      {error ? (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      ) : null}
+      {error ? <FieldError role="alert">{error}</FieldError> : null}
     </div>
   );
 };

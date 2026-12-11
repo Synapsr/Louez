@@ -10,6 +10,7 @@ import { AccentSparklesIcon } from "@louez/ui/icons";
 import { cn } from "@louez/utils";
 
 import { WhatsNewEntryThumbnail } from "@/components/dashboard/whats-new-entry-thumbnail";
+import { Ciel } from "@/components/shared/ciel";
 import { useWhatsNew } from "@/hooks/use-whats-new";
 
 import {
@@ -20,7 +21,7 @@ import {
 } from "@/lib/whats-new.constants";
 
 import { useWhatsNewAnchorId } from "./use-whats-new-anchor";
-import { lightOfAnnouncement } from "./whats-new-entry-window";
+import { cielOfAnnouncement } from "./whats-new-entry-window";
 
 interface WhatsNewLeadProps {
   announcement: WhatsNewAnnouncement;
@@ -30,8 +31,8 @@ interface WhatsNewLeadProps {
 
 /**
  * The entry that opens the changelog, wide: its demo as the cover, edge to
- * edge, or — without a demo — its own Lumière with its icon on the white key
- * (the same light as on its card), its words in full beside it on the white
+ * edge, or — without a demo — its own Ciel, live, with its icon on the white
+ * key (the same sky as on its card), its words in full beside it on the white
  * card. The feed below leaves it out, so it never shows twice.
  */
 export const WhatsNewLead = ({ announcement, isUnread = false }: WhatsNewLeadProps) => {
@@ -47,16 +48,19 @@ export const WhatsNewLead = ({ announcement, isUnread = false }: WhatsNewLeadPro
   return (
     <article
       className={cn(
-        "group bg-card shadow-card hover:shadow-hairline-hover relative isolate grid min-w-0 scroll-mt-24 grid-cols-1 gap-2 overflow-hidden rounded-2xl p-2 transition-shadow duration-200 md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]",
+        "group relative isolate grid min-w-0 grid-cols-1 gap-m overflow-hidden",
+        "scroll-mt-24 corner-xl p-m",
+        "bg-card shadow-card transition-shadow duration-200",
+        "hover:shadow-hairline-hover md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]",
         anchorId === announcement.id && "ring-primary/60 ring-2 ring-offset-4",
       )}
       id={announcement.id}
     >
       {/* The cover, its corner concentric with the card's (16 − the 8px
-          padding): the demo as it is, or the entry's Lumière at full
-          strength with its icon on the white key. */}
+          padding): the demo as it is, or the entry's Ciel, live, with its
+          icon on the white key. */}
       {announcement.media ? (
-        <div className="relative isolate flex items-center overflow-hidden rounded-[8px]">
+        <div className="relative isolate flex items-center overflow-hidden corner-m">
           <WhatsNewEntryThumbnail
             className="w-full rounded-[inherit] *:rounded-[inherit] dark:[&_video]:brightness-[0.9]"
             label={title}
@@ -64,47 +68,56 @@ export const WhatsNewLead = ({ announcement, isUnread = false }: WhatsNewLeadPro
           />
         </div>
       ) : (
-        <div
+        <Ciel
+          animated
           className={cn(
-            "sky sky-drift relative isolate flex min-h-44 items-center justify-center overflow-hidden rounded-[8px] p-4 sm:p-7",
-            lightOfAnnouncement(announcement.id),
+            "flex min-h-44 items-center justify-center",
+            "corner-m p-xl",
+            "sm:p-[calc(var(--space-xxl)*1.25)]",
           )}
+          name={cielOfAnnouncement(announcement.id)}
         >
-          <DialogIcon className="mb-0">
+          <DialogIcon className="mb-zero">
             <Icon />
           </DialogIcon>
-        </div>
+        </Ciel>
       )}
 
-      <div className="flex min-w-0 flex-col justify-center gap-2 px-3 pt-2 pb-4 sm:px-6 sm:py-6">
-        <div className="flex min-h-7 flex-wrap items-center gap-x-2 gap-y-1">
+      <div
+        className={cn(
+          "flex min-w-0 flex-col justify-center gap-m",
+          "px-l pt-m pb-xl",
+          "sm:px-xxl sm:py-xxl",
+        )}
+      >
+        <div className="flex min-h-7 flex-wrap items-center gap-x-m gap-y-xs">
           {isUnread && (
-            <span className="bg-notification size-2 shrink-0 rounded-full">
-              <span className="sr-only">{t("unread")}</span>
-            </span>
+            <Badge size="count" dot variant="notification">
+              {t("unread")}
+            </Badge>
           )}
           <Badge size="sm" variant={category.badgeVariant}>
             {t(category.labelKey)}
           </Badge>
-          <time className="text-muted-foreground text-xs" dateTime={announcement.date}>
+          <time className="text-muted-foreground text-body-s" dateTime={announcement.date}>
             {format.dateTime(parseWhatsNewDate(announcement.date), { dateStyle: "medium" })}
           </time>
         </div>
-        <h2 className="text-foreground text-xl leading-tight font-semibold tracking-[-0.015em] text-balance sm:text-2xl">
+        <h2 className="text-foreground text-body-xl font-heavy text-balance sm:text-body-xxl">
           <Link
-            className="focus-visible:ring-ring rounded-sm outline-none after:absolute after:inset-0 after:content-[''] focus-visible:ring-2"
+            className="focus-visible:ring-ring corner-s outline-none after:absolute after:inset-0 after:content-[''] focus-visible:ring-2"
             href={getWhatsNewDetailHref(announcement.id)}
           >
             {title}
           </Link>
         </h2>
-        <p className="text-muted-foreground text-sm leading-relaxed text-pretty sm:text-[15px]">
+        <p className="text-muted-foreground text-body-m text-pretty sm:text-body-m">
           {t(announcement.descriptionKey)}
         </p>
         {/* After the words, as on the feed's cards. */}
         {isUnread ? (
           <Button
-            className="text-muted-foreground hover:text-foreground relative z-10 -ml-2 self-start font-medium"
+            className="text-muted-foreground hover:text-foreground relative z-10 -ml-m self-start font-medium"
             onClick={() => markSeen(announcement.id)}
             size="xs"
             variant="ghost"
@@ -113,7 +126,13 @@ export const WhatsNewLead = ({ announcement, isUnread = false }: WhatsNewLeadPro
             {t("markAsRead")}
           </Button>
         ) : (
-          <span className="text-muted-foreground inline-flex h-7 items-center gap-1.5 self-start text-xs font-medium">
+          <span
+            className={cn(
+              "inline-flex h-7 items-center gap-s self-start",
+              "text-body-s font-medium",
+              "text-muted-foreground",
+            )}
+          >
             <Check aria-hidden className="size-3.5" />
             {t("read")}
           </span>

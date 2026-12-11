@@ -47,7 +47,7 @@ export default async function DemoEntryPage({ params }: { params: Promise<{ vert
 
   return (
     <main
-      className="relative flex min-h-svh flex-col items-center justify-center overflow-hidden bg-background px-6"
+      className="relative flex min-h-svh flex-col items-center justify-center overflow-hidden bg-background px-xxl"
       style={{ "--demo-accent": trade.store.primaryColor } as CSSProperties}
     >
       {autoStart ? (
@@ -62,10 +62,10 @@ export default async function DemoEntryPage({ params }: { params: Promise<{ vert
       />
       <div className="relative flex w-full max-w-sm flex-col items-center text-center">
         <LogoIcon size={28} />
-        <h1 className="mt-10 text-3xl font-semibold tracking-tight text-balance">
+        <h1 className="mt-[calc(var(--space-xxl)*5/3)] text-display-xs font-heavy text-balance">
           {trade.store.name}
         </h1>
-        <p className="mt-2 text-sm text-muted-foreground">{trade.label}</p>
+        <p className="mt-m text-body-m text-muted-foreground">{trade.label}</p>
         <DemoLauncher vertical={vertical} autoStart={autoStart} signedIn={signedInToRealAccount} />
       </div>
     </main>

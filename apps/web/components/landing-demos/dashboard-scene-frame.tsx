@@ -13,6 +13,7 @@ import { DashboardBreadcrumbs } from "@/components/dashboard/dashboard-breadcrum
 import { DashboardBreadcrumbsProvider } from "@/components/dashboard/dashboard-breadcrumbs-context";
 import { DashboardContentFrame } from "@/components/dashboard/dashboard-content-frame";
 import { DashboardNavigation } from "@/components/dashboard/dashboard-navigation";
+import { LagonThemeRoot } from "@/components/dashboard/lagon-theme-root";
 import { UserAvatar } from "@/components/dashboard/shared/user-avatar";
 import { getDemoText } from "@/lib/landing-demos/text";
 import { useDemoLocale } from "./use-demo-locale";
@@ -56,7 +57,8 @@ export const DashboardSceneFrame = ({
   const text = getDemoText(useDemoLocale());
   return (
     <DashboardBreadcrumbsProvider pathname={pathname ?? PAGES[page].href}>
-      <div className="dashboard relative h-svh overflow-hidden">
+      <LagonThemeRoot />
+      <div className="dashboard theme-lagon relative h-svh overflow-hidden">
         <SidebarProvider
           open={open}
           onOpenChange={setOpen}

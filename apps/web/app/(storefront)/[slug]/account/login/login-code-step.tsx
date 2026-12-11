@@ -95,14 +95,14 @@ export const LoginCodeStep = ({
 
   return (
     <form.AppForm>
-      <form.Form data-demo-target="portal-code" className="flex flex-col gap-4">
+      <form.Form data-demo-target="portal-code" className="flex flex-col gap-xl">
         {error ? (
           <Alert variant="error">
             <AlertCircleIcon />
             <AlertDescription>{error}</AlertDescription>
           </Alert>
         ) : resent ? (
-          <p className="text-sm text-success">{t("newCodeSent")}</p>
+          <p className="text-body-m text-success">{t("newCodeSent")}</p>
         ) : null}
 
         <form.AppField name="code">
@@ -130,7 +130,7 @@ export const LoginCodeStep = ({
           {t("verify")}
         </Button>
 
-        <div className="flex flex-col items-center gap-1 text-sm">
+        <div className="flex flex-col items-center gap-xs text-body-m">
           <Button
             type="button"
             variant="ghost"

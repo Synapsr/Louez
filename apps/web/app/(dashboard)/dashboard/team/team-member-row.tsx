@@ -90,7 +90,7 @@ export const TeamMemberRow = ({
           <>
             {displayName}
             {isCurrentUser && (
-              <span className="text-muted-foreground font-normal"> · {t("you")}</span>
+              <span className="text-muted-foreground font-regular"> · {t("you")}</span>
             )}
           </>
         }
@@ -110,9 +110,9 @@ export const TeamMemberRow = ({
         }
         status={
           isOwner ? (
-            <Badge variant="progress" className="text-xs">{t("ownerBadge")}</Badge>
+            <Badge variant="progress" className="text-body-s">{t("ownerBadge")}</Badge>
           ) : (
-            <Badge variant="tertiary" className="text-xs">{t("memberBadge")}</Badge>
+            <Badge variant="tertiary" className="text-body-s">{t("memberBadge")}</Badge>
           )
         }
         menu={

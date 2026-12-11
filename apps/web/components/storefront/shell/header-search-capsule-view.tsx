@@ -3,6 +3,7 @@
 import { SearchIcon, XIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@louez/utils";
+import { IconTile } from "@louez/ui/components/icon-tile";
 
 import { RentalPeriodPicker } from "@/components/storefront/date-picker/rental-period-picker";
 import type { RentalPeriodValue } from "@/components/storefront/date-picker/core/types";
@@ -40,12 +41,14 @@ export const HeaderSearchCapsuleView = ({
         onSubmit();
       }}
       className={cn(
-        "flex h-12 items-center rounded-full border border-border bg-card p-0.5",
+        "flex h-12 items-center",
+        "corner-full edge-s p-xxs",
+        "border-border bg-card",
         className,
       )}
       data-slot="header-search-capsule"
     >
-      <div className="flex h-10 min-w-0 flex-1 items-center gap-1 rounded-full ps-4 pe-1 has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-ring">
+      <div className="flex h-10 min-w-0 flex-1 items-center gap-xs corner-full ps-xl pe-xs has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-ring">
         <input
           type="text"
           value={query}
@@ -53,14 +56,19 @@ export const HeaderSearchCapsuleView = ({
           aria-label={t("search")}
           placeholder={t("searchPlaceholder")}
           // 16 px under `md`, or iOS zooms the page on focus.
-          className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground md:text-sm"
+          className="min-w-0 flex-1 bg-transparent text-body-l outline-none placeholder:text-muted-foreground md:text-body-m"
         />
         {query ? (
           <button
             type="button"
             onClick={onClear}
             aria-label={t("clearSearch")}
-            className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className={cn(
+              "flex size-8 shrink-0 items-center justify-center",
+              "corner-full",
+              "text-muted-foreground transition-colors",
+              "hover:bg-muted hover:text-foreground",
+            )}
           >
             <XIcon aria-hidden className="size-4" />
           </button>
@@ -74,16 +82,26 @@ export const HeaderSearchCapsuleView = ({
         value={period}
         rules={rules}
         onChange={onPeriodChange}
-        className="h-10 shrink-0 rounded-full border-0 bg-transparent px-3 hover:bg-muted dark:bg-transparent"
+        className={cn(
+          "h-10 shrink-0",
+          "corner-full edge-none px-l",
+          "bg-transparent",
+          "hover:bg-muted dark:bg-transparent",
+        )}
       />
 
-      <button
-        type="submit"
-        aria-label={t("search")}
-        className="ms-1 flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+      {/* The submit key is the tile itself: a button, so not hidden. */}
+      <IconTile
+        render={<button type="submit" aria-label={t("search")} />}
+        aria-hidden={false}
+        size="lg"
+        shape="round"
+        tone="primary"
+        variant="solid"
+        className="ms-xs transition-colors hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
       >
         <SearchIcon aria-hidden className="size-4" />
-      </button>
+      </IconTile>
     </form>
   );
 };

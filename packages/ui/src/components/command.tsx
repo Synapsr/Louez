@@ -46,7 +46,9 @@ function CommandDialogViewport({ className, ...props }: CommandDialogPrimitive.V
   return (
     <CommandDialogPrimitive.Viewport
       className={cn(
-        "fixed inset-0 z-50 flex flex-col items-center px-4 py-[max(var(--spacing)*4,4vh)] sm:py-[10vh]",
+        "fixed inset-0 z-50 flex flex-col items-center",
+        "px-xl py-[max(var(--spacing)*4,4vh)]",
+        "sm:py-[10vh]",
         className,
       )}
       data-slot="command-dialog-viewport"
@@ -62,7 +64,22 @@ function CommandDialogPopup({ className, children, ...props }: CommandDialogPrim
       <CommandDialogViewport>
         <CommandDialogPrimitive.Popup
           className={cn(
-            "bg-popover text-popover-foreground before:bg-muted/72 relative row-start-2 flex max-h-105 min-h-0 w-full max-w-xl min-w-0 -translate-y-[calc(1.25rem*var(--nested-dialogs))] scale-[calc(1-0.1*var(--nested-dialogs))] flex-col rounded-2xl border opacity-[calc(1-0.1*var(--nested-dialogs))] shadow-lg/5 transition-[scale,opacity,translate] duration-200 ease-in-out will-change-transform outline-none not-dark:bg-clip-padding before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--radius-2xl)-1px)] before:shadow-[0_1px_--theme(--color-black/4%)] data-ending-style:scale-98 data-ending-style:opacity-0 data-nested:data-ending-style:translate-y-8 data-nested-dialog-open:origin-top data-starting-style:scale-98 data-starting-style:opacity-0 data-nested:data-starting-style:translate-y-8 **:data-[slot=scroll-area-viewport]:data-has-overflow-y:pe-1 dark:before:shadow-[0_-1px_--theme(--color-white/6%)]",
+            "relative row-start-2 flex max-h-105 min-h-0 w-full max-w-xl min-w-0 flex-col",
+            "corner-xl edge-s",
+            "bg-card text-foreground -translate-y-[calc(1.25rem*var(--nested-dialogs))] scale-[calc(1-0.1*var(--nested-dialogs))] opacity-[calc(1-0.1*var(--nested-dialogs))] shadow-lg/5 transition-[scale,opacity,translate] duration-200 ease-in-out will-change-transform outline-none",
+            // Back office: the overlay elevation carries the edge, so the border goes.
+            "in-[.theme-lagon]:shadow-overlay in-[.theme-lagon]:border-transparent",
+            "before:bg-muted/72",
+            "not-dark:bg-clip-padding",
+            "before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--radius-2xl)-1px)] before:shadow-[0_1px_--theme(--color-black/4%)]",
+            "data-ending-style:scale-98 data-ending-style:opacity-0",
+            "data-nested:data-ending-style:translate-y-8",
+            "data-nested-dialog-open:origin-top",
+            "data-starting-style:scale-98 data-starting-style:opacity-0",
+            "data-nested:data-starting-style:translate-y-8",
+            "**:data-[slot=scroll-area-viewport]:data-has-overflow-y:pe-xs",
+            "dark:before:shadow-[0_-1px_--theme(--color-white/6%)]",
+            "in-[.theme-lagon]:before:shadow-none dark:in-[.theme-lagon]:before:shadow-none",
             className,
           )}
           data-slot="command-dialog-popup"
@@ -114,7 +131,7 @@ function CommandInput({
 function CommandList({ className, ...props }: React.ComponentProps<typeof AutocompleteList>) {
   return (
     <AutocompleteList
-      className={cn("not-empty:scroll-py-2 not-empty:p-2", className)}
+      className={cn("not-empty:scroll-py-2 not-empty:p-m", className)}
       data-slot="command-list"
       {...props}
     />
@@ -124,7 +141,7 @@ function CommandList({ className, ...props }: React.ComponentProps<typeof Autoco
 function CommandEmpty({ className, ...props }: React.ComponentProps<typeof AutocompleteEmpty>) {
   return (
     <AutocompleteEmpty
-      className={cn("not-empty:py-6", className)}
+      className={cn("not-empty:py-xxl", className)}
       data-slot="command-empty"
       {...props}
     />
@@ -135,7 +152,12 @@ function CommandPanel({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       className={cn(
-        "bg-popover relative -mx-px min-h-0 rounded-t-xl border border-b-0 bg-clip-padding shadow-xs/5 [clip-path:inset(0_1px)] not-has-[+[data-slot=command-footer]]:-mb-px not-has-[+[data-slot=command-footer]]:rounded-b-2xl not-has-[+[data-slot=command-footer]]:[clip-path:inset(0_1px_1px_1px_round_0_0_calc(var(--radius-2xl)-1px)_calc(var(--radius-2xl)-1px))] before:pointer-events-none before:absolute before:inset-0 before:rounded-t-[calc(var(--radius-xl)-1px)] **:data-[slot=scroll-area-scrollbar]:mt-2",
+        "relative min-h-0 [clip-path:inset(0_1px)]",
+        "-mx-px corner-t-l edge-s edge-b-none",
+        "bg-card bg-clip-padding shadow-none",
+        "not-has-[+[data-slot=command-footer]]:-mb-px not-has-[+[data-slot=command-footer]]:corner-b-xl not-has-[+[data-slot=command-footer]]:[clip-path:inset(0_1px_1px_1px_round_0_0_calc(var(--radius-2xl)-1px)_calc(var(--radius-2xl)-1px))]",
+        "before:pointer-events-none before:absolute before:inset-0 before:rounded-t-[calc(var(--radius-l)-1px)]",
+        "**:data-[slot=scroll-area-scrollbar]:mt-m",
         className,
       )}
       {...props}
@@ -161,9 +183,7 @@ function CommandCollection({ ...props }: React.ComponentProps<typeof Autocomplet
 }
 
 function CommandItem({ className, ...props }: React.ComponentProps<typeof AutocompleteItem>) {
-  return (
-    <AutocompleteItem className={cn("py-1.5", className)} data-slot="command-item" {...props} />
-  );
+  return <AutocompleteItem className={cn("py-s", className)} data-slot="command-item" {...props} />;
 }
 
 function CommandSeparator({
@@ -172,7 +192,7 @@ function CommandSeparator({
 }: React.ComponentProps<typeof AutocompleteSeparator>) {
   return (
     <AutocompleteSeparator
-      className={cn("my-2", className)}
+      className={cn("my-m", className)}
       data-slot="command-separator"
       {...props}
     />
@@ -183,7 +203,7 @@ function CommandShortcut({ className, ...props }: React.ComponentProps<"kbd">) {
   return (
     <kbd
       className={cn(
-        "text-muted-foreground/85 ms-auto font-sans text-xs font-medium tracking-widest",
+        "text-muted-foreground/85 ms-auto font-body text-body-s font-medium tracking-widest",
         className,
       )}
       data-slot="command-shortcut"
@@ -196,7 +216,10 @@ function CommandFooter({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       className={cn(
-        "text-muted-foreground flex items-center justify-between gap-2 rounded-b-[calc(var(--radius-2xl)-1px)] border-t px-5 py-3 text-xs",
+        "flex items-center justify-between gap-m",
+        "rounded-b-[calc(var(--radius-2xl)-1px)] edge-t-s px-xxl py-l",
+        "text-body-s",
+        "text-muted-foreground",
         className,
       )}
       data-slot="command-footer"

@@ -48,13 +48,13 @@ export function CustomerIdentity({ customer }: { customer: DashboardCustomer }) 
   return (
     <>
       <Avatar className="h-8 w-8 shrink-0">
-        <AvatarFallback className="bg-muted text-foreground text-xs">
+        <AvatarFallback className="bg-muted text-foreground text-body-s">
           {initials.toUpperCase()}
         </AvatarFallback>
       </Avatar>
       <div className="min-w-0 flex-1 text-left">
         <p className="truncate font-medium">{title}</p>
-        <p className="text-muted-foreground truncate text-xs font-normal">
+        <p className="text-muted-foreground truncate text-body-s font-regular">
           {company ? `${personName} · ${customer.email}` : customer.email}
         </p>
       </div>
@@ -139,7 +139,7 @@ export function CustomerCombobox({
       // A combobox takes no name from its content: the selected customer stays its value.
       aria-label={t("selectCustomer")}
       className={cn(
-        "h-auto min-h-[44px] w-full min-w-0 justify-between py-2 *:w-full",
+        "h-auto min-h-[44px] w-full min-w-0 justify-between py-m *:w-full",
         !value && "text-muted-foreground",
         className,
       )}
@@ -150,16 +150,16 @@ export function CustomerCombobox({
   const triggerChildren = (
     <>
       {selectedCustomer ? (
-        <div className="flex min-w-0 items-center gap-3 w-full">
+        <div className="flex min-w-0 items-center gap-l w-full">
           <CustomerIdentity customer={selectedCustomer} />
         </div>
       ) : (
-        <div className="flex items-center gap-2 w-full">
+        <div className="flex items-center gap-m w-full">
           <Search className="h-4 w-4" />
           <span>{t("selectCustomer")}</span>
         </div>
       )}
-      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+      <ChevronsUpDown className="ml-m h-4 w-4 shrink-0 opacity-50" />
     </>
   );
 
@@ -206,11 +206,11 @@ export function CustomerCombobox({
                 setOpen(false);
                 setSearchQuery("");
               }}
-              className="flex items-center gap-3 py-3"
+              className="flex items-center gap-l py-l"
             >
               <CustomerIdentity customer={customer} />
               {customer.phone && (
-                <span className="text-muted-foreground max-w-24 truncate text-xs">
+                <span className="text-muted-foreground max-w-24 truncate text-body-s">
                   {customer.phone}
                 </span>
               )}
@@ -227,11 +227,11 @@ export function CustomerCombobox({
       {/* On the phone the create action is a real sheet action instead of a
           row pinned under the list — see the drawer footer below. */}
       {onCreateRequest && !isMobile && (
-        <CommandFooter className="p-2">
+        <CommandFooter className="p-m">
           <Button
             type="button"
             variant="ghost"
-            className="w-full justify-start gap-2 text-sm"
+            className="w-full justify-start gap-m text-body-m"
             onClick={handleCreateRequest}
           >
             <UserPlus className="h-4 w-4 shrink-0" />
@@ -250,14 +250,14 @@ export function CustomerCombobox({
         <DrawerTrigger render={trigger}>{triggerChildren}</DrawerTrigger>
         {/* The search takes the first keystroke: the sheet would focus its close button. */}
         <DrawerPopup showCloseButton initialFocus={searchInputRef} finalFocus={finalFocus}>
-          <DrawerHeader className="pb-2">
+          <DrawerHeader className="pb-m">
             <DrawerTitle>{t("selectCustomer")}</DrawerTitle>
           </DrawerHeader>
           {/* touch-auto, as DrawerPanel does: the popup is touch-none so it can
               be swiped away, which would otherwise eat the list's scroll. */}
           <div
             className={cn(
-              "flex min-h-0 touch-auto flex-col px-2",
+              "flex min-h-0 touch-auto flex-col px-m",
               // Without a footer this is the last thing in the sheet, so it
               // owns the bottom inset itself.
               !onCreateRequest && "pb-[calc(env(safe-area-inset-bottom,0px)+--spacing(4))]",
@@ -282,7 +282,7 @@ export function CustomerCombobox({
     <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger render={trigger}>{triggerChildren}</PopoverTrigger>
       <PopoverContent
-        className="max-h-[calc(100vh-2rem)] w-[calc(100vw-2rem)] max-w-(--available-width) p-0 pt-2 *:p-0 sm:w-[max(var(--anchor-width),25rem)]"
+        className="max-h-[calc(100vh-2rem)] w-[calc(100vw-2rem)] max-w-(--available-width) p-zero pt-m *:p-zero sm:w-[max(var(--anchor-width),25rem)]"
         align="start"
         // A list that drops from its field: under it, or above when the room is
         // there, never beside it. The list shortens to the room it has.

@@ -87,7 +87,9 @@ export const WhatsNewEntryThumbnail = ({
     <div
       className={cn(
         // Same ratio as the demos themselves, so nothing is ever cropped.
-        "bg-muted relative aspect-1734/1080 w-full shrink-0 overflow-hidden rounded-lg border",
+        "relative aspect-1734/1080 w-full shrink-0 overflow-hidden",
+        "corner-m edge-s",
+        "bg-muted",
         // Videos get their sizing from the button wrapping this frame.
         !isVideo && className,
       )}
@@ -121,9 +123,13 @@ export const WhatsNewEntryThumbnail = ({
       {media.type === "video" && !isPlaying && (
         <span
           aria-hidden="true"
-          className="bg-background/85 text-foreground absolute inset-0 m-auto flex size-9 items-center justify-center rounded-full shadow-sm"
+          className={cn(
+            "absolute inset-0 flex size-9 items-center justify-center",
+            "m-auto corner-full",
+            "bg-background/85 text-foreground shadow-card",
+          )}
         >
-          <Play className="ml-0.5 size-4 fill-current" />
+          <Play className="ml-xxs size-4 fill-current" />
         </span>
       )}
     </div>
@@ -136,7 +142,10 @@ export const WhatsNewEntryThumbnail = ({
       <button
         aria-label={t("watchDemo", { title: label })}
         className={cn(
-          "focus-visible:ring-ring relative z-10 block shrink-0 cursor-zoom-in rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
+          "relative z-10 block shrink-0",
+          "corner-m",
+          "cursor-zoom-in outline-none",
+          "focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-offset-2",
           className,
         )}
         onClick={() => {

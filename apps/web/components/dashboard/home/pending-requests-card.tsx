@@ -2,11 +2,10 @@
 
 import Link from "next/link";
 
-import { ArrowRight, ChevronRight, Clock } from "lucide-react";
+import { ArrowRight, ChevronRight, Clock, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Badge, Button } from "@louez/ui";
-import { ReservationsGlassIcon } from "@louez/ui/icons/glass";
 import { cn } from "@louez/utils";
 
 import { SetupProgressRing } from "@/components/dashboard/setup/setup-progress-ring";
@@ -79,6 +78,7 @@ export const PendingRequestsCard = ({
   className,
 }: PendingRequestsCardProps) => {
   const t = useTranslations("dashboard.home");
+  const tDashboard = useTranslations("dashboard");
   const timeZone = resolveStoreTimezone(useStore().timezone);
 
   const showsPaymentsStatus = paymentsSetup !== null && !firstDay && !isFromReeent;
@@ -107,9 +107,18 @@ export const PendingRequestsCard = ({
         <HomeScrollZone label={t("pending.title")}>
           <div className="flex min-h-full flex-col items-center justify-center">
             <HomeEmptyState
-              icon={ReservationsGlassIcon}
+              illustration="requests"
               title={t("requestsEmpty.upToDateTitle")}
               description={t("pending.empty")}
+              action={
+                <Button
+                  variant="outline"
+                  render={<Link href="/dashboard/reservations/new" />}
+                >
+                  <Plus />
+                  {tDashboard("sidebar.newReservation")}
+                </Button>
+              }
             />
           </div>
         </HomeScrollZone>
@@ -117,7 +126,7 @@ export const PendingRequestsCard = ({
     }
     return (
       <HomeScrollZone label={t("pending.title")}>
-        <div className="-mx-2 space-y-0.5 sm:-mx-3 @max-[55rem]/home:[&>*:nth-child(n+4)]:hidden">
+        <div className="-mx-m space-y-xxs @max-[55rem]/home:[&>*:nth-child(n+4)]:hidden">
           {pending.map((reservation) => (
             <PendingListItem
               key={reservation.id}
@@ -143,6 +152,7 @@ export const PendingRequestsCard = ({
 
   return (
     <DashboardSectionCard
+      density="compact"
       title={t("pending.title")}
       // The first-day path is the card's subject until the first request.
       description={showsPath && firstDay.current !== null ? t("path.title") : undefined}
@@ -151,7 +161,7 @@ export const PendingRequestsCard = ({
       action={
         showsPath && firstDay.current !== null ? (
           // How far the path is, read like the sidebar's « Mise en route ».
-          <span className="text-muted-foreground inline-flex items-center gap-1.5 text-[13px] font-semibold tabular-nums">
+          <span className="text-muted-foreground inline-flex items-center gap-s text-body-m font-heavy tabular-nums">
             <SetupProgressRing
               progress={(firstDay.completedCount / firstDay.steps.length) * 100}
               className="size-4"
@@ -161,7 +171,7 @@ export const PendingRequestsCard = ({
         ) : liveCount > 0 ? (
           // Counted: only what can still be answered; the passed ones have their line below.
           <>
-            <Badge className="bg-primary text-primary-foreground rounded-full tabular-nums">
+            <Badge className="bg-primary text-primary-foreground corner-full tabular-nums">
               {liveCount}
             </Badge>
             <Button variant="ghost" size="sm" render={<Link href={PENDING_HREF} />}>
@@ -184,10 +194,15 @@ export const PendingRequestsCard = ({
       {/* Requests whose date has passed can't be honoured as asked: summed
           up below the live ones, never in their way. */}
       {pastPendingCount > 0 && (
-        <div className="border-border shrink-0 border-t pt-2">
+        // A softer rule than the card's edge (a divider inside, not a border), and
+        // the row's hover 4px under it, like its 4px from the card's sides.
+        <div className="border-border/60 shrink-0 edge-t-s pt-xs">
+        {/* The hover bleeds into the card's margin by the same 8px on the
+            sides and at the bottom, so it sits 4px from the card's edge all
+            round; its radius is the card's minus that inset (concentric). */}
         <Link
           href={PAST_PENDING_HREF}
-          className="group hover:bg-well text-muted-foreground focus-visible:ring-ring -mx-2 flex items-center gap-3 rounded-xl px-2 py-2 text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none"
+          className="group hover:bg-muted text-muted-foreground focus-visible:ring-ring -mx-m -mb-m flex items-center gap-l corner-m px-m py-m text-body-m transition-colors focus-visible:ring-2 focus-visible:outline-none"
         >
           <HomeRowTile tone="muted">
             <Clock className="size-4.5" strokeWidth={1.9} />
@@ -195,10 +210,10 @@ export const PendingRequestsCard = ({
           <span className="min-w-0 flex-1">
             {t.rich("pending.past", {
               count: pastPendingCount,
-              strong: (chunks) => <b className="text-foreground font-semibold">{chunks}</b>,
+              strong: (chunks) => <b className="text-foreground font-heavy">{chunks}</b>,
             })}
           </span>
-          <span className="text-foreground inline-flex shrink-0 items-center gap-0.5 font-semibold">
+          <span className="text-foreground inline-flex shrink-0 items-center gap-xxs font-heavy">
             <span className="max-sm:sr-only">{t("viewAll")}</span>
             <ChevronRight className="size-4 transition-transform group-hover:translate-x-0.5" />
           </span>

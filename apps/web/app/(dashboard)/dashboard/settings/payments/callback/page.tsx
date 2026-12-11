@@ -83,7 +83,7 @@ export default async function StripeCallbackPage({
       <div className="flex min-h-[50vh] items-center justify-center">
         <Card className="w-full max-w-md">
           <CardHeader className="text-center">
-            <CardTitle className="flex items-center justify-center gap-2">
+            <CardTitle className="flex items-center justify-center gap-m">
               {isActive ? (
                 <CheckCircleIcon className="h-5 w-5 shrink-0 text-success" />
               ) : (
@@ -94,7 +94,7 @@ export default async function StripeCallbackPage({
                 : t('callback.incompleteTitle')}
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4 text-center">
+          <CardContent className="space-y-xl text-center">
             <p className="text-muted-foreground">
               {isActive
                 ? t('callback.successDescription')

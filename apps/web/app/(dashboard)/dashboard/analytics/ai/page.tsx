@@ -49,7 +49,7 @@ export default async function AiTrafficPage({ searchParams }: AiTrafficPageProps
 
   if (!(await canUseAiVisibility(store))) {
     return (
-      <Card className="items-center pb-8">
+      <Card className="items-center pb-[calc(var(--space-xxl)*4/3)]">
         <DashboardEmptyState
           icon={SparklesIcon}
           title={t("notIncluded.title")}
@@ -65,7 +65,7 @@ export default async function AiTrafficPage({ searchParams }: AiTrafficPageProps
   const share = shareOf(view.visits.total, view.visits.all);
 
   return (
-    <div className="@container/ai-traffic space-y-4 sm:space-y-6">
+    <div className="@container/ai-traffic space-y-xl sm:space-y-xxl">
       <AiTrafficViewed
         storeId={store.id}
         aiVisits={view.visits.total}
@@ -114,7 +114,7 @@ export default async function AiTrafficPage({ searchParams }: AiTrafficPageProps
           assistant panel take their share of the screen): narrower, the
           assistants' table ran its headings together and its button out of
           the card. */}
-      <div className="grid gap-4 @5xl/ai-traffic:grid-cols-3">
+      <div className="grid gap-xl @5xl/ai-traffic:grid-cols-3">
         <DashboardSectionCard
           title={t("trend.title")}
           description={t("trend.description")}

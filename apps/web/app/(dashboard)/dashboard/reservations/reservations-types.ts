@@ -42,6 +42,9 @@ export interface Reservation {
   subtotalAmount: string
   depositAmount: string
   totalAmount: string
+  /** The deposit hold (`hasLiveDepositAuthorization`); absent on demo rows. */
+  depositStatus?: string | null
+  depositAuthorizationExpiresAt?: Date | string | null
   /** Null when the caller may not read customers. */
   customer: {
     id: string

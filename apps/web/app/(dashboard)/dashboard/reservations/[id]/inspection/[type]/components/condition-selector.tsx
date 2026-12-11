@@ -60,7 +60,7 @@ export function ConditionSelector({
   return (
     <div
       className={cn(
-        'grid gap-2',
+        'grid gap-m',
         compact ? 'grid-cols-4' : 'grid-cols-2 sm:grid-cols-4'
       )}
       role="radiogroup"
@@ -79,9 +79,11 @@ export function ConditionSelector({
             disabled={disabled}
             onClick={() => onChange(condition.value)}
             className={cn(
-              'relative flex flex-col items-center justify-center gap-1.5 rounded-xl border-2 p-3 transition-all',
+              'relative flex flex-col items-center justify-center gap-s',
+              'corner-l edge-m p-l',
+              'transition-all',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
-              compact ? 'p-2' : 'p-3 sm:p-4',
+              compact ? 'p-m' : 'p-l sm:p-xl',
               isSelected
                 ? cn(
                     'border-transparent',
@@ -95,7 +97,7 @@ export function ConditionSelector({
           >
             <div
               className={cn(
-                'flex h-8 w-8 items-center justify-center rounded-full transition-transform',
+                'flex h-8 w-8 items-center justify-center corner-full transition-transform',
                 compact ? 'h-6 w-6' : 'h-8 w-8 sm:h-10 sm:w-10',
                 isSelected ? condition.bgClass : 'bg-muted',
                 isSelected && 'scale-110'
@@ -112,7 +114,7 @@ export function ConditionSelector({
             <span
               className={cn(
                 'text-center font-medium transition-colors',
-                compact ? 'text-[10px]' : 'text-xs sm:text-sm',
+                compact ? 'text-body-xs' : 'text-body-s sm:text-body-m',
                 isSelected ? condition.colorClass : 'text-muted-foreground'
               )}
             >
@@ -171,7 +173,7 @@ export function QuickConditionSelector({
 
   return (
     <div
-      className="grid grid-cols-3 gap-3"
+      className="grid grid-cols-3 gap-l"
       role="radiogroup"
       aria-label={t('wizard.condition')}
     >
@@ -189,7 +191,9 @@ export function QuickConditionSelector({
             disabled={disabled}
             onClick={() => onChange(condition.value)}
             className={cn(
-              'relative flex flex-col items-center justify-center gap-2 rounded-2xl border-2 p-4 transition-all',
+              'relative flex flex-col items-center justify-center gap-m',
+              'corner-xl edge-m p-xl',
+              'transition-all',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
               'active:scale-95',
               isSelected
@@ -200,7 +204,7 @@ export function QuickConditionSelector({
           >
             <div
               className={cn(
-                'flex h-12 w-12 items-center justify-center rounded-full transition-all',
+                'flex h-12 w-12 items-center justify-center corner-full transition-all',
                 isSelected
                   ? cn(condition.bgClass, 'scale-110')
                   : 'bg-muted'
@@ -215,7 +219,7 @@ export function QuickConditionSelector({
             </div>
             <span
               className={cn(
-                'text-sm font-semibold transition-colors',
+                'text-body-m font-heavy transition-colors',
                 isSelected ? condition.colorClass : 'text-muted-foreground'
               )}
             >

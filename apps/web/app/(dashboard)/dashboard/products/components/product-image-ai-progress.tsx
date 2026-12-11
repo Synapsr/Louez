@@ -181,13 +181,13 @@ function IndeterminateBar({ className }: { className?: string }) {
 
   return (
     <span
-      className={cn("bg-primary/15 relative block h-0.5 overflow-hidden rounded-full", className)}
+      className={cn("bg-primary/15 relative block h-0.5 overflow-hidden corner-full", className)}
     >
       {prefersReducedMotion ? (
-        <span className="bg-primary/60 absolute inset-y-0 left-0 w-1/3 rounded-full" />
+        <span className="bg-primary/60 absolute inset-y-0 left-0 w-1/3 corner-full" />
       ) : (
         <motion.span
-          className="bg-primary absolute inset-y-0 left-0 w-1/2 rounded-full"
+          className="bg-primary absolute inset-y-0 left-0 w-1/2 corner-full"
           animate={{ x: ["-110%", "220%"] }}
           transition={{ duration: 1.5, ease: "linear", repeat: Infinity }}
         />
@@ -213,17 +213,19 @@ export function ProductImageAiStepper({
   const { steps, activeIndex, messageKey } = useAiProcessingProgress(operation, active);
 
   return (
-    <div className={cn("space-y-3", className)}>
-      <ol className="space-y-2.5">
+    <div className={cn("space-y-l", className)}>
+      <ol className="space-y-l">
         {steps.map((step, index) => {
           const isDone = index < activeIndex;
           const isActive = index === activeIndex;
 
           return (
-            <li key={step.id} className="flex items-start gap-2.5">
+            <li key={step.id} className="flex items-start gap-l">
               <span
                 className={cn(
-                  "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border transition-colors duration-200",
+                  "flex size-5 shrink-0 items-center justify-center",
+                  "mt-xxs corner-full edge-s",
+                  "transition-colors duration-200",
                   isDone && "border-primary bg-primary text-primary-foreground",
                   isActive && "border-primary text-primary",
                   !isDone && !isActive && "border-border text-muted-foreground",
@@ -241,17 +243,17 @@ export function ProductImageAiStepper({
                 ) : (
                   <span
                     className={cn(
-                      "size-1.5 rounded-full",
+                      "size-1.5 corner-full",
                       isActive ? "bg-primary motion-safe:animate-pulse" : "bg-muted-foreground/40",
                     )}
                   />
                 )}
               </span>
 
-              <div className="min-w-0 flex-1 pt-0.5">
+              <div className="min-w-0 flex-1 pt-xxs">
                 <p
                   className={cn(
-                    "text-sm transition-colors duration-200",
+                    "text-body-m transition-colors duration-200",
                     isActive && "text-foreground font-medium",
                     isDone && "text-muted-foreground",
                     !isDone && !isActive && "text-muted-foreground/85",
@@ -259,7 +261,7 @@ export function ProductImageAiStepper({
                 >
                   {t(step.labelKey)}
                 </p>
-                {isActive && <IndeterminateBar className="mt-2 max-w-40" />}
+                {isActive && <IndeterminateBar className="mt-m max-w-40" />}
               </div>
             </li>
           );
@@ -269,7 +271,7 @@ export function ProductImageAiStepper({
       <RotatingMessage
         live
         messageKey={messageKey}
-        className="text-muted-foreground min-h-8 text-xs leading-relaxed"
+        className="text-muted-foreground min-h-8 text-body-s"
       />
     </div>
   );
@@ -301,7 +303,10 @@ export function ProductImageAiTileProgress({
       className={cn(
         // rounded-[inherit]: Safari's backdrop-filter escapes the parent's
         // overflow-hidden rounding, so the veil must carry the radius itself.
-        "bg-background/72 absolute inset-0 flex flex-col items-center justify-center gap-1.5 overflow-hidden rounded-[inherit] px-3 text-center backdrop-blur-[2px]",
+        "absolute inset-0 flex flex-col items-center justify-center gap-s overflow-hidden",
+        "rounded-[inherit] px-l",
+        "text-center",
+        "bg-background/72 backdrop-blur-[2px]",
         className,
       )}
       aria-busy="true"
@@ -317,7 +322,12 @@ export function ProductImageAiTileProgress({
                   type="button"
                   variant="ghost"
                   size="icon-xs"
-                  className="bg-background/70 hover:bg-background absolute top-1.5 right-1.5 z-10 rounded-md shadow-xs backdrop-blur-sm"
+                  className={cn(
+                    "absolute top-1.5 right-1.5 z-10",
+                    "corner-s",
+                    "bg-background/70 shadow-raised backdrop-blur-sm",
+                    "hover:bg-background",
+                  )}
                   onClick={onCancel}
                   aria-label={cancelLabel}
                 />
@@ -330,12 +340,12 @@ export function ProductImageAiTileProgress({
         </TooltipProvider>
       )}
 
-      <div className="relative flex items-center gap-1">
+      <div className="relative flex items-center gap-xs">
         {steps.map((step, index) => (
           <span
             key={step.id}
             className={cn(
-              "h-1 rounded-full transition-all duration-300",
+              "h-1 corner-full transition-all duration-300",
               index === activeIndex
                 ? "bg-primary w-5 motion-safe:animate-pulse"
                 : index < activeIndex
@@ -346,10 +356,10 @@ export function ProductImageAiTileProgress({
         ))}
       </div>
 
-      <p className="text-foreground relative text-[11px] font-medium">{t(activeStep.labelKey)}</p>
+      <p className="text-foreground relative text-body-s font-medium">{t(activeStep.labelKey)}</p>
       <RotatingMessage
         messageKey={messageKey}
-        className="text-muted-foreground relative line-clamp-2 text-[10px] leading-tight"
+        className="text-muted-foreground relative line-clamp-2 text-body-xs"
       />
     </div>
   );
@@ -377,9 +387,9 @@ export function ProductImageAiInlineStatus({
   const { activeStep } = useAiProcessingProgress(operation, true);
 
   return (
-    <div className={cn("flex items-center gap-2 px-1.5", className)} aria-busy="true">
-      <span className="bg-primary size-1.5 shrink-0 rounded-full motion-safe:animate-pulse" />
-      <span className="text-foreground text-xs font-medium whitespace-nowrap">
+    <div className={cn("flex items-center gap-m px-s", className)} aria-busy="true">
+      <span className="bg-primary size-1.5 shrink-0 corner-full motion-safe:animate-pulse" />
+      <span className="text-foreground text-body-s font-medium whitespace-nowrap">
         {t(activeStep.labelKey)}
       </span>
       {onCancel && (
@@ -390,7 +400,7 @@ export function ProductImageAiInlineStatus({
                 type="button"
                 variant="ghost"
                 size="icon-sm"
-                className="rounded-full"
+                className="corner-full"
                 onClick={onCancel}
                 aria-label={cancelLabel}
               />

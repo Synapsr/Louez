@@ -31,7 +31,7 @@ export const ProductPageContent = ({
   const t = useTranslations("storefront.product");
   return (
     <StorefrontSection spacing="tight" contentClassName="flex flex-col gap-6 sm:gap-8">
-      <div className="flex min-w-0 items-center gap-2">
+      <div className="flex min-w-0 items-center gap-m">
         <Button
           variant="tertiary"
           size="icon-sm"
@@ -48,7 +48,7 @@ export const ProductPageContent = ({
         />
       </div>
 
-      <div className="grid min-w-0 gap-6 sm:gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:items-start lg:gap-x-12">
+      <div className="grid min-w-0 gap-xxl sm:gap-[calc(var(--space-xxl)*4/3)] lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:items-start lg:gap-x-[calc(var(--space-xxl)*2)]">
         <ProductGallery
           allowLightbox={allowLightbox}
           images={product.images}
@@ -59,7 +59,7 @@ export const ProductPageContent = ({
 
         {bookingColumn}
 
-        <div className="flex flex-col gap-6 sm:gap-8 lg:col-start-1 lg:row-start-2">
+        <div className="flex flex-col gap-xxl sm:gap-[calc(var(--space-xxl)*4/3)] lg:col-start-1 lg:row-start-2">
           <ProductDescription html={product.description} />
           {product.seasonalPricings.length > 0 ? (
             <SeasonalRatesDisplay product={product} />

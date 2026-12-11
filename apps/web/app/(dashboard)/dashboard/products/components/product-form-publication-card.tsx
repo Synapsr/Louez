@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { Card, CardContent, CardHeader, CardTitle } from "@louez/ui";
 import { cn } from "@louez/utils";
 
-import { PanelSegmentedControl } from "@/components/online-store/panel/panel-segmented-control";
+import { SegmentedControl, SegmentedControlItem } from "@louez/ui/components/segmented-control";
 
 import type { ProductFormComponentApi, ProductFormValues } from "../types";
 
@@ -31,21 +31,21 @@ export const ProductFormPublicationCard = ({ form }: ProductFormPublicationCardP
           {(field) => {
             const isActive = field.state.value !== "draft";
             return (
-              <div className="flex flex-col gap-2">
-                <PanelSegmentedControl
+              <div className="flex flex-col gap-m">
+                <SegmentedControl<NonNullable<ProductFormValues["status"]>>
+                  fullWidth
                   aria-label={t("publication")}
                   value={isActive ? "active" : "draft"}
-                  onChange={(value) => field.handleChange(value as ProductFormValues["status"])}
-                  options={[
-                    { value: "active", label: t("statusActive") },
-                    { value: "draft", label: t("statusDraft") },
-                  ]}
-                />
-                <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
+                  onValueChange={(value) => field.handleChange(value)}
+                >
+                  <SegmentedControlItem value="active">{t("statusActive")}</SegmentedControlItem>
+                  <SegmentedControlItem value="draft">{t("statusDraft")}</SegmentedControlItem>
+                </SegmentedControl>
+                <p className="text-muted-foreground flex items-center gap-s text-body-s">
                   <span
                     aria-hidden
                     className={cn(
-                      "size-2 shrink-0 rounded-full",
+                      "size-2 shrink-0 corner-full",
                       isActive ? "bg-success" : "bg-muted-foreground/40",
                     )}
                   />

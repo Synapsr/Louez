@@ -45,7 +45,7 @@
   opacity: 0;
 }
 
-/* The Lumières' grain, over the light. Below 28px it is finer than a pixel
+/* The skies' grain, over the light. Below 28px it is finer than a pixel
    and only muddies the colour: none. */
 .root::after {
   content: "";

@@ -156,6 +156,13 @@
       "selectCustomer": "顧客を選択してください",
       "createCustomer": "顧客を作成する",
       "createNamed": "「{query}」を作成します"
+    },
+    "pagination": {
+      "showing": "{start}–{end}件 / 全{total}件",
+      "perPage": "表示件数",
+      "page": "{current} / {total}ページ",
+      "previous": "前のページ",
+      "next": "次のページ"
     }
   },
   "auth": {
@@ -180,10 +187,14 @@
     "verify": "検証する",
     "verifying": "確認中...",
     "or": "または",
-    "loginTitle": "Louezへようこそ",
-    "loginDescription": "続行するにはメールアドレスを入力してください。アカウントをお持ちでない場合は、アカウントが作成されます。",
+    "loginTitle": "おかえりなさい",
+    "loginDescription": "ログインして、予約とストアに戻りましょう。",
     "reeentLoginTitle": "louez × <reeent>reeent</reeent> へようこそ",
     "reeentLoginDescription": "reeent は店頭、louez はあなたのツールです。予約、支払い、カレンダーはここで処理されます。アカウントをお持ちでない場合は、アカウントが作成されます。",
+    "signupTitle": "レンタルストアを作成しましょう",
+    "signupDescription": "予約、支払い、契約をひとつの場所で。メールアドレスから始めましょう。",
+    "signupLink": "ストアを作成",
+    "lastUsed": "前回使用",
     "linkWillBeSent": "メールでワンタイムコードをお送りします。パスワードの設定は任意です。",
     "checkEmail": "メールを確認してください",
     "emailSentTo": "ログインリンクが送信されました",
@@ -238,8 +249,8 @@
     "createAccount": "アカウントを作成する",
     "noAccountYet": "まだアカウントをお持ちですか?",
     "alreadyHaveAccount": "すでにアカウントをお持ちですか?",
-    "usePasswordInstead": "代わりにパスワードを使用してサインインしてください",
-    "useEmailCodeInstead": "代わりに電子メール コードを使用してサインインしてください",
+    "usePassword": "パスワードを使用",
+    "useEmailCode": "メールコードを使用",
     "passwordLoginDescription": "メールアドレスとパスワードを使用してサインインします。",
     "forgotPasswordTitle": "パスワードをお忘れの場合",
     "forgotPasswordDescription": "アカウントのメールアドレスを入力してください。新しいパスワードを設定するためのコードをお送りします。",
@@ -269,15 +280,12 @@
         "waiting": "端末で確認してください…",
         "later": "あとで",
         "successTitle": "パスキーの準備ができました",
-        "successDescription": "次回このブラウザーでログインする際、最初に表示されます。",
+        "successDescription": "次回ログイン時、メールアドレス欄に表示されます。",
         "done": "続ける"
       },
       "login": {
-        "title": "おかえりなさい",
-        "description": "パスキーでログインします。端末で本人確認を行ってください。",
-        "continue": "パスキーでログイン",
-        "waiting": "端末の応答を待っています…",
-        "otherMethod": "別の方法を使う"
+        "continue": "パスキーを使用",
+        "waiting": "端末の応答を待っています…"
       },
       "settings": {
         "title": "パスキー",
@@ -299,7 +307,8 @@
         "alreadyRegistered": "このパスキーはすでに登録されています。ログインに利用できます。",
         "reauthenticate": "アカウントを保護するため、パスキーを管理する前に再ログインしてください。",
         "rateLimited": "試行回数が多すぎます。1 分待ってから再試行してください。",
-        "failed": "このパスキーを使用できません。再試行するか、別の方法をご利用ください。"
+        "failed": "このパスキーを使用できません。再試行するか、別の方法をご利用ください。",
+        "notFound": "このパスキーは認識されなくなりました。メールアドレスで続行してください。"
       }
     }
   },
@@ -342,8 +351,10 @@
         "description": "ストアの準備ができました。テスト予約をして、お客様の体験を確かめましょう。"
       },
       "homeCard": {
-        "title": "お客様と同じようにストアを試せます。お支払いは発生しません。",
-        "dismiss": "非表示"
+        "title": "お客様と同じようにストアを試す",
+        "text": "お支払いは発生しません。予約したら、ここで管理できます。",
+        "start": "ストアを試す",
+        "later": "あとで"
       },
       "guide": {
         "title": "テスト予約",
@@ -490,12 +501,6 @@
         "deadlineDescription": "2026 年 9 月から、フランスのすべての企業は請求書を電子的に受信できるようにする必要があります。",
         "howItWorks": "接続すると、受信した請求書が自動的にここに表示されます。これらをダウンロードして、承認、承認、または拒否することができます。",
         "connectAction": "電子請求書発行の設定"
-      },
-      "pagination": {
-        "total": "{count,plural,one{請求書 1 枚} other{# 請求書} =0{請求書はありません}}",
-        "page": "ページ {current}/{total}",
-        "previous": "前のページへ",
-        "next": "次のページ"
       },
       "sync": "同期",
       "syncSuccess": "請求書を同期しました",
@@ -1263,10 +1268,8 @@
       },
       "planOffer": {
         "title": "{plan}なら{savings}節約できました",
-        "lineCurrentCommission": "今月：手数料 {paid}、{plan}なら {price}（税抜）。契約期間の縛りなし。",
-        "linePreviousCommission": "先月：手数料 {paid}、{plan}なら {price}（税抜）。契約期間の縛りなし。",
-        "lineCurrentFees": "今月：予約手数料 {paid}、{plan}なら {price}（税抜）。契約期間の縛りなし。",
-        "linePreviousFees": "先月：予約手数料 {paid}、{plan}なら {price}（税抜）。契約期間の縛りなし。",
+        "textPrevious": "先月の実績で計算。契約期間の縛りなし。",
+        "textCurrent": "今月の実績で計算。契約期間の縛りなし。",
         "cta": "{plan}に切り替える",
         "dismiss": "30日間表示しない",
         "detailsToggle": "計算方法",
@@ -1277,11 +1280,14 @@
         "detailsPlanPrice": "月額{price}（税抜）",
         "detailsPlanPriceWithVat": "月額{price}（税抜）、付加価値税{vatRate}込みで{priceWithVat}",
         "detailsSavings": "節約額",
+        "vignettePaid": "支払額",
         "detailsNote": "ストアの実際の料金で計算しています。プランご利用中も、Stripeの手数料とreeentマーケットプレイスの手数料はかかります。"
       },
       "nextStep": {
         "firstProduct": {
-          "title": "最初の商品をレンタルに出しましょう"
+          "title": "最初の商品をレンタルに出しましょう",
+          "text": "写真と料金があれば、すぐにレンタルを始められます。",
+          "withAssistant": "AI に任せる"
         }
       },
       "share": {
@@ -1301,9 +1307,9 @@
       },
       "month": {
         "title": "今月",
-        "revenue": "<strong>{amount}</strong> 入金済み",
-        "reservations": "{count, plural, one {<strong>#</strong> 件の予約} other {<strong>#</strong> 件の予約}}",
-        "customers": "{count, plural, one {<strong>#</strong> 人の新規顧客} other {<strong>#</strong> 人の新規顧客}}",
+        "revenue": "入金済み",
+        "reservations": "予約",
+        "customers": "新規顧客",
         "seeAnalytics": "分析を見る",
         "growthHint": "先月の同じ日付との比較"
       },
@@ -1326,7 +1332,10 @@
           "now": "現在",
           "moreProducts": "{count, plural, other {ほか # 点}}",
           "productsCount": "{count, plural, other {# 点}}",
-          "allDone": "今日の作業はすべて完了です"
+          "allDone": "今日の作業はすべて完了です",
+          "placeMoved": "{from}で受け取り、{to}で返却",
+          "deliveredTo": "{city}へ配達",
+          "collectedFrom": "{city}で回収"
         },
         "quiet": {
           "none": "今のところ予定されている予約はありません。",
@@ -1416,6 +1425,7 @@
       "reeentBanner": {
         "start": {
           "title": "オンライン決済を有効にして <reeent>reeent</reeent> に掲載しましょう",
+          "text": "Stripe で決済を受け付けられるようになると、reeent にストアが掲載されます。",
           "action": "有効にする"
         },
         "resume": {
@@ -1433,14 +1443,7 @@
           "title": "レンタルのマーケットプレイス <reeent>reeent</reeent> で見つけてもらいましょう",
           "text": "ローンチ特典：手数料は永久に 0 €、残り {remaining} 枠です。",
           "action": "reeent を見る"
-        },
-        "member": {
-          "title": "ストアは <reeent>reeent</reeent> で公開中",
-          "text": "<em>手数料は永久に無料</em>（先着 {total, number} ストア）",
-          "textRank": "<em>手数料は永久に無料</em>（{total, number} 中 {rank, number} 番目）",
-          "action": "ページを見る"
-        },
-        "dismiss": "非表示"
+        }
       },
       "shop": {
         "copy": "リンクをコピー",
@@ -3117,11 +3120,6 @@
       },
       "awaitingResponse": "応答待ち",
       "itemsCount": "{count,plural,one{# アイテム} other{# アイテム}}",
-      "pagination": {
-        "showing": "{start} から {end}/{total} を表示",
-        "perPage": "ページごと",
-        "page": "ページ {current}/{total}"
-      },
       "rejectConfirmTitle": "リクエストを拒否しますか?",
       "rejectConfirmDescription": "これにより、予約リクエストが拒否されます。顧客には電子メールで通知されます。",
       "activity": {
@@ -3315,7 +3313,6 @@
         "currencyNotSupported": "{currency} の支払いは記録できません。Louez は小数点以下 3 桁の通貨に対応していません。",
         "deleteConfirmTitle": "この支払いを削除しますか?",
         "deleteConfirmDescription": "この操作は元に戻せません。支払いは履歴から完全に削除されます。",
-        "unpaidWarning": "この予約ではまだ {formattedAmount} を集める必要があります",
         "allPaid": "すべての支払いが完了しました",
         "allPaidBadge": "支払い済み",
         "pendingBadge": "保留中",
@@ -3499,21 +3496,9 @@
         "stripeNotConfiguredDescription": "オンライン支払いリクエストを送信するように設定で Stripe を構成します。"
       },
       "onlinePayment": {
-        "title": "オンライン支払い",
         "received": "受け取りました",
-        "pending": "保留中",
         "paymentInProgress": "支払い中です",
-        "paymentInProgressDescription": "顧客は支払いページにリダイレクトされました。確認を待っています。",
-        "rentalPayment": "レンタル料金のお支払い",
-        "paidOn": "支払い済み",
-        "cardSavedForDeposit": "デポジット用にカードが保存されました",
-        "cardNotSaved": "カードを保存できませんでした。お客様は、デポジットの別の支払い方法を指定する必要があります。",
-        "transactionId": "トランザクション"
-      },
-      "paymentStatus": {
-        "paid": "支払い済み",
-        "unpaid": "未払い",
-        "partial": "部分的"
+        "paymentInProgressDescription": "顧客は支払いページにリダイレクトされました。確認を待っています。"
       },
       "paymentInProgress": "支払い中です",
       "paymentBadge": {
@@ -3878,13 +3863,6 @@
         "upcoming": "予定 / 進行中",
         "past": "過去",
         "showAllPast": "{count} 件の予約をすべて表示"
-      },
-      "pagination": {
-        "showing": "{from}–{to}件 / 全{total}件",
-        "perPage": "表示件数",
-        "previous": "前のページ",
-        "next": "次のページ",
-        "pageOf": "{page} / {pages}ページ"
       }
     },
     "calendar": {
@@ -6772,9 +6750,6 @@
           "statusConverted": "変換されました",
           "statusValidated": "検証済み",
           "statusNotConverted": "変換されませんでした",
-          "pagination": "ページ {page}/{totalPages}",
-          "previousPage": "前のページへ",
-          "nextPage": "次のページ",
           "transcriptTitle": "会話",
           "transcriptError": "この会話を読み込めません",
           "channelPhone": "電話",
@@ -7936,9 +7911,6 @@
           "pending": "保留中",
           "failed": "失敗しました"
         },
-        "pagination": "ページ {page}/{totalPages}",
-        "previousPage": "前のページへ",
-        "nextPage": "次のページ",
         "perkEnabled": "有効",
         "balanceValue": "{count, plural, other {<value>#</value> クレジット}}",
         "viewImage": "画像を表示",
@@ -8187,12 +8159,11 @@
       },
       "homeCard": {
         "title": "最初のお客様を獲得しましょう",
-        "lines": {
-          "share_contacts": "最初のお客様を見つけましょう：まずは身近な人に伝えてみてください。",
-          "qr_poster": "最初のお客様を見つけましょう：お店に QR コードを貼ってみてください。",
-          "google_business": "最初のお客様を見つけましょう：Google マップにリンクを追加してみてください。"
+        "actions": {
+          "share_contacts": "知り合いに知らせる",
+          "qr_poster": "QRコードを用意する",
+          "google_business": "Google マップに追加する"
         },
-        "action": "続ける",
         "dismiss": "非表示"
       },
       "ai": {
@@ -9205,13 +9176,6 @@
       "acceptCgvRich": "<terms>レンタル利用規約</terms>に同意します",
       "returningCustomer": {
         "loginLink": "すでにアカウントをお持ちですか? <signin>サインイン</signin>",
-        "prompt": "すでにお客様ですか?",
-        "sendCode": "コードを送ってください",
-        "codeSent": "コードは {email} に送信されました",
-        "codeLabel": "認証コード",
-        "cancel": "キャンセル",
-        "resend": "Resend",
-        "verifying": "確認中…",
         "signedInAs": "{name} としてサインインしています",
         "notYou": "あなたではありませんか？"
       },
@@ -11074,7 +11038,8 @@
       "infoLabel": "詳しく見る",
       "action": "接続",
       "dismiss": "非表示",
-      "tileTitle": "AI でストアを設定"
+      "tileTitle": "AI でストアを設定",
+      "tileText": "Claude、ChatGPT、Mistral Vibe が商品の追加や料金設定を代わりに行います。"
     },
     "declaredBy": "名前の申告元：{origin}",
     "declaredByItself": "名前はアプリ自身による申告です（動的登録）",

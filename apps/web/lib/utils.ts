@@ -1,11 +1,7 @@
-import { clsx, type ClassValue } from "clsx"
-import { twMerge } from "tailwind-merge"
+// One class merger for the app and @louez/ui, aware of Graphical's classes.
+export { cn } from "@louez/utils"
 
 const DEFAULT_FORMAT_LOCALE = 'fr-FR'
-
-export function cn(...inputs: ClassValue[]) {
-  return twMerge(clsx(inputs))
-}
 
 // Currency formatting
 export function formatCurrency(

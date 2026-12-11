@@ -11,6 +11,7 @@ import { Button, StepContent } from "@louez/ui";
 import { withForm } from "@/hooks/form/form";
 import { useFormatMoney } from "@/hooks/use-format-money";
 import { useMyLocation } from "@/hooks/use-my-location";
+import { SectionHeader } from "@/components/storefront/ui/section-header";
 import type { AddressInputSource } from "@/components/ui/address-input";
 import { isFreeDelivery } from "@/lib/utils/geo";
 
@@ -255,21 +256,19 @@ export const CheckoutDeliveryStep = withForm({
 
     return (
       <>
-        <StepContent className="flex flex-col gap-6" direction={stepDirection}>
-          <h2 className="text-xl font-semibold leading-tight tracking-tight sm:text-2xl">
-            {t("fulfillmentTitle")}
-          </h2>
+        <StepContent className="flex flex-col gap-xxl" direction={stepDirection}>
+          <SectionHeader title={t("fulfillmentTitle")} level="h2" className="mb-zero sm:mb-zero" />
 
           <section
             data-checkout-leg="outbound"
-            className="flex flex-col gap-3"
+            className="flex flex-col gap-l"
             onFocusCapture={() => setActiveLeg("outbound")}
             onPointerDownCapture={() => setActiveLeg("outbound")}
           >
-            <h3 className="text-sm font-semibold">{t("outboundTitle")}</h3>
+            <h3 className="text-body-m font-heavy">{t("outboundTitle")}</h3>
 
             {delivery.isDeliveryForced ? (
-              <p className="text-sm text-muted-foreground">
+              <p className="text-body-m text-muted-foreground">
                 {delivery.isDeliveryIncluded
                   ? t("deliveryIncludedDescription")
                   : t("deliveryRequiredDescription")}
@@ -297,11 +296,11 @@ export const CheckoutDeliveryStep = withForm({
 
           <section
             data-checkout-leg="return"
-            className="flex flex-col gap-3 border-t pt-4"
+            className="flex flex-col gap-l edge-t-s pt-xl"
             onFocusCapture={() => setActiveLeg("return")}
             onPointerDownCapture={() => setActiveLeg("return")}
           >
-            <h3 className="text-sm font-semibold">{t("returnTitle")}</h3>
+            <h3 className="text-body-m font-heavy">{t("returnTitle")}</h3>
 
             <CheckoutReturnScope
               scope={returnScope}
@@ -334,7 +333,7 @@ export const CheckoutDeliveryStep = withForm({
           </section>
 
           {hasAnyDelivery && !delivery.isDeliveryIncluded && (
-            <div className="flex items-center justify-between border-t pt-4 text-base font-medium">
+            <div className="flex items-center justify-between edge-t-s pt-xl text-body-l font-medium">
               <span>{t("totalDeliveryFee")}</span>
               <span
                 className={
@@ -352,13 +351,7 @@ export const CheckoutDeliveryStep = withForm({
         </StepContent>
 
         <CheckoutStepActions>
-          <Button
-            type="button"
-            variant="outline"
-            size="lg"
-            onClick={onBack}
-            className="h-12 lg:h-10"
-          >
+          <Button type="button" variant="outline" size="lg" onClick={onBack} touch="lg">
             <ChevronLeft data-slot="icon" />
             {t("back")}
           </Button>
@@ -367,7 +360,8 @@ export const CheckoutDeliveryStep = withForm({
             size="lg"
             onClick={onContinue}
             disabled={!delivery.canContinue}
-            className="h-12 flex-1 lg:h-10 lg:flex-none"
+            touch="lg"
+            className="flex-1 lg:flex-none"
           >
             {t("continue")}
             <ArrowRight data-slot="icon" />

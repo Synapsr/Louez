@@ -15,17 +15,17 @@ export const VoiceStoreKnowledge = () => {
   const tNavigation = useTranslations("dashboard.navigation");
 
   return (
-    <div className="bg-well space-y-1 rounded-xl p-3 text-sm sm:p-4">
-      <p className="font-semibold">{t("knowledgeTitle")}</p>
+    <div className="bg-muted space-y-xs corner-l p-l text-body-m sm:p-xl">
+      <p className="font-heavy">{t("knowledgeTitle")}</p>
       <p className="text-muted-foreground">
         {t.rich("knowledgeBody", {
           instructions: tAdvisor("storeContext"),
-          strong: (chunks) => <strong className="text-foreground font-semibold">{chunks}</strong>,
+          strong: (chunks) => <strong className="text-foreground font-heavy">{chunks}</strong>,
         })}
       </p>
       <Link
         href="/dashboard/ai-assistant/advisor"
-        className="text-primary-ink inline-flex min-h-11 items-center gap-1 font-semibold underline-offset-2 hover:underline sm:min-h-8"
+        className="text-primary-ink inline-flex min-h-11 items-center gap-xs font-heavy underline-offset-2 hover:underline sm:min-h-8"
       >
         {t("knowledgeLink", { page: tNavigation("aiAdvisor") })}
         <ChevronRight className="size-4" aria-hidden />

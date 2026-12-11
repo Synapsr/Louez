@@ -9,6 +9,13 @@ import { useTranslations } from "next-intl";
 
 import type { AiAssistant, AiVisibilityView } from "@louez/api/contracts/ai-visibility";
 import { Button } from "@louez/ui";
+import {
+  DescriptionDetails,
+  DescriptionItem,
+  DescriptionList,
+  DescriptionTerm,
+} from "@louez/ui/components/description-list";
+import { IconTile } from "@louez/ui/components/icon-tile";
 import { ChatGptIcon, ClaudeIcon, GrokIcon, LeChatIcon } from "@louez/ui/icons";
 
 import { DashboardSectionCard } from "@/components/dashboard/shared/dashboard-section-card";
@@ -26,12 +33,10 @@ const ASSISTANT_MARKS: Partial<Record<AiAssistant, ComponentType<{ className?: s
 const AssistantMark = ({ assistant, label }: { assistant: AiAssistant; label: string }) => {
   const Mark = ASSISTANT_MARKS[assistant];
   return (
-    <span
-      aria-hidden
-      className="bg-card flex size-7 shrink-0 items-center justify-center rounded-lg text-xs font-semibold shadow-[inset_0_0_0_1px_var(--color-border)]"
-    >
+    // 28px, between the tile's xs and sm steps: the rows are dense.
+    <IconTile size="xs" variant="key" className="size-7 text-body-s font-heavy">
       {Mark ? <Mark className="size-4" /> : label.charAt(0)}
-    </span>
+    </IconTile>
   );
 };
 
@@ -68,7 +73,7 @@ export const AiResultsCard = ({ view, llmsTxtUrl, onOpenLlmsTxt }: AiResultsCard
       accent="progress"
       action={
         <Button
-          className="h-auto p-0"
+          className="h-auto p-zero"
           render={<Link href="/dashboard/analytics/ai" />}
           size="sm"
           variant="link"
@@ -83,48 +88,53 @@ export const AiResultsCard = ({ view, llmsTxtUrl, onOpenLlmsTxt }: AiResultsCard
       title={t("results.title")}
     >
       {/* The three figures, side by side, no box around each. */}
-      <dl className="grid grid-cols-3 divide-x rounded-xl border">
+      <DescriptionList
+        className="grid-cols-3 gap-zero divide-x corner-l edge-s sm:grid-cols-3"
+        layout="grid"
+      >
         {figures.map((figure) => (
-          <div className="flex flex-col gap-1 px-3 py-3 sm:px-4" key={figure.label}>
-            <dt className="text-muted-foreground order-2 text-xs leading-snug sm:text-sm">
+          <DescriptionItem className="gap-xs px-l py-l sm:px-xl" key={figure.label}>
+            <DescriptionTerm className="order-2 text-body-s sm:text-body-m">
               {figure.label}
-            </dt>
-            <dd className="order-1 text-2xl font-semibold tabular-nums">{figure.value}</dd>
-          </div>
+            </DescriptionTerm>
+            <DescriptionDetails className="order-1 text-body-xxl font-heavy tabular-nums">
+              {figure.value}
+            </DescriptionDetails>
+          </DescriptionItem>
         ))}
-      </dl>
+      </DescriptionList>
 
       {isEmpty ? (
-        <div className="flex flex-col items-center gap-3 px-4 py-2 text-center">
-          <div aria-hidden className="flex -space-x-1 [&_span>span]:size-9 [&_svg]:size-5">
+        <div className="flex flex-col items-center gap-l px-xl py-m text-center">
+          <div aria-hidden className="flex -space-x-xs [&_span>span]:size-9 [&_svg]:size-5">
             {(["chatgpt", "claude", "mistral", "grok"] as const).map((assistant) => (
-              <span className="ring-card rounded-lg ring-2" key={assistant}>
+              <span className="ring-card corner-m ring-2" key={assistant}>
                 <AssistantMark assistant={assistant} label={nameOf(assistant)} />
               </span>
             ))}
           </div>
-          <p className="text-muted-foreground max-w-sm text-sm text-pretty">{t("empty")}</p>
+          <p className="text-muted-foreground max-w-sm text-body-m text-pretty">{t("empty")}</p>
         </div>
       ) : (
         <div>
-          <div className="text-muted-foreground mb-2 grid grid-cols-[minmax(0,1fr)_3rem_3.5rem] gap-3 text-xs">
+          <div className="text-muted-foreground mb-m grid grid-cols-[minmax(0,1fr)_3rem_3.5rem] gap-l text-body-s">
             <span>{tAnalytics("byAssistant.title")}</span>
             <span className="text-right">{t("table.visits")}</span>
             <span className="text-right">{t("table.reads")}</span>
           </div>
-          <ul className="space-y-2.5">
+          <ul className="space-y-l">
             {rows.map((row) => (
               <li
-                className="grid grid-cols-[minmax(0,1fr)_3rem_3.5rem] items-center gap-3 text-sm"
+                className="grid grid-cols-[minmax(0,1fr)_3rem_3.5rem] items-center gap-l text-body-m"
                 key={row.assistant}
               >
-                <span className="flex min-w-0 items-center gap-2.5">
+                <span className="flex min-w-0 items-center gap-l">
                   <AssistantMark assistant={row.assistant} label={nameOf(row.assistant)} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate">{nameOf(row.assistant)}</span>
-                    <span className="bg-muted mt-1 block h-1 overflow-hidden rounded-full">
+                    <span className="bg-muted mt-xs block h-1 overflow-hidden corner-full">
                       <span
-                        className="bg-primary block h-full rounded-full"
+                        className="bg-primary block h-full corner-full"
                         style={{
                           width: maxVisits > 0 ? `${(row.visits / maxVisits) * 100}%` : "0%",
                         }}
@@ -141,9 +151,9 @@ export const AiResultsCard = ({ view, llmsTxtUrl, onOpenLlmsTxt }: AiResultsCard
       )}
 
       {/* The page written for the assistants, and how the figures are counted. */}
-      <div className="space-y-3 border-t pt-4 text-sm">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <p className="flex items-center gap-2">
+      <div className="space-y-l edge-t-s pt-xl text-body-m">
+        <div className="flex flex-col gap-m sm:flex-row sm:items-center sm:justify-between">
+          <p className="flex items-center gap-m">
             <FileText aria-hidden className="text-muted-foreground size-4 shrink-0" />
             {t("llmsTxt.reads", { count: view.crawls.llmsTxt })}
           </p>
@@ -160,7 +170,7 @@ export const AiResultsCard = ({ view, llmsTxtUrl, onOpenLlmsTxt }: AiResultsCard
             </Button>
           )}
         </div>
-        <p className="text-muted-foreground flex items-start gap-2 text-xs">
+        <p className="text-muted-foreground flex items-start gap-m text-body-s">
           <Info aria-hidden className="mt-px size-3.5 shrink-0" />
           {t("note")}
         </p>

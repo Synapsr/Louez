@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useQueryClient } from '@tanstack/react-query';
 
-import { Loader2, MapPin, Navigation, Search } from 'lucide-react';
+import { MapPin, Navigation, Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useDebouncedCallback } from 'use-debounce';
 
@@ -15,9 +15,9 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogIcon,
   DialogPanel,
   DialogTitle,
+  Spinner,
 } from '@louez/ui';
 import { Button } from '@louez/ui';
 import { Input } from '@louez/ui';
@@ -241,20 +241,17 @@ export function AddressMapModal({
   return (
     <Dialog mobileVariant="dialog" open={open} onOpenChange={onOpenChange}>
       <DialogPopup className="flex max-h-[90vh] flex-col overflow-hidden sm:max-w-[700px]">
-        <DialogHeader sky="blue">
-          <DialogIcon tone="primary">
-            <MapPin />
-          </DialogIcon>
+        <DialogHeader sky="lagon" layout="hero" heroKey={<MapPin />}>
           <DialogTitle>{t('title')}</DialogTitle>
           <DialogDescription>{t('description')}</DialogDescription>
         </DialogHeader>
 
         <DialogPanel className="">
-          <div className="flex-1 space-y-4 py-4">
+          <div className="flex-1 space-y-xl py-xl">
             {/* Search bar */}
             <div ref={searchContainerRef} className="relative">
-              <Label className="text-sm font-medium">{t('searchLabel')}</Label>
-              <div className="relative mt-1.5">
+              <Label className="text-body-m font-medium">{t('searchLabel')}</Label>
+              <div className="relative mt-s">
                 <Search className="text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
                 <Input
                   value={searchQuery}
@@ -268,7 +265,7 @@ export function AddressMapModal({
                   data-lpignore="true"
                 />
                 {isSearching && (
-                  <Loader2 className="text-muted-foreground absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 animate-spin" />
+                  <Spinner className="text-muted-foreground absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2" />
                 )}
               </div>
 
@@ -281,22 +278,22 @@ export function AddressMapModal({
                 <div
                   ref={dropdownRef}
                   style={dropdownStyle}
-                  className="bg-popover rounded-md border p-1 shadow-md"
+                  className="bg-card corner-s edge-s p-xs shadow-raised"
                 >
                   {suggestions.map((suggestion) => (
                     <button
                       key={suggestion.placeId}
                       type="button"
                       onClick={() => handleSelectSuggestion(suggestion)}
-                      className="hover:bg-accent hover:text-accent-foreground flex w-full items-start gap-2 rounded-sm px-2 py-2 text-left text-sm transition-colors"
+                      className="hover:bg-accent hover:text-foreground flex w-full items-start gap-m corner-s px-m py-m text-left text-body-m transition-colors"
                     >
-                      <Navigation className="text-muted-foreground mt-0.5 h-4 w-4 shrink-0" />
+                      <Navigation className="text-muted-foreground mt-xxs h-4 w-4 shrink-0" />
                       <div className="min-w-0 flex-1">
                         <p className="truncate font-medium">
                           {suggestion.mainText}
                         </p>
                         {suggestion.secondaryText && (
-                          <p className="text-muted-foreground truncate text-xs">
+                          <p className="text-muted-foreground truncate text-body-s">
                             {suggestion.secondaryText}
                           </p>
                         )}
@@ -308,16 +305,16 @@ export function AddressMapModal({
               )}
 
             {/* Map */}
-            <div className="space-y-1.5">
-              <Label className="text-sm font-medium">{t('mapLabel')}</Label>
-              <p className="text-muted-foreground text-xs">{t('mapHint')}</p>
+            <div className="space-y-s">
+              <Label className="text-body-m font-medium">{t('mapLabel')}</Label>
+              <p className="text-muted-foreground text-body-s">{t('mapHint')}</p>
               <AddressPickerMap
                 latitude={latitude}
                 longitude={longitude}
                 onCoordinatesChange={handleCoordinatesChange}
               />
               {hasCoordinates && (
-                <p className="text-muted-foreground text-xs">
+                <p className="text-muted-foreground text-body-s">
                   {t('coordinates')}: {latitude?.toFixed(6)},{' '}
                   {longitude?.toFixed(6)}
                 </p>
@@ -325,11 +322,11 @@ export function AddressMapModal({
             </div>
 
             {/* Display address */}
-            <div className="space-y-1.5">
-              <Label htmlFor="displayAddress" className="text-sm font-medium">
+            <div className="space-y-s">
+              <Label htmlFor="displayAddress" className="text-body-m font-medium">
                 {t('displayAddressLabel')}
               </Label>
-              <p className="text-muted-foreground text-xs">
+              <p className="text-muted-foreground text-body-s">
                 {t('displayAddressHint')}
               </p>
               <Input
@@ -341,11 +338,11 @@ export function AddressMapModal({
             </div>
 
             {/* Additional info */}
-            <div className="space-y-1.5">
-              <Label htmlFor="additionalInfo" className="text-sm font-medium">
+            <div className="space-y-s">
+              <Label htmlFor="additionalInfo" className="text-body-m font-medium">
                 {t('additionalInfoLabel')}
               </Label>
-              <p className="text-muted-foreground text-xs">
+              <p className="text-muted-foreground text-body-s">
                 {t('additionalInfoHint')}
               </p>
               <Textarea
@@ -358,8 +355,9 @@ export function AddressMapModal({
             </div>
           </div>
         </DialogPanel>
-        <DialogFooter className="border-t pt-4">
+        <DialogFooter className="edge-t-s pt-xl">
           <Button
+            data-dismiss
             type="button"
             variant="outline"
             onClick={() => onOpenChange(false)}

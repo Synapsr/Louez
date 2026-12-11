@@ -15,7 +15,7 @@ export const ExportForm = ({ timezone }: ExportFormProps) => {
   // Five independent tools: folded by default, the page reads as a list of
   // titles and each one opens on demand.
   return (
-    <div className="space-y-4 sm:space-y-6">
+    <div className="space-y-xl sm:space-y-xxl">
       <ContractExportCard timezone={timezone} />
 
       <TabularExportCard

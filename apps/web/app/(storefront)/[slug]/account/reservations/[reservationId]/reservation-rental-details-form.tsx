@@ -95,8 +95,8 @@ export const ReservationRentalDetailsForm = ({
 
   return (
     <form.AppForm>
-      <form.Form className="flex flex-col gap-4">
-        <div className="grid items-start gap-4 lg:grid-cols-2">
+      <form.Form className="flex flex-col gap-xl">
+        <div className="grid items-start gap-xl lg:grid-cols-2">
           {items.flatMap((item) => {
             const editable = getEditableFields(item);
             const readOnly = item.fields.filter((field) => !field.customerEditable);
@@ -111,7 +111,7 @@ export const ReservationRentalDetailsForm = ({
                   quantity={item.quantity}
                 >
                   {editable.length > 0 ? (
-                    <div className="grid items-start gap-3 sm:grid-cols-2">
+                    <div className="grid items-start gap-l sm:grid-cols-2">
                       <div className="sm:col-span-2">
                         <form.AppField name={`units.${unitKey}.participantName`}>
                           {() => <RentalUnitParticipantInput />}
@@ -141,7 +141,7 @@ export const ReservationRentalDetailsForm = ({
             });
           })}
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-m">
           <form.SubscribeButton type="submit">{tCommon("save")}</form.SubscribeButton>
           <Button type="button" variant="ghost" onClick={onDone}>
             {tCommon("cancel")}

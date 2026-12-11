@@ -4,6 +4,7 @@ import { Infinity as InfinityIcon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { Card, CardAction, CardDescription, CardHeader, CardPanel, CardTitle } from "@louez/ui";
+import { Meter, MeterIndicator, MeterTrack } from "@louez/ui/components/meter";
 import { cn } from "@louez/utils";
 
 import { AI_INK } from "@/components/dashboard/ai-credits/ai-tone";
@@ -19,17 +20,15 @@ import {
   type AiCreditsBalanceSnapshot,
 } from "./use-live-ai-credits-balance";
 
-/** The month's gauge: 10px, Outremer on the well (the AI keeps its colour
- * for the Prisme Lumière; in the interface it is the one accent). */
-const GAUGE_TRACK = "bg-well h-2.5 overflow-hidden rounded-full";
-const GAUGE_FILL = "bg-primary";
-/** Once the month's credits are all used, the state's amber takes over. */
-const GAUGE_FULL = "bg-badge-warning-foreground";
+/** The month's gauge: 10px, on the muted ground (the AI keeps its colour for the
+ * Prune Ciel; in the interface it is the one accent). Once the month's
+ * credits are all used, the Meter's warning tone takes over. */
+const GAUGE_TRACK = "bg-muted h-2.5 overflow-hidden corner-full";
 /**
- * Unlimited: a full gauge whose ink gradient flows slowly (the sky's own
- * drift, quicker), still for reduced motion.
+ * Unlimited: a full gauge in an ink gradient. It stays still: only a live
+ * Ciel moves, one per view, and this gauge is not one.
  */
-const GAUGE_FLOW = "bg-linear-to-r from-primary/55 via-primary to-primary/45";
+const GAUGE_FULL = "bg-linear-to-r from-primary/55 via-primary to-primary/45";
 
 interface AiCreditsPlanCardProps {
   /** The balance as the page was rendered; the live read replaces it. */
@@ -72,19 +71,17 @@ export const AiCreditsPlanCard = ({ balance, upgrade }: AiCreditsPlanCardProps) 
         </CardDescription>
         <CardAction className="self-center">
           {unlimited ? (
-            <p className="flex items-center gap-2">
+            <p className="flex items-center gap-m">
               <InfinityIcon aria-hidden className={cn("size-5", AI_INK)} />
-              <span className="text-xl leading-none font-extrabold tracking-tight">
-                {t("unlimited")}
-              </span>
+              <span className="text-body-xl leading-none font-heavy">{t("unlimited")}</span>
             </p>
           ) : (
-            <p className="text-muted-foreground text-sm whitespace-nowrap tabular-nums">
+            <p className="text-muted-foreground text-body-m whitespace-nowrap tabular-nums">
               {t.rich("page.monthlyUsedValue", {
                 used: credits(used),
                 included: credits(included),
                 value: (chunks) => (
-                  <span className="text-foreground me-0.5 text-2xl leading-none font-extrabold tracking-tight">
+                  <span className="text-foreground me-xxs text-body-xxl leading-none font-heavy">
                     {chunks}
                   </span>
                 ),
@@ -93,37 +90,30 @@ export const AiCreditsPlanCard = ({ balance, upgrade }: AiCreditsPlanCardProps) 
           )}
         </CardAction>
       </CardHeader>
-      <CardPanel className="space-y-5">
+      <CardPanel className="space-y-xxl">
         {unlimited ? (
           <div aria-hidden className={GAUGE_TRACK}>
-            <span
-              className={cn(
-                "block h-full w-[140%] -translate-x-[14%] motion-safe:animate-[sky-drift_14s_ease-in-out_infinite_alternate]",
-                GAUGE_FLOW,
-              )}
-            />
+            <span className={cn("block h-full", GAUGE_FULL)} />
           </div>
         ) : (
-          <div
-            role="meter"
+          <Meter
             aria-label={t("page.monthlyTitle")}
-            aria-valuemin={0}
-            aria-valuemax={included}
-            aria-valuenow={Math.min(used, included)}
-            aria-valuetext={t("page.monthlyUsedHint", {
-              used: credits(used),
-              included: credits(included),
-            })}
-            className={GAUGE_TRACK}
+            min={0}
+            max={included}
+            value={Math.min(used, included)}
+            getAriaValueText={() =>
+              t("page.monthlyUsedHint", {
+                used: credits(used),
+                included: credits(included),
+              })
+            }
+            size="md"
+            tone={share >= 1 ? "warning" : "default"}
           >
-            <span
-              className={cn(
-                "block h-full rounded-full transition-[width] duration-500 motion-reduce:transition-none",
-                share >= 1 ? GAUGE_FULL : GAUGE_FILL,
-              )}
-              style={{ width: `${share * 100}%` }}
-            />
-          </div>
+            <MeterTrack className={GAUGE_TRACK}>
+              <MeterIndicator className="corner-full motion-reduce:transition-none" />
+            </MeterTrack>
+          </Meter>
         )}
         {!unlimited && upgrade && <AiCreditsOfferBanner offer={upgrade} placement="inset" />}
       </CardPanel>

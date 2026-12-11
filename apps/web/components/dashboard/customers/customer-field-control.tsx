@@ -15,6 +15,7 @@ import {
   Switch,
   Textarea,
 } from "@louez/ui";
+import { FieldError } from "@louez/ui/components/field";
 import { hasSuspiciousIdentityValue } from "@louez/validations";
 
 import { PhoneInput } from "@/components/ui/phone-input";
@@ -77,11 +78,11 @@ export const CustomerFieldControl = ({
 
   if (definition.type === "checkbox") {
     return (
-      <div className="flex items-center justify-between gap-4 rounded-lg border p-3">
-        <div className="min-w-0 space-y-0.5">
+      <div className="flex items-center justify-between gap-xl corner-m edge-s p-l">
+        <div className="min-w-0 space-y-xxs">
           <Label htmlFor={id}>{label}</Label>
           {definition.helpText && (
-            <p className="text-muted-foreground text-sm">{definition.helpText}</p>
+            <p className="text-muted-foreground text-body-m">{definition.helpText}</p>
           )}
         </div>
         <Switch
@@ -149,13 +150,13 @@ export const CustomerFieldControl = ({
               inputMode={getInputMode(definition.type)}
               autoComplete="off"
               aria-invalid={Boolean(error)}
-              className={definition.unit ? "pr-12" : undefined}
+              className={definition.unit ? "pr-[calc(var(--space-xxl)*2)]" : undefined}
               onChange={(event) => onChange(event.target.value)}
               onBlur={onBlur}
               {...sensitive}
             />
             {definition.unit && (
-              <span className="text-muted-foreground pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm">
+              <span className="text-muted-foreground pointer-events-none absolute inset-y-0 right-3 flex items-center text-body-m">
                 {definition.unit}
               </span>
             )}
@@ -165,20 +166,20 @@ export const CustomerFieldControl = ({
   };
 
   return (
-    <div className="flex min-w-0 flex-col gap-2">
+    <div className="flex min-w-0 flex-col gap-m">
       <Label id={`${id}-label`} htmlFor={id} data-error={Boolean(error)}>
         {label}
       </Label>
       {renderInput()}
       {definition.helpText && !error && (
-        <p className="text-muted-foreground text-sm">{definition.helpText}</p>
+        <p className="text-muted-foreground text-body-m">{definition.helpText}</p>
       )}
-      {error && <p className="text-destructive text-sm">{error}</p>}
+      <FieldError>{error}</FieldError>
       {!error && hasSuspiciousIdentityValue(definition.format, value) && (
-        <p className="flex items-start gap-1.5 text-sm">
+        <p className="flex items-start gap-s text-body-m">
           <TriangleAlert
             aria-hidden
-            className="text-badge-warning-foreground mt-0.5 size-4 shrink-0"
+            className="text-warning-ink mt-xxs size-4 shrink-0"
           />
           {t("suspicious")}
         </p>

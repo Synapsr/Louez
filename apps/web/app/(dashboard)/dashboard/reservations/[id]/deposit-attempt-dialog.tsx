@@ -10,7 +10,6 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -65,15 +64,12 @@ export const DepositAttemptDialog = ({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup className="max-w-md">
-        <DialogHeader sky="green">
-          <DialogIcon tone="primary">
-            <Shield />
-          </DialogIcon>
+        <DialogHeader sky="ambre" layout="hero" heroKey={<Shield />}>
           <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>
         <DialogPanel>
-          <p className="text-sm text-muted-foreground">{t("explanation")}</p>
+          <p className="text-body-m text-muted-foreground">{t("explanation")}</p>
         </DialogPanel>
         <DialogFooter variant="stacked">
           <Button variant="ghost" size="lg" onClick={() => onOpenChange(false)}>

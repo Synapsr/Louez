@@ -10,6 +10,12 @@ import { resolveStoreCustomerFormLayout } from '@louez/validations'
 import { getCurrentStore } from '@/lib/store-context'
 import { resolveDashboardCreationSource } from '@/lib/openreplay/events'
 import { Button } from '@louez/ui'
+import {
+  PageHeader,
+  PageHeaderContent,
+  PageHeaderDescription,
+  PageHeaderTitle,
+} from '@louez/ui/components/page-header'
 import { CustomerForm } from '../customer-form'
 
 // TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
@@ -36,24 +42,26 @@ export default async function NewCustomerPage({
   const definitions = await listCustomerFieldDefinitions(store.id, { activeOnly: true, scope: 'customer' })
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-6">
-      <div className="flex items-center gap-3">
+    <div className="mx-auto w-full max-w-3xl space-y-xxl">
+      {/* The back button stays beside the title, as before: no wrap, centred. */}
+      <PageHeader className="flex-nowrap justify-start">
         <Button
           render={<Link href="/dashboard/customers" />}
           variant="ghost"
           size="icon"
-          className="-ml-2 shrink-0 max-md:size-11"
+          touch
+          className="-ml-m shrink-0"
           aria-label={tCommon('back')}
         >
           <ArrowLeft className="h-4 w-4" />
         </Button>
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">{t('newCustomer')}</h1>
-          <p className="text-muted-foreground">
+        <PageHeaderContent>
+          <PageHeaderTitle>{t('newCustomer')}</PageHeaderTitle>
+          <PageHeaderDescription className="sm:text-body-l">
             {t('newCustomerDescription')}
-          </p>
-        </div>
-      </div>
+          </PageHeaderDescription>
+        </PageHeaderContent>
+      </PageHeader>
 
       <CustomerForm
         items={resolveStoreCustomerFormLayout({

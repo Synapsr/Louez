@@ -39,12 +39,12 @@ export function CustomerNotePreview({ note, className }: CustomerNotePreviewProp
   if (!text) return null;
 
   return (
-    <div className={cn("rounded-xl bg-muted/50 px-3 py-2.5 text-sm", className)}>
-      <p className="text-xs font-medium text-muted-foreground">{t("title")}</p>
+    <div className={cn("corner-l bg-muted px-l py-l text-body-m", className)}>
+      <p className="text-body-s font-medium text-muted-foreground">{t("title")}</p>
       <p
         ref={textRef}
         id={textId}
-        className={cn("mt-0.5 whitespace-pre-wrap break-words", !isExpanded && "line-clamp-2")}
+        className={cn("mt-xxs whitespace-pre-wrap break-words", !isExpanded && "line-clamp-2")}
       >
         {text}
       </p>
@@ -55,7 +55,7 @@ export function CustomerNotePreview({ note, className }: CustomerNotePreviewProp
           aria-controls={textId}
           onClick={() => setIsExpanded((expanded) => !expanded)}
           // The hit area grows to 44 px without moving the text around it.
-          className="relative mt-1 rounded-sm text-xs font-medium text-primary hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none after:absolute after:-inset-x-2 after:-inset-y-3.5 after:content-['']"
+          className="relative mt-xs corner-s text-body-s font-medium text-primary hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none after:absolute after:-inset-x-2 after:-inset-y-3.5 after:content-['']"
         >
           {isExpanded ? tCommon("readLess") : tCommon("readMore")}
         </button>

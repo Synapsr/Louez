@@ -22,8 +22,8 @@ export const CatalogQuantityFilter = ({ value, onChange }: CatalogQuantityFilter
   const t = useTranslations("storefront.catalog");
 
   return (
-    <div className="flex flex-col items-start gap-2" data-slot="catalog-quantity-filter">
-      <span className="text-sm">{t("quantityLabel")}</span>
+    <div className="flex flex-col items-start gap-m" data-slot="catalog-quantity-filter">
+      <span className="text-body-m">{t("quantityLabel")}</span>
       <InputQuantity
         value={value ?? 1}
         min={1}
