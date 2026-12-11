@@ -8,6 +8,10 @@ All notable changes to Louez are documented here.
 
 ## [Unreleased]
 
+---
+
+## [2.4.0] - December 11, 2026
+
 ### 🤖 API & Agents
 
 - **Create a reservation from the API or an assistant** — `POST /reservations` and the `reservations_create` tool create a quote or a confirmed booking of catalog products, picked up at the store. Prices are those the online store's checkout would charge for the same cart, the stock is checked as a confirmation checks it, booking over the stock or past the turnover buffer needs the account owner's approval in Louez, and an idempotency key is required so a retry never books twice. Custom lines, typed prices, discounts, delivery and insurance stay in the dashboard.
@@ -24,9 +28,424 @@ All notable changes to Louez are documented here.
 
 ### 🐳 Self-Hosting
 
+- **49 database migrations applied automatically at startup** — From `0079_passkeys` through `0127_deposit_return_deadline`. The Docker image applies them when it starts; `docker compose pull && docker compose up -d` upgrades the bundled stack.
+
 - **Voice deployment update** — Upgrade the web app and voice relay together, apply migration `0080_gpt_live_voice` after `0079_passkeys`, and configure the OpenAI key on the relay. The previous ConversationRelay/Gather, ElevenLabs and Deepgram voice configuration is replaced. Follow the [voice migration guide](docs/ai-phone-receptionist.md) before deploying.
 
 - **Passkey migration** — Migration `0079_passkeys` adds the passkey table and widens `verification.value` to `text`, preserving existing data. Docker installations apply it at startup. Keep `AUTH_URL` aligned with the public management origin and use HTTPS (localhost is supported for development); no new environment variable is required. See the [deployment and security notes](docs/architecture/passkeys.md).
+
+### ✨ New
+
+- **A staging instance can stay out of search results**
+
+  Self-hosting: set `LOUEZ_SEARCH_INDEXING=off` on a staging or test instance to keep it out of search engines. Every page then answers `noindex, nofollow`, in its robots meta tag and in an `X-Robots-Tag` header, robots.txt disallows the whole site and names no sitemap, and the sitemap is empty. Without the variable, or with `LOUEZ_SEARCH_INDEXING=on`, nothing changes and your stores stay indexable. It is read when the server runs, so the prebuilt image needs no rebuild. Never set it on an instance that serves real stores.
+
+- **An account given a temporary password chooses its own first**
+
+  An account can be marked to change its password at the next sign-in. Signed in with that temporary password, the person lands on a page that asks for it once more and for a new password, and reaches nothing else until it is saved: the dashboard, the onboarding, the API and the dashboard's actions all refuse the session meanwhile, and saving signs out every other device. Reusing the temporary password is refused. Signing in instead with an email code, an email link, Google or a passkey opens the account straight away and deletes the temporary password, as does a password reset by email code: nobody can sign in with it afterwards, and a password can be set again later from the account page. API keys and OAuth connections are not affected.
+
+  Self-hosting: migration `0120` adds `users.must_change_password`, false for every existing account. To hand someone an account with a password you chose, give the account that password, then set the column to true, for instance `UPDATE users SET must_change_password = true WHERE email = 'person@example.com';`. No sign-in screen or API call can set it.
+
+- **Archive closed reservations to keep your daily list focused**
+
+  A completed, cancelled, rejected or declined reservation can now be archived from its page. It leaves your daily reservations list, the calendar, the planning and the product timelines, and goes to the new Archive page (the archive button in the Reservations header). There you can search by reservation number or customer name and filter by the year the rental starts, on a computer as on a phone.
+
+  Archiving changes nothing else: the reservation keeps its status, amounts, payments, balance, deposit, refunds, documents and history, and stays in the customer's page, the exports, the invoices, the statistics and the API. Its contract downloads as it was stored. The reservation's page shows when it was archived, and Restore puts it back where it was.
+
+  A reservation cannot be archived while money about it is still open: a rental not fully paid, a payment request not paid, a deposit still held, a card authorization not settled or one the customer may still confirm, or a refund still in progress, including one made directly in Stripe. The Archive button then stays disabled and says why. While a reservation is archived, its money stays as it is: it cannot be sent a payment request, take a payment, a deposit or a card hold, be refunded, or have its payments deleted, and the customer's deposit link no longer opens. Restore it first. A refund made directly in Stripe is still recorded.
+
+  For an integration, `POST /reservations/{id}/archive` and `POST /reservations/{id}/restore` (MCP: `reservations_archive`, `reservations_restore`) archive and restore a reservation, and `GET /reservations` takes `archived` (`include` by default, `exclude` or `only`) and `year`. `GET /reservations/archive/years` (MCP: `reservations_list_archive_years`) gives the years the archive holds, and `GET /reservations/{id}` gives `archivedAt` and `archiveBlockers`. Archiving needs a key that can read payments. The calendar and the planning leave archived reservations out.
+
+  Self-hosting: the migration that adds the archive runs when the image starts.
+
+- **Ask customers the details your rentals need**
+
+  Add your own questions to the customer record, such as a licence number, a shoe size or an emergency contact, or start from a ready-made template. Choose which ones customers answer at checkout, whether they are required, and for which products: a question about the rider can be asked once per rented ski. Sensitive answers stay hidden by default on the customer record and out of exports.
+
+- **Be found by AI assistants**
+
+  ChatGPT, Claude, Perplexity and Gemini now get a clear picture of your store. Your online store publishes an llms.txt page, in your store's language: who you are, where you are, your opening hours, how booking, deposits, pickup and delivery work, and every product with its rate for each rental period, linked to its page. Product pages describe each of their rates to search engines and assistants, and say when a deposit applies. A new "Get known" entry in the sidebar is always there, with "First customers" and "Be found by AI". The AI page shows what an assistant still lacks to recommend you (a description, your address, your opening hours, products with a photo and a price), with a button to fix each one, and what assistants brought you over 28 days. In Analytics, a new "AI assistants" view shows, for the period you pick, the visits that came from ChatGPT, Perplexity, Claude, Gemini, Copilot and others, their share of all your visits, the bookings made during those visits, and how often their robots read your store, by assistant. Get known keeps a short summary you can fold, never lose.
+
+  Product page visits are now counted in your traffic: before, a product page reached by its readable address was not recorded.
+
+- **Build on Louez with the public API reference, in beta**
+
+  The REST API's reference is now public at `/api/v1/docs` on your Louez address, with its OpenAPI document at `/api/v1/openapi.json`: every operation the API exposes, what it takes and what it answers, and how to connect with an API key from Settings > Integrations > MCP. The REST API page of your dashboard now links to it. The API is in beta, so operations may still change; every change is announced in this changelog.
+
+- **Choose how each product is handed over**
+
+  Turn on "Customize per product" in Settings > Delivery (shown once delivery is on, off by default), and each product gets its own pickup and delivery, in the "Pickup and delivery" section of the product form: your store's setting (the default), pickup only, delivery required, or your customer's choice. Until then, and while delivery is off, every product follows your delivery settings and the product form shows no such section. Turned off later, the modes you chose are kept, and apply again once you turn it back on. A product that sets its own shows "Pickup only" or "Delivery required" on its page, on its card and in the cart. A pickup-only product is picked up even when your store delivers every booking; a delivery-required product is delivered and collected, never picked up.
+
+  A reservation cannot hold a pickup-only product and a delivery-required one: the cart and the checkout name them and ask your customer to make two reservations. The same rule applies to the reservations you create or edit in the dashboard and to those an assistant or the API creates. A delivery-required product cannot be booked while your store's address is not on the map: the product form, the cart and your launch checklist say so.
+
+  The minimum order for delivery now applies only to a delivery your customer chooses: an order that must be delivered, by your store's setting or by its products, is never refused for its amount. In a store that delivers every booking, a reservation you create by hand now asks for the collection address too, as the checkout always has.
+
+  Self-hosting: migration 0121 adds the `delivery_mode` column to products, set to the store's setting for every existing product. The image applies it at start-up.
+
+- **Get your first customers with "Get known"**
+
+  A new page, Get known, walks you through three moves that bring the first bookings: send your store or one of its products to the people who know you (WhatsApp, SMS, email, Facebook, or a link to copy), save a QR code poster for your counter or window, and add your booking link to your Google Business Profile. Mark each step done, or "not for me" when it does not fit your shop. The page counts the visits your shared links and QR code brought over the last 28 days, by channel. Your home page shows the next step until you finish or hide it, and the Share button of your store card now uses the same links.
+
+- **Hide your store from search engines**
+
+  A new switch in Online store → Search, "Hide store from search engines", asks search engines and AI assistants not to index your storefront: every page says noindex, robots.txt disallows the whole site, the sitemap is empty and llms.txt is no longer served. A hidden store also stays off the reeent marketplace, and is taken off it if it was listed; to publish it there again, let search engines index it first. Anyone with the link can still open the storefront and book. A store created through the API can start hidden with `allowSearchIndexing: false`, for a draft or a test store.
+
+- **Know when a customer confirms or cancels a reservation**
+
+  When a customer accepts or declines your quote, or cancels their request from your online store, you now get an email with the reservation and its dates. Your own changes from the dashboard send you nothing. Turn it off under Settings → Notifications, on the reservation confirmed and cancelled rows.
+
+- **Know when a customer disputes a payment**
+
+  When a customer disputes a payment with their bank, you get an email with the reservation and the disputed amount, so you can respond in Stripe before the deadline. Under Settings → Notifications you can also get it by SMS or Discord, or turn it off.
+
+- **Know when a deposit is not given back in time**
+
+  Under Settings → Reservation rules, you can now set how many days you take to give a deposit back once a rental is returned. It stays off until you turn it on. A returned reservation then shows where its deposit stands: what you collected in cash, by transfer or from a card hold you captured, what you kept for damages, what you already gave back, and what is left to give back and by when. Past that date, the deposit shows under "To check" with the amount still owed. A card hold you captured is money to give back too, unless you record the damages it covers or refund it; one you never captured is no money to give back, so it never shows there. The days are counted on your store's calendar, in its time zone.
+
+  Louez never refunds anyone or records a return by itself: once you have given the deposit back, record it on the reservation. A deposit return you record can now give back money captured from a card hold, and a capture refunded through Stripe no longer stops you from recording the return of a deposit you took in cash. Your assistant and your scripts read the same follow-up: `payments_list_overdue_deposit_returns` and `GET /payments/deposit-returns/overdue` list the overdue deposits, `reservations_get` shows each reservation's, and the inbox gives them as `deposit_return_overdue`. Turning the deadline off hides the follow-up and its alerts; nothing is deleted.
+
+  Self-hosting: the update adds one column to the stores table (migration 0127), applied at start-up.
+
+- **Know which customers signed their contract, and get the others to sign**
+
+  Each reservation now shows whether the customer signed the rental contract, and when and how. A contract you confirm is no longer counted as signed by the customer. Customers sign when they book online, on the payment page or from the link in their emails, or in store by drawing their signature on your device. In your reservation settings, choose whether a pickup without a signature is allowed, triggers a warning, or is blocked until the customer signs.
+
+- **Move to your own Stripe account without pausing your payments**
+
+  If your store takes payments on a Stripe account the platform manages, such as an Express account, you can now switch to a Stripe account of your own from Settings → Payments. You get your own full Stripe dashboard, and refunds of your new payments are no longer blocked when they exceed your available balance. Your current account keeps taking payments while you sign up with Stripe, so nothing changes for your customers; Stripe asks you to verify your identity and your bank account. You can resume the sign-up later, or cancel the switch, and your current account carries on as before. If Stripe finished the switch a moment before you cancel, the page says so instead.
+
+  As soon as Stripe lets your new account take payments, your new payments go to it, and the store's owner gets an e-mail. Stripe holds the first payout of a new account for a while; the date is in your Stripe dashboard. The dashboard home also offers the switch in a banner you can hide for 30 days, and a refund blocked by your balance links to it. Only members who manage the store's settings see these offers.
+
+  Payments taken on your former account stay there, and so do their refunds, holds and disputes. In a reservation's payment history they carry a "Former Stripe account" badge, and open in your former Stripe space. Settings → Payments shows your former account, with its available and pending balance and a link to its Stripe space, for as long as money or open refunds, holds or disputes remain on it. When other stores you don't manage still use that account, its balance and Stripe space are shown only to members who manage all of them, and the same goes for an account your store still uses with other stores; the refunds of your store's payments still work from their reservations.
+
+- **Partner links**
+
+  Campsites, hotels and tourist offices that already send you customers can now earn a commission for it. In Get known → Partners, add a partner with a percentage of the rental or a fixed amount per booking, and give them their link, a QR poster in your colours with your logo to print for their front desk, or a ready message by email or WhatsApp. A customer who comes through the link and books within 30 days is credited to that partner automatically; you choose how long a link holds, from 7 to 90 days. Customers recommended by word of mouth can type the partner's code at checkout, and you can offer them one of your promo codes, applied automatically. You can also credit a partner when you create a booking yourself, or change it on any reservation's page. Each partner gets a monthly statement: what is due once the rental is over, what is coming, what you marked as paid and what is left, with a CSV export, and you can adjust a commission after a partial refund, with a reason. Your partners get their own space in your store's colours, with your logo and your home photo, without an account: what they will receive, what is coming and what they were paid, their recent bookings, their link and poster, and email notifications for each new booking, each payment and a monthly statement. They never see anything about your customers. When a month ends with commissions left to pay, it shows in Needs a look. You pay your partners yourself; no money goes through Louez. AI assistants connected to your store can read your partners and their statements.
+
+- **Print a preparation sheet for each reservation**
+
+  The menu of a reservation's page now opens its preparation sheet, in place of printing the page itself: a page made for paper, in a new tab, with its own Print button. It gives the handover and return times in your store's time zone and where they take place, the customer and their details, each item with its options and quantity, the units assigned and how many are still to assign, the accessories that go with it and the required ones the reservation lacks, what was recorded for each rented unit, and your team's notes apart from the customer's. A box next to each item lets your team tick it once it is ready. Fields you flag as sensitive, such as an identity document's number, are never on the sheet.
+
+  The same sheet is in the API (`GET /api/v1/reservations/{id}/preparation-sheet`) and for connected assistants (`reservations_get_preparation_sheet`), with the link to its printable page. A key that cannot read customers gets it without the customer's details, the addresses and the notes.
+
+- **Record a refund you gave by hand through an assistant or the API**
+
+  Your assistant (with `record_refund`) and your scripts (with `POST /payments/{paymentId}/refund-records`) can now record a refund you already gave outside Louez, in cash, on your card terminal, by bank transfer, by cheque or otherwise, against one payment you took by hand. Each one waits for your approval on a Louez page, which shows the refund, the payment it gives back, what was already refunded and what stays refundable, in the payment's own currency. Louez only records it: no money moves. When you issue invoices, its credit note is issued once, even if invoicing fails for a moment: Louez tries again on its own.
+
+  Partial refunds can follow one another up to the payment's amount, in the payment's own currency and to its own precision: no decimals in yen. Two refunds sent at the same moment can never give back more than the payment between them, and a refund recorded after your approval was given ends that approval. The dashboard's refund dialog records through the same rules, and now also refuses a payment taken online through Stripe. A payment taken online is refunded through Stripe instead, with `refund_payment`.
+
+- **Record items returned before the rest**
+
+  When a customer brings back part of an ongoing rental early, record it from the reservation's page with "Partial return": choose the units that came back one by one, and a quantity for the rest of each line, several lines at once. What came back is available again for other bookings from that moment, plus your turnover buffer; what is still out stays booked until the end. A unit that comes back damaged can go into maintenance at once. The rental price, the totals and the security deposit do not change, and "Mark returned" still closes the reservation as before.
+
+  Each line shows what came back and what is still out, with every return and its time. A return recorded by mistake can be cancelled while the rental is ongoing; if the stock it freed has been booked since, you are told, and can keep it booked over your stock on purpose. Moving the end of a reservation, or extending it, now checks only what is still out.
+
+  Your customer gets one email per return, listing what came back and what is still out, with the reminder that the price does not change and that the deposit stays held until everything is back. Untick "Notify customer by email" in the dialog to send nothing that time, or turn the "Partial return" email off in Settings > Notifications. Cancelling a return sends nothing. Assistants and the API record, list and cancel returns with the same rules (`POST /reservations/{id}/returns`, `GET /reservations/{id}/returns`, `POST /reservations/{id}/returns/{returnId}/cancel`).
+
+  Self-hosting: migration 0125 adds the `reservation_item_returns` and `reservation_item_return_units` tables and new history entry types. The image applies it at start-up.
+
+- **Record payments and deposit returns through the REST API**
+
+  Your scripts and integrations can now record a payment on a reservation, record a deposit you gave back, and delete a payment through the REST API, with an API key that may change payments. Each one first answers with a preview of what it will do and a link for the key's owner, and runs once they approve it on that Louez page and you send it again with the approval, whatever the key's confirmation setting. The MCP tools `record_payment`, `record_deposit_return` and `delete_payment` work the same way and now answer with the payment's details and a receipt. Sent again with the same idempotency key after it was recorded, a payment is not recorded twice: you get the first answer back.
+
+  Two deposit returns recorded at the same moment through the deposit-return operation (`record_deposit_return`, or `POST /reservations/{reservationId}/deposit-returns`) can no longer give back more than the deposit you collected: the second one sees the first and is refused. The dashboard assistant now refuses a negative amount on anything but an adjustment, as the MCP tools already did.
+
+- **Refund an online payment from the reservation's payment history**
+
+  You can now refund a payment your customer made online without leaving Louez, even when your Stripe account's own dashboard has no refund button. In a reservation's payment history, each Stripe payment has a "⋯" menu (shown when you point at the line or reach it with the keyboard, always shown on a phone or tablet) with two actions:
+
+  - **Refund**: refund all or part of the payment, back to the card or means that paid it. The amount starts at what is left to refund, and you choose a reason ("Requested by the customer" or "Duplicate payment") and can add a note for your team. Before you confirm, Louez shows the card it goes back to, the payment, what was already refunded and what stays refundable after this refund. The money leaves your Stripe balance, and any platform fee taken on that part is given back to you. No message is sent to your customer, and a credit note is issued when you invoice the payment. A refund cannot be undone, and clicking twice still refunds once; while it is being sent the dialog stays open. Louez also guards against refunding twice from another tab, after a reload or by a teammate: while a refund of the payment is still being processed, it says so instead of refunding again, and if the same amount was refunded in the last 10 minutes, it shows when and by whom and asks you to confirm before refunding it again.
+  - **View in Stripe** opens the payment in your Stripe dashboard, in a new tab, on the Stripe account it was taken on. If your account uses Stripe Express, it reads **Open my Stripe dashboard** and opens your Express dashboard instead.
+
+  Refund is greyed out, with the reason, while the payment has an open dispute, while Stripe has not settled it yet, or when your role does not allow refunds. It does not appear on refunds, on deposit authorizations, on failed payments or on payments already refunded in full. After you confirm, the line shows the refund in progress and updates on its own until Stripe confirms it, without reloading the page. A refund that fails says why on the line, and the reservation's history names the team member who made it.
+
+  For an integration, `POST /payments/{paymentId}/refunds` now documents these two answers, `REFUND_ALREADY_IN_PROGRESS` and `REFUND_REPEAT_UNCONFIRMED`, and the `confirmRepeat` field; they apply to the dashboard, an API key's refund still waits for a person's approval. `GET /reservations/{id}` (MCP: `reservations_get`) now gives each refund's amount, currency, date, failure and the person who made it from the dashboard (`requestedBy`), and lists the disputes on its online payments (`disputes`). `payments_open_stripe_dashboard` (`POST /payments/stripe/dashboard`) takes an optional `paymentId` to open Stripe's dashboard on that payment.
+
+- **Refund an online payment through an assistant or the API**
+
+  Your assistant (with `refund_payment`) and your scripts (with `POST /payments/{paymentId}/refunds`) can now refund all or part of a payment your customer made online, back to the card that paid it, through Stripe. Each refund waits for your approval on a Louez page, which shows the amount, the card it goes back to, the payment, what was already refunded and what stays refundable, in the payment's own currency. The money leaves your Stripe balance; the platform fee on that part is returned. No message is sent to your customer.
+
+  One approval gives one refund, never two, even if the request is sent again or Stripe is slow to answer. If Stripe has not answered yet, the refund shows as pending, and `get_refund` (or `GET /payments/{paymentId}/refunds/{refundId}`) tells how it ended; reading it more often than every 30 seconds shows the same state. Stripe can still refuse a refund after your approval, for example if a dispute was opened meanwhile: the refund then shows as failed with the reason, and nothing else changes. A dispute opened just before Louez sends the refund refuses it and leaves your approval unspent; once the dispute is over, ask again. Partial refunds can follow one another; a refund made in between ends an approval given before it. In the dashboard, you refund from the reservation's payment history.
+
+- **Try Louez in a demo store of your trade**
+
+  A rental business can now try Louez in one click, without an account: /demo/ski, /demo/velo and /demo/evenementiel open a store of its own for that trade, with a catalog, invented customers and bookings, and a day already under way. The visitor books on the storefront as a customer would, with a simulated payment, then sees the booking arrive in the dashboard, checks equipment out and handles the deposit. Nothing is sent, charged or published from a demo store, and it is deleted after 24 hours. "Create my free store" leads to the sign-up.
+
+### 🚀 Improved
+
+- **A step your assistant hands you keeps one link**
+
+  When your AI assistant hands you a step only you can take in Louez, such as connecting Stripe, adding the billing card or approving a team invitation, its link now stays the same for the whole step. If the assistant asks again, you get the same link with more time to use it, and the link it gave you earlier opens the same page. `handoffs_get` (`GET /handoffs/{id}`) now returns the link as `url`, so the assistant can give it to you again, and the inbox's waiting step opens that page directly. If the assistant asked again while the page was open, nothing is done when you click: the page shows the request as it is now and asks you again, so you only ever approve what you read.
+
+- **Choose which events reach your phone**
+
+  Settings → Notifications has a Push column: turn push notifications on or off for each reservation and payment event, not only for new reservations. Rejections, pickups and completions, which you make yourself, no longer show an email switch that could never send anything.
+
+- **Confirm a reservation over your stock**
+
+  Accepting a request or confirming a quote that your stock no longer covers is no longer a dead end. Louez shows you which products are short, with the size or colour each line asked for, and how many are left, and you can confirm it anyway: the reservation then shows as overbooked in its history and in your inbox, as when you create or edit one over your stock. This works from the reservations list, a product's reservations and the reservation's page, and a paid request that lost its stock can now be confirmed this way.
+
+  When it is the turnover buffer you keep between two rentals that stops lines of the reservation, Louez lists them and lets you confirm anyway, with less time between those rentals: the history marks it as a short turnaround, and the confirmation adds nothing to your inbox since you chose it. Editing that reservation or the one next to it no longer lists it in your inbox as overbooked, and a reservation you create or edit anyway when only the buffer stops it shows as a short turnaround too, not as overbooked. A reservation short both ways asks you twice, once for the buffer and once for the stock. A unit you assigned to the reservation that another booking needs, and a consumable you have run out of, still stop the confirmation: remove or replace the unit, then confirm again.
+
+  An assistant or an app connected to your store can confirm over your stock or past the buffer too. Louez first gives it a link for you: you see the products that are short on a Louez page, and the reservation is confirmed only once you approve it there. Your in-app assistant leaves that choice to you on the reservation's page. Your customers cannot accept a quote your stock or your buffer does not cover, and a payment does not confirm such a request: they wait until you confirm it yourself or free up the stock.
+
+- **See what a plan change costs before you confirm it**
+
+  When you pick another plan or billing interval, the dialog now shows the amount charged today, or the day the new plan starts. A change that costs more is charged at once and applies right away. A cheaper one starts at the end of the period you have paid for, so you keep your current plan until then: the plan page shows the pending change, and you can keep your current plan instead.
+
+- **See your Stripe balance before you refund an online payment**
+
+  When you refund an online payment from a reservation's payment history, the summary now shows your available Stripe balance in the payment's currency. If the refund is more than that balance, Louez says so before you confirm: how much Stripe will debit from your bank account, or, when your balance is already negative, the negative balance the refund brings it to. You then tick a box to confirm the refund for the amount shown, and it goes through as usual. Changing the amount asks you to confirm again, and an amount within your balance asks nothing. When Stripe does not tell the balance in time, the dialog works as before. Stripe accounts the platform covers, such as Express accounts, work differently: see "A refund past your Stripe balance waits for your balance".
+
+- **Self-host Louez with every feature unlocked and no Louez billing in sight**
+
+  With billing off (the default), every store gets every feature with no plan limit, and the plan, billing, referral and platform-admin pages, the upgrade and referral prompts, Louez Cloud's terms of service and its offer on the sign-in page are gone; the sign-in page still links the privacy policy. Online payments now only need `STRIPE_SECRET_KEY` and `STRIPE_CONNECT_WEBHOOK_SECRET`, without plan prices, and the dashboard AI assistant works for every store once an AI provider key is set. A multi-store self-host no longer names LumyCloud as the host in its legal notices; Louez Cloud sets `LOUEZ_HOSTED_BY=lumycloud`.
+
+- **The API refuses a request that does not say what it means**
+
+  The REST API now answers an error instead of guessing in three cases. A request body sent in another format than JSON is refused with `415`. An operation that takes no body, such as duplicating a product, refuses one. And when the address names one record while the body names another, the request is refused with `400` and the code `PATH_PARAMETER_CONFLICT`; repeating the same id in both is still fine. A request built as the API reference documents it is not affected.
+
+- **You approve the payments, overbookings and team removals your assistant asks for**
+
+  When a connected assistant or an API key asks to record a payment or a deposit return, delete a payment, remove a member, cancel an invitation, or confirm a reservation over your stock or past your turnover buffer, nothing happens until you approve it. The assistant gives you a link: you open it signed in to Louez, read Louez's own summary of the action, and approve or refuse. This holds even on a connection whose confirmations are turned off. You have nothing to set up; actions you take yourself in the dashboard, or ask the in-app assistant for, run as before.
+
+  For an integration, the first call of these actions now answers `APPROVAL_REQUIRED` (HTTP 412) instead of `CONFIRMATION_REQUIRED`, with a link for the key's owner in `data.details.approval.url`. Poll `GET /handoffs/{id}` (MCP: `handoffs_get`) with the approval's id, at least `pollAfterSeconds` apart, until its status is `approved`, `completed`, `failed` or `expired`. Only `approved` means to send the same request again with that id in `Louez-Confirmation` (MCP: `confirmationToken`). For `completed`, do not execute it again; for `failed`, read `failure` and `decision`; for `expired`, request another approval only if the action is still wanted. An integration that sends the confirmation token back, as before, gets `APPROVAL_REQUIRED` again and changes nothing, so it cannot carry these actions out without a person. A token issued for them before this release no longer works. Every other confirmation is unchanged. The API reference's "Approvals" section lists every answer.
+
+  Before, the first call answered:
+
+  ```json
+  {
+    "status": 412,
+    "data": {
+      "code": "CONFIRMATION_REQUIRED",
+      "details": { "preview": { "summary": "…" }, "confirmationToken": "…", "expiresAt": "…" }
+    }
+  }
+  ```
+
+  Now it answers:
+
+  ```json
+  {
+    "status": 412,
+    "data": {
+      "code": "APPROVAL_REQUIRED",
+      "details": {
+        "preview": { "summary": "…" },
+        "approval": {
+          "id": "…",
+          "url": "https://…/handoffs/…",
+          "status": "pending",
+          "expiresAt": "…",
+          "pollAfterSeconds": 30,
+          "decision": null
+        },
+        "confirmationToken": "…"
+      }
+    }
+  }
+  ```
+
+- **Your assistant reads what you decided, and why**
+
+  When your AI assistant asks to invite someone to your team, the approval page now has a field where you can add a few words for the assistant (500 characters at most) before you approve or refuse. The assistant reads your answer in `handoffs_get` (`GET /handoffs/{id}`) as `decision`: approved or refused, when, and your words if you added any. If you approve but the invitation can no longer go out, for example because your team has no seat left, the assistant reads that you approved and why it could not be done, instead of a refusal. Your words are kept as plain text.
+
+- **Your storefront's "Powered by" line names your trade**
+
+  On Louez Cloud, the "Powered by" line at the bottom of your storefront now says what Louez is for your kind of shop, in your visitor's language. A bike shop reads "Powered by Louez, bike rental software", and the link opens the Louez page for bike rental. Ski, tool, watersport and sound-and-lighting shops get the same line for their trade. Louez reads the trade from your catalog's products and categories, and only when one trade clearly leads. Other shops read "Powered by Louez", which links to the Louez home page. Self-hosted instances keep their "Powered by Louez.io" line.
+
+### 🔁 Changed
+
+- **A refund past your Stripe balance waits for your balance**
+
+  If your Stripe account is one the platform covers, such as an Express account, the platform can no longer advance a refund your available Stripe balance does not cover. When you refund an online payment for more than that balance, the refund dialog says your balance does not cover it and the refund button stays greyed out. When your balance holds something, a button refunds that amount now instead: it fills in the amount, and you confirm it as any refund. To refund your new payments past your balance, move to your own Stripe account: the dialog links to your payment settings, where you can switch without pausing your payments. Payments already taken stay on your current account, and their refunds still come out of its balance. When other stores you don't manage share that Stripe account, the dialog doesn't show its balance, and a refund it doesn't cover is still refused. Refunds you are already sending count against your balance until Stripe makes them, so two refunds sent at the same moment, even on two reservations, cannot together go past it. When Stripe does not tell your balance, the dialog asks you to try again in a moment, and nothing is refunded.
+
+  Stripe accounts you manage yourself, such as Standard accounts, are not affected: Louez still warns you and asks you to confirm, and Stripe debits your bank account.
+
+  For an integration or an agent, `refund_payment` (`POST /payments/{paymentId}/refunds`) refuses such a refund with `REFUND_EXCEEDS_AVAILABLE_BALANCE`, whose `details` give the available balance, the amount requested and the currency, before any approval is asked or used, and answers `REFUND_BALANCE_UNAVAILABLE`, which you can retry, when Stripe does not tell the balance or the account. An approval already given stays valid for its hour: nothing was refunded, and you can carry it out once your balance covers it, or ask for a smaller amount.
+
+- **Existing stores keep their pay-as-you-go pricing when the offer for new stores changes**
+
+  Until now, a store with no pricing stored on its subscription paid whatever `PAYG_DEFAULT_PRICING` said at the time, and a store with no subscription row also got the current `PAYG_FREE_RESERVATIONS`. Changing either variable repriced those stores without notice. Every store now pays the pricing written on its own subscription row. `PAYG_DEFAULT_PRICING` is gone: a new store gets the built-in ladder, and `PAYG_FREE_RESERVATIONS` only applies to stores created afterwards. Switching between a plan and pay-as-you-go, a subscription that ends, a referral reward and an admin save no longer change what a store pays.
+
+  Self-hosting: billing is off unless `LOUEZ_BILLING=cloud`. Nothing is written for self-hosted stores, single-store or multi-store: no new subscription or fee rows, no month-end invoices, no referral rewards, and no Stripe Connect fee on reservation payments, so customers' payments reach the store in full. Louez sets no SMS or AI-credit quota, since you pay your own providers, and refuses platform charges (plan checkout, SMS and AI top-ups). Rows an earlier version wrote are kept but no longer used: fees recorded before the upgrade are never invoiced, and a plan subscription already running on your Stripe account keeps renewing until it is cancelled. Migration `0081_pricing_version` adds `subscriptions.pricing_version` and backfills it on existing subscription rows where it is null and `pay_as_you_go_config` is set; it does not read `LOUEZ_BILLING` or any other variable, and changes no price.
+
+  Louez Cloud: set `LOUEZ_BILLING=cloud` in the environment before deploying. Migration `0081_pricing_version` backfills `pricing_version` only on rows that already hold a `pay_as_you_go_config`, whatever `LOUEZ_BILLING` says, so rows without one stay untagged. Confirm with the read-only audit (`pnpm payg:audit-pricing`) that no row has an empty config and no store lacks a row. At start-up, the app logs an error when `LOUEZ_BILLING` holds a value other than `off` or `cloud`, or when `LOUEZ_MODE=platform` and `STRIPE_PRICE_PRO_MONTHLY` are set but `LOUEZ_BILLING` is not.
+
+### 🩹 Fixed
+
+- **A declined card can be retried on a marketplace booking**
+
+  When a customer's card is declined while paying for a marketplace booking, the booking now stays pending while they try again with another card. It is confirmed once they pay. If the payment page expires unpaid, the booking is cancelled. You still get a message for each declined attempt, and it appears in the reservation's history.
+
+- **A deposit hold is placed once on the customer's card**
+
+  Asking for a deposit hold twice at the same moment, with a second click, from two tabs or through an assistant, now places a single hold on the customer's card. When Stripe is slow to answer or fails, Louez asks about the same hold instead of placing another: until Stripe confirms or refuses it, the reservation says the hold is not confirmed, your inbox shows it, and no second hold is placed. Releasing or capturing a hold only ever touches that hold: one your customer authorized in the meantime stays on their card and on the reservation. A second authorization of a deposit already held is released, and Louez keeps asking Stripe until it is; the payment history shows it as being released, never as a hold, and your inbox tells you when Stripe has not confirmed the release after half an hour. When Stripe never confirms a hold you asked for, the reservation's deposit section lets you close the request, after checking the Payments of the Stripe dashboard of the account it was asked on. Louez first looks for that hold itself and records it if it finds it and it matches your request; otherwise the request is closed and you can ask for a new hold. If Louez finds a hold for your request that no longer matches it (its amount, card or reference was changed in Stripe), the request stays open and Louez tells you: cancel that hold in Stripe, then close the request again; until Stripe shows it cancelled, Louez does not close the request, even when a later search no longer finds that hold. If you capture it in Stripe instead, Louez does not record that amount and the request stays open: contact Louez support. Closing cancels nothing at Stripe: should that hold appear later and match your request, Louez records it when Stripe reports it, as the reservation's deposit if it has none, and releases it if another hold already secures it, so closing while a hold exists can leave an extra hold on your customer's card for a while. An authorization you see in Stripe that Louez has not recorded is handled from Stripe: cancel it there. A failed attempt no longer warns you once another hold succeeded, and the payment history keeps only the latest failed attempt.
+
+  What is not covered yet: a hold your customer gives on their own page while one you asked for is still unconfirmed can place two holds; the second is released. The expiry date shown for a hold is the date the bank gives it up, and a hold placed before you changed Stripe account can still be captured or released. Deleting your account also drops any release Louez still owed: such an extra hold then stays on your customer's card until it expires.
+
+- **A deposit hold stays on the reservation once the rental is paid**
+
+  When your customer authorizes the deposit before paying for a request, the paid reservation now keeps that hold: it shows the deposit as held, on the card that carries it, and no longer offers to place a second hold. A captured deposit stays captured. A released or failed deposit still takes the card your customer pays with, so you can place a hold on it again.
+
+- **A duplicated product keeps its photos**
+
+  A product you duplicate shares its photos with the original. Removing or replacing a photo on one of them, or deleting one of its versions after an AI enhancement or a background removal, no longer deletes the photo the other one still shows: a photo now leaves your storage only once nothing in your store uses it any more, whether a product, a unit, a past reservation, a category, your storefront's logos and banner photos, or an inspection. A reservation keeps showing the photo of the product it booked, even once the product no longer uses it.
+
+  In the product form, removing a photo from a new unit deletes it only if it was uploaded in that form, never a photo already saved on another product's unit.
+
+- **A refund reads as a refund, said made only once Stripe confirms it**
+
+  On a reservation's page, a refund of an online payment no longer shows as money received. The online payment tile in the Payments card now tells the latest of the rental's online money: the payment received, or a refund of it, with a minus sign, as the payment history shows a refund recorded by hand. Louez counts a refund as soon as Stripe makes it, but only says it was made once it knows Stripe settled it:
+
+  - A refund your assistant asked for reads "Refund in progress" until Stripe confirms it, then "Refund made".
+  - A refund made in Stripe's own dashboard, or by Louez before refunds were tracked to the end, reads "Refund issued at Stripe": Stripe made it, and Louez has no word on whether it settled.
+  - A refund Stripe failed reads failed and struck out, never as money given back.
+  - A payment refunded in full is labelled refunded only when each of its refunds is known made. Otherwise, for example while one of them is in progress, or when one may have no line of its own as with some older refunds, the payment reads "Refund issued at Stripe".
+
+  The reservation's history no longer calls a refund "Payment updated" with a plus sign. It names the refund and its state as above, with the amount given back and, for a refund your assistant asked for, the person who approved it. This also applies to the lines written earlier by the dashboard's online refunds and by refunds recorded by hand. Nothing in them is rewritten. The line Stripe adds when a payment is refunded now says what Stripe counted on the payment at that moment, for example "Stripe counts €30.00 of refunds on this payment", as information: that count includes refunds still in progress.
+
+  On your customer's account page, a refund listed among the payments reads refunded, issued or in progress, never "paid", and a refund that failed is not listed. A payment refunded in full reads refunded only as above. The page's history shows Stripe's count of a payment's refunds only when no refund of that payment has a line of its own among the payments, as with the oldest refunds, and words it as an amount Stripe counted, not as money received.
+
+  When you edit a reservation's total, the hint under the difference now reads what the customer actually paid. If they paid more than the new total, it gives the amount to refund. If they still owe money, it says what is left to pay, and promises no refund. For example, a 100.00 reservation with 60.00 paid, lowered to 80.00, now reads "Remaining: 20.00" instead of offering a 20.00 refund.
+
+  For an integration, `GET /reservations/{id}` (MCP: `reservations_get`) now lists `refunds`: each refund asked with `refund_payment`, its status as `get_refund` gives it, its payment row once Stripe made it, and who approved it.
+
+- **A reservation keeps its currency when your store's changes**
+
+  After you change your store's currency, the reservations made before keep theirs. Deposit holds, payment requests, the online payment of a reservation, extensions, the contract, and the emails and text messages that state an amount now use the currency the reservation was booked in, not your store's current one. The reservation page of your dashboard and its edit form show it too. A deposit capture or a card refund is counted in the currency of the hold or the payment it takes from; a hold placed in your store's former currency is captured from your Stripe dashboard. A card payment taken in another currency no longer counts toward what a payment request, an online payment or an extension still asks for.
+
+- **A reservation you create by hand gets the product's promotion**
+
+  A reservation you create from the dashboard now gets a product's promotion, as a booking on your online store does: the same product, dates and quantity cost the same in both. A promotion counts when it runs on the day you create the reservation. The new reservation form shows the price before the promotion struck through, next to the price your customer pays. A price you type by hand is never discounted. The reservation keeps its promotion when you change its dates or quantities later, even after the promotion has ended. A product you add to an existing reservation gets the promotion running on the day you add it, while the lines already booked keep their price.
+
+- **A size promised to one booking is no longer offered to another**
+
+  When a reservation asks for a size without choosing its colour, or leaves any other choice open, Louez now keeps units of that size for it: a later booking that needs them is refused online, and asks you to confirm an overbooking in the dashboard, instead of promising more units than you have. Confirming a quote or a request whose assigned unit has since gone to another booking is refused too, and tells you which unit to replace. Assigning a unit that such a booking needs tells you your stock is short.
+
+- **A size your customer leaves open stays yours to choose**
+
+  When a customer books without picking a size or a colour, on the product page, in the quick add or from the suggested accessories, the reservation no longer shows a size they never chose. It shows "Size: to be chosen", and you assign any unit that fits.
+
+- **A write that may have gone through is never run twice**
+
+  A retry with the same idempotency key no longer runs a write again when Louez does not know how the first call ended. Before, a write that answered `500` was run again by its retry, even when the first call had already saved it, so a payment could be recorded twice. Now a retry with the same key answers by how the first call ended: a call that succeeded returns its stored result; a call Louez refused before doing it (such as `CONFIRMATION_REQUIRED`, `PERMISSION_DENIED` or `RESERVATION_BUSY`) runs again; a call whose outcome Louez does not know (it ended on an error Louez did not expect, or its outcome was not recorded) answers `OPERATION_OUTCOME_UNKNOWN` with `details.operationId` and never runs again. Then check the current state, and use a new key if the write is still needed; a write that asks for a confirmation needs a new preview, as the old token is spent if the write went through. If you do not know how a call ended, retry it with the same key: the answer says which it was.
+
+- **AI assistants read the same figures as your dashboard**
+
+  When you ask ChatGPT, Claude or the dashboard assistant about your revenue, your bookings or your best products, they now get the figures your dashboard shows, up to the minute. Until now they read a summary built overnight, a day late and only for stores already online, so they could answer €0 while your dashboard showed payments taken that day. Revenue is the rental payments you received, card and cash alike, on the day you cashed them in, without deposits or refunds. Today and the month follow your store's time zone, on the dashboard home too. Sales show in your store's currency: if you changed currency, payments taken in the old one are left out of the totals, and the assistants tell you how much they were.
+
+- **An API key can now reach your team, subscription and online store**
+
+  When you create an API key in Settings > Integrations > MCP, you can now give it rights on your online store, your team, your subscription and your integrations, as read only or read and write, like the other areas. "Full access" now includes them for the keys you create from now on, and "Read only" reads them too. Before, a key made in the dashboard could not reach these areas even with full access, and its calls to them were refused with `PERMISSION_DENIED`.
+
+  Keys you already have keep the rights they had: create a new key to give these areas to an integration. Removing a member, cancelling an invitation and adding the card Louez bills you on still ask for your approval or hand you a page, whatever the key holds.
+
+- **Availability is right on a server that is not in UTC**
+
+  On a self-hosted instance whose server ran in another time zone than UTC, the stock check compared a booking's end with the wrong hour: a booking that ended an hour or two into a new one could go unseen, or one that was over could still block. The app now sends its dates to the database in UTC, whatever the server's time zone. A server in UTC, the default of the Docker image, was not affected.
+
+- **Cancelled marketplace bookings give their consumables back to your stock**
+
+  When a confirmed or ongoing marketplace booking is cancelled on the marketplace, its consumable items now go back to your stock, as they do when you cancel from the dashboard. If you complete or cancel a booking at the same moment the marketplace cancels it, your change is kept. A marketplace booking that expires before payment now shows its cancellation in the booking's history.
+
+- **Checkout keeps the address your customer typed**
+
+  At checkout, the address, postal code and city your customer types for themselves stay as typed. Leaving the field or pressing Enter no longer swaps them for another address, and neither does a search that answers late or fails. A suggestion fills them only when the customer picks it from the list, and a pick that is still loading when anything in the three fields changes fills nothing. After a pick, a postal code or a city the customer corrected stays when they edit the street, and the picked location is dropped as soon as the address differs from it.
+
+  In every address field, an address answer that arrives after the person typed something else, or after they left the page step, is now ignored, and an old list of suggestions no longer replaces a newer one.
+
+- **Connect Stripe even when your store description has formatting**
+
+  Connecting or reconnecting Stripe from Settings > Payments failed with "Error during Stripe setup" when your store description used bold text or several paragraphs. Your description now reaches Stripe as plain text, and the connection goes through.
+
+- **Customers can pay the balance left after a deposit**
+
+  When a store takes only part of the rental online, the customer's account now shows the reservation as confirmed with the balance still due, and its amount. A "Pay the balance" button opens a payment of exactly what remains, until nothing is left; the reservation then reads "All set". The balance is shown in the reservation's own currency, and a rental that has ended can still pay what it owes.
+
+  A customer who comes back to an interrupted checkout after their booking was confirmed now sees what remains to pay, with a link to their booking, instead of being told that no further payment is needed.
+
+  No charge is rounded above what is owed. In currencies without decimals, such as the yen, every rental charge, the balance the customer sees and the remaining amount on the reservation round down to the currency's smallest unit: ¥100.60 owed is charged ¥100, and a leftover below one yen counts as paid.
+
+  When what a customer owes goes down, the payment pages they have open close, so they cannot pay the old amount: after you record a payment by hand, lower the total, cancel or reject the reservation, or delete a refund you recorded, and when a refund fails at Stripe. A payment the customer completed in that same moment is kept: it shows on the reservation as paid above its total, and you refund the difference.
+
+  For integrators: each reservation in the API's reservation list now includes its `currency`.
+
+- **Customers who pay at checkout see that their payment was received**
+
+  When a customer pays a booking on your online store without being signed in as that booking's customer, they come back from the payment page to a page that says their payment was received, with the booking's number and your store's name. Before, they landed on a sign-in page that said nothing about the payment. When Louez has recorded that the confirmation e-mail went out, the page says so. The page shows nothing else about the customer or the booking, and its address carries nothing that would open it again elsewhere. Its one button opens the booking after the customer signs in with a code sent to the booking's e-mail address, even when someone else is signed in on that computer.
+
+  A customer signed in as the booking's own customer still comes back to the booking itself. If Louez has not recorded the payment yet when the customer comes back, the page says the payment could not be verified yet, never that it was received.
+
+  Once the payment is recorded, the cart of the browser that made the booking is emptied, once, so the items just paid for no longer show in it. Opening someone else's link, or an old confirmation again, leaves a cart as it is. If the customer leaves the payment page without paying, the cart stays as it was and they can pick the payment up again.
+
+- **Delivery addresses are the ones you or your customer choose**
+
+  The address fields that need a precise location (the delivery and collection address at checkout and on a reservation you create or edit, your pickup points and the delivery simulator, your store's address at onboarding and on your online store's contact page) no longer swap what was typed for the first address the search finds. Before, leaving such a field could quietly replace the text with another address, and the delivery fee was then computed from a place nobody chose.
+
+  Now the typed text stays, and the field says under it to choose the address from the list, or to place it on the map where the field offers one. Coming back to the field, or pressing Enter, shows the suggestions for that text again; the arrow keys and Enter pick one. Until an address is chosen, no delivery fee is computed: the checkout's delivery step cannot continue and a reservation you create cannot be saved, as before when the address was missing. When you edit a reservation, each delivery or collection address must be chosen from the list or placed on the map before the reservation can be saved, or that leg moved back to the store.
+
+  At checkout, choosing delivery now starts the address from the one your customer gave, even when they typed it rather than picking it: a tap on the field shows the matching suggestions to confirm it. An address search that does not answer within 10 seconds is given up, so the field never stays stuck on its spinner, and pressing Enter or coming back to the field searches again. Addresses already saved with their location are left as they are.
+
+- **Editing a reservation checks your stock**
+
+  When you add a product to a reservation, raise a quantity or move its dates, Louez now checks that the stock is free, as it does when you create a reservation. If something is short, you see which products and how many are left, and you can save anyway: the reservation then shows as overbooked in its history and in your inbox, until a later edit brings it back within your stock. Moving the dates of a reservation onto a busy period is no longer refused outright.
+
+  If someone else changed the reservation while you were editing it, your edit is not saved and Louez asks you to reload the page, so a total can no longer end up out of step with its lines.
+
+- **Get an email when a customer pays or a payment fails**
+
+  When a customer pays a reservation online, or a payment does not go through, you now receive an email with the customer, the dates and the amount. The emails follow your notification settings, as the new request email now does: turn an event's email off and it stops.
+
+- **Inspection reports show their photos**
+
+  The PDF of an inspection report now shows the photos taken during the inspection, and your logo, whatever format they were saved in. Before, photos taken in the dashboard and logos saved as WebP were left out of the report. This also applies to the reports of inspections already saved: each report is built when it is opened, so it shows their photos too. A photo that can no longer be read keeps its place in the report, marked "Photo unavailable", so the report never hides that it existed. The rental contract's PDF shows a WebP logo too.
+
+  On a self-hosted install that serves its files itself (`S3_PUBLIC_URL=/files`), saving an inspection with photos and changing your profile photo no longer fail.
+
+  The reservation's history names the inspection steps (started, completed, damage found, signed) instead of showing their technical names.
+
+- **Online payments work with the bundled Compose stack**
+
+  On a self-hosted install started with the bundled `docker-compose.yml`, online payments stayed off even with Stripe configured: the Stripe Connect webhook secret set in `.env` never reached the app. The Compose file now passes `STRIPE_CONNECT_WEBHOOK_SECRET` through, so setting it with `STRIPE_SECRET_KEY` turns payments on after `docker compose up -d`.
+
+- **Product performance shows each product's revenue and reservations**
+
+  Asking your assistant for your best-performing products now gives each product's revenue, the payments received for it with refunds left out, and its number of paid reservations, as on the product page. Both used to show zero.
+
+- **Quotes work on new self-hosted installs**
+
+  On a self-hosted install created from scratch, sending a quote or declining one failed, because the database did not know these two reservation statuses. An update now adds them. Existing installs that already accept quotes are not affected.
+
+- **Refunds made in Stripe show on the reservation**
+
+  A refund made from your Stripe dashboard, or a refund of a retained deposit, now appears in the reservation's payments, with its credit note when invoicing is on. The Louez fee taken on a payment goes back in proportion to the money you no longer keep, after every refund and while a chargeback holds the funds.
+
+- **Rejecting a paid request gives back its free reservation**
+
+  When a customer paid online but the booking stayed pending, for example because an item was no longer available, rejecting it from the dashboard now gives back the free reservation it used, and drops any fee not yet invoiced for it, as cancelling it already did.
+
+- **Reservations you create count your stock like online bookings**
+
+  When you create a reservation in the dashboard, Louez now counts your stock exactly as it does for an online booking. A marketplace booking whose hold has expired no longer blocks your dates or the consumables it had set aside, and a line with no size chosen is accepted whenever the units you have left cover it, whatever their sizes, instead of asking you to confirm an overbooking; a quote created that way can be confirmed too. When a consumable is short of what you have on hand, Louez now tells you so.
+
+- **Status changes from the assistant or MCP work like the dashboard**
+
+  When you confirm, reject, cancel, pick up or return a reservation through the dashboard assistant or an MCP client, Louez now does what the dashboard does: it refuses a confirmation when an item is already booked for those dates, sends your customer the same emails, sends you the same notifications, and creates or cancels the Tulip insurance contract. It also records or removes the fees as the dashboard does; until now these changes were not billed. On pay-as-you-go, a confirmation adds the reservation fee, or uses one of your free reservations while you have some, and a marketplace booking also adds the marketplace fee, whatever your plan. Each change appears in the reservation's history under your name, with the rejection reason you gave through MCP, which your customer also receives in the rejection email as on the dashboard, and the marketplace now picks up status changes made this way on its bookings.
+
+- **The buttons on a step your assistant hands you work again**
+
+  When your AI assistant hands you a step only you can take in Louez, such as connecting Stripe, adding the billing card or approving a team invitation, its page has a button to continue or to answer. In current browsers that button led to an error page and nothing happened. It now works: you continue, approve or decline as the page says.
+
+- **Ticking a box at checkout no longer scrolls the page to the top**
+
+- **Variants are managed per product, with a one-click withdrawal**
+
+  Switching off a variant such as Size used to hide it in the dashboard while the online store kept splitting stock by it and kept asking for it on the home page. Switching a variant off now only stops offering it for new products: the products that use it keep it everywhere. To take a variant out of your products, remove it in each product form, or use the new "Remove from products" action in the variant manager, which lists the products and explains what changes before you confirm. Stock is counted as one pool again and upcoming bookings can be served by any unit. A variant still used by products can no longer be deleted by mistake. A product whose units carry a size or colour it never declared now shows that variant in its form, as the online store already did, so saving no longer erases the values. Adding a variant to a product that already has bookings taken without one now saves: those bookings can be served by any unit, and the online store counts them against the whole product so no unit is offered twice.
+
+- **Write your store tagline with clearer guidance**
+
+  An empty tagline field now asks you to describe your business in one sentence. It no longer shows a fictional rental business that could be mistaken for your own saved tagline.
 
 ---
 
@@ -701,25 +1120,449 @@ Toutes les évolutions notables de Louez sont documentées ici.
 
 ## [À venir]
 
+---
+
+## [2.4.0] - 11 décembre 2026
+
+### 🐳 Auto-hébergement : à lire avant la mise à jour
+
+- **49 migrations appliquées automatiquement au démarrage** — De `0079_passkeys` à `0127_deposit_return_deadline`. L'image Docker les applique quand elle démarre ; `docker compose pull && docker compose up -d` met à niveau la stack fournie. Parmi elles : `0079_passkeys` (clés d'accès), `0080_gpt_live_voice` (agent vocal), `0081_pricing_version` (version des tarifs des abonnements), `0084_reservation_status_quote_declined` (statuts de devis sur les installations neuves), `0120` (`users.must_change_password`), `0121` (`products.delivery_mode`), `0124_reservation_archive` (archive des réservations), `0125` (retours partiels : tables `reservation_item_returns` et `reservation_item_return_units`) et `0127` (délai de restitution des cautions, une colonne sur `stores`).
+- **Agent vocal : mise à jour vers OpenAI GPT-Live** — Mettre à jour ensemble l'application et le relais vocal, appliquer `0080_gpt_live_voice` après `0079_passkeys` et configurer la clé OpenAI sur le relais. L'ancienne configuration vocale ConversationRelay/Gather, ElevenLabs et Deepgram est remplacée. Suivre le [guide de migration vocale](docs/ai-phone-receptionist.md) avant le déploiement.
+- **Clés d'accès (passkeys)** — La migration `0079_passkeys` ajoute la table des passkeys et élargit `verification.value` en `text`, en conservant les données existantes ; les installations Docker l'appliquent au démarrage. `AUTH_URL` doit correspondre à l'origine publique de l'espace de gestion, en HTTPS (localhost est accepté en développement) ; aucune nouvelle variable d'environnement n'est nécessaire. Voir les [notes de déploiement et de sécurité](docs/architecture/passkeys.md).
+- **Facturation Louez désactivée par défaut** — Sans `LOUEZ_BILLING=cloud`, rien n'est facturé aux boutiques auto-hébergées, mono ou multi-boutique : aucune ligne d'abonnement ou de frais, aucune facture de fin de mois, aucune récompense de parrainage, aucun frais Stripe Connect sur les paiements des réservations (les paiements des clients arrivent en entier à la boutique), aucun quota SMS ou crédits IA, et les achats de la plateforme (abonnement, recharges SMS et IA) sont refusés. Les lignes écrites par une version précédente sont conservées mais ne servent plus : les frais enregistrés avant la mise à jour ne seront jamais facturés, et un abonnement déjà en cours sur votre compte Stripe continue de se renouveler tant que vous ne l'annulez pas. `PAYG_DEFAULT_PRICING` est supprimée ; `PAYG_FREE_RESERVATIONS` ne vaut plus que pour les boutiques créées ensuite. La migration `0081_pricing_version` renseigne `subscriptions.pricing_version` sur les abonnements existants où il est vide et où `pay_as_you_go_config` est défini ; elle ne lit ni `LOUEZ_BILLING` ni aucune autre variable, et ne change aucun prix.
+- **Louez Cloud uniquement** — Définir `LOUEZ_BILLING=cloud` avant le déploiement. `0081_pricing_version` ne renseigne `pricing_version` que sur les abonnements qui ont déjà un `pay_as_you_go_config`, quelle que soit la valeur de `LOUEZ_BILLING` : les autres restent sans version. Vérifier avec l'audit en lecture seule (`pnpm payg:audit-pricing`) qu'aucune ligne n'a de configuration vide et qu'aucune boutique n'en manque. Au démarrage, l'application journalise une erreur si `LOUEZ_BILLING` vaut autre chose que `off` ou `cloud`, ou si `LOUEZ_MODE=platform` et `STRIPE_PRICE_PRO_MONTHLY` sont définies sans `LOUEZ_BILLING`. `LOUEZ_HOSTED_BY=lumycloud` fait apparaître LumyCloud comme hébergeur dans les mentions légales.
+- **Paiements en ligne** — Ils ne demandent plus que `STRIPE_SECRET_KEY` et `STRIPE_CONNECT_WEBHOOK_SECRET`, sans prix d'abonnement. Le `docker-compose.yml` fourni transmet désormais `STRIPE_CONNECT_WEBHOOK_SECRET` à l'application : renseigner les deux dans `.env` puis lancer `docker compose up -d` active les paiements. L'assistant IA du tableau de bord fonctionne pour toutes les boutiques dès qu'une clé de fournisseur IA est définie.
+- **Instance de préproduction hors des moteurs de recherche** — `LOUEZ_SEARCH_INDEXING=off` sur une instance de test ou de préproduction la retire des moteurs de recherche (`noindex, nofollow`, robots.txt qui interdit tout le site, sitemap vide). Lue à l'exécution : l'image publiée n'a pas besoin d'être reconstruite. Ne jamais la définir sur une instance qui sert de vraies boutiques.
+- **Mot de passe temporaire** — Pour remettre à quelqu'un un compte avec un mot de passe choisi par vous, donner ce mot de passe au compte, puis passer `users.must_change_password` à true, par exemple `UPDATE users SET must_change_password = true WHERE email = 'person@example.com';`. Aucun écran ni appel API ne peut le faire.
+- **Corrigé sans action de votre part** — Disponibilités justes sur un serveur qui n'est pas en UTC (l'image Docker, en UTC, n'était pas concernée) ; enregistrement des photos d'inspection et de la photo de profil sur une installation qui sert ses fichiers elle-même (`S3_PUBLIC_URL=/files`) ; devis utilisables sur une installation neuve. Les instances auto-hébergées gardent leur mention « Propulsé par Louez.io ».
+- **Intégrations** — Enregistrer un paiement ou une restitution de caution, supprimer un paiement, retirer un membre, annuler une invitation ou confirmer au-delà du stock ou du délai entre deux locations répond désormais `APPROVAL_REQUIRED` (HTTP 412) au lieu de `CONFIRMATION_REQUIRED`, et un jeton émis pour ces actions avant cette version ne fonctionne plus. L'API refuse aussi un corps qui n'est pas du JSON (`415`) et un identifiant différent entre l'adresse et le corps (`PATH_PARAMETER_CONFLICT`), et répond `OPERATION_OUTCOME_UNKNOWN` quand elle ne sait pas comment s'est terminée une écriture rejouée avec la même clé d'idempotence. Détails plus bas.
+
 ### 🤖 API et agents
 
 - **Créer une réservation depuis l'API ou un assistant** — `POST /reservations` et l'outil `reservations_create` créent un devis ou une réservation confirmée de produits du catalogue, retirés en boutique. Les prix sont ceux que le paiement de la boutique en ligne appliquerait au même panier, le stock est vérifié comme à une confirmation, réserver au-delà du stock ou du délai entre deux locations demande l'accord du titulaire du compte dans Louez, et une clé d'idempotence est exigée pour qu'une nouvelle tentative ne réserve jamais deux fois. Les lignes libres, les prix saisis, les remises, la livraison et l'assurance restent dans le tableau de bord.
 
 ### 📞 Agent vocal
 
-- **Audio en direct** — L’agent transmet désormais l’audio Twilio à OpenAI GPT-Live, avec le contexte de la boutique, le choix des voix et des aperçus adaptés à la langue. Les outils métier restent dans le backend de l’application.
-- **Fiabilité des appels** — Ajout de sessions authentifiées, de la gestion des interruptions, d’outils de réservation idempotents et du rapprochement de la consommation.
+- **Audio en direct** — L'agent transmet désormais l'audio Twilio à OpenAI GPT-Live, avec le contexte de la boutique, le choix des voix et des aperçus adaptés à la langue. Les outils métier restent dans le backend de l'application.
+- **Fiabilité des appels** — Ajout de sessions authentifiées, de la gestion des interruptions, d'outils de réservation idempotents et du rapprochement de la consommation.
 
 ### 🔐 Compte de gestion
 
-- **Connexion par clé d’accès** — Les utilisateurs de l’espace de gestion peuvent créer une passkey après une connexion Google ou email, ou depuis les paramètres de leur compte. Les navigateurs compatibles affichent une invitation discrète et privilégient les passkeys aux connexions suivantes après leur création ou leur utilisation. Les méthodes de connexion existantes restent disponibles ; les comptes clients des boutiques sont inchangés.
-- **Gestion sécurisée des clés** — L’ajout et la suppression exigent une connexion récente. WebAuthn vérifie l’origine, le challenge, la signature et la vérification de l’utilisateur sur son appareil ; seules les données publiques des clés sont conservées. Les widgets d’assistance masqués ne bloquent plus l’invitation.
+- **Connexion par clé d'accès** — Les utilisateurs de l'espace de gestion peuvent créer une passkey après une connexion Google ou email, ou depuis les paramètres de leur compte. Les navigateurs compatibles affichent une invitation discrète et privilégient les passkeys aux connexions suivantes après leur création ou leur utilisation. Les méthodes de connexion existantes restent disponibles ; les comptes clients des boutiques sont inchangés.
+- **Gestion sécurisée des clés** — L'ajout et la suppression exigent une connexion récente. WebAuthn vérifie l'origine, le challenge, la signature et la vérification de l'utilisateur sur son appareil ; seules les données publiques des clés sont conservées. Les widgets d'assistance masqués ne bloquent plus l'invitation.
 
-### 🐳 Auto-hébergement
+### ✨ Nouveautés
 
-- **Mise à jour du déploiement vocal** — Mettre à jour ensemble l’application et le relais vocal, appliquer `0080_gpt_live_voice` après `0079_passkeys` et configurer la clé OpenAI sur le relais. L’ancienne configuration vocale ConversationRelay/Gather, ElevenLabs et Deepgram est remplacée. Suivre le [guide de migration vocale](docs/ai-phone-receptionist.md) avant le déploiement.
+- **Une instance de préproduction peut rester hors des résultats de recherche**
 
-- **Migration passkeys** — La migration `0079_passkeys` ajoute la table des passkeys et élargit `verification.value` en `text`, en conservant les données existantes. Les installations Docker l’appliquent au démarrage. `AUTH_URL` doit correspondre à l’origine publique de l’espace de gestion, avec HTTPS (localhost est accepté en développement) ; aucune nouvelle variable d’environnement n’est nécessaire. Voir les [notes de déploiement et de sécurité](docs/architecture/passkeys.md).
+  Auto-hébergement : définissez `LOUEZ_SEARCH_INDEXING=off` sur une instance de préproduction ou de test pour la tenir à l'écart des moteurs de recherche. Chaque page répond alors `noindex, nofollow`, dans sa balise meta robots et dans un en-tête `X-Robots-Tag`, robots.txt interdit tout le site et ne cite aucun sitemap, et le sitemap est vide. Sans la variable, ou avec `LOUEZ_SEARCH_INDEXING=on`, rien ne change et vos boutiques restent indexables. Elle est lue à l'exécution du serveur : l'image publiée n'a pas besoin d'être reconstruite. Ne la définissez jamais sur une instance qui sert de vraies boutiques.
+
+- **Un compte qui reçoit un mot de passe temporaire choisit d'abord le sien**
+
+  Un compte peut être marqué pour changer de mot de passe à la prochaine connexion. Connectée avec ce mot de passe temporaire, la personne arrive sur une page qui le lui redemande avec un nouveau mot de passe, et n'accède à rien d'autre tant qu'il n'est pas enregistré : le tableau de bord, la prise en main, l'API et les actions du tableau de bord refusent la session en attendant, et l'enregistrement déconnecte tous les autres appareils. Réutiliser le mot de passe temporaire est refusé. Se connecter plutôt avec un code ou un lien reçu par email, avec Google ou avec une passkey ouvre directement le compte et supprime le mot de passe temporaire, tout comme une réinitialisation par code email : plus personne ne peut s'en servir ensuite, et un mot de passe peut être redéfini plus tard depuis la page du compte. Les clés API et les connexions OAuth ne sont pas concernées.
+
+  Auto-hébergement : la migration `0120` ajoute `users.must_change_password`, à false pour tous les comptes existants. Pour remettre à quelqu'un un compte avec un mot de passe que vous avez choisi, donnez ce mot de passe au compte, puis passez la colonne à true, par exemple `UPDATE users SET must_change_password = true WHERE email = 'person@example.com';`. Aucun écran de connexion ni appel API ne peut la modifier.
+
+- **Archiver les réservations terminées pour garder une liste du jour lisible**
+
+  Une réservation terminée, annulée, refusée ou déclinée peut désormais être archivée depuis sa page. Elle quitte la liste des réservations du jour, le calendrier, le planning et les frises des produits, et rejoint la nouvelle page Archives (le bouton d'archive dans l'en-tête des Réservations). Vous pouvez y chercher par numéro de réservation ou nom de client et filtrer par année de début de location, sur ordinateur comme sur téléphone.
+
+  L'archivage ne change rien d'autre : la réservation garde son statut, ses montants, ses paiements, son solde, sa caution, ses remboursements, ses documents et son historique, et reste sur la fiche du client, dans les exports, les factures, les statistiques et l'API. Son contrat se télécharge tel qu'il a été enregistré. La page de la réservation indique quand elle a été archivée, et Restaurer la remet à sa place.
+
+  Une réservation ne peut pas être archivée tant qu'une question d'argent reste ouverte : une location pas entièrement payée, une demande de paiement non réglée, une caution encore détenue, une autorisation de carte non soldée ou que le client peut encore confirmer, ou un remboursement en cours, y compris un remboursement fait directement dans Stripe. Le bouton Archiver reste alors désactivé et indique pourquoi. Tant qu'une réservation est archivée, son argent reste en l'état : impossible de lui envoyer une demande de paiement, d'encaisser un paiement, une caution ou une empreinte bancaire, de la rembourser ou de supprimer ses paiements, et le lien de caution du client ne s'ouvre plus. Restaurez-la d'abord. Un remboursement fait directement dans Stripe est tout de même enregistré.
+
+  Pour une intégration, `POST /reservations/{id}/archive` et `POST /reservations/{id}/restore` (MCP : `reservations_archive`, `reservations_restore`) archivent et restaurent une réservation, et `GET /reservations` accepte `archived` (`include` par défaut, `exclude` ou `only`) et `year`. `GET /reservations/archive/years` (MCP : `reservations_list_archive_years`) donne les années présentes dans l'archive, et `GET /reservations/{id}` donne `archivedAt` et `archiveBlockers`. Archiver demande une clé qui peut lire les paiements. Le calendrier et le planning laissent de côté les réservations archivées.
+
+  Auto-hébergement : la migration qui ajoute l'archive s'exécute au démarrage de l'image.
+
+- **Demander aux clients les informations dont vos locations ont besoin**
+
+  Ajoutez vos propres questions à la fiche client, comme un numéro de permis, une pointure ou un contact d'urgence, ou partez d'un modèle prêt à l'emploi. Choisissez celles auxquelles les clients répondent au moment de commander, si elles sont obligatoires, et pour quels produits : une question sur le skieur peut être posée une fois par paire de skis louée. Les réponses sensibles restent masquées par défaut sur la fiche client et hors des exports.
+
+- **Être trouvé par les assistants IA**
+
+  ChatGPT, Claude, Perplexity et Gemini ont désormais une image claire de votre boutique. Votre boutique en ligne publie une page llms.txt, dans la langue de votre boutique : qui vous êtes, où vous êtes, vos horaires, comment se passent la réservation, la caution, le retrait et la livraison, et chaque produit avec son tarif pour chaque durée de location, avec un lien vers sa page. Les pages produits décrivent chacun de leurs tarifs aux moteurs de recherche et aux assistants, et indiquent quand une caution s'applique. Une nouvelle entrée « Se faire connaître », toujours présente dans le menu latéral, regroupe « Premiers clients » et « Être trouvé par les IA ». La page IA montre ce qui manque encore à un assistant pour vous recommander (une description, votre adresse, vos horaires, des produits avec photo et prix), avec un bouton pour corriger chaque point, et ce que les assistants vous ont apporté sur 28 jours. Dans Statistiques, une nouvelle vue « Assistants IA » montre, pour la période choisie, les visites venues de ChatGPT, Perplexity, Claude, Gemini, Copilot et d'autres, leur part dans l'ensemble de vos visites, les réservations faites pendant ces visites et la fréquence à laquelle leurs robots lisent votre boutique, assistant par assistant. Se faire connaître garde un court résumé que vous pouvez replier, sans jamais le perdre.
+
+  Les visites des pages produits comptent désormais dans votre trafic : avant, une page produit atteinte par son adresse lisible n'était pas enregistrée.
+
+- **Construire sur Louez avec la référence publique de l'API, en bêta**
+
+  La référence de l'API REST est désormais publique à l'adresse `/api/v1/docs` de votre Louez, avec son document OpenAPI à `/api/v1/openapi.json` : chaque opération de l'API, ce qu'elle reçoit et ce qu'elle répond, et comment se connecter avec une clé API créée dans Paramètres > Intégrations > MCP. La page API REST de votre tableau de bord y renvoie. L'API est en bêta, ses opérations peuvent donc encore changer ; chaque changement est annoncé dans ce changelog.
+
+- **Choisir comment chaque produit est remis**
+
+  Activez « Personnaliser par produit » dans Paramètres > Livraison (visible une fois la livraison activée, désactivé par défaut), et chaque produit a son propre mode de retrait et de livraison, dans la section « Retrait et livraison » du formulaire produit : le réglage de votre boutique (par défaut), retrait uniquement, livraison obligatoire, ou au choix du client. Jusque-là, et tant que la livraison est désactivée, chaque produit suit vos réglages de livraison et le formulaire produit n'affiche pas cette section. Si vous la désactivez plus tard, les modes choisis sont conservés et s'appliquent à nouveau quand vous la réactivez. Un produit qui a son propre mode affiche « Retrait uniquement » ou « Livraison obligatoire » sur sa page, sur sa carte et dans le panier. Un produit en retrait uniquement est retiré même si votre boutique livre toutes les réservations ; un produit en livraison obligatoire est livré et récupéré, jamais retiré.
+
+  Une réservation ne peut pas contenir à la fois un produit en retrait uniquement et un produit en livraison obligatoire : le panier et la commande les nomment et demandent au client de faire deux réservations. La même règle s'applique aux réservations que vous créez ou modifiez dans le tableau de bord et à celles que crée un assistant ou l'API. Un produit en livraison obligatoire ne peut pas être réservé tant que l'adresse de votre boutique n'est pas placée sur la carte : le formulaire produit, le panier et votre liste de lancement le signalent.
+
+  Le minimum de commande pour la livraison ne s'applique plus qu'à une livraison choisie par le client : une commande qui doit être livrée, par le réglage de votre boutique ou par ses produits, n'est jamais refusée pour son montant. Dans une boutique qui livre toutes les réservations, une réservation créée à la main demande désormais aussi l'adresse de récupération, comme la commande en ligne l'a toujours fait.
+
+  Auto-hébergement : la migration 0121 ajoute la colonne `delivery_mode` aux produits, réglée sur le réglage de la boutique pour chaque produit existant. L'image l'applique au démarrage.
+
+- **Trouver vos premiers clients avec « Se faire connaître »**
+
+  Une nouvelle page, Se faire connaître, vous guide dans trois gestes qui amènent les premières réservations : envoyer votre boutique ou l'un de ses produits aux personnes qui vous connaissent (WhatsApp, SMS, email, Facebook, ou un lien à copier), enregistrer une affiche avec QR code pour votre comptoir ou votre vitrine, et ajouter votre lien de réservation à votre fiche Google Business Profile. Marquez chaque étape comme faite, ou « pas pour moi » quand elle ne convient pas à votre activité. La page compte les visites apportées par vos liens partagés et votre QR code sur les 28 derniers jours, canal par canal. Votre page d'accueil affiche l'étape suivante jusqu'à ce que vous ayez terminé ou que vous la masquiez, et le bouton Partager de la carte de votre boutique utilise désormais les mêmes liens.
+
+- **Masquer votre boutique des moteurs de recherche**
+
+  Un nouvel interrupteur dans Boutique en ligne → Référencement, « Ne pas apparaître dans les moteurs de recherche », demande aux moteurs de recherche et aux assistants IA de ne pas indexer votre boutique : chaque page indique noindex, robots.txt interdit tout le site, le sitemap est vide et llms.txt n'est plus servi. Une boutique masquée reste aussi hors de la place de marché reeent, et en est retirée si elle y figurait ; pour y être publiée à nouveau, autorisez d'abord l'indexation. Toute personne qui a le lien peut toujours ouvrir la boutique et réserver. Une boutique créée par l'API peut démarrer masquée avec `allowSearchIndexing: false`, pour un brouillon ou une boutique de test.
+
+- **Être prévenu quand un client confirme ou annule une réservation**
+
+  Quand un client accepte ou refuse votre devis, ou annule sa demande depuis votre boutique en ligne, vous recevez désormais un email avec la réservation et ses dates. Vos propres changements depuis le tableau de bord ne vous envoient rien. Désactivez-le dans Paramètres → Notifications, sur les lignes réservation confirmée et annulée.
+
+- **Être prévenu quand un client conteste un paiement**
+
+  Quand un client conteste un paiement auprès de sa banque, vous recevez un email avec la réservation et le montant contesté, pour pouvoir répondre dans Stripe avant l'échéance. Dans Paramètres → Notifications, vous pouvez aussi le recevoir par SMS ou sur Discord, ou le désactiver.
+
+- **Être prévenu quand une caution n'est pas rendue à temps**
+
+  Dans Paramètres → Règles de réservation, vous pouvez désormais fixer le nombre de jours dont vous disposez pour rendre une caution après le retour d'une location. Le réglage reste désactivé tant que vous ne l'activez pas. Une réservation rendue montre alors où en est sa caution : ce que vous avez encaissé en espèces, par virement ou en capturant une empreinte bancaire, ce que vous avez retenu pour des dommages, ce que vous avez déjà rendu, et ce qu'il reste à rendre et avant quand. Passé ce délai, la caution apparaît dans « À vérifier » avec le montant encore dû. Une empreinte que vous avez capturée est aussi de l'argent à rendre, sauf si vous enregistrez les dommages qu'elle couvre ou la remboursez ; une empreinte jamais capturée n'est pas de l'argent à rendre et n'y apparaît donc jamais. Les jours sont comptés sur le calendrier de votre boutique, dans son fuseau horaire.
+
+  Louez ne rembourse jamais personne et n'enregistre jamais de restitution de lui-même : une fois la caution rendue, enregistrez-le sur la réservation. Une restitution de caution peut désormais rendre de l'argent capturé sur une empreinte bancaire, et une capture remboursée par Stripe ne vous empêche plus d'enregistrer la restitution d'une caution prise en espèces. Votre assistant et vos scripts lisent le même suivi : `payments_list_overdue_deposit_returns` et `GET /payments/deposit-returns/overdue` listent les cautions en retard, `reservations_get` montre celle de chaque réservation, et la boîte de réception les donne sous `deposit_return_overdue`. Désactiver le délai masque le suivi et ses alertes ; rien n'est supprimé.
+
+  Auto-hébergement : la mise à jour ajoute une colonne à la table des boutiques (migration 0127), appliquée au démarrage.
+
+- **Savoir quels clients ont signé leur contrat, et faire signer les autres**
+
+  Chaque réservation indique désormais si le client a signé le contrat de location, quand et comment. Un contrat que vous confirmez n'est plus compté comme signé par le client. Les clients signent en réservant en ligne, sur la page de paiement ou depuis le lien de leurs emails, ou en boutique en traçant leur signature sur votre appareil. Dans vos réglages de réservation, choisissez si un retrait sans signature est autorisé, déclenche un avertissement ou est bloqué jusqu'à la signature du client.
+
+- **Passer à votre propre compte Stripe sans interrompre vos paiements**
+
+  Si votre boutique encaisse sur un compte Stripe géré par la plateforme, comme un compte Express, vous pouvez désormais passer à votre propre compte Stripe depuis Paramètres → Paiements. Vous obtenez votre propre tableau de bord Stripe complet, et les remboursements de vos nouveaux paiements ne sont plus bloqués lorsqu'ils dépassent votre solde disponible. Votre compte actuel continue d'encaisser pendant votre inscription chez Stripe, rien ne change donc pour vos clients ; Stripe vous demande de vérifier votre identité et votre compte bancaire. Vous pouvez reprendre l'inscription plus tard ou annuler le changement, et votre compte actuel continue comme avant. Si Stripe a terminé le changement juste avant votre annulation, la page vous le dit.
+
+  Dès que Stripe autorise votre nouveau compte à encaisser, vos nouveaux paiements y arrivent, et le propriétaire de la boutique reçoit un email. Stripe retient le premier versement d'un nouveau compte pendant un certain temps ; la date figure dans votre tableau de bord Stripe. L'accueil du tableau de bord propose aussi le changement dans un bandeau que vous pouvez masquer pendant 30 jours, et un remboursement bloqué par votre solde y renvoie. Seuls les membres qui gèrent les paramètres de la boutique voient ces propositions.
+
+  Les paiements encaissés sur votre ancien compte y restent, tout comme leurs remboursements, empreintes et litiges. Dans l'historique des paiements d'une réservation, ils portent un badge « Ancien compte Stripe » et s'ouvrent dans votre ancien espace Stripe. Paramètres → Paiements montre votre ancien compte, avec son solde disponible et en attente et un lien vers son espace Stripe, tant qu'il y reste de l'argent ou des remboursements, empreintes ou litiges ouverts. Quand d'autres boutiques que vous ne gérez pas utilisent encore ce compte, son solde et son espace Stripe ne sont montrés qu'aux membres qui les gèrent toutes, et il en va de même pour un compte que votre boutique partage encore avec d'autres ; les remboursements des paiements de votre boutique fonctionnent toujours depuis leurs réservations.
+
+- **Liens partenaires**
+
+  Les campings, hôtels et offices de tourisme qui vous envoient déjà des clients peuvent désormais toucher une commission. Dans Se faire connaître → Partenaires, ajoutez un partenaire avec un pourcentage de la location ou un montant fixe par réservation, et donnez-lui son lien, une affiche QR à vos couleurs et avec votre logo à imprimer pour son accueil, ou un message prêt à envoyer par email ou WhatsApp. Un client qui arrive par le lien et réserve dans les 30 jours est attribué automatiquement à ce partenaire ; vous choisissez combien de temps un lien compte, de 7 à 90 jours. Les clients recommandés de bouche à oreille peuvent saisir le code du partenaire au moment de commander, et vous pouvez leur offrir l'un de vos codes promo, appliqué automatiquement. Vous pouvez aussi attribuer un partenaire à une réservation que vous créez vous-même, ou le changer sur la page de n'importe quelle réservation. Chaque partenaire a un relevé mensuel : ce qui est dû une fois la location terminée, ce qui arrive, ce que vous avez marqué comme payé et ce qui reste, avec un export CSV, et vous pouvez ajuster une commission après un remboursement partiel, en indiquant la raison. Vos partenaires ont leur propre espace aux couleurs de votre boutique, avec votre logo et votre photo d'accueil, sans compte : ce qu'ils vont recevoir, ce qui arrive et ce qui leur a été versé, leurs réservations récentes, leur lien et leur affiche, et des notifications par email à chaque nouvelle réservation, à chaque paiement et pour le relevé mensuel. Ils ne voient jamais rien de vos clients. Quand un mois se termine avec des commissions à payer, cela apparaît dans les points à regarder. Vous payez vos partenaires vous-même ; aucun argent ne passe par Louez. Les assistants IA connectés à votre boutique peuvent lire vos partenaires et leurs relevés.
+
+- **Imprimer une fiche de préparation pour chaque réservation**
+
+  Le menu de la page d'une réservation ouvre désormais sa fiche de préparation, à la place de l'impression de la page elle-même : une page conçue pour le papier, dans un nouvel onglet, avec son propre bouton Imprimer. Elle donne les heures de remise et de retour dans le fuseau horaire de votre boutique et leur lieu, le client et ses coordonnées, chaque article avec ses options et sa quantité, les unités affectées et le nombre restant à affecter, les accessoires qui l'accompagnent et ceux, obligatoires, qui manquent à la réservation, ce qui a été relevé pour chaque unité louée, et les notes de votre équipe séparées de celles du client. Une case à côté de chaque article permet à votre équipe de le cocher une fois prêt. Les champs que vous marquez comme sensibles, comme le numéro d'une pièce d'identité, ne figurent jamais sur la fiche.
+
+  La même fiche est disponible dans l'API (`GET /api/v1/reservations/{id}/preparation-sheet`) et pour les assistants connectés (`reservations_get_preparation_sheet`), avec le lien vers sa page imprimable. Une clé qui ne peut pas lire les clients l'obtient sans les coordonnées du client, les adresses et les notes.
+
+- **Enregistrer un remboursement fait à la main par un assistant ou l'API**
+
+  Votre assistant (avec `record_refund`) et vos scripts (avec `POST /payments/{paymentId}/refund-records`) peuvent désormais enregistrer un remboursement déjà fait hors de Louez, en espèces, sur votre terminal de paiement, par virement, par chèque ou autrement, sur un paiement encaissé à la main. Chacun attend votre accord sur une page Louez, qui montre le remboursement, le paiement qu'il rembourse, ce qui a déjà été remboursé et ce qui reste remboursable, dans la devise du paiement. Louez ne fait que l'enregistrer : aucun argent ne bouge. Si vous émettez des factures, son avoir est émis une seule fois, même si la facturation échoue un instant : Louez réessaie de lui-même.
+
+  Les remboursements partiels peuvent se succéder jusqu'au montant du paiement, dans sa devise et à sa précision : pas de décimales en yens. Deux remboursements envoyés au même moment ne peuvent jamais rendre à eux deux plus que le paiement, et un remboursement enregistré après votre accord met fin à cet accord. La fenêtre de remboursement du tableau de bord applique les mêmes règles et refuse désormais aussi un paiement encaissé en ligne par Stripe. Un paiement en ligne se rembourse par Stripe, avec `refund_payment`.
+
+- **Enregistrer les articles rendus avant les autres**
+
+  Quand un client rapporte une partie d'une location en cours avant la fin, enregistrez-le depuis la page de la réservation avec « Retour partiel » : choisissez une à une les unités revenues, et une quantité pour le reste de chaque ligne, plusieurs lignes à la fois. Ce qui est revenu redevient disponible pour d'autres réservations dès ce moment, plus votre délai entre deux locations ; ce qui est encore dehors reste réservé jusqu'à la fin. Une unité revenue abîmée peut passer aussitôt en maintenance. Le prix de la location, les totaux et la caution ne changent pas, et « Marquer rendu » clôt toujours la réservation comme avant.
+
+  Chaque ligne montre ce qui est revenu et ce qui est encore dehors, avec chaque retour et son heure. Un retour enregistré par erreur peut être annulé tant que la location est en cours ; si le stock qu'il avait libéré a été réservé depuis, vous en êtes averti et pouvez le garder réservé au-delà de votre stock en connaissance de cause. Déplacer la fin d'une réservation, ou la prolonger, ne vérifie plus que ce qui est encore dehors.
+
+  Votre client reçoit un email par retour, qui liste ce qui est revenu et ce qui est encore dehors, en rappelant que le prix ne change pas et que la caution reste retenue jusqu'au retour complet. Décochez « Notifier le client par email » dans la fenêtre pour ne rien envoyer cette fois-là, ou désactivez l'email « Retour partiel » dans Paramètres > Notifications. Annuler un retour n'envoie rien. Les assistants et l'API enregistrent, listent et annulent les retours avec les mêmes règles (`POST /reservations/{id}/returns`, `GET /reservations/{id}/returns`, `POST /reservations/{id}/returns/{returnId}/cancel`).
+
+  Auto-hébergement : la migration 0125 ajoute les tables `reservation_item_returns` et `reservation_item_return_units` et de nouveaux types d'entrées d'historique. L'image l'applique au démarrage.
+
+- **Enregistrer des paiements et des restitutions de caution par l'API REST**
+
+  Vos scripts et intégrations peuvent désormais enregistrer un paiement sur une réservation, enregistrer une caution rendue et supprimer un paiement par l'API REST, avec une clé API autorisée à modifier les paiements. Chaque action répond d'abord par un aperçu de ce qu'elle va faire et un lien pour le titulaire de la clé, et ne s'exécute qu'une fois qu'il l'a approuvée sur cette page Louez et que vous la renvoyez avec l'accord, quel que soit le réglage de confirmation de la clé. Les outils MCP `record_payment`, `record_deposit_return` et `delete_payment` fonctionnent de la même façon et répondent désormais avec le détail du paiement et un reçu. Renvoyé avec la même clé d'idempotence après son enregistrement, un paiement n'est pas enregistré deux fois : vous recevez la première réponse.
+
+  Deux restitutions de caution enregistrées au même moment par l'opération de restitution (`record_deposit_return`, ou `POST /reservations/{reservationId}/deposit-returns`) ne peuvent plus rendre plus que la caution encaissée : la seconde voit la première et est refusée. L'assistant du tableau de bord refuse désormais un montant négatif pour tout sauf un ajustement, comme les outils MCP le faisaient déjà.
+
+- **Rembourser un paiement en ligne depuis l'historique des paiements de la réservation**
+
+  Vous pouvez désormais rembourser un paiement fait en ligne par votre client sans quitter Louez, même quand le tableau de bord de votre compte Stripe n'a pas de bouton de remboursement. Dans l'historique des paiements d'une réservation, chaque paiement Stripe a un menu « ⋯ » (affiché au survol de la ligne ou au clavier, toujours visible sur téléphone ou tablette) avec deux actions :
+
+  - **Rembourser** : remboursez tout ou partie du paiement, vers la carte ou le moyen qui l'a réglé. Le montant proposé est ce qui reste à rembourser ; vous choisissez un motif (« Demandé par le client » ou « Paiement en double ») et pouvez ajouter une note pour votre équipe. Avant de confirmer, Louez montre la carte créditée, le paiement, ce qui a déjà été remboursé et ce qui restera remboursable après ce remboursement. L'argent sort de votre solde Stripe, et les frais de plateforme prélevés sur cette part vous sont rendus. Aucun message n'est envoyé à votre client, et un avoir est émis quand vous facturez le paiement. Un remboursement est définitif, et un double clic ne rembourse qu'une fois ; pendant l'envoi, la fenêtre reste ouverte. Louez évite aussi un double remboursement depuis un autre onglet, après un rechargement ou par un collègue : tant qu'un remboursement du paiement est en cours de traitement, il le signale au lieu de rembourser à nouveau, et si le même montant a été remboursé dans les 10 dernières minutes, il indique quand et par qui et vous demande de confirmer avant de recommencer.
+  - **Voir dans Stripe** ouvre le paiement dans votre tableau de bord Stripe, dans un nouvel onglet, sur le compte Stripe où il a été encaissé. Si votre compte utilise Stripe Express, l'action s'appelle **Ouvrir mon espace Stripe** et ouvre votre tableau de bord Express.
+
+  Rembourser est grisé, avec la raison, tant que le paiement fait l'objet d'un litige ouvert, tant que Stripe ne l'a pas encore réglé, ou si votre rôle ne permet pas de rembourser. L'action n'apparaît pas sur les remboursements, les autorisations de caution, les paiements échoués ni les paiements déjà remboursés en totalité. Après confirmation, la ligne montre le remboursement en cours et se met à jour d'elle-même jusqu'à la confirmation de Stripe, sans recharger la page. Un remboursement qui échoue indique pourquoi sur la ligne, et l'historique de la réservation nomme le membre de l'équipe qui l'a fait.
+
+  Pour une intégration, `POST /payments/{paymentId}/refunds` documente désormais ces deux réponses, `REFUND_ALREADY_IN_PROGRESS` et `REFUND_REPEAT_UNCONFIRMED`, et le champ `confirmRepeat` ; elles valent pour le tableau de bord, le remboursement d'une clé API attendant toujours l'accord d'une personne. `GET /reservations/{id}` (MCP : `reservations_get`) donne désormais le montant, la devise, la date, l'échec éventuel de chaque remboursement et la personne qui l'a fait depuis le tableau de bord (`requestedBy`), et liste les litiges de ses paiements en ligne (`disputes`). `payments_open_stripe_dashboard` (`POST /payments/stripe/dashboard`) accepte un `paymentId` facultatif pour ouvrir le tableau de bord Stripe sur ce paiement.
+
+- **Rembourser un paiement en ligne par un assistant ou l'API**
+
+  Votre assistant (avec `refund_payment`) et vos scripts (avec `POST /payments/{paymentId}/refunds`) peuvent désormais rembourser tout ou partie d'un paiement fait en ligne par votre client, vers la carte qui l'a réglé, par Stripe. Chaque remboursement attend votre accord sur une page Louez, qui montre le montant, la carte créditée, le paiement, ce qui a déjà été remboursé et ce qui reste remboursable, dans la devise du paiement. L'argent sort de votre solde Stripe ; les frais de plateforme sur cette part sont rendus. Aucun message n'est envoyé à votre client.
+
+  Un accord donne un remboursement, jamais deux, même si la demande est renvoyée ou que Stripe tarde à répondre. Si Stripe n'a pas encore répondu, le remboursement apparaît en attente, et `get_refund` (ou `GET /payments/{paymentId}/refunds/{refundId}`) indique comment il s'est terminé ; le lire plus souvent que toutes les 30 secondes renvoie le même état. Stripe peut encore refuser un remboursement après votre accord, par exemple si un litige a été ouvert entre-temps : le remboursement apparaît alors en échec avec la raison, et rien d'autre ne change. Un litige ouvert juste avant que Louez n'envoie le remboursement le fait refuser et laisse votre accord inutilisé ; une fois le litige terminé, redemandez. Les remboursements partiels peuvent se succéder ; un remboursement fait entre-temps met fin à un accord donné avant lui. Dans le tableau de bord, vous remboursez depuis l'historique des paiements de la réservation.
+
+- **Essayer Louez dans une boutique de démo de votre métier**
+
+  Un loueur peut désormais essayer Louez en un clic, sans compte : /demo/ski, /demo/velo et /demo/evenementiel ouvrent une boutique dédiée à ce métier, avec un catalogue, des clients et des réservations fictifs, et une journée déjà commencée. Le visiteur réserve sur la boutique en ligne comme le ferait un client, avec un paiement simulé, puis voit la réservation arriver dans le tableau de bord, fait sortir le matériel et gère la caution. Rien n'est envoyé, débité ni publié depuis une boutique de démo, et elle est supprimée au bout de 24 heures. « Créer ma boutique gratuite » mène à l'inscription.
+
+### 🚀 Améliorations
+
+- **Une étape que votre assistant vous confie garde un seul lien**
+
+  Quand votre assistant IA vous confie une étape que vous seul pouvez faire dans Louez, comme connecter Stripe, ajouter la carte de facturation ou approuver une invitation dans l'équipe, son lien reste désormais le même pendant toute l'étape. Si l'assistant redemande, vous recevez le même lien avec plus de temps pour l'utiliser, et le lien donné plus tôt ouvre la même page. `handoffs_get` (`GET /handoffs/{id}`) renvoie désormais le lien sous `url`, pour que l'assistant puisse vous le redonner, et l'étape en attente de la boîte de réception ouvre directement cette page. Si l'assistant a redemandé pendant que la page était ouverte, votre clic ne fait rien : la page montre la demande telle qu'elle est maintenant et vous la redemande, pour que vous n'approuviez jamais que ce que vous avez lu.
+
+- **Choisir les événements qui arrivent sur votre téléphone**
+
+  Paramètres → Notifications a une colonne Push : activez ou désactivez les notifications push pour chaque événement de réservation et de paiement, pas seulement pour les nouvelles réservations. Les refus, retraits et clôtures, que vous faites vous-même, n'affichent plus d'interrupteur email qui ne pouvait jamais rien envoyer.
+
+- **Confirmer une réservation au-delà de votre stock**
+
+  Accepter une demande ou confirmer un devis que votre stock ne couvre plus n'est plus une impasse. Louez montre les produits qui manquent, avec la taille ou la couleur demandée par chaque ligne, et combien il en reste, et vous pouvez confirmer quand même : la réservation apparaît alors comme sur-réservée dans son historique et dans votre boîte de réception, comme lorsque vous en créez ou modifiez une au-delà de votre stock. Cela fonctionne depuis la liste des réservations, les réservations d'un produit et la page de la réservation, et une demande payée qui a perdu son stock peut désormais être confirmée de cette façon.
+
+  Quand c'est le délai que vous gardez entre deux locations qui bloque des lignes de la réservation, Louez les liste et vous laisse confirmer quand même, avec moins de temps entre ces locations : l'historique l'indique comme une marge de rotation réduite, et la confirmation n'ajoute rien à votre boîte de réception puisque c'est votre choix. Modifier cette réservation ou sa voisine ne la fait plus apparaître dans votre boîte de réception comme sur-réservée, et une réservation que vous créez ou modifiez quand même alors que seul le délai la bloque apparaît aussi en marge de rotation réduite, pas en sur-réservation. Une réservation qui manque des deux côtés vous demande deux fois, une pour le délai et une pour le stock. Une unité affectée à la réservation dont une autre réservation a besoin, et un consommable épuisé, bloquent toujours la confirmation : retirez ou remplacez l'unité, puis confirmez à nouveau.
+
+  Un assistant ou une application connectée à votre boutique peut aussi confirmer au-delà du stock ou du délai. Louez lui donne d'abord un lien pour vous : vous voyez les produits qui manquent sur une page Louez, et la réservation n'est confirmée qu'une fois que vous l'avez approuvée. Votre assistant intégré vous laisse ce choix sur la page de la réservation. Vos clients ne peuvent pas accepter un devis que votre stock ou votre délai ne couvre pas, et un paiement ne confirme pas une telle demande : elle attend que vous la confirmiez vous-même ou que vous libériez le stock.
+
+- **Voir ce que coûte un changement de formule avant de confirmer**
+
+  Quand vous choisissez une autre formule ou une autre période de facturation, la fenêtre montre désormais le montant débité aujourd'hui, ou le jour où la nouvelle formule commence. Un changement plus cher est débité tout de suite et s'applique aussitôt. Un changement moins cher commence à la fin de la période déjà payée, et vous gardez votre formule actuelle jusque-là : la page de la formule montre le changement prévu, et vous pouvez garder votre formule actuelle à la place.
+
+- **Voir votre solde Stripe avant de rembourser un paiement en ligne**
+
+  Quand vous remboursez un paiement en ligne depuis l'historique des paiements d'une réservation, le récapitulatif montre désormais votre solde Stripe disponible dans la devise du paiement. Si le remboursement dépasse ce solde, Louez le dit avant que vous confirmiez : combien Stripe prélèvera sur votre compte bancaire ou, si votre solde est déjà négatif, le solde négatif auquel le remboursement l'amène. Vous cochez alors une case pour confirmer le remboursement du montant affiché, et il passe comme d'habitude. Changer le montant vous redemande de confirmer, et un montant couvert par votre solde ne demande rien. Quand Stripe ne donne pas le solde à temps, la fenêtre fonctionne comme avant. Les comptes Stripe couverts par la plateforme, comme les comptes Express, fonctionnent autrement : voir « Un remboursement au-delà de votre solde Stripe attend votre solde ».
+
+- **Auto-héberger Louez avec toutes les fonctionnalités et sans aucune facturation Louez**
+
+  Facturation désactivée (par défaut), chaque boutique a toutes les fonctionnalités sans limite de formule, et les pages formule, facturation, parrainage et administration de la plateforme, les incitations à changer de formule et au parrainage, les conditions d'utilisation de Louez Cloud et son offre sur la page de connexion disparaissent ; la page de connexion renvoie toujours à la politique de confidentialité. Les paiements en ligne ne demandent plus que `STRIPE_SECRET_KEY` et `STRIPE_CONNECT_WEBHOOK_SECRET`, sans prix de formule, et l'assistant IA du tableau de bord fonctionne pour toutes les boutiques dès qu'une clé de fournisseur IA est définie. Une instance multi-boutique auto-hébergée ne cite plus LumyCloud comme hébergeur dans ses mentions légales ; Louez Cloud définit `LOUEZ_HOSTED_BY=lumycloud`.
+
+- **L'API refuse une requête qui ne dit pas clairement ce qu'elle veut**
+
+  L'API REST répond désormais par une erreur au lieu de deviner, dans trois cas. Un corps de requête envoyé dans un autre format que JSON est refusé avec `415`. Une opération qui ne prend pas de corps, comme la duplication d'un produit, en refuse un. Et quand l'adresse désigne un enregistrement et le corps un autre, la requête est refusée avec `400` et le code `PATH_PARAMETER_CONFLICT` ; répéter le même identifiant dans les deux reste possible. Une requête construite comme le documente la référence de l'API n'est pas concernée.
+
+- **Vous approuvez les paiements, sur-réservations et retraits de membres que votre assistant demande**
+
+  Quand un assistant connecté ou une clé API demande d'enregistrer un paiement ou une restitution de caution, de supprimer un paiement, de retirer un membre, d'annuler une invitation, ou de confirmer une réservation au-delà de votre stock ou de votre délai entre deux locations, rien ne se passe tant que vous ne l'avez pas approuvé. L'assistant vous donne un lien : vous l'ouvrez connecté à Louez, lisez le résumé de l'action fait par Louez, et approuvez ou refusez. Cela vaut même sur une connexion dont les confirmations sont désactivées. Vous n'avez rien à régler ; les actions que vous faites vous-même dans le tableau de bord, ou que vous demandez à l'assistant intégré, fonctionnent comme avant.
+
+  Pour une intégration, le premier appel de ces actions répond désormais `APPROVAL_REQUIRED` (HTTP 412) au lieu de `CONFIRMATION_REQUIRED`, avec un lien pour le titulaire de la clé dans `data.details.approval.url`. Interrogez `GET /handoffs/{id}` (MCP : `handoffs_get`) avec l'identifiant de l'accord, en espaçant les appels d'au moins `pollAfterSeconds`, jusqu'à ce que son statut soit `approved`, `completed`, `failed` ou `expired`. Seul `approved` signifie qu'il faut renvoyer la même requête avec cet identifiant dans `Louez-Confirmation` (MCP : `confirmationToken`). Pour `completed`, ne l'exécutez pas à nouveau ; pour `failed`, lisez `failure` et `decision` ; pour `expired`, demandez un nouvel accord seulement si l'action est toujours souhaitée. Une intégration qui renvoie le jeton de confirmation, comme avant, reçoit de nouveau `APPROVAL_REQUIRED` et ne change rien : elle ne peut pas mener ces actions sans une personne. Un jeton émis pour elles avant cette version ne fonctionne plus. Toutes les autres confirmations sont inchangées. La section « Approvals » de la référence de l'API liste chaque réponse.
+
+  Avant, le premier appel répondait :
+
+  ```json
+  {
+    "status": 412,
+    "data": {
+      "code": "CONFIRMATION_REQUIRED",
+      "details": { "preview": { "summary": "…" }, "confirmationToken": "…", "expiresAt": "…" }
+    }
+  }
+  ```
+
+  Désormais, il répond :
+
+  ```json
+  {
+    "status": 412,
+    "data": {
+      "code": "APPROVAL_REQUIRED",
+      "details": {
+        "preview": { "summary": "…" },
+        "approval": {
+          "id": "…",
+          "url": "https://…/handoffs/…",
+          "status": "pending",
+          "expiresAt": "…",
+          "pollAfterSeconds": 30,
+          "decision": null
+        },
+        "confirmationToken": "…"
+      }
+    }
+  }
+  ```
+
+- **Votre assistant lit ce que vous avez décidé, et pourquoi**
+
+  Quand votre assistant IA demande à inviter quelqu'un dans votre équipe, la page d'accord a désormais un champ où vous pouvez ajouter quelques mots pour l'assistant (500 caractères au plus) avant d'approuver ou de refuser. L'assistant lit votre réponse dans `handoffs_get` (`GET /handoffs/{id}`) sous `decision` : approuvé ou refusé, quand, et vos mots si vous en avez ajouté. Si vous approuvez mais que l'invitation ne peut plus partir, par exemple parce que votre équipe n'a plus de place, l'assistant lit que vous avez approuvé et pourquoi cela n'a pas pu se faire, au lieu d'un refus. Vos mots sont conservés en texte brut.
+
+- **La mention « Propulsé par » de votre boutique nomme votre métier**
+
+  Sur Louez Cloud, la mention « Propulsé par » en bas de votre boutique en ligne dit désormais ce qu'est Louez pour votre type de commerce, dans la langue du visiteur. Un loueur de vélos affiche « Propulsé par Louez, logiciel de location de vélos », et le lien ouvre la page Louez consacrée à la location de vélos. Les loueurs de ski, d'outillage, de sports nautiques et de son et lumière ont la même mention pour leur métier. Louez déduit le métier des produits et catégories de votre catalogue, et seulement quand un métier domine nettement. Les autres boutiques affichent « Propulsé par Louez », qui renvoie à la page d'accueil de Louez. Les instances auto-hébergées gardent leur mention « Propulsé par Louez.io ».
+
+### 🔁 Changements
+
+- **Un remboursement au-delà de votre solde Stripe attend votre solde**
+
+  Si votre compte Stripe est couvert par la plateforme, comme un compte Express, la plateforme ne peut plus avancer un remboursement que votre solde Stripe disponible ne couvre pas. Quand vous remboursez un paiement en ligne pour plus que ce solde, la fenêtre de remboursement indique que votre solde ne le couvre pas et le bouton de remboursement reste grisé. Quand votre solde contient quelque chose, un bouton rembourse ce montant tout de suite à la place : il remplit le montant, et vous le confirmez comme n'importe quel remboursement. Pour rembourser vos nouveaux paiements au-delà de votre solde, passez à votre propre compte Stripe : la fenêtre renvoie à vos paramètres de paiement, où vous pouvez changer sans interrompre vos paiements. Les paiements déjà encaissés restent sur votre compte actuel, et leurs remboursements sortent toujours de son solde. Quand d'autres boutiques que vous ne gérez pas partagent ce compte Stripe, la fenêtre n'affiche pas son solde, et un remboursement qu'il ne couvre pas est toujours refusé. Les remboursements en cours d'envoi comptent dans votre solde jusqu'à ce que Stripe les effectue : deux remboursements envoyés au même moment, même sur deux réservations, ne peuvent pas le dépasser à eux deux. Quand Stripe ne donne pas votre solde, la fenêtre vous demande de réessayer dans un instant, et rien n'est remboursé.
+
+  Les comptes Stripe que vous gérez vous-même, comme les comptes Standard, ne sont pas concernés : Louez vous prévient toujours et vous demande de confirmer, et Stripe prélève votre compte bancaire.
+
+  Pour une intégration ou un agent, `refund_payment` (`POST /payments/{paymentId}/refunds`) refuse un tel remboursement avec `REFUND_EXCEEDS_AVAILABLE_BALANCE`, dont les `details` donnent le solde disponible, le montant demandé et la devise, avant qu'aucun accord ne soit demandé ou utilisé, et répond `REFUND_BALANCE_UNAVAILABLE`, que vous pouvez réessayer, quand Stripe ne donne pas le solde ou le compte. Un accord déjà donné reste valable pendant son heure : rien n'a été remboursé, et vous pouvez l'exécuter une fois votre solde suffisant, ou demander un montant plus petit.
+
+- **Les boutiques existantes gardent leur tarif à l'usage quand l'offre des nouvelles boutiques change**
+
+  Jusqu'ici, une boutique sans tarif enregistré sur son abonnement payait ce que disait `PAYG_DEFAULT_PRICING` au moment donné, et une boutique sans ligne d'abonnement recevait aussi la valeur actuelle de `PAYG_FREE_RESERVATIONS`. Changer l'une de ces variables modifiait le prix de ces boutiques sans prévenir. Chaque boutique paie désormais le tarif inscrit sur sa propre ligne d'abonnement. `PAYG_DEFAULT_PRICING` disparaît : une nouvelle boutique reçoit la grille intégrée, et `PAYG_FREE_RESERVATIONS` ne s'applique plus qu'aux boutiques créées ensuite. Passer d'une formule au paiement à l'usage et inversement, un abonnement qui prend fin, une récompense de parrainage ou un enregistrement par un administrateur ne changent plus ce que paie une boutique.
+
+  Auto-hébergement : la facturation est désactivée sauf avec `LOUEZ_BILLING=cloud`. Rien n'est écrit pour les boutiques auto-hébergées, mono ou multi-boutique : aucune nouvelle ligne d'abonnement ou de frais, aucune facture de fin de mois, aucune récompense de parrainage, et aucun frais Stripe Connect sur les paiements des réservations, les paiements des clients arrivent donc en entier à la boutique. Louez ne fixe aucun quota de SMS ou de crédits IA, puisque vous payez vos propres fournisseurs, et refuse les achats de la plateforme (abonnement, recharges SMS et IA). Les lignes écrites par une version précédente sont conservées mais ne servent plus : les frais enregistrés avant la mise à jour ne sont jamais facturés, et un abonnement déjà en cours sur votre compte Stripe continue de se renouveler jusqu'à son annulation. La migration `0081_pricing_version` ajoute `subscriptions.pricing_version` et le renseigne sur les lignes d'abonnement existantes où il est vide et où `pay_as_you_go_config` est défini ; elle ne lit ni `LOUEZ_BILLING` ni aucune autre variable, et ne change aucun prix.
+
+  Louez Cloud : définissez `LOUEZ_BILLING=cloud` dans l'environnement avant de déployer. La migration `0081_pricing_version` ne renseigne `pricing_version` que sur les lignes qui ont déjà un `pay_as_you_go_config`, quelle que soit la valeur de `LOUEZ_BILLING` : les autres restent sans version. Vérifiez avec l'audit en lecture seule (`pnpm payg:audit-pricing`) qu'aucune ligne n'a de configuration vide et qu'aucune boutique n'en manque. Au démarrage, l'application journalise une erreur quand `LOUEZ_BILLING` vaut autre chose que `off` ou `cloud`, ou quand `LOUEZ_MODE=platform` et `STRIPE_PRICE_PRO_MONTHLY` sont définies sans `LOUEZ_BILLING`.
+
+### 🩹 Corrections
+
+- **Une carte refusée peut être réessayée sur une réservation de la place de marché**
+
+  Quand la carte d'un client est refusée pendant le paiement d'une réservation de la place de marché, la réservation reste désormais en attente pendant qu'il réessaie avec une autre carte. Elle est confirmée une fois payée. Si la page de paiement expire sans paiement, la réservation est annulée. Vous recevez toujours un message pour chaque tentative refusée, et elle apparaît dans l'historique de la réservation.
+
+- **Une empreinte de caution n'est posée qu'une fois sur la carte du client**
+
+  Demander une empreinte de caution deux fois au même moment, par un second clic, depuis deux onglets ou par un assistant, ne pose plus qu'une seule empreinte sur la carte du client. Quand Stripe tarde à répondre ou échoue, Louez s'enquiert de la même empreinte au lieu d'en poser une autre : tant que Stripe ne l'a pas confirmée ou refusée, la réservation indique que l'empreinte n'est pas confirmée, votre boîte de réception le montre, et aucune seconde empreinte n'est posée. Libérer ou capturer une empreinte ne touche jamais qu'elle : celle que votre client a autorisée entre-temps reste sur sa carte et sur la réservation. Une seconde autorisation pour une caution déjà détenue est libérée, et Louez relance Stripe jusqu'à ce qu'elle le soit ; l'historique des paiements la montre en cours de libération, jamais comme une empreinte, et votre boîte de réception vous prévient quand Stripe n'a pas confirmé la libération au bout d'une demi-heure. Quand Stripe ne confirme jamais une empreinte demandée, la section caution de la réservation vous permet de clore la demande, après avoir vérifié les Paiements du tableau de bord Stripe du compte sur lequel elle a été demandée. Louez cherche d'abord cette empreinte lui-même et l'enregistre s'il la trouve et qu'elle correspond à votre demande ; sinon, la demande est close et vous pouvez demander une nouvelle empreinte. Si Louez trouve pour votre demande une empreinte qui ne correspond plus (son montant, sa carte ou sa référence ont été modifiés dans Stripe), la demande reste ouverte et Louez vous le signale : annulez cette empreinte dans Stripe, puis clôturez à nouveau la demande ; tant que Stripe ne la montre pas annulée, Louez ne clôt pas la demande, même si une recherche ultérieure ne trouve plus cette empreinte. Si vous la capturez dans Stripe à la place, Louez n'enregistre pas ce montant et la demande reste ouverte : contactez le support Louez. Clore n'annule rien chez Stripe : si cette empreinte apparaît plus tard et correspond à votre demande, Louez l'enregistre quand Stripe la signale, comme caution de la réservation si elle n'en a pas, et la libère si une autre empreinte la garantit déjà ; clore alors qu'une empreinte existe peut donc laisser un temps une empreinte en trop sur la carte de votre client. Une autorisation visible dans Stripe que Louez n'a pas enregistrée se traite depuis Stripe : annulez-la là-bas. Une tentative échouée ne vous alerte plus une fois qu'une autre empreinte a réussi, et l'historique des paiements ne garde que la dernière tentative échouée.
+
+  Ce qui n'est pas encore couvert : une empreinte que votre client donne sur sa propre page alors qu'une empreinte que vous avez demandée n'est pas encore confirmée peut en poser deux ; la seconde est libérée. La date d'expiration affichée pour une empreinte est celle à laquelle la banque la libère, et une empreinte posée avant un changement de compte Stripe peut encore être capturée ou libérée. Supprimer votre compte abandonne aussi toute libération que Louez devait encore faire : une telle empreinte en trop reste alors sur la carte de votre client jusqu'à son expiration.
+
+- **Une empreinte de caution reste sur la réservation une fois la location payée**
+
+  Quand votre client autorise la caution avant de payer une demande, la réservation payée garde désormais cette empreinte : elle montre la caution comme détenue, sur la carte qui la porte, et ne propose plus d'en poser une seconde. Une caution capturée reste capturée. Une caution libérée ou échouée prend toujours la carte avec laquelle votre client paie, pour que vous puissiez y poser une nouvelle empreinte.
+
+- **Un produit dupliqué garde ses photos**
+
+  Un produit dupliqué partage ses photos avec l'original. Retirer ou remplacer une photo sur l'un d'eux, ou supprimer l'une de ses versions après une amélioration par IA ou un détourage, ne supprime plus la photo que l'autre affiche encore : une photo ne quitte votre stockage qu'une fois que plus rien dans votre boutique ne l'utilise, qu'il s'agisse d'un produit, d'une unité, d'une réservation passée, d'une catégorie, des logos et photos de bandeau de votre boutique en ligne ou d'une inspection. Une réservation continue d'afficher la photo du produit réservé, même quand le produit ne l'utilise plus.
+
+  Dans le formulaire produit, retirer une photo d'une nouvelle unité ne la supprime que si elle a été envoyée dans ce formulaire, jamais une photo déjà enregistrée sur l'unité d'un autre produit.
+
+- **Un remboursement apparaît comme un remboursement, dit effectué seulement une fois confirmé par Stripe**
+
+  Sur la page d'une réservation, le remboursement d'un paiement en ligne n'apparaît plus comme de l'argent reçu. La tuile du paiement en ligne, dans la carte Paiements, indique le dernier mouvement d'argent en ligne de la location : le paiement reçu, ou son remboursement, précédé d'un signe moins, comme l'historique des paiements montre un remboursement enregistré à la main. Louez compte un remboursement dès que Stripe l'effectue, mais ne le dit effectué qu'une fois qu'il sait que Stripe l'a réglé :
+
+  - Un remboursement demandé par votre assistant affiche « Remboursement en cours » jusqu'à la confirmation de Stripe, puis « Remboursement effectué ».
+  - Un remboursement fait dans le tableau de bord de Stripe, ou par Louez avant que les remboursements soient suivis jusqu'au bout, affiche « Remboursement émis sur Stripe » : Stripe l'a effectué, et Louez ne sait pas s'il a été réglé.
+  - Un remboursement que Stripe n'a pas pu faire apparaît en échec et barré, jamais comme de l'argent rendu.
+  - Un paiement remboursé en totalité n'est marqué remboursé que lorsque chacun de ses remboursements est connu comme effectué. Sinon, par exemple pendant que l'un d'eux est en cours, ou quand l'un d'eux n'a peut-être pas sa propre ligne comme certains remboursements anciens, le paiement affiche « Remboursement émis sur Stripe ».
+
+  L'historique de la réservation n'appelle plus un remboursement « Paiement modifié » avec un signe plus. Il nomme le remboursement et son état comme ci-dessus, avec le montant rendu et, pour un remboursement demandé par votre assistant, la personne qui l'a approuvé. Cela vaut aussi pour les lignes écrites plus tôt par les remboursements en ligne du tableau de bord et par les remboursements enregistrés à la main. Rien n'y est réécrit. La ligne que Stripe ajoute quand un paiement est remboursé dit désormais ce que Stripe comptait sur le paiement à ce moment, par exemple « Stripe compte 30,00 € de remboursements sur ce paiement », à titre d'information : ce total inclut les remboursements encore en cours.
+
+  Sur la page de compte de votre client, un remboursement listé parmi les paiements apparaît remboursé, émis ou en cours, jamais « payé », et un remboursement échoué n'est pas listé. Un paiement remboursé en totalité n'apparaît remboursé que dans les conditions ci-dessus. L'historique de la page ne montre le total des remboursements compté par Stripe que lorsqu'aucun remboursement de ce paiement n'a sa propre ligne parmi les paiements, comme pour les remboursements les plus anciens, et le présente comme un montant compté par Stripe, non comme de l'argent reçu.
+
+  Quand vous modifiez le total d'une réservation, l'indication sous la différence tient désormais compte de ce que le client a réellement payé. S'il a payé plus que le nouveau total, elle donne le montant à rembourser. S'il doit encore de l'argent, elle indique ce qui reste à payer et ne promet aucun remboursement. Par exemple, une réservation de 100,00 avec 60,00 payés, ramenée à 80,00, affiche désormais « Reste à payer : 20,00 » au lieu de proposer un remboursement de 20,00.
+
+  Pour une intégration, `GET /reservations/{id}` (MCP : `reservations_get`) liste désormais `refunds` : chaque remboursement demandé avec `refund_payment`, son statut tel que le donne `get_refund`, sa ligne de paiement une fois effectué par Stripe, et qui l'a approuvé.
+
+- **Une réservation garde sa devise quand celle de votre boutique change**
+
+  Après un changement de devise de votre boutique, les réservations faites avant gardent la leur. Les empreintes de caution, les demandes de paiement, le paiement en ligne d'une réservation, les prolongations, le contrat, et les emails et SMS qui indiquent un montant utilisent désormais la devise dans laquelle la réservation a été faite, et non la devise actuelle de votre boutique. La page de la réservation dans votre tableau de bord et son formulaire de modification l'affichent aussi. Une capture de caution ou un remboursement par carte est compté dans la devise de l'empreinte ou du paiement dont il provient ; une empreinte posée dans l'ancienne devise de votre boutique se capture depuis votre tableau de bord Stripe. Un paiement par carte encaissé dans une autre devise ne compte plus dans ce que réclame encore une demande de paiement, un paiement en ligne ou une prolongation.
+
+- **Une réservation créée à la main bénéficie de la promotion du produit**
+
+  Une réservation créée depuis le tableau de bord bénéficie désormais de la promotion d'un produit, comme une réservation sur votre boutique en ligne : le même produit, aux mêmes dates et en même quantité, coûte le même prix des deux côtés. Une promotion compte si elle est en cours le jour où vous créez la réservation. Le formulaire de nouvelle réservation affiche le prix avant promotion barré, à côté du prix payé par votre client. Un prix saisi à la main n'est jamais remisé. La réservation garde sa promotion quand vous changez ses dates ou ses quantités plus tard, même après la fin de la promotion. Un produit ajouté à une réservation existante reçoit la promotion en cours le jour de l'ajout, et les lignes déjà réservées gardent leur prix.
+
+- **Une taille promise à une réservation n'est plus proposée à une autre**
+
+  Quand une réservation demande une taille sans choisir sa couleur, ou laisse un autre choix ouvert, Louez lui garde désormais des unités de cette taille : une réservation ultérieure qui en a besoin est refusée en ligne, et vous demande de confirmer une sur-réservation dans le tableau de bord, au lieu de promettre plus d'unités que vous n'en avez. Confirmer un devis ou une demande dont l'unité affectée est partie depuis vers une autre réservation est aussi refusé, en vous indiquant quelle unité remplacer. Affecter une unité dont une telle réservation a besoin vous signale que votre stock est insuffisant.
+
+- **Une taille laissée ouverte par votre client reste à votre choix**
+
+  Quand un client réserve sans choisir de taille ni de couleur, sur la page produit, dans l'ajout rapide ou depuis les accessoires suggérés, la réservation n'affiche plus une taille qu'il n'a jamais choisie. Elle indique que la taille est à définir, et vous affectez n'importe quelle unité qui convient.
+
+- **Une écriture qui a peut-être abouti n'est jamais exécutée deux fois**
+
+  Une nouvelle tentative avec la même clé d'idempotence ne rejoue plus une écriture quand Louez ne sait pas comment s'est terminé le premier appel. Avant, une écriture qui répondait `500` était rejouée par sa nouvelle tentative, même si le premier appel l'avait déjà enregistrée, et un paiement pouvait ainsi être enregistré deux fois. Désormais, une nouvelle tentative avec la même clé répond selon la façon dont le premier appel s'est terminé : un appel réussi renvoie son résultat enregistré ; un appel que Louez a refusé avant de l'exécuter (comme `CONFIRMATION_REQUIRED`, `PERMISSION_DENIED` ou `RESERVATION_BUSY`) est rejoué ; un appel dont Louez ignore l'issue (terminé sur une erreur inattendue, ou dont l'issue n'a pas été enregistrée) répond `OPERATION_OUTCOME_UNKNOWN` avec `details.operationId` et n'est jamais rejoué. Vérifiez alors l'état actuel, et utilisez une nouvelle clé si l'écriture est toujours nécessaire ; une écriture qui demande une confirmation a besoin d'un nouvel aperçu, l'ancien jeton étant consommé si l'écriture a abouti. Si vous ne savez pas comment un appel s'est terminé, réessayez-le avec la même clé : la réponse vous dira lequel des cas s'applique.
+
+- **Les assistants IA lisent les mêmes chiffres que votre tableau de bord**
+
+  Quand vous interrogez ChatGPT, Claude ou l'assistant du tableau de bord sur votre chiffre d'affaires, vos réservations ou vos meilleurs produits, ils obtiennent désormais les chiffres de votre tableau de bord, à la minute près. Jusqu'ici, ils lisaient un résumé construit pendant la nuit, avec un jour de retard et seulement pour les boutiques déjà en ligne : ils pouvaient répondre 0 € alors que votre tableau de bord montrait des paiements encaissés le jour même. Le chiffre d'affaires correspond aux paiements de location reçus, par carte comme en espèces, le jour de leur encaissement, sans les cautions ni les remboursements. Aujourd'hui et le mois en cours suivent le fuseau horaire de votre boutique, sur l'accueil du tableau de bord aussi. Les ventes s'affichent dans la devise de votre boutique : si vous avez changé de devise, les paiements encaissés dans l'ancienne sont exclus des totaux, et les assistants vous disent combien ils représentaient.
+
+- **Une clé API peut désormais accéder à votre équipe, votre abonnement et votre boutique en ligne**
+
+  Quand vous créez une clé API dans Paramètres > Intégrations > MCP, vous pouvez désormais lui donner des droits sur votre boutique en ligne, votre équipe, votre abonnement et vos intégrations, en lecture seule ou en lecture et écriture, comme pour les autres domaines. « Accès complet » les inclut désormais pour les clés que vous créez à partir de maintenant, et « Lecture seule » permet de les lire. Avant, une clé créée dans le tableau de bord ne pouvait pas accéder à ces domaines, même en accès complet, et ses appels y étaient refusés avec `PERMISSION_DENIED`.
+
+  Vos clés existantes gardent leurs droits : créez une nouvelle clé pour donner ces domaines à une intégration. Retirer un membre, annuler une invitation et ajouter la carte sur laquelle Louez vous facture demandent toujours votre accord ou vous renvoient vers une page, quels que soient les droits de la clé.
+
+- **Disponibilités justes sur un serveur qui n'est pas en UTC**
+
+  Sur une instance auto-hébergée dont le serveur tournait dans un autre fuseau horaire qu'UTC, la vérification du stock comparait la fin d'une réservation avec la mauvaise heure : une réservation qui se terminait une ou deux heures après le début d'une autre pouvait passer inaperçue, ou une réservation terminée pouvait encore bloquer. L'application envoie désormais ses dates à la base de données en UTC, quel que soit le fuseau du serveur. Un serveur en UTC, ce qui est le cas par défaut de l'image Docker, n'était pas concerné.
+
+- **Les réservations annulées sur la place de marché rendent leurs consommables à votre stock**
+
+  Quand une réservation confirmée ou en cours de la place de marché est annulée sur la place de marché, ses consommables reviennent désormais dans votre stock, comme lorsque vous annulez depuis le tableau de bord. Si vous terminez ou annulez une réservation au moment même où la place de marché l'annule, votre changement est conservé. Une réservation de la place de marché qui expire avant le paiement montre désormais son annulation dans son historique.
+
+- **La commande garde l'adresse saisie par votre client**
+
+  Au moment de commander, l'adresse, le code postal et la ville que votre client saisit pour lui-même restent tels qu'il les a tapés. Quitter le champ ou appuyer sur Entrée ne les remplace plus par une autre adresse, pas plus qu'une recherche qui répond en retard ou échoue. Une suggestion ne les remplit que si le client la choisit dans la liste, et un choix encore en cours de chargement ne remplit rien si l'un des trois champs change entre-temps. Après un choix, un code postal ou une ville corrigés par le client restent quand il modifie la rue, et l'emplacement choisi est abandonné dès que l'adresse en diffère.
+
+  Dans tous les champs d'adresse, une réponse qui arrive après que la personne a tapé autre chose, ou a quitté l'étape, est désormais ignorée, et une ancienne liste de suggestions ne remplace plus une liste plus récente.
+
+- **Connecter Stripe même quand la description de votre boutique est mise en forme**
+
+  Connecter ou reconnecter Stripe depuis Paramètres > Paiements échouait avec « Erreur lors de la configuration Stripe » quand la description de votre boutique contenait du gras ou plusieurs paragraphes. Votre description est désormais transmise à Stripe en texte brut, et la connexion aboutit.
+
+- **Les clients peuvent régler le solde restant après un acompte**
+
+  Quand une boutique ne fait payer en ligne qu'une partie de la location, le compte du client affiche désormais la réservation comme confirmée avec le solde restant dû et son montant. Un bouton « Régler le solde » ouvre un paiement d'exactement ce qui reste, jusqu'à ce que plus rien ne soit dû ; la réservation indique alors « Tout est en ordre ». Le solde s'affiche dans la devise de la réservation, et une location terminée peut toujours régler ce qu'elle doit.
+
+  Un client qui revient sur une commande interrompue après la confirmation de sa réservation voit désormais ce qui reste à payer, avec un lien vers sa réservation, au lieu d'apprendre qu'aucun paiement supplémentaire n'est nécessaire.
+
+  Aucun débit n'est arrondi au-dessus de ce qui est dû. Dans les devises sans décimales, comme le yen, chaque débit de location, le solde affiché au client et le montant restant sur la réservation sont arrondis à l'unité inférieure de la devise : 100,60 ¥ dus sont débités 100 ¥, et un reste inférieur à un yen compte comme payé.
+
+  Quand ce que doit un client diminue, les pages de paiement qu'il a ouvertes se ferment, pour qu'il ne puisse pas payer l'ancien montant : après l'enregistrement d'un paiement à la main, une baisse du total, l'annulation ou le refus de la réservation, ou la suppression d'un remboursement enregistré, et quand un remboursement échoue chez Stripe. Un paiement que le client a terminé à ce moment précis est conservé : il apparaît sur la réservation comme payé au-delà de son total, et vous remboursez la différence.
+
+  Pour les intégrateurs : chaque réservation de la liste des réservations de l'API inclut désormais sa `currency`.
+
+- **Les clients qui paient à la commande voient que leur paiement est bien reçu**
+
+  Quand un client paie une réservation sur votre boutique en ligne sans être connecté comme client de cette réservation, il revient de la page de paiement sur une page qui indique que son paiement a été reçu, avec le numéro de la réservation et le nom de votre boutique. Avant, il arrivait sur une page de connexion qui ne disait rien du paiement. Quand Louez a enregistré l'envoi de l'email de confirmation, la page le précise. Elle ne montre rien d'autre sur le client ou la réservation, et son adresse ne contient rien qui permettrait de la rouvrir ailleurs. Son unique bouton ouvre la réservation après connexion du client avec un code envoyé à l'adresse email de la réservation, même si quelqu'un d'autre est connecté sur cet ordinateur.
+
+  Un client connecté comme client de la réservation revient toujours sur la réservation elle-même. Si Louez n'a pas encore enregistré le paiement au retour du client, la page indique que le paiement n'a pas encore pu être vérifié, jamais qu'il a été reçu.
+
+  Une fois le paiement enregistré, le panier du navigateur qui a fait la réservation est vidé, une seule fois, pour que les articles qui viennent d'être payés n'y apparaissent plus. Ouvrir le lien de quelqu'un d'autre, ou rouvrir une ancienne confirmation, laisse un panier tel qu'il est. Si le client quitte la page de paiement sans payer, le panier reste tel qu'il était et il peut reprendre le paiement.
+
+- **Les adresses de livraison sont celles que vous ou votre client choisissez**
+
+  Les champs d'adresse qui demandent un emplacement précis (l'adresse de livraison et de récupération à la commande et sur une réservation que vous créez ou modifiez, vos points de retrait et le simulateur de livraison, l'adresse de votre boutique pendant la prise en main et sur la page de contact de votre boutique en ligne) ne remplacent plus le texte saisi par la première adresse trouvée par la recherche. Avant, quitter un tel champ pouvait remplacer discrètement le texte par une autre adresse, et les frais de livraison étaient alors calculés depuis un lieu que personne n'avait choisi.
+
+  Désormais, le texte saisi reste, et le champ indique en dessous de choisir l'adresse dans la liste, ou de la placer sur la carte quand le champ le propose. Revenir dans le champ, ou appuyer sur Entrée, réaffiche les suggestions pour ce texte ; les flèches et Entrée en choisissent une. Tant qu'aucune adresse n'est choisie, aucun frais de livraison n'est calculé : l'étape de livraison de la commande ne peut pas continuer et une réservation que vous créez ne peut pas être enregistrée, comme avant quand l'adresse manquait. Quand vous modifiez une réservation, chaque adresse de livraison ou de récupération doit être choisie dans la liste ou placée sur la carte avant que la réservation puisse être enregistrée, sinon ce trajet repasse en retrait en boutique.
+
+  À la commande, choisir la livraison part désormais de l'adresse donnée par votre client, même s'il l'a tapée sans la choisir : un appui sur le champ affiche les suggestions correspondantes pour la confirmer. Une recherche d'adresse qui ne répond pas en 10 secondes est abandonnée, pour que le champ ne reste jamais bloqué sur son indicateur de chargement, et appuyer sur Entrée ou revenir dans le champ relance la recherche. Les adresses déjà enregistrées avec leur emplacement restent telles quelles.
+
+- **Modifier une réservation vérifie votre stock**
+
+  Quand vous ajoutez un produit à une réservation, augmentez une quantité ou déplacez ses dates, Louez vérifie désormais que le stock est libre, comme à la création d'une réservation. S'il manque quelque chose, vous voyez quels produits et combien il en reste, et vous pouvez enregistrer quand même : la réservation apparaît alors comme sur-réservée dans son historique et dans votre boîte de réception, jusqu'à ce qu'une modification ultérieure la ramène dans les limites de votre stock. Déplacer les dates d'une réservation sur une période chargée n'est plus refusé d'office.
+
+  Si quelqu'un d'autre a modifié la réservation pendant que vous la modifiiez, votre modification n'est pas enregistrée et Louez vous demande de recharger la page, pour qu'un total ne puisse plus se retrouver décalé par rapport à ses lignes.
+
+- **Recevoir un email quand un client paie ou qu'un paiement échoue**
+
+  Quand un client paie une réservation en ligne, ou qu'un paiement n'aboutit pas, vous recevez désormais un email avec le client, les dates et le montant. Ces emails suivent vos réglages de notification, comme le fait désormais le nouvel email de demande : désactivez l'email d'un événement et il cesse.
+
+- **Les rapports d'inspection montrent leurs photos**
+
+  Le PDF d'un rapport d'inspection montre désormais les photos prises pendant l'inspection, ainsi que votre logo, quel que soit leur format d'enregistrement. Avant, les photos prises dans le tableau de bord et les logos enregistrés en WebP étaient absents du rapport. Cela vaut aussi pour les rapports des inspections déjà enregistrées : chaque rapport est construit à son ouverture, il montre donc aussi leurs photos. Une photo qui ne peut plus être lue garde sa place dans le rapport, marquée comme indisponible, pour que le rapport ne cache jamais qu'elle a existé. Le PDF du contrat de location affiche aussi un logo WebP.
+
+  Sur une installation auto-hébergée qui sert elle-même ses fichiers (`S3_PUBLIC_URL=/files`), enregistrer une inspection avec photos et changer votre photo de profil n'échouent plus.
+
+  L'historique de la réservation nomme les étapes de l'inspection (commencée, terminée, dommage constaté, signée) au lieu d'afficher leurs noms techniques.
+
+- **Les paiements en ligne fonctionnent avec la stack Compose fournie**
+
+  Sur une installation auto-hébergée démarrée avec le `docker-compose.yml` fourni, les paiements en ligne restaient désactivés même avec Stripe configuré : le secret du webhook Stripe Connect défini dans `.env` n'atteignait jamais l'application. Le fichier Compose transmet désormais `STRIPE_CONNECT_WEBHOOK_SECRET` : le définir avec `STRIPE_SECRET_KEY` active les paiements après `docker compose up -d`.
+
+- **La performance des produits montre le chiffre d'affaires et les réservations de chaque produit**
+
+  Demander à votre assistant vos produits les plus performants donne désormais le chiffre d'affaires de chaque produit, c'est-à-dire les paiements reçus pour lui hors remboursements, et son nombre de réservations payées, comme sur la page produit. Les deux affichaient zéro.
+
+- **Les devis fonctionnent sur les nouvelles installations auto-hébergées**
+
+  Sur une installation auto-hébergée créée de zéro, envoyer ou refuser un devis échouait, car la base de données ne connaissait pas ces deux statuts de réservation. Une mise à jour les ajoute. Les installations existantes qui acceptent déjà les devis ne sont pas concernées.
+
+- **Les remboursements faits dans Stripe apparaissent sur la réservation**
+
+  Un remboursement fait depuis votre tableau de bord Stripe, ou le remboursement d'une caution retenue, apparaît désormais dans les paiements de la réservation, avec son avoir quand la facturation est activée. Les frais Louez prélevés sur un paiement sont rendus en proportion de l'argent que vous ne gardez plus, après chaque remboursement et tant qu'une rétrofacturation bloque les fonds.
+
+- **Refuser une demande payée rend sa réservation gratuite**
+
+  Quand un client a payé en ligne mais que la réservation est restée en attente, par exemple parce qu'un article n'était plus disponible, la refuser depuis le tableau de bord rend désormais la réservation gratuite qu'elle avait consommée, et abandonne les frais pas encore facturés pour elle, comme le faisait déjà l'annulation.
+
+- **Les réservations que vous créez comptent votre stock comme les réservations en ligne**
+
+  Quand vous créez une réservation dans le tableau de bord, Louez compte désormais votre stock exactement comme pour une réservation en ligne. Une réservation de la place de marché dont le blocage a expiré ne bloque plus vos dates ni les consommables qu'elle avait mis de côté, et une ligne sans taille choisie est acceptée dès que les unités restantes la couvrent, quelles que soient leurs tailles, au lieu de vous demander de confirmer une sur-réservation ; un devis créé ainsi peut aussi être confirmé. Quand un consommable manque par rapport à ce que vous avez en stock, Louez vous le signale.
+
+- **Les changements de statut par l'assistant ou MCP fonctionnent comme dans le tableau de bord**
+
+  Quand vous confirmez, refusez, annulez, marquez retirée ou rendue une réservation par l'assistant du tableau de bord ou un client MCP, Louez fait désormais ce que fait le tableau de bord : il refuse une confirmation quand un article est déjà réservé à ces dates, envoie à votre client les mêmes emails, vous envoie les mêmes notifications, et crée ou annule le contrat d'assurance Tulip. Il enregistre ou retire aussi les frais comme le tableau de bord ; jusqu'ici ces changements n'étaient pas facturés. Au paiement à l'usage, une confirmation ajoute les frais de réservation, ou utilise l'une de vos réservations gratuites tant qu'il vous en reste, et une réservation de la place de marché ajoute aussi les frais de place de marché, quelle que soit votre formule. Chaque changement apparaît dans l'historique de la réservation sous votre nom, avec le motif de refus donné par MCP, que votre client reçoit aussi dans l'email de refus comme depuis le tableau de bord, et la place de marché prend désormais en compte les changements de statut faits ainsi sur ses réservations.
+
+- **Les boutons d'une étape que votre assistant vous confie fonctionnent à nouveau**
+
+  Quand votre assistant IA vous confie une étape que vous seul pouvez faire dans Louez, comme connecter Stripe, ajouter la carte de facturation ou approuver une invitation dans l'équipe, sa page a un bouton pour continuer ou répondre. Dans les navigateurs récents, ce bouton menait à une page d'erreur et rien ne se passait. Il fonctionne désormais : vous continuez, approuvez ou refusez comme la page l'indique.
+
+- **Cocher une case à la commande ne fait plus remonter la page en haut**
+
+- **Les variantes se gèrent par produit, avec un retrait en un clic**
+
+  Désactiver une variante comme Taille la masquait dans le tableau de bord, alors que la boutique en ligne continuait de répartir le stock selon elle et de la demander sur la page d'accueil. Désactiver une variante ne fait plus que cesser de la proposer pour les nouveaux produits : les produits qui l'utilisent la gardent partout. Pour retirer une variante de vos produits, supprimez-la dans chaque formulaire produit, ou utilisez la nouvelle action de retrait des produits dans le gestionnaire de variantes, qui liste les produits concernés et explique ce qui change avant que vous confirmiez. Le stock est de nouveau compté comme un seul ensemble et les réservations à venir peuvent être servies par n'importe quelle unité. Une variante encore utilisée par des produits ne peut plus être supprimée par erreur. Un produit dont les unités portent une taille ou une couleur qu'il n'a jamais déclarée affiche désormais cette variante dans son formulaire, comme le faisait déjà la boutique en ligne, et l'enregistrement n'efface plus les valeurs. Ajouter une variante à un produit qui a déjà des réservations prises sans elle fonctionne désormais : ces réservations peuvent être servies par n'importe quelle unité, et la boutique en ligne les compte sur l'ensemble du produit pour qu'aucune unité ne soit proposée deux fois.
+
+- **Rédiger le slogan de votre boutique avec des consignes plus claires**
+
+  Un champ de slogan vide vous invite désormais à décrire votre activité en une phrase. Il n'affiche plus une entreprise de location fictive qu'on pouvait confondre avec votre propre slogan enregistré.
 
 ---
 
