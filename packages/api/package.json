@@ -48,13 +48,16 @@
     "./services/pricing-catalog": "./src/services/pricing-catalog.ts",
     "./services/pricing-facts": "./src/services/pricing-facts.ts",
     "./services/promo": "./src/services/promo.ts",
+    "./services/reservation-archive": "./src/services/reservation-archive.ts",
     "./services/reservation-create": "./src/services/reservation-create.ts",
     "./services/reservation-failure": "./src/services/reservation-failure.ts",
     "./services/reservation-dates": "./src/services/reservation-dates.ts",
+    "./services/reservation-returns": "./src/services/reservation-returns.ts",
     "./services/reservation-edit-pricing": "./src/services/reservation-edit-pricing.ts",
     "./services/reservation-editable": "./src/services/reservation-editable.ts",
     "./services/reservation-inventory": "./src/services/reservation-inventory.ts",
     "./services/reservation-number": "./src/services/reservation-number.ts",
+    "./services/reservation-preparation": "./src/services/reservation-preparation.ts",
     "./services/reservation-refunds": "./src/services/reservation-refunds.ts",
     "./services/reservation-status": "./src/services/reservation-status.ts",
     "./services/reservation-totals": "./src/services/reservation-totals.ts",
@@ -72,7 +75,8 @@
     "./services/util.reservation-edit": "./src/services/util.reservation-edit.ts"
   },
   "scripts": {
-    "test": "SKIP_ENV_VALIDATION=true node --import tsx --experimental-test-module-mocks --test \"src/**/*.test.{ts,mjs}\""
+    "test": "SKIP_ENV_VALIDATION=true node --import tsx --experimental-test-module-mocks --test \"src/**/*.test.{ts,mjs}\"",
+    "type-check": "tsc --noEmit"
   },
   "dependencies": {
     "@louez/auth": "workspace:*",

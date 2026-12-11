@@ -14,3 +14,12 @@ export function apiErrorKey(error: unknown): string | null {
   const key = typeof data?.i18nKey === "string" ? data.i18nKey : error.message;
   return key.startsWith("errors.") ? key.slice("errors.".length) : null;
 }
+
+/**
+ * The full `errors.*` key to show for an API error: its own when the
+ * messages hold it (`has`), else `errors.generic`.
+ */
+export function apiErrorMessageKey(error: unknown, has: (key: string) => boolean): string {
+  const key = apiErrorKey(error);
+  return key && has(`errors.${key}`) ? `errors.${key}` : "errors.generic";
+}

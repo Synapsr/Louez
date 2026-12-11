@@ -4,6 +4,8 @@ import { GlobeSolidIcon, TriangleAlertIcon, UserPlusSolidIcon } from '@louez/ui/
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import {
+  Archive,
+  ArchiveRestore,
   Clock,
   CheckCircle,
   XCircle,
@@ -31,6 +33,10 @@ import {
   FileCheck2,
   Phone,
   Send,
+  PackageMinus,
+  Undo2,
+  PackageCheck,
+  PackageX,
 } from 'lucide-react'
 
 import { Alert, AlertDescription, AlertTitle, Card, CardContent, CardHeader, CardTitle } from '@louez/ui'
@@ -39,6 +45,7 @@ import { IconTile } from '@louez/ui/components/icon-tile'
 import { Button } from '@louez/ui'
 import { Avatar, AvatarFallback, AvatarImage } from '@louez/ui'
 import { cn, formatCurrency } from '@louez/utils'
+import { PREPARATION_CLEARED_REASONS } from '@louez/api/contracts/reservations'
 
 import { useFormatLocale } from '@/hooks/use-format-locale'
 import { formatStoreDate } from '@/lib/utils/store-date'
@@ -59,6 +66,7 @@ import {
   refundActivityTitleKey,
   refundActivityView,
 } from './utils/refund-activity'
+import { partialReturnActivityView } from './util.partial-return-activity'
 
 type ActivityType =
   | 'created'
@@ -90,6 +98,12 @@ type ActivityType =
   | 'quote_accepted'
   | 'quote_declined'
   | 'contract_signed'
+  | 'archived'
+  | 'restored'
+  | 'partial_return'
+  | 'partial_return_cancelled'
+  | 'prepared'
+  | 'preparation_cleared'
 
 // Done by the customer themselves when no staff member is attached to the activity.
 const CUSTOMER_ACTIVITY_TYPES = new Set<ActivityType>([
@@ -216,6 +230,12 @@ const ACTIVITY_ICON: Record<ActivityType, typeof Clock> = {
   quote_accepted: CheckCircle,
   quote_declined: XCircle,
   contract_signed: FileCheck2,
+  archived: Archive,
+  restored: ArchiveRestore,
+  partial_return: PackageMinus,
+  partial_return_cancelled: Undo2,
+  prepared: PackageCheck,
+  preparation_cleared: PackageX,
 }
 
 /** Each activity's icon circle: background and icon colors. */
@@ -333,6 +353,30 @@ const ACTIVITY_ICON_STYLE: Record<ActivityType, { bgColor: string; iconColor: st
   contract_signed: {
     bgColor: 'bg-success/12',
     iconColor: 'text-success',
+  },
+  archived: {
+    bgColor: 'bg-muted',
+    iconColor: 'text-muted-foreground',
+  },
+  restored: {
+    bgColor: 'bg-info/10',
+    iconColor: 'text-info-ink',
+  },
+  partial_return: {
+    bgColor: 'bg-info/10',
+    iconColor: 'text-info-ink',
+  },
+  partial_return_cancelled: {
+    bgColor: 'bg-warning/10',
+    iconColor: 'text-warning-ink',
+  },
+  prepared: {
+    bgColor: 'bg-success/12',
+    iconColor: 'text-success',
+  },
+  preparation_cleared: {
+    bgColor: 'bg-warning/10',
+    iconColor: 'text-warning-ink',
   },
 }
 
@@ -522,6 +566,13 @@ export function ActivityTimelineV2({
         : null
     const isPickupWithoutSignature =
       activity.activityType === 'picked_up' && activity.metadata?.contractUnsigned === true
+    // What came back, or the return undone, as the partial return's writer recorded it.
+    const partialReturn = partialReturnActivityView(activity.activityType, activity.metadata)
+    // Why it is no longer prepared: unmarked by the team, or a change that cleared it.
+    const preparationClearedReason =
+      activity.activityType === 'preparation_cleared'
+        ? PREPARATION_CLEARED_REASONS.find((reason) => reason === activity.metadata?.reason)
+        : undefined
     // A refund of an online payment, told as one, by the shape its writer gave the line.
     const refundView = refundActivityView(activity, { payments, refunds })
     const refundApprover = refundView?.kind === 'refund' ? refundView.approvedBy : null
@@ -643,6 +694,11 @@ export function ActivityTimelineV2({
               {isPickupWithoutSignature && (
                 <Badge variant="warning" size="xs">
                   {t('activity.contractUnsigned')}
+                </Badge>
+              )}
+              {preparationClearedReason && (
+                <Badge variant="tertiary" size="xs">
+                  {t(`activity.preparationClearedReasons.${preparationClearedReason}`)}
                 </Badge>
               )}
               {/* Stripe badge for online payment activities */}
@@ -816,6 +872,54 @@ export function ActivityTimelineV2({
           {/* Who the signature link went to */}
           {signatureLinkRecipient && (
             <p className="mt-xs text-body-s text-muted-foreground break-all">{signatureLinkRecipient}</p>
+          )}
+
+          {/* What a partial return gave back, or the return undone */}
+          {partialReturn && (
+            <div className="mt-s space-y-xxs corner-s bg-muted/50 px-s py-xs text-body-s text-muted-foreground">
+              {partialReturn.kind === 'returned' ? (
+                <>
+                  {partialReturn.returned.length > 0 && (
+                    <p>
+                      {t('activity.partialReturn.returned', {
+                        items: partialReturn.returned.join(', '),
+                      })}
+                    </p>
+                  )}
+                  <p>
+                    {partialReturn.stillOut.length > 0
+                      ? t('activity.partialReturn.stillOut', {
+                          items: partialReturn.stillOut.join(', '),
+                        })
+                      : t('activity.partialReturn.nothingStillOut')}
+                  </p>
+                  {partialReturn.maintenance.length > 0 && (
+                    <p>
+                      {t('activity.partialReturn.maintenance', {
+                        units: partialReturn.maintenance.join(', '),
+                      })}
+                    </p>
+                  )}
+                  {partialReturn.email && (
+                    <p>{t(`activity.partialReturn.email.${partialReturn.email}`)}</p>
+                  )}
+                </>
+              ) : (
+                <p>
+                  {partialReturn.returnedAt
+                    ? t('activity.partialReturn.undone', {
+                        line: partialReturn.line,
+                        date: formatStoreDate(
+                          partialReturn.returnedAt,
+                          timezone,
+                          'COMPACT_DATETIME',
+                          formatLocale,
+                        ),
+                      })
+                    : partialReturn.line}
+                </p>
+              )}
+            </div>
           )}
 
           {/* Description/Reason */}

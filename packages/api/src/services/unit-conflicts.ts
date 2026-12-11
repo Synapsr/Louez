@@ -1,7 +1,8 @@
-import { and, eq, gt, inArray, isNull, lt, not, or, sql } from "drizzle-orm";
+import { and, eq, gt, gte, inArray, isNull, lt, not, or, sql } from "drizzle-orm";
 
 import {
-  buildReservationOverlapPredicate,
+  assignmentHoldEndSql,
+  buildAssignmentOverlapPredicate,
   customers,
   db,
   excludeTestReservations,
@@ -67,6 +68,33 @@ function getBlockingStatuses(
   return getBlockingReservationStatuses(pendingBlocksAvailability ?? true);
 }
 
+/**
+ * An assignment whose unit came back in a standing partial return: its hold
+ * ended before its reservation's (S7). The unit is in the store's hands from
+ * then, so a window after the return is no conflict whatever the turnover
+ * buffer, which keeps time between two rentals, not before a repair.
+ */
+const returnedBeforeEndSql = () => lt(assignmentHoldEndSql(), reservationAvailabilityEndSql());
+
+/** An assignment that holds its unit over a window, the buffer around it unless the unit came back. */
+function assignmentHoldsDuring(window: UnitConflictWindow, turnoverBufferMinutes: number) {
+  const holds = (minutes: number) =>
+    window.end
+      ? buildAssignmentOverlapPredicate({
+          start: window.start,
+          end: window.end,
+          turnoverBufferMinutes: minutes,
+        })
+      : gt(
+          assignmentHoldEndSql(),
+          new Date(window.start.getTime() - Math.max(0, minutes) * 60_000),
+        );
+  return or(
+    and(returnedBeforeEndSql(), holds(0)),
+    and(gte(assignmentHoldEndSql(), reservationAvailabilityEndSql()), holds(turnoverBufferMinutes)),
+  );
+}
+
 export async function getUnitConflicts(
   unitId: string,
   window: UnitConflictWindow,
@@ -97,24 +125,8 @@ export async function getUnitConflicts(
     inArray(reservations.status, blockingStatuses),
     // A test reservation holds no unit.
     excludeTestReservations(),
+    assignmentHoldsDuring(window, turnoverBufferMinutes),
   ];
-
-  if (window.end) {
-    conditions.push(
-      buildReservationOverlapPredicate({
-        start: window.start,
-        end: window.end,
-        turnoverBufferMinutes,
-      }),
-    );
-  } else {
-    conditions.push(
-      gt(
-        reservationAvailabilityEndSql(),
-        new Date(window.start.getTime() - Math.max(0, turnoverBufferMinutes) * 60_000),
-      ),
-    );
-  }
 
   const excludedReservationItemIds = [
     ...(options.excludeReservationItemId ? [options.excludeReservationItemId] : []),
@@ -295,6 +307,8 @@ export async function findConflictingAssignments(
           reservations.createdAt,
         ),
       startDate: reservations.startDate,
+      // Until its unit came back in a partial return, if it did (S7).
+      holdEnd: assignmentHoldEndSql(),
       endDate: reservationAvailabilityEndSql(),
     })
     .from(reservationItemUnits)
@@ -305,11 +319,13 @@ export async function findConflictingAssignments(
   return assignments.flatMap((assignment): ConflictingAssignment[] => {
     const { productUnitId } = assignment;
     if (!productUnitId) return [];
+    // A unit that came back is the store's from its return: no buffer after it.
+    const returned = assignment.holdEnd.getTime() < assignment.endDate.getTime();
     const overlaps = (window: UnitConflictWindow, margin: number) =>
-      assignment.endDate.getTime() > window.start.getTime() - margin &&
+      assignment.holdEnd.getTime() > window.start.getTime() - margin &&
       (window.end === null || assignment.startDate.getTime() < window.end.getTime() + margin);
     const unitWindows = windowsByUnitId.get(productUnitId) ?? [];
-    const matched = unitWindows.filter(({ window }) => overlaps(window, bufferMs));
+    const matched = unitWindows.filter(({ window }) => overlaps(window, returned ? 0 : bufferMs));
     if (matched.length === 0) return [];
     const withoutBuffer = matched.filter(({ window }) => overlaps(window, 0));
     return [

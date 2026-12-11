@@ -509,6 +509,26 @@ export async function hasReservationFee(reservationId: string): Promise<boolean>
   return Boolean(existing);
 }
 
+/** The reservation's fee rows, `res:` and `mkt:`, that count: not voided or reversed. */
+export async function readActiveReservationFeeRows(reservationId: string) {
+  return db
+    .select({
+      source: platformFees.source,
+      status: platformFees.status,
+      amountCents: platformFees.amountCents,
+    })
+    .from(platformFees)
+    .where(
+      and(
+        inArray(platformFees.dedupKey, [
+          reservationFeeKey(reservationId),
+          marketplaceFeeKey(reservationId),
+        ]),
+        inArray(platformFees.status, [...ACTIVE_FEE_STATUSES]),
+      ),
+    );
+}
+
 export interface StripeFeePlan {
   /** Total to set as the Stripe application fee (capped below the charge). */
   applicationFeeCents: number;

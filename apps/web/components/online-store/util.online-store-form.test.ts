@@ -31,6 +31,7 @@ const store: OnlineStoreEditorStore = {
   cgv: "<p>CGV</p>",
   legalNotice: null,
   includeCgvInContract: true,
+  allowSearchIndexing: true,
   settings: {
     reservationMode: "payment",
     advanceNoticeMinutes: 1440,
@@ -89,6 +90,7 @@ test("defaults read every section from the row", () => {
   assert.equal(baseline.contact.headerPhone, true);
   assert.equal(baseline.legal.footerNote, "SIRET 123");
   assert.equal(baseline.seo.shareImageUrl, "https://s3/s1/logo/share.jpg");
+  assert.equal(baseline.seo.allowSearchIndexing, true);
 });
 
 test("a store without theme or settings gets the storefront defaults", () => {
@@ -144,6 +146,33 @@ test("removing a Google token sends an explicit empty value", () => {
   value.seo.googleSiteVerification = "";
   const payload = buildOnlineStorePayload({ value, baseline });
   assert.equal(payload?.seo?.googleSiteVerification, "");
+});
+
+test("hiding the store from search engines sends that alone in the seo section", () => {
+  const value = clone(baseline);
+  value.seo.allowSearchIndexing = false;
+  assert.deepEqual(listDirtySections(value, baseline), ["seo"]);
+  const payload = buildOnlineStorePayload({ value, baseline });
+  assert.equal(payload?.seo?.allowSearchIndexing, false);
+  assert.equal(payload?.seo?.googleSiteVerification, undefined, "Google ownership stays as is");
+});
+
+test("a hidden store reads hidden, and showing it again sends true", () => {
+  const hidden = buildOnlineStoreDefaults({ ...store, allowSearchIndexing: false });
+  assert.equal(hidden.seo.allowSearchIndexing, false);
+  const value = clone(hidden);
+  value.seo.allowSearchIndexing = true;
+  assert.equal(
+    buildOnlineStorePayload({ value, baseline: hidden })?.seo?.allowSearchIndexing,
+    true,
+  );
+});
+
+test("another seo change leaves search indexing out of the payload", () => {
+  const value = clone(baseline);
+  value.seo.googleSiteVerification = "xyz";
+  const payload = buildOnlineStorePayload({ value, baseline });
+  assert.equal(payload?.seo?.allowSearchIndexing, undefined);
 });
 
 test("identity maps the form to the theme and drops the dark logo of a light store", () => {

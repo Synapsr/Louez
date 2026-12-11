@@ -88,6 +88,22 @@ describe("refunds", () => {
     ]);
   });
 
+  test("a Stripe refund still pending at Stripe is folded as Stripe counts it; a failed one is not", () => {
+    const [pending] = build([
+      charge("p1", { amount: "70.00" }),
+      stripeRefund("rf1", { refundOfPaymentId: "p1", status: "pending" }),
+    ]);
+    assert.deepEqual(
+      pending?.refunds.map((refund) => refund.stripeRefundId),
+      ["re_rf1"],
+    );
+    const [failed] = build([
+      charge("p1", { amount: "100.00" }),
+      stripeRefund("rf1", { refundOfPaymentId: "p1", status: "failed" }),
+    ]);
+    assert.deepEqual(failed?.refunds, []);
+  });
+
   test("a stored gross wins over the approximation", () => {
     const [payment] = build([
       charge("p1", { amount: "70.00", grossMinor: 12000 }),

@@ -11,16 +11,19 @@ import { useStorefrontUrl } from "@/hooks/use-storefront-url";
 
 import { LogoUploadField } from "../fields/logo-upload-field";
 import { PanelGroup } from "../panel/panel-group";
+import { PanelSwitchRow } from "../panel/panel-switch-row";
 import { onlineStoreFormOptions, onlineStoreSectionProps } from "../util.online-store-form";
 import type { OnlineStoreSectionProps } from "./online-store-section.types";
 
 const SEARCH_CONSOLE_URL = "https://search.google.com/search-console";
 
 /**
- * The share image and Search Console ownership. The owner adds the
- * storefront URL as a property in Search Console, picks the HTML tag method
- * and pastes the tag or its token here; the storefront then renders the
- * verification meta on every page. Those steps stay folded until asked for.
+ * The share image, Search Console ownership and whether search engines may
+ * index the storefront. For Search Console, the owner adds the storefront URL
+ * as a property, picks the HTML tag method and pastes the tag or its token
+ * here; the storefront then renders the verification meta on every page.
+ * Those steps stay folded until asked for. The switch hides the store from
+ * search engines and AI assistants, which also keeps it off the marketplace.
  */
 export const SeoSection = withForm({
   ...onlineStoreFormOptions,
@@ -127,6 +130,23 @@ export const SeoSection = withForm({
               </ol>
             </CollapsiblePanel>
           </Collapsible>
+        </PanelGroup>
+
+        <PanelGroup title={tOnline("searchIndexing.title")}>
+          <form.Field name="seo.allowSearchIndexing">
+            {(field) => (
+              <PanelSwitchRow
+                id="seo-hide-from-search-engines"
+                label={tOnline("searchIndexing.hideLabel")}
+                hint={store.canManageSettings ? undefined : tOnline("searchIndexing.ownerOnly")}
+                // The switch reads "hide": on when indexing is not allowed.
+                checked={!field.state.value}
+                onCheckedChange={(hidden) => field.handleChange(!hidden)}
+                disabled={!store.canManageSettings}
+              />
+            )}
+          </form.Field>
+          <p className="text-muted-foreground text-sm">{tOnline("searchIndexing.description")}</p>
         </PanelGroup>
       </>
     );

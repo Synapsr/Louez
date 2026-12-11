@@ -4,7 +4,7 @@ import { CreditCardSolidIcon } from "@louez/ui/icons";
 import { resolveStoreTimezone } from "@/lib/dashboard/util.store-day";
 import { formatStoreDateRange } from "@/lib/utils/store-date";
 import { useFormatLocale } from "@/hooks/use-format-locale";
-import { cn, formatCurrency } from "@louez/utils";
+import { cn, formatCurrency, isPaymentReceipt } from "@louez/utils";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -106,7 +106,11 @@ export function ReservationsCardView({
             (isMoneyCollectedInStatus(status) || paymentInfo.status !== "unpaid");
 
           const hasPendingOnlinePayment = reservation.payments.some(
-            (p) => p.method === "stripe" && p.status === "pending" && p.type === "rental",
+            (p) =>
+              p.method === "stripe" &&
+              p.status === "pending" &&
+              p.type === "rental" &&
+              isPaymentReceipt(p),
           );
           const hasActions = isPending || isConfirmed || isOngoing;
           const todayOperation = showTodayOperation

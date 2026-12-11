@@ -147,6 +147,7 @@ describe("a test reservation's outbox rows", () => {
       "reservation.modifiedEmail",
       "reservation.quoteEmail",
       "reservation.confirmationEmail",
+      "reservation.partialReturnEmail",
     ]) {
       assert.equal(isWithheldForTestReservation(type, { to: "owner@example.test" }), false, type);
     }

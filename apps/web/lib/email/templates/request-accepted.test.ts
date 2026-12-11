@@ -17,6 +17,7 @@ test('keeps Dutch for a Belgian reservation acceptance email', async () => {
     startDate: new Date('2026-09-08T12:00:00Z'),
     endDate: new Date('2026-09-09T18:30:00Z'),
     items: [{ name: 'Test product', quantity: 1, totalPrice: 41.77 }],
+    subtotal: 41.77,
     total: 41.77,
     deposit: 300,
     reservationUrl: 'https://example.com/reservation',

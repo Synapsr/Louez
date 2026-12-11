@@ -6,6 +6,7 @@ import type {
   DeliverySettings,
   PricingKind,
   PricingMode,
+  ProductDeliveryMode,
   ProductPromotion,
   ProductTaxSettings,
   Rate,
@@ -40,6 +41,7 @@ export interface Product {
   tulipInsurable?: boolean;
   quantity: number;
   stockKind: StockKind;
+  deliveryMode: ProductDeliveryMode;
   pricingKind: PricingKind;
   pricingMode: PricingMode | null;
   basePeriodMinutes?: number | null;

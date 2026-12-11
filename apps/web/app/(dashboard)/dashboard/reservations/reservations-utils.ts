@@ -1,8 +1,5 @@
 import { storeDayKey } from '@/lib/dashboard/util.store-day';
-import {
-  getRentalRemaining,
-  getReservationRentalAmount,
-} from '@/lib/reservations/util.rental-amount';
+import { getRentalRemaining, getReservationRentalAmount } from '@louez/utils';
 
 import type {
   PaymentStatusType,

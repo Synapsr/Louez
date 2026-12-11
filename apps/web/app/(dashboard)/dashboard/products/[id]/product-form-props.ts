@@ -14,7 +14,7 @@ import {
   reservations,
   variantDefinitions,
 } from "@louez/db";
-import { findMatchingVariant, getVariantAxisIdentity } from "@louez/utils";
+import { findMatchingVariant, getDeliveryAvailability, getVariantAxisIdentity } from "@louez/utils";
 
 import { isImageBackgroundRemovalEnabled } from "@/lib/ai/image/background-removal";
 import { isAiImageEnhanceEnabled } from "@/lib/ai/image/credits";
@@ -171,6 +171,7 @@ export async function loadProductFormProps(store: CurrentStore, id: string) {
     storeTaxSettings: store.settings?.tax,
     currency: store.settings?.currency ?? "EUR",
     storeTimezone: store.settings?.timezone,
+    storeDelivery: getDeliveryAvailability(store.settings?.delivery, store),
     availableAccessories,
     showAiContext,
     imageEnhanceEnabled: isAiImageEnhanceEnabled(),

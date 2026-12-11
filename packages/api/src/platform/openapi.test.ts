@@ -179,6 +179,7 @@ describe("OpenAPI document", () => {
         "DELETE /variants/values/{id}": "products_delete_variant_value",
         "GET /reservations": "reservations_list",
         "GET /reservations/{id}": "reservations_get",
+        "GET /reservations/{id}/preparation-sheet": "reservations_get_preparation_sheet",
         "GET /reservations/counters": "reservations_poll",
         "GET /reservations/calendar": "reservations_list_calendar_period",
         "GET /reservations/planning": "reservations_get_planning_timeline",
@@ -188,9 +189,20 @@ describe("OpenAPI document", () => {
         "POST /reservations/{id}/status": "reservations_update_status",
         "POST /reservations/{id}/cancel": "reservations_cancel",
         "PATCH /reservations/{id}/notes": "reservations_update_notes",
+        "POST /reservations/{id}/archive": "reservations_archive",
+        "POST /reservations/{id}/restore": "reservations_restore",
+        "GET /reservations/archive/years": "reservations_list_archive_years",
+        "POST /reservations/{id}/returns": "reservations_record_return",
+        "POST /reservations/{id}/returns/{returnId}/cancel": "reservations_cancel_return",
+        "GET /reservations/{id}/returns": "reservations_list_returns",
+        "GET /settings/customer-notifications": "settings_get_customer_notifications",
+        "PATCH /settings/customer-notifications/{eventType}":
+          "settings_update_customer_notification",
+        "POST /reservations/{id}/preparation": "reservations_set_prepared",
         "POST /reservations": "reservations_create",
         "POST /reservations/{reservationId}/payments": "record_payment",
         "POST /reservations/{reservationId}/deposit-returns": "record_deposit_return",
+        "GET /payments/deposit-returns/overdue": "payments_list_overdue_deposit_returns",
         "POST /payments/{paymentId}/refund-records": "record_refund",
         "POST /payments/{paymentId}/refunds": "refund_payment",
         "GET /payments/{paymentId}/refunds/{refundId}": "get_refund",
@@ -902,7 +914,9 @@ describe("the public reference", () => {
     "POST /handoffs/{id}/refresh",
     "POST /products/seasonal-pricings/{id}/duplicate",
     "POST /products/units/{unitId}/reinstate",
+    "POST /reservations/{id}/archive",
     "POST /reservations/{id}/cancel",
+    "POST /reservations/{id}/restore",
     "POST /team/invitations/{id}/cancel",
     "POST /variants/{id}/withdraw",
   ];
@@ -1089,7 +1103,9 @@ describe("the public reference", () => {
     );
     const key = { kind: "api_key" as const, storeId: "store_1", stores: null, scopes };
 
-    const refused = (await servedProcedures()).flatMap(({ path, meta, operation }) => {
+    type Served = Awaited<ReturnType<typeof servedProcedures>>[number];
+    type Refusal = { path: string; why: string; operation: Operation; meta?: Served["meta"] };
+    const refused = (await servedProcedures()).flatMap(({ path, meta, operation }): Refusal[] => {
       if (meta.actors && !meta.actors.includes("api_key"))
         return [{ path, why: "actors", operation }];
       if (!meta.scope) return [];
@@ -1554,7 +1570,7 @@ describe("the content types an operation takes", () => {
         path,
       );
     }
-    assert.equal(none, 13);
+    assert.equal(none, 15);
   });
 
   test("an operation with a file field reads a multipart form and JSON, and nothing else", async () => {

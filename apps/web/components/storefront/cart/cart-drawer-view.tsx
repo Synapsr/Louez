@@ -15,13 +15,21 @@ import type { CartSummary } from "@/contexts/cart-context";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { CartTotals } from "./cart-totals";
 
+/** Why the checkout button is disabled, as a `storefront.cart` key. */
+export type CartBlockedReasonKey =
+  | "checkoutBlocked"
+  | "checking"
+  | "resolveError"
+  | "deliveryConflict"
+  | "deliveryUnavailable";
+
 export interface CartDrawerViewProps {
   isOpen: boolean;
   setOpen: (open: boolean) => void;
   close: () => void;
   summary: CartSummary;
   isEmpty: boolean;
-  blockedReasonKey: "checkoutBlocked" | "checking" | "resolveError" | null;
+  blockedReasonKey: CartBlockedReasonKey | null;
   checkoutHref?: string;
   checkoutDisabled?: boolean;
   autoFocus?: boolean;

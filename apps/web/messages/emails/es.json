@@ -17,10 +17,20 @@
     "pickupAddress": "Dirección de recogida",
     "returnAddress": "Dirección de devolución",
     "pickupAndReturnAddress": "Dirección de recogida y devolución",
+    "deliveryAddress": "Dirección de entrega",
+    "collectionAddress": "Dirección de retirada",
+    "deliveryAndCollectionAddress": "Dirección de entrega y retirada",
     "subtotal": "Subtotal",
     "subtotalExclTax": "Subtotal sin IVA",
     "taxAmount": "IVA ({rate}%)",
+    "taxAmountNoRate": "IVA",
     "subtotalInclTax": "Subtotal con IVA",
+    "discount": "Descuento",
+    "deliveryFee": "Gastos de envío",
+    "totalExclTax": "Total sin IVA",
+    "includedExclTax": "de los cuales sin IVA",
+    "includedTax": "de los cuales IVA ({rate}%)",
+    "includedTaxNoRate": "de los cuales IVA",
     "deposit": "Depósito",
     "total": "Total",
     "totalToPay": "Total a pagar",
@@ -297,6 +307,19 @@
     "browseEquipment": "Ver nuestro catálogo",
     "thankYou": "Gracias por su comprensión."
   },
+  "partialReturn": {
+    "subject": "Devolución registrada: reserva #{number} — {storeName}",
+    "title": "Devolución registrada",
+    "body": "Hemos registrado la devolución de una parte del material de su reserva #{number}. Este es el estado actual.",
+    "returnedNowLabel": "Devuelto ahora",
+    "returnedAtLabel": "Devuelto el",
+    "stillOutLabel": "Todavía en alquiler",
+    "dueBackLabel": "A devolver antes del",
+    "nothingStillOut": "Ya se ha devuelto todo el material.",
+    "priceUnchanged": "El importe de su alquiler no cambia.",
+    "depositHeld": "Su fianza se mantiene hasta la devolución de todo el material.",
+    "contactForQuestions": "Si tiene alguna pregunta, no dude en contactarnos."
+  },
   "reservationCompleted": {
     "subject": "Reserva #{number} completada",
     "title": "¡Alquiler completado!",
@@ -417,5 +440,12 @@
       "title": "Su extracto de {month}",
       "body": "{bookings, plural, one {# reserva} other {# reservas}} gracias a usted. Adeudado: {due}. Ya pagado: {paid}. Pendiente de pago: {remaining}."
     }
+  },
+  "stripeAccountMigrated": {
+    "subject": "{storeName}: tus pagos llegan ahora a tu propia cuenta de Stripe",
+    "title": "Tus nuevos pagos llegan ahora a tu propia cuenta de Stripe.",
+    "firstPayout": "Stripe aplica un plazo al primer pago de una cuenta nueva, a menudo de 7 a 14 días según tu país y tu actividad; la fecha aparece en tu panel de Stripe.",
+    "payoutsPending": "Stripe aún debe validar tu cuenta bancaria para tus transferencias.",
+    "cta": "Ver mis ajustes de pago"
   }
 }

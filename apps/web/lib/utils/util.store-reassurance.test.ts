@@ -52,4 +52,17 @@ describe("getStoreReassurance", () => {
       "localPickup",
     ]);
   });
+
+  it("includes freeCancellation when structured cancellation policy is enabled", () => {
+    assert.deepEqual(
+      getStoreReassurance({
+        settings: {
+          reservationMode: "payment",
+          cancellationPolicy: { enabled: true, freeCancellationHours: 360 },
+        },
+        ...chargeable,
+      }),
+      ["instantConfirmation", "securePayment", "localPickup", "freeCancellation"],
+    );
+  });
 });

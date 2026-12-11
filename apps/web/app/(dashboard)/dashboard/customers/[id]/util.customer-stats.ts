@@ -1,10 +1,6 @@
-import { getRentalPaid } from "@louez/utils";
+import { getRentalPaid, getRentalRemaining, getReservationRentalAmount } from "@louez/utils";
 
 import { type PaymentLike, getDepositTotals } from "@/lib/reservations/util.payment-status";
-import {
-  getRentalRemaining,
-  getReservationRentalAmount,
-} from "@/lib/reservations/util.rental-amount";
 
 import type {
   CustomerHistoryReservation,

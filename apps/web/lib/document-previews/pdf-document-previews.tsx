@@ -67,14 +67,11 @@ const contractReservation = {
   depositAmount: previewReservation.deposit.toFixed(2),
   totalAmount: previewReservation.total.toFixed(2),
   deliveryFee: previewReservation.deliveryFee.toFixed(2),
-  subtotalExclTax: "965.00",
-  taxAmount: "193.00",
-  taxRate: "20.00",
-  outboundMethod: "address",
-  returnMethod: "pickup",
-  deliveryAddress: "Plage de Kerleven",
-  deliveryCity: "La Forêt-Fouesnant",
-  deliveryPostalCode: "29940",
+  subtotalExclTax: previewReservation.subtotalExclTax.toFixed(2),
+  taxAmount: previewReservation.taxAmount.toFixed(2),
+  taxRate: previewReservation.taxRate.toFixed(2),
+  taxDisplayMode: previewReservation.taxDisplayMode,
+  ...previewReservation.delivery,
   items: contractItems,
 };
 
@@ -175,6 +172,16 @@ const invoiceLines: InvoiceDocumentProps["lines"] = [
     taxAmount: "116.67",
     totalInclTax: "700.00",
   },
+  {
+    id: "delivery",
+    description: "Livraison",
+    quantity: "1",
+    unitPriceExclTax: "20.83",
+    totalExclTax: "20.83",
+    taxRate: "20.00",
+    taxAmount: "4.17",
+    totalInclTax: "25.00",
+  },
 ];
 
 const invoiceBase = (
@@ -188,9 +195,9 @@ const invoiceBase = (
   buyer: invoiceBuyer,
   lines: invoiceLines,
   vatBreakdown: [
-    { taxRate: "20.00", taxableAmount: "965.00", taxAmount: "193.00", exemptionReason: null },
+    { taxRate: "20.00", taxableAmount: "985.83", taxAmount: "197.17", exemptionReason: null },
   ],
-  totals: { totalExclTax: "965.00", totalTax: "193.00", totalInclTax: "1158.00" },
+  totals: { totalExclTax: "985.83", totalTax: "197.17", totalInclTax: "1183.00" },
   processingRule: "b2c",
 });
 
@@ -429,7 +436,7 @@ export const PDF_DOCUMENT_PREVIEWS: readonly PdfDocumentPreview[] = [
         payment: {
           method: "stripe",
           paidAt: new Date("2026-07-29T09:13:00.000Z"),
-          amount: "1158.00",
+          amount: previewReservation.total.toFixed(2),
         },
       }),
   }),
@@ -447,7 +454,7 @@ export const PDF_DOCUMENT_PREVIEWS: readonly PdfDocumentPreview[] = [
         payment: {
           method: "stripe",
           paidAt: new Date("2026-08-12T10:00:00.000Z"),
-          amount: "1158.00",
+          amount: previewReservation.total.toFixed(2),
         },
         precedingInvoice: { number: "F-2026-0031", issueDate: "2026-07-29" },
       }),

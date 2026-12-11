@@ -29,6 +29,12 @@ interface StripeRefundDialogProps {
   reservationId: string;
   reservationStatus: string;
   customerName: string;
+  /**
+   * The member may move the store to its own Stripe account (`manage_settings`), and the
+   * payment was taken on the store's active account: a refund blocked past its balance
+   * offers it.
+   */
+  canMoveStripeAccount: boolean;
   onClose: () => void;
 }
 
@@ -44,6 +50,7 @@ export const StripeRefundDialog = ({
   reservationId,
   reservationStatus,
   customerName,
+  canMoveStripeAccount,
   onClose,
 }: StripeRefundDialogProps) => {
   const t = useTranslations("dashboard.reservations.payment.stripeRefund");
@@ -65,6 +72,7 @@ export const StripeRefundDialog = ({
             reservationId={reservationId}
             reservationStatus={reservationStatus}
             customerName={customerName}
+            canMoveStripeAccount={canMoveStripeAccount}
             onClose={onClose}
           />
         ) : (

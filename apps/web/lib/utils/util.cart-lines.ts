@@ -1,5 +1,5 @@
 import type { ProductPromotion } from "@louez/types";
-import type { PricingKind, StockKind } from "@louez/types";
+import type { PricingKind, ProductDeliveryMode, StockKind } from "@louez/types";
 import type { SeasonalPricingConfig, StockQuantityLimit } from "@louez/utils";
 import type { StorefrontCartResolveInput, StorefrontCartResolveOutput } from "@louez/validations";
 
@@ -52,6 +52,11 @@ export interface CartLineIntent {
   maxQuantity: StockQuantityLimit;
   pricingKind: PricingKind;
   stockKind?: StockKind;
+  /**
+   * How the product is handed over, as the last resolution read it. A line
+   * stored before delivery modes has none until then: it follows the store.
+   */
+  deliveryMode?: ProductDeliveryMode;
   pricingTiers?: CartPricingTier[];
   basePeriodMinutes?: number | null;
   enforceStrictTiers?: boolean;
@@ -457,6 +462,7 @@ const applyResolvedLine = (
     maxQuantity: resolved.maxQuantity,
     pricingKind: resolved.pricingKind,
     stockKind: resolved.stockKind,
+    deliveryMode: resolved.deliveryMode,
     productPricingMode: resolved.productPricingMode,
     basePeriodMinutes: resolved.basePeriodMinutes,
     enforceStrictTiers: resolved.enforceStrictTiers,
@@ -489,6 +495,7 @@ const applyResolvedLine = (
 
 export interface DeriveCartItemsParams {
   timezone?: string;
+  durationRounding?: "exact" | "ceil_day";
   lines: CartLineIntent[];
   resolution: StorefrontCartResolveOutput | undefined;
   period: CartPeriod | null;
@@ -506,6 +513,7 @@ export const deriveCartItems = ({
   period,
   pricingMode,
   timezone,
+  durationRounding,
 }: DeriveCartItemsParams): CartItem[] => {
   const resolvedByLineId = new Map((resolution?.lines ?? []).map((line) => [line.lineId, line]));
   const effectivePeriod = period ?? getDefaultCartPeriod();
@@ -513,6 +521,7 @@ export const deriveCartItems = ({
   const items = lines.map(
     (line): CartItem => ({
       ...(timezone ? { timezone } : {}),
+      ...(durationRounding ? { durationRounding } : {}),
       ...applyResolvedLine(line, resolvedByLineId.get(line.lineId), lines),
       startDate: effectivePeriod.startDate,
       endDate: effectivePeriod.endDate,
@@ -546,6 +555,21 @@ export const summarizeCart = (
     displayableSavings: getDisplayableSavings(prices, maxDiscountPercent),
   };
 };
+
+/** A cart line's product, as the delivery policy reads it. */
+export interface CartDeliveryProduct {
+  id: string;
+  name: string;
+  deliveryMode?: ProductDeliveryMode;
+}
+
+/** The cart's products for `resolveCartDeliveryPolicy`: every line, required accessories included. */
+export const toCartDeliveryProducts = (items: readonly CartLineIntent[]): CartDeliveryProduct[] =>
+  items.map((item) => ({
+    id: item.productId,
+    name: item.productName,
+    deliveryMode: item.deliveryMode,
+  }));
 
 export const hasUnavailableCartLines = (items: CartItem[]): boolean =>
   items.some((item) => Boolean(item.unavailableReason));

@@ -9,7 +9,12 @@ import {
   setMinutes,
 } from "date-fns";
 import { toZonedTime, fromZonedTime, formatInTimeZone } from "date-fns-tz";
-import type { BusinessHours, ClosurePeriod, DaySchedule } from "@louez/types";
+import type {
+  BusinessHours,
+  ClosurePeriod,
+  DaySchedule,
+  SeasonalBusinessHours,
+} from "@louez/types";
 
 /**
  * Normalizes a DaySchedule from either legacy or current format,
@@ -87,8 +92,52 @@ export function isInClosurePeriod(
 }
 
 /**
+ * Format a Date to a local `YYYY-MM-DD` key in the store timezone.
+ */
+function toScheduleDateKey(date: Date, timezone?: string): string {
+  return timezone ? formatInTimeZone(date, timezone, "yyyy-MM-dd") : format(date, "yyyy-MM-dd");
+}
+
+/**
+ * Find the seasonal schedule whose inclusive `[startDate, endDate]` covers `date`.
+ * Returns `null` when no seasonal schedule matches.
+ */
+export function findActiveSeasonalSchedule(
+  businessHours: BusinessHours | undefined,
+  date: Date,
+  timezone?: string,
+): SeasonalBusinessHours | null {
+  const seasonalSchedules = businessHours?.seasonalSchedules;
+  if (!seasonalSchedules || seasonalSchedules.length === 0) {
+    return null;
+  }
+
+  const dateKey = toScheduleDateKey(date, timezone);
+  for (const season of seasonalSchedules) {
+    if (!season.startDate || !season.endDate) continue;
+    if (dateKey >= season.startDate && dateKey <= season.endDate) {
+      return season;
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Resolve the effective weekly schedule for `date`, honoring any active
+ * seasonal override and falling back to the default weekly schedule.
+ */
+export function resolveScheduleForDate(
+  businessHours: BusinessHours,
+  date: Date,
+  timezone?: string,
+): BusinessHours["schedule"] {
+  return findActiveSeasonalSchedule(businessHours, date, timezone)?.schedule ?? businessHours.schedule;
+}
+
+/**
  * Get the normalized schedule for a specific day.
- * Handles both legacy (single openTime/closeTime) and current (ranges[]) formats.
+ * Handles seasonal overrides and both legacy (single openTime/closeTime) and current (ranges[]) formats.
  */
 export function getDaySchedule(
   date: Date,
@@ -97,8 +146,9 @@ export function getDaySchedule(
 ): DaySchedule {
   const zonedDate = timezone ? toZonedTime(date, timezone) : date;
   const dayOfWeek = zonedDate.getDay() as 0 | 1 | 2 | 3 | 4 | 5 | 6;
+  const effectiveSchedule = resolveScheduleForDate(businessHours, date, timezone);
   return normalizeDaySchedule(
-    businessHours.schedule[dayOfWeek] as unknown as Record<string, unknown>,
+    effectiveSchedule[dayOfWeek] as unknown as Record<string, unknown>,
   );
 }
 

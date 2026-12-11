@@ -23,6 +23,7 @@ import { NotificationTemplateSheet } from "@/components/dashboard/notification-t
 import { InstallAppCard } from "@/components/dashboard/install-app-card";
 import { PushManageCard } from "@/components/dashboard/push-manage-card";
 import { SettingsRow, SettingsSection } from "@/components/dashboard/settings-section";
+import { useStoreCountry } from "@/contexts/store-context";
 import { orpc } from "@/lib/orpc/react";
 import { updateDiscordWebhook, updateOwnerPhone, testDiscordWebhook } from "./actions";
 import {
@@ -34,6 +35,9 @@ import {
   type CustomerNotificationEventType,
   type CustomerNotificationTemplate,
   type AdminReminderMode,
+  type CustomerTemplateNotificationEventType,
+  customerNotificationOffersSms,
+  customerNotificationOffersTemplate,
 } from "@louez/types";
 import type { EmailLocale } from "@/lib/email/i18n";
 import { cn } from "@louez/utils";
@@ -103,6 +107,7 @@ const CUSTOMER_NOTIFICATION_EVENTS: CustomerNotificationEvent[] = [
   { type: "customer_request_rejected", category: "reservation" },
   { type: "customer_reservation_confirmed", category: "reservation" },
   { type: "customer_reservation_cancelled", category: "reservation" },
+  { type: "customer_partial_return", category: "reservation" },
   { type: "customer_reminder_pickup", category: "reminder" },
   { type: "customer_reminder_return", category: "reminder" },
 ];
@@ -121,6 +126,7 @@ export const NotificationsForm = ({
 }: NotificationsFormProps) => {
   const t = useTranslations("dashboard.settings.notifications");
   const fieldId = useId();
+  const storeCountry = useStoreCountry();
   const queryClient = useQueryClient();
 
   const updateSinglePreferenceMutation = useMutation(
@@ -164,9 +170,8 @@ export const NotificationsForm = ({
   // Customer notification state
   const [customerSettings, setCustomerSettings] = useState(initialCustomerSettings);
   const [templateModalOpen, setTemplateModalOpen] = useState(false);
-  const [editingEventType, setEditingEventType] = useState<CustomerNotificationEventType | null>(
-    null,
-  );
+  const [editingEventType, setEditingEventType] =
+    useState<CustomerTemplateNotificationEventType | null>(null);
   const [editingTemplate, setEditingTemplate] = useState<CustomerNotificationTemplate | null>(null);
 
   // Reminder timing state
@@ -341,7 +346,7 @@ export const NotificationsForm = ({
     setDiscordWebhookUrl(savedWebhookUrl);
   };
 
-  const handleOpenTemplateModal = async (eventType: CustomerNotificationEventType) => {
+  const handleOpenTemplateModal = async (eventType: CustomerTemplateNotificationEventType) => {
     setEditingEventType(eventType);
     if (readOnly) {
       setEditingTemplate(customerSettings.templates[eventType] ?? null);
@@ -361,6 +366,12 @@ export const NotificationsForm = ({
       setTemplateModalOpen(true);
     }
   };
+
+  // The partial return's receipt is not customizable: its row offers no template.
+  const templateEditor = (eventType: CustomerNotificationEventType) =>
+    customerNotificationOffersTemplate(eventType)
+      ? () => void handleOpenTemplateModal(eventType)
+      : undefined;
 
   const handleSaveTemplate = async (template: CustomerNotificationTemplate) => {
     if (!editingEventType) return;
@@ -524,6 +535,7 @@ export const NotificationsForm = ({
                   placeholder={t("phone.placeholder")}
                   value={ownerPhone}
                   onChange={setOwnerPhone}
+                  defaultCountry={storeCountry}
                   className="min-w-0"
                 />
               }
@@ -849,21 +861,25 @@ export const NotificationsForm = ({
                 notes={customerChannelNotes}
                 trailingSpacer
               />
-              {customerReservationEvents.map((event) => (
-                <CustomerNotificationRow
-                  key={event.type}
-                  eventType={event.type}
-                  label={t(`customerEvents.${event.type}.label`)}
-                  description={t(`customerEvents.${event.type}.description`)}
-                  config={customerSettings[event.type]}
-                  onToggle={handleCustomerToggle}
-                  onEditTemplate={() => handleOpenTemplateModal(event.type)}
-                  editTemplateLabel={t("customerTemplates.title")}
-                  smsDisabled={smsLimitReached}
-                  smsTooltip={customerSmsReason}
-                  isPending={isTogglePending}
-                />
-              ))}
+              {customerReservationEvents.map((event) => {
+                // The partial return's receipt goes by e-mail only.
+                const offersSms = customerNotificationOffersSms(event.type);
+                return (
+                  <CustomerNotificationRow
+                    key={event.type}
+                    eventType={event.type}
+                    label={t(`customerEvents.${event.type}.label`)}
+                    description={t(`customerEvents.${event.type}.description`)}
+                    config={customerSettings[event.type]}
+                    onToggle={handleCustomerToggle}
+                    onEditTemplate={templateEditor(event.type)}
+                    editTemplateLabel={t("customerTemplates.title")}
+                    smsDisabled={!offersSms || smsLimitReached}
+                    smsTooltip={!offersSms ? t("customerEvents.emailOnly") : customerSmsReason}
+                    isPending={isTogglePending}
+                  />
+                );
+              })}
             </div>
           </SettingsSection>
 
@@ -919,7 +935,7 @@ export const NotificationsForm = ({
                     description={t(`customerEvents.${event.type}.description`)}
                     config={customerSettings[event.type]}
                     onToggle={handleCustomerToggle}
-                    onEditTemplate={() => handleOpenTemplateModal(event.type)}
+                    onEditTemplate={templateEditor(event.type)}
                     editTemplateLabel={t("customerTemplates.title")}
                     smsDisabled={smsLimitReached}
                     smsTooltip={customerSmsReason}
@@ -1251,7 +1267,8 @@ interface CustomerNotificationRowProps {
     channel: "email" | "sms",
     enabled: boolean,
   ) => void;
-  onEditTemplate: () => void;
+  /** Absent for a message the store cannot customize. */
+  onEditTemplate?: () => void;
   editTemplateLabel: string;
   smsDisabled?: boolean;
   smsTooltip?: string;
@@ -1297,16 +1314,18 @@ const CustomerNotificationRow = ({
           )}
         </ChannelCell>
         <div className="ml-auto flex sm:ml-zero sm:w-10 sm:justify-center">
-          <Button
-            data-demo-target={`${eventType}-template`}
-            variant="ghost"
-            size="icon"
-            onClick={onEditTemplate}
-            aria-label={`${editTemplateLabel} · ${label}`}
-            title={editTemplateLabel}
-          >
-            <Pencil className="h-4 w-4" aria-hidden="true" />
-          </Button>
+          {onEditTemplate && (
+            <Button
+              data-demo-target={`${eventType}-template`}
+              variant="ghost"
+              size="icon"
+              onClick={onEditTemplate}
+              aria-label={`${editTemplateLabel} · ${label}`}
+              title={editTemplateLabel}
+            >
+              <Pencil className="h-4 w-4" aria-hidden="true" />
+            </Button>
+          )}
         </div>
       </div>
     </div>

@@ -49,7 +49,7 @@ test("cart products, rolling dates, rental and deposit follow into both email fi
   );
   assert.equal(confirmation.subtotal, cart.summary.total);
   assert.equal(confirmation.deposit, cart.summary.deposit);
-  assert.equal(confirmation.total, cart.summary.total + cart.summary.deposit);
+  assert.equal(confirmation.total, cart.summary.total);
   assert.equal(Number(reminder.reservation.totalAmount), cart.summary.total);
   assert.equal(Number(reminder.reservation.depositAmount), cart.summary.deposit);
   assert.equal(

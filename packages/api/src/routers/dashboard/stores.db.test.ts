@@ -309,6 +309,7 @@ describe(
       assert.equal(row.email, "hello@brest-surf.test");
       assert.equal(row.phone, "+33298000000");
       assert.equal(row.onboardingCompleted, false, "offline until the user launches it");
+      assert.equal(row.allowSearchIndexing, true, "indexable unless the caller says otherwise");
       assert.match(
         row.referralCode ?? "",
         /^LOUEZ[A-HJ-NP-Z2-9]{7}$/,
@@ -872,6 +873,34 @@ describe(
         setupStoreId: created.id,
         status: "succeeded",
       });
+    });
+
+    test("a store created hidden from search engines says so in its preview, and the store step keeps it hidden", async () => {
+      await grant();
+      const hidden = { allowSearchIndexing: false };
+      const refused = await rejects(create(await agent(), hidden), "CONFIRMATION_REQUIRED");
+      const preview = refused.data.details?.preview as {
+        summary: string;
+        details: Record<string, unknown>;
+      };
+      assert.match(preview.summary, /hidden from search engines/);
+      assert.equal(preview.details.allowSearchIndexing, false);
+      const token = String(refused.data.details?.confirmationToken);
+      const created = await create(await agent({ "louez-confirmation": token }), hidden);
+
+      const searchIndexing = async () =>
+        (
+          await louezDb.db.query.stores.findFirst({
+            where: orm.eq(louezDb.stores.id, created.id),
+            columns: { allowSearchIndexing: true },
+          })
+        )?.allowSearchIndexing;
+      assert.equal(await searchIndexing(), false);
+
+      // The step takes no search indexing: what it is sent there is dropped.
+      const saved = await saveInfo(session(), { name: "Brest Surf", allowSearchIndexing: true });
+      assert.equal(saved.id, created.id);
+      assert.equal(await searchIndexing(), false);
     });
 
     test("the store step: no store to finish, a taken address, a store not theirs, an agent", async () => {

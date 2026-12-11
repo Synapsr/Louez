@@ -92,6 +92,8 @@ describe("the customer's payment session (database)", { skip: skipWithoutTestDat
   const expireAsked: string[] = [];
   /** The sessions read at Stripe, in order. */
   const retrieved: string[] = [];
+  /** The account each session read was read on. */
+  const retrievedOn: Array<string | undefined> = [];
   /**
    * What Stripe answers about a replaced session: by default it expires it. Else
    * the expire fails, and the retrieve answers that state, or fails too.
@@ -139,32 +141,37 @@ describe("the customer's payment session (database)", { skip: skipWithoutTestDat
       expired.push(id);
       return { id, status: "expired" };
     });
-    Reflect.set(getStripe().checkout.sessions, "retrieve", async (id: string) => {
-      retrieved.push(id);
-      const paid = paidAtStripe.get(id);
-      if (paid) {
+    Reflect.set(
+      getStripe().checkout.sessions,
+      "retrieve",
+      async (id: string, params?: { stripeAccount?: string }) => {
+        retrieved.push(id);
+        retrievedOn.push(params?.stripeAccount);
+        const paid = paidAtStripe.get(id);
+        if (paid) {
+          return {
+            id,
+            status: "complete",
+            payment_status: "paid",
+            payment_intent: `pi_${id}`,
+            customer: null,
+            amount_total: paid.amountMinor,
+            currency: "eur",
+            metadata: { reservationId: paid.reservationId },
+            url: null,
+            expires_at: 1_900_000_000,
+          };
+        }
+        if (replacedAtStripe === "unreachable") throw new Error("Stripe not reached");
         return {
           id,
-          status: "complete",
-          payment_status: "paid",
-          payment_intent: `pi_${id}`,
-          customer: null,
-          amount_total: paid.amountMinor,
-          currency: "eur",
-          metadata: { reservationId: paid.reservationId },
-          url: null,
+          status: replacedAtStripe,
+          payment_status: "unpaid",
+          url: `https://checkout.stripe.test/${id}`,
           expires_at: 1_900_000_000,
         };
-      }
-      if (replacedAtStripe === "unreachable") throw new Error("Stripe not reached");
-      return {
-        id,
-        status: replacedAtStripe,
-        payment_status: "unpaid",
-        url: `https://checkout.stripe.test/${id}`,
-        expires_at: 1_900_000_000,
-      };
-    });
+      },
+    );
     // The PaymentIntent of a session found paid, as its completion reads it.
     Reflect.set(getStripe().paymentIntents, "retrieve", async (id: string) => {
       if (paymentIntentUnreadable) throw new Error("Stripe not reached");
@@ -201,6 +208,7 @@ describe("the customer's payment session (database)", { skip: skipWithoutTestDat
     expired.length = 0;
     expireAsked.length = 0;
     retrieved.length = 0;
+    retrievedOn.length = 0;
     replacedAtStripe = "expirable";
     afterCreate = null;
     paidAtStripe.clear();
@@ -784,6 +792,90 @@ describe("the customer's payment session (database)", { skip: skipWithoutTestDat
       ]);
     });
 
+    test("a Stripe refund still pending is no payment on its way in: a new checkout leaves it, and it is completed once Stripe says so", async () => {
+      const writes = await import("./stripe-refund-writes");
+      const id = await createReservation("EUR", "30.00", "0.00");
+      const charge = await addPayment(id, "30.00", { stripeChargeId: "ch_refund_pending" });
+      /** Stripe's report of the charge: one refund of 10.00, as Stripe states it. */
+      const report = (status: string) =>
+        writes.recordChargeRefunds(louezDb.db, {
+          paymentId: charge,
+          reservationId: id,
+          chargeId: "ch_refund_pending",
+          currency: "EUR",
+          amountCapturedMinor: 3_000,
+          refunds: [
+            {
+              id: "re_refund_pending",
+              amount: 1_000,
+              created: 1_900_000_000,
+              status,
+              currency: "EUR",
+              failureReason: null,
+              operationId: null,
+            },
+          ],
+          source: "test",
+        });
+      const rows = async () =>
+        Object.fromEntries(
+          (
+            await louezDb.db
+              .select({
+                id: louezDb.payments.id,
+                amount: louezDb.payments.amount,
+                status: louezDb.payments.status,
+                refundId: louezDb.payments.stripeRefundId,
+                session: louezDb.payments.stripeCheckoutSessionId,
+              })
+              .from(louezDb.payments)
+              .where(eq(louezDb.payments.reservationId, id))
+          ).map((row) => [
+            row.id === charge ? "charge" : row.refundId ? "refund" : (row.session ?? row.id),
+            [row.amount, row.status],
+          ]),
+        );
+      const creditNotes = async () =>
+        (
+          await louezDb.db
+            .select({ payload: louezDb.apiEffects.payload })
+            .from(louezDb.apiEffects)
+            .where(
+              and(
+                eq(louezDb.apiEffects.type, "payment.refundCreditNote"),
+                eq(louezDb.apiEffects.reservationId, id),
+              ),
+            )
+        ).map(({ payload }) => payload.amount);
+
+      await report("pending");
+      assert.deepEqual(await rows(), {
+        charge: ["20.00", "completed"],
+        refund: ["10.00", "pending"],
+      });
+
+      // The 10.00 given back is owed again: the customer pays it.
+      const result = await start(id);
+      assert.ok(!("error" in result), JSON.stringify(result));
+      assert.deepEqual(asked(), [["eur", 1000]]);
+      assert.deepEqual(expireAsked, [], "nothing to replace");
+      assert.deepEqual(await rows(), {
+        charge: ["20.00", "completed"],
+        refund: ["10.00", "pending"],
+        cs_pay_1: ["10.00", "pending"],
+      });
+      assert.deepEqual(await creditNotes(), [], "none owed while Stripe holds it pending");
+
+      await report("succeeded");
+      await report("succeeded");
+      assert.deepEqual(await rows(), {
+        charge: ["20.00", "completed"],
+        refund: ["10.00", "completed"],
+        cs_pay_1: ["10.00", "pending"],
+      });
+      assert.deepEqual(await creditNotes(), ["10.00"], "one credit note, for the refund");
+    });
+
     test("in another currency: a card payment in dollars settles nothing of euros; yen are charged in yen", async () => {
       const euros = await createReservation("EUR", "30.00", "0.00");
       await addPayment(euros, "9.00", { currency: "USD" });
@@ -991,15 +1083,15 @@ describe("the customer's payment session (database)", { skip: skipWithoutTestDat
 
     // --- The checkout's resume, through its own entry point ---------------------
 
-    const resumeCheckout = (reservationId: string) =>
+    const resumeCheckout = (
+      reservationId: string,
+      account: { stripeAccountId: string | null; stripeChargesEnabled: boolean } = {
+        stripeAccountId: "acct_pay_session",
+        stripeChargesEnabled: true,
+      },
+    ) =>
       resumeModule.resumeCheckoutPayment({
-        store: {
-          id: STORE,
-          slug: SLUG,
-          stripeAccountId: "acct_pay_session",
-          stripeChargesEnabled: true,
-          settings: { currency: "USD" },
-        },
+        store: { id: STORE, slug: SLUG, ...account, settings: { currency: "USD" } },
         reservationId,
       });
 
@@ -1010,6 +1102,33 @@ describe("the customer's payment session (database)", { skip: skipWithoutTestDat
       const result = await resumeCheckout(id);
 
       assert.deepEqual(result, { ok: true, url: `https://checkout.stripe.test/${openSession}` });
+      assert.equal(sessions.length, 0);
+    });
+
+    test("resume: the open session is handed back on the account it was created on, after the store moved or while it is disconnected", async () => {
+      const storeAccounts = [
+        { stripeAccountId: "acct_pay_moved", stripeChargesEnabled: true },
+        { stripeAccountId: null, stripeChargesEnabled: false },
+      ];
+      for (const account of storeAccounts) {
+        const { id, openSession } = await openCheckout("30.00");
+        replacedAtStripe = "open";
+        retrievedOn.length = 0;
+
+        const result = await resumeCheckout(id, account);
+
+        assert.deepEqual(result, { ok: true, url: `https://checkout.stripe.test/${openSession}` });
+        assert.deepEqual(retrievedOn, ["acct_pay_session"], String(account.stripeAccountId));
+        assert.equal(sessions.length, 0);
+      }
+
+      // Its session over, a store that takes no payment now opens none.
+      const { id } = await openCheckout("30.00");
+      replacedAtStripe = "expired";
+      assert.deepEqual(
+        await resumeCheckout(id, { stripeAccountId: null, stripeChargesEnabled: false }),
+        { ok: false, error: "payment_unavailable" },
+      );
       assert.equal(sessions.length, 0);
     });
 

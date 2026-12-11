@@ -1,4 +1,10 @@
-import type { ReservationEffectRunner, ReservationGateReason, Transaction } from "@louez/db";
+import type {
+  Database,
+  DatabaseOnConnection,
+  ReservationEffectRunner,
+  ReservationGateReason,
+  Transaction,
+} from "@louez/db";
 import type { StoreSettings } from "@louez/types";
 
 import type { StripeConnectClient } from "../adapters/stripe-connect";
@@ -348,6 +354,24 @@ export interface StripeRefundChecked {
   };
 }
 
+/**
+ * The store's Stripe account as a refund reads it, read with a short timeout: whether the
+ * platform advances its negative balance (Express and Custom accounts, and any account
+ * whose losses the platform carries), and what its balance holds available in the charge's
+ * currency, in its minor units: negative when the account already owes Stripe, null when
+ * Stripe did not tell it.
+ */
+export interface StripeRefundBalance {
+  availableMinor: number | null;
+  platformAdvancesNegativeBalance: boolean;
+}
+
+/** A Stripe account's money in one currency (upper case): what a refund's balance is about. */
+export interface StripeRefundAccount {
+  accountId: string;
+  currency: string;
+}
+
 /** What a payment taken online could give back now, read without a lock (minor units). */
 export interface StripeRefundPreview {
   /** Upper case. */
@@ -362,6 +386,8 @@ export interface StripeRefundPreview {
   };
   /** Whether a refund of it gets a credit note: the store issues invoices and the payment has one. */
   creditNote: boolean;
+  /** The Stripe account the refund comes off: the one the payment was taken on. */
+  accountId: string;
 }
 
 /** A refund operation as its caller reads it. */
@@ -399,8 +425,36 @@ export interface StripeRefundsPort {
     { ok: false; refusal: StripeRefundRefusal } | { ok: true; charge: StripeRefundCharge }
   >;
   /**
+   * The store's Stripe account and its balance in the charge's currency, read before any
+   * lock: whether the platform advances its negative balance, and what it holds available
+   * (null when Stripe did not tell it). Throws when the account cannot be read.
+   */
+  readBalance: (
+    charge: Pick<StripeRefundCharge, "accountId" | "currency">,
+  ) => Promise<StripeRefundBalance>;
+  /**
+   * Runs `run` alone among the refunds of that account in that currency, across every
+   * instance (a named lock, held until `run` ends), after waiting a few seconds at most for
+   * the one before; `{ ran: false }`, without running it, when it stays taken. `run` gets
+   * the database on the connection that holds the lock: its reads and its transaction take
+   * no second connection from the pool, which locks held at once could otherwise empty.
+   */
+  aloneOnAccount: <T>(
+    account: StripeRefundAccount,
+    run: (lockedDb: DatabaseOnConnection) => Promise<T>,
+  ) => Promise<{ ran: true; value: T } | { ran: false }>;
+  /**
+   * What the refunds recorded on that account in that currency hold back that Stripe has
+   * not made yet, whichever payment they refund, in its minor units: the operations still
+   * open with no Stripe refund recorded.
+   */
+  accountInFlight: (
+    executor: Database | DatabaseOnConnection,
+    account: StripeRefundAccount,
+  ) => Promise<number>;
+  /**
    * The charge read at Stripe, then what it could give back now and the refusals any
-   * amount would get, read without a lock: nothing written. Throws when Stripe cannot
+   * amount would get, read without a lock: nothing written. Throws when the charge cannot
    * be read.
    */
   preview: (input: {
@@ -758,6 +812,12 @@ export type ApiEvent =
   /** A reservation's status or notes changed: its pages are revalidated. Its messages go to the outbox. */
   | { type: "reservation.statusChanged"; store: ApiEventStore; reservationId: string }
   | { type: "reservation.notesUpdated"; store: ApiEventStore; reservationId: string }
+  /** A reservation entered or left the archive: its page, the daily list and the archive. */
+  | { type: "reservation.archiveChanged"; store: ApiEventStore; reservationId: string }
+  /** Part of a reservation's items came back, or such a return was undone: its pages are revalidated. */
+  | { type: "reservation.returnsChanged"; store: ApiEventStore; reservationId: string }
+  /** Marked prepared, or the mark cleared by the team: its page and the home's departures. */
+  | { type: "reservation.preparationChanged"; store: ApiEventStore; reservationId: string }
   /** A reservation the store created (`reservations.create`): its pages, and the analytics event. */
   | {
       type: "reservation.created";

@@ -1,5 +1,5 @@
 import type { payments, paymentDisputes, platformFees } from "@louez/db";
-import { isStripeRefundRow, normalizeCurrency } from "@louez/utils";
+import { isStripeRefundRow, normalizeCurrency, refundRowCounts } from "@louez/utils";
 
 import type { PaymentKind } from "@/lib/billing-sync/fee-metadata";
 import { insuranceShare } from "@/lib/billing-sync/money";
@@ -114,14 +114,15 @@ const isRefundRow = (row: RefundLinkRow): boolean =>
 /**
  * A reservation's payments, and the refund rows folded onto each (README Q7): a row
  * linked by `refund_of_payment_id`, else a Stripe refund row by the charge id of the
- * only payment that carries it. A refund row that did not complete moved no money.
+ * only payment that carries it. A refund row that failed moved no money; one Stripe
+ * still states pending is counted, as Stripe counts it (`refundRowCounts`).
  * The gross backfill folds them too, to compare them with Stripe's charge.
  */
 export function foldRefundRows<Row extends RefundLinkRow>(
   rows: readonly Row[],
 ): { readonly originals: Row[]; readonly refundsOf: (original: Row) => Row[] } {
   const originals = rows.filter((row) => !isRefundRow(row));
-  const refundRows = rows.filter((row) => isRefundRow(row) && row.status === "completed");
+  const refundRows = rows.filter((row) => isRefundRow(row) && refundRowCounts(row));
   const originalsByCharge = new Map<string, number>();
   for (const row of originals) {
     if (row.stripeChargeId !== null)

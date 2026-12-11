@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { paymentRequestDelivery, paymentRequestTerms } from "./util.payment-request";
-import { getRentalRemaining, getReservationRentalAmount } from "./util.rental-amount";
+import { getRentalRemaining, getReservationRentalAmount } from "@louez/utils";
 
 const reservation = (currency: string | null = "EUR") => ({
   currency,

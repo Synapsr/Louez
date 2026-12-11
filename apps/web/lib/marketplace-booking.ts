@@ -5,18 +5,20 @@ import type {
   MarketplaceCheckoutAdapter,
   MarketplaceHoldAdapter,
 } from "@louez/api/services";
-import { db, markReservationIds, payments } from "@louez/db";
+import { db, isPaymentReceiptSql, markReservationIds, payments } from "@louez/db";
 
+import { describeWebhookError } from "@/app/api/webhooks/stripe/connect/webhook-error";
 import { env } from "@/env";
 import { runReservationEffects } from "@/lib/billing/reservation-effects";
 import { cancelTulipContractForReservation } from "@/lib/integrations/tulip/contracts";
 import { createReservation } from "@/lib/reservations/create-reservation";
 import { createReservationPaymentSessionForCustomer } from "@/lib/reservations/payment-session";
+import { checkoutSessionAccount } from "@/lib/reservations/checkout-session-account";
 import { getCheckoutSession } from "@/lib/stripe";
 import { getStripe } from "@/lib/stripe/client";
 import { MARKETPLACE_SALES_CHANNEL } from "@/lib/util.sales-channel";
 
-import { useLogger } from "./evlog";
+import { log, useLogger } from "./evlog";
 
 export const marketplaceHoldAdapter: MarketplaceHoldAdapter = {
   createReservation: async (input) => {
@@ -53,7 +55,12 @@ export const marketplaceHoldAdapter: MarketplaceHoldAdapter = {
     });
 
     if (!result.ok) {
-      return { success: false, error: result.error, errorParams: result.params };
+      return {
+        success: false,
+        error: result.error,
+        errorParams: result.params,
+        details: result.details,
+      };
     }
 
     return {
@@ -114,26 +121,45 @@ export const marketplaceCheckoutAdapter: MarketplaceCheckoutAdapter = {
 
 export const marketplaceCancellationAdapter: MarketplaceCancellationAdapter = {
   runReservationEffects,
-  releasePendingPayments: async ({ reservationId, stripeAccountId }) => {
+  releasePendingPayments: async ({ reservationId, storeStripeAccountId }) => {
     const pendingPayments = await db.query.payments.findMany({
       where: and(
         eq(payments.reservationId, reservationId),
         eq(payments.type, "rental"),
         eq(payments.method, "stripe"),
         eq(payments.status, "pending"),
+        // Money on its way in only: a refund still pending at Stripe is left as it is.
+        isPaymentReceiptSql(),
       ),
-      columns: { id: true, stripeCheckoutSessionId: true },
+      columns: { id: true, stripeCheckoutSessionId: true, stripeAccountId: true },
     });
 
     for (const payment of pendingPayments) {
-      if (stripeAccountId && payment.stripeCheckoutSessionId) {
+      const sessionId = payment.stripeCheckoutSessionId;
+      // On the account the session was created on, even one the store has left since.
+      const stripeAccountId = checkoutSessionAccount({
+        recordedAccountId: payment.stripeAccountId,
+        storeAccountId: storeStripeAccountId,
+      });
+      // A session not expired (already complete or expired, Stripe not reached, or
+      // no account to reach it on) is left for Stripe to expire: the payment is still
+      // cancelled below.
+      const notExpired = (details: Record<string, unknown>) =>
+        log.warn({
+          marketplaceBooking: {
+            event: "cancelled_session_not_expired",
+            reservationId,
+            sessionId,
+            stripeAccountId,
+            ...details,
+          },
+        });
+      if (sessionId && !stripeAccountId) notExpired({ reason: "no_account" });
+      else if (sessionId && stripeAccountId) {
         try {
-          await getStripe().checkout.sessions.expire(payment.stripeCheckoutSessionId, {
-            stripeAccount: stripeAccountId,
-          });
-        } catch {
-          // The session may already be complete or expired; the local state is
-          // still cancelled below.
+          await getStripe().checkout.sessions.expire(sessionId, { stripeAccount: stripeAccountId });
+        } catch (error) {
+          notExpired(describeWebhookError(error));
         }
       }
       await db.transaction(async (tx) => {

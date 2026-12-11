@@ -1,6 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 
 import type { Database } from "@louez/db";
+import type { DurationRoundingMode } from "@louez/types";
 import { promoCodes } from "@louez/db/schema";
 import type { PromoCodeSnapshot } from "@louez/types";
 import type { StorefrontPromoValidateOutput } from "@louez/validations";
@@ -183,6 +184,7 @@ export const validateStorefrontPromoCode = async (
     lines: PricingCatalogLineInput[];
     now?: Date;
     timezone?: string;
+    durationRounding?: DurationRoundingMode;
   },
 ): Promise<StorefrontPromoValidateOutput> => {
   const now = params.now ?? new Date();
@@ -190,6 +192,7 @@ export const validateStorefrontPromoCode = async (
     storeId: params.storeId,
     productIds: params.lines.map((line) => line.productId),
     timezone: params.timezone,
+    durationRounding: params.durationRounding,
   });
 
   let subtotal = 0;

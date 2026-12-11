@@ -58,6 +58,7 @@ const FILES = [
   "packages/api/src/routers/dashboard/products.ts",
   "packages/api/src/routers/dashboard/reservation-create.ts",
   "packages/api/src/routers/dashboard/reservation-follow-up.ts",
+  "packages/api/src/routers/dashboard/reservation-returns.ts",
   "packages/api/src/routers/dashboard/settings.ts",
   "packages/api/src/routers/dashboard/stores.ts",
   "packages/api/src/routers/dashboard/team.ts",
@@ -107,6 +108,14 @@ const DECLARED: Record<string, readonly string[]> = {
   "packages/api/src/routers/dashboard/reservation-follow-up.ts#dateChangeConfirmation": [
     "dateChangeConsequences(preview)",
   ],
+  // A return: a change always, a message when the receipt goes.
+  "packages/api/src/routers/dashboard/reservation-returns.ts#recordConfirmation": [
+    "recordConsequences(preview)",
+  ],
+  // A return undone: a change always, a stock override when a flag is sent.
+  "packages/api/src/routers/dashboard/reservation-returns.ts#cancelConfirmation": [
+    "cancelConsequences(preview)",
+  ],
   "packages/api/src/routers/dashboard/settings.ts#confirmChanges": ['["change"]'],
   "packages/api/src/routers/dashboard/settings.ts#upsertLegalProfileProcedure": ['["change"]'],
   "packages/api/src/routers/dashboard/stores.ts#completeOnboarding": ['["change"]'],
@@ -129,7 +138,9 @@ const RAISES: Record<string, number> = {
   "packages/api/src/services/launch.ts#goLive": 1,
   "packages/api/src/services/legal-profile.ts#upsertLegalProfile": 1,
   "packages/api/src/services/online-store.ts#updateStoreSlug": 1,
-  "packages/api/src/services/payment-records.ts#underReservationLock": 1,
+  // The outcome of a payment write's transaction (`underReservationLock`, and the refund
+  // of an online payment once its account's lock is released).
+  "packages/api/src/services/payment-records.ts#outcomeValue": 1,
   "packages/api/src/services/product-images.ts#startImageJob": 1,
   "packages/api/src/services/product-seasonal-pricing.ts#deleteSeasonalPricing": 1,
   "packages/api/src/services/product-units.ts#declareDowntime": 1,
@@ -144,6 +155,8 @@ const RAISES: Record<string, number> = {
   "packages/api/src/services/products.ts#deleteProduct": 1,
   "packages/api/src/services/reservation-create.ts#createStoreReservation": 1,
   "packages/api/src/services/reservation-dates.ts#changeReservationDates": 1,
+  "packages/api/src/services/reservation-returns.ts#recordReservationReturn": 1,
+  "packages/api/src/services/reservation-returns.ts#cancelReservationReturn": 1,
   "packages/api/src/services/reservation-status.ts#changeStoreReservationStatus": 1,
   "packages/api/src/services/settings.ts#writeUnderLock": 1,
   "packages/api/src/services/team.ts#cancelInvitation": 1,

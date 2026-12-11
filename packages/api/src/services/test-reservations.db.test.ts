@@ -198,21 +198,25 @@ describe("test reservations (database)", { skip: skipWithoutTestDatabase() }, ()
     const storeId = await store();
     const testRow = await reservation(storeId, await customer(storeId, true), { isTest: true });
     const realRow = await reservation(storeId, await customer(storeId, false), { isTest: false });
-    const event = (payload: Record<string, unknown>) => ({
+    const event = (
+      payload: Record<string, unknown>,
+      type: "assigned" | "returned" | "return_cancelled" = "assigned",
+    ) => ({
       id: nextId("evt"),
       storeId,
       productUnitId: null,
-      type: "assigned" as const,
+      type,
       payload,
     });
-    await louezDb.db
-      .insert(louezDb.productUnitEvents)
-      .values([
-        event({ reservationId: testRow.id, reservationItemId: testRow.itemId }),
-        event({ reservationItemId: testRow.itemId }),
-        event({ reservationId: realRow.id, reservationItemId: realRow.itemId }),
-        event({ reservationItemId: realRow.itemId }),
-      ]);
+    await louezDb.db.insert(louezDb.productUnitEvents).values([
+      event({ reservationId: testRow.id, reservationItemId: testRow.itemId }),
+      event({ reservationItemId: testRow.itemId }),
+      // A partial return of the rehearsal, and its undo.
+      event({ reservationId: testRow.id, reservationItemId: testRow.itemId }, "returned"),
+      event({ reservationId: testRow.id, reservationItemId: testRow.itemId }, "return_cancelled"),
+      event({ reservationId: realRow.id, reservationItemId: realRow.itemId }),
+      event({ reservationItemId: realRow.itemId }),
+    ]);
 
     await service.deleteTestReservation({
       storeId,

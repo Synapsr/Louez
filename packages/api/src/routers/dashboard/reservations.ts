@@ -42,18 +42,24 @@ import { resolveDepositAttempt } from "./deposit-attempts";
 import { getDashboardReservationEditContext, signReservationInStore } from "../../services";
 import { toORPCError } from "../../utils/orpc-error";
 import {
+  archive,
   cancel,
   get,
   getPlanningTimeline,
+  getPreparationSheet,
   list,
+  listArchiveYears,
   listCalendarPeriod,
   listOverdue,
   listUpcoming,
   poll,
+  restore,
+  setPrepared,
   update,
   updateNotes,
   updateStatus,
 } from "./reservation-follow-up";
+import { cancelReturn, listReturns, recordReturn } from "./reservation-returns";
 import { create } from "./reservation-create";
 
 function toDate(value: string | Date | undefined): Date | undefined {
@@ -428,8 +434,15 @@ const createDepositHold = requirePermission("write")
         });
       }
       const result = await fn(input.reservationId);
-      if ("error" in result && result.error) {
-        throw new ORPCError("BAD_REQUEST", { message: result.error as string });
+      if (result.error) {
+        // A hold refused on a card saved on an account the store left: the customer was
+        // asked to authorize the deposit again, which the refusal's data says.
+        throw new ORPCError("BAD_REQUEST", {
+          message: result.error,
+          data: result.depositAuthorizationRequest
+            ? { depositAuthorizationRequest: result.depositAuthorizationRequest }
+            : undefined,
+        });
       }
       return result;
     } catch (error) {
@@ -725,6 +738,7 @@ export const dashboardReservationsRouter = {
   // Follow-up (reservation-follow-up.ts): on every transport.
   list,
   get,
+  getPreparationSheet,
   poll,
   listCalendarPeriod,
   getPlanningTimeline,
@@ -734,6 +748,14 @@ export const dashboardReservationsRouter = {
   update,
   cancel,
   updateNotes,
+  archive,
+  restore,
+  listArchiveYears,
+  // Partial returns (reservation-returns.ts): on every transport.
+  recordReturn,
+  cancelReturn,
+  listReturns,
+  setPrepared,
   // The store's creation (reservation-create.ts): on every transport.
   create,
   getEditContext,

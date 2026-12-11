@@ -17,10 +17,20 @@
     "pickupAddress": "Abholadresse",
     "returnAddress": "Rückgabeadresse",
     "pickupAndReturnAddress": "Abhol- und Rückgabeadresse",
+    "deliveryAddress": "Lieferadresse",
+    "collectionAddress": "Rückholadresse",
+    "deliveryAndCollectionAddress": "Liefer- und Rückholadresse",
     "subtotal": "Zwischensumme",
     "subtotalExclTax": "Zwischensumme netto",
     "taxAmount": "MwSt ({rate}%)",
+    "taxAmountNoRate": "MwSt",
     "subtotalInclTax": "Zwischensumme brutto",
+    "discount": "Rabatt",
+    "deliveryFee": "Liefergebühr",
+    "totalExclTax": "Gesamt netto",
+    "includedExclTax": "davon netto",
+    "includedTax": "davon MwSt ({rate}%)",
+    "includedTaxNoRate": "davon MwSt",
     "deposit": "Kaution",
     "total": "Gesamt",
     "totalToPay": "Zu zahlender Betrag",
@@ -288,6 +298,19 @@
     "browseEquipment": "Katalog durchsuchen",
     "thankYou": "Vielen Dank für Ihr Verständnis."
   },
+  "partialReturn": {
+    "subject": "Rückgabe erfasst: Reservierung #{number} — {storeName}",
+    "title": "Rückgabe erfasst",
+    "body": "Wir haben die Rückgabe eines Teils der Ausrüstung Ihrer Reservierung #{number} erfasst. Hier der aktuelle Stand.",
+    "returnedNowLabel": "Soeben zurückgegeben",
+    "returnedAtLabel": "Zurückgegeben am",
+    "stillOutLabel": "Weiterhin gemietet",
+    "dueBackLabel": "Rückgabe bis",
+    "nothingStillOut": "Die gesamte Ausrüstung wurde nun zurückgegeben.",
+    "priceUnchanged": "Ihr Mietbetrag ändert sich nicht.",
+    "depositHeld": "Ihre Kaution bleibt bestehen, bis die gesamte Ausrüstung zurückgegeben ist.",
+    "contactForQuestions": "Bei Fragen können Sie uns gerne kontaktieren."
+  },
   "reservationCompleted": {
     "subject": "Reservierung #{number} abgeschlossen",
     "title": "Vermietung abgeschlossen!",
@@ -417,5 +440,12 @@
       "title": "Ihre Abrechnung für {month}",
       "body": "{bookings, plural, one {# Buchung} other {# Buchungen}} dank Ihnen. Fällig: {due}. Bereits bezahlt: {paid}. Noch zu zahlen: {remaining}."
     }
+  },
+  "stripeAccountMigrated": {
+    "subject": "{storeName}: Ihre Zahlungen gehen jetzt auf Ihr eigenes Stripe-Konto",
+    "title": "Ihre neuen Zahlungen gehen jetzt auf Ihr eigenes Stripe-Konto.",
+    "firstPayout": "Stripe hält die erste Auszahlung eines neuen Kontos eine Zeit lang zurück, oft 7 bis 14 Tage je nach Land und Tätigkeit; das Datum finden Sie in Ihrem Stripe-Dashboard.",
+    "payoutsPending": "Stripe muss Ihr Bankkonto für Ihre Auszahlungen noch bestätigen.",
+    "cta": "Meine Zahlungseinstellungen ansehen"
   }
 }

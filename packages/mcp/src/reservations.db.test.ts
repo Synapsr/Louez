@@ -54,6 +54,9 @@ describe("reservation tools (database)", { skip: skipWithoutTestDatabase() }, ()
   ) => Promise<Response>;
   let mcpCall: (authorization: string, name: string, args: object) => Promise<ToolResult>;
   let mcpTools: (authorization: string) => Promise<string[]>;
+  let mcpToolList: (
+    authorization: string,
+  ) => Promise<Awaited<ReturnType<Client["listTools"]>>["tools"]>;
 
   const ports = {
     planFeatures: async () => ({ apiAccess: true }),
@@ -138,14 +141,15 @@ describe("reservation tools (database)", { skip: skipWithoutTestDatabase() }, ()
         await mcp.close();
       }
     };
-    mcpTools = async (authorization) => {
+    mcpToolList = async (authorization) => {
       const mcp = await connect(authorization);
       try {
-        return (await mcp.listTools()).tools.map((tool) => tool.name);
+        return (await mcp.listTools()).tools;
       } finally {
         await mcp.close();
       }
     };
+    mcpTools = async (authorization) => (await mcpToolList(authorization)).map((tool) => tool.name);
 
     await louezDb.db.insert(louezDb.users).values({ id: OWNER, email: "owner@rt.test" });
     await louezDb.db
@@ -260,15 +264,23 @@ describe("reservation tools (database)", { skip: skipWithoutTestDatabase() }, ()
         entry.path === "dashboard.search.global",
     );
     assert.deepEqual(tools.map((entry) => entry.meta.mcp.name).sort(), [
+      "reservations_archive",
       "reservations_cancel",
+      "reservations_cancel_return",
       "reservations_create",
       "reservations_get",
       "reservations_get_planning_timeline",
+      "reservations_get_preparation_sheet",
       "reservations_list",
+      "reservations_list_archive_years",
       "reservations_list_calendar_period",
       "reservations_list_overdue",
+      "reservations_list_returns",
       "reservations_list_upcoming",
       "reservations_poll",
+      "reservations_record_return",
+      "reservations_restore",
+      "reservations_set_prepared",
       "reservations_update",
       "reservations_update_notes",
       "reservations_update_status",
@@ -679,6 +691,107 @@ describe("reservation tools (database)", { skip: skipWithoutTestDatabase() }, ()
     const missing = await openApi("GET", "/reservations/rt_missing", null, headers);
     assert.equal(missing.status, 404);
   });
+  test("the store turns preparation on, then an agent and a script mark a reservation prepared", async (t) => {
+    const authorization = await key({ ...readOnly, reservations: "write", settings: "write" });
+    t.after(async () => {
+      await louezDb.db
+        .update(louezDb.stores)
+        .set({ settings: null })
+        .where(orm.eq(louezDb.stores.id, STORE));
+    });
+    const id = await reservation("confirmed");
+
+    // Off by default: the rules say so, and a mark is refused.
+    const before = output(await mcpCall(authorization, "settings_get", {}));
+    assert.equal((before.reservationRules as Json).reservationPreparationEnabled, false);
+    const refused = await mcpCall(authorization, "reservations_set_prepared", {
+      id,
+      prepared: true,
+    });
+    assert.equal(toolError(refused)?.code, "RESERVATION_PREPARATION_DISABLED");
+
+    const turnedOn = output(
+      await mcpCall(authorization, "settings_update_reservation_rules", {
+        reservationPreparationEnabled: true,
+      }),
+    );
+    assert.equal((turnedOn.reservationRules as Json).reservationPreparationEnabled, true);
+
+    // An agent marks it, with the token reservations_get gave.
+    const got = output(await mcpCall(authorization, "reservations_get", { id }));
+    assert.equal(got.preparedAt, null);
+    assert.equal(got.preparedBy, null);
+    assert.equal(typeof got.preparationToken, "string");
+    const marked = output(
+      await mcpCall(authorization, "reservations_set_prepared", {
+        id,
+        prepared: true,
+        preparationToken: got.preparationToken,
+      }),
+    );
+    assert.equal(marked.prepared, true);
+    assert.equal(marked.changed, true);
+    assert.deepEqual(marked.preparedBy, { id: OWNER, name: null });
+    assert.equal(
+      (marked.links as Json).dashboard,
+      `${TEST_APP_URL}/dashboard/reservations/${id}?store=${STORE}`,
+    );
+    const read = output(await mcpCall(authorization, "reservations_get", { id }));
+    assert.equal(read.preparedAt, marked.preparedAt);
+
+    // A script reads the rules and clears the mark over REST.
+    const settings = await openApi("GET", "/settings", null, { authorization });
+    assert.equal(
+      ((await settings.json()) as { reservationRules: Json }).reservationRules
+        .reservationPreparationEnabled,
+      true,
+    );
+    const cleared = await openApi(
+      "POST",
+      `/reservations/${id}/preparation`,
+      { prepared: false },
+      { authorization },
+    );
+    assert.equal(cleared.status, 200, await cleared.clone().text());
+    const body = (await cleared.json()) as Json;
+    assert.equal(body.prepared, false);
+    assert.equal(body.preparedAt, null);
+    assert.equal(body.changed, true);
+
+    const history = await louezDb.db
+      .select({
+        type: louezDb.reservationActivity.activityType,
+        userId: louezDb.reservationActivity.userId,
+        metadata: louezDb.reservationActivity.metadata,
+      })
+      .from(louezDb.reservationActivity)
+      .where(orm.eq(louezDb.reservationActivity.reservationId, id));
+    // Both may fall in the same second: compared by their type.
+    assert.deepEqual(
+      history
+        .map((row) => [row.type, row.userId, row.metadata])
+        .sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
+      [
+        ["preparation_cleared", OWNER, { actor: "api", reason: "unmarked" }],
+        ["prepared", OWNER, { actor: "mcp" }],
+      ],
+    );
+
+    // Only a confirmed reservation is marked.
+    const pending = await reservation("pending");
+    const notPreparable = await openApi(
+      "POST",
+      `/reservations/${pending}/preparation`,
+      { prepared: true },
+      { authorization },
+    );
+    assert.equal(notPreparable.status, 409);
+    assert.equal(
+      ((await notPreparable.json()) as { data: { code: string } }).data.code,
+      "RESERVATION_NOT_PREPARABLE",
+    );
+  });
+
   test("a reservation tool's answer carries its links, on their own line too", async () => {
     const authorization = await key();
     const id = await reservation("pending");
@@ -697,6 +810,92 @@ describe("reservation tools (database)", { skip: skipWithoutTestDatabase() }, ()
     const redacted = JSON.stringify(output(await mcpCall(blind, "reservations_get", { id })));
     assert.ok(!redacted.includes(CUSTOMER), redacted.slice(0, 300));
     assert.ok(redacted.includes(dashboard));
+  });
+  test("reservations_get_preparation_sheet and GET /reservations/{id}/preparation-sheet: one answer, the same refusals", async () => {
+    const authorization = await key(readOnly);
+    const id = await reservation("confirmed");
+    // Two kayaks tracked unit by unit, one of them assigned.
+    const productId = "rt_sheet_product_001";
+    const unitId = "rt_sheet_unit_000001";
+    const lineId = "rt_sheet_line_000001";
+    await louezDb.db.insert(louezDb.products).values({
+      id: productId,
+      storeId: STORE,
+      name: "Sheet kayak",
+      price: "10.00",
+      pricingMode: "day",
+      quantity: 2,
+      trackUnits: true,
+    });
+    await louezDb.db
+      .insert(louezDb.productUnits)
+      .values({ id: unitId, productId, identifier: "K-01" });
+    await louezDb.db.insert(louezDb.reservationItems).values({
+      id: lineId,
+      reservationId: id,
+      productId,
+      quantity: 2,
+      unitPrice: "10.00",
+      depositPerUnit: "0.00",
+      totalPrice: "20.00",
+      productSnapshot: { name: "Sheet kayak", description: null, images: [] },
+    });
+    await louezDb.db
+      .insert(louezDb.reservationItemUnits)
+      .values({ reservationItemId: lineId, productUnitId: unitId, identifierSnapshot: "K-01" });
+
+    const got = await mcpCall(authorization, "reservations_get_preparation_sheet", { id });
+    const viaMcp = output(got);
+    const rest = await openApi("GET", `/reservations/${id}/preparation-sheet`, null, {
+      authorization,
+    });
+    assert.equal(rest.status, 200, await rest.clone().text());
+    assert.deepEqual(await rest.json(), viaMcp);
+
+    const sheetUrl = `${TEST_APP_URL}/dashboard/reservations/${id}/preparation-sheet?store=${STORE}`;
+    assert.deepEqual(viaMcp.links, { dashboard: sheetUrl });
+    const [text] = got.content as Array<{ type: string; text: string }>;
+    assert.ok(text.text.includes(`Links to give the user: dashboard ${sheetUrl}.`), text.text);
+    assert.equal((viaMcp.customer as Json).firstName, "Ada");
+    const [line] = viaMcp.lines as Array<{ units: { assigned: Json[]; missing: number } }>;
+    assert.deepEqual(
+      line?.units.assigned.map((unit) => [unit.productUnitId, unit.identifier]),
+      [[unitId, "K-01"]],
+    );
+    assert.equal(line?.units.missing, 1);
+
+    // A read: readOnlyHint, and the same call answers the same.
+    const [tool] = (await mcpToolList(authorization)).filter(
+      (candidate) => candidate.name === "reservations_get_preparation_sheet",
+    );
+    assert.equal(tool?.annotations?.readOnlyHint, true);
+    assert.equal(tool?.annotations?.idempotentHint, true);
+    assert.equal(tool?.annotations?.destructiveHint, false);
+
+    const missing = await openApi("GET", "/reservations/rt_missing/preparation-sheet", null, {
+      authorization,
+    });
+    assert.equal(missing.status, 404);
+    assert.equal(
+      ((await missing.json()) as { data?: { code?: string } }).data?.code,
+      "RESERVATION_NOT_FOUND",
+    );
+    assert.equal(
+      toolError(
+        await mcpCall(authorization, "reservations_get_preparation_sheet", { id: "rt_missing" }),
+      )?.code,
+      "RESERVATION_NOT_FOUND",
+    );
+
+    const outsider = await key({ ...readOnly, reservations: "none" });
+    const refused = await openApi("GET", `/reservations/${id}/preparation-sheet`, null, {
+      authorization: outsider,
+    });
+    assert.equal(refused.status, 403);
+    assert.equal(
+      toolError(await mcpCall(outsider, "reservations_get_preparation_sheet", { id }))?.code,
+      "PERMISSION_DENIED",
+    );
   });
   test("reservations_update and POST /reservations/{id}: one input, one answer, the same codes", async () => {
     const created = await apiKeys.createApiKey({
@@ -801,5 +1000,148 @@ describe("reservation tools (database)", { skip: skipWithoutTestDatabase() }, ()
       authorization: reader,
     });
     assert.equal(readerRest.status, 403);
+  });
+
+  test("an agent and an integration archive, list, read and restore a closed reservation, refused as the dashboard is", async () => {
+    const authorization = await key();
+    const headers = { authorization };
+    const closed = async (number: string, paid: string) => {
+      const id = `rt_res_${String(++counter).padStart(14, "0")}`;
+      // A fixture, so it may start in any status; 2031, away from the other tests' windows.
+      await louezDb.db.insert(louezDb.reservations).values({
+        id,
+        storeId: STORE,
+        customerId: CUSTOMER,
+        number,
+        status: "completed",
+        startDate: new Date("2031-03-01T09:00:00Z"),
+        endDate: new Date("2031-03-03T09:00:00Z"),
+        subtotalAmount: "20.00",
+        depositAmount: "0.00",
+        totalAmount: "20.00",
+      });
+      await louezDb.db.insert(louezDb.payments).values({
+        id: `rt_pay_${id.slice(-14)}`,
+        reservationId: id,
+        amount: paid,
+        type: "rental",
+        method: "cash",
+        status: "completed",
+      });
+      return id;
+    };
+    const viaMcp = await closed("2031-0101", "20.00");
+    const viaRest = await closed("2031-0102", "20.00");
+    const owing = await closed("2031-0103", "5.00");
+    const open = await reservation("confirmed");
+
+    // Archived over MCP: out of the daily list, in the archive, read by its id.
+    const archived = output(await mcpCall(authorization, "reservations_archive", { id: viaMcp }));
+    assert.equal(archived.changed, true);
+    assert.equal(archived.status, "completed");
+    assert.equal(typeof archived.archivedAt, "string");
+    assert.ok(String((archived.links as Json).dashboard).includes(viaMcp));
+    const again = output(await mcpCall(authorization, "reservations_archive", { id: viaMcp }));
+    assert.equal(again.changed, false);
+
+    const archive = output(
+      await mcpCall(authorization, "reservations_list", { archived: "only", year: 2031 }),
+    );
+    assert.deepEqual(
+      (archive.items as Json[]).map((item) => item.id),
+      [viaMcp],
+    );
+    const daily = output(
+      await mcpCall(authorization, "reservations_list", {
+        archived: "exclude",
+        status: "completed",
+      }),
+    );
+    assert.ok(!(daily.items as Json[]).some((item) => item.id === viaMcp));
+    const read = output(await mcpCall(authorization, "reservations_get", { id: viaMcp }));
+    assert.equal(read.archivedAt, archived.archivedAt);
+    assert.deepEqual(read.archiveBlockers, []);
+    assert.equal(read.rentalPaid, "20.00", "its money reads as it did");
+    const years = output(await mcpCall(authorization, "reservations_list_archive_years", {}));
+    assert.deepEqual(years.years, [2031]);
+
+    // The dashboard's guards, through MCP: an open status, money still owed.
+    const owed = toolError(await mcpCall(authorization, "reservations_archive", { id: owing })) as {
+      code?: string;
+      details?: { blockers?: string[] };
+    };
+    assert.equal(owed?.code, "RESERVATION_NOT_ARCHIVABLE");
+    assert.deepEqual(owed.details?.blockers, ["balance_due"]);
+    const notClosed = toolError(
+      await mcpCall(authorization, "reservations_archive", { id: open }),
+    ) as { code?: string; details?: { blockers?: string[] } };
+    assert.equal(notClosed?.code, "RESERVATION_NOT_ARCHIVABLE");
+    assert.deepEqual(notClosed.details?.blockers, ["open_status"]);
+
+    // The same over REST.
+    const restArchived = await openApi("POST", `/reservations/${viaRest}/archive`, null, headers);
+    assert.equal(restArchived.status, 200);
+    assert.equal(((await restArchived.json()) as Json).changed, true);
+    const restRefused = await openApi("POST", `/reservations/${owing}/archive`, null, headers);
+    assert.equal(restRefused.status, 409);
+    const restError = (await restRefused.json()) as {
+      data?: { code?: string; details?: { blockers?: string[] } };
+    };
+    assert.equal(restError.data?.code, "RESERVATION_NOT_ARCHIVABLE");
+    assert.deepEqual(restError.data?.details?.blockers, ["balance_due"]);
+
+    const restArchive = (await (
+      await openApi("GET", "/reservations?archived=only&year=2031", null, headers)
+    ).json()) as { items: Json[] };
+    assert.deepEqual(restArchive.items.map((item) => item.id).sort(), [viaMcp, viaRest].sort());
+    const restRead = (await (
+      await openApi("GET", `/reservations/${viaRest}`, null, headers)
+    ).json()) as Json;
+    assert.equal(typeof restRead.archivedAt, "string");
+    const restYears = (await (
+      await openApi("GET", "/reservations/archive/years", null, headers)
+    ).json()) as Json;
+    assert.deepEqual(restYears.years, [2031]);
+
+    const restored = await openApi("POST", `/reservations/${viaRest}/restore`, null, headers);
+    assert.equal(restored.status, 200);
+    const restoredBody = (await restored.json()) as Json;
+    assert.equal(restoredBody.archivedAt, null);
+    assert.equal(restoredBody.status, "completed");
+    const mcpRestored = output(
+      await mcpCall(authorization, "reservations_restore", { id: viaMcp }),
+    );
+    assert.equal(mcpRestored.archivedAt, null);
+
+    // A key that may only read reservations writes neither way.
+    const reader = await key(readOnly);
+    assert.ok(!(await mcpTools(reader)).includes("reservations_archive"));
+    const readerTool = await mcpCall(reader, "reservations_archive", { id: viaMcp });
+    assert.equal(toolError(readerTool)?.code, "PERMISSION_DENIED");
+    const readerRest = await openApi("POST", `/reservations/${viaMcp}/archive`, null, {
+      authorization: reader,
+    });
+    assert.equal(readerRest.status, 403);
+    const readerRestore = await openApi("POST", `/reservations/${viaMcp}/restore`, null, {
+      authorization: reader,
+    });
+    assert.equal(readerRestore.status, 403);
+
+    // A key that cannot read payments learns nothing of the money, and does not archive.
+    const owedRead = output(await mcpCall(authorization, "reservations_get", { id: owing }));
+    assert.deepEqual(owedRead.archiveBlockers, ["balance_due"]);
+    const blind = await key({ ...readOnly, reservations: "write", payments: "none" });
+    const blindTool = output(await mcpCall(blind, "reservations_get", { id: owing }));
+    assert.deepEqual(blindTool.archiveBlockers, []);
+    const blindRest = (await (
+      await openApi("GET", `/reservations/${owing}`, null, { authorization: blind })
+    ).json()) as Json;
+    assert.deepEqual(blindRest.archiveBlockers, []);
+    const blindArchive = await mcpCall(blind, "reservations_archive", { id: owing });
+    assert.equal(toolError(blindArchive)?.code, "PERMISSION_DENIED");
+    const blindRestArchive = await openApi("POST", `/reservations/${owing}/archive`, null, {
+      authorization: blind,
+    });
+    assert.equal(blindRestArchive.status, 403);
   });
 });

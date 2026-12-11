@@ -1,4 +1,5 @@
 import type { ComponentType } from "react";
+import { RotateCcw } from "lucide-react";
 
 import {
   DeliveryTruckIcon,
@@ -20,4 +21,5 @@ export const STORE_REASSURANCE_ICONS: Record<
   securePayment: SecurePaymentIcon,
   localPickup: LocalPickupIcon,
   localPickupOrDelivery: DeliveryTruckIcon,
+  freeCancellation: RotateCcw,
 };

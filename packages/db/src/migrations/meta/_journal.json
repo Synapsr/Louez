@@ -869,6 +869,69 @@
       "when": 1795619665348,
       "tag": "0118_partner_links",
       "breakpoints": true
+    },
+    {
+      "idx": 119,
+      "version": "5",
+      "when": 1796142654853,
+      "tag": "0119_store_search_indexing",
+      "breakpoints": true
+    },
+    {
+      "idx": 120,
+      "version": "5",
+      "when": 1796201327158,
+      "tag": "0120_user_must_change_password",
+      "breakpoints": true
+    },
+    {
+      "idx": 121,
+      "version": "5",
+      "when": 1796590413130,
+      "tag": "0121_product_delivery_mode",
+      "breakpoints": true
+    },
+    {
+      "idx": 122,
+      "version": "5",
+      "when": 1796745426912,
+      "tag": "0122_store_stripe_accounts",
+      "breakpoints": true
+    },
+    {
+      "idx": 123,
+      "version": "5",
+      "when": 1796762258014,
+      "tag": "0123_stripe_migration_banner",
+      "breakpoints": true
+    },
+    {
+      "idx": 124,
+      "version": "5",
+      "when": 1796811408379,
+      "tag": "0124_reservation_archive",
+      "breakpoints": true
+    },
+    {
+      "idx": 125,
+      "version": "5",
+      "when": 1796813388245,
+      "tag": "0125_partial_returns",
+      "breakpoints": true
+    },
+    {
+      "idx": 126,
+      "version": "5",
+      "when": 1796905091539,
+      "tag": "0126_reservation_preparation",
+      "breakpoints": true
+    },
+    {
+      "idx": 127,
+      "version": "5",
+      "when": 1796910495261,
+      "tag": "0127_deposit_return_deadline",
+      "breakpoints": true
     }
   ]
 }

@@ -27,7 +27,7 @@ import { ReservationStatusBadge } from "@/components/dashboard/reservation-statu
 import { resolveStoreTimezone } from "@/lib/dashboard/util.store-day";
 import { formatStoreDateRange } from "@/lib/utils/store-date";
 import { useFormatLocale } from "@/hooks/use-format-locale";
-import { formatCurrency } from "@louez/utils";
+import { formatCurrency, isPaymentReceipt } from "@louez/utils";
 import { ProductThumbs } from "@/components/dashboard/home/product-thumbs";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
@@ -204,7 +204,11 @@ export function ReservationsTableView({
                   !["cancelled", "rejected", "declined", "quote"].includes(status) &&
                   (isMoneyCollectedInStatus(status) || paymentInfo.status !== "unpaid");
                 const hasPendingOnlinePayment = reservation.payments.some(
-                  (p) => p.method === "stripe" && p.status === "pending" && p.type === "rental",
+                  (p) =>
+                    p.method === "stripe" &&
+                    p.status === "pending" &&
+                    p.type === "rental" &&
+                    isPaymentReceipt(p),
                 );
                 const isLoading = loadingAction?.startsWith(reservation.id);
                 const isPending = status === "pending";

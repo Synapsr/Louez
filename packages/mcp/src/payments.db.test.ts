@@ -10,6 +10,7 @@ import { createTestUrls, TEST_APP_URL } from "@louez/api/platform/test-urls";
 import {
   createTestDatabase,
   raceOnLockedRow,
+  raceOnOpenTransaction,
   skipWithoutTestDatabase,
   type TestDatabase,
 } from "@louez/db/testing";
@@ -848,6 +849,57 @@ describe("payment writes through MCP (database)", { skip: skipWithoutTestDatabas
     assert.deepEqual(await historyOf(id), [], "no history line");
   });
 
+  test("record_deposit_return takes the cash deposit back when a capture of the card hold was refunded through Stripe", async () => {
+    const authorization = await key();
+    const { id, number } = await reservation();
+    await payment(id, { type: "deposit", amount: "100.00" });
+    // A capture of CHF 100 refunded in full through Stripe: the webhook brought the
+    // capture down to zero and wrote the refund's own row, linked to it.
+    const [capture] = await louezDb.db
+      .insert(louezDb.payments)
+      .values({
+        reservationId: id,
+        type: "deposit_capture",
+        amount: "0.00",
+        method: "stripe",
+        status: "refunded",
+        currency: "CHF",
+        stripePaymentIntentId: "pi_capture_refunded",
+      })
+      .$returningId();
+    await louezDb.db.insert(louezDb.payments).values({
+      reservationId: id,
+      type: "deposit_return",
+      amount: "100.00",
+      method: "stripe",
+      status: "completed",
+      currency: "CHF",
+      stripeRefundId: "re_capture_refunded",
+      refundOfPaymentId: capture.id,
+    });
+
+    const args = { reservationId: id, amount: "100.00", method: "cash" };
+    const asked = approval(await mcpCall(authorization, "record_deposit_return", args));
+    assert.equal((asked.preview as { details: Json }).details.returnable, "100.00");
+    await approve(asked.id);
+    const done = await mcpCall(authorization, "record_deposit_return", {
+      ...args,
+      confirmationToken: asked.id,
+    });
+    assert.equal(answer(done).number, number);
+    assert.deepEqual(
+      recorded.map((entry) => [entry.type, entry.amount]),
+      [["deposit_return", "100.00"]],
+    );
+
+    // Nothing more is held: a further return is refused.
+    const refused = await mcpCall(authorization, "record_deposit_return", {
+      ...args,
+      amount: "0.01",
+    });
+    assert.equal(refusal(refused).code, "DEPOSIT_RETURN_EXCEEDS_BALANCE");
+  });
+
   test("delete_payment previews the row, binds its amount and status, and deletes it with the billing mark", async () => {
     const authorization = await key();
     const { id, number } = await reservation();
@@ -1065,6 +1117,66 @@ describe("payment writes through MCP (database)", { skip: skipWithoutTestDatabas
     assert.deepEqual(await paymentsOf(open.id), before);
     assert.deepEqual(await paymentsOf(cancelled.id), []);
     assert.deepEqual(await marks(), []);
+  });
+
+  test("an archived reservation records no payment by hand, even one approved before it was archived", async () => {
+    const authorization = await key();
+    const { id } = await reservation();
+    const deposit = { reservationId: id, type: "deposit", amount: "50.00", method: "cash" };
+    // Approved while the reservation was in use, carried out once it is archived.
+    const { id: token } = approval(await mcpCall(authorization, "record_payment", deposit));
+    await approve(token);
+    await louezDb.db
+      .update(louezDb.reservations)
+      .set({ status: "completed", archivedAt: new Date() })
+      .where(orm.eq(louezDb.reservations.id, id));
+    const previews = await approvalCount();
+
+    const archived = {
+      code: "RESERVATION_ARCHIVED",
+      message:
+        "Not recorded: this reservation is archived. Restore it first, then record the payment. Nothing was written.",
+      retryable: false,
+    };
+    for (const type of ["deposit", "rental", "damage", "adjustment"]) {
+      const amount = type === "adjustment" ? "-20.00" : "10.00";
+      const result = await mcpCall(authorization, "record_payment", { ...deposit, type, amount });
+      assert.deepEqual(refusal(result), archived, type);
+    }
+    assert.deepEqual(
+      refusal(
+        await mcpCall(authorization, "record_payment", { ...deposit, confirmationToken: token }),
+      ),
+      archived,
+    );
+    assert.equal(await approvalCount(), previews, "no approval was asked");
+    assert.deepEqual(recorded, []);
+    assert.deepEqual(await paymentsOf(id), []);
+  });
+
+  test("a payment approved before the archive and waiting on its lock is refused once it commits", async () => {
+    const authorization = await key();
+    const { id } = await reservation();
+    const deposit = { reservationId: id, type: "deposit", amount: "50.00", method: "cash" };
+    const { id: token } = approval(await mcpCall(authorization, "record_payment", deposit));
+    await approve(token);
+
+    const [result] = await raceOnOpenTransaction(
+      database,
+      async (holder) => {
+        // The archive's write, under the reservation's lock, not committed yet.
+        await holder.query("SELECT id FROM reservations WHERE id = ? FOR UPDATE", [id]);
+        await holder.query(
+          "UPDATE reservations SET reservation_status = 'completed', archived_at = NOW() WHERE id = ?",
+          [id],
+        );
+      },
+      [() => mcpCall(authorization, "record_payment", { ...deposit, confirmationToken: token })],
+    );
+    assert.ok(result);
+    assert.equal(refusal(result).code, "RESERVATION_ARCHIVED");
+    assert.deepEqual(recorded, []);
+    assert.deepEqual(await paymentsOf(id), []);
   });
 
   test("an amount has at most the decimals of the reservation's currency, and a three-decimal currency is refused, on MCP and REST, before anything is asked", async () => {
@@ -1695,5 +1807,85 @@ describe("payment writes through MCP (database)", { skip: skipWithoutTestDatabas
     });
     assert.equal(answer(done).amount, "15.00");
     assert.equal((await paymentsOf(id)).length, 1);
+  });
+
+  test("the overdue deposit returns read alike on MCP and REST, store by store, for a key that reads payments and reservations", async () => {
+    const setDeadline = (storeId: string, days: number | null) =>
+      louezDb.db
+        .update(louezDb.stores)
+        .set({ settings: { ...SETTINGS, depositReturnDeadlineDays: days } })
+        .where(orm.eq(louezDb.stores.id, storeId));
+    /** A rental returned ten days and a half ago. */
+    const returned = async (storeId: string) => {
+      const { id } = await reservation("confirmed", storeId);
+      await louezDb.db
+        .update(louezDb.reservations)
+        .set({ status: "completed", returnedAt: new Date(Date.now() - 10.5 * 86_400_000) })
+        .where(orm.eq(louezDb.reservations.id, id));
+      return id;
+    };
+    await setDeadline(STORE, 7);
+    await setDeadline(OTHER_STORE, 7);
+    try {
+      const own = await returned(STORE);
+      await payment(own, { type: "deposit", amount: "50.00" });
+      await payment(own, { type: "deposit_return", amount: "20.00" });
+      const elsewhere = await returned(OTHER_STORE);
+      await payment(elsewhere, { type: "deposit", amount: "50.00" });
+
+      const reader = await key({ ...WRITE, payments: "read" });
+      const tool = (await mcpTools(reader)).find(
+        (entry) => entry.name === "payments_list_overdue_deposit_returns",
+      );
+      assert.equal(tool?.annotations?.readOnlyHint, true);
+
+      const viaMcp = await mcpCall(reader, "payments_list_overdue_deposit_returns", {});
+      assert.notEqual(viaMcp.isError, true, textOf(viaMcp));
+      const facts = viaMcp.structuredContent as {
+        deadlineDays: number;
+        items: Array<{ reservation: Json; depositReturn: Json }>;
+        nextCursor: string | null;
+      };
+      assert.equal(facts.deadlineDays, 7);
+      assert.deepEqual(
+        facts.items.map((item) => item.reservation.id),
+        [own],
+      );
+      const [item] = facts.items;
+      assert.ok(item);
+      assert.equal(item.reservation.customerName, "Ada Lovelace");
+      assert.deepEqual((item.reservation.links as Json).dashboard, link(own));
+      assert.equal(item.depositReturn.status, "overdue");
+      assert.equal(item.depositReturn.collected, "50.00");
+      assert.equal(item.depositReturn.returned, "20.00");
+      assert.equal(item.depositReturn.remaining, "30.00");
+      assert.equal(item.depositReturn.currency, "CHF");
+      assert.equal(item.depositReturn.daysOverdue, 4);
+
+      const viaRest = await openApi("GET", "/payments/deposit-returns/overdue", null, {
+        authorization: reader,
+      });
+      assert.equal(viaRest.status, 200);
+      assert.deepEqual(await viaRest.json(), facts);
+
+      // Without payments, or without reservations, it is refused on both.
+      for (const permissions of [
+        { ...WRITE, payments: "none" as const },
+        { ...WRITE, reservations: "none" as const },
+      ]) {
+        const refused = await key(permissions);
+        assert.equal(
+          refusal(await mcpCall(refused, "payments_list_overdue_deposit_returns", {})).code,
+          "PERMISSION_DENIED",
+        );
+        const rest = await openApi("GET", "/payments/deposit-returns/overdue", null, {
+          authorization: refused,
+        });
+        assert.equal(rest.status, 403);
+      }
+    } finally {
+      await setDeadline(STORE, null);
+      await setDeadline(OTHER_STORE, null);
+    }
   });
 });

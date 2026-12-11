@@ -1,7 +1,14 @@
 "use client";
 
 import { createContext, useCallback, useContext, type ReactNode } from "react";
-import { hasPermission, type MemberRole, type Permission } from "@louez/utils";
+import type { DurationRoundingMode } from "@louez/types";
+import {
+  getDeliveryAvailability,
+  hasPermission,
+  type DeliveryAvailability,
+  type MemberRole,
+  type Permission,
+} from "@louez/utils";
 
 import { setStorefrontSlug } from "@/lib/orpc/client";
 import { isDiscountDisplayable } from "@/lib/utils/util.discount-visibility";
@@ -11,9 +18,12 @@ interface StoreContextValue {
   role?: MemberRole;
   storeId: string;
   currency: string;
+  /** ISO-2 country of the store (`settings.country`). */
+  country?: string;
   storeSlug: string;
   storeName: string;
   timezone?: string;
+  durationRounding?: DurationRoundingMode;
   maxDiscountPercent?: number | null;
   /**
    * Prefix of every storefront link on the current host, computed on the
@@ -24,21 +34,29 @@ interface StoreContextValue {
   basePath?: string;
   /** What every period picker validates against; absent outside the storefront. */
   periodRules?: RentalPeriodRules;
+  /** How the store hands rentals over (`getDeliveryAvailability`); absent outside the storefront. */
+  deliveryAvailability?: DeliveryAvailability;
 }
 
 const StoreContext = createContext<StoreContextValue | undefined>(undefined);
+
+/** Outside a storefront, nothing says the store delivers. */
+const NO_DELIVERY = getDeliveryAvailability(undefined, { latitude: null, longitude: null });
 
 interface StoreProviderProps {
   role?: MemberRole;
   children: ReactNode;
   storeId: string;
   currency: string;
+  country?: string;
   storeSlug: string;
   storeName: string;
   timezone?: string;
+  durationRounding?: DurationRoundingMode;
   maxDiscountPercent?: number | null;
   basePath?: string;
   periodRules?: RentalPeriodRules;
+  deliveryAvailability?: DeliveryAvailability;
 }
 
 export const StoreProvider = ({
@@ -46,12 +64,15 @@ export const StoreProvider = ({
   children,
   storeId,
   currency,
+  country,
   storeSlug,
   storeName,
   timezone,
+  durationRounding,
   maxDiscountPercent,
   basePath,
   periodRules,
+  deliveryAvailability,
 }: StoreProviderProps) => {
   // Set the store slug for the ORPC client synchronously during render,
   // so it's available before any child component makes API calls.
@@ -63,12 +84,15 @@ export const StoreProvider = ({
         role,
         storeId,
         currency,
+        country,
         storeSlug,
         storeName,
         timezone,
+        durationRounding,
         maxDiscountPercent,
         basePath,
         periodRules,
+        deliveryAvailability,
       }}
     >
       {children}
@@ -96,14 +120,38 @@ export const useStoreCurrency = (): string => {
   return context?.currency || "EUR";
 };
 
+/**
+ * The store's country, the default of its phone fields. Safe outside a
+ * provider, where it is undefined and callers keep their own default.
+ */
+export const useStoreCountry = (): string | undefined => {
+  const context = useContext(StoreContext);
+  return context?.country;
+};
+
 export const useStoreTimezone = (): string | undefined => {
   const context = useContext(StoreContext);
   return context?.timezone;
 };
 
+export const useStoreDurationRounding = (): DurationRoundingMode | undefined => {
+  const context = useContext(StoreContext);
+  return context?.durationRounding;
+};
+
 export const useStoreMaxDiscountPercent = (): number | null | undefined => {
   const context = useContext(StoreContext);
   return context?.maxDiscountPercent;
+};
+
+/**
+ * How the store hands rentals over (`getDeliveryAvailability`). Safe outside
+ * the storefront (dashboard tree, landing demos, tests), where nothing says
+ * the store delivers or lets its products set their own mode.
+ */
+export const useStoreDeliveryAvailability = (): DeliveryAvailability => {
+  const context = useContext(StoreContext);
+  return context?.deliveryAvailability ?? NO_DELIVERY;
 };
 
 /**

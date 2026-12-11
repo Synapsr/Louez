@@ -51,6 +51,7 @@ import { isElectronicInvoicingEnabled } from "@/lib/invoicing/feature";
 import { isCurrentUserPlatformAdmin } from "@/lib/platform-admin";
 import { getDemoDashboardContext } from "@/lib/demo/demo-dashboard";
 import { getCurrentStore, getUserStores } from "@/lib/store-context";
+import { redirectIfPasswordChangeRequired } from "@/lib/password-change";
 import { getCurrentPlanSlug } from "@/lib/stripe/subscriptions";
 import { REEENT_SIGNUP_ORIGIN } from "@/lib/utils/signup-origin";
 import { parseWhatsNewProgress } from "@/lib/whats-new.progress";
@@ -111,6 +112,7 @@ export default async function DashboardMainLayout({ children }: { children: Reac
   const session = await auth();
 
   if (!session?.user?.id) {
+    await redirectIfPasswordChangeRequired();
     redirect("/login");
   }
 
@@ -198,6 +200,7 @@ export default async function DashboardMainLayout({ children }: { children: Reac
           role={store.role}
           storeId={store.id}
           currency={settings.currency || "EUR"}
+          country={settings.country}
           storeSlug={store.slug}
           storeName={store.name}
           timezone={settings.timezone}

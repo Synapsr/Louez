@@ -1,4 +1,4 @@
-import { type DepositHoldRowLike, withLatestFailedHoldOnly } from "@louez/utils";
+import { type DepositHoldRowLike, isPaymentReceipt, withLatestFailedHoldOnly } from "@louez/utils";
 
 import {
   type PaymentLike,
@@ -42,7 +42,9 @@ export const isSettledCheckoutAttempt = (payment: PaymentHistoryRow): boolean =>
 export const paymentHistoryRows = <T extends PaymentHistoryRow>(payments: readonly T[]): T[] =>
   withLatestFailedHoldOnly(payments).filter(
     (payment) =>
-      !(payment.method === "stripe" && payment.status === "pending") &&
+      // A Stripe payment on its way in is not history yet; a refund still pending at
+      // Stripe is, as money given back.
+      !(payment.method === "stripe" && payment.status === "pending" && isPaymentReceipt(payment)) &&
       !isSettledCheckoutAttempt(payment),
   );
 

@@ -222,6 +222,8 @@
       "tooManyRequests": "Te veel pogingen. Wacht een minuut voordat u het opnieuw probeert.",
       "passwordTooLong": "Het wachtwoord mag niet langer zijn dan 128 tekens.",
       "invalidPassword": "Het huidige wachtwoord is onjuist.",
+      "passwordMustBeDifferent": "Kies een ander wachtwoord dan het tijdelijke.",
+      "passwordsDoNotMatch": "De twee wachtwoorden komen niet overeen.",
       "currentPasswordRequired": "Vul uw huidige wachtwoord in.",
       "passwordAlreadySet": "Dit account heeft al een wachtwoord.",
       "passwordNotSet": "Dit account heeft geen wachtwoord.",
@@ -266,6 +268,14 @@
     "hidePassword": "Wachtwoord verbergen",
     "passwordRules": {
       "minLength": "Minstens {count} tekens"
+    },
+    "passwordChange": {
+      "title": "Kies uw wachtwoord",
+      "description": "Uw account is aangemaakt met een tijdelijk wachtwoord. Vervang het door een eigen wachtwoord om verder te gaan. Uw andere apparaten worden uitgelogd.",
+      "signedInAs": "Ingelogd als {email}",
+      "currentPassword": "Tijdelijk wachtwoord",
+      "confirmPassword": "Bevestig het nieuwe wachtwoord",
+      "submit": "Opslaan en doorgaan"
     },
     "passkey": {
       "prompt": {
@@ -983,7 +993,7 @@
         },
         "seo": {
           "label": "Zoekmachines",
-          "description": "Deelafbeelding en Search Console"
+          "description": "Deelafbeelding, Search Console en zichtbaarheid"
         }
       },
       "identity": {
@@ -1079,6 +1089,12 @@
           "label": "Afbeelding",
           "fallback": "Zonder eigen afbeelding wordt de eerste foto van de header gebruikt.",
           "hint": "1200 × 630 px aanbevolen. JPG of PNG, max. 5 MB."
+        },
+        "searchIndexing": {
+          "title": "Zichtbaarheid in zoekmachines",
+          "hideLabel": "Winkel verbergen voor zoekmachines",
+          "description": "Vraagt zoekmachines en AI-assistenten je winkel niet te indexeren, schakelt de sitemap en llms.txt uit en houdt je winkel weg van de reeent-marketplace; staat hij daar al, dan wordt hij verwijderd. Iedereen met de link kan je winkel nog steeds openen.",
+          "ownerOnly": "Alleen de winkeleigenaar en Louez-beheerders kunnen deze instelling wijzigen."
         }
       },
       "sketch": {
@@ -1201,7 +1217,9 @@
         "noReturns": "Geen retours gepland vandaag",
         "noActivityTitle": "Rustige dag",
         "noActivityDescription": "Geen operaties gepland vandaag",
-        "overdue": "Te laat"
+        "overdue": "Te laat",
+        "prepared": "Voorbereid",
+        "notPrepared": "Niet voorbereid"
       },
       "pending": {
         "title": "Openstaande aanvragen",
@@ -1811,38 +1829,11 @@
         },
         "pricingTiers": {
           "enableTiers": "Langdurige kortingen",
-          "enableTiersDescription": "Bied automatische kortingen voor langere verhuur",
-          "tiersTitle": "Kortingsniveaus",
-          "addTier": "Niveau toevoegen",
-          "addFirstTier": "Eerste niveau toevoegen",
-          "noTiers": "Geen kortingsniveaus geconfigureerd",
           "fromDuration": "Vanaf",
           "discount": "Korting",
           "insteadOf": "in plaats van",
           "duplicateDurationError": "Elk niveau moet een andere minimale duur hebben",
-          "preview": "Prijsvoorbeeld",
-          "previewDescription": "Zo worden prijzen berekend voor verschillende duur",
           "previewTooltip": "Kortingen worden automatisch toegepast op basis van de huurduur",
-          "duration": "Duur",
-          "pricePerUnit": "Eenheidsprijs",
-          "total": "Totaal",
-          "savings": "Besparing",
-          "targetPrice": "Doelprijs",
-          "tierTotal": "Totale kosten",
-          "progressive": {
-            "label": "Progressieve prijsstelling",
-            "description": "Berekent automatisch een tussenprijs voor duurwaarden tussen je niveaus.",
-            "modal": {
-              "title": "Progressieve prijsstelling begrijpen",
-              "intro": "Wanneer een klant huurt voor een duur tussen twee van je niveaus — hoe wordt de prijs berekend?",
-              "withoutTitle": "Zonder — Vaste stappen",
-              "withoutText": "De klant moet een exacte duur uit je niveaus kiezen. Bij een tussenliggende duur betaalt hij de prijs van het eerstvolgende hogere niveau.",
-              "withoutExample": "Niveaus: 1 dag voor 50 €, 3 dagen voor 120 €. Huur 2 dagen → klant betaalt 120 € (niveau 3 dagen).",
-              "withTitle": "Met — Progressieve prijsstelling",
-              "withText": "De prijs wordt evenredig berekend tussen de twee dichtstbijzijnde niveaus. De klant betaalt een eerlijke prijs voor zijn exacte duur.",
-              "withExample": "Niveaus: 1 dag voor 50 €, 3 dagen voor 120 €. Huur 2 dagen → klant betaalt ~85 € (geïnterpoleerd)."
-            }
-          },
           "chart": {
             "strictLine": "Hele periodes",
             "progressiveLine": "Naar verhouding",
@@ -2180,7 +2171,32 @@
         "accessoryRequiredHint": "Wordt automatisch aan het winkelmandje van de klant toegevoegd.",
         "saveAsDraft": "Opslaan als concept",
         "simulationTitle": "Prijzen simuleren",
-        "simulationDescription": "Zie wat je klant betaalt afhankelijk van de huurduur en vergelijk beide berekeningswijzen."
+        "simulationDescription": "Zie wat je klant betaalt afhankelijk van de huurduur en vergelijk beide berekeningswijzen.",
+        "deliveryMode": {
+          "title": "Ophalen en bezorgen",
+          "description": "Hoe klanten dit product krijgen en terugbrengen. Eén reservering kan geen product dat alleen wordt opgehaald en een product dat alleen wordt bezorgd samen bevatten.",
+          "options": {
+            "inherit": {
+              "label": "Winkelinstelling",
+              "description": "Zoals je bezorginstellingen aangeven."
+            },
+            "pickupOnly": {
+              "label": "Alleen ophalen",
+              "description": "Opgehaald en teruggebracht in je winkel of op een ophaalpunt, nooit bezorgd."
+            },
+            "deliveryOnly": {
+              "label": "Bezorging verplicht",
+              "description": "Bezorgd op het adres van de klant en daar opgehaald, nooit in de winkel opgehaald."
+            },
+            "optional": {
+              "label": "Keuze van de klant",
+              "description": "Ophalen of bezorgen, zoals de klant wil."
+            }
+          },
+          "needsAddress": "Vereist het adres van je winkel op de kaart: bezorgingen worden vanaf daar berekend.",
+          "addressLink": "Adres invullen",
+          "unavailableWarning": "Klanten kunnen dit product niet reserveren: het moet worden bezorgd en je winkel kan niet bezorgen zolang het adres niet op de kaart staat. Vul het adres in of kies een andere modus."
+        }
       },
       "deleteConfirm": {
         "title": "Dit product verwijderen?",
@@ -2283,7 +2299,9 @@
             "reinstated": "Eenheid hersteld",
             "assigned": "Toegewezen aan een reservering",
             "unassigned": "Losgekoppeld van een reservering",
-            "updated": "Eenheid bijgewerkt"
+            "updated": "Eenheid bijgewerkt",
+            "returned": "Geretourneerd voor het einde van de verhuur",
+            "return_cancelled": "Retour geannuleerd"
           }
         },
         "customerFields": {
@@ -2490,7 +2508,9 @@
           "assigned": "Eenheid toegewezen",
           "unassigned": "Eenheid losgekoppeld",
           "updated": "Eenheid bijgewerkt",
-          "assignment": "Toegewezen aan reservering {number}"
+          "assignment": "Toegewezen aan reservering {number}",
+          "returned": "Geretourneerd voor het einde van de verhuur",
+          "return_cancelled": "Retour geannuleerd"
         }
       },
       "toasts": {
@@ -2575,7 +2595,30 @@
           "confirm": "Verzoek sluiten",
           "closed": "Verzoek gesloten. U kunt een nieuwe autorisatie aanmaken.",
           "recorded": "Louez heeft de autorisatie bij Stripe gevonden en geregistreerd."
+        },
+        "authorizationLink": {
+          "emailed": "De kaart kon niet worden geblokkeerd op het Stripe-account waarop ze was opgeslagen: de klant heeft per e-mail een link ontvangen om de borg opnieuw te autoriseren.",
+          "title": "Vraag de klant de borg te autoriseren",
+          "description": "De kaart kon niet worden geblokkeerd op het Stripe-account waarop ze was opgeslagen en er is geen e-mail verstuurd. Stuur deze link naar de klant zodat die de borg opnieuw kan autoriseren. De link is 7 dagen geldig.",
+          "copied": "Gekopieerd"
         }
+      },
+      "depositReturn": {
+        "title": "Teruggave van de borg",
+        "status": {
+          "due": "Uiterlijk {date}",
+          "overdue": "{days, plural, one {# dag te laat} other {# dagen te laat}}",
+          "settled": "Afgehandeld"
+        },
+        "dueOn": "Terug te geven uiterlijk {date}, {days, plural, one {# dag} other {# dagen}} na de inlevering op {returnedAt}.",
+        "rows": {
+          "heldOnCard": "Reservering op de kaart (niet geïnd)",
+          "collected": "Geïnd",
+          "retained": "Ingehouden voor schade",
+          "returned": "Al teruggegeven",
+          "remaining": "Nog terug te geven"
+        },
+        "hint": "Louez betaalt nooit uit zichzelf terug: geef de borg terug en registreer de teruggave daarna onder Betalingen."
       },
       "subtotal": "Subtotaal",
       "source": "Bron",
@@ -2651,7 +2694,13 @@
       "subtotalRental": "Subtotaal verhuur",
       "subtotalExclTax": "Subtotaal excl. BTW",
       "taxLine": "BTW ({rate}%)",
+      "taxLineNoRate": "BTW",
       "subtotalInclTax": "Subtotaal incl. BTW",
+      "totalExclTax": "Totaal excl. BTW",
+      "totalInclTax": "Totaal incl. BTW",
+      "includedExclTax": "waarvan excl. BTW",
+      "includedTax": "waarvan BTW ({rate}%)",
+      "includedTaxNoRate": "waarvan BTW",
       "totalDeposit": "Totale borg",
       "totalAmount": "Totaal",
       "productName": "Product",
@@ -2715,8 +2764,37 @@
         "downloadContract": "Contract downloaden",
         "viewContract": "Contract bekijken",
         "copyLink": "Klantlink kopiëren",
-        "viewAsCustomer": "Bekijken als klant",
-        "print": "Afdrukken"
+        "viewAsCustomer": "Bekijken als klant"
+      },
+      "preparationSheet": {
+        "open": "Voorbereidingsblad",
+        "title": "Voorbereidingsblad",
+        "metaTitle": "Voorbereidingsblad #{number}",
+        "reservation": "Reservering #{number}",
+        "print": "Afdrukken",
+        "back": "Terug naar de reservering",
+        "outbound": "Uitgifte",
+        "return": "Retour",
+        "atStore": "In de winkel",
+        "delivered": "Bezorgd bij de klant",
+        "collected": "Opgehaald bij de klant",
+        "customer": "Klant",
+        "items": "Voor te bereiden artikelen",
+        "quantity": "× {count}",
+        "units": "Eenheden",
+        "unitsToAssign": "{count, plural, one {# eenheid toe te wijzen} other {# eenheden toe te wijzen}}",
+        "deletedUnit": "{identifier} (verwijderd uit de voorraad)",
+        "accessories": "Accessoires",
+        "requiredAccessory": "verplicht, {perUnit} per eenheid, {booked, plural, one {# geboekt} other {# geboekt}}",
+        "optionalAccessory": "{booked, plural, one {# geboekt} other {# geboekt}}",
+        "unit": "Eenheid {position}",
+        "toComplete": "nog in te vullen",
+        "missingAccessories": "Verplichte accessoires ontbreken",
+        "missingAccessory": "{accessory} voor {products}: {booked, plural, one {# geboekt} other {# geboekt}} van {required} vereist",
+        "notes": "Notities",
+        "internalNotes": "Teamnotities",
+        "customerNotes": "Notitie van de klant",
+        "preparedBy": "Voorbereid door"
       },
       "edit": {
         "button": "Bewerken",
@@ -2962,6 +3040,7 @@
         "deliveryHasError": "Corrigeer de fout in het bezorgadres",
         "returnAddressRequired": "Voer een geldig retouradres in",
         "deliveryIncludedBanner": "Bezorging is inbegrepen in de prijs",
+        "pickupRequiredBanner": "Alleen ophalen: {products}. De reservering wordt op een locatie opgehaald en teruggebracht.",
         "deliveryRequiredBanner": "Bezorging is verplicht",
         "deliveryIncludedNote": "Bezorgkosten zijn inbegrepen zonder extra kosten",
         "deliveryRequiredNote": "Bezorgkosten worden berekend op basis van de afstand",
@@ -3038,6 +3117,7 @@
         },
         "addItemError": "Voeg minimaal één product of aangepast artikel toe",
         "sendAsQuote": "Verstuur als offerte",
+        "quoteStockHint": "Het materiaal blijft beschikbaar tot de offerte is geaccepteerd. De beschikbaarheid wordt bij acceptatie opnieuw gecontroleerd.",
         "quoteSent": "Offerte naar de klant verzonden",
         "overbooking": {
           "title": "Onvoldoende capaciteit",
@@ -3052,7 +3132,10 @@
           "bufferTitle": "Omlooptijdbuffer te kort",
           "bufferDescription": "Deze regels passen in je voorraad, maar niet met de omlooptijdbuffer die je tussen twee verhuringen aanhoudt. Je kunt de reservering toch bevestigen met minder tijd tussen de verhuringen; deze keuze wordt zichtbaar in de tijdlijn.",
           "bufferShortfall": "Gevraagd: {requested} · Vrij met buffer: {available}",
-          "confirmPastBuffer": "Toch bevestigen"
+          "confirmPastBuffer": "Toch bevestigen",
+          "undoReturnDescription": "De voorraad die deze retour vrijmaakte, is inmiddels geboekt. Je kunt de retour toch annuleren en de artikelen boven de beschikbare voorraad bezetten: deze keuze is zichtbaar in de geschiedenis.",
+          "undoReturnBufferDescription": "De artikelen passen weer in je voorraad, maar niet met de tijd die je tussen twee verhuren aanhoudt. Je kunt de retour toch annuleren met minder tijd tussen verhuren: deze keuze is zichtbaar in de geschiedenis.",
+          "undoReturnAnyway": "Retour toch annuleren"
         },
         "addUnavailable": {
           "title": "Product niet beschikbaar",
@@ -3108,6 +3191,17 @@
         "overbooked": "Overboekt",
         "turnoverBufferOverridden": "Buffer ingekort",
         "contract_signed": "Contract ondertekend",
+        "archived": "Reservering gearchiveerd",
+        "restored": "Reservering hersteld",
+        "prepared": "Gemarkeerd als voorbereid",
+        "preparation_cleared": "Niet meer voorbereid",
+        "preparationClearedReasons": {
+          "unmarked": "Markering verwijderd",
+          "items_changed": "Artikelen gewijzigd",
+          "units_changed": "Eenheden gewijzigd",
+          "dates_changed": "Datums gewijzigd",
+          "details_changed": "Verplichte gegevens gewijzigd"
+        },
         "inspection_departure_started": "Ophaalverslag gestart",
         "inspection_departure_completed": "Ophaalverslag voltooid",
         "inspection_return_started": "Terugbrengverslag gestart",
@@ -3149,7 +3243,59 @@
         "approvedBy": "Goedgekeurd door",
         "refundIssued": "Terugbetaling uitgegeven bij Stripe",
         "stripeRefundCount": "Stripe telt {amount} aan terugbetalingen op deze betaling",
-        "stripeRefundCountFull": "Stripe telt deze betaling als volledig terugbetaald"
+        "stripeRefundCountFull": "Stripe telt deze betaling als volledig terugbetaald",
+        "partial_return": "Gedeeltelijke retour",
+        "partial_return_cancelled": "Gedeeltelijke retour geannuleerd",
+        "partialReturn": {
+          "returned": "Terug: {items}",
+          "stillOut": "Nog uit: {items}",
+          "nothingStillOut": "Er is niets meer uit",
+          "maintenance": "In onderhoud: {units}",
+          "undone": "{line}, geretourneerd op {date}",
+          "email": {
+            "queued": "Bewijs per e-mail naar de klant gestuurd",
+            "not_requested": "Klant niet op de hoogte gebracht",
+            "turned_off": "E-mail uitgeschakeld in de meldingsinstellingen",
+            "no_email": "De klant heeft geen e-mailadres",
+            "email_not_configured": "E-mail verzenden is niet ingesteld"
+          }
+        }
+      },
+      "archive": {
+        "open": "Gearchiveerde reserveringen",
+        "title": "Archief",
+        "description": "Afgesloten reserveringen die uit de dagelijkse lijst en de planning zijn gehaald. Hun bedragen, betalingen en documenten blijven ongewijzigd.",
+        "back": "Terug naar reserveringen",
+        "searchPlaceholder": "Zoeken op nummer of klant",
+        "clearSearch": "Zoekopdracht wissen",
+        "yearLabel": "Huurjaar",
+        "allYears": "Alle jaren",
+        "statusColumn": "Status",
+        "archivedOn": "Gearchiveerd op",
+        "archivedOnDate": "Gearchiveerd op {date}",
+        "paid": "Betaald {amount}",
+        "empty": {
+          "title": "Geen gearchiveerde reserveringen",
+          "description": "Archiveer een voltooide, geannuleerde, afgewezen of geweigerde reservering vanaf de pagina ervan om de dagelijkse lijst overzichtelijk te houden.",
+          "filteredTitle": "Geen gearchiveerde reservering gevonden",
+          "filteredDescription": "Probeer een andere zoekopdracht of een ander jaar.",
+          "pastLastPage": "Er staat niets meer op deze pagina.",
+          "firstPage": "Terug naar de eerste pagina"
+        },
+        "action": "Archiveren",
+        "dialog": {
+          "title": "Deze reservering archiveren?",
+          "description": "Haalt deze afgesloten reservering uit de dagelijkse lijst en de planning. De status, bedragen, betalingen en documenten blijven zoals ze zijn, en u kunt haar op elk moment herstellen.",
+          "blockedTitle": "Ze kan nog niet worden gearchiveerd"
+        },
+        "archived": "Reservering gearchiveerd",
+        "restored": "Reservering hersteld",
+        "restore": "Herstellen",
+        "banner": {
+          "title": "Gearchiveerd op {date}",
+          "description": "Deze reservering staat niet meer in de dagelijkse lijst en de planning. De status, bedragen, betalingen, het saldo en de documenten blijven ongewijzigd.",
+          "openArchive": "Archief openen"
+        }
       },
       "unitAssignment": {
         "title": "Eenheid toewijzing",
@@ -3185,6 +3331,8 @@
         "warningPaymentDescription": "Er moet nog {remaining} worden betaald voor de huur. De klant zou normaal moeten betalen voor afhaling.",
         "warningDepositTitle": "Borg niet geïnd",
         "warningDepositDescription": "De borg van {amount} is nog niet geïnd. Zorg ervoor dat u deze int voor overdracht.",
+        "warningPreparationTitle": "Niet gemarkeerd als voorbereid",
+        "warningPreparationDescription": "Nog niemand heeft deze reservering als voorbereid gemarkeerd. U kunt haar toch meegeven, bijvoorbeeld als ze aan de balie wordt voorbereid.",
         "acknowledgePickupWarnings": "Ik begrijp het en wil ondanks deze waarschuwingen doorgaan",
         "contractUnsigned": "Contract niet ondertekend",
         "warningContractTitle": "Contract niet ondertekend",
@@ -3206,6 +3354,16 @@
         "skipInspectionReturn": "Overslaan en retour bevestigen",
         "alreadyCollected": "Al geïnd",
         "pointsBeforePickup": "{count, plural, one {# punt vóór het ophalen} other {# punten vóór het ophalen}}"
+      },
+      "preparation": {
+        "prepared": "Voorbereid",
+        "notPrepared": "Nog niet voorbereid",
+        "preparedOn": "Op {date}",
+        "preparedByOn": "Door {name}, {date}",
+        "mark": "Markeer als voorbereid",
+        "unmark": "Markering verwijderen",
+        "marked": "Reservering gemarkeerd als voorbereid",
+        "unmarked": "Voorbereidingsmarkering verwijderd"
       },
       "activityBy": "door",
       "activitySystem": "Automatische actie",
@@ -3364,11 +3522,24 @@
             "alreadyRefunded": "Al terugbetaald",
             "inFlight": "Wordt terugbetaald",
             "remainingAfter": "Nog terug te betalen na deze terugbetaling",
+            "stripeBalance": "Beschikbaar Stripe-saldo",
             "balance": "Het bedrag verlaat uw Stripe-saldo. Platformkosten die op dit deel zijn ingehouden, krijgt u terug.",
             "noMessage": "Er wordt geen bericht naar de klant gestuurd.",
             "final": "Een terugbetaling kan niet ongedaan worden gemaakt.",
             "creditNote": "Er wordt een creditnota uitgegeven."
           },
+          "balanceWarning": {
+            "standard": "Deze terugbetaling is hoger dan uw beschikbare Stripe-saldo ({available}). Stripe schrijft {shortfall} af van uw bankrekening.",
+            "standardNegative": "Uw beschikbare Stripe-saldo is al negatief ({available}). Door deze terugbetaling loopt het negatieve saldo op tot {deficit}, dat Stripe van uw bankrekening afschrijft.",
+            "confirm": "Ik bevestig deze terugbetaling ondanks de afschrijving door Stripe van mijn bankrekening."
+          },
+          "balanceBlock": {
+            "title": "Stripe-saldo ontoereikend",
+            "description": "Uw beschikbare Stripe-saldo ({available}) dekt deze terugbetaling ({amount}) niet. Met uw type Stripe-account kan het platform het verschil niet voorschieten.",
+            "accountMigration": "Uw eigen Stripe-account heft deze grens alleen op voor uw nieuwe betalingen. Deze betaling blijft op uw huidige account: de terugbetaling ervan gaat nog steeds van het saldo van dat account af.",
+            "refundAvailable": "Nu {available} terugbetalen"
+          },
+          "balanceWithheld": "Dit Stripe-account wordt ook gebruikt door andere winkels die u niet beheert, dus het saldo wordt hier niet getoond. Een terugbetaling die het niet dekt, wordt geweigerd en er wordt niets terugbetaald.",
           "confirm": "{amount} terugbetalen",
           "confirmNoAmount": "Terugbetalen",
           "toast": {
@@ -3391,16 +3562,19 @@
           },
           "errors": {
             "exceedsRefundable": "Op deze betaling kan nog hoogstens {amount} worden terugbetaald.",
+            "exceedsWithheldBalance": "Het Stripe-saldo van dit account, gedeeld met andere winkels, dekt deze terugbetaling ({amount}) niet. Met dit type Stripe-account kan het platform het verschil niet voorschieten: er is niets terugbetaald.",
             "currencyNotSupported": "Betalingen in {currency} kunnen niet via Louez worden terugbetaald.",
             "disputed": "Deze betaling heeft een open geschil: ze kan worden terugbetaald zodra het geschil is afgerond.",
             "notSettled": "Stripe heeft deze betaling nog niet verwerkt: tot dan is er niets terug te betalen.",
             "notRefundable": "Deze betaling kan niet online worden terugbetaald.",
             "chargeShared": "Deze Stripe-betaling wordt gedeeld met een andere reservering: betaal ze terug via het Stripe-dashboard.",
             "noStripeAccount": "De winkel heeft geen Stripe-account om vanaf terug te betalen.",
+            "archived": "Deze reservering is gearchiveerd: herstel haar eerst en betaal de betaling daarna terug.",
             "amountInvalid": "Voer een bedrag boven nul in, met niet meer decimalen dan de valuta toestaat.",
             "takenByHand": "Deze betaling is handmatig ontvangen: registreer in plaats daarvan de terugbetaling die u hebt gedaan.",
             "notFound": "Deze betaling bestaat niet meer. Laad de pagina opnieuw.",
             "stripeUnavailable": "Stripe antwoordde niet: er is niets terugbetaald. Probeer het zo opnieuw.",
+            "balanceUnavailable": "Stripe gaf uw saldo niet door: er is niets terugbetaald. Probeer het zo opnieuw.",
             "notInStripe": "Stripe heeft nog geen betaling voor deze regel.",
             "inProgress": "Deze terugbetaling wordt nog verstuurd. Wacht even en verstuur ze dan opnieuw: ze wordt niet twee keer uitgevoerd.",
             "outcomeUnknown": "Louez kon niet bevestigen of deze terugbetaling is gelukt. Controleer de betalingsgeschiedenis voordat u opnieuw terugbetaalt.",
@@ -3602,7 +3776,41 @@
       },
       "billedAs": "{duration} gefactureerd als {billed}",
       "sourcePhone": "Telefonisch",
-      "emailNotProvided": "E-mail niet opgegeven"
+      "emailNotProvided": "E-mail niet opgegeven",
+      "partialReturn": {
+        "action": "Gedeeltelijke retour",
+        "title": "Gedeeltelijke retour",
+        "description": "Selecteer wat nu terugkomt. De rest blijft uit tot {date}.",
+        "stillOut": "{outstanding} van {quantity} nog uit",
+        "unitsLabel": "Eenheden",
+        "withoutUnitLabel": "Zonder toegewezen eenheid",
+        "quantityLabel": "Aantal",
+        "quantityAria": "Geretourneerd aantal: {product}",
+        "damaged": "Beschadigd: in onderhoud zetten",
+        "priceUnchanged": "De huurprijs en de borg veranderen niet. Markeer de reservering als geretourneerd zodra alles terug is.",
+        "notifyCustomer": "De klant per e-mail op de hoogte brengen",
+        "notifyHelp": "De klant ontvangt wat terug is, wat nog uit is en wanneer het terug moet zijn.",
+        "notifyTurnedOff": "Deze e-mail is uitgeschakeld in je instellingen.",
+        "notifySettingsLink": "Meldingsinstellingen",
+        "notifyNoEmail": "De klant heeft geen e-mailadres.",
+        "submit": "Retour registreren",
+        "selectedCount": "{count, plural, =0 {Niets geselecteerd} one {# artikel geselecteerd} other {# artikelen geselecteerd}}",
+        "success": "Gedeeltelijke retour geregistreerd",
+        "emailQueued": "De klant ontvangt het bewijs per e-mail.",
+        "emailNotSent": "Er is geen e-mail naar de klant gestuurd.",
+        "returnedCount": "{returned} van {quantity} terug",
+        "returnsTitle": "Retouren",
+        "returnedOn": "{quantity} geretourneerd op {date}",
+        "cancelledOn": "Geannuleerd op {date}",
+        "maintenance": "Onderhoud",
+        "cancelReturn": "Retour annuleren",
+        "cancelTitle": "Deze retour annuleren?",
+        "cancelDescription": "{quantity} × {product} wordt weer door deze verhuur bezet tot {date}. De klant wordt niet op de hoogte gebracht.",
+        "cancelConfirm": "Retour annuleren",
+        "keepReturn": "Behouden",
+        "cancelSuccess": "Retour geannuleerd",
+        "maintenanceConflicts": "Al geboekt: wijs {numbers} een andere eenheid toe, de teruggebrachte is nu in onderhoud."
+      }
     },
     "customers": {
       "title": "Klanten",
@@ -4635,6 +4843,16 @@
         "modePaymentDescription": "Klanten betalen direct",
         "pendingBlocksAvailability": "Beschikbaarheid blokkeren tijdens openstaande aanvraag",
         "pendingBlocksAvailabilityDescription": "Indien ingeschakeld, blokkeert een openstaande reserveringsaanvraag direct de productbeschikbaarheid. Uitschakelen om meerdere aanvragen voor dezelfde data toe te staan.",
+        "stockRules": {
+          "title": "Wanneer voorraad wordt gereserveerd",
+          "quote": "Offertes",
+          "quoteDescription": "Het materiaal blijft beschikbaar tot de offerte is geaccepteerd. De beschikbaarheid wordt dan opnieuw gecontroleerd.",
+          "pending": "Openstaande aanvraag",
+          "pendingBlocks": "De voorraad is geblokkeerd zolang de aanvraag openstaat.",
+          "pendingAvailable": "De voorraad blijft beschikbaar zolang de aanvraag openstaat. De beschikbaarheid wordt gecontroleerd bij de bevestiging.",
+          "confirmed": "Bevestigde reservering",
+          "confirmedDescription": "Het materiaal is gereserveerd voor de geboekte periode. Bij de bevestiging wordt de actuele beschikbaarheid gecontroleerd."
+        },
         "depositPercentage": "Aanbetalingsbedrag",
         "depositPercentageDescription": "Percentage van het totaalbedrag bij online boeking",
         "depositPercentageFull": "Volledige betaling bij boeking",
@@ -4665,7 +4883,12 @@
           "benefits": "De instelling duurt slechts enkele minuten. U kunt kaartbetalingen accepteren en uw reserveringen beveiligen met borgsommen.",
           "configureStripe": "Stripe configureren",
           "keepRequest": "Aanvraagmodus behouden"
-        }
+        },
+        "durationRounding": "Afronding gemengde duur",
+        "durationRoundingExact": "Exact (naar rato)",
+        "durationRoundingExactDescription": "Gemengde duren (bijv. 1 dag 8 uur) worden exact naar rato berekend.",
+        "durationRoundingCeilDay": "Naar hele dagen afronden",
+        "durationRoundingCeilDayDescription": "Gemengde duren langer dan een dag (bijv. 1 dag 8 uur) worden afgerond naar de eerstvolgende hele dag."
       },
       "emailSettings": {
         "title": "E-mails",
@@ -4951,7 +5174,12 @@
             "label": "Terugbrengherinnering",
             "description": "Verzonden voor de terugbrengdatum"
           },
-          "reminderDescription": "Configureer wanneer en hoe uw klanten herinneringen ontvangen"
+          "reminderDescription": "Configureer wanneer en hoe uw klanten herinneringen ontvangen",
+          "customer_partial_return": {
+            "label": "Gedeeltelijke retour",
+            "description": "Bewijs wanneer een deel van de artikelen tijdens de verhuur terugkomt"
+          },
+          "emailOnly": "Alleen per e-mail verzonden"
         },
         "reminderTiming": {
           "pickupLabel": "Ophaalherinnering voorlooptijd",
@@ -5482,7 +5710,26 @@
         },
         "enabledLabel": "Ophalen en terugbrengen beperken tot uw openingstijden",
         "enabledOnDescription": "Klanten kiezen ophalen of terugbrengen alleen binnen uw openingstijden, buiten sluitingsperiodes. Uw webwinkel toont ook uw openingstijden en of u open bent.",
-        "enabledOffDescription": "Op dit moment kiezen klanten ophalen of terugbrengen tussen 7:00 en 21:00, elke dag. Schakel dit in om uw openingstijden en sluitingen toe te passen."
+        "enabledOffDescription": "Op dit moment kiezen klanten ophalen of terugbrengen tussen 7:00 en 21:00, elke dag. Schakel dit in om uw openingstijden en sluitingen toe te passen.",
+        "seasonal": {
+          "title": "Seizoensopeningstijden",
+          "description": "Vervang automatisch uw standaard weekrooster tijdens bepaalde seizoenen.",
+          "add": "Seizoen toevoegen",
+          "emptyTitle": "Geen seizoensopeningstijden",
+          "emptyDescription": "Uw standaard openingstijden gelden het hele jaar door.",
+          "openDaysCount": "{count} dagen open / wk",
+          "editTitle": "Seizoensrooster bewerken",
+          "addTitle": "Seizoensrooster toevoegen",
+          "dialogDescription": "Stel de periode en openingstijden in die uw standaardrooster vervangen.",
+          "nameLabel": "Seizoensnaam",
+          "namePlaceholder": "Bijv. Hoogseizoen (juli – augustus)",
+          "startDate": "Startdatum",
+          "endDate": "Einddatum",
+          "delete": "Seizoen verwijderen",
+          "requiredFields": "Vul een naam, startdatum en einddatum in.",
+          "invalidRange": "De einddatum moet op of na de startdatum liggen.",
+          "invalidTimes": "De sluitingstijd moet na de openingstijd liggen."
+        }
       },
       "slugChange": {
         "title": "Wijzig uw winkel-URL",
@@ -5888,6 +6135,9 @@
         "allowDifferentReturnAddressDescription": "Klanten kunnen een ander adres opgeven voor het ophalen van het materiaal",
         "multiLocationEnabled": "Ophaal- en retourlocaties inschakelen",
         "multiLocationEnabledDescription": "Laat klanten een geconfigureerde locatie kiezen voor het ophalen en retourneren van het materiaal. De voorraad blijft gedeeld binnen de winkel.",
+        "perProductDeliveryModeEnabled": "Per product aanpassen",
+        "perProductDeliveryModeEnabledDescription": "Stel voor bepaalde producten alleen ophalen of verplichte bezorging in, vanaf hun productpagina.",
+        "perProductDeliveryModeKeptNote": "De ophaal- en bezorginstellingen die al op je producten zijn gekozen, blijven bewaard, maar gelden niet zolang deze optie uit staat.",
         "locationsDescription": "De hoofdlocatie komt van het winkeladres. Voeg alleen de andere beschikbare locaties toe.",
         "locationsPrimary": "Hoofdlocatie",
         "locationsAdd": "Locatie toevoegen",
@@ -5956,6 +6206,11 @@
           "completed": "Voltooid",
           "signed": "Ondertekend",
           "notStarted": "Niet uitgevoerd"
+        },
+        "draft": {
+          "title": "Dit verslag is niet afgerond",
+          "description": "Het is begonnen maar nooit afgerond, dus het telt nog niet. Controleer de inhoud en rond het daarna af.",
+          "finish": "Verslag afronden"
         },
         "condition": {
           "excellent": "Uitstekend",
@@ -6166,6 +6421,7 @@
         "connectStripe": "Stripe verbinden",
         "completeSetup": "Configuratie voltooien",
         "openDashboard": "Stripe Dashboard",
+        "sharedAccount": "Andere winkels die u niet beheert gebruiken dit Stripe-account ook: het saldo en de Stripe-omgeving ervan worden alleen getoond aan leden die ze allemaal beheren. Betalingen van deze winkel op dit account blijven terug te betalen vanuit hun reserveringen.",
         "sync": "Status vernieuwen",
         "synced": "Status gesynchroniseerd",
         "disconnect": "Ontkoppelen",
@@ -6979,6 +7235,7 @@
           "publishedAt": "Gepubliceerd op {date}",
           "reason": {
             "disabledByOwner": "Je hebt dit kanaal uitgeschakeld.",
+            "searchIndexingDisabled": "Uitgeschakeld omdat je winkel verborgen is voor zoekmachines.",
             "missing": "Er staan nog punten van de checklist open."
           }
         },
@@ -7006,12 +7263,20 @@
               "label": "Huurvoorwaarden",
               "description": "Je algemene huurvoorwaarden zijn ingevuld."
             },
+            "searchIndexingAllowed": {
+              "label": "Zichtbaar voor zoekmachines",
+              "description": "Een winkel die verborgen is voor zoekmachines, wordt nooit op reeent vermeld."
+            },
             "marketplaceTermsAccepted": {
               "label": "Marketplace-voorwaarden geaccepteerd",
               "description": "De marketplacevoorwaarden gelden voor reserveringen via reeent, naast je Louez-aanbod.",
               "acceptedAt": "Geaccepteerd op {date}"
             }
           }
+        },
+        "searchIndexingNotice": {
+          "description": "Je winkel is verborgen voor zoekmachines, dus reeent kan hem niet vermelden. Wil je hem op reeent publiceren, laat zoekmachines hem dan weer indexeren via Online winkel → Zoekmachines.",
+          "action": "Zoekmachine-instellingen"
         },
         "claim": {
           "openAction": "Overeenkomende vermeldingen",
@@ -7069,6 +7334,12 @@
         "recommendedDescription": "Een waarschuwing stelt voor om ter plaatse te laten ondertekenen. U kunt het materiaal zonder handtekening meegeven; dit wordt in de geschiedenis vermeld.",
         "required": "Verplicht",
         "requiredDescription": "Ophalen wordt geweigerd zolang het contract niet is ondertekend, online door de klant of ter plaatse."
+      },
+      "reservationPreparation": {
+        "title": "Voorbereiding van reserveringen",
+        "description": "Uw team markeert bevestigde reserveringen als voorbereid vóór het ophalen, en de vertrekken van vandaag tonen welke klaarstaan.",
+        "enabled": "Voorbereiding bijhouden",
+        "enabledDescription": "Voegt een markering \"Voorbereid\" toe aan bevestigde reserveringen. Een wijziging van hun artikelen, eenheden, datums of verplichte gegevens verwijdert die. Uitschakelen verbergt de markering en bewaart wat is vastgelegd."
       },
       "customerFields": {
         "title": "Klantgegevens",
@@ -7523,6 +7794,24 @@
             "applied": "Instellingen toegepast"
           }
         }
+      },
+      "cancellationPolicy": {
+        "title": "Annuleringsbeleid",
+        "description": "Toon uw annuleringsvoorwaarden op productpagina's, de startpagina en bij het afrekenen.",
+        "enableLabel": "Annuleringsbeleid inschakelen",
+        "freeWindowLabel": "Gratis annuleringstermijn",
+        "freeWindowHelp": "Uren of dagen vóór aanvang voor volledige terugbetaling (0 = altijd).",
+        "customNoteLabel": "Aanvullende toelichting (optioneel)",
+        "customNotePlaceholder": "Bijv. Volledige terugbetaling of tegoedbon 1 jaar geldig…",
+        "customNoteHelp": "Wordt onder het annuleringsbeleid op uw winkel getoond."
+      },
+      "depositReturn": {
+        "title": "Termijn voor teruggave van de borg",
+        "description": "Krijg een herinnering als een geïnde borg na de inlevering van de huur niet op tijd wordt teruggegeven.",
+        "enableLabel": "Teruggave van borgen opvolgen",
+        "daysLabel": "Dagen om een borg terug te geven",
+        "daysHelp": "Kalenderdagen nadat de huur als ingeleverd is gemarkeerd, van 1 tot {max}. Een reservering op de kaart die nooit is geïnd telt niet mee: die wordt vrijgegeven, niet teruggegeven.",
+        "offHelp": "Standaard uit. Uitzetten verbergt de opvolging en de meldingen; er wordt geen betaling of geschiedenis verwijderd."
       }
     },
     "commandPalette": {
@@ -7653,6 +7942,7 @@
       "productsNew": "Nieuw product",
       "reservations": "Reserveringen",
       "reservationsNew": "Nieuwe reservering",
+      "reservationsArchive": "Archief",
       "customers": "Klanten",
       "customersNew": "Nieuwe klant",
       "calendar": "Kalender",
@@ -7996,7 +8286,12 @@
         "creditNote": "Creditnota",
         "invoice": "Factuur",
         "channel": "Kanaal",
-        "reference": "Referentie"
+        "reference": "Referentie",
+        "dueDate": "Uiterste datum",
+        "heldOnCard": "Reservering op de kaart (niet geïnd)",
+        "collected": "Geïnd",
+        "retained": "Ingehouden voor schade",
+        "returned": "Al teruggegeven"
       },
       "refundUnconfirmed": {
         "title": "Terugbetaling niet bevestigd",
@@ -8026,6 +8321,11 @@
       "depositReleaseFailed": {
         "title": "Borg mogelijk nog geblokkeerd",
         "summary": "Stripe heeft de vrijgave van een tweede borgreservering van {amount} voor reservering #{number} niet bevestigd: de kaart van de klant kan die nog dragen. Louez blijft het vragen; staat die in Stripe nog vast, annuleer die daar."
+      },
+      "depositReturnOverdue": {
+        "title": "Borg niet teruggegeven",
+        "summary": "De resterende borg van {amount} voor reservering #{number} moest op {day} terug. Geef die terug aan de klant.",
+        "record": "Registreer de teruggave daarna bij de reservering: Louez betaalt nooit uit zichzelf terug."
       },
       "disputeOpen": {
         "title": "Betaling betwist",
@@ -8395,6 +8695,29 @@
         "none": "Geen partner"
       },
       "readOnly": "Alleen-lezen: alleen de eigenaar en beheerders beheren partners en hun betalingen."
+    },
+    "stripeAccountMigration": {
+      "title": "Stap over naar uw eigen Stripe-account",
+      "description": "U krijgt uw eigen volledige Stripe-dashboard, en terugbetalingen van uw nieuwe betalingen worden niet meer geblokkeerd wanneer ze uw beschikbare saldo overschrijden. Uw betalingen gaan door tijdens de registratie: voor uw klanten verandert er niets. Stripe vraagt u uw identiteit en uw bankrekening te verifiëren.",
+      "start": "Overstappen naar mijn eigen Stripe-account",
+      "onboardingStatus": "Registratie bezig",
+      "resume": "Stripe-registratie hervatten",
+      "cancel": "Overstap annuleren",
+      "canceled": "Overstap geannuleerd: uw huidige Stripe-account blijft uw betalingen ontvangen.",
+      "cancelGone": "Deze registratie liep niet meer: er is niets geannuleerd.",
+      "dismiss": "30 dagen verbergen",
+      "inProgress": "Uw huidige Stripe-account blijft uw betalingen ontvangen: voor uw klanten verandert er niets. Hervat de registratie wanneer u wilt.",
+      "switched": {
+        "title": "Uw nieuwe betalingen komen nu binnen op uw eigen Stripe-account.",
+        "firstPayout": "Stripe houdt de eerste uitbetaling van een nieuw account enige tijd aan, vaak 7 tot 14 dagen afhankelijk van uw land en activiteit; de datum staat in uw Stripe-dashboard.",
+        "payoutsPending": "Stripe moet uw bankrekening nog valideren voor uw uitbetalingen."
+      },
+      "legacy": {
+        "title": "Vorig Stripe-account (alleen terugbetalingen)",
+        "description": "Betalingen die op dit account zijn ontvangen, blijven daar: hun terugbetalingen gaan van het saldo ervan af. Uw nieuwe betalingen komen binnen op uw eigen Stripe-account.",
+        "open": "Mijn vorige Stripe-omgeving openen",
+        "badge": "Vorig Stripe-account"
+      }
     }
   },
   "storefront": {
@@ -8474,7 +8797,8 @@
       "previousImage": "Vorige foto",
       "nextImage": "Volgende foto",
       "goToImage": "Foto {index} van {count}",
-      "seeReviews": "Google-reviews bekijken · {rating} van 5"
+      "seeReviews": "Google-reviews bekijken · {rating} van 5",
+      "freeCancellation": "Gratis annuleren"
     },
     "home": {
       "ourCategories": "Onze categorieën",
@@ -8699,6 +9023,10 @@
         "payment": "Bevestiging na online betaling",
         "request": "Aanvraag onder voorbehoud van bevestiging door de verhuurder"
       },
+      "deliveryBadge": {
+        "pickupOnly": "Alleen ophalen",
+        "deliveryOnly": "Bezorging verplicht"
+      },
       "booking": {
         "availableForDates": "{count} beschikbaar voor je datums",
         "dates": "Datums",
@@ -8714,8 +9042,21 @@
         "packagesApplied": "{count} × pakket van {period}",
         "rateApplied": "Toegepast tarief: {period}",
         "proratedPrice": "Prijs naar verhouding berekend",
-        "depositNotCharged": "Reservering op de kaart, niet afgeschreven"
-      }
+        "depositNotCharged": "Reservering op de kaart, niet afgeschreven",
+        "includedWithRental": "Inbegrepen bij deze huur"
+      },
+      "askForQuote": "Offerte aanvragen",
+      "acceptedPaymentMethods": "Geaccepteerde betaalmethoden",
+      "free": "Gratis",
+      "complementaryAccessories": {
+        "title": "Aanvullende accessoires",
+        "description": "Voeg optionele accessoires met één klik toe aan je huur.",
+        "add": "Toevoegen",
+        "selected": "Geselecteerd",
+        "selectedCount": "{count, plural, one {# accessoire geselecteerd} other {# accessoires geselecteerd}}",
+        "edit": "Wijzigen"
+      },
+      "securePaymentLabel": "Veilig betalen"
     },
     "quickAdd": {
       "chooseDates": "Kies je data",
@@ -8924,13 +9265,16 @@
       "removed": "{name} uit de winkelwagen verwijderd",
       "undo": "Ongedaan maken",
       "resolveError": "De beschikbaarheid kon niet worden gecontroleerd. Probeer het zo meteen opnieuw.",
+      "deliveryConflict": "Producten om op te halen en te bezorgen: maak twee reserveringen",
+      "deliveryUnavailable": "Sommige producten kunnen op dit moment niet worden bezorgd",
       "unavailableTitle": "{count, plural, one {# artikel is niet meer beschikbaar} other {# artikelen zijn niet meer beschikbaar}}",
       "adjustTo": "Verlagen naar {count}",
       "maxReached": "Maximale hoeveelheid bereikt",
       "fixedPrice": "Vast tarief",
       "depositHold": "borg niet afgeschreven",
       "checking": "Beschikbaarheid controleren…",
-      "checkoutBlocked": "Pas niet-beschikbare artikelen aan voordat je doorgaat."
+      "checkoutBlocked": "Pas niet-beschikbare artikelen aan voordat je doorgaat.",
+      "free": "Gratis"
     },
     "checkout": {
       "title": "Mijn reservering voltooien",
@@ -8949,6 +9293,7 @@
       "deliveryDescription": "Kies hoe u uw apparatuur wilt ontvangen en retourneren",
       "deliveryRequiredDescription": "Bezorging is verplicht voor deze bestelling",
       "deliveryIncludedDescription": "Bezorging is inbegrepen bij uw bestelling",
+      "pickupRequiredDescription": "Alleen ophalen: {products}. Bezorging is niet mogelijk voor deze bestelling.",
       "deliveryRequiredBanner": "Bezorging verplicht",
       "deliveryIncludedBanner": "Bezorging inbegrepen",
       "deliveryRequiredNote": "Dit product vereist bezorging",
@@ -9231,7 +9576,9 @@
         "credited": "Aanbevolen door {partner}",
         "remove": "Partner verwijderen",
         "rateLimited": "Te veel pogingen: probeer het over een paar minuten opnieuw. U kunt meteen reserveren."
-      }
+      },
+      "googleRating": "{rating}/5 op Google",
+      "googleRatingWithCount": "{rating}/5 op Google · {count} beoordelingen"
     },
     "confirmation": {
       "title": "Reservering bevestigd!",
@@ -9407,6 +9754,15 @@
       "insuredProductTooltip": "Gedekt door breuk-/diefstaldekking",
       "unitPrice": "/ eenheid",
       "subtotalRental": "Subtotaal verhuur",
+      "subtotalExclTax": "Subtotaal excl. BTW",
+      "discount": "Korting",
+      "deliveryFee": "Bezorgkosten",
+      "totalExclTax": "Totaal excl. BTW",
+      "taxLine": "BTW ({rate}%)",
+      "taxLineNoRate": "BTW",
+      "includedExclTax": "waarvan excl. BTW",
+      "includedTax": "waarvan BTW ({rate}%)",
+      "includedTaxNoRate": "waarvan BTW",
       "yourNotes": "Uw notities",
       "needHelp": "Hulp nodig?",
       "contactStore": "Neem contact op met {name} voor vragen over uw reservering.",
@@ -9977,6 +10333,12 @@
         "unavailable": "Het contactformulier is momenteel niet beschikbaar.",
         "rateLimited": "Te veel berichten verstuurd. Probeer het over enkele minuten opnieuw.",
         "generic": "Uw bericht kon niet worden verstuurd. Probeer het opnieuw of gebruik een ander contactkanaal."
+      },
+      "quotePrefill": {
+        "intro": "Hallo, ik wil graag een offerte aanvragen voor:",
+        "product": "Product",
+        "quantity": "Aantal",
+        "period": "Gewenste periode"
       }
     },
     "about": {
@@ -10001,7 +10363,9 @@
       "catalog": "Browse the catalog",
       "contact": "Contact opnemen",
       "terms": "Terms and conditions",
-      "legal": "Legal notice"
+      "legal": "Legal notice",
+      "standardHours": "Standaard openingstijden",
+      "currentSeason": "Actief"
     },
     "seasonalPricing": {
       "title": "Seizoenstarieven",
@@ -10071,6 +10435,12 @@
       },
       "fullFile": "Alle producten met hun beschrijving",
       "footer": "Gegevens van de webwinkel, bijgewerkt op {date}."
+    },
+    "cancellationPolicy": {
+      "title": "Annuleringsbeleid",
+      "freeAnytime": "Altijd gratis annuleren",
+      "freeUntilHours": "Gratis annuleren tot {count} uur vooraf",
+      "freeUntilDays": "Gratis annuleren tot {count} dagen vooraf"
     }
   },
   "onboarding": {
@@ -10394,9 +10764,18 @@
     },
     "totals": {
       "subtotalHT": "Subtotaal (excl. BTW)",
+      "subtotal": "Subtotaal",
+      "subtotalTTC": "Subtotaal (incl. BTW)",
+      "discount": "Korting",
       "tax": "BTW ({rate}%)",
+      "taxNoRate": "BTW",
       "deliveryFee": "Bezorgkosten",
+      "totalHT": "Totaal (excl. BTW)",
       "totalTTC": "Totaal (incl. BTW)",
+      "total": "Totaal",
+      "includedHT": "waarvan excl. BTW",
+      "includedTax": "waarvan BTW ({rate}%)",
+      "includedTaxNoRate": "waarvan BTW",
       "deposit": "Borg"
     },
     "paymentTypes": {
@@ -10561,16 +10940,21 @@
     "generic": "Er is een fout opgetreden",
     "contractNotSignable": "Dit contract kan niet meer worden ondertekend.",
     "contractSignatureRequired": "Deze winkel vereist dat de klant zijn contract ondertekent vóór het ophalen.",
+    "inspectionRequired": "Deze winkel vereist een opnameverslag vóór deze stap. Leg het eerst vast en probeer het daarna opnieuw.",
+    "reservationNotPreparable": "Alleen een bevestigde reservering die nog niet is opgehaald, kan als voorbereid worden gemarkeerd.",
+    "reservationPreparationDisabled": "Deze winkel houdt de voorbereiding van reserveringen niet bij. Schakel dit in bij de reserveringsinstellingen.",
     "pageLoadError": "We konden deze pagina niet laden. Probeer het opnieuw.",
     "notFound": "Pagina niet gevonden",
     "notFoundDescription": "De pagina die u zoekt bestaat niet of is verplaatst.",
     "unauthorized": "Niet geautoriseerd",
     "paymentInvoiced": "Deze betaling is gefactureerd en kan niet worden verwijderd.",
     "unauthenticated": "Niet geauthenticeerd",
+    "passwordChangeRequired": "Wijzig uw tijdelijke wachtwoord om verder te gaan.",
     "invalidData": "Ongeldige gegevens",
     "slugTaken": "Dit adres is al in gebruik",
     "storeNotReady": "Je winkel mist het land of de valuta: vul de gegevens aan voordat je hem online zet.",
     "storeNotFound": "Winkel niet gevonden",
+    "activeStoreChanged": "Er is in een ander tabblad een andere winkel geopend: laad deze pagina opnieuw om daarmee verder te gaan.",
     "productNotFound": "Product niet gevonden",
     "categoryNotFound": "Categorie niet gevonden",
     "integrationNotFound": "Integratie niet gevonden",
@@ -10584,6 +10968,11 @@
     "permissionDenied": "Onvoldoende rechten",
     "customerNotFound": "Klant niet gevonden",
     "reservationNotFound": "Reservering niet gevonden",
+    "reservationArchiveOpenStatus": "Alleen een voltooide, geannuleerde, afgewezen of geweigerde reservering kan worden gearchiveerd.",
+    "reservationArchiveBalanceDue": "Er staat nog geld open: de huur is niet volledig betaald, of een betaalverzoek staat nog open.",
+    "reservationArchiveDepositHeld": "Er wordt nog een borg vastgehouden, of de kaartautorisatie ervan is nog niet afgehandeld.",
+    "reservationArchiveRefundPending": "Er is nog een terugbetaling in behandeling.",
+    "reservationArchived": "Deze reservering is gearchiveerd. Herstel haar eerst en probeer het dan opnieuw.",
     "consumableInsufficientStock": "Onvoldoende voorraad van het verbruiksartikel",
     "requiredAccessoriesMissing": "Verplichte accessoires ontbreken of hebben een onjuiste hoeveelheid",
     "emailAlreadyExists": "Er bestaat al een klant met dit e-mailadres",
@@ -10689,7 +11078,12 @@
     "storeCoordinatesNotConfigured": "Winkelcoördinaten zijn niet geconfigureerd",
     "deliveryTooFar": "Het afleveradres is te ver weg (maximaal {maxDistance} km)",
     "deliveryRequired": "Bezorging is verplicht voor deze winkel",
-    "storeCoordinatesInvalid": "De winkelcoördinaten zijn ongeldig",
+    "deliveryRequiredForProducts": "Bezorging verplicht: {products}. Kies een adres voor de bezorging en de ophaling.",
+    "deliveryRefusedForProducts": "Alleen ophalen: {products}. Kies een locatie voor het ophalen en het retourneren.",
+    "deliveryModeConflict": "Deze producten kunnen niet samen worden gereserveerd. Alleen ophalen: {pickupOnly}. Bezorging verplicht: {deliveryOnly}. Maak twee aparte reserveringen.",
+    "deliveryUnavailableForProducts": "Bezorging verplicht: {products}. De winkel bezorgt op dit moment niet, dus deze producten kunnen niet worden gereserveerd.",
+    "deliveryNotAllowedForProducts": "Het ophalen en bezorgen dat deze producten toestaan, past niet bij deze reservering: controleer de bezorging en probeer het opnieuw.",
+    "deliveryTermsChanged": "De bezorgvoorwaarden van de winkel zijn net gewijzigd: controleer de bezorging en bevestig opnieuw.",
     "promoCodeInvalid": "Deze actiecode is ongeldig of bestaat niet",
     "promoCodeExpired": "Deze actiecode is verlopen",
     "promoCodeExhausted": "Deze actiecode heeft de gebruikslimiet bereikt",
@@ -10757,6 +11151,7 @@
     "stripeNotConfigured": "Online betalingen zijn niet beschikbaar: deze instantie heeft geen Stripe-sleutels geconfigureerd. Reserveringen verlopen in aanvraagmodus.",
     "emailSendFailed": "Verzenden van de e-mail is mislukt.",
     "marketplaceChannelNotFound": "Marketplace-kanaal niet gevonden",
+    "marketplaceSearchIndexingDisabled": "Je winkel is verborgen voor zoekmachines en kan daarom niet op reeent worden gepubliceerd. Laat zoekmachines hem eerst weer indexeren.",
     "requestCancellationStatusChanged": "De status van deze aanvraag is gewijzigd. Je kunt deze hier niet meer annuleren. Neem contact op met de winkel.",
     "requestCancellationPaymentPending": "Er loopt nog een betaling voor deze aanvraag. Probeer het na de update opnieuw of neem contact op met de winkel.",
     "requestCancellationPaymentChanged": "De betalingsinformatie is gewijzigd. Controleer deze voordat je de annulering opnieuw bevestigt.",
@@ -10793,7 +11188,22 @@
     "partnerReservationNotAttributed": "Deze reservering is aan geen enkele partner toegekend.",
     "partnerPerkNotFound": "Deze actiecode bestaat niet in je winkel.",
     "demoStoreActionDisabled": "This action is turned off in the demo store.",
-    "partnerPerkUnavailable": "Het partnervoordeel is niet meer beschikbaar, dus we hebben het verwijderd. Controleer het totaal en reserveer opnieuw."
+    "partnerPerkUnavailable": "Het partnervoordeel is niet meer beschikbaar, dus we hebben het verwijderd. Controleer het totaal en reserveer opnieuw.",
+    "partialReturn": {
+      "notOngoing": "Een gedeeltelijke retour kan alleen tijdens een lopende verhuur.",
+      "invalid": "Deze retour is niet geldig: controleer de geselecteerde regels en eenheden.",
+      "notReturnable": "Dit artikel kan niet gedeeltelijk worden geretourneerd (verbruiksartikel, niet bijgehouden of eigen artikel).",
+      "exceedsRented": "Je kunt niet meer retourneren dan er nog uit is.",
+      "actionReused": "Deze retour is al met andere artikelen geregistreerd. Herlaad de pagina en probeer het opnieuw.",
+      "notFound": "Deze retour bestaat niet meer.",
+      "alreadyCancelled": "Deze retour is al geannuleerd.",
+      "unitsUnavailable": "Een eenheid van deze retour is niet meer beschikbaar (verhuurd voor een andere boeking, in onderhoud of uit gebruik). Maak ze eerst vrij.",
+      "insufficientCapacity": "De voorraad die deze retour vrijmaakte, is inmiddels geboekt.",
+      "quantityBelowReturned": "Het aantal van een regel kan niet lager worden dan wat al is geretourneerd. Annuleer eerst de retour.",
+      "lineHasReturns": "Een regel met geregistreerde retouren kan niet worden verwijderd. Annuleer eerst de retouren.",
+      "unitReturned": "Deze eenheid is al geretourneerd en kan niet worden verwijderd of vervangen. Annuleer eerst de retour.",
+      "tooManyUnits": "Er zijn meer eenheden toegewezen dan er op deze regel nog uit zijn."
+    }
   },
   "welcome": {
     "hello": "Welkom bij Louez, {name}",
@@ -11295,7 +11705,11 @@
           "moveDatesWithinRules": "De data van de boeking verplaatsen?",
           "moveDatesPastBuffer": "De data van de boeking verplaatsen ondanks je tijd tussen twee verhuren?",
           "moveDatesBeyondStock": "De data van de boeking verplaatsen boven je voorraad?",
-          "moveDatesBeyondStockAndBuffer": "De data van de boeking verplaatsen boven je voorraad en je tijd tussen twee verhuren?"
+          "moveDatesBeyondStockAndBuffer": "De data van de boeking verplaatsen boven je voorraad en je tijd tussen twee verhuren?",
+          "undoReturnWithinRules": "De gedeeltelijke retour ongedaan maken?",
+          "undoReturnPastBuffer": "De gedeeltelijke retour ongedaan maken ondanks je tijd tussen twee verhuren?",
+          "undoReturnBeyondStock": "De gedeeltelijke retour ongedaan maken boven je voorraad?",
+          "undoReturnBeyondStockAndBuffer": "De gedeeltelijke retour ongedaan maken boven je voorraad en je tijd tussen twee verhuren?"
         },
         "facts": {
           "booking": "Boeking #<v>{number}</v> · <v>{customer}</v>",
@@ -11337,7 +11751,8 @@
           "bookingLine": "{quantity} × <v>{product}</v>",
           "bookingLines": "{quantity} × <v>{product}</v> en {others, plural, one {nog # regel} other {nog # regels}}",
           "datesMoved": "Data: <v>{beforeStartDate}</v> – <v>{beforeEndDate}</v> → <v>{afterStartDate}</v> <v>{afterStartTime}</v> – <v>{afterEndDate}</v> <v>{afterEndTime}</v>",
-          "newTotal": "Nieuw totaal: <v>{total}</v> (verschil: <v>{difference}</v>). Er wordt niets afgeschreven of terugbetaald."
+          "newTotal": "Nieuw totaal: <v>{total}</v> (verschil: <v>{difference}</v>). Er wordt niets afgeschreven of terugbetaald.",
+          "returnUndone": "Retour ongedaan gemaakt: {quantity} × <v>{product}</v>, geregistreerd op <v>{atDate}</v> om <v>{atTime}</v>"
         },
         "choices": {
           "paymentType": {

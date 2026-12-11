@@ -423,17 +423,20 @@ describe(
         totalDeposit: 50,
         taxSettings: settings?.tax,
       });
+      const fixed = (value: number | null) => (value === null ? null : value.toFixed(2));
       return {
-        lines: priced.cart.lines.map((line, index) => ({
-          unitPrice: line.unitPrice.toFixed(2),
-          totalPrice: line.subtotal.toFixed(2),
-          promotion: line.promotion ?? null,
-          ...Object.fromEntries(
-            Object.entries(pricing.getReservationItemTaxFields(totals, line, index)).map(
-              ([key, value]) => [key, value === null ? null : value.toFixed(2)],
-            ),
-          ),
-        })),
+        lines: priced.cart.lines.map((line, index) => {
+          const tax = pricing.getReservationItemTaxFields(totals, line, index);
+          return {
+            unitPrice: line.unitPrice.toFixed(2),
+            totalPrice: line.subtotal.toFixed(2),
+            promotion: line.promotion ?? null,
+            taxRate: fixed(tax.taxRate),
+            taxAmount: fixed(tax.taxAmount),
+            priceExclTax: fixed(tax.priceExclTax),
+            totalExclTax: fixed(tax.totalExclTax),
+          };
+        }),
         subtotalAmount: totals.subtotal.toFixed(2),
         totalAmount: totals.total.toFixed(2),
         taxAmount: totals.taxAmount?.toFixed(2) ?? null,
@@ -540,10 +543,10 @@ describe(
           unitPrice: price.unitPrice,
           depositPerUnit: "50.00",
           totalPrice: price.totalPrice,
-          taxRate: price.taxRate as string | null,
-          taxAmount: price.taxAmount as string | null,
-          priceExclTax: price.priceExclTax as string | null,
-          totalExclTax: price.totalExclTax as string | null,
+          taxRate: price.taxRate,
+          taxAmount: price.taxAmount,
+          priceExclTax: price.priceExclTax,
+          totalExclTax: price.totalExclTax,
           combinationKey: line.combinationKey ?? null,
           productSnapshot: { name: "Kayak", description: null, images: [] },
           // A fixed creation order: the lines are read and priced in it.
@@ -1056,8 +1059,10 @@ describe(
               reader: {
                 storeId: STORE,
                 currency: "EUR",
+                timezone: null,
                 customers: true,
                 payments: true,
+                depositReturnDeadline: null,
                 testReservations: true,
               },
               store: { id: STORE, name: "A store", slug: "rd-store-a", ownerUserId: OWNER },
@@ -1602,6 +1607,61 @@ describe(
         const row = await reservationRow(id);
         assert.equal(row.status, "cancelled");
         assert.equal(row.endDate.toISOString(), iso(END));
+      });
+    });
+
+    // --- The prepared mark ------------------------------------------------------------------
+
+    describe("the prepared mark", () => {
+      const markPrepared = (id: string) =>
+        louezDb.db
+          .update(louezDb.reservations)
+          .set({ preparedAt: new Date("2030-05-31T08:00:00Z"), preparedBy: OWNER })
+          .where(orm.eq(louezDb.reservations.id, id));
+      const clearedRows = async (id: string) =>
+        (await activityOf(id)).filter((entry) => entry.activityType === "preparation_cleared");
+
+      test("new dates clear the mark, with the reason in the history; the same dates keep it", async () => {
+        const kayak = await product({ quantity: 9 });
+        const { id } = await book([{ productId: kayak }]);
+        await markPrepared(id);
+
+        const same = await update({ id, endDate: iso(END), notifyCustomer: false }, session());
+        assert.equal(same.changed, false);
+        assert.notEqual(
+          (await reservationRow(id)).preparedAt,
+          null,
+          "nothing moved: still prepared",
+        );
+
+        const moved = await update(move(id, day(END, 1)), session());
+        assert.equal(moved.preparedAt, null, "the answer reads the change's own write");
+        const row = await reservationRow(id);
+        assert.equal(row.preparedAt, null);
+        assert.equal(row.preparedBy, null);
+        const cleared = await clearedRows(id);
+        assert.deepEqual(
+          cleared.map((entry) => [entry.userId, entry.metadata]),
+          [[OWNER, { reason: "dates_changed" }]],
+        );
+      });
+
+      test("a mark committed while the date change waits for the reservation is cleared by it", async () => {
+        const kayak = await product({ quantity: 9 });
+        const { id } = await book([{ productId: kayak }]);
+        await raceOnOpenTransaction(
+          database,
+          async (holder) => {
+            await holder.query("SELECT id FROM reservations WHERE id = ? FOR UPDATE", [id]);
+            await holder.query(
+              "UPDATE reservations SET prepared_at = NOW(), prepared_by = ? WHERE id = ?",
+              [OWNER, id],
+            );
+          },
+          [() => update(move(id, day(END, 1)), session())],
+        );
+        assert.equal((await reservationRow(id)).preparedAt, null);
+        assert.equal((await clearedRows(id)).length, 1);
       });
     });
 

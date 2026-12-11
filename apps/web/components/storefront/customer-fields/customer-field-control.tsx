@@ -13,6 +13,7 @@ import {
 } from "@louez/ui";
 
 import { PhoneInput } from "@/components/ui/phone-input";
+import { useStoreCountry } from "@/contexts/store-context";
 
 import type { StorefrontCustomerField } from "./customer-fields.types";
 
@@ -53,6 +54,7 @@ export const CustomerFieldControl = ({
   describedBy,
 }: CustomerFieldControlProps) => {
   const t = useTranslations("dashboard.customers.fields");
+  const storeCountry = useStoreCountry();
   const sensitive = field.isSensitive ? { "data-openreplay-obscured": true } : {};
 
   switch (field.type) {
@@ -97,6 +99,7 @@ export const CustomerFieldControl = ({
         <PhoneInput
           id={id}
           value={value}
+          defaultCountry={storeCountry}
           aria-invalid={invalid}
           aria-describedby={describedBy}
           onChange={onChange}

@@ -16,12 +16,22 @@
     "timezone": "Часовой пояс: {timezone}",
     "address": "Адрес",
     "pickupAddress": "Адрес получения",
-    "returnAddress": "Обратный адрес",
+    "returnAddress": "Адрес возврата",
     "pickupAndReturnAddress": "Адрес получения и возврата",
+    "deliveryAddress": "Адрес доставки",
+    "collectionAddress": "Адрес забора оборудования",
+    "deliveryAndCollectionAddress": "Адрес доставки и забора оборудования",
     "subtotal": "Итого",
-    "subtotalExclTax": "Итого, искл. налог",
+    "subtotalExclTax": "Подытог без НДС",
     "taxAmount": "НДС ({rate}%)",
-    "subtotalInclTax": "Итого, вкл. налог",
+    "taxAmountNoRate": "НДС",
+    "subtotalInclTax": "Подытог с НДС",
+    "discount": "Скидка",
+    "deliveryFee": "Стоимость доставки",
+    "totalExclTax": "Итого без НДС",
+    "includedExclTax": "в т. ч. без НДС",
+    "includedTax": "в т. ч. НДС ({rate}%)",
+    "includedTaxNoRate": "в т. ч. НДС",
     "deposit": "Залог",
     "total": "Итого",
     "totalToPay": "Итого к оплате",
@@ -307,6 +317,19 @@
     "browseEquipment": "Просмотрите наш каталог",
     "thankYou": "Благодарим вас за понимание."
   },
+  "partialReturn": {
+    "subject": "Возврат зарегистрирован: бронирование #{number} — {storeName}",
+    "title": "Возврат зарегистрирован",
+    "body": "Мы зарегистрировали возврат части оборудования по вашему бронированию #{number}. Вот текущее состояние.",
+    "returnedNowLabel": "Только что возвращено",
+    "returnedAtLabel": "Дата возврата",
+    "stillOutLabel": "Всё ещё в аренде",
+    "dueBackLabel": "Вернуть до",
+    "nothingStillOut": "Всё оборудование возвращено.",
+    "priceUnchanged": "Стоимость вашей аренды не меняется.",
+    "depositHeld": "Ваш залог сохраняется до возврата всего оборудования.",
+    "contactForQuestions": "Если у вас есть вопросы, свяжитесь с нами."
+  },
   "reservationCompleted": {
     "subject": "Бронирование №{number} завершено",
     "title": "Аренда завершена!",
@@ -427,5 +450,12 @@
       "title": "Ваш отчёт за {month}",
       "body": "{bookings, plural, one {# бронирование} few {# бронирования} many {# бронирований} other {# бронирования}} благодаря вам. К выплате: {due}. Уже выплачено: {paid}. Осталось выплатить: {remaining}."
     }
+  },
+  "stripeAccountMigrated": {
+    "subject": "{storeName}: платежи теперь поступают на ваш собственный аккаунт Stripe",
+    "title": "Новые платежи теперь поступают на ваш собственный аккаунт Stripe.",
+    "firstPayout": "Stripe задерживает первую выплату нового аккаунта, обычно на 7–14 дней в зависимости от страны и деятельности; дата указана в вашей панели Stripe.",
+    "payoutsPending": "Stripe ещё должен подтвердить ваш банковский счёт для выплат.",
+    "cta": "Открыть настройки платежей"
   }
 }

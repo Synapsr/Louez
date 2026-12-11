@@ -5,10 +5,16 @@
  * store's internal vocabulary (card_saved, requires_capture, …).
  */
 
+import { refundRowCounts } from "@louez/utils";
+
 export interface DepositPaymentLike {
   type: string;
   status: string;
   method: string;
+  /** Tell a Stripe refund row (`refundRowCounts`): one still pending at Stripe counts. */
+  stripeRefundId?: string | null;
+  stripePaymentIntentId?: string | null;
+  stripeCheckoutSessionId?: string | null;
   amount: string | number;
   notes?: string | null;
   paidAt?: Date | null;
@@ -80,7 +86,9 @@ export const getCustomerDepositView = ({
 }: CustomerDepositInput): CustomerDepositView => {
   const amount = toAmount(depositAmount);
   const collected = completed(payments, "deposit");
-  const returned = completed(payments, "deposit_return");
+  const returned = payments.filter(
+    (payment) => payment.type === "deposit_return" && refundRowCounts(payment),
+  );
 
   if (amount <= 0 && collected.length === 0) return { kind: "not_required" };
 

@@ -1,6 +1,7 @@
 import { createProductPromotionSchema, productPromotionSchema } from './product-promotion';
 import { z } from 'zod';
 
+import { PRODUCT_DELIVERY_MODES } from '@louez/types';
 import { getVariantAxisIdentity } from '@louez/utils';
 
 import { AI_ADVISOR_PRODUCT_CONTEXT_MAX_LENGTH } from './ai-advisor';
@@ -53,12 +54,15 @@ export const pricingTierSchema = z.object({
 
 export const durationUnitSchema = z.enum(['minute', 'hour', 'day', 'week']);
 
+/** How a product is handed over: the store's settings, pickup only, delivery only or the customer's choice. */
+export const productDeliveryModeSchema = z.enum(PRODUCT_DELIVERY_MODES);
+
 export const priceDurationSchema = z.object({
   price: z
     .string()
     .regex(/^\d+([.,]\d{1,2})?$/, 'validation.positive')
     .refine(
-      (price) => Number.parseFloat(price.replace(',', '.')) > 0,
+      (price) => Number.parseFloat(price.replace(',', '.')) >= 0,
       'validation.positive',
     ),
   duration: z.number().int().min(1, 'validation.minValue'),
@@ -257,8 +261,8 @@ export function ignoreDurationPricingForFixed(input: unknown): unknown {
 
 const moneyInputRegex = /^\d+([.,]\d{1,2})?$/;
 
-function isPositiveMoneyInput(value: string): boolean {
-  return Number.parseFloat(value.replace(',', '.')) > 0;
+function isNonNegativeMoneyInput(value: string): boolean {
+  return moneyInputRegex.test(value) && Number.parseFloat(value.replace(',', '.')) >= 0;
 }
 
 // Schema factory that accepts translation function
@@ -301,6 +305,7 @@ export const createProductSchema = (
       // The dashboard form always carries a stock kind; only the server-side
       // schema below defaults it, for callers that omit it.
       stockKind: z.enum(['returnable', 'consumable', 'untracked']),
+      deliveryMode: productDeliveryModeSchema,
       pricingKind: z.enum(['duration', 'fixed']),
       pricingMode: z.enum(['hour', 'day', 'week']),
       // Kept structurally required so the form can hold on to a base period
@@ -384,10 +389,7 @@ export const createProductSchema = (
     })
     .superRefine((data, ctx) => {
       if (data.pricingKind === 'fixed') {
-        if (
-          !data.price ||
-          (data.stockKind !== 'consumable' && !isPositiveMoneyInput(data.price))
-        ) {
+        if (!data.price || !isNonNegativeMoneyInput(data.price)) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
             message: t('positive'),
@@ -397,10 +399,7 @@ export const createProductSchema = (
       } else {
         const baseRate = data.basePriceDuration;
 
-        if (
-          !moneyInputRegex.test(baseRate.price) ||
-          !isPositiveMoneyInput(baseRate.price)
-        ) {
+        if (!isNonNegativeMoneyInput(baseRate.price)) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
             message: t('positive'),
@@ -597,6 +596,8 @@ export const productFieldsSchema = z.object({
     stockKind: z
       .enum(['returnable', 'consumable', 'untracked'])
       .default('returnable'),
+    // Left out, a new product follows the store and an update keeps its mode.
+    deliveryMode: productDeliveryModeSchema.optional(),
     pricingKind: z.enum(['duration', 'fixed']).default('duration'),
     pricingMode: z.enum(['hour', 'day', 'week']),
     basePriceDuration: priceDurationSchema.optional(),
@@ -625,10 +626,7 @@ export const productSchema = z
   .preprocess(ignoreDurationPricingForFixed, productFieldsSchema)
   .superRefine((data, ctx) => {
     if (data.pricingKind === 'fixed') {
-      if (
-        !data.price ||
-        (data.stockKind !== 'consumable' && !isPositiveMoneyInput(data.price))
-      ) {
+      if (!data.price || !isNonNegativeMoneyInput(data.price)) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           message: 'validation.positive',

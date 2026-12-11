@@ -25,6 +25,7 @@ import {
   recordPaymentPresentation,
   recordRefundPresentation,
   removeMemberPresentation,
+  undoReturnPresentation,
   CHANNELS_SAID,
   CREATION_OVERRIDES_SAID,
   CREATION_STATUS_SAID,
@@ -33,6 +34,7 @@ import {
 import { shownDisplay, shownPreview } from "@louez/api/services/approval-preview";
 import type { ReservationCreatePreview } from "@louez/api/services/reservation-create";
 import type { DateChangePreview } from "@louez/api/services/reservation-dates";
+import type { CancelReturnPreview } from "@louez/api/services/reservation-returns";
 import type { StatusChangePreview } from "@louez/api/services/reservation-status";
 
 import { sampleApprovals } from "../../scripts/seed/approvals-samples";
@@ -177,6 +179,25 @@ const datesPreview = (overrides: Partial<DateChangePreview> = {}): DateChangePre
   ...overrides,
 });
 
+/** A partial return of booking R-00094 undone over the stock its return freed. */
+const undoReturnPreview: CancelReturnPreview = {
+  summary: "Undo the return of 2 × Folding chair recorded on 2026-12-14T13:30:00.000Z for reservation #R-00094 …",
+  reservation: { id: RESERVATION, number: "R-00094" },
+  customer: { name: "Camille Simon" },
+  return: {
+    id: "ret_1",
+    line: "itm_1",
+    product: "Folding chair",
+    quantity: 2,
+    units: [],
+    returnedAt: "2026-12-14T13:30:00.000Z",
+  },
+  capacity: { overbooked: true, shortfalls: [short("Folding chair", 5, 4)] },
+  overbooking: { shortfalls: [short("Folding chair", 5, 4)] },
+  turnoverBuffer: null,
+  returnsHash: "0".repeat(64),
+};
+
 /** A status change's presentation, as the service builds it: from its preview. */
 const confirmed = (preview: StatusChangePreview) => ({
   preview,
@@ -215,6 +236,11 @@ const BRANCHES: Array<{
         messages: [{ message: "reservation_modified", channel: "email", to: "camille.simon@example.com" }],
       }),
     ),
+  },
+  {
+    name: "a partial return undone beyond the stock",
+    summary: undoReturnPreview.summary,
+    presentation: undoReturnPresentation(undoReturnPreview),
   },
   {
     name: "a payment recorded",
@@ -503,6 +529,22 @@ const screenLines = (html: string) => {
 
 /** What the six branches' screens read, in English and in French: the headline, then each fact. */
 const SCREENS: Record<string, { en: string[]; fr: string[] }> = {
+  "a partial return undone beyond the stock": {
+    en: [
+      "Undo the partial return beyond your stock?",
+      "Booking #R-00094 · Camille Simon",
+      "Return undone: 2 × Folding chair, recorded on Dec 14, 2026 at 2:30 PM",
+      "Folding chair: 5 requested, only 4 in stock: 1 missing",
+      "No message goes to the customer.",
+    ],
+    fr: [
+      "Annuler le retour partiel au-delà de votre stock ?",
+      "Réservation #R-00094 · Camille Simon",
+      "Retour annulé : 2 × Folding chair, enregistré le 14 déc. 2026 à 14:30",
+      "Folding chair : 5 demandés, seulement 4 en stock : 1 manquant",
+      "Aucun message n’est envoyé au client.",
+    ],
+  },
   "a booking's dates moved beyond the stock, no message": {
     en: [
       "Move the booking’s dates beyond your stock?",

@@ -1,6 +1,11 @@
 import type { BusinessHours, ClosurePeriod, DaySchedule, TimeRange } from "@louez/types";
-import { normalizeDaySchedule } from "@louez/utils";
+import {
+  findActiveSeasonalSchedule,
+  normalizeDaySchedule,
+  resolveScheduleForDate,
+} from "@louez/utils";
 
+import { formatStoreDate } from "@/lib/utils/store-date";
 import { formatStoreClockTime } from "@/lib/utils/util.store-status";
 
 /** Monday first, the way an opening-hours table reads in Europe. */
@@ -39,9 +44,24 @@ export interface UpcomingClosure {
   endDate: string;
 }
 
+export interface OpeningHoursTab {
+  id: string;
+  /** `null` for the standard/default schedule tab (localized by the UI). */
+  name: string | null;
+  /** Formatted inclusive date range for seasonal tabs, `null` for default. */
+  dateRangeLabel: string | null;
+  isCurrent: boolean;
+  rows: OpeningHoursRow[];
+}
+
+export interface OpeningHoursTabSet {
+  defaultTabId: string;
+  tabs: OpeningHoursTab[];
+}
+
 /** A day's hours as `ranges`, including days still stored in the legacy single-range format. */
-const readDaySchedule = (businessHours: BusinessHours, day: DayIndex): DaySchedule =>
-  normalizeDaySchedule(businessHours.schedule[day] as unknown as Record<string, unknown>);
+const readScheduleDay = (schedule: BusinessHours["schedule"], day: DayIndex): DaySchedule =>
+  normalizeDaySchedule(schedule[day] as unknown as Record<string, unknown>);
 
 const scheduleKey = (schedule: DaySchedule): string =>
   schedule.isOpen
@@ -57,20 +77,14 @@ const weekdayName = (day: DayIndex, locale: string): string =>
 const formatRange = (range: TimeRange, locale: string): string =>
   `${formatStoreClockTime(range.openTime, locale)} – ${formatStoreClockTime(range.closeTime, locale)}`;
 
-/**
- * Opening hours as table rows, Monday to Sunday, consecutive days with the
- * same hours folded into one row ("lundi – vendredi"). Empty when hours are
- * not configured.
- */
-export const buildOpeningHoursRows = (
-  businessHours: BusinessHours | undefined,
+/** Build Monday-first grouped rows for a single weekly schedule. */
+export const buildScheduleOpeningHoursRows = (
+  weeklySchedule: BusinessHours["schedule"],
   locale: string,
 ): OpeningHoursRow[] => {
-  if (!businessHours?.enabled) return [];
-
   const groups: { from: DayIndex; to: DayIndex; schedule: DaySchedule }[] = [];
   for (const day of WEEK_ORDER) {
-    const schedule = readDaySchedule(businessHours, day);
+    const schedule = readScheduleDay(weeklySchedule, day);
     const last = groups[groups.length - 1];
     if (last && scheduleKey(last.schedule) === scheduleKey(schedule)) {
       last.to = day;
@@ -89,15 +103,76 @@ export const buildOpeningHoursRows = (
   }));
 };
 
+/**
+ * Opening hours as table rows, Monday to Sunday, consecutive days with the
+ * same hours folded into one row ("lundi – vendredi"). Empty when hours are
+ * not configured.
+ */
+export const buildOpeningHoursRows = (
+  businessHours: BusinessHours | undefined,
+  locale: string,
+): OpeningHoursRow[] => {
+  if (!businessHours?.enabled) return [];
+  return buildScheduleOpeningHoursRows(businessHours.schedule, locale);
+};
+
+/**
+ * Build seasonal opening-hours tabs when the store configures seasonal schedules.
+ * Returns `null` when no seasonal schedules exist so single-schedule stores keep
+ * their simple table unchanged.
+ */
+export const buildOpeningHoursTabs = (
+  businessHours: BusinessHours | undefined,
+  locale: string,
+  timezone?: string,
+  now: Date = new Date(),
+): OpeningHoursTabSet | null => {
+  if (!businessHours?.enabled) return null;
+  const seasonal = businessHours.seasonalSchedules ?? [];
+  if (seasonal.length === 0) return null;
+
+  const activeSeason = findActiveSeasonalSchedule(businessHours, now, timezone);
+  const sortedSeasons = [...seasonal].sort((a, b) => a.startDate.localeCompare(b.startDate));
+
+  const seasonTabs: OpeningHoursTab[] = sortedSeasons.map((season) => {
+    const startLabel = formatStoreDate(new Date(`${season.startDate}T12:00:00Z`), timezone, "d MMM", locale);
+    const endLabel = formatStoreDate(new Date(`${season.endDate}T12:00:00Z`), timezone, "d MMM", locale);
+    return {
+      id: season.id,
+      name: season.name,
+      dateRangeLabel:
+        season.startDate === season.endDate ? startLabel : `${startLabel} – ${endLabel}`,
+      isCurrent: activeSeason?.id === season.id,
+      rows: buildScheduleOpeningHoursRows(season.schedule, locale),
+    };
+  });
+
+  const defaultTab: OpeningHoursTab = {
+    id: "default",
+    name: null,
+    dateRangeLabel: null,
+    isCurrent: activeSeason === null,
+    rows: buildScheduleOpeningHoursRows(businessHours.schedule, locale),
+  };
+
+  return {
+    defaultTabId: activeSeason?.id ?? "default",
+    tabs: [defaultTab, ...seasonTabs],
+  };
+};
+
 /** schema.org `openingHoursSpecification` entries, one per (days, range). */
 export const buildOpeningHoursSpecification = (
   businessHours: BusinessHours | undefined,
+  timezone?: string,
+  now: Date = new Date(),
 ): OpeningHoursSpecification[] => {
   if (!businessHours?.enabled) return [];
 
+  const activeSchedule = resolveScheduleForDate(businessHours, now, timezone);
   const byRange = new Map<string, { days: string[]; range: TimeRange }>();
   for (const day of WEEK_ORDER) {
-    const schedule = readDaySchedule(businessHours, day);
+    const schedule = readScheduleDay(activeSchedule, day);
     if (!schedule.isOpen) continue;
     for (const range of schedule.ranges) {
       const key = `${range.openTime}-${range.closeTime}`;

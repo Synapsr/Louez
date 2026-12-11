@@ -388,6 +388,7 @@ export async function listStoreSnapshots(params: CatalogListParams): Promise<{
       theme: stores.theme,
       settings: stores.settings,
       channelStatus: storeMarketplaceChannels.status,
+      allowSearchIndexing: stores.allowSearchIndexing,
       publishedAt: storeMarketplaceChannels.publishedAt,
       channelUpdatedAt: storeMarketplaceChannels.updatedAt,
       claimedBusinessId: storeMarketplaceChannels.claimedBusinessId,
@@ -456,6 +457,13 @@ export async function listStoreSnapshots(params: CatalogListParams): Promise<{
     const channelUpdatedAt = toDate(row.channelUpdatedAt);
     const publishedAt = toDate(row.publishedAt);
 
+    // A store its owner hid from search engines is never listed: should its channel
+    // still read published, the feed sends reeent the signal to delist it.
+    const status =
+      row.channelStatus === "published" && !row.allowSearchIndexing
+        ? "disabled"
+        : row.channelStatus;
+
     return {
       id: row.id,
       slug: row.slug,
@@ -471,7 +479,7 @@ export async function listStoreSnapshots(params: CatalogListParams): Promise<{
       currency: row.settings?.currency ?? "EUR",
       timezone: row.settings?.timezone ?? "Europe/Paris",
       channel: {
-        status: row.channelStatus,
+        status,
         publishedAt: publishedAt.toISOString(),
         updatedAt: channelUpdatedAt.toISOString(),
       },
@@ -592,6 +600,8 @@ export async function listProductSnapshots(params: CatalogListParams): Promise<{
         eq(products.status, "active"),
         eq(stores.onboardingCompleted, true),
         excludeDemoStores(),
+        // A store its owner hid from search engines serves reeent no product.
+        eq(stores.allowSearchIndexing, true),
         eq(storeMarketplaceChannels.status, "published"),
         cursorCondition,
       ),

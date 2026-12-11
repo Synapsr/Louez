@@ -25,6 +25,8 @@ import {
   sendPaymentRequestEmail,
   sendDepositAuthorizationRequestEmail,
   sendQuoteSentEmail,
+  sendPartialReturnEmail,
+  type PartialReturnDetails,
 } from "@/lib/email/send";
 import {
   sendReservationConfirmationSms,
@@ -42,6 +44,7 @@ import { reservationCurrency } from "@/lib/reservations/payment-billing-facts";
 import { isSmsAccepted } from "@/lib/sms/delivery-record";
 import { planReservationDispatch, sendWithTestMark } from "@/lib/test-reservations/message-policy";
 import type { EmailAttachment } from "@/lib/email/client";
+import type { ReservationEmailDetails } from "@/lib/email/util.reservation-email-details";
 import {
   withCustomerNotificationDefaults,
   type CustomerNotificationEventType,
@@ -108,18 +111,16 @@ export interface CustomerNotificationCustomer {
   phone?: string | null;
 }
 
-export interface CustomerNotificationReservation {
+/**
+ * The reservation a customer message is about: its amounts (the delivery fee
+ * and the discount included) and where each leg happens, as its e-mails state
+ * them (`toReservationEmailDetails` reads them from a stored row).
+ */
+export interface CustomerNotificationReservation extends ReservationEmailDetails {
   id: string;
   number: string;
   startDate: Date;
   endDate: Date;
-  totalAmount: number;
-  subtotalAmount: number;
-  depositAmount: number;
-  taxEnabled?: boolean;
-  taxRate?: number | null;
-  subtotalExclTax?: number | null;
-  taxAmount?: number | null;
   /**
    * The currency of these amounts, frozen when the reservation was created; null or
    * absent for a reservation older than its own currency, which states the store's.
@@ -154,6 +155,8 @@ export interface CustomerNotificationContext {
   depositAuthorizationUrl?: string;
   documentAttachments?: EmailAttachment[];
   contractSignatureUrl?: string;
+  /** A partial return's receipt: what came back, what is still out, until when. */
+  partialReturn?: PartialReturnDetails;
 }
 
 export interface CustomerNotificationResult {
@@ -185,6 +188,7 @@ function mergeTemplateWithLegacy(
     customer_deposit_authorization_requested: null, // No legacy mapping
     customer_quote_sent: null, // No legacy mapping
     customer_quote_accepted: null, // No legacy mapping
+    customer_partial_return: null, // No legacy mapping
   };
 
   const legacyKey = legacyKeyMap[eventType];
@@ -494,14 +498,7 @@ async function sendCustomerEmail(
         to: ctx.customer.email,
         store: ctx.store,
         customer: ctx.customer,
-        reservation: {
-          id: ctx.reservation.id,
-          number: ctx.reservation.number,
-          startDate: ctx.reservation.startDate,
-          endDate: ctx.reservation.endDate,
-          totalAmount: ctx.reservation.totalAmount,
-          currency: ctx.reservation.currency,
-        },
+        reservation: ctx.reservation,
         items: (ctx.items || []).map((item) => ({
           name: item.name,
           quantity: item.quantity,
@@ -509,6 +506,17 @@ async function sendCustomerEmail(
         })),
         reservationUrl: ctx.reservationUrl || "",
         locale,
+        logId,
+      });
+
+    case "customer_partial_return":
+      if (!ctx.partialReturn) {
+        throw new Error("Partial return context missing required fields");
+      }
+      return sendPartialReturnEmail({
+        ...emailParams,
+        partialReturn: ctx.partialReturn,
+        customContent,
         logId,
       });
 
@@ -600,7 +608,8 @@ async function sendCustomerSms(
 
     case "customer_quote_sent":
     case "customer_quote_accepted":
-      // SMS not implemented for quote events
+    case "customer_partial_return":
+      // SMS not implemented for quote events; a partial return's receipt is e-mail only
       return;
 
     default:
@@ -630,6 +639,7 @@ export function shouldSendCustomerNotification(
     customer_deposit_authorization_requested: { enabled: true, email: true, sms: false },
     customer_quote_sent: { enabled: true, email: true, sms: false },
     customer_quote_accepted: { enabled: true, email: true, sms: false },
+    customer_partial_return: { enabled: true, email: true, sms: false },
     templates: {},
   };
 

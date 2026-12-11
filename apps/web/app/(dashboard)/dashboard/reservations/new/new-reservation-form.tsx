@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { useRouter, useSearchParams } from "next/navigation";
 
@@ -16,6 +16,7 @@ import { toastManager } from "@louez/ui";
 import { Button } from "@louez/ui";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@louez/ui";
 import { InputPrice, StepActions, Tabs, TabsList, TabsTrigger } from "@louez/ui";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@louez/ui";
 import {
   Dialog,
   DialogDescription,
@@ -188,16 +189,12 @@ export function NewReservationForm({
   // Below `lg` the summary aside stacks under every section, far from the
   // sticky action bar — matches the `lg:flex-row` switch on the layout below.
   const isSummaryBelowFold = useMediaQuery("(max-width: 1023px)");
+  const quoteStockHintId = useId();
   const [confirmDrawer, setConfirmDrawer] = useState<{ isOpen: boolean; asQuote: boolean }>({
     isOpen: false,
     asQuote: false,
   });
   const pendingSubmitValuesRef = useRef<NewReservationFormValues | null>(null);
-
-  const isDeliveryEnabled = Boolean(
-    (deliverySettings?.enabled && storeLatitude != null && storeLongitude != null) ||
-    deliverySettings?.multiLocationEnabled,
-  );
 
   // Price override dialog state. The admin can express the new price as a
   // unit price, a total for the period, or a discount percentage — all three
@@ -308,7 +305,7 @@ export function NewReservationForm({
       failures.push({ section: "products", failedFields: ["items"] });
     }
 
-    if (isDeliveryEnabled && !delivery.canContinue) {
+    if (delivery.isDeliveryEnabled && !delivery.canContinue) {
       failures.push({ section: "delivery", failedFields: ["delivery"] });
     }
 
@@ -756,11 +753,23 @@ export function NewReservationForm({
   const tulipInsuranceQuoteErrorMessage = tulipInsuranceQuoteErrorKey
     ? tErrors(tulipInsuranceQuoteErrorKey.replace("errors.", ""))
     : null;
+  // Every selected product, its delivery mode as the catalog read it.
+  const deliveryProducts = useMemo(
+    () =>
+      selectedProducts.flatMap((line) => {
+        const product = products.find((item) => item.id === line.productId);
+        return product
+          ? [{ id: product.id, name: product.name, deliveryMode: product.deliveryMode }]
+          : [];
+      }),
+    [products, selectedProducts],
+  );
   const delivery = useNewReservationDelivery({
     deliverySettings,
     storeLatitude,
     storeLongitude,
     subtotal: subtotal + tulipInsuranceAmount,
+    products: deliveryProducts,
   });
 
   // What the recap counts and when both actions may be used: a customer, the
@@ -778,7 +787,7 @@ export function NewReservationForm({
     Boolean(watchStartDate && watchEndDate) &&
     !isPeriodReversed &&
     itemCount > 0 &&
-    (!isDeliveryEnabled || delivery.canContinue);
+    (!delivery.isDeliveryEnabled || delivery.canContinue);
 
   // While the buttons wait, the first piece still missing is said under them,
   // in the section order and with the words the sections use.
@@ -790,7 +799,7 @@ export function NewReservationForm({
         ? tErrors("endDateBeforeStart")
         : itemCount === 0
           ? t("addItemError")
-          : isDeliveryEnabled && !delivery.canContinue
+          : delivery.isDeliveryEnabled && !delivery.canContinue
             ? t("deliveryHasError")
             : null;
 
@@ -1305,7 +1314,7 @@ export function NewReservationForm({
     [customItems, getCustomItemTotal, getProductPricingDetails, products, selectedProducts],
   );
 
-  const recapOutboundLeg = isDeliveryEnabled
+  const recapOutboundLeg = delivery.isDeliveryEnabled
     ? buildRecapDeliveryLeg({
         method: delivery.outboundMethod,
         locationId: delivery.pickupLocationId,
@@ -1314,7 +1323,7 @@ export function NewReservationForm({
         locations: storeLocations,
       })
     : null;
-  const recapReturnLeg = isDeliveryEnabled
+  const recapReturnLeg = delivery.isDeliveryEnabled
     ? buildRecapDeliveryLeg({
         method: delivery.returnMethod,
         locationId: delivery.returnLocationId,
@@ -1495,10 +1504,13 @@ export function NewReservationForm({
                 />
               </div>
 
-              {isDeliveryEnabled && deliverySettings && (
+              {delivery.isDeliveryEnabled && (
                 <div id="section-delivery" className="scroll-mt-8">
                   <NewReservationStepDelivery
                     deliverySettings={deliverySettings}
+                    deliveryPolicy={delivery.deliveryPolicy}
+                    isAddressDeliveryEnabled={delivery.isAddressDeliveryEnabled}
+                    pickupOnlyProducts={delivery.pickupOnlyProducts}
                     subtotal={subtotal + tulipInsuranceAmount}
                     currency="EUR"
                     storeAddress={storeAddress}
@@ -1560,7 +1572,7 @@ export function NewReservationForm({
                 detailedDuration={detailedDuration}
                 timezone={timezone}
                 itemCount={itemCount}
-                isDeliveryEnabled={isDeliveryEnabled}
+                isDeliveryEnabled={delivery.isDeliveryEnabled}
                 isDeliveryReady={delivery.canContinue}
                 subtotal={subtotal}
                 originalSubtotal={originalSubtotal}
@@ -1604,20 +1616,34 @@ export function NewReservationForm({
                 whole bar — flex-1 with a zero basis splits it evenly. */}
             <div className="flex min-w-0 flex-col items-end gap-s max-sm:flex-1 max-sm:items-stretch">
               <div className="flex min-w-0 items-center gap-l max-sm:gap-m">
-                <Button
-                  type="submit"
-                  variant="outline"
-                  size="lg"
-                  isPending={isSaving && sendAsQuoteRef.current}
-                  disabled={isSaving || !isReady}
-                  onClick={() => {
-                    sendAsQuoteRef.current = true;
-                  }}
-                  className="max-sm:flex-1 max-sm:px-xl"
-                >
-                  <FileText data-slot="icon" className="max-sm:hidden" />
-                  {t("sendAsQuote")}
-                </Button>
+                {/* The stacked layout says it in the confirmation drawer; here,
+                    where the quote is sent straight away, the hover says it and
+                    the button's description reads it to screen readers. */}
+                <span id={quoteStockHintId} className="sr-only">
+                  {t("quoteStockHint")}
+                </span>
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <Button
+                        type="submit"
+                        variant="outline"
+                        size="lg"
+                        isPending={isSaving && sendAsQuoteRef.current}
+                        disabled={isSaving || !isReady}
+                        aria-describedby={quoteStockHintId}
+                        onClick={() => {
+                          sendAsQuoteRef.current = true;
+                        }}
+                        className="max-sm:flex-1 max-sm:px-xl"
+                      />
+                    }
+                  >
+                    <FileText data-slot="icon" className="max-sm:hidden" />
+                    {t("sendAsQuote")}
+                  </TooltipTrigger>
+                  <TooltipContent className="max-w-xs">{t("quoteStockHint")}</TooltipContent>
+                </Tooltip>
                 <Button
                   type="submit"
                   size="lg"

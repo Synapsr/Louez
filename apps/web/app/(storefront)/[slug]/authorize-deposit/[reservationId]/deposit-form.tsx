@@ -19,7 +19,6 @@ interface DepositFormProps {
   token: string;
   depositAmount: number;
   currency: string;
-  stripeAccountId: string;
   stripePublishableKey: string;
   locale: StripeElementLocale;
   theme: { primaryColor: string; mode: "light" | "dark" } | null;
@@ -64,9 +63,9 @@ const buildAppearance = (theme: DepositFormProps["theme"]) => ({
 });
 
 /**
- * Deposit hold form: amount, one info line, Stripe Elements. The intent is
- * created once per page; the fields and the submit live in
- * `DepositPaymentFields`.
+ * Deposit hold form: amount, one info line, Stripe Elements, on the connected
+ * account the intent was created on. The intent is created once per page; the
+ * fields and the submit live in `DepositPaymentFields`.
  */
 export const DepositForm = ({
   slug,
@@ -74,7 +73,6 @@ export const DepositForm = ({
   token,
   depositAmount,
   currency,
-  stripeAccountId,
   stripePublishableKey,
   locale,
   theme,
@@ -119,7 +117,7 @@ export const DepositForm = ({
         </Alert>
       ) : intent.data?.ok ? (
         <Elements
-          stripe={getStripePromise(stripePublishableKey, stripeAccountId)}
+          stripe={getStripePromise(stripePublishableKey, intent.data.stripeAccountId)}
           options={{
             clientSecret: intent.data.clientSecret,
             appearance: buildAppearance(theme),

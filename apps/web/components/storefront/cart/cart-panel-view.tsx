@@ -3,12 +3,18 @@ import type { MouseEventHandler } from "react";
 import { TriangleAlertIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Alert, AlertDescription } from "@louez/ui";
-import { cn } from "@louez/utils";
-import type { CartItem, CartPeriod, CartResolutionStatus } from "@/contexts/cart-context";
+import { cn, type CartDeliveryPolicy } from "@louez/utils";
+import type {
+  CartDeliveryProduct,
+  CartItem,
+  CartPeriod,
+  CartResolutionStatus,
+} from "@/contexts/cart-context";
 import {
   getCartLineAvailableMaximumQuantity,
   groupCartLinesByParent,
 } from "@/lib/utils/cart-required-accessories";
+import { CartDeliveryPolicyAlert } from "./cart-delivery-policy-alert";
 import { CartLineItem } from "./cart-line-item";
 import { CartPeriodSummary } from "./cart-period-summary";
 import { CartUnavailableBanner } from "./cart-unavailable-banner";
@@ -18,6 +24,11 @@ export interface CartPanelViewProps {
   items: CartItem[];
   period: CartPeriod | null;
   resolutionStatus: CartResolutionStatus;
+  /**
+   * The cart's delivery policy: a conflict or a delivery the store cannot make
+   * is shown; nothing while it is still read.
+   */
+  deliveryPolicy?: CartDeliveryPolicy<CartDeliveryProduct> | null;
   onRemove: (lineId: string) => void;
   onQuantityChange: (lineId: string, quantity: number) => void;
   onNavigate?: MouseEventHandler<HTMLAnchorElement>;
@@ -28,6 +39,7 @@ export const CartPanelView = ({
   items,
   period,
   resolutionStatus,
+  deliveryPolicy,
   onRemove,
   onQuantityChange,
   onNavigate,
@@ -53,6 +65,8 @@ export const CartPanelView = ({
         onAdjust={onQuantityChange}
         onRemove={onRemove}
       />
+
+      {deliveryPolicy ? <CartDeliveryPolicyAlert policy={deliveryPolicy} /> : null}
 
       <ul className="divide-y">
         {groups.map((group) => (

@@ -34,6 +34,8 @@ import {
   lockReservationProducts,
   reserveInventory,
 } from '@louez/api/services/reservation-inventory';
+import { ACTIVE_RETURNS } from '@louez/api/services';
+import { clearReservationPreparation } from '@louez/api/services/reservation-preparation';
 import {
   resolveUnitAssignmentScope,
   unitMatchesAssignmentScope,
@@ -296,6 +298,22 @@ export async function reassignReservationItemUnit(
         return { error: 'errors.notFound' };
       }
 
+      // A unit that came back stays on its line while its return stands
+      // (S7): it is not moved, and it holds nothing in the check below.
+      const standing = await tx.query.reservationItems.findFirst({
+        where: eq(reservationItems.id, currentItem.id),
+        columns: { id: true },
+        with: { returns: ACTIVE_RETURNS },
+      });
+      const returnedUnitIds = new Set(
+        (standing?.returns ?? []).flatMap((entry) =>
+          entry.units.flatMap((unit) => (unit.productUnitId ? [unit.productUnitId] : [])),
+        ),
+      );
+      if (returnedUnitIds.has(fromUnit.id)) {
+        return { error: 'errors.partialReturn.unitReturned', failedUnitIds: [fromUnit.id] };
+      }
+
       // A pooled line may move to a unit of another combination, as long as
       // that combination keeps enough stock for the lines that booked it
       // specifically. Checked under the product lock, like a checkout.
@@ -306,7 +324,9 @@ export async function reassignReservationItemUnit(
           .where(eq(reservationItemUnits.reservationItemId, currentItem.id));
         const nextUnitIds = heldAssignments
           .flatMap((assignment) =>
-            assignment.productUnitId && assignment.productUnitId !== fromUnit.id
+            assignment.productUnitId &&
+            assignment.productUnitId !== fromUnit.id &&
+            !returnedUnitIds.has(assignment.productUnitId)
               ? [assignment.productUnitId]
               : [],
           )
@@ -459,6 +479,13 @@ export async function reassignReservationItemUnit(
           },
         }),
       ]);
+      // Another unit than the one prepared: the team checks it again.
+      await clearReservationPreparation(tx, {
+        storeId: store.id,
+        reservationIds: [currentItem.reservationId],
+        reason: 'units_changed',
+        userId: actorUserId,
+      });
 
       return {
         success: true,

@@ -23,6 +23,7 @@ mock.module("@louez/db", {
     productUnitDowntimes: {},
     productUnits: {},
     products: {},
+    reservationItemReturns: {},
     reservations: {},
     stores: {},
   },

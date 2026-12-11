@@ -1,7 +1,9 @@
-import { CONTRACT_SIGNATURE_MODES } from "@louez/types";
+import { CONTRACT_SIGNATURE_MODES, DURATION_ROUNDING_MODES } from "@louez/types";
 import {
+  cancellationPolicySchema,
   closurePeriodSchema,
   dayScheduleSchema,
+  durationRoundingSchema,
   isPossiblePhoneNumberInput,
 } from "@louez/validations";
 import {
@@ -14,6 +16,7 @@ import {
 import { z } from "zod";
 
 import { apiError } from "../platform/errors";
+import { DEPOSIT_RETURN_DEADLINE_DAYS_MAX } from "./deposit-returns";
 import { resourceLinksSchema } from "./links";
 import { appearanceView } from "./online-store";
 
@@ -37,6 +40,8 @@ export const SETTINGS_LIMITS = {
   locations: 50,
   /** Closure periods in the business hours. */
   closurePeriods: 200,
+  /** Seasonal opening-hours schedules. */
+  seasonalSchedules: 12,
   /** Opening ranges in one day. */
   rangesPerDay: 4,
   /** Characters of an editor HTML text (description, terms, legal notice). */
@@ -82,6 +87,14 @@ const closurePeriodView = z.object({
   startTime: z.string().optional(),
   endTime: z.string().optional(),
   reason: z.string().optional(),
+});
+
+const seasonalScheduleView = z.object({
+  id: z.string(),
+  name: z.string(),
+  startDate: z.string(),
+  endDate: z.string(),
+  schedule: weekScheduleView,
 });
 
 export const storeInfoView = z.object({
@@ -135,18 +148,25 @@ export const reservationRulesView = z.object({
   automaticExtensions: z.boolean(),
   maxExtensionDays: z.number().int().nullable(),
   contractSignatureMode: z.enum(CONTRACT_SIGNATURE_MODES),
+  reservationPreparationEnabled: z.boolean(),
+  cancellationPolicy: cancellationPolicySchema,
+  durationRounding: z.enum(DURATION_ROUNDING_MODES),
+  /** Calendar days after a return to give back a deposit collected; null: no deadline, nothing followed. */
+  depositReturnDeadlineDays: z.number().int().nullable(),
 });
 
 export const businessHoursView = z.object({
   enabled: z.boolean(),
   schedule: weekScheduleView,
   closurePeriods: z.array(closurePeriodView),
+  seasonalSchedules: z.array(seasonalScheduleView),
 });
 
 export const deliveryView = z.object({
   enabled: z.boolean(),
   mode: z.enum(["optional", "required", "included"]),
   multiLocationEnabled: z.boolean(),
+  perProductDeliveryModeEnabled: z.boolean(),
   pricePerKm: z.string(),
   minimumFee: z.string(),
   maximumDistanceKm: z.number().nullable(),
@@ -229,6 +249,11 @@ export const getSettingsOutput = z.object({
     tagline: z.string().nullable(),
     /** The storefront's fallback language (ISO 639-1); null follows the visitor's browser. */
     locale: z.string().nullable(),
+    /**
+     * False: the store is hidden from search engines and AI assistants, and kept off the
+     * marketplace. online_store_update changes it, in its seo section.
+     */
+    allowSearchIndexing: z.boolean(),
     appearance: appearanceView,
     /** The online store editor. */
     links: resourceLinksSchema,
@@ -414,6 +439,32 @@ export const updateReservationRulesInput = z.object({
     .describe(
       "Marking a rental picked up while the customer has not signed the contract. optional: allowed. recommended: allowed, after a warning. required: refused until they sign.",
     ),
+  reservationPreparationEnabled: z
+    .boolean()
+    .optional()
+    .describe(
+      "Whether the team marks confirmed reservations prepared before pickup (off by default). Turning it off hides the flag and keeps the marks already recorded.",
+    ),
+  cancellationPolicy: cancellationPolicySchema
+    .optional()
+    .describe(
+      "Structured cancellation policy shown on the storefront product page, home reassurance, and checkout.",
+    ),
+  durationRounding: durationRoundingSchema
+    .optional()
+    .describe(
+      'How mixed durations are billed: "exact" (linear proration) or "ceil_day" (round mixed multi-day or daily-base durations up to whole days).',
+    ),
+  depositReturnDeadlineDays: z
+    .number()
+    .int()
+    .min(1)
+    .max(DEPOSIT_RETURN_DEADLINE_DAYS_MAX)
+    .nullable()
+    .optional()
+    .describe(
+      `How many calendar days after a rental's return the store gives back the deposit it collected, 1 to ${DEPOSIT_RETURN_DEADLINE_DAYS_MAX}: past them, what is left to give back shows as overdue on the reservation and in the inbox. null turns the follow-up off; no payment changes either way. Changing it needs write access to payments too.`,
+    ),
 });
 export type UpdateReservationRulesInput = z.infer<typeof updateReservationRulesInput>;
 
@@ -446,6 +497,30 @@ const closurePeriodInput = z
     }
   });
 
+const isoDateField = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Expected YYYY-MM-DD");
+
+const weekScheduleInput = z.object(
+  Object.fromEntries(WEEK_DAYS.map((day) => [day, dayScheduleInput])) as Record<
+    WeekDay,
+    typeof dayScheduleInput
+  >,
+);
+
+const seasonalScheduleInput = z
+  .object({
+    id: z.string().min(1).max(64).optional().describe("Keep the id of a season you send back."),
+    name: z.string().trim().min(1).max(80),
+    startDate: isoDateField.describe("YYYY-MM-DD, included."),
+    endDate: isoDateField.describe("YYYY-MM-DD, included."),
+    schedule: weekScheduleInput,
+  })
+  .refine((value) => value.startDate <= value.endDate, {
+    message: "End date must be after or equal to start date",
+    path: ["endDate"],
+  });
+
 export const updateBusinessHoursInput = z.object({
   enabled: z
     .boolean()
@@ -468,6 +543,13 @@ export const updateBusinessHoursInput = z.object({
     .optional()
     .describe(
       "Replaces every closure (holidays, events): { name, startDate, endDate } as YYYY-MM-DD, both included, with startTime and endTime (HH:mm) for part of a day. Send the current list with your change to keep the others.",
+    ),
+  seasonalSchedules: z
+    .array(seasonalScheduleInput)
+    .max(SETTINGS_LIMITS.seasonalSchedules)
+    .optional()
+    .describe(
+      "Replaces every seasonal opening-hours schedule: { name, startDate, endDate, schedule }. Each overrides the default weekly schedule within [startDate, endDate] inclusive.",
     ),
 });
 export type UpdateBusinessHoursInput = z.infer<typeof updateBusinessHoursInput>;
@@ -494,6 +576,12 @@ export const updateDeliveryInput = z.object({
     .boolean()
     .optional()
     .describe("Let customers pick one of the store's active pickup points."),
+  perProductDeliveryModeEnabled: z
+    .boolean()
+    .optional()
+    .describe(
+      "Let each product set its own pickup or delivery (its deliveryMode), while delivery is on. Off: every product follows these settings, and the modes products keep apply again once it is on.",
+    ),
   pricePerKm: moneyField(100).optional().describe("Fee per kilometre, in the store's currency."),
   minimumFee: moneyField(1000)
     .optional()

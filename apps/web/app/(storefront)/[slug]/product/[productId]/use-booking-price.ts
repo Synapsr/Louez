@@ -19,7 +19,11 @@ import {
   parseStorefrontDecimal,
 } from "@/lib/utils/util.storefront-product-pricing";
 
-import { useDiscountVisibility, useStoreTimezone } from "@/contexts/store-context";
+import {
+  useDiscountVisibility,
+  useStoreDurationRounding,
+  useStoreTimezone,
+} from "@/contexts/store-context";
 
 /** An accessory line the cart will carry alongside the product. */
 export interface BookingExtra {
@@ -75,6 +79,7 @@ export const useBookingPrice = ({
 }: UseBookingPriceOptions): BookingPrice => {
   const isDiscountVisible = useDiscountVisibility();
   const timezone = useStoreTimezone();
+  const durationRounding = useStoreDurationRounding();
   const now = usePricingNow();
 
   return useMemo<BookingPrice>(() => {
@@ -104,6 +109,7 @@ export const useBookingPrice = ({
 
     const result = getStorefrontProductPrice({
       timezone,
+      durationRounding,
       now,
       product,
       startDate: period?.start,
@@ -118,6 +124,7 @@ export const useBookingPrice = ({
       quantity: extraQuantity,
       amount: getStorefrontProductPrice({
         timezone,
+        durationRounding,
         now,
         product: accessory,
         startDate: period?.start,
@@ -132,6 +139,7 @@ export const useBookingPrice = ({
       billingDetail: getStorefrontBillingDetail(
         toCartItemForPricing({
           timezone,
+          durationRounding,
           product,
           startDate: period?.start,
           endDate: period?.end,
@@ -149,5 +157,5 @@ export const useBookingPrice = ({
       total: result.subtotal + extrasTotal,
       deposit,
     };
-  }, [extras, isDiscountVisible, period, product, quantity, timezone, now]);
+  }, [extras, isDiscountVisible, period, product, quantity, timezone, durationRounding, now]);
 };

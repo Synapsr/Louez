@@ -18,10 +18,20 @@
     "pickupAddress": "取货地址",
     "returnAddress": "退货地址",
     "pickupAndReturnAddress": "取货和退货地址",
+    "deliveryAddress": "配送地址",
+    "collectionAddress": "上门取回地址",
+    "deliveryAndCollectionAddress": "配送及取回地址",
     "subtotal": "小计",
-    "subtotalExclTax": "不包括小计税",
+    "subtotalExclTax": "小计（不含税）",
     "taxAmount": "增值税 ({rate}%)",
-    "subtotalInclTax": "小计包括税",
+    "taxAmountNoRate": "增值税",
+    "subtotalInclTax": "小计（含税）",
+    "discount": "折扣",
+    "deliveryFee": "配送费",
+    "totalExclTax": "不含税总计",
+    "includedExclTax": "其中不含税金额",
+    "includedTax": "其中增值税 ({rate}%)",
+    "includedTaxNoRate": "其中增值税",
     "deposit": "押金",
     "total": "总计",
     "totalToPay": "总共支付",
@@ -307,6 +317,19 @@
     "browseEquipment": "浏览我们的目录",
     "thankYou": "感谢您的理解。"
   },
+  "partialReturn": {
+    "subject": "已登记归还：预订 #{number} — {storeName}",
+    "title": "已登记归还",
+    "body": "我们已登记您的预订 #{number} 中部分设备的归还。以下是当前情况。",
+    "returnedNowLabel": "本次归还",
+    "returnedAtLabel": "归还时间",
+    "stillOutLabel": "仍在租用中",
+    "dueBackLabel": "归还截止时间",
+    "nothingStillOut": "所有设备均已归还。",
+    "priceUnchanged": "您的租金金额不变。",
+    "depositHeld": "在所有设备归还之前，您的押金将继续保留。",
+    "contactForQuestions": "如有任何疑问，请随时与我们联系。"
+  },
   "reservationCompleted": {
     "subject": "预订#{number} 已完成",
     "title": "出租完毕！",
@@ -427,5 +450,12 @@
       "title": "您的 {month} 对账单",
       "body": "经您推荐的预订：{bookings, plural, other {# 笔}}。应付：{due}。已付：{paid}。待支付：{remaining}。"
     }
+  },
+  "stripeAccountMigrated": {
+    "subject": "{storeName}：您的付款现在将进入您自己的 Stripe 账户",
+    "title": "您的新付款现在将进入您自己的 Stripe 账户。",
+    "firstPayout": "Stripe 对新账户的首次打款设有等待期（视国家和业务情况，通常为 7 至 14 天）；具体日期可在您的 Stripe 控制台中查看。",
+    "payoutsPending": "Stripe 仍需验证您的银行账户才能向您打款。",
+    "cta": "查看我的付款设置"
   }
 }

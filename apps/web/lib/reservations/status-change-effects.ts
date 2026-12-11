@@ -10,6 +10,7 @@ import { db, stores } from "@louez/db";
 import { isEmailConfigured } from "@louez/email";
 
 import { sendPlatformReservationStatus } from "@/lib/discord/platform-notifications";
+import { toReservationEmailDetails } from "@/lib/email/util.reservation-email-details";
 import { sendCustomerNotificationChannel } from "@/lib/notifications/customer-dispatcher";
 import { isSmsConfigured } from "@/lib/sms/client";
 import { sendStoreNotificationChannel } from "@/lib/notifications/dispatcher";
@@ -131,15 +132,7 @@ export function createReservationEffectSenders(
             number: reservation.number,
             startDate: new Date(reservation.startDate),
             endDate: new Date(reservation.endDate),
-            totalAmount: parseFloat(reservation.totalAmount),
-            subtotalAmount: parseFloat(reservation.subtotalAmount),
-            depositAmount: parseFloat(reservation.depositAmount),
-            taxEnabled: !!reservation.taxRate,
-            taxRate: reservation.taxRate ? parseFloat(reservation.taxRate) : null,
-            subtotalExclTax: reservation.subtotalExclTax
-              ? parseFloat(reservation.subtotalExclTax)
-              : null,
-            taxAmount: reservation.taxAmount ? parseFloat(reservation.taxAmount) : null,
+            ...toReservationEmailDetails(reservation),
             locale: reservation.locale,
             currency: reservation.currency,
           },

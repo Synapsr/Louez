@@ -20,6 +20,7 @@ import {
   storeErrors,
   type CreateStoreInput,
   type NewStoreTermsView,
+  type StoreInfoInput,
 } from "../contracts/stores";
 import type { AccountActor } from "../platform/actor";
 import { analyticsEventIdentity, enqueueEffects, type ApiEffect } from "../platform/effects";
@@ -309,8 +310,10 @@ export interface CreatedStore {
  * Creates a store owned by the actor's user, in one transaction:
  *
  * - the store, with the onboarding's default settings, its country's time
- *   zone, a referral code of its own, the referral attribution and the
- *   user's sign-up origin (the cookie's, recorded on the user when unset);
+ *   zone, a referral code of its own, the referral attribution, the
+ *   user's sign-up origin (the cookie's, recorded on the user when unset)
+ *   and whether search engines may index it (unless the caller says
+ *   otherwise, they may);
  * - the owner's membership;
  * - the billing marks of the store and its legacy snapshot, and the
  *   subscription row the billing code writes (`subscribe`), with the terms
@@ -380,6 +383,7 @@ export async function createStore(input: {
           referredByStoreId,
           signupOrigin,
           settings,
+          allowSearchIndexing: store.allowSearchIndexing ?? true,
         })
         .$returningId();
       const storeId = created.id;
@@ -586,7 +590,7 @@ export interface SavedOnboardingStore {
  */
 export async function saveOnboardingStoreInfo(input: {
   actor: AccountActor;
-  store: CreateStoreInput;
+  store: StoreInfoInput;
   editingStoreId: string | null;
   activeStoreId: string | null;
   referralCode: string | null;

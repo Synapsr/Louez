@@ -16,6 +16,7 @@ import { ProductGallery } from "./product-gallery";
 export const ProductPageContent = ({
   product,
   bookingColumn,
+  complementaryAccessories,
   relatedProducts,
   catalogHref = "/catalog",
   getNavigationHref,
@@ -23,6 +24,7 @@ export const ProductPageContent = ({
 }: {
   product: ProductPageProduct;
   bookingColumn: ReactNode;
+  complementaryAccessories?: ReactNode;
   relatedProducts: ReactNode;
   catalogHref?: string;
   getNavigationHref?: (href: string) => string;
@@ -82,6 +84,7 @@ export const ProductPageContent = ({
           ) : null}
         </div>
       </div>
+      {complementaryAccessories}
       {relatedProducts}
     </StorefrontSection>
   );

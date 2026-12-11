@@ -44,9 +44,17 @@ _Avoid_: Stripe commission
 A Reservation in status `confirmed`, `ongoing` or `completed`, the statuses the Louez commission is charged on. `billable_at` records the first time it entered them; `withdrawn_at` records when a cancellation took it out. A rejected or declined reservation was never billable.
 _Avoid_: paid reservation (a billable reservation may be unpaid), confirmed (alone)
 
+**Prepared reservation**:
+A confirmed Reservation the team marked ready for pickup, apart from its status: `prepared_at` records when, `prepared_by` who. It is the Store's choice (`reservationPreparationEnabled` in its reservation rules, off by default); turned off, the mark is hidden and kept. A change of its lines, assigned Units, dates or a required field of its Customer or of its rented Units (custom or native) before pickup clears it, with the reason in the reservation's history; once picked up, the mark stays as history. It never blocks a pickup: the dashboard only warns. French UI: "Préparée".
+_Avoid_: ready (alone), packed, ready for pickup as a status
+
 **Test reservation**:
 A Reservation a store owner makes on their own Online Store to see the whole journey, from the customer's side then the dashboard's: payment is simulated, nothing is charged, and messages go to that owner alone, tagged "Test", with no text message. It holds no stock, is never a Billable reservation, stays out of every figure, export, calendar and reminder, and only a person in the dashboard sees it, with a "Test" badge. A Store has at most one; it is deleted in one click or after 7 days. Its Customer is a test customer, seen by the same people. Stored as `reservations.is_test` and `customers.is_test`. French UI: "Réservation test".
 _Avoid_: demo reservation, sandbox, fake booking
+
+**Archived reservation**:
+A closed Reservation (`completed`, `cancelled`, `rejected` or `declined`) the store took out of its daily list, its calendar and its planning, to keep them to the work at hand. Its status, amounts, payments, deposit, refunds, documents and history stay as they were, and the customer's page, the exports, the invoices, the statistics, the API and the agents still read it; the reservations' Archive page lists them, by search and by the year the rental starts. It enters the archive only when nothing about its money is open: no balance due, no deposit held, no refund on its way. Restored, it is back where it was. Stored as `reservations.archived_at`. French UI: "Réservation archivée".
+_Avoid_: deleted, hidden, closed (alone)
 
 **Platform billing**:
 Louez billing its Stores: the Louez commission, plans, top-ups, referral rewards and month-end invoices. On only when `LOUEZ_BILLING=cloud` (Louez Cloud); a self-hosted instance, single-store or multi-store, bills no Store, writes no billing rows, gives every Store every feature without a plan limit, and has no plan, billing, referral or platform-admin page.
@@ -212,6 +220,10 @@ _Avoid_: status, checked out
 An append-only record of something that happened to a Unit (created, downtime declared or closed, retired, reinstated, assigned, unassigned), with the acting user and time. The source of the Unit's history timeline.
 _Avoid_: log, audit row, activity
 
+**Preparation sheet**:
+The printable page of one Reservation that the team takes to the stock before a handover: when and where the goods go out and come back, the Customer, each line with its options and quantity, the Units assigned and those still to assign, the accessories that go with it, what was recorded for each rented Unit, and the notes. Read from what the Reservation already holds, never stored; sensitive Custom fields are never on it. French UI: "Fiche de préparation".
+_Avoid_: printout, picking list, delivery note (bon de livraison), contract
+
 **Pricing kind**:
 The discriminant that decides how a Product's price is computed: duration (price is a function of rental duration) or fixed. French UI: "mode de tarification".
 _Avoid_: pricing type, price type, product type
@@ -232,9 +244,21 @@ _Avoid_: rental product, reusable type
 A Stock kind for Products that are used up. Quantity means stock currently on hand, confirmation decrements it, cancellation or rejection restores it, and completion leaves it consumed. Availability has no time dimension. French UI: "consommable".
 _Avoid_: disposable product type, service
 
+**Partial return**:
+Part of an ongoing reservation's Returnable stock given back before the rest: a quantity, a tracked Unit, or both, from one or several lines in one action. It frees that stock from its return plus the turnover buffer, and changes no price and no deposit; the store may undo it while the reservation is ongoing. The full return still closes the reservation. French UI: "retour partiel".
+_Avoid_: early return, partial completion, partial refund
+
 **Untracked stock**:
 A Stock kind for Products whose quantity Louez does not control, such as a bike-cleaning service. Reservations never reserve, consume, or restore a quantity for the Product. Reservation dates and other booking rules still apply, and a required accessory with finite stock can still limit it. French UI: "sans suivi de stock".
 _Avoid_: infinite stock, unlimited capacity, service product type
+
+**Deposit return deadline**:
+The number of calendar days after a Reservation is marked returned within which a Store gives back the deposit it collected (`settings.depositReturnDeadlineDays`, off by default). Past it, what is left to give back is overdue: the reservation shows it, and so does the inbox (`deposit_return_overdue`). Louez never refunds nor records a return on its own. Turning it off hides the follow-up and deletes nothing. French UI: "Délai de restitution des cautions".
+_Avoid_: refund deadline, deposit expiry (that is a card hold's)
+
+**Deposit left to return**:
+What a Store still owes a Customer of the deposit it collected, read from the reservation's payments: the deposit received by hand or captured from a card hold, less what was given back or refunded and the damages the Store takes from it. A card hold that was never captured is never part of it: it is released, not returned. French UI: "Reste à rendre".
+_Avoid_: deposit balance (it reads as the card hold too)
 
 ## Relationships
 
@@ -244,6 +268,7 @@ _Avoid_: infinite stock, unlimited capacity, service product type
 - A sensitive **Custom field** is masked on the record, left out of exports unless the owner opts in, and never read back to the AI assistant or MCP; it is still printed on the contract when the Store flags it for that.
 - A **Store** has exactly one **Online Store**; the dashboard edits it in one place, and only the Store settings keep what is not shown to customers (booking rules, company, hours, payments).
 - A **Reservation payment** can produce **Stripe fees**.
+- A **Deposit return deadline** follows only the **Deposit left to return**: a card hold still held has its own expiry, which the inbox shows as `deposit_expiring`.
 - A **Stripe fee** is charged by Stripe, not by Louez.
 - A **Louez commission** is distinct from a **Stripe fee** and is currently not charged on Reservation payments.
 - An **Accounting export** can help reconcile payments, but it is not an invoice from Stripe or Louez.
@@ -271,6 +296,7 @@ _Avoid_: infinite stock, unlimited capacity, service product type
 - A **Referred Reward** is always denominated in **Free Reservations**, since a Referred Store starts pay-as-you-go.
 - A Product tracks stock either by quantity (bulk) or by **Units**; both kinds appear in the inventory view.
 - A **Downtime** applies to a single **Unit**, never to a bulk quantity.
+- A **Partial return** gives back a tracked **Unit** one by one, and a line's quantity no Unit names in bulk; a Unit given back damaged may start a **Downtime** at once.
 - A **Unit**'s availability at a date requires: lifecycle in the fleet, no **Downtime** covering the date, and no overlapping reservation.
 - A **Unit Operational State** is derived from reservations and is never merchant-set.
 - Declaring a **Downtime** or a **Retirement** never cancels a reservation: conflicting reservations are surfaced for reassignment to another Unit or left for the merchant to handle.

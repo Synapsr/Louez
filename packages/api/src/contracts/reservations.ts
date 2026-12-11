@@ -3,7 +3,16 @@ import { z } from "zod";
 
 import { answerPageInput } from "../platform/answer-pages";
 import { apiError } from "../platform/errors";
+import { depositReturnFollowUpSchema } from "./deposit-returns";
 import { resourceLinksSchema } from "./links";
+import {
+  ARCHIVE_BLOCKER_TEXTS,
+  RESERVATION_ARCHIVE_BLOCKERS,
+  RESERVATION_ARCHIVED_FILTERS,
+  RESERVATION_YEAR_MAX,
+  RESERVATION_YEAR_MIN,
+  type ReservationArchiveBlocker,
+} from "./reservation-archive";
 import { STRIPE_REFUND_STATUSES } from "./stripe-refunds";
 
 /**
@@ -25,6 +34,8 @@ import { STRIPE_REFUND_STATUSES } from "./stripe-refunds";
  * from `ports.urls`).
  */
 
+/** Longest search `reservations.list` takes, in characters. */
+export const RESERVATION_SEARCH_MAX = 100;
 /** Largest page `reservations.list` returns, and its default. */
 export const RESERVATION_PAGE_MAX = 100;
 export const RESERVATION_PAGE_DEFAULT = 25;
@@ -131,7 +142,22 @@ export const listReservationsInput = z.object({
     .enum(LIST_STATUSES)
     .optional()
     .describe(
-      "Only this status. cancelled also covers rejected and declined. Default all, which leaves out cancelled, rejected and declined reservations unless `search` is set.",
+      "Only this status. cancelled also covers rejected and declined. Default all, which leaves out cancelled, rejected and declined reservations unless `search` is set or `archived` is only.",
+    ),
+  archived: z
+    .enum(RESERVATION_ARCHIVED_FILTERS)
+    .optional()
+    .describe(
+      "include (default): archived reservations with the others; exclude: without them, as the dashboard's daily list; only: the archived ones alone, as the dashboard's archive. The counts follow it.",
+    ),
+  year: z.coerce
+    .number()
+    .int()
+    .min(RESERVATION_YEAR_MIN)
+    .max(RESERVATION_YEAR_MAX)
+    .optional()
+    .describe(
+      "Only reservations whose rental starts in this calendar year, in the store's time zone.",
     ),
   period: z
     .enum(["today", "week", "month", "overdue"])
@@ -151,7 +177,7 @@ export const listReservationsInput = z.object({
   search: z
     .string()
     .trim()
-    .max(100)
+    .max(RESERVATION_SEARCH_MAX)
     .optional()
     .describe(
       "Part of the reservation number, or of the customer's name (only when the connection may read customers).",
@@ -197,6 +223,39 @@ const contractSignatureShape = {
   signatureMethod: z.enum(CONTRACT_SIGNATURE_METHODS).nullable(),
 };
 
+// --- Preparation ---------------------------------------------------------------
+
+/** The statuses a reservation is marked, or unmarked, prepared in: confirmed, not yet picked up. */
+export const RESERVATION_PREPARABLE_STATUSES = [
+  "confirmed",
+] as const satisfies readonly ReservationStatus[];
+
+/**
+ * Why a reservation stopped being marked prepared, as its history records it:
+ * the team unmarked it, or its lines, assigned units, dates or required
+ * details changed before pickup.
+ */
+export const PREPARATION_CLEARED_REASONS = [
+  "unmarked",
+  "items_changed",
+  "units_changed",
+  "dates_changed",
+  "details_changed",
+] as const;
+export type PreparationClearedReason = (typeof PREPARATION_CLEARED_REASONS)[number];
+
+const preparedAtSchema = z
+  .date()
+  .nullable()
+  .describe(
+    "When the team marked the reservation prepared, ready for pickup; null while it is not. Cleared when its lines, assigned units, dates or required details change before pickup.",
+  );
+
+const preparedBySchema = z
+  .object({ id: z.string(), name: z.string().nullable() })
+  .nullable()
+  .describe("The team member who marked it prepared; null while it is not marked.");
+
 const reservationListItemSchema = z.object({
   id: z.string(),
   number: z.string(),
@@ -212,6 +271,9 @@ const reservationListItemSchema = z.object({
   depositStatus: depositStatusSchema,
   depositAuthorizationExpiresAt: z.date().nullable(),
   ...contractSignatureShape,
+  /** When the store archived it; null while it is not archived. */
+  archivedAt: z.date().nullable(),
+  preparedAt: preparedAtSchema,
   customer: customerSummarySchema.nullable(),
   /** What was paid toward the rental, refunds taken off. */
   rentalPaid: moneySchema,
@@ -308,6 +370,41 @@ const billingSnapshotSchema = z.object({
   vatNumber: z.string().nullable(),
 });
 
+export const reservationReturnUnitSchema = z.object({
+  productUnitId: z
+    .string()
+    .nullable()
+    .describe("The product unit; null once the unit was deleted (its identifier stays)."),
+  identifier: z.string().describe("The unit's identifier when it came back."),
+  downtimeId: z
+    .string()
+    .nullable()
+    .describe("The downtime the unit went into when it came back damaged; null for none."),
+});
+
+/** One partial return of a line: one per line and action. */
+export const reservationReturnSchema = z.object({
+  id: z.string(),
+  reservationItemId: z.string(),
+  actionKey: z
+    .string()
+    .describe("The action it came back with: the returns of one action share it."),
+  quantity: z.number().int().describe("How many units came back, the tracked units included."),
+  units: z.array(reservationReturnUnitSchema).describe("The tracked units that came back."),
+  returnedAt: z
+    .date()
+    .describe("When it came back: its stock is free from then, plus the turnover buffer."),
+  returnedByUserId: z.string().nullable(),
+  cancelledAt: z
+    .date()
+    .nullable()
+    .describe(
+      "When the store undid it; null while it stands. An undone return holds no stock back.",
+    ),
+  cancelledByUserId: z.string().nullable(),
+});
+export type ReservationReturn = z.infer<typeof reservationReturnSchema>;
+
 export const reservationSchema = z.object({
   id: z.string(),
   number: z.string(),
@@ -321,7 +418,25 @@ export const reservationSchema = z.object({
   updatedAt: z.date(),
   pickedUpAt: z.date().nullable(),
   returnedAt: z.date().nullable(),
+  /**
+   * When the store archived it: out of the daily list and the planning, its
+   * status, amounts, payments and documents as they were. Null while it is not.
+   */
+  archivedAt: z.date().nullable(),
+  /**
+   * What keeps it from being archived now; empty when it can be
+   * (`reservations.archive`). Without read access to payments, only
+   * `open_status`: the others tell of its money.
+   */
+  archiveBlockers: z.array(z.enum(RESERVATION_ARCHIVE_BLOCKERS)),
   ...contractSignatureShape,
+  preparedAt: preparedAtSchema,
+  preparedBy: preparedBySchema,
+  preparationToken: z
+    .string()
+    .describe(
+      "What a preparation covers as it stands (the dates, each line and its assigned units, the required details of the customer and of the rented units). Send it back when marking the reservation prepared: a change made since is refused instead of being marked prepared unseen.",
+    ),
   subtotalAmount: moneySchema,
   depositAmount: moneySchema,
   totalAmount: moneySchema,
@@ -345,6 +460,11 @@ export const reservationSchema = z.object({
   stripePaymentMethodId: z.string().nullable(),
   /** What was paid toward the rental, refunds taken off. */
   rentalPaid: moneySchema,
+  depositReturn: depositReturnFollowUpSchema
+    .nullable()
+    .describe(
+      "Once the rental is returned, the follow-up of its deposit against the store's deadline: what was held on a card, collected, kept, given back and is left to give back, and by when. Null when the store keeps no deposit return deadline, before the return, when the reservation holds no deposit, and without read access to payments.",
+    ),
   customerNotes: z.string().nullable(),
   /** The team's notes; null without customers read, as they may name the customer. */
   internalNotes: z.string().nullable(),
@@ -442,6 +562,8 @@ export const reservationSchema = z.object({
           assignedAt: z.date(),
         }),
       ),
+      /** Its partial returns, the undone ones included, oldest first. */
+      returns: z.array(reservationReturnSchema),
     }),
   ),
   /** The payment rows; empty when the caller may not read payments. Notes are null without customers read. */
@@ -463,6 +585,12 @@ export const reservationSchema = z.object({
       stripeRefundId: z.string().nullable(),
       stripePaymentIntentId: z.string().nullable(),
       stripeCheckoutSessionId: z.string().nullable(),
+      stripeAccountId: z
+        .string()
+        .nullable()
+        .describe(
+          "The Stripe connected account the payment was taken, held or refunded on, which may be one the store has left since. Null for a payment recorded by hand.",
+        ),
       sessionSettledAt: z
         .date()
         .nullable()
@@ -738,6 +866,7 @@ const agendaEntrySchema = z.object({
   startDate: z.date(),
   endDate: z.date(),
   totalAmount: moneySchema,
+  preparedAt: preparedAtSchema,
   customer: customerSummarySchema.nullable(),
 });
 const agendaEntryOutput = agendaEntrySchema.extend({
@@ -870,6 +999,57 @@ export const updateReservationNotesOutput = z.object({
   ...linksShape,
 });
 
+/** `reservations.listArchiveYears`: the archive's rental years, for its year filter. */
+export const listArchiveYearsInput = z.object({});
+
+export const listArchiveYearsOutput = z.object({
+  /** The years archived rentals start in, newest first, in the store's time zone; each one `year` takes. */
+  years: z.array(z.number().int().min(RESERVATION_YEAR_MIN).max(RESERVATION_YEAR_MAX)),
+  /** The store's time zone, which sets where a year starts. */
+  timezone: z.string(),
+});
+
+/** `reservations.archive` and `reservations.restore`. */
+export const reservationArchiveInput = z.object({ id: idSchema });
+
+export const reservationArchiveSchema = z.object({
+  id: z.string(),
+  number: z.string(),
+  /** Its status, which the archive never changes. */
+  status: reservationStatusSchema,
+  /** When it was archived; null once restored. */
+  archivedAt: z.date().nullable(),
+  /** False when it already was where the call asked: nothing was written. */
+  changed: z.boolean(),
+});
+export type ReservationArchiveChange = z.infer<typeof reservationArchiveSchema>;
+
+export const reservationArchiveOutput = reservationArchiveSchema.extend(linksShape);
+
+export const setReservationPreparedInput = z.object({
+  id: idSchema,
+  prepared: z.boolean().describe("true marks the reservation prepared; false clears the mark."),
+  preparationToken: z
+    .string()
+    .max(64)
+    .optional()
+    .describe(
+      "The reservation's preparationToken as last read. When marking it prepared, a reservation whose dates, lines, assigned units or required details changed since is refused with RESERVATION_PREPARATION_CHANGED.",
+    ),
+});
+
+export const setReservationPreparedOutput = z.object({
+  id: z.string(),
+  number: z.string(),
+  prepared: z.boolean(),
+  preparedAt: preparedAtSchema,
+  preparedBy: preparedBySchema,
+  /** False when the reservation already was as asked: nothing was written. */
+  changed: z.boolean(),
+  ...linksShape,
+});
+export type SetReservationPreparedOutput = z.infer<typeof setReservationPreparedOutput>;
+
 // --- Dates -------------------------------------------------------------------
 
 /**
@@ -931,7 +1111,7 @@ export const updateReservationInput = z
   });
 
 /** A line short in a stock check, as an answer states it (`CapacityShortfall`). */
-const capacityShortfallSchema = z.object({
+export const capacityShortfallSchema = z.object({
   productId: z.string(),
   productName: z.string(),
   combinationKey: z.string().nullable(),
@@ -1133,6 +1313,7 @@ export const CAPACITY_VERDICT_ACTIVITY_TYPES = [
   "modified",
   "confirmed",
   "quote_accepted",
+  "partial_return_cancelled",
 ] as const;
 
 /** A unit held by a reservation's line that cannot serve it over its dates. */
@@ -1243,6 +1424,43 @@ export const reservationErrors = {
         "Not changed: this store is not taking new reservations right now. The dashboard shows the store owner why.",
       i18nKey,
     }),
+  /**
+   * The store requires an inventory inspection (`inspection.mode` required):
+   * a departure one before pickup, a return one before the return, finished
+   * (completed or signed): a draft does not count.
+   */
+  inspectionRequired: (id: string, type: "departure" | "return") =>
+    apiError("CONFLICT", "INSPECTION_REQUIRED", {
+      message:
+        type === "departure"
+          ? "Not changed: this store requires a departure inspection before pickup, and none was finished for this reservation (a draft does not count). The team records it from the reservation's page in the dashboard."
+          : "Not changed: this store requires a return inspection before the return, and none was finished for this reservation (a draft does not count). The team records it from the reservation's page in the dashboard.",
+      i18nKey: "errors.inspectionRequired",
+      details: { id, type },
+    }),
+  /** The store does not mark reservations prepared (`reservationPreparationEnabled`). */
+  preparationDisabled: (id: string) =>
+    apiError("CONFLICT", "RESERVATION_PREPARATION_DISABLED", {
+      message:
+        "Not changed: this store does not mark reservations prepared. It is turned on with reservationPreparationEnabled in the store's reservation rules.",
+      i18nKey: "errors.reservationPreparationDisabled",
+      details: { id },
+    }),
+  /** Only a confirmed reservation, before pickup, is marked or unmarked prepared. */
+  notPreparable: (id: string, status: ReservationStatus) =>
+    apiError("CONFLICT", "RESERVATION_NOT_PREPARABLE", {
+      message: `Not changed: a ${status} reservation is not marked prepared. Only a confirmed one, before pickup, is.`,
+      i18nKey: "errors.reservationNotPreparable",
+      details: { id, status, preparable: [...RESERVATION_PREPARABLE_STATUSES] },
+    }),
+  /** Marked with a token read before a change of its dates, lines or units. */
+  preparationChanged: (id: string) =>
+    apiError("CONFLICT", "RESERVATION_PREPARATION_CHANGED", {
+      message:
+        "Not marked prepared: its dates, lines, assigned units or required details changed since its preparationToken was read. Read the reservation again, check what it holds, then mark it with the new token.",
+      i18nKey: "errors.reservationChangedMeanwhile",
+      details: { id },
+    }),
   /** The store requires the signed contract before pickup (`contractSignatureMode`). */
   contractUnsigned: (id: string) =>
     apiError("CONFLICT", "CONTRACT_UNSIGNED", {
@@ -1259,6 +1477,21 @@ export const reservationErrors = {
       i18nKey: "errors.reservationStatusChanged",
       retryable: true,
       details: { id },
+    }),
+  /**
+   * The reservation cannot be archived now, for each reason in `blockers`
+   * (`RESERVATION_ARCHIVE_BLOCKERS`): nothing was written. A closed status,
+   * money settled, no deposit held and no refund on its way let it in.
+   */
+  notArchivable: (
+    id: string,
+    status: ReservationStatus,
+    blockers: readonly ReservationArchiveBlocker[],
+  ) =>
+    apiError("CONFLICT", "RESERVATION_NOT_ARCHIVABLE", {
+      message: `Not archived: ${blockers.map((blocker) => ARCHIVE_BLOCKER_TEXTS[blocker].said(status)).join("; ")}. Nothing was written.`,
+      i18nKey: ARCHIVE_BLOCKER_TEXTS[blockers[0] ?? "open_status"].i18nKey,
+      details: { id, status, blockers: [...blockers] },
     }),
   pageTooDeep: () =>
     apiError("BAD_REQUEST", "PAGE_TOO_DEEP", {

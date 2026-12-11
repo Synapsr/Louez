@@ -104,6 +104,7 @@ const TITLES: Record<NeedsALookItem["type"], string> = {
   credit_note_not_issued: "creditNoteNotIssued.title",
   deposit_unconfirmed: "depositUnconfirmed.title",
   deposit_release_failed: "depositReleaseFailed.title",
+  deposit_return_overdue: "depositReturnOverdue.title",
   dispute_open: "disputeOpen.title",
   einvoice_rejected: "einvoiceRejected.titleRejected",
   message_not_sent: "messageNotSent.title",
@@ -253,6 +254,33 @@ function describeItem(item: NeedsALookItem, format: DisplayFormat): NeedsALookDi
         facts: fact("facts.stripePayment", d.paymentIntentId),
         action: viewPayment(reservationId),
       };
+    case "deposit_return_overdue": {
+      /** A figure of the deposit, in the item's currency; none when it is zero or not one. */
+      const figure = (label: string, value: unknown): DisplayFact[] => {
+        const shown =
+          currency && /^[A-Za-z]{3}$/.test(currency) && text(value) && Number(value) !== 0
+            ? safely(() => format.money(value as string, currency.toUpperCase()))
+            : null;
+        return shown ? [{ label, value: shown }] : [];
+      };
+      const due = dayOf(d.dueAt);
+      return {
+        ...base,
+        title: { key: "depositReturnOverdue.title" },
+        sentences: [
+          { key: "depositReturnOverdue.summary", values: { ...values, day: due } },
+          { key: "depositReturnOverdue.record" },
+        ],
+        facts: [
+          ...(due ? [{ label: "facts.dueDate", value: due }] : []),
+          ...figure("facts.heldOnCard", d.heldOnCard),
+          ...figure("facts.collected", d.collected),
+          ...figure("facts.retained", d.retained),
+          ...figure("facts.returned", d.returned),
+        ],
+        action: viewPayment(reservationId),
+      };
+    }
     case "dispute_open": {
       const needsResponse = DISPUTE_NEEDS_RESPONSE.includes(text(d.stripeStatus) ?? "");
       return {

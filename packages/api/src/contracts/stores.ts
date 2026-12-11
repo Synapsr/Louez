@@ -84,7 +84,8 @@ export const checkSlugAvailabilityOutput = z.object({
   suggestions: z.array(z.string()),
 });
 
-export const createStoreInput = z.object({
+/** What the onboarding's store step and a new store both set. */
+const storeInfoInput = z.object({
   name: storeInfoSchema.shape.name.describe("The store's name, as customers see it."),
   slug: slugField,
   country: z
@@ -99,15 +100,26 @@ export const createStoreInput = z.object({
     "The store's contact phone, in international format (+33…).",
   ),
 });
+export type StoreInfoInput = z.infer<typeof storeInfoInput>;
+
+export const createStoreInput = storeInfoInput.extend({
+  allowSearchIndexing: z
+    .boolean()
+    .optional()
+    .describe(
+      "Whether search engines and AI assistants may index the storefront once it is online. Left out: true. false creates the store hidden from them and off the marketplace, as for a draft, a demo or a test store; online_store_update changes it later.",
+    ),
+});
 export type CreateStoreInput = z.infer<typeof createStoreInput>;
 
 /**
  * The onboarding's store step, on a store the user already has: the one it
  * edits (`storeId`), else the active store if it is an incomplete store of
  * theirs, else their incomplete store (the one with this web address first).
- * The same fields as a new store's.
+ * The same fields as a new store's, but for search indexing, which the step
+ * leaves as the store has it.
  */
-export const updateOnboardingInfoInput = createStoreInput.extend({
+export const updateOnboardingInfoInput = storeInfoInput.extend({
   storeId: z
     .string()
     .length(21)

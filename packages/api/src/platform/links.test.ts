@@ -8,6 +8,7 @@ import {
   dashboardPath,
   productLinks,
   reservationLinks,
+  reservationPreparationSheetLinks,
   storeLinks,
 } from "./links";
 import { createTestUrls, TEST_APP_URL } from "./test-urls";
@@ -66,6 +67,9 @@ test("a category links the categories page and the catalog filtered on it", () =
 test("reservations, customers and agent connections link their dashboard pages, ids encoded", () => {
   assert.deepEqual(reservationLinks(urls, online, { id: "r/1" }), {
     dashboard: `${TEST_APP_URL}/dashboard/reservations/r%2F1?store=s1`,
+  });
+  assert.deepEqual(reservationPreparationSheetLinks(urls, online, { id: "r/1" }), {
+    dashboard: `${TEST_APP_URL}/dashboard/reservations/r%2F1/preparation-sheet?store=s1`,
   });
   assert.deepEqual(customerLinks(urls, online, { id: "c1" }), {
     dashboard: `${TEST_APP_URL}/dashboard/customers/c1?store=s1`,

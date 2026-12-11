@@ -41,12 +41,18 @@ interface StripeConnectCardProps {
   stripeAccountId: string | null;
   stripeChargesEnabled: boolean;
   stripeOnboardingComplete: boolean;
+  /**
+   * Whether the account's Stripe dashboard may be opened from here: not for an account
+   * other stores the member does not manage share, nor one Stripe gives no dashboard.
+   */
+  dashboardOpenable: boolean;
 }
 
 export function StripeConnectCard({
   stripeAccountId,
   stripeChargesEnabled,
   stripeOnboardingComplete,
+  dashboardOpenable,
 }: StripeConnectCardProps) {
   const t = useTranslations("dashboard.settings.payments");
   const tErrors = useTranslations("errors");
@@ -196,14 +202,16 @@ export function StripeConnectCard({
             </Button>
           ) : isActive ? (
             <>
-              <Button
-                variant="outline"
-                onClick={handleOpenDashboard}
-                isPending={isOpeningDashboard}
-              >
-                <ExternalLinkIcon className="mr-m h-4 w-4" />
-                {t("openDashboard")}
-              </Button>
+              {dashboardOpenable && (
+                <Button
+                  variant="outline"
+                  onClick={handleOpenDashboard}
+                  isPending={isOpeningDashboard}
+                >
+                  <ExternalLinkIcon className="mr-m h-4 w-4" />
+                  {t("openDashboard")}
+                </Button>
+              )}
               {syncButton}
               {disconnectButton}
             </>

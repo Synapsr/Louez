@@ -57,6 +57,7 @@ test("adding a second L preserves existing sizes, product axes and reservation c
     images: [],
     categoryIds: [],
     stockKind: "returnable",
+    deliveryMode: "inherit",
     pricingKind: "duration",
     pricingMode: "day",
     basePriceDuration: { price: "10", duration: 1, unit: "day" },

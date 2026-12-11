@@ -274,7 +274,7 @@ const update = storeProcedure
       name: "online_store_update",
       title: "Update Online Store",
       description:
-        "Save sections of the online store editor, each sent whole: identity (name, tagline and description as HTML, storefront language, logos, theme), home (banner photos and layout, announcement bar, home sections), contact (email, phone, address and coordinates, the contact page's channels, social links), legal (terms, legal notice, footer note) and seo (Google site verification, share image). A section left out stays as it is. settings_update_store_info, settings_update_legal and online_store_update_appearance change one field at a time. Returns the editor's links.",
+        "Save sections of the online store editor, each sent whole: identity (name, tagline and description as HTML, storefront language, logos, theme), home (banner photos and layout, announcement bar, home sections), contact (email, phone, address and coordinates, the contact page's channels, social links), legal (terms, legal notice, footer note) and seo (Google site verification, share image, allowSearchIndexing). allowSearchIndexing: false hides the store from search engines and AI assistants (every page noindex, no sitemap, no llms.txt) and takes it off the marketplace, unlisting it there if it was listed; settings_get shows it in storefront.allowSearchIndexing. A section left out stays as it is. settings_update_store_info, settings_update_legal and online_store_update_appearance change one field at a time. Returns the editor's links.",
       bundle: "settings",
       effect: "overwrite",
       reach: "public",
@@ -291,7 +291,7 @@ const update = storeProcedure
       "- `home`: the banner photos (5 at most) and their layout, whether the home page lists products or categories first, the largest discount percent the product cards show, the announcement bar and the home sections (map, reviews, reassurance).",
       "- `contact`: email, phone, address and coordinates, the contact page's channels, the social links and whether the header shows the phone.",
       "- `legal`: the terms, the legal notice, whether the contract includes the full terms, and the footer note.",
-      "- `seo`: the Google site verification and the share image.",
+      "- `seo`: the Google site verification, the share image and `allowSearchIndexing`. `allowSearchIndexing: false` hides the store from search engines and AI assistants: every storefront page answers `noindex, nofollow`, `robots.txt` disallows the whole site, the sitemap is empty and `llms.txt` answers 404. It also keeps the store off the marketplace: a channel that lists it, or would once its checklist is complete, is withdrawn in the same write. `true` lets search engines index the storefront again; publishing on the marketplace again is the owner's own step. `GET /settings` returns it as `storefront.allowSearchIndexing`.",
       "",
       "HTML is sanitised on save; HTML nested too deep answers `TEXT_TOO_DEEP`, and a text too long once saved `TEXT_TOO_LONG`. An image must be one the store uploaded (`POST /online-store/images`, or `POST /online-store/image-uploads` then `POST /online-store/image-uploads/complete`); another URL is refused with `IMAGE_NOT_OWNED`. To change a few fields, `PATCH /settings/store-info`, `PATCH /settings/legal` and `PATCH /online-store/appearance` take only those.",
       "",

@@ -193,6 +193,15 @@ for (const source of ["online", "marketplace"]) {
   });
 }
 
+test("a zero-total checkout in payment mode succeeds cleanly without starting Stripe", async () => {
+  const fixture = checkoutFixture({ total: 0, mode: "payment" });
+  const result = await fixture.submit();
+  assert.equal(result.ok, true);
+  assert.equal(result.paymentUrl, null);
+  assert.equal(fixture.writes.length, 1);
+  assert.equal(fixture.notifications.length, 1);
+});
+
 test("minimum permits checkout; session failure cancels without a request notification", async () => {
   const valid = checkoutFixture({ total: 0.5 });
   assert.equal((await valid.submit()).ok, true);
@@ -358,8 +367,9 @@ const writeSource = stripTypeScriptTypes(
   ),
 );
 
-const writeFixture = ({ supersede }) => {
+const writeFixture = ({ supersede, source: requestSource = "online" }) => {
   const events = [];
+  const locks = [];
   const tx = { insert: () => ({ values: async () => {} }) };
   const write = runInNewContext(`${writeSource}; writeReservation`, {
     // The owner entry: one run, then its commit.
@@ -369,7 +379,20 @@ const writeFixture = ({ supersede }) => {
       return result;
     },
     getBlockingReservationStatuses: () => [],
-    lockReservationProducts: async () => new Map(),
+    shareStoreRow: async () => {
+      locks.push("store row for share");
+      return true;
+    },
+    lockMarketplaceBookability: async () => {
+      locks.push("marketplace bookability");
+      return true;
+    },
+    lockReservationProducts: async () => {
+      locks.push("products");
+      return new Map();
+    },
+    recheckDeliveryUnderLocks: async () => ({ ok: true }),
+    deliveryEligibleSubtotal: () => 0,
     lockResumableCheckout: async (_tx, _owner, _storeId, resumable) => resumable,
     reserveInventory: async () => ({
       ok: true,
@@ -399,21 +422,24 @@ const writeFixture = ({ supersede }) => {
     runReservationEffects: async (effects) => {
       events.push(["run", [...effects]]);
     },
-    expireCheckoutSessions: (_account, sessionIds) => {
-      events.push(["expire", [...sessionIds]]);
+    expireCheckoutSessions: (_account, sessions) => {
+      events.push(["expire", [...sessions].map((session) => session.sessionId)]);
     },
   });
   return {
     events,
+    locks,
     submit: () =>
       write(
         {
-          source: "online",
+          source: requestSource,
           items: [],
           customer: { email: "guest@example.test", firstName: "Test", lastName: "Guest" },
         },
         {
           store: { id: "store", settings: null, stripeAccountId: "acct" },
+          delivery: { hasAnyDelivery: false },
+          cart: { subtotal: 0 },
           promo: null,
           window: {},
           insurance: { appliedOptIn: false, amount: 0 },
@@ -434,7 +460,10 @@ const VOID = { type: "legacy_fee.void", storeId: "store", reservationId: "earlie
 
 test("a resubmitted cart runs the superseded checkout's void after commit", async () => {
   const fixture = writeFixture({
-    supersede: () => ({ sessionIds: ["cs_earlier"], effects: [VOID] }),
+    supersede: () => ({
+      sessions: [{ sessionId: "cs_earlier", stripeAccountId: "acct" }],
+      effects: [VOID],
+    }),
   });
 
   assert.equal((await fixture.submit()).ok, true);
@@ -455,4 +484,94 @@ test("a resubmitted cart that rolls back runs no effect", async () => {
 
   await assert.rejects(fixture.submit(), /unexpected_status/);
   assert.deepEqual(fixture.events, ["supersede"]);
+});
+
+test("every checkout takes the store row for share once, before its products", async () => {
+  // `lockMarketplaceBookability` reads the marketplace status under that same
+  // lock on the store row, so a marketplace booking takes no other.
+  for (const [requestSource, storeLock] of [
+    ["online", "store row for share"],
+    ["phone", "store row for share"],
+    ["marketplace", "marketplace bookability"],
+  ]) {
+    const fixture = writeFixture({
+      source: requestSource,
+      supersede: () => ({ sessions: [], effects: [] }),
+    });
+
+    assert.equal((await fixture.submit()).ok, true, requestSource);
+    assert.deepEqual(fixture.locks, [storeLock, "products"], requestSource);
+  }
+});
+
+const expireSource = stripTypeScriptTypes(
+  source.slice(
+    source.indexOf("/** A superseded checkout's Stripe session"),
+    source.indexOf("const writeReservation ="),
+  ),
+);
+const { checkoutSessionAccount } = createRequire(import.meta.url)("./checkout-session-account.ts");
+
+test("a superseded session is expired on the account its payment names, even one the store left; one not expired is logged", async () => {
+  const expireAsked = [];
+  const warnings = [];
+  let deferred = async () => {};
+  const expireCheckoutSessions = runInNewContext(`${expireSource}; expireCheckoutSessions`, {
+    runAfterResponse: (task) => {
+      deferred = task;
+    },
+    checkoutSessionAccount,
+    getStripe: () => ({
+      checkout: {
+        sessions: {
+          expire: async (sessionId, { stripeAccount }) => {
+            expireAsked.push([sessionId, stripeAccount]);
+            if (sessionId === "cs_over") throw Object.assign(new Error("over"), { code: "gone" });
+          },
+        },
+      },
+    }),
+    describeWebhookError: (error) => ({ error: { code: error.code } }),
+    // Copied into this realm, to compare.
+    log: { warn: (entry) => warnings.push(structuredClone(entry)) },
+  });
+
+  // The store moved from acct_a to acct_b since the sessions were created.
+  expireCheckoutSessions("acct_b", [
+    { sessionId: "cs_on_a", stripeAccountId: "acct_a" },
+    { sessionId: "cs_unnamed", stripeAccountId: null },
+    { sessionId: "cs_over", stripeAccountId: "acct_a" },
+  ]);
+  await deferred();
+  assert.deepEqual(expireAsked, [
+    ["cs_on_a", "acct_a"],
+    ["cs_unnamed", "acct_b"],
+    ["cs_over", "acct_a"],
+  ]);
+  assert.deepEqual(warnings, [
+    {
+      checkout: {
+        event: "superseded_session_not_expired",
+        sessionId: "cs_over",
+        stripeAccountId: "acct_a",
+        error: { code: "gone" },
+      },
+    },
+  ]);
+
+  // Disconnected since: a row that names no account cannot be reached.
+  expireAsked.length = 0;
+  warnings.length = 0;
+  expireCheckoutSessions(null, [{ sessionId: "cs_unnamed", stripeAccountId: null }]);
+  await deferred();
+  assert.deepEqual(expireAsked, []);
+  assert.deepEqual(warnings, [
+    {
+      checkout: {
+        event: "superseded_session_not_expired",
+        sessionId: "cs_unnamed",
+        reason: "no_account",
+      },
+    },
+  ]);
 });

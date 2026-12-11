@@ -187,11 +187,10 @@ export const createDemoPortalDetail = (
     },
     items: {
       items: reservation.items,
-      subtotal: reservation.subtotal,
+      totals: { subtotalAmount: reservation.subtotal, totalAmount: reservation.total },
       deposit: reservation.deposit,
       depositLabel: null,
       damageFees: 0,
-      total: reservation.total,
       amountPaid: balance.paid,
       remainingDue: balance.due,
       isUnsettled: !reservation.paid,

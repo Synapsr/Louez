@@ -10,27 +10,47 @@ const compiled = stripTypeScriptTypes(
 );
 
 test("related cards retain catalog booking data and exclude the current product before pagination", async () => {
-  const card = {
-    id: "related",
+  const sameCategoryCards = Array.from({ length: 4 }, (_, index) => ({
+    id: `related-${index + 1}`,
     bookingAttributeAxes: [{ key: "size", values: ["S", "L"] }],
     accessories: [{ id: "helmet", required: true, requiredQuantity: 1 }],
     seasonalPricings: [{ id: "summer", basePrice: 80 }],
-  };
-  let calls = 0;
+  }));
+  const fallbackCard = { id: "cross-category-1" };
+  const calls = [];
   const load = runInNewContext(`${compiled}; loadRelatedProducts`, {
+    MIN_RELATED_PRODUCTS: 4,
     RELATED_PRODUCTS_LIMIT: 12,
+    loadStoreAccessoryIds: async () => new Set(),
+    mergeRelatedProducts: ({ sameCategory, fallback, excludeIds, limit }) => {
+      const seen = new Set(excludeIds);
+      const merged = [];
+      for (const item of [...sameCategory, ...fallback]) {
+        if (seen.has(item.id)) continue;
+        seen.add(item.id);
+        merged.push(item);
+        if (merged.length >= limit) break;
+      }
+      return merged;
+    },
     loadCatalogProducts: async (input) => {
-      calls += 1;
+      calls.push(input);
       assert.equal(input.storeId, "store");
-      assert.equal(input.category, "category");
       assert.equal(input.excludeProductId, "current");
-      assert.equal(input.limit, 12);
-      return { products: [card] };
+      if (input.category === "category") {
+        assert.equal(input.limit, 12);
+        return { products: sameCategoryCards };
+      }
+      return { products: [fallbackCard] };
     },
   });
+
   const cards = await load("store", { id: "current", categoryId: "category" });
-  assert.deepEqual(cards, [card]);
-  assert.equal(calls, 1);
-  assert.equal((await load("store", { id: "current", categoryId: null })).length, 0);
-  assert.equal(calls, 1);
+  assert.deepEqual(cards, sameCategoryCards);
+  assert.equal(calls.length, 1);
+
+  const fallbackCards = await load("store", { id: "current", categoryId: null });
+  assert.deepEqual(fallbackCards, [fallbackCard]);
+  assert.equal(calls.length, 2);
+  assert.equal(calls[1].category, null);
 });

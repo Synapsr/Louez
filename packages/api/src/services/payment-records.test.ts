@@ -10,6 +10,7 @@ const utils: Record<string, unknown> = require("@louez/utils");
 mock.module("@louez/utils", { namedExports: utils });
 
 const {
+  depositBalance,
   depositReturnAmount,
   paymentAmount,
   recordedPaymentAmount,
@@ -81,5 +82,56 @@ describe("an amount that is not text", () => {
       );
       assert.equal(refusedWhateverTheCurrency(value, true), true, label);
     }
+  });
+});
+
+// What a deposit return may still give back: a Stripe refund of the deposit
+// still pending at Stripe has already gone back, as Stripe counts it on its
+// charge (the webhook nets the charge it gives back: here from 50 to 30).
+describe("the deposit still returnable", () => {
+  test("counts a Stripe refund pending at Stripe as returned, never a failed one", () => {
+    const charge = (amount: string) => ({
+      id: "pay_deposit",
+      type: "deposit",
+      status: "completed",
+      amount,
+      method: "stripe",
+      currency: "EUR",
+      stripeRefundId: null,
+      stripePaymentIntentId: "pi_1",
+      stripeCheckoutSessionId: null,
+    });
+    const stripeRefund = (status: string) => ({
+      type: "deposit_return",
+      status,
+      amount: "20.00",
+      method: "stripe",
+      currency: "EUR",
+      refundOfPaymentId: "pay_deposit",
+      stripeRefundId: "re_1",
+      stripePaymentIntentId: null,
+      stripeCheckoutSessionId: null,
+    });
+    for (const status of ["completed", "pending"]) {
+      assert.deepEqual(depositBalance([charge("30.00"), stripeRefund(status)], "EUR"), {
+        collected: 5_000,
+        returned: 2_000,
+        returnable: 3_000,
+      });
+    }
+    // A refund Stripe refused leaves the charge whole.
+    assert.equal(
+      depositBalance([charge("50.00"), stripeRefund("failed")], "EUR").returnable,
+      5_000,
+    );
+    // A return recorded by hand that is not completed gives nothing back.
+    const deposit = { type: "deposit", status: "completed", amount: "50.00" };
+    assert.equal(
+      depositBalance(
+        [deposit, { type: "deposit_return", status: "pending", amount: "20.00" }],
+        "EUR",
+      ).returnable,
+      5_000,
+    );
   });
 });

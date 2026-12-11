@@ -138,6 +138,7 @@ export function calculateSeasonalAwarePrice(
     pricingKind?: PricingKind;
     pricingMode: PricingMode;
     enforceStrictTiers: boolean;
+    durationRounding?: "exact" | "ceil_day";
     tiers: Array<{
       id?: string;
       minDuration: number | null;
@@ -223,6 +224,7 @@ export function calculateSeasonalAwarePrice(
         pricingKind: product.pricingKind,
         rates: segRates,
         enforceStrictTiers: product.enforceStrictTiers,
+        durationRounding: product.durationRounding,
       };
 
       const result = calculateRateBasedPrice(segPricing, totalMinutes, quantity);
@@ -292,6 +294,7 @@ function buildNonSeasonalResult(
     pricingKind?: PricingKind;
     pricingMode: PricingMode;
     enforceStrictTiers: boolean;
+    durationRounding?: "exact" | "ceil_day";
     tiers: Array<{
       id?: string;
       minDuration: number | null;
@@ -320,6 +323,7 @@ function buildNonSeasonalResult(
       pricingKind: product.pricingKind,
       rates: product.rates,
       enforceStrictTiers: product.enforceStrictTiers,
+      durationRounding: product.durationRounding,
     };
 
     const result = calculateRateBasedPrice(pricing, durationMinutes, quantity);

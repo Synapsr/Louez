@@ -119,6 +119,7 @@ describe("handoff secrets in logs", () => {
           stripeChargesEnabled: false,
         },
         urls: createTestUrls(),
+        viewer: null,
         returnUrl,
         refreshUrl: returnUrl.replace("/return/", "/refresh/"),
       }),

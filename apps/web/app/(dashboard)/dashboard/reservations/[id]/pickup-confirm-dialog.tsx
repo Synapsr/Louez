@@ -1,6 +1,14 @@
 "use client";
 
-import { AlertTriangle, ArrowUpRight, CreditCard, FileClock, PenLine, Shield } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowUpRight,
+  ClipboardCheck,
+  CreditCard,
+  FileClock,
+  PenLine,
+  Shield,
+} from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
@@ -50,8 +58,8 @@ interface PickupConfirmDialogProps {
 
 /**
  * "Confirmer le retrait": what the pickup still lacks, one block per point,
- * always in the same order (contract, payment, deposit), each with the button
- * that settles it. A settled block turns green and stays; a point the
+ * always in the same order (contract, payment, deposit, preparation), each with
+ * the button that settles it. A settled block turns green and stays; a point the
  * reservation does not need (no deposit, no signature asked) is left out.
  */
 export const PickupConfirmDialog = ({
@@ -74,7 +82,7 @@ export const PickupConfirmDialog = ({
   const t = useTranslations("dashboard.reservations");
   const tCommon = useTranslations("common");
   const money = useReservationMoney(currency);
-  const { contract, rental, deposit, hasWarnings, needsAcknowledgement } = checklist;
+  const { contract, rental, deposit, preparation, hasWarnings, needsAcknowledgement } = checklist;
 
   const recordButton = (kind: RecordKind, amount: number) => {
     const label = `${t("payment.record")} ${money(amount)}`;
@@ -194,6 +202,15 @@ export const PickupConfirmDialog = ({
                   }
                   actionBelow
                   action={recordButton("deposit", deposit.remaining)}
+                />
+              )}
+
+              {preparation.warned && (
+                <ActionChecklistItem
+                  done={false}
+                  icon={ClipboardCheck}
+                  label={t("smartActions.warningPreparationTitle")}
+                  detail={t("smartActions.warningPreparationDescription")}
                 />
               )}
             </ActionChecklist>

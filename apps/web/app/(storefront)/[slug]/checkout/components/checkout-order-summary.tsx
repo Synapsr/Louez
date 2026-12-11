@@ -1,14 +1,16 @@
 "use client";
 
-import { CalendarDays } from "lucide-react";
+import { CalendarDays, Star } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import type { TaxSettings } from "@louez/types";
+import type { CancellationPolicy, TaxSettings } from "@louez/types";
 import { Button, cardVariants, Separator } from "@louez/ui";
 import { FieldError } from "@louez/ui/components/field";
 import { cn, isFixedPriceProduct } from "@louez/utils";
 
 import { ProductImage } from "@/components/product/product-image";
+import { PaymentMethodBadges } from "@/components/storefront/product/payment-method-badges";
+import { CancellationPolicyNotice } from "@/components/storefront/ui/cancellation-policy-notice";
 import { InsuredProductShield } from "@/components/storefront/ui/insured-product-shield";
 import { SeasonalPriceBreakdown } from "@/components/storefront/product/seasonal-price-breakdown";
 import { BillingDetail } from "@/components/storefront/product/billing-detail";
@@ -25,6 +27,7 @@ import { getDetailedDuration } from "@/lib/utils/duration";
 import { getEffectiveDiscountPercent } from "@/lib/utils/util.discount-visibility";
 
 import type {
+  CheckoutGoogleRating,
   CheckoutPromo,
   CheckoutTulipInsurance,
   LineResolutionState,
@@ -34,11 +37,14 @@ import type {
 import { CheckoutDeposit } from "./checkout-deposit";
 import type { CheckoutTotals } from "../util.checkout-totals";
 import { getCheckoutInsuranceState } from "../util.checkout-insurance";
+import { shouldShowCheckoutPaymentBadges } from "../util.checkout-reassurance";
 
 interface CheckoutOrderSummaryProps {
   items: CartItem[];
   reservationMode: ReservationMode;
   taxSettings?: TaxSettings;
+  cancellationPolicy?: CancellationPolicy;
+  googleRating?: CheckoutGoogleRating | null;
   globalStartDate: string | null;
   globalEndDate: string | null;
   subtotal: number;
@@ -93,6 +99,8 @@ export const CheckoutOrderSummary = ({
   items,
   reservationMode,
   taxSettings,
+  cancellationPolicy,
+  googleRating,
   globalStartDate,
   globalEndDate,
   subtotal,
@@ -237,9 +245,11 @@ export const CheckoutOrderSummary = ({
                 <p className="text-body-s text-muted-foreground">
                   {parentName && priceResult.subtotal === 0
                     ? t("included")
-                    : `${item.quantity} × ${formatMoney(priceResult.subtotal / Math.max(1, item.quantity))}${
-                        isFixedPriceProduct(item) ? ` · ${t("fixedPrice")}` : ""
-                      }`}
+                    : priceResult.subtotal === 0
+                      ? t("free")
+                      : `${item.quantity} × ${formatMoney(priceResult.subtotal / Math.max(1, item.quantity))}${
+                          isFixedPriceProduct(item) ? ` · ${t("fixedPrice")}` : ""
+                        }`}
                 </p>
                 {resolution?.status === "loading" && (
                   <p className="text-body-s text-muted-foreground">
@@ -251,7 +261,12 @@ export const CheckoutOrderSummary = ({
                 )}
               </div>
               <div className="text-right">
-                <Price amount={priceResult.subtotal} size="sm" />
+                <Price
+                  amount={priceResult.subtotal}
+                  size="sm"
+                  showFreeBadge
+                  freeLabel={parentName ? t("included") : undefined}
+                />
                 {showItemDiscount && priceResult.discountPercent != null && (
                   <p className="text-body-s text-success">
                     -{Math.floor(priceResult.discountPercent)}%
@@ -355,6 +370,41 @@ export const CheckoutOrderSummary = ({
               : t("pricesExcludeTax")}
           </p>
         )}
+
+        <CancellationPolicyNotice
+          policy={cancellationPolicy}
+          variant="row"
+          className="mt-1 border-t pt-3"
+        />
+
+        {shouldShowCheckoutPaymentBadges(reservationMode, totals.total) ? (
+          <PaymentMethodBadges showSecureLabel className="mt-1 border-t pt-3" />
+        ) : null}
+
+        {googleRating ? (
+          <p className="mt-1 flex items-center justify-center gap-1.5 border-t pt-3 text-xs text-muted-foreground">
+            <Star
+              aria-hidden="true"
+              className="size-3.5 shrink-0 fill-amber-500 text-amber-500"
+            />
+            <span>
+              {googleRating.reviewCount !== null
+                ? t("googleRatingWithCount", {
+                    rating: new Intl.NumberFormat(formatLocale, {
+                      minimumFractionDigits: 1,
+                      maximumFractionDigits: 1,
+                    }).format(googleRating.rating),
+                    count: googleRating.reviewCount,
+                  })
+                : t("googleRating", {
+                    rating: new Intl.NumberFormat(formatLocale, {
+                      minimumFractionDigits: 1,
+                      maximumFractionDigits: 1,
+                    }).format(googleRating.rating),
+                  })}
+            </span>
+          </p>
+        ) : null}
       </div>
     </div>
   );

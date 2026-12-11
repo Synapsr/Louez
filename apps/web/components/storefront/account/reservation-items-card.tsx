@@ -6,11 +6,17 @@ import {
   DescriptionList,
   DescriptionTerm,
 } from "@louez/ui/components/description-list";
+import { cn } from "@louez/utils";
 
 import { ProductImage } from "@/components/product/product-image";
 import { AccountCard } from "@/components/storefront/account/account-card";
 import { InsuredProductShield } from "@/components/storefront/ui/insured-product-shield";
 import { Price } from "@/components/storefront/ui/price";
+import {
+  getReservationTotalsRows,
+  type ReservationTotalsAmounts,
+  type ReservationTotalsRowKind,
+} from "@/lib/reservations/util.reservation-totals-rows";
 
 export interface ReservationItemView {
   id: string;
@@ -25,13 +31,16 @@ export interface ReservationItemView {
 
 interface ReservationItemsCardProps {
   items: ReservationItemView[];
-  subtotal: number;
+  /**
+   * The rental's amounts: the lines, the discount and the delivery fee its
+   * total adds up from, and its tax. The deposit is apart, never in them.
+   */
+  totals: Omit<ReservationTotalsAmounts, "depositAmount">;
   deposit: number;
   /** Where the deposit stands, in two words ("Held", "Charged"); null when unknown. */
   depositLabel: string | null;
   /** Damage fees charged on top of the rental, refunds subtracted. */
   damageFees: number;
-  total: number;
   /** Paid toward the rental itself; deposits and damage fees never count. */
   amountPaid: number;
   /** What remains to pay for the rental (`getRentalBalance`), never below zero. */
@@ -48,16 +57,17 @@ interface ReservationItemsCardProps {
 }
 
 /**
- * Lines, then subtotal, deposit (separate: never in the total, but tagged
- * with its state), damage fees, total, what was paid and what remains.
+ * Lines, then the totals in an order where every line adds up (subtotal,
+ * discount, delivery fee, total, and the tax it includes), what was paid and
+ * what remains; then, apart, the deposit (never in the total, but tagged
+ * with its state) and the damage fees.
  */
 export const ReservationItemsCard = ({
   items,
-  subtotal,
+  totals,
   deposit,
   depositLabel,
   damageFees,
-  total,
   amountPaid,
   remainingDue,
   isUnsettled,
@@ -65,6 +75,19 @@ export const ReservationItemsCard = ({
   currency,
 }: ReservationItemsCardProps) => {
   const t = useTranslations("storefront.account");
+  // No rate named when the amounts do not bear the reservation's out.
+  const { mode, rows, taxRate: rate } = getReservationTotalsRows(totals);
+  const labels: Record<ReservationTotalsRowKind, string> = {
+    itemsSubtotal: mode === "exclusive" ? t("subtotalExclTax") : t("subtotalRental"),
+    discount: t("discount"),
+    deliveryFee: t("deliveryFee"),
+    totalExclTax: t("totalExclTax"),
+    tax: rate === null ? t("taxLineNoRate") : t("taxLine", { rate }),
+    total: t("total"),
+    includedExclTax: t("includedExclTax"),
+    includedTax: rate === null ? t("includedTaxNoRate") : t("includedTax", { rate }),
+    deposit: t("deposit"),
+  };
 
   return (
     <AccountCard title={t("rentedItems")}>
@@ -92,14 +115,61 @@ export const ReservationItemsCard = ({
       </ul>
 
       <DescriptionList className="edge-t-s pt-xl">
-        <DescriptionItem>
-          <DescriptionTerm>{t("subtotalRental")}</DescriptionTerm>
-          <DescriptionDetails>
-            <Price currency={currency} amount={subtotal} size="sm" />
-          </DescriptionDetails>
-        </DescriptionItem>
-        {deposit > 0 ? (
+        {rows.map((row, index) =>
+          row.kind === "total" ? (
+            <DescriptionItem key={row.kind} emphasis={index > 0 ? "total" : undefined}>
+              <DescriptionTerm className="text-body-l">{labels.total}</DescriptionTerm>
+              <DescriptionDetails>
+                <Price currency={currency} amount={row.amount} size="lg" tone="primary" />
+              </DescriptionDetails>
+            </DescriptionItem>
+          ) : (
+            <DescriptionItem
+              key={row.kind}
+              className={cn(
+                // The sum before tax closes the rows above it, when there are any.
+                row.kind === "totalExclTax" && index > 0 && "edge-t-s pt-m",
+              )}
+            >
+              <DescriptionTerm className={ROW_CLASS_NAMES[row.kind]}>
+                {labels[row.kind]}
+              </DescriptionTerm>
+              <DescriptionDetails>
+                <Price
+                  currency={currency}
+                  amount={row.amount}
+                  size="sm"
+                  className={AMOUNT_CLASS_NAMES[row.kind]}
+                />
+              </DescriptionDetails>
+            </DescriptionItem>
+          ),
+        )}
+        {amountPaid > 0 ? (
           <DescriptionItem>
+            <DescriptionTerm className="text-[color-mix(in_oklch,var(--success)_75%,black)] dark:text-success">
+              {t("amountPaid")}
+            </DescriptionTerm>
+            <DescriptionDetails>
+              <Price
+                currency={currency}
+                amount={amountPaid}
+                size="sm"
+                className="text-[color-mix(in_oklch,var(--success)_75%,black)] dark:text-success"
+              />
+            </DescriptionDetails>
+          </DescriptionItem>
+        ) : null}
+        {amountPaid > 0 && remainingDue > 0 ? (
+          <DescriptionItem>
+            <DescriptionTerm className="text-warning">{t("remainingDue")}</DescriptionTerm>
+            <DescriptionDetails>
+              <Price currency={currency} amount={remainingDue} size="sm" className="text-warning" />
+            </DescriptionDetails>
+          </DescriptionItem>
+        ) : null}
+        {deposit > 0 ? (
+          <DescriptionItem className="edge-t-s pt-m">
             <DescriptionTerm>
               {t("deposit")}
               {depositLabel ? (
@@ -127,35 +197,6 @@ export const ReservationItemsCard = ({
             </DescriptionDetails>
           </DescriptionItem>
         ) : null}
-        <DescriptionItem emphasis="total">
-          <DescriptionTerm className="text-body-l">{t("total")}</DescriptionTerm>
-          <DescriptionDetails>
-            <Price currency={currency} amount={total} size="lg" tone="primary" />
-          </DescriptionDetails>
-        </DescriptionItem>
-        {amountPaid > 0 ? (
-          <DescriptionItem>
-            <DescriptionTerm className="text-[color-mix(in_oklch,var(--success)_75%,black)] dark:text-success">
-              {t("amountPaid")}
-            </DescriptionTerm>
-            <DescriptionDetails>
-              <Price
-                currency={currency}
-                amount={amountPaid}
-                size="sm"
-                className="text-[color-mix(in_oklch,var(--success)_75%,black)] dark:text-success"
-              />
-            </DescriptionDetails>
-          </DescriptionItem>
-        ) : null}
-        {amountPaid > 0 && remainingDue > 0 ? (
-          <DescriptionItem>
-            <DescriptionTerm className="text-warning">{t("remainingDue")}</DescriptionTerm>
-            <DescriptionDetails>
-              <Price currency={currency} amount={remainingDue} size="sm" className="text-warning" />
-            </DescriptionDetails>
-          </DescriptionItem>
-        ) : null}
       </DescriptionList>
 
       {isUnsettled ? (
@@ -170,4 +211,24 @@ export const ReservationItemsCard = ({
       ) : null}
     </AccountCard>
   );
+};
+
+type AmountRowKind = Exclude<ReservationTotalsRowKind, "total">;
+
+const ROW_CLASS_NAMES: Record<AmountRowKind, string> = {
+  itemsSubtotal: "text-muted-foreground",
+  discount: "text-success",
+  deliveryFee: "text-muted-foreground",
+  totalExclTax: "text-muted-foreground",
+  tax: "text-muted-foreground",
+  // What the total includes, beneath it and quieter, so nobody adds it again.
+  includedExclTax: "pl-m text-body-s text-muted-foreground",
+  includedTax: "pl-m text-body-s text-muted-foreground",
+  deposit: "text-muted-foreground",
+};
+
+const AMOUNT_CLASS_NAMES: Partial<Record<AmountRowKind, string>> = {
+  discount: "text-success",
+  includedExclTax: "text-muted-foreground",
+  includedTax: "text-muted-foreground",
 };

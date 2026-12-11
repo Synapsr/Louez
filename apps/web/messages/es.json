@@ -222,6 +222,8 @@
       "tooManyRequests": "Demasiados intentos. Espera un minuto antes de volver a intentarlo.",
       "passwordTooLong": "La contraseña no puede superar los 128 caracteres.",
       "invalidPassword": "La contraseña actual es incorrecta.",
+      "passwordMustBeDifferent": "Elige una contraseña distinta de la temporal.",
+      "passwordsDoNotMatch": "Las dos contraseñas no coinciden.",
       "currentPasswordRequired": "Introduce tu contraseña actual.",
       "passwordAlreadySet": "Esta cuenta ya tiene una contraseña.",
       "passwordNotSet": "Esta cuenta no tiene ninguna contraseña.",
@@ -266,6 +268,14 @@
     "hidePassword": "Ocultar la contraseña",
     "passwordRules": {
       "minLength": "Al menos {count} caracteres"
+    },
+    "passwordChange": {
+      "title": "Elige tu contraseña",
+      "description": "Tu cuenta se creó con una contraseña temporal. Sustitúyela por una contraseña propia para continuar. Se cerrará la sesión en tus otros dispositivos.",
+      "signedInAs": "Sesión iniciada como {email}",
+      "currentPassword": "Contraseña temporal",
+      "confirmPassword": "Confirma la nueva contraseña",
+      "submit": "Guardar y continuar"
     },
     "passkey": {
       "prompt": {
@@ -983,7 +993,7 @@
         },
         "seo": {
           "label": "Buscadores",
-          "description": "Imagen para compartir y Search Console"
+          "description": "Imagen para compartir, Search Console y visibilidad"
         }
       },
       "identity": {
@@ -1079,6 +1089,12 @@
           "label": "Imagen",
           "fallback": "Sin una imagen específica, se usa la primera foto del encabezado.",
           "hint": "1200 × 630 px recomendado. JPG o PNG, máx. 5 MB."
+        },
+        "searchIndexing": {
+          "title": "Visibilidad en buscadores",
+          "hideLabel": "Ocultar la tienda en los buscadores",
+          "description": "Pide a los buscadores y a los asistentes de IA que no indexen tu tienda, desactiva su sitemap y su llms.txt, y la mantiene fuera del marketplace reeent, retirándola si está publicada allí. Cualquiera con el enlace puede seguir abriendo tu tienda.",
+          "ownerOnly": "Solo el propietario de la tienda y los administradores de Louez pueden modificar este ajuste."
         }
       },
       "sketch": {
@@ -1240,7 +1256,9 @@
         "noReturns": "No hay devoluciones programadas hoy",
         "noActivityTitle": "Día tranquilo",
         "noActivityDescription": "No hay operaciones programadas hoy",
-        "overdue": "Vencido"
+        "overdue": "Vencido",
+        "prepared": "Preparada",
+        "notPrepared": "No preparada"
       },
       "pending": {
         "title": "Solicitudes pendientes",
@@ -1850,38 +1868,11 @@
         },
         "pricingTiers": {
           "enableTiers": "Descuentos a largo plazo",
-          "enableTiersDescription": "Ofrezca descuentos automáticos para alquileres más largos",
-          "tiersTitle": "Niveles de descuento",
-          "addTier": "Agregar un nivel",
-          "addFirstTier": "Agregar primer nivel",
-          "noTiers": "No hay niveles de descuento configurados",
           "fromDuration": "Desde",
           "discount": "Descuento",
           "insteadOf": "en lugar de",
           "duplicateDurationError": "Cada nivel debe tener una duración mínima diferente",
-          "preview": "Vista previa de precios",
-          "previewDescription": "Así es como se calcularán los precios para diferentes duraciones",
           "previewTooltip": "Los descuentos se aplican automáticamente según la duración del alquiler",
-          "duration": "Duración",
-          "pricePerUnit": "Precio unitario",
-          "total": "Total",
-          "savings": "Ahorro",
-          "targetPrice": "Precio objetivo",
-          "tierTotal": "Coste total",
-          "progressive": {
-            "label": "Tarificación progresiva",
-            "description": "Calcula automáticamente un precio intermedio para duraciones entre tus niveles.",
-            "modal": {
-              "title": "Entender la tarificación progresiva",
-              "intro": "Cuando un cliente alquila por una duración entre dos de tus niveles, ¿cómo se calcula el precio?",
-              "withoutTitle": "Sin — Niveles fijos",
-              "withoutText": "El cliente debe elegir una duración exacta de tus niveles. Para una duración intermedia, paga el precio del nivel superior más cercano.",
-              "withoutExample": "Niveles: 1 día a 50 €, 3 días a 120 €. Alquiler 2 días → el cliente paga 120 € (nivel 3 días).",
-              "withTitle": "Con — Tarificación progresiva",
-              "withText": "El precio se calcula proporcionalmente entre los dos niveles más cercanos. El cliente paga un precio justo por su duración exacta.",
-              "withExample": "Niveles: 1 día a 50 €, 3 días a 120 €. Alquiler 2 días → el cliente paga ~85 € (interpolado)."
-            }
-          },
           "chart": {
             "strictLine": "Periodos completos",
             "progressiveLine": "Proporcional",
@@ -2219,7 +2210,32 @@
         "accessoryRequiredHint": "Se añade automáticamente al carrito del cliente.",
         "saveAsDraft": "Guardar como borrador",
         "simulationTitle": "Simular sus precios",
-        "simulationDescription": "Vea lo que pagará su cliente según la duración del alquiler y compare los dos modos de cálculo."
+        "simulationDescription": "Vea lo que pagará su cliente según la duración del alquiler y compare los dos modos de cálculo.",
+        "deliveryMode": {
+          "title": "Recogida y entrega",
+          "description": "Cómo obtienen tus clientes este producto y cómo lo devuelven. Una misma reserva no puede incluir un producto solo de recogida y otro solo de entrega.",
+          "options": {
+            "inherit": {
+              "label": "Ajuste de la tienda",
+              "description": "Según tus ajustes de entrega."
+            },
+            "pickupOnly": {
+              "label": "Solo recogida",
+              "description": "Se recoge y se devuelve en la tienda o en un punto de recogida, nunca se entrega."
+            },
+            "deliveryOnly": {
+              "label": "Entrega obligatoria",
+              "description": "Se entrega en la dirección del cliente y se recoge allí, nunca se recoge en la tienda."
+            },
+            "optional": {
+              "label": "A elección del cliente",
+              "description": "Recogida o entrega, según prefiera el cliente."
+            }
+          },
+          "needsAddress": "Requiere la dirección de tu tienda en el mapa: las entregas se calculan desde ella.",
+          "addressLink": "Indicar la dirección",
+          "unavailableWarning": "Tus clientes no pueden reservar este producto: debe entregarse y tu tienda no puede hacer entregas mientras su dirección no esté en el mapa. Indica la dirección o elige otro modo."
+        }
       },
       "deleteConfirm": {
         "title": "¿Eliminar este producto?",
@@ -2322,7 +2338,9 @@
             "reinstated": "Unidad reactivada",
             "assigned": "Asignada a una reserva",
             "unassigned": "Desasignada de una reserva",
-            "updated": "Unidad modificada"
+            "updated": "Unidad modificada",
+            "returned": "Devuelta antes del fin del alquiler",
+            "return_cancelled": "Devolución anulada"
           }
         },
         "customerFields": {
@@ -2529,7 +2547,9 @@
           "assigned": "Unidad asignada",
           "unassigned": "Unidad desasignada",
           "updated": "Unidad actualizada",
-          "assignment": "Asignada a la reserva {number}"
+          "assignment": "Asignada a la reserva {number}",
+          "returned": "Devuelta antes del fin del alquiler",
+          "return_cancelled": "Devolución anulada"
         }
       },
       "toasts": {
@@ -2614,7 +2634,30 @@
           "confirm": "Cerrar la solicitud",
           "closed": "Solicitud cerrada. Puede crear una nueva autorización.",
           "recorded": "Louez encontró la autorización en Stripe y la registró."
+        },
+        "authorizationLink": {
+          "emailed": "No se pudo retener la tarjeta en la cuenta de Stripe donde se guardó: el cliente ha recibido por correo un enlace para autorizar de nuevo el depósito.",
+          "title": "Pedir al cliente que autorice el depósito",
+          "description": "No se pudo retener la tarjeta en la cuenta de Stripe donde se guardó y no se envió ningún correo. Envía este enlace al cliente para que autorice de nuevo el depósito. Es válido durante 7 días.",
+          "copied": "Copiado"
         }
+      },
+      "depositReturn": {
+        "title": "Devolución de la fianza",
+        "status": {
+          "due": "Vence el {date}",
+          "overdue": "{days, plural, one {# día de retraso} other {# días de retraso}}",
+          "settled": "Saldada"
+        },
+        "dueOn": "A devolver a más tardar el {date}, {days, plural, one {# día} other {# días}} después de la devolución del {returnedAt}.",
+        "rows": {
+          "heldOnCard": "Retención en tarjeta (no cobrada)",
+          "collected": "Cobrado",
+          "retained": "Retenido por daños",
+          "returned": "Ya devuelto",
+          "remaining": "Pendiente de devolver"
+        },
+        "hint": "Louez nunca reembolsa por sí solo: devuelve la fianza y luego registra la devolución en Pagos."
       },
       "subtotal": "Subtotal",
       "source": "Origen",
@@ -2690,7 +2733,13 @@
       "subtotalRental": "Subtotal alquiler",
       "subtotalExclTax": "Subtotal sin IVA",
       "taxLine": "IVA ({rate}%)",
+      "taxLineNoRate": "IVA",
       "subtotalInclTax": "Subtotal con IVA",
+      "totalExclTax": "Total sin IVA",
+      "totalInclTax": "Total con IVA",
+      "includedExclTax": "de los cuales sin IVA",
+      "includedTax": "de los cuales IVA ({rate}%)",
+      "includedTaxNoRate": "de los cuales IVA",
       "totalDeposit": "Depósito total",
       "totalAmount": "Total",
       "productName": "Producto",
@@ -2754,8 +2803,37 @@
         "downloadContract": "Descargar contrato",
         "viewContract": "Ver contrato",
         "copyLink": "Copiar enlace del cliente",
-        "viewAsCustomer": "Ver como cliente",
-        "print": "Imprimir"
+        "viewAsCustomer": "Ver como cliente"
+      },
+      "preparationSheet": {
+        "open": "Hoja de preparación",
+        "title": "Hoja de preparación",
+        "metaTitle": "Hoja de preparación #{number}",
+        "reservation": "Reserva #{number}",
+        "print": "Imprimir",
+        "back": "Volver a la reserva",
+        "outbound": "Entrega",
+        "return": "Devolución",
+        "atStore": "En tienda",
+        "delivered": "Entregado al cliente",
+        "collected": "Recogido en casa del cliente",
+        "customer": "Cliente",
+        "items": "Artículos que preparar",
+        "quantity": "× {count}",
+        "units": "Unidades",
+        "unitsToAssign": "{count, plural, one {# unidad por asignar} other {# unidades por asignar}}",
+        "deletedUnit": "{identifier} (eliminada del stock)",
+        "accessories": "Accesorios",
+        "requiredAccessory": "obligatorio, {perUnit} por unidad, {booked, plural, one {# reservado} other {# reservados}}",
+        "optionalAccessory": "{booked, plural, one {# reservado} other {# reservados}}",
+        "unit": "Unidad {position}",
+        "toComplete": "por completar",
+        "missingAccessories": "Faltan accesorios obligatorios",
+        "missingAccessory": "{accessory} para {products}: {booked, plural, one {# reservado} other {# reservados}} de {required} necesarios",
+        "notes": "Notas",
+        "internalNotes": "Notas del equipo",
+        "customerNotes": "Nota del cliente",
+        "preparedBy": "Preparado por"
       },
       "edit": {
         "button": "Editar",
@@ -3001,6 +3079,7 @@
         "deliveryHasError": "Corrija el error de la dirección de entrega",
         "returnAddressRequired": "Introduzca una dirección de devolución válida",
         "deliveryIncludedBanner": "La entrega está incluida en el precio",
+        "pickupRequiredBanner": "Solo recogida: {products}. La reserva se recoge y se devuelve en un lugar.",
         "deliveryRequiredBanner": "La entrega es obligatoria",
         "deliveryIncludedNote": "Los gastos de envío están incluidos sin coste adicional",
         "deliveryRequiredNote": "Los gastos de envío se calcularán en función de la distancia",
@@ -3077,6 +3156,7 @@
         },
         "addItemError": "Por favor agregue al menos un producto o artículo personalizado",
         "sendAsQuote": "Enviar como presupuesto",
+        "quoteStockHint": "El material sigue disponible hasta que se acepta el presupuesto. La disponibilidad se comprueba de nuevo al aceptarlo.",
         "quoteSent": "Presupuesto enviado al cliente",
         "overbooking": {
           "title": "Capacidad insuficiente",
@@ -3091,7 +3171,10 @@
           "bufferTitle": "Margen de rotación insuficiente",
           "bufferDescription": "Estas líneas caben en tu stock, pero no con el margen de rotación que mantienes entre dos alquileres. Puedes confirmar la reserva de todos modos con menos tiempo entre alquileres; esta decisión quedará visible en el historial.",
           "bufferShortfall": "Solicitado: {requested} · Libre con el margen: {available}",
-          "confirmPastBuffer": "Confirmar de todos modos"
+          "confirmPastBuffer": "Confirmar de todos modos",
+          "undoReturnDescription": "El stock liberado por esta devolución se ha reservado desde entonces. Aun así puedes anular la devolución y ocupar el material por encima del stock disponible: esta elección aparecerá en el historial.",
+          "undoReturnBufferDescription": "El material vuelve a caber en tu stock, pero no con el margen que mantienes entre dos alquileres. Aun así puedes anular la devolución con menos tiempo entre alquileres: esta elección aparecerá en el historial.",
+          "undoReturnAnyway": "Anular la devolución de todos modos"
         },
         "addUnavailable": {
           "title": "Producto no disponible",
@@ -3147,6 +3230,17 @@
         "overbooked": "Sobrevendida",
         "turnoverBufferOverridden": "Margen reducido",
         "contract_signed": "Contrato firmado",
+        "archived": "Reserva archivada",
+        "restored": "Reserva restaurada",
+        "prepared": "Marcada como preparada",
+        "preparation_cleared": "Ya no está preparada",
+        "preparationClearedReasons": {
+          "unmarked": "Marca quitada",
+          "items_changed": "Artículos modificados",
+          "units_changed": "Unidades modificadas",
+          "dates_changed": "Fechas modificadas",
+          "details_changed": "Datos obligatorios modificados"
+        },
         "inspection_departure_started": "Acta de salida iniciada",
         "inspection_departure_completed": "Acta de salida completada",
         "inspection_return_started": "Acta de devolución iniciada",
@@ -3188,7 +3282,59 @@
         "approvedBy": "Aprobado por",
         "refundIssued": "Reembolso emitido en Stripe",
         "stripeRefundCount": "Stripe cuenta {amount} de reembolsos en este pago",
-        "stripeRefundCountFull": "Stripe cuenta este pago como reembolsado por completo"
+        "stripeRefundCountFull": "Stripe cuenta este pago como reembolsado por completo",
+        "partial_return": "Devolución parcial",
+        "partial_return_cancelled": "Devolución parcial anulada",
+        "partialReturn": {
+          "returned": "Devuelto: {items}",
+          "stillOut": "Sigue fuera: {items}",
+          "nothingStillOut": "Ya no queda nada fuera",
+          "maintenance": "En mantenimiento: {units}",
+          "undone": "{line}, devuelto el {date}",
+          "email": {
+            "queued": "Comprobante enviado al cliente por correo electrónico",
+            "not_requested": "Cliente no avisado",
+            "turned_off": "Correo desactivado en los ajustes de notificaciones",
+            "no_email": "El cliente no tiene dirección de correo electrónico",
+            "email_not_configured": "El envío de correos no está configurado"
+          }
+        }
+      },
+      "archive": {
+        "open": "Reservas archivadas",
+        "title": "Archivo",
+        "description": "Reservas cerradas retiradas de la lista diaria y de la planificación. Sus importes, pagos y documentos no cambian.",
+        "back": "Volver a las reservas",
+        "searchPlaceholder": "Buscar por número o cliente",
+        "clearSearch": "Borrar búsqueda",
+        "yearLabel": "Año de alquiler",
+        "allYears": "Todos los años",
+        "statusColumn": "Estado",
+        "archivedOn": "Archivada el",
+        "archivedOnDate": "Archivada el {date}",
+        "paid": "Pagado {amount}",
+        "empty": {
+          "title": "No hay reservas archivadas",
+          "description": "Archiva una reserva completada, cancelada, rechazada o declinada desde su página para mantener ordenada la lista diaria.",
+          "filteredTitle": "Ninguna reserva archivada coincide",
+          "filteredDescription": "Prueba otra búsqueda u otro año.",
+          "pastLastPage": "Ya no hay nada en esta página.",
+          "firstPage": "Volver a la primera página"
+        },
+        "action": "Archivar",
+        "dialog": {
+          "title": "¿Archivar esta reserva?",
+          "description": "Retira esta reserva cerrada de la lista diaria y de la planificación. Su estado, importes, pagos y documentos se mantienen, y puedes restaurarla en cualquier momento.",
+          "blockedTitle": "Todavía no se puede archivar"
+        },
+        "archived": "Reserva archivada",
+        "restored": "Reserva restaurada",
+        "restore": "Restaurar",
+        "banner": {
+          "title": "Archivada el {date}",
+          "description": "Esta reserva ya no aparece en la lista diaria ni en la planificación. Su estado, importes, pagos, saldo y documentos no cambian.",
+          "openArchive": "Abrir el archivo"
+        }
       },
       "unitAssignment": {
         "title": "Asignación de unidades",
@@ -3224,6 +3370,8 @@
         "warningPaymentDescription": "Quedan {remaining} por pagar del alquiler. El cliente debería pagar antes de recoger el equipo.",
         "warningDepositTitle": "Depósito no cobrado",
         "warningDepositDescription": "El depósito de {amount} aún no se ha cobrado. Asegúrese de cobrarlo antes de entregar el equipo.",
+        "warningPreparationTitle": "No marcada como preparada",
+        "warningPreparationDescription": "Nadie ha marcado todavía esta reserva como preparada. Aun así puedes entregarla, por ejemplo si se prepara en el mostrador.",
         "acknowledgePickupWarnings": "Entiendo y deseo continuar a pesar de estas advertencias",
         "contractUnsigned": "Contrato sin firmar",
         "warningContractTitle": "Contrato sin firmar",
@@ -3245,6 +3393,16 @@
         "skipInspectionReturn": "Omitir y confirmar devolución",
         "alreadyCollected": "Ya cobrado",
         "pointsBeforePickup": "{count, plural, one {# punto antes de la recogida} other {# puntos antes de la recogida}}"
+      },
+      "preparation": {
+        "prepared": "Preparada",
+        "notPrepared": "Aún no preparada",
+        "preparedOn": "El {date}",
+        "preparedByOn": "Por {name}, el {date}",
+        "mark": "Marcar como preparada",
+        "unmark": "Quitar marca",
+        "marked": "Reserva marcada como preparada",
+        "unmarked": "Marca de preparación quitada"
       },
       "activityBy": "por",
       "activitySystem": "Acción automática",
@@ -3403,11 +3561,24 @@
             "alreadyRefunded": "Ya reembolsado",
             "inFlight": "En reembolso",
             "remainingAfter": "Aún reembolsable tras este reembolso",
+            "stripeBalance": "Saldo de Stripe disponible",
             "balance": "El importe sale de tu saldo de Stripe. Cualquier comisión de plataforma cobrada sobre esta parte se te devuelve.",
             "noMessage": "No se envía ningún mensaje al cliente.",
             "final": "Un reembolso no se puede deshacer.",
             "creditNote": "Se emitirá una factura rectificativa."
           },
+          "balanceWarning": {
+            "standard": "Este reembolso supera tu saldo de Stripe disponible ({available}). Stripe cargará {shortfall} en tu cuenta bancaria.",
+            "standardNegative": "Tu saldo de Stripe disponible ya es negativo ({available}). Este reembolso llevará el saldo negativo a {deficit}, que Stripe cargará en tu cuenta bancaria.",
+            "confirm": "Confirmo este reembolso a pesar del cargo de Stripe en mi cuenta bancaria."
+          },
+          "balanceBlock": {
+            "title": "Saldo de Stripe insuficiente",
+            "description": "Tu saldo de Stripe disponible ({available}) no cubre este reembolso ({amount}). Con tu tipo de cuenta de Stripe, la plataforma no puede adelantar la diferencia.",
+            "accountMigration": "Tu propia cuenta de Stripe elimina este límite solo para tus nuevos pagos. Este pago se queda en tu cuenta actual: su reembolso se sigue descontando del saldo de esa cuenta.",
+            "refundAvailable": "Reembolsar {available} ahora"
+          },
+          "balanceWithheld": "Esta cuenta de Stripe también la usan otras tiendas que no gestionas, por lo que su saldo no se muestra aquí. Un reembolso que no cubra se rechazará y no se reembolsará nada.",
           "confirm": "Reembolsar {amount}",
           "confirmNoAmount": "Reembolsar",
           "toast": {
@@ -3430,16 +3601,19 @@
           },
           "errors": {
             "exceedsRefundable": "Como máximo se pueden reembolsar todavía {amount} de este pago.",
+            "exceedsWithheldBalance": "El saldo de Stripe de esta cuenta, compartida con otras tiendas, no cubre este reembolso ({amount}). Con este tipo de cuenta de Stripe, la plataforma no puede adelantar la diferencia: no se ha reembolsado nada.",
             "currencyNotSupported": "Los pagos en {currency} no se pueden reembolsar a través de Louez.",
             "disputed": "Este pago tiene una disputa abierta: podrá reembolsarse cuando termine.",
             "notSettled": "Stripe aún no ha liquidado este pago: no hay nada que reembolsar hasta entonces.",
             "notRefundable": "Este pago no se puede reembolsar en línea.",
             "chargeShared": "Este pago de Stripe se comparte con otra reserva: reembólsalo desde el panel de Stripe.",
             "noStripeAccount": "La tienda no tiene una cuenta de Stripe desde la que reembolsar.",
+            "archived": "Esta reserva está archivada: restáurala primero y luego reembolsa el pago.",
             "amountInvalid": "Introduce un importe mayor que cero, sin más decimales de los que permite la moneda.",
             "takenByHand": "Este pago se registró a mano: registra en su lugar el reembolso que hiciste.",
             "notFound": "Este pago ya no existe. Recarga la página.",
             "stripeUnavailable": "Stripe no respondió: no se reembolsó nada. Vuelve a intentarlo en un momento.",
+            "balanceUnavailable": "Stripe no indicó tu saldo: no se reembolsó nada. Vuelve a intentarlo en un momento.",
             "notInStripe": "Stripe aún no tiene un pago para esta línea.",
             "inProgress": "Este reembolso aún se está enviando. Espera un momento y vuelve a enviarlo: no se hará dos veces.",
             "outcomeUnknown": "Louez no pudo confirmar si este reembolso se realizó. Revisa el historial de pagos antes de volver a reembolsar.",
@@ -3641,7 +3815,41 @@
       },
       "billedAs": "{duration} facturado como {billed}",
       "sourcePhone": "Por teléfono",
-      "emailNotProvided": "Correo electrónico no indicado"
+      "emailNotProvided": "Correo electrónico no indicado",
+      "partialReturn": {
+        "action": "Devolución parcial",
+        "title": "Devolución parcial",
+        "description": "Selecciona lo que vuelve ahora. El resto sigue fuera hasta el {date}.",
+        "stillOut": "{outstanding} de {quantity} siguen fuera",
+        "unitsLabel": "Unidades",
+        "withoutUnitLabel": "Sin unidad asignada",
+        "quantityLabel": "Cantidad",
+        "quantityAria": "Cantidad devuelta: {product}",
+        "damaged": "Dañado: poner en mantenimiento",
+        "priceUnchanged": "El precio del alquiler y la fianza no cambian. Marca la reserva como devuelta cuando todo haya vuelto.",
+        "notifyCustomer": "Avisar al cliente por correo electrónico",
+        "notifyHelp": "Recibe lo que ha vuelto, lo que sigue fuera y cuándo debe devolverlo.",
+        "notifyTurnedOff": "Este correo está desactivado en tus ajustes.",
+        "notifySettingsLink": "Ajustes de notificaciones",
+        "notifyNoEmail": "El cliente no tiene dirección de correo electrónico.",
+        "submit": "Registrar la devolución",
+        "selectedCount": "{count, plural, =0 {Nada seleccionado} one {# artículo seleccionado} other {# artículos seleccionados}}",
+        "success": "Devolución parcial registrada",
+        "emailQueued": "El cliente recibirá el comprobante por correo electrónico.",
+        "emailNotSent": "No se ha enviado ningún correo al cliente.",
+        "returnedCount": "{returned} de {quantity} devueltos",
+        "returnsTitle": "Devoluciones",
+        "returnedOn": "{quantity} devueltos el {date}",
+        "cancelledOn": "Anulada el {date}",
+        "maintenance": "Mantenimiento",
+        "cancelReturn": "Anular la devolución",
+        "cancelTitle": "¿Anular esta devolución?",
+        "cancelDescription": "{quantity} × {product} volverá a quedar ocupado por este alquiler hasta el {date}. No se avisa al cliente.",
+        "cancelConfirm": "Anular la devolución",
+        "keepReturn": "Mantenerla",
+        "cancelSuccess": "Devolución anulada",
+        "maintenanceConflicts": "Ya reservada: asigna otra unidad a {numbers}, la que se devolvió está ahora en mantenimiento."
+      }
     },
     "customers": {
       "title": "Clientes",
@@ -4635,6 +4843,16 @@
         "modePaymentDescription": "Los clientes pagan inmediatamente",
         "pendingBlocksAvailability": "Bloquear disponibilidad durante solicitud pendiente",
         "pendingBlocksAvailabilityDescription": "Cuando está activado, una solicitud de reserva pendiente bloquea inmediatamente la disponibilidad del producto. Desactive para permitir múltiples solicitudes para las mismas fechas.",
+        "stockRules": {
+          "title": "Cuándo se reserva el stock",
+          "quote": "Presupuestos",
+          "quoteDescription": "El material sigue disponible hasta que se acepta el presupuesto. La disponibilidad se comprueba de nuevo en ese momento.",
+          "pending": "Solicitud pendiente",
+          "pendingBlocks": "El stock queda bloqueado mientras la solicitud está pendiente.",
+          "pendingAvailable": "El stock sigue disponible mientras la solicitud está pendiente. La disponibilidad se comprueba al confirmarla.",
+          "confirmed": "Reserva confirmada",
+          "confirmedDescription": "El material queda reservado durante el periodo de la reserva. La confirmación comprueba la disponibilidad actual."
+        },
         "depositPercentage": "Importe del depósito",
         "depositPercentageDescription": "Porcentaje del importe total a cobrar en la reserva online",
         "depositPercentageFull": "Pago completo en la reserva",
@@ -4665,7 +4883,12 @@
           "benefits": "La configuración solo toma unos minutos. Podrá aceptar pagos con tarjeta y asegurar sus reservas con depósitos.",
           "configureStripe": "Configurar Stripe",
           "keepRequest": "Mantener modo solicitud"
-        }
+        },
+        "durationRounding": "Redondeo en duraciones mixtas",
+        "durationRoundingExact": "Exacto (prorrateo lineal)",
+        "durationRoundingExactDescription": "Las duraciones mixtas (ej. 1 día y 8 h) se calculan de forma prorrateada exacta.",
+        "durationRoundingCeilDay": "Redondear al día completo",
+        "durationRoundingCeilDayDescription": "Las duraciones mixtas superiores a un día (ej. 1 día y 8 h) se redondean al día completo superior."
       },
       "emailSettings": {
         "title": "Correos",
@@ -4951,7 +5174,12 @@
             "label": "Recordatorio de devolución",
             "description": "Enviado antes de la fecha de devolución"
           },
-          "reminderDescription": "Configure cuándo y cómo reciben recordatorios sus clientes"
+          "reminderDescription": "Configure cuándo y cómo reciben recordatorios sus clientes",
+          "customer_partial_return": {
+            "label": "Devolución parcial",
+            "description": "Comprobante cuando parte del material vuelve durante el alquiler"
+          },
+          "emailOnly": "Solo se envía por correo electrónico"
         },
         "reminderTiming": {
           "pickupLabel": "Anticipación recordatorio recogida",
@@ -5482,7 +5710,26 @@
         },
         "enabledLabel": "Limitar las recogidas y devoluciones a su horario",
         "enabledOnDescription": "Sus clientes solo eligen una recogida o devolución dentro de su horario, fuera de los cierres. Su tienda online muestra también su horario y si está abierto.",
-        "enabledOffDescription": "Por ahora, sus clientes eligen una recogida o devolución de 7:00 a 21:00, todos los días. Actívelo para aplicar su horario y sus cierres."
+        "enabledOffDescription": "Por ahora, sus clientes eligen una recogida o devolución de 7:00 a 21:00, todos los días. Actívelo para aplicar su horario y sus cierres.",
+        "seasonal": {
+          "title": "Horarios estacionales",
+          "description": "Sustituye automáticamente tu horario habitual durante determinadas temporadas del año.",
+          "add": "Añadir temporada",
+          "emptyTitle": "Sin horarios estacionales",
+          "emptyDescription": "Tu horario habitual se aplica todo el año.",
+          "openDaysCount": "{count} días abiertos / sem.",
+          "editTitle": "Editar horario estacional",
+          "addTitle": "Nuevo horario estacional",
+          "dialogDescription": "Define las fechas y el horario que sustituyen la programación habitual.",
+          "nameLabel": "Nombre de la temporada",
+          "namePlaceholder": "Ej. Temporada alta (julio – agosto)",
+          "startDate": "Fecha de inicio",
+          "endDate": "Fecha de fin",
+          "delete": "Eliminar temporada",
+          "requiredFields": "Introduce el nombre, la fecha de inicio y la de fin.",
+          "invalidRange": "La fecha de fin debe ser posterior o igual a la de inicio.",
+          "invalidTimes": "La hora de cierre debe ser posterior a la de apertura."
+        }
       },
       "slugChange": {
         "title": "Cambiar la URL de su tienda",
@@ -5888,6 +6135,9 @@
         "allowDifferentReturnAddressDescription": "Permitir a los clientes especificar una dirección diferente para la recogida del material",
         "multiLocationEnabled": "Activar lugares de recogida y devolución",
         "multiLocationEnabledDescription": "Permita que los clientes elijan un lugar configurado para la recogida y la devolución del equipo. El stock sigue siendo común a toda la tienda.",
+        "perProductDeliveryModeEnabled": "Personalizar por producto",
+        "perProductDeliveryModeEnabledDescription": "Exige solo recogida o entrega obligatoria en algunos productos, desde su ficha.",
+        "perProductDeliveryModeKeptNote": "Los ajustes de recogida y entrega ya elegidos en tus productos se conservan, pero no se aplican mientras esta opción esté desactivada.",
         "locationsDescription": "El lugar principal proviene de la dirección de la tienda. Añada solo los demás lugares disponibles.",
         "locationsPrimary": "Lugar principal",
         "locationsAdd": "Añadir lugar",
@@ -5956,6 +6206,11 @@
           "completed": "Completado",
           "signed": "Firmado",
           "notStarted": "No realizado"
+        },
+        "draft": {
+          "title": "Esta acta no está terminada",
+          "description": "Se empezó pero nunca se terminó, así que aún no cuenta. Revisa su contenido y termínala.",
+          "finish": "Terminar el acta"
         },
         "condition": {
           "excellent": "Excelente",
@@ -6166,6 +6421,7 @@
         "connectStripe": "Conectar Stripe",
         "completeSetup": "Completar configuración",
         "openDashboard": "Panel de Stripe",
+        "sharedAccount": "Otras tiendas que no gestionas también usan esta cuenta de Stripe: su saldo y su espacio de Stripe solo se muestran a los miembros que las gestionan todas. Los pagos de esta tienda recibidos en ella se siguen reembolsando desde sus reservas.",
         "sync": "Actualizar el estado",
         "synced": "Estado sincronizado",
         "disconnect": "Desconectar",
@@ -6979,6 +7235,7 @@
           "publishedAt": "Publicado el {date}",
           "reason": {
             "disabledByOwner": "Has desactivado este canal.",
+            "searchIndexingDisabled": "Desactivado porque tu tienda está oculta en los buscadores.",
             "missing": "Aún quedan puntos de la lista por completar."
           }
         },
@@ -7006,12 +7263,20 @@
               "label": "Condiciones de alquiler",
               "description": "Tus condiciones generales de alquiler están rellenadas."
             },
+            "searchIndexingAllowed": {
+              "label": "Visible en los buscadores",
+              "description": "Una tienda oculta en los buscadores nunca se publica en reeent."
+            },
             "marketplaceTermsAccepted": {
               "label": "Condiciones del marketplace aceptadas",
               "description": "Las condiciones del marketplace se aplican a las reservas que llegan desde reeent, además de tu oferta Louez.",
               "acceptedAt": "Aceptado el {date}"
             }
           }
+        },
+        "searchIndexingNotice": {
+          "description": "Tu tienda está oculta en los buscadores, así que reeent no puede publicarla. Para publicarla en reeent, vuelve a permitir que los buscadores la indexen en Tienda online → Buscadores.",
+          "action": "Ajustes de buscadores"
         },
         "claim": {
           "openAction": "Fichas coincidentes",
@@ -7069,6 +7334,12 @@
         "recommendedDescription": "Un aviso propone firmarlo en la tienda. Puede entregar el material sin firma; queda registrado en el historial.",
         "required": "Obligatoria",
         "requiredDescription": "La recogida se rechaza mientras el contrato no esté firmado, en línea por el cliente o en la tienda."
+      },
+      "reservationPreparation": {
+        "title": "Preparación de reservas",
+        "description": "Tu equipo marca las reservas confirmadas como preparadas antes de la recogida, y las salidas de hoy muestran cuáles están listas.",
+        "enabled": "Registrar la preparación",
+        "enabledDescription": "Añade una marca «Preparada» a las reservas confirmadas. Cambiar sus artículos, unidades, fechas o datos obligatorios la quita. Desactivarla oculta la marca y conserva lo registrado."
       },
       "customerFields": {
         "title": "Ficha de cliente",
@@ -7523,6 +7794,24 @@
             "applied": "Ajustes aplicados"
           }
         }
+      },
+      "cancellationPolicy": {
+        "title": "Política de cancelación",
+        "description": "Muestra tus condiciones de cancelación en fichas de producto, inicio y pago.",
+        "enableLabel": "Activar la política de cancelación",
+        "freeWindowLabel": "Plazo de cancelación gratuita",
+        "freeWindowHelp": "Horas o días antes del inicio para reembolso total (0 = en cualquier momento).",
+        "customNoteLabel": "Nota adicional (opcional)",
+        "customNotePlaceholder": "Ej. Reembolso íntegro o vale válido 1 año…",
+        "customNoteHelp": "Se muestra debajo de la política de cancelación en tu tienda."
+      },
+      "depositReturn": {
+        "title": "Plazo de devolución de fianzas",
+        "description": "Recibe un aviso cuando una fianza cobrada no se devuelve a tiempo tras la devolución del alquiler.",
+        "enableLabel": "Seguir la devolución de fianzas",
+        "daysLabel": "Días para devolver una fianza",
+        "daysHelp": "Días naturales después de marcar el alquiler como devuelto, de 1 a {max}. Una retención en tarjeta nunca cobrada no cuenta: se libera, no se devuelve.",
+        "offHelp": "Desactivado por defecto. Desactivarlo oculta el seguimiento y sus avisos; no se elimina ningún pago ni historial."
       }
     },
     "commandPalette": {
@@ -7653,6 +7942,7 @@
       "productsNew": "Nuevo producto",
       "reservations": "Reservas",
       "reservationsNew": "Nueva reserva",
+      "reservationsArchive": "Archivo",
       "customers": "Clientes",
       "customersNew": "Nuevo cliente",
       "calendar": "Calendario",
@@ -7996,7 +8286,12 @@
         "creditNote": "Nota de crédito",
         "invoice": "Factura",
         "channel": "Canal",
-        "reference": "Referencia"
+        "reference": "Referencia",
+        "dueDate": "Vencimiento",
+        "heldOnCard": "Retención en tarjeta (no cobrada)",
+        "collected": "Cobrado",
+        "retained": "Retenido por daños",
+        "returned": "Ya devuelto"
       },
       "refundUnconfirmed": {
         "title": "Reembolso no confirmado",
@@ -8026,6 +8321,11 @@
       "depositReleaseFailed": {
         "title": "Fianza quizá aún retenida",
         "summary": "Stripe no ha confirmado la liberación de una segunda retención de fianza de {amount} en la reserva #{number}: la tarjeta del cliente puede seguir con ella. Louez sigue pidiéndolo; si sigue retenida en Stripe, cancélala allí."
+      },
+      "depositReturnOverdue": {
+        "title": "Fianza no devuelta",
+        "summary": "La fianza de {amount} pendiente en la reserva #{number} debía devolverse el {day}. Devuélvesela al cliente.",
+        "record": "Una vez devuelta, registra la devolución en la reserva: Louez nunca reembolsa por sí solo."
       },
       "disputeOpen": {
         "title": "Pago disputado",
@@ -8395,6 +8695,29 @@
         "none": "Ningún socio"
       },
       "readOnly": "Solo lectura: solo el propietario y los administradores gestionan los socios y sus pagos."
+    },
+    "stripeAccountMigration": {
+      "title": "Pásate a tu propia cuenta de Stripe",
+      "description": "Tendrás tu propio panel de Stripe completo y los reembolsos de tus nuevos pagos ya no se bloquearán cuando superen tu saldo disponible. Tus pagos continúan durante el registro: nada cambia para tus clientes. Stripe te pedirá que verifiques tu identidad y tu cuenta bancaria.",
+      "start": "Pasar a mi propia cuenta de Stripe",
+      "onboardingStatus": "Registro en curso",
+      "resume": "Reanudar el registro en Stripe",
+      "cancel": "Cancelar el cambio",
+      "canceled": "Cambio cancelado: tu cuenta de Stripe actual sigue recibiendo tus pagos.",
+      "cancelGone": "Este registro ya no estaba en curso: no se ha cancelado nada.",
+      "dismiss": "Ocultar durante 30 días",
+      "inProgress": "Tu cuenta de Stripe actual sigue recibiendo tus pagos: nada cambia para tus clientes. Reanuda el registro cuando quieras.",
+      "switched": {
+        "title": "Tus nuevos pagos llegan ahora a tu propia cuenta de Stripe.",
+        "firstPayout": "Stripe aplica un plazo al primer pago de una cuenta nueva, a menudo de 7 a 14 días según tu país y tu actividad; la fecha aparece en tu panel de Stripe.",
+        "payoutsPending": "Stripe aún debe validar tu cuenta bancaria para tus transferencias."
+      },
+      "legacy": {
+        "title": "Antigua cuenta de Stripe (solo reembolsos)",
+        "description": "Los pagos recibidos en esta cuenta se quedan en ella: sus reembolsos salen de su saldo. Tus nuevos pagos llegan a tu propia cuenta de Stripe.",
+        "open": "Abrir mi antiguo espacio de Stripe",
+        "badge": "Antigua cuenta de Stripe"
+      }
     }
   },
   "storefront": {
@@ -8474,7 +8797,8 @@
       "previousImage": "Foto anterior",
       "nextImage": "Foto siguiente",
       "goToImage": "Foto {index} de {count}",
-      "seeReviews": "Ver las opiniones de Google · {rating} sobre 5"
+      "seeReviews": "Ver las opiniones de Google · {rating} sobre 5",
+      "freeCancellation": "Cancelación gratuita"
     },
     "home": {
       "ourCategories": "Nuestras categorías",
@@ -8699,6 +9023,10 @@
         "payment": "Confirmación tras el pago en línea",
         "request": "Solicitud sujeta a confirmación del arrendador"
       },
+      "deliveryBadge": {
+        "pickupOnly": "Solo recogida",
+        "deliveryOnly": "Entrega obligatoria"
+      },
       "booking": {
         "availableForDates": "{count} disponibles para tus fechas",
         "dates": "Fechas",
@@ -8714,8 +9042,21 @@
         "packagesApplied": "{count} × paquete de {period}",
         "rateApplied": "Tarifa aplicada: {period}",
         "proratedPrice": "Precio calculado proporcionalmente",
-        "depositNotCharged": "Retención en la tarjeta, sin cargo"
-      }
+        "depositNotCharged": "Retención en la tarjeta, sin cargo",
+        "includedWithRental": "Incluido con este alquiler"
+      },
+      "askForQuote": "Solicitar presupuesto",
+      "acceptedPaymentMethods": "Métodos de pago aceptados",
+      "free": "Gratis",
+      "complementaryAccessories": {
+        "title": "Accesorios complementarios",
+        "description": "Añade extras opcionales a tu alquiler en un clic.",
+        "add": "Añadir",
+        "selected": "Seleccionado",
+        "selectedCount": "{count, plural, one {# accesorio seleccionado} other {# accesorios seleccionados}}",
+        "edit": "Modificar"
+      },
+      "securePaymentLabel": "Pago seguro"
     },
     "quickAdd": {
       "chooseDates": "Elige tus fechas",
@@ -8924,13 +9265,16 @@
       "removed": "{name} se ha quitado del carrito",
       "undo": "Deshacer",
       "resolveError": "No se ha podido comprobar la disponibilidad. Inténtelo de nuevo en unos instantes.",
+      "deliveryConflict": "Productos de recogida y de entrega: haz dos reservas",
+      "deliveryUnavailable": "Algunos productos no se pueden entregar en este momento",
       "unavailableTitle": "{count, plural, one {# artículo ya no está disponible} other {# artículos ya no están disponibles}}",
       "adjustTo": "Reducir a {count}",
       "maxReached": "Cantidad máxima alcanzada",
       "fixedPrice": "Tarifa fija",
       "depositHold": "fianza sin cargo",
       "checking": "Comprobando disponibilidad…",
-      "checkoutBlocked": "Modifica los artículos no disponibles antes de continuar."
+      "checkoutBlocked": "Modifica los artículos no disponibles antes de continuar.",
+      "free": "Gratis"
     },
     "checkout": {
       "title": "Completar mi reserva",
@@ -8949,6 +9293,7 @@
       "deliveryDescription": "Elija cómo recibir y devolver su equipo",
       "deliveryRequiredDescription": "La entrega es obligatoria para este pedido",
       "deliveryIncludedDescription": "La entrega está incluida con su pedido",
+      "pickupRequiredDescription": "Solo recogida: {products}. La entrega no está disponible para este pedido.",
       "deliveryRequiredBanner": "Entrega obligatoria",
       "deliveryIncludedBanner": "Entrega incluida",
       "deliveryRequiredNote": "Este producto requiere entrega",
@@ -9231,7 +9576,9 @@
         "credited": "Recomendado por {partner}",
         "remove": "Quitar el socio",
         "rateLimited": "Demasiados intentos: vuelva a intentarlo en unos minutos. Puede reservar sin esperar."
-      }
+      },
+      "googleRating": "{rating}/5 en Google",
+      "googleRatingWithCount": "{rating}/5 en Google · {count} reseñas"
     },
     "confirmation": {
       "title": "¡Reserva confirmada!",
@@ -9407,6 +9754,15 @@
       "insuredProductTooltip": "Cubierto por la cobertura contra rotura/robo",
       "unitPrice": "/ unidad",
       "subtotalRental": "Subtotal alquiler",
+      "subtotalExclTax": "Subtotal sin IVA",
+      "discount": "Descuento",
+      "deliveryFee": "Gastos de envío",
+      "totalExclTax": "Total sin IVA",
+      "taxLine": "IVA ({rate}%)",
+      "taxLineNoRate": "IVA",
+      "includedExclTax": "de los cuales sin IVA",
+      "includedTax": "de los cuales IVA ({rate}%)",
+      "includedTaxNoRate": "de los cuales IVA",
       "yourNotes": "Sus notas",
       "needHelp": "¿Necesita ayuda?",
       "contactStore": "Contacte a {name} para cualquier pregunta sobre su reserva.",
@@ -9977,6 +10333,12 @@
         "unavailable": "El formulario de contacto no está disponible en este momento.",
         "rateLimited": "Demasiados mensajes enviados. Inténtalo de nuevo en unos minutos.",
         "generic": "No se pudo enviar tu mensaje. Inténtalo de nuevo o usa otro medio de contacto."
+      },
+      "quotePrefill": {
+        "intro": "Hola, me gustaría solicitar un presupuesto para:",
+        "product": "Producto",
+        "quantity": "Cantidad",
+        "period": "Fechas deseadas"
       }
     },
     "about": {
@@ -10001,7 +10363,9 @@
       "catalog": "Browse the catalog",
       "contact": "Contactarnos",
       "terms": "Terms and conditions",
-      "legal": "Legal notice"
+      "legal": "Legal notice",
+      "standardHours": "Horario habitual",
+      "currentSeason": "Actual"
     },
     "seasonalPricing": {
       "title": "Tarifas por temporada",
@@ -10071,6 +10435,12 @@
       },
       "fullFile": "Todos los productos con su descripción",
       "footer": "Datos de la tienda en línea, actualizados el {date}."
+    },
+    "cancellationPolicy": {
+      "title": "Política de cancelación",
+      "freeAnytime": "Cancelación gratuita en cualquier momento",
+      "freeUntilHours": "Cancelación gratuita hasta {count} h antes",
+      "freeUntilDays": "Cancelación gratuita hasta {count} días antes"
     }
   },
   "onboarding": {
@@ -10394,9 +10764,18 @@
     },
     "totals": {
       "subtotalHT": "Subtotal (sin IVA)",
+      "subtotal": "Subtotal",
+      "subtotalTTC": "Subtotal (con IVA)",
+      "discount": "Descuento",
       "tax": "IVA ({rate}%)",
+      "taxNoRate": "IVA",
       "deliveryFee": "Gastos de envío",
+      "totalHT": "Total (sin IVA)",
       "totalTTC": "Total (con IVA)",
+      "total": "Total",
+      "includedHT": "de los cuales sin IVA",
+      "includedTax": "de los cuales IVA ({rate}%)",
+      "includedTaxNoRate": "de los cuales IVA",
       "deposit": "Depósito"
     },
     "paymentTypes": {
@@ -10561,16 +10940,21 @@
     "generic": "Ocurrió un error",
     "contractNotSignable": "Este contrato ya no se puede firmar.",
     "contractSignatureRequired": "Esta tienda exige que el cliente firme su contrato antes de la recogida.",
+    "inspectionRequired": "Esta tienda exige un acta de entrega antes de este paso. Regístrala primero y vuelve a intentarlo.",
+    "reservationNotPreparable": "Solo una reserva confirmada que aún no se ha recogido puede marcarse como preparada.",
+    "reservationPreparationDisabled": "Esta tienda no registra la preparación de las reservas. Actívala en los ajustes de reservas.",
     "pageLoadError": "No pudimos cargar esta página. Por favor intente de nuevo.",
     "notFound": "Página no encontrada",
     "notFoundDescription": "La página que busca no existe o ha sido movida.",
     "unauthorized": "No autorizado",
     "paymentInvoiced": "Este pago ha sido facturado y no se puede eliminar.",
     "unauthenticated": "No autenticado",
+    "passwordChangeRequired": "Cambia tu contraseña temporal para continuar.",
     "invalidData": "Datos inválidos",
     "slugTaken": "Esta dirección ya está en uso",
     "storeNotReady": "A tu tienda le falta el país o la moneda: completa sus datos antes de publicarla.",
     "storeNotFound": "Tienda no encontrada",
+    "activeStoreChanged": "Se ha abierto otra tienda en otra pestaña: vuelve a cargar esta página para continuar con ella.",
     "productNotFound": "Producto no encontrado",
     "categoryNotFound": "Categoría no encontrada",
     "integrationNotFound": "Integración no encontrada",
@@ -10584,6 +10968,11 @@
     "permissionDenied": "Permiso insuficiente",
     "customerNotFound": "Cliente no encontrado",
     "reservationNotFound": "Reserva no encontrada",
+    "reservationArchiveOpenStatus": "Solo se puede archivar una reserva completada, cancelada, rechazada o declinada.",
+    "reservationArchiveBalanceDue": "Aún se debe dinero: el alquiler no está pagado por completo o hay una solicitud de pago abierta.",
+    "reservationArchiveDepositHeld": "Todavía se retiene una fianza, o su autorización en tarjeta aún no se ha resuelto.",
+    "reservationArchiveRefundPending": "Todavía hay un reembolso en curso.",
+    "reservationArchived": "Esta reserva está archivada. Restáurala primero y vuelve a intentarlo.",
     "consumableInsufficientStock": "Stock insuficiente del consumible",
     "requiredAccessoriesMissing": "Faltan accesorios obligatorios o su cantidad es incorrecta",
     "emailAlreadyExists": "Ya existe un cliente con este correo",
@@ -10689,7 +11078,12 @@
     "storeCoordinatesNotConfigured": "Las coordenadas de la tienda no están configuradas",
     "deliveryTooFar": "La dirección de entrega está demasiado lejos (máximo {maxDistance} km)",
     "deliveryRequired": "La entrega es obligatoria para esta tienda",
-    "storeCoordinatesInvalid": "Las coordenadas de la tienda no son válidas",
+    "deliveryRequiredForProducts": "Entrega obligatoria: {products}. Elige una dirección para la entrega y la recogida.",
+    "deliveryRefusedForProducts": "Solo recogida: {products}. Elige un lugar para la recogida y la devolución.",
+    "deliveryModeConflict": "Estos productos no se pueden reservar juntos. Solo recogida: {pickupOnly}. Entrega obligatoria: {deliveryOnly}. Haz dos reservas separadas.",
+    "deliveryUnavailableForProducts": "Entrega obligatoria: {products}. La tienda no hace entregas en este momento, así que estos productos no se pueden reservar.",
+    "deliveryNotAllowedForProducts": "La recogida y la entrega que permiten estos productos no coinciden con esta reserva: revisa su entrega e inténtalo de nuevo.",
+    "deliveryTermsChanged": "Las condiciones de entrega de la tienda acaban de cambiar: revisa la entrega y vuelve a confirmar.",
     "promoCodeInvalid": "Este código promocional es inválido o no existe",
     "promoCodeExpired": "Este código promocional ha expirado",
     "promoCodeExhausted": "Este código promocional ha alcanzado su límite de uso",
@@ -10757,6 +11151,7 @@
     "stripeNotConfigured": "Los pagos en línea no están disponibles: esta instancia no tiene claves de Stripe configuradas. Las reservas funcionan en modo solicitud.",
     "emailSendFailed": "No se pudo enviar el correo electrónico.",
     "marketplaceChannelNotFound": "Canal de marketplace no encontrado",
+    "marketplaceSearchIndexingDisabled": "Tu tienda está oculta en los buscadores, así que no se puede publicar en reeent. Primero vuelve a permitir que los buscadores la indexen.",
     "requestCancellationStatusChanged": "El estado de esta solicitud ha cambiado. Ya no se puede cancelar aquí. Contacta con la tienda.",
     "requestCancellationPaymentPending": "Hay un pago en curso para esta solicitud. Vuelve a intentarlo cuando se actualice o contacta con la tienda.",
     "requestCancellationPaymentChanged": "La información del pago ha cambiado. Revísala antes de volver a confirmar la cancelación.",
@@ -10793,7 +11188,22 @@
     "partnerReservationNotAttributed": "Esta reserva no está atribuida a ningún socio.",
     "partnerPerkNotFound": "Este código promocional no existe en tu tienda.",
     "demoStoreActionDisabled": "This action is turned off in the demo store.",
-    "partnerPerkUnavailable": "La ventaja de socio ya no está disponible: la hemos quitado. Compruebe el total y vuelva a reservar."
+    "partnerPerkUnavailable": "La ventaja de socio ya no está disponible: la hemos quitado. Compruebe el total y vuelva a reservar.",
+    "partialReturn": {
+      "notOngoing": "Una devolución parcial solo es posible mientras el alquiler está en curso.",
+      "invalid": "Esta devolución no es válida: revisa las líneas y las unidades seleccionadas.",
+      "notReturnable": "Este artículo no se puede devolver en parte (consumible, sin seguimiento o artículo personalizado).",
+      "exceedsRented": "No puedes devolver más de lo que sigue fuera.",
+      "actionReused": "Esta devolución ya se registró con otros artículos. Recarga la página e inténtalo de nuevo.",
+      "notFound": "Esta devolución ya no existe.",
+      "alreadyCancelled": "Esta devolución ya fue anulada.",
+      "unitsUnavailable": "Una unidad de esta devolución ya no está disponible (alquilada en otra reserva, en mantenimiento o retirada). Libérala primero.",
+      "insufficientCapacity": "El stock liberado por esta devolución se ha reservado desde entonces.",
+      "quantityBelowReturned": "La cantidad de una línea no puede bajar de lo ya devuelto. Anula primero la devolución.",
+      "lineHasReturns": "Una línea con devoluciones registradas no se puede eliminar. Anula primero sus devoluciones.",
+      "unitReturned": "Esta unidad ya se devolvió y no se puede quitar ni sustituir. Anula primero su devolución.",
+      "tooManyUnits": "Hay más unidades asignadas que la cantidad que sigue fuera en esta línea."
+    }
   },
   "welcome": {
     "hello": "Bienvenido a Louez, {name}",
@@ -11295,7 +11705,11 @@
           "moveDatesWithinRules": "¿Cambiar las fechas de la reserva?",
           "moveDatesPastBuffer": "¿Cambiar las fechas de la reserva pese a tu margen entre alquileres?",
           "moveDatesBeyondStock": "¿Cambiar las fechas de la reserva por encima de tu stock?",
-          "moveDatesBeyondStockAndBuffer": "¿Cambiar las fechas de la reserva por encima de tu stock y de tu margen entre alquileres?"
+          "moveDatesBeyondStockAndBuffer": "¿Cambiar las fechas de la reserva por encima de tu stock y de tu margen entre alquileres?",
+          "undoReturnWithinRules": "¿Anular la devolución parcial?",
+          "undoReturnPastBuffer": "¿Anular la devolución parcial pese a tu margen entre alquileres?",
+          "undoReturnBeyondStock": "¿Anular la devolución parcial por encima de tu stock?",
+          "undoReturnBeyondStockAndBuffer": "¿Anular la devolución parcial por encima de tu stock y de tu margen entre alquileres?"
         },
         "facts": {
           "booking": "Reserva #<v>{number}</v> · <v>{customer}</v>",
@@ -11337,7 +11751,8 @@
           "bookingLine": "{quantity} × <v>{product}</v>",
           "bookingLines": "{quantity} × <v>{product}</v> y {others, plural, one {# línea más} other {# líneas más}}",
           "datesMoved": "Fechas: <v>{beforeStartDate}</v> – <v>{beforeEndDate}</v> → <v>{afterStartDate}</v> <v>{afterStartTime}</v> – <v>{afterEndDate}</v> <v>{afterEndTime}</v>",
-          "newTotal": "Nuevo total: <v>{total}</v> (diferencia: <v>{difference}</v>). No se cobra ni se reembolsa nada."
+          "newTotal": "Nuevo total: <v>{total}</v> (diferencia: <v>{difference}</v>). No se cobra ni se reembolsa nada.",
+          "returnUndone": "Devolución anulada: {quantity} × <v>{product}</v>, registrada el <v>{atDate}</v> a las <v>{atTime}</v>"
         },
         "choices": {
           "paymentType": {

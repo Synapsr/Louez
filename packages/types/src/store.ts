@@ -20,6 +20,16 @@ export interface ClosurePeriod {
   reason?: string;
 }
 
+export interface SeasonalBusinessHours {
+  id: string;
+  name: string;
+  /** Inclusive start date in YYYY-MM-DD (store timezone). */
+  startDate: string;
+  /** Inclusive end date in YYYY-MM-DD (store timezone). */
+  endDate: string;
+  schedule: BusinessHours["schedule"];
+}
+
 export interface BusinessHours {
   enabled: boolean;
   schedule: {
@@ -32,7 +42,33 @@ export interface BusinessHours {
     6: DaySchedule; // Saturday
   };
   closurePeriods: ClosurePeriod[];
+  /** Optional seasonal opening hours overriding `schedule` during their date range. */
+  seasonalSchedules?: SeasonalBusinessHours[];
 }
+
+// ============================================================================
+// Cancellation Policy & Duration Rounding
+// ============================================================================
+
+export interface CancellationTier {
+  /** Minimum hours before rental start for this refund percentage to apply. */
+  hoursBeforeStart: number;
+  /** Refund percentage (0–100). */
+  refundPercent: number;
+}
+
+export interface CancellationPolicy {
+  enabled: boolean;
+  /** Hours before rental start with 100% free cancellation (`null` = none). */
+  freeCancellationHours: number | null;
+  /** Optional progressive refund tiers. */
+  tiers?: CancellationTier[];
+  /** Optional merchant note displayed alongside the policy. */
+  customNote?: string | null;
+}
+
+export const DURATION_ROUNDING_MODES = ["exact", "ceil_day"] as const;
+export type DurationRoundingMode = (typeof DURATION_ROUNDING_MODES)[number];
 
 // ============================================================================
 // Tax Settings
@@ -108,10 +144,27 @@ export interface BillingAddress {
 /**
  * Delivery mode determines how delivery is offered to customers:
  * - 'optional': Customer chooses between pickup and delivery (default)
- * - 'required': Outbound delivery is mandatory, return remains selectable
- * - 'included': Outbound delivery is mandatory and free (included in price)
+ * - 'required': Delivered and collected at an address, never picked up at the store
+ * - 'included': Delivered and collected, free (included in the price)
  */
 export type DeliveryMode = "optional" | "required" | "included";
+
+/**
+ * How one product is handed over, whatever the store does for the others,
+ * while the store lets products set their own (`perProductDeliveryModeEnabled`):
+ * - 'inherit': the store's delivery settings decide (default)
+ * - 'pickup_only': collected and returned at the store or a pickup point, never delivered
+ * - 'delivery_only': delivered to an address and collected from one, never picked up
+ * - 'optional': the customer chooses, when the store delivers; picked up otherwise
+ */
+export const PRODUCT_DELIVERY_MODES = [
+  "inherit",
+  "pickup_only",
+  "delivery_only",
+  "optional",
+] as const;
+
+export type ProductDeliveryMode = (typeof PRODUCT_DELIVERY_MODES)[number];
 
 /**
  * Method for a single delivery leg (outbound or return).
@@ -125,6 +178,12 @@ export interface DeliverySettings {
   enabled: boolean;
   /** Whether customers can choose configured pickup/return locations */
   multiLocationEnabled?: boolean;
+  /**
+   * Whether products may set their own pickup or delivery (`ProductDeliveryMode`),
+   * while delivery is enabled. Off by default: every product follows these
+   * settings, and the modes products keep apply again once it is on.
+   */
+  perProductDeliveryModeEnabled?: boolean;
   /** How delivery is offered to customers */
   mode: DeliveryMode;
   /** Price per kilometer in store currency */
@@ -339,6 +398,11 @@ export interface StoreSettings {
   inspection?: InspectionSettings; // Inventory inspection (etat des lieux)
   /** Whether the contract must be signed before pickup. Absent: 'recommended'. */
   contractSignatureMode?: ContractSignatureMode;
+  /**
+   * Whether the team marks confirmed reservations prepared before pickup.
+   * Absent: off. Turning it off hides the flag and keeps what was recorded.
+   */
+  reservationPreparationEnabled?: boolean;
   integrationData?: IntegrationData;
   /** Storefront contact page: channels offered and form forwarding. */
   contact?: StoreContactSettings;
@@ -350,6 +414,21 @@ export interface StoreSettings {
   customerProfile?: CustomerProfileSettings;
   /** Order and width of the Louez fields in the customer form layout. */
   customerFormLayout?: CustomerFormLayout;
+  /** Structured cancellation policy shown on product page, home reassurance, and checkout. */
+  cancellationPolicy?: CancellationPolicy;
+  /**
+   * How mixed rental durations are billed:
+   * - `"exact"` (default): linear interpolation / exact proration between rate tiers
+   * - `"ceil_day"`: round mixed multi-day (or daily-base) durations up to whole days
+   */
+  durationRounding?: DurationRoundingMode;
+  /**
+   * How many calendar days after a rental's return the store gives back the
+   * deposit it collected: past them, what is left to return is overdue
+   * (packages/api services/deposit-returns.ts). Absent or null: no deadline,
+   * and nothing is followed.
+   */
+  depositReturnDeadlineDays?: number | null;
 }
 
 // ============================================================================
@@ -914,7 +993,8 @@ export type CustomerNotificationEventType =
   | "customer_payment_requested"
   | "customer_deposit_authorization_requested"
   | "customer_quote_sent"
-  | "customer_quote_accepted";
+  | "customer_quote_accepted"
+  | "customer_partial_return";
 
 export const CUSTOMER_NOTIFICATION_EVENT_TYPES: CustomerNotificationEventType[] = [
   "customer_request_received",
@@ -928,7 +1008,30 @@ export const CUSTOMER_NOTIFICATION_EVENT_TYPES: CustomerNotificationEventType[] 
   "customer_deposit_authorization_requested",
   "customer_quote_sent",
   "customer_quote_accepted",
+  "customer_partial_return",
 ];
+
+/** The customer events a store may also send by SMS: all but the partial return's receipt, e-mail only. */
+export type CustomerSmsNotificationEventType = Exclude<
+  CustomerNotificationEventType,
+  "customer_partial_return"
+>;
+
+/** Whether a customer event is offered by SMS as well as by e-mail. */
+export const customerNotificationOffersSms = (
+  eventType: CustomerNotificationEventType,
+): eventType is CustomerSmsNotificationEventType => eventType !== "customer_partial_return";
+
+/** The customer events whose message a store may customize: all but the partial return's receipt, fixed for now. */
+export type CustomerTemplateNotificationEventType = Exclude<
+  CustomerNotificationEventType,
+  "customer_partial_return"
+>;
+
+/** Whether a store may customize a customer event's message. */
+export const customerNotificationOffersTemplate = (
+  eventType: CustomerNotificationEventType,
+): eventType is CustomerTemplateNotificationEventType => eventType !== "customer_partial_return";
 
 export interface CustomerNotificationChannelConfig {
   enabled: boolean;
@@ -956,6 +1059,8 @@ export interface CustomerNotificationSettings {
   customer_deposit_authorization_requested: CustomerNotificationChannelConfig;
   customer_quote_sent: CustomerNotificationChannelConfig;
   customer_quote_accepted: CustomerNotificationChannelConfig;
+  /** Part of the items came back during the rental: the receipt. By e-mail only. */
+  customer_partial_return: CustomerNotificationChannelConfig;
 
   // Custom templates
   templates: {
@@ -970,6 +1075,7 @@ export interface CustomerNotificationSettings {
     customer_deposit_authorization_requested?: CustomerNotificationTemplate;
     customer_quote_sent?: CustomerNotificationTemplate;
     customer_quote_accepted?: CustomerNotificationTemplate;
+    customer_partial_return?: CustomerNotificationTemplate;
   };
 
   // Automatic reminder settings
@@ -1004,6 +1110,9 @@ export const DEFAULT_CUSTOMER_NOTIFICATION_SETTINGS: CustomerNotificationSetting
   // Quotes - email enabled by default
   customer_quote_sent: { enabled: true, email: true, sms: false },
   customer_quote_accepted: { enabled: true, email: true, sms: false },
+
+  // Partial return receipt - email only, enabled by default
+  customer_partial_return: { enabled: true, email: true, sms: false },
 
   // No custom templates by default
   templates: {},

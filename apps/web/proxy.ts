@@ -8,6 +8,7 @@ import { LOUEZ_TERMS_PATH, isBillingOnlyPath } from "@/lib/billing/billing-route
 import { isBillingEnabled } from "@/lib/billing/mode";
 import { isStandaloneMode } from "@/lib/deployment";
 import { NO_INDEX_DIRECTIVE, isSearchIndexingEnabled } from "@/lib/search-indexing";
+import { EMBED_MODE_HEADER } from "@/lib/embed/util.embed-request";
 import { activeStoreSwitchPath } from "@/lib/util.active-store-link";
 import { getSubdomain, isLoopbackHost } from "@/lib/util.host";
 import { MARKETPLACE_SALES_CHANNEL, SALES_CHANNEL_COOKIE } from "@/lib/util.sales-channel";
@@ -59,12 +60,32 @@ const getRuntimePublicEnv = (): PublicEnv => {
   return runtimePublicEnv;
 };
 
-function isEmbedPath(pathname: string): boolean {
-  return (
-    pathname === "/embed" ||
-    pathname.startsWith("/embed/") ||
-    /^\/[^/]+\/embed(?:\/|$)/.test(pathname)
-  );
+/** Match the widget in the route namespace selected by the proxy. */
+function isEmbedPath(pathname: string, storefrontRewrite = false): boolean {
+  // A storefront host adds its slug during rewriting: only /embed is its widget.
+  if (storefrontRewrite) return /^\/embed(?:\/|$)/.test(pathname);
+
+  // Direct URLs include the slug. Fixed app routes take precedence over [slug].
+  if (isDashboardRoute(pathname)) return false;
+  const root = pathname.split("/")[1];
+  if (
+    [
+      "api",
+      "ingest",
+      "_next",
+      "dev",
+      "demos",
+      "files",
+      "handoffs",
+      "partner",
+      "account",
+      "account-deleted",
+      "privacy",
+      "terms",
+    ].includes(root ?? "")
+  )
+    return false;
+  return /^\/[^/]+\/embed(?:\/|$)/.test(pathname);
 }
 
 /**
@@ -82,6 +103,7 @@ function withRuntimeSecurityHeaders(
   response: NextResponse,
   pathname: string,
   publicEnv: PublicEnv,
+  storefrontRewrite = false,
 ) {
   const options = {
     appDomain: publicEnv.NEXT_PUBLIC_APP_DOMAIN,
@@ -96,7 +118,7 @@ function withRuntimeSecurityHeaders(
   };
   const securityHeaders = isDemoPath(pathname)
     ? buildDemoSecurityHeaders(options)
-    : isEmbedPath(pathname)
+    : isEmbedPath(pathname, storefrontRewrite)
       ? buildEmbedSecurityHeaders(options)
       : isHandoffPagePath(pathname)
         ? buildHandoffSecurityHeaders(options)
@@ -114,6 +136,7 @@ const DASHBOARD_ROUTES = [
   "/login",
   "/signup",
   "/register", // a redirect to /signup
+  "/change-password", // a temporary password's mandatory change
   "/oauth", // the OAuth consent page of agent connections
   "/active-store", // the confirmation of a dashboard link naming another store
   "/dashboard",
@@ -122,14 +145,17 @@ const DASHBOARD_ROUTES = [
   "/invitation",
   "/multi-store",
   "/admin", // platform-admin area (gated in its layout)
-  "/demo/", // the one-click demo stores (lib/demo), never a storefront slug
+  "/demo", // the one-click demo stores (lib/demo), never a storefront slug
 ];
 
-/**
- * Check if the pathname is a dashboard/auth route that should not be rewritten.
- */
+/** A route owns its path and descendants, never another segment sharing its prefix. */
+function hasRouteSegmentPrefix(pathname: string, route: string): boolean {
+  return pathname === route || (route !== "/" && pathname.startsWith(`${route}/`));
+}
+
+/** Check if the pathname is a dashboard/auth route that should not be rewritten. */
 function isDashboardRoute(pathname: string): boolean {
-  return DASHBOARD_ROUTES.some((route) => pathname.startsWith(route));
+  return DASHBOARD_ROUTES.some((route) => hasRouteSegmentPrefix(pathname, route));
 }
 
 /**
@@ -164,11 +190,24 @@ function createActiveStoreSwitch(request: NextRequest): NextResponse | null {
   const [pathname, search] = target.split("?");
   url.pathname = pathname;
   url.search = search ? `?${search}` : "";
-  return NextResponse.rewrite(url);
+  return NextResponse.rewrite(url, { request: { headers: routingHeaders(request) } });
+}
+
+/** Derive internal layout markers from routing, never from caller-supplied headers. */
+function routingHeaders(request: NextRequest, storefrontRewrite = false): Headers {
+  const headers = new Headers(request.headers);
+  headers.delete("x-store-slug");
+  headers.delete("x-sales-channel");
+  headers.delete("x-storefront-path");
+  headers.delete(EMBED_MODE_HEADER);
+  if (isEmbedPath(request.nextUrl.pathname, storefrontRewrite)) {
+    headers.set(EMBED_MODE_HEADER, "1");
+  }
+  return headers;
 }
 
 function createDashboardResponse(request: NextRequest) {
-  const requestHeaders = new Headers(request.headers);
+  const requestHeaders = routingHeaders(request);
   requestHeaders.set(
     LOGIN_CALLBACK_PATH_HEADER,
     `${request.nextUrl.pathname}${request.nextUrl.search}`,
@@ -191,14 +230,7 @@ function createStorefrontRewrite(request: NextRequest, slug: string) {
   const isMarketplaceChannel =
     requestedChannel === MARKETPLACE_SALES_CHANNEL ||
     (requestedChannel !== "direct" && hasMarketplaceCookie);
-  const requestHeaders = new Headers(request.headers);
-
-  // Never trust caller-provided mode headers. The proxy derives them from the
-  // route, query, and cookie before forwarding the rewritten request upstream.
-  requestHeaders.delete("x-embed-mode");
-  requestHeaders.delete("x-sales-channel");
-  requestHeaders.delete("x-store-slug");
-  requestHeaders.delete("x-storefront-path");
+  const requestHeaders = routingHeaders(request, true);
 
   // The i18n request config reads the store's fallback language from this
   // before any page runs; it has no route params of its own.
@@ -209,11 +241,6 @@ function createStorefrontRewrite(request: NextRequest, slug: string) {
 
   if (isMarketplaceChannel) {
     requestHeaders.set("x-sales-channel", MARKETPLACE_SALES_CHANNEL);
-  }
-
-  // Embed routes drop the app chrome (used by the layout).
-  if (pathname === "/embed" || pathname.startsWith("/embed/")) {
-    requestHeaders.set("x-embed-mode", "1");
   }
 
   const response = NextResponse.rewrite(url, {
@@ -452,7 +479,7 @@ async function routeRequest(request: NextRequest): Promise<NextResponse> {
     if (request.method !== "GET" && request.method !== "HEAD") {
       return new NextResponse(null, { status: 405, headers: { Allow: "GET, HEAD" } });
     }
-    const requestHeaders = new Headers(request.headers);
+    const requestHeaders = routingHeaders(request);
     requestHeaders.set(DEMO_ROUTE_HEADER, "1");
     const locale = request.nextUrl.searchParams.get("locale");
     requestHeaders.set(DEMO_LOCALE_HEADER, isLocale(locale) ? locale : defaultLocale);
@@ -466,7 +493,7 @@ async function routeRequest(request: NextRequest): Promise<NextResponse> {
   // redirect of them tells another site where the user came from, and in
   // standalone mode they stay off the storefront.
   if (isHandoffPath(pathname) || isPartnerSpacePath(pathname)) {
-    const requestHeaders = new Headers(request.headers);
+    const requestHeaders = routingHeaders(request);
     requestHeaders.set(HANDOFF_ROUTE_HEADER, "1");
     const response = withRuntimeSecurityHeaders(
       NextResponse.next({ request: { headers: requestHeaders } }),
@@ -484,8 +511,12 @@ async function routeRequest(request: NextRequest): Promise<NextResponse> {
   // -----------------------------------------------------------------------------
   // /ingest must reach the next.config.ts rewrites untouched: rewriting it to
   // /{slug}/ingest on storefront subdomains 404s every PostHog capture call.
-  if (pathname.startsWith("/api") || pathname.startsWith("/ingest") || isStaticAsset(pathname)) {
-    return NextResponse.next();
+  if (
+    hasRouteSegmentPrefix(pathname, "/api") ||
+    hasRouteSegmentPrefix(pathname, "/ingest") ||
+    isStaticAsset(pathname)
+  ) {
+    return NextResponse.next({ request: { headers: routingHeaders(request) } });
   }
 
   const publicEnv = getRuntimePublicEnv();
@@ -511,7 +542,8 @@ async function routeRequest(request: NextRequest): Promise<NextResponse> {
   if (isStandaloneMode()) {
     if (isDashboardRoute(pathname)) {
       return withRuntimeSecurityHeaders(
-        createActiveStoreSwitch(request) ?? NextResponse.next(),
+        createActiveStoreSwitch(request) ??
+          NextResponse.next({ request: { headers: routingHeaders(request) } }),
         pathname,
         publicEnv,
       );
@@ -522,10 +554,19 @@ async function routeRequest(request: NextRequest): Promise<NextResponse> {
       // Fresh install: no onboarded store yet. Fall through to the dashboard
       // root, which walks the visitor to /login and /onboarding.
       if (isAbsentLouezTerms(pathname)) return notFoundResponse(pathname, publicEnv);
-      return withRuntimeSecurityHeaders(NextResponse.next(), pathname, publicEnv);
+      return withRuntimeSecurityHeaders(
+        NextResponse.next({ request: { headers: routingHeaders(request) } }),
+        pathname,
+        publicEnv,
+      );
     }
 
-    return withRuntimeSecurityHeaders(createStorefrontRewrite(request, slug), pathname, publicEnv);
+    return withRuntimeSecurityHeaders(
+      createStorefrontRewrite(request, slug),
+      pathname,
+      publicEnv,
+      true,
+    );
   }
 
   // -----------------------------------------------------------------------------
@@ -545,6 +586,7 @@ async function routeRequest(request: NextRequest): Promise<NextResponse> {
       ),
       pathname,
       publicEnv,
+      true,
     );
   }
 
@@ -575,6 +617,7 @@ async function routeRequest(request: NextRequest): Promise<NextResponse> {
       captureAcquisition(request, createStorefrontRewrite(request, subdomain), host, appDomain),
       pathname,
       publicEnv,
+      true,
     );
   }
 
@@ -583,7 +626,12 @@ async function routeRequest(request: NextRequest): Promise<NextResponse> {
   // -----------------------------------------------------------------------------
   if (isAbsentLouezTerms(pathname)) return notFoundResponse(pathname, publicEnv);
   return withRuntimeSecurityHeaders(
-    captureAcquisition(request, NextResponse.next(), host, appDomain),
+    captureAcquisition(
+      request,
+      NextResponse.next({ request: { headers: routingHeaders(request) } }),
+      host,
+      appDomain,
+    ),
     pathname,
     publicEnv,
   );
@@ -598,6 +646,6 @@ export const config = {
      * - _next/image (image optimization)
      * - favicon.ico (favicon)
      */
-    "/((?!api|_next/static|_next/image|favicon.ico).*)",
+    "/((?!api(?:/|$)|_next/static(?:/|$)|_next/image(?:/|$)|favicon\\.ico$).*)",
   ],
 };

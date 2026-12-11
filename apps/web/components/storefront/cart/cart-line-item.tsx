@@ -11,6 +11,7 @@ import { cn, isFixedPriceProduct, type StockQuantityLimit } from "@louez/utils";
 import { ProductImage } from "@/components/product/product-image";
 import { SeasonalPriceBreakdown } from "@/components/storefront/product/seasonal-price-breakdown";
 import { BillingDetail } from "@/components/storefront/product/billing-detail";
+import { ProductDeliveryBadge } from "@/components/storefront/product/product-delivery-badge";
 import { getStorefrontBillingDetail } from "@/lib/utils/util.storefront-product-pricing";
 import { Price } from "@/components/storefront/ui/price";
 import { StorefrontLink } from "@/components/storefront/ui/storefront-link";
@@ -107,8 +108,15 @@ export const CartLineItem = ({
                 {t("requiredWith", { name: parent.name })}
               </p>
             ) : null}
+            <ProductDeliveryBadge deliveryMode={item.deliveryMode} className="mt-1" />
           </div>
-          <Price amount={subtotal} size="sm" className="shrink-0" />
+          <Price
+            amount={subtotal}
+            size="sm"
+            showFreeBadge
+            freeLabel={isRequiredLine ? t("included") : undefined}
+            className="shrink-0"
+          />
         </div>
 
         <div className="flex items-center justify-between gap-l">
@@ -124,7 +132,9 @@ export const CartLineItem = ({
           <p className="min-w-0 flex-1 truncate text-body-s text-muted-foreground">
             {subtotal === 0 && isRequiredLine
               ? t("included")
-              : `${formatMoney(unitPrice)} × ${item.quantity}`}
+              : subtotal === 0
+                ? t("free")
+                : `${formatMoney(unitPrice)} × ${item.quantity}`}
             {isFixedPriceProduct(item) ? ` · ${t("fixedPrice")}` : null}
           </p>
           {!isRequiredLine ? (

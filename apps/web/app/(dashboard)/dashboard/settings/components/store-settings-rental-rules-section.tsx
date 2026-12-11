@@ -12,6 +12,7 @@ import {
   InputGroupText,
 } from "@louez/ui";
 import { FieldError } from "@louez/ui/components/field";
+import { ListItem } from "@louez/ui/components/list";
 import { Slider } from "@louez/ui";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@louez/ui";
 
@@ -19,6 +20,7 @@ import { SettingsRow, SettingsSection } from "@/components/dashboard/settings-se
 import { getFieldError } from "@/hooks/form/form-context";
 
 import type { DurationUnit, StoreSettingsUnitsState } from "../hooks/use-store-settings-units";
+import { StoreSettingsStockRules } from "./store-settings-stock-rules";
 
 /** The field's first error, for `FieldError` (which renders nothing without one). */
 const firstError = (errors: unknown[]) => (errors.length > 0 ? getFieldError(errors[0]) : null);
@@ -27,6 +29,7 @@ interface StoreSettingsRentalRulesSectionProps {
   form: any;
   stripeChargesEnabled: boolean;
   reservationMode: "payment" | "request";
+  pendingBlocksAvailability: boolean;
   onStripeRequired: () => void;
   units: StoreSettingsUnitsState;
 }
@@ -35,6 +38,7 @@ export function StoreSettingsRentalRulesSection({
   form,
   stripeChargesEnabled,
   reservationMode,
+  pendingBlocksAvailability,
   onStripeRequired,
   units,
 }: StoreSettingsRentalRulesSectionProps) {
@@ -173,6 +177,10 @@ export function StoreSettingsRentalRulesSection({
         </form.Field>
       )}
 
+      <ListItem density="none" render={<div />} className="block min-w-0">
+        <StoreSettingsStockRules pendingBlocksAvailability={pendingBlocksAvailability} />
+      </ListItem>
+
       <form.Field name="minRentalMinutes">
         {(field: any) => (
           <SettingsRow
@@ -246,6 +254,48 @@ export function StoreSettingsRentalRulesSection({
           >
             <FieldError>{firstError(field.state.meta.errors)}</FieldError>
           </SettingsRow>
+        )}
+      </form.Field>
+
+      <form.Field name="durationRounding">
+        {(field: any) => (
+          <SettingsRow
+            label={t("reservationSettings.durationRounding")}
+            description={
+              field.state.value === "ceil_day"
+                ? t("reservationSettings.durationRoundingCeilDayDescription")
+                : t("reservationSettings.durationRoundingExactDescription")
+            }
+            htmlFor={field.name}
+            control={
+              <Select
+                onValueChange={(value) => {
+                  if (value === null) return;
+                  field.handleChange(value);
+                }}
+                value={field.state.value}
+              >
+                <SelectTrigger id={field.name} className="w-full">
+                  <SelectValue>
+                    {field.state.value === "ceil_day"
+                      ? t("reservationSettings.durationRoundingCeilDay")
+                      : t("reservationSettings.durationRoundingExact")}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="exact" label={t("reservationSettings.durationRoundingExact")}>
+                    {t("reservationSettings.durationRoundingExact")}
+                  </SelectItem>
+                  <SelectItem
+                    value="ceil_day"
+                    label={t("reservationSettings.durationRoundingCeilDay")}
+                  >
+                    {t("reservationSettings.durationRoundingCeilDay")}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            }
+          />
         )}
       </form.Field>
 

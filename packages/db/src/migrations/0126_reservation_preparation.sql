@@ -1,0 +1,4 @@
+ALTER TABLE `reservation_activity` MODIFY COLUMN `activity_type` enum('created','confirmed','rejected','cancelled','picked_up','returned','note_updated','payment_added','payment_updated','payment_received','payment_initiated','payment_failed','payment_expired','deposit_authorized','deposit_captured','deposit_released','deposit_failed','access_link_sent','modified','inspection_departure_started','inspection_departure_completed','inspection_return_started','inspection_return_completed','inspection_damage_detected','inspection_signed','quote_accepted','quote_declined','contract_signed','archived','restored','partial_return','partial_return_cancelled','prepared','preparation_cleared') NOT NULL;--> statement-breakpoint
+ALTER TABLE `reservations` ADD `prepared_at` timestamp;--> statement-breakpoint
+ALTER TABLE `reservations` ADD `prepared_by` varchar(21);--> statement-breakpoint
+ALTER TABLE `reservations` ADD `details_revision` int DEFAULT 0 NOT NULL;

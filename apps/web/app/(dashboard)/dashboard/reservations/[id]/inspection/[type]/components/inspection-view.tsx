@@ -33,6 +33,7 @@ import { formatStoreDate } from '@/lib/utils/store-date'
 import { useFormatLocale } from '@/hooks/use-format-locale'
 import { useStoreTimezone } from '@/contexts/store-context'
 import type { ConditionRating, InspectionStatus, InspectionType } from '@louez/types'
+import { InspectionDraftFinish } from './inspection-draft-finish'
 
 interface InspectionPhoto {
   id: string
@@ -65,6 +66,8 @@ interface InspectionViewProps {
   reservationId: string
   reservationNumber: string
   customerName: string
+  /** The store requires the customer's signature: finishing a draft asks for it. */
+  requireSignature: boolean
   readOnly?: boolean
 }
 
@@ -94,6 +97,7 @@ export function InspectionView({
   reservationId,
   reservationNumber,
   customerName,
+  requireSignature,
   readOnly = false,
 }: InspectionViewProps) {
   const router = useRouter()
@@ -127,6 +131,7 @@ export function InspectionView({
 
   const StatusIcon = STATUS_ICONS[inspection.status]
   const totalPhotos = inspection.items.reduce((sum, item) => sum + item.photos.length, 0)
+  const damagedItems = inspection.items.filter((item) => item.condition === 'damaged')
 
   return (
     <div className={cn(
@@ -211,6 +216,23 @@ export function InspectionView({
               </div>
             </CardContent>
           </Card>
+
+          {inspection.status === 'draft' && !readOnly && (
+            <InspectionDraftFinish
+              inspectionId={inspection.id}
+              reservationId={reservationId}
+              notes={inspection.notes}
+              hasDamage={inspection.hasDamage || damagedItems.length > 0}
+              damageDescription={
+                damagedItems
+                  .map((item) => item.notes)
+                  .filter(Boolean)
+                  .join('; ') || null
+              }
+              requireSignature={requireSignature}
+              customerName={customerName}
+            />
+          )}
 
           {/* Summary Stats */}
           <div className="grid grid-cols-3 gap-l">

@@ -1,4 +1,4 @@
-import { getSettledPaymentAmount, isStripeRefundRow } from "@louez/utils";
+import { isStripeRefundRow } from "@louez/utils";
 
 export type ManualPaymentMethod = "cash" | "card" | "transfer" | "check" | "other";
 
@@ -47,11 +47,6 @@ export const getRemainingRefundableAmount = (
 
   return Math.max(0, Math.round((Number(payment.amount) - alreadyRefunded) * 100) / 100);
 };
-
-export const getNetCompletedPaymentAmount = (
-  payments: PaymentRefundState[],
-  paymentType: string,
-) => getSettledPaymentAmount(payments, paymentType);
 
 export const isManualPaymentRefundEligible = (
   payment: PaymentRefundState,

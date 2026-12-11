@@ -3,15 +3,17 @@
 import { useContext, useState } from "react";
 import { useTranslations } from "next-intl";
 import {
+  Archive,
   Mail,
   FileText,
   MoreHorizontal,
-  Printer,
+  ClipboardList,
   Copy,
   ExternalLink,
   Check,
   Pencil,
 } from "lucide-react";
+import type { ReservationArchiveBlocker } from "@louez/api/contracts/reservation-archive";
 import { isReservationEditable } from "@louez/api/services/reservation-editable";
 import { toastManager } from "@louez/ui";
 import { useRouter } from "next/navigation";
@@ -30,6 +32,7 @@ import { ReservationIdentity, type ReservationIdentityProps } from "./reservatio
 import { ContractDownloadContext } from "@/lib/document-previews/contract-download-context";
 import { SendEmailModal } from "./send-email-modal";
 import { generateAccessUrl } from "@/app/(dashboard)/dashboard/reservations/actions";
+import { ReservationArchiveDialog } from "./reservation-archive-dialog";
 import { ReservationBackButton } from "./reservation-back-button";
 import { reservationAnalyticsActions } from "@/lib/product-analytics/analytics-events";
 import {
@@ -82,6 +85,12 @@ interface ReservationHeaderProps {
   sentEmails?: string[];
   currency?: string;
   readOnly?: boolean;
+  /**
+   * Given when the member may archive this closed reservation, not archived
+   * yet: the menu offers it. What keeps it out of the archive now, as the
+   * server reads it (`archiveBlockers`).
+   */
+  archiveBlockers?: readonly ReservationArchiveBlocker[];
   onBack?: () => void;
   onDownloadContract?: () => void;
   /** Opens the caller's own email window, which a read-only file cannot send from. */
@@ -110,6 +119,7 @@ export function ReservationHeader({
   sentEmails = [],
   currency = "EUR",
   readOnly = false,
+  archiveBlockers,
   onBack,
   onDownloadContract,
   onPreviewEmail,
@@ -123,11 +133,12 @@ export function ReservationHeader({
 
   const [emailModalOpen, setEmailModalOpen] = useState(false);
   const { copy: copyLink, copied: copiedLink } = useCopyToClipboard();
+  const [archiveDialogOpen, setArchiveDialogOpen] = useState(false);
   const [isGeneratingLink, setIsGeneratingLink] = useState(false);
 
   const isFullyPaid =
     rentalPaid >= rentalAmount && (depositAmount === 0 || depositCollected >= depositAmount);
-  const canEdit = isReservationEditable(status);
+  const canEdit = isReservationEditable(status) && !readOnly;
 
   const handleGenerateAccessUrl = async (
     action:
@@ -225,11 +236,12 @@ export function ReservationHeader({
     router.push(`/dashboard/reservations/${reservationId}/edit`);
   };
 
-  const handlePrint = () => {
-    const action = reservationAnalyticsActions.printReservation;
-    captureReservationActionStarted({ reservationId, reservationStatus: status, action });
-    window.print();
-    captureReservationActionSucceeded({ reservationId, reservationStatus: status, action });
+  const handleOpenPreparationSheet = () => {
+    captureReservationActionStarted({
+      reservationId,
+      reservationStatus: status,
+      action: reservationAnalyticsActions.openPreparationSheet,
+    });
   };
 
   return (
@@ -263,6 +275,13 @@ export function ReservationHeader({
 
           {/* Action buttons */}
           <div className="ms-auto flex items-center gap-m shrink-0">
+            {canEdit && (
+              <Button variant="outline" onClick={handleEdit}>
+                <Pencil className="h-4 w-4 mr-m" />
+                {t("edit.button")}
+              </Button>
+            )}
+
             {/* Email button */}
             <Button
               variant="outline"
@@ -310,19 +329,19 @@ export function ReservationHeader({
                 </DropdownMenuItem>
                 <DropdownMenuSeparator className="sm:hidden" />
 
-                {/* Edit reservation */}
-                {canEdit && (
-                  <DropdownMenuItem onClick={handleEdit}>
-                    <Pencil className="h-4 w-4 mr-m" />
-                    {t("edit.button")}
-                  </DropdownMenuItem>
-                )}
-                {canEdit && <DropdownMenuSeparator />}
-
                 {/* Common items */}
-                <DropdownMenuItem onClick={handlePrint}>
-                  <Printer className="h-4 w-4 mr-m" />
-                  {t("actions.print")}
+                <DropdownMenuItem
+                  onClick={handleOpenPreparationSheet}
+                  render={
+                    <a
+                      href={`/dashboard/reservations/${reservationId}/preparation-sheet`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    />
+                  }
+                >
+                  <ClipboardList className="h-4 w-4 mr-m" />
+                  {t("preparationSheet.open")}
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={handleCopyLink}>
@@ -341,6 +360,16 @@ export function ReservationHeader({
                   )}
                   {t("actions.viewAsCustomer")}
                 </DropdownMenuItem>
+
+                {archiveBlockers && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={() => setArchiveDialogOpen(true)}>
+                      <Archive className="h-4 w-4 mr-m" />
+                      {t("archive.action")}
+                    </DropdownMenuItem>
+                  </>
+                )}
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
@@ -358,6 +387,15 @@ export function ReservationHeader({
           status={status}
           isFullyPaid={isFullyPaid}
           sentEmails={sentEmails}
+        />
+      )}
+
+      {archiveBlockers && (
+        <ReservationArchiveDialog
+          open={archiveDialogOpen}
+          onOpenChange={setArchiveDialogOpen}
+          reservationId={reservationId}
+          blockers={archiveBlockers}
         />
       )}
     </>

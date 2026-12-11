@@ -456,6 +456,79 @@ describe("online store procedures (database)", { skip: skipWithoutTestDatabase()
     }
   });
 
+  async function allowsSearchIndexing(storeId = STORE) {
+    const [row] = await louezDb.db
+      .select({ allowSearchIndexing: louezDb.stores.allowSearchIndexing })
+      .from(louezDb.stores)
+      .where(orm.eq(louezDb.stores.id, storeId));
+    return row?.allowSearchIndexing;
+  }
+
+  async function marketplaceChannel(storeId: string) {
+    const { db, storeMarketplaceChannels: channels } = louezDb;
+    const [row] = await db.select().from(channels).where(orm.eq(channels.storeId, storeId));
+    return row;
+  }
+
+  test("the editor hides the store from search engines and shows it again; a member cannot", async () => {
+    await rejects(
+      run("update", { seo: { allowSearchIndexing: false } }, session(MEMBER)),
+      "PERMISSION_DENIED",
+    );
+    assert.equal(await allowsSearchIndexing(), true, "a store is indexable by default");
+
+    await run("update", { seo: { allowSearchIndexing: false } }, session());
+    assert.equal(await allowsSearchIndexing(), false);
+    assert.deepEqual((await storeRow())?.settings, SETTINGS, "the other seo fields stay");
+
+    await run("update", { seo: { shareImageUrl: null } }, session());
+    assert.equal(await allowsSearchIndexing(), false, "a save without the field keeps it");
+
+    await run("update", { seo: { allowSearchIndexing: true } }, session());
+    assert.equal(await allowsSearchIndexing(), true);
+  });
+
+  test("hiding the store withdraws its live marketplace channel in the same write, never one already off", async () => {
+    const { db, storeMarketplaceChannels: channels } = louezDb;
+    await db.delete(channels);
+    await db.insert(channels).values([
+      {
+        storeId: STORE,
+        enabledByOwner: true,
+        status: "published",
+        publishedAt: new Date(Date.now() - 86_400_000),
+        version: 3,
+      },
+      {
+        storeId: OTHER_STORE,
+        enabledByOwner: false,
+        status: "disabled",
+        statusReason: "disabled_by_owner",
+        version: 2,
+      },
+    ]);
+
+    await run("update", { seo: { allowSearchIndexing: false } }, session());
+    const withdrawn = await marketplaceChannel(STORE);
+    assert.equal(withdrawn?.status, "paused", "published once: reeent delists it on its sync");
+    assert.equal(withdrawn?.enabledByOwner, false);
+    assert.equal(withdrawn?.statusReason, "search_indexing_disabled");
+    assert.ok(withdrawn?.ownerDecidedAt, "the default publication never brings it back");
+    assert.ok(withdrawn?.disabledAt);
+    assert.equal(withdrawn?.version, 4);
+    assert.deepEqual(await storeMarks(), [{ id: STORE }], "the channel is in the billing snapshot");
+
+    // Saved hidden again: the channel is off already and stays as it is.
+    await run("update", { seo: { allowSearchIndexing: false } }, session());
+    assert.equal((await marketplaceChannel(STORE))?.version, 4);
+
+    await run("update", { seo: { allowSearchIndexing: false } }, session(OWNER, OTHER_STORE));
+    const ownerOff = await marketplaceChannel(OTHER_STORE);
+    assert.equal(ownerOff?.statusReason, "disabled_by_owner");
+    assert.equal(ownerOff?.version, 2);
+    await db.delete(channels);
+  });
+
   test("the editor's identity takes the store's own images only, and refreshes the theme cache", async () => {
     const identity = {
       name: "Brest Surf",

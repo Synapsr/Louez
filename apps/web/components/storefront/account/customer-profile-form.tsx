@@ -113,6 +113,7 @@ export const CustomerProfileForm = ({
             <field.PhoneInput
               label={t("storefront.checkout.phone")}
               placeholder={t("storefront.checkout.phonePlaceholder")}
+              defaultCountry={country}
             />
           )}
         </form.AppField>

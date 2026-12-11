@@ -18,11 +18,13 @@
     "./platform-admin": "./src/platform-admin.ts",
     "./password": "./src/password.ts",
     "./password-policy": "./src/password-policy.ts",
+    "./temporary-password": "./src/temporary-password.ts",
     "./testing": "./src/testing.ts",
     "./trusted-origins": "./src/trusted-origins.ts"
   },
   "scripts": {
-    "test": "SKIP_ENV_VALIDATION=true node --import tsx --test \"src/**/*.test.ts\""
+    "test": "SKIP_ENV_VALIDATION=true node --import tsx --test \"src/**/*.test.ts\"",
+    "type-check": "tsc --noEmit"
   },
   "dependencies": {
     "@better-auth/cimd": "1.7.18",

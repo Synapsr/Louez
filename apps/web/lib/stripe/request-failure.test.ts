@@ -3,7 +3,7 @@ import { describe, test } from "node:test";
 
 import Stripe from "stripe";
 
-import { classifyStripeFailure } from "./request-failure";
+import { classifyStripeFailure, isAccountAccessRefused } from "./request-failure";
 
 // What a failed Stripe request tells, without Stripe. A wrong class of failure deletes
 // the record of money Stripe holds or moved (an unknown outcome read as a refusal).
@@ -112,6 +112,32 @@ describe("classifyStripeFailure", () => {
       const classified = classifyStripeFailure(failure);
       assert.equal(classified.kind, "indeterminate");
       assert.equal(classified.kind === "indeterminate" && classified.replayed, false);
+    }
+  });
+});
+
+describe("isAccountAccessRefused", () => {
+  const accountInvalid = () =>
+    new Stripe.errors.StripePermissionError({
+      type: "invalid_request_error",
+      code: "account_invalid",
+      message: "The provided key does not have access to account 'acct_x'.",
+      statusCode: 403,
+    });
+
+  test("Stripe's account_invalid, on the error or on one it wraps, says the platform has no access", () => {
+    assert.equal(isAccountAccessRefused(accountInvalid()), true);
+    assert.equal(isAccountAccessRefused(new Error("wrapped", { cause: accountInvalid() })), true);
+  });
+
+  test("a 403 without it, any other failure, or nothing, says nothing of the account", () => {
+    const restricted = new Stripe.errors.StripePermissionError({
+      type: "invalid_request_error",
+      message: "The provided key does not have the required permissions.",
+      statusCode: 403,
+    });
+    for (const error of [restricted, new Error("socket hang up"), "ECONNRESET", null]) {
+      assert.equal(isAccountAccessRefused(error), false, String(error));
     }
   });
 });

@@ -4,6 +4,7 @@ import { drizzle } from "drizzle-orm/mysql2";
 import mysql from "mysql2/promise";
 import * as schema from "./schema";
 import { env } from "./env";
+import { holdNamedLock } from "./named-lock";
 
 const connectionString = env.DATABASE_URL;
 
@@ -57,6 +58,20 @@ export function databaseOnConnection(connection: mysql.PoolConnection) {
 }
 
 export type DatabaseOnConnection = ReturnType<typeof databaseOnConnection>;
+
+/**
+ * Runs `work` under MySQL's named lock `name` (`holdNamedLock`), with Drizzle on the
+ * connection that holds it: every query and transaction of `work` runs there.
+ */
+export function runUnderNamedLock<T>(
+  name: string,
+  timeoutSeconds: number,
+  work: (lockedDb: DatabaseOnConnection) => Promise<T>,
+) {
+  return holdNamedLock(pool, name, timeoutSeconds, (connection) =>
+    work(databaseOnConnection(connection)),
+  );
+}
 export type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 // Re-export schema for convenience
@@ -77,9 +92,16 @@ export {
   effectiveProductQuantitySql,
   getEffectiveProductQuantities,
 } from "./product-quantity";
-export { isPaymentReceiptSql, isStripeRefundPaymentSql } from "./payment-receipts";
+export {
+  isPaymentReceiptSql,
+  isStripePaymentSql,
+  isStripeRefundPaymentSql,
+  refundRowCountsSql,
+} from "./payment-receipts";
 export {
   BLOCKING_RESERVATION_STATUSES,
+  assignmentHoldEndSql,
+  buildAssignmentOverlapPredicate,
   buildReservationAvailabilityPredicate,
   buildReservationOverlapPredicate,
   reservationAvailabilityEndSql,
@@ -192,7 +214,13 @@ export { initialBillableAt, insertReservation } from "./reservation-insert";
 export type { ReservationInsertValues } from "./reservation-insert";
 export { countBillableReservationsWithoutBillableAt } from "./reservation-invariants";
 export { isDuplicateKeyError } from "./duplicate-key";
-export { lockStoreRow, mergeStoreRow, type StoreJson, type StoreRowUpdate } from "./store-row";
+export {
+  lockStoreRow,
+  mergeStoreRow,
+  shareStoreRow,
+  type StoreJson,
+  type StoreRowUpdate,
+} from "./store-row";
 export {
   currentApiOperation,
   markSetupWrite,

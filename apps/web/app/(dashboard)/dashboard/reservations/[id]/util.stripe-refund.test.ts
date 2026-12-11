@@ -9,8 +9,12 @@ import {
   type ReservationPayment,
   type StripeRefundContext,
   type StripeRefundOperation,
+  isLegacyStripePayment,
   opensInStripe,
   pendingStripeRefunds,
+  stripeBalanceCheck,
+  stripeBalanceVerdict,
+  stripePaymentAccountOf,
   stripeRefundAttemptOf,
   stripeRefundAvailability,
   stripeRefundFailureKey,
@@ -23,8 +27,9 @@ import {
 } from "./util.stripe-refund";
 
 // Which Stripe rows of the payment history offer "Refund", and whether it can be sent;
-// how each refusal of the refund, its preview and the Stripe link reads; and what a failed
-// send says of its refund.
+// how each refusal of the refund, its preview and the Stripe link reads; what a failed
+// send says of its refund; and how a refund stands against the store's Stripe balance,
+// and what that balance asks of it in the dialog.
 
 /**
  * A payment row exactly as `reservations.get` gives it, here a completed online payment
@@ -47,6 +52,7 @@ const paid = (patch: Partial<ReservationPayment> = {}): ReservationPayment => ({
   stripeRefundId: null,
   stripePaymentIntentId: "pi_1",
   stripeCheckoutSessionId: "cs_1",
+  stripeAccountId: null,
   sessionSettledAt: null,
   ...patch,
 });
@@ -97,6 +103,7 @@ describe("stripeRefundAvailability", () => {
       stripeRefundId: null,
       stripePaymentIntentId: "pi_real",
       stripeCheckoutSessionId: "cs_real",
+      stripeAccountId: null,
       sessionSettledAt: null,
     };
     assert.deepEqual(availability(fromTheRead), { state: "available" });
@@ -261,14 +268,16 @@ describe("stripeRefundRefusalOf", () => {
           ? { refundable: "75.00", currency: "EUR" }
           : code === "REFUND_CURRENCY_NOT_SUPPORTED"
             ? { currency: "KWD" }
-            : code === "REFUND_REPEAT_UNCONFIRMED"
-              ? {
-                  refundedAt: "2031-06-01T10:00:00.000Z",
-                  by: "Ada",
-                  amount: "20.00",
-                  currency: "EUR",
-                }
-              : undefined;
+            : code === "REFUND_EXCEEDS_AVAILABLE_BALANCE"
+              ? { available: "30.00", requested: "120.00", currency: "EUR" }
+              : code === "REFUND_REPEAT_UNCONFIRMED"
+                ? {
+                    refundedAt: "2031-06-01T10:00:00.000Z",
+                    by: "Ada",
+                    amount: "20.00",
+                    currency: "EUR",
+                  }
+                : undefined;
       assert.notEqual(refusal(code, details).key, "generic", code);
     }
   });
@@ -301,6 +310,24 @@ describe("stripeRefundRefusalOf", () => {
         currency: "EUR",
       },
     );
+    assert.deepEqual(
+      refusal("REFUND_EXCEEDS_AVAILABLE_BALANCE", {
+        available: "-20.00",
+        requested: "120.00",
+        currency: "EUR",
+      }),
+      { key: "exceedsAvailableBalance", available: "-20.00", requested: "120.00", currency: "EUR" },
+    );
+    // Withheld: the amount asked, never the balance.
+    assert.deepEqual(
+      refusal("REFUND_EXCEEDS_AVAILABLE_BALANCE", {
+        available: null,
+        requested: "120.00",
+        currency: "EUR",
+      }),
+      { key: "exceedsWithheldBalance", requested: "120.00", currency: "EUR" },
+    );
+    assert.deepEqual(refusal("REFUND_BALANCE_UNAVAILABLE"), { key: "balanceUnavailable" });
     assert.deepEqual(refusal("REFUND_ALREADY_IN_PROGRESS"), { key: "alreadyInProgress" });
     assert.deepEqual(refusal("PAYMENT_DISPUTED"), { key: "disputed" });
     assert.deepEqual(refusal("PAYMENT_NOT_SETTLED"), { key: "notSettled" });
@@ -323,6 +350,9 @@ describe("stripeRefundRefusalOf", () => {
   test("anything else reads as the generic message, never its technical detail", () => {
     assert.deepEqual(refusal("IDEMPOTENCY_KEY_REUSED"), { key: "generic" });
     assert.deepEqual(refusal("REFUND_EXCEEDS_REFUNDABLE"), { key: "generic" });
+    assert.deepEqual(refusal("REFUND_EXCEEDS_AVAILABLE_BALANCE", { available: "30.00" }), {
+      key: "generic",
+    });
     assert.deepEqual(stripeRefundRefusalOf(new Error("socket hang up")), { key: "generic" });
     assert.deepEqual(stripeRefundRefusalOf(new ORPCError("INTERNAL_SERVER_ERROR")), {
       key: "generic",
@@ -400,13 +430,249 @@ describe("the key of a send, within one dialog", () => {
   });
 });
 
-test("the analytics outcome: the refund's state, or the refusal's code", () => {
+test("the analytics outcome: the refund's state, or the refusal's code; past the balance, refused_balance", () => {
+  const refused = (code: string) => new ORPCError("CONFLICT", { data: { code } });
   assert.equal(stripeRefundOutcomeOf({ status: "pending" }), "pending");
+  assert.equal(stripeRefundOutcomeOf({ error: refused("PAYMENT_DISPUTED") }), "PAYMENT_DISPUTED");
   assert.equal(
-    stripeRefundOutcomeOf({
-      error: new ORPCError("CONFLICT", { data: { code: "PAYMENT_DISPUTED" } }),
-    }),
-    "PAYMENT_DISPUTED",
+    stripeRefundOutcomeOf({ error: refused("REFUND_EXCEEDS_AVAILABLE_BALANCE") }),
+    "refused_balance",
+  );
+  assert.equal(
+    stripeRefundOutcomeOf({ error: refused("REFUND_BALANCE_UNAVAILABLE") }),
+    "REFUND_BALANCE_UNAVAILABLE",
   );
   assert.equal(stripeRefundOutcomeOf({ error: new Error("offline") }), "error");
+});
+
+describe("stripeBalanceCheck", () => {
+  test("within the balance, or exactly it, nothing to say", () => {
+    assert.deepEqual(stripeBalanceCheck("45.00", "120.00", "EUR"), { exceeds: false });
+    assert.deepEqual(stripeBalanceCheck("120.00", "120.00", "EUR"), { exceeds: false });
+    assert.deepEqual(stripeBalanceCheck("0.01", "0.01", "EUR"), { exceeds: false });
+  });
+
+  test("past the balance, the part Stripe debits from the bank account, to the cent", () => {
+    assert.deepEqual(stripeBalanceCheck("150.00", "30.00", "EUR"), {
+      exceeds: true,
+      alreadyNegative: false,
+      shortfallMinor: 12_000,
+    });
+    assert.deepEqual(stripeBalanceCheck("120.01", "120.00", "EUR"), {
+      exceeds: true,
+      alreadyNegative: false,
+      shortfallMinor: 1,
+    });
+    // Exact where floating point is not: 0.30 - 0.10.
+    assert.deepEqual(stripeBalanceCheck("0.30", "0.10", "EUR"), {
+      exceeds: true,
+      alreadyNegative: false,
+      shortfallMinor: 20,
+    });
+  });
+
+  test("an empty balance: the whole refund is debited", () => {
+    assert.deepEqual(stripeBalanceCheck("45.00", "0.00", "EUR"), {
+      exceeds: true,
+      alreadyNegative: false,
+      shortfallMinor: 4_500,
+    });
+  });
+
+  test("a balance already negative: the negative balance the refund brings it to", () => {
+    assert.deepEqual(stripeBalanceCheck("150.00", "-20.00", "EUR"), {
+      exceeds: true,
+      alreadyNegative: true,
+      deficitMinor: 17_000,
+    });
+    assert.deepEqual(stripeBalanceCheck("0.01", "-0.01", "EUR"), {
+      exceeds: true,
+      alreadyNegative: true,
+      deficitMinor: 2,
+    });
+  });
+
+  test("a currency without decimals counts whole units", () => {
+    assert.deepEqual(stripeBalanceCheck("4500.00", "5000", "JPY"), { exceeds: false });
+    assert.deepEqual(stripeBalanceCheck("5000.00", "5000", "JPY"), { exceeds: false });
+    assert.deepEqual(stripeBalanceCheck("6000.00", "4500", "JPY"), {
+      exceeds: true,
+      alreadyNegative: false,
+      shortfallMinor: 1_500,
+    });
+    assert.deepEqual(stripeBalanceCheck("1500", "-2000", "KRW"), {
+      exceeds: true,
+      alreadyNegative: true,
+      deficitMinor: 3_500,
+    });
+  });
+
+  test("without a valid amount or a balance, nothing to say", () => {
+    assert.deepEqual(stripeBalanceCheck(null, "10.00", "EUR"), { exceeds: false });
+    assert.deepEqual(stripeBalanceCheck("45.00", null, "EUR"), { exceeds: false });
+    assert.deepEqual(stripeBalanceCheck("abc", "10.00", "EUR"), { exceeds: false });
+  });
+});
+
+describe("stripeBalanceVerdict", () => {
+  const standard = (available: string | null) => ({
+    available,
+    platformAdvancesNegativeBalance: false,
+    withheld: false,
+  });
+  const covered = (available: string | null) => ({
+    available,
+    platformAdvancesNegativeBalance: true,
+    withheld: false,
+  });
+
+  test("a Standard account: within the balance nothing, past it a box to tick, never a block", () => {
+    assert.deepEqual(stripeBalanceVerdict("45.00", standard("120.00"), "EUR"), {
+      state: "clear",
+    });
+    assert.deepEqual(stripeBalanceVerdict("150.00", standard("30.00"), "EUR"), {
+      state: "confirm",
+      check: { exceeds: true, alreadyNegative: false, shortfallMinor: 12_000 },
+      available: "30.00",
+    });
+    assert.deepEqual(stripeBalanceVerdict("100.00", standard("-20.00"), "EUR"), {
+      state: "confirm",
+      check: { exceeds: true, alreadyNegative: true, deficitMinor: 12_000 },
+      available: "-20.00",
+    });
+  });
+
+  test("a Standard account whose balance Stripe did not tell, or no account told: nothing", () => {
+    assert.deepEqual(stripeBalanceVerdict("150.00", standard(null), "EUR"), { state: "clear" });
+    assert.deepEqual(stripeBalanceVerdict("150.00", null, "EUR"), { state: "clear" });
+    assert.deepEqual(stripeBalanceVerdict(null, null, "EUR"), { state: "clear" });
+  });
+
+  test("an account the platform covers, within its balance or exactly it: nothing", () => {
+    assert.deepEqual(stripeBalanceVerdict("45.00", covered("120.00"), "EUR"), { state: "clear" });
+    assert.deepEqual(stripeBalanceVerdict("120.00", covered("120.00"), "EUR"), {
+      state: "clear",
+    });
+  });
+
+  test("past its balance: blocked, with the balance to refund now instead", () => {
+    assert.deepEqual(stripeBalanceVerdict("120.00", covered("30.00"), "EUR"), {
+      state: "blocked",
+      reason: "exceeds",
+      amount: "120.00",
+      available: "30.00",
+      refundNow: "30.00",
+    });
+    assert.deepEqual(stripeBalanceVerdict("6000", covered("4500"), "JPY"), {
+      state: "blocked",
+      reason: "exceeds",
+      amount: "6000",
+      available: "4500",
+      refundNow: "4500",
+    });
+  });
+
+  test("past an empty or negative balance: blocked, nothing to refund now", () => {
+    for (const available of ["0.00", "-20.00"]) {
+      assert.deepEqual(stripeBalanceVerdict("45.00", covered(available), "EUR"), {
+        state: "blocked",
+        reason: "exceeds",
+        amount: "45.00",
+        available,
+        refundNow: null,
+      });
+    }
+  });
+
+  test("its balance not told: blocked whatever the amount, valid or not", () => {
+    for (const amount of ["0.01", "120.00", null]) {
+      assert.deepEqual(stripeBalanceVerdict(amount, covered(null), "EUR"), {
+        state: "blocked",
+        reason: "unavailable",
+      });
+    }
+  });
+
+  test("without a valid amount, nothing to say of a balance told", () => {
+    assert.deepEqual(stripeBalanceVerdict(null, covered("0.00"), "EUR"), { state: "clear" });
+    assert.deepEqual(stripeBalanceVerdict(null, standard("0.00"), "EUR"), { state: "clear" });
+  });
+
+  test("a balance withheld from the person: only said, never blocked or guessed; the refund checks it", () => {
+    for (const amount of ["0.01", "45.00", "9999.00", null]) {
+      assert.deepEqual(
+        stripeBalanceVerdict(amount, { ...covered(null), withheld: true }, "EUR"),
+        { state: "withheld" },
+        String(amount),
+      );
+      assert.deepEqual(
+        stripeBalanceVerdict(amount, { ...standard(null), withheld: true }, "EUR"),
+        { state: "clear" },
+        String(amount),
+      );
+    }
+  });
+});
+
+describe("the account a payment was taken on, in its history", () => {
+  const access = {
+    activeStripeAccountId: "acct_standard",
+    dashboardKindByAccount: { acct_standard: "full", acct_express: "express" } as const,
+    sharedAccountIds: [],
+  };
+
+  test("an account the store left: the row says so, with that account's dashboard", () => {
+    assert.deepEqual(stripePaymentAccountOf({ stripeAccountId: "acct_express" }, access), {
+      legacy: true,
+      dashboardKind: "express",
+      shared: false,
+    });
+  });
+
+  test("an account the store left that other stores the member does not manage share: still left, not theirs to open", () => {
+    assert.deepEqual(
+      stripePaymentAccountOf(
+        { stripeAccountId: "acct_shared" },
+        { ...access, sharedAccountIds: ["acct_shared"] },
+      ),
+      { legacy: true, dashboardKind: null, shared: true },
+    );
+  });
+
+  test("the store's active account that another store the member does not manage shares: not theirs to open either", () => {
+    assert.deepEqual(
+      stripePaymentAccountOf(
+        { stripeAccountId: null },
+        { ...access, sharedAccountIds: ["acct_standard"] },
+      ),
+      { legacy: false, dashboardKind: "full", shared: true },
+    );
+  });
+
+  test("the store's active account, named or not: not left, its dashboard", () => {
+    for (const stripeAccountId of ["acct_standard", null]) {
+      assert.deepEqual(
+        stripePaymentAccountOf({ stripeAccountId }, access),
+        { legacy: false, dashboardKind: "full", shared: false },
+        String(stripeAccountId),
+      );
+    }
+  });
+
+  test("an account whose dashboard could not be read: unknown, still left", () => {
+    assert.deepEqual(
+      stripePaymentAccountOf(
+        { stripeAccountId: "acct_old" },
+        { ...access, dashboardKindByAccount: { acct_old: null } },
+      ),
+      { legacy: true, dashboardKind: null, shared: false },
+    );
+  });
+
+  test("left only when the payment names an account and the store has another active", () => {
+    assert.equal(isLegacyStripePayment("acct_express", "acct_standard"), true);
+    assert.equal(isLegacyStripePayment("acct_standard", "acct_standard"), false);
+    assert.equal(isLegacyStripePayment(null, "acct_standard"), false);
+    assert.equal(isLegacyStripePayment("acct_express", null), false);
+  });
 });

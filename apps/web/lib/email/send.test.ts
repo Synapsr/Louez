@@ -112,7 +112,14 @@ describe("emails that state an amount", () => {
       sendRequestAcceptedEmail: () =>
         send.sendRequestAcceptedEmail({
           ...base,
-          reservation: { ...reservation, startDate, endDate, totalAmount: 120 },
+          reservation: {
+            ...reservation,
+            startDate,
+            endDate,
+            subtotalAmount: 120,
+            depositAmount: 0,
+            totalAmount: 120,
+          },
           items,
           reservationUrl: url,
           contractUrl: url,
@@ -120,7 +127,14 @@ describe("emails that state an amount", () => {
       sendQuoteSentEmail: () =>
         send.sendQuoteSentEmail({
           ...base,
-          reservation: { ...reservation, startDate, endDate, totalAmount: 120 },
+          reservation: {
+            ...reservation,
+            startDate,
+            endDate,
+            subtotalAmount: 120,
+            depositAmount: 0,
+            totalAmount: 120,
+          },
           items,
           reservationUrl: url,
         }),
@@ -195,6 +209,84 @@ describe("emails that state an amount", () => {
       const legacy = await htmlOf(senders(null)[name]);
       assert.match(legacy, /\$\s?120\.00/, "no currency of its own");
       assert.doesNotMatch(legacy, /€/, "no currency of its own");
+    });
+  }
+});
+
+describe("reservation emails state the delivery fee, the discount and where the equipment goes", () => {
+  let send: typeof import("./send");
+
+  before(async () => {
+    send = await import("./send");
+  });
+
+  // 200.00 of lines, 20.00 off, 35.50 of delivery: 215.50 to pay, the deposit apart.
+  const reservation = {
+    id: "res_delivered",
+    number: "R-2002",
+    currency: "EUR",
+    startDate,
+    endDate,
+    subtotalAmount: 200,
+    discountAmount: 20,
+    deliveryFee: 35.5,
+    totalAmount: 215.5,
+    depositAmount: 300,
+    outboundMethod: "address",
+    returnMethod: "address",
+    deliveryAddress: "8 Quay Street",
+    deliveryCity: "Portsmouth",
+    deliveryPostalCode: "PO1 2AB",
+  };
+  const base = { to, store: { ...store, address: "1 Harbour Road, Southsea" }, customer, locale };
+
+  const emails = {
+    quote: () => send.sendQuoteSentEmail({ ...base, reservation, items, reservationUrl: url }),
+    accepted: () =>
+      send.sendRequestAcceptedEmail({
+        ...base,
+        reservation,
+        items,
+        reservationUrl: url,
+        contractUrl: url,
+      }),
+    confirmed: () =>
+      send.sendReservationConfirmationEmail({
+        ...base,
+        reservation,
+        items,
+        reservationUrl: url,
+      }),
+  };
+
+  for (const [name, sender] of Object.entries(emails)) {
+    test(`${name}: every amount the total adds up from, and the delivery address`, async () => {
+      sent.length = 0;
+      await sender();
+      const html = (sent[0] ?? "").replace(/<!-- -->/g, "");
+      const order = ["Subtotal", "Discount", "Delivery fee", "Total to pay", "Deposit"].map(
+        (label) => html.indexOf(`>${label}<`),
+      );
+      assert.ok(
+        order.every((index) => index >= 0),
+        `${name}: every row is there`,
+      );
+      assert.deepEqual(
+        [...order].sort((a, b) => a - b),
+        order,
+        `${name}: rows add up in order`,
+      );
+      for (const amount of ["€200.00", "-€20.00", "€35.50", "€215.50", "€300.00"]) {
+        assert.ok(html.includes(amount), `${name}: ${amount}`);
+      }
+      assert.match(html, /Delivery and collection address/);
+      assert.match(html, /8 Quay Street, PO1 2AB Portsmouth/);
+      assert.doesNotMatch(html, /Pickup address/, `${name}: not the store's address`);
+      assert.doesNotMatch(
+        html,
+        /Harbour Bikes<br\s*\/?>\s*8 Quay Street/,
+        `${name}: no store name above the customer's address`,
+      );
     });
   }
 });

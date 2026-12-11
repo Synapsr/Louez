@@ -1,7 +1,12 @@
 "use client";
 
 import { usePricingNow } from "@/hooks/use-pricing-now";
-import { useStoreTimezone } from "@/contexts/store-context";
+import {
+  useDiscountVisibility,
+  useStoreDurationRounding,
+  useStoreMaxDiscountPercent,
+  useStoreTimezone,
+} from "@/contexts/store-context";
 
 import { useTranslations } from "next-intl";
 
@@ -15,8 +20,6 @@ import { getStorefrontProductPrice } from "@/lib/utils/util.storefront-product-p
 import { getStorefrontPricingSummary } from "@/lib/utils/util.storefront-pricing";
 
 import { usePeriodLabel } from "@/hooks/use-period-label";
-
-import { useDiscountVisibility, useStoreMaxDiscountPercent } from "@/contexts/store-context";
 
 import type { ProductCardPeriod } from "./util.product-card";
 
@@ -44,6 +47,7 @@ export const useProductCardPricing = (
 ): ProductCardPricing => {
   const t = useTranslations();
   const timezone = useStoreTimezone();
+  const durationRounding = useStoreDurationRounding();
   const now = usePricingNow();
   const formatPeriodLabel = usePeriodLabel();
   const isDiscountVisible = useDiscountVisibility();
@@ -70,6 +74,7 @@ export const useProductCardPricing = (
 
   const result = getStorefrontProductPrice({
     timezone,
+    durationRounding,
     now,
     product,
     startDate: period.startDate,

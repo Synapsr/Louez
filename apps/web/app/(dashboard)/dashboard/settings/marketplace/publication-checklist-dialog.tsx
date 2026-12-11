@@ -25,6 +25,7 @@ import {
   ListCheckIcon,
   MapPinIcon,
   PackageIcon,
+  SearchIcon,
 } from "@louez/ui/icons";
 import { cn } from "@louez/utils";
 
@@ -44,6 +45,7 @@ const CHECKLIST_ITEMS = [
   { key: "activeProductWithImageAndPrice", href: "/dashboard/products", icon: PackageIcon },
   { key: "stripeChargesEnabled", href: "/dashboard/settings/payments", icon: CreditCardIcon },
   { key: "cgvPresent", href: "/online-store/legal", icon: FileTextIcon },
+  { key: "searchIndexingAllowed", href: "/online-store/seo", icon: SearchIcon },
 ] as const;
 
 /**

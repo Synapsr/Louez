@@ -11,7 +11,7 @@ import { format } from "date-fns";
 import { CalendarOff, Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import type { StoreSettings } from "@louez/types";
+import type { BusinessHours, SeasonalBusinessHours, StoreSettings } from "@louez/types";
 import { toastManager } from "@louez/ui";
 import { WarningIcon } from "@louez/ui/icons";
 import { Button } from "@louez/ui";
@@ -51,6 +51,7 @@ import { useAppForm } from "@/hooks/form/form";
 import { apiErrorKey } from "@/lib/orpc/errors";
 import { orpc } from "@/lib/orpc/react";
 import { useFormatLocale } from "@/hooks/use-format-locale";
+import { SeasonalSchedulesCard } from "./seasonal-schedules-card";
 
 const MAX_RANGES_PER_DAY = 4;
 
@@ -72,17 +73,24 @@ export function BusinessHoursForm({ store }: BusinessHoursFormProps) {
   const { dateFns: dateLocale } = useFormatLocale();
   const tCommon = useTranslations("common");
 
+  const normalizeScheduleMap = (raw: BusinessHours["schedule"]) =>
+    Object.fromEntries(
+      Object.entries(raw).map(([key, value]) => [
+        key,
+        normalizeDaySchedule(value as unknown as Record<string, unknown>),
+      ]),
+    ) as BusinessHours["schedule"];
+
   // Normalize legacy format: stores that still have { openTime, closeTime }
   // at the day level (instead of ranges[]) need conversion for the form.
   const rawBusinessHours = store.settings?.businessHours || defaultBusinessHours;
   const businessHours = {
     ...rawBusinessHours,
-    schedule: Object.fromEntries(
-      Object.entries(rawBusinessHours.schedule).map(([key, value]) => [
-        key,
-        normalizeDaySchedule(value as unknown as Record<string, unknown>),
-      ]),
-    ),
+    schedule: normalizeScheduleMap(rawBusinessHours.schedule),
+    seasonalSchedules: (rawBusinessHours.seasonalSchedules ?? []).map((season) => ({
+      ...season,
+      schedule: normalizeScheduleMap(season.schedule),
+    })),
   } as BusinessHoursInput;
 
   const [rootError, setRootError] = useState<string | null>(null);
@@ -91,16 +99,22 @@ export function BusinessHoursForm({ store }: BusinessHoursFormProps) {
     validators: { onSubmit: businessHoursSchema },
     onSubmit: async ({ value }) => {
       setRootError(null);
+      const toNamedSchedule = (sched: BusinessHours["schedule"]) =>
+        Object.fromEntries(
+          WEEK_DAYS.map((name, day) => [name, sched[day as keyof typeof sched]]),
+        ) as Record<(typeof WEEK_DAYS)[number], BusinessHours["schedule"][0]>;
       try {
         await updateHours.mutateAsync({
           enabled: value.enabled,
-          schedule: Object.fromEntries(
-            WEEK_DAYS.map((name, day) => [
-              name,
-              value.schedule[day as keyof typeof value.schedule],
-            ]),
-          ),
+          schedule: toNamedSchedule(value.schedule),
           closurePeriods: value.closurePeriods,
+          seasonalSchedules: (value.seasonalSchedules ?? []).map((season) => ({
+            id: season.id,
+            name: season.name,
+            startDate: season.startDate,
+            endDate: season.endDate,
+            schedule: toNamedSchedule(season.schedule),
+          })),
         });
       } catch (error) {
         const key = apiErrorKey(error);
@@ -146,6 +160,25 @@ export function BusinessHoursForm({ store }: BusinessHoursFormProps) {
   };
 
   const closurePeriods = useStore(form.store, (s) => s.values.closurePeriods);
+  const seasonalSchedules = useStore(form.store, (s) => s.values.seasonalSchedules ?? []);
+  const currentSchedule = useStore(form.store, (s) => s.values.schedule);
+
+  const handleAddSeason = (season: SeasonalBusinessHours) => {
+    form.setFieldValue("seasonalSchedules", [...seasonalSchedules, season]);
+  };
+
+  const handleUpdateSeason = (index: number, season: SeasonalBusinessHours) => {
+    const next = [...seasonalSchedules];
+    next[index] = season;
+    form.setFieldValue("seasonalSchedules", next);
+  };
+
+  const handleRemoveSeason = (index: number) => {
+    form.setFieldValue(
+      "seasonalSchedules",
+      seasonalSchedules.filter((_, i) => i !== index),
+    );
+  };
 
   // The week and the closures apply only while the switch is on
   // (packages/utils business-hours.ts): they show only then, and keep their
@@ -243,6 +276,16 @@ export function BusinessHoursForm({ store }: BusinessHoursFormProps) {
               ))
             )}
           </SettingsSection>
+        )}
+
+        {isEnabled && (
+          <SeasonalSchedulesCard
+            seasons={seasonalSchedules}
+            fallbackSchedule={currentSchedule}
+            onAdd={handleAddSeason}
+            onUpdate={handleUpdateSeason}
+            onRemove={handleRemoveSeason}
+          />
         )}
 
         <FloatingSaveBar

@@ -25,7 +25,9 @@ export type UnitEventType =
   | "reinstated"
   | "assigned"
   | "unassigned"
-  | "updated";
+  | "updated"
+  | "returned"
+  | "return_cancelled";
 
 export type UnitActivityBadgeVariant =
   | "pending"
@@ -54,4 +56,7 @@ export const UNIT_EVENT_CONFIG: Record<
   assigned: { icon: ClockSolidIcon, variant: "progress" },
   unassigned: { icon: ArrowDownLeftSolidIcon, variant: "submitted" },
   updated: { icon: PencilSolidIcon, variant: "review" },
+  // Back before the end of its rental, or that return undone.
+  returned: { icon: ArrowDownLeftSolidIcon, variant: "success" },
+  return_cancelled: { icon: RepeatSolidIcon, variant: "review" },
 };

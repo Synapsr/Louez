@@ -16,6 +16,7 @@ import {
 import { FieldError } from "@louez/ui/components/field";
 
 import { SectionHeader } from "@/components/storefront/ui/section-header";
+import { PaymentMethodBadges } from "@/components/storefront/product/payment-method-badges";
 import { StorefrontLink } from "@/components/storefront/ui/storefront-link";
 import { withForm } from "@/hooks/form/form";
 import { getFieldError } from "@/hooks/form/form-context";
@@ -99,6 +100,7 @@ export const CheckoutConfirmStep = withForm({
     termsPrefetch,
   }) => {
     const t = useTranslations("storefront.checkout");
+    const tCart = useTranslations("storefront.cart");
     const formatMoney = useFormatMoney();
     const values = useStore(form.store, (state) => state.values);
     const submissionAttempts = useStore(form.store, (state) => state.submissionAttempts);
@@ -124,6 +126,10 @@ export const CheckoutConfirmStep = withForm({
           return t("blocked.insuranceRequired");
         case "advanceNotice":
           return t("advanceNotice.title");
+        case "deliveryConflict":
+          return tCart("deliveryConflict");
+        case "deliveryUnavailable":
+          return tCart("deliveryUnavailable");
         default:
           return null;
       }
@@ -305,6 +311,10 @@ export const CheckoutConfirmStep = withForm({
             )}
           </div>
         </CheckoutStepActions>
+
+        {submitLabel.kind !== "request" ? (
+          <PaymentMethodBadges showSecureLabel className="mt-3 lg:hidden" />
+        ) : null}
       </>
     );
   },

@@ -8,7 +8,6 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { countAiCrawl } from "@/lib/ai-visibility/count-ai-crawl";
 import { generateStoreMetadata, stripHtml } from "@/lib/seo";
 import { getStoreBySlug } from "@/lib/storefront/get-store-by-slug";
-import { redirectLegacyStorefrontUrl } from "@/lib/storefront/legacy-url-redirect";
 import { STORE_THEME_VIEWPORT_COLORS } from "@/lib/theme/util.store-theme";
 
 import { StorefrontLayoutContent } from "./storefront-layout-content";
@@ -36,6 +35,7 @@ export const generateMetadata = async ({ params }: StorefrontLayoutParams): Prom
       {
         id: store.id,
         demoVertical: store.demoVertical,
+        allowSearchIndexing: store.allowSearchIndexing,
         name: store.name,
         slug: store.slug,
         description: store.description,
@@ -90,13 +90,18 @@ const StorefrontLayout = async ({
     notFound();
   }
 
-  // Same reason: a product or category still addressed by id must answer a
-  // real 308 to its slug URL, which is only possible before the shell streams.
+  // Legacy id → slug redirects belong in the leaf pages (`product/[productId]`
+  // and `catalog`), never in this shared layout: under Cache Components PPR,
+  // throwing `permanentRedirect` from a shared `[slug]` layout streams a
+  // client `router.replace` while keeping the errored layout segment mounted,
+  // which loops (`Throttling navigation`) and leaves the page blank.
   const headerStore = await headers();
-  await redirectLegacyStorefrontUrl(store, headerStore.get("x-storefront-path"));
 
-  // An AI crawler's read counts for « Être trouvé par les IA », after the response.
-  countAiCrawl({ storeId: store.id, userAgent: headerStore.get("user-agent"), resource: "page" });
+  // An AI crawler's read counts for « Être trouvé par les IA », after the response;
+  // a store hidden from search engines asks crawlers to stay away, so none counts.
+  if (store.allowSearchIndexing) {
+    countAiCrawl({ storeId: store.id, userAgent: headerStore.get("user-agent"), resource: "page" });
+  }
 
   return (
     <>

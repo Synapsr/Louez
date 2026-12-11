@@ -67,6 +67,7 @@ export const generateMetadata = async ({
     {
       id: store.id,
       demoVertical: store.demoVertical,
+      allowSearchIndexing: store.allowSearchIndexing,
       name: store.name,
       slug: store.slug,
       tagline: store.tagline,
@@ -132,7 +133,6 @@ const AuthorizeDepositPage = async ({ params, searchParams }: AuthorizeDepositPa
           token={token ?? ""}
           depositAmount={reservation.depositAmount}
           currency={currency}
-          stripeAccountId={store.stripeAccountId}
           stripePublishableKey={env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? ""}
           locale={isLocale(locale) ? locale : "auto"}
           theme={store.theme}

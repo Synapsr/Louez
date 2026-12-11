@@ -2,6 +2,7 @@ import {
   db,
   isReservationChangeBusyError,
   type Database,
+  type DatabaseOnConnection,
   markReservation,
   payments,
   reservations,
@@ -138,13 +139,33 @@ export async function underReservationLock<T>(
   reservationId: string,
   work: (tx: Transaction) => Promise<Outcome<T>>,
 ): Promise<T> {
-  let outcome: Outcome<T>;
+  return outcomeValue(await reservationLockOutcome(storeId, reservationId, work));
+}
+
+/**
+ * `work` under the reservation's lock, as `underReservationLock` runs it, on the pool or
+ * on `database` (one connection's), its outcome answered as it ended: nothing asked or
+ * thrown yet but a busy reservation, for a caller that has something to end first (a
+ * named lock, before the approval is asked on the pool). `outcomeValue` then ends it.
+ */
+export async function reservationLockOutcome<T>(
+  storeId: string,
+  reservationId: string,
+  work: (tx: Transaction) => Promise<Outcome<T>>,
+  database?: DatabaseOnConnection,
+): Promise<Outcome<T>> {
   try {
-    outcome = await runReservationOnlyChange({ reservationId, storeId }, (tx) => work(tx));
+    return await runReservationOnlyChange({ reservationId, storeId }, (tx) => work(tx), {
+      database,
+    });
   } catch (error) {
     if (isReservationChangeBusyError(error)) throw reservationErrors.busy(reservationId);
     throw error;
   }
+}
+
+/** What a transaction's outcome answers: its value, else the approval asked or the refusal thrown. */
+export async function outcomeValue<T>(outcome: Outcome<T>): Promise<T> {
   if (outcome.ok) return outcome.value;
   if ("confirmation" in outcome) return raiseConfirmation(outcome.confirmation);
   throw outcome.error;
@@ -162,6 +183,7 @@ async function lockedReservation(tx: Transaction, storeId: string, id: string) {
       id: reservations.id,
       number: reservations.number,
       status: reservations.status,
+      archivedAt: reservations.archivedAt,
     })
     .from(reservations)
     .where(and(eq(reservations.id, id), eq(reservations.storeId, storeId)));
@@ -258,6 +280,11 @@ export async function recordPayment(caller: PaymentRecordCaller, input: RecordPa
     if (reservation.status === "cancelled" || reservation.status === "rejected") {
       return refused(paymentRecordErrors.reservationClosed(reservation.status));
     }
+    // The archive keeps its money as it is: a payment recorded now could leave a
+    // deposit held, a balance due or money owed back that the archive would hide.
+    if (reservation.archivedAt !== null) {
+      return refused(paymentRecordErrors.reservationArchived(reservation.id, "record"));
+    }
 
     const facts = await factsOf(tx, caller, reservation.id, input);
     const { currency } = facts;
@@ -323,7 +350,8 @@ function returnTextRefusal(input: RecordDepositReturnInput): Error | null {
 
 /**
  * Records a deposit the store already gave back. Refused above the deposit
- * collected and not yet returned, read under the lock: the balance the
+ * still held (`depositBalance`: received by hand or captured from a card
+ * hold, less what was given back), read under the lock: the balance the
  * preview binds is the one the refusal checks. Its amount has at most the
  * decimals of the reservation's currency, as a payment recorded.
  */
@@ -343,19 +371,30 @@ export async function recordDepositReturn(
     const textRefusal = returnTextRefusal(input);
     if (textRefusal) return refused(textRefusal);
 
-    const rows = await tx
-      .select({ type: payments.type, status: payments.status, amount: payments.amount })
-      .from(payments)
-      .where(eq(payments.reservationId, reservation.id));
-    // In hundredths, exact: never a float that leaves €0.20 above €0.30 less €0.10.
-    const balance = depositBalance(rows);
-    const returnable = fromHundredths(balance.returnable);
-
     const facts = await factsOf(tx, caller, reservation.id, {
       type: "deposit_return",
       amount: input.amount,
     });
     const { currency } = facts;
+    const rows = await tx
+      .select({
+        id: payments.id,
+        type: payments.type,
+        status: payments.status,
+        amount: payments.amount,
+        method: payments.method,
+        currency: payments.currency,
+        refundOfPaymentId: payments.refundOfPaymentId,
+        stripeRefundId: payments.stripeRefundId,
+        stripePaymentIntentId: payments.stripePaymentIntentId,
+        stripeCheckoutSessionId: payments.stripeCheckoutSessionId,
+      })
+      .from(payments)
+      .where(eq(payments.reservationId, reservation.id));
+    // The deposit still held, in hundredths of the reservation's currency, exact: never a
+    // float that leaves €0.20 above €0.30 less €0.10.
+    const balance = depositBalance(rows, currency);
+    const returnable = fromHundredths(balance.returnable);
     const verdict = depositReturnAmount(input.amount, currency, balance.returnable);
     if (!verdict.ok) {
       switch (verdict.refusal) {
@@ -445,6 +484,7 @@ function selectStorePayment(executor: Database | Transaction, storeId: string, i
       stripeCheckoutSessionId: payments.stripeCheckoutSessionId,
       number: reservations.number,
       reservationCurrency: reservations.currency,
+      reservationArchivedAt: reservations.archivedAt,
     })
     .from(payments)
     .innerJoin(reservations, eq(payments.reservationId, reservations.id))
@@ -477,6 +517,9 @@ export async function deletePayment(caller: PaymentRecordCaller, input: DeletePa
     // Refused whatever anyone answers: before asking.
     if (payment.method === "stripe")
       return refused(paymentRecordErrors.stripePaymentNotDeletable());
+    // The archive never hides money owed: the reservation is restored first.
+    if (payment.reservationArchivedAt !== null)
+      return refused(paymentRecordErrors.reservationArchived(payment.reservationId, "delete"));
 
     // The payment as read: one record, whatever case its id was sent in.
     const details = {
@@ -704,6 +747,10 @@ export async function recordPaymentRefund(
     // Refused whatever anyone answers: before asking.
     const paymentRefusal = refundablePaymentRefusal(payment);
     if (paymentRefusal) return refused(paymentRefusal);
+    // The archive never hides a refund: none starts until the reservation is restored.
+    if (payment.reservationArchivedAt !== null) {
+      return refused(paymentRecordErrors.reservationArchived(payment.reservationId, "refund"));
+    }
 
     const refunds = await tx
       .select({ id: payments.id, amount: payments.amount })

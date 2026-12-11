@@ -11,6 +11,7 @@ export {
   pickHomeNextSteps,
 } from "./util.next-step";
 export { ShareModal } from "./share-modal";
+export { StripeMigrationBannerSection } from "./stripe-migration-banner-section";
 export { TodayCard } from "./today-card";
 export type {
   HomeCalendarDay,

@@ -235,8 +235,10 @@ describe(
       reader: {
         storeId: STORE,
         currency: "EUR",
+        timezone: null,
         customers: true,
         payments: true,
+        depositReturnDeadline: null,
         testReservations: true,
       },
       store: {

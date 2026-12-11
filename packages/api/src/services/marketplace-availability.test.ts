@@ -28,6 +28,7 @@ mock.module("@louez/db", {
     productUnitDowntimes: {},
     productUnits: {},
     products: {},
+    reservationItemReturns: {},
     reservationItems: {},
     reservations: {},
     storeMarketplaceChannels: {},
@@ -77,6 +78,8 @@ function store(overrides: Partial<MarketplaceBookingStore> = {}): MarketplaceBoo
   return {
     id: storeId,
     slug: "test-store",
+    demoVertical: null,
+    allowSearchIndexing: true,
     settings: settings(),
     channelStatus: "published",
     ...overrides,
@@ -310,6 +313,35 @@ test("returns every window unavailable when the marketplace channel is unpublish
   });
 });
 
+test("returns every window unavailable for a store hidden from search engines, even published", async () => {
+  let availabilityCalls = 0;
+  const result = await availabilityMarketplaceBooking(
+    {
+      input: {
+        storeId,
+        items: [{ productId, quantity: 1 }],
+        windows: [
+          {
+            startAt: "2026-08-31T09:00:00.000Z",
+            endAt: "2026-08-31T11:00:00.000Z",
+          },
+        ],
+      },
+    },
+    dependencies({
+      loadStore: async () => store({ allowSearchIndexing: false }),
+      getAvailability: async () => {
+        availabilityCalls += 1;
+        return availability();
+      },
+    }),
+  );
+
+  assert.equal(availabilityCalls, 0);
+  assert.equal(result.windows[0]?.available, false);
+  assert.deepEqual(result.windows[0]?.reasons, [{ productId, code: "channel_unpublished" }]);
+});
+
 function withoutHours<T extends { hours: unknown }>(days: T[]): Array<Omit<T, "hours">> {
   return days.map(({ hours: _hours, ...day }) => day);
 }
@@ -376,19 +408,25 @@ test("sweeps calendar reservations in memory with buffer, closures, notice, and 
         status: "confirmed",
         startDate: new Date("2026-08-31T07:00:00.000Z"),
         endDate: new Date("2026-08-31T08:30:00.000Z"),
-        items: [{ productId, combinationKey: "size:M", quantity: 2, assignedUnits: [] }],
+        items: [
+          { productId, combinationKey: "size:M", quantity: 2, assignedUnits: [], returns: [] },
+        ],
       },
       {
         status: "confirmed",
         startDate: new Date("2026-09-02T10:00:00.000Z"),
         endDate: new Date("2026-09-02T13:00:00.000Z"),
-        items: [{ productId, combinationKey: "size:M", quantity: 1, assignedUnits: [] }],
+        items: [
+          { productId, combinationKey: "size:M", quantity: 1, assignedUnits: [], returns: [] },
+        ],
       },
       {
         status: "pending",
         startDate: new Date("2026-09-02T11:00:00.000Z"),
         endDate: new Date("2026-09-02T12:00:00.000Z"),
-        items: [{ productId, combinationKey: "size:M", quantity: 1, assignedUnits: [] }],
+        items: [
+          { productId, combinationKey: "size:M", quantity: 1, assignedUnits: [], returns: [] },
+        ],
       },
     ],
   };
@@ -485,6 +523,32 @@ test("returns zero calendar capacity for a known product on an unpublished chann
   ]);
 });
 
+test("returns zero calendar capacity for a store hidden from search engines", async () => {
+  let inventoryCalls = 0;
+  const result = await calendarMarketplaceBooking(
+    {
+      input: {
+        storeId,
+        productId,
+        from: "2026-08-31",
+        to: "2026-08-31",
+      },
+    },
+    dependencies({
+      loadStore: async () => store({ allowSearchIndexing: false }),
+      loadCalendarInventory: async () => {
+        inventoryCalls += 1;
+        throw new Error("a hidden store's calendar must not query reservations");
+      },
+    }),
+  );
+
+  assert.equal(inventoryCalls, 0);
+  assert.deepEqual(withoutHours(result.days), [
+    { date: "2026-08-31", open: true, withinNotice: false, availableQuantity: 0 },
+  ]);
+});
+
 test("does not count reservations that only overlap a gap between opening ranges", async () => {
   const result = await calendarMarketplaceBooking(
     {
@@ -524,7 +588,7 @@ test("does not count reservations that only overlap a gap between opening ranges
             status: "confirmed",
             startDate: new Date("2026-08-31T12:30:00.000Z"),
             endDate: new Date("2026-08-31T13:30:00.000Z"),
-            items: [{ productId, quantity: 3, assignedUnits: [] }],
+            items: [{ productId, quantity: 3, assignedUnits: [], returns: [] }],
           },
         ],
       }),

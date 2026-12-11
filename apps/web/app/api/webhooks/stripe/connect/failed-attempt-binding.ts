@@ -9,11 +9,8 @@ export type FailedAttemptRefusal =
   | "connected_account_mismatch"
   | "reservation_mismatch";
 
-/** A reservation as the binding reads it: its id and its store's connected account. */
-export type BoundReservation = {
-  readonly id: string;
-  readonly store: { readonly stripeAccountId: string | null };
-};
+/** A reservation as the binding reads it. */
+export type BoundReservation = { readonly id: string };
 
 export type FailedAttemptBinding<R extends BoundReservation> =
   | { readonly ok: true; readonly reservation: R }
@@ -39,8 +36,10 @@ export const failedAttemptReservationId = (input: {
  * - with no payment row that records the PaymentIntent, the reservation the event
  *   names has Louez's id shape (`invalid_reservation_id`);
  * - the reservation read exists (`reservation_not_found`);
- * - its store's connected account is the one that sent the event
- *   (`connected_account_mismatch`);
+ * - its store took or takes payments on the account that sent the event
+ *   (`connected_account_mismatch`): the account it holds, one it left, or one a
+ *   payment of the store names (`isStoreConnectedAccount`), so an attempt on the
+ *   account a store just left is still its own;
  * - the rows that record the PaymentIntent are all of that reservation, and the
  *   reservation the event names, when it names one, is that one too
  *   (`reservation_mismatch`).
@@ -55,6 +54,8 @@ export function failedAttemptBinding<R extends BoundReservation>(input: {
   readonly recordedReservationIds: readonly string[];
   /** The reservation `failedAttemptReservationId` gives, as read; null when there is none. */
   readonly reservation: R | null;
+  /** Whether that reservation's store took or takes payments on the event's account. */
+  readonly accountOfStore: boolean;
 }): FailedAttemptBinding<R> {
   const refuse = (issue: FailedAttemptRefusal) => ({ ok: false, issue }) as const;
   const { accountId, namedReservationId, recordedReservationIds, reservation } = input;
@@ -64,7 +65,7 @@ export function failedAttemptBinding<R extends BoundReservation>(input: {
     return refuse("invalid_reservation_id");
   }
   if (!reservation) return refuse("reservation_not_found");
-  if (reservation.store.stripeAccountId !== accountId) return refuse("connected_account_mismatch");
+  if (!input.accountOfStore) return refuse("connected_account_mismatch");
   if (
     recordedReservationIds.some((id) => id !== reservation.id) ||
     (namedReservationId !== undefined && namedReservationId !== reservation.id)

@@ -29,6 +29,7 @@ describe("mapAuthErrorCodeToMessageKey", () => {
       PASSWORD_TOO_SHORT: "errors.passwordTooShort",
       PASSWORD_TOO_LONG: "errors.passwordTooLong",
       INVALID_PASSWORD: "errors.invalidPassword",
+      PASSWORD_MUST_BE_DIFFERENT: "errors.passwordMustBeDifferent",
       PASSWORD_ALREADY_SET: "errors.passwordAlreadySet",
       CREDENTIAL_ACCOUNT_NOT_FOUND: "errors.passwordNotSet",
       PASSWORD_REMOVAL_UNAVAILABLE: "errors.passwordRemovalUnavailable",

@@ -17,6 +17,9 @@ import {
 } from '@louez/db'
 import type { AdvisorCartSnapshot } from '@louez/validations'
 
+import { readStoreDeliveryAvailability } from '@/lib/ai/store-delivery-availability'
+import { productHandoverOf } from '@/lib/ai/util.product-handover'
+
 export type AdvisorChatContext = {
   storeId: string
   storeSlug: string
@@ -65,23 +68,28 @@ export function createAdvisorTools(ctx: AdvisorChatContext) {
         if (categoryId) conditions.push(eq(products.categoryId, categoryId))
         if (search) conditions.push(like(products.name, `%${search}%`))
 
-        const rows = await db
-          .select({
-            ...advisorProductColumns,
-            quantity: effectiveProductQuantitySql(),
-            categoryName: categories.name,
-          })
-          .from(products)
-          .leftJoin(categories, eq(products.categoryId, categories.id))
-          .where(and(...conditions))
-          .orderBy(products.displayOrder, products.name)
-          .limit(50)
+        const [rows, availability] = await Promise.all([
+          db
+            .select({
+              ...advisorProductColumns,
+              deliveryMode: products.deliveryMode,
+              quantity: effectiveProductQuantitySql(),
+              categoryName: categories.name,
+            })
+            .from(products)
+            .leftJoin(categories, eq(products.categoryId, categories.id))
+            .where(and(...conditions))
+            .orderBy(products.displayOrder, products.name)
+            .limit(50),
+          readStoreDeliveryAvailability(ctx.storeId),
+        ])
 
         return {
-          products: rows.map((product) => ({
+          products: rows.map(({ deliveryMode, ...product }) => ({
             ...product,
             quantity:
               product.stockKind === 'untracked' ? null : product.quantity,
+            handover: productHandoverOf(deliveryMode, availability),
           })),
         }
       },
@@ -97,6 +105,7 @@ export function createAdvisorTools(ctx: AdvisorChatContext) {
         const [row] = await db
           .select({
             ...advisorProductColumns,
+            deliveryMode: products.deliveryMode,
             quantity: effectiveProductQuantitySql(),
             bookingAttributeAxes: products.bookingAttributeAxes,
             categoryName: categories.name,
@@ -114,6 +123,8 @@ export function createAdvisorTools(ctx: AdvisorChatContext) {
 
         if (!row) return { error: 'Product not found' }
 
+        const { deliveryMode, ...product } = row
+        const availability = await readStoreDeliveryAvailability(ctx.storeId)
         const pricingTiers = await db.query.productPricingTiers.findMany({
           where: eq(productPricingTiers.productId, productId),
           columns: {
@@ -126,8 +137,10 @@ export function createAdvisorTools(ctx: AdvisorChatContext) {
 
         return {
           product: {
-            ...row,
-            quantity: row.stockKind === 'untracked' ? null : row.quantity,
+            ...product,
+            quantity:
+              product.stockKind === 'untracked' ? null : product.quantity,
+            handover: productHandoverOf(deliveryMode, availability),
             pricingTiers,
           },
         }

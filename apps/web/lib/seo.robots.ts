@@ -14,9 +14,13 @@ const STORE_PAGE_ROBOTS: NonNullable<Metadata["robots"]> = {
 /**
  * A store page's robots: a funnel or result page stays out of the index but its links
  * to products and to the catalog still count; any other page is indexable. With search
- * indexing off (LOUEZ_SEARCH_INDEXING=off), no page is.
+ * indexing off for the instance (LOUEZ_SEARCH_INDEXING=off) or for the store (its owner
+ * hid it from search engines, `allowSearchIndexing`), no page is and no link counts.
  */
-export function getStorePageRobots(noIndex: boolean): NonNullable<Metadata["robots"]> {
-  if (!isSearchIndexingEnabled()) return NO_INDEX_ROBOTS;
+export function getStorePageRobots(
+  noIndex: boolean,
+  storeAllowsIndexing = true,
+): NonNullable<Metadata["robots"]> {
+  if (!isSearchIndexingEnabled() || !storeAllowsIndexing) return NO_INDEX_ROBOTS;
   return noIndex ? { index: false, follow: true } : STORE_PAGE_ROBOTS;
 }

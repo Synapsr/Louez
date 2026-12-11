@@ -17,10 +17,20 @@
     "pickupAddress": "Adres odbioru",
     "returnAddress": "Adres zwrotu",
     "pickupAndReturnAddress": "Adres odbioru i zwrotu",
+    "deliveryAddress": "Adres dostawy",
+    "collectionAddress": "Adres odebrania sprzętu",
+    "deliveryAndCollectionAddress": "Adres dostawy i odebrania sprzętu",
     "subtotal": "Suma częściowa",
     "subtotalExclTax": "Suma netto",
     "taxAmount": "VAT ({rate}%)",
+    "taxAmountNoRate": "VAT",
     "subtotalInclTax": "Suma brutto",
+    "discount": "Rabat",
+    "deliveryFee": "Koszt dostawy",
+    "totalExclTax": "Razem netto",
+    "includedExclTax": "w tym netto",
+    "includedTax": "w tym VAT ({rate}%)",
+    "includedTaxNoRate": "w tym VAT",
     "deposit": "Kaucja",
     "total": "Suma",
     "totalToPay": "Do zapłaty",
@@ -288,6 +298,19 @@
     "browseEquipment": "Przeglądaj nasz katalog",
     "thankYou": "Dziękujemy za zrozumienie."
   },
+  "partialReturn": {
+    "subject": "Zwrot zarejestrowany: rezerwacja #{number} — {storeName}",
+    "title": "Zwrot zarejestrowany",
+    "body": "Zarejestrowaliśmy zwrot części sprzętu z Twojej rezerwacji #{number}. Oto aktualny stan.",
+    "returnedNowLabel": "Właśnie zwrócono",
+    "returnedAtLabel": "Data zwrotu",
+    "stillOutLabel": "Nadal wypożyczone",
+    "dueBackLabel": "Do zwrotu do",
+    "nothingStillOut": "Cały sprzęt został już zwrócony.",
+    "priceUnchanged": "Kwota Twojego wynajmu się nie zmienia.",
+    "depositHeld": "Twoja kaucja pozostaje zablokowana do zwrotu całego sprzętu.",
+    "contactForQuestions": "W razie pytań prosimy o kontakt."
+  },
   "reservationCompleted": {
     "subject": "Rezerwacja #{number} zakończona",
     "title": "Wynajem zakończony!",
@@ -417,5 +440,12 @@
       "title": "Państwa zestawienie za {month}",
       "body": "{bookings, plural, one {# rezerwacja} few {# rezerwacje} many {# rezerwacji} other {# rezerwacji}} dzięki Państwu. Należne: {due}. Już zapłacone: {paid}. Do zapłaty: {remaining}."
     }
+  },
+  "stripeAccountMigrated": {
+    "subject": "{storeName}: Twoje płatności trafiają teraz na Twoje własne konto Stripe",
+    "title": "Twoje nowe płatności trafiają teraz na Twoje własne konto Stripe.",
+    "firstPayout": "Stripe opóźnia pierwszą wypłatę z nowego konta, często o 7 do 14 dni w zależności od kraju i działalności; datę znajdziesz w swoim panelu Stripe.",
+    "payoutsPending": "Stripe musi jeszcze zweryfikować Twoje konto bankowe na potrzeby wypłat.",
+    "cta": "Zobacz moje ustawienia płatności"
   }
 }

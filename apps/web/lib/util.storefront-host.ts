@@ -98,6 +98,7 @@ export const resolveStoreFromHost = async () => {
     cgv: true,
     updatedAt: true,
     demoVertical: true,
+    allowSearchIndexing: true,
   } as const;
 
   if (isStandaloneMode()) {

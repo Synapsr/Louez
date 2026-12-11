@@ -64,6 +64,7 @@ export const getDemoProductPage = (
     enforceStrictTiers: false,
     seasonalPricings: [],
     stockKind: "returnable",
+    deliveryMode: "inherit",
     trackUnits: false,
     pricingTiers:
       source.id === "demo-city-bike"
@@ -108,7 +109,21 @@ export const getDemoProductPage = (
     slug: "maison-du-velo",
     currency: "EUR",
     address: "12 rue des Cyclistes, 44000 Nantes",
+    latitude: null,
+    longitude: null,
     reservationMode: "payment",
+    onlinePaymentEnabled: true,
+    contact: {
+      layout: "full",
+      primary: null,
+      phone: null,
+      sms: false,
+      whatsapp: null,
+      email: null,
+      form: null,
+      intro: null,
+    },
+    hasContact: false,
     settings: {
       timezone: DEMO_RULES.timezone,
       reservationMode: "payment",
@@ -116,6 +131,8 @@ export const getDemoProductPage = (
     },
     theme: { mode: "light", primaryColor: "#10b981" },
     demoVertical: null,
+    // A scene of the landing page, never a page of its own in search results.
+    allowSearchIndexing: false,
   };
   const catalogProduct: StorefrontCatalogProduct = {
     ...product,

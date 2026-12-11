@@ -7,7 +7,7 @@ import { CartPanelView } from "./cart-panel-view";
 
 export const CartPanel = ({ className }: { className?: string }) => {
   const t = useTranslations("storefront.cart");
-  const { items, period, resolutionStatus } = useCartState();
+  const { items, period, resolutionStatus, deliveryPolicy } = useCartState();
   const { close } = useCartDrawer();
   const { removeItemByLineId, restoreLines, updateItemQuantityByLineId } = useCartActions();
   const handleRemove = useCallback(
@@ -31,6 +31,7 @@ export const CartPanel = ({ className }: { className?: string }) => {
       items={items}
       period={period}
       resolutionStatus={resolutionStatus}
+      deliveryPolicy={deliveryPolicy}
       onRemove={handleRemove}
       onQuantityChange={updateItemQuantityByLineId}
       onNavigate={close}

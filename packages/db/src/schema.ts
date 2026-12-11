@@ -91,6 +91,10 @@ export const users = mysqlTable("users", {
   name: varchar("name", { length: 255 }),
   image: text("image"),
   emailVerified: boolean("email_verified").notNull().default(false),
+  // Set by whoever gives the account a temporary password: until the user picks
+  // their own, the session reaches nothing but the password change
+  // (packages/auth temporary-password.ts). Never writable through the auth API.
+  mustChangePassword: boolean("must_change_password").notNull().default(false),
   // Acquisition Channel: self-reported "how did you hear about us", captured once
   // on the owner's first Store onboarding. Distinct from Referral Attribution
   // (stores.referredByStoreId), which is the programmatic ?ref= link.
@@ -965,10 +969,29 @@ export const stores = mysqlTable(
     planOfferDismissedAt: timestamp("plan_offer_dismissed_at", { mode: "date" }),
     planOfferNotifiedAt: timestamp("plan_offer_notified_at", { mode: "date" }),
 
+    // When the home's banner offering a store on an account the platform manages its
+    // own Stripe account was last closed (hidden 30 days, apps/web
+    // lib/stripe/account-migration-core.ts). The payment settings keep offering it.
+    stripeMigrationBannerDismissedAt: timestamp("stripe_migration_banner_dismissed_at", {
+      mode: "date",
+    }),
+
     // When the rules that decide what a unit holds last changed (the turnover
     // buffer, whether pending bookings block): a unit conflict they make
     // counts from then in the inbox. Null until the first change.
     availabilityRulesChangedAt: timestamp("availability_rules_changed_at", { mode: "date" }),
+
+    // When the store last set, changed or removed its deposit return deadline
+    // (`settings.depositReturnDeadlineDays`): a deposit return it makes overdue
+    // counts from then in the inbox. Null until the first change.
+    depositReturnDeadlineChangedAt: timestamp("deposit_return_deadline_changed_at", {
+      mode: "date",
+    }),
+
+    // Whether search engines and AI assistants may index the storefront. False: every
+    // page says noindex, nofollow, robots.txt disallows the whole site, the sitemap is
+    // empty, llms.txt answers 404 and the store stays off the marketplace.
+    allowSearchIndexing: boolean("allow_search_indexing").default(true).notNull(),
 
     // Demo store (apps/web lib/demo): a sandbox a visitor opened from /demo/<trade>.
     // Set: nothing leaves the store (no e-mail, SMS, push, Stripe, paid AI), and it
@@ -997,6 +1020,51 @@ export const stores = mysqlTable(
     ),
   }),
 );
+
+/**
+ * Every Stripe Connect account a store has had, kept so the payments, refunds,
+ * holds and disputes of an account the store left are still the store's
+ * (packages/api services/stripe-connect.ts). `active` is the account
+ * `stores.stripe_account_id` holds; `onboarding` is the account a store moves to,
+ * not chargeable yet, while the active one keeps taking payments;
+ * `legacy_refund_only` is an account the store left, read and refunded, never
+ * charged again; `canceled` is an onboarding the store gave up. Stores of one
+ * merchant may share an account: each has its own row for it.
+ */
+export const storeStripeAccounts = mysqlTable(
+  "store_stripe_accounts",
+  {
+    id: varchar("id", { length: 21 }).primaryKey(),
+    storeId: varchar("store_id", { length: 21 })
+      .notNull()
+      .references(() => stores.id, { onDelete: "cascade" }),
+    stripeAccountId: varchar("stripe_account_id", { length: 255 }).notNull(),
+    status: mysqlEnum("status", [
+      "active",
+      "onboarding",
+      "legacy_refund_only",
+      "canceled",
+    ]).notNull(),
+    createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
+    // When it became the store's active account; null while it never was, or when
+    // Louez learnt of it only once the store had left it.
+    activatedAt: timestamp("activated_at", { mode: "date" }),
+    // When Stripe said the platform lost access to it: null while it did not.
+    deauthorizedAt: timestamp("deauthorized_at", { mode: "date" }),
+    updatedAt: timestamp("updated_at", { mode: "date" }).defaultNow().onUpdateNow().notNull(),
+  },
+  (table) => ({
+    storeAccountUnique: unique("store_stripe_accounts_store_account_unique").on(
+      table.storeId,
+      table.stripeAccountId,
+    ),
+    storeStatusIdx: index("store_stripe_accounts_store_status_idx").on(table.storeId, table.status),
+    // The stores of an account, as Stripe's events name it.
+    stripeAccountIdx: index("store_stripe_accounts_stripe_account_idx").on(table.stripeAccountId),
+  }),
+);
+
+export type StoreStripeAccountStatus = (typeof storeStripeAccounts.$inferSelect)["status"];
 
 export const storeLegalProfiles = mysqlTable(
   "store_legal_profiles",
@@ -1534,6 +1602,12 @@ export const productStatus = mysqlEnum("product_status", ["draft", "active", "ar
 export const pricingModeEnum = mysqlEnum("pricing_mode", ["hour", "day", "week"]);
 export const pricingKindEnum = mysqlEnum("pricing_kind", ["duration", "fixed"]);
 export const stockKindEnum = mysqlEnum("stock_kind", ["returnable", "consumable", "untracked"]);
+export const productDeliveryModeEnum = mysqlEnum("delivery_mode", [
+  "inherit",
+  "pickup_only",
+  "delivery_only",
+  "optional",
+]);
 
 export const products = mysqlTable(
   "products",
@@ -1573,6 +1647,10 @@ export const products = mysqlTable(
     pricingMode: pricingModeEnum.notNull(),
     pricingKind: pricingKindEnum.notNull().default("duration"),
     stockKind: stockKindEnum.notNull().default("returnable"),
+
+    // How this product is handed over; "inherit" follows the store's delivery
+    // settings (@louez/utils delivery-availability.ts reads it).
+    deliveryMode: productDeliveryModeEnum.notNull().default("inherit"),
 
     // Video URL (YouTube)
     videoUrl: text("video_url"),
@@ -2060,6 +2138,16 @@ export const reservations = mysqlTable(
     // Tracking
     pickedUpAt: timestamp("picked_up_at", { mode: "date" }),
     returnedAt: timestamp("returned_at", { mode: "date" }),
+    // Marked ready for pickup by the team, and by whom (a user id). Cleared
+    // when its lines, units, dates or required details change before pickup;
+    // kept as is once picked up, and when the store turns preparation off.
+    preparedAt: timestamp("prepared_at", { mode: "date" }),
+    preparedBy: varchar("prepared_by", { length: 21 }),
+    // Counts the changes of the required details a preparation covers (the
+    // customer's required fields, the rented units' required details), made
+    // before pickup, whether it is prepared or not. The preparation token
+    // holds it, so a mark read before such a change is refused.
+    detailsRevision: int("details_revision").notNull().default(0),
     // First time the reservation entered a billable status (confirmed, ongoing, completed).
     billableAt: timestamp("billable_at", { mode: "date" }),
     // When a billable reservation was cancelled. Null while it stays billable.
@@ -2142,6 +2230,12 @@ export const reservations = mysqlTable(
       { mode: "virtual" },
     ),
 
+    // When the store archived it: a closed reservation taken out of the daily
+    // list and the planning, with its status, amounts, payments and documents
+    // as they were. Null while it is not archived (packages/api
+    // services/reservation-archive.ts).
+    archivedAt: timestamp("archived_at", { mode: "date" }),
+
     // Tulip insurance contract
     tulipInsuranceOptIn: boolean("tulip_insurance_opt_in"),
     tulipInsuranceAmount: decimal("tulip_insurance_amount", {
@@ -2168,6 +2262,8 @@ export const reservations = mysqlTable(
     statusIdx: index("reservations_status_idx").on(table.status),
     dateIdx: index("reservations_date_idx").on(table.startDate, table.endDate),
     billableAtIdx: index("reservations_billable_at_idx").on(table.billableAt),
+    // The store's reservations in or out of its archive.
+    storeArchivedIdx: index("reservations_store_archived_idx").on(table.storeId, table.archivedAt),
     oneTestPerStore: unique("reservations_one_test_per_store").on(table.testStoreId),
   }),
 );
@@ -2652,6 +2748,12 @@ export const activityType = mysqlEnum("activity_type", [
   "quote_accepted", // Customer accepted a quote
   "quote_declined", // Customer declined a quote
   "contract_signed", // Customer accepted the rental contract
+  "archived", // The store archived the closed reservation
+  "restored", // The store took it out of the archive
+  "partial_return", // Part of the items given back during the rental
+  "partial_return_cancelled", // A partial return undone by the store
+  "prepared", // Marked ready for pickup by the team
+  "preparation_cleared", // No longer marked prepared: unmarked, or reset by a change (metadata.reason)
 ]);
 
 export const reservationActivity = mysqlTable(
@@ -3529,6 +3631,8 @@ export const unitEventType = mysqlEnum("type", [
   "assigned",
   "unassigned",
   "updated",
+  "returned",
+  "return_cancelled",
 ]);
 
 export const productUnits = mysqlTable(
@@ -3717,6 +3821,108 @@ export const reservationItemUnitsRelations = relations(reservationItemUnits, ({ 
 }));
 
 // ============================================================================
+// Reservation Item Returns (part of a line given back during the rental)
+// ============================================================================
+
+/**
+ * A partial return: part of an ongoing reservation's line given back before
+ * the reservation is returned whole. One row per line per return action
+ * (`action_key`, unique on its line, so the same action sent again writes
+ * nothing twice). `quantity` counts every unit given back, the tracked units
+ * listed in `reservation_item_return_units` included. What it gives back is
+ * free from `returned_at` plus the store's turnover buffer. A cancelled
+ * return keeps its row, dated, and holds no stock any more.
+ */
+export const reservationItemReturns = mysqlTable(
+  "reservation_item_returns",
+  {
+    id: id(),
+    storeId: varchar("store_id", { length: 21 }).notNull(),
+    reservationId: varchar("reservation_id", { length: 21 }).notNull(),
+    reservationItemId: varchar("reservation_item_id", { length: 21 }).notNull(),
+    actionKey: varchar("action_key", { length: 64 }).notNull(),
+    quantity: int("quantity").notNull(),
+    returnedAt: timestamp("returned_at", { mode: "date" }).notNull(),
+    // Null for a write no person made (an API key).
+    returnedByUserId: varchar("returned_by_user_id", { length: 21 }),
+    cancelledAt: timestamp("cancelled_at", { mode: "date" }),
+    cancelledByUserId: varchar("cancelled_by_user_id", { length: 21 }),
+    createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
+  },
+  (table) => ({
+    reservationIdx: index("reservation_item_returns_reservation_idx").on(table.reservationId),
+    storeIdx: index("reservation_item_returns_store_idx").on(table.storeId),
+    uniqueAction: unique("reservation_item_returns_action_unique").on(
+      table.reservationItemId,
+      table.actionKey,
+    ),
+    // A line removed from a reservation takes its returns along.
+    reservationItemFk: foreignKey({
+      name: "rir_reservation_item_fk",
+      columns: [table.reservationItemId],
+      foreignColumns: [reservationItems.id],
+    }).onDelete("cascade"),
+  }),
+);
+
+/** The tracked units a partial return gave back, each counted once in its quantity. */
+export const reservationItemReturnUnits = mysqlTable(
+  "reservation_item_return_units",
+  {
+    id: id(),
+    returnId: varchar("return_id", { length: 21 }).notNull(),
+    productUnitId: varchar("product_unit_id", { length: 21 }),
+    // The unit's identifier when it came back, kept if the unit is renamed or deleted.
+    identifierSnapshot: varchar("identifier_snapshot", { length: 255 }).notNull(),
+    // The maintenance the unit went into when it came back damaged, if any.
+    downtimeId: varchar("downtime_id", { length: 21 }),
+  },
+  (table) => ({
+    uniqueUnit: unique("reservation_item_return_units_unique").on(
+      table.returnId,
+      table.productUnitId,
+    ),
+    productUnitIdx: index("reservation_item_return_units_unit_idx").on(table.productUnitId),
+    returnFk: foreignKey({
+      name: "riru_return_fk",
+      columns: [table.returnId],
+      foreignColumns: [reservationItemReturns.id],
+    }).onDelete("cascade"),
+    productUnitFk: foreignKey({
+      name: "riru_product_unit_fk",
+      columns: [table.productUnitId],
+      foreignColumns: [productUnits.id],
+    }).onDelete("set null"),
+    downtimeFk: foreignKey({
+      name: "riru_downtime_fk",
+      columns: [table.downtimeId],
+      foreignColumns: [productUnitDowntimes.id],
+    }).onDelete("set null"),
+  }),
+);
+
+export const reservationItemReturnsRelations = relations(
+  reservationItemReturns,
+  ({ one, many }) => ({
+    reservationItem: one(reservationItems, {
+      fields: [reservationItemReturns.reservationItemId],
+      references: [reservationItems.id],
+    }),
+    units: many(reservationItemReturnUnits),
+  }),
+);
+
+export const reservationItemReturnUnitsRelations = relations(
+  reservationItemReturnUnits,
+  ({ one }) => ({
+    return: one(reservationItemReturns, {
+      fields: [reservationItemReturnUnits.returnId],
+      references: [reservationItemReturns.id],
+    }),
+  }),
+);
+
+// ============================================================================
 // Reservation Item Details (item-scope custom field values, per rented unit)
 // ============================================================================
 
@@ -3873,6 +4079,10 @@ export const reservationsRelations = relations(reservations, ({ one, many }) => 
     fields: [reservations.promoCodeId],
     references: [promoCodes.id],
   }),
+  preparedByUser: one(users, {
+    fields: [reservations.preparedBy],
+    references: [users.id],
+  }),
   items: many(reservationItems),
   payments: many(payments),
   documents: many(documents),
@@ -3921,6 +4131,7 @@ export const reservationItemsRelations = relations(reservationItems, ({ one, man
   }),
   assignedUnits: many(reservationItemUnits),
   details: many(reservationItemDetails),
+  returns: many(reservationItemReturns),
 }));
 
 export const paymentsRelations = relations(payments, ({ one, many }) => ({

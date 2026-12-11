@@ -1,5 +1,8 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
+import { Badge } from "@louez/ui";
 import { cn } from "@louez/utils";
 
 import { useFormatMoney } from "@/hooks/use-format-money";
@@ -24,6 +27,10 @@ interface PriceProps {
   tone?: PriceTone;
   /** An amount held in another currency than the store's (`useFormatMoney`). */
   currency?: string;
+  /** Render a "Free" badge instead of "€0.00" when `amount === 0`. */
+  showFreeBadge?: boolean;
+  /** Custom badge text when `showFreeBadge` is active (e.g. "Included"). */
+  freeLabel?: string;
   className?: string;
 }
 
@@ -54,10 +61,21 @@ export const Price = ({
   size = "md",
   tone = "default",
   currency,
+  showFreeBadge = false,
+  freeLabel,
   className,
 }: PriceProps) => {
   const formatMoney = useFormatMoney();
+  const t = useTranslations("storefront.product");
   const suffix = per ? `/ ${per}` : label;
+
+  if (showFreeBadge && amount === 0) {
+    return (
+      <span className={cn("inline-flex items-center", className)} data-slot="price">
+        <Badge variant="tertiary">{freeLabel ?? t("free")}</Badge>
+      </span>
+    );
+  }
 
   return (
     <span

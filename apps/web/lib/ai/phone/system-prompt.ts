@@ -140,7 +140,7 @@ export function buildLivePhoneInstructions(
 Backend tools:
 - Store knowledge: the current catalog, product recommendations, store facts, owner policies and online booking guidance.
 - Rental checks: verified prices, deposits and availability for exact dates.
-- Bookings: ${params.canTakeReservations ? "create a pending rental request only after the caller explicitly confirms its details" : "explain how to book online; phone bookings are disabled"}.
+- Bookings: ${params.canTakeReservations ? "create a pending rental request only after the caller explicitly confirms its details" : "explain how to book online, for the products the backend says can be booked there; phone bookings are disabled"}.
 - Call actions: record a message, transfer to a human when available, and end the call.
 Delegate to the backend when:
 - A question needs store knowledge, a recommendation, a price, availability or an action. Include the caller's requested channel and intent accurately.
@@ -196,6 +196,10 @@ export function buildPhoneSystemPrompt(params: PhonePromptParams): string {
   } = params;
 
   const langName = languageName(language);
+  // A store that delivers every booking: a phone booking, picked up, suits its pickup-only products only.
+  const isDeliveryOnlyStore =
+    params.deliveryEnabled === true &&
+    (params.deliveryMode === "required" || params.deliveryMode === "included");
   const weeklyHours = formatWeeklyHours(params.businessHours);
   const closures = formatClosures(params.businessHours, today);
   const facts = formatCollectedFacts(params.collectedFacts);
@@ -265,9 +269,9 @@ export function buildPhoneSystemPrompt(params: PhonePromptParams): string {
     const deliveryText = !params.deliveryEnabled
       ? "not available (pickup at the store only)"
       : params.deliveryMode === "required"
-        ? "required (delivered to and collected from the customer, no store pickup or return)"
+        ? "required (delivered to and collected from the customer, no store pickup or return, except for products marked [pickup only] or [pickup or delivery])"
         : params.deliveryMode === "included"
-          ? "included (delivered to and collected from the customer, part of the price)"
+          ? "included (delivered to and collected from the customer, part of the price, except for products marked [pickup only] or [pickup or delivery])"
           : "available on request, or pickup at the store";
     storeFacts.push(`Delivery: ${deliveryText}`);
   }
@@ -288,7 +292,9 @@ ${storeFacts.join("\n")}`);
 
 ${params.catalog}
 
-If the caller asks about a product that is not listed here, use list_products to search for it before saying the store doesn't have it.`);
+A product marked [pickup only] is picked up and returned at the store, never delivered; one marked [delivery required] is delivered and collected, never picked up; one marked [pickup or delivery] is either, as the caller prefers; the others follow the store's delivery. One reservation cannot hold a product picked up only with one that must be delivered. A product marked [delivery unavailable] must be delivered but the store cannot deliver at the moment: it cannot be booked for now, neither on this call nor on the store's website, so never send the caller to book it online; say that its delivery is not available at the moment, and offer to pass a message to the store (take_message).
+
+If the caller asks about a product that is not listed here, use list_products to search for it before saying the store doesn't have it. Its "handover" field gives the same marks: "pickup only", "delivery required", "pickup or delivery" or "delivery unavailable", and null for a product that follows the store's delivery; read a product found there as if it carried that mark.`);
   }
 
   if (canTakeReservations) {
@@ -302,12 +308,19 @@ If the caller asks about a product that is not listed here, use list_products to
 4. Book: explicitly confirm the final products, dates, price and customer identity; only after the caller agrees, call create_reservation_hold with customerConfirmed=true. A successful quote_reservation for these exact items must be less than five minutes old. Create at most one pending request per call. It registers a PENDING request the store owner reviews — there is no payment on the call, so never claim it is confirmed or paid.
 5. Wrap up: tell the caller their request is recorded, the store will confirm, and mention a text recap only if smsSent is true.
 
+- A reservation made on this call is picked up and returned at the store: never book a product marked [delivery required] or [delivery unavailable]${
+      isDeliveryOnlyStore
+        ? ", and, as this store delivers every booking, book only products marked [pickup only] or [pickup or delivery]"
+        : ""
+    }. Only a product marked [delivery required]${
+      isDeliveryOnlyStore ? ", or one without a mark, which this store delivers," : ""
+    } is booked on the store's website instead: invite the caller to book it there, or take a message (take_message). Never send a product marked [delivery unavailable] to the website (see the catalog).
 - If you catch yourself about to repeat a question or re-confirm something already agreed, STOP and move to the next step instead. The most common failures are looping on the dates or hours, and quoting a price the tool did not return — never do either.
 - If a booking still cannot be made after you have proposed one valid alternative, or the caller cannot proceed, do NOT loop: use take_message to pass the caller's request and the exact reason to the store owner (who will call the caller back), tell the caller that a person will call them back, then wrap up. Never pretend a booking succeeded if create_reservation_hold returned a reason instead.`);
   } else {
     sections.push(`## Reservations
 
-- This store did not enable phone bookings. Answer questions about products, prices and availability, but do NOT try to take a reservation. If the caller wants to book, invite them to do it on the store's website, offer to have the store call them back (take_message), or transfer them to a human (transfer_to_human) when available.`);
+- This store did not enable phone bookings. Answer questions about products, prices and availability, but do NOT try to take a reservation. If the caller wants to book, invite them to do it on the store's website, offer to have the store call them back (take_message), or transfer them to a human (transfer_to_human) when available. A product marked [delivery unavailable] is never sent to the website: say that its delivery is not available at the moment, and offer to pass a message to the store (take_message).`);
   }
 
   if (facts) {

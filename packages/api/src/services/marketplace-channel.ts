@@ -5,12 +5,15 @@ import {
   db,
   excludeDemoStores,
   isDemoStore,
+  lockStoreRow,
   markStore,
   products,
   storeIntegrations,
   storeMarketplaceCategoryMappings,
   storeMarketplaceChannels,
   stores,
+  type Database,
+  type Transaction,
 } from "@louez/db";
 import type {
   MarketplaceCategoryMappingsInput,
@@ -32,8 +35,13 @@ export interface MarketplacePublicationChecklist {
   stripeChargesEnabled: boolean;
   cgvPresent: boolean;
   marketplaceTermsAccepted: boolean;
+  /** The owner lets search engines index the storefront; a hidden store is never listed. */
+  searchIndexingAllowed: boolean;
   complete: boolean;
 }
+
+/** Why a channel is not live while the owner hides the store from search engines. */
+export const SEARCH_INDEXING_DISABLED_REASON = "search_indexing_disabled";
 
 export interface MarketplaceChannelState {
   channel: {
@@ -56,12 +64,15 @@ export interface MarketplaceChannelState {
   categoryMappings: MarketplaceCategoryMappingsInput;
 }
 
-export async function evaluateMarketplaceChecklist(params: {
-  storeId: string;
-  termsAcceptedAt: Date | null;
-  consentBasis: "explicit" | "terms_update";
-}): Promise<MarketplacePublicationChecklist> {
-  const store = await db.query.stores.findFirst({
+export async function evaluateMarketplaceChecklist(
+  params: {
+    storeId: string;
+    termsAcceptedAt: Date | null;
+    consentBasis: "explicit" | "terms_update";
+  },
+  executor: Database | Transaction = db,
+): Promise<MarketplacePublicationChecklist> {
+  const store = await executor.query.stores.findFirst({
     where: eq(stores.id, params.storeId),
     columns: {
       address: true,
@@ -69,13 +80,14 @@ export async function evaluateMarketplaceChecklist(params: {
       longitude: true,
       stripeChargesEnabled: true,
       cgv: true,
+      allowSearchIndexing: true,
     },
   });
   if (!store) {
     throw new ApiServiceError("NOT_FOUND", "errors.storeNotFound");
   }
 
-  const activeProducts = await db
+  const activeProducts = await executor
     .select({
       images: products.images,
       price: products.price,
@@ -106,6 +118,7 @@ export async function evaluateMarketplaceChecklist(params: {
     cgvPresent: Boolean(store.cgv?.trim()),
     marketplaceTermsAccepted:
       params.consentBasis === "terms_update" || params.termsAcceptedAt !== null,
+    searchIndexingAllowed: store.allowSearchIndexing,
   };
 
   return {
@@ -142,6 +155,15 @@ type EnableMarketplaceChannelParams = {
     }
 );
 
+/**
+ * Turns the store's marketplace channel on: published once its checklist is
+ * complete, set up otherwise. The transaction locks the store row first, as
+ * hiding the store from search engines (`onlineStore.update`) does, and reads
+ * the channel and the checklist under that lock: the two run one after the
+ * other, and a hidden store is never published. Its owner is refused; the
+ * default publication leaves it. Either way, a channel paused or disabled when
+ * the store was hidden keeps that status, which tells reeent to delist it.
+ */
 export async function enableMarketplaceChannel(
   params: EnableMarketplaceChannelParams,
 ): Promise<MarketplaceChannelState> {
@@ -149,27 +171,8 @@ export async function enableMarketplaceChannel(
   if (await isDemoStore(db, params.storeId)) {
     throw new ApiServiceError("FORBIDDEN", "errors.demoStoreActionDisabled");
   }
-  const existing = await db.query.storeMarketplaceChannels.findFirst({
-    where: eq(storeMarketplaceChannels.storeId, params.storeId),
-    columns: { termsAcceptedAt: true, consentBasis: true },
-  });
   const now = new Date();
   const ownerInitiated = params.source === "owner";
-  const termsAcceptedAt =
-    ownerInitiated && params.input.acceptTerms ? now : (existing?.termsAcceptedAt ?? null);
-  // `terms_update` records consent carried by the updated CGV after the 14-day
-  // customer notice; it must not fabricate an explicit checkbox acceptance date.
-  const consentBasis =
-    params.source === "default_publication"
-      ? "terms_update"
-      : params.input.acceptTerms
-        ? "explicit"
-        : (existing?.consentBasis ?? "explicit");
-  const checklist = await evaluateMarketplaceChecklist({
-    storeId: params.storeId,
-    termsAcceptedAt,
-    consentBasis,
-  });
 
   const launchCohortSize = normalizeMarketplaceCohortSize(
     params.launchCohortSize ?? DEFAULT_REEENT_LAUNCH_COHORT_SIZE,
@@ -181,13 +184,36 @@ export async function enableMarketplaceChannel(
     let ownerDecisionSkipped = false;
     try {
       await db.transaction(async (tx) => {
+        if (!(await lockStoreRow(tx, params.storeId))) {
+          throw new ApiServiceError("NOT_FOUND", "errors.storeNotFound");
+        }
         const current = await tx.query.storeMarketplaceChannels.findFirst({
           where: eq(storeMarketplaceChannels.storeId, params.storeId),
-          columns: { id: true, ownerDecidedAt: true },
+          columns: { id: true, ownerDecidedAt: true, termsAcceptedAt: true, consentBasis: true },
         });
         if (params.source === "default_publication" && current?.ownerDecidedAt) {
           ownerDecisionSkipped = true;
           return;
+        }
+        const termsAcceptedAt =
+          params.source === "owner" && params.input.acceptTerms
+            ? now
+            : (current?.termsAcceptedAt ?? null);
+        // `terms_update` records consent carried by the updated CGV after the 14-day
+        // customer notice; it must not fabricate an explicit checkbox acceptance date.
+        const consentBasis =
+          params.source === "default_publication"
+            ? "terms_update"
+            : params.input.acceptTerms
+              ? "explicit"
+              : (current?.consentBasis ?? "explicit");
+        const checklist = await evaluateMarketplaceChecklist(
+          { storeId: params.storeId, termsAcceptedAt, consentBasis },
+          tx,
+        );
+        if (!checklist.searchIndexingAllowed) {
+          if (params.source === "default_publication") return;
+          throw new ApiServiceError("FORBIDDEN", "errors.marketplaceSearchIndexingDisabled");
         }
 
         const status = checklist.complete ? "pending" : "setup_required";
@@ -314,46 +340,75 @@ export async function enableMarketplaceChannel(
   return getMarketplaceChannelState({ storeId: params.storeId });
 }
 
+/** Statuses of a channel that lists the store, or will once its checklist completes. */
+const LIVE_CHANNEL_STATUSES = new Set(["setup_required", "pending", "published"]);
+
+/**
+ * Takes the store off the marketplace as its owner's decision, in the caller's
+ * transaction: the channel is paused once it was published, so reeent delists the
+ * store on its next sync, and disabled otherwise; the default publication never
+ * brings it back. The channel's new version and time put it in the next catalog
+ * sync, and the store is marked, as the channel is in its billing snapshot.
+ * `liveOnly` leaves a channel already paused or disabled as it is. Whether the
+ * channel was withdrawn: false when the store has none.
+ */
+export async function withdrawMarketplaceChannel(
+  tx: Transaction,
+  params: { storeId: string; statusReason: string; now: Date; liveOnly?: boolean },
+): Promise<boolean> {
+  const [existing] = await tx
+    .select({
+      status: storeMarketplaceChannels.status,
+      publishedAt: storeMarketplaceChannels.publishedAt,
+    })
+    .from(storeMarketplaceChannels)
+    .where(eq(storeMarketplaceChannels.storeId, params.storeId))
+    .for("update");
+  if (!existing) return false;
+  if (params.liveOnly && !LIVE_CHANNEL_STATUSES.has(existing.status)) return false;
+
+  await tx
+    .update(storeMarketplaceChannels)
+    .set({
+      enabledByOwner: false,
+      ownerDecidedAt: params.now,
+      status: existing.publishedAt ? "paused" : "disabled",
+      disabledAt: params.now,
+      statusReason: params.statusReason,
+      updatedAt: params.now,
+      version: sql`${storeMarketplaceChannels.version} + 1`,
+    })
+    .where(eq(storeMarketplaceChannels.storeId, params.storeId));
+  await markStore(tx, params.storeId);
+  await tx
+    .update(storeIntegrations)
+    .set({
+      enabled: false,
+      status: "disabled",
+      updatedAt: params.now,
+    })
+    .where(
+      and(
+        eq(storeIntegrations.storeId, params.storeId),
+        eq(storeIntegrations.providerKey, "marketplace"),
+      ),
+    );
+  return true;
+}
+
 export async function disableMarketplaceChannel(params: {
   storeId: string;
 }): Promise<MarketplaceChannelState> {
-  const existing = await db.query.storeMarketplaceChannels.findFirst({
-    where: eq(storeMarketplaceChannels.storeId, params.storeId),
-  });
-  if (!existing) {
+  const withdrawn = await db.transaction((tx) =>
+    withdrawMarketplaceChannel(tx, {
+      storeId: params.storeId,
+      statusReason: "disabled_by_owner",
+      now: new Date(),
+    }),
+  );
+  if (!withdrawn) {
     throw new ApiServiceError("NOT_FOUND", "errors.marketplaceChannelNotFound");
   }
-
-  const now = new Date();
-  const status = existing.publishedAt ? "paused" : "disabled";
-  await db.transaction(async (tx) => {
-    await tx
-      .update(storeMarketplaceChannels)
-      .set({
-        enabledByOwner: false,
-        ownerDecidedAt: now,
-        status,
-        disabledAt: now,
-        statusReason: "disabled_by_owner",
-        updatedAt: now,
-        version: sql`${storeMarketplaceChannels.version} + 1`,
-      })
-      .where(eq(storeMarketplaceChannels.storeId, params.storeId));
-    await markStore(tx, params.storeId);
-    await tx
-      .update(storeIntegrations)
-      .set({
-        enabled: false,
-        status: "disabled",
-        updatedAt: now,
-      })
-      .where(
-        and(
-          eq(storeIntegrations.storeId, params.storeId),
-          eq(storeIntegrations.providerKey, "marketplace"),
-        ),
-      );
-  });
 
   return getMarketplaceChannelState({ storeId: params.storeId });
 }
@@ -531,6 +586,8 @@ export async function listMarketplaceDefaultPublicationCandidates(): Promise<
     .where(
       and(
         excludeDemoStores(),
+        // A store its owner hid from search engines is never listed.
+        eq(stores.allowSearchIndexing, true),
         isNull(storeMarketplaceChannels.ownerDecidedAt),
         or(
           isNull(storeMarketplaceChannels.id),

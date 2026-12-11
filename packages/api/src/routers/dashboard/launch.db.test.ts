@@ -247,7 +247,12 @@ describe("launch procedures (database)", { skip: skipWithoutTestDatabase() }, ()
 
   async function product(
     id: string,
-    values: { price?: string; status?: "active" | "draft" | "archived"; storeId?: string } = {},
+    values: {
+      price?: string;
+      status?: "active" | "draft" | "archived";
+      storeId?: string;
+      deliveryMode?: "inherit" | "pickup_only" | "delivery_only" | "optional";
+    } = {},
   ) {
     await louezDb.db.insert(louezDb.products).values({
       id,
@@ -256,6 +261,7 @@ describe("launch procedures (database)", { skip: skipWithoutTestDatabase() }, ()
       price: values.price ?? "25.00",
       pricingMode: "day",
       status: values.status ?? "active",
+      deliveryMode: values.deliveryMode ?? "inherit",
     });
   }
 
@@ -445,6 +451,88 @@ describe("launch procedures (database)", { skip: skipWithoutTestDatabase() }, ()
     assert.equal((await pickupOf())?.status, "missing");
     await setStore({ latitude: "48.3904000", longitude: "-4.4861000" });
     assert.equal((await pickupOf())?.status, "done");
+  });
+
+  test("a product delivered only needs a store that delivers it; the store's own products do not", async () => {
+    await setStore({ address: "Plage du Moulin Blanc, Brest", latitude: null, longitude: null });
+    const pickupOf = async () =>
+      (await run("getLaunchChecklist", {}, session())).items.find(
+        (entry) => entry.key === "pickup",
+      );
+    // Products of a store without delivery follow it: collected at its address,
+    // a mode kept from when it delivered included.
+    await product("ln_prod_board");
+    await product("ln_prod_kayak", { deliveryMode: "pickup_only" });
+    await product("ln_prod_stage", { deliveryMode: "delivery_only" });
+    assert.equal((await pickupOf())?.status, "done");
+
+    // Delivery on, products allowed their own mode, without coordinates: the
+    // stage cannot be delivered.
+    const delivery = {
+      enabled: true,
+      perProductDeliveryModeEnabled: true,
+      mode: "optional" as const,
+      pricePerKm: 1,
+      minimumFee: 0,
+      maximumDistance: null,
+      freeDeliveryThreshold: null,
+    };
+    await setStore({ settings: { ...SETTINGS, delivery } });
+    let pickup = await pickupOf();
+    assert.equal(pickup?.status, "missing");
+    assert.match(
+      pickup?.why ?? "",
+      /Active products must be delivered.*needs the store's coordinates/,
+    );
+    assert.ok(pickup?.tools.includes("products_update"));
+
+    // Products not allowed their own mode follow the store: the stage is picked up.
+    await setStore({
+      settings: { ...SETTINGS, delivery: { ...delivery, perProductDeliveryModeEnabled: false } },
+    });
+    assert.equal((await pickupOf())?.status, "done");
+
+    await setStore({
+      settings: { ...SETTINGS, delivery },
+      latitude: "48.3904000",
+      longitude: "-4.4861000",
+    });
+    assert.equal((await pickupOf())?.status, "done");
+
+    // A draft delivered only is not on sale yet.
+    await louezDb.db.delete(louezDb.products);
+    await setStore({ latitude: null, longitude: null });
+    await product("ln_prod_board");
+    await product("ln_prod_draft_stage", { status: "draft", deliveryMode: "delivery_only" });
+    assert.equal((await pickupOf())?.status, "done");
+
+    // A store that delivers every booking, without coordinates: the products
+    // picked up only are collected at its address, the others cannot be booked.
+    await louezDb.db.delete(louezDb.products);
+    await setStore({
+      settings: { ...SETTINGS, delivery: { ...delivery, mode: "required" } },
+      latitude: null,
+      longitude: null,
+    });
+    await product("ln_prod_trailer", { deliveryMode: "pickup_only" });
+    assert.equal((await pickupOf())?.status, "done");
+    await product("ln_prod_tent");
+    pickup = await pickupOf();
+    assert.equal(pickup?.status, "missing");
+    assert.match(pickup?.why ?? "", /must be delivered.*needs the store's coordinates/);
+
+    // Products not allowed their own mode: the trailer is delivered as the
+    // store's own are, and the store's own reason is given.
+    await setStore({
+      settings: {
+        ...SETTINGS,
+        delivery: { ...delivery, mode: "required", perProductDeliveryModeEnabled: false },
+      },
+    });
+    pickup = await pickupOf();
+    assert.equal(pickup?.status, "missing");
+    assert.match(pickup?.why ?? "", /only way to get a rental.*no usable coordinates/);
+    assert.ok(!pickup?.tools.includes("products_update"));
   });
 
   test("hours saved before a day held several ranges read as the settings show them", async () => {

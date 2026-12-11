@@ -38,6 +38,8 @@ const storefrontStoreColumns = {
   onboardingCompleted: true,
   // A demo store (lib/demo): the banner, noindex, simulated payment.
   demoVertical: true,
+  // False: the owner hid the store from search engines (noindex, no AI crawl count).
+  allowSearchIndexing: true,
   createdAt: true,
   updatedAt: true,
 } as const;

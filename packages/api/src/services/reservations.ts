@@ -14,6 +14,7 @@ import {
   storeIntegrations,
 } from "@louez/db";
 import { getRentalPaid, hasReservationInsuranceCoverage } from "@louez/utils";
+import { fromZonedTime, toZonedTime } from "date-fns-tz";
 import {
   and,
   asc,
@@ -24,9 +25,13 @@ import {
   gt,
   gte,
   inArray,
+  isNotNull,
+  isNull,
   like,
   lt,
   lte,
+  max,
+  min,
   notExists,
   notInArray,
   or,
@@ -52,15 +57,25 @@ import {
   type listOverdueInput,
   type listUpcomingInput,
 } from "../contracts/reservations";
+import {
+  RESERVATION_YEAR_MAX,
+  RESERVATION_YEAR_MIN,
+  type ReservationArchivedFilter,
+} from "../contracts/reservation-archive";
 import type { Transport } from "../platform/actor";
 import { analyticsEventIdentity, enqueueEffects } from "../platform/effects";
 import { platformErrors } from "../platform/errors";
 import type { ApiEventStore, ApiPorts } from "../platform/ports";
 import { customerNameSearchCondition, customerSearchCondition } from "./customer-search";
+import { depositReturnFollowUp, type DepositReturnDeadline } from "./deposit-returns";
+import { readArchiveBlockers } from "./reservation-archive";
+import { preparationToken } from "./reservation-preparation";
+import { RETURNS_READ, toReservationReturn } from "./returned-stock";
 import {
   listReservationOnlineRefunds,
   listReservationPaymentDisputes,
 } from "./reservation-refunds";
+import { resolveTimezone } from "./sales-window";
 import { storeTodayBounds, TODAY_OPERATION_DATES } from "./util.reservation-period";
 
 /**
@@ -75,12 +90,17 @@ export interface ReservationReader {
   storeId: string;
   /** The store's currency, for reservations created before they kept their own. */
   currency: string;
+  /** The store's time zone (IANA), where a rental year and the list's "today" start; UTC when it has none. */
+  timezone: string | null;
   /** The member's role, cut down to the connection's scopes, allows reading customers. */
   customers: boolean;
   /** The same for payments: their rows, notes and Stripe ids. */
   payments: boolean;
-  /** The store's time zone, for the list's "today". */
-  timezone?: string | null;
+  /**
+   * The store's deposit return deadline (`depositReturnDeadlineOf`): a
+   * returned reservation's deposit is followed against it. Null: none.
+   */
+  depositReturnDeadline: DepositReturnDeadline | null;
   /**
    * The reader sees the store's test reservation: a person in the dashboard
    * only (`canSeeTestReservations`, platform/test-reservation-visibility.ts).
@@ -90,10 +110,33 @@ export interface ReservationReader {
 }
 
 /** The reader's store, without its test reservation unless the reader may see it. */
-function readerStore(reader: Pick<ReservationReader, "storeId" | "testReservations">): SQL {
+export function readerStore(reader: Pick<ReservationReader, "storeId" | "testReservations">): SQL {
   return and(
     eq(reservations.storeId, reader.storeId),
     reader.testReservations ? undefined : excludeTestReservations(),
+  ) as SQL;
+}
+
+/**
+ * The reservations a list holds by the archive: all of them, those out of it
+ * (the dashboard's daily list) or its own. The calendar and the planning
+ * always leave the archived ones out.
+ */
+function archiveScope(filter: ReservationArchivedFilter): SQL | undefined {
+  if (filter === "exclude") return isNull(reservations.archivedAt);
+  if (filter === "only") return isNotNull(reservations.archivedAt);
+  return undefined;
+}
+
+/** The first instant of a calendar year in the store's time zone. */
+const yearStart = (year: number, timezone: string) => fromZonedTime(new Date(year, 0, 1), timezone);
+
+/** Reservations whose rental starts in `year`, in the store's time zone. */
+function rentalYear(year: number, timezone: string | null): SQL {
+  const zone = resolveTimezone(timezone);
+  return and(
+    gte(reservations.startDate, yearStart(year, zone)),
+    lt(reservations.startDate, yearStart(year + 1, zone)),
   ) as SQL;
 }
 
@@ -146,6 +189,10 @@ const PAYMENT_FREE_ACTIVITY_KEYS: Readonly<Record<string, readonly string[]>> = 
   inspection_return_completed: ["inspectionId"],
   inspection_damage_detected: ["inspectionId"],
   inspection_signed: ["inspectionId"],
+  archived: ["actor", "status"],
+  restored: ["actor", "status"],
+  prepared: ["actor"],
+  preparation_cleared: ["actor", "reason"],
 };
 
 /** An activity entry's details, cut down to the keys its type shows without payments read. */
@@ -280,14 +327,15 @@ function periodBounds(period: "week" | "month", now = new Date()) {
   return { start, end };
 }
 
-/** Reservations per dashboard tab, every filter left out. */
+/** Reservations per dashboard tab, in or out of the archive as the list reads, every filter left out. */
 export async function countReservationsByTab(
   reader: Pick<ReservationReader, "storeId" | "testReservations">,
+  archived: ReservationArchivedFilter = "include",
 ): Promise<ReservationCounts> {
   const rows = await db
     .select({ status: reservations.status, count: count() })
     .from(reservations)
-    .where(readerStore(reader))
+    .where(and(readerStore(reader), archiveScope(archived)))
     .groupBy(reservations.status);
   const by = new Map(rows.map((row) => [row.status, row.count]));
   const of = (status: string) => by.get(status as (typeof rows)[number]["status"]) ?? 0;
@@ -314,12 +362,16 @@ export async function listReservations(reader: ReservationReader, input: ListRes
   const sort = input.sort ?? "startDate";
   const direction = input.sortDirection ?? "desc";
   const search = input.search?.trim();
+  const archived = input.archived ?? "include";
 
   // The filter would tell how a reservation was paid.
   if (input.paymentMethod && !reader.payments) {
     throw platformErrors.permissionDenied("payments:read");
   }
   const conditions: SQL[] = [readerStore(reader)];
+  const inArchive = archiveScope(archived);
+  if (inArchive) conditions.push(inArchive);
+  if (input.year) conditions.push(rentalYear(input.year, reader.timezone));
   if (input.paymentMethod) {
     conditions.push(
       exists(
@@ -342,9 +394,10 @@ export async function listReservations(reader: ReservationReader, input: ListRes
         ? inArray(reservations.status, [...CLOSED_STATUSES])
         : eq(reservations.status, input.status),
     );
-  } else if (!search) {
+  } else if (!search && archived !== "only") {
     // The default view is the active workflow. A search still finds closed
-    // reservations, whose status the user may not know.
+    // reservations, whose status the user may not know; the archive holds
+    // closed ones only, and shows them all.
     conditions.push(notInArray(reservations.status, [...CLOSED_STATUSES]));
   }
   if (input.period === "overdue") {
@@ -416,7 +469,7 @@ export async function listReservations(reader: ReservationReader, input: ListRes
       .from(reservations)
       .leftJoin(customers, eq(reservations.customerId, customers.id))
       .where(filters),
-    countReservationsByTab(reader),
+    countReservationsByTab(reader, archived),
   ]);
 
   const page = pageRows.slice(0, limit);
@@ -447,6 +500,8 @@ export async function listReservations(reader: ReservationReader, input: ListRes
             depositAuthorizationExpiresAt: true,
             signedAt: true,
             signatureMethod: true,
+            archivedAt: true,
+            preparedAt: true,
             // Read for what settles the rental; not part of the list item.
             currency: true,
           },
@@ -513,6 +568,48 @@ export async function listReservations(reader: ReservationReader, input: ListRes
     counts,
     currency: reader.currency,
   };
+}
+
+// --- Archive -----------------------------------------------------------------
+
+/**
+ * The years the archive holds rentals of, newest first: the year each archived
+ * reservation starts in, in the store's time zone, within the years the list's
+ * `year` takes (`RESERVATION_YEAR_MIN` to `RESERVATION_YEAR_MAX`). Its year
+ * filter offers them. The years are cut at instants (a CASE on the start
+ * date), so no time zone table of MySQL is read.
+ */
+export async function listArchivedReservationYears(
+  reader: Pick<ReservationReader, "storeId" | "testReservations" | "timezone">,
+): Promise<number[]> {
+  const zone = resolveTimezone(reader.timezone);
+  const archived = and(
+    readerStore(reader),
+    isNotNull(reservations.archivedAt),
+    gte(reservations.startDate, yearStart(RESERVATION_YEAR_MIN, zone)),
+    lt(reservations.startDate, yearStart(RESERVATION_YEAR_MAX + 1, zone)),
+  );
+  const [bounds] = await db
+    .select({ first: min(reservations.startDate), last: max(reservations.startDate) })
+    .from(reservations)
+    .where(archived);
+  if (!bounds?.first || !bounds.last) return [];
+
+  const firstYear = toZonedTime(bounds.first, zone).getFullYear();
+  const lastYear = toZonedTime(bounds.last, zone).getFullYear();
+  if (firstYear === lastYear) return [firstYear];
+  const years = Array.from({ length: lastYear - firstYear + 1 }, (_, index) => firstYear + index);
+  const yearOf = sql<number>`CASE ${sql.join(
+    years
+      .slice(1)
+      .map(
+        (year, index) =>
+          sql`WHEN ${reservations.startDate} < ${sql.param(yearStart(year, zone), reservations.startDate)} THEN ${years[index]}`,
+      ),
+    sql` `,
+  )} ELSE ${lastYear} END`;
+  const rows = await db.selectDistinct({ year: yearOf }).from(reservations).where(archived);
+  return rows.map((row) => Number(row.year)).sort((a, b) => b - a);
 }
 
 // --- Detail ------------------------------------------------------------------
@@ -587,6 +684,7 @@ export async function getReservation(
           assignedUnits: {
             columns: { id: true, productUnitId: true, identifierSnapshot: true, assignedAt: true },
           },
+          returns: RETURNS_READ,
         },
       },
       payments: {
@@ -607,6 +705,7 @@ export async function getReservation(
           stripeRefundId: true,
           stripePaymentIntentId: true,
           stripeCheckoutSessionId: true,
+          stripeAccountId: true,
           sessionSettledAt: true,
         },
       },
@@ -624,6 +723,7 @@ export async function getReservation(
         with: { user: { columns: { name: true, email: true, image: true } } },
         orderBy: [desc(reservationActivity.createdAt)],
       },
+      preparedByUser: { columns: { name: true } },
     },
   });
   if (!row) throw reservationErrors.notFound(id);
@@ -655,17 +755,46 @@ export async function getReservation(
     ? await listReservationPaymentDisputes(executor, row.id, row.payments)
     : [];
 
+  const currency = row.currency ?? reader.currency;
+  const archiveBlockers = await readArchiveBlockers(executor, {
+    id: row.id,
+    status: row.status,
+    totalAmount: row.totalAmount,
+    currency,
+    depositStatus: row.depositStatus,
+    depositAuthorizationExpiresAt: row.depositAuthorizationExpiresAt,
+  });
+
+  const { preparedByUser, detailsRevision: _detailsRevision, ...stored } = row;
+
+  // A returned rental's deposit, against the store's deadline.
+  const depositReturn =
+    reader.depositReturnDeadline && row.status === "completed" && row.returnedAt
+      ? depositReturnFollowUp({
+          rows: row.payments,
+          returnedAt: row.returnedAt,
+          deadline: reader.depositReturnDeadline,
+          currency,
+          now: new Date(),
+        })
+      : null;
+
   const reservation: Reservation = {
-    ...row,
+    ...stored,
+    archiveBlockers,
+    preparedBy: row.preparedBy ? { id: row.preparedBy, name: preparedByUser?.name ?? null } : null,
+    preparationToken: preparationToken(row),
     refunds,
     disputes,
-    rentalPaid: rentalPaidOf(row.payments, row.currency ?? reader.currency),
-    currency: row.currency ?? reader.currency,
+    depositReturn,
+    rentalPaid: rentalPaidOf(row.payments, currency),
+    currency,
     insuredProductIds: insured.map((mapping) => mapping.productId),
     items: row.items.map((item) => ({
       ...item,
       selectedAttributes: item.selectedAttributes ?? null,
       pricingBreakdown: item.pricingBreakdown ? { ...item.pricingBreakdown } : null,
+      returns: item.returns.map(toReservationReturn),
     })),
     activity: row.activity.map((entry) => ({
       ...entry,
@@ -683,7 +812,10 @@ function withoutPayments(reservation: Reservation): Reservation {
     payments: [],
     refunds: [],
     disputes: [],
+    depositReturn: null,
     stripePaymentMethodId: null,
+    // A balance due, a deposit held or a refund on its way are facts about its money.
+    archiveBlockers: reservation.archiveBlockers.filter((blocker) => blocker === "open_status"),
     activity: reservation.activity.map((entry) => ({
       ...entry,
       description: isPaymentActivity(entry.activityType) ? null : entry.description,
@@ -922,6 +1054,8 @@ export async function listCalendarPeriod(
   const rows = await db.query.reservations.findMany({
     where: and(
       readerStore(reader),
+      // The archive keeps closed reservations out of the store's planning.
+      isNull(reservations.archivedAt),
       lte(reservations.startDate, window.to),
       gte(reservations.endDate, window.from),
     ),
@@ -1024,6 +1158,8 @@ export async function getPlanningTimeline(
     .where(
       and(
         readerStore(reader),
+        // The archive keeps closed reservations out of the store's planning.
+        isNull(reservations.archivedAt),
         lte(reservations.startDate, window.to),
         gte(reservations.endDate, window.from),
       ),
@@ -1116,6 +1252,7 @@ const agendaColumns = {
   startDate: reservations.startDate,
   endDate: reservations.endDate,
   totalAmount: reservations.totalAmount,
+  preparedAt: reservations.preparedAt,
   customerId: customers.id,
   firstName: customers.firstName,
   lastName: customers.lastName,
@@ -1129,6 +1266,7 @@ interface AgendaRow {
   startDate: Date;
   endDate: Date;
   totalAmount: string;
+  preparedAt: Date | null;
   customerId: string | null;
   firstName: string | null;
   lastName: string | null;

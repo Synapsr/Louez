@@ -24,10 +24,6 @@ import {
   MoreHorizontal,
 } from "lucide-react";
 import { toastManager } from "@louez/ui";
-import {
-  getRentalRemaining,
-  getReservationRentalAmount,
-} from "@/lib/reservations/util.rental-amount";
 import { formatDistanceToNow } from "date-fns";
 
 import { Alert, AlertDescription, Button, Spinner } from "@louez/ui";
@@ -72,7 +68,11 @@ import {
   currencyMinorDigits,
   depositHoldRowKind,
   getCurrencySymbol,
+  getSettledPaymentAmount,
+  isPaymentReceipt,
   normalizeCurrency,
+  getRentalRemaining,
+  getReservationRentalAmount,
 } from "@louez/utils";
 import {
   currencyMinorOf,
@@ -89,8 +89,6 @@ import { invalidateReservationAll } from "@/lib/orpc/invalidation";
 import { paymentRefusalKey } from "@/lib/reservations/util.payment-refusal";
 import { typedAmount } from "@/lib/reservations/util.typed-amount";
 import {
-  getDamageFees,
-  getDepositStillToReturn,
   getDepositTotals,
   getRentalPaid,
   isClosedWithoutRental,
@@ -104,9 +102,9 @@ import {
   captureReservationActionFailed,
   captureReservationActionStarted,
 } from "@/lib/product-analytics/reservation-analytics-client";
-import type { StripeDashboardKind } from "@louez/api/adapters/stripe-connect";
 
 import { DepositAttemptDialog } from "./deposit-attempt-dialog";
+import { DepositAuthorizationLinkDialog } from "./deposit-authorization-link-dialog";
 import { ManualPaymentRefundDialog } from "./manual-payment-refund-dialog";
 import { PaymentStatusBadge } from "./payment-status-badge";
 import { PendingStripeRefundsWatcher } from "./pending-stripe-refunds-watcher";
@@ -125,13 +123,17 @@ import {
   isManualPaymentMethod,
   isManualPaymentRefundEligible,
 } from "./util.payment-refunds";
+import { depositAuthorizationRequestOf } from "./util.deposit-authorization-request";
 import { onlineRentalTile, paymentHistoryRows } from "./util.payment-history";
 import {
   type ReservationPayment,
   type StripePaymentDispute,
   type StripeRefundOperation,
+  type StripeAccountsAccess,
   cardBrandLabel,
+  isLegacyStripePayment,
   opensInStripe,
+  stripePaymentAccountOf,
   paymentTypeKey,
   stripeRefundAvailability,
   stripeRefundFailureOf,
@@ -150,6 +152,7 @@ const HOLD_REQUEST_ERRORS = new Set([
   "errors.stripe.noSavedCard",
   "errors.stripe.noDepositRequired",
   "errors.depositAttempt.needsStripe",
+  "errors.reservationArchived",
 ]);
 
 interface PaymentMethodInfo {
@@ -183,13 +186,12 @@ interface UnifiedPaymentSectionProps {
   refunds: readonly StripeRefundOperation[];
   /** The disputes on its online payments (`reservation.disputes`): an open one stops a refund. */
   disputes: readonly StripePaymentDispute[];
-  /** What the member may do with a payment taken online, and the store's Stripe dashboard. */
-  stripeAccess: {
+  /** What the member may do with a payment taken online, and the store's Stripe accounts. */
+  stripeAccess: StripeAccountsAccess & {
     /** Refund it: the right a refund given by hand needs (`write`). */
     canRefund: boolean;
-    /** Open the store's Stripe dashboard (`manage_settings`). */
+    /** Open the store's Stripe dashboard, and move it to its own account (`manage_settings`). */
     canOpenStripe: boolean;
-    dashboardKind: StripeDashboardKind | null;
   };
   status: string;
   currency?: string;
@@ -298,6 +300,7 @@ export function UnifiedPaymentSection({
   const tCommon = useTranslations("common");
   const tCustomers = useTranslations("dashboard.customers");
   const tErrors = useTranslations("errors");
+  const tMigration = useTranslations("dashboard.stripeAccountMigration");
   const timezone = useStoreTimezone();
   const currencySymbol = getCurrencySymbol(currency);
   // Every amount the section and its dialogs show, as the items card writes them.
@@ -353,6 +356,8 @@ export function UnifiedPaymentSection({
   const [captureModalOpen, setCaptureModalOpen] = useState(false);
   const [releaseDialogOpen, setReleaseDialogOpen] = useState(false);
   const [attemptDialogOpen, setAttemptDialogOpen] = useState(false);
+  // The link a refused hold made for the customer, shown when no email took it to them.
+  const [authorizationUrl, setAuthorizationUrl] = useState<string | null>(null);
   const [requestPaymentModalOpen, setRequestPaymentModalOpen] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethodInfo | null>(null);
 
@@ -388,12 +393,20 @@ export function UnifiedPaymentSection({
 
   const rentalPaid = getRentalPaid(payments, currency);
 
-  // The deposit by the shared refund rule, as the cancellation preview reads it.
-  const { collected: depositCollected, returned: depositReturned } = getDepositTotals(payments);
+  // The deposit received by hand, by the shared refund rule, as the cancellation preview reads it.
+  const { collected: depositCollected } = getDepositTotals(payments);
+  // The deposit still held, received by hand or captured from a card hold (`depositBalance`):
+  // what a return takes at most, and what the return dialog counts.
+  const depositHeld = depositBalance(payments, currency);
+  // What was given back of it, by hand or through Stripe.
+  const depositReturned = depositHeld.returned / 100;
+  // Money taken for the deposit, by hand or by capturing a card hold: what can be given back.
+  const depositTaken = depositHeld.collected > 0;
 
-  const damagesPaid = getDamageFees(payments);
+  // In the reservation's currency, as the deposit is counted: a damage in another counts for nothing.
+  const damagesPaid = getSettledPaymentAmount(payments, "damage", currency);
   // What "Restituer la caution" suggests: the deposit held, less the damages declared.
-  const depositToReturn = getDepositStillToReturn(payments);
+  const depositToReturn = Math.max(0, depositHeld.returnable / 100 - damagesPaid);
 
   const rentalRemaining = getRentalRemaining({ totalAmount }, rentalPaid, currency);
   const depositRemaining = Math.max(0, deposit - depositCollected);
@@ -404,7 +417,7 @@ export function UnifiedPaymentSection({
   const isDepositFullyCollected = depositRemaining === 0;
   // Given back, damages kept: nothing is left to return.
   const isDepositFullyReturned =
-    depositCollected > 0 && depositToReturn <= 0 && (depositReturned > 0 || damagesPaid > 0);
+    depositTaken && depositToReturn <= 0 && (depositReturned > 0 || damagesPaid > 0);
 
   // Money is collected on a confirmed, ongoing or completed reservation only: a
   // request or a quote owes nothing yet, a cancelled or refused one gives back
@@ -431,6 +444,8 @@ export function UnifiedPaymentSection({
       p.method === "stripe" &&
       p.type === "rental" &&
       p.status === "pending" &&
+      // Money on its way in: a refund still pending at Stripe is no checkout.
+      isPaymentReceipt(p) &&
       new Date(p.createdAt).getTime() + CHECKOUT_SESSION_TTL_MS > Date.now(),
   );
 
@@ -603,7 +618,7 @@ export function UnifiedPaymentSection({
 
   const handleReturnDeposit = async () => {
     const amount = typedAmount(parseAmountInput(paymentAmount)) ?? "";
-    const verdict = depositReturnAmount(amount, currency, depositBalance(payments).returnable);
+    const verdict = depositReturnAmount(amount, currency, depositHeld.returnable);
     if (!verdict.ok) {
       toastManager.add({ title: amountRefusal(verdict.refusal), type: "error" });
       return;
@@ -753,6 +768,17 @@ export function UnifiedPaymentSection({
       // A refusal changes what the page shows: the deposit failed, the customer
       // authorized it meanwhile, or Stripe has not confirmed the request yet.
       await invalidateReservationAll(queryClient, reservationId);
+      // The card could not be held on the account it was saved on: the customer was
+      // asked to authorize the deposit again, by email, or by the link the store sends.
+      const request = depositAuthorizationRequestOf(error);
+      if (request?.fallbackLinkSent) {
+        toastManager.add({ title: t("deposit.authorizationLink.emailed"), type: "info" });
+        return;
+      }
+      if (request) {
+        setAuthorizationUrl(request.authorizationUrl);
+        return;
+      }
       toastManager.add({
         title:
           error instanceof Error && HOLD_REQUEST_ERRORS.has(error.message)
@@ -1190,10 +1216,10 @@ export function UnifiedPaymentSection({
               )}
 
               {/* What left the deposit, and what is still to give back once due */}
-              {((depositCollected > 0 && (depositReturned > 0 || damagesPaid > 0)) ||
+              {((depositTaken && (depositReturned > 0 || damagesPaid > 0)) ||
                 (depositDue && depositToReturn > 0)) && (
                 <div className="space-y-s corner-l bg-muted p-l text-body-m">
-                  {depositCollected > 0 && damagesPaid > 0 && (
+                  {depositTaken && damagesPaid > 0 && (
                     <div className="flex justify-between gap-l">
                       <span className="text-muted-foreground">{t("payment.damagesDeducted")}</span>
                       <span className="tabular-nums">-{money(damagesPaid)}</span>
@@ -1469,6 +1495,7 @@ export function UnifiedPaymentSection({
                     const reading = readRow(payment);
                     const refundState = reading.kind === "refund" ? reading.state : null;
                     const refundFailure = stripeRefundFailureOf(payment, refunds);
+                    const stripeAccount = stripePaymentAccountOf(payment, stripeAccess);
                     const stripeRefund =
                       payment.method === "stripe"
                         ? stripeRefundAvailability(payment, {
@@ -1478,7 +1505,11 @@ export function UnifiedPaymentSection({
                             canRefund: stripeAccess.canRefund,
                           })
                         : null;
-                    const opensRowInStripe = payment.method === "stripe" && opensInStripe(payment);
+                    const opensRowInStripe =
+                      payment.method === "stripe" &&
+                      opensInStripe(payment) &&
+                      !stripeAccount.shared &&
+                      stripeAccount.dashboardKind !== "none";
                     const hasStripeActions =
                       stripeRefund !== null && (stripeRefund.state !== "hidden" || opensRowInStripe);
                     return (
@@ -1548,6 +1579,12 @@ export function UnifiedPaymentSection({
                                   {t("payment.statusCancelled")}
                                 </Badge>
                               )}
+                              {/* Taken on the account the store left for its own: refunded from it. */}
+                              {stripeAccount.legacy && (
+                                <Badge variant="tertiary" size="xs">
+                                  {tMigration("legacy.badge")}
+                                </Badge>
+                              )}
                             </div>
                             <p className="truncate text-body-xs text-muted-foreground">
                               {payment.paidAt
@@ -1608,7 +1645,8 @@ export function UnifiedPaymentSection({
                             refund={stripeRefund}
                             opensInStripe={opensRowInStripe}
                             canOpenStripe={stripeAccess.canOpenStripe}
-                            dashboardKind={stripeAccess.dashboardKind}
+                            dashboardKind={stripeAccount.dashboardKind}
+                            legacyAccount={stripeAccount.legacy}
                             readOnly={readOnly}
                             onRefund={() => setOnlinePaymentToRefund(payment.id)}
                           />
@@ -1861,12 +1899,12 @@ export function UnifiedPaymentSection({
               <div className="p-l corner-m bg-muted space-y-m text-body-m">
                 <div className="flex justify-between">
                   <span>{t("payment.depositCollected")}</span>
-                  <span className="font-medium">{money(depositCollected)}</span>
+                  <span className="font-medium">{money(depositHeld.collected / 100)}</span>
                 </div>
-                {depositReturned > 0 && (
+                {depositHeld.returned > 0 && (
                   <div className="flex justify-between text-muted-foreground">
                     <span>{t("payment.alreadyReturned")}</span>
-                    <span>-{money(depositReturned)}</span>
+                    <span>-{money(depositHeld.returned / 100)}</span>
                   </div>
                 )}
                 {damagesPaid > 0 && (
@@ -2075,6 +2113,16 @@ export function UnifiedPaymentSection({
           reservationId={reservationId}
           reservationStatus={status}
           customerName={`${customer.firstName} ${customer.lastName}`.trim()}
+          // The move to the store's own account answers a refund on its active account
+          // only: one taken on an account it left already is refunded from that one.
+          canMoveStripeAccount={
+            stripeAccess.canOpenStripe &&
+            !isLegacyStripePayment(
+              payments.find((payment) => payment.id === onlinePaymentToRefund)?.stripeAccountId ??
+                null,
+              stripeAccess.activeStripeAccountId,
+            )
+          }
           onClose={() => setOnlinePaymentToRefund(null)}
         />
       )}
@@ -2256,6 +2304,11 @@ export function UnifiedPaymentSection({
         depositStatus={depositStatusVal}
         currency={currency}
         stripeConfigured={stripeConfigured}
+      />
+
+      <DepositAuthorizationLinkDialog
+        authorizationUrl={authorizationUrl}
+        onClose={() => setAuthorizationUrl(null)}
       />
     </TooltipProvider>
   );

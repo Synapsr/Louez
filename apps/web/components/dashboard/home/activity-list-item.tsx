@@ -7,13 +7,14 @@ import { useTranslations } from "next-intl";
 
 import { Badge } from "@louez/ui";
 import { ClockSolidIcon, ProductSolidIcon } from "@louez/ui/icons";
-import { cn, formatCurrency } from "@louez/utils";
+import { cn } from "@louez/utils";
 
 import {
   DASHBOARD_ACCENT_SURFACE,
   type DashboardAccent,
 } from "@/components/dashboard/shared/dashboard-accent";
 import { DashboardListRow } from "@/components/dashboard/shared/dashboard-list-row";
+import { useFormatMoney } from "@/hooks/use-format-money";
 import {
   getReservationDetailHref,
   type ReservationAnalyticsSource,
@@ -32,6 +33,8 @@ interface ActivityListItemProps {
   badge?: ReactNode;
   /** Replaces the period / products line. */
   subtitle?: ReactNode;
+  /** Say whether the reservation is prepared for pickup. */
+  showPreparation?: boolean;
   source: ReservationAnalyticsSource;
   onSelect?: () => void;
 }
@@ -43,10 +46,12 @@ export const ActivityListItem = ({
   showAmount = false,
   badge,
   subtitle,
+  showPreparation = false,
   source,
   onSelect,
 }: ActivityListItemProps) => {
   const t = useTranslations("dashboard.home");
+  const formatMoney = useFormatMoney();
   const { names, remainingCount } = summarizeProducts(reservation);
 
   return (
@@ -80,6 +85,15 @@ export const ActivityListItem = ({
             </Badge>
           )}
           {badge}
+          {showPreparation && (
+            <Badge
+              variant={reservation.preparedAt ? "success" : "outline"}
+              size="sm"
+              className="shrink-0"
+            >
+              {reservation.preparedAt ? t("activity.prepared") : t("activity.notPrepared")}
+            </Badge>
+          )}
         </>
       }
       subtitle={
@@ -103,7 +117,13 @@ export const ActivityListItem = ({
           </>
         ))
       }
-      meta={showAmount ? formatCurrency(parseFloat(reservation.totalAmount)) : undefined}
+      meta={
+        showAmount
+          ? formatMoney(parseFloat(reservation.totalAmount), {
+              currency: reservation.currency ?? undefined,
+            })
+          : undefined
+      }
     />
   );
 };

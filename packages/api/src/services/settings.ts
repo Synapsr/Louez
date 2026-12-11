@@ -12,6 +12,7 @@ import {
   type BusinessHours,
   type DaySchedule,
   type DeliverySettings,
+  type SeasonalBusinessHours,
   type StoreSettings,
   type TaxSettings,
 } from "@louez/types";
@@ -26,7 +27,7 @@ import {
   normalizeDaySchedule,
   WEEK_DAYS,
 } from "@louez/utils";
-import { defaultBusinessHours } from "@louez/validations";
+import { DEFAULT_CANCELLATION_POLICY, defaultBusinessHours } from "@louez/validations";
 import { and, asc, count, desc, eq } from "drizzle-orm";
 import { nanoid } from "nanoid";
 
@@ -45,6 +46,7 @@ import {
 } from "../contracts/settings";
 import { platformErrors } from "../platform/errors";
 import type { ApiEvent, ApiEventStore, SettingsSection } from "../platform/ports";
+import { depositReturnDeadlineDays } from "./deposit-returns";
 import { toAppearanceView } from "./online-store";
 import type { ConfirmStep } from "./products";
 import { agentTextToStoredHtml } from "./rich-text";
@@ -127,6 +129,7 @@ const storeColumns = {
   logoUrl: stores.logoUrl,
   darkLogoUrl: stores.darkLogoUrl,
   faviconUrl: stores.faviconUrl,
+  allowSearchIndexing: stores.allowSearchIndexing,
   updatedAt: stores.updatedAt,
 };
 
@@ -205,8 +208,48 @@ export const toReservationRulesView = (settings: StoreSettings) => ({
   automaticExtensions: settings.automaticExtensions ?? true,
   maxExtensionDays: settings.maxExtensionDays ?? null,
   contractSignatureMode: settings.contractSignatureMode ?? DEFAULT_CONTRACT_SIGNATURE_MODE,
+  reservationPreparationEnabled: settings.reservationPreparationEnabled ?? false,
+  cancellationPolicy: settings.cancellationPolicy
+    ? {
+        enabled: settings.cancellationPolicy.enabled,
+        freeCancellationHours: settings.cancellationPolicy.freeCancellationHours ?? null,
+        tiers: settings.cancellationPolicy.tiers ?? [],
+        customNote: settings.cancellationPolicy.customNote ?? null,
+      }
+    : DEFAULT_CANCELLATION_POLICY,
+  durationRounding: settings.durationRounding ?? "exact",
+  depositReturnDeadlineDays: depositReturnDeadlineDays(settings),
 });
 type ReservationRules = ReturnType<typeof toReservationRulesView>;
+
+const normalizeWeeklySchedule = (
+  raw: Partial<BusinessHours["schedule"]> | undefined,
+): BusinessHours["schedule"] => {
+  const schedule = {} as BusinessHours["schedule"];
+  for (let day = 0; day < 7; day += 1) {
+    const key = day as keyof BusinessHours["schedule"];
+    const value = raw?.[key] ?? defaultBusinessHours.schedule[key];
+    schedule[key] = normalizeDaySchedule(value as unknown as Record<string, unknown>);
+  }
+  return schedule;
+};
+
+const toNamedSchedule = (
+  schedule: BusinessHours["schedule"],
+): Record<(typeof WEEK_DAYS)[number], DaySchedule> =>
+  Object.fromEntries(
+    WEEK_DAYS.map((name, day) => [name, schedule[day as keyof BusinessHours["schedule"]]]),
+  ) as Record<(typeof WEEK_DAYS)[number], DaySchedule>;
+
+const fromNamedSchedule = (
+  named: Record<(typeof WEEK_DAYS)[number], DaySchedule>,
+): BusinessHours["schedule"] => {
+  const schedule = {} as BusinessHours["schedule"];
+  WEEK_DAYS.forEach((name, day) => {
+    schedule[day as keyof BusinessHours["schedule"]] = named[name];
+  });
+  return schedule;
+};
 
 /**
  * The stored hours with every day in the current format. A store that never
@@ -214,24 +257,37 @@ type ReservationRules = ReturnType<typeof toReservationRulesView>;
  */
 export function storedBusinessHours(settings: StoreSettings): BusinessHours {
   const stored = settings.businessHours;
-  if (!stored) return { ...defaultBusinessHours, enabled: false } as BusinessHours;
-  const schedule = {} as BusinessHours["schedule"];
-  for (let day = 0; day < 7; day += 1) {
-    const key = day as keyof BusinessHours["schedule"];
-    const value = stored.schedule?.[key] ?? defaultBusinessHours.schedule[key];
-    schedule[key] = normalizeDaySchedule(value as unknown as Record<string, unknown>);
+  if (!stored) {
+    return { ...defaultBusinessHours, enabled: false, seasonalSchedules: [] } as BusinessHours;
   }
-  return { enabled: stored.enabled, schedule, closurePeriods: stored.closurePeriods ?? [] };
+  const schedule = normalizeWeeklySchedule(stored.schedule);
+  const seasonalSchedules: SeasonalBusinessHours[] = (stored.seasonalSchedules ?? []).map(
+    (season) => ({
+      ...season,
+      schedule: normalizeWeeklySchedule(season.schedule),
+    }),
+  );
+  return {
+    enabled: stored.enabled,
+    schedule,
+    closurePeriods: stored.closurePeriods ?? [],
+    seasonalSchedules,
+  };
 }
 
 export const toBusinessHoursView = (settings: StoreSettings) => {
   const hours = storedBusinessHours(settings);
   return {
     enabled: hours.enabled,
-    schedule: Object.fromEntries(
-      WEEK_DAYS.map((name, day) => [name, hours.schedule[day as keyof BusinessHours["schedule"]]]),
-    ) as Record<(typeof WEEK_DAYS)[number], DaySchedule>,
+    schedule: toNamedSchedule(hours.schedule),
     closurePeriods: hours.closurePeriods,
+    seasonalSchedules: (hours.seasonalSchedules ?? []).map((season) => ({
+      id: season.id,
+      name: season.name,
+      startDate: season.startDate,
+      endDate: season.endDate,
+      schedule: toNamedSchedule(season.schedule),
+    })),
   };
 };
 
@@ -244,6 +300,7 @@ export const toDeliveryView = (settings: StoreSettings) => {
     enabled: delivery.enabled,
     mode: delivery.mode ?? "optional",
     multiLocationEnabled: delivery.multiLocationEnabled ?? false,
+    perProductDeliveryModeEnabled: delivery.perProductDeliveryModeEnabled ?? false,
     pricePerKm: toDecimal(delivery.pricePerKm),
     minimumFee: toDecimal(delivery.minimumFee),
     maximumDistanceKm: delivery.maximumDistance,
@@ -328,6 +385,7 @@ export async function getSettings(storeId: string, options: { includeLegalTexts?
       slug: row.slug,
       tagline: row.tagline,
       locale: settings.locale ?? null,
+      allowSearchIndexing: row.allowSearchIndexing,
       appearance: toAppearanceView(row),
     },
     payments: { stripeChargesEnabled: row.stripeChargesEnabled === true },
@@ -550,9 +608,10 @@ export async function updateLegal(actor: SettingsActor, input: UpdateLegalInput)
 const CHECKOUT_RULES = ["reservationMode", "onlinePaymentDepositPercentage"] as const;
 
 /**
- * Booking mode, durations, notice, buffers and extensions. Payment mode needs
- * Stripe: the dashboard refuses the switch without it, and so does the API.
- * A change of mode or of the share paid online is confirmed with a preview.
+ * Booking mode, durations, notice, buffers, extensions and the deposit
+ * return deadline. Payment mode needs Stripe: the dashboard refuses the
+ * switch without it, and so does the API. A change of mode or of the share
+ * paid online is confirmed with a preview.
  */
 export async function updateReservationRules(
   actor: SettingsActor,
@@ -599,13 +658,20 @@ export async function updateReservationRules(
           await updateSettingsColumn(tx, actor.storeId, { ...settings, ...next });
           // What a unit holds changes with these: the inbox dates the unit
           // conflicts they make from now.
-          if (
+          const rulesChanged =
             next.turnoverBufferMinutes !== current.turnoverBufferMinutes ||
-            next.pendingBlocksAvailability !== current.pendingBlocksAvailability
-          ) {
+            next.pendingBlocksAvailability !== current.pendingBlocksAvailability;
+          // The deposits a new deadline makes overdue count from now in the inbox.
+          const deadlineChanged =
+            next.depositReturnDeadlineDays !== current.depositReturnDeadlineDays;
+          if (rulesChanged || deadlineChanged) {
+            const now = new Date();
             await tx
               .update(stores)
-              .set({ availabilityRulesChangedAt: new Date() })
+              .set({
+                ...(rulesChanged ? { availabilityRulesChangedAt: now } : {}),
+                ...(deadlineChanged ? { depositReturnDeadlineChangedAt: now } : {}),
+              })
               .where(eq(stores.id, actor.storeId));
           }
           return next;
@@ -628,6 +694,7 @@ export async function updateBusinessHours(actor: SettingsActor, input: UpdateBus
       enabled: input.enabled ?? hours.enabled,
       schedule: { ...hours.schedule },
       closurePeriods: hours.closurePeriods,
+      seasonalSchedules: hours.seasonalSchedules ?? [],
     };
     WEEK_DAYS.forEach((name, day) => {
       const value = input.schedule?.[name];
@@ -637,6 +704,15 @@ export async function updateBusinessHours(actor: SettingsActor, input: UpdateBus
       next.closurePeriods = input.closurePeriods.map((period) => ({
         ...period,
         id: period.id ?? nanoid(),
+      }));
+    }
+    if (input.seasonalSchedules !== undefined) {
+      next.seasonalSchedules = input.seasonalSchedules.map((season) => ({
+        id: season.id ?? nanoid(),
+        name: season.name,
+        startDate: season.startDate,
+        endDate: season.endDate,
+        schedule: fromNamedSchedule(season.schedule),
       }));
     }
     return {
@@ -656,6 +732,7 @@ const DELIVERY_KEYS = [
   "enabled",
   "mode",
   "multiLocationEnabled",
+  "perProductDeliveryModeEnabled",
   "pricePerKm",
   "minimumFee",
   "maximumDistance",
@@ -683,11 +760,14 @@ export async function updateDelivery(
       ...stored,
       mode: stored.mode ?? "optional",
       multiLocationEnabled: stored.multiLocationEnabled ?? false,
+      perProductDeliveryModeEnabled: stored.perProductDeliveryModeEnabled ?? false,
       minimumOrderAmountForDelivery: stored.minimumOrderAmountForDelivery ?? null,
     };
     const next: DeliverySettings = {
       enabled: input.enabled ?? current.enabled,
       multiLocationEnabled: input.multiLocationEnabled ?? current.multiLocationEnabled,
+      perProductDeliveryModeEnabled:
+        input.perProductDeliveryModeEnabled ?? current.perProductDeliveryModeEnabled,
       mode: input.mode ?? current.mode,
       pricePerKm: input.pricePerKm !== undefined ? Number(input.pricePerKm) : current.pricePerKm,
       minimumFee: input.minimumFee !== undefined ? Number(input.minimumFee) : current.minimumFee,

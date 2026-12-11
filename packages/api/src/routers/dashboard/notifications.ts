@@ -12,10 +12,17 @@ import {
 } from "@louez/validations";
 import { z } from "zod";
 
+import { CUSTOMER_NOTIFICATION_EVENT_TYPES } from "@louez/types";
+
+import { resourceLinksSchema } from "../../contracts/links";
+import { settingsLinks } from "../../platform/links";
+import type { ProcedureScope } from "../../platform/permissions";
+import { storeProcedure } from "../../platform/procedures";
 import { dashboardProcedure, requirePermission } from "../../procedures";
 import {
   ApiServiceError,
   getCustomerNotificationTemplate,
+  listCustomerNotificationPreferences,
   updateAdminNotificationReminderSettings,
   updateCustomerNotificationPreference,
   updateCustomerNotificationTemplate,
@@ -99,18 +106,82 @@ const updateSinglePreference = requirePermission("manage_settings")
     }
   });
 
-const updateCustomerPreference = requirePermission("manage_settings")
+const READ: ProcedureScope = { domain: "settings", level: "read" };
+/** The dashboard lets only members who manage settings change them. */
+const WRITE: ProcedureScope = { domain: "settings", level: "write", role: "manage_settings" };
+
+const customerNotificationsOutput = z.object({
+  events: z.array(
+    z.object({
+      event: z.enum(CUSTOMER_NOTIFICATION_EVENT_TYPES),
+      enabled: z.boolean().describe("Whether the store sends this message at all."),
+      email: z.boolean().describe("Sent by e-mail, when enabled."),
+      sms: z.boolean().describe("Sent by SMS too, when enabled."),
+      smsOffered: z
+        .boolean()
+        .describe("Whether SMS exists for this message: false for one sent by e-mail only."),
+    }),
+  ),
+  links: resourceLinksSchema,
+});
+
+const EVENTS_SAID =
+  "customer_request_received, customer_request_accepted, customer_request_rejected, customer_reservation_confirmed, customer_reservation_cancelled, customer_reminder_pickup, customer_reminder_return, customer_payment_requested, customer_deposit_authorization_requested, customer_quote_sent, customer_quote_accepted, and customer_partial_return (the receipt of a partial return, by e-mail only)";
+
+const getCustomerPreferences = storeProcedure
+  .meta({
+    capability: "settings.getCustomerNotificationPreferences",
+    scope: READ,
+    mcp: {
+      name: "settings_get_customer_notifications",
+      title: "Get Customer Notifications",
+      description: `The messages the store's customers get, each with whether it is sent, by e-mail and by SMS, and whether SMS is offered for it: ${EVENTS_SAID}. Its \`links\` hold the dashboard page of these settings, the URL to give the user.`,
+      bundle: "settings",
+      annotations: { idempotentHint: true },
+    },
+  })
+  .route({
+    method: "GET",
+    path: "/settings/customer-notifications",
+    description: `Lists the messages the store's customers get (\`events\`), each with whether it is sent (\`enabled\`), by e-mail and by SMS, and whether SMS is offered for it (\`smsOffered\`): ${EVENTS_SAID}. \`links.dashboard\` is the page of these settings in the Louez dashboard.`,
+  })
+  .input(z.object({}))
+  .output(customerNotificationsOutput)
+  .handler(async ({ context }) => ({
+    events: await listCustomerNotificationPreferences(context.actor.storeId),
+    links: settingsLinks(context.ports.urls, context.store, "notifications"),
+  }));
+
+const updateCustomerPreference = storeProcedure
+  .meta({
+    capability: "settings.updateCustomerNotificationPreference",
+    scope: WRITE,
+    mcp: {
+      name: "settings_update_customer_notification",
+      title: "Update Customer Notification",
+      description: `Turn one message the store's customers get on or off, on one channel (email or sms): eventType is one of ${EVENTS_SAID}. Turning a channel on also turns the message on. SMS cannot be turned on for a message sent by e-mail only. Returns every message's setting and the \`links\` of these settings, the URL to give the user.`,
+      bundle: "settings",
+      effect: "overwrite",
+      annotations: { idempotentHint: true },
+    },
+  })
+  .route({
+    method: "PATCH",
+    path: "/settings/customer-notifications/{eventType}",
+    description: `Turns one message the store's customers get on or off, on one \`channel\` (\`email\` or \`sms\`), with \`enabled\`. \`eventType\` is one of ${EVENTS_SAID}. Turning a channel on also turns the message on. Turning SMS on for a message sent by e-mail only is refused with 400. Returns every message's setting, as \`GET /settings/customer-notifications\` does, and \`links.dashboard\`.`,
+  })
   .input(updateCustomerPreferenceInputSchema)
-  .output(successOutputSchema)
+  .output(customerNotificationsOutput)
   .handler(async ({ context, input }) => {
     try {
-      return await updateCustomerNotificationPreference({
-        storeId: context.store.id,
-        input,
-      });
+      await updateCustomerNotificationPreference({ storeId: context.actor.storeId, input });
     } catch (error) {
       throw toORPCError(error);
     }
+    return {
+      events: await listCustomerNotificationPreferences(context.actor.storeId),
+      links: settingsLinks(context.ports.urls, context.store, "notifications"),
+    };
   });
 
 const getCustomerTemplate = dashboardProcedure
@@ -174,6 +245,7 @@ export const dashboardNotificationsRouter = {
   unsubscribe,
   list,
   updateSinglePreference,
+  getCustomerPreferences,
   updateCustomerPreference,
   getCustomerTemplate,
   updateCustomerTemplate,

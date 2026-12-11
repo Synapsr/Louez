@@ -1,0 +1,1 @@
+ALTER TABLE `stores` ADD `deposit_return_deadline_changed_at` timestamp;

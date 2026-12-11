@@ -14,7 +14,7 @@ import { StorefrontPageRefresh } from "@/components/storefront/ui/storefront-pag
 import { requireCustomerSession } from "@/lib/customer-auth/require-customer-session";
 import { getRequestFormatLocale } from "@/lib/i18n/format-locale.server";
 import { reservationCurrency } from "@/lib/reservations/payment-billing-facts";
-import { getRentalBalance } from "@/lib/reservations/util.rental-amount";
+import { getRentalBalance } from "@louez/utils";
 import { getReservationActions } from "@/lib/reservations/util.reservation-actions";
 import { generateStoreMetadata } from "@/lib/seo";
 import { getStoreBySlug } from "@/lib/storefront/get-store-by-slug";

@@ -33,14 +33,17 @@ import { resolveTulipIntegrationForStore } from "@/lib/integrations/tulip/state"
 import { getEffectiveReservationMode } from "@/lib/reservation-mode";
 import { generateStoreMetadata } from "@/lib/seo";
 import { getStoreBySlug, type StorefrontStore } from "@/lib/storefront/get-store-by-slug";
+import { getStorePlaceSummary } from "@/lib/storefront/home.queries";
 import { getStorefrontTestMode } from "@/lib/test-reservations/storefront-test-mode";
 import { PARTNER_COOKIE, readPartnerCookie } from "@/lib/partners/partner-cookie";
+import { resolveStoreHomeSections } from "@/lib/utils/util.store-home-sections";
 import { getMinRentalMinutes } from "@louez/utils";
 
 import { getCustomerSession } from "../account/actions";
 import { CheckoutForm } from "./checkout-form";
 import type { CheckoutLinkPartner, CheckoutLocationOption } from "./checkout.types";
 import { toCheckoutInitialCustomer } from "./util.checkout-customer";
+import { resolveCheckoutGoogleRating } from "./util.checkout-reassurance";
 
 interface CheckoutPageProps {
   params: Promise<{ slug: string }>;
@@ -202,6 +205,7 @@ const CheckoutPage = async ({ params }: CheckoutPageProps) => {
     notFound();
   }
 
+  const sections = resolveStoreHomeSections(store.theme);
   const [
     tulip,
     locations,
@@ -211,6 +215,7 @@ const CheckoutPage = async ({ params }: CheckoutPageProps) => {
     testMode,
     activePartners,
     linkPartner,
+    place,
   ] = await Promise.all([
     resolveTulipIntegrationForStore(store.id),
     getCheckoutLocations(store),
@@ -220,7 +225,15 @@ const CheckoutPage = async ({ params }: CheckoutPageProps) => {
     getStorefrontTestMode(store.id),
     hasActivePartners(store.id),
     getLinkPartner(store),
+    sections.reviews
+      ? getStorePlaceSummary(store.reviewBoosterSettings ?? null)
+      : Promise.resolve(null),
   ]);
+  const googleRating = resolveCheckoutGoogleRating({
+    reviewsEnabled: sections.reviews,
+    rating: place?.rating ?? null,
+    reviewCount: place?.reviewCount ?? null,
+  });
   // A test checkout books for the owner (lib/test-reservations): no customer's
   // values on file prefill it.
   const session = testMode ? null : signedInSession;
@@ -247,6 +260,8 @@ const CheckoutPage = async ({ params }: CheckoutPageProps) => {
           // Decision 12: Tulip needs the customer identity, so the address stays required.
           requireCustomerAddress
           taxSettings={store.settings?.tax}
+          cancellationPolicy={store.settings?.cancellationPolicy}
+          googleRating={googleRating}
           depositPercentage={store.settings?.onlinePaymentDepositPercentage ?? 100}
           deliverySettings={store.settings?.delivery}
           storeAddress={store.address}

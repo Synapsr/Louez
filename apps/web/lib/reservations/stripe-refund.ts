@@ -1,4 +1,6 @@
-import { type SQL, and, asc, eq, inArray, or, sql } from "drizzle-orm";
+import { createHash } from "node:crypto";
+
+import { type SQL, and, asc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { nanoid } from "nanoid";
 
 import {
@@ -9,12 +11,14 @@ import {
 } from "@louez/api/platform/effects";
 import {
   type Database,
+  type DatabaseOnConnection,
   type Transaction,
   apiEffects,
   db,
   isDuplicateKeyError,
   isPaymentReceiptSql,
   isStripeRefundPaymentSql,
+  refundRowCountsSql,
   isTestReservation,
   paymentDisputes,
   paymentRefundOperations,
@@ -219,7 +223,9 @@ export type RefundRefusalReason =
   /** The charge is recorded on payment rows of several reservations: refused, never guessed. */
   | { readonly code: "PAYMENT_CHARGE_SHARED"; readonly message: string }
   | { readonly code: "NO_STRIPE_ACCOUNT" }
-  | { readonly code: "REFUND_APPROVAL_USED" };
+  | { readonly code: "REFUND_APPROVAL_USED" }
+  /** The reservation is archived: restored first, it can be refunded again. */
+  | { readonly code: "RESERVATION_ARCHIVED" };
 
 /** A refused refund request: nothing was written. */
 export type RefundRefusal = { readonly ok: false } & RefundRefusalReason;
@@ -246,6 +252,7 @@ type PaymentFacts = {
   readonly grossMinor: number | null;
   readonly refundOfPaymentId: string | null;
   readonly isStripeRefund: unknown;
+  readonly archivedAt: Date | null;
 };
 
 const paymentFacts = (database: Database | Transaction, paymentId: string) =>
@@ -265,6 +272,7 @@ const paymentFacts = (database: Database | Transaction, paymentId: string) =>
       grossMinor: payments.grossMinor,
       refundOfPaymentId: payments.refundOfPaymentId,
       isStripeRefund: isStripeRefundPaymentSql(),
+      archivedAt: reservations.archivedAt,
     })
     .from(payments)
     .innerJoin(reservations, eq(reservations.id, payments.reservationId))
@@ -282,6 +290,7 @@ function checkPayment(
   | RefundRefusal
   | { readonly chargeId: string; readonly accountId: string; readonly reservationId: string } {
   if (!payment || payment.storeId !== storeId) return refused({ code: "PAYMENT_NOT_FOUND" });
+  if (payment.archivedAt) return refused({ code: "RESERVATION_ARCHIVED" });
   if (payment.refundOfPaymentId !== null || Number(payment.isStripeRefund) === 1) {
     return refused({ code: "PAYMENT_NOT_REFUNDABLE", reason: "refund_row" });
   }
@@ -458,6 +467,8 @@ export async function checkStripeRefund(
   if (!reservation || reservation.storeId !== input.storeId) {
     return refused({ code: "PAYMENT_NOT_FOUND" });
   }
+  // Read under the lock archiving takes: no refund starts on an archived reservation.
+  if (reservation.archivedAt) return refused({ code: "RESERVATION_ARCHIVED" });
 
   // Every payment row of the charge shares one ceiling: the money is the charge's.
   const siblings = await chargeRows(tx, charge);
@@ -587,6 +598,59 @@ const paymentDisputesOf = (executor: Database | Transaction, paymentId: string) 
     .where(eq(paymentDisputes.paymentId, paymentId))
     .orderBy(asc(paymentDisputes.id));
 
+/**
+ * What the refunds recorded on a Stripe account in one currency hold back that Stripe has
+ * not made yet, whichever payment and reservation they refund, in that currency's minor
+ * units: the operations still to be sent or awaiting Stripe's account of the charge
+ * (`requested`, `unresolved`) with no Stripe refund recorded. One Stripe made, pending or
+ * not, is in the balance Stripe states, and is not counted again; one Stripe made whose
+ * answer was lost is counted until it is found, which can refuse a refund, never let one
+ * past the balance. Few operations are open at once: read through their status's index.
+ */
+export async function accountRefundsInFlightMinor(
+  executor: Database | DatabaseOnConnection,
+  account: { readonly accountId: string; readonly currency: string },
+): Promise<number> {
+  const o = paymentRefundOperations;
+  const [row] = await executor
+    .select({ total: sql<string | number | null>`SUM(${o.amountMinor})` })
+    .from(o)
+    .where(
+      and(
+        inArray(o.status, [...OPEN_REFUND_STATUSES]),
+        isNull(o.stripeRefundId),
+        eq(o.stripeAccountId, account.accountId),
+        eq(o.currency, account.currency.toUpperCase()),
+      ),
+    );
+  return Number(row?.total ?? 0);
+}
+
+/**
+ * How long a refund on an account whose negative balance the platform covers waits for the
+ * one before it on that account and currency: its fresh read of the balance and its
+ * transaction, seconds at most. Past that, it is refused, retryable, nothing refunded.
+ */
+export const REFUND_BALANCE_LOCK_SECONDS = 10;
+
+/** MySQL refuses a named lock of more than 64 characters. */
+const LOCK_NAME_MAX = 64;
+
+/**
+ * The named lock under which the refunds of one Stripe account in one currency are
+ * admitted one at a time: readable, or a digest of it past MySQL's length.
+ */
+export function refundBalanceLockName(account: {
+  readonly accountId: string;
+  readonly currency: string;
+}): string {
+  const prefix = "louez:refund-balance:";
+  const name = `${prefix}${account.accountId}:${account.currency.toUpperCase()}`;
+  if (name.length <= LOCK_NAME_MAX) return name;
+  const digest = createHash("sha256").update(name).digest("hex");
+  return `${prefix}${digest.slice(0, LOCK_NAME_MAX - prefix.length)}`;
+}
+
 /** What a payment could give back now, read without a lock (minor units). */
 export type StripeRefundPreview = {
   readonly ok: true;
@@ -697,7 +761,7 @@ async function refundCeiling(
     .where(
       and(
         eq(payments.reservationId, input.reservationId),
-        eq(payments.status, "completed"),
+        refundRowCountsSql(),
         or(
           inArray(payments.refundOfPaymentId, [...input.paymentIds]),
           and(

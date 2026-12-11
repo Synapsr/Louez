@@ -228,6 +228,20 @@ export const reservationCreateErrors = {
       i18nKey: "errors.deliveryRequired",
       details: { option: "delivery" },
     }),
+  /** Products of the booking are delivered only (their delivery mode), and this version picks up. */
+  productsDeliveryRequired: (productIds: string[]) =>
+    apiError("BAD_REQUEST", "RESERVATION_OPTION_NOT_AVAILABLE", {
+      message: `Products ${productIds.join(", ")} are delivered only (deliveryMode delivery_only), and a reservation created through the API is picked up at the store. Create it from the Louez dashboard instead, or book the other products alone. Nothing was created.`,
+      i18nKey: "errors.invalidData",
+      details: { option: "delivery", productIds },
+    }),
+  /** Products to pick up and products to deliver cannot share one booking. */
+  deliveryModeConflict: (pickupOnlyProductIds: string[], deliveryOnlyProductIds: string[]) =>
+    apiError("BAD_REQUEST", "RESERVATION_DELIVERY_MODE_CONFLICT", {
+      message: `This booking mixes products picked up only (${pickupOnlyProductIds.join(", ")}) and products delivered only (${deliveryOnlyProductIds.join(", ")}), which one booking cannot hold. Book them separately. Nothing was created.`,
+      i18nKey: "errors.invalidData",
+      details: { pickupOnlyProductIds, deliveryOnlyProductIds },
+    }),
   customerNotFound: (id: string) =>
     apiError("NOT_FOUND", "CUSTOMER_NOT_FOUND", {
       message: `This store has no customer ${id}. Pass { email, firstName, lastName } to use or add a customer by e-mail.`,

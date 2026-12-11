@@ -84,18 +84,40 @@ test("hexToOklch returns null for an invalid colour", () => {
   assert.equal(hexToOklch("teal"), null);
 });
 
-test("getContrastForeground picks the text colour with the higher WCAG contrast", () => {
+test("getContrastForeground uses WCAG 2.1 luminance while preserving white on mid-tone brand hues", () => {
   assert.equal(getContrastForeground("#ffffff"), "oklch(0.205 0 0)");
   assert.equal(getContrastForeground("#ffd500"), "oklch(0.205 0 0)");
+  // Bright teal (#2ca58d) fails badly with white (2.93:1) and reads clearly in dark (5.87:1).
+  assert.equal(getContrastForeground("#2ca58d"), "oklch(0.205 0 0)");
   assert.equal(getContrastForeground("#000000"), "oklch(0.985 0 0)");
   assert.equal(getContrastForeground("#0066ff"), "oklch(0.985 0 0)");
   assert.equal(getContrastForeground("#0f766e"), "oklch(0.985 0 0)");
-  // Medium pink: white reads 3.4:1 on it, near-black 5.1:1.
-  assert.equal(getContrastForeground("#e0559b"), "oklch(0.205 0 0)");
-  // Green and cyan store colours that kept white text under 4.5:1.
-  assert.equal(getContrastForeground("#16a34a"), "oklch(0.205 0 0)");
+  // Bicyk'land forest green keeps crisp white text.
+  assert.equal(getContrastForeground("#548A68"), "oklch(0.985 0 0)");
+  // Medium pink stays on white text.
+  assert.equal(getContrastForeground("#e0559b"), "oklch(0.985 0 0)");
+  // Cyan: white reads under 3:1 on it, so the text goes dark.
   assert.equal(getContrastForeground("#06b6d4"), "oklch(0.205 0 0)");
   assert.equal(getContrastForeground("nope"), null);
+});
+
+test("getStoreThemeVariables gently deepens mid-tone white-text primaries to meet WCAG AA", () => {
+  // Default blue already exceeds 4.5:1 against white → untouched.
+  const blue = getStoreThemeVariables({ mode: "light", primaryColor: "#0066FF" });
+  assert.ok(blue);
+  assert.equal(blue["--primary"], hexToOklch("#0066FF"));
+  assert.equal(blue["--primary-foreground"], "oklch(0.985 0 0)");
+
+  // Bicyk'land #548A68 (raw 3.86:1 vs white) keeps white text and deepens slightly while keeping hue/chroma.
+  const rawGreen = parseOklch(hexToOklch("#548A68"));
+  const green = getStoreThemeVariables({ mode: "light", primaryColor: "#548A68" });
+  assert.ok(green);
+  assert.equal(green["--primary-foreground"], "oklch(0.985 0 0)");
+  assert.equal(green["--ring"], green["--primary-ink"]);
+  const adjustedGreen = parseOklch(green["--primary"]);
+  assert.ok(adjustedGreen.l < rawGreen.l, "expected slightly darker lightness for WCAG AA");
+  assertClose(adjustedGreen.c, rawGreen.c, 0.001, "preserved chroma");
+  assertClose(adjustedGreen.h, rawGreen.h, 0.1, "preserved hue");
 });
 
 test("getStoreThemeVariables puts the ink on the ring", () => {

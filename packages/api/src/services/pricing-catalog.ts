@@ -1,6 +1,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 
 import type { Database } from "@louez/db";
+import type { DurationRoundingMode } from "@louez/types";
 import {
   productPricingTiers,
   productSeasonalPricing,
@@ -26,6 +27,7 @@ export const loadPricingCatalog = async (
     storeId: string;
     productIds: string[];
     timezone?: string;
+    durationRounding?: DurationRoundingMode;
     /** Also the store's products that are not active: an edit reprices a line whose product was archived since. */
     includeInactive?: boolean;
   },
@@ -86,6 +88,7 @@ export const loadPricingCatalog = async (
       product.id,
       {
         ...(params.timezone ? { timezone: params.timezone } : {}),
+        ...(params.durationRounding ? { durationRounding: params.durationRounding } : {}),
         ...toPricingCatalogProduct(
           product,
           tiersByProductId.get(product.id) || [],

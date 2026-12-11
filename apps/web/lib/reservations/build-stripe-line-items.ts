@@ -115,16 +115,17 @@ export const buildStripeLineItems = ({
 
   return [
     ...items.map((item) => {
-      const unitAmount = toCents(item.subtotal / item.quantity);
-      if (unitAmount * item.quantity !== toCents(item.subtotal)) {
+      const safeQuantity = Math.max(1, item.quantity);
+      const unitAmount = toCents(item.subtotal / safeQuantity);
+      if (unitAmount * safeQuantity !== toCents(item.subtotal)) {
         return {
           name: item.name,
-          description: `${item.quantity} × ${item.name}`,
+          description: `${safeQuantity} × ${item.name}`,
           quantity: 1,
           unitAmount: toCents(item.subtotal),
         };
       }
-      return { name: item.name, quantity: item.quantity, unitAmount };
+      return { name: item.name, quantity: safeQuantity, unitAmount };
     }),
     ...(insuranceAmount > 0
       ? [

@@ -1,9 +1,16 @@
-import type { CustomerNotificationEventType } from "@louez/types";
+import type {
+  CustomerSmsNotificationEventType,
+  CustomerTemplateNotificationEventType,
+} from "@louez/types";
 import type { EmailLocale } from "@/lib/email/i18n";
 import { supplementalMessages } from "@/lib/i18n/supplemental-messages";
 
 // Default subjects per event type and locale
-export const DEFAULT_SUBJECTS: Record<EmailLocale, Record<CustomerNotificationEventType, string>> = {
+// The partial return's receipt is not customizable: it has no default subject here.
+export const DEFAULT_SUBJECTS: Record<
+  EmailLocale,
+  Record<CustomerTemplateNotificationEventType, string>
+> = {
   fr: {
     customer_request_received: "Demande de réservation reçue",
     customer_request_accepted: "Votre demande de réservation a été acceptée",
@@ -249,7 +256,11 @@ export const DEFAULT_SUBJECTS: Record<EmailLocale, Record<CustomerNotificationEv
 };
 
 // SMS templates per locale
-export const DEFAULT_SMS_TEMPLATES: Record<EmailLocale, Record<CustomerNotificationEventType, string>> = {
+// The partial return's receipt is sent by e-mail only: it has no SMS text.
+export const DEFAULT_SMS_TEMPLATES: Record<
+  EmailLocale,
+  Record<CustomerSmsNotificationEventType, string>
+> = {
   fr: {
     customer_request_received:
       "{storeName}\nDemande reçue #{number}\nNous reviendrons vers vous rapidement.",

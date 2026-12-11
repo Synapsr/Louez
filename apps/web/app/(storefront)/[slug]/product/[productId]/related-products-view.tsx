@@ -62,7 +62,7 @@ export const RelatedProductsView = ({
             title={t("storefront.product.relatedProducts")}
             className="mb-zero sm:mb-zero"
           />
-          <div className="hidden shrink-0 gap-m sm:flex">
+          <div className="hidden shrink-0 gap-m has-[button:not(:disabled)]:sm:flex">
             <CarouselPrevious
               aria-label={t("common.previous")}
               className="static size-10 translate-y-0"

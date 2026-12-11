@@ -73,7 +73,7 @@ docs(license): complete the AGPL relicense
 
 ## Translations
 
-Louez ships in 8 languages: `en`, `fr`, `de`, `es`, `it`, `nl`, `pl`, `pt`. Message
+Louez ships in 13 languages: `en`, `fr`, `de`, `es`, `it`, `nl`, `pl`, `pt`, `zh`, `ja`, `ru`, `id`, `ko`. Message
 files live in `apps/web/messages/*.json`. When you add a user-facing string, add the
 key to **every** locale file — an untranslated key is better than a missing one.
 
@@ -83,8 +83,8 @@ The dashboard uses [Nucleo](https://nucleoapp.com) icons, which are **not** cove
 by the AGPL and require a valid Nucleo license. Two rules follow:
 
 - Never copy Nucleo SVG sources into the repository. They are consumed at install
-  time from the official `nucleo-glass` npm package.
-- Every icon must be re-exported from `packages/ui/src/icons/glass.tsx` so the total
+  time from the official `nucleo-glass` and `nucleo-ui-outline-18` npm packages.
+- Every icon must be re-exported from `packages/ui/src/icons/` (`glass.tsx` or `index.tsx`) so the total
   stays auditable and below 100.
 
 Attributions for `rembg` (MIT) and the DIS/IS-Net model (Apache 2.0) are recorded in

@@ -180,10 +180,12 @@ describe("handoff tools (database)", { skip: skipWithoutTestDatabase() }, () => 
         .filter((entry) => entry.path.startsWith(prefix))
         .map((entry) => [entry.meta.mcp.name, entry.meta.mcp.bundle])
         .sort();
-    // The payments recorded by hand, and the refund of one taken online, are a day's work.
+    // The payments recorded by hand, the refund of one taken online and the deposits
+    // still owed are a day's work.
     assert.deepEqual(names("dashboard.payments."), [
       ["delete_payment", "daily"],
       ["get_refund", "daily"],
+      ["payments_list_overdue_deposit_returns", "daily"],
       ["payments_open_stripe_dashboard", "settings"],
       ["payments_start_stripe_onboarding", "settings"],
       ["payments_sync_stripe_status", "settings"],

@@ -113,7 +113,7 @@ export function InstantAccessEmail({
 
       <ItemsTable
         items={items}
-        totals={[{ label: tc.total, amount: totalAmount, bold: true }]}
+        totals={[{ label: tc.total, amount: totalAmount, tone: "strong" }]}
         formatCurrency={formatCurrency}
       />
 

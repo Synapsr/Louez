@@ -4,18 +4,37 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
 import { type ComponentProps, useEffect, useRef, useState } from "react";
-import { Building2, ExternalLink, MapPin, Pencil, Store, Truck, Shield, User } from "lucide-react";
+import {
+  Building2,
+  ExternalLink,
+  MapPin,
+  PackageMinus,
+  Pencil,
+  Store,
+  Truck,
+  Shield,
+  User,
+} from "lucide-react";
 
+import { isArchivableReservationStatus } from "@louez/api/contracts/reservation-archive";
 import type { ReservationItemDetailsView } from "@louez/api/services/customer-fields-online";
-import { DEFAULT_CONTRACT_SIGNATURE_MODE, type ContractSignatureMode } from "@louez/types";
+import {
+  DEFAULT_CONTRACT_SIGNATURE_MODE,
+  isRecordedInspection,
+  type ContractSignatureMode,
+} from "@louez/types";
 import { Button } from "@louez/ui";
 import { Card, CardContent, CardHeader, CardTitle } from "@louez/ui";
 import {
   cn,
+  describeLineAttributes,
   formatCurrency,
   formatNumber,
   isBusinessBilling,
   resolveReservationBilling,
+  getRentalRemaining,
+  getReservationRentalAmount,
+  isPaymentReceipt,
 } from "@louez/utils";
 
 import { QueryErrorState } from "@/components/dashboard/shared/query-error-state";
@@ -23,19 +42,29 @@ import { useFormatLocale } from "@/hooks/use-format-locale";
 import { reservationsQueries } from "@/lib/queries/reservations.queries";
 import { captureReservationViewed } from "@/lib/product-analytics/reservation-analytics-client";
 
+import type { ReservationReturn } from "@louez/api/contracts/reservations";
+
 import { ActivityTimelineV2 } from "./activity-timeline-v2";
+import { CancelReturnDialog } from "./cancel-return-dialog";
+import { PartialReturnDialog } from "./partial-return-dialog";
+import { ReservationLineReturns } from "./reservation-line-returns";
+import { canReturnInPart, lineName } from "./util.partial-returns";
 import { AdvisorConversationCard } from "./advisor-conversation-card";
 import { CustomerNotePreview } from "@/components/dashboard/customer-note-preview";
+import { DepositReturnFollowUpCard } from "./deposit-return-follow-up-card";
 import { EmailContactPopover } from "@/components/dashboard/email-contact-popover";
 import { PhoneContactPopover } from "@/components/dashboard/phone-contact-popover";
 import { isPlaceholderCustomerEmail } from "@/components/dashboard/util.advisor-conversation";
 import { ReservationItemsCard } from "./reservation-items-card";
 import { ReservationItemDetailsCard } from "./reservation-item-details-card";
+import { ReservationArchivedBanner } from "./reservation-archived-banner";
 import { ReservationHeader } from "./reservation-header";
 import { ReservationBillingDialog } from "./reservation-billing-dialog";
 import { ReservationCustomerNotes, ReservationNotes } from "./reservation-notes";
 import { ReservationPartnerCard } from "@/components/dashboard/partners/reservation-partner-card";
 import { RESERVATION_ACTION_CARD_ID, SmartReservationActions } from "./smart-reservation-actions";
+import { hasInspectableLines } from "./util.inspectable-lines";
+import { visibleActivity } from "./util.preparation-activity";
 import { UnifiedPaymentSection, type PaymentMethod } from "./unified-payment-section";
 import { hasMobileReservationQuickActions } from "./util.mobile-reservation-quick-actions";
 import {
@@ -46,14 +75,9 @@ import {
   hasLiveDepositAuthorization,
 } from "@/lib/reservations/util.payment-status";
 import { UnitAssignmentSelector } from "@/components/dashboard/unit-assignment-selector";
-import { describeLineAttributes } from "@/lib/reservations/util.line-attributes";
 import { InspectionStatusCard } from "@/components/dashboard/inspection-status-card";
 import { ReservationStoreLegsSummary } from "@/components/dashboard/reservation-store-legs-summary";
 import { storeLegLocationFromSnapshot } from "@/components/dashboard/util.reservation-store-legs";
-import {
-  getRentalRemaining,
-  getReservationRentalAmount,
-} from "@/lib/reservations/util.rental-amount";
 import { InvoiceDocumentsCard, type ReservationInvoiceDocument } from "./invoice-documents-card";
 import { getReservationDeliveryDisplayMode } from "./util.reservation-delivery-display";
 import {
@@ -110,6 +134,8 @@ interface ReservationDetailClientProps {
   stripeConfigured: boolean;
   inspectionSettings: InspectionSettingsLike;
   contractSignatureMode?: ContractSignatureMode;
+  /** The store marks confirmed reservations prepared (`reservationPreparationEnabled`). */
+  preparationEnabled?: boolean;
   showStoreLocations: boolean;
   departureInspection: InspectionData | null;
   returnInspection: InspectionData | null;
@@ -123,13 +149,25 @@ interface ReservationDetailClientProps {
   /** What the member may do with a payment taken online; nothing when not given. */
   stripeAccess?: ComponentProps<typeof UnifiedPaymentSection>["stripeAccess"];
   readOnly?: boolean;
+  /** The member may write: the archive's actions show. */
+  canWrite?: boolean;
   /** The dashboard's store: shows the reservation's partner card (Liens partenaires). */
   storeId?: string;
+  /** The store's partial return e-mail is on (Settings > Notifications). */
+  partialReturnEmailEnabled?: boolean;
+  /** Whether a unit coming back damaged may go into maintenance from the partial return. */
+  partialReturnMaintenanceAllowed?: boolean;
   onBack?: () => void;
   onPreviewEmail?: () => void;
 }
 
-const NO_STRIPE_ACCESS = { canRefund: false, canOpenStripe: false, dashboardKind: null } as const;
+const NO_STRIPE_ACCESS = {
+  canRefund: false,
+  canOpenStripe: false,
+  activeStripeAccountId: null,
+  dashboardKindByAccount: {},
+  sharedAccountIds: [],
+} as const;
 
 function toDate(value: Date | string | null | undefined) {
   if (!value) return null;
@@ -146,6 +184,7 @@ export function ReservationDetailClient({
   stripeConfigured,
   inspectionSettings,
   contractSignatureMode = DEFAULT_CONTRACT_SIGNATURE_MODE,
+  preparationEnabled = false,
   showStoreLocations,
   departureInspection,
   returnInspection,
@@ -156,7 +195,10 @@ export function ReservationDetailClient({
   customerNote,
   stripeAccess = NO_STRIPE_ACCESS,
   readOnly = false,
+  canWrite = false,
   storeId,
+  partialReturnEmailEnabled = false,
+  partialReturnMaintenanceAllowed = false,
   onBack,
   onPreviewEmail,
 }: ReservationDetailClientProps) {
@@ -185,6 +227,12 @@ export function ReservationDetailClient({
     setPaymentAction(null);
     onClosed?.(outcome);
   };
+  const [partialReturnOpen, setPartialReturnOpen] = useState(false);
+  // The partial return the store is undoing, with its line's name.
+  const [returnToCancel, setReturnToCancel] = useState<{
+    entry: ReservationReturn;
+    productName: string;
+  } | null>(null);
 
   const reservationQuery = useQuery({
     ...reservationsQueries.detail(reservationId),
@@ -241,6 +289,9 @@ export function ReservationDetailClient({
   const durationDays = Math.floor(totalHours / 24);
   const durationHours = totalHours % 24;
 
+  // Inspections cover lines of the catalog only: none to ask for without one.
+  const inspectable = inspectionSettings.enabled && hasInspectableLines(reservation.items ?? []);
+
   const rental = getReservationRentalAmount(reservation);
   const deposit = parseFloat(reservation.depositAmount || "0");
   const deliveryDisplayMode = getReservationDeliveryDisplayMode({
@@ -258,7 +309,8 @@ export function ReservationDetailClient({
   } = getDepositTotals(reservation.payments || []);
 
   const hasOnlinePaymentPending = (reservation.payments || []).some(
-    (p: any) => p.method === "stripe" && p.type === "rental" && p.status === "pending",
+    (p: any) =>
+      p.method === "stripe" && p.type === "rental" && p.status === "pending" && isPaymentReceipt(p),
   );
 
   const insuredProductIds = new Set<string>(
@@ -295,10 +347,14 @@ export function ReservationDetailClient({
   const depositAuthorizationExpiresAt = toDate(reservation.depositAuthorizationExpiresAt);
   const hasActiveDepositAuthorization = hasLiveDepositAuthorization(reservation);
   const rentalRemaining = getRentalRemaining(reservation, rentalPaid, currency);
+  const items = Array.isArray(reservation.items) ? reservation.items : [];
+  const openPartialReturn =
+    !readOnly && canReturnInPart(status, items) ? () => setPartialReturnOpen(true) : undefined;
   const showMobileQuickActions = hasMobileReservationQuickActions({
     status,
     rentalRemaining,
     hasOnlinePaymentPending,
+    canReturnInPart: openPartialReturn !== undefined,
   });
 
   // Landing demos (read-only) have no session to read the conversation with.
@@ -319,12 +375,21 @@ export function ReservationDetailClient({
       hasOnlinePaymentPending={hasOnlinePaymentPending}
       hasActiveAuthorization={hasActiveDepositAuthorization}
       currency={currency}
-      inspectionEnabled={inspectionSettings.enabled}
+      inspectionEnabled={inspectable}
       inspectionMode={inspectionSettings.mode}
-      hasDepartureInspection={!!departureInspection}
-      hasReturnInspection={!!returnInspection}
+      hasDepartureInspection={isRecordedInspection(departureInspection?.status)}
+      hasReturnInspection={isRecordedInspection(returnInspection?.status)}
       contractSigned={!!reservation.signedAt}
       contractSignatureMode={contractSignatureMode}
+      preparation={
+        preparationEnabled
+          ? {
+              preparedAt: toDate(reservation.preparedAt),
+              preparedByName: reservation.preparedBy?.name ?? null,
+              token: reservation.preparationToken,
+            }
+          : null
+      }
       customerName={`${reservation.customer.firstName} ${reservation.customer.lastName}`.trim()}
       customerNote={customerNote}
       createdAt={toDate(reservation.createdAt) || new Date()}
@@ -334,6 +399,7 @@ export function ReservationDetailClient({
       invoiceCount={invoices.length}
       canGenerateInvoice={canGenerateInvoice}
       onPaymentAction={requestPaymentAction}
+      onPartialReturn={openPartialReturn}
     />
   );
 
@@ -352,6 +418,11 @@ export function ReservationDetailClient({
     >
       <ReservationHeader
         readOnly={readOnly}
+        archiveBlockers={
+          !readOnly && canWrite && !reservation.archivedAt && isArchivableReservationStatus(status)
+            ? (reservation.archiveBlockers ?? [])
+            : undefined
+        }
         onBack={onBack}
         onPreviewEmail={onPreviewEmail}
         reservationId={reservation.id}
@@ -392,6 +463,15 @@ export function ReservationDetailClient({
         />
       ) : null}
 
+      {reservation.archivedAt && (
+        <ReservationArchivedBanner
+          reservationId={reservation.id}
+          archivedAt={reservation.archivedAt}
+          storeTimezone={storeTimezone}
+          canRestore={canWrite && !readOnly}
+        />
+      )}
+
       {/* The action card comes first: right under the header on a phone, at the
           top of the right column on a wide screen (rows: the card, then the
           rest of the column, the left column spanning both). */}
@@ -401,6 +481,12 @@ export function ReservationDetailClient({
           className="min-w-0 scroll-mt-4 space-y-xl @min-[52rem]/detail:col-start-3 @min-[52rem]/detail:row-start-1"
         >
           {actionCard}
+          {reservation.depositReturn && (
+            <DepositReturnFollowUpCard
+              followUp={reservation.depositReturn}
+              timezone={storeTimezone}
+            />
+          )}
           {/* A pending request is decided next to what the AI agreed with the
               customer (on a phone: right after the items, see below). */}
           {showAdvisorCardFirst && (
@@ -542,6 +628,25 @@ export function ReservationDetailClient({
             currency={currency}
             rental={rental}
             insuredProductIds={insuredProductIds}
+            headerAction={
+              openPartialReturn && (
+                <Button variant="outline" size="sm" onClick={openPartialReturn}>
+                  <PackageMinus data-slot="icon" />
+                  {t("partialReturn.action")}
+                </Button>
+              )
+            }
+            renderLineReturns={(item) => (
+              <ReservationLineReturns
+                returns={item.returns ?? []}
+                storeTimezone={storeTimezone}
+                onCancel={
+                  !readOnly && status === "ongoing"
+                    ? (entry) => setReturnToCancel({ entry, productName: lineName(item) })
+                    : undefined
+                }
+              />
+            )}
             renderUnitAssignment={(item) =>
               !readOnly && item.product?.trackUnits ? (
                 <UnitAssignmentSelector
@@ -565,6 +670,27 @@ export function ReservationDetailClient({
             }
           />
 
+          {partialReturnOpen && (
+            <PartialReturnDialog
+              reservationId={reservation.id}
+              endDate={endDate}
+              items={items}
+              emailEnabled={partialReturnEmailEnabled}
+              maintenanceAllowed={partialReturnMaintenanceAllowed}
+              customerEmail={reservation.customer?.email ?? null}
+              onClose={() => setPartialReturnOpen(false)}
+            />
+          )}
+          {returnToCancel && (
+            <CancelReturnDialog
+              reservationId={reservation.id}
+              entry={returnToCancel.entry}
+              productName={returnToCancel.productName}
+              endDate={endDate}
+              onClose={() => setReturnToCancel(null)}
+            />
+          )}
+
           {showAdvisorCardFirst && (
             <AdvisorConversationCard reservationId={reservation.id} className="@min-[52rem]/detail:hidden" />
           )}
@@ -579,7 +705,7 @@ export function ReservationDetailClient({
 
           <div data-reservation-history>
             <ActivityTimelineV2
-              activities={reservation.activity}
+              activities={visibleActivity(reservation.activity, preparationEnabled)}
               payments={reservation.payments}
               refunds={reservation.refunds}
               reservationCreatedAt={reservation.createdAt}
@@ -625,7 +751,7 @@ export function ReservationDetailClient({
             reservationStatus={status}
             departureInspection={formattedDepartureInspection}
             returnInspection={formattedReturnInspection}
-            inspectionEnabled={inspectionSettings.enabled}
+            inspectionEnabled={inspectable}
             inspectionMode={inspectionSettings.mode}
           />
 

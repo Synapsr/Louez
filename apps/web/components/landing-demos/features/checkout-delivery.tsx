@@ -11,6 +11,7 @@ import { CheckoutSceneFrame } from "@/components/landing-demos/features/checkout
 import { useDemoLocale } from "@/components/landing-demos/use-demo-locale";
 import { StorefrontSection } from "@/components/storefront/ui/storefront-section";
 import { useAppForm } from "@/hooks/form/form";
+import { toCartDeliveryProducts } from "@/lib/utils/util.cart-lines";
 import {
   CHECKOUT_DEMO_ADDRESS_SOURCE,
   CHECKOUT_DEMO_DELIVERY,
@@ -24,10 +25,12 @@ export const CheckoutDeliveryScene = ({ period }: FeatureSceneProps) => {
   const locale = useDemoLocale();
   const data = useMemo(() => getDemoCheckout(period, locale), [period, locale]);
   const form = useAppForm({ ...checkoutFormOptions, defaultValues: data.values });
+  const products = useMemo(() => toCartDeliveryProducts(data.cart.items), [data.cart.items]);
   const delivery = useCheckoutDelivery({
     deliverySettings: CHECKOUT_DEMO_DELIVERY,
     storeLatitude: CHECKOUT_DEMO_STORE.latitude,
     storeLongitude: CHECKOUT_DEMO_STORE.longitude,
+    products,
     subtotal: data.cart.summary.subtotal,
     resolveDistance: resolveDemoCheckoutDistance,
   });

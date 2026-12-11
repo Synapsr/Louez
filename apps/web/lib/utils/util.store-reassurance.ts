@@ -1,16 +1,21 @@
 import type { StoreSettings } from "@louez/types";
 
 import { getEffectiveReservationMode } from "@/lib/reservation-mode";
+import { hasFreeCancellation } from "@/lib/utils/util.cancellation-policy";
 
 export type StoreReassuranceKey =
   | "instantConfirmation"
   | "requestConfirmation"
   | "securePayment"
   | "localPickup"
-  | "localPickupOrDelivery";
+  | "localPickupOrDelivery"
+  | "freeCancellation";
 
 export interface StoreReassuranceInput {
-  settings: Pick<StoreSettings, "reservationMode" | "delivery"> | null | undefined;
+  settings:
+    | Pick<StoreSettings, "reservationMode" | "delivery" | "cancellationPolicy">
+    | null
+    | undefined;
   stripeAccountId?: string | null;
   stripeChargesEnabled?: boolean | null;
   /** A demo store (lib/demo) takes its simulated payments online. */
@@ -21,7 +26,7 @@ export interface StoreReassuranceInput {
  * The one reassurance line of the home page, derived from what the store
  * actually does: instant confirmation and secure payment only when Stripe
  * can charge (payment mode degrades to request until then), delivery only
- * when it is enabled.
+ * when it is enabled, and free cancellation when configured.
  */
 export const getStoreReassurance = ({
   settings,
@@ -39,6 +44,10 @@ export const getStoreReassurance = ({
     mode === "payment" ? ["instantConfirmation", "securePayment"] : ["requestConfirmation"];
 
   items.push(settings?.delivery?.enabled ? "localPickupOrDelivery" : "localPickup");
+
+  if (hasFreeCancellation(settings?.cancellationPolicy)) {
+    items.push("freeCancellation");
+  }
 
   return items;
 };

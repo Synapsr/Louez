@@ -9,12 +9,18 @@ import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { z } from "zod";
 
+import { DEPOSIT_RETURN_DEADLINE_DAYS_MAX } from "@louez/api/contracts/deposit-returns";
 import {
   CONTRACT_SIGNATURE_MODES,
   DEFAULT_CONTRACT_SIGNATURE_MODE,
   type StoreSettings,
 } from "@louez/types";
 import { toastManager } from "@louez/ui";
+import {
+  DEFAULT_CANCELLATION_POLICY,
+  cancellationPolicySchema,
+  durationRoundingSchema,
+} from "@louez/validations";
 
 import { FloatingSaveBar } from "@/components/dashboard/floating-save-bar";
 import { SettingsRow, SettingsSection } from "@/components/dashboard/settings-section";
@@ -27,6 +33,9 @@ import { getMaxRentalMinutes, getMinRentalMinutes } from "@louez/utils";
 import { StoreSettingsRentalRulesSection } from "../components/store-settings-rental-rules-section";
 import { StripeRequiredDialog } from "../components/stripe-required-dialog";
 import { useStoreSettingsUnits } from "../hooks/use-store-settings-units";
+import { CancellationPolicyCard } from "./cancellation-policy-card";
+import { DepositReturnDeadlineCard } from "./deposit-return-deadline-card";
+import { buildReservationRulesUpdate } from "./util.reservation-rules";
 
 const reservationRulesSchema = z.object({
   reservationMode: z.enum(["payment", "request"]),
@@ -40,6 +49,15 @@ const reservationRulesSchema = z.object({
   turnoverBufferMinutes: z.number().int().min(0).max(10080),
   requireCustomerAddress: z.boolean(),
   contractSignatureMode: z.enum(CONTRACT_SIGNATURE_MODES),
+  reservationPreparationEnabled: z.boolean(),
+  cancellationPolicy: cancellationPolicySchema,
+  durationRounding: durationRoundingSchema,
+  depositReturnDeadlineDays: z
+    .number()
+    .int()
+    .min(1)
+    .max(DEPOSIT_RETURN_DEADLINE_DAYS_MAX)
+    .nullable(),
 });
 
 interface ReservationRulesFormProps {
@@ -76,13 +94,26 @@ export const ReservationRulesForm = ({
       turnoverBufferMinutes: settings?.turnoverBufferMinutes ?? 0,
       requireCustomerAddress: settings?.requireCustomerAddress ?? false,
       contractSignatureMode: settings?.contractSignatureMode ?? DEFAULT_CONTRACT_SIGNATURE_MODE,
+      reservationPreparationEnabled: settings?.reservationPreparationEnabled ?? false,
+      cancellationPolicy: settings?.cancellationPolicy
+        ? {
+            enabled: settings.cancellationPolicy.enabled,
+            freeCancellationHours: settings.cancellationPolicy.freeCancellationHours ?? null,
+            tiers: settings.cancellationPolicy.tiers ?? [],
+            customNote: settings.cancellationPolicy.customNote ?? null,
+          }
+        : DEFAULT_CANCELLATION_POLICY,
+      durationRounding: settings?.durationRounding ?? "exact",
+      depositReturnDeadlineDays: settings?.depositReturnDeadlineDays ?? null,
     },
     validators: { onSubmit: reservationRulesSchema },
     validationLogic: revalidateLogic({ mode: "submit", modeAfterSubmission: "change" }),
     onSubmit: async ({ value }) => {
       setRootError(null);
       try {
-        await updateRules.mutateAsync(value);
+        await updateRules.mutateAsync(
+          buildReservationRulesUpdate(value, settings?.depositReturnDeadlineDays ?? null),
+        );
       } catch (error) {
         const key = apiErrorKey(error);
         setRootError(key && tErrors.has(key) ? tErrors(key) : tErrors("generic"));
@@ -97,6 +128,10 @@ export const ReservationRulesForm = ({
   const isDirty = useStore(form.store, (state) => state.isDirty);
   const reservationMode = useStore(form.store, (state) => state.values.reservationMode);
   const automaticExtensions = useStore(form.store, (state) => state.values.automaticExtensions);
+  const pendingBlocksAvailability = useStore(
+    form.store,
+    (state) => state.values.pendingBlocksAvailability,
+  );
 
   return (
     <div className="space-y-xl sm:space-y-xxl">
@@ -108,9 +143,19 @@ export const ReservationRulesForm = ({
             form={form}
             stripeChargesEnabled={stripeChargesEnabled}
             reservationMode={reservationMode}
+            pendingBlocksAvailability={pendingBlocksAvailability}
             onStripeRequired={() => setIsStripeRequiredDialogOpen(true)}
             units={units}
           />
+
+          <form.Field name="cancellationPolicy">
+            {(field) => (
+              <CancellationPolicyCard
+                value={field.state.value}
+                onChange={(next) => field.handleChange(next)}
+              />
+            )}
+          </form.Field>
 
           <SettingsSection>
             <form.AppField name="automaticExtensions">
@@ -149,6 +194,15 @@ export const ReservationRulesForm = ({
             )}
           </SettingsSection>
 
+          <form.Field name="depositReturnDeadlineDays">
+            {(field) => (
+              <DepositReturnDeadlineCard
+                value={field.state.value}
+                onChange={(next) => field.handleChange(next)}
+              />
+            )}
+          </form.Field>
+
           <SettingsSection
             title={t("contractSignature.title")}
             titleId="contract-signature-title"
@@ -172,6 +226,21 @@ export const ReservationRulesForm = ({
                 </div>
               )}
             </form.Field>
+          </SettingsSection>
+
+          <SettingsSection
+            title={t("reservationPreparation.title")}
+            description={t("reservationPreparation.description")}
+          >
+            <form.AppField name="reservationPreparationEnabled">
+              {(field) => (
+                <field.Switch
+                  variant="row"
+                  label={t("reservationPreparation.enabled")}
+                  description={t("reservationPreparation.enabledDescription")}
+                />
+              )}
+            </form.AppField>
           </SettingsSection>
 
           <FloatingSaveBar

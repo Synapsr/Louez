@@ -409,9 +409,18 @@ export interface BaseContext {
         notes: string;
       },
     ) => Promise<{ success?: boolean; paymentId?: string; error?: string }>;
-    createDepositHold?: (
-      reservationId: string,
-    ) => Promise<{ success?: boolean; error?: string } & Record<string, unknown>>;
+    createDepositHold?: (reservationId: string) => Promise<
+      {
+        success?: boolean;
+        error?: string;
+        /**
+         * The hold was refused on a card saved on an account the store left, and the
+         * customer was asked to authorize the deposit again: emailed
+         * (`fallbackLinkSent`), or not, the link for the store to send itself.
+         */
+        depositAuthorizationRequest?: { fallbackLinkSent: boolean; authorizationUrl: string };
+      } & Record<string, unknown>
+    >;
     captureDepositHold?: (
       reservationId: string,
       /** `amount` as typed: the action judges this text. */

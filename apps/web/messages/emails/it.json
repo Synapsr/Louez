@@ -17,10 +17,20 @@
     "pickupAddress": "Indirizzo ritiro",
     "returnAddress": "Indirizzo di reso",
     "pickupAndReturnAddress": "Indirizzo di ritiro e restituzione",
+    "deliveryAddress": "Indirizzo di consegna",
+    "collectionAddress": "Indirizzo di recupero",
+    "deliveryAndCollectionAddress": "Indirizzo di consegna e recupero",
     "subtotal": "Subtotale",
     "subtotalExclTax": "Subtotale IVA esclusa",
     "taxAmount": "IVA ({rate}%)",
+    "taxAmountNoRate": "IVA",
     "subtotalInclTax": "Subtotale IVA inclusa",
+    "discount": "Sconto",
+    "deliveryFee": "Spese di consegna",
+    "totalExclTax": "Totale IVA esclusa",
+    "includedExclTax": "di cui imponibile",
+    "includedTax": "di cui IVA ({rate}%)",
+    "includedTaxNoRate": "di cui IVA",
     "deposit": "Deposito",
     "total": "Totale",
     "totalToPay": "Totale da pagare",
@@ -288,6 +298,19 @@
     "browseEquipment": "Sfoglia il nostro catalogo",
     "thankYou": "Grazie per la comprensione."
   },
+  "partialReturn": {
+    "subject": "Restituzione registrata: prenotazione #{number} — {storeName}",
+    "title": "Restituzione registrata",
+    "body": "Abbiamo registrato la restituzione di una parte dell'attrezzatura della tua prenotazione #{number}. Ecco la situazione attuale.",
+    "returnedNowLabel": "Appena restituito",
+    "returnedAtLabel": "Restituito il",
+    "stillOutLabel": "Ancora a noleggio",
+    "dueBackLabel": "Da restituire entro il",
+    "nothingStillOut": "Tutta l'attrezzatura è stata restituita.",
+    "priceUnchanged": "L'importo del tuo noleggio non cambia.",
+    "depositHeld": "Il tuo deposito cauzionale resta trattenuto fino alla restituzione di tutta l'attrezzatura.",
+    "contactForQuestions": "Per qualsiasi domanda, non esitare a contattarci."
+  },
   "reservationCompleted": {
     "subject": "Prenotazione #{number} completata",
     "title": "Noleggio completato!",
@@ -417,5 +440,12 @@
       "title": "Il Suo estratto di {month}",
       "body": "{bookings, plural, one {# prenotazione} other {# prenotazioni}} grazie a Lei. Dovuto: {due}. Già pagato: {paid}. Da pagare: {remaining}."
     }
+  },
+  "stripeAccountMigrated": {
+    "subject": "{storeName}: i tuoi pagamenti arrivano ora sul tuo account Stripe",
+    "title": "I tuoi nuovi pagamenti arrivano ora sul tuo account Stripe.",
+    "firstPayout": "Stripe applica un ritardo al primo versamento di un nuovo account, spesso da 7 a 14 giorni a seconda del paese e dell'attività; la data è indicata nella tua dashboard Stripe.",
+    "payoutsPending": "Stripe deve ancora verificare il tuo conto bancario per i tuoi versamenti.",
+    "cta": "Vedi le mie impostazioni di pagamento"
   }
 }

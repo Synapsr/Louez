@@ -30,6 +30,7 @@ import {
   type HandoffView,
   type StepKind,
 } from "../contracts/handoffs";
+import { isPlatformStaffAccount, staffMayOpen } from "../platform/platform-staff";
 import { ASSISTANT_REQUESTER, mayApprove, requesterOf } from "../platform/approval-rule";
 import { databaseNow } from "../platform/database-clock";
 import { isApiError, platformErrors, readAfterCommit } from "../platform/errors";
@@ -38,7 +39,13 @@ import { logProviderError } from "../platform/sanitize-error";
 import { dashboardPageLinks, type DashboardLinkStore } from "../platform/links";
 import type { ApiPorts, UrlsPort } from "../platform/ports";
 import { API_DOMAINS, type ApiDomain, type ProcedureScope } from "../platform/permissions";
-import { startConnectOnboarding, syncConnectStatus, type ConnectStore } from "./stripe-connect";
+import {
+  type ConnectAccountViewer,
+  getConnectAccountAccess,
+  startConnectOnboarding,
+  syncConnectStatus,
+  type ConnectStore,
+} from "./stripe-connect";
 
 /**
  * Handoffs: a step only the human can take, started by an agent (plan,
@@ -862,6 +869,32 @@ export async function connectionAlive(
   return false;
 }
 
+/** Whether `userId` takes the step of `row` as platform staff: only in a step their own session asked for. */
+const takesAsStaff = async (row: HandoffRow, userId: string) =>
+  row.credentialKind === "session" && (await isPlatformStaffAccount(userId));
+
+/** Who sees a Stripe account in the step of `row` (`getConnectAccountAccess`). */
+const stepViewerOf = async (row: HandoffRow, userId: string): Promise<ConnectAccountViewer> => ({
+  userId,
+  platformAdmin: await takesAsStaff(row, userId),
+});
+
+/**
+ * The role `userId` takes the step of `row` with, as the session that asked for it opens
+ * the store (platform/actor.ts): platform staff, in a step their own session asked for,
+ * on a store that is not a demo one, with their own role where they are a member, else
+ * `platform_admin`, and none on a demo store; anyone else with their own role.
+ */
+async function stepRoleOf(row: HandoffRow, userId: string): Promise<MemberRole | null> {
+  const asStaff = await takesAsStaff(row, userId);
+  if (asStaff && !(await staffMayOpen(row.storeId))) return null;
+  const [member] = await db
+    .select({ role: storeMembers.role })
+    .from(storeMembers)
+    .where(and(eq(storeMembers.storeId, row.storeId), eq(storeMembers.userId, userId)));
+  return member?.role ?? (asStaff ? "platform_admin" : null);
+}
+
 /**
  * Whether `userId` may take the step of `row` now: the step's user, for a
  * connection that still exists, still allowed in the store (`mayActOnStep`).
@@ -870,15 +903,15 @@ export async function connectionAlive(
 async function checkUser(row: HandoffRow, userId: string): Promise<HandoffCheck> {
   if (!isStepUser(row, userId)) return NOT_THEIRS;
   if (!(await connectionAlive(row))) return { ok: false, reason: "invalid", row };
-  const [member] = await db
-    .select({ role: storeMembers.role, storeName: stores.name })
-    .from(storeMembers)
-    .innerJoin(stores, eq(stores.id, storeMembers.storeId))
-    .where(and(eq(storeMembers.storeId, row.storeId), eq(storeMembers.userId, userId)));
-  if (!member || !mayActOnStep(row, userId, member.role)) {
+  const role = await stepRoleOf(row, userId);
+  const [store] = await db
+    .select({ name: stores.name })
+    .from(stores)
+    .where(eq(stores.id, row.storeId));
+  if (!role || !store || !mayActOnStep(row, userId, role)) {
     return { ok: false, reason: "not_allowed", row };
   }
-  return { ok: true, row, store: { id: row.storeId, name: member.storeName } };
+  return { ok: true, row, store: { id: row.storeId, name: store.name } };
 }
 
 /**
@@ -1065,8 +1098,18 @@ export async function launchHandoff(input: {
     const onPayment = payment?.accountId ? payment : null;
     const accountId = onPayment?.accountId ?? store.stripeAccountId;
     if (!accountId) return fail("not_available");
+    // An account other stores share, the store's active one or one it left: its dashboard
+    // shows the whole account, and only a user who manages every one of them goes there.
+    const access = await getConnectAccountAccess({
+      storeId: row.storeId,
+      accountId,
+      viewer: await stepViewerOf(row, input.userId),
+    });
+    if (access !== "full") return fail("not_allowed");
     try {
       const url = await createDashboardUrl(client, accountId, onPayment ?? undefined);
+      // An account Stripe gives no dashboard: there is nowhere to go.
+      if (!url) return fail("not_available");
       await completeHandoff(row.id, now, attempt);
       return { ok: true, redirect: url };
     } catch (error) {
@@ -1084,6 +1127,7 @@ export async function launchHandoff(input: {
       client,
       store,
       urls: ports.urls,
+      viewer: await stepViewerOf(row, input.userId),
       returnUrl,
       refreshUrl: ports.urls.dashboard(handoffRefreshPath(row.id, state)),
     });
@@ -1092,6 +1136,8 @@ export async function launchHandoff(input: {
     if (codeOf(error) === "STRIPE_UNAVAILABLE") {
       return { ok: false, failure: "provider_failed", retryable: true };
     }
+    // The store's account other stores share, which the user does not all manage.
+    if (codeOf(error) === "PERMISSION_DENIED") return fail("not_allowed");
     if (codeOf(error) === "STORE_EMAIL_REQUIRED") return fail("store_email_required");
     return fail("not_available");
   }
@@ -1197,11 +1243,13 @@ export async function finishHandoffReturn(input: {
 
 /**
  * Stripe's onboarding link expired while the user was on it: a new one for
- * the same account, back to the same return. Null when there is none to give.
+ * the same account, back to the same return. Null when there is none to give,
+ * an account other stores share that `userId` does not all manage included.
  */
 export async function refreshHandoffOnboarding(input: {
   row: HandoffRow;
   state: string;
+  userId: string;
   ports: HandoffPorts;
 }): Promise<string | null> {
   const { row, state, ports } = input;
@@ -1216,6 +1264,7 @@ export async function refreshHandoffOnboarding(input: {
       client,
       store,
       urls: ports.urls,
+      viewer: await stepViewerOf(row, input.userId),
       returnUrl: ports.urls.dashboard(handoffReturnPath(row.id, state)),
       refreshUrl: ports.urls.dashboard(handoffRefreshPath(row.id, state)),
     });

@@ -99,7 +99,7 @@ export const PriceSummary = ({ price, seasons, durationLabel }: PriceSummaryProp
               {extra.quantity > 1 ? ` ×${extra.quantity}` : null}
             </DescriptionTerm>
             <DescriptionDetails>
-              <Price amount={extra.amount} size="sm" />
+              <Price amount={extra.amount} size="sm" showFreeBadge />
             </DescriptionDetails>
           </DescriptionItem>
         ))}

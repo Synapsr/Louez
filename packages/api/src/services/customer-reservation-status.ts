@@ -12,6 +12,7 @@ import {
   type ReservationEffectRunner,
   type StoreNotAcceptingReservationsError,
 } from "@louez/db";
+import { isPaymentReceipt } from "@louez/utils";
 import { and, eq } from "drizzle-orm";
 
 import { validateReservationContract } from "./reservation-contract-validation";
@@ -312,18 +313,28 @@ async function cancelRequest(
       if (locked.status !== "pending") return { error: "requestCancellationStatusChanged" };
 
       const paymentRows = await tx
-        .select({ status: payments.status, method: payments.method, type: payments.type })
+        .select({
+          status: payments.status,
+          method: payments.method,
+          type: payments.type,
+          refundOfPaymentId: payments.refundOfPaymentId,
+          stripeRefundId: payments.stripeRefundId,
+          stripePaymentIntentId: payments.stripePaymentIntentId,
+          stripeCheckoutSessionId: payments.stripeCheckoutSessionId,
+        })
         .from(payments)
         .where(eq(payments.reservationId, reservation.id))
         .for("update");
       // A checkout can still settle asynchronously. Leave its reservation intact. A
-      // deposit hold the store asked for and Stripe has not confirmed is no checkout.
+      // deposit hold the store asked for and Stripe has not confirmed is no checkout,
+      // nor is a refund Stripe still states pending.
       if (
         paymentRows.some(
           (payment) =>
             payment.method === "stripe" &&
             payment.status === "pending" &&
-            payment.type !== "deposit_hold",
+            payment.type !== "deposit_hold" &&
+            isPaymentReceipt(payment),
         )
       ) {
         return { error: "requestCancellationPaymentPending" };

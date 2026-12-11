@@ -9,16 +9,13 @@ import {
 
 // The binding of a rental payment's `payment_intent.payment_failed`: the account that
 // sent it, the reservation of the rows that record its PaymentIntent or the one it
-// names, in that account's store.
+// names, in a store that took or takes payments on that account.
 
 const RESERVATION = "res_bound_00000000001";
 const OTHER = "res_other_00000000001";
 const ACCOUNT = "acct_store";
 
-const reservation = (id = RESERVATION, stripeAccountId: string | null = ACCOUNT) => ({
-  id,
-  store: { stripeAccountId },
-});
+const reservation = (id = RESERVATION) => ({ id });
 
 type Input = Parameters<typeof failedAttemptBinding<ReturnType<typeof reservation>>>[0];
 
@@ -27,6 +24,7 @@ const bound: Input = {
   namedReservationId: RESERVATION,
   recordedReservationIds: [],
   reservation: reservation(),
+  accountOfStore: true,
 };
 
 describe("failedAttemptBinding", () => {
@@ -39,6 +37,8 @@ describe("failedAttemptBinding", () => {
         { recordedReservationIds: [RESERVATION], namedReservationId: undefined },
       ],
       ["two rows of the reservation", { recordedReservationIds: [RESERVATION, RESERVATION] }],
+      // The account the store left, or another of its accounts: the store's all the same.
+      ["an account of the store other than its active one", { accountId: "acct_left" }],
     ];
     for (const [name, overrides] of cases) {
       const binding = failedAttemptBinding({ ...bound, ...overrides });
@@ -61,10 +61,13 @@ describe("failedAttemptBinding", () => {
         },
         "reservation_not_found",
       ],
-      [{ accountId: "acct_other" }, "connected_account_mismatch"],
-      [{ reservation: reservation(RESERVATION, null) }, "connected_account_mismatch"],
+      [{ accountId: "acct_other", accountOfStore: false }, "connected_account_mismatch"],
       [
-        { accountId: "acct_other", recordedReservationIds: [RESERVATION, OTHER] },
+        {
+          accountId: "acct_other",
+          accountOfStore: false,
+          recordedReservationIds: [RESERVATION, OTHER],
+        },
         "connected_account_mismatch",
       ],
       [

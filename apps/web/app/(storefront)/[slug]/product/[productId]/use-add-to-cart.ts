@@ -25,6 +25,8 @@ export interface AddToCartSelection {
   selectedAttributes: Record<string, string>;
   /** Optional accessories the customer ticked. */
   extraIds: ReadonlySet<string>;
+  /** Override whether the cart drawer opens immediately after this add. */
+  openDrawer?: boolean;
 }
 
 interface UseAddToCartOptions {
@@ -87,7 +89,7 @@ export const useAddToCart = ({ product, accessories, openDrawer = true }: UseAdd
           extras: [...selection.extraIds],
         },
       });
-      if (openDrawer) drawer.open();
+      if (selection.openDrawer ?? openDrawer) drawer.open();
     },
     [accessories, addItem, drawer, openDrawer, product, setPeriod, setPricingMode, trackEvent],
   );

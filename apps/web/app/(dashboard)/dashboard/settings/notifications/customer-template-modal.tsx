@@ -18,13 +18,16 @@ import { Textarea } from "@louez/ui";
 import { Label } from "@louez/ui";
 import { Badge } from "@louez/ui";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@louez/ui";
-import type { CustomerNotificationEventType, CustomerNotificationTemplate } from "@louez/types";
+import type {
+  CustomerNotificationTemplate,
+  CustomerTemplateNotificationEventType,
+} from "@louez/types";
 import type { EmailLocale } from "@/lib/email/i18n";
 
 interface CustomerTemplateModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  eventType: CustomerNotificationEventType;
+  eventType: CustomerTemplateNotificationEventType;
   template?: CustomerNotificationTemplate;
   onSave: (template: CustomerNotificationTemplate) => void;
   locale: EmailLocale;

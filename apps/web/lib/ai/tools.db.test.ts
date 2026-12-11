@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import * as nodeModule from "node:module";
 import { after, before, describe, test } from "node:test";
 
+import { eq } from "drizzle-orm";
+
 import { createTestUrls } from "@louez/api/platform/test-urls";
 import { createTestDatabase, skipWithoutTestDatabase, type TestDatabase } from "@louez/db/testing";
 
@@ -154,5 +156,94 @@ describe("assistant tools (database)", { skip: skipWithoutTestDatabase() }, () =
 
     const seeing = await customerOf(toolsWith({}));
     assert.ok(seeing.includes(`/dashboard/reservations/${reservationId}?store=${STORE}`), seeing);
+  });
+
+  test("a product's kept delivery mode is said applied only while the store lets products set their own", async () => {
+    // The product as the products procedures answer it; the store's delivery is read in the database.
+    const stage = {
+      id: "prd_ai_stage",
+      name: "Stage",
+      stockKind: "returnable",
+      quantity: 1,
+      deliveryMode: "delivery_only",
+    };
+    const api = {
+      products: {
+        list: async () => ({ items: [stage], counts: { all: 1 }, currency: "EUR" }),
+        get: async () => stage,
+      },
+    };
+    const setDelivery = (perProductDeliveryModeEnabled: boolean) =>
+      louezDb.db
+        .update(louezDb.stores)
+        .set({
+          latitude: "48.3904000",
+          longitude: "-4.4861000",
+          settings: {
+            ...SETTINGS,
+            delivery: {
+              enabled: true,
+              perProductDeliveryModeEnabled,
+              mode: "optional",
+              pricePerKm: 1,
+              minimumFee: 5,
+              maximumDistance: null,
+              freeDeliveryThreshold: null,
+            },
+          },
+        })
+        .where(eq(louezDb.stores.id, STORE));
+    const aiTools = await import("./tools");
+    const tools = aiTools.createAITools({
+      storeId: STORE,
+      userId: USER,
+      storeName: "AI tools",
+      urls: createTestUrls(),
+      api: api as unknown as Parameters<typeof createAITools>[0]["api"],
+      permissions: {
+        reservations: "none",
+        products: "read",
+        customers: "none",
+        categories: "none",
+        payments: "none",
+        analytics: "none",
+        settings: "none",
+      },
+    });
+    const deliveryOf = async () => {
+      const listed = await tools.list_products.execute?.({}, options);
+      const read = await tools.get_product.execute?.({ productId: stage.id }, options);
+      assert.ok(listed && "products" in listed && read && "product" in read);
+      const [item] = listed.products;
+      assert.ok(item, JSON.stringify(listed));
+      const facts = {
+        deliveryMode: item.deliveryMode,
+        deliveryModeApplies: item.deliveryModeApplies,
+        handover: item.handover,
+      };
+      assert.deepEqual(
+        {
+          deliveryMode: read.product.deliveryMode,
+          deliveryModeApplies: read.product.deliveryModeApplies,
+          handover: read.product.handover,
+        },
+        facts,
+        "both tools say the same",
+      );
+      return facts;
+    };
+
+    await setDelivery(false);
+    assert.deepEqual(await deliveryOf(), {
+      deliveryMode: "delivery_only",
+      deliveryModeApplies: false,
+      handover: null,
+    });
+    await setDelivery(true);
+    assert.deepEqual(await deliveryOf(), {
+      deliveryMode: "delivery_only",
+      deliveryModeApplies: true,
+      handover: "delivery required",
+    });
   });
 });

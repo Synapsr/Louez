@@ -26,21 +26,26 @@ import { type ProviderRefund, refundCountedByStripe, refundStateOf } from "./str
 // sender of a refund operation (stripe-refund.ts) or the Connect webhook's
 // `charge.refunded` and refund events (app/api/webhooks/stripe/connect/charge-refund.ts).
 // In one transaction, under the reservation's row lock, then the operations' rows, then
-// the payment's: the payment netted, one refund row per refund Stripe made (pending or
-// succeeded, as Stripe counts it; `failed` when it failed), and the operation each refund
-// answers stated as Stripe states its refund. The same refunds heard twice, or by both, in
+// the payment's: the payment netted, one refund row per refund Stripe made, stated as
+// Stripe states it (`pending` while on its way, counted as Stripe counts it; `completed`
+// once it succeeded; `failed` when it failed), and the operation each refund answers
+// stated as Stripe states its refund. The same refunds heard twice, or by both, in
 // either order, write the same rows once.
 
 /** Every transaction of a refund writer: no snapshot older than its locks. */
 export const REFUND_TRANSACTION = { isolationLevel: "read committed" } as const;
 
-/** Locks the reservation's row: the first lock of every write about a refund. */
+/**
+ * Locks the reservation's row: the first lock of every write about a refund. Its
+ * `archivedAt` refuses a new request; a report of money that already moved applies
+ * whatever it says.
+ */
 export async function lockRefundReservation(
   tx: Transaction,
   reservationId: string,
-): Promise<{ readonly storeId: string } | null> {
+): Promise<{ readonly storeId: string; readonly archivedAt: Date | null } | null> {
   const [row] = await tx
-    .select({ storeId: reservations.storeId })
+    .select({ storeId: reservations.storeId, archivedAt: reservations.archivedAt })
     .from(reservations)
     .where(eq(reservations.id, reservationId))
     .for("update");
@@ -58,10 +63,12 @@ export type RefundPaymentRecordInput = {
   /** Stripe's refund amount in minor units; derived from `amount` when absent. */
   grossMinor?: number;
   /**
+   * As Stripe states the refund: `pending` while it is on its way (counted as Stripe
+   * counts it, and a refund the archive waits for), `completed` once it succeeded,
    * `failed` for a refund Stripe reports failed or canceled before Louez wrote its row:
    * the row keeps that fact under the refund's id, and counts for nothing.
    */
-  status?: "completed" | "failed";
+  status?: "completed" | "pending" | "failed";
 };
 
 /**
@@ -150,16 +157,17 @@ export type RecordedChargeRefunds = {
   /** The refund row of each refund Stripe counts (pending or succeeded), written now or before. */
   readonly rows: readonly RecordedRefundRow[];
   /**
-   * The refund rows this write undid: recorded `completed`, for a refund Stripe now
-   * reports failed or canceled. Each is `failed` now.
+   * The refund rows this write undid: recorded `completed` or `pending`, for a refund
+   * Stripe now reports failed or canceled. Each is `failed` now.
    */
   readonly undone: readonly RecordedRefundRow[];
   /** What the store keeps of the charge. */
   readonly netMinor: number;
   /**
-   * The outbox rows this write added: the credit notes owed for the rows written
-   * now, and the expiry of the rental's open sessions when a refund undone made the
-   * customer owe less. Hand them to the dispatcher.
+   * The outbox rows this write added: the credit notes owed for the refunds it saw
+   * succeed (a row written completed, or a pending row made completed), and the
+   * expiry of the rental's open sessions when a refund undone made the customer owe
+   * less. Hand them to the dispatcher.
    */
   readonly effectIds: readonly string[];
   /** The operations this write settled, `succeeded` or `failed`. */
@@ -170,7 +178,8 @@ export type RecordedChargeRefunds = {
  * Writes what Stripe lists of a charge's refunds on the payment that holds its money.
  *
  * The payment is brought down to what the store keeps: the charge's captured amount
- * less every refund whose row is `completed` once this listing is merged in, each
+ * less every refund whose row counts (`completed`, or `pending` as Stripe counts it) once
+ * this listing is merged in, each
  * counted once by its refund id. The figure comes from the rows, never from the listing
  * alone, so a listing older than what was recorded never moves the payment. Only
  * `amount` is netted: `gross_minor` keeps the charge amount (billing README Q7). A
@@ -180,10 +189,12 @@ export type RecordedChargeRefunds = {
  * names, settles that operation in the same transaction: `succeeded` with its refund
  * and its row when Stripe states it succeeded, `failed` with Stripe's reason when
  * Stripe reports it failed or canceled. While Stripe states it pending (or awaiting an
- * action), the money follows Stripe's own count: its row is written, the payment netted
- * and its credit note owed, as for a refund that succeeded; only the operation's stated
- * status waits, `pending` with its refund and its row, until Stripe says it succeeded
- * (or failed, which the failure path undoes). An
+ * action), the money follows Stripe's own count: its row is written `pending` and the
+ * payment netted, as for a refund that succeeded; the row and the operation's stated
+ * status wait, `pending`, until Stripe says it succeeded (or failed, which the failure
+ * path undoes), and its credit note is owed from the transaction that sees it succeed.
+ * A refund made in Stripe's own dashboard, with no operation, is written the same way: a
+ * reservation with a refund still on its way is never taken for settled. An
  * operation of another payment or charge is left alone (its id was put on a refund by
  * hand); a refund that names none is recorded as every refund made in Stripe's
  * dashboard always was.
@@ -391,7 +402,7 @@ export async function recordChargeRefunds(
         continue;
       }
       if (state === "failed") {
-        if (existing?.status === "completed") {
+        if (existing?.status === "completed" || existing?.status === "pending") {
           await tx
             .update(payments)
             .set({ status: "failed", updatedAt: new Date() })
@@ -462,10 +473,23 @@ export async function recordChargeRefunds(
         type: operation?.refundType ?? refundTypeOf(typeOf(original)),
         notes: operation?.notes ?? null,
         paidAt: new Date(refund.created * 1000),
+        status: state === "pending" ? "pending" : "completed",
       });
+      // Stripe's word moves its row forward, never back: a pending refund that
+      // succeeded is completed; a report of it pending after that is older.
+      if (existing?.status === "pending" && state === "succeeded") {
+        await tx
+          .update(payments)
+          .set({ status: "completed", updatedAt: new Date() })
+          .where(eq(payments.id, existing.id));
+      }
       rows.push({ refundId: refund.id, refundPaymentId, amount });
-      // Its credit note is owed from the transaction that writes the row.
-      if (!existing) {
+      // Its credit note is owed from the transaction that sees Stripe say it succeeded:
+      // its row written completed, or its pending row made completed, once either way
+      // (the row is locked). A refund still pending owes none yet, so an owed effect
+      // never waits on it past the outbox's retention, and one that fails owes none.
+      const completedNow = state === "succeeded" && (!existing || existing.status === "pending");
+      if (completedNow) {
         effectIds.push(
           ...(await enqueueEffects(tx, reservation.storeId, [
             {
@@ -484,9 +508,9 @@ export async function recordChargeRefunds(
         );
       }
 
-      // Stripe made it and counts it: the row, the netting and the credit note follow
-      // it at once, pending or not. Only the operation's stated status waits for Stripe
-      // to say it succeeded, and never goes back from `succeeded`.
+      // Stripe made it and counts it: the row and the netting follow it at once, pending
+      // or not. The operation's stated status waits for Stripe to say it succeeded, as
+      // the row's status and the credit note do, and never goes back from `succeeded`.
       const stated =
         state === "succeeded" || operation?.status === "succeeded" ? "succeeded" : "pending";
       if (
@@ -537,7 +561,8 @@ export async function recordChargeRefunds(
     }
 
     // What came off the charge, from the rows after this merge, on each of its payment
-    // rows: each refund once, by its id, counted while its row of its own is `completed`,
+    // rows: each refund once, by its id, counted while its row of its own is `completed`
+    // or `pending` (Stripe counts a pending refund),
     // on the row it gives money back from. A refund with no row of its own (one the
     // oldest webhooks stamped on its payment) counts as Stripe lists it. So a listing
     // applied after a newer one changes nothing.
@@ -571,7 +596,7 @@ export async function recordChargeRefunds(
       // An older refund row with no link gives back the payment the event names.
       const of = row.refundOf && siblingIds.has(row.refundOf) ? row.refundOf : paymentId;
       add(of, 0);
-      if (row.status !== "completed") continue;
+      if (row.status !== "completed" && row.status !== "pending") continue;
       const minor =
         row.grossMinor ?? listed.get(row.refundId)?.amount ?? grossMinorOf(row.amount, currency);
       if (minor !== null) add(of, minor);

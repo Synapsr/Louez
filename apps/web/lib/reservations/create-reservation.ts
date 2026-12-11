@@ -1,7 +1,11 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { nanoid } from "nanoid";
 
-import { validateRequiredAccessoryLines } from "@louez/api/services";
+import {
+  lockMarketplaceBookability,
+  MARKETPLACE_CHANNEL_UNPUBLISHED_ERROR,
+  validateRequiredAccessoryLines,
+} from "@louez/api/services";
 import { saveCustomerFieldValues } from "@louez/api/services/customer-fields";
 import { saveReservationItemDetails } from "@louez/api/services/customer-fields-online";
 import { saveCustomerProfileValues } from "@louez/api/services/customer-profile-fields";
@@ -17,6 +21,7 @@ import {
   findStoreTestReservation,
   insertReservation,
   isDemoStore,
+  isPaymentReceiptSql,
   lockReservationOnlyInTransaction,
   payments,
   productAccessories,
@@ -25,6 +30,7 @@ import {
   reservationItems,
   reservations,
   runReservationTransaction,
+  shareStoreRow,
   stores,
   toWholeSeconds,
   type ReservationBillingEffect,
@@ -62,6 +68,7 @@ import { withDemoVisitorContact } from "@/lib/demo/demo-checkout";
 import { isDemoVerticalKey } from "@/lib/demo/verticals/types";
 import { renterGateRefusalParams } from "@/lib/billing/reservation-gate-error";
 import { timingSafeEqualStrings } from "@/lib/catalog-auth";
+import { describeWebhookError } from "@/app/api/webhooks/stripe/connect/webhook-error";
 import { log } from "@/lib/evlog";
 import { getEffectiveReservationMode } from "@/lib/reservation-mode";
 import { normalizePhoneNumber } from "@/lib/sms/phone";
@@ -74,6 +81,7 @@ import {
 } from "@/lib/test-reservations/checkout";
 
 import { applyPromoCode, consumePromoCode, type AppliedPromoCode } from "./apply-promo-code";
+import { checkoutSessionAccount } from "./checkout-session-account";
 import {
   captureReservationCreated,
   notifyRequestReceived,
@@ -107,6 +115,7 @@ import {
 } from "@louez/api/services/reservation-inventory";
 import { bookedChoiceOf, openChoiceOf, toInventoryLine } from "./util.booked-choice";
 import {
+  confirmDelivery,
   resolveDelivery,
   validateDeliveryMinimumOrder,
   type ResolvedDelivery,
@@ -184,6 +193,10 @@ const describeError = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
 
 const differs = (left: number, right: number): boolean => Math.abs(left - right) > 0.01;
+
+/** The subtotal a minimum order for delivery is checked on: net of the promo discount. */
+const deliveryEligibleSubtotal = (cart: PricedCart, promo: AppliedPromoCode | null): number =>
+  Math.round((cart.subtotal - (promo?.discountAmount ?? 0)) * 100) / 100;
 
 /** Marketplace reservations (and any supplied id) need the shared secret. */
 const checkMarketplaceCapability = async (
@@ -364,6 +377,7 @@ const prepareReservation = async (
     storeId: store.id,
     productIds,
     timezone: settings?.timezone,
+    durationRounding: settings?.durationRounding,
   });
   if (catalog.size !== productIds.length) {
     return failReservation("errors.productNotFound");
@@ -427,10 +441,17 @@ const prepareReservation = async (
       : { ok: true as const, fields: NO_CHECKOUT_CUSTOMER_FIELDS };
   if (!checkoutFields.ok) return checkoutFields;
 
+  // Every product of the cart, required accessories included: each one's
+  // delivery mode as stored, whatever the client says.
+  const deliveryProducts = await db
+    .select({ id: products.id, name: products.name, deliveryMode: products.deliveryMode })
+    .from(products)
+    .where(and(eq(products.storeId, store.id), inArray(products.id, productIds)));
   const deliveryResult = await resolveDelivery({
     store,
     settings: settings?.delivery,
     delivery: input.delivery,
+    products: deliveryProducts,
     subtotal: cart.subtotal,
   });
   if (!deliveryResult.ok) return deliveryResult;
@@ -492,7 +513,7 @@ const prepareReservation = async (
   const discountAmount = promo?.discountAmount ?? 0;
   const minimumOrderCheck = validateDeliveryMinimumOrder(
     delivery,
-    Math.round((cart.subtotal - discountAmount) * 100) / 100,
+    deliveryEligibleSubtotal(cart, promo),
   );
   if (!minimumOrderCheck.ok) return minimumOrderCheck;
 
@@ -667,24 +688,27 @@ const findMarketplaceReplay = async (
   };
 };
 
+/** The products of the checkout, as read under their locks. */
+type LockedProductImages = ReadonlyMap<string, Pick<typeof products.$inferSelect, "images">>;
+
 /**
  * Server-built snapshot, same content the web checkout always stored: the
- * name and the cover image only (no rich-text description in the row).
+ * name and the cover image only (no rich-text description in the row). The
+ * cover is the locked product's, never the catalog read before the
+ * transaction: a photo the product dropped meanwhile may be deleted already.
  */
 const buildProductSnapshot = (
   catalog: PricingCatalog,
+  lockedProducts: LockedProductImages,
   item: CreateReservationRequest["items"][number],
   choice: LineChoice,
-): ProductSnapshot => {
-  const product = catalog.get(item.productId);
-  return {
-    name: product?.name ?? "",
-    description: null,
-    images: product?.images.slice(0, 1) ?? [],
-    combinationKey: choice.combinationKey,
-    selectedAttributes: choice.selectedAttributes,
-  };
-};
+): ProductSnapshot => ({
+  name: catalog.get(item.productId)?.name ?? "",
+  description: null,
+  images: lockedProducts.get(item.productId)?.images?.slice(0, 1) ?? [],
+  combinationKey: choice.combinationKey,
+  selectedAttributes: choice.selectedAttributes,
+});
 
 /** The `reservations` row for this checkout, id and number aside. */
 const buildReservationValues = (
@@ -768,6 +792,7 @@ const buildReservationValues = (
 const buildReservationItemValues = (
   request: CreateReservationRequest,
   prepared: PreparedReservation,
+  lockedProducts: LockedProductImages,
   choices: LineChoice[],
 ): ReservationItemValues[] => {
   const { cart, insurance, totals } = prepared;
@@ -783,7 +808,7 @@ const buildReservationItemValues = (
       quantity: item.quantity,
       // Its prices, breakdown (the promotion included, slice 9) and tax figures, as every creator stores them.
       ...catalogueLineValues(prepared.catalog.get(line.productId), line, tax),
-      productSnapshot: buildProductSnapshot(prepared.catalog, item, choice),
+      productSnapshot: buildProductSnapshot(prepared.catalog, lockedProducts, item, choice),
       combinationKey: choice.combinationKey,
       selectedAttributes: choice.selectedAttributes,
     };
@@ -815,6 +840,30 @@ const buildReservationItemValues = (
   }
 
   return lines;
+};
+
+/**
+ * The checkout's legs checked again under the locks (`confirmDelivery`),
+ * never from what the checkout read before them: each product's delivery mode
+ * as its lock reads it, and the store's delivery settings and coordinates read
+ * again while its row is held. A product switched to pickup or delivery, or a
+ * store that turned its delivery off, moved, narrowed its radius or changed
+ * its tariff or minimum order since the checkout was priced, counts; no route
+ * is measured again in the transaction. Exported for its database test.
+ */
+export const recheckDeliveryUnderLocks = async (
+  tx: Transaction,
+  {
+    storeId,
+    ...params
+  }: { storeId: string } & Omit<Parameters<typeof confirmDelivery>[0], "store">,
+): Promise<{ ok: true } | ReservationFailure> => {
+  const [store] = await tx
+    .select({ settings: stores.settings, latitude: stores.latitude, longitude: stores.longitude })
+    .from(stores)
+    .where(eq(stores.id, storeId));
+  if (!store) return failReservation("errors.storeNotFound");
+  return confirmDelivery({ store, ...params });
 };
 
 /**
@@ -865,14 +914,15 @@ export const lockResumableCheckout = async <Checkout extends { id: string }>(
  * so it stops holding stock and the owner never sees two open bookings.
  * The caller holds its lock (`lockResumableCheckout`), so it is still pending:
  * a refusal throws and rolls the write back rather than overbook.
- * Returns the Stripe sessions left open, to expire once the write is safe, and
- * the fee effects to run after commit. Exported for its database test.
+ * Returns the Stripe sessions left open, each with the account its payment row
+ * names, to expire once the write is safe, and the fee effects to run after
+ * commit. Exported for its database test.
  */
 export const supersedePendingCheckout = async (
   tx: Transaction,
   lock: ReservationOnlyLock,
   replacementId: string,
-): Promise<{ sessionIds: string[]; effects: ReservationBillingEffect[] }> => {
+): Promise<{ sessions: SupersededSession[]; effects: ReservationBillingEffect[] }> => {
   const change = await changeReservationStatus(tx, {
     lock,
     reservationId: lock.reservationId,
@@ -890,13 +940,19 @@ export const supersedePendingCheckout = async (
   }
 
   const openPayments = await tx
-    .select({ id: payments.id, stripeCheckoutSessionId: payments.stripeCheckoutSessionId })
+    .select({
+      id: payments.id,
+      stripeCheckoutSessionId: payments.stripeCheckoutSessionId,
+      stripeAccountId: payments.stripeAccountId,
+    })
     .from(payments)
     .where(
       and(
         eq(payments.reservationId, lock.reservationId),
         eq(payments.type, "rental"),
         eq(payments.status, "pending"),
+        // Money on its way in only: a refund still pending at Stripe is left as it is.
+        isPaymentReceiptSql(),
       ),
     );
 
@@ -913,8 +969,10 @@ export const supersedePendingCheckout = async (
   }
 
   return {
-    sessionIds: openPayments.flatMap((payment) =>
-      payment.stripeCheckoutSessionId ? [payment.stripeCheckoutSessionId] : [],
+    sessions: openPayments.flatMap((payment) =>
+      payment.stripeCheckoutSessionId
+        ? [{ sessionId: payment.stripeCheckoutSessionId, stripeAccountId: payment.stripeAccountId }]
+        : [],
     ),
     effects: change.effects,
   };
@@ -950,15 +1008,43 @@ const saveCheckoutItemDetails = async (
   });
 };
 
-/** Best effort: a superseded session the customer could still pay is closed. */
-const expireCheckoutSessions = (stripeAccountId: string | null, sessionIds: string[]): void => {
-  if (!stripeAccountId || sessionIds.length === 0) return;
+/** A superseded checkout's Stripe session, and the account its payment row names. */
+interface SupersededSession {
+  readonly sessionId: string;
+  readonly stripeAccountId: string | null;
+}
+
+/**
+ * Best effort: a superseded session the customer could still pay is closed, on the
+ * account it was created on, even one the store has left since (the store's, for a
+ * row that names none). A session not closed is logged with its account: already
+ * expired or completed, or left open until Stripe expires it.
+ */
+const expireCheckoutSessions = (
+  storeAccountId: string | null,
+  sessions: readonly SupersededSession[],
+): void => {
+  if (sessions.length === 0) return;
   runAfterResponse(async () => {
-    for (const sessionId of sessionIds) {
+    for (const { sessionId, stripeAccountId: recordedAccountId } of sessions) {
+      const stripeAccountId = checkoutSessionAccount({ recordedAccountId, storeAccountId });
+      if (!stripeAccountId) {
+        log.warn({
+          checkout: { event: "superseded_session_not_expired", sessionId, reason: "no_account" },
+        });
+        continue;
+      }
       try {
         await getStripe().checkout.sessions.expire(sessionId, { stripeAccount: stripeAccountId });
-      } catch {
-        // Already expired or completed: nothing left to close.
+      } catch (error) {
+        log.warn({
+          checkout: {
+            event: "superseded_session_not_expired",
+            sessionId,
+            stripeAccountId,
+            ...describeWebhookError(error),
+          },
+        });
       }
     }
   });
@@ -975,7 +1061,7 @@ const writeReservation = async (
     settings?.pendingBlocksAvailability ?? true,
   );
   const turnoverBufferMinutes = settings?.turnoverBufferMinutes ?? 0;
-  const supersededSessions: string[] = [];
+  const supersededSessions: SupersededSession[] = [];
   const effects: ReservationBillingEffect[] = [];
 
   // The owner entry: READ COMMITTED, and the whole write again on a lost
@@ -985,7 +1071,19 @@ const writeReservation = async (
     // A run that rolled back keeps nothing of what it gathered.
     supersededSessions.length = 0;
     effects.length = 0;
-    // Product locks first: a marketplace retry then waits for the attempt it
+    // The store's row for share first in the lock order: checkouts run
+    // alongside one another, but never while an image delete checks the photos
+    // records use. A marketplace booking reads under that lock whether the
+    // store is still on the marketplace: the owner hiding the store from search
+    // engines locks that row too, so the booking either commits first or sees
+    // the store hidden.
+    let marketplaceBookable = true;
+    if (request.source === "marketplace") {
+      marketplaceBookable = await lockMarketplaceBookability(tx, store.id);
+    } else {
+      await shareStoreRow(tx, store.id);
+    }
+    // Then the products: a marketplace retry then waits for the attempt it
     // races with, and reads its reservation as a replay instead of colliding.
     const lockedProductsById = await lockReservationProducts(
       tx,
@@ -997,6 +1095,17 @@ const writeReservation = async (
       const replay = await findMarketplaceReplay(tx, store.id, request.reservationId);
       if (replay) return replay;
     }
+    if (!marketplaceBookable) return failReservation(MARKETPLACE_CHANNEL_UNPUBLISHED_ERROR);
+
+    const lockedDelivery = await recheckDeliveryUnderLocks(tx, {
+      storeId: store.id,
+      products: [...lockedProductsById.values()],
+      delivery: request.delivery,
+      resolved: prepared.delivery,
+      subtotal: prepared.cart.subtotal,
+      eligibleSubtotal: deliveryEligibleSubtotal(prepared.cart, promo),
+    });
+    if (!lockedDelivery.ok) return lockedDelivery;
 
     // Locked before the stock check: the resumed reservation is either reused
     // or replaced below, so its own hold must not count against this checkout.
@@ -1058,6 +1167,7 @@ const writeReservation = async (
     const itemValues = buildReservationItemValues(
       request,
       prepared,
+      lockedProductsById,
       request.items.map((item, index) =>
         bookedChoiceOf(
           item,
@@ -1161,7 +1271,7 @@ const writeReservation = async (
 
     if (resumed) {
       const replaced = await supersedePendingCheckout(tx, resumed.lock, reservationId);
-      supersededSessions.push(...replaced.sessionIds);
+      supersededSessions.push(...replaced.sessions);
       effects.push(...replaced.effects);
     }
 
@@ -1254,8 +1364,12 @@ export const createReservation = async (
       );
     }
 
+    // A 0 € reservation (complimentary items or 100% discount) requires no
+    // Stripe Checkout session and completes cleanly as a non-payment request.
     const effectiveReservationMode =
-      request.source === "phone" ? "request" : getEffectiveReservationMode(store);
+      request.source === "phone" || totals.total <= 0
+        ? "request"
+        : getEffectiveReservationMode(store);
     if (effectiveReservationMode === "payment") {
       const currency = store.settings?.currency ?? "EUR";
       const { finalChargeAmount } = getCheckoutChargeAmount({

@@ -43,6 +43,7 @@ import {
   type DeliveryLegState,
 } from '../hooks/use-edit-reservation-delivery'
 import type { ReservationLocationOption } from '../types'
+import { EditReservationDeliveryPolicyAlert } from './edit-reservation-delivery-policy-alert'
 
 interface DeliveryLegCardProps {
   variant: 'outbound' | 'return'
@@ -254,6 +255,8 @@ interface EditReservationDeliverySectionProps {
   totalFee: number
   isDeliveryIncluded: boolean
   deliveryMinimumWarning: string | null
+  /** Why the products refuse the legs as edited (`readEditDeliveryPolicy`); the edit cannot be saved. */
+  deliveryPolicyError: string | null
   storeAddress: string | null
   locations: ReservationLocationOption[]
   /** The reservation's currency, every fee shown in it. */
@@ -272,6 +275,7 @@ export function EditReservationDeliverySection({
   totalFee,
   isDeliveryIncluded,
   deliveryMinimumWarning,
+  deliveryPolicyError,
   storeAddress,
   locations,
   currency,
@@ -288,7 +292,8 @@ export function EditReservationDeliverySection({
 
   const hasDeliveryLegs =
     outbound.method === 'address' || inbound.method === 'address'
-  const isCollapsed = !isExpanded && !hasDeliveryLegs
+  const isCollapsed = !isExpanded && !hasDeliveryLegs && !deliveryPolicyError
+  const policyError = <EditReservationDeliveryPolicyAlert message={deliveryPolicyError} />
 
   if (isCollapsed) {
     return (
@@ -325,6 +330,8 @@ export function EditReservationDeliverySection({
         </CardTitle>
 
         <div className="space-y-xl sm:space-y-xxl">
+          {policyError}
+
           {deliveryMinimumWarning && (
             <Alert variant="warning">
               <TriangleAlertIcon />

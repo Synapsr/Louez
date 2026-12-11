@@ -264,6 +264,7 @@ describe("settings procedures (database)", { skip: skipWithoutTestDatabase() }, 
     assert.equal(fromSession.delivery.pricePerKm, "1.50");
     assert.equal(fromSession.taxes.enabled, false);
     assert.deepEqual(fromSession.locations, []);
+    assert.equal(fromSession.storefront.allowSearchIndexing, true);
     assert.deepEqual(fromSession.links, {
       dashboard: `${TEST_APP_URL}/dashboard/settings?store=${STORE}`,
     });
@@ -271,6 +272,13 @@ describe("settings procedures (database)", { skip: skipWithoutTestDatabase() }, 
     const key = await apiKey({ permissions: { ...settingsWrite, settings: "read" } });
     const fromKey = await run("get", {}, key());
     assert.deepEqual(fromKey, fromSession);
+
+    // A store hidden from search engines says so.
+    await louezDb.db
+      .update(louezDb.stores)
+      .set({ allowSearchIndexing: false })
+      .where(orm.eq(louezDb.stores.id, STORE));
+    assert.equal((await run("get", {}, key())).storefront.allowSearchIndexing, false);
   });
 
   test("a key reads and writes its own store only", async () => {
@@ -627,6 +635,87 @@ describe("settings procedures (database)", { skip: skipWithoutTestDatabase() }, 
     await run("updateReservationRules", { ...input, advanceNoticeMinutes: 1440 }, key());
   });
 
+  test("rules: the deposit return deadline is off by default, set and cleared, dated, and needs payments write", async () => {
+    const deadlineChangedAt = async () => {
+      const [row] = await louezDb.db
+        .select({ at: louezDb.stores.depositReturnDeadlineChangedAt })
+        .from(louezDb.stores)
+        .where(orm.eq(louezDb.stores.id, STORE));
+      return row?.at ?? null;
+    };
+    assert.equal(
+      (await run("get", {}, session())).reservationRules.depositReturnDeadlineDays,
+      null,
+    );
+    assert.equal(await deadlineChangedAt(), null);
+
+    // A key that may change settings but only read payments may not set it.
+    const settingsOnly = await apiKey();
+    await rejects(
+      run("updateReservationRules", { depositReturnDeadlineDays: 14 }, settingsOnly()),
+      "PERMISSION_DENIED",
+    );
+    // Nor a key that may change payments but not settings.
+    const paymentsOnly = await apiKey({
+      permissions: { ...settingsWrite, settings: "read", payments: "write" },
+    });
+    await rejects(
+      run("updateReservationRules", { depositReturnDeadlineDays: 14 }, paymentsOnly()),
+      "PERMISSION_DENIED",
+    );
+    // Nor a member, who manages no settings.
+    await rejects(
+      run("updateReservationRules", { depositReturnDeadlineDays: 14 }, session(MEMBER)),
+      "PERMISSION_DENIED",
+    );
+    assert.equal(await deadlineChangedAt(), null);
+
+    // The rest of the rules stays open to a key without payments write.
+    await run("updateReservationRules", { advanceNoticeMinutes: 60 }, settingsOnly());
+
+    const key = await apiKey({ permissions: { ...settingsWrite, payments: "write" } });
+    const before = Date.now();
+    const set = await run("updateReservationRules", { depositReturnDeadlineDays: 14 }, key());
+    assert.equal(set.reservationRules.depositReturnDeadlineDays, 14);
+    assert.equal(set.reservationRules.advanceNoticeMinutes, 60);
+    assert.equal((await storedSettings())?.depositReturnDeadlineDays, 14);
+    const firstChange = await deadlineChangedAt();
+    assert.ok(firstChange && firstChange.getTime() >= before - 1_000);
+    assert.equal((await run("get", {}, key())).reservationRules.depositReturnDeadlineDays, 14);
+    assert.deepEqual(await marks(), [], "no billing snapshot holds it");
+
+    // The same value again leaves its date as it was.
+    await run("updateReservationRules", { depositReturnDeadlineDays: 14 }, session());
+    assert.deepEqual(await deadlineChangedAt(), firstChange);
+
+    // Out of range is refused by the input.
+    await rejects(
+      run("updateReservationRules", { depositReturnDeadlineDays: 0 }, key()),
+      "BAD_REQUEST",
+    );
+    await rejects(
+      run("updateReservationRules", { depositReturnDeadlineDays: 366 }, key()),
+      "BAD_REQUEST",
+    );
+
+    // null turns it off, from the dashboard as from a key.
+    const cleared = await run(
+      "updateReservationRules",
+      { depositReturnDeadlineDays: null },
+      session(),
+    );
+    assert.equal(cleared.reservationRules.depositReturnDeadlineDays, null);
+    assert.equal((await storedSettings())?.depositReturnDeadlineDays, null);
+    assert.ok(((await deadlineChangedAt())?.getTime() ?? 0) >= (firstChange?.getTime() ?? 0));
+
+    // Another store's setting stays as it was.
+    assert.equal(
+      (await run("get", {}, session(OWNER, OTHER_STORE))).reservationRules
+        .depositReturnDeadlineDays,
+      null,
+    );
+  });
+
   // --- Business hours -------------------------------------------------------
 
   test("hours: named days change, the others stay, closures get ids", async () => {
@@ -719,6 +808,7 @@ describe("settings procedures (database)", { skip: skipWithoutTestDatabase() }, 
       enabled: true,
       mode: "optional",
       multiLocationEnabled: false,
+      perProductDeliveryModeEnabled: false,
       pricePerKm: "0.80",
       minimumFee: "5.00",
       maximumDistanceKm: null,
@@ -728,6 +818,38 @@ describe("settings procedures (database)", { skip: skipWithoutTestDatabase() }, 
     });
     assert.equal((await storedSettings())?.delivery?.pricePerKm, 0.8);
     await rejects(run("updateDelivery", { pricePerKm: "1,5" }, key()), "BAD_REQUEST");
+  });
+
+  test("delivery: products set their own mode once the store turns it on, and keep it through other changes", async () => {
+    const turnedOn = await run(
+      "updateDelivery",
+      { enabled: true, perProductDeliveryModeEnabled: true },
+      session(),
+    );
+    assert.equal(turnedOn.delivery.perProductDeliveryModeEnabled, true);
+    assert.equal((await storedSettings())?.delivery?.perProductDeliveryModeEnabled, true);
+
+    // Another field changed, delivery turned off and on again: the choice stays.
+    await run("updateDelivery", { pricePerKm: "2.00" }, session());
+    await run("updateDelivery", { enabled: false }, session());
+    assert.equal((await run("get", {}, session())).delivery.perProductDeliveryModeEnabled, true);
+    await run("updateDelivery", { enabled: true }, session());
+    assert.equal((await storedSettings())?.delivery?.perProductDeliveryModeEnabled, true);
+
+    // An agent confirms the change, with the value before and after.
+    const key = await apiKey();
+    const refusal = await rejects(
+      run("updateDelivery", { perProductDeliveryModeEnabled: false }, key()),
+      "CONFIRMATION_REQUIRED",
+    );
+    assert.match(JSON.stringify(refusal.data), /perProductDeliveryModeEnabled/);
+    const turnedOff = await run(
+      "updateDelivery",
+      { perProductDeliveryModeEnabled: false },
+      key({ "louez-confirmation": tokenOf(refusal) }),
+    );
+    assert.equal(turnedOff.delivery.perProductDeliveryModeEnabled, false);
+    assert.equal((await storedSettings())?.delivery?.perProductDeliveryModeEnabled, false);
   });
 
   test("locations: create, update, hide; another store's point is not found; 50 at most", async () => {

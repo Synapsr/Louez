@@ -89,7 +89,9 @@ export const StorefrontProductPage = ({
           <BookingPanelView
             product={product}
             booking={booking}
-            information={<ProductRentalInformation store={store} />}
+            information={
+              <ProductRentalInformation store={store} deliveryMode={product.deliveryMode} />
+            }
             period={period}
             periodRules={DEMO_RULES}
             isPeriodOpen={isPeriodOpen}
@@ -101,9 +103,7 @@ export const StorefrontProductPage = ({
             attributeValues={{}}
             selectedAttributes={{}}
             setSelectedAttributes={() => {}}
-            requiredAccessories={[]}
-            extraIds={new Set()}
-            cartProductIds={new Set()}
+            accessories={[]}
             price={price}
             ctaLabel={t("addToCart")}
             handleReserve={() => onReserve(quantity)}

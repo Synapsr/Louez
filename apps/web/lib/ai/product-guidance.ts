@@ -1,6 +1,10 @@
 import { and, eq, isNotNull } from 'drizzle-orm'
 
 import { db, products } from '@louez/db'
+import type { ProductDeliveryMode } from '@louez/types'
+import type { DeliveryAvailability } from '@louez/utils'
+
+import { productHandoverOf } from '@/lib/ai/util.product-handover'
 
 // Bounds for the owner guidance injected into an AI system prompt.
 const GUIDANCE_MAX_PER_PRODUCT = 600
@@ -11,6 +15,25 @@ const CATALOG_MAX_PRODUCTS = 50
 const CATALOG_DESC_MAX = 180
 const CATALOG_MAX_TOTAL = 8_000
 
+/** One catalog line: the product's name, id, own handover (`productHandoverOf`) and short description. */
+export function formatCatalogLine(
+  row: {
+    id: string
+    name: string
+    description: string | null
+    deliveryMode: ProductDeliveryMode
+  },
+  availability: DeliveryAvailability,
+): string {
+  const desc = (row.description ?? '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, CATALOG_DESC_MAX)
+  const handover = productHandoverOf(row.deliveryMode, availability)
+  const mark = handover ? ` [${handover}]` : ''
+  return `- "${row.name}" (id: ${row.id})${mark}${desc ? `: ${desc}` : ''}`
+}
+
 /**
  * Compact active-product catalog (name, id, short description) for the phone
  * receptionist's system prompt, so it never has to call list_products just to
@@ -19,12 +42,14 @@ const CATALOG_MAX_TOTAL = 8_000
  */
 export async function buildStoreCatalog(
   storeId: string,
+  availability: DeliveryAvailability,
 ): Promise<string | null> {
   const rows = await db
     .select({
       id: products.id,
       name: products.name,
       description: products.description,
+      deliveryMode: products.deliveryMode,
     })
     .from(products)
     .where(and(eq(products.storeId, storeId), eq(products.status, 'active')))
@@ -35,11 +60,7 @@ export async function buildStoreCatalog(
   const lines: string[] = []
   let total = 0
   for (const row of rows) {
-    const desc = (row.description ?? '')
-      .replace(/\s+/g, ' ')
-      .trim()
-      .slice(0, CATALOG_DESC_MAX)
-    const line = `- "${row.name}" (id: ${row.id})${desc ? `: ${desc}` : ''}`
+    const line = formatCatalogLine(row, availability)
     if (total + line.length > CATALOG_MAX_TOTAL) break
     lines.push(line)
     total += line.length

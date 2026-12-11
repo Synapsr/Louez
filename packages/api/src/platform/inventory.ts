@@ -247,6 +247,14 @@ export const capabilities = [
     migrated: true,
   },
   {
+    // The printable preparation sheet, read from what the reservation holds.
+    id: "reservations.getPreparationSheet",
+    sources: [procedure("reservations", "getPreparationSheet")],
+    kind: "read",
+    plan: { lot: "2a" },
+    migrated: true,
+  },
+  {
     id: "reservations.poll",
     sources: [procedure("reservations", "poll")],
     kind: "read",
@@ -300,6 +308,60 @@ export const capabilities = [
   {
     id: "reservations.updateNotes",
     sources: [procedure("reservations", "updateNotes")],
+    kind: "write",
+    plan: { lot: "2a" },
+    migrated: true,
+  },
+  // --- Reservations: partial returns --------------------------------------
+  {
+    id: "reservations.recordReturn",
+    sources: [procedure("reservations", "recordReturn")],
+    kind: "write",
+    sensitive: "send",
+    plan: { lot: "2a" },
+    migrated: true,
+  },
+  {
+    id: "reservations.cancelReturn",
+    sources: [procedure("reservations", "cancelReturn")],
+    kind: "write",
+    sensitive: "destructive",
+    plan: { lot: "2a" },
+    migrated: true,
+  },
+  {
+    id: "reservations.listReturns",
+    sources: [procedure("reservations", "listReturns")],
+    kind: "read",
+    plan: { lot: "2a" },
+    migrated: true,
+  },
+  {
+    // A closed reservation in and out of the archive: its money is never touched.
+    id: "reservations.archive",
+    sources: [procedure("reservations", "archive")],
+    kind: "write",
+    plan: { lot: "2a" },
+    migrated: true,
+  },
+  {
+    id: "reservations.restore",
+    sources: [procedure("reservations", "restore")],
+    kind: "write",
+    plan: { lot: "2a" },
+    migrated: true,
+  },
+  {
+    // The archive's year filter: the years its rentals start in.
+    id: "reservations.listArchiveYears",
+    sources: [procedure("reservations", "listArchiveYears")],
+    kind: "read",
+    plan: { lot: "2a" },
+    migrated: true,
+  },
+  {
+    id: "reservations.setPrepared",
+    sources: [procedure("reservations", "setPrepared")],
     kind: "write",
     plan: { lot: "2a" },
     migrated: true,
@@ -541,6 +603,14 @@ export const capabilities = [
     kind: "write",
     sensitive: "destructive",
     plan: { lot: "2c" },
+  },
+  {
+    // The deposits still owed to customers past the store's deadline, read from the payments.
+    id: "reservations.listOverdueDepositReturns",
+    sources: [procedure("payments", "listOverdueDepositReturns")],
+    kind: "read",
+    plan: { lot: "2c" },
+    migrated: true,
   },
   {
     id: "reservations.returnDeposit",
@@ -1440,10 +1510,18 @@ export const capabilities = [
     plan: { lot: "6" },
   },
   {
+    id: "settings.getCustomerNotificationPreferences",
+    sources: [procedure("notifications", "getCustomerPreferences")],
+    kind: "read",
+    plan: { lot: "6" },
+    migrated: true,
+  },
+  {
     id: "settings.updateCustomerNotificationPreference",
     sources: [procedure("notifications", "updateCustomerPreference")],
     kind: "write",
     plan: { lot: "6" },
+    migrated: true,
   },
   {
     id: "settings.updateCustomerReminders",
@@ -1795,6 +1873,35 @@ export const capabilities = [
     kind: "write",
     sensitive: "destructive",
     plan: { lot: "6" },
+  },
+  // A store on an account the platform manages moving to a Standard account of its
+  // own: the dashboard sends the browser to Stripe's onboarding, as for the first one.
+  {
+    id: "payments.startStripeAccountMigration",
+    sources: [action(SA.payments, "startStripeAccountMigration")],
+    kind: "write",
+    plan: { handoff: "stripe", lot: "6" },
+  },
+  {
+    id: "payments.cancelStripeAccountMigration",
+    sources: [action(SA.payments, "cancelStripeAccountMigration")],
+    kind: "write",
+    plan: { lot: "6" },
+  },
+  {
+    // The Stripe dashboard of an account the store left, opened in a new tab.
+    id: "payments.getLegacyStripeDashboardUrl",
+    sources: [action(SA.payments, "getLegacyStripeDashboardUrl")],
+    kind: "write",
+    plan: { handoff: "stripe", lot: "6" },
+  },
+  {
+    // The home's banner that offers the move; the payment settings keep offering it.
+    id: "payments.dismissStripeMigrationBanner",
+    sources: [action(SA.payments, "dismissStripeMigrationBanner")],
+    kind: "write",
+    plan: { exclude: UI_ONLY },
+    actors: ["session"],
   },
 
   // --- Integrations, purchase invoices, SMS, AI (7) -----------------------

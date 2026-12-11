@@ -41,6 +41,11 @@ export function mayRead(context: Pick<ProductContext, "actor">, domain: ApiDomai
   return allows(context.actor.role, context.actor.credential.scopes, { domain, level: "read" });
 }
 
+/** Whether the caller may change a domain: the member's role, cut down to the connection's scopes. */
+export function mayWrite(context: Pick<ProductContext, "actor">, domain: ApiDomain) {
+  return allows(context.actor.role, context.actor.credential.scopes, { domain, level: "write" });
+}
+
 /** Refuses an answer that shows reservations and their customers to a caller who may not read them. */
 export function requireReservationsAndCustomers(context: ProductContext) {
   for (const domain of ["reservations", "customers"] as const) {

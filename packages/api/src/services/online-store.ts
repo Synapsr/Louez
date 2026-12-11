@@ -14,6 +14,7 @@ import { onlineStoreErrors, type UpdateAppearanceInput } from "../contracts/onli
 import { storeErrors } from "../contracts/stores";
 import { platformErrors } from "../platform/errors";
 import type { ApiEvent } from "../platform/ports";
+import { SEARCH_INDEXING_DISABLED_REASON, withdrawMarketplaceChannel } from "./marketplace-channel";
 import type { ConfirmStep } from "./products";
 import { toStoredHtml } from "./rich-text";
 import type { SettingsActor } from "./settings";
@@ -74,7 +75,9 @@ function emit(actor: SettingsActor, event: ApiEvent) {
 
 /**
  * Applies the sections of the online store editor in one write. Each
- * section replaces the fields it owns and nothing else.
+ * section replaces the fields it owns and nothing else. Hiding the store from
+ * search engines also withdraws its marketplace channel while it is live, in
+ * the same transaction: a hidden store is never on the marketplace.
  */
 export async function updateOnlineStore(actor: SettingsActor, input: UpdateOnlineStoreInput) {
   const { identity, home, contact, legal, seo } = input;
@@ -152,12 +155,23 @@ export async function updateOnlineStore(actor: SettingsActor, input: UpdateOnlin
         settings.seo = { ...settings.seo, googleSiteVerification: seo.googleSiteVerification };
       }
       if (seo.shareImageUrl !== undefined) theme.shareImageUrl = seo.shareImageUrl || null;
+      if (seo.allowSearchIndexing !== undefined) {
+        values.allowSearchIndexing = seo.allowSearchIndexing;
+      }
     }
 
     if (identity || home || contact || seo) values.theme = theme;
     if (identity || contact || legal || seo) values.settings = settings;
 
     await tx.update(stores).set(values).where(eq(stores.id, storeId));
+    if (seo?.allowSearchIndexing === false) {
+      await withdrawMarketplaceChannel(tx, {
+        storeId,
+        statusReason: SEARCH_INDEXING_DISABLED_REASON,
+        now: new Date(),
+        liveOnly: true,
+      });
+    }
     return row.slug;
   });
 

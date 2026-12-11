@@ -25,12 +25,15 @@ export interface ConnectedAccountPayoutPage {
   nextCursor: string | null;
 }
 
+/** What a connected account's balance holds in one currency, in its minor units. */
+export interface ConnectedAccountBalance {
+  currency: string;
+  availableAmount: number;
+  pendingAmount: number;
+}
+
 export interface ConnectedAccountFinances {
-  balances: Array<{
-    currency: string;
-    availableAmount: number;
-    pendingAmount: number;
-  }>;
+  balances: ConnectedAccountBalance[];
   payouts: ConnectedAccountPayout[];
   payoutsNextCursor: string | null;
 }
@@ -91,45 +94,44 @@ export const getConnectedAccountPayoutPage = async ({
   };
 };
 
+/** A Stripe balance by currency (upper case), available and pending added up, sorted. */
+export const balancesByCurrency = (
+  balance: Pick<Stripe.Balance, "available" | "pending">,
+): ConnectedAccountBalance[] => {
+  const byCurrency = new Map<string, ConnectedAccountBalance>();
+  const entryOf = (currency: string) => {
+    const key = currency.toUpperCase();
+    const current = byCurrency.get(key) ?? { currency: key, availableAmount: 0, pendingAmount: 0 };
+    byCurrency.set(key, current);
+    return current;
+  };
+  for (const available of balance.available) {
+    entryOf(available.currency).availableAmount += available.amount;
+  }
+  for (const pending of balance.pending) {
+    entryOf(pending.currency).pendingAmount += pending.amount;
+  }
+  return [...byCurrency.values()].sort((left, right) =>
+    left.currency.localeCompare(right.currency),
+  );
+};
+
+/** The connected account's balance, read from Stripe. Throws when it cannot be read. */
+export const getConnectedAccountBalances = async (
+  accountId: string,
+): Promise<ConnectedAccountBalance[]> =>
+  balancesByCurrency(await stripe.balance.retrieve({ stripeAccount: accountId }));
+
 export const getConnectedAccountFinances = async (
   accountId: string,
 ): Promise<ConnectedAccountFinances> => {
-  const [balance, payoutPage] = await Promise.all([
-    stripe.balance.retrieve({ stripeAccount: accountId }),
+  const [balances, payoutPage] = await Promise.all([
+    getConnectedAccountBalances(accountId),
     getConnectedAccountPayoutPage({ accountId, limit: 3 }),
   ]);
 
-  const balancesByCurrency = new Map<
-    string,
-    { currency: string; availableAmount: number; pendingAmount: number }
-  >();
-
-  for (const available of balance.available) {
-    const currency = available.currency.toUpperCase();
-    const current = balancesByCurrency.get(currency) ?? {
-      currency,
-      availableAmount: 0,
-      pendingAmount: 0,
-    };
-    current.availableAmount += available.amount;
-    balancesByCurrency.set(currency, current);
-  }
-
-  for (const pending of balance.pending) {
-    const currency = pending.currency.toUpperCase();
-    const current = balancesByCurrency.get(currency) ?? {
-      currency,
-      availableAmount: 0,
-      pendingAmount: 0,
-    };
-    current.pendingAmount += pending.amount;
-    balancesByCurrency.set(currency, current);
-  }
-
   return {
-    balances: [...balancesByCurrency.values()].sort((left, right) =>
-      left.currency.localeCompare(right.currency),
-    ),
+    balances,
     payouts: payoutPage.items,
     payoutsNextCursor: payoutPage.nextCursor,
   };

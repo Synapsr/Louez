@@ -8,7 +8,7 @@ import { and, eq } from "drizzle-orm";
 
 import { db, reservations } from "@louez/db";
 import { Button } from "@louez/ui";
-import { formatCurrency } from "@louez/utils";
+import { formatCurrency, getRentalBalance } from "@louez/utils";
 
 import { EmptyState } from "@/components/storefront/ui/empty-state";
 import { OutcomeHeader } from "@/components/storefront/ui/outcome-header";
@@ -16,7 +16,6 @@ import { StorefrontLink } from "@/components/storefront/ui/storefront-link";
 import { StorefrontSection } from "@/components/storefront/ui/storefront-section";
 import { getRequestFormatLocale } from "@/lib/i18n/format-locale.server";
 import { reservationCurrency } from "@/lib/reservations/payment-billing-facts";
-import { getRentalBalance } from "@/lib/reservations/util.rental-amount";
 import { generateStoreMetadata } from "@/lib/seo";
 import { getStoreBySlug } from "@/lib/storefront/get-store-by-slug";
 

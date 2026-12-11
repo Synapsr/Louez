@@ -289,16 +289,26 @@ describe("MCP directory conformance", () => {
       products_upload_image: "additive/provider",
       products_use_image_version: "overwrite/public",
       products_withdraw_variant: "delete/public",
+      reservations_archive: "overwrite",
       reservations_cancel: "overwrite/provider",
       reservations_get: "read",
+      reservations_get_preparation_sheet: "read",
       reservations_get_planning_timeline: "read",
       reservations_list: "read",
+      reservations_list_archive_years: "read",
       reservations_list_calendar_period: "read",
       reservations_list_overdue: "read",
       reservations_list_upcoming: "read",
       reservations_poll: "read",
+      reservations_restore: "overwrite",
       reservations_update: "overwrite/customer",
       reservations_update_notes: "overwrite",
+      reservations_record_return: "additive/customer",
+      reservations_cancel_return: "overwrite",
+      reservations_list_returns: "read",
+      settings_get_customer_notifications: "read",
+      settings_update_customer_notification: "overwrite",
+      reservations_set_prepared: "overwrite",
       reservations_create: "additive/customer",
       reservations_update_status: "overwrite/customer",
       search_global: "read",
@@ -313,6 +323,8 @@ describe("MCP directory conformance", () => {
       // tools. A payment row added; nothing recorded before changes.
       delete_payment: "delete",
       record_deposit_return: "additive",
+      // The deposits still owed past the store's deadline, read from the payments.
+      payments_list_overdue_deposit_returns: "read",
       record_payment: "additive",
       // A refund given by hand: its own row; the payment it refunds is left as it was.
       record_refund: "additive",
@@ -473,6 +485,7 @@ describe("MCP directory conformance", () => {
       "reservations_update_status",
       "reservations_create",
       "reservations_update",
+      "reservations_cancel_return",
     ];
     for (const tool of tools) {
       const argument = (tool.inputSchema.properties as Record<string, unknown> | undefined)

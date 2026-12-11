@@ -26,7 +26,7 @@ import { ReservationGateDialog } from "@/components/dashboard/reservation-gate-d
 import { useStore } from "@/contexts/store-context";
 import { reservationsQueries } from "@/lib/queries/reservations.queries";
 import { getDepositTotals, getRentalPaid } from "@/lib/reservations/util.payment-status";
-import { getReservationRentalAmount } from "@/lib/reservations/util.rental-amount";
+import { getReservationRentalAmount } from "@louez/utils";
 import { ReservationOverbookingDialog } from "@/components/dashboard/reservation-overbooking-dialog";
 import { isReservationGateRefusal } from "@/lib/billing/reservation-gate-error";
 import { isContractSignatureRequiredRefusal } from "@/lib/reservations/contract-signature-refusal";

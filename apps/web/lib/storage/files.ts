@@ -1,7 +1,7 @@
 import "server-only";
 
 import { PutObjectAclCommand, S3Client } from "@aws-sdk/client-s3";
-import { createFiles } from "files-sdk";
+import { createFiles, type FilesPlugin } from "files-sdk";
 import { contentType } from "files-sdk/content-type";
 import { s3 } from "files-sdk/s3";
 import { validation } from "files-sdk/validation";
@@ -68,28 +68,34 @@ export const setPublicReadAcl = async (key: string): Promise<void> => {
   );
 };
 
+const imagePlugins = (): FilesPlugin[] => [
+  publicImageAssets({ setPublicReadAcl }),
+  contentType({ onMismatch: "reject", onUnknown: "reject" }),
+  validation({
+    minSize: 1,
+    allowedTypes: [...IMAGE_UPLOAD_MIME_TYPES],
+    key: /^[a-zA-Z0-9/_-]+\.(?:jpe?g|png|gif|webp)$/,
+  }),
+];
+
 const createImageFiles = () => {
   const adapter = createS3Adapter();
   storageAdapter = adapter;
 
-  return createFiles({
-    adapter,
-    plugins: [
-      publicImageAssets({ setPublicReadAcl }),
-      contentType({ onMismatch: "reject", onUnknown: "reject" }),
-      validation({
-        minSize: 1,
-        allowedTypes: [...IMAGE_UPLOAD_MIME_TYPES],
-        key: /^[a-zA-Z0-9/_-]+\.(?:jpe?g|png|gif|webp)$/,
-      }),
-    ],
-  });
+  return createFiles({ adapter, plugins: imagePlugins() });
 };
 
 export const getImageFiles = () => {
   imageFiles ??= createImageFiles();
   return imageFiles;
 };
+
+/**
+ * The image files with `plugins` inside their own: the same bucket and
+ * checks, plus a caller's rules, which see only keys that passed the checks.
+ */
+export const getImageFilesWith = (plugins: readonly FilesPlugin[]) =>
+  createFiles({ adapter: getImageStorageAdapter(), plugins: [...imagePlugins(), ...plugins] });
 
 /**
  * The bucket adapter without the instance's plugins, for presigned uploads:

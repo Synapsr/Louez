@@ -41,7 +41,7 @@ for (const locale of locales) {
       const detail = createDemoPortalDetail(reservation, locale);
       const [list] = createDemoPortalList([reservation], locale);
       assert.equal(detail.number, list.number);
-      assert.equal(detail.items.total, list.totalAmount);
+      assert.equal(detail.items.totals.totalAmount, list.totalAmount);
       assert.equal(detail.periodLabel, list.periodLabel);
       const email = createDemoPortalEmail(reservation, locale);
       assert.equal(email.totalAmount, list.totalAmount);

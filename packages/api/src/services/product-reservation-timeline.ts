@@ -72,6 +72,8 @@ export async function getProductReservationTimeline(
           eq(reservations.storeId, storeId),
           eq(reservationItems.productId, input.id),
           options.testReservations ? undefined : excludeTestReservations(),
+          // The archive keeps closed reservations out of the product's planning.
+          isNull(reservations.archivedAt),
           lte(reservations.startDate, end),
           gte(reservations.endDate, start),
         ),

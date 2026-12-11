@@ -28,7 +28,7 @@ import type {
 import type { Rate, StoreSettings } from "@louez/types";
 import {
   calculateSeasonalAwarePrice,
-  isStripeRefundRow,
+  isPaymentReceipt,
   normalizeCurrency,
   toAbsoluteUrl,
   type PricingMode,
@@ -38,7 +38,12 @@ import type { BookingCheckoutInput, BookingHoldInput, BookingQuoteInput } from "
 import { getStorefrontAvailability } from "./availability";
 import { resolveStorefrontCart } from "./cart";
 import { ApiServiceError } from "./errors";
-import { loadMarketplaceBookingStore } from "./marketplace-availability";
+import {
+  isMarketplaceBookable,
+  loadMarketplaceBookingStore,
+  MARKETPLACE_CHANNEL_UNPUBLISHED_ERROR,
+} from "./marketplace-availability";
+import { linesAtFault, type ReservationFailureDetails } from "./reservation-failure";
 
 const QUOTE_TTL_MS = 10 * 60 * 1000;
 const HOLD_TTL_MS = 15 * 60 * 1000;
@@ -109,6 +114,8 @@ type MarketplaceReservationResult =
       success: false;
       error: string;
       errorParams?: Record<string, string | number>;
+      /** The products the failure is due to, when it names them. */
+      details?: ReservationFailureDetails;
     };
 
 export interface MarketplaceHoldAdapter {
@@ -152,9 +159,13 @@ export interface MarketplaceCheckoutAdapter {
 export interface MarketplaceCancellationAdapter {
   /** Runs the cancellation's fee effects, right after its commit. */
   runReservationEffects: ReservationEffectRunner;
+  /**
+   * Cancels the booking's open payments and expires their sessions, each on the account
+   * its payment names, the store's (`storeStripeAccountId`) for one that names none.
+   */
   releasePendingPayments: (params: {
     reservationId: string;
-    stripeAccountId: string | null;
+    storeStripeAccountId: string | null;
   }) => Promise<void>;
   runCancellationSideEffects: (reservationId: string) => Promise<void>;
 }
@@ -369,7 +380,7 @@ export async function quoteMarketplaceBooking(params: {
   const store = await loadMarketplaceBookingStore(params.input.storeId);
 
   const productIds = params.input.items.map((item) => item.productId);
-  if (store.channelStatus !== "published") {
+  if (!isMarketplaceBookable(store)) {
     unavailable(
       productIds.map((productId) => ({
         productId,
@@ -555,6 +566,8 @@ function reasonFromReservationError(error: string): string {
     case "errors.insufficientStock":
     case "errors.productNoLongerAvailable":
       return "out_of_stock";
+    case MARKETPLACE_CHANNEL_UNPUBLISHED_ERROR:
+      return "channel_unpublished";
     default:
       return "reservation_failed";
   }
@@ -745,7 +758,7 @@ export async function holdMarketplaceBooking(params: {
         .set({ status: "failed", updatedAt: new Date() })
         .where(eq(marketplaceBookingAttempts.id, attempt.id));
       unavailable(
-        quote.lines.map((line) => ({
+        linesAtFault(quote.lines, result.details).map((line) => ({
           productId: line.productId,
           code: reasonFromReservationError(result.error),
         })),
@@ -813,6 +826,7 @@ export async function checkoutMarketplaceBooking(params: {
         status: true,
       },
       with: {
+        items: { columns: { productId: true } },
         store: {
           columns: {
             slug: true,
@@ -825,6 +839,7 @@ export async function checkoutMarketplaceBooking(params: {
             id: true,
             method: true,
             status: true,
+            stripeAccountId: true,
             stripeCheckoutSessionId: true,
             type: true,
           },
@@ -836,9 +851,6 @@ export async function checkoutMarketplaceBooking(params: {
     }
     if (reservation.status !== "pending") {
       throw new ApiServiceError("BAD_REQUEST", "checkout_not_available");
-    }
-    if (!reservation.store.stripeAccountId || !reservation.store.stripeChargesEnabled) {
-      throw new ApiServiceError("BAD_REQUEST", "payment_unavailable");
     }
 
     const pendingPayment = reservation.payments.find(
@@ -859,9 +871,12 @@ export async function checkoutMarketplaceBooking(params: {
         .where(eq(marketplaceBookingAttempts.id, attempt.id));
       throw new ApiServiceError("BAD_REQUEST", "already_paid");
     }
-    if (pendingPayment?.stripeCheckoutSessionId) {
+    // The open session is read on the account it was created on, even one the store has
+    // left, or disconnected from, since: the customer pays it there.
+    const sessionAccount = pendingPayment?.stripeAccountId ?? reservation.store.stripeAccountId;
+    if (pendingPayment?.stripeCheckoutSessionId && sessionAccount) {
       const session = await params.adapter.getCheckout(
-        reservation.store.stripeAccountId,
+        sessionAccount,
         pendingPayment.stripeCheckoutSessionId,
       );
       if (session.status === "open" && session.url && session.expiresAt > new Date()) {
@@ -885,6 +900,21 @@ export async function checkoutMarketplaceBooking(params: {
           .where(eq(marketplaceBookingAttempts.id, attempt.id));
         throw new ApiServiceError("BAD_REQUEST", "already_paid");
       }
+    }
+
+    // A new payment is taken on the store's account, which must take payments.
+    if (!reservation.store.stripeAccountId || !reservation.store.stripeChargesEnabled) {
+      throw new ApiServiceError("BAD_REQUEST", "payment_unavailable");
+    }
+    // A new payment starts only while the store is on the marketplace: a hold made
+    // before its owner hid it from search engines, or before its channel stopped,
+    // is not paid from here.
+    if (!isMarketplaceBookable(await loadMarketplaceBookingStore(attempt.storeId))) {
+      unavailable(
+        reservation.items.flatMap((item) =>
+          item.productId ? [{ productId: item.productId, code: "channel_unpublished" }] : [],
+        ),
+      );
     }
 
     const checkout = await params.adapter.createCheckout({
@@ -1182,7 +1212,7 @@ export async function cancelMarketplaceBooking(params: {
   await params.adapter.runReservationEffects(effects);
   await params.adapter.releasePendingPayments({
     reservationId: reservation.id,
-    stripeAccountId: reservation.store.stripeAccountId,
+    storeStripeAccountId: reservation.store.stripeAccountId,
   });
   await params.adapter.runCancellationSideEffects(reservation.id);
 
@@ -1298,11 +1328,12 @@ async function hasRentalMoneyInFlight(tx: Transaction, reservationId: string): P
     })
     .from(payments)
     .where(and(eq(payments.reservationId, reservationId), eq(payments.type, "rental")));
+  // A refund row is no money taken, whether still pending at Stripe or completed.
   return rows.some(
     (row) =>
-      row.status === "pending" ||
+      (row.status === "pending" && isPaymentReceipt(row)) ||
       isUnsettledCheckoutSession(row) ||
-      (row.status === "completed" && !row.refundOfPaymentId && !isStripeRefundRow(row)),
+      (row.status === "completed" && isPaymentReceipt(row)),
   );
 }
 

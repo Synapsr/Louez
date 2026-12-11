@@ -377,14 +377,14 @@ describe("bindDepositIntent", () => {
   const bind = (
     holds: readonly HoldRow[],
     intent: DepositIntent,
-    account: { id?: string; current?: boolean } = {},
+    account: { id?: string; believed?: boolean } = {},
   ) =>
     bindDepositIntent({
       reservationId: RESERVATION,
       holds,
       intent,
       accountId: account.id ?? ACCOUNT,
-      currentAccount: account.current ?? true,
+      believedAccount: account.believed ?? true,
     });
 
   test("a PaymentIntent of another reservation is written on none", () => {
@@ -416,7 +416,7 @@ describe("bindDepositIntent", () => {
     assert.deepEqual(bind([own], intentOf()), { ok: true, row: own });
     // The store left that account: its events are still the row's.
     const left = rowOf({ status: "authorized", paymentIntentId: "pi_new", accountId: OLD_ACCOUNT });
-    assert.deepEqual(bind([left], intentOf(), { id: OLD_ACCOUNT, current: false }), {
+    assert.deepEqual(bind([left], intentOf(), { id: OLD_ACCOUNT, believed: false }), {
       ok: true,
       row: left,
     });
@@ -444,7 +444,7 @@ describe("bindDepositIntent", () => {
     // Also on an account the store left since: the attempt was sent there.
     const left = rowOf({ accountId: OLD_ACCOUNT });
     assert.deepEqual(
-      bind([left], intentOf({ attemptId: "attempt_1" }), { id: OLD_ACCOUNT, current: false }),
+      bind([left], intentOf({ attemptId: "attempt_1" }), { id: OLD_ACCOUNT, believed: false }),
       { ok: true, row: left },
     );
   });
@@ -457,7 +457,7 @@ describe("bindDepositIntent", () => {
     });
     const left = rowOf({ status: "failed", accountId: OLD_ACCOUNT });
     assert.deepEqual(
-      bind([left], intentOf({ attemptId: "attempt_1" }), { id: OLD_ACCOUNT, current: false }),
+      bind([left], intentOf({ attemptId: "attempt_1" }), { id: OLD_ACCOUNT, believed: false }),
       { ok: true, row: left },
     );
     // Its facts still decide.
@@ -478,7 +478,7 @@ describe("bindDepositIntent", () => {
     const second = intentOf({ paymentIntentId: "pi_second", attemptId: "attempt_1" });
     assert.deepEqual(bind([bound], second), { ok: false, reason: "attempt_bound" });
     const left = rowOf({ status: "cancelled", paymentIntentId: "pi_first", accountId: OLD_ACCOUNT });
-    assert.deepEqual(bind([left], second, { id: OLD_ACCOUNT, current: false }), {
+    assert.deepEqual(bind([left], second, { id: OLD_ACCOUNT, believed: false }), {
       ok: false,
       reason: "attempt_bound",
     });
@@ -504,15 +504,15 @@ describe("bindDepositIntent", () => {
     assert.equal(bind([rowOf({ currency: "eur" })], intentOf({ attemptId: "attempt_1" })).ok, true);
   });
 
-  test("a PaymentIntent no row names is the customer's own, on the store's account only", () => {
+  test("a PaymentIntent no row names is the customer's own, on an account believed for it only", () => {
     assert.deepEqual(bind([], intentOf()), { ok: true, row: null });
-    assert.deepEqual(bind([], intentOf(), { id: OLD_ACCOUNT, current: false }), {
+    assert.deepEqual(bind([], intentOf(), { id: OLD_ACCOUNT, believed: false }), {
       ok: false,
       reason: "unknown_on_account",
     });
     // Naming an attempt Louez does not have gives an account the store left no say.
     assert.deepEqual(
-      bind([], intentOf({ attemptId: "attempt_gone" }), { id: OLD_ACCOUNT, current: false }),
+      bind([], intentOf({ attemptId: "attempt_gone" }), { id: OLD_ACCOUNT, believed: false }),
       { ok: false, reason: "unknown_on_account" },
     );
     assert.deepEqual(bind([], intentOf({ attemptId: "attempt_gone" })), { ok: true, row: null });

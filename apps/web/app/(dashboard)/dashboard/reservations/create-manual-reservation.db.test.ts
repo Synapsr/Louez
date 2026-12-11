@@ -188,6 +188,13 @@ describe("createManualReservation (database)", { skip: skipWithoutTestDatabase()
     await louezDb.db
       .insert(louezDb.stores)
       .values({ id: STORE, userId: "owner_creations", name: "Creations", slug: "creations" });
+    // On the marketplace, as its checkout needs.
+    await louezDb.db.insert(louezDb.storeMarketplaceChannels).values({
+      storeId: STORE,
+      enabledByOwner: true,
+      status: "published",
+      publishedAt: new Date(),
+    });
     await louezDb.db.insert(louezDb.customers).values({
       id: CUSTOMER,
       storeId: STORE,
@@ -491,6 +498,7 @@ describe("createManualReservation (database)", { skip: skipWithoutTestDatabase()
           onboardingCompleted: true,
           createdAt: new Date("2030-01-01T00:00:00.000Z"),
           availabilityRulesChangedAt: null,
+          depositReturnDeadlineChangedAt: null,
           settings: null,
         },
         urls: {
@@ -2529,6 +2537,32 @@ describe("createManualReservation (database)", { skip: skipWithoutTestDatabase()
       const written = await writtenBy(result);
       assert.deepEqual(combinationsOf(written, wetsuits.id), [[1, "size:L", { size: "L" }]]);
     });
+
+    test("a photo the product dropped while the creation waited is not kept on its line", async () => {
+      const kayaks = await product("Kayak", 1);
+      await louezDb.db
+        .update(louezDb.products)
+        .set({ images: [`/files/${STORE}/products/dropped.webp`] })
+        .where(eq(louezDb.products.id, kayaks));
+
+      // A product save holds the store's row and drops the photo; the creation
+      // read the product before it, and the photo may be deleted once it commits.
+      const [result] = await raceOnOpenTransaction(
+        database,
+        async (holder) => {
+          await holder.query("SELECT id FROM stores WHERE id = ? FOR UPDATE", [STORE]);
+          await holder.query("UPDATE products SET images = ? WHERE id = ?", ["[]", kayaks]);
+        },
+        [() => create([{ productId: kayaks, quantity: 1 }])],
+      );
+
+      assert.ok(result);
+      const written = await writtenBy(result);
+      assert.deepEqual(
+        written.lines.map((line) => line.productSnapshot.images),
+        [[]],
+      );
+    });
   });
 
   describe("two creations at once", () => {
@@ -2621,5 +2655,83 @@ describe("createManualReservation (database)", { skip: skipWithoutTestDatabase()
       .from(louezDb.reservationItems)
       .where(eq(louezDb.reservationItems.productId, bikes));
     assert.deepEqual(holding, [{ quantity: 1 }], "the bike is booked once");
+  });
+  describe("the delivery modes of its products, read under their locks", () => {
+    // The store's delivery, its products allowed their own mode unless told otherwise.
+    const delivery = (mode: "optional" | "required", perProductDeliveryModeEnabled = true) => ({
+      delivery: {
+        enabled: true,
+        perProductDeliveryModeEnabled,
+        mode,
+        pricePerKm: 1,
+        minimumFee: 5,
+        maximumDistance: null,
+        freeDeliveryThreshold: null,
+      },
+    });
+    const atStore = { outbound: { method: "store" as const }, return: { method: "store" as const } };
+    const withMode = async (name: string, deliveryMode: "inherit" | "pickup_only" | "delivery_only") => {
+      const id = await product(name, 5);
+      await louezDb.db
+        .update(louezDb.products)
+        .set({ deliveryMode })
+        .where(eq(louezDb.products.id, id));
+      return id;
+    };
+    const createAtStore = (productIds: string[]) =>
+      actions.createManualReservation({
+        customerId: CUSTOMER,
+        startDate: START,
+        endDate: END,
+        items: productIds.map((productId) => ({ productId, quantity: 1 })),
+        delivery: atStore,
+        sendConfirmationEmail: false,
+      });
+
+    test("a pickup-only product is picked up in a store that delivers every booking; the store's own are not", async () => {
+      await withSettings(delivery("required"), async () => {
+        const trailer = await withMode("Trailer", "pickup_only");
+        const written = await createAtStore([trailer]);
+        assert.equal(written.error, undefined, JSON.stringify(written));
+        assert.ok(written.reservationId);
+
+        const before = await storeCounts();
+        const tent = await withMode("Tent", "inherit");
+        assert.equal((await createAtStore([tent])).error, "errors.deliveryNotAllowedForProducts");
+        assert.deepEqual(await storeCounts(), before);
+      });
+    });
+
+    test("a product delivered only is never picked up, and never booked with one picked up only", async () => {
+      await withSettings(delivery("optional"), async () => {
+        const before = await storeCounts();
+        const stage = await withMode("Stage", "delivery_only");
+        const trailer = await withMode("Trailer", "pickup_only");
+        assert.equal((await createAtStore([stage])).error, "errors.deliveryNotAllowedForProducts");
+        assert.equal(
+          (await createAtStore([trailer, stage])).error,
+          "errors.deliveryNotAllowedForProducts",
+        );
+        assert.deepEqual(await storeCounts(), before);
+      });
+    });
+
+    test("products not allowed their own mode are handed over as the store's own", async () => {
+      const stage = await withMode("Stage", "delivery_only");
+      const trailer = await withMode("Trailer", "pickup_only");
+      await withSettings(delivery("required", false), async () => {
+        const before = await storeCounts();
+        assert.equal(
+          (await createAtStore([trailer])).error,
+          "errors.deliveryNotAllowedForProducts",
+        );
+        assert.deepEqual(await storeCounts(), before);
+      });
+      await withSettings(delivery("optional", false), async () => {
+        const written = await createAtStore([trailer, stage]);
+        assert.equal(written.error, undefined, JSON.stringify(written));
+        assert.ok(written.reservationId);
+      });
+    });
   });
 });

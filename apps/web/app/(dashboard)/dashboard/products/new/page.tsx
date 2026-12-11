@@ -1,5 +1,6 @@
 import { getAccessoryCandidates } from "@louez/api/services";
 import { db, products } from "@louez/db";
+import { getDeliveryAvailability } from "@louez/utils";
 import { and, eq } from "drizzle-orm";
 import { serverApi } from "@/lib/api/server-api";
 import { getCurrentStore } from "@/lib/store-context";
@@ -66,6 +67,7 @@ export default async function NewProductPage() {
         currency={store.settings?.currency ?? "EUR"}
         storeTimezone={store.settings?.timezone}
         storeTheme={store.theme ? { mode: store.theme.mode, primaryColor: store.theme.primaryColor } : null}
+        storeDelivery={getDeliveryAvailability(store.settings?.delivery, store)}
         showAiContext={showAiContext}
         imageEnhanceEnabled={isAiImageEnhanceEnabled()}
         imageBackgroundRemovalEnabled={isImageBackgroundRemovalEnabled()}

@@ -2,6 +2,8 @@
 // at the store's own tariff (docs/domain/plan-offer.md). Pure: the facts come from
 // plan-offer.ts.
 
+import { isDismissedFor } from "@/lib/utils/util.dismissal";
+
 export type PlanOfferPlanSlug = "pro" | "ultra";
 
 /** The month the figures are about: the one running, or the last one closed. */
@@ -181,8 +183,7 @@ export const PLAN_OFFER_DISMISS_DAYS = 30;
 
 /** Whether a card closed at `dismissedAt` is still closed at `now`. */
 export function isPlanOfferDismissed(dismissedAt: Date | null, now: Date): boolean {
-  if (!dismissedAt) return false;
-  return now.getTime() - dismissedAt.getTime() < PLAN_OFFER_DISMISS_DAYS * 24 * 60 * 60 * 1000;
+  return isDismissedFor(dismissedAt, now, PLAN_OFFER_DISMISS_DAYS);
 }
 
 /** `YYYY-MM` of `date` in UTC, and of the month before it. */

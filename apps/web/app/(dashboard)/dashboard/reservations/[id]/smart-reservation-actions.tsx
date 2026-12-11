@@ -13,6 +13,7 @@ import {
   FileClock,
   FileText,
   Package,
+  PackageMinus,
   PenLine,
   Send,
   Shield,
@@ -62,6 +63,7 @@ import { formatStoreDate } from "@/lib/utils/store-date";
 
 import { isReservationGateRefusal } from "@/lib/billing/reservation-gate-error";
 import { isContractSignatureRequiredRefusal } from "@/lib/reservations/contract-signature-refusal";
+import { readInspectionRequiredRefusal } from "@/lib/reservations/inspection-required-refusal";
 import {
   CONFIRMED_ANYWAY_EVENT,
   overridesAfter,
@@ -88,6 +90,10 @@ import { ContractInStoreSignDialog } from "./contract-in-store-sign-dialog";
 import { MobileReservationQuickActions } from "./mobile-reservation-quick-actions";
 import { PickupConfirmDialog } from "./pickup-confirm-dialog";
 import { RejectRequestDialog } from "./reject-request-dialog";
+import {
+  ReservationPreparationRow,
+  type ReservationPreparation,
+} from "./reservation-preparation-row";
 import { ReturnConfirmDialog } from "./return-confirm-dialog";
 import { useReservationMoney } from "./use-reservation-money";
 import type { PaymentActionKind, PaymentActionOutcome } from "./util.payment-action";
@@ -136,6 +142,8 @@ interface SmartReservationActionsProps {
   // Contract info
   contractSigned: boolean;
   contractSignatureMode: ContractSignatureMode;
+  // Preparation: null while the store does not mark reservations prepared
+  preparation?: ReservationPreparation | null;
   customerName: string;
   /** The customer's own note, shown again at the pickup. */
   customerNote?: string | null;
@@ -158,6 +166,8 @@ interface SmartReservationActionsProps {
     amount?: number,
     onClosed?: (outcome: PaymentActionOutcome) => void,
   ) => void;
+  /** Given while something can come back in part: opens the partial return. */
+  onPartialReturn?: () => void;
 }
 
 /** The home's tones for how soon a request starts (`PendingListItem`). */
@@ -221,6 +231,7 @@ export function SmartReservationActions({
   hasReturnInspection = false,
   contractSigned,
   contractSignatureMode,
+  preparation = null,
   customerName,
   customerNote,
   createdAt,
@@ -230,6 +241,7 @@ export function SmartReservationActions({
   invoiceCount,
   canGenerateInvoice,
   onPaymentAction,
+  onPartialReturn,
   readOnly = false,
 }: SmartReservationActionsProps) {
   const t = useTranslations("dashboard.reservations");
@@ -344,6 +356,7 @@ export function SmartReservationActions({
     hasActiveAuthorization,
     contractSigned,
     contractSignatureMode,
+    notPrepared: preparation !== null && preparation.preparedAt === null,
   });
   const isRentalFullyPaid = pickup.rental.done;
   const rentalRemaining = pickup.rental.remaining;
@@ -471,9 +484,15 @@ export function SmartReservationActions({
         });
       }
       const refusal = readStatusStockRefusal(error);
+      const missingInspection = readInspectionRequiredRefusal(error);
       if (isReservationGateRefusal(error)) setGateDialogOpen(true);
       else if (isContractSignatureRequiredRefusal(error))
         toastManager.add({ title: tErrors("contractSignatureRequired"), type: "error" });
+      // The store requires the inspection first: the team is taken to it.
+      else if (missingInspection) {
+        toastManager.add({ title: tErrors("inspectionRequired"), type: "error" });
+        setInspectionPromptOpen(missingInspection);
+      }
       // The stock, or the turnover buffer, is short: the store may confirm
       // anyway, from the dialog.
       else if (refusal) setStockRefusal({ refusal, sent: overrides });
@@ -892,6 +911,14 @@ export function SmartReservationActions({
                 )}
               </ActionChecklist>
 
+              {preparation && (
+                <ReservationPreparationRow
+                  reservationId={reservationId}
+                  preparation={preparation}
+                  readOnly={readOnly}
+                />
+              )}
+
               {/* The way forward and the way out, one block. */}
               <div className="space-y-m">
                 <Button
@@ -961,6 +988,17 @@ export function SmartReservationActions({
                   <ArrowDownRight data-slot="icon" />
                   {t("actions.markReturned")}
                 </Button>
+                {onPartialReturn && (
+                  <Button
+                    variant="outline"
+                    disabled={readOnly || isLoading}
+                    className="w-full"
+                    onClick={onPartialReturn}
+                  >
+                    <PackageMinus data-slot="icon" />
+                    {t("partialReturn.action")}
+                  </Button>
+                )}
                 {cancelLink}
               </div>
             </CardContent>
@@ -1217,6 +1255,7 @@ export function SmartReservationActions({
             .getElementById(RESERVATION_ACTION_CARD_ID)
             ?.scrollIntoView({ behavior: "smooth", block: "start" })
         }
+        onPartialReturn={onPartialReturn}
         onStatusAction={
           status === "confirmed"
             ? handlePickupIntent

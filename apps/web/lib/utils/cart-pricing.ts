@@ -1,6 +1,12 @@
-import type { AppliedProductPromotion, ProductPromotion } from "@louez/types";
+import type {
+  AppliedProductPromotion,
+  DurationRoundingMode,
+  PricingKind,
+  PricingMode,
+  ProductPromotion,
+  Rate,
+} from "@louez/types";
 import { applyProductPromotion } from "@louez/utils";
-import type { PricingKind, PricingMode, Rate } from "@louez/types";
 import {
   calculateDuration,
   calculateFixedPrice,
@@ -28,6 +34,7 @@ export interface CartPricingTier {
  */
 export interface CartItemForPricing {
   timezone?: string;
+  durationRounding?: DurationRoundingMode;
   promotion?: ProductPromotion | null;
   price: number;
   deposit: number;
@@ -120,6 +127,7 @@ function calculateRegularCartItemPrice(
         pricingKind: item.pricingKind,
         pricingMode: itemPricingMode,
         enforceStrictTiers: item.enforceStrictTiers ?? false,
+        durationRounding: item.durationRounding,
         tiers: (item.pricingTiers || []).map((t, i) => ({
           id: t.id,
           minDuration: t.minDuration,
@@ -160,6 +168,7 @@ function calculateRegularCartItemPrice(
         deposit: item.deposit,
         rates,
         enforceStrictTiers: item.enforceStrictTiers ?? false,
+        durationRounding: item.durationRounding,
       },
       durationMinutes,
       item.quantity,

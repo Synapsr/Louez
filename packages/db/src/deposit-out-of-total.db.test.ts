@@ -1,14 +1,13 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import path from "node:path";
+import { readFile, rm } from "node:fs/promises";
 import { after, before, describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import type { Connection, RowDataPacket } from "mysql2/promise";
 
 import { runMigrations } from "./migration-runner.mjs";
+import { MIGRATIONS_FOLDER as MIGRATIONS, migrationsUpTo } from "./testing/migrations-folder";
 import {
   createTestDatabase,
   skipWithoutTestDatabase,
@@ -243,25 +242,6 @@ describe(
     });
   },
 );
-
-const MIGRATIONS = fileURLToPath(new URL("./migrations", import.meta.url));
-
-/** The repo's migrations, its journal cut after `lastTag`. */
-async function migrationsUpTo(lastTag: string): Promise<string> {
-  const folder = await mkdtemp(path.join(tmpdir(), "louez-migrations-"));
-  await cp(MIGRATIONS, folder, { recursive: true });
-  const journalPath = path.join(folder, "meta", "_journal.json");
-  const journal: { entries: Array<{ tag: string }> } = JSON.parse(
-    await readFile(journalPath, "utf8"),
-  );
-  const last = journal.entries.findIndex((entry) => entry.tag === lastTag);
-  assert.ok(last >= 0, `${lastTag} is in the journal`);
-  await writeFile(
-    journalPath,
-    JSON.stringify({ ...journal, entries: journal.entries.slice(0, last + 1) }),
-  );
-  return folder;
-}
 
 describe(
   "migration 0108 through the shared runner: all or nothing (database)",

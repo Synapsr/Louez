@@ -22,3 +22,8 @@ test("with LOUEZ_SEARCH_INDEXING=off, every store page says noindex, nofollow", 
   assert.deepEqual(getStorePageRobots(false), { index: false, follow: false });
   assert.deepEqual(getStorePageRobots(true), { index: false, follow: false });
 });
+
+test("a store hidden from search engines says noindex, nofollow on every page", () => {
+  assert.deepEqual(getStorePageRobots(false, false), { index: false, follow: false });
+  assert.deepEqual(getStorePageRobots(true, false), { index: false, follow: false });
+});

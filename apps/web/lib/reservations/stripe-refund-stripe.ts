@@ -1,12 +1,13 @@
+import { isPlatformManagedConnectAccount } from "@louez/api/adapters/stripe-connect";
 import Stripe from "stripe";
 
 import { stripe } from "@/lib/stripe/client";
 import { classifyStripeFailure } from "@/lib/stripe/request-failure";
 
 // Stripe, as far as a refund of an online payment goes: the charge it comes off, the
-// request that makes it, what a failed one tells, and the search for the refund of an
-// operation whose answer never came. stripe-refund.ts asks and writes; nothing here
-// touches the database.
+// store's account and balance a refund is held to, the request that makes it, what a
+// failed one tells, and the search for the refund of an operation whose answer never
+// came. stripe-refund.ts asks and writes; nothing here touches the database.
 
 /** The refund metadata key that carries the id of the operation it answers. */
 export const REFUND_OPERATION_METADATA = "louezRefundOperationId";
@@ -26,6 +27,14 @@ export const REFUND_LOOKUP_MAX_PAGES = 5;
 
 const REQUEST_OPTIONS = { timeout: REFUND_REQUEST_TIMEOUT_MS, maxNetworkRetries: 0 } as const;
 
+/**
+ * The longest the store's account and balance may take to read: the refund dialog waits
+ * for them as it opens, and a refund before it takes any lock.
+ */
+export const REFUND_BALANCE_TIMEOUT_MS = 5_000;
+
+const BALANCE_REQUEST_OPTIONS = { ...REQUEST_OPTIONS, timeout: REFUND_BALANCE_TIMEOUT_MS } as const;
+
 /** A charge as a refund reads it: the money it took, what was given back, its currency. */
 export type RefundCharge = {
   readonly chargeId: string;
@@ -37,6 +46,22 @@ export type RefundCharge = {
   readonly currency: string;
   /** The card that paid, when Stripe states it: what a person approving the refund is shown. */
   readonly card?: { readonly brand: string; readonly last4: string } | null;
+};
+
+/** The store's Stripe account and its balance in one currency, as a refund is held to them. */
+export type ConnectedBalance = {
+  /**
+   * What Stripe counts available in that currency, in its minor units: 0 when the
+   * balance holds none of it, negative when the account already owes Stripe; null when
+   * Stripe did not tell it.
+   */
+  readonly availableMinor: number | null;
+  /**
+   * Whether the platform would advance the account's negative balance until Stripe debits
+   * the store's bank account: the accounts the platform manages
+   * (`isPlatformManagedConnectAccount`). Otherwise Stripe recovers it from the store directly.
+   */
+  readonly platformAdvancesNegativeBalance: boolean;
 };
 
 /** A refund as Stripe has it. */
@@ -91,7 +116,23 @@ export type StripeRefundPort = {
     /** The last refund of the page before; null for the first page. */
     readonly startingAfter: string | null;
   }): Promise<{ readonly refunds: readonly ProviderRefund[]; readonly hasMore: boolean }>;
+  /**
+   * Who covers the account's negative balance, and what its balance holds available in
+   * `currency` (null when it cannot be read), read at once with a short timeout. Throws
+   * when the account cannot be read: without it, nobody can tell whether the balance
+   * matters.
+   */
+  readBalance(accountId: string, currency: string): Promise<ConnectedBalance>;
 };
+
+/** What a balance holds available in `currency` (any case), in its minor units: 0 when none. */
+export const availableMinorIn = (
+  available: readonly { readonly amount: number; readonly currency: string }[],
+  currency: string,
+): number =>
+  available
+    .filter((entry) => entry.currency.toUpperCase() === currency.toUpperCase())
+    .reduce((sum, entry) => sum + entry.amount, 0);
 
 /** What Louez reads of a Stripe refund; `Stripe.Refund` is one. */
 export type StripeRefundObject = Pick<
@@ -196,6 +237,19 @@ export const stripeRefunds: StripeRefundPort = {
       { stripeAccount: accountId, ...REQUEST_OPTIONS },
     );
     return { refunds: page.data.map(providerRefundFromStripe), hasMore: page.has_more };
+  },
+
+  async readBalance(accountId, currency) {
+    const [balance, account] = await Promise.allSettled([
+      stripe.balance.retrieve({}, { stripeAccount: accountId, ...BALANCE_REQUEST_OPTIONS }),
+      stripe.accounts.retrieve(accountId, {}, BALANCE_REQUEST_OPTIONS),
+    ]);
+    if (account.status === "rejected") throw account.reason;
+    return {
+      availableMinor:
+        balance.status === "fulfilled" ? availableMinorIn(balance.value.available, currency) : null,
+      platformAdvancesNegativeBalance: isPlatformManagedConnectAccount(account.value),
+    };
   },
 };
 

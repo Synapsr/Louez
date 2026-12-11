@@ -52,6 +52,7 @@ import { ProductFormEditToc } from "./components/product-form-edit-toc";
 import { ProductFormPublicationCard } from "./components/product-form-publication-card";
 import { ProductFormSectionAccessories } from "./components/product-form-section-accessories";
 import { ProductFormSectionProduct } from "./components/product-form-section-product";
+import { ProductFormSectionDelivery } from "./components/product-form-section-delivery";
 import { ProductFormSectionStock } from "./components/product-form-section-stock";
 import { ProductFormStepPricing } from "./components/product-form-step-pricing";
 import {
@@ -64,6 +65,7 @@ import { ProductImageEnhancePromoDialog } from "./components/product-image-enhan
 import { useProductFormMedia } from "./hooks/use-product-form-media";
 import { useProductFormMutations } from "./hooks/use-product-form-mutations";
 import { useProductStorefrontUrl } from "./hooks/use-product-storefront-url";
+import { toProductSaveInput } from "./utils/util.product-save-input";
 import type {
   ProductFormSectionKey,
   BookingAttributeAxisData,
@@ -165,6 +167,7 @@ export function ProductForm({
   productFootnote,
   stockDialog,
   isFirstProduct = false,
+  storeDelivery,
 }: ProductFormProps) {
   const router = useRouter();
   const t = useTranslations("dashboard.products.form");
@@ -201,6 +204,8 @@ export function ProductForm({
   // The store's first live product, just created: its dialog offers the test
   // reservation, then the product list opens.
   const [firstProductId, setFirstProductId] = useState<string | null>(null);
+  // The product's delivery mode, only where the store lets products set their own.
+  const showsDeliveryMode = storeDelivery.perProductMode;
   const queryClient = useQueryClient();
   const {
     isSaving,
@@ -359,6 +364,7 @@ export function ProductForm({
         ["basePriceDuration", t("baseRate")],
         ["bookingAttributeAxes", t("stock")],
         ["categoryIds", t("category")],
+        ["deliveryMode", t("deliveryMode.title")],
         ["deposit", t("deposit")],
         ["description", t("description")],
         ["images", t("photos")],
@@ -429,6 +435,7 @@ export function ProductForm({
         product?.imageHistory ?? [],
       ),
       stockKind: initialStockKind,
+      deliveryMode: product?.deliveryMode ?? "inherit",
       pricingKind: initialPricingKind,
       pricingMode: (product?.pricingMode ?? "day") as PricingMode,
       pricingTiers: initialPricingTiers,
@@ -479,7 +486,7 @@ export function ProductForm({
       }
 
       try {
-        const saved = await submitProduct(value);
+        const saved = await submitProduct(toProductSaveInput(value, showsDeliveryMode));
         markMediaUploadsPersistedRef.current();
         setDuplicateRateTierIndexes([]);
         setPendingDuplicateRateTierIndexes(null);
@@ -809,6 +816,18 @@ export function ProductForm({
     <ProductFormPublicationCard form={form as unknown as ProductFormComponentApi} />
   );
 
+  // Hidden, no section or table of contents entry says anything of it, and
+  // the save leaves the mode to the server (`toProductSaveInput`).
+  const deliverySection = showsDeliveryMode ? (
+    <div id="section-delivery" className="scroll-mt-8" hidden={hideSection("stock")}>
+      <ProductFormSectionDelivery
+        form={form as unknown as ProductFormComponentApi}
+        storeDelivery={storeDelivery}
+        disabled={isSaving}
+      />
+    </div>
+  ) : null;
+
   // Edit mode: single column with sticky TOC on desktop
   if (isEditMode) {
     return (
@@ -902,6 +921,10 @@ export function ProductForm({
                     {stockSection}
                   </div>
                 )}
+
+                {deliverySection}
+
+                {deliverySection}
 
                 {accessoriesSection}
 
@@ -1067,6 +1090,10 @@ export function ProductForm({
                   showUnitValidationErrors={hasUnitsSubmitError || submissionAttempts > 0}
                 />
               </div>
+
+              {deliverySection}
+
+              {deliverySection}
 
               {accessoriesSection}
             </div>

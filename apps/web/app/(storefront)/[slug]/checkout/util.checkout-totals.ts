@@ -52,7 +52,8 @@ export const calculateCheckoutTotals = ({
   const total = roundToCents(
     Math.max(0, subtotal - discountAmount) + deliveryFee + insuranceAmount,
   );
-  const isPartialPayment = reservationMode === "payment" && depositPercentage < 100;
+  const isPartialPayment =
+    reservationMode === "payment" && depositPercentage < 100 && total > 0;
 
   if (!isPartialPayment) {
     return {
@@ -80,7 +81,7 @@ export const getCheckoutSubmitLabel = (
   totals: CheckoutTotals,
   reservationMode: ReservationMode,
 ): CheckoutSubmitLabel => {
-  if (reservationMode !== "payment") {
+  if (reservationMode !== "payment" || totals.total <= 0) {
     return { kind: "request" };
   }
   return totals.isPartialPayment

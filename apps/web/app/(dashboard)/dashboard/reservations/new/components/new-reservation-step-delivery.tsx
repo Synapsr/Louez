@@ -30,16 +30,24 @@ import {
   RadioCardTitle,
 } from '@louez/ui/components/radio-card'
 import { TriangleAlertIcon } from '@louez/ui/icons'
-import { cn, formatCurrency } from '@louez/utils'
+import { cn, formatCurrency, type CartDeliveryPolicy } from '@louez/utils'
 
 import { ReservationStoreLegsSummary } from '@/components/dashboard/reservation-store-legs-summary'
 import { resolveStoreLegLocation } from '@/components/dashboard/util.reservation-store-legs'
 import { AddressInput } from '@/components/ui/address-input'
+import type { DeliveryCartProduct } from '@/lib/reservations/util.delivery-policy'
+import { isDeliveryOrderAmountEligible } from '@/lib/utils/geo'
 
 import type { DeliveryAddress, ReservationLocationOption } from '../types'
 
 interface NewReservationStepDeliveryProps {
-  deliverySettings: DeliverySettings
+  deliverySettings?: DeliverySettings
+  /** What the selected products allow (`resolveCartDeliveryPolicy`). */
+  deliveryPolicy: CartDeliveryPolicy<DeliveryCartProduct>
+  /** An address leg can be chosen: the store delivers and the products allow it. */
+  isAddressDeliveryEnabled: boolean
+  /** Products that keep the reservation at a pickup in a store that otherwise delivers. */
+  pickupOnlyProducts: readonly DeliveryCartProduct[]
   subtotal: number
   currency: string
   storeAddress?: string | null
@@ -92,6 +100,7 @@ function DeliveryLeg({
   selectedLocationId,
   onLocationChange,
   isForced,
+  isAddressDeliveryEnabled,
   isDeliveryIncluded,
   currency,
 }: {
@@ -108,6 +117,7 @@ function DeliveryLeg({
   selectedLocationId: string | null
   onLocationChange: (locationId: string | null) => void
   isForced: boolean
+  isAddressDeliveryEnabled: boolean
   isDeliveryIncluded: boolean
   currency: string
 }) {
@@ -131,7 +141,7 @@ function DeliveryLeg({
       </h3>
 
       {/* Method selector */}
-      {!isForced && (
+      {!isForced && isAddressDeliveryEnabled && (
         <RadioCardGroup
           density="card"
           columns={2}
@@ -283,8 +293,14 @@ function DeliveryLeg({
   )
 }
 
+const namesOf = (products: readonly DeliveryCartProduct[]) =>
+  products.map((product) => product.name).join(', ')
+
 export function NewReservationStepDelivery({
   deliverySettings,
+  deliveryPolicy,
+  isAddressDeliveryEnabled,
+  pickupOnlyProducts,
   subtotal,
   currency,
   storeAddress,
@@ -312,14 +328,54 @@ export function NewReservationStepDelivery({
   totalFee,
 }: NewReservationStepDeliveryProps) {
   const t = useTranslations('dashboard.reservations.manualForm')
+  const tErrors = useTranslations('errors')
   const [isExpanded, setIsExpanded] = useState(false)
   const hasAnyDelivery = outboundMethod === 'address' || returnMethod === 'address'
   const isCollapsed = !isExpanded && !isDeliveryForced && !hasAnyDelivery
-  const deliveryMinimumAmount = deliverySettings.minimumOrderAmountForDelivery ?? null
+  const deliveryMinimumAmount = deliverySettings?.minimumOrderAmountForDelivery ?? null
+  // Only a delivery the customer could have chosen has a minimum order, as
+  // the checkout and the server apply it.
   const isBelowDeliveryMinimum =
-    deliverySettings.mode === 'optional' &&
+    deliverySettings !== undefined &&
     deliveryMinimumAmount !== null &&
-    subtotal < deliveryMinimumAmount
+    !isDeliveryOrderAmountEligible(subtotal, deliverySettings, deliveryPolicy.kind)
+  const pickupOnlyNotice =
+    pickupOnlyProducts.length > 0 ? (
+      <p className="text-body-s text-muted-foreground">
+        {t('pickupRequiredBanner', { products: namesOf(pickupOnlyProducts) })}
+      </p>
+    ) : null
+
+  // Products to pick up and products to deliver, or a delivery the store
+  // cannot make: no leg is chosen until the products change.
+  if (deliveryPolicy.kind === 'conflict' || deliveryPolicy.kind === 'delivery_unavailable') {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-m">
+            <Truck className="h-5 w-5" />
+            {t('deliveryTitle')}
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Alert variant="error">
+            <AlertDescription>
+              {deliveryPolicy.kind === 'conflict'
+                ? tErrors('deliveryModeConflict', {
+                    pickupOnly: namesOf(deliveryPolicy.pickupOnly),
+                    deliveryOnly: namesOf(deliveryPolicy.deliveryOnly),
+                  })
+                : deliveryPolicy.deliveryOnly.length > 0
+                  ? tErrors('deliveryUnavailableForProducts', {
+                      products: namesOf(deliveryPolicy.deliveryOnly),
+                    })
+                  : tErrors('deliveryRequired')}
+            </AlertDescription>
+          </Alert>
+        </CardContent>
+      </Card>
+    )
+  }
 
   if (isCollapsed) {
     return (
@@ -330,7 +386,8 @@ export function NewReservationStepDelivery({
             {t('deliveryTitle')}
           </CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-l">
+          {pickupOnlyNotice}
           <ReservationStoreLegsSummary
             pickupLocation={resolveStoreLegLocation({
               locations,
@@ -361,6 +418,8 @@ export function NewReservationStepDelivery({
         <CardDescription>{t('deliveryStepDescription')}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-xxl">
+        {pickupOnlyNotice}
+
         {hasAnyDelivery && isBelowDeliveryMinimum && (
           <Alert variant="warning">
             <TriangleAlertIcon />
@@ -387,6 +446,7 @@ export function NewReservationStepDelivery({
           selectedLocationId={pickupLocationId}
           onLocationChange={onPickupLocationChange}
           isForced={isDeliveryForced}
+          isAddressDeliveryEnabled={isAddressDeliveryEnabled}
           isDeliveryIncluded={isDeliveryIncluded}
           currency={currency}
         />
@@ -407,7 +467,8 @@ export function NewReservationStepDelivery({
           locations={locations}
           selectedLocationId={returnLocationId}
           onLocationChange={onReturnLocationChange}
-          isForced={false}
+          isForced={isDeliveryForced}
+          isAddressDeliveryEnabled={isAddressDeliveryEnabled}
           isDeliveryIncluded={isDeliveryIncluded}
           currency={currency}
         />

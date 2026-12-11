@@ -168,6 +168,7 @@ export default async function ReservationsPage({ searchParams }: ReservationsPag
     view === "list"
       ? serverApi().then((api) =>
           api.reservations.list({
+            archived: "exclude",
             status,
             period,
             operation,

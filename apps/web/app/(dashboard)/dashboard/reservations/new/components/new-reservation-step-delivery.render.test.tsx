@@ -7,7 +7,12 @@ import { afterEach, beforeEach, mock, test } from "node:test";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { NextIntlClientProvider } from "next-intl";
 
-import type { AddressDetails, AddressSuggestion, DeliverySettings } from "@louez/types";
+import type {
+  AddressDetails,
+  AddressSuggestion,
+  DeliverySettings,
+  ProductDeliveryMode,
+} from "@louez/types";
 
 import {
   blur,
@@ -63,21 +68,30 @@ const controlledNetwork = () => ({
   requests: controlledRpc({ distance: { distanceKm: 12 } }),
 });
 
-const renderStep = () => {
+type StepProduct = { id: string; name: string; deliveryMode: ProductDeliveryMode };
+
+const renderStep = ({
+  settings = DELIVERY,
+  products = [],
+}: { settings?: DeliverySettings; products?: StepProduct[] } = {}) => {
   const { queryClient, requests } = controlledNetwork();
   const delivery = { current: null as ReturnType<typeof useNewReservationDelivery> | null };
 
   const Step = () => {
     const state = useNewReservationDelivery({
-      deliverySettings: DELIVERY,
+      deliverySettings: settings,
       storeLatitude: STORE.latitude,
       storeLongitude: STORE.longitude,
       subtotal: 100,
+      products,
     });
     delivery.current = state;
     return (
       <NewReservationStepDelivery
-        deliverySettings={DELIVERY}
+        deliverySettings={settings}
+        deliveryPolicy={state.deliveryPolicy}
+        isAddressDeliveryEnabled={state.isAddressDeliveryEnabled}
+        pickupOnlyProducts={state.pickupOnlyProducts}
         subtotal={100}
         currency="EUR"
         locations={[]}
@@ -197,7 +211,97 @@ test("a picked delivery address is priced from the pick and stays when the field
   assert.ok(measured.includes(String(carquefou.longitude)), measured);
   assert.equal(step.input.value, carquefou.formattedAddress);
   assert.equal(step.delivery.current?.outboundAddress.latitude, carquefou.latitude);
-  assert.equal(step.delivery.current?.canContinue, true);
+  assert.equal(step.delivery.current?.outboundError, null);
+  // A store that delivers every booking collects it too: the collection
+  // address is still to choose.
+  assert.equal(step.delivery.current?.returnMethod, "address");
+  assert.equal(step.delivery.current?.canContinue, false);
   assert.equal(step.showsFee(), true);
   assert.equal(step.hint(), null);
+});
+
+// Each selected product's delivery mode, in a store that delivers on demand
+// and lets its products set their own.
+
+const ON_DEMAND: DeliverySettings = {
+  ...DELIVERY,
+  mode: "optional",
+  multiLocationEnabled: true,
+  perProductDeliveryModeEnabled: true,
+  // Above the 100 selected: a delivery the store's customer chooses is not offered.
+  minimumOrderAmountForDelivery: 500,
+};
+const copy = messages.dashboard.reservations.manualForm;
+
+test("a product that must be delivered is delivered and collected, whatever the minimum order", async () => {
+  const step = renderStep({
+    settings: ON_DEMAND,
+    products: [{ id: "stage", name: "Stage", deliveryMode: "delivery_only" }],
+  });
+  unmount = step.unmount;
+  await settle();
+
+  assert.equal(step.delivery.current?.outboundMethod, "address");
+  assert.equal(step.delivery.current?.returnMethod, "address");
+  const text = step.container.textContent ?? "";
+  assert.ok(!text.includes(copy.deliveryNo), "no pickup offered");
+  assert.ok(text.includes(copy.deliveryRequiredBanner));
+  assert.ok(!text.includes("normally available from"), "no minimum order to override");
+});
+
+test("a pickup-only product keeps the reservation at a location, saying which one", async () => {
+  const step = renderStep({
+    settings: ON_DEMAND,
+    products: [
+      { id: "tent", name: "Tent", deliveryMode: "inherit" },
+      { id: "bike", name: "Cargo bike", deliveryMode: "pickup_only" },
+    ],
+  });
+  unmount = step.unmount;
+  await settle();
+
+  assert.equal(step.delivery.current?.isAddressDeliveryEnabled, false);
+  assert.equal(step.delivery.current?.outboundMethod, "store");
+  const text = step.container.textContent ?? "";
+  assert.ok(text.includes("Pickup only: Cargo bike."), text);
+  assert.ok(!text.includes(copy.deliveryYes), "no address offered");
+});
+
+test("products to pick up and products to deliver block the reservation, each named", async () => {
+  const step = renderStep({
+    settings: ON_DEMAND,
+    products: [
+      { id: "bike", name: "Cargo bike", deliveryMode: "pickup_only" },
+      { id: "stage", name: "Stage", deliveryMode: "delivery_only" },
+    ],
+  });
+  unmount = step.unmount;
+  await settle();
+
+  assert.equal(step.delivery.current?.isDeliveryBlocked, true);
+  assert.equal(step.delivery.current?.canContinue, false);
+  assert.ok(
+    (step.container.textContent ?? "").includes(
+      "Pickup only: Cargo bike. Delivery required: Stage. Make two separate reservations.",
+    ),
+  );
+});
+
+test("a store that does not let its products set their own mode: each one follows the store", async () => {
+  const step = renderStep({
+    settings: { ...ON_DEMAND, perProductDeliveryModeEnabled: false },
+    products: [
+      { id: "bike", name: "Cargo bike", deliveryMode: "pickup_only" },
+      { id: "stage", name: "Stage", deliveryMode: "delivery_only" },
+    ],
+  });
+  unmount = step.unmount;
+  await settle();
+
+  assert.equal(step.delivery.current?.isDeliveryBlocked, false);
+  assert.equal(step.delivery.current?.isAddressDeliveryEnabled, true);
+  assert.equal(step.delivery.current?.outboundMethod, "store");
+  const text = step.container.textContent ?? "";
+  assert.ok(!text.includes("Pickup only"), text);
+  assert.ok(!text.includes("Delivery required"), text);
 });

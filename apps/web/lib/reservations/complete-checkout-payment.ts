@@ -22,6 +22,7 @@ import { log } from "@/lib/evlog";
 import { markReservationForCalendarSync } from "@/lib/integrations/calendar/sync";
 import { tryPrepareInitialInvoiceEmailDelivery } from "@/lib/invoicing/delivery";
 import { tryGenerateInvoiceForPayment } from "@/lib/invoicing/service";
+import { toReservationEmailDetails } from "@/lib/email/util.reservation-email-details";
 import { dispatchCustomerNotification } from "@/lib/notifications/customer-dispatcher";
 import { dispatchNotification } from "@/lib/notifications/dispatcher";
 import {
@@ -243,12 +244,7 @@ export const sendPaidConfirmationMessages = async (reservation: ReservationRow):
     },
     reservation: {
       ...toNotificationReservation(reservation),
-      subtotalAmount: Number(reservation.subtotalAmount),
-      depositAmount: Number(reservation.depositAmount),
-      taxEnabled: Boolean(reservation.taxRate),
-      taxRate: reservation.taxRate ? Number(reservation.taxRate) : null,
-      subtotalExclTax: reservation.subtotalExclTax ? Number(reservation.subtotalExclTax) : null,
-      taxAmount: reservation.taxAmount ? Number(reservation.taxAmount) : null,
+      ...toReservationEmailDetails(reservation),
     },
     items: reservation.items.map((item) => ({
       name: item.productSnapshot?.name || "Product",
@@ -395,9 +391,13 @@ const runCheckoutPaymentCompletion = async ({
       log.error("checkout", `payment received notification failed: ${describeError(error)}`);
     });
 
-    notifyPaymentReceived(toStoreInfo(store), reservation.number, totalAmount, currency).catch(
-      () => {},
-    );
+    notifyPaymentReceived(
+      toStoreInfo(store),
+      reservation.number,
+      totalAmount,
+      currency,
+      paymentClaim.paymentId,
+    ).catch(() => {});
   }
 
   // Pure, so the activity row can be written with the status change.
@@ -533,12 +533,10 @@ export const completeCheckoutPayment = async (
   if (!store) {
     return { status: "not_found" };
   }
-  if (!store.stripeAccountId) {
-    return { status: "payment_unavailable" };
-  }
 
   // The session's payment row of this reservation in this store, read before
-  // Stripe is asked: its account is the one the session lives on.
+  // Stripe is asked: its account is the one the session lives on, even one the
+  // store has left or disconnected since.
   const [sessionRow] = await db
     .select({ origin: payments.origin, stripeAccountId: payments.stripeAccountId })
     .from(payments)
@@ -556,6 +554,9 @@ export const completeCheckoutPayment = async (
       sessionRow && isSessionCreationRow(sessionRow) ? sessionRow.stripeAccountId : null,
     storeAccountId: store.stripeAccountId,
   });
+  if (!sessionAccount) {
+    return { status: "payment_unavailable" };
+  }
 
   const session = await getCheckoutSession(sessionAccount, input.stripeCheckoutSessionId);
 

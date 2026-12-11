@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { NextIntlClientProvider, type AbstractIntlMessages } from "next-intl";
 
 import type { StoreSettings } from "@louez/types";
+import { getDeliveryAvailability } from "@louez/utils";
 
 import { OpenReplayProvider } from "@/components/openreplay-provider";
 import { PostHogProvider } from "@/components/posthog-provider";
@@ -45,12 +46,15 @@ export const StorefrontProviders = ({
     <StoreProvider
       storeId={store.id}
       currency={settings.currency || "EUR"}
+      country={settings.country}
       storeSlug={store.slug}
       storeName={store.name}
       timezone={settings.timezone}
+      durationRounding={settings.durationRounding}
       maxDiscountPercent={store.theme?.maxDiscountPercent}
       basePath={basePath}
       periodRules={getStorePeriodRules(settings)}
+      deliveryAvailability={getDeliveryAvailability(settings.delivery, store)}
     >
       <CatalogNavigationProvider>{content}</CatalogNavigationProvider>
     </StoreProvider>

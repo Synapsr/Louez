@@ -5,6 +5,7 @@ import {
   analyticsEventIdentity,
   type ApiEffect,
   type ApiEffectPayloads,
+  type EffectReservationDetails,
   type EffectStore,
 } from "../platform/effects";
 
@@ -41,6 +42,7 @@ export interface StatusChangeSnapshot {
     locale: string | null;
     /** Null for a reservation made before it had its own currency. */
     currency: string | null;
+    details: EffectReservationDetails;
   };
   customer: {
     id: string;
@@ -179,6 +181,7 @@ export function buildStatusChangeEffects(
             taxAmount: reservation.taxAmount,
             locale: reservation.locale,
             currency: reservation.currency,
+            ...reservation.details,
           },
           items: snapshot.items,
           rejectionReason: to === "rejected" ? params.rejectionReason : null,

@@ -261,7 +261,7 @@ const create = storeProcedure
     mcp: {
       name: "products_create",
       title: "Create Product",
-      description: `Create a product, with everything the dashboard's product form holds. Only name and a price are required: a product is active, priced by duration, returnable and stocked 1 by default. ${TIERS_HELP} \`images\` takes the urls finished image uploads return (products_upload_image, or products_complete_image_upload). Returns the product as products_get does, with its \`links\`, the URLs to give the user to see it. An idempotency key makes a retry safe.`,
+      description: `Create a product, with everything the dashboard's product form holds. Only name and a price are required: a product is active, priced by duration, returnable, handed over as the store's delivery settings say and stocked 1 by default. ${TIERS_HELP} \`images\` takes the urls finished image uploads return (products_upload_image, or products_complete_image_upload). Returns the product as products_get does, with its \`links\`, the URLs to give the user to see it. An idempotency key makes a retry safe.`,
       bundle: "catalog",
       answer: pageProductUnits,
       effect: "additive",
@@ -273,7 +273,7 @@ const create = storeProcedure
   .route({
     method: "POST",
     path: "/products",
-    description: `Creates a product, with everything the dashboard's product form holds. Only \`name\` and a price are required: by default a product is active, priced by duration, returnable, with a stock of 1. ${REST_TIERS_NOTE} \`images\` takes the \`url\` a finished image upload returns (\`POST /products/images\`, or \`POST /products/image-uploads\` then \`POST /products/image-uploads/complete\`); any other image answers \`PRODUCT_IMAGE_INVALID\`. A product the form would refuse answers \`PRODUCT_INVALID\`, with each issue in \`details.issues\`. Returns the product as \`GET /products/{id}\` does. ${REST_LINKS_NOTE}`,
+    description: `Creates a product, with everything the dashboard's product form holds. Only \`name\` and a price are required: by default a product is active, priced by duration, returnable, handed over as the store's delivery settings say (\`deliveryMode\` \`inherit\`), with a stock of 1. ${REST_TIERS_NOTE} \`images\` takes the \`url\` a finished image upload returns (\`POST /products/images\`, or \`POST /products/image-uploads\` then \`POST /products/image-uploads/complete\`); any other image answers \`PRODUCT_IMAGE_INVALID\`. A product the form would refuse answers \`PRODUCT_INVALID\`, with each issue in \`details.issues\`. Returns the product as \`GET /products/{id}\` does. ${REST_LINKS_NOTE}`,
   })
   .input(createProductInput)
   .output(productOutput)
@@ -449,7 +449,7 @@ const duplicate = storeProcedure
       name: "products_duplicate",
       title: "Duplicate Product",
       description:
-        'Copy a product as a draft named `name`, "<name> (copy)" by default, with its pricing, tiers, deposit, taxes, images and categories. Units are not copied: the copy counts the same stock without tracking units. Returns the new product, with its `links` (a draft has its dashboard page only).',
+        'Copy a product as a draft named `name`, "<name> (copy)" by default, with its pricing, tiers, deposit, taxes, delivery mode, images and categories. Units are not copied: the copy counts the same stock without tracking units. Returns the new product, with its `links` (a draft has its dashboard page only).',
       bundle: "catalog",
       answer: pageProductUnits,
       effect: "additive",
@@ -459,7 +459,7 @@ const duplicate = storeProcedure
     method: "POST",
     path: "/products/{id}/duplicate",
     description:
-      'Copies a product as a draft named `name`, "<name> (copy)" by default, with its pricing, tiers, deposit, taxes, images, video and categories. Units are not copied: the copy does not track units, and its stock is the number of items the original has. Its accessories and promotion are not copied either. Returns the new product, with `links.dashboard`, its page in the Louez dashboard (a draft has no page on the online store).',
+      'Copies a product as a draft named `name`, "<name> (copy)" by default, with its pricing, tiers, deposit, taxes, delivery mode, images, video and categories. Units are not copied: the copy does not track units, and its stock is the number of items the original has. Its accessories and promotion are not copied either. Returns the new product, with `links.dashboard`, its page in the Louez dashboard (a draft has no page on the online store).',
   })
   .input(duplicateProductInput)
   .output(productOutput)
@@ -750,14 +750,14 @@ const getReservationTimeline = storeProcedure
     mcp: {
       name: "products_get_reservation_timeline",
       title: "Get Product Reservation Timeline",
-      description: `When a product is out: the reservations that hold it between \`from\` and \`to\` (ISO 8601, at most 400 days apart), with their dates, customer, amounts, quantity and assigned units, and the downtimes of its units in that window. Without a limit, a page holds ${ANSWER_PAGE_MCP_DEFAULT} reservations over MCP and every one over the REST API; nextCursor, when not null, reads on, and every page holds the downtimes. Needs read access to products, reservations and customers; without the last two it answers PERMISSION_DENIED.`,
+      description: `When a product is out: the reservations that hold it between \`from\` and \`to\` (ISO 8601, at most 400 days apart), with their dates, customer, amounts, quantity and assigned units, and the downtimes of its units in that window. Archived reservations are left out. Without a limit, a page holds ${ANSWER_PAGE_MCP_DEFAULT} reservations over MCP and every one over the REST API; nextCursor, when not null, reads on, and every page holds the downtimes. Needs read access to products, reservations and customers; without the last two it answers PERMISSION_DENIED.`,
       bundle: "catalog",
     },
   })
   .route({
     method: "GET",
     path: "/products/{id}/reservation-timeline",
-    description: `Shows when a product is out between \`from\` and \`to\` (ISO 8601, at most ${PRODUCT_TIMELINE_MAX_DAYS} days apart, or \`PRODUCT_TIMELINE_RANGE_INVALID\`): the reservations with this product whose dates overlap the window, by start date, each with its status, dates, customer's name, amounts, quantity of the product, assigned units and lines; and the downtimes of its units in the window. Without \`limit\`, the answer holds every reservation; with one (${ANSWER_PAGE_MAX} at most), pass \`nextCursor\` back as \`cursor\` to read on. Every page holds all the downtimes. It needs a key that can read products, reservations and customers; another key answers \`PERMISSION_DENIED\`.`,
+    description: `Shows when a product is out between \`from\` and \`to\` (ISO 8601, at most ${PRODUCT_TIMELINE_MAX_DAYS} days apart, or \`PRODUCT_TIMELINE_RANGE_INVALID\`): the reservations with this product whose dates overlap the window, by start date, each with its status, dates, customer's name, amounts, quantity of the product, assigned units and lines; and the downtimes of its units in the window. Archived reservations are left out. Without \`limit\`, the answer holds every reservation; with one (${ANSWER_PAGE_MAX} at most), pass \`nextCursor\` back as \`cursor\` to read on. Every page holds all the downtimes. It needs a key that can read products, reservations and customers; another key answers \`PERMISSION_DENIED\`.`,
   })
   .input(productTimelineInput)
   .output(productTimelineOutput)

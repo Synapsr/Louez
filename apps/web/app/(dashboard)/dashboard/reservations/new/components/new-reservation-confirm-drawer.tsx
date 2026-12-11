@@ -29,7 +29,7 @@ import type { ReservationRecapDeliveryLeg, ReservationRecapItemLine } from "../u
 interface NewReservationConfirmDrawerProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Quote mode relabels the sheet and says what a quote does; the recap itself is identical. */
+  /** Quote mode relabels the sheet and says the stock is not held yet; the recap itself is identical. */
   asQuote: boolean;
   /** A bottom sheet on the stacked layout, a side panel next to the form on a wide screen. */
   position: "bottom" | "right";

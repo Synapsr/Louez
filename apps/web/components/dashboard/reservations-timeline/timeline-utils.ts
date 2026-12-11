@@ -8,7 +8,7 @@
  */
 
 /** One product line of a reservation, as shown in the timeline tooltip */
-import { getReservationRentalAmount } from "@/lib/reservations/util.rental-amount";
+import { getReservationRentalAmount } from "@louez/utils";
 
 export interface TimelineReservationItem {
   name: string;

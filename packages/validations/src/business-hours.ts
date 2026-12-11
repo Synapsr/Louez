@@ -67,23 +67,42 @@ export const closurePeriodSchema = z
     message: 'End time must be after start time',
   })
 
+const weeklyScheduleSchema = z.object({
+  0: dayScheduleSchema, // Sunday
+  1: dayScheduleSchema, // Monday
+  2: dayScheduleSchema, // Tuesday
+  3: dayScheduleSchema, // Wednesday
+  4: dayScheduleSchema, // Thursday
+  5: dayScheduleSchema, // Friday
+  6: dayScheduleSchema, // Saturday
+})
+
+const isoDateRegex = /^\d{4}-\d{2}-\d{2}$/
+
+export const seasonalBusinessHoursSchema = z
+  .object({
+    id: z.string().min(1),
+    name: z.string().trim().min(1, 'Season name is required').max(80),
+    startDate: z.string().regex(isoDateRegex, 'Invalid start date (YYYY-MM-DD)'),
+    endDate: z.string().regex(isoDateRegex, 'Invalid end date (YYYY-MM-DD)'),
+    schedule: weeklyScheduleSchema,
+  })
+  .refine((data) => data.startDate <= data.endDate, {
+    message: 'End date must be after or equal to start date',
+    path: ['endDate'],
+  })
+
 export const businessHoursSchema = z.object({
   enabled: z.boolean(),
-  schedule: z.object({
-    0: dayScheduleSchema, // Sunday
-    1: dayScheduleSchema, // Monday
-    2: dayScheduleSchema, // Tuesday
-    3: dayScheduleSchema, // Wednesday
-    4: dayScheduleSchema, // Thursday
-    5: dayScheduleSchema, // Friday
-    6: dayScheduleSchema, // Saturday
-  }),
+  schedule: weeklyScheduleSchema,
   closurePeriods: z.array(closurePeriodSchema),
+  seasonalSchedules: z.array(seasonalBusinessHoursSchema).max(12).optional(),
 })
 
 export type TimeRangeInput = z.infer<typeof timeRangeSchema>
 export type DayScheduleInput = z.infer<typeof dayScheduleSchema>
 export type ClosurePeriodInput = z.infer<typeof closurePeriodSchema>
+export type SeasonalBusinessHoursInput = z.infer<typeof seasonalBusinessHoursSchema>
 export type BusinessHoursInput = z.infer<typeof businessHoursSchema>
 
 // Default business hours configuration

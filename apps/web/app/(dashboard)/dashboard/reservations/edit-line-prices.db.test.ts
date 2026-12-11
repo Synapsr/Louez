@@ -317,6 +317,7 @@ describe(
         deposit: product.deposit ?? "0.00",
         quantity: product.quantity,
         stockKind: product.stockKind,
+        deliveryMode: product.deliveryMode,
         pricingKind: product.pricingKind,
         pricingMode: product.pricingMode,
         basePeriodMinutes: product.basePeriodMinutes,
@@ -1465,8 +1466,10 @@ describe(
             reader: {
               storeId: STORE,
               currency: "EUR",
+              timezone: null,
               customers: true,
               payments: true,
+              depositReturnDeadline: null,
               testReservations: true,
             },
             store: {

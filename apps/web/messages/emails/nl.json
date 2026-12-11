@@ -15,12 +15,22 @@
     "periodTo": "Tot {endDate}",
     "address": "Adres",
     "pickupAddress": "Ophaaladres",
-    "returnAddress": "Retourgadres",
+    "returnAddress": "Retouradres",
     "pickupAndReturnAddress": "Ophaal- en retouradres",
+    "deliveryAddress": "Bezorgadres",
+    "collectionAddress": "Adres voor terughalen",
+    "deliveryAndCollectionAddress": "Bezorg- en terughaaladres",
     "subtotal": "Subtotaal",
     "subtotalExclTax": "Subtotaal excl. BTW",
     "taxAmount": "BTW ({rate}%)",
+    "taxAmountNoRate": "BTW",
     "subtotalInclTax": "Subtotaal incl. BTW",
+    "discount": "Korting",
+    "deliveryFee": "Bezorgkosten",
+    "totalExclTax": "Totaal excl. BTW",
+    "includedExclTax": "waarvan excl. BTW",
+    "includedTax": "waarvan BTW ({rate}%)",
+    "includedTaxNoRate": "waarvan BTW",
     "deposit": "Borg",
     "total": "Totaal",
     "totalToPay": "Te betalen totaal",
@@ -297,6 +307,19 @@
     "browseEquipment": "Bekijk onze catalogus",
     "thankYou": "Bedankt voor uw begrip."
   },
+  "partialReturn": {
+    "subject": "Retour geregistreerd: reservering #{number} — {storeName}",
+    "title": "Retour geregistreerd",
+    "body": "We hebben de retour van een deel van het materiaal van uw reservering #{number} geregistreerd. Dit is de huidige stand.",
+    "returnedNowLabel": "Zojuist teruggebracht",
+    "returnedAtLabel": "Teruggebracht op",
+    "stillOutLabel": "Nog in huur",
+    "dueBackLabel": "Terugbrengen uiterlijk",
+    "nothingStillOut": "Al het materiaal is nu teruggebracht.",
+    "priceUnchanged": "Het bedrag van uw huur verandert niet.",
+    "depositHeld": "Uw borg blijft staan tot al het materiaal is teruggebracht.",
+    "contactForQuestions": "Heeft u vragen? Neem gerust contact met ons op."
+  },
   "reservationCompleted": {
     "subject": "Reservering #{number} voltooid",
     "title": "Verhuur voltooid!",
@@ -417,5 +440,12 @@
       "title": "Uw overzicht van {month}",
       "body": "{bookings, plural, one {# reservering} other {# reserveringen}} dankzij u. Verschuldigd: {due}. Al betaald: {paid}. Nog te betalen: {remaining}."
     }
+  },
+  "stripeAccountMigrated": {
+    "subject": "{storeName}: uw betalingen komen nu binnen op uw eigen Stripe-account",
+    "title": "Uw nieuwe betalingen komen nu binnen op uw eigen Stripe-account.",
+    "firstPayout": "Stripe houdt de eerste uitbetaling van een nieuw account enige tijd aan, vaak 7 tot 14 dagen afhankelijk van uw land en activiteit; de datum staat in uw Stripe-dashboard.",
+    "payoutsPending": "Stripe moet uw bankrekening nog valideren voor uw uitbetalingen.",
+    "cta": "Mijn betalingsinstellingen bekijken"
   }
 }

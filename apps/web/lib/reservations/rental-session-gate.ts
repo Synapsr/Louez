@@ -15,6 +15,7 @@ import {
   stores,
   type Transaction,
 } from "@louez/db";
+import { isPaymentReceipt } from "@louez/utils";
 
 import { log } from "@/lib/evlog";
 import {
@@ -117,7 +118,11 @@ async function cancelOpenRentalPayments(
   rows: readonly (typeof payments.$inferSelect)[],
   storeAccountId: string | null,
 ): Promise<RowSession[]> {
-  const open = rows.filter((payment) => payment.type === "rental" && payment.status === "pending");
+  // Money on its way in only: a refund still pending at Stripe is no payment to cancel.
+  const open = rows.filter(
+    (payment) =>
+      payment.type === "rental" && payment.status === "pending" && isPaymentReceipt(payment),
+  );
   for (const payment of open) {
     await tx
       .update(payments)

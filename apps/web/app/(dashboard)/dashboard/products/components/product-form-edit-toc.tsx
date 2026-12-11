@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 
-import { Database, Link2, Package, Receipt, Shield } from 'lucide-react';
+import { Database, Link2, Package, Receipt, Shield, Truck } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { cn } from '@louez/utils';
@@ -11,6 +11,7 @@ const SECTION_IDS = [
   'section-product',
   'section-pricing',
   'section-stock',
+  'section-delivery',
   'section-accessories',
   'section-assurance',
 ] as const;
@@ -38,6 +39,11 @@ export function ProductFormEditToc() {
       id: 'section-stock',
       label: t('stock'),
       icon: <Database className="h-3.5 w-3.5" />,
+    },
+    {
+      id: 'section-delivery',
+      label: t('deliveryMode.title'),
+      icon: <Truck className="h-3.5 w-3.5" />,
     },
     {
       id: 'section-accessories',

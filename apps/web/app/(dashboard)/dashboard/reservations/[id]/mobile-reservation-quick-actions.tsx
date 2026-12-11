@@ -3,7 +3,7 @@
 import { Button } from "@louez/ui";
 import { ActionBar, ActionBarActions } from "@louez/ui/components/action-bar";
 import { useIsMobile } from "@louez/ui/hooks/use-mobile";
-import { ArrowDownRight, ArrowUpRight, Check, ChevronUp } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Check, ChevronUp, PackageMinus } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -32,6 +32,8 @@ interface MobileReservationQuickActionsProps {
   onRecordPayment: (kind: "rental" | "deposit", amount: number) => void;
   /** Brings the action card into view. */
   onShowPickupPoints: () => void;
+  /** Given while something can come back in part: opens the partial return. */
+  onPartialReturn?: () => void;
   onStatusAction: () => void;
 }
 
@@ -46,6 +48,7 @@ export const MobileReservationQuickActions = ({
   disabled,
   onRecordPayment,
   onShowPickupPoints,
+  onPartialReturn,
   onStatusAction,
 }: MobileReservationQuickActionsProps) => {
   const t = useTranslations("dashboard.reservations");
@@ -58,6 +61,7 @@ export const MobileReservationQuickActions = ({
     rentalRemaining,
     depositRemaining,
     hasOnlinePaymentPending,
+    canReturnInPart: onPartialReturn !== undefined,
   });
 
   const statusAnalyticsAction =
@@ -176,6 +180,20 @@ export const MobileReservationQuickActions = ({
             <span className="truncate">
               {t("payment.record")} {formattedPayment}
             </span>
+          </Button>
+        )}
+
+        {actions.showPartialReturnAction && onPartialReturn && (
+          <Button
+            size="lg"
+            touch="lg"
+            variant="outline"
+            className="min-w-0 flex-1 corner-l px-xl text-body-m font-heavy"
+            disabled={disabled}
+            onClick={onPartialReturn}
+          >
+            <PackageMinus data-slot="icon" />
+            <span className="truncate">{t("partialReturn.action")}</span>
           </Button>
         )}
 

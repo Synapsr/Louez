@@ -28,6 +28,7 @@ import {
 } from "./payment-amount";
 import type { ReservationCreatePreview } from "./reservation-create";
 import type { DateChangePreview } from "./reservation-dates";
+import type { CancelReturnPreview } from "./reservation-returns";
 import type { StatusChangePreview } from "./reservation-status";
 
 /**
@@ -612,6 +613,66 @@ export function moveDatesPresentation(preview: DateChangePreview): ApprovalPrese
 }
 
 /**
+ * A partial return undone with `allowOverbooking` or `overrideTurnoverBuffer`
+ * (`dashboard.reservations.cancelReturn`), from its preview: the booking, the
+ * return undone, what goes past the store's rules. No message goes: the
+ * customer is told nothing of a correction. Null when the values cannot be
+ * shown as typed facts.
+ */
+export function undoReturnPresentation(preview: CancelReturnPreview): ApprovalPresentation | null {
+  const { reservation, overbooking, turnoverBuffer } = preview;
+  if (!overbooking && !turnoverBuffer) return null;
+  const product = oneLine(preview.return.product);
+  if (!product) return null;
+
+  const beyondStock = overbooking?.shortfalls ?? [];
+  const pastBuffer = turnoverBuffer?.shortfalls ?? [];
+  const lines = departureFacts(beyondStock, pastBuffer, turnoverBuffer?.turnoverBufferMinutes ?? 0);
+  const customer = preview.customer && oneLine(preview.customer.name) ? preview.customer : null;
+  const key: keyof typeof OVERRIDES_SAID =
+    beyondStock.length > 0 && pastBuffer.length > 0
+      ? "undoReturnBeyondStockAndBuffer"
+      : beyondStock.length > 0
+        ? "undoReturnBeyondStock"
+        : pastBuffer.length > 0
+          ? "undoReturnPastBuffer"
+          : "undoReturnWithinRules";
+
+  return {
+    display: {
+      headline: headline(key, {}),
+      facts: [
+        customer
+          ? fact(
+              "booking",
+              { number: text(reservation.number), customer: text(customer.name) },
+              reservation.id,
+            )
+          : fact("bookingNumber", { number: text(reservation.number) }, reservation.id),
+        fact(
+          "returnUndone",
+          {
+            product: text(product),
+            quantity: count(preview.return.quantity),
+            at: dateTime(preview.return.returnedAt),
+          },
+          preview.return.id,
+        ),
+        // The record and the return hold two places, the message one; the lines share the rest.
+        ...fitLines(lines, FACTS_MAX - 3),
+        fact("noMessage", {}),
+      ],
+    },
+    facts: {
+      reservation: reservation.id,
+      return: preview.return.id,
+      overrides: [...OVERRIDES_SAID[key]],
+      message: null,
+    },
+  };
+}
+
+/**
  * The overrides each headline of a confirmation says it passes: `stock`, a
  * booking beyond the stock; `turnover_buffer`, one past the buffer. The
  * request's identity holds the headline's, so each override in it is on the
@@ -626,6 +687,10 @@ export const OVERRIDES_SAID = {
   moveDatesBeyondStock: ["stock"],
   moveDatesPastBuffer: ["turnover_buffer"],
   moveDatesBeyondStockAndBuffer: ["stock", "turnover_buffer"],
+  undoReturnWithinRules: [],
+  undoReturnBeyondStock: ["stock"],
+  undoReturnPastBuffer: ["turnover_buffer"],
+  undoReturnBeyondStockAndBuffer: ["stock", "turnover_buffer"],
 } as const satisfies Partial<Record<HeadlineKey, readonly string[]>>;
 
 /**

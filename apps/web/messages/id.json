@@ -222,6 +222,8 @@
       "tooManyRequests": "Terlalu banyak percobaan. Tunggu satu menit sebelum mencoba lagi.",
       "passwordTooLong": "Kata sandi tidak boleh lebih dari 128 karakter.",
       "invalidPassword": "Kata sandi saat ini salah.",
+      "passwordMustBeDifferent": "Pilih kata sandi yang berbeda dari kata sandi sementara.",
+      "passwordsDoNotMatch": "Kedua kata sandi tidak cocok.",
       "currentPasswordRequired": "Masukkan kata sandi Anda saat ini.",
       "passwordAlreadySet": "Akun ini sudah memiliki kata sandi.",
       "passwordNotSet": "Akun ini belum memiliki kata sandi.",
@@ -266,6 +268,14 @@
     "hidePassword": "Sembunyikan kata sandi",
     "passwordRules": {
       "minLength": "Minimal {count} karakter"
+    },
+    "passwordChange": {
+      "title": "Buat kata sandi Anda",
+      "description": "Akun Anda dibuat dengan kata sandi sementara. Ganti dengan kata sandi Anda sendiri untuk melanjutkan. Perangkat Anda yang lain akan dikeluarkan.",
+      "signedInAs": "Masuk sebagai {email}",
+      "currentPassword": "Kata sandi sementara",
+      "confirmPassword": "Konfirmasi kata sandi baru",
+      "submit": "Simpan dan lanjutkan"
     },
     "passkey": {
       "prompt": {
@@ -983,7 +993,7 @@
         },
         "seo": {
           "label": "Cari",
-          "description": "Bagikan gambar dan Search Console"
+          "description": "Gambar berbagi, Search Console, dan visibilitas"
         }
       },
       "identity": {
@@ -1079,6 +1089,12 @@
           "label": "Gambar",
           "fallback": "Tanpa gambar khusus, foto header pertama yang digunakan.",
           "hint": "direkomendasikan 1200 × 630 piksel. JPG atau PNG, maksimal 5 MB."
+        },
+        "searchIndexing": {
+          "title": "Visibilitas di mesin pencari",
+          "hideLabel": "Sembunyikan toko dari mesin pencari",
+          "description": "Meminta mesin pencari dan asisten AI untuk tidak mengindeks toko Anda, menonaktifkan sitemap dan llms.txt-nya, serta menjauhkannya dari marketplace reeent, sekaligus menariknya jika sudah tayang di sana. Siapa pun yang memiliki tautannya tetap dapat membuka toko Anda.",
+          "ownerOnly": "Hanya pemilik toko dan administrator platform Louez yang dapat mengubah pengaturan ini."
         }
       },
       "sketch": {
@@ -1240,7 +1256,9 @@
         "noReturns": "Tidak ada jadwal pengembalian hari ini",
         "noActivityTitle": "Hari yang tenang",
         "noActivityDescription": "Tidak ada operasi yang dijadwalkan hari ini",
-        "overdue": "Terlambat"
+        "overdue": "Terlambat",
+        "prepared": "Sudah disiapkan",
+        "notPrepared": "Belum disiapkan"
       },
       "pending": {
         "title": "Permintaan yang tertunda",
@@ -1850,38 +1868,11 @@
         },
         "pricingTiers": {
           "enableTiers": "Diskon jangka panjang",
-          "enableTiersDescription": "Tawarkan diskon otomatis untuk sewa yang lebih lama",
-          "tiersTitle": "Tingkatan diskon",
-          "addTier": "Tambahkan tingkatan",
-          "addFirstTier": "Tambahkan tingkat pertama",
-          "noTiers": "Tidak ada tingkat diskon yang dikonfigurasi",
           "fromDuration": "Dari",
           "discount": "Diskon",
           "insteadOf": "sebagai gantinya",
           "duplicateDurationError": "Setiap tier pasti mempunyai durasi minimum yang berbeda-beda",
-          "preview": "Pratinjau harga",
-          "previewDescription": "Berikut cara penghitungan harga untuk jangka waktu berbeda",
           "previewTooltip": "Diskon diterapkan secara otomatis berdasarkan durasi sewa",
-          "duration": "Durasi",
-          "pricePerUnit": "Harga satuan",
-          "total": "Jumlah",
-          "savings": "Tabungan",
-          "targetPrice": "harga sasaran",
-          "tierTotal": "Jumlah biaya",
-          "progressive": {
-            "label": "Penetapan harga progresif",
-            "description": "Secara otomatis menghitung harga perantara untuk durasi antar tingkatan Anda.",
-            "modal": {
-              "title": "Memahami penetapan harga progresif",
-              "intro": "Ketika pelanggan menyewa untuk jangka waktu antara dua tingkatan Anda, bagaimana cara menghitung harganya?",
-              "withoutTitle": "Tanpa — Tingkatan tetap",
-              "withoutText": "Pelanggan harus memilih durasi yang tepat dari tingkatan Anda. Untuk durasi menengah, mereka membayar harga tingkat berikutnya yang lebih tinggi.",
-              "withoutExample": "Tingkatan: 1 hari seharga €50, 3 hari seharga €120. Sewa 2 hari → pelanggan membayar €120 (tingkat 3 hari).",
-              "withTitle": "Dengan — Penetapan harga progresif",
-              "withText": "Harga dihitung secara proporsional antara dua tingkatan terdekat. Pelanggan membayar harga yang wajar untuk durasi pastinya.",
-              "withExample": "Tingkatan: 1 hari seharga €50, 3 hari seharga €120. Sewa 2 hari → pelanggan membayar ~€85 (diinterpolasi)."
-            }
-          },
           "chart": {
             "strictLine": "Seluruh periode",
             "progressiveLine": "Diprorata",
@@ -2219,7 +2210,32 @@
         "accessoryRequiredHint": "Ditambahkan otomatis ke keranjang pelanggan.",
         "saveAsDraft": "Simpan sebagai draf",
         "simulationTitle": "Simulasikan harga Anda",
-        "simulationDescription": "Lihat berapa yang dibayar pelanggan sesuai durasi sewa, dan bandingkan kedua mode perhitungan."
+        "simulationDescription": "Lihat berapa yang dibayar pelanggan sesuai durasi sewa, dan bandingkan kedua mode perhitungan.",
+        "deliveryMode": {
+          "title": "Pengambilan dan pengiriman",
+          "description": "Cara pelanggan mendapatkan produk ini dan mengembalikannya. Satu reservasi tidak dapat berisi produk yang hanya diambil sendiri dan produk yang wajib diantar.",
+          "options": {
+            "inherit": {
+              "label": "Pengaturan toko",
+              "description": "Sesuai pengaturan pengiriman Anda."
+            },
+            "pickupOnly": {
+              "label": "Hanya ambil sendiri",
+              "description": "Diambil dan dikembalikan di toko atau titik pengambilan, tidak pernah diantar."
+            },
+            "deliveryOnly": {
+              "label": "Wajib diantar",
+              "description": "Diantar ke alamat pelanggan dan dijemput dari sana, tidak pernah diambil di toko."
+            },
+            "optional": {
+              "label": "Pilihan pelanggan",
+              "description": "Diambil sendiri atau diantar, sesuai keinginan pelanggan."
+            }
+          },
+          "needsAddress": "Memerlukan alamat toko Anda di peta: pengiriman dihitung dari sana.",
+          "addressLink": "Masukkan alamatnya",
+          "unavailableWarning": "Pelanggan tidak dapat memesan produk ini: produk harus diantar, dan toko Anda tidak dapat mengantar selama alamatnya belum ada di peta. Masukkan alamatnya, atau pilih mode lain."
+        }
       },
       "deleteConfirm": {
         "title": "Hapus produk ini?",
@@ -2322,7 +2338,9 @@
             "reinstated": "Unit diaktifkan kembali",
             "assigned": "Ditugaskan untuk reservasi",
             "unassigned": "Dibatalkan dari reservasi",
-            "updated": "Unit diperbarui"
+            "updated": "Unit diperbarui",
+            "returned": "Dikembalikan sebelum sewa berakhir",
+            "return_cancelled": "Pengembalian dibatalkan"
           }
         },
         "customerFields": {
@@ -2529,7 +2547,9 @@
           "assigned": "Satuan ditugaskan",
           "unassigned": "Unit belum ditetapkan",
           "updated": "Unit diperbarui",
-          "assignment": "Ditugaskan ke reservasi {number}"
+          "assignment": "Ditugaskan ke reservasi {number}",
+          "returned": "Dikembalikan sebelum sewa berakhir",
+          "return_cancelled": "Pengembalian dibatalkan"
         }
       },
       "toasts": {
@@ -2614,7 +2634,30 @@
           "confirm": "Tutup permintaan",
           "closed": "Permintaan ditutup. Anda dapat membuat otorisasi baru.",
           "recorded": "Louez menemukan otorisasi di Stripe dan mencatatnya."
+        },
+        "authorizationLink": {
+          "emailed": "Kartu tidak dapat ditahan di akun Stripe tempat kartu disimpan: pelanggan telah dikirimi email berisi tautan untuk mengotorisasi ulang setoran.",
+          "title": "Minta pelanggan mengotorisasi setoran",
+          "description": "Kartu tidak dapat ditahan di akun Stripe tempat kartu disimpan, dan tidak ada email yang terkirim. Kirim tautan ini ke pelanggan agar dapat mengotorisasi ulang setoran. Tautan berlaku selama 7 hari.",
+          "copied": "Disalin"
         }
+      },
+      "depositReturn": {
+        "title": "Pengembalian deposit",
+        "status": {
+          "due": "Jatuh tempo {date}",
+          "overdue": "{days, plural, other {Terlambat # hari}}",
+          "settled": "Lunas"
+        },
+        "dueOn": "Harus dikembalikan paling lambat {date}, {days, plural, other {# hari}} setelah sewa dikembalikan pada {returnedAt}.",
+        "rows": {
+          "heldOnCard": "Penahanan di kartu (tidak ditagih)",
+          "collected": "Diterima",
+          "retained": "Ditahan untuk kerusakan",
+          "returned": "Sudah dikembalikan",
+          "remaining": "Sisa yang harus dikembalikan"
+        },
+        "hint": "Louez tidak pernah mengembalikan dana secara otomatis: kembalikan deposit, lalu catat pengembaliannya di Pembayaran."
       },
       "subtotal": "Subtotal",
       "source": "Sumber",
@@ -2688,9 +2731,15 @@
       "periodEnd": "Akhir",
       "duration": "Durasi",
       "subtotalRental": "Subtotal sewa",
-      "subtotalExclTax": "Subtotal tidak termasuk. pajak",
+      "subtotalExclTax": "Subtotal belum termasuk pajak",
       "taxLine": "PPN ({rate}%)",
-      "subtotalInclTax": "Subtotal termasuk. pajak",
+      "taxLineNoRate": "PPN",
+      "subtotalInclTax": "Subtotal termasuk pajak",
+      "totalExclTax": "Total belum termasuk pajak",
+      "totalInclTax": "Total termasuk pajak",
+      "includedExclTax": "termasuk nilai sebelum pajak",
+      "includedTax": "termasuk PPN ({rate}%)",
+      "includedTaxNoRate": "termasuk PPN",
       "totalDeposit": "Jumlah setoran",
       "totalAmount": "Jumlah",
       "productName": "Produk",
@@ -2754,8 +2803,37 @@
         "downloadContract": "Unduh kontrak",
         "viewContract": "Lihat kontrak",
         "copyLink": "Salin tautan pelanggan",
-        "viewAsCustomer": "Lihat sebagai pelanggan",
-        "print": "Cetak"
+        "viewAsCustomer": "Lihat sebagai pelanggan"
+      },
+      "preparationSheet": {
+        "open": "Lembar persiapan",
+        "title": "Lembar persiapan",
+        "metaTitle": "Lembar persiapan #{number}",
+        "reservation": "Reservasi #{number}",
+        "print": "Cetak",
+        "back": "Kembali ke reservasi",
+        "outbound": "Penyerahan",
+        "return": "Pengembalian",
+        "atStore": "Di toko",
+        "delivered": "Diantar ke pelanggan",
+        "collected": "Dijemput dari pelanggan",
+        "customer": "Pelanggan",
+        "items": "Barang yang disiapkan",
+        "quantity": "× {count}",
+        "units": "Unit",
+        "unitsToAssign": "{count, plural, other {# unit belum ditetapkan}}",
+        "deletedUnit": "{identifier} (dihapus dari stok)",
+        "accessories": "Aksesori",
+        "requiredAccessory": "wajib, {perUnit} per unit, {booked, plural, other {# dipesan}}",
+        "optionalAccessory": "{booked, plural, other {# dipesan}}",
+        "unit": "Unit {position}",
+        "toComplete": "belum diisi",
+        "missingAccessories": "Aksesori wajib kurang",
+        "missingAccessory": "{accessory} untuk {products}: {booked, plural, other {# dipesan}} dari {required} yang wajib",
+        "notes": "Catatan",
+        "internalNotes": "Catatan tim",
+        "customerNotes": "Catatan pelanggan",
+        "preparedBy": "Disiapkan oleh"
       },
       "edit": {
         "button": "Sunting",
@@ -3001,6 +3079,7 @@
         "deliveryHasError": "Harap perbaiki kesalahan alamat pengiriman",
         "returnAddressRequired": "Silakan masukkan alamat pengirim yang valid",
         "deliveryIncludedBanner": "Pengiriman sudah termasuk dalam harga",
+        "pickupRequiredBanner": "Hanya ambil sendiri: {products}. Reservasi ini diambil dan dikembalikan di suatu lokasi.",
         "deliveryRequiredBanner": "Pengiriman diperlukan",
         "deliveryIncludedNote": "Biaya pengiriman sudah termasuk tanpa biaya tambahan",
         "deliveryRequiredNote": "Biaya pengiriman akan dihitung berdasarkan jarak",
@@ -3077,6 +3156,7 @@
         },
         "addItemError": "Harap tambahkan setidaknya satu produk atau item khusus",
         "sendAsQuote": "Kirim sebagai penawaran",
+        "quoteStockHint": "Peralatan tetap tersedia sampai penawaran diterima. Ketersediaan diperiksa ulang saat penawaran diterima.",
         "quoteSent": "Penawaran dikirim ke pelanggan",
         "overbooking": {
           "title": "Kapasitas tidak mencukupi",
@@ -3091,7 +3171,10 @@
           "bufferTitle": "Buffer turnover tidak cukup",
           "bufferDescription": "Baris ini muat dalam stok Anda, tetapi tidak dengan buffer turnover yang Anda sisakan di antara dua penyewaan. Anda tetap dapat mengonfirmasi reservasi dengan jeda yang lebih singkat di antara penyewaan, dan pilihan ini akan terlihat di riwayat.",
           "bufferShortfall": "Diminta: {requested} · Tersedia dengan buffer: {available}",
-          "confirmPastBuffer": "Tetap konfirmasi"
+          "confirmPastBuffer": "Tetap konfirmasi",
+          "undoReturnDescription": "Stok yang dibebaskan oleh pengembalian ini sudah dipesan sejak itu. Anda tetap bisa membatalkan pengembalian dan menahan barang melebihi stok yang tersedia: pilihan ini akan terlihat di riwayat.",
+          "undoReturnBufferDescription": "Barang kembali muat di stok Anda, tetapi tidak dengan jeda yang Anda jaga di antara dua sewa. Anda tetap bisa membatalkan pengembalian dengan jeda antarsewa yang lebih singkat: pilihan ini akan terlihat di riwayat.",
+          "undoReturnAnyway": "Tetap batalkan pengembalian"
         },
         "addUnavailable": {
           "title": "Produk tidak tersedia",
@@ -3147,6 +3230,17 @@
         "overbooked": "Pemesanan berlebih",
         "turnoverBufferOverridden": "Buffer dipersingkat",
         "contract_signed": "Kontrak ditandatangani",
+        "archived": "Reservasi diarsipkan",
+        "restored": "Reservasi dipulihkan",
+        "prepared": "Ditandai sudah disiapkan",
+        "preparation_cleared": "Tidak lagi disiapkan",
+        "preparationClearedReasons": {
+          "unmarked": "Tanda dihapus",
+          "items_changed": "Barang diubah",
+          "units_changed": "Unit diubah",
+          "dates_changed": "Tanggal diubah",
+          "details_changed": "Data wajib diubah"
+        },
         "inspection_departure_started": "Pemeriksaan keberangkatan dimulai",
         "inspection_departure_completed": "Pemeriksaan keberangkatan selesai",
         "inspection_return_started": "Pemeriksaan pengembalian dimulai",
@@ -3188,7 +3282,59 @@
         "approvedBy": "Disetujui oleh",
         "refundIssued": "Pengembalian dana diterbitkan di Stripe",
         "stripeRefundCount": "Stripe mencatat {amount} pengembalian dana untuk pembayaran ini",
-        "stripeRefundCountFull": "Stripe mencatat pembayaran ini sebagai dikembalikan sepenuhnya"
+        "stripeRefundCountFull": "Stripe mencatat pembayaran ini sebagai dikembalikan sepenuhnya",
+        "partial_return": "Pengembalian sebagian",
+        "partial_return_cancelled": "Pengembalian sebagian dibatalkan",
+        "partialReturn": {
+          "returned": "Kembali: {items}",
+          "stillOut": "Masih keluar: {items}",
+          "nothingStillOut": "Tidak ada lagi yang keluar",
+          "maintenance": "Masuk perawatan: {units}",
+          "undone": "{line}, dikembalikan pada {date}",
+          "email": {
+            "queued": "Tanda terima dikirim ke pelanggan lewat email",
+            "not_requested": "Pelanggan tidak diberi tahu",
+            "turned_off": "Email dinonaktifkan di pengaturan notifikasi",
+            "no_email": "Pelanggan tidak punya alamat email",
+            "email_not_configured": "Pengiriman email belum dikonfigurasi"
+          }
+        }
+      },
+      "archive": {
+        "open": "Reservasi yang diarsipkan",
+        "title": "Arsip",
+        "description": "Reservasi yang sudah ditutup dan dikeluarkan dari daftar harian serta jadwal. Jumlah, pembayaran, dan dokumennya tidak berubah.",
+        "back": "Kembali ke reservasi",
+        "searchPlaceholder": "Cari menurut nomor atau pelanggan",
+        "clearSearch": "Hapus pencarian",
+        "yearLabel": "Tahun sewa",
+        "allYears": "Semua tahun",
+        "statusColumn": "Status",
+        "archivedOn": "Diarsipkan pada",
+        "archivedOnDate": "Diarsipkan pada {date}",
+        "paid": "Dibayar {amount}",
+        "empty": {
+          "title": "Tidak ada reservasi yang diarsipkan",
+          "description": "Arsipkan reservasi yang selesai, dibatalkan, ditolak, atau tidak disetujui dari halamannya agar daftar harian tetap ringkas.",
+          "filteredTitle": "Tidak ada reservasi arsip yang cocok",
+          "filteredDescription": "Coba pencarian lain atau tahun lain.",
+          "pastLastPage": "Tidak ada apa pun lagi di halaman ini.",
+          "firstPage": "Kembali ke halaman pertama"
+        },
+        "action": "Arsipkan",
+        "dialog": {
+          "title": "Arsipkan reservasi ini?",
+          "description": "Mengeluarkan reservasi yang sudah ditutup ini dari daftar harian dan jadwal. Status, jumlah, pembayaran, dan dokumennya tetap seperti semula, dan Anda dapat memulihkannya kapan saja.",
+          "blockedTitle": "Belum dapat diarsipkan"
+        },
+        "archived": "Reservasi diarsipkan",
+        "restored": "Reservasi dipulihkan",
+        "restore": "Pulihkan",
+        "banner": {
+          "title": "Diarsipkan pada {date}",
+          "description": "Reservasi ini tidak lagi tampil di daftar harian maupun jadwal. Status, jumlah, pembayaran, saldo, dan dokumennya tidak berubah.",
+          "openArchive": "Buka arsip"
+        }
       },
       "unitAssignment": {
         "title": "Penugasan satuan",
@@ -3224,6 +3370,8 @@
         "warningPaymentDescription": "Masih ada {remaining} yang harus dibayar sewa. Pelanggan biasanya harus membayar sebelum mengambil peralatan.",
         "warningDepositTitle": "Uang jaminan belum diterima",
         "warningDepositDescription": "Deposit {amount} belum diambil. Pastikan untuk mengambilnya sebelum menyerahkan peralatan.",
+        "warningPreparationTitle": "Belum ditandai sudah disiapkan",
+        "warningPreparationDescription": "Belum ada yang menandai reservasi ini sudah disiapkan. Anda tetap dapat menyerahkannya, misalnya jika disiapkan di konter.",
         "acknowledgePickupWarnings": "Saya memahami dan ingin melanjutkan meskipun ada peringatan ini",
         "contractUnsigned": "Kontrak belum ditandatangani",
         "warningContractTitle": "Kontrak belum ditandatangani",
@@ -3245,6 +3393,16 @@
         "skipInspectionReturn": "Lewati pemeriksaan dan konfirmasi pengembalian",
         "alreadyCollected": "Sudah diterima",
         "pointsBeforePickup": "{count, plural, other {# hal sebelum pengambilan}}"
+      },
+      "preparation": {
+        "prepared": "Sudah disiapkan",
+        "notPrepared": "Belum disiapkan",
+        "preparedOn": "{date}",
+        "preparedByOn": "Oleh {name}, {date}",
+        "mark": "Tandai sudah disiapkan",
+        "unmark": "Hapus tanda",
+        "marked": "Reservasi ditandai sudah disiapkan",
+        "unmarked": "Tanda persiapan dihapus"
       },
       "activityBy": "oleh",
       "activitySystem": "Tindakan otomatis",
@@ -3403,11 +3561,24 @@
             "alreadyRefunded": "Sudah dikembalikan",
             "inFlight": "Sedang dikembalikan",
             "remainingAfter": "Masih dapat dikembalikan setelah ini",
+            "stripeBalance": "Saldo Stripe yang tersedia",
             "balance": "Jumlah ini keluar dari saldo Stripe Anda. Biaya platform yang dipungut atas bagian ini, jika ada, dikembalikan kepada Anda.",
             "noMessage": "Tidak ada pesan yang dikirim ke pelanggan.",
             "final": "Pengembalian dana tidak dapat dibatalkan.",
             "creditNote": "Nota kredit akan diterbitkan."
           },
+          "balanceWarning": {
+            "standard": "Pengembalian dana ini melebihi saldo Stripe Anda yang tersedia ({available}). Stripe akan mendebit {shortfall} dari rekening bank Anda.",
+            "standardNegative": "Saldo Stripe Anda yang tersedia sudah negatif ({available}). Pengembalian dana ini akan membuat saldo negatif menjadi {deficit}, yang akan didebit Stripe dari rekening bank Anda.",
+            "confirm": "Saya mengonfirmasi pengembalian dana ini meskipun Stripe akan mendebit rekening bank saya."
+          },
+          "balanceBlock": {
+            "title": "Saldo Stripe tidak cukup",
+            "description": "Saldo Stripe Anda yang tersedia ({available}) tidak mencukupi pengembalian dana ini ({amount}). Dengan jenis akun Stripe Anda, platform tidak dapat menalangi selisihnya.",
+            "accountMigration": "Akun Stripe Anda sendiri menghapus batas ini hanya untuk pembayaran baru Anda. Pembayaran ini tetap berada di akun Anda saat ini: pengembalian dananya tetap diambil dari saldo akun tersebut.",
+            "refundAvailable": "Kembalikan {available} sekarang"
+          },
+          "balanceWithheld": "Akun Stripe ini juga digunakan oleh toko lain yang tidak Anda kelola, sehingga saldonya tidak ditampilkan di sini. Pengembalian dana yang tidak tercakup oleh saldonya akan ditolak, dan tidak ada yang dikembalikan.",
           "confirm": "Kembalikan {amount}",
           "confirmNoAmount": "Kembalikan dana",
           "toast": {
@@ -3430,16 +3601,19 @@
           },
           "errors": {
             "exceedsRefundable": "Paling banyak {amount} masih dapat dikembalikan dari pembayaran ini.",
+            "exceedsWithheldBalance": "Saldo Stripe akun ini, yang digunakan bersama toko lain, tidak mencukupi pengembalian dana ini ({amount}). Dengan jenis akun Stripe ini, platform tidak dapat menalangi selisihnya: tidak ada yang dikembalikan.",
             "currencyNotSupported": "Pembayaran dalam {currency} tidak dapat dikembalikan melalui Louez.",
             "disputed": "Pembayaran ini memiliki sengketa terbuka: dananya bisa dikembalikan setelah sengketa selesai.",
             "notSettled": "Stripe belum menyelesaikan pembayaran ini: belum ada yang bisa dikembalikan sampai saat itu.",
             "notRefundable": "Pembayaran ini tidak dapat dikembalikan secara online.",
             "chargeShared": "Pembayaran Stripe ini dibagi dengan reservasi lain: kembalikan dananya dari dasbor Stripe.",
             "noStripeAccount": "Toko tidak memiliki akun Stripe untuk mengembalikan dana.",
+            "archived": "Reservasi ini diarsipkan: pulihkan terlebih dahulu, lalu kembalikan pembayarannya.",
             "amountInvalid": "Masukkan jumlah di atas nol, dengan desimal tidak lebih dari yang diizinkan mata uang.",
             "takenByHand": "Pembayaran ini diterima secara manual: catat saja pengembalian dana yang telah Anda berikan.",
             "notFound": "Pembayaran ini sudah tidak ada. Muat ulang halaman.",
             "stripeUnavailable": "Stripe tidak menjawab: tidak ada dana yang dikembalikan. Coba lagi sebentar lagi.",
+            "balanceUnavailable": "Stripe tidak memberi tahu saldo Anda: tidak ada dana yang dikembalikan. Coba lagi sebentar lagi.",
             "notInStripe": "Stripe belum memiliki pembayaran untuk baris ini.",
             "inProgress": "Pengembalian dana ini masih dikirim. Tunggu sebentar, lalu kirim lagi: tidak akan dilakukan dua kali.",
             "outcomeUnknown": "Louez tidak dapat memastikan apakah pengembalian dana ini berhasil. Periksa riwayat pembayaran sebelum mengembalikan dana lagi.",
@@ -3641,7 +3815,41 @@
       },
       "billedAs": "{duration} ditagih sebagai {billed}",
       "sourcePhone": "Melalui telepon",
-      "emailNotProvided": "Email tidak diberikan"
+      "emailNotProvided": "Email tidak diberikan",
+      "partialReturn": {
+        "action": "Pengembalian sebagian",
+        "title": "Pengembalian sebagian",
+        "description": "Pilih apa yang kembali sekarang. Sisanya tetap keluar sampai {date}.",
+        "stillOut": "{outstanding} dari {quantity} masih keluar",
+        "unitsLabel": "Unit",
+        "withoutUnitLabel": "Tanpa unit yang ditetapkan",
+        "quantityLabel": "Jumlah",
+        "quantityAria": "Jumlah yang dikembalikan: {product}",
+        "damaged": "Rusak: masukkan ke perawatan",
+        "priceUnchanged": "Harga sewa dan deposit tidak berubah. Tandai reservasi sudah dikembalikan setelah semuanya kembali.",
+        "notifyCustomer": "Beri tahu pelanggan lewat email",
+        "notifyHelp": "Pelanggan menerima apa yang sudah kembali, apa yang masih keluar, dan kapan harus dikembalikan.",
+        "notifyTurnedOff": "Email ini dinonaktifkan di pengaturan Anda.",
+        "notifySettingsLink": "Pengaturan notifikasi",
+        "notifyNoEmail": "Pelanggan tidak punya alamat email.",
+        "submit": "Catat pengembalian",
+        "selectedCount": "{count, plural, =0 {Belum ada yang dipilih} other {# barang dipilih}}",
+        "success": "Pengembalian sebagian dicatat",
+        "emailQueued": "Pelanggan akan menerima tanda terima lewat email.",
+        "emailNotSent": "Tidak ada email yang dikirim ke pelanggan.",
+        "returnedCount": "{returned} dari {quantity} dikembalikan",
+        "returnsTitle": "Pengembalian",
+        "returnedOn": "{quantity} dikembalikan pada {date}",
+        "cancelledOn": "Dibatalkan pada {date}",
+        "maintenance": "Perawatan",
+        "cancelReturn": "Batalkan pengembalian",
+        "cancelTitle": "Batalkan pengembalian ini?",
+        "cancelDescription": "{quantity} × {product} akan kembali ditahan oleh sewa ini sampai {date}. Pelanggan tidak diberi tahu.",
+        "cancelConfirm": "Batalkan pengembalian",
+        "keepReturn": "Biarkan",
+        "cancelSuccess": "Pengembalian dibatalkan",
+        "maintenanceConflicts": "Sudah dipesan: tetapkan unit lain untuk {numbers}, unit yang dikembalikan kini dalam perawatan."
+      }
     },
     "customers": {
       "title": "Pelanggan",
@@ -4981,6 +5189,16 @@
         "modePaymentDescription": "Pelanggan segera membayar",
         "pendingBlocksAvailability": "Blokir ketersediaan selama permintaan tertunda",
         "pendingBlocksAvailabilityDescription": "Jika diaktifkan, permintaan reservasi yang tertunda akan segera memblokir ketersediaan produk. Nonaktifkan untuk mengizinkan beberapa permintaan pada tanggal yang sama.",
+        "stockRules": {
+          "title": "Kapan stok dicadangkan",
+          "quote": "Penawaran",
+          "quoteDescription": "Peralatan tetap tersedia sampai penawaran diterima. Ketersediaan diperiksa ulang pada saat itu.",
+          "pending": "Permintaan tertunda",
+          "pendingBlocks": "Stok diblokir selama permintaan masih tertunda.",
+          "pendingAvailable": "Stok tetap tersedia selama permintaan masih tertunda. Ketersediaan diperiksa saat dikonfirmasi.",
+          "confirmed": "Reservasi dikonfirmasi",
+          "confirmedDescription": "Peralatan dicadangkan untuk periode pemesanan. Konfirmasi memeriksa ketersediaan saat ini."
+        },
         "depositPercentage": "Jumlah setoran",
         "depositPercentageDescription": "Persentase jumlah total yang dikumpulkan pada pemesanan online",
         "depositPercentageFull": "Pembayaran penuh pada saat pemesanan",
@@ -5011,7 +5229,12 @@
           "benefits": "Penyiapan hanya membutuhkan waktu beberapa menit. Anda akan dapat menerima pembayaran kartu dan mengamankan reservasi Anda dengan deposit.",
           "configureStripe": "Konfigurasikan Stripe",
           "keepRequest": "Pertahankan mode permintaan"
-        }
+        },
+        "durationRounding": "Pembulatan durasi campuran",
+        "durationRoundingExact": "Tepat (proporsional)",
+        "durationRoundingExactDescription": "Durasi campuran (mis. 1 hari 8 jam) dihitung secara proporsional tepat.",
+        "durationRoundingCeilDay": "Bulatkan ke hari penuh",
+        "durationRoundingCeilDayDescription": "Durasi campuran lebih dari 1 hari (mis. 1 hari 8 jam) dibulatkan ke hari penuh berikutnya."
       },
       "emailSettings": {
         "title": "Email",
@@ -5297,7 +5520,12 @@
             "label": "Pengingat pengembalian",
             "description": "Dikirim sebelum tanggal pengembalian"
           },
-          "reminderDescription": "Konfigurasikan kapan dan bagaimana pelanggan Anda menerima pengingat"
+          "reminderDescription": "Konfigurasikan kapan dan bagaimana pelanggan Anda menerima pengingat",
+          "customer_partial_return": {
+            "label": "Pengembalian sebagian",
+            "description": "Tanda terima saat sebagian barang kembali selama masa sewa"
+          },
+          "emailOnly": "Hanya dikirim lewat email"
         },
         "reminderTiming": {
           "pickupLabel": "Penundaan pengingat penjemputan",
@@ -5620,7 +5848,26 @@
         },
         "enabledLabel": "Batasi pengambilan dan pengembalian pada jam buka Anda",
         "enabledOnDescription": "Pelanggan hanya dapat memilih waktu pengambilan atau pengembalian dalam jam buka Anda, di luar periode tutup. Toko online Anda juga menampilkan jam buka dan apakah Anda sedang buka.",
-        "enabledOffDescription": "Saat ini, pelanggan memilih waktu pengambilan atau pengembalian dari 7:00 hingga 21:00, setiap hari. Aktifkan untuk menerapkan jam buka dan penutupan Anda."
+        "enabledOffDescription": "Saat ini, pelanggan memilih waktu pengambilan atau pengembalian dari 7:00 hingga 21:00, setiap hari. Aktifkan untuk menerapkan jam buka dan penutupan Anda.",
+        "seasonal": {
+          "title": "Jam operasional musiman",
+          "description": "Ganti jadwal mingguan standar secara otomatis selama musim tertentu.",
+          "add": "Tambah musim",
+          "emptyTitle": "Belum ada jam musiman",
+          "emptyDescription": "Jadwal mingguan standar berlaku sepanjang tahun.",
+          "openDaysCount": "{count} hari buka / mgg",
+          "editTitle": "Ubah jam musiman",
+          "addTitle": "Tambah jam musiman",
+          "dialogDescription": "Tentukan rentang tanggal dan jam buka untuk musim ini.",
+          "nameLabel": "Nama musim",
+          "namePlaceholder": "Mis. Musim ramai (Juli – Agustus)",
+          "startDate": "Tanggal mulai",
+          "endDate": "Tanggal selesai",
+          "delete": "Hapus musim",
+          "requiredFields": "Harap isi nama, tanggal mulai, dan tanggal selesai.",
+          "invalidRange": "Tanggal selesai harus sama atau setelah tanggal mulai.",
+          "invalidTimes": "Jam tutup harus setelah jam buka."
+        }
       },
       "slugChange": {
         "title": "Ubah URL toko Anda",
@@ -6026,6 +6273,9 @@
         "allowDifferentReturnAddressDescription": "Izinkan pelanggan menentukan alamat berbeda untuk pengembalian peralatan",
         "multiLocationEnabled": "Aktifkan lokasi penjemputan dan pengembalian",
         "multiLocationEnabledDescription": "Biarkan pelanggan memilih lokasi yang dikonfigurasi untuk pengambilan dan pengembalian peralatan. Stok tetap dibagikan ke seluruh toko.",
+        "perProductDeliveryModeEnabled": "Sesuaikan per produk",
+        "perProductDeliveryModeEnabledDescription": "Wajibkan hanya ambil sendiri atau wajib diantar untuk produk tertentu, dari halaman produknya.",
+        "perProductDeliveryModeKeptNote": "Pengaturan pengambilan dan pengiriman yang sudah dipilih pada produk Anda tetap disimpan, tetapi tidak berlaku selama opsi ini nonaktif.",
         "locationsDescription": "Lokasi utama berasal dari alamat toko. Tambahkan hanya lokasi lain yang tersedia.",
         "locationsPrimary": "Lokasi utama",
         "locationsAdd": "Tambahkan lokasi",
@@ -6094,6 +6344,11 @@
           "completed": "Selesai",
           "signed": "Ditandatangani",
           "notStarted": "Belum Selesai"
+        },
+        "draft": {
+          "title": "Pemeriksaan ini belum selesai",
+          "description": "Pemeriksaan ini sudah dimulai tetapi belum pernah diselesaikan, jadi belum dihitung. Periksa isinya, lalu selesaikan.",
+          "finish": "Selesaikan pemeriksaan"
         },
         "condition": {
           "excellent": "Luar biasa",
@@ -6304,6 +6559,7 @@
         "connectStripe": "Hubungkan Stripe",
         "completeSetup": "Selesaikan penyiapan",
         "openDashboard": "Dasbor Stripe",
+        "sharedAccount": "Toko lain yang tidak Anda kelola juga menggunakan akun Stripe ini: saldo dan ruang Stripe-nya hanya ditampilkan kepada anggota yang mengelola semua toko tersebut. Pembayaran toko ini di akun tersebut tetap dapat dikembalikan dari reservasinya.",
         "sync": "Perbarui status",
         "synced": "Status disinkronkan",
         "disconnect": "Putuskan sambungan",
@@ -6978,6 +7234,7 @@
           "publishedAt": "Diterbitkan di {date}",
           "reason": {
             "disabledByOwner": "Anda menonaktifkan saluran ini.",
+            "searchIndexingDisabled": "Dinonaktifkan karena toko Anda disembunyikan dari mesin pencari.",
             "missing": "Beberapa item daftar periksa masih perlu dilengkapi."
           }
         },
@@ -7005,12 +7262,20 @@
               "label": "Persyaratan sewa",
               "description": "Syarat dan ketentuan sewa Anda sudah terisi."
             },
+            "searchIndexingAllowed": {
+              "label": "Terlihat di mesin pencari",
+              "description": "Toko yang disembunyikan dari mesin pencari tidak pernah tayang di reeent."
+            },
             "marketplaceTermsAccepted": {
               "label": "Persyaratan pasar diterima",
               "description": "Ketentuan marketplace berlaku untuk pemesanan yang datang dari reeent, selain penawaran Louez Anda.",
               "acceptedAt": "Diterima pada {date}"
             }
           }
+        },
+        "searchIndexingNotice": {
+          "description": "Toko Anda disembunyikan dari mesin pencari, jadi reeent tidak dapat menayangkannya. Untuk menerbitkannya di reeent, izinkan kembali mesin pencari mengindeksnya di Toko daring → Cari.",
+          "action": "Pengaturan pencarian"
         },
         "claim": {
           "openAction": "Daftar yang cocok",
@@ -7068,6 +7333,12 @@
         "recommendedDescription": "Peringatan menawarkan tanda tangan di toko. Anda dapat menyerahkan peralatan tanpa tanda tangan; ini dicatat di riwayat.",
         "required": "Wajib",
         "requiredDescription": "Pengambilan ditolak sampai kontrak ditandatangani, secara online oleh pelanggan atau di toko."
+      },
+      "reservationPreparation": {
+        "title": "Persiapan reservasi",
+        "description": "Tim Anda menandai reservasi terkonfirmasi sudah disiapkan sebelum pengambilan, dan keberangkatan hari ini menunjukkan mana yang sudah siap.",
+        "enabled": "Lacak persiapan",
+        "enabledDescription": "Menambahkan tanda \"Sudah disiapkan\" pada reservasi terkonfirmasi. Mengubah barang, unit, tanggal, atau data wajibnya akan menghapus tanda tersebut. Menonaktifkannya menyembunyikan tanda dan menyimpan yang sudah tercatat."
       },
       "readOnlyNotice": "Hanya baca: hanya pemilik dan administrator yang dapat mengubah pengaturan toko ini.",
       "customerFields": {
@@ -7523,6 +7794,24 @@
             "applied": "Pengaturan diterapkan"
           }
         }
+      },
+      "cancellationPolicy": {
+        "title": "Kebijakan pembatalan",
+        "description": "Tampilkan syarat pembatalan di halaman produk, beranda, dan checkout.",
+        "enableLabel": "Aktifkan kebijakan pembatalan",
+        "freeWindowLabel": "Batas pembatalan gratis",
+        "freeWindowHelp": "Jam atau hari sebelum mulai sewa untuk pengembalian penuh (0 = kapan saja).",
+        "customNoteLabel": "Catatan tambahan (opsional)",
+        "customNotePlaceholder": "Mis. Pengembalian penuh atau voucher berlaku 1 tahun…",
+        "customNoteHelp": "Ditampilkan di bawah kebijakan pembatalan di toko Anda."
+      },
+      "depositReturn": {
+        "title": "Batas waktu pengembalian deposit",
+        "description": "Dapatkan pengingat saat deposit yang diterima tidak dikembalikan tepat waktu setelah sewa dikembalikan.",
+        "enableLabel": "Pantau pengembalian deposit",
+        "daysLabel": "Hari untuk mengembalikan deposit",
+        "daysHelp": "Hari kalender setelah sewa ditandai dikembalikan, dari 1 hingga {max}. Penahanan di kartu yang tidak pernah ditagih tidak dihitung: penahanan itu dilepas, bukan dikembalikan.",
+        "offHelp": "Nonaktif secara default. Menonaktifkannya menyembunyikan pemantauan dan pengingatnya; tidak ada pembayaran atau riwayat yang dihapus."
       }
     },
     "commandPalette": {
@@ -7653,6 +7942,7 @@
       "productsNew": "Produk baru",
       "reservations": "Reservasi",
       "reservationsNew": "Reservasi baru",
+      "reservationsArchive": "Arsip",
       "customers": "Pelanggan",
       "customersNew": "Pelanggan baru",
       "calendar": "Kalender",
@@ -7996,7 +8286,12 @@
         "creditNote": "Nota kredit",
         "invoice": "Faktur",
         "channel": "Saluran",
-        "reference": "Referensi"
+        "reference": "Referensi",
+        "dueDate": "Jatuh tempo",
+        "heldOnCard": "Penahanan di kartu (tidak ditagih)",
+        "collected": "Diterima",
+        "retained": "Ditahan untuk kerusakan",
+        "returned": "Sudah dikembalikan"
       },
       "refundUnconfirmed": {
         "title": "Pengembalian dana belum dikonfirmasi",
@@ -8026,6 +8321,11 @@
       "depositReleaseFailed": {
         "title": "Deposit mungkin masih ditahan",
         "summary": "Stripe belum mengonfirmasi pelepasan penahanan deposit kedua sebesar {amount} pada pemesanan #{number}: kartu pelanggan mungkin masih menanggungnya. Louez terus meminta; jika masih ditahan di Stripe, batalkan di sana."
+      },
+      "depositReturnOverdue": {
+        "title": "Deposit belum dikembalikan",
+        "summary": "Sisa deposit {amount} pada pemesanan #{number} seharusnya dikembalikan pada {day}. Kembalikan kepada pelanggan.",
+        "record": "Setelah dikembalikan, catat pengembaliannya di pemesanan: Louez tidak pernah mengembalikan dana secara otomatis."
       },
       "disputeOpen": {
         "title": "Pembayaran disengketakan",
@@ -8395,6 +8695,29 @@
         "none": "Tanpa mitra"
       },
       "readOnly": "Hanya baca: hanya pemilik dan administrator yang mengelola mitra dan pembayarannya."
+    },
+    "stripeAccountMigration": {
+      "title": "Beralih ke akun Stripe Anda sendiri",
+      "description": "Anda akan memiliki dasbor Stripe lengkap sendiri, dan pengembalian dana untuk pembayaran baru Anda tidak akan diblokir lagi saat melebihi saldo yang tersedia. Pembayaran Anda tetap berjalan selama pendaftaran: tidak ada yang berubah bagi pelanggan Anda. Stripe akan meminta Anda memverifikasi identitas dan rekening bank Anda.",
+      "start": "Beralih ke akun Stripe saya sendiri",
+      "onboardingStatus": "Pendaftaran sedang berlangsung",
+      "resume": "Lanjutkan pendaftaran Stripe",
+      "cancel": "Batalkan peralihan",
+      "canceled": "Peralihan dibatalkan: akun Stripe Anda saat ini tetap menerima pembayaran Anda.",
+      "cancelGone": "Pendaftaran ini sudah tidak berjalan: tidak ada yang dibatalkan.",
+      "dismiss": "Sembunyikan selama 30 hari",
+      "inProgress": "Akun Stripe Anda saat ini tetap menerima pembayaran Anda: tidak ada yang berubah bagi pelanggan Anda. Lanjutkan pendaftaran kapan saja Anda mau.",
+      "switched": {
+        "title": "Pembayaran baru Anda kini masuk ke akun Stripe Anda sendiri.",
+        "firstPayout": "Stripe menerapkan jeda pada pencairan pertama akun baru, sering kali 7 hingga 14 hari tergantung negara dan aktivitas Anda; tanggalnya tercantum di dasbor Stripe Anda.",
+        "payoutsPending": "Stripe masih perlu memvalidasi rekening bank Anda untuk pencairan dana."
+      },
+      "legacy": {
+        "title": "Akun Stripe lama (hanya pengembalian dana)",
+        "description": "Pembayaran yang diterima di akun ini tetap di sana: pengembalian dananya diambil dari saldo akun tersebut. Pembayaran baru Anda masuk ke akun Stripe Anda sendiri.",
+        "open": "Buka ruang Stripe lama saya",
+        "badge": "Akun Stripe lama"
+      }
     }
   },
   "storefront": {
@@ -8474,7 +8797,8 @@
       "previousImage": "Foto sebelumnya",
       "nextImage": "Foto selanjutnya",
       "goToImage": "Foto {index} dari {count}",
-      "seeReviews": "Lihat ulasan Google · {rating} dari 5"
+      "seeReviews": "Lihat ulasan Google · {rating} dari 5",
+      "freeCancellation": "Pembatalan gratis"
     },
     "home": {
       "ourCategories": "Kategori kami",
@@ -8699,6 +9023,10 @@
         "payment": "Konfirmasi setelah pembayaran online",
         "request": "Permintaan harus mendapat konfirmasi dari penyedia persewaan"
       },
+      "deliveryBadge": {
+        "pickupOnly": "Hanya ambil sendiri",
+        "deliveryOnly": "Wajib diantar"
+      },
       "booking": {
         "availableForDates": "{count} tersedia untuk tanggal Anda",
         "dates": "Tanggal",
@@ -8714,8 +9042,21 @@
         "packagesApplied": "Paket {count} × {period}",
         "rateApplied": "Tarif yang diterapkan: {period}",
         "proratedPrice": "Harga prorata",
-        "depositNotCharged": "Penahanan kartu, tidak dikenakan biaya"
-      }
+        "depositNotCharged": "Penahanan kartu, tidak dikenakan biaya",
+        "includedWithRental": "Termasuk dalam sewa ini"
+      },
+      "askForQuote": "Minta penawaran",
+      "acceptedPaymentMethods": "Metode pembayaran yang diterima",
+      "free": "Gratis",
+      "complementaryAccessories": {
+        "title": "Aksesori pelengkap",
+        "description": "Tambahkan aksesori opsional ke sewa Anda dalam satu klik.",
+        "add": "Tambah",
+        "selected": "Dipilih",
+        "selectedCount": "{count, plural, other {# aksesori dipilih}}",
+        "edit": "Ubah"
+      },
+      "securePaymentLabel": "Pembayaran aman"
     },
     "quickAdd": {
       "chooseDates": "Pilih tanggal Anda",
@@ -8924,13 +9265,16 @@
       "removed": "{name} dikeluarkan dari troli",
       "undo": "Membatalkan",
       "resolveError": "Ketersediaan tidak dapat diperiksa. Coba lagi sebentar lagi.",
+      "deliveryConflict": "Produk ambil sendiri dan produk antar: buat dua reservasi",
+      "deliveryUnavailable": "Beberapa produk tidak dapat diantar saat ini",
       "unavailableTitle": "{count,plural,one{# barang sudah tidak tersedia lagi} other{# barang sudah tidak tersedia lagi}}",
       "adjustTo": "Kurangi menjadi {count}",
       "maxReached": "Kuantitas maksimum tercapai",
       "fixedPrice": "Tarif tetap",
       "depositHold": "deposit tidak dikenakan biaya",
       "checking": "Memeriksa ketersediaan…",
-      "checkoutBlocked": "Perbarui item yang tidak tersedia sebelum melanjutkan."
+      "checkoutBlocked": "Perbarui item yang tidak tersedia sebelum melanjutkan.",
+      "free": "Gratis"
     },
     "checkout": {
       "title": "Selesaikan reservasi saya",
@@ -8949,6 +9293,7 @@
       "deliveryDescription": "Pilih cara menerima dan mengembalikan peralatan Anda",
       "deliveryRequiredDescription": "Pengiriman diperlukan untuk pesanan ini",
       "deliveryIncludedDescription": "Pengiriman disertakan dengan pesanan Anda",
+      "pickupRequiredDescription": "Hanya ambil sendiri: {products}. Pengiriman tidak tersedia untuk pesanan ini.",
       "deliveryRequiredBanner": "Pengiriman diperlukan",
       "deliveryIncludedBanner": "Termasuk pengiriman",
       "deliveryRequiredNote": "Produk ini memerlukan pengiriman",
@@ -9231,7 +9576,9 @@
         "credited": "Direkomendasikan oleh {partner}",
         "remove": "Hapus mitra",
         "rateLimited": "Terlalu banyak percobaan: coba lagi dalam beberapa menit. Anda bisa langsung memesan."
-      }
+      },
+      "googleRating": "{rating}/5 di Google",
+      "googleRatingWithCount": "{rating}/5 di Google · {count} ulasan"
     },
     "confirmation": {
       "title": "Reservasi dikonfirmasi!",
@@ -9407,6 +9754,15 @@
       "insuredProductTooltip": "Dilindungi oleh jaminan kerusakan/pencurian",
       "unitPrice": "/ satuan",
       "subtotalRental": "Subtotal sewa",
+      "subtotalExclTax": "Subtotal belum termasuk pajak",
+      "discount": "Diskon",
+      "deliveryFee": "Biaya pengiriman",
+      "totalExclTax": "Total belum termasuk pajak",
+      "taxLine": "PPN ({rate}%)",
+      "taxLineNoRate": "PPN",
+      "includedExclTax": "termasuk nilai sebelum pajak",
+      "includedTax": "termasuk PPN ({rate}%)",
+      "includedTaxNoRate": "termasuk PPN",
       "yourNotes": "Catatan Anda",
       "needHelp": "Butuh bantuan?",
       "contactStore": "Hubungi {name} untuk pertanyaan apa pun tentang reservasi Anda.",
@@ -9977,6 +10333,12 @@
         "unavailable": "Formulir kontak tidak tersedia saat ini.",
         "rateLimited": "Terlalu banyak pesan yang dikirim. Coba lagi dalam beberapa menit.",
         "generic": "Pesan Anda tidak dapat dikirim. Coba lagi atau gunakan saluran kontak lain."
+      },
+      "quotePrefill": {
+        "intro": "Halo, saya ingin meminta penawaran untuk:",
+        "product": "Produk",
+        "quantity": "Jumlah",
+        "period": "Periode yang diinginkan"
       }
     },
     "about": {
@@ -10001,7 +10363,9 @@
       "catalog": "Jelajahi katalog",
       "contact": "Hubungi kami",
       "terms": "Syarat dan ketentuan",
-      "legal": "Pemberitahuan hukum"
+      "legal": "Pemberitahuan hukum",
+      "standardHours": "Jam reguler",
+      "currentSeason": "Aktif"
     },
     "seasonalPricing": {
       "title": "Tarif musiman",
@@ -10071,6 +10435,12 @@
       },
       "fullFile": "Semua produk beserta deskripsinya",
       "footer": "Data dari toko online, diperbarui pada {date}."
+    },
+    "cancellationPolicy": {
+      "title": "Kebijakan pembatalan",
+      "freeAnytime": "Pembatalan gratis kapan saja",
+      "freeUntilHours": "Pembatalan gratis hingga {count} jam sebelumnya",
+      "freeUntilDays": "Pembatalan gratis hingga {count} hari sebelumnya"
     }
   },
   "onboarding": {
@@ -10394,9 +10764,18 @@
     },
     "totals": {
       "subtotalHT": "Subtotal (belum termasuk PPN)",
+      "subtotal": "Subtotal",
+      "subtotalTTC": "Subtotal (termasuk PPN)",
+      "discount": "Diskon",
       "tax": "PPN ({rate}%)",
+      "taxNoRate": "PPN",
       "deliveryFee": "Biaya pengiriman",
+      "totalHT": "Total (belum termasuk PPN)",
       "totalTTC": "Total (termasuk PPN)",
+      "total": "Total",
+      "includedHT": "termasuk nilai sebelum PPN",
+      "includedTax": "termasuk PPN ({rate}%)",
+      "includedTaxNoRate": "termasuk PPN",
       "deposit": "Uang jaminan"
     },
     "paymentTypes": {
@@ -10561,16 +10940,21 @@
     "generic": "Terjadi kesalahan",
     "contractNotSignable": "Kontrak ini tidak dapat ditandatangani lagi.",
     "contractSignatureRequired": "Toko ini mewajibkan pelanggan menandatangani kontraknya sebelum pengambilan.",
+    "inspectionRequired": "Toko ini mewajibkan pemeriksaan persediaan sebelum langkah ini. Catat pemeriksaannya terlebih dahulu, lalu coba lagi.",
+    "reservationNotPreparable": "Hanya reservasi terkonfirmasi yang belum diambil yang dapat ditandai sudah disiapkan.",
+    "reservationPreparationDisabled": "Toko ini tidak melacak persiapan reservasi. Aktifkan di pengaturan reservasi.",
     "pageLoadError": "Kami tidak dapat memuat halaman ini. Silakan coba lagi.",
     "notFound": "Halaman tidak ditemukan",
     "notFoundDescription": "Halaman yang Anda cari tidak ada atau telah dipindahkan.",
     "unauthorized": "Tidak sah",
     "paymentInvoiced": "Pembayaran ini telah ditagih dan tidak dapat dihapus.",
     "unauthenticated": "Tidak diautentikasi",
+    "passwordChangeRequired": "Ganti kata sandi sementara Anda untuk melanjutkan.",
     "invalidData": "Data tidak valid",
     "slugTaken": "Alamat ini sudah digunakan",
     "storeNotReady": "Toko Anda belum memiliki negara atau mata uang: lengkapi data toko sebelum menayangkannya.",
     "storeNotFound": "Toko tidak ditemukan",
+    "activeStoreChanged": "Toko lain dibuka di tab lain: muat ulang halaman ini untuk melanjutkan dengan toko tersebut.",
     "productNotFound": "Produk tidak ditemukan",
     "categoryNotFound": "Kategori tidak ditemukan",
     "integrationNotFound": "Integrasi tidak ditemukan",
@@ -10584,6 +10968,11 @@
     "permissionDenied": "Izin tidak mencukupi",
     "customerNotFound": "Pelanggan tidak ditemukan",
     "reservationNotFound": "Reservasi tidak ditemukan",
+    "reservationArchiveOpenStatus": "Hanya reservasi yang selesai, dibatalkan, ditolak, atau tidak disetujui yang dapat diarsipkan.",
+    "reservationArchiveBalanceDue": "Masih ada uang yang terutang: sewa belum lunas, atau permintaan pembayaran masih terbuka.",
+    "reservationArchiveDepositHeld": "Deposit masih ditahan, atau otorisasi kartunya belum selesai.",
+    "reservationArchiveRefundPending": "Pengembalian dana masih diproses.",
+    "reservationArchived": "Reservasi ini diarsipkan. Pulihkan terlebih dahulu, lalu coba lagi.",
     "consumableInsufficientStock": "Stok bahan habis pakai tidak mencukupi",
     "requiredAccessoriesMissing": "Aksesori yang diperlukan tidak ada atau jumlahnya salah",
     "emailAlreadyExists": "Pelanggan dengan email ini sudah ada",
@@ -10689,7 +11078,12 @@
     "storeCoordinatesNotConfigured": "Koordinat toko tidak dikonfigurasi",
     "deliveryTooFar": "Alamat pengiriman terlalu jauh (maksimum {maxDistance} km)",
     "deliveryRequired": "Pengiriman diperlukan untuk toko ini",
-    "storeCoordinatesInvalid": "Koordinat toko tidak valid",
+    "deliveryRequiredForProducts": "Wajib diantar: {products}. Pilih alamat untuk pengantaran dan penjemputan.",
+    "deliveryRefusedForProducts": "Hanya ambil sendiri: {products}. Pilih lokasi untuk pengambilan dan pengembalian.",
+    "deliveryModeConflict": "Produk-produk ini tidak dapat dipesan bersama. Hanya ambil sendiri: {pickupOnly}. Wajib diantar: {deliveryOnly}. Buat dua reservasi terpisah.",
+    "deliveryUnavailableForProducts": "Wajib diantar: {products}. Toko sedang tidak melayani pengiriman, jadi produk ini tidak dapat dipesan.",
+    "deliveryNotAllowedForProducts": "Pengambilan dan pengiriman yang diizinkan produk ini tidak sesuai dengan reservasi ini: periksa pengirimannya lalu coba lagi.",
+    "deliveryTermsChanged": "Ketentuan pengiriman toko baru saja berubah: periksa pengirimannya lalu konfirmasi lagi.",
     "promoCodeInvalid": "Kode promo ini tidak valid atau tidak ada",
     "promoCodeExpired": "Kode promo ini telah kedaluwarsa",
     "promoCodeExhausted": "Kode promo ini telah mencapai batas penggunaannya",
@@ -10757,6 +11151,7 @@
     "stripeNotConfigured": "Pembayaran online tidak tersedia: instance ini tidak memiliki kunci Stripe yang dikonfigurasi. Reservasi dijalankan dalam mode permintaan.",
     "emailSendFailed": "Gagal mengirim email.",
     "marketplaceChannelNotFound": "Saluran pasar tidak ditemukan",
+    "marketplaceSearchIndexingDisabled": "Toko Anda disembunyikan dari mesin pencari, jadi tidak dapat diterbitkan di reeent. Izinkan kembali mesin pencari mengindeksnya terlebih dahulu.",
     "requestCancellationStatusChanged": "Status permintaan ini telah berubah. Di sini tidak dapat dibatalkan lagi. Hubungi toko.",
     "requestCancellationPaymentPending": "Pembayaran masih berlangsung untuk permintaan ini. Coba lagi setelah diperbarui atau hubungi toko.",
     "requestCancellationPaymentChanged": "Informasi pembayaran telah berubah. Tinjau sebelum mengonfirmasi pembatalan lagi.",
@@ -10793,7 +11188,22 @@
     "partnerReservationNotAttributed": "Pemesanan ini tidak dicatat untuk mitra mana pun.",
     "partnerPerkNotFound": "Kode promo ini tidak ada di toko Anda.",
     "demoStoreActionDisabled": "This action is turned off in the demo store.",
-    "partnerPerkUnavailable": "Keuntungan mitra sudah tidak tersedia, jadi kami menghapusnya. Periksa totalnya, lalu pesan lagi."
+    "partnerPerkUnavailable": "Keuntungan mitra sudah tidak tersedia, jadi kami menghapusnya. Periksa totalnya, lalu pesan lagi.",
+    "partialReturn": {
+      "notOngoing": "Pengembalian sebagian hanya bisa dilakukan selama sewa berlangsung.",
+      "invalid": "Pengembalian ini tidak valid: periksa baris dan unit yang dipilih.",
+      "notReturnable": "Barang ini tidak bisa dikembalikan sebagian (barang habis pakai, tidak dilacak, atau barang khusus).",
+      "exceedsRented": "Anda tidak bisa mengembalikan lebih dari yang masih keluar.",
+      "actionReused": "Pengembalian ini sudah dicatat dengan barang lain. Muat ulang halaman lalu coba lagi.",
+      "notFound": "Pengembalian ini sudah tidak ada.",
+      "alreadyCancelled": "Pengembalian ini sudah dibatalkan.",
+      "unitsUnavailable": "Unit dari pengembalian ini sudah tidak tersedia (disewakan untuk pemesanan lain, sedang dirawat, atau dipensiunkan). Kosongkan dulu.",
+      "insufficientCapacity": "Stok yang dibebaskan oleh pengembalian ini sudah dipesan sejak itu.",
+      "quantityBelowReturned": "Jumlah sebuah baris tidak boleh kurang dari yang sudah dikembalikan. Batalkan pengembaliannya dulu.",
+      "lineHasReturns": "Baris dengan pengembalian yang tercatat tidak bisa dihapus. Batalkan pengembaliannya dulu.",
+      "unitReturned": "Unit ini sudah dikembalikan dan tidak bisa dilepas atau diganti. Batalkan pengembaliannya dulu.",
+      "tooManyUnits": "Unit yang ditetapkan lebih banyak daripada jumlah yang masih keluar pada baris ini."
+    }
   },
   "welcome": {
     "hello": "Selamat datang di Louez, {name}",
@@ -11295,7 +11705,11 @@
           "moveDatesWithinRules": "Pindahkan tanggal pemesanan?",
           "moveDatesPastBuffer": "Pindahkan tanggal pemesanan meski melanggar jeda antarsewa Anda?",
           "moveDatesBeyondStock": "Pindahkan tanggal pemesanan melebihi stok Anda?",
-          "moveDatesBeyondStockAndBuffer": "Pindahkan tanggal pemesanan melebihi stok dan jeda antarsewa Anda?"
+          "moveDatesBeyondStockAndBuffer": "Pindahkan tanggal pemesanan melebihi stok dan jeda antarsewa Anda?",
+          "undoReturnWithinRules": "Batalkan pengembalian sebagian?",
+          "undoReturnPastBuffer": "Batalkan pengembalian sebagian meski melanggar jeda antarsewa Anda?",
+          "undoReturnBeyondStock": "Batalkan pengembalian sebagian melebihi stok Anda?",
+          "undoReturnBeyondStockAndBuffer": "Batalkan pengembalian sebagian melebihi stok dan jeda antarsewa Anda?"
         },
         "facts": {
           "booking": "Pemesanan #<v>{number}</v> · <v>{customer}</v>",
@@ -11337,7 +11751,8 @@
           "bookingLine": "{quantity} × <v>{product}</v>",
           "bookingLines": "{quantity} × <v>{product}</v> dan {others, plural, other {# baris lagi}}",
           "datesMoved": "Tanggal: <v>{beforeStartDate}</v> – <v>{beforeEndDate}</v> → <v>{afterStartDate}</v> <v>{afterStartTime}</v> – <v>{afterEndDate}</v> <v>{afterEndTime}</v>",
-          "newTotal": "Total baru: <v>{total}</v> (selisih: <v>{difference}</v>). Tidak ada yang ditagih atau dikembalikan."
+          "newTotal": "Total baru: <v>{total}</v> (selisih: <v>{difference}</v>). Tidak ada yang ditagih atau dikembalikan.",
+          "returnUndone": "Pengembalian dibatalkan: {quantity} × <v>{product}</v>, dicatat pada <v>{atDate}</v> pukul <v>{atTime}</v>"
         },
         "choices": {
           "paymentType": {

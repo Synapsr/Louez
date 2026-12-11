@@ -6,6 +6,7 @@ import type { BusinessHours } from "@louez/types";
 import {
   buildOpeningHoursRows,
   buildOpeningHoursSpecification,
+  buildOpeningHoursTabs,
   getUpcomingClosures,
 } from "./util.opening-hours";
 
@@ -138,4 +139,64 @@ test("lists only closures that are not over, soonest first", () => {
     upcoming.map((closure) => closure.name),
     ["Toussaint", "Noël"],
   );
+});
+
+test("buildOpeningHoursTabs returns null when no seasonal schedules exist", () => {
+  assert.equal(buildOpeningHoursTabs(hours, "fr-FR", "Europe/Paris"), null);
+});
+
+test("buildOpeningHoursTabs opens on the active season and falls back to default outside seasons", () => {
+  const summerDay = open([["09:00", "20:00"]]);
+  const seasonalHours: BusinessHours = {
+    ...hours,
+    seasonalSchedules: [
+      {
+        id: "summer",
+        name: "Haute saison",
+        startDate: "2026-07-01",
+        endDate: "2026-08-31",
+        schedule: {
+          0: summerDay,
+          1: summerDay,
+          2: summerDay,
+          3: summerDay,
+          4: summerDay,
+          5: summerDay,
+          6: summerDay,
+        },
+      },
+    ],
+  };
+
+  const inSummer = buildOpeningHoursTabs(
+    seasonalHours,
+    "fr-FR",
+    "Europe/Paris",
+    new Date("2026-07-15T10:00:00Z"),
+  );
+  assert.ok(inSummer);
+  assert.equal(inSummer.defaultTabId, "summer");
+  assert.equal(inSummer.tabs.length, 2);
+  assert.equal(inSummer.tabs.find((t) => t.id === "summer")?.isCurrent, true);
+  assert.equal(inSummer.tabs.find((t) => t.id === "default")?.isCurrent, false);
+
+  const inWinter = buildOpeningHoursTabs(
+    seasonalHours,
+    "fr-FR",
+    "Europe/Paris",
+    new Date("2026-01-15T10:00:00Z"),
+  );
+  assert.ok(inWinter);
+  assert.equal(inWinter.defaultTabId, "default");
+  assert.equal(inWinter.tabs.find((t) => t.id === "default")?.isCurrent, true);
+
+  const summerSpec = buildOpeningHoursSpecification(
+    seasonalHours,
+    "Europe/Paris",
+    new Date("2026-07-15T10:00:00Z"),
+  );
+  assert.equal(summerSpec.length, 1);
+  assert.equal(summerSpec[0].opens, "09:00");
+  assert.equal(summerSpec[0].closes, "20:00");
+  assert.equal(summerSpec[0].dayOfWeek.length, 7);
 });

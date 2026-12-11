@@ -3,11 +3,12 @@ import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { Package, PenLine, Tag, Truck } from "lucide-react";
-import { Badge, Card, CardContent, CardHeader, CardTitle } from "@louez/ui";
+import { Badge, Card, CardAction, CardContent, CardHeader, CardTitle } from "@louez/ui";
 import { IconTile } from "@louez/ui/components/icon-tile";
 import { ShieldSolidIcon } from "@louez/ui/icons";
+import type { ReservationReturn } from "@louez/api/contracts/reservations";
 import type { BookingAttributeAxis } from "@louez/types";
-import { formatCurrency, formatNumber } from "@louez/utils";
+import { describeLineAttributes, formatCurrency, formatNumber } from "@louez/utils";
 import { RentalPeriodTimeline } from "@/components/dashboard/rental-period-timeline";
 import { ProductImage } from "@/components/product/product-image";
 import { useBillingNoteLabel } from "@/hooks/use-billing-note-label";
@@ -15,8 +16,12 @@ import { useBillingNoteLabel } from "@/hooks/use-billing-note-label";
 import { getLineOriginalTotal } from "./util.line-savings";
 import { useFormatLocale } from "@/hooks/use-format-locale";
 import { getRecordedBilledMinutes } from "@/lib/reservations/util.billed-duration";
-import { describeLineAttributes } from "@/lib/reservations/util.line-attributes";
-import { subtotalInclTaxOf } from "@/lib/reservations/util.subtotal-incl-tax";
+import {
+  getReservationTotalsRows,
+  toReservationTotalsAmounts,
+  type ReservationTotalsRowKind,
+} from "@/lib/reservations/util.reservation-totals-rows";
+import { returnedSummary } from "./util.partial-returns";
 
 export interface ReservationDisplayItem {
   id: string;
@@ -38,13 +43,18 @@ export interface ReservationDisplayItem {
     images?: string[] | null;
   } | null;
   assignedUnits?: { productUnitId: string }[];
+  /** Its partial returns, the undone ones included. */
+  returns?: readonly ReservationReturn[];
 }
 export interface ReservationItemsDisplay {
   items?: ReservationDisplayItem[];
   taxAmount?: string | null;
   subtotalExclTax?: string | null;
   subtotalAmount: string;
-  /** How its prices were given (slice 9): its subtotal includes the tax only when "inclusive". */
+  /**
+   * How its prices were given (slice 9): its subtotal includes the tax only
+   * when "inclusive"; read from the amounts when not recorded.
+   */
   taxDisplayMode: "inclusive" | "exclusive" | null;
   taxRate?: string | null;
   discountAmount?: string | null;
@@ -63,6 +73,8 @@ export const ReservationItemsCard = ({
   rental,
   insuredProductIds,
   renderUnitAssignment,
+  renderLineReturns,
+  headerAction,
 }: {
   reservation: ReservationItemsDisplay;
   startDate: Date;
@@ -74,12 +86,15 @@ export const ReservationItemsCard = ({
   rental: number;
   insuredProductIds: ReadonlySet<string>;
   renderUnitAssignment?: (item: ReservationDisplayItem) => ReactNode;
+  /** A line's partial returns, beneath its units. */
+  renderLineReturns?: (item: ReservationDisplayItem) => ReactNode;
+  /** An action beside the card's title (the partial return). */
+  headerAction?: ReactNode;
 }) => {
   const t = useTranslations("dashboard.reservations");
   const tForm = useTranslations("dashboard.reservations.manualForm");
   const tCommon = useTranslations("common");
   const { intl: formatLocale } = useFormatLocale();
-  const subtotalInclTax = subtotalInclTaxOf(reservation);
   // Savings read as at creation: the price before them, then what they took.
   const totalSavings = (reservation.items || []).reduce((sum, item) => {
     const original = getLineOriginalTotal(item);
@@ -92,6 +107,44 @@ export const ReservationItemsCard = ({
   ]
     .filter(Boolean)
     .join(` ${tCommon("and")} `);
+  // The rows add up from top to bottom: the tax a total includes comes beneath it.
+  const totals = getReservationTotalsRows(
+    toReservationTotalsAmounts({ ...reservation, totalAmount: rental }),
+  );
+  // No rate named when the amounts do not bear the reservation's out.
+  const taxRate = totals.taxRate === null ? null : formatNumber(totals.taxRate, 2, formatLocale);
+  const labels: Record<ReservationTotalsRowKind, ReactNode> = {
+    itemsSubtotal:
+      totals.mode === "exclusive"
+        ? t("subtotalExclTax")
+        : totals.mode === "inclusive"
+          ? t("subtotalInclTax")
+          : t("subtotalRental"),
+    discount: (
+      <span className="flex items-center gap-s">
+        <Tag className="h-3.5 w-3.5" />
+        {/* The discount typed at creation keeps its name; "Réduction promo" is a code's. */}
+        {reservation.promoCodeSnapshot ? t("promoDiscount") : t("manualForm.globalDiscount.label")}
+        {reservation.promoCodeSnapshot && (
+          <Badge variant="success" className="ml-xs text-body-s">
+            {reservation.promoCodeSnapshot.code}
+          </Badge>
+        )}
+      </span>
+    ),
+    deliveryFee: (
+      <span className="flex items-center gap-s">
+        <Truck className="h-3.5 w-3.5" />
+        {t("deliveryFeeLabel")}
+      </span>
+    ),
+    totalExclTax: t("totalExclTax"),
+    tax: taxRate === null ? t("taxLineNoRate") : t("taxLine", { rate: taxRate }),
+    total: totals.mode === "untaxed" ? t("totalAmount") : t("totalInclTax"),
+    includedExclTax: t("includedExclTax"),
+    includedTax: taxRate === null ? t("includedTaxNoRate") : t("includedTax", { rate: taxRate }),
+    deposit: t("totalDeposit"),
+  };
   return (
     <Card>
       <CardHeader>
@@ -99,6 +152,7 @@ export const ReservationItemsCard = ({
           <Package className="h-4 w-4" />
           {t("items")}
         </CardTitle>
+        {headerAction && <CardAction>{headerAction}</CardAction>}
       </CardHeader>
       <CardContent className="space-y-l">
         {/* The period as it reads when creating and editing. */}
@@ -129,6 +183,8 @@ export const ReservationItemsCard = ({
               });
               const unitPrice = formatCurrency(parseFloat(item.unitPrice), currency, formatLocale);
               const unitAssignment = renderUnitAssignment?.(item);
+              const lineReturns = renderLineReturns?.(item);
+              const returned = returnedSummary(item);
               const lineOriginal = getLineOriginalTotal(item);
               const linePercent =
                 lineOriginal === null
@@ -202,12 +258,20 @@ export const ReservationItemsCard = ({
                     {/* Narrow card: quantity and unit price under the name. */}
                     <p className="@lg:hidden text-body-s text-muted-foreground tabular-nums">
                       {item.quantity} × {unitPrice}
+                      {returned && <> · {t("partialReturn.returnedCount", returned)}</>}
                     </p>
                   </div>
                   </div>
-                  <span className="hidden @lg:block text-center tabular-nums">{item.quantity}</span>
+                  <span className="hidden @lg:block text-center tabular-nums">
+                    <span>{item.quantity}</span>
+                    {returned && (
+                      <span className="mt-xs block text-body-s whitespace-nowrap text-muted-foreground">
+                        {t("partialReturn.returnedCount", returned)}
+                      </span>
+                    )}
+                  </span>
                   <span className="hidden @lg:block text-right text-muted-foreground tabular-nums">
-                    {unitPrice}/u
+                    {unitPrice}
                   </span>
                   {/* The price it had and its saving above the price it has, as in
                       the basket. */}
@@ -229,6 +293,7 @@ export const ReservationItemsCard = ({
                     </span>
                   </span>
                   {unitAssignment && <div className="col-span-full">{unitAssignment}</div>}
+                  {lineReturns && <div className="col-span-full">{lineReturns}</div>}
                 </li>
               );
             })}
@@ -258,94 +323,28 @@ export const ReservationItemsCard = ({
                 </div>
               </>
             )}
-            {reservation.taxAmount && parseFloat(reservation.taxAmount) > 0 ? (
-              <>
-                <div className="flex justify-between text-muted-foreground">
-                  <span>{t("subtotalExclTax")}</span>
-                  <span>
-                    {formatCurrency(
-                      parseFloat(reservation.subtotalExclTax || reservation.subtotalAmount),
-                      currency,
-                      formatLocale,
-                    )}
-                  </span>
-                </div>
-                <div className="flex justify-between text-muted-foreground">
-                  <span>
-                    {t("taxLine", {
-                      rate: formatNumber(parseFloat(reservation.taxRate || "0"), 2, formatLocale),
-                    })}
-                  </span>
-                  <span>
-                    {formatCurrency(parseFloat(reservation.taxAmount), currency, formatLocale)}
-                  </span>
-                </div>
-                {subtotalInclTax !== null && (
-                  <div className="flex justify-between">
-                    <span>{t("subtotalInclTax")}</span>
-                    <span className="font-medium">
-                      {formatCurrency(subtotalInclTax, currency, formatLocale)}
-                    </span>
-                  </div>
-                )}
-              </>
-            ) : (
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">{t("subtotalRental")}</span>
-                <span className="font-medium">
-                  {formatCurrency(parseFloat(reservation.subtotalAmount), currency, formatLocale)}
-                </span>
+            {totals.rows.map((row) => (
+              <div key={row.kind} className={ROW_CLASS_NAMES[row.kind]}>
+                <span>{labels[row.kind]}</span>
+                <span className="tabular-nums">{formatCurrency(row.amount, currency, formatLocale)}</span>
               </div>
-            )}
-
-            {reservation.discountAmount && parseFloat(reservation.discountAmount) > 0 && (
-              <div className="flex justify-between text-reservation-confirmed-text">
-                <span className="flex items-center gap-s">
-                  <Tag className="h-3.5 w-3.5" />
-                  {/* The discount typed at creation keeps its name; "Réduction promo" is a code's. */}
-                  {reservation.promoCodeSnapshot
-                    ? t("promoDiscount")
-                    : t("manualForm.globalDiscount.label")}
-                  {reservation.promoCodeSnapshot && (
-                    <Badge variant="success" className="ml-xs text-body-s">
-                      {reservation.promoCodeSnapshot.code}
-                    </Badge>
-                  )}
-                </span>
-                <span>
-                  -{formatCurrency(parseFloat(reservation.discountAmount), currency, formatLocale)}
-                </span>
-              </div>
-            )}
-
-            {reservation.deliveryFee && parseFloat(reservation.deliveryFee) > 0 && (
-              <div className="flex justify-between text-muted-foreground">
-                <span className="flex items-center gap-s">
-                  <Truck className="h-3.5 w-3.5" />
-                  {t("deliveryFeeLabel")}
-                </span>
-                <span>
-                  {formatCurrency(parseFloat(reservation.deliveryFee), currency, formatLocale)}
-                </span>
-              </div>
-            )}
-
-            <div className="flex justify-between edge-t-s pt-m font-heavy">
-              <span>{t("totalAmount")}</span>
-              <span>{formatCurrency(rental, currency, formatLocale)}</span>
-            </div>
-
-            {parseFloat(reservation.depositAmount) > 0 && (
-              <div className="flex justify-between text-muted-foreground">
-                <span>{t("totalDeposit")}</span>
-                <span>
-                  {formatCurrency(parseFloat(reservation.depositAmount), currency, formatLocale)}
-                </span>
-              </div>
-            )}
+            ))}
           </div>
         </div>
       </CardContent>
     </Card>
   );
+};
+
+const ROW_CLASS_NAMES: Record<ReservationTotalsRowKind, string> = {
+  itemsSubtotal: "flex justify-between text-muted-foreground",
+  discount: "flex justify-between text-reservation-confirmed-text",
+  deliveryFee: "flex justify-between text-muted-foreground",
+  totalExclTax: "flex justify-between edge-t-s pt-m",
+  tax: "flex justify-between text-muted-foreground",
+  total: "flex justify-between edge-t-s pt-m font-heavy",
+  // What the total includes, beneath it and quieter, so nobody adds it again.
+  includedExclTax: "flex justify-between pl-l text-body-s text-muted-foreground",
+  includedTax: "flex justify-between pl-l text-body-s text-muted-foreground",
+  deposit: "flex justify-between pt-m text-muted-foreground",
 };

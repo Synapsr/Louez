@@ -81,6 +81,29 @@ export const previewRefundOutput = z.object({
     .describe(
       "Whether the refund gets a credit note: the store issues invoices and the payment has one.",
     ),
+  stripeBalance: z
+    .object({
+      available: z
+        .string()
+        .nullable()
+        .describe(
+          "What the store's Stripe balance holds available in the payment's currency, with its decimals: 0 when it holds none in that currency, negative when the account already owes Stripe; null when Stripe did not tell it. On an account whose negative balance the platform would advance, what it still covers: less the refunds Louez is still sending from that account in that currency, whichever payment they refund.",
+        ),
+      platformAdvancesNegativeBalance: z
+        .boolean()
+        .describe(
+          "Whether the platform would advance the account's negative balance (Express and Custom accounts, and any account whose losses the platform carries). True: a refund past the available balance is refused (REFUND_EXCEEDS_AVAILABLE_BALANCE), and so is one whose balance Stripe does not tell (REFUND_BALANCE_UNAVAILABLE). False: Stripe recovers a negative balance from the store directly, and a refund is never refused for it.",
+        ),
+      withheld: z
+        .boolean()
+        .describe(
+          "Whether the balance is withheld: the account is shared with another store whose settings the caller does not manage, and its balance is the whole account's. `available` is then null; the refund is still checked against it.",
+        ),
+    })
+    .nullable()
+    .describe(
+      "The store's Stripe account and balance, read when the dialog opens; null when Stripe did not tell which account it is. The refund reads them again before anything is asked.",
+    ),
 });
 export type PreviewRefundOutput = z.infer<typeof previewRefundOutput>;
 
@@ -150,6 +173,20 @@ export interface OnlineRefundBalance {
   currency: string;
 }
 
+/** A refund past what the store's Stripe balance covers, in the payment's currency, as decimal strings. */
+export interface StripeBalanceShortfall {
+  /**
+   * What the balance still covers: what Stripe states available, less the refunds Louez is
+   * still sending from the account in that currency; 0 or negative when it covers nothing.
+   * Null when withheld: the account is shared with another store whose settings the caller
+   * does not manage, and its balance is the whole account's.
+   */
+  available: string | null;
+  /** The amount refused. */
+  requested: string;
+  currency: string;
+}
+
 export const stripeRefundErrors = {
   paymentNotFound: (paymentId: string) =>
     apiError("NOT_FOUND", "PAYMENT_NOT_FOUND", {
@@ -202,6 +239,13 @@ export const stripeRefundErrors = {
     apiError("CONFLICT", "NO_STRIPE_ACCOUNT", {
       message: "The store has no Stripe account to refund this payment from.",
     }),
+  /** The payment's reservation is archived: no refund starts until it is restored. */
+  reservationArchived: () =>
+    apiError("CONFLICT", "RESERVATION_ARCHIVED", {
+      message:
+        "Not refunded: this payment's reservation is archived. Restore the reservation first, then refund the payment. Nothing was asked of Stripe.",
+      i18nKey: "errors.reservationArchived",
+    }),
   exceedsRefundable: (balance: OnlineRefundBalance, money: (amount: string) => string) =>
     apiError("CONFLICT", "REFUND_EXCEEDS_REFUNDABLE", {
       message:
@@ -219,6 +263,22 @@ export const stripeRefundErrors = {
     apiError("CONFLICT", "REFUND_REPEAT_UNCONFIRMED", {
       message: `A refund of ${money(recent.amount)} was made on this payment at ${recent.refundedAt}${recent.by ? ` by ${recent.by}` : ""}, less than ${REFUND_REPEAT_WINDOW_MINUTES} minutes ago. Send confirmRepeat: true to refund the same amount again.`,
       details: { ...recent },
+    }),
+  exceedsAvailableBalance: (shortfall: StripeBalanceShortfall, money: (amount: string) => string) =>
+    apiError("CONFLICT", "REFUND_EXCEEDS_AVAILABLE_BALANCE", {
+      message:
+        (shortfall.available === null
+          ? `The Stripe balance of the account this payment was taken on, which other stores share, does not cover this refund (${money(shortfall.requested)}). `
+          : `The store's available Stripe balance, less the refunds still being sent from it (${money(shortfall.available)}), does not cover this refund (${money(shortfall.requested)}). `) +
+        "With this type of Stripe account, the platform cannot advance the difference: nothing was refunded. " +
+        "Refund a smaller amount; a store's own Stripe account, set up from its payment settings, lifts this limit for its new payments.",
+      details: { ...shortfall },
+    }),
+  balanceUnavailable: () =>
+    apiError("INTERNAL_SERVER_ERROR", "REFUND_BALANCE_UNAVAILABLE", {
+      message:
+        "Stripe did not tell the store's balance, which this refund is checked against: nothing was refunded. Try again in a moment.",
+      retryable: true,
     }),
   stripeUnavailable: () =>
     apiError("INTERNAL_SERVER_ERROR", "STRIPE_UNAVAILABLE", {
@@ -242,7 +302,10 @@ export const STRIPE_REFUND_REFUSAL_CODES = [
   "PAYMENT_DISPUTED",
   "PAYMENT_CHARGE_SHARED",
   "NO_STRIPE_ACCOUNT",
+  "RESERVATION_ARCHIVED",
   "REFUND_EXCEEDS_REFUNDABLE",
+  "REFUND_EXCEEDS_AVAILABLE_BALANCE",
+  "REFUND_BALANCE_UNAVAILABLE",
   "REFUND_ALREADY_IN_PROGRESS",
   "REFUND_REPEAT_UNCONFIRMED",
   "STRIPE_UNAVAILABLE",

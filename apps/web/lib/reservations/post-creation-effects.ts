@@ -186,6 +186,7 @@ export const runPostCreationEffects = async ({
   notifyNewReservation(
     { id: store.id, name: store.name, slug: store.slug },
     {
+      id: reservation.id,
       number: reservation.number,
       customerName: `${customer.firstName} ${customer.lastName}`,
       totalAmount: totals.total,
@@ -245,7 +246,6 @@ export const notifyRequestReceived = async ({
       ...reservationSummary,
       subtotalAmount: totals.subtotal,
       depositAmount: totals.deposit,
-      taxEnabled: totals.taxEnabled,
       taxRate: totals.taxRate,
       subtotalExclTax: totals.subtotalExclTax,
       taxAmount: totals.taxAmount,

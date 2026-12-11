@@ -3,6 +3,8 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 
 import type { DeliverySettings, LegMethod } from '@louez/types'
+import { getDeliveryAvailability, resolveCartDeliveryPolicy } from '@louez/utils'
+import type { DeliveryCartProduct } from '@/lib/reservations/util.delivery-policy'
 import {
   calculateTotalDeliveryFee,
   calculateHaversineDistance,
@@ -11,6 +13,8 @@ import {
 import { fetchDeliveryDistanceKm } from '@/lib/utils/delivery-distance'
 
 import type { DeliveryAddress } from '../types'
+
+const NO_PRODUCTS: readonly DeliveryCartProduct[] = []
 
 const DEFAULT_DELIVERY_ADDRESS: DeliveryAddress = {
   address: '',
@@ -26,6 +30,8 @@ interface UseNewReservationDeliveryParams {
   storeLatitude?: number | null
   storeLongitude?: number | null
   subtotal: number
+  /** The selected products: their delivery modes decide the legs the reservation may take. */
+  products: readonly DeliveryCartProduct[]
 }
 
 export function useNewReservationDelivery({
@@ -33,17 +39,42 @@ export function useNewReservationDelivery({
   storeLatitude,
   storeLongitude,
   subtotal,
+  products,
 }: UseNewReservationDeliveryParams) {
   const t = useTranslations('dashboard.reservations.manualForm')
   const queryClient = useQueryClient()
 
-  const hasStoreCoordinates =
-    storeLatitude != null && storeLongitude != null
-
-  const isDeliveryEnabled = Boolean(deliverySettings?.enabled && hasStoreCoordinates)
-  const deliveryMode = deliverySettings?.mode ?? 'optional'
-  const isDeliveryForced = deliveryMode === 'required' || deliveryMode === 'included'
-  const isDeliveryIncluded = deliveryMode === 'included'
+  // The same reading as the checkout and the server: the store's settings,
+  // then what the selected products allow.
+  const availability = useMemo(
+    () =>
+      getDeliveryAvailability(deliverySettings, {
+        latitude: storeLatitude,
+        longitude: storeLongitude,
+      }),
+    [deliverySettings, storeLatitude, storeLongitude],
+  )
+  const deliveryPolicy = useMemo(
+    () => resolveCartDeliveryPolicy(products, availability),
+    [availability, products],
+  )
+  const isAddressDeliveryEnabled =
+    availability.addressDelivery &&
+    (deliveryPolicy.kind === 'optional' || deliveryPolicy.kind === 'delivery_only')
+  const isPickupAllowed =
+    deliveryPolicy.kind === 'optional' || deliveryPolicy.kind === 'pickup_only'
+  /** Products to pick up and products to deliver, or a delivery the store cannot make. */
+  const isDeliveryBlocked =
+    deliveryPolicy.kind === 'conflict' || deliveryPolicy.kind === 'delivery_unavailable'
+  const isDeliveryEnabled =
+    isAddressDeliveryEnabled || (availability.multiLocation && isPickupAllowed) || isDeliveryBlocked
+  const isDeliveryForced = deliveryPolicy.kind === 'delivery_only'
+  const isDeliveryIncluded = availability.deliveryIncluded
+  /** Products that keep the reservation at a pickup in a store that otherwise delivers. */
+  const pickupOnlyProducts =
+    deliveryPolicy.kind === 'pickup_only' && availability.addressDelivery
+      ? deliveryPolicy.pickupOnly
+      : NO_PRODUCTS
 
   // --- Outbound leg state ---
   const [outboundMethod, setOutboundMethod] = useState<LegMethod>(
@@ -58,7 +89,9 @@ export function useNewReservationDelivery({
   const [outboundIsCalculating, setOutboundIsCalculating] = useState(false)
 
   // --- Return leg state ---
-  const [returnMethod, setReturnMethod] = useState<LegMethod>('store')
+  const [returnMethod, setReturnMethod] = useState<LegMethod>(
+    isDeliveryForced ? 'address' : 'store',
+  )
   const [returnLocationId, setReturnLocationId] = useState<string | null>(null)
   const [returnAddress, setReturnAddress] = useState<DeliveryAddress>(
     DEFAULT_DELIVERY_ADDRESS,
@@ -69,9 +102,11 @@ export function useNewReservationDelivery({
   const outboundRequestIdRef = useRef(0)
   const returnRequestIdRef = useRef(0)
 
+  // A reservation that must be delivered is delivered and collected.
   useEffect(() => {
     if (isDeliveryForced) {
       setOutboundMethod('address')
+      setReturnMethod('address')
     }
   }, [isDeliveryForced])
 
@@ -216,6 +251,19 @@ export function useNewReservationDelivery({
     [],
   )
 
+  // A leg leaves an address the selected products no longer allow.
+  useEffect(() => {
+    if (isAddressDeliveryEnabled) return
+    if (outboundMethod === 'address') handleOutboundMethodChange('store')
+    if (returnMethod === 'address') handleReturnMethodChange('store')
+  }, [
+    handleOutboundMethodChange,
+    handleReturnMethodChange,
+    isAddressDeliveryEnabled,
+    outboundMethod,
+    returnMethod,
+  ])
+
   const handlePickupLocationChange = useCallback((locationId: string | null) => {
     setPickupLocationId(locationId)
   }, [])
@@ -256,6 +304,7 @@ export function useNewReservationDelivery({
       Boolean(returnError))
 
   const canContinue =
+    !isDeliveryBlocked &&
     !hasOutboundAddressError &&
     !hasReturnAddressError &&
     !outboundIsCalculating &&
@@ -263,7 +312,11 @@ export function useNewReservationDelivery({
 
   return useMemo(
     () => ({
+      deliveryPolicy,
+      pickupOnlyProducts,
+      isDeliveryBlocked,
       isDeliveryEnabled,
+      isAddressDeliveryEnabled,
       isDeliveryForced,
       isDeliveryIncluded,
 
@@ -297,6 +350,10 @@ export function useNewReservationDelivery({
     [
       canContinue,
       deliveryOption,
+      deliveryPolicy,
+      pickupOnlyProducts,
+      isDeliveryBlocked,
+      isAddressDeliveryEnabled,
       handleOutboundAddressChange,
       handleOutboundMethodChange,
       handlePickupLocationChange,

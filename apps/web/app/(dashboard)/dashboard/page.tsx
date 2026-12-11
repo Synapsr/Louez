@@ -1,5 +1,7 @@
+import { Suspense } from "react";
+
 import { auth } from "@/lib/auth";
-import { getCurrentStore } from "@/lib/store-context";
+import { getCurrentStore, type StoreWithFullData } from "@/lib/store-context";
 import { getMarketplaceChannelState, getMarketplaceCohortStatus } from "@louez/api/services";
 import { storeHasAgentConnection } from "@louez/api/services/agent-grants";
 import {
@@ -50,6 +52,7 @@ import {
   canClaimLaunchSeat,
   isEstablishedStore,
   pickHomeNextSteps,
+  StripeMigrationBannerSection,
   shouldOfferAgentAssistant,
   type HomeCalendarDay,
   type HomeNextActivity,
@@ -385,6 +388,11 @@ interface DashboardContentProps {
   cardPreviews: HomeCardPreview[] | null;
   /** The checkout offers a choice of pickup and return places. */
   multiLocationEnabled: boolean;
+  /** What the offer of the store's own Stripe account reads of the store and the member. */
+  stripeMigration: Pick<
+    StoreWithFullData,
+    "id" | "stripeAccountId" | "role" | "stripeMigrationBannerDismissedAt"
+  >;
 }
 
 async function DashboardContent({
@@ -407,6 +415,7 @@ async function DashboardContent({
   isDemoStore,
   cardPreviews,
   multiLocationEnabled,
+  stripeMigration,
 }: DashboardContentProps) {
   const [
     metrics,
@@ -509,6 +518,14 @@ async function DashboardContent({
   return (
     <>
       {!isNew && <ReservationsCalendarPrefetch />}
+      {/* The offer of the store's own Stripe account streams in: Stripe never holds the home back. */}
+      {!isDemoStore && (
+        <div className="mb-xl empty:hidden sm:mb-xxl">
+          <Suspense fallback={null}>
+            <StripeMigrationBannerSection store={stripeMigration} />
+          </Suspense>
+        </div>
+      )}
       <HomeView
         firstName={firstName}
         timeOfDay={day.timeOfDay}
@@ -618,6 +635,7 @@ export default async function DashboardHomePage({
       isDemoStore={Boolean(store.demoVertical)}
       cardPreviews={readHomeCardPreviews((await searchParams).carte)}
       multiLocationEnabled={Boolean(settings?.delivery?.multiLocationEnabled)}
+      stripeMigration={store}
     />
   );
 }
