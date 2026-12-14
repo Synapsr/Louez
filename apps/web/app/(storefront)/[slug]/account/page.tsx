@@ -17,7 +17,7 @@ import { isRentalPaid } from "@/lib/reservations/util.payment-status";
 import { getReservationActions } from "@/lib/reservations/util.reservation-actions";
 import { generateStoreMetadata } from "@/lib/seo";
 import { getStoreBySlug } from "@/lib/storefront/get-store-by-slug";
-import { formatStoreDateRange } from "@/lib/utils/store-date";
+import { formatStoreDate, formatStoreDateRange } from "@/lib/utils/store-date";
 
 interface AccountPageProps {
   params: Promise<{ slug: string }>;
@@ -49,9 +49,10 @@ export default async function AccountPage({ params }: AccountPageProps) {
   const store = await getStoreBySlug(slug);
   if (!store) notFound();
 
-  const [session, { intl: formatLocale }] = await Promise.all([
+  const [session, { intl: formatLocale }, t] = await Promise.all([
     requireCustomerSession(store, "/account"),
     getRequestFormatLocale(),
+    getTranslations("storefront.account"),
   ]);
 
   const rows = await db.query.reservations.findMany({
@@ -87,7 +88,9 @@ export default async function AccountPage({ params }: AccountPageProps) {
     id: row.id,
     number: row.number,
     status: toReservationStatus(row.status),
-    periodLabel: formatStoreDateRange(row.startDate, row.endDate, timezone, formatLocale),
+    periodLabel: row.endDate
+      ? formatStoreDateRange(row.startDate, row.endDate, timezone, formatLocale)
+      : `${formatStoreDate(row.startDate, timezone, "SHORTEST_DATE", formatLocale)} → ${t("noEndDate")}`,
     itemCount: row.items.reduce((sum, item) => sum + item.quantity, 0),
     products: row.items.map((item) => ({
       name: item.productSnapshot.name,

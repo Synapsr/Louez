@@ -56,7 +56,7 @@ export interface ReservationItem {
 export interface ExistingReservation {
   id: string;
   startDate: Date;
-  endDate: Date;
+  endDate: Date | null;
   status: string;
   items: {
     productId: string | null;
@@ -97,7 +97,7 @@ export interface Reservation {
   bookedByName?: string | null;
   status: string;
   startDate: Date;
-  endDate: Date;
+  endDate: Date | null;
   subtotalAmount: string;
   depositAmount: string;
   totalAmount: string;

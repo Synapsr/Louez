@@ -16,7 +16,7 @@ test("catalogue bookings retain their products, totals and dates in list, calend
     );
     assert.equal(row.id, data.calendar[index].id);
     assert.equal(row.subtotalAmount, data.calendar[index].subtotalAmount);
-    assert.ok(row.endDate > row.startDate);
+    assert.ok(row.endDate && row.endDate > row.startDate);
     assert.equal(row.startDate.getTime(), data.bookings[index].period.start.getTime());
     for (const item of row.items) {
       assert.ok(

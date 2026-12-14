@@ -98,6 +98,8 @@ export const startExtension = async (input: {
       input.reservationId,
       input.customerId,
     );
+    // Open-ended reservations have no return date to extend from.
+    if (!reservation.endDate) throw new ExtensionError("invalidStatus");
     const end = parseExtensionEnd(input.endDate, reservation.store.settings?.timezone ?? "UTC");
     if (reservation.endDate.getTime() === end.getTime()) {
       const completed = reservation.activity.flatMap((row) => {
@@ -420,7 +422,12 @@ export const finishExtensionEffects = async (
       lastName: reservation.customer.lastName ?? "",
       email: reservation.customer.email ?? "",
     },
-    reservation,
+    reservation: {
+      id: reservation.id,
+      number: reservation.number,
+      startDate: reservation.startDate,
+      endDate: reservation.endDate ?? new Date(attempt.originalEndDate),
+    },
     previousPeriod: {
       startDate: reservation.startDate,
       endDate: new Date(attempt.originalEndDate),

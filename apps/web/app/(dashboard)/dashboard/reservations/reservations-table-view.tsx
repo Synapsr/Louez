@@ -28,7 +28,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@louez/ui";
-import { formatStoreDateRange } from "@/lib/utils/store-date";
+import { formatStoreDate, formatStoreDateRange } from "@/lib/utils/store-date";
 import { useFormatLocale } from "@/hooks/use-format-locale";
 import { getCurrencySymbol } from "@louez/utils";
 import { useTranslations } from "next-intl";
@@ -314,12 +314,14 @@ export function ReservationsTableView({
 
                     {/* Dates */}
                     <TableCell className="whitespace-nowrap text-sm">
-                      {formatStoreDateRange(
-                        reservation.startDate,
-                        reservation.endDate,
-                        timezone,
-                        formatLocale,
-                      )}
+                      {reservation.endDate
+                        ? formatStoreDateRange(
+                            reservation.startDate,
+                            reservation.endDate,
+                            timezone,
+                            formatLocale,
+                          )
+                        : `${formatStoreDate(reservation.startDate, timezone, "SHORTEST_DATE", formatLocale)} → ${t("noEndDate")}`}
                     </TableCell>
 
                     {/* Amount */}

@@ -7554,6 +7554,7 @@
       "end": "終了",
       "pickedUpAt": "にピックアップされました",
       "returnedAt": "返却日",
+      "noEndDate": "終了日なし",
       "rentedItems": "レンタル品",
       "quantityLabel": "数量",
       "insuredProductTooltip": "破損・盗難補償の対象となります",

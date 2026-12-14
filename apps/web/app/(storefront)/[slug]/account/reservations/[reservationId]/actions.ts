@@ -246,7 +246,7 @@ export async function acceptQuote(storeSlug: string, reservationId: string) {
       id: reservationId,
       number: reservation.number,
       startDate: reservation.startDate,
-      endDate: reservation.endDate,
+      endDate: reservation.endDate ?? reservation.startDate,
       totalAmount: parseFloat(reservation.totalAmount),
     },
     customer: {
@@ -308,7 +308,7 @@ export async function acceptQuote(storeSlug: string, reservationId: string) {
         id: reservationId,
         number: reservation.number,
         startDate: reservation.startDate,
-        endDate: reservation.endDate,
+        endDate: reservation.endDate ?? reservation.startDate,
         totalAmount: parseFloat(reservation.totalAmount),
         subtotalAmount: parseFloat(reservation.subtotalAmount),
         depositAmount: parseFloat(reservation.depositAmount),
@@ -415,7 +415,7 @@ export async function declineQuote(storeSlug: string, reservationId: string) {
       id: reservationId,
       number: reservation.number,
       startDate: reservation.startDate,
-      endDate: reservation.endDate,
+      endDate: reservation.endDate ?? reservation.startDate,
       totalAmount: parseFloat(reservation.totalAmount),
     },
     customer: {
@@ -535,7 +535,7 @@ export async function cancelReservationRequest(
           id: reservation.id,
           number: reservation.number,
           startDate: reservation.startDate,
-          endDate: reservation.endDate,
+          endDate: reservation.endDate ?? reservation.startDate,
           totalAmount: Number(reservation.totalAmount),
         },
         customer: {

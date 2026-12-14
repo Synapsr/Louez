@@ -7554,6 +7554,7 @@
       "end": "Akhir",
       "pickedUpAt": "Diangkat",
       "returnedAt": "Kembali",
+      "noEndDate": "Tanpa tanggal akhir",
       "rentedItems": "Barang sewaan",
       "quantityLabel": "Kuantitas",
       "insuredProductTooltip": "Dilindungi oleh jaminan kerusakan/pencurian",

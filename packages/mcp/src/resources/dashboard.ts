@@ -119,11 +119,13 @@ export function registerDashboardResources(server: McpServer, ctx: McpSessionCon
         };
       }
 
-      const lines = rows.map(
-        (r) =>
+      const lines = rows.map((r) => {
+        const endLabel = r.endDate ? r.endDate.toISOString().slice(0, 10) : "open";
+        return (
           `#${r.number} — ${r.customer?.firstName} ${r.customer?.lastName} (${r.customer?.email})\n` +
-          `  ${r.startDate.toISOString().slice(0, 10)} → ${r.endDate.toISOString().slice(0, 10)} — ${formatCurrency(r.totalAmount)}`,
-      );
+          `  ${r.startDate.toISOString().slice(0, 10)} → ${endLabel} — ${formatCurrency(r.totalAmount)}`
+        );
+      });
 
       return {
         contents: [

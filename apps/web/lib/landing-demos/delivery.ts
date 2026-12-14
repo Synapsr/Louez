@@ -47,8 +47,8 @@ export const createDemoDeliveryCalendar = (
   const returning = data.calendar.find(
     (reservation) =>
       reservation.startDate < today &&
-      reservation.endDate >= today &&
-      reservation.endDate < tomorrow,
+      (reservation.endDate ?? reservation.startDate) >= today &&
+      (reservation.endDate ?? reservation.startDate) < tomorrow,
   );
 
   const calendar: Reservation[] = data.calendar.map((reservation) => {

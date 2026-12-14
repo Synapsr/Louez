@@ -1,5 +1,5 @@
 import { reservationAvailabilityEndSql, reservationEndsAfterSql } from "@louez/db";
-import { and, eq, gt, inArray, lt, not, sql } from "drizzle-orm";
+import { and, eq, inArray, lt, not, sql } from "drizzle-orm";
 import "server-only";
 
 import {

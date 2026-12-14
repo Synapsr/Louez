@@ -332,7 +332,9 @@ export default async function ReservationDetailPage({
 
   const fulfillment = resolveReservationFulfillment({ reservation, store });
   const pickupDateLabel = formatDate(reservation.startDate, "DATE_AT_TIME");
-  const returnDateLabel = formatDate(reservation.endDate, "DATE_AT_TIME");
+  const returnDateLabel = reservation.endDate
+    ? formatDate(reservation.endDate, "DATE_AT_TIME")
+    : t("noEndDate");
   const placeName = (place: FulfillmentPlace, leg: FulfillmentLeg) => {
     const key = getFulfillmentPlaceKey(place, leg);
     return key ? t(`fulfillment.${key}`) : (place.name ?? t("fulfillment.storeFallback"));
@@ -363,12 +365,16 @@ export default async function ReservationDetailPage({
         number={reservation.number}
         status={status}
         cancelledRequest={cancelledRequest}
-        periodLabel={formatStoreDateRange(
-          reservation.startDate,
-          reservation.endDate,
-          timezone,
-          formatLocale,
-        )}
+        periodLabel={
+          reservation.endDate
+            ? formatStoreDateRange(
+                reservation.startDate,
+                reservation.endDate,
+                timezone,
+                formatLocale,
+              )
+            : `${formatDate(reservation.startDate, "DATE_AT_TIME")} → ${t("noEndDate")}`
+        }
         calendarLinks={buildCalendarLinks({
           title: `${store.name} — ${t("reservationNumber", { number: reservation.number })}`,
           description: [
@@ -378,13 +384,19 @@ export default async function ReservationDetailPage({
               when: pickupDateLabel,
               place: pickupPlaceLine,
             }),
-            t("fulfillment.calendarReturn", {
-              when: returnDateLabel,
-              place: dropoffPlaceLine,
-            }),
+            ...(reservation.endDate
+              ? [
+                  t("fulfillment.calendarReturn", {
+                    when: returnDateLabel,
+                    place: dropoffPlaceLine,
+                  }),
+                ]
+              : []),
           ].join("\n"),
           startDate: reservation.startDate.toISOString(),
-          endDate: reservation.endDate.toISOString(),
+          endDate: reservation.endDate
+            ? reservation.endDate.toISOString()
+            : new Date(reservation.startDate.getTime() + 30 * 60 * 1000).toISOString(),
           timezone: timezone ?? "UTC",
           location: pickupPlaceLine,
         })}
@@ -483,13 +495,13 @@ export default async function ReservationDetailPage({
           reservationId: reservationId,
           startDate: reservation.startDate.toISOString(),
           initialEndDate: formatStoreDate(
-            reservation.endDate,
+            reservation.endDate ?? reservation.startDate,
             timezone,
             "yyyy-MM-dd'T'HH:mm",
             formatLocale,
           ),
           timezone: timezone ?? "UTC",
-          eligible: canRequestDateChange(status),
+          eligible: reservation.endDate ? canRequestDateChange(status) : false,
           request: dateRequest,
           requestedDateLabel: dateRequest
             ? formatDate(dateRequest.requestedEndDate, "DATE_AT_TIME")

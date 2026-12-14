@@ -7554,6 +7554,7 @@
       "end": "종료",
       "pickedUpAt": "픽업 날짜",
       "returnedAt": "반환 날짜",
+      "noEndDate": "종료일 없음",
       "rentedItems": "임대물품",
       "quantityLabel": "수량",
       "insuredProductTooltip": "파손/도난 보장이 적용됩니다.",

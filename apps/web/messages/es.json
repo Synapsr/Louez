@@ -7508,6 +7508,7 @@
       "end": "Fin",
       "pickedUpAt": "Recogido el",
       "returnedAt": "Devuelto el",
+      "noEndDate": "Sin fecha de fin",
       "rentedItems": "Articulos alquilados",
       "quantityLabel": "Cantidad",
       "insuredProductTooltip": "Cubierto por la cobertura contra rotura/robo",

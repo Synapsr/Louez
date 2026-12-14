@@ -907,7 +907,9 @@ export function PlanningTimeline({
                       {/* Reservations */}
                       {block.placed.map((placed) => {
                         const from = Math.max(0, placed.startIndex);
-                        const to = Math.min(daysCount - 1, placed.endIndex);
+                        // Open-ended reservations anchor on their start day instead of
+                        // stretching across the window; the right-side fade signals it.
+                        const to = placed.isOpenEnded ? from : Math.min(daysCount - 1, placed.endIndex);
                         if (to < from) return null;
 
                         return (

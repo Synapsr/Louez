@@ -111,15 +111,20 @@ export const createDemoProductDetail = (
             downtime.unitId === unit.id &&
             overlapsDay(
               entry.startDate,
-              entry.endDate,
+              entry.endDate ?? entry.startDate,
               downtime.startsAt,
-              downtime.endsAt ?? entry.endDate,
+              downtime.endsAt ?? entry.endDate ?? entry.startDate,
             ),
         ) &&
         !timeline.reservations.some(
           (reservation) =>
             reservation.assignedUnitIds.includes(unit.id) &&
-            overlapsDay(entry.startDate, entry.endDate, reservation.startDate, reservation.endDate),
+            overlapsDay(
+              entry.startDate,
+              entry.endDate ?? entry.startDate,
+              reservation.startDate,
+              reservation.endDate ?? reservation.startDate,
+            ),
         ),
     );
     if (availableUnits.length < entry.quantity) {
@@ -138,7 +143,7 @@ export const createDemoProductDetail = (
       (reservation) =>
         ["pending", "confirmed", "ongoing"].includes(reservation.status ?? "") &&
         reservation.assignedUnitIds.includes(unit.id) &&
-        overlapsDay(today, today, reservation.startDate, reservation.endDate),
+        overlapsDay(today, today, reservation.startDate, reservation.endDate ?? reservation.startDate),
     );
   }
   const counts: Record<ProductReservationStatus, number> = {
@@ -182,7 +187,7 @@ export const createDemoProductDetail = (
   const busyDays = timeline.reservations.reduce((sum, reservation) => {
     if (!["pending", "confirmed", "ongoing"].includes(reservation.status ?? "")) return sum;
     const start = Math.max(addDays(today, -30).getTime(), reservation.startDate.getTime());
-    const end = Math.min(today.getTime(), reservation.endDate.getTime());
+    const end = Math.min(today.getTime(), (reservation.endDate ?? reservation.startDate).getTime());
     return sum + (Math.max(0, end - start) / 86_400_000) * reservation.quantity;
   }, 0);
   const totalCapacityDays = product.quantity * 30;

@@ -268,6 +268,9 @@ export function EditReservationForm({
   const { intl: formatLocale } = useFormatLocale();
   const timezone = useStoreTimezone();
   const currencySymbol = getCurrencySymbol(currency);
+  // Open-ended reservations have no return date yet; price/duration math still
+  // needs a concrete end, so fall back to the start date until one is chosen.
+  const initialEndDate = reservation.endDate ?? reservation.startDate;
 
   const updateReservationMutation = useMutation(
     orpc.dashboard.reservations.updateReservation.mutationOptions({
@@ -294,7 +297,9 @@ export function EditReservationForm({
   const [internalTitle, setInternalTitle] = useState(reservation.internalTitle ?? "");
   const [bookedByName, setBookedByName] = useState(reservation.bookedByName ?? "");
   const [startDate, setStartDate] = useState<Date | undefined>(new Date(reservation.startDate));
-  const [endDate, setEndDate] = useState<Date | undefined>(new Date(reservation.endDate));
+  const [endDate, setEndDate] = useState<Date | undefined>(
+    reservation.endDate ? new Date(reservation.endDate) : undefined,
+  );
   const endMinTime =
     startDate && endDate && isSameStoreDay(startDate, endDate, timezone, formatLocale)
       ? formatStoreDate(startDate, timezone, "TIME_ONLY", formatLocale)
@@ -325,7 +330,7 @@ export function EditReservationForm({
   const initialEditableItems = useMemo(
     () =>
       editableReservationItems.map((item) =>
-        toEditableItem(item, new Date(reservation.startDate), new Date(reservation.endDate)),
+        toEditableItem(item, new Date(reservation.startDate), new Date(initialEndDate)),
       ),
     [editableReservationItems, reservation.startDate, reservation.endDate],
   );
@@ -423,7 +428,7 @@ export function EditReservationForm({
       tulipInsuranceQuoteRequest ??
       ({
         startDate: (startDate ?? new Date(reservation.startDate)).toISOString(),
-        endDate: (endDate ?? new Date(reservation.endDate)).toISOString(),
+        endDate: (endDate ?? new Date(initialEndDate)).toISOString(),
         tulipInsuranceOptIn: false,
         items: [],
       } as const),
@@ -453,7 +458,7 @@ export function EditReservationForm({
       ? initialTulipInsuranceAmount
       : 0;
   const originalPeriodMs =
-    new Date(reservation.endDate).getTime() - new Date(reservation.startDate).getTime();
+    new Date(initialEndDate).getTime() - new Date(reservation.startDate).getTime();
   const currentPeriodMs =
     startDate && endDate ? endDate.getTime() - startDate.getTime() : originalPeriodMs;
   const isPeriodReduced = currentPeriodMs < originalPeriodMs;
@@ -490,7 +495,7 @@ export function EditReservationForm({
   const originalDeliveryFee = parseFloat(reservation.deliveryFee ?? "0");
   const originalDuration = calculateDuration(
     new Date(reservation.startDate),
-    new Date(reservation.endDate),
+    new Date(initialEndDate),
     "day",
   );
   const { getDurationForMode, getDurationUnit, newDuration, calculations } =
@@ -976,7 +981,7 @@ export function EditReservationForm({
         reservationId: reservation.id,
         payload: {
           previousStartDate: reservation.startDate,
-          previousEndDate: reservation.endDate,
+          previousEndDate: reservation.endDate ?? undefined,
         },
       });
       setEmailRetryWarning(null);
@@ -1033,7 +1038,7 @@ export function EditReservationForm({
     internalTitle.trim() !== (reservation.internalTitle ?? "") ||
     bookedByName.trim() !== (reservation.bookedByName ?? "") ||
     (startDate?.getTime() ?? 0) !== new Date(reservation.startDate).getTime() ||
-    (endDate?.getTime() ?? 0) !== new Date(reservation.endDate).getTime() ||
+    (endDate?.getTime() ?? 0) !== new Date(initialEndDate).getTime() ||
     calculations.subtotal !== originalSubtotal ||
     effectiveTulipInsuranceOptIn !== initialTulipInsuranceOptIn ||
     hasItemChanges ||
@@ -1045,7 +1050,7 @@ export function EditReservationForm({
 
   const hasScheduleChanges =
     (startDate?.getTime() ?? 0) !== new Date(reservation.startDate).getTime() ||
-    (endDate?.getTime() ?? 0) !== new Date(reservation.endDate).getTime();
+    (endDate?.getTime() ?? 0) !== new Date(initialEndDate).getTime();
 
   // The add handler increments quantity when the product is already present.
   const availableToAdd = availableProducts;

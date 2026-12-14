@@ -33,7 +33,7 @@ export const DeliveryCalendarScene = ({
     onOpenReservation(
       index,
       data.bookings[index],
-      { start: reservation.startDate, end: reservation.endDate },
+      { start: reservation.startDate, end: reservation.endDate ?? reservation.startDate },
       reservation.status ?? "confirmed",
     );
   };

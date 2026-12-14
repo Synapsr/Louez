@@ -291,11 +291,13 @@ export const DashboardCommandPalette = ({
           (reservation): CommandAction => ({
             value: `reservation-${reservation.id}`,
             label: `#${reservation.number} · ${reservation.customerName}`,
-            description: formatter.dateTimeRange(
-              new Date(reservation.startDate),
-              new Date(reservation.endDate),
-              { day: "numeric", month: "short", year: "numeric" },
-            ),
+            description: reservation.endDate
+              ? formatter.dateTimeRange(
+                  new Date(reservation.startDate),
+                  new Date(reservation.endDate),
+                  { day: "numeric", month: "short", year: "numeric" },
+                )
+              : `${formatter.dateTime(new Date(reservation.startDate), { day: "numeric", month: "short", year: "numeric" })} — ${t("reservations.noEndDate")}`,
             keywords: "",
             icon: CalendarIcon,
             kind: "navigate",

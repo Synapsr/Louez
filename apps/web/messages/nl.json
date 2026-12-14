@@ -7508,6 +7508,7 @@
       "end": "Einde",
       "pickedUpAt": "Opgehaald op",
       "returnedAt": "Geretourneerd op",
+      "noEndDate": "Geen einddatum",
       "rentedItems": "Gehuurde artikelen",
       "quantityLabel": "Aantal",
       "insuredProductTooltip": "Gedekt door breuk-/diefstaldekking",

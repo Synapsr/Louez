@@ -7508,6 +7508,7 @@
       "end": "Ende",
       "pickedUpAt": "Abgeholt am",
       "returnedAt": "Zurückgegeben am",
+      "noEndDate": "Kein Enddatum",
       "rentedItems": "Gemietete Artikel",
       "quantityLabel": "Menge",
       "insuredProductTooltip": "Durch Bruch-/Diebstahlschutz abgedeckt",

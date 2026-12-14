@@ -23,7 +23,7 @@ interface ReservationCancelledEmailProps {
   customerFirstName: string;
   reservationNumber: string;
   startDate: Date;
-  endDate: Date;
+  endDate: Date | null;
   reason?: string | null;
   storefrontUrl?: string;
   locale?: EmailLocale;
@@ -81,8 +81,12 @@ export function ReservationCancelledEmail({
         value={
           <>
             {tc.periodFrom.replace("{startDate}", formatDate(startDate))}
-            <br />
-            {tc.periodTo.replace("{endDate}", formatDate(endDate))}
+            {endDate && (
+              <>
+                <br />
+                {tc.periodTo.replace("{endDate}", formatDate(endDate))}
+              </>
+            )}
           </>
         }
         footnote={timezoneLine}

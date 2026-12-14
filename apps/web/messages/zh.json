@@ -7554,6 +7554,7 @@
       "end": "结束",
       "pickedUpAt": "拾取于",
       "returnedAt": "返回日期",
+      "noEndDate": "无结束日期",
       "rentedItems": "租借物品",
       "quantityLabel": "数量",
       "insuredProductTooltip": "包含破损/盗窃保险",

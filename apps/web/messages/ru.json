@@ -7554,6 +7554,7 @@
       "end": "Конец",
       "pickedUpAt": "Подобрали на",
       "returnedAt": "Вернулся",
+      "noEndDate": "Без даты окончания",
       "rentedItems": "Арендованные предметы",
       "quantityLabel": "Количество",
       "insuredProductTooltip": "Покрывается страховкой от поломки/кражи",

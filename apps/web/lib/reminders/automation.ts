@@ -427,7 +427,7 @@ async function sendCustomerReminder(
       id: reservation.id,
       number: reservation.number,
       startDate: reservation.startDate,
-      endDate: reservation.endDate,
+      endDate: reservation.endDate ?? reservation.startDate,
       totalAmount: Number(reservation.totalAmount),
       subtotalAmount: Number(reservation.subtotalAmount),
       depositAmount: Number(reservation.depositAmount),
@@ -492,7 +492,7 @@ async function sendAdminReminder(
       id: reservation.id,
       number: reservation.number,
       startDate: reservation.startDate,
-      endDate: reservation.endDate,
+      endDate: reservation.endDate ?? reservation.startDate,
       totalAmount: Number(reservation.totalAmount),
     },
     customer: {
@@ -599,7 +599,7 @@ async function processAdminDigest(
       row.companyName?.trim() ||
       [row.firstName, row.lastName].filter(Boolean).join(" ") ||
       "Unknown",
-    timeLabel: formatStoreDate(row.date, timezone, 'TIME_ONLY', locale),
+    timeLabel: formatStoreDate(row.date ?? now, timezone, 'TIME_ONLY', locale),
   })
   const pickups = pickupRows.map(toEntry)
   const returns = returnRows.map(toEntry)
@@ -663,7 +663,7 @@ async function processAdminDigest(
 
 type DigestReservationRow = {
   number: string
-  date: Date
+  date: Date | null
   firstName: string | null
   lastName: string | null
   companyName: string | null

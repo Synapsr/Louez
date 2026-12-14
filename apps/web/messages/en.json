@@ -7554,6 +7554,7 @@
       "end": "End",
       "pickedUpAt": "Picked up on",
       "returnedAt": "Returned on",
+      "noEndDate": "No end date",
       "rentedItems": "Rented items",
       "quantityLabel": "Quantity",
       "insuredProductTooltip": "Covered by breakage/theft coverage",

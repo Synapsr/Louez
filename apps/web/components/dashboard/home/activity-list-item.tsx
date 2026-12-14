@@ -80,7 +80,8 @@ export const ActivityListItem = ({
           <>
             <ClockSolidIcon className="size-3.5 shrink-0" />
             <span className="truncate">
-              {format(reservation.startDate, "dd/MM")} — {format(reservation.endDate, "dd/MM")}
+              {format(reservation.startDate, "dd/MM")}
+              {reservation.endDate && ` — ${format(reservation.endDate, "dd/MM")}`}
             </span>
           </>
         ) : (

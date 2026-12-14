@@ -7523,6 +7523,7 @@
       "end": "Fin",
       "pickedUpAt": "Récupéré le",
       "returnedAt": "Retourné le",
+      "noEndDate": "Pas de date de fin",
       "rentedItems": "Articles loués",
       "quantityLabel": "Quantité",
       "insuredProductTooltip": "Couvert par la garantie casse/vol",

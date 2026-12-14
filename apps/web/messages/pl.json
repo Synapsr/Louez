@@ -7554,6 +7554,7 @@
       "end": "Koniec",
       "pickedUpAt": "Odebrano",
       "returnedAt": "Zwrócono",
+      "noEndDate": "Brak daty zakończenia",
       "rentedItems": "Wynajęte przedmioty",
       "quantityLabel": "Ilość",
       "insuredProductTooltip": "Objęte ochroną przed uszkodzeniem/kradzieżą",
