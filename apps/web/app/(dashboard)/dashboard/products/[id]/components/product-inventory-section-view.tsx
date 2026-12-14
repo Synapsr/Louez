@@ -18,8 +18,9 @@ export interface ProductInventorySectionProps {
   /** The product's variants, named as in the stock card. */
   variantAxes?: InventoryVariantAxis[];
   /**
-   * In the Stock tab: no title nor « Gérer le stock » — the tab names it
-   * and opens the stock dialog.
+   * In the Stock tab: no card, no title nor « Gérer le stock » — the tab
+   * names it and opens the stock dialog, and the table's own frame is the
+   * only edge (a card around it drew a second one).
    */
   embedded?: boolean;
 }
@@ -35,9 +36,32 @@ export const ProductInventorySectionView = ({
   const t = useTranslations("dashboard.products.detail.inventory");
   const isConsumable = stockKind === "consumable";
 
+  const content =
+    inventoryDetail.mode === "simple" ? (
+      <div className="flex items-center gap-[calc(var(--space-xxl)*4/3)]">
+        <div>
+          <p className="text-body-s text-muted-foreground">
+            {isConsumable ? t("consumableQuantity") : t("quantity")}
+          </p>
+          <p className="text-body-xl font-heavy">{inventoryDetail.quantity}</p>
+        </div>
+        <div>
+          <p className="text-body-s text-muted-foreground">{t("available")}</p>
+          <p className="text-body-xl font-heavy">{inventoryDetail.effectiveQuantity}</p>
+        </div>
+      </div>
+    ) : (
+      <ProductUnitsTable
+        units={inventoryDetail.units}
+        readOnly={readOnly}
+        variantAxes={variantAxes}
+      />
+    );
+
+  if (embedded) return content;
+
   return (
     <Card>
-      {embedded ? null : (
       <CardHeader>
         <CardTitle className="flex items-center gap-m text-body-l">
           <Boxes className="h-4 w-4" />
@@ -63,29 +87,7 @@ export const ProductInventorySectionView = ({
           </Button>
         </CardAction>
       </CardHeader>
-      )}
-      <CardContent>
-        {inventoryDetail.mode === "simple" ? (
-          <div className="flex items-center gap-[calc(var(--space-xxl)*4/3)]">
-            <div>
-              <p className="text-body-s text-muted-foreground">
-                {isConsumable ? t("consumableQuantity") : t("quantity")}
-              </p>
-              <p className="text-body-xl font-heavy">{inventoryDetail.quantity}</p>
-            </div>
-            <div>
-              <p className="text-body-s text-muted-foreground">{t("available")}</p>
-              <p className="text-body-xl font-heavy">{inventoryDetail.effectiveQuantity}</p>
-            </div>
-          </div>
-        ) : (
-          <ProductUnitsTable
-            units={inventoryDetail.units}
-            readOnly={readOnly}
-            variantAxes={variantAxes}
-          />
-        )}
-      </CardContent>
+      <CardContent>{content}</CardContent>
     </Card>
   );
 };

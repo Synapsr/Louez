@@ -18,15 +18,15 @@ export const PreparationSheetNotes = ({ notes }: PreparationSheetNotesProps) => 
   if (entries.length === 0) return null;
 
   return (
-    <section className="border-t py-5 break-inside-avoid">
-      <h2 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+    <section className="edge-t-s py-xl break-inside-avoid">
+      <h2 className="text-body-s font-medium text-muted-foreground">
         {t("notes")}
       </h2>
-      <dl className="mt-2 space-y-3 text-sm">
+      <dl className="mt-m space-y-l text-body-m">
         {entries.map((entry) => (
-          <div key={entry.key} className="rounded-lg border p-3">
+          <div key={entry.key} className="corner-l edge-s p-l">
             <dt className="font-medium">{entry.label}</dt>
-            <dd className="mt-1 break-words whitespace-pre-wrap">{entry.text}</dd>
+            <dd className="mt-xs break-words whitespace-pre-wrap">{entry.text}</dd>
           </div>
         ))}
       </dl>

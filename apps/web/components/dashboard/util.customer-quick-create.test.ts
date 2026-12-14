@@ -15,7 +15,7 @@ const custom = (id: string, isRequired: boolean) => ({
   isRequired,
 });
 
-test("keeps identity, contact and required fields, in the store's order, the company first", () => {
+test("keeps identity, contact and required fields, in the order given", () => {
   const items = resolveStoreCustomerFormLayout({
     settings: null,
     scope: "customer",
@@ -24,5 +24,5 @@ test("keeps identity, contact and required fields, in the store's order, the com
 
   const keys = selectQuickCreateItems(items).map((item) => item.key);
 
-  assert.deepEqual(keys, ["companyName", "firstName", "lastName", "email", "phone", "licence"]);
+  assert.deepEqual(keys, ["firstName", "lastName", "email", "phone", "licence"]);
 });

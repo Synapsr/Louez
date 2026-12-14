@@ -179,8 +179,8 @@ export const BookingPanelView = ({
           <ExtrasList accessories={accessories} quantity={quantity} />
 
           {selectedOptionalExtras.length > 0 ? (
-            <div className="flex items-center justify-between gap-2 rounded-xl border border-primary/20 bg-primary/5 px-3 py-2 text-xs">
-              <span className="flex min-w-0 items-center gap-1.5 font-medium text-foreground">
+            <div className="flex items-center justify-between gap-m corner-l edge-s border-primary/20 bg-primary/5 px-l py-m text-body-s">
+              <span className="flex min-w-0 items-center gap-s font-medium text-foreground">
                 <Check aria-hidden="true" className="size-3.5 shrink-0 text-primary" />
                 <span className="truncate">
                   {t("storefront.product.complementaryAccessories.selectedCount", {
@@ -228,7 +228,7 @@ export const BookingPanelView = ({
                 {t("storefront.product.askForQuote")}
               </Button>
             ) : null}
-            {showPaymentMethods ? <PaymentMethodBadges className="pt-1" /> : null}
+            {showPaymentMethods ? <PaymentMethodBadges className="pt-xs" /> : null}
           </div>
         </div>
         {information}

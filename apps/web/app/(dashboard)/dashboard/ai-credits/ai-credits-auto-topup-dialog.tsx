@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 
-import { CreditCard, RefreshCw } from "lucide-react";
+import { CreditCard } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 
 import {
@@ -23,6 +23,7 @@ import {
   StepContent,
 } from "@louez/ui";
 import { FieldError } from "@louez/ui/components/field";
+import { AutoRenewFillIcon } from "@louez/ui/icons/fill";
 import { cn } from "@louez/utils";
 
 import { LOW_BALANCE_CREDITS } from "@/components/dashboard/ai-credits/util.ai-credits";
@@ -148,7 +149,7 @@ export const AiCreditsAutoTopupDialog = ({
     <Dialog open={open} onOpenChange={(next) => !saving && onOpenChange(next)}>
       <DialogPopup className="sm:max-w-lg">
         <form onSubmit={handleSubmit} className="contents" noValidate>
-          <DialogHeader sky="prune" layout="hero" heroKey={<RefreshCw />}>
+          <DialogHeader sky="prune" layout="hero" heroKey={<AutoRenewFillIcon />}>
             <DialogTitle>{t("autoTopup.title")}</DialogTitle>
             <DialogDescription>{t("autoTopup.description")}</DialogDescription>
             {/* One bar per step, lit up to the current one; the steps are

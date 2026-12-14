@@ -3,7 +3,6 @@ import test from "node:test";
 
 import {
   getMobileReservationQuickActions,
-  hasMobileReservationQuickActions,
 } from "./util.mobile-reservation-quick-actions";
 
 test("offers payment then pickup for an unpaid confirmed reservation", () => {
@@ -88,18 +87,6 @@ test("stays out of the way while a pending request awaits its online payment", (
       showPartialReturnAction: false,
       statusAction: null,
     },
-  );
-});
-
-test("hides the bar when the reservation has no operational status action", () => {
-  assert.equal(
-    hasMobileReservationQuickActions({
-      status: "completed",
-      rentalRemaining: 132,
-      hasOnlinePaymentPending: false,
-      canReturnInPart: false,
-    }),
-    false,
   );
 });
 

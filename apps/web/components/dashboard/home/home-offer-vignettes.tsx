@@ -352,3 +352,36 @@ export const ReeentWaitingVignette = () => {
     </Stage>
   );
 };
+
+/* --------------------------------------------------------------- Stripe -- */
+
+/**
+ * A Stripe account of the store's own: Stripe's white key, and beside it the
+ * payments landing straight in the store's account.
+ */
+export const StripeAccountVignette = () => {
+  const tTypes = useTranslations("dashboard.reservations.payment.types");
+  const format = useFormatter();
+  const money = (amount: number) =>
+    format.number(amount, { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
+  return (
+    <Stage>
+      <span
+        className={cn(PIECE, "absolute top-4 left-4 flex size-12 items-center justify-center corner-l")}
+      >
+        <StripeMark className="size-6" />
+      </span>
+      <div className={cn(ROW, "top-7.5 left-19 w-44")}>
+        <CreditCard className="text-muted-foreground size-3.5 shrink-0" />
+        <span className="font-medium">{tTypes("rental")}</span>
+        <span className="text-success-ink font-medium">+{money(45)}</span>
+        <Check className="text-success-ink size-3 shrink-0" strokeWidth={3} />
+      </div>
+      <div className={cn(ROW, "top-18.5 left-10 w-44")}>
+        <CreditCard className="text-muted-foreground size-3.5 shrink-0" />
+        <span className="font-medium">{tTypes("deposit")}</span>
+        <span className="text-muted-foreground">{money(300)}</span>
+      </div>
+    </Stage>
+  );
+};

@@ -31,9 +31,11 @@ export interface CustomerFormCustomer {
   notes: string | null;
 }
 
-/** What the customer form holds: strings, blank when empty. */
+/**
+ * What the customer form holds: strings, blank when empty. No customer type:
+ * it follows the company name (`getCustomerType`).
+ */
 export interface CustomerFormValues {
-  customerType: "individual" | "business";
   email: string;
   firstName: string;
   lastName: string;

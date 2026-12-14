@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { useRouter } from "next/navigation";
 
@@ -8,7 +8,7 @@ import { useStore } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 import { type Locale, format, isValid, parseISO } from "date-fns";
 
-import { CalendarOff, Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import type {
@@ -24,8 +24,8 @@ import { Button } from "@louez/ui";
 import { Input } from "@louez/ui";
 import { Label } from "@louez/ui";
 import { Radio, RadioGroup } from "@louez/ui";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@louez/ui";
 import { Switch } from "@louez/ui";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@louez/ui";
 import {
   Dialog,
   DialogDescription,
@@ -55,10 +55,12 @@ import { DAY_KEYS, WEEK_DAYS, buildStoreDate, generateTimeSlots } from "@louez/u
 import { formatStoreDate } from "@/lib/utils/store-date";
 
 import { useAppForm } from "@/hooks/form/form";
+import { useUnsavedChanges } from "@/hooks/form/use-unsaved-changes";
 import { apiErrorKey } from "@/lib/orpc/errors";
 import { orpc } from "@/lib/orpc/react";
 import { useFormatLocale } from "@/hooks/use-format-locale";
 import { SeasonalSchedulesCard } from "./seasonal-schedules-card";
+import { TimeSlotInput } from "./time-slot-input";
 
 const MAX_RANGES_PER_DAY = 4;
 
@@ -142,7 +144,7 @@ export function BusinessHoursForm({ store }: BusinessHoursFormProps) {
     },
   });
 
-  const isDirty = useStore(form.store, (s) => s.isDirty);
+  const { isDirty, changeCount } = useUnsavedChanges(form);
 
   const handleReset = useCallback(() => {
     form.reset();
@@ -264,16 +266,23 @@ export function BusinessHoursForm({ store }: BusinessHoursFormProps) {
                       </p>
                     )}
                   </div>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="text-muted-foreground hover:text-destructive -my-s shrink-0"
-                    onClick={() => removeClosurePeriod(index)}
-                    aria-label={t("deleteClosure")}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="text-muted-foreground hover:text-destructive -my-s shrink-0"
+                          onClick={() => removeClosurePeriod(index)}
+                          aria-label={t("deleteClosure")}
+                        />
+                      }
+                    >
+                      <Trash2 className="size-4" />
+                    </TooltipTrigger>
+                    <TooltipContent>{t("deleteClosure")}</TooltipContent>
+                  </Tooltip>
                 </div>
               ))
             )}
@@ -292,6 +301,7 @@ export function BusinessHoursForm({ store }: BusinessHoursFormProps) {
 
         <FloatingSaveBar
           isDirty={isDirty}
+          changeCount={changeCount}
           isLoading={updateHours.isPending}
           onReset={handleReset}
         />
@@ -377,26 +387,13 @@ function DayScheduleRow({
               <div key={rangeIndex} className="flex min-w-0 items-center gap-m">
                 <form.Field name={`schedule.${dayKey}.ranges[${rangeIndex}].openTime` as any}>
                   {(field: any) => (
-                    <Select
+                    <TimeSlotInput
                       value={field.state.value}
-                      onValueChange={(value) => {
-                        if (value !== null) field.handleChange(value);
-                      }}
-                    >
-                      <SelectTrigger
-                        aria-label={`${dayLabel}, ${t("openTime")}`}
-                        className="min-w-0 flex-1 @md/section:w-28 @md/section:flex-none"
-                      >
-                        <SelectValue>{field.state.value}</SelectValue>
-                      </SelectTrigger>
-                      <SelectContent>
-                        {timeSlots.map((time) => (
-                          <SelectItem key={time} value={time} label={time}>
-                            {time}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                      onChange={(value) => field.handleChange(value)}
+                      slots={timeSlots}
+                      aria-label={`${dayLabel}, ${t("openTime")}`}
+                      className="min-w-0 flex-1 @md/section:w-28 @md/section:flex-none"
+                    />
                   )}
                 </form.Field>
                 <span className="text-muted-foreground shrink-0 text-body-m" aria-hidden>
@@ -404,39 +401,33 @@ function DayScheduleRow({
                 </span>
                 <form.Field name={`schedule.${dayKey}.ranges[${rangeIndex}].closeTime` as any}>
                   {(field: any) => (
-                    <Select
+                    <TimeSlotInput
                       value={field.state.value}
-                      onValueChange={(value) => {
-                        if (value !== null) field.handleChange(value);
-                      }}
-                    >
-                      <SelectTrigger
-                        aria-label={`${dayLabel}, ${t("closeTime")}`}
-                        className="min-w-0 flex-1 @md/section:w-28 @md/section:flex-none"
-                      >
-                        <SelectValue>{field.state.value}</SelectValue>
-                      </SelectTrigger>
-                      <SelectContent>
-                        {timeSlots.map((time) => (
-                          <SelectItem key={time} value={time} label={time}>
-                            {time}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                      onChange={(value) => field.handleChange(value)}
+                      slots={timeSlots}
+                      aria-label={`${dayLabel}, ${t("closeTime")}`}
+                      className="min-w-0 flex-1 @md/section:w-28 @md/section:flex-none"
+                    />
                   )}
                 </form.Field>
                 {ranges.length > 1 && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="text-muted-foreground hover:text-destructive shrink-0"
-                    onClick={() => removeRange(rangeIndex)}
-                    aria-label={t("removeRange")}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="text-muted-foreground hover:text-destructive shrink-0"
+                          onClick={() => removeRange(rangeIndex)}
+                          aria-label={t("removeRange")}
+                        />
+                      }
+                    >
+                      <Trash2 className="size-4" />
+                    </TooltipTrigger>
+                    <TooltipContent>{t("removeRange")}</TooltipContent>
+                  </Tooltip>
                 )}
               </div>
             ))}
@@ -493,6 +484,11 @@ function ClosurePeriodDialog({
   const [timeMode, setTimeMode] = useState<ClosureTimeMode>("continuous");
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
+
+  // An error answers the last attempt: editing a field clears it.
+  useEffect(() => {
+    setError("");
+  }, [name, startDate, endDate, startTime, endTime, timeMode]);
 
   // Dates picked without touching the time (midnight to midnight, or to the
   // picker's last slot) mean whole days: no hours to read.
@@ -595,19 +591,13 @@ function ClosurePeriodDialog({
         {t("addClosure")}
       </DialogTrigger>
       <DialogPopup className="max-w-3xl">
-        <DialogHeader sky="lagon" layout="hero" heroKey={<CalendarOff />}>
+        {/* No sky banner: a short form, it opens straight on its fields. */}
+        <DialogHeader>
           <DialogTitle>{t("closureForm.title")}</DialogTitle>
           <DialogDescription>{t("closurePeriodsDescription")}</DialogDescription>
         </DialogHeader>
 
         <DialogPanel className="space-y-l">
-          {error && (
-            <Alert variant="error">
-              <WarningIcon className="h-4 w-4" />
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-          )}
-
           <div className="space-y-m">
             <Label htmlFor="closure-name">{t("closureForm.name")} *</Label>
             <Input
@@ -619,10 +609,17 @@ function ClosurePeriodDialog({
           </div>
 
           <div className="grid grid-cols-1 gap-xl sm:grid-cols-2">
+            {/* Both fields open one two-month range: the first click sets the
+                start, the second the end, then both times. */}
             <ReservationDatePickerControl
               id="closure-start-date"
               value={getClosureDateValue(startDate, startTime)}
               onChange={handleStartDateChange}
+              range={{
+                role: "start",
+                otherValue: getClosureDateValue(endDate, endTime),
+                onOtherChange: handleEndDateChange,
+              }}
               label={`${t("closureForm.startDate")} *`}
               minTime="00:00"
               maxTime="23:59"
@@ -634,6 +631,11 @@ function ClosurePeriodDialog({
               id="closure-end-date"
               value={getClosureDateValue(endDate, endTime)}
               onChange={handleEndDateChange}
+              range={{
+                role: "end",
+                otherValue: getClosureDateValue(startDate, startTime),
+                onOtherChange: handleStartDateChange,
+              }}
               label={`${t("closureForm.endDate")} *`}
               minTime="00:00"
               maxTime="23:59"
@@ -680,6 +682,14 @@ function ClosurePeriodDialog({
               rows={2}
             />
           </div>
+
+          {/* Under the fields, right above the button that raised it. */}
+          {error && (
+            <Alert variant="error">
+              <WarningIcon className="h-4 w-4" />
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          )}
         </DialogPanel>
 
         <DialogFooter>

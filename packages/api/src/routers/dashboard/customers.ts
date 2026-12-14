@@ -11,10 +11,11 @@ import {
 import { CUSTOMER_ACQUISITION_SOURCES, CUSTOMER_CREATED_VIA } from "@louez/types";
 import { customerFieldDefinitionSchema, customerFieldValuesSchema } from "@louez/validations";
 import { and, count, desc, eq, exists, gte, lt, or, sql } from "drizzle-orm";
-import type { SQLWrapper } from "drizzle-orm";
+import type { SQL, SQLWrapper } from "drizzle-orm";
 import { alias } from "drizzle-orm/mysql-core";
 import { z } from "zod";
 
+import { apiError } from "../../platform/errors";
 import { dashboardProcedure } from "../../procedures";
 import {
   getCustomerFieldValuesByCustomer,
@@ -106,6 +107,56 @@ const rentalPaidByReservation = (storeId: string, storeCurrency: string) => {
     .as("rental_paid");
 };
 
+/** The store's currency, which a reservation without one of its own was taken in. */
+const storeCurrency = async (storeId: string) => {
+  const store = await db.query.stores.findFirst({
+    where: eq(stores.id, storeId),
+    columns: { settings: true },
+  });
+  return store?.settings?.currency ?? "EUR";
+};
+
+/**
+ * The customers that match `where`, one row each, with their reservations
+ * counted and what those received summed. The list and the one-customer read
+ * share it, so a customer's figures are the same in both.
+ */
+const selectCustomersWithStats = (storeId: string, currency: string, where: SQL | undefined) => {
+  const rentalPaid = rentalPaidByReservation(storeId, currency);
+  const totalSpent = sql<string>`COALESCE(SUM(${rentalPaid.amount}), 0)`;
+  const query = db
+    .select({
+      id: customers.id,
+      customerType: customers.customerType,
+      email: customers.email,
+      firstName: customers.firstName,
+      lastName: customers.lastName,
+      companyName: customers.companyName,
+      phone: customers.phone,
+      city: customers.city,
+      createdAt: customers.createdAt,
+      reservationCount: count(reservations.id),
+      totalSpent,
+      // The column reads "Dernière réservation": when the last one was made.
+      lastReservation: sql<Date | null>`MAX(${reservations.createdAt})`,
+    })
+    .from(customers)
+    .leftJoin(
+      reservations,
+      and(
+        eq(reservations.customerId, customers.id),
+        eq(reservations.storeId, storeId),
+        // A test reservation counts only on its test customer.
+        or(eq(customers.isTest, true), excludeTestReservations()),
+      ),
+    )
+    .leftJoin(rentalPaid, eq(rentalPaid.reservationId, reservations.id))
+    .where(where)
+    .groupBy(customers.id)
+    .$dynamic();
+  return { query, totalSpent };
+};
+
 const list = dashboardProcedure
   .input(listInputSchema)
   .output(listOutputSchema)
@@ -149,43 +200,9 @@ const list = dashboardProcedure
     const pageSize = input.pageSize ?? DEFAULT_PAGE_SIZE;
     const page = input.page ?? 1;
 
-    const store = await db.query.stores.findFirst({
-      where: eq(stores.id, storeId),
-      columns: { settings: true },
-    });
-    const rentalPaid = rentalPaidByReservation(storeId, store?.settings?.currency ?? "EUR");
-    const totalSpent = sql<string>`COALESCE(SUM(${rentalPaid.amount}), 0)`;
-
-    let query = db
-      .select({
-        id: customers.id,
-        customerType: customers.customerType,
-        email: customers.email,
-        firstName: customers.firstName,
-        lastName: customers.lastName,
-        companyName: customers.companyName,
-        phone: customers.phone,
-        city: customers.city,
-        createdAt: customers.createdAt,
-        reservationCount: count(reservations.id),
-        totalSpent,
-        // The column reads "Dernière réservation": when the last one was made.
-        lastReservation: sql<Date | null>`MAX(${reservations.createdAt})`,
-      })
-      .from(customers)
-      .leftJoin(
-        reservations,
-        and(
-          eq(reservations.customerId, customers.id),
-          eq(reservations.storeId, storeId),
-          // A test reservation counts only on its test customer.
-          or(eq(customers.isTest, true), excludeTestReservations()),
-        ),
-      )
-      .leftJoin(rentalPaid, eq(rentalPaid.reservationId, reservations.id))
-      .where(whereClause)
-      .groupBy(customers.id)
-      .$dynamic();
+    const stats = selectCustomersWithStats(storeId, await storeCurrency(storeId), whereClause);
+    const { totalSpent } = stats;
+    let query = stats.query;
 
     switch (input.sort) {
       case "name":
@@ -234,6 +251,61 @@ const list = dashboardProcedure
     };
   });
 
+const getInputSchema = z.object({ id: z.string().min(1).max(64) });
+
+const getOutputSchema = z.object({
+  id: z.string(),
+  customerType: z.enum(["individual", "business"]),
+  email: z.string(),
+  firstName: z.string(),
+  lastName: z.string(),
+  companyName: z.string().nullable(),
+  phone: z.string().nullable(),
+  createdAt: z.date(),
+  reservationCount: z.number(),
+  /** As in the list: the rental payments received, refunds subtracted. */
+  totalSpent: z.string(),
+});
+
+/**
+ * One customer of the store with the figures the list shows for them: what a
+ * reservation's customer preview reads on hover. An id the store does not
+ * have answers `CUSTOMER_NOT_FOUND`.
+ */
+const get = dashboardProcedure
+  .input(getInputSchema)
+  .output(getOutputSchema)
+  .handler(async ({ context, input }) => {
+    const storeId = context.store.id;
+    const { query } = selectCustomersWithStats(
+      storeId,
+      await storeCurrency(storeId),
+      and(eq(customers.storeId, storeId), eq(customers.id, input.id)),
+    );
+    const [row] = await query.limit(1);
+    if (!row) {
+      throw apiError("NOT_FOUND", "CUSTOMER_NOT_FOUND", {
+        message: `This store has no customer ${input.id}.`,
+        i18nKey: "errors.customerNotFound",
+        details: { id: input.id },
+      });
+    }
+
+    return {
+      id: row.id,
+      customerType: row.customerType,
+      email: row.email,
+      firstName: row.firstName,
+      lastName: row.lastName,
+      companyName: row.companyName,
+      phone: row.phone,
+      createdAt: row.createdAt,
+      reservationCount: row.reservationCount,
+      totalSpent: String(row.totalSpent),
+    };
+  });
+
 export const dashboardCustomersRouter = {
   list,
+  get,
 };

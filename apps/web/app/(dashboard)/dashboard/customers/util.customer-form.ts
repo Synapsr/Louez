@@ -1,6 +1,11 @@
 import type { CustomerFieldValues, CustomerFormBuiltInKey } from "@louez/types";
 import { resolveCustomerSocialLinks } from "@louez/utils";
-import type { CustomerFormLayoutItem, CustomerInput } from "@louez/validations";
+import {
+  type CustomerFormLayoutItem,
+  type CustomerInput,
+  type CustomerType,
+  selectCustomerFormItems,
+} from "@louez/validations";
 
 import type {
   CustomerFormCustomer,
@@ -17,13 +22,37 @@ const RECORD_TITLE_KEYS: readonly CustomerFormBuiltInKey[] = [
 
 type LayoutItem = CustomerFormLayoutItem<{ id: string }>;
 
+/** The company's fields: optional, they unfold under « Ajouter une entreprise ». */
+const COMPANY_KEYS: readonly CustomerFormBuiltInKey[] = [
+  "companyName",
+  "companyNumber",
+  "vatNumber",
+];
+
+/** True for the company's fields, which the form shows in their own block. */
+export const isCustomerCompanyItem = (item: CustomerFormLayoutItem<unknown>): boolean =>
+  item.kind === "builtin" && COMPANY_KEYS.includes(item.key);
+
+/**
+ * A customer is a person; one with a company name is also a business. The
+ * type is never asked: it follows the name, and each reservation then bills
+ * the company or the person.
+ */
+export const getCustomerType = (companyName: string): CustomerType =>
+  companyName.trim() === "" ? "individual" : "business";
+
+/** True when the form holds any of the company's fields: its block then starts open. */
+export const hasCustomerCompanyValues = (
+  values: Pick<CustomerFormValues, "companyName" | "companyNumber" | "vatNumber">,
+): boolean =>
+  [values.companyName, values.companyNumber, values.vatNumber].some((value) => value.trim() !== "");
+
 /** The form's starting values: the customer's, or blanks (with what a search already typed). */
 export const getCustomerFormDefaults = (
   customer: CustomerFormCustomer | undefined,
   customFields: CustomerFieldValues,
   prefill: CustomerFormPrefill = {},
 ): CustomerFormValues => ({
-  customerType: customer?.customerType ?? "individual",
   email: customer?.email ?? prefill.email ?? "",
   firstName: customer?.firstName ?? prefill.firstName ?? "",
   lastName: customer?.lastName ?? prefill.lastName ?? "",
@@ -50,6 +79,7 @@ const blankToUndefined = (value: string) => (value.trim() === "" ? undefined : v
 /** What the create and update actions expect: blanks dropped rather than sent as empty strings. */
 export const toCustomerInput = (values: CustomerFormValues): CustomerInput => ({
   ...values,
+  customerType: getCustomerType(values.companyName),
   companyName: blankToUndefined(values.companyName),
   companyNumber: blankToUndefined(values.companyNumber),
   vatNumber: blankToUndefined(values.vatNumber),
@@ -70,33 +100,37 @@ export const listCustomerRecordItems = <TItem extends LayoutItem>(
 ): TItem[] =>
   items.filter((item) => item.kind === "custom" || !RECORD_TITLE_KEYS.includes(item.key));
 
-/**
- * What is asked first at the counter, group by group: the company (a
- * business), who the customer is, how to reach them.
- */
+/** What is asked first at the counter, group by group: who the customer is, how to reach them. */
 const ESSENTIAL_GROUPS: readonly (readonly CustomerFormBuiltInKey[])[] = [
-  ["companyName", "companyNumber", "vatNumber"],
   ["firstName", "lastName"],
   ["email", "phone"],
 ];
 
 const essentialGroupOf = (item: LayoutItem) =>
-  item.kind === "builtin"
-    ? ESSENTIAL_GROUPS.findIndex((group) => group.includes(item.key))
-    : -1;
+  item.kind === "builtin" ? ESSENTIAL_GROUPS.findIndex((group) => group.includes(item.key)) : -1;
 
 /**
  * The form's items in the counter's order: the essential groups (empty ones
- * left out), then everything else. Inside each part, the owner's layout order.
+ * left out), the company's fields, then everything else, narrowed to the
+ * customer type the company name gives (a field for businesses shows once a
+ * company is named). Inside each part, the owner's layout order.
  */
 export const groupCustomerFormItems = <TItem extends LayoutItem>(
   items: readonly TItem[],
-): { essentials: TItem[][]; more: TItem[] } => ({
-  essentials: ESSENTIAL_GROUPS.map((_, index) =>
-    items.filter((item) => essentialGroupOf(item) === index),
-  ).filter((group) => group.length > 0),
-  more: items.filter((item) => essentialGroupOf(item) === -1),
-});
+  customerType: CustomerType,
+): { essentials: TItem[][]; company: TItem[]; more: TItem[] } => {
+  const others = selectCustomerFormItems(
+    items.filter((item) => !isCustomerCompanyItem(item)),
+    { customerType },
+  );
+  return {
+    essentials: ESSENTIAL_GROUPS.map((_, index) =>
+      others.filter((item) => essentialGroupOf(item) === index),
+    ).filter((group) => group.length > 0),
+    company: items.filter(isCustomerCompanyItem),
+    more: others.filter((item) => essentialGroupOf(item) === -1),
+  };
+};
 
 const hasText = (value: string | null | undefined) => Boolean(value?.trim());
 

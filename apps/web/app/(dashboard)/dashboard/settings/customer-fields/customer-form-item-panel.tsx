@@ -1,7 +1,5 @@
 "use client";
 
-import { Card } from "@louez/ui";
-
 import { useCustomerFieldsBuilder } from "./customer-fields-builder-context";
 import { CustomerFormItemEmpty } from "./customer-form-item-empty";
 import { CustomerFormItemGrid } from "./customer-form-item-grid";
@@ -16,7 +14,7 @@ export const CustomerFormItemPanel = () => {
   const isEmpty = items.item.length === 0 && draft?.scope !== "item";
 
   return (
-    <Card className="gap-l p-m sm:p-l">
+    <div className="flex flex-col gap-l">
       <CustomerFormItemGrid
         scope="item"
         items={items.item}
@@ -24,6 +22,6 @@ export const CustomerFormItemPanel = () => {
         showAdd={!isEmpty}
       />
       {isEmpty && <CustomerFormItemEmpty />}
-    </Card>
+    </div>
   );
 };

@@ -42,6 +42,8 @@ export interface ProductListItem {
     id: string;
     name: string;
   } | null;
+  /** The other categories, in the product's order (the main one left out). */
+  otherCategories?: Category[];
 }
 
 export interface ProductCounts {
@@ -165,8 +167,6 @@ export interface ProductFormProps {
    * `null` hides every card (the page shows something else).
    */
   visibleSection?: ProductFormSectionKey | null;
-  /** A quiet line closing the Produit card in place (when it was created). */
-  productFootnote?: ReactNode;
   /**
    * In place, for a product tracking units: the stock card opens in this
    * dialog (« Gérer le stock ») over the inventory, with its own Annuler /

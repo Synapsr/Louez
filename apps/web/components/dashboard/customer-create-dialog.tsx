@@ -4,7 +4,7 @@ import { useEffect } from "react";
 
 import { useStore } from "@tanstack/react-form";
 import { useQuery } from "@tanstack/react-query";
-import { AlertCircle, UserPlus } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import {
@@ -20,11 +20,14 @@ import {
   DialogPopup,
   DialogTitle,
 } from "@louez/ui";
+import { NewCustomerFillIcon } from "@louez/ui/icons/fill";
 import { resolveStoreCustomerFormLayout, selectCustomerFormItems } from "@louez/validations";
 
+import { CustomerFormCompany } from "@/app/(dashboard)/dashboard/customers/customer-form-company";
 import { CustomerFormFields } from "@/app/(dashboard)/dashboard/customers/customer-form-fields";
-import { CustomerFormTypeSwitch } from "@/app/(dashboard)/dashboard/customers/customer-form-type-switch";
 import { useCustomerForm } from "@/app/(dashboard)/dashboard/customers/use-customer-form";
+import { useCustomerFormGroups } from "@/app/(dashboard)/dashboard/customers/use-customer-form-groups";
+import { getCustomerType } from "@/app/(dashboard)/dashboard/customers/util.customer-form";
 
 import { RootError } from "@/components/form/root-error";
 
@@ -84,13 +87,13 @@ export const CustomerCreateDialog = ({
         firstName: values.firstName.trim(),
         lastName: values.lastName.trim(),
         phone: values.phone.trim() || null,
-        customerType: values.customerType,
+        customerType: getCustomerType(values.companyName),
         companyName: values.companyName.trim() || null,
       });
       onOpenChange(false);
     },
   });
-  const customerType = useStore(form.store, (state) => state.values.customerType);
+  const { essentials, company, more } = useCustomerFormGroups(form, items);
   // The e-mail as refused: once changed, the existing customer is no longer the point.
   const email = useStore(form.store, (state) => state.values.email);
   const existingCustomer = emailOwner?.email === email ? emailOwner : null;
@@ -108,7 +111,7 @@ export const CustomerCreateDialog = ({
       <DialogPopup className="sm:max-w-2xl">
         <form.AppForm>
           <form.Form className="flex min-h-0 flex-col" formName="customer-quick-create">
-            <DialogHeader sky="lagon" layout="hero" heroKey={<UserPlus />}>
+            <DialogHeader sky="lagon" layout="hero" heroKey={<NewCustomerFillIcon />}>
               <DialogTitle>{t("quickCreate.title")}</DialogTitle>
               <DialogDescription>{t("quickCreate.description")}</DialogDescription>
             </DialogHeader>
@@ -140,10 +143,15 @@ export const CustomerCreateDialog = ({
               ) : (
                 <RootError error={rootError} />
               )}
-              <CustomerFormTypeSwitch form={form} />
               <CustomerFormFields
                 form={form}
-                items={selectQuickCreateItems(selectCustomerFormItems(items, { customerType }))}
+                items={selectQuickCreateItems([...essentials.flat(), ...more])}
+                fieldIssues={fieldIssues}
+              />
+              {/* A business is booked under its name: the rest of the company waits for the record. */}
+              <CustomerFormCompany
+                form={form}
+                items={company.filter((item) => item.key === "companyName")}
                 fieldIssues={fieldIssues}
               />
             </DialogPanel>

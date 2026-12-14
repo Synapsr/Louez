@@ -86,6 +86,83 @@ création reste silencieux), avec `surface: marketplace` et `source: marketplace
 les funnels filtrés sur `surface: storefront` ne la comptent pas. Pour compter les réservations
 venues de reeent : `sales_channel = marketplace`.
 
+## Actions sur une réservation : `reservation_action_*`
+
+Émis par la fiche d'une réservation (`apps/web/lib/product-analytics/reservation-analytics-client.ts`,
+`feature: reservation_management`) et, pour certaines actions, par le serveur
+(`apps/web/lib/product-analytics/analytics.ts`, `source: server_mutation`). Propriétés communes :
+`action`, `reservation_id`, `reservation_status`, `source`.
+
+| Propriété        | Événements                          | Valeur                                                                                                                                                                                                 |
+| ---------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `duration_ms`    | `succeeded`, `failed` (navigateur)  | Temps entre le clic et la réponse. Absent pour les actions qui ne le mesurent pas encore                                                                                                                |
+| `error_code`     | `failed`                            | La clé d'erreur du serveur (`errors.stripe.authorizationFailed`, `errors.testReservationRefused`…), `exception:<code ou nom>` pour une erreur sans clé (`exception:FORBIDDEN`, `exception:TypeError`), ou un échec du navigateur (`popup_blocked`, `clipboard_failed`) |
+| `display_mode`   | `failed` (navigateur)               | `standalone` (app installée) ou `browser` : iOS bloque les onglets différemment                                                                                                                         |
+| `stripe_code`, `decline_code`, `intent_status` | `failed` de `create_deposit_hold`, `succeeded` de `request_deposit_authorization` | Ce que Stripe a dit d'une empreinte refusée (`card_declined`, `insufficient_funds`, `requires_action`…), `null` quand il n'a rien dit. Aucune donnée personnelle |
+
+Depuis le 2026-12-11 :
+
+- **`error_code` porte la vraie raison.** Avant, chaque action envoyait un code fixe
+  (`create_deposit_hold_failed`, `payment_request_failed`, `record_payment_failed`,
+  `access_url_failed`…) : les échecs antérieurs ne se ventilent pas. Concerne l'empreinte
+  (création, encaissement, libération), la demande de paiement, l'enregistrement, le retour de
+  caution, les dommages, la suppression d'un paiement et le lien d'accès client.
+- **Le serveur envoie `reservation_action_failed` pour `create_deposit_hold`**, avec `error_code`
+  et les codes Stripe : les refus venus de l'API ou d'un agent comptent aussi. Pas pour une
+  réservation test, comme `succeeded`.
+- **Une nouvelle autorisation demandée au client n'est plus un échec.** Quand une empreinte est
+  refusée sur une carte enregistrée sur un compte Stripe que la boutique a quitté, le client reçoit
+  un lien pour autoriser la caution à nouveau. C'est maintenant `reservation_action_succeeded` avec
+  `action: request_deposit_authorization`, `outcome` (`authorization_link_emailed` ou
+  `authorization_link_shown`, le lien montré à la boutique), `hold_error_code` et les codes Stripe.
+  Le serveur et le navigateur l'envoient tous deux (`source` les distingue).
+- **« Voir en tant que client »** ouvre l'onglet pendant le clic, puis lui donne le lien. Si le
+  navigateur bloque quand même l'onglet : `failed` avec `error_code: popup_blocked`, et un toast
+  « Ouvrir ». Un clic sur ce bouton envoie `succeeded` avec `recovered_from: popup_blocked`.
+
+### Boutons à icône de la fiche : `data-attr`
+
+Les boutons sans texte de la fiche portent `data-attr="reservation-detail.<quoi>"`, l'attribut que
+l'autocapture PostHog lit par défaut : un clic se filtre par ce sélecteur plutôt que par la classe
+ou la position. Valeurs : `back`, `header-more-actions`, `header-edit`, `header-send-email`,
+`header-download-contract`, `payment-record-rental`, `payment-record-deposit`,
+`payment-row-actions`, `payment-history-toggle`, `stripe-payment-row-actions`, `invoice-recheck`,
+`request-payment-copy-link`, `timeline-technical-detail-toggle`, `timeline-expand-toggle`,
+`unit-note-info`, `partner-remove` (`header-send-email` ne s'affiche
+plus que dans les démos ; l'e-mail est dans le menu Actions).
+
+Le comptoir (depuis le 11 déc. 2026) ajoute : la transition `counter-accept`,
+`counter-confirm-quote`, `counter-mark-prepared`, `counter-mark-picked-up`,
+`counter-confirm-return`, `counter-give-back-deposit`, `counter-release-hold`,
+`counter-cash-balance`, `counter-generate-invoice`, `counter-refund` (suffixe `-bar` dans la barre
+du téléphone, `-more` sur leur chevron), `counter-hand-over-now`, `counter-cash` (et
+`cash-card`, `cash-transfer`, `cash-check`, `cash-other-amount`, `cash-request-link` sous son
+chevron), les lignes d'argent `money-rental-total`, `money-paid`, `money-overpaid`, `money-due`,
+`money-damages`, `money-refund`, `money-deposit`, `money-invoice`, chaque point ouvert
+`point-<id>` (`point-contract`, `point-deposit`, `point-stock`…, `-more` sur son chevron, et
+`<action>` pour ses alternatives), `open-points-more`, `counter-last-event`, l'historique `history-amount` et
+`history-automatic-toggle`, chaque entrée du menu
+Actions `menu-<id>` (`menu-record-payment`, `menu-send-email`, `menu-archive`…), `copy-number`
+(l'icône qui copie le numéro, au survol ; la file n'a plus de flèches depuis le 12 déc. 2026, J et K
+la parcourent), `view-customer`, `assign-units`, `item-details-edit`,
+`preparation-undo` (et `preparation-mark-ready`, seulement quand le comptoir large replie son propre « Marquer prêt » sous « +N »), `toggle-price-breakdown`, les documents `documents-download-contract`,
+`invoice-generate`, `invoices-toggle`, `invoice-download`, `inspection-start`,
+`inspection-compare`, `inspection-view` (et sous leur chevron `inspection-report-departure`,
+`inspection-report-return`), `documents-print-preparation-sheet`, `notes-edit`,
+`notes-save`, `tulip-contract`, `advisor-conversation`, le panneau des paiements
+`ledger-record-payment`, et la barre du téléphone `quick-record-payment`,
+`quick-partial-return`.
+
+Le lieu de chaque trajet, souligné dans la phrase sous le numéro (12 déc. 2026), ouvre ses cartes :
+`place-pickup`, et `place-return` seulement quand le retour se fait ailleurs que le départ (au même
+endroit, la phrase dit « au même endroit », sans lien : le lieu du départ ouvre déjà les mêmes
+cartes), et leurs options `place-<pickup|return>-google-maps`, `-apple-maps`, `-copy`. En lecture
+seule, le lieu reste en gras, sans soulignement ni cartes.
+
+Les raccourcis de la fiche (⌘↵ transition, P paiement, E modifier, C contrat, . Actions, J/K
+suivante et précédente, H historique) envoient `keyboard_shortcut_triggered` avec
+`shortcut_id: reservation.<transition|recordPayment|edit|contract|actions|next|previous|history>`.
+
 ## Remboursement d'un paiement en ligne depuis l'historique des paiements
 
 Émis côté client depuis le dialogue de remboursement d'un paiement Stripe

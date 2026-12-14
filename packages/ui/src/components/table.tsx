@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react"
 
 import { cn } from "@louez/utils"
 
@@ -82,6 +83,66 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
   )
 }
 
+type TableSortDirection = "asc" | "desc" | false
+
+const ARIA_SORT = { asc: "ascending", desc: "descending" } as const
+
+/**
+ * A column head that sorts the table: its label is a button, with an arrow
+ * for the order in force and a faint double chevron while the column is not
+ * sorted. Library-free: the caller says how the column is sorted and what a
+ * press does (a TanStack column passes `getIsSorted()` and
+ * `getToggleSortingHandler()`). `align="end"` for a figure column: the arrow
+ * goes before the label, so the label keeps the figures' edge.
+ */
+function TableSortHead({
+  sorted,
+  onSort,
+  align = "start",
+  className,
+  children,
+  ...props
+}: Omit<React.ComponentProps<"th">, "onClick" | "align"> & {
+  sorted: TableSortDirection
+  onSort?: (event: React.MouseEvent<HTMLButtonElement>) => void
+  align?: "start" | "center" | "end"
+}) {
+  const Icon = sorted === "asc" ? ArrowUp : sorted === "desc" ? ArrowDown : ChevronsUpDown
+
+  return (
+    <TableHead
+      aria-sort={sorted ? ARIA_SORT[sorted] : "none"}
+      className={cn(align === "end" && "text-right", align === "center" && "text-center", className)}
+      {...props}
+    >
+      {/* The button's own inset is taken back, so the label stays on the
+          column's edge and the hover wraps it evenly. */}
+      <button
+        type="button"
+        data-slot="table-sort-button"
+        data-sorted={sorted || undefined}
+        onClick={onSort}
+        className={cn(
+          "group/sort -mx-s inline-flex h-7 items-center gap-xs px-s corner-s",
+          "outline-none transition-colors",
+          "hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
+          "data-sorted:text-foreground",
+          align === "end" && "flex-row-reverse",
+        )}
+      >
+        <span>{children}</span>
+        <Icon
+          aria-hidden="true"
+          className={cn(
+            "size-3.5 shrink-0",
+            !sorted && "opacity-50 group-hover/sort:opacity-100 group-focus-visible/sort:opacity-100",
+          )}
+        />
+      </button>
+    </TableHead>
+  )
+}
+
 function TableCell({ className, ...props }: React.ComponentProps<"td">) {
   return (
     <td
@@ -114,7 +175,9 @@ export {
   TableBody,
   TableFooter,
   TableHead,
+  TableSortHead,
   TableRow,
   TableCell,
   TableCaption,
 }
+export type { TableSortDirection }

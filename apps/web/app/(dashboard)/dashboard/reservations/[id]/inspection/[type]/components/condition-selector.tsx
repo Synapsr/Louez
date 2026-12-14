@@ -142,28 +142,26 @@ const QUICK_CONDITIONS = [
     value: 'ok' as const,
     icon: Check,
     labelKey: 'conditions.ok',
-    colorClass: 'text-success',
-    bgClass: 'bg-success/10',
-    borderClass: 'border-success',
+    selectedClass: 'bg-background text-success-ink shadow-xs',
   },
   {
     value: 'wear' as const,
     icon: AlertTriangle,
     labelKey: 'conditions.wear',
-    colorClass: 'text-warning-ink',
-    bgClass: 'bg-warning/10',
-    borderClass: 'border-warning',
+    selectedClass: 'bg-background text-warning-ink shadow-xs',
   },
   {
     value: 'damage' as const,
     icon: X,
     labelKey: 'conditions.damage',
-    colorClass: 'text-destructive',
-    bgClass: 'bg-destructive/10',
-    borderClass: 'border-destructive',
+    selectedClass: 'bg-background text-destructive shadow-xs',
   },
 ]
 
+/**
+ * OK, wear or damage, as one compact segmented control on the item's row:
+ * the state reads at a glance, and a single tap changes it.
+ */
 export function QuickConditionSelector({
   value,
   onChange,
@@ -173,7 +171,7 @@ export function QuickConditionSelector({
 
   return (
     <div
-      className="grid grid-cols-3 gap-l"
+      className="inline-flex shrink-0 items-center gap-xxs corner-m bg-muted p-xxs"
       role="radiogroup"
       aria-label={t('wizard.condition')}
     >
@@ -191,40 +189,16 @@ export function QuickConditionSelector({
             disabled={disabled}
             onClick={() => onChange(condition.value)}
             className={cn(
-              'relative flex flex-col items-center justify-center gap-m',
-              'corner-xl edge-m p-xl',
-              'transition-all',
-              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
-              'active:scale-95',
+              'flex h-8 items-center gap-xs corner-s px-m text-body-s font-medium',
+              'transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
               isSelected
-                ? cn(condition.bgClass, condition.borderClass)
-                : 'border-border hover:border-muted-foreground/30 hover:bg-muted/30',
+                ? condition.selectedClass
+                : 'text-muted-foreground hover:text-foreground',
               disabled && 'cursor-not-allowed opacity-50'
             )}
           >
-            <div
-              className={cn(
-                'flex h-12 w-12 items-center justify-center corner-full transition-all',
-                isSelected
-                  ? cn(condition.bgClass, 'scale-110')
-                  : 'bg-muted'
-              )}
-            >
-              <Icon
-                className={cn(
-                  'h-6 w-6 transition-colors',
-                  isSelected ? condition.colorClass : 'text-muted-foreground'
-                )}
-              />
-            </div>
-            <span
-              className={cn(
-                'text-body-m font-heavy transition-colors',
-                isSelected ? condition.colorClass : 'text-muted-foreground'
-              )}
-            >
-              {t(condition.labelKey)}
-            </span>
+            <Icon className="size-3.5" />
+            {t(condition.labelKey)}
           </button>
         )
       })}

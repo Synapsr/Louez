@@ -206,16 +206,15 @@ export async function createCustomer(data: CustomerInput) {
 }
 
 /**
- * Saves the whole record from its "Modifier le client" Sheet: a blank field
- * clears the column. The notes are left alone: they are edited on the record
- * itself (`updateCustomerNotes`).
+ * Saves the whole record from its own form, the notes with it: a blank field
+ * clears the column.
  */
 export async function updateCustomer(customerId: string, data: CustomerInput) {
   try {
     const store = await getCurrentStore()
     if (!store) return { error: 'errors.storeNotFound' }
     const storeId = store.id
-    const { customFields, notes: _notes, ...validated } = customerSchema.parse(data)
+    const { customFields, notes, ...validated } = customerSchema.parse(data)
 
     const profileSettings = resolveCustomerProfileSettings(store.settings?.customerProfile)
     if (hasMissingRequiredProfileField(profileSettings, validated)) {
@@ -263,6 +262,7 @@ export async function updateCustomer(customerId: string, data: CustomerInput) {
           city: validated.city ?? null,
           postalCode: validated.postalCode ?? null,
           country: validated.country ?? null,
+          notes: notes ?? null,
           ...resolveCustomerCompanyFields(validated),
           ...resolveCustomerProfileFields({
             birthDate: validated.birthDate ?? '',
@@ -355,38 +355,5 @@ export async function deleteCustomer(customerId: string) {
   } catch (error) {
     log.error('customers', `delete failed: ${error instanceof Error ? error.message : String(error)}`)
     return { error: 'errors.deleteCustomerError' }
-  }
-}
-
-export async function updateCustomerNotes(customerId: string, notes: string) {
-  try {
-    const storeId = await getStoreId()
-
-    // Check if customer exists and belongs to store
-    const existingCustomer = await db.query.customers.findFirst({
-      columns: { id: true },
-      where: and(eq(customers.id, customerId), eq(customers.storeId, storeId)),
-    })
-
-    if (!existingCustomer) {
-      return { error: 'errors.customerNotFound' }
-    }
-
-    await db
-      .update(customers)
-      .set({
-        notes,
-        updatedAt: new Date(),
-      })
-      .where(and(eq(customers.id, customerId), eq(customers.storeId, storeId)))
-
-    revalidatePath(`/dashboard/customers/${customerId}`)
-    return { success: true }
-  } catch (error) {
-    log.error(
-      'customers',
-      `notes update failed: ${error instanceof Error ? error.message : String(error)}`,
-    )
-    return { error: 'errors.updateNotesError' }
   }
 }

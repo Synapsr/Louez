@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { getPaymentActivityDisplay, isHiddenActivity } from "./util.activity-timeline";
+import {
+  getActivityIconTone,
+  getPaymentActivityDisplay,
+  isHiddenActivity,
+  withoutRepeatedPayments,
+} from "./util.activity-timeline";
 
 test("a deposit return reads as money given back, with a minus", () => {
   const display = getPaymentActivityDisplay("payment_added", {
@@ -20,25 +25,24 @@ test("a refund recorded by hand or reported by Stripe reads as a refund, with a 
     action: "refunded",
     amount: 119.78,
   });
-  assert.deepEqual([manual.title, manual.sign, manual.tone, manual.amount], [
-    "refund",
-    "-",
-    "out",
-    119.78,
-  ]);
+  assert.deepEqual(
+    [manual.title, manual.sign, manual.tone, manual.amount],
+    ["refund", "-", "out", 119.78],
+  );
   const stripe = getPaymentActivityDisplay("payment_updated", { refundAmount: 50 });
   assert.deepEqual([stripe.title, stripe.amount], ["refund", 50]);
 });
 
 test("money recorded carries its type and a plus", () => {
   const display = getPaymentActivityDisplay("payment_added", { type: "deposit", amount: "950" });
-  assert.deepEqual([display.paymentType, display.sign, display.tone, display.amount], [
-    "deposit",
-    "+",
-    "in",
-    950,
-  ]);
-  const adjustment = getPaymentActivityDisplay("payment_added", { type: "adjustment", amount: -12 });
+  assert.deepEqual(
+    [display.paymentType, display.sign, display.tone, display.amount],
+    ["deposit", "+", "in", 950],
+  );
+  const adjustment = getPaymentActivityDisplay("payment_added", {
+    type: "adjustment",
+    amount: -12,
+  });
   assert.deepEqual([adjustment.sign, adjustment.tone], ["", "out"]);
 });
 
@@ -57,4 +61,56 @@ test("only the automatic contract validation is left out of the history", () => 
   assert.equal(isHiddenActivity("modified", { kind: "automatic_contract_validation" }), true);
   assert.equal(isHiddenActivity("modified", { difference: 12 }), false);
   assert.equal(isHiddenActivity("created", { kind: "automatic_contract_validation" }), false);
+});
+
+test("one online payment reported twice is told once, the Stripe report kept", () => {
+  const at = new Date("2026-12-02T10:00:00Z");
+  const kept = withoutRepeatedPayments([
+    { activityType: "payment_received", metadata: { amount: 28.35 }, createdAt: at },
+    { activityType: "created", metadata: null, createdAt: at },
+    {
+      activityType: "payment_received",
+      metadata: { amount: 28.35, method: "stripe" },
+      createdAt: new Date(at.getTime() + 30_000),
+    },
+    {
+      activityType: "payment_received",
+      metadata: { amount: 28.35, method: "stripe" },
+      createdAt: new Date(at.getTime() + 3 * 86_400_000),
+    },
+  ]);
+  assert.equal(kept.length, 3);
+  assert.equal(kept[0].metadata?.method, "stripe");
+  assert.equal(kept[1].activityType, "created");
+});
+
+test("an event's icon is tinted by what it means", () => {
+  assert.equal(getActivityIconTone("confirmed", null), "success");
+  assert.equal(getActivityIconTone("payment_received", { amount: 50 }), "success");
+  assert.equal(getActivityIconTone("payment_added", { type: "rental", amount: 50 }), "success");
+  assert.equal(getActivityIconTone("deposit_failed", null), "destructive");
+  assert.equal(getActivityIconTone("deposit_captured", { amount: 300 }), "destructive");
+  assert.equal(getActivityIconTone("deposit_authorized", { amount: 300 }), "warning");
+  assert.equal(getActivityIconTone("modified", null), "warning");
+  assert.equal(getActivityIconTone("partial_return", null), "info");
+  assert.equal(getActivityIconTone("returned", null), "info");
+  assert.equal(getActivityIconTone("created", null), "muted");
+  assert.equal(getActivityIconTone("note_updated", { templateId: "contract" }), "muted");
+});
+
+test("damages are red; money given back, a deleted payment, a payment link and a refund stay muted", () => {
+  assert.equal(getActivityIconTone("payment_added", { type: "damage", amount: 80 }), "destructive");
+  assert.equal(
+    getActivityIconTone("payment_added", { type: "deposit_return", amount: 300 }),
+    "muted",
+  );
+  assert.equal(getActivityIconTone("payment_added", { type: "adjustment", amount: -20 }), "muted");
+  assert.equal(
+    getActivityIconTone("payment_added", { isPaymentRequest: true, amount: 20 }),
+    "muted",
+  );
+  assert.equal(getActivityIconTone("payment_updated", { action: "deleted" }), "muted");
+  assert.equal(getActivityIconTone("payment_updated", { action: "refunded", amount: 10 }), "muted");
+  assert.equal(getActivityIconTone("payment_updated", null), "warning");
+  assert.equal(getActivityIconTone("payment_updated", null, { isRefund: true }), "muted");
 });

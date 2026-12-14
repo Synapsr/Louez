@@ -68,8 +68,9 @@ const radioCardVariants = cva(
       density: {
         card: [
           "flex items-center gap-m corner-m edge-s border-border p-l",
-          // An icon leads: the radio moves to the end, both on the title's line.
-          "has-[>[data-slot=radio-card-icon]]:items-start has-[>[data-slot=radio-card-icon]]:[&>[data-slot=radio-card-indicator]]:order-last",
+          // An icon leads: the radio moves to the end; icon, text and radio
+          // all centre on the card's height, whatever the text's lines.
+          "has-[>[data-slot=radio-card-icon]]:[&>[data-slot=radio-card-indicator]]:order-last",
           "hover:bg-accent/50 has-data-checked:border-primary/48 has-data-checked:bg-accent/50",
           "has-data-disabled:not-has-data-checked:hover:bg-transparent",
         ],
@@ -197,8 +198,8 @@ function RadioCardIcon({ className, ...props }: ComponentProps<"span">) {
       className={cn(
         "shrink-0",
         density === "card"
-          ? // A card leads with its icon: ink, a size up, on the title's line.
-            "text-foreground flex h-(--line-m) items-center [&_svg:not([class*='size-'])]:size-5"
+          ? // A card leads with its icon: ink, two sizes up, centred on the card.
+            "text-foreground flex items-center [&_svg:not([class*='size-'])]:size-6"
           : "text-muted-foreground [&_svg:not([class*='size-'])]:size-4",
         className,
       )}

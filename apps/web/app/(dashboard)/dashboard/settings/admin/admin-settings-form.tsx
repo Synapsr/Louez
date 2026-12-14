@@ -25,6 +25,7 @@ import { FormRadioCardGroup } from "@/components/form/form-radio-card-group";
 import { RootError } from "@/components/form/root-error";
 import { getFieldError } from "@/hooks/form/form-context";
 import { useAppForm } from "@/hooks/form/form";
+import { useUnsavedChanges } from "@/hooks/form/use-unsaved-changes";
 import {
   buildPayAsYouGoConfig,
   graduatedTotalCents,
@@ -146,7 +147,7 @@ export function AdminSettingsForm({
     },
   });
 
-  const isDirty = useStore(form.store, (s) => s.isDirty);
+  const { isDirty, changeCount } = useUnsavedChanges(form);
   const useFlatRate = useStore(form.store, (s) => s.values.useFlatRate);
   const tierRows = useStore(form.store, (s) => s.values.tiers);
   const currentBillingMode = useStore(form.store, (s) => s.values.billingMode);
@@ -495,7 +496,12 @@ export function AdminSettingsForm({
           </form.Field>
         </SettingsSection>
 
-        <FloatingSaveBar isDirty={isDirty} isLoading={isPending} onReset={() => form.reset()} />
+        <FloatingSaveBar
+          isDirty={isDirty}
+          changeCount={changeCount}
+          isLoading={isPending}
+          onReset={() => form.reset()}
+        />
       </form.Form>
     </form.AppForm>
   );

@@ -1004,7 +1004,7 @@
    radius a screen passed in `className`.
      controls  → pill: fields, selects, comboboxes, tabs, toggles, badges,
                  chips, segmented controls, quantity fields
-     textarea  → 16px (multi-line text cannot sit in a pill)
+     textarea, rich-text editor → 16px (multi-line text cannot sit in a pill)
      menus, popovers, select lists → 12px, their rows 8px
      tooltips  → 8px, ink
      dialogs, sheets' panels → 20px
@@ -1042,7 +1042,11 @@
   padding-inline: var(--space-xl) var(--space-l);
 }
 
-.theme-lagon :is([data-slot="textarea-control"], [data-slot="input-group"]:has(textarea)),
+.theme-lagon :is(
+    [data-slot="textarea-control"],
+    [data-slot="rich-text-editor"],
+    [data-slot="input-group"]:has(textarea)
+  ),
 .theme-lagon :is([data-slot="textarea-control"], [data-slot="input-group"]:has(textarea))::before {
   border-radius: var(--radius-xl);
 }
@@ -1056,15 +1060,20 @@
   letter-spacing: var(--tracking-l);
 }
 
-/* Floating lists and panels. */
+/* Floating lists and panels. A select, combobox or autocomplete draws its
+   surface on a wrapper (`*-surface`), not on the popup: it takes the 12px
+   too, so its 8px rows stay concentric (8 + the list's 4px inset = 12). */
 .theme-lagon
   :is(
     [data-slot="menu-popup"],
     [data-slot="menu-sub-content"],
     [data-slot="popover-popup"],
     [data-slot="select-popup"],
+    [data-slot="select-surface"],
     [data-slot="combobox-popup"],
+    [data-slot="combobox-surface"],
     [data-slot="autocomplete-popup"],
+    [data-slot="autocomplete-surface"],
     [data-slot="preview-card-content"]
   ),
 .theme-lagon
@@ -1143,6 +1152,19 @@
   border-radius: var(--radius-full);
   background-color: var(--card);
   box-shadow: var(--hairline);
+}
+
+/* A column of tabs is no pill: stretched tall, a full radius turned the well
+   into a disc. The column is a rectangle whose corners stay concentric with
+   its tabs (list radius = tab radius + the inset between them). */
+.theme-lagon [data-slot="tabs-list"][data-orientation="vertical"] [data-slot="tabs-tab"],
+.theme-lagon [data-slot="tabs-list"][data-orientation="vertical"] [data-slot="tab-indicator"] {
+  border-radius: var(--radius-m);
+  padding-inline: var(--space-m);
+}
+
+.theme-lagon [data-slot="tabs-list"][data-variant="default"][data-orientation="vertical"] {
+  border-radius: calc(var(--radius-m) + var(--space-xs));
 }
 
 .theme-lagon

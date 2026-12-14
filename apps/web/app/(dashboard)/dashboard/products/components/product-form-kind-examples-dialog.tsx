@@ -24,7 +24,9 @@ import type { StockOption } from "../utils/util.product-kind-choices";
 import { ProductFormKindChip } from "./product-form-kind-chip";
 import {
   KIND_EXAMPLE_TRADES,
+  PRICING_KIND_HERO_ICONS,
   PRICING_KIND_ICONS,
+  STOCK_OPTION_HERO_ICONS,
   STOCK_OPTION_ICONS,
 } from "./product-kind.constants";
 
@@ -46,8 +48,8 @@ export const ProductFormKindExamplesDialog = (selection: ProductFormKindExamples
 
   const OptionIcon =
     selection.axis === "pricing"
-      ? PRICING_KIND_ICONS[selection.value]
-      : STOCK_OPTION_ICONS[selection.value];
+      ? PRICING_KIND_HERO_ICONS[selection.value]
+      : STOCK_OPTION_HERO_ICONS[selection.value];
   const option =
     selection.axis === "pricing" ? labels.pricing[selection.value] : labels.stock[selection.value];
   const matches = (product: (typeof KIND_EXAMPLE_TRADES)[number]["products"][number]) =>

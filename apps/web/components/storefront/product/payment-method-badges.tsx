@@ -12,7 +12,7 @@ interface PaymentMethodBadgesProps {
 }
 
 const BADGE_CLASS_NAME =
-  "inline-flex h-7 items-center justify-center rounded-md border border-border/80 bg-background px-2 text-foreground/85";
+  "inline-flex h-7 items-center justify-center corner-s edge-s border-border bg-background px-m text-foreground";
 
 /**
  * Lightweight vector badges for the online payment methods Stripe accepts on
@@ -28,7 +28,7 @@ export const PaymentMethodBadges = ({
     <ul
       aria-label={t("acceptedPaymentMethods")}
       className={cn(
-        "flex flex-wrap items-center justify-center gap-1.5",
+        "flex flex-wrap items-center justify-center gap-s",
         !showSecureLabel && className,
       )}
       data-slot="payment-method-badges"
@@ -141,8 +141,8 @@ export const PaymentMethodBadges = ({
   }
 
   return (
-    <div className={cn("flex flex-col items-center gap-1.5", className)}>
-      <p className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+    <div className={cn("flex flex-col items-center gap-s", className)}>
+      <p className="inline-flex items-center gap-xs text-body-s text-muted-foreground">
         <Lock aria-hidden="true" className="size-3 shrink-0" />
         <span>{t("securePaymentLabel")}</span>
       </p>

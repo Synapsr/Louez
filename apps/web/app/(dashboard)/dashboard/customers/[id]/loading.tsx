@@ -1,4 +1,4 @@
-import { Card, CardContent, CardHeader, Skeleton } from '@louez/ui'
+import { Skeleton } from '@louez/ui'
 
 /**
  * The customer's own outline while it loads: back, avatar, name and contact
@@ -29,27 +29,20 @@ export default function CustomerDetailLoading() {
         </div>
       </div>
 
-      <div className="grid items-start gap-xl sm:gap-xxl lg:grid-cols-3">
-        <div className="min-w-0 space-y-xl sm:space-y-xxl lg:col-span-2">
-          {/* Notes */}
-          <Card>
-            <CardHeader>
+      {/* The record's own layout: flat sections, a hairline between two of them. */}
+      <div className="@container/detail">
+        <div className="flex flex-col gap-xxl @min-[56rem]/detail:grid @min-[56rem]/detail:grid-cols-[minmax(0,1fr)_22rem] @min-[56rem]/detail:items-start @min-[56rem]/detail:gap-x-[calc(var(--space-xxl)*4/3)]">
+          <div className="flex min-w-0 flex-col gap-xxl">
+            {/* Notes */}
+            <div className="space-y-l">
               <Skeleton className="h-5 w-24" />
-            </CardHeader>
-            <CardContent className="space-y-xl">
               <Skeleton className="h-4 w-72 max-w-full" />
-              <Skeleton className="h-9 w-32" />
-            </CardContent>
-          </Card>
-
-          {/* Reservations */}
-          <Card>
-            <CardHeader>
+            </div>
+            {/* Reservations */}
+            <div className="space-y-l edge-t-s border-border pt-xxl">
               <Skeleton className="h-5 w-32" />
-            </CardHeader>
-            <CardContent className="divide-y">
               {Array.from({ length: 3 }).map((_, i) => (
-                <div key={i} className="flex items-start justify-between gap-xl py-l">
+                <div key={i} className="flex items-start justify-between gap-xl py-s">
                   <div className="min-w-0 flex-1 space-y-m">
                     <Skeleton className="h-5 w-56 max-w-full" />
                     <Skeleton className="h-4 w-36" />
@@ -57,37 +50,30 @@ export default function CustomerDetailLoading() {
                   <Skeleton className="h-5 w-20 shrink-0" />
                 </div>
               ))}
-            </CardContent>
-          </Card>
-        </div>
+            </div>
+          </div>
 
-        <div className="min-w-0 space-y-xl sm:space-y-xxl">
-          {/* Summary */}
-          <Card>
-            <CardContent className="grid grid-cols-2 gap-xl">
+          <div className="flex min-w-0 flex-col gap-xxl">
+            {/* Summary */}
+            <div className="grid grid-cols-2 gap-xl">
               {Array.from({ length: 4 }).map((_, i) => (
                 <div key={i} className="space-y-m">
                   <Skeleton className="h-4 w-20" />
                   <Skeleton className="h-6 w-16" />
                 </div>
               ))}
-            </CardContent>
-          </Card>
-
-          {/* Record */}
-          <Card>
-            <CardHeader>
+            </div>
+            {/* Record */}
+            <div className="space-y-l edge-t-s border-border pt-xxl">
               <Skeleton className="h-5 w-28" />
-            </CardHeader>
-            <CardContent className="space-y-xl">
               {Array.from({ length: 5 }).map((_, i) => (
-                <div key={i} className="space-y-s">
-                  <Skeleton className="h-3.5 w-20" />
-                  <Skeleton className="h-4 w-40 max-w-full" />
+                <div key={i} className="flex justify-between gap-l">
+                  <Skeleton className="h-4 w-20" />
+                  <Skeleton className="h-4 w-36 max-w-full" />
                 </div>
               ))}
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         </div>
       </div>
     </div>

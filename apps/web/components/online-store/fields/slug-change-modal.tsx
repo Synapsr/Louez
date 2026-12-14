@@ -1,7 +1,7 @@
 "use client";
 
 import { useDebounce } from "@/hooks/use-debounce";
-import { LinkIcon, WarningIcon } from "@louez/ui/icons";
+import { WarningIcon } from "@louez/ui/icons";
 import { Check, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
@@ -24,6 +24,7 @@ import {
   Label,
   Spinner,
 } from "@louez/ui";
+import { LinkFillIcon } from "@louez/ui/icons/fill";
 import { InfoCallout } from "@/components/dashboard/info-callout";
 import { orpcClient } from "@/lib/orpc/client";
 import { apiErrorKey } from "@/lib/orpc/errors";
@@ -181,7 +182,7 @@ export function SlugChangeModal({ open, onOpenChange, currentSlug, domain }: Slu
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup className="sm:max-w-[500px]">
-        <DialogHeader sky="lagon" layout="hero" heroKey={<LinkIcon />}>
+        <DialogHeader sky="lagon" layout="hero" heroKey={<LinkFillIcon />}>
           <DialogTitle>{t("dashboard.settings.slugChange.title")}</DialogTitle>
           <DialogDescription>{t("dashboard.settings.slugChange.description")}</DialogDescription>
         </DialogHeader>

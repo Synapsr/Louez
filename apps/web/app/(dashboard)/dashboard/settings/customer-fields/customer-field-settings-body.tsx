@@ -2,19 +2,19 @@
 
 import type { ReactNode } from "react";
 
+import { TriangleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import type { CustomerFieldScope, CustomerFieldType } from "@louez/types";
-import { Label } from "@louez/ui";
+import { Label, Tabs, TabsList, TabsPanel, TabsTab } from "@louez/ui";
 import { FieldError } from "@louez/ui/components/field";
 import { SegmentedControl, SegmentedControlItem } from "@louez/ui/components/segmented-control";
 
-import { CustomerFieldAdvancedGroup } from "./customer-field-advanced-group";
 import { CustomerFieldGeneralGroup } from "./customer-field-general-group";
 import { CustomerFieldOnlineGroup } from "./customer-field-online-group";
 import { CustomerFieldRecordGroup } from "./customer-field-record-group";
 import { CustomerFieldSwitchSetting } from "./customer-field-switch-setting";
-import { pickOnlineSettings } from "./util.customer-field-online";
+import { pickOnlineSettings, showsTargetChoice } from "./util.customer-field-online";
 import type {
   CustomerFieldSettingKey,
   CustomerFieldSettingsChanges,
@@ -32,7 +32,7 @@ interface CustomerFieldSettingsBodyProps {
   /** `live` for a field being created, `commit` (blur or Enter) for a saved one. */
   textMode: "live" | "commit";
   autoFocusLabel?: boolean;
-  /** "Mise en page", right after what the field is. */
+  /** "Mise en page", at the end of « Général ». */
   layout: ReactNode;
   /** Returns false when a text is refused, so the saved one comes back. */
   onChange: (key: CustomerFieldSettingKey, changes: CustomerFieldSettingsChanges) => boolean | void;
@@ -40,9 +40,10 @@ interface CustomerFieldSettingsBodyProps {
 }
 
 /**
- * Every setting of a store field, in the order every editable field shares:
- * what it is, where it sits, whether the team meets it and must fill it,
- * what the checkout asks, then the rare switches, folded. The same body for
+ * Every setting of a saved store field, in three tabs: « Général » (what it
+ * is, whether the team meets it and must fill it, its width), « Réservation en
+ * ligne » (what the checkout asks and for which bookings) and the rare
+ * switches. The same body for
  * a field being created and a saved one; only how changes travel differs.
  */
 export const CustomerFieldSettingsBody = ({
@@ -59,46 +60,70 @@ export const CustomerFieldSettingsBody = ({
 }: CustomerFieldSettingsBodyProps) => {
   const t = useTranslations("dashboard.settings.customerFields");
   const isCustomer = scope === "customer";
+  const noTarget =
+    showsTargetChoice({ carriesItems: !isCustomer, collectMode: values.collectMode }) &&
+    values.targetMode === "products" &&
+    values.targets.length === 0;
   // A few help lines read differently once the value lives on a rented item.
   const flagHint = (flag: "sensitive" | "contract") =>
     t(`dialog.flags.${flag}${isCustomer ? "" : "Item"}Help`);
 
   return (
-    <div className="flex flex-col divide-y">
-      <CustomerFieldGeneralGroup
-        idPrefix={idPrefix}
-        scope={scope}
-        type={type}
-        values={values}
-        textMode={textMode}
-        autoFocusLabel={autoFocusLabel}
-        onChange={onChange}
-        errorFor={errorFor}
-      />
+    // Three tabs instead of one long column: what the field is, what the
+    // checkout asks, and the rare switches.
+    <Tabs defaultValue="general" className="gap-xl">
+      <TabsList className="w-full">
+        <TabsTab value="general">{t("builder.inspector.general")}</TabsTab>
+        <TabsTab value="online">
+          {t("dialog.online.title")}
+          {/* "Selon les produits" with none picked: the field reaches no
+              booking, said on the tab so it is seen from the other tabs. */}
+          {noTarget && (
+            <TriangleAlert
+              aria-label={t("online.targetsNone")}
+              className="text-warning-ink size-3.5 shrink-0"
+            />
+          )}
+        </TabsTab>
+        <TabsTab value="advanced">{t("builder.inspector.advanced")}</TabsTab>
+      </TabsList>
 
-      {layout}
+      <TabsPanel value="general" keepMounted className="flex flex-col divide-y">
+        <CustomerFieldGeneralGroup
+          idPrefix={idPrefix}
+          scope={scope}
+          type={type}
+          values={values}
+          textMode={textMode}
+          autoFocusLabel={autoFocusLabel}
+          onChange={onChange}
+          errorFor={errorFor}
+        />
+        <CustomerFieldRecordGroup
+          idPrefix={idPrefix}
+          scope={scope}
+          shown={shown}
+          required={isCustomer ? values.isRequired : null}
+          shownError={errorFor("isActive")}
+          requiredError={errorFor("isRequired")}
+          onShownChange={(isActive) => onChange("isActive", { isActive })}
+          onRequiredChange={(isRequired) => onChange("isRequired", { isRequired })}
+        />
+        {layout}
+      </TabsPanel>
 
-      <CustomerFieldRecordGroup
-        idPrefix={idPrefix}
-        scope={scope}
-        shown={shown}
-        required={isCustomer ? values.isRequired : null}
-        shownError={errorFor("isActive")}
-        requiredError={errorFor("isRequired")}
-        onShownChange={(isActive) => onChange("isActive", { isActive })}
-        onRequiredChange={(isRequired) => onChange("isRequired", { isRequired })}
-      />
+      <TabsPanel value="online" keepMounted>
+        <CustomerFieldOnlineGroup
+          idPrefix={idPrefix}
+          value={pickOnlineSettings(values)}
+          carriesItems={!isCustomer}
+          hidden={shown === false}
+          error={errorFor("online")}
+          onChange={(next) => onChange("online", next)}
+        />
+      </TabsPanel>
 
-      <CustomerFieldOnlineGroup
-        idPrefix={idPrefix}
-        value={pickOnlineSettings(values)}
-        carriesItems={!isCustomer}
-        hidden={shown === false}
-        error={errorFor("online")}
-        onChange={(next) => onChange("online", next)}
-      />
-
-      <CustomerFieldAdvancedGroup title={t("builder.inspector.advanced")}>
+      <TabsPanel value="advanced" keepMounted className="flex flex-col gap-xl">
         <CustomerFieldSwitchSetting
           id={`${idPrefix}-sensitive`}
           label={t("dialog.flags.sensitive")}
@@ -153,7 +178,7 @@ export const CustomerFieldSettingsBody = ({
             </div>
           </>
         )}
-      </CustomerFieldAdvancedGroup>
-    </div>
+      </TabsPanel>
+    </Tabs>
   );
 };

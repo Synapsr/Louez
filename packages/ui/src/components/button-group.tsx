@@ -36,6 +36,16 @@ function ButtonGroup({
       "*:data-[slot=button]:bg-clip-border",
       // A focused half lifts above its neighbours, ring included.
       "*:data-[slot=button]:focus-visible:z-10",
+      // Focus: one ring around the whole control, on the group's corners (the
+      // halves' outer ones), never a ring squared where two halves meet. The
+      // group takes the buttons' default corners: a caller changing the
+      // halves' corners gives the group the same class. The focused half
+      // marks itself inside with a faint hairline, a second note under the
+      // ring, so Tab still tells the action from its chevron.
+      "corner-m in-[.theme-lagon]:corner-full transition-[box-shadow] duration-150 ease-lagon",
+      "has-[>[data-slot=button]:focus-visible]:ring-1 has-[>[data-slot=button]:focus-visible]:ring-ring/50",
+      "in-[.theme-lagon]:has-[>[data-slot=button]:focus-visible]:ring-2 in-[.theme-lagon]:has-[>[data-slot=button]:focus-visible]:ring-ring in-[.theme-lagon]:has-[>[data-slot=button]:focus-visible]:ring-offset-2 in-[.theme-lagon]:has-[>[data-slot=button]:focus-visible]:ring-offset-background",
+      "*:data-[slot=button]:focus-visible:ring-1 *:data-[slot=button]:focus-visible:ring-inset *:data-[slot=button]:focus-visible:ring-offset-0 *:data-[slot=button]:focus-visible:ring-ring/40",
       // No press shrink: a half that scales pulls away from its neighbour
       // and the control reads as two. Outranks the button's own press.
       "*:data-[slot=button]:active:not-aria-[haspopup]:scale-100",

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { type RefObject, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
 import { useTranslations } from "next-intl";
@@ -21,7 +21,42 @@ interface ConnectAgentGuideProps {
   oauthAvailable: boolean;
   /** `page`: the MCP settings page, with its own heading. `dialog`: the dialog carries it. */
   variant?: "page" | "dialog";
+  /**
+   * The steps' state, when the parent shows part of them itself: the dialog
+   * puts the chosen assistant in its hero key and the step's actions in its
+   * footer. Without it, the guide keeps its own.
+   */
+  steps?: ConnectAgentSteps;
 }
+
+export interface ConnectAgentSteps {
+  chosen: Assistant | null;
+  choose: (assistant: Assistant) => void;
+  back: () => void;
+  sectionRef: RefObject<HTMLElement | null>;
+  headingRef: RefObject<HTMLHeadingElement | null>;
+}
+
+/**
+ * Which step the guide is on. Each step change moves the focus with it, so
+ * keyboard and screen reader users land on the new step: its heading, or the
+ * tile they came from.
+ */
+export const useConnectAgentSteps = (): ConnectAgentSteps => {
+  const [chosen, setChosen] = useState<Assistant | null>(null);
+  const sectionRef = useRef<HTMLElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const choose = (assistant: Assistant) => {
+    flushSync(() => setChosen(assistant));
+    headingRef.current?.focus();
+  };
+  const back = () => {
+    const from = chosen?.key;
+    flushSync(() => setChosen(null));
+    sectionRef.current?.querySelector<HTMLElement>(`button[data-assistant="${from}"]`)?.focus();
+  };
+  return { chosen, choose, back, sectionRef, headingRef };
+};
 
 /**
  * How to connect an AI assistant, for anyone, in two steps: pick the assistant
@@ -32,23 +67,11 @@ export const ConnectAgentGuide = ({
   mcpUrl,
   oauthAvailable,
   variant = "page",
+  steps,
 }: ConnectAgentGuideProps) => {
   const t = useTranslations("agentConnections.guide");
-  const [chosen, setChosen] = useState<Assistant | null>(null);
-  const sectionRef = useRef<HTMLElement>(null);
-  const headingRef = useRef<HTMLHeadingElement>(null);
-
-  // Each step change moves the focus with it, so keyboard and screen reader
-  // users land on the new step: its heading, or the tile they came from.
-  const choose = (assistant: Assistant) => {
-    flushSync(() => setChosen(assistant));
-    headingRef.current?.focus();
-  };
-  const back = () => {
-    const from = chosen?.key;
-    flushSync(() => setChosen(null));
-    sectionRef.current?.querySelector<HTMLElement>(`button[data-assistant="${from}"]`)?.focus();
-  };
+  const ownSteps = useConnectAgentSteps();
+  const { chosen, choose, back, sectionRef, headingRef } = steps ?? ownSteps;
 
   return (
     <section ref={sectionRef} className="space-y-xl">
@@ -73,6 +96,7 @@ export const ConnectAgentGuide = ({
           assistant={chosen}
           mcpUrl={mcpUrl}
           onBack={back}
+          actions={steps ? "outside" : "inline"}
           headingRef={headingRef}
           headingAs={variant === "page" ? "h4" : "h3"}
         />

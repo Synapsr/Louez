@@ -5,8 +5,6 @@ import * as React from "react";
 import { GlobeIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { Button, Input } from "@louez/ui";
-import { CountryFlag } from "@louez/ui/icons/flags";
 import {
   Combobox,
   ComboboxEmpty,
@@ -15,8 +13,12 @@ import {
   ComboboxList,
   ComboboxPopup,
   ComboboxTrigger,
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
 } from "@louez/ui";
-import { cn } from "@louez/utils";
+import { CountryFlag } from "@louez/ui/icons/flags";
 
 import {
   type CountryPhoneOption,
@@ -42,7 +44,7 @@ export interface PhoneInputProps extends Omit<
 }
 
 /**
- * PhoneInput component with country selector
+ * PhoneInput: one field, the country's flag inside it before the number
  *
  * Features:
  * - Searchable country combobox for all libphonenumber-js supported countries
@@ -139,8 +141,10 @@ const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(
       emitChange(nextCountry ?? fallbackCountry, nextInputValue);
     };
 
+    // One field: the country's flag sits inside the number's box, as its
+    // leading addon, so the prefix and the number read as a single value.
     return (
-      <div className={cn("flex gap-zero ", className)}>
+      <InputGroup className={className}>
         <Combobox
           items={countries}
           value={selectedOption}
@@ -149,31 +153,27 @@ const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(
           isItemEqualToValue={(a, b) => a?.iso === b?.iso}
           disabled={disabled}
         >
-          <ComboboxTrigger
-            aria-label={selectedOption?.name ?? t("selectCountry")}
-            render={
-              <Button
-                variant="outline"
-                className={cn(
-                  "relative h-auto w-12 shrink-0 justify-center",
-                  "corner-r-zero px-zero",
-                  "font-regular",
-                  "focus-visible:z-10 in-[.theme-lagon]:h-auto in-[.theme-lagon]:px-zero",
-                )}
-              />
-            }
-          >
-            {selectedOption ? (
-              <CountryFlag
-                country={selectedOption.iso}
-                countryName={selectedOption.name}
-                className="h-4 w-6 shrink-0 [&_img]:size-full [&_svg]:size-full"
-              />
-            ) : (
-              <GlobeIcon className="text-muted-foreground" />
-            )}
-          </ComboboxTrigger>
-          <ComboboxPopup className="">
+          {/* The flag alone, tight against the number: the whole field reads
+              as one value, and the flag is the way to change the country. Its
+              hover pill fills the field's height with the same xs inset on top,
+              bottom and start, its round end concentric with the field's. */}
+          <InputGroupAddon className="!ml-zero !pl-(--space-xs) pe-s">
+            <ComboboxTrigger
+              aria-label={selectedOption?.name ?? t("selectCountry")}
+              render={<InputGroupButton className="h-full corner-full px-s in-[.theme-lagon]:px-s font-regular" />}
+            >
+              {selectedOption ? (
+                <CountryFlag
+                  country={selectedOption.iso}
+                  countryName={selectedOption.name}
+                  className="h-3.5 w-5 shrink-0 [&_img]:size-full [&_svg]:size-full"
+                />
+              ) : (
+                <GlobeIcon className="text-muted-foreground" />
+              )}
+            </ComboboxTrigger>
+          </InputGroupAddon>
+          <ComboboxPopup>
             <div className="edge-b-s p-s">
               <ComboboxInput showTrigger={false} size="sm" placeholder={t("searchCountry")} />
             </div>
@@ -195,17 +195,16 @@ const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(
             </ComboboxList>
           </ComboboxPopup>
         </Combobox>
-        <Input
+        <InputGroupInput
           ref={ref}
           type="tel"
           inputMode="tel"
           value={inputValue}
           onChange={handleNumberChange}
           disabled={disabled}
-          className="flex-1 corner-l-zero before:corner-l-zero -ml-px focus-visible:z-10"
           {...props}
         />
-      </div>
+      </InputGroup>
     );
   },
 );

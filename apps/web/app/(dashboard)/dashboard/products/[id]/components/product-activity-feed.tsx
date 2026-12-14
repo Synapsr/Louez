@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 // eslint-disable-next-line no-restricted-imports
 import { formatDistance } from "date-fns";
 import { resolveFormatLocale } from "@/lib/i18n/format-locale";
-import { Activity } from "lucide-react";
+import { Activity, ChevronDown } from "lucide-react";
 
 import type { ProductUnitActivityPage } from "@louez/api/services";
 import {
@@ -25,6 +25,7 @@ import { RepeatSolidIcon } from "@louez/ui/icons";
 import { cn } from "@louez/utils";
 
 import { DashboardEmptyState } from "@/components/dashboard/shared/dashboard-empty-state";
+import { LIST_TABLE_FRAME } from "@/components/dashboard/shared/list-toolbar";
 import { orpc } from "@/lib/orpc/react";
 
 import { useStoreTimezone } from "@/contexts/store-context";
@@ -36,6 +37,7 @@ import {
   type UnitActivityBadgeVariant,
   type UnitEventType,
 } from "./product-unit-activity.constants";
+import { groupReservationActivity } from "./util.product-activity";
 
 /** The reservation history's tints, one per kind of event. */
 const UNIT_EVENT_TONES: Record<UnitActivityBadgeVariant, IconTileTone> = {
@@ -50,7 +52,9 @@ const UNIT_EVENT_TONES: Record<UnitActivityBadgeVariant, IconTileTone> = {
 
 /** A unit added reads as the reservation's own creation: the neutral tile in ink. */
 const CREATED_TONE: IconTileTone = "neutral";
-import { groupReservationActivity } from "./util.product-activity";
+
+/** In the Stock tab, the events shown at first, and how many more each « Voir plus » adds. */
+const ACTIVITY_STEP = 10;
 
 type IconTileTone = NonNullable<IconTileProps["tone"]>;
 
@@ -61,11 +65,12 @@ interface ProductActivityFeedProps {
   referenceDate: string;
   readOnly?: boolean;
   /**
-   * The feed is the page's content (the Historique tab): it grows with the
-   * page and loads more as the page scrolls, instead of scrolling inside a
-   * fixed-height box.
+   * In the Stock tab, under the inventory: no card — a heading as the
+   * inventory's, the events in one frame as its table, ten at first and ten
+   * more with each « Voir plus » (loading the next page when it runs out),
+   * instead of scrolling inside a fixed-height box.
    */
-  unbounded?: boolean;
+  embedded?: boolean;
 }
 
 export const ProductActivityFeed = ({
@@ -74,7 +79,7 @@ export const ProductActivityFeed = ({
   productId,
   referenceDate,
   readOnly = false,
-  unbounded = false,
+  embedded = false,
 }: ProductActivityFeedProps) => {
   const t = useTranslations();
   const scrollAreaRef = useRef<HTMLDivElement>(null);
@@ -103,21 +108,34 @@ export const ProductActivityFeed = ({
     [readOnly, initialPage.items, query.data.pages],
   );
   const groupedActivity = useMemo(() => groupReservationActivity(activity), [activity]);
-  const shouldConstrainHeight =
-    !unbounded && (query.hasNextPage || groupedActivity.length > 7);
+  const shouldConstrainHeight = query.hasNextPage || groupedActivity.length > 7;
 
+  const [visibleCount, setVisibleCount] = useState(ACTIVITY_STEP);
+  const visibleActivity = embedded ? groupedActivity.slice(0, visibleCount) : groupedActivity;
+  const canShowMore =
+    embedded &&
+    (groupedActivity.length > visibleCount || (!readOnly && Boolean(query.hasNextPage)));
+  const showMore = () => {
+    const next = visibleCount + ACTIVITY_STEP;
+    setVisibleCount(next);
+    if (!readOnly && groupedActivity.length < next && query.hasNextPage) {
+      void query.fetchNextPage();
+    }
+  };
+
+  // The card (a feed among others) loads the next page as its own scroll
+  // nears the end. The Stock tab's feed loads it with « Voir plus ».
   useEffect(() => {
     const target = loadMoreRef.current;
-    const viewport = unbounded
-      ? null
-      : (scrollAreaRef.current?.querySelector<HTMLElement>(
-          '[data-slot="scroll-area-viewport"]',
-        ) ?? null);
+    const viewport =
+      scrollAreaRef.current?.querySelector<HTMLElement>('[data-slot="scroll-area-viewport"]') ??
+      null;
 
     if (
+      embedded ||
       readOnly ||
       !target ||
-      (!unbounded && !viewport) ||
+      !viewport ||
       !query.hasNextPage ||
       query.isFetchingNextPage ||
       query.isFetchNextPageError
@@ -141,103 +159,137 @@ export const ProductActivityFeed = ({
     return () => observer.disconnect();
   }, [
     readOnly,
-    unbounded,
+    embedded,
     query.fetchNextPage,
     query.hasNextPage,
     query.isFetchNextPageError,
     query.isFetchingNextPage,
   ]);
 
+  // The reservation page's history: tinted icon circles, each event titled,
+  // its units as badges, its exact date and time on the right (how long ago
+  // on hover). The thread runs from one circle to the next, between them
+  // only: it never passes under a circle, whose tint would show it through.
   const timeline = (
-    <>
-              {/* The reservation page's history: a line through tinted icon
-                  circles, each event titled, its units as badges, its exact
-                  date and time on the right (how long ago on hover). */}
-              <div className="relative">
-              <div
-                aria-hidden
-                className="bg-border absolute top-1 bottom-1 left-5 w-px -translate-x-1/2"
-              />
-              <ul className="relative space-y-xl py-xs pr-xs">
-                {groupedActivity.map(({ event, identifiers }) => {
-                  const eventType = event.type as UnitEventType;
-                  const config = UNIT_EVENT_CONFIG[eventType] ?? UNIT_EVENT_CONFIG.updated;
-                  const tone = UNIT_EVENT_TONES[config.variant];
-                  const Icon = config.icon;
-                  const createdAt = new Date(event.createdAt);
+    <ul>
+      {visibleActivity.map(({ event, identifiers }, index) => {
+        const eventType = event.type as UnitEventType;
+        const config = UNIT_EVENT_CONFIG[eventType] ?? UNIT_EVENT_CONFIG.updated;
+        const tone = UNIT_EVENT_TONES[config.variant];
+        const Icon = config.icon;
+        const createdAt = new Date(event.createdAt);
+        const isLast = index === visibleActivity.length - 1;
 
-                  return (
-                    <li key={event.id} className="relative flex gap-l pl-xs">
-                      <IconTile
-                        size="sm"
-                        shape="round"
-                        tone={eventType === "created" ? CREATED_TONE : tone}
-                        className="relative z-10"
-                      >
-                        <Icon />
-                      </IconTile>
-                      <div className={cn(
-                        "flex min-w-0 flex-1 flex-col gap-xs",
-                        "pt-s",
-                        "sm:flex-row sm:items-start sm:justify-between sm:gap-l",
-                      )}>
-                        <div className="flex min-w-0 flex-wrap items-center gap-s">
-                          <p className="text-body-m font-medium">
-                            {t(`dashboard.products.detail.activity.types.${eventType}`)}
-                          </p>
-                          {identifiers.map((identifier) => (
-                            <Badge
-                              key={identifier}
-                              variant="tertiary"
-                              className="h-4 edge-none px-s py-zero font-data text-body-xs"
-                            >
-                              {identifier}
-                            </Badge>
-                          ))}
-                        </div>
-                        <time
-                          dateTime={event.createdAt}
-                          title={formatDistance(createdAt, referenceNow, {
-                            addSuffix: true,
-                            locale: dateFnsLocale,
-                          })}
-                          className="text-muted-foreground shrink-0 text-body-s tabular-nums"
-                        >
-                          {formatStoreDate(createdAt, timezone, "COMPACT_DATETIME", formatLocale)}
-                        </time>
-                      </div>
-                    </li>
-                  );
-                })}
-
-                {!readOnly && query.hasNextPage && (
-                  <li aria-live="polite" className="flex min-h-9 items-center justify-center">
-                    <div ref={loadMoreRef}>
-                      {query.isFetchNextPageError ? (
-                        <Button
-                          onClick={() => void query.fetchNextPage()}
-                          size="sm"
-                          variant="ghost"
-                        >
-                          <RepeatSolidIcon />
-                          {t("common.refresh")}
-                        </Button>
-                      ) : query.isFetchingNextPage ? (
-                        <span
-                          aria-label={t("common.loading")}
-                          className="text-muted-foreground inline-flex"
-                          role="status"
-                        >
-                          <Spinner aria-hidden="true" className="size-4" />
-                        </span>
-                      ) : null}
-                    </div>
-                  </li>
-                )}
-              </ul>
+        return (
+          <li key={event.id} className="flex gap-l">
+            <div className="flex shrink-0 flex-col items-center">
+              <IconTile
+                size="sm"
+                shape="round"
+                tone={eventType === "created" ? CREATED_TONE : tone}
+              >
+                <Icon />
+              </IconTile>
+              {isLast ? null : <span aria-hidden className="bg-border my-xs w-0.5 flex-1" />}
+            </div>
+            <div
+              className={cn(
+                "flex min-w-0 flex-1 flex-col gap-xs",
+                "pt-s",
+                !isLast && "pb-xl",
+                "sm:flex-row sm:items-start sm:justify-between sm:gap-l",
+              )}
+            >
+              <div className="flex min-w-0 flex-wrap items-center gap-s">
+                <p className="text-body-m font-medium">
+                  {t(`dashboard.products.detail.activity.types.${eventType}`)}
+                </p>
+                {identifiers.map((identifier) => (
+                  <Badge
+                    key={identifier}
+                    variant="tertiary"
+                    className="h-4 edge-none px-s py-zero font-data text-body-xs"
+                  >
+                    {identifier}
+                  </Badge>
+                ))}
               </div>
-    </>
+              <time
+                dateTime={event.createdAt}
+                title={formatDistance(createdAt, referenceNow, {
+                  addSuffix: true,
+                  locale: dateFnsLocale,
+                })}
+                className="text-muted-foreground shrink-0 text-body-s tabular-nums"
+              >
+                {formatStoreDate(createdAt, timezone, "COMPACT_DATETIME", formatLocale)}
+              </time>
+            </div>
+          </li>
+        );
+      })}
+
+      {!embedded && !readOnly && query.hasNextPage && (
+        <li aria-live="polite" className="flex min-h-9 items-center justify-center">
+          <div ref={loadMoreRef}>
+            {query.isFetchNextPageError ? (
+              <Button onClick={() => void query.fetchNextPage()} size="sm" variant="ghost">
+                <RepeatSolidIcon />
+                {t("common.refresh")}
+              </Button>
+            ) : query.isFetchingNextPage ? (
+              <span
+                aria-label={t("common.loading")}
+                className="text-muted-foreground inline-flex"
+                role="status"
+              >
+                <Spinner aria-hidden="true" className="size-4" />
+              </span>
+            ) : null}
+          </div>
+        </li>
+      )}
+    </ul>
   );
+
+  const empty = (
+    <DashboardEmptyState
+      icon={Activity}
+      description={t("dashboard.products.detail.activity.empty")}
+    />
+  );
+
+  if (embedded) {
+    return (
+      <section className="space-y-l" aria-labelledby="product-unit-activity-title">
+        <h2 id="product-unit-activity-title" className="text-body-l font-heavy">
+          {t("dashboard.products.detail.activity.title")}
+        </h2>
+        {activity.length === 0 ? (
+          empty
+        ) : (
+          // One frame, as the inventory's table, the same inset on every side.
+          <div className={cn(LIST_TABLE_FRAME, "p-xl")}>
+            {timeline}
+            {canShowMore ? (
+              <Button
+                type="button"
+                variant="ghost"
+                className="mt-l w-full"
+                isPending={query.isFetchingNextPage}
+                onClick={showMore}
+              >
+                <ChevronDown data-slot="icon" className="size-4" />
+                {query.isFetchNextPageError
+                  ? t("common.refresh")
+                  : t("dashboard.products.detail.activity.showMore")}
+              </Button>
+            ) : null}
+          </div>
+        )}
+      </section>
+    );
+  }
 
   return (
     <Card>
@@ -249,18 +301,10 @@ export const ProductActivityFeed = ({
       </CardHeader>
       <CardContent>
         {activity.length === 0 ? (
-          <DashboardEmptyState
-            icon={Activity}
-            description={t("dashboard.products.detail.activity.empty")}
-          />
+          empty
         ) : (
+          // A card among others: its own scroll, from 7 events.
           <div ref={scrollAreaRef}>
-            {/* Bounded (a card among others): its own scroll, from 7 events.
-                Unbounded (the Stock tab): no scroll area at all — it grows with
-                the page, and the page's own scroll carries it. */}
-            {unbounded ? (
-              timeline
-            ) : (
             <ScrollArea
               className={cn("w-full", shouldConstrainHeight ? "h-96" : "h-auto")}
               scrollFade
@@ -268,7 +312,6 @@ export const ProductActivityFeed = ({
             >
               {timeline}
             </ScrollArea>
-            )}
           </div>
         )}
       </CardContent>

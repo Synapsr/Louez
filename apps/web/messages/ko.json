@@ -8,6 +8,11 @@
     "price": "가격",
     "save": "저장",
     "unsavedChanges": "저장되지 않은 변경사항",
+    "unsavedChangesCount": "{count, plural, other {저장되지 않은 변경 사항 #개}}",
+    "unsavedChangesLeaveDescription": "지금 나가면 이 페이지에서 변경한 내용이 사라집니다.",
+    "keepEditing": "계속 편집",
+    "leaveWithoutSaving": "저장하지 않고 나가기",
+    "saveAndLeave": "저장하고 나가기",
     "cancel": "취소",
     "delete": "삭제",
     "edit": "편집",
@@ -665,6 +670,16 @@
       "copySuccess": "전화번호가 복사되었습니다.",
       "copyError": "전화번호를 복사할 수 없습니다."
     },
+    "addressContact": {
+      "googleMaps": "Google 지도에서 열기",
+      "googleMapsTooltip": "새 탭의 Google 지도에서 이 주소를 검색합니다.",
+      "appleMaps": "Apple 지도에서 열기",
+      "appleMapsTooltip": "새 탭의 Apple 지도에서 이 주소를 검색합니다.",
+      "copy": "주소 복사",
+      "copyTooltip": "주소를 클립보드에 복사합니다.",
+      "copySuccess": "주소를 복사했습니다",
+      "copyError": "주소를 복사할 수 없습니다"
+    },
     "emailContact": {
       "default": "메일 앱으로 쓰기",
       "defaultTooltip": "기본 메일 앱을 엽니다.",
@@ -966,7 +981,6 @@
       "preview": "미리보기",
       "viewStore": "매장 보기",
       "saved": "온라인 스토어가 업데이트되었습니다.",
-      "leaveConfirm": "저장되지 않은 변경사항이 있습니다. 저장하지 않고 나가시겠습니까?",
       "railLabel": "온라인 상점 섹션",
       "resizePanel": "패널 폭",
       "device": {
@@ -1566,6 +1580,14 @@
         "cropPrevious": "이전 사진",
         "cropNext": "다음 사진",
         "cropZoom": "줌",
+        "cropZoomIn": "확대",
+        "cropZoomOut": "축소",
+        "cropRotate": "왼쪽으로 회전",
+        "cropReset": "초기화",
+        "cropArea": "자르기 프레임",
+        "cropStraighten": "수평 맞추기",
+        "cropInstructions": "사진을 드래그해 이동하고, 핀치하거나 스크롤해 확대·축소하세요. 화살표 키로 프레임을 옮기고, Alt와 화살표로 크기를 바꾸며, 플러스와 마이너스로 확대·축소합니다.",
+        "cropLoadError": "이 사진을 열 수 없습니다.",
         "cropSize": "자르기 크기",
         "cropApply": "자르기 적용",
         "cropSkip": "원본 유지",
@@ -1717,7 +1739,6 @@
         "pricePlaceholder": "25.00",
         "deposit": "보증금",
         "depositPlaceholder": "200.00",
-        "depositHelp": "렌탈기간 동안 보유금액",
         "stock": "재고",
         "quantity": "사용 가능 수량",
         "quantityHelp": "임대 가능 유닛 수",
@@ -2246,6 +2267,19 @@
       "filterByCategory": "카테고리별로 필터링",
       "searchCategories": "카테고리 검색...",
       "noCategoriesFound": "카테고리를 찾을 수 없습니다",
+      "performance": {
+        "column": "대여 · 30일",
+        "rentals": "{count, plural, =0 {대여 없음} other {대여 #건}}",
+        "rank": "{total}개 중 {rank}위",
+        "received": "{amount} 수령",
+        "basis": "최근 30일 동안 결제를 받은 예약입니다(분석과 동일한 기준).",
+        "reorderSorted": "순서를 바꾸려면 카탈로그 순서로 돌아가세요"
+      },
+      "grouping": {
+        "toggle": "카테고리별로 묶기",
+        "uncategorized": "카테고리 없음",
+        "otherCategories": "다른 카테고리: {names}"
+      },
       "detail": {
         "viewOnStorefront": "매장에서 보기",
         "stats": {
@@ -2259,7 +2293,10 @@
           "notTracked": "추적되지 않음",
           "notApplicable": "해당 없음",
           "notTrackedSubtitle": "재고 용량 없음",
-          "unitsInService": "사용 중"
+          "unitsInService": "사용 중",
+          "chartRevenue": "30일간 수금: {amount}",
+          "chartReservations": "이번 주 {count}건 · 최근 12주",
+          "chartStock": "{total}개 중 {out}개 대여 중"
         },
         "inventory": {
           "title": "재고",
@@ -2327,6 +2364,7 @@
         "activity": {
           "title": "단위 활동",
           "empty": "아직 기록된 활동이 없습니다.",
+          "showMore": "더 보기",
           "types": {
             "created": "유닛 생성",
             "deleted": "단위가 삭제되었습니다.",
@@ -2563,6 +2601,241 @@
       }
     },
     "reservations": {
+      "productName": "제품",
+      "counter": {
+        "history": {
+          "automatic": "자동 +{count}개",
+          "byCustomer": "고객",
+          "byLouez": "Louez"
+        },
+        "noCustomer": "알 수 없는 고객",
+        "nextStep": "다음 단계",
+        "last": "최근",
+        "lastEvent": "{event} · {name} · {day}",
+        "lastEventNoActor": "{event} · {day}",
+        "morePoints": "+{count}개 더",
+        "allPoints": "열린 항목 전체",
+        "events": "{count, plural, other {이벤트 #개}}",
+        "ledgerPaid": "{total} 중 {paid} 결제됨",
+        "queue": {
+          "back": "예약 목록으로"
+        },
+        "phase": {
+          "pendingTitle": "응답할 요청",
+          "paymentTitle": "결제 진행 중",
+          "received": "{span} 전에 받음",
+          "startsAt": "{day} {time} 시작",
+          "startsIn": "{relative} 시작({day})",
+          "pickupIn": "수령 {relative}",
+          "deliveryIn": "배송 {relative}",
+          "customerLate": "고객이 {span} 늦음",
+          "deliveryLate": "배송 {span} 지연",
+          "backIn": "반납 {relative}",
+          "lateBy": "{span} 연체",
+          "returned": "반납됨",
+          "returnedByName": "반납됨 · {name}",
+          "leftToClose": "{count, plural, other {마무리할 항목 #개}}",
+          "invoiced": "청구됨 · {number}",
+          "closed": "종료",
+          "quoteSent": "{date} 견적 발송",
+          "quoteWaiting": "고객 응답 대기 중",
+          "cancelled": "{date} 취소됨",
+          "cancelledBy": "{date} {name} 취소",
+          "rejected": "{date} 거절됨",
+          "rejectedBy": "{date} {name} 거절",
+          "declined": "{date} 거부됨",
+          "declinedBy": "{date} {name} 거부",
+          "byCustomerOrAuto": "고객 또는 자동"
+        },
+        "primary": {
+          "moreFor": "{action}: 더 많은 옵션",
+          "acceptAnyway": "그래도 수락",
+          "markPrepared": "준비 완료로 표시",
+          "handOver": "인도",
+          "handOverOpen": "인도 · 열린 항목 {count}개",
+          "handOverNow": "지금 인도",
+          "confirmReturn": "반납 확인",
+          "returnWithDamage": "파손과 함께 반납",
+          "giveBackDeposit": "보증금 {amount} 돌려주기",
+          "releaseHold": "승인 보류 해제",
+          "cash": "현금 {amount}",
+          "refund": "{amount} 환불",
+          "moreOptions": "더 많은 옵션"
+        },
+        "quiet": {
+          "inStock": "이 날짜에 재고 있음",
+          "paymentLands": "결제가 완료되면 자동으로 확정됩니다.",
+          "allSettled": "모두 정산됨",
+          "nothingToRefund": "받은 금액 없음, 환불할 것 없음"
+        },
+        "heading": {
+          "beforeAnswer": "응답하기 전에",
+          "beforeDay": "{count, plural, other {당일 전 항목 #개}}",
+          "readyForDay": "당일 준비 완료",
+          "beforePickup": "{count, plural, other {수령 전 항목 #개}}",
+          "readyToHandOver": "인도 준비 완료",
+          "beforeReturn": "{count, plural, other {반납 전 항목 #개}}",
+          "nothingOpen": "열린 항목 없음",
+          "leftToClose": "마무리할 항목",
+          "quote": "견적",
+          "leftToSettle": "정산할 항목"
+        },
+        "point": {
+          "quoted": "“{text}”",
+          "stockUnchecked": "재고 확인 안 됨",
+          "stockUncheckedDetail": "플래닝에서 확인하세요",
+          "stockShort": "{count, plural, other {이 날짜에 #개 항목 재고 부족}}",
+          "stockBuffer": "{minutes}분 버퍼 없이만 가능",
+          "stockLine": "{line} · 요청 {requested}, 가능 {available}",
+          "stockLineMore": "{line} · 요청 {requested}, 가능 {available} · +{more}",
+          "unitTaken": "유닛 {unit}을(를) 더 이상 사용할 수 없음",
+          "unitTakenMore": "유닛 {unit}(+{more})을(를) 더 이상 사용할 수 없음",
+          "reassignBefore": "수락하기 전에 다시 지정하세요",
+          "paidOnline": "{amount} 온라인 결제 완료",
+          "refundedIfDeclined": "거절하면 환불됩니다",
+          "customerQuestion": "고객이 질문을 남겼습니다",
+          "dateChange": "{date} 반납을 요청함",
+          "dispute": "결제 분쟁",
+          "disputeDetail": "{amount} · 환불 보류 중",
+          "contractRequiredAhead": "수령 전 필수",
+          "contractRecommendedAhead": "수령 전 권장",
+          "contractRequiredToday": "필수: 인도 전에 서명",
+          "contractSignWithCustomer": "고객과 함께 서명",
+          "due": "미결제 {amount}",
+          "askBeforeDay": "당일 전에 요청",
+          "depositUnsecured": "보증금 {amount} 미확보",
+          "holdFailedAhead": "마지막 승인 보류에 실패했습니다",
+          "holdFailedToday": "승인 보류 실패: 매장에서 받으세요",
+          "takeAtCounter": "카운터에서 받기",
+          "holdUnconfirmed": "Stripe가 승인 보류를 확인하지 않음",
+          "holdUnconfirmedDetail": "수령 전에 확인하세요",
+          "getReady": "장비 준비",
+          "departureInspection": "출고 점검",
+          "returnInspection": "반납 점검",
+          "required": "필수",
+          "recommended": "권장",
+          "whenBack": "장비가 돌아오면",
+          "holdExpires": "승인 보류가 반납 전에 만료됨",
+          "expiresOn": "{date} 만료",
+          "depositToGiveBackOngoing": "돌려줄 보증금 {amount}",
+          "afterReturn": "반납 후",
+          "depositToGiveBack": "돌려줄 보증금 {amount}",
+          "holdLive": "승인 보류 {amount} 아직 유효",
+          "stillDue": "아직 미결제 {amount}",
+          "noInvoice": "아직 인보이스 없음",
+          "paidAmount": "{amount} 결제됨",
+          "quoteLink": "견적 링크",
+          "sendAgain": "필요하면 다시 보내기"
+        },
+        "action": {
+          "check": "확인",
+          "copyLink": "링크 복사",
+          "decline": "거절",
+          "generate": "생성",
+          "giveBack": "돌려주기",
+          "holdCard": "저장된 카드로 승인 보류",
+          "markReady": "준비 완료",
+          "read": "읽기",
+          "reassign": "다시 지정",
+          "recordDeposit": "보증금 기록",
+          "release": "해제",
+          "requestDeposit": "보증금 요청",
+          "review": "검토",
+          "seePlanning": "플래닝 보기",
+          "start": "시작",
+          "view": "보기"
+        },
+        "disabled": {
+          "acceptFirst": "먼저 요청을 수락하세요",
+          "alreadySigned": "이미 서명됨",
+          "bookingClosed": "예약 종료됨",
+          "connectStripe": "먼저 Stripe를 연결하세요",
+          "connectStripeHold": "카드 승인 보류를 하려면 Stripe를 연결하세요",
+          "connectStripeLink": "결제 링크를 보내려면 Stripe를 연결하세요",
+          "holdLive": "승인 보류가 이미 유효합니다",
+          "noCard": "저장된 카드 없음",
+          "noDeposit": "이 예약에는 보증금이 없습니다",
+          "noEmail": "이 고객의 이메일이 없습니다",
+          "noHold": "유효한 승인 보류 없음",
+          "notArchivable": "완료된 예약만",
+          "nothingHeld": "돌려줄 금액 없음",
+          "nothingInPart": "부분 반납할 항목이 없습니다",
+          "nothingToInvoice": "아직 청구할 항목 없음",
+          "readOnly": "현재 역할로는 이 예약을 변경할 수 없습니다"
+        },
+        "money": {
+          "rentalTotal": "대여 합계",
+          "overpaid": "초과 결제",
+          "due": "미결제",
+          "unpaidCancelled": "미수금",
+          "invoice": "인보이스",
+          "noneYet": "아직 없음",
+          "none": "없음",
+          "noDeposit": "이 예약에는 보증금이 없습니다",
+          "holdExpires": "카드 승인 보류 · {relative} 만료",
+          "cardHold": "카드 승인 보류",
+          "toGiveBack": "돌려줄 금액",
+          "toGiveBackBy": "{date}까지 돌려주기",
+          "held": "{amount} 보관 중",
+          "givenBack": "돌려줌",
+          "holdReleased": "승인 보류 해제됨",
+          "captured": "청구됨",
+          "takenAtPickup": "수령 시 받음",
+          "notSecured": "미확보",
+          "notSecuredFailed": "미확보 · 승인 보류 실패",
+          "refundPending": "환불 진행 중",
+          "refundFailed": "환불 실패",
+          "otherWays": "다른 결제 방법",
+          "otherAmount": "다른 금액…",
+          "requestLink": "결제 링크 요청"
+        },
+        "when": {
+          "sentence": "<out></out>, <back></back> — <b>{length}</b>.",
+          "out": "{mode, select, store {<at></at> <place>{name}</place>에서 매장 수령} storeUnnamed {<at></at> 매장 수령} storeDone {<at></at> <place>{name}</place>에서 수령 완료} storeDoneUnnamed {<at></at> 매장에서 수령 완료} storeCancelled {<at></at> <place>{name}</place>에서 수령할 예정이었음} storeCancelledUnnamed {<at></at> 매장에서 수령할 예정이었음} deliveryUnnamed {<at></at> 확인이 필요한 주소로 배송} deliveryDone {<at></at> <place>{name}</place><km></km> 주소로 배송 완료} deliveryDoneUnnamed {<at></at> 배송 완료} deliveryCancelled {<at></at> <place>{name}</place><km></km> 주소로 배송할 예정이었음} deliveryCancelledUnnamed {<at></at> 배송할 예정이었음} other {<at></at> <place>{name}</place><km></km> 주소로 배송}}",
+          "back": "{state, select, done {{mode, select, storeSame {<at></at> 같은 장소로 반납 완료} store {<at></at> <place>{name}</place>에 반납 완료} storeUnnamed {<at></at> 매장에 반납 완료} deliverySame {<at></at> 같은 주소에서 회수 완료} deliveryUnnamed {<at></at> 회수 완료} other {<at></at> <place>{name}</place><km></km> 주소에서 회수 완료}}} due {{mode, select, storeSame {<at></at> 같은 장소로 반납 예정} store {<at></at> <place>{name}</place>에 반납 예정} storeUnnamed {<at></at> 매장에 반납 예정} deliverySame {<at></at> 같은 주소에서 회수 예정} deliveryUnnamed {<at></at> 확인이 필요한 주소에서 회수 예정} other {<at></at> <place>{name}</place><km></km> 주소에서 회수 예정}}} other {{mode, select, storeSame {<at></at> 같은 장소로 반납} store {<at></at> <place>{name}</place>에 반납} storeUnnamed {<at></at> 매장에 반납} deliverySame {<at></at> 같은 주소에서 회수} deliveryUnnamed {<at></at> 확인이 필요한 주소에서 회수} other {<at></at> <place>{name}</place><km></km> 주소에서 회수}}}}",
+          "at": "{sameDay, select, yes {같은 날 <d>{time}</d>에} other {<d>{date}</d>에}}",
+          "km": " ({distance}km)",
+          "noteFrom": "{name}의 메모",
+          "noteFromCustomer": "고객 메모"
+        },
+        "items": {
+          "units": "{count, plural, other {#개 유닛}}",
+          "noUnit": "지정된 유닛 없음",
+          "unitsOf": "{total} 중 {assigned}",
+          "editDetails": "세부 정보 편집",
+          "detailsError": "대여 세부 정보를 불러오지 못했습니다",
+          "detailsRetry": "다시 시도",
+          "preparation": "준비",
+          "ready": "준비 완료",
+          "readyBy": "준비 완료, {name}",
+          "notPrepared": "준비 안 됨",
+          "undo": "실행 취소",
+          "priceBreakdown": "가격 내역"
+        },
+        "documents": {
+          "inspectionReport": "{inspection} · PDF 보고서",
+          "title": "문서",
+          "signed": "{date} 서명됨",
+          "signedWith": "{date} 서명됨 · {method}",
+          "invoices": "인보이스 및 크레딧 노트({count})",
+          "paidNothingInvoiced": "{amount} 결제됨, 아직 청구 안 됨",
+          "open": "열기",
+          "inspection": "점검",
+          "inspectionDetail": "출고: {departure} · 반납: {return}",
+          "inspectionStarted": "시작됨",
+          "inspectionDone": "완료",
+          "inspectionDamage": "완료, 파손 기록됨",
+          "inspectionNotDone": "안 함",
+          "inspectionNotDue": "아직 아님",
+          "compare": "비교",
+          "preparationSheetDetail": "품목, 유닛, 고객 정보를 인쇄",
+          "editNotes": "내부 메모 편집"
+        },
+        "menu": {
+          "markPickedUpNow": "지금 수령 완료로 표시",
+          "printPreparationSheet": "준비 시트 인쇄"
+        }
+      },
       "title": "예약",
       "description": "예약을 관리하고 상태를 추적하세요",
       "addReservation": "신규 예약",
@@ -2667,7 +2940,6 @@
       "internalNotes": "내부 메모",
       "internalNotesPlaceholder": "이 예약에 대한 메모를 추가하세요...",
       "internalNotesHelp": "이 메모는 고객에게 표시되지 않습니다.",
-      "customerNotes": "고객 메모",
       "viewDetails": "세부정보 보기",
       "statusUpdated": "상태가 업데이트되었습니다.",
       "reservationCancelled": "예약이 취소되었습니다",
@@ -2742,31 +3014,20 @@
       "includedTaxNoRate": "그중 부가가치세",
       "totalDeposit": "총 입금액",
       "totalAmount": "합계",
-      "productName": "제품",
-      "productQty": "수량",
-      "productUnitPrice": "단가",
-      "productTotal": "합계",
-      "deliveryAndReturn": "배송 및 반품",
-      "pickupAndReturn": "픽업 및 반납",
       "storeLegsSummary": {
         "sameLocation": "매장 픽업 및 반납",
         "pickup": "수령",
         "return": "반납",
         "edit": "편집"
       },
-      "outboundLegLabel": "장비 수령",
-      "returnLegLabel": "장비 반납",
       "deliveryAddressLabel": "배송 주소",
       "returnAddressLabel": "반품 주소",
-      "storePickup": "매장픽업",
-      "storeReturn": "매장 반품",
       "deliveryFeeLabel": "배송비",
       "promoDiscount": "프로모션 할인",
       "pickupAtStore": "매장픽업",
       "tulipInsuredBadge": "Tulip 보험",
       "tulipPastStartWarning": "이 예약은 이미 시작되었습니다. Tulip 계약이 생성되지 않았습니다. 여전히 보험 보장이 필요한 경우 임대 기간을 조정하세요.",
       "tulipContractCardTitle": "보험계약",
-      "tulipContractCardDescription": "Colibri에서 계약을 엽니다.",
       "manageStatus": "예약현황 관리",
       "acceptRequest": "요청 수락",
       "rejectRequest": "요청 거부",
@@ -2801,9 +3062,9 @@
         "cancel": "취소",
         "sendEmail": "이메일 보내기",
         "downloadContract": "계약서 다운로드",
-        "viewContract": "계약 보기",
         "copyLink": "고객 링크 복사",
-        "viewAsCustomer": "고객으로 보기"
+        "viewAsCustomer": "고객으로 보기",
+        "rebook": "다시 예약"
       },
       "preparationSheet": {
         "open": "준비 시트",
@@ -3133,7 +3394,8 @@
           "modeUnit": "단가",
           "modeTotal": "총 가격",
           "modePercent": "할인%",
-          "resultingUnitPrice": "결과 단가"
+          "resultingUnitPrice": "결과 단가",
+          "discount": "할인"
         },
         "warnings": {
           "advanceNotice": "시작일이 사전 공지 기간 이전입니다.",
@@ -3344,11 +3606,13 @@
         "assignUnits": "단위 할당",
         "assignedCount": "{total}의 {assigned}가 할당됨",
         "allAssigned": "할당된 모든 단위",
+        "toReassign": "{count, plural, other {재배정할 유닛 #개}}",
+        "takenElsewhere": "이 날짜에는 더 이상 비어 있지 않음",
         "noneAssigned": "할당된 단위 없음",
         "noUnitsAvailable": "사용 가능한 단위가 없습니다.",
         "selectUnit": "단위 선택",
         "unit": "유닛 {number}",
-        "optional": "할당은 선택사항입니다.",
+        "optional": "선택",
         "save": "저장",
         "saved": "할당된 단위",
         "notes": "메모",
@@ -3373,7 +3637,6 @@
         "warningPreparationTitle": "준비 완료로 표시되지 않음",
         "warningPreparationDescription": "아직 아무도 이 예약을 준비 완료로 표시하지 않았습니다. 카운터에서 준비하는 경우처럼 그대로 인계할 수도 있습니다.",
         "acknowledgePickupWarnings": "이러한 경고에도 불구하고 이해했으며 계속 진행하고 싶습니다.",
-        "contractUnsigned": "계약 미서명",
         "warningContractTitle": "계약 미서명",
         "warningContractDescription": "고객이 아직 계약서에 서명하지 않았습니다. 매장에서 서명을 받거나 서명 없이 계속하세요. 이력에 기록됩니다.",
         "acknowledgePickupWithoutSignature": "이해했으며 계약이 서명되지 않았더라도 계속하겠습니다",
@@ -3391,16 +3654,10 @@
         "confirmReturn": "반납 확인",
         "skipInspectionPickup": "검사를 건너뛰고 수령 확인",
         "skipInspectionReturn": "검사를 건너뛰고 반납 확인",
-        "alreadyCollected": "이미 수납됨",
-        "pointsBeforePickup": "{count, plural, other {수령 전 #개 항목}}"
+        "alreadyCollected": "이미 수납됨"
       },
       "preparation": {
-        "prepared": "준비 완료",
         "notPrepared": "아직 준비되지 않음",
-        "preparedOn": "{date}",
-        "preparedByOn": "{name}, {date}",
-        "mark": "준비 완료로 표시",
-        "unmark": "표시 해제",
         "marked": "예약을 준비 완료로 표시했습니다",
         "unmarked": "준비 완료 표시를 해제했습니다"
       },
@@ -3641,7 +3898,7 @@
           },
           "custom": {
             "name": "맞춤 금액",
-            "description": "특정 금액을 요청하세요"
+            "description": "선금 등 대여 금액 중 다른 금액"
           }
         },
         "customAmount": "금액",
@@ -3683,53 +3940,11 @@
         "depositToReturn": "보증금 반환 대기",
         "depositReturned": "보증금 반환 완료",
         "depositToCollectAmount": "수집할 남은 {formattedAmount}",
-        "depositToReturnAmount": "{formattedAmount} 반환",
         "depositFullyReturned": "보증금이 전액 반환되었습니다.",
         "toRefund": "환불 필요"
       },
-      "pendingCard": {
-        "title": "요청 대기 중",
-        "description": "이 고객은 예약을 원합니다. 요청을 수락하거나 거부합니다.",
-        "notified": "고객에게 이메일로 알림이 전송됩니다."
-      },
-      "paymentPendingCard": {
-        "title": "결제 진행 중",
-        "description": "고객이 결제를 완료하는 중입니다. 결제가 완료되면 예약이 자동으로 확정됩니다."
-      },
-      "confirmedCard": {
-        "title": "예약 확인됨",
-        "pickupOn": "{date}로 픽업 예정",
-        "depositWarning": "인계 전에 보증금을 징수하는 것을 잊지 마세요",
-        "paymentWarning": "아직 임대료가 지불되지 않았습니다.",
-        "beforePickup": "수령 전"
-      },
-      "ongoingCard": {
-        "title": "임대 진행 중",
-        "returnOn": "{date}로 반품 예정"
-      },
-      "completedCard": {
-        "title": "예약완료",
-        "description": "장비가 반환되었습니다",
-        "toClose": "마감하려면",
-        "allSettled": "모두 정산됨"
-      },
-      "cancelledCard": {
-        "title": "취소된 예약",
-        "description": "이 예약은 취소되었습니다",
-        "collected": "{amount} 수납됨"
-      },
-      "rejectedCard": {
-        "title": "거부된 요청",
-        "description": "이 요청은 거부되었습니다."
-      },
       "quoteCard": {
-        "title": "견적이 전송되었습니다",
-        "description": "고객이 이 견적을 받았습니다. 그들의 응답을 기다리고 있습니다.",
         "confirm": "직접 확인"
-      },
-      "declinedCard": {
-        "title": "견적이 거부되었습니다.",
-        "description": "고객이 이 견적을 거부했습니다."
       },
       "emailModal": {
         "title": "이메일 보내기",
@@ -3789,7 +4004,9 @@
         "sendError": "액세스 링크를 보내지 못했습니다.",
         "smsSendSuccess": "SMS를 통해 전송된 액세스 링크",
         "smsSendError": "SMS를 보내지 못했습니다.",
-        "noPhone": "고객에게 전화번호가 없습니다."
+        "noPhone": "고객에게 전화번호가 없습니다.",
+        "popupBlocked": "브라우저가 새 탭을 차단했습니다",
+        "openPage": "열기"
       },
       "advisor": {
         "cardTitle": "AI 어드바이저",
@@ -3815,6 +4032,10 @@
       },
       "billedAs": "{duration}, {billed}(으)로 청구",
       "sourcePhone": "전화",
+      "copyNumber": "번호 복사",
+      "numberCopied": "번호를 복사했습니다",
+      "numberCopyError": "번호를 복사하지 못했습니다",
+      "sourcePhoneTooltip": "팀에서 전화로 접수함",
       "emailNotProvided": "이메일 미제공",
       "partialReturn": {
         "action": "부분 반납",
@@ -3971,6 +4192,7 @@
         "save": "저장",
         "createCustomer": "고객 생성",
         "customerKind": "고객 유형",
+        "addCompany": "회사 추가",
         "birthDate": "생년월일",
         "ageYears": "{age, plural, other {#세}}",
         "acquisitionSource": "매장을 어떻게 알게 되었나요?",
@@ -3979,6 +4201,8 @@
         "acquisitionSourceDetailPlaceholder": "관광 안내소, 박람회, 제휴 호텔…",
         "socialSection": "소셜 및 링크",
         "customizeFields": "필드 맞춤설정",
+        "customFieldsTitle": "다른 정보가 필요하신가요?",
+        "customFieldsDescription": "나만의 항목(신발 사이즈, 면허, 키 등)을 추가하세요. 여기와 예약 양식에 표시됩니다.",
         "fieldsTitle": "고객 정보"
       },
       "countries": {
@@ -4052,6 +4276,7 @@
       },
       "detail": {
         "newReservation": "신규 예약",
+        "noReservationsDescription": "예약이 여기에 표시됩니다. 예정된 예약이 먼저, 지난 예약이 그다음입니다.",
         "edit": "편집",
         "moreActions": "추가 작업",
         "createdVia": "생성 경로: {channel}",
@@ -5180,6 +5405,24 @@
         }
       },
       "reservationSettings": {
+        "sections": {
+          "booking": {
+            "title": "예약 및 결제",
+            "description": "고객이 예약하는 방법과 선결제 금액."
+          },
+          "timing": {
+            "title": "기간 및 시점",
+            "description": "예약할 수 있는 항목과 얼마나 미리 예약할 수 있는지."
+          },
+          "pickup": {
+            "title": "픽업 시",
+            "description": "장비가 나가기 전에 요청하는 사항."
+          },
+          "after": {
+            "title": "대여 중 및 이후",
+            "description": "연장, 취소 및 보증금."
+          }
+        },
         "title": "예약 설정",
         "description": "예약 작동 방식 구성",
         "mode": "예약 모드",
@@ -6071,8 +6314,6 @@
               "emission": "2027년 9월부터 발행 의무"
             },
             "startHint": "연결 무료 · 언제든 이어서 진행",
-            "startedTitle": "설정 시작됨 · {progress}",
-            "startedDescription": "회사가 등록되었습니다. 다음 단계: Louez가 대신할 일을 선택하세요.",
             "steps": {
               "identity": {
                 "title": "회사 확인",
@@ -6087,18 +6328,8 @@
                 "description": "인증 플랫폼 Super PDP에 연결합니다."
               }
             },
-            "trust": {
-              "receptionFirst": "원하면 수신만으로 시작할 수 있습니다.",
-              "saved": "완료한 단계는 모두 저장됩니다.",
-              "free": "연결은 Louez가 무료로 제공합니다."
-            },
             "title": "도구를 바꾸지 않고 전자 청구서로 전환하세요",
-            "description": "Louez가 회사를 정부 인증 플랫폼에 연결합니다. 공급업체 청구서가 여기로 들어오고, Louez가 회사의 청구서를 발행할 수도 있습니다.",
-            "bullets": {
-              "generate": "선택: 결제할 때마다 규정에 맞는 청구서 생성",
-              "transmit": "선택: 기업 고객 발송과 전자 보고를 대신 처리",
-              "receive": "모든 공급업체 청구서를 Louez에서 수신하고 정리"
-            },
+            "description": "공급업체 청구서가 정부 승인 플랫폼을 통해 Louez로 들어옵니다. Louez가 고객님의 청구서도 발행할 수 있습니다.",
             "start": "설정 시작",
             "resume": "이력서 설정",
             "stepProgress": "{total}의 {current} 단계"
@@ -6264,8 +6495,6 @@
         "oneWayDescription": "가격은 배송에만 적용됩니다.",
         "roundTrip": "왕복",
         "roundTripDescription": "가격에는 배송 및 픽업이 포함됩니다.",
-        "exampleTitle": "계산예",
-        "example": "{distance}km로 배송 = {fee}",
         "roundTripNote": "{distance}km x 2 = {total}km 충전됨",
         "optionalSection": "지역 및 조건",
         "maximumDistance": "최대 거리",
@@ -6296,6 +6525,7 @@
         "saved": "배송 설정이 저장되었습니다.",
         "simulator": {
           "title": "가격 시뮬레이터",
+          "open": "가격 미리보기",
           "description": "설정을 테스트하여 배송비를 확인하세요.",
           "distance": "고객 거리",
           "orderTotal": "주문 금액",
@@ -6311,14 +6541,11 @@
           "distanceLabel": "거리",
           "rateLabel": "계산",
           "minimumLabel": "최소",
-          "testAddress": "주소 테스트",
           "testAddressTitle": "주소 테스트",
           "testAddressDescription": "실제 거리를 계산하려면 고객 주소를 입력하세요.",
           "testAddressPlaceholder": "주소 검색...",
-          "calculatedDistance": "계산된 거리",
-          "applyDistance": "시뮬레이터에 적용"
-        },
-        "exampleLegs": "같은 주소로 배송 후 회수 = {total}: 이동마다 요금이 부과됩니다."
+          "calculatedDistance": "계산된 거리"
+        }
       },
       "inspection": {
         "title": "재고검사",
@@ -6347,8 +6574,7 @@
         "status": {
           "draft": "진행 중",
           "completed": "완료됨",
-          "signed": "서명됨",
-          "notStarted": "완료되지 않음"
+          "signed": "서명됨"
         },
         "draft": {
           "title": "이 점검은 완료되지 않았습니다",
@@ -6362,18 +6588,12 @@
           "damaged": "손상됨"
         },
         "card": {
-          "title": "검사",
           "departure": "출발",
           "return": "반납",
           "notDone": "완료되지 않음",
-          "availableAtDeparture": "출발시 이용 가능",
-          "start": "시작",
-          "view": "보기",
-          "compare": "비교",
           "photos": "{count,plural,one{# 사진} other{# 사진}}",
           "items": "{count,plural,one{# 아이템} other{# 아이템}}",
           "changesDetected": "{count,plural,one{# 변화} other{# 변화}}",
-          "moreActions": "추가 작업",
           "downloadPdf": "PDF 다운로드"
         },
         "wizard": {
@@ -6392,25 +6612,15 @@
           "departureInspection": "출국심사",
           "returnInspection": "반품 검사",
           "reservation": "예약",
-          "itemsToInspect": "{count,plural,one{검사할 품목} other{점검할 품목}}",
-          "instructions": "지침",
-          "instruction1_departure": "고객에게 전달하기 전에 각 품목의 상태를 확인하십시오.",
-          "instruction1_return": "반품 시 각 품목의 상태를 확인하세요.",
-          "instruction2": "현재 상태를 기록하기 위해 사진을 찍습니다.",
-          "instruction3": "손상이나 비정상적인 마모에 주의하세요.",
-          "allItemsOk": "모든 것이 정상입니다",
+          "defaultOkHint": "모든 품목은 기본적으로 OK입니다. 마모나 손상만 표시하고, 필요하면 사진과 메모를 추가하세요.",
           "allOk": "모두 괜찮아",
           "allOkDescription": "모든 품목을 우수한 상태로 표시",
           "quantity": "수량",
           "unitReference": "참조 {identifier}",
           "condition": "상태",
-          "photos": "사진",
           "notes": "메모",
           "notesPlaceholder": "장비 상태에 대한 메모를 추가합니다...",
           "damageDetected": "손상 감지됨",
-          "allGood": "모든 것이 정상입니다",
-          "summaryItems": "{count,plural,one{# 검사한 품목} other{# 검사 품목}}",
-          "itemsWithIssues": "문제가 있는 항목",
           "globalNotes": "일반 사항",
           "globalNotesPlaceholder": "검사에 대한 일반 참고 사항을 추가합니다...",
           "signingAs": "{name}로 서명",
@@ -6422,8 +6632,6 @@
           "signatureTitle": "서명",
           "signatureDescription": "검사를 확인하려면 고객이 서명해야 합니다.",
           "back": "뒤로",
-          "continue": "계속",
-          "next": "다음",
           "previous": "이전",
           "complete": "완료",
           "saving": "저장 중...",
@@ -6550,16 +6758,13 @@
           "startInspection": "검사 시작"
         },
         "modeSectionDescription": "고객이 장비를 수령했거나 반납했음을 확인할 때의 동작입니다.",
-        "contentSection": "사진, 서명 및 보고서",
-        "photoUnit": "{count, plural, other {장}}"
+        "contentSection": "사진, 서명 및 보고서"
       },
       "payments": {
         "title": "결제",
         "description": "매장에 대한 온라인 결제 구성",
         "stripeConnect": "Stripe 카드 결제",
-        "stripeConnectDescription": "매장에서 직접 신용카드 결제를 수락하세요.",
         "notConnectedDescription": "온라인 결제를 수락하려면 Stripe 계정을 연결하세요. 설정을 완료하기 위해 Stripe로 리디렉션됩니다.",
-        "activeDescription": "귀하의 Stripe 계정이 연결되어 작동 중입니다. 온라인 결제를 수락할 수 있습니다.",
         "incompleteDescription": "Stripe 설정이 완료되지 않았습니다. 결제를 수락하려면 설정을 완료하세요.",
         "connectStripe": "Stripe 연결",
         "completeSetup": "설정 완료",
@@ -6577,16 +6782,13 @@
           "incomplete": "미완성"
         },
         "finances": {
-          "title": "잔액 및 지불금",
-          "description": "Stripe에서 수집한 자금과 은행 계좌에 도달한 시기를 추적하세요.",
           "unavailable": "Stripe 금융정보를 일시적으로 확인할 수 없습니다. 페이지를 새로 고치거나 Stripe 대시보드를 확인하세요.",
           "available": "가능",
-          "availableHelp": "향후 지급에 포함될 준비가 되었습니다.",
           "pending": "보류 중",
-          "pendingHelp": "Stripe가 아직 처리 중인 결제 금액이 징수되었습니다.",
           "payoutsTitle": "최근 지급",
           "payoutsDescription": "Stripe가 귀하의 은행 계좌로 지급금을 보냈습니다.",
-          "noPayouts": "아직 Stripe 지급금이 없습니다.",
+          "noPayoutsTitle": "아직 지급 내역이 없습니다",
+          "noPayoutsDescription": "Stripe가 은행 계좌로 송금할 때마다 지급 내역이 여기에 표시됩니다.",
           "viewMore": "모든 지급 보기",
           "drawerTitle": "지급 내역",
           "drawerDescription": "Stripe가 귀하의 은행 계좌로 보낸 모든 지급액을 확인하세요.",
@@ -6623,11 +6825,9 @@
         "flowExplanation": {
           "title": "예약 흐름",
           "subtitle": "귀하의 설정에 따라 고객이 경험하는 것은 다음과 같습니다.",
-          "currentFlow": "전류 흐름",
           "modes": {
             "request": "예약요청",
             "instant": "즉시결제",
-            "stripeActive": "Stripe 활성",
             "configRequired": "구성 필요"
           },
           "steps": {
@@ -6656,10 +6856,6 @@
               "title": "불완전한 구성",
               "description": "즉시 결제 모드가 활성화되어 있지만 Stripe가 구성되지 않았습니다. 고객이 예약을 완료할 수 없습니다."
             }
-          },
-          "info": {
-            "requestWithStripe": "요청이 수락되면 고객은 자신의 계정에서 온라인으로 결제할 수 있습니다. 이메일이나 SMS를 통해 결제 링크를 보내거나 현장에서 결제를 받을 수도 있습니다.",
-            "instantPayment": "최적의 설정! 귀하의 예약은 완전히 자동화되었습니다. 결제하시면 즉시 예약이 보장됩니다."
           }
         }
       },
@@ -7213,6 +7409,7 @@
         "channels": {
           "marketplace": {
             "description": "귀하의 제품은 직접 예약을 통해 reeent의 공개 검색에 표시됩니다.",
+            "viewAction": "reeent에서 보기",
             "recommended": "추천",
             "enableLabel": "재방송 채널 활성화",
             "benefits": {
@@ -7236,7 +7433,6 @@
             "paused": "일시중지됨",
             "disabled": "비활성화됨"
           },
-          "publishedAt": "{date}에 게시됨",
           "reason": {
             "disabledByOwner": "이 채널을 껐습니다.",
             "searchIndexingDisabled": "상점이 검색 엔진에서 숨겨져 있어 꺼졌습니다.",
@@ -7319,6 +7515,7 @@
         "cohort": {
           "memberTitle": "재회 평생 제안 - 재회 커미션 0 €",
           "memberRank": "회원번호 출시 코호트의 {rank}",
+          "lifetimeBadge": "평생 수수료 0%",
           "incentiveBadge": "출시 제안",
           "incentiveLine": "{remaining} 자리는 평생 동안 0€ 재수수료로 남습니다.",
           "dismiss": "숨기기"
@@ -7688,6 +7885,14 @@
           "later": "나중에"
         },
         "builder": {
+          "businessGroup": {
+            "hint": "고객이 회사 명의로 예약할 때만 묻습니다."
+          },
+          "quickCreate": {
+            "ask": "예약 시 고객에게 묻기",
+            "askHint": "아니면 팀만 입력합니다. 필수 여부와 상품은 나중에 정할 수 있습니다.",
+            "create": "필드 만들기"
+          },
           "templates": {
             "all": "모든 템플릿 보기"
           },
@@ -7706,8 +7911,6 @@
             "empty": "키, 신발 사이즈, 실력… 각 물품을 준비하는 데 필요한 정보를 추가하세요."
           },
           "inspector": {
-            "newTitle": "새 필드",
-            "add": "추가",
             "cancel": "취소",
             "close": "닫기",
             "general": "일반",
@@ -7726,6 +7929,21 @@
             }
           },
           "picker": {
+            "searchPlaceholder": "유형 또는 템플릿 검색: 키, 면허, 레벨…",
+            "types": "필드 유형",
+            "noResults": "“{query}”와 일치하는 항목이 없습니다.",
+            "createNamed": "텍스트 필드 “{query}” 만들기",
+            "keywords": {
+              "text": "이름, 식별자, ID, 면허, 라이선스, 여권, 참조번호, 코드, 번호판, 회사, 클럽",
+              "textarea": "메모, 댓글, 비고, 안내, 설명, 알레르기, 의료, 요청사항, 메시지",
+              "number": "키, 신장, 몸무게, 사이즈, 신발 사이즈, 나이, 연수, 수량, cm, kg, 치수",
+              "date": "출생, 생일, 생년월일, 만료, 유효기간, 기한, 날짜",
+              "select": "레벨, 수준, 카테고리, 선택, 옵션, 유형, 목록, 경험, 사이즈, 성별",
+              "checkbox": "예, 아니오, 동의, 면책, 수락, 보험, 카시트, 헬멧, 체크, 서명",
+              "phone": "전화, 휴대폰, 비상 연락처, 번호",
+              "email": "이메일, 메일, 청구, 주소, 연락처",
+              "url": "링크, 웹사이트, 사이트, 문서, 파일, URL, 경로, 프로필"
+            },
             "title": "필드 추가",
             "suggested": "추천 템플릿",
             "templates": "템플릿",
@@ -8247,7 +8465,6 @@
       "itemDetails": {
         "title": "대여 세부 정보",
         "incomplete": "입력 필요",
-        "empty": "아직 입력된 내용이 없습니다",
         "sheetDescription": "각 물품을 누가 사용하는지, 무엇을 준비해야 하는지 확인하세요.",
         "participantName": "누가 사용하나요?",
         "participantNamePlaceholder": "이름",
@@ -8704,6 +8921,12 @@
     "stripeAccountMigration": {
       "title": "내 Stripe 계정으로 전환하세요",
       "description": "나만의 완전한 Stripe 대시보드를 사용할 수 있으며, 새 결제의 환불 금액이 사용 가능한 잔액을 초과해도 더 이상 차단되지 않습니다. 가입하는 동안에도 결제는 계속되며 고객에게는 달라지는 것이 없습니다. Stripe에서 신원과 은행 계좌 확인을 요청합니다.",
+      "benefits": {
+        "dashboard": "나만의 Stripe 대시보드 전체 이용",
+        "refunds": "잔액에 제한받지 않는 환불",
+        "continuity": "중단 없음: 가입 중에도 결제가 계속됩니다"
+      },
+      "verifyNote": "Stripe에서 신원과 은행 계좌 확인을 요청합니다.",
       "start": "내 Stripe 계정으로 전환",
       "onboardingStatus": "가입 진행 중",
       "resume": "Stripe 가입 계속하기",
@@ -11073,6 +11296,10 @@
     "smsNotConfigured": "SMS가 구성되지 않았습니다.",
     "smsLimitReached": "SMS 한도에 도달했습니다. 계속해서 SMS를 보내려면 더 높은 요금제로 업그레이드하세요.",
     "customerNoPhone": "고객에게 전화번호가 없습니다.",
+    "noChannelSelected": "발송 채널을 하나 이상 선택하세요.",
+    "noAmountDue": "이 대여에는 더 이상 결제할 금액이 없습니다.",
+    "noDepositRequired": "이 예약에는 보증금이 필요하지 않습니다.",
+    "requestPaymentFailed": "결제 요청을 보내지 못했습니다.",
     "smsSendFailed": "SMS를 보내지 못했습니다.",
     "minRentalDurationViolation": "대여 기간은 최소 {duration} 이상이어야 합니다.",
     "maxRentalDurationViolation": "대여 기간은 {duration}를 초과할 수 없습니다.",

@@ -14,9 +14,14 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-  Label,
-  Radio,
 } from "@louez/ui";
+import {
+  RadioCard,
+  RadioCardContent,
+  RadioCardDescription,
+  RadioCardGroup,
+  RadioCardTitle,
+} from "@louez/ui/components/radio-card";
 import { TriangleAlertIcon } from "@louez/ui/icons";
 import { resolveProductDeliveryMode, type DeliveryAvailability } from "@louez/utils";
 
@@ -63,7 +68,7 @@ export function ProductFormSectionDelivery({
         <CardTitle>{t("title")}</CardTitle>
         <CardDescription>{t("description")}</CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col gap-4">
+      <CardContent className="flex flex-col gap-l">
         <form.Field name="deliveryMode">
           {(field) => {
             const value: ProductDeliveryMode = field.state.value;
@@ -71,42 +76,37 @@ export function ProductFormSectionDelivery({
 
             return (
               <>
-                <form.RadioGroup
+                <RadioCardGroup<ProductDeliveryMode>
                   aria-label={t("title")}
                   value={value}
                   disabled={disabled}
                   onValueChange={(next) => {
                     if (isProductDeliveryMode(next)) field.handleChange(next);
                   }}
-                  className="gap-2 sm:grid-cols-2"
+                  columns={2}
+                  className="gap-m"
                 >
                   {PRODUCT_DELIVERY_MODES.map((mode) => {
                     const needsAddress =
                       !storeDelivery.addressDelivery &&
                       (mode === "delivery_only" || mode === "optional");
                     return (
-                      <Label
-                        key={mode}
-                        className="flex items-start gap-2 rounded-lg border bg-background p-3 hover:bg-accent/50 has-data-checked:border-primary/48 has-data-checked:bg-background"
-                      >
-                        <Radio value={mode} />
-                        <div className="min-w-0 flex-1">
-                          <p className="text-sm font-semibold">
-                            {t(`options.${OPTION_KEYS[mode]}.label`)}
-                          </p>
-                          <p className="mt-1 text-xs text-muted-foreground">
+                      <RadioCard key={mode} value={mode}>
+                        <RadioCardContent className="gap-xxs">
+                          <RadioCardTitle>{t(`options.${OPTION_KEYS[mode]}.label`)}</RadioCardTitle>
+                          <RadioCardDescription className="text-body-s">
                             {t(`options.${OPTION_KEYS[mode]}.description`)}
-                          </p>
+                          </RadioCardDescription>
                           {needsAddress ? (
-                            <p className="mt-1 text-xs text-muted-foreground">
+                            <span className="text-body-s text-muted-foreground">
                               {t("needsAddress")}
-                            </p>
+                            </span>
                           ) : null}
-                        </div>
-                      </Label>
+                        </RadioCardContent>
+                      </RadioCard>
                     );
                   })}
-                </form.RadioGroup>
+                </RadioCardGroup>
 
                 {deliveryUnavailable ? (
                   <Alert variant="warning">

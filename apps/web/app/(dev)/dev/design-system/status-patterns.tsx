@@ -11,6 +11,7 @@ import {
   STATUS_CONFIG,
 } from "@/app/(dashboard)/dashboard/reservations/reservations-utils";
 import { ContractSignatureBadge } from "@/components/dashboard/contract-signature-badge";
+import { ReservationStatusTile } from "@/components/dashboard/reservation-status-tile";
 import { getStatusDotClass } from "@/components/dashboard/reservations-timeline/timeline-reservation-bar";
 
 import { DesignSystemGroup } from "./design-system-group";
@@ -64,28 +65,17 @@ export const StatusPatterns = () => {
       </DesignSystemSpecimen>
 
       <DesignSystemSpecimen
-        label="Liste en cartes (reservations-card-view.tsx) : Card edge-l-l + STATUS_CLASSES.border"
+        label="Liste en cartes (reservations-card-view.tsx) : tuile d'état en tête (ReservationStatusTile), badge à côté du numéro"
         className="grid sm:grid-cols-2 xl:grid-cols-4"
       >
         {FIXTURE_STATUSES.map((status) => (
-          <Card
-            key={status}
-            className={cn(
-              "edge-l-l",
-              STATUS_CLASSES[status].border,
-              status === "pending" && "overflow-hidden",
-            )}
-          >
-            {/* As the list does: a request also gets a thin inner edge. */}
-            {status === "pending" && (
-              <span
-                aria-hidden
-                className="bg-reservation-pending absolute inset-y-0 left-0 w-[3px]"
-              />
-            )}
-            <CardPanel className="space-y-s p-l">
-              <p className="font-data text-body-m font-heavy">#R-2412</p>
-              <Badge variant={STATUS_CONFIG[status].badgeVariant}>{t(`status.${status}`)}</Badge>
+          <Card key={status}>
+            <CardPanel className="flex items-start gap-xl p-xl">
+              <ReservationStatusTile status={status} />
+              <div className="space-y-s">
+                <p className="font-data text-body-m font-heavy">#R-2412</p>
+                <Badge variant={STATUS_CONFIG[status].badgeVariant}>{t(`status.${status}`)}</Badge>
+              </div>
             </CardPanel>
           </Card>
         ))}

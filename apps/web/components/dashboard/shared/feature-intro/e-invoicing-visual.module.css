@@ -1,23 +1,14 @@
-/* Electronic invoicing — official navy: an invoice draws itself, a scan
-   checks it, the seal pops, the status reaches "received".
+/* Electronic invoicing — on Louez's Ambre sky, the money's one (as the
+   setup dialog's header): an invoice draws itself, a light sweeps over it,
+   the seal pops, the status reaches "received".
    Steps: 1 invoice + sent · 2 scan + verified · 3 seal + received. */
 
 .art {
-  --orb-a: #4fd6e3;
+  --orb-a: #fff3d6;
   --orb-a-opacity: 0.35;
-  --orb-b: #7d8cff;
-  --orb-b-opacity: 0.4;
-  background: radial-gradient(120% 120% at 70% 10%, #3a55e6 0%, #23308a 45%, #141a45 100%);
-}
-
-.grid {
-  position: absolute;
-  inset: 0;
-  background-image:
-    linear-gradient(#ffffff0d 1px, transparent 1px),
-    linear-gradient(90deg, #ffffff0d 1px, transparent 1px);
-  background-size: 24px 24px;
-  mask-image: radial-gradient(70% 70% at 50% 45%, #000, transparent);
+  --orb-b: #8a4b12;
+  --orb-b-opacity: 0.3;
+  background: #b5772c url("/images/textures/ciels/ambre.webp") center / cover;
 }
 
 .doc {
@@ -95,7 +86,7 @@
   right: 0;
   top: -30%;
   height: 30%;
-  background: linear-gradient(180deg, transparent, #4fd6e340 70%, #4fd6e3cc);
+  background: linear-gradient(180deg, transparent, #f5b54a33 70%, #f5b54aa6);
   opacity: 0;
 }
 
@@ -149,10 +140,10 @@
   top: 240px;
   width: 260px;
   padding: 9px 12px;
-  border: 1px solid #ffffff2e;
+  border: 1px solid #ffffff59;
   border-radius: 12px;
-  background: #ffffff1a;
-  color: #fff;
+  background: #ffffffd9;
+  color: #2a1c0c;
   font-size: 12px;
   font-weight: 700;
   backdrop-filter: blur(8px);
@@ -178,11 +169,11 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #4fd6e3;
+  background: #d98a1c;
 }
 
 .labels span:last-child::before {
-  background: #3ddc84;
+  background: #16a35a;
 }
 
 [data-s1]:not([data-s2]) .labels span:nth-child(1),
@@ -205,14 +196,14 @@
   height: 3px;
   overflow: hidden;
   border-radius: 2px;
-  background: #ffffff30;
+  background: #2a1c0c1f;
 }
 
 .bar i::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: #4fd6e3;
+  background: #d98a1c;
   transform: scaleX(0);
   transform-origin: left;
   transition: transform 0.5s;
@@ -225,5 +216,5 @@
 
 [data-s3] .bar i::after {
   transform: scaleX(1);
-  background: #3ddc84;
+  background: #16a35a;
 }

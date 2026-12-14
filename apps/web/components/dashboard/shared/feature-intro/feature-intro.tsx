@@ -14,6 +14,8 @@ export type FeatureIntroStep = {
   status?: FeatureIntroStepStatus;
   /** A short state under the step ("Complet", "À compléter"). */
   statusLabel?: ReactNode;
+  /** What to do about it, under the state (a small button): "Reconnecter". */
+  action?: ReactNode;
 };
 
 export type FeatureIntroTrustItem = {
@@ -34,8 +36,8 @@ interface FeatureIntroProps {
   tags?: FeatureIntroTag[];
   title: ReactNode;
   description: ReactNode;
-  /** Three short benefits, read in two seconds. */
-  benefits: ReactNode[];
+  /** Three short benefits, read in two seconds. Left out for a shorter intro. */
+  benefits?: ReactNode[];
   /** The main action (a button), full width on a narrow card. */
   cta?: ReactNode;
   /** A line beside the action: its price, what it commits to. */
@@ -46,6 +48,11 @@ interface FeatureIntroProps {
   action?: ReactNode;
   /** How it works, two or three numbered steps; with statuses, the setup's progress. */
   steps?: FeatureIntroStep[];
+  /**
+   * "list" (the default): numbered lines. "cards": one framed card per step,
+   * a blocked one outlined in red, for a setup the merchant comes back to.
+   */
+  stepsLayout?: "list" | "cards";
   /** "Vous gardez la main": what stays in the merchant's control. */
   trust?: FeatureIntroTrustItem[];
   className?: string;
@@ -71,7 +78,7 @@ const STEP_LABEL: Record<FeatureIntroStepStatus, string> = {
  * like a good product page: a promise, three benefits, one action, the
  * result shown, how it works, and what stays in their hands. Once the setup
  * has started, a banner on top says where it stands and the steps turn into
- * its progress.
+ * its progress (or, as step cards, carry the state and its action themselves).
  *
  * It sits directly on the page, no card around it, its content aligned with
  * the page's edge. Its layout follows its own width (`@container/feature`),
@@ -90,6 +97,7 @@ export const FeatureIntro = ({
   visual,
   action,
   steps,
+  stepsLayout = "list",
   trust,
   className,
 }: FeatureIntroProps) => {
@@ -135,22 +143,24 @@ export const FeatureIntro = ({
           </h3>
           <p className="text-muted-foreground text-body-m text-pretty">{description}</p>
 
-          <ul className="mt-xs grid gap-s">
-            {benefits.map((benefit, index) => (
-              <li
-                key={index}
-                className="grid grid-cols-[20px_minmax(0,1fr)] items-start gap-m text-body-m font-heavy"
-              >
-                <span
-                  aria-hidden="true"
-                  className="bg-accent text-primary-ink mt-px grid size-5 place-items-center corner-m"
+          {benefits && benefits.length > 0 && (
+            <ul className="mt-xs grid gap-s">
+              {benefits.map((benefit, index) => (
+                <li
+                  key={index}
+                  className="grid grid-cols-[20px_minmax(0,1fr)] items-start gap-m text-body-m font-heavy"
                 >
-                  <Check className="size-3" strokeWidth={3} />
-                </span>
-                {benefit}
-              </li>
-            ))}
-          </ul>
+                  <span
+                    aria-hidden="true"
+                    className="bg-accent text-primary-ink mt-px grid size-5 place-items-center corner-m"
+                  >
+                    <Check className="size-3" strokeWidth={3} />
+                  </span>
+                  {benefit}
+                </li>
+              ))}
+            </ul>
+          )}
 
           {(cta || ctaHint) && (
             <div className="mt-s flex flex-wrap items-center gap-l *:data-[slot=button]:w-full @min-[40rem]/feature:*:data-[slot=button]:w-auto">
@@ -171,6 +181,7 @@ export const FeatureIntro = ({
         <ol
           className={cn(
             "grid grid-cols-[minmax(0,1fr)] gap-xl @min-[40rem]/feature:gap-xxl",
+            stepsLayout === "cards" && "gap-l @min-[40rem]/feature:gap-l",
             // As many columns as steps, so two steps don't leave a gap.
             steps.length === 2
               ? "@min-[40rem]/feature:grid-cols-2"
@@ -183,6 +194,9 @@ export const FeatureIntro = ({
               aria-current={step.status === "here" ? "step" : undefined}
               className={cn(
                 "grid grid-cols-[28px_minmax(0,1fr)] items-start gap-l",
+                stepsLayout === "cards" &&
+                  "grid-cols-[minmax(0,1fr)] content-start gap-m corner-xl edge-s border-border p-l",
+                stepsLayout === "cards" && step.status === "alert" && "border-destructive/60",
               )}
             >
               <span
@@ -206,6 +220,7 @@ export const FeatureIntro = ({
                     {step.statusLabel}
                   </p>
                 )}
+                {step.action && <div className="mt-m">{step.action}</div>}
               </div>
             </li>
           ))}

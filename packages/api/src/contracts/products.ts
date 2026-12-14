@@ -421,6 +421,8 @@ export const productListItemSchema = z.object({
   unitsInService: z.number().int().nullable(),
   /** The main category. */
   category: z.object({ id: z.string(), name: z.string() }).nullable(),
+  /** The product's other categories, in its own order (the main one left out). */
+  otherCategories: z.array(z.object({ id: z.string(), name: z.string() })),
 });
 export type ProductListItem = z.infer<typeof productListItemSchema>;
 

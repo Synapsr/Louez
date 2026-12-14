@@ -65,11 +65,16 @@ const actionBarVariants = cva("", {
   ],
 });
 
-/** The floating pill: full width with the status on its own line on phones, a pill from `sm`. */
+/**
+ * The floating pill: full width with the status on its own line on phones, a
+ * pill from `sm`. One inset on every side, so its small buttons sit in it
+ * concentric (their full round inside its full round); the status text takes
+ * its own room from the left edge (`ActionBarStatus`).
+ */
 const actionBarPanelVariants = cva(
   [
     "pointer-events-auto relative flex w-full flex-col gap-l corner-xl p-l shadow-overlay",
-    "sm:w-auto sm:flex-row sm:items-center sm:gap-xl sm:corner-full sm:px-xxl sm:py-l",
+    "sm:w-auto sm:flex-row sm:items-center sm:gap-l sm:corner-full sm:p-s",
   ],
   {
     defaultVariants: { tone: "default" },
@@ -162,10 +167,12 @@ function ActionBar({
 }
 
 function ActionBarStatus({ className, render, ...props }: useRender.ComponentProps<"div">) {
-  const { tone } = useContext(ActionBarContext);
+  const { placement, tone } = useContext(ActionBarContext);
   const defaultProps = {
     className: cn(
       "flex items-center gap-m text-body-m",
+      // In the pill, the text starts where a button's label would.
+      placement === "floating" && "sm:ps-l",
       tone === "inverse" && "text-primary-foreground/80",
       className,
     ),

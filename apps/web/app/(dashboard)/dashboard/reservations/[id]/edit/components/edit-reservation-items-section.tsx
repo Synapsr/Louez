@@ -2,15 +2,16 @@
 
 import { type ReactNode, useMemo } from "react";
 
-import { Package, PenLine } from "lucide-react";
+import { PenLine } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import type { PricingMode } from "@louez/types";
-import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from "@louez/ui";
+import { Button } from "@louez/ui";
 import type { StockQuantityLimit } from "@louez/utils";
 
 import { ProductAddCombobox } from "@/components/dashboard/product-add-combobox";
 
+import { ReadingSection } from "../../reservation-reading-sections";
 import type { AvailabilityWarning, Product, ReservationCalculations } from "../types";
 
 import { EditReservationItemCard } from "./edit-reservation-item-card";
@@ -99,22 +100,15 @@ export function EditReservationItemsSection({
   const unitCount = calculations.items.reduce((sum, item) => sum + item.quantity, 0);
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle render={<h2 />} className="flex items-center gap-m">
-          <Package className="h-5 w-5" />
-          {tForm("products")}
-        </CardTitle>
-        <CardDescription>{tForm("productsDescription")}</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-xxl">
+    <ReadingSection title={tForm("products")}>
+      <div className="space-y-xxl">
         {period}
 
         <div className="space-y-l">
           <p className="text-body-m font-medium tabular-nums">
             {t("itemsCount", { count: unitCount })}
           </p>
-          <ul className="min-w-0 space-y-l">
+          <ul className="min-w-0">
             {calculations.items.map((item) => (
               <EditReservationItemCard
                 key={item.id}
@@ -154,16 +148,17 @@ export function EditReservationItemsSection({
                 availableLabel={tForm("available")}
                 doneLabel={tCommon("done")}
                 selectedQuantityByProduct={selectedQuantityByProduct}
-                emphasis="link"
+                emphasis="outline"
+                presentation="dialog"
                 // Its trigger is a Button without the touch prop: the same 44px target.
                 className="min-w-0 pointer-coarse:h-11"
               />
             )}
             <Button
               type="button"
-              variant="ghost"
+              variant="outline"
               touch
-              className="text-muted-foreground hover:text-foreground min-w-0 shrink"
+              className="min-w-0 shrink"
               onClick={onOpenCustomItemDialog}
             >
               <PenLine data-slot="icon" className="size-4" />
@@ -171,7 +166,7 @@ export function EditReservationItemsSection({
             </Button>
           </div>
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </ReadingSection>
   );
 }

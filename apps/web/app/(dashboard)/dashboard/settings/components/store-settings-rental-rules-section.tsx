@@ -1,16 +1,12 @@
 "use client";
 
+import { useState } from "react";
+
 import { useControlsDisabled } from "@louez/ui";
 
 import { useTranslations } from "next-intl";
 
-import {
-  InputDuration,
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-  InputGroupText,
-} from "@louez/ui";
+import { InputDuration } from "@louez/ui";
 import { FieldError } from "@louez/ui/components/field";
 import { ListItem } from "@louez/ui/components/list";
 import { Slider } from "@louez/ui";
@@ -25,65 +21,43 @@ import { StoreSettingsStockRules } from "./store-settings-stock-rules";
 /** The field's first error, for `FieldError` (which renders nothing without one). */
 const firstError = (errors: unknown[]) => (errors.length > 0 ? getFieldError(errors[0]) : null);
 
-interface StoreSettingsRentalRulesSectionProps {
+type BufferUnit = "minutes" | "hours";
+
+/** The buffer is stored in minutes; a whole number of hours shows in hours. */
+const initialBufferUnit = (minutes: number): BufferUnit =>
+  minutes > 0 && minutes % 60 === 0 ? "hours" : "minutes";
+
+/** The longest buffer the rules accept: one week. */
+const MAX_BUFFER_MINUTES = 10080;
+
+interface StoreSettingsBookingSectionProps {
   form: any;
   stripeChargesEnabled: boolean;
   reservationMode: "payment" | "request";
   pendingBlocksAvailability: boolean;
   onStripeRequired: () => void;
-  units: StoreSettingsUnitsState;
 }
 
-export function StoreSettingsRentalRulesSection({
+/**
+ * "Booking and payment": how a customer books (payment or request), what they
+ * pay up front, and when each kind of reservation takes stock. The help that
+ * used to sit in "i" tooltips is the rows' description — a tooltip does not
+ * open on a phone.
+ */
+export function StoreSettingsBookingSection({
   form,
   stripeChargesEnabled,
   reservationMode,
   pendingBlocksAvailability,
   onStripeRequired,
-  units,
-}: StoreSettingsRentalRulesSectionProps) {
-  const controlsDisabled = useControlsDisabled();
+}: StoreSettingsBookingSectionProps) {
   const t = useTranslations("dashboard.settings");
-  const tCommon = useTranslations("common");
 
-  /**
-   * A number with its unit (hours or days), for the durations below. Every
-   * keystroke reaches the form, so saving (Cmd+S included) keeps the figure
-   * being typed.
-   */
-  const renderDurationControl = (
-    field: any,
-    unit: DurationUnit,
-    setUnit: (unit: DurationUnit) => void,
-    label: string,
-  ) => (
-    <InputDuration<DurationUnit>
-      id={field.name}
-      commitOn="change"
-      className="w-full"
-      value={units.getDisplayValue(field.state.value, unit)}
-      onValueCommitted={(value) => field.handleChange(units.fromDisplayValue(value, unit))}
-      unit={unit}
-      onUnitChange={(next) => {
-        field.handleChange(units.normalizeForUnitSwitch(field.state.value, next));
-        setUnit(next);
-      }}
-      units={[
-        { value: "hours", label: tCommon("hourUnit", { count: 2 }) },
-        { value: "days", label: tCommon("dayUnit", { count: 2 }) },
-      ]}
-      ariaLabel={label}
-      unitAriaLabel={label}
-      aria-invalid={field.state.meta.errors.length > 0}
-      disabled={controlsDisabled}
-    />
-  );
-
-  // One card, no title of its own: the page is already "Règles de réservation".
-  // The help that used to sit in "i" tooltips is the rows' description now —
-  // a tooltip does not open on a phone.
   return (
-    <SettingsSection>
+    <SettingsSection
+      title={t("reservationSettings.sections.booking.title")}
+      description={t("reservationSettings.sections.booking.description")}
+    >
       <form.Field name="reservationMode">
         {(field: any) => (
           <SettingsRow
@@ -180,7 +154,62 @@ export function StoreSettingsRentalRulesSection({
       <ListItem density="none" render={<div />} className="block min-w-0">
         <StoreSettingsStockRules pendingBlocksAvailability={pendingBlocksAvailability} />
       </ListItem>
+    </SettingsSection>
+  );
+}
 
+interface StoreSettingsTimingSectionProps {
+  form: any;
+  units: StoreSettingsUnitsState;
+}
+
+/** "Durations and timing": what can be booked, and how far ahead. */
+export function StoreSettingsTimingSection({ form, units }: StoreSettingsTimingSectionProps) {
+  const controlsDisabled = useControlsDisabled();
+  const t = useTranslations("dashboard.settings");
+  const tCommon = useTranslations("common");
+  const [bufferUnit, setBufferUnit] = useState<BufferUnit>(() =>
+    initialBufferUnit(form.state.values.turnoverBufferMinutes ?? 0),
+  );
+
+  /**
+   * A number with its unit (hours or days), for the durations below. Every
+   * keystroke reaches the form, so saving (Cmd+S included) keeps the figure
+   * being typed.
+   */
+  const renderDurationControl = (
+    field: any,
+    unit: DurationUnit,
+    setUnit: (unit: DurationUnit) => void,
+    label: string,
+  ) => (
+    <InputDuration<DurationUnit>
+      id={field.name}
+      commitOn="change"
+      className="w-full"
+      value={units.getDisplayValue(field.state.value, unit)}
+      onValueCommitted={(value) => field.handleChange(units.fromDisplayValue(value, unit))}
+      unit={unit}
+      onUnitChange={(next) => {
+        field.handleChange(units.normalizeForUnitSwitch(field.state.value, next));
+        setUnit(next);
+      }}
+      units={[
+        { value: "hours", label: tCommon("hourUnit", { count: 2 }) },
+        { value: "days", label: tCommon("dayUnit", { count: 2 }) },
+      ]}
+      ariaLabel={label}
+      unitAriaLabel={label}
+      aria-invalid={field.state.meta.errors.length > 0}
+      disabled={controlsDisabled}
+    />
+  );
+
+  return (
+    <SettingsSection
+      title={t("reservationSettings.sections.timing.title")}
+      description={t("reservationSettings.sections.timing.description")}
+    >
       <form.Field name="minRentalMinutes">
         {(field: any) => (
           <SettingsRow
@@ -224,32 +253,36 @@ export function StoreSettingsRentalRulesSection({
             description={`${t("reservationSettings.turnoverBufferDescription")} ${t("reservationSettings.turnoverBufferHelp")}`}
             htmlFor={field.name}
             control={
-              <InputGroup>
-                <InputGroupInput
-                  id={field.name}
-                  type="number"
-                  min={0}
-                  max={10080}
-                  step={1}
-                  value={field.state.value || ""}
-                  aria-invalid={field.state.meta.errors.length > 0}
-                  onChange={(event) => {
-                    const value = event.target.value;
-                    if (value === "") {
-                      field.handleChange(0);
-                      return;
-                    }
-
-                    const parsed = parseInt(value);
-                    if (!Number.isNaN(parsed)) {
-                      field.handleChange(Math.max(0, parsed));
-                    }
-                  }}
-                />
-                <InputGroupAddon align="inline-end">
-                  <InputGroupText>min</InputGroupText>
-                </InputGroupAddon>
-              </InputGroup>
+              // Minutes or hours, the same control as the durations above
+              // (the browser's own up/down arrows were out of place here).
+              <InputDuration<BufferUnit>
+                id={field.name}
+                commitOn="change"
+                className="w-full"
+                value={
+                  bufferUnit === "hours" ? Math.round(field.state.value / 60) : field.state.value
+                }
+                onValueCommitted={(value) =>
+                  field.handleChange(
+                    Math.min(MAX_BUFFER_MINUTES, bufferUnit === "hours" ? value * 60 : value),
+                  )
+                }
+                unit={bufferUnit}
+                onUnitChange={(next) => {
+                  if (next === "hours") {
+                    field.handleChange(Math.round(field.state.value / 60) * 60);
+                  }
+                  setBufferUnit(next);
+                }}
+                units={[
+                  { value: "minutes", label: tCommon("minuteUnit", { count: 2 }) },
+                  { value: "hours", label: tCommon("hourUnit", { count: 2 }) },
+                ]}
+                ariaLabel={t("reservationSettings.turnoverBuffer")}
+                unitAriaLabel={t("reservationSettings.turnoverBuffer")}
+                aria-invalid={field.state.meta.errors.length > 0}
+                disabled={controlsDisabled}
+              />
             }
           >
             <FieldError>{firstError(field.state.meta.errors)}</FieldError>
@@ -298,16 +331,6 @@ export function StoreSettingsRentalRulesSection({
           />
         )}
       </form.Field>
-
-      <form.AppField name="requireCustomerAddress">
-        {(field: any) => (
-          <field.Switch
-            variant="row"
-            label={t("reservationSettings.requireAddress")}
-            description={t("reservationSettings.requireAddressDescription")}
-          />
-        )}
-      </form.AppField>
     </SettingsSection>
   );
 }

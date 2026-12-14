@@ -15,7 +15,8 @@ import {
   DialogPopup,
   DialogTitle,
 } from "@louez/ui";
-import { CheckIcon, FingerprintIcon, ShieldCheckIcon, TriangleAlertIcon } from "@louez/ui/icons";
+import { ShieldCheckIcon, TriangleAlertIcon } from "@louez/ui/icons";
+import { DoneFillIcon, PasskeyFillIcon } from "@louez/ui/icons/fill";
 import { passkeyMutations } from "@/lib/queries/passkey.queries";
 import { PasskeyReauthenticate } from "./passkey-reauthenticate";
 import { passkeyErrorKey } from "./util.passkey-errors";
@@ -52,7 +53,7 @@ export const PasskeySetupDialog = ({ open, email, onClose }: PasskeySetupDialogP
         <DialogHeader
           sky="lagon"
           layout="hero"
-          heroKey={mutation.isSuccess ? <CheckIcon /> : <FingerprintIcon />}
+          heroKey={mutation.isSuccess ? <DoneFillIcon /> : <PasskeyFillIcon />}
         >
           <DialogTitle>
             {t(mutation.isSuccess ? "setup.successTitle" : "setup.title")}
@@ -80,16 +81,14 @@ export const PasskeySetupDialog = ({ open, email, onClose }: PasskeySetupDialogP
           )}
           {errorKey === "errors.reauthenticate" && <PasskeyReauthenticate />}
         </DialogPanel>
-        <DialogFooter variant="stacked">
+        <DialogFooter>
           {!mutation.isSuccess && (
-            <Button size="lg" variant="ghost" onClick={close} disabled={mutation.isPending}>
+            <Button data-dismiss variant="ghost" onClick={close} disabled={mutation.isPending}>
               {t("setup.later")}
             </Button>
           )}
           <Button
             ref={actionRef}
-            size="xl"
-            className="w-full"
             onClick={mutation.isSuccess ? close : () => mutation.mutate()}
             disabled={mutation.isPending || errorKey === "errors.reauthenticate"}
             isPending={mutation.isPending}

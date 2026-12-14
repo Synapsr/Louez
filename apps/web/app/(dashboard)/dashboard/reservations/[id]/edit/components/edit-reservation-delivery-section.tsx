@@ -9,9 +9,6 @@ import {
   Alert,
   AlertDescription,
   Badge,
-  Card,
-  CardContent,
-  CardTitle,
   Label,
   Select,
   SelectContent,
@@ -43,6 +40,7 @@ import {
   type DeliveryLegState,
 } from '../hooks/use-edit-reservation-delivery'
 import type { ReservationLocationOption } from '../types'
+import { ReadingSection } from '../../reservation-reading-sections'
 import { EditReservationDeliveryPolicyAlert } from './edit-reservation-delivery-policy-alert'
 
 interface DeliveryLegCardProps {
@@ -146,17 +144,19 @@ function DeliveryLegCard({
             value={leg.locationId ?? 'primary'}
             onValueChange={(value) => onLocationChange(value === 'primary' ? null : value)}
           >
+            {/* One line, the field's height: the name, then its address cut
+                short. The chevron sits as far in as the pill's curve asks. */}
             <SelectTrigger className={cn(
-              'h-auto min-h-10 w-full min-w-0 max-w-full items-start overflow-hidden',
-              'py-m',
+              'h-10 w-full min-w-0 max-w-full items-center overflow-hidden',
+              'ps-l pe-[calc(var(--space-l)+var(--space-xs))]',
               'text-left',
             )}>
-              <SelectValue className="min-w-0">
-                <span className="block max-w-full truncate text-body-m font-medium">
+              <SelectValue className="flex min-w-0 flex-1 items-baseline gap-s">
+                <span className="max-w-[60%] shrink-0 truncate text-body-m font-medium">
                   {selectedLocation?.name ?? t('storeLocationFallback')}
                 </span>
                 {selectedLocationAddress && (
-                  <span className="block max-w-full truncate text-body-s text-muted-foreground">
+                  <span className="min-w-0 truncate text-body-s text-muted-foreground">
                     {selectedLocationAddress}
                   </span>
                 )}
@@ -297,11 +297,7 @@ export function EditReservationDeliverySection({
 
   if (isCollapsed) {
     return (
-      <Card>
-        <CardContent className="p-xl sm:p-xxl">
-          <CardTitle render={<h2 />} className="mb-xl text-body-l">
-            {t('title')}
-          </CardTitle>
+      <ReadingSection title={t('title')}>
           <ReservationStoreLegsSummary
             pickupLocation={resolveStoreLegLocation({
               locations,
@@ -317,17 +313,12 @@ export function EditReservationDeliverySection({
             })}
             onEdit={() => setIsExpanded(true)}
           />
-        </CardContent>
-      </Card>
+      </ReadingSection>
     )
   }
 
   return (
-    <Card>
-      <CardContent className="p-xl sm:p-xxl">
-        <CardTitle render={<h2 />} className="mb-xl text-body-l">
-          {t('title')}
-        </CardTitle>
+    <ReadingSection title={t('title')}>
 
         <div className="space-y-xl sm:space-y-xxl">
           {policyError}
@@ -383,7 +374,6 @@ export function EditReservationDeliverySection({
             </div>
           )}
         </div>
-      </CardContent>
-    </Card>
+    </ReadingSection>
   )
 }

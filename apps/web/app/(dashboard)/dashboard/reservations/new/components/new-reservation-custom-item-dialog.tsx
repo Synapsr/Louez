@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { revalidateLogic, useStore } from "@tanstack/react-form";
-import { AlertTriangle, Check, PenLine, Plus } from "lucide-react";
+import { AlertTriangle, Check, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import type { PricingMode } from "@louez/types";
@@ -24,6 +24,7 @@ import {
   SelectValue,
   toastManager,
 } from "@louez/ui";
+import { EditFillIcon } from "@louez/ui/icons/fill";
 import { getCurrencySymbol } from "@louez/utils";
 
 import { useAppForm } from "@/hooks/form/form";
@@ -130,7 +131,7 @@ export const NewReservationCustomItemDialog = ({
       <DialogPopup className="sm:max-w-md">
         {/* The header stays a direct child of the popup: on a phone the sheet's
             grab handle turns white only when the hero sky follows it. */}
-        <DialogHeader sky="lagon" layout="hero" heroKey={<PenLine />}>
+        <DialogHeader sky="lagon" layout="hero" heroKey={<EditFillIcon />}>
           <DialogTitle>
             {origin ? t("customItem.editDialogTitle") : t("customItem.dialogTitle")}
           </DialogTitle>
@@ -280,11 +281,16 @@ export const NewReservationCustomItemDialog = ({
                 )}
               </div>
             </DialogPanel>
-            <DialogFooter variant="stacked">
-              <Button type="button" variant="ghost" size="lg" onClick={() => onOpenChange(false)}>
+            <DialogFooter>
+              <Button
+                data-dismiss
+                type="button"
+                variant="ghost"
+                onClick={() => onOpenChange(false)}
+              >
                 {tCommon("cancel")}
               </Button>
-              <form.SubscribeButton size="xl">
+              <form.SubscribeButton>
                 {origin ? <Check data-slot="icon" /> : <Plus data-slot="icon" />}
                 {origin ? tCommon("save") : t("customItem.addButton")}
               </form.SubscribeButton>

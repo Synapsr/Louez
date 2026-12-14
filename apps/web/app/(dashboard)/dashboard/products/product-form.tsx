@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 
 import { revalidateLogic, useStore } from "@tanstack/react-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BoxesIcon, Check, Copy } from "lucide-react";
+import { Check, Copy } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import type { PricingKind, PricingMode, StockKind } from "@louez/types";
@@ -164,7 +164,6 @@ export function ProductForm({
   imageBackgroundRemovalEnabled = false,
   canDelete = false,
   visibleSection,
-  productFootnote,
   stockDialog,
   isFirstProduct = false,
   storeDelivery,
@@ -876,9 +875,6 @@ export function ProductForm({
                         : undefined
                     }
                   />
-                  {isInPlace && productFootnote ? (
-                    <div className="mt-xxl">{productFootnote}</div>
-                  ) : null}
                 </div>
 
                 <div id="section-pricing" className="scroll-mt-8" hidden={hideSection("pricing")}>
@@ -924,8 +920,6 @@ export function ProductForm({
 
                 {deliverySection}
 
-                {deliverySection}
-
                 {accessoriesSection}
 
                 {/* Insurance is priced with the product: it sits with Tarification. */}
@@ -952,11 +946,14 @@ export function ProductForm({
                 onOpenChange={(open) => (open ? stockDialog.onOpenChange(true) : cancelStockDialog())}
               >
                 <DialogPopup className="sm:max-w-4xl">
-                  <DialogHeader sky="lagon" layout="hero" heroKey={<BoxesIcon />}>
+                  {/* A dense data dialog (the stock mode, every unit, the
+                      series): a plain header, no Ciel nor key (DA.md, « En-tête
+                      héros des dialogues »), so the table starts high. */}
+                  <DialogHeader>
                     <DialogTitle>{tDetail("inventory.manageStock")}</DialogTitle>
                   </DialogHeader>
-                  {/* The card as the dialog's content: no frame of its own, no
-                      title repeating the dialog's (« Stock »). */}
+                  {/* The stock section as the dialog's content: no card nor
+                      frame of its own, no title repeating the dialog's. */}
                   <DialogPanel>
                     <div id="section-stock">
                       {stockSection}
@@ -1003,9 +1000,7 @@ export function ProductForm({
           onSelectIndex={media.setSelectedCropIndex}
           onPrevious={media.goToPreviousCropItem}
           onNext={media.goToNextCropItem}
-          onCropChange={media.setCropRect}
-          onCropComplete={media.setCropAreaPixels}
-          onCropSizeChange={media.setCropSizePercent}
+          onCropChange={media.setCropValue}
           onApplyCrop={media.applyCurrentCropAndProceed}
           onSkipCrop={media.keepCurrentCropOriginalAndProceed}
           onStartAi={media.startAiOnCurrentCropImage}
@@ -1090,8 +1085,6 @@ export function ProductForm({
                   showUnitValidationErrors={hasUnitsSubmitError || submissionAttempts > 0}
                 />
               </div>
-
-              {deliverySection}
 
               {deliverySection}
 
@@ -1182,9 +1175,7 @@ export function ProductForm({
         onSelectIndex={media.setSelectedCropIndex}
         onPrevious={media.goToPreviousCropItem}
         onNext={media.goToNextCropItem}
-        onCropChange={media.setCropRect}
-        onCropComplete={media.setCropAreaPixels}
-        onCropSizeChange={media.setCropSizePercent}
+        onCropChange={media.setCropValue}
         onApplyCrop={media.applyCurrentCropAndProceed}
         onSkipCrop={media.keepCurrentCropOriginalAndProceed}
         onStartAi={media.startAiOnCurrentCropImage}

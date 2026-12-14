@@ -15,7 +15,7 @@ import {
   DialogPanel,
   DialogTitle,
 } from "@louez/ui";
-import { BotIcon } from "@louez/ui/icons";
+import { AgentFillIcon } from "@louez/ui/icons/fill";
 
 import { AgentTermsFields } from "./agent-terms-fields";
 import { shownClientName } from "./util.agent-client";
@@ -59,7 +59,7 @@ export const AgentConnectionEditDialog = ({
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-lg">
-        <DialogHeader sky="prune" layout="hero" heroKey={<BotIcon />}>
+        <DialogHeader sky="prune" layout="hero" heroKey={<AgentFillIcon />}>
           <DialogTitle>{t("list.editTitle", { client: clientName })}</DialogTitle>
           <DialogDescription>{t("list.editDescription")}</DialogDescription>
         </DialogHeader>

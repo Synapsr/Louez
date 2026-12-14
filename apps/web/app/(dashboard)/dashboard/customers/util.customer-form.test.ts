@@ -8,9 +8,12 @@ import type { CustomerFormCustomer } from "./customer-form.types";
 import {
   getCompanyNumberLabelKey,
   getCustomerFormDefaults,
+  getCustomerType,
   groupCustomerFormItems,
+  hasCustomerCompanyValues,
   isCustomerRecordItemFilled,
   listCustomerRecordItems,
+  toCustomerInput,
 } from "./util.customer-form";
 
 const licence: CustomerFieldDefinition = {
@@ -74,7 +77,6 @@ const items = resolveStoreCustomerFormLayout({
 describe("getCustomerFormDefaults", () => {
   test("a new customer starts blank, with what the search already typed", () => {
     const values = getCustomerFormDefaults(undefined, {}, { firstName: "Tom", phone: "0612" });
-    assert.equal(values.customerType, "individual");
     assert.equal(values.firstName, "Tom");
     assert.equal(values.phone, "0612");
     assert.equal(values.email, "");
@@ -93,6 +95,33 @@ describe("getCustomerFormDefaults", () => {
     assert.deepEqual(values.customFields, { [licence.id]: "B-42" });
     // A blank link is not a link.
     assert.deepEqual(values.socialLinks, {});
+  });
+});
+
+describe("the customer type", () => {
+  test("follows the company name, never asked", () => {
+    assert.equal(getCustomerType(""), "individual");
+    assert.equal(getCustomerType("   "), "individual");
+    assert.equal(getCustomerType("Glisse SARL"), "business");
+  });
+
+  test("an existing business keeps its type once saved again", () => {
+    const values = getCustomerFormDefaults(customer, {});
+    assert.equal(hasCustomerCompanyValues(values), true);
+    assert.equal(toCustomerInput(values).customerType, "business");
+  });
+
+  test("a company cleared saves a person", () => {
+    const values = {
+      ...getCustomerFormDefaults(customer, {}),
+      companyName: "",
+      companyNumber: "",
+      vatNumber: "",
+    };
+    assert.equal(hasCustomerCompanyValues(values), false);
+    const input = toCustomerInput(values);
+    assert.equal(input.customerType, "individual");
+    assert.equal(input.companyName, undefined);
   });
 });
 
@@ -126,51 +155,47 @@ describe("the record's Informations", () => {
 
 describe("groupCustomerFormItems", () => {
   const keysOf = (group: readonly { key: string }[]) => group.map((item) => item.key);
-
-  test("the counter's order first: company, names, contact; the layout order inside each", () => {
-    const layout = resolveStoreCustomerFormLayout({
-      settings: {
-        // The owner put the phone before the e-mail and the VAT number first.
-        customerFormLayout: {
-          vatNumber: { position: 0, width: "half" },
-          phone: { position: 1, width: "half" },
-          email: { position: 2, width: "half" },
-        },
+  const forBusiness = { ...licence, id: "kbis00000000000000000x", appliesTo: "business" as const };
+  const layout = resolveStoreCustomerFormLayout({
+    settings: {
+      // The owner put the phone before the e-mail and the VAT number first.
+      customerFormLayout: {
+        vatNumber: { position: 0, width: "half" },
+        phone: { position: 1, width: "half" },
+        email: { position: 2, width: "half" },
       },
-      scope: "customer",
-      definitions: [licence],
-      customerType: "business",
-    });
-    const { essentials, more } = groupCustomerFormItems(layout);
+    },
+    scope: "customer",
+    definitions: [licence, forBusiness],
+  });
+
+  test("the counter's order: names, contact, the company; the layout order inside each", () => {
+    const { essentials, company, more } = groupCustomerFormItems(layout, "business");
 
     assert.deepEqual(essentials.map(keysOf), [
-      ["vatNumber", "companyName", "companyNumber"],
       ["firstName", "lastName"],
       ["phone", "email"],
     ]);
+    assert.deepEqual(keysOf(company), ["vatNumber", "companyName", "companyNumber"]);
     // Everything else keeps the layout's order.
-    const essentialKeys = new Set(essentials.flat().map((item) => item.key));
+    const placed = new Set([...essentials.flat(), ...company].map((item) => item.key));
     assert.deepEqual(
       keysOf(more),
-      keysOf(layout).filter((key) => !essentialKeys.has(key)),
+      keysOf(layout).filter((key) => !placed.has(key)),
     );
-    assert.equal(more.length, 5);
+    assert.ok(keysOf(more).includes(forBusiness.id));
   });
 
-  test("an individual has no company group", () => {
-    const { essentials } = groupCustomerFormItems(
-      resolveStoreCustomerFormLayout({
-        settings: null,
-        scope: "customer",
-        definitions: [],
-        customerType: "individual",
-      }),
-    );
+  test("a person still gets the company's fields to add one, not those for businesses", () => {
+    const { essentials, company, more } = groupCustomerFormItems(layout, "individual");
 
     assert.deepEqual(essentials.map(keysOf), [
       ["firstName", "lastName"],
-      ["email", "phone"],
+      ["phone", "email"],
     ]);
+    assert.deepEqual(keysOf(company), ["vatNumber", "companyName", "companyNumber"]);
+    assert.ok(!keysOf(more).includes(forBusiness.id));
+    assert.ok(keysOf(more).includes(licence.id));
   });
 });
 

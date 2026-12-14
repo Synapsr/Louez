@@ -31,14 +31,14 @@ export const PreparationSheetHandover = ({
     leg.method === "store" ? t("atStore") : kind === "outbound" ? t("delivered") : t("collected");
 
   return (
-    <div className="rounded-lg border p-4 break-inside-avoid">
-      <h2 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+    <div className="corner-l edge-s p-l break-inside-avoid">
+      <h2 className="text-body-s font-medium text-muted-foreground">
         {kind === "outbound" ? t("outbound") : t("return")}
       </h2>
-      <p className="mt-1 text-base font-semibold">
+      <p className="mt-xs text-body-l font-medium">
         {formatStoreDate(date, timezone, "FULL_DATETIME", formatLocale)}
       </p>
-      <p className="mt-1 text-sm">
+      <p className="mt-xs text-body-m">
         {method}
         {place ? <span className="text-muted-foreground"> · {place}</span> : null}
       </p>

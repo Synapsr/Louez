@@ -268,12 +268,16 @@ const DialogPopup = ({
                 render={
                   <DialogPrimitive.Close
                     aria-label={uiLabels.close}
-                    className="absolute end-2 top-2"
+                    className="absolute end-2 top-2 in-[[data-slot=dialog-popup]:has([data-layout=hero])]:end-(--space-l) in-[[data-slot=dialog-popup]:has([data-layout=hero])]:top-(--space-l)"
                     render={
                       <Button
-                        // Over a sky band the cross rides a white pill, like
-                        // the tile: ink straight on the sky is not readable.
-                        className="max-sm:size-11 max-sm:bg-muted max-sm:text-muted-foreground in-[.theme-lagon]:in-[[data-slot=dialog-popup]:has([data-slot=dialog-header][data-sky])]:bg-white in-[.theme-lagon]:in-[[data-slot=dialog-popup]:has([data-slot=dialog-header][data-sky])]:text-pierre-950 in-[.theme-lagon]:in-[[data-slot=dialog-popup]:has([data-slot=dialog-header][data-sky])]:hover:bg-pierre-100"
+                        // The bare cross, as on any dialog: a ghost button, grey on hover.
+                        // On a hero's sky it rests as a light grey cross, and its hover
+                        // turns it into a white pill with the cross in ink.
+                        className={cn(
+                          "max-sm:size-11 max-sm:bg-muted max-sm:text-muted-foreground",
+                          "in-[[data-slot=dialog-popup]:has([data-layout=hero])]:text-white/72 in-[[data-slot=dialog-popup]:has([data-layout=hero])]:hover:bg-white in-[[data-slot=dialog-popup]:has([data-layout=hero])]:hover:text-pierre-950",
+                        )}
                         size="icon"
                         variant="ghost"
                       />
@@ -335,12 +339,29 @@ const DialogSkyProvider = ({
 
 /* The band ends at the middle of the header's picture (`--sky-band`). A hero
    lays its glass key over the sky, centred both ways. */
-const DialogHeaderSky = ({ sky, children }: { sky: DialogSky; children?: React.ReactNode }) => {
+const DialogHeaderSky = ({
+  sky,
+  inset = false,
+  children,
+}: {
+  sky: DialogSky;
+  /**
+   * A hero's sky as a card of its own inside the dialog: a small margin on
+   * three sides and its own corners, concentric with the popup's.
+   */
+  inset?: boolean;
+  children?: React.ReactNode;
+}) => {
   const Band = useContext(DialogSkyBandContext);
   return (
     <span
       aria-hidden="true"
-      className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-(--sky-band) overflow-hidden"
+      className={cn(
+        "pointer-events-none absolute -z-10 h-(--sky-band) overflow-hidden",
+        inset
+          ? "inset-x-(--space-s) top-(--space-s) rounded-[calc(var(--radius-2xl)-var(--space-s))] in-[.theme-lagon]:rounded-[calc(var(--radius-xl)-var(--space-s))]"
+          : "inset-x-0 top-0",
+      )}
     >
       {Band ? (
         <Band className="absolute inset-0" sky={sky} />
@@ -355,7 +376,8 @@ const DialogHeaderSky = ({ sky, children }: { sky: DialogSky; children?: React.R
 /**
  * The key of a hero header: frosted glass on the sky (a white wash, the sky
  * blurred behind it, a white hairline and the key's soft fall), the glyph in
- * white. 80px with a 16px corner: close to half the sky's height, so the key
+ * white: a Nucleo UI Fill 18 icon (`@louez/ui/icons/fill`), 36px, twice its
+ * 18px grid, so its edges land on whole pixels. 80px with a 16px corner: close to half the sky's height, so the key
  * is the picture, not a badge on it. 64px on short screens, where the sky is
  * 120px.
  */
@@ -364,7 +386,7 @@ const DialogHeroKey = ({ children }: { children: React.ReactNode }) => (
     className={cn(
       "absolute inset-0 m-auto flex size-20 items-center justify-center corner-xl",
       "bg-white/16 text-white shadow-key ring-1 ring-white/32 ring-inset backdrop-blur-md",
-      "[&_svg]:size-9 [&_svg]:stroke-[1.75]",
+      "[&_svg]:size-9",
       "[@media(max-height:700px)]:size-16 [@media(max-height:700px)]:[&_svg]:size-7",
     )}
     data-slot="dialog-hero-key"
@@ -481,7 +503,7 @@ const DialogHeader = ({
         // A hero: 176px of sky (144px on a phone, 120px on a short screen),
         // then the side padding again above the title.
         hero &&
-          "relative isolate shrink-0 overflow-hidden rounded-t-[calc(var(--radius-2xl)-1px)] [--sky-band:11rem] pt-[calc(var(--sky-band)+var(--space-xxl))] in-[.theme-lagon]:corner-t-xl max-sm:[--sky-band:9rem] [@media(max-height:700px)]:[--sky-band:7.5rem] [&>[data-slot=dialog-description]]:text-pretty",
+          "relative isolate shrink-0 overflow-hidden rounded-t-[calc(var(--radius-2xl)-1px)] [--sky-band:11rem] pt-[calc(var(--sky-band)+var(--space-s)+var(--space-xxl))] in-[.theme-lagon]:corner-t-xl max-sm:[--sky-band:9rem] [@media(max-height:700px)]:[--sky-band:7.5rem] [&>[data-slot=dialog-description]]:text-pretty",
         className,
       )}
       data-layout={hero ? "hero" : undefined}
@@ -490,7 +512,7 @@ const DialogHeader = ({
       {...props}
     >
       {sky && (
-        <DialogHeaderSky sky={sky}>
+        <DialogHeaderSky sky={sky} inset={hero}>
           {hero && heroKey ? <DialogHeroKey>{heroKey}</DialogHeroKey> : null}
         </DialogHeaderSky>
       )}
@@ -499,14 +521,32 @@ const DialogHeader = ({
   );
 };
 
+/* A confirmation's destructive action is a filled red button, not red ink on
+   nothing: the back office's `destructive` look is for a danger among other
+   tools (a row's « Supprimer »), not for the answer to a question. Scoped to
+   the footer's own buttons; the night fill is the red darkened so its white
+   label keeps its contrast. */
+const FOOTER_DESTRUCTIVE_FILL = cn(
+  "*:data-[variant=destructive]:bg-destructive *:data-[variant=destructive]:text-destructive-foreground",
+  "*:data-[variant=destructive]:hover:bg-destructive/90 *:data-[variant=destructive]:active:bg-destructive",
+  "dark:*:data-[variant=destructive]:bg-[color-mix(in_oklab,var(--destructive)_72%,black)]",
+  "dark:*:data-[variant=destructive]:hover:bg-[color-mix(in_oklab,var(--destructive)_64%,black)]",
+  "dark:*:data-[variant=destructive]:active:bg-[color-mix(in_oklab,var(--destructive)_72%,black)]",
+);
+
 const DialogFooter = ({
   className,
   variant = "default",
+  fillDestructive = false,
   ...props
 }: React.ComponentProps<"div"> & {
-  /** `stacked`: the actions one above the other at full width, main action
-   * on top (keep it last in the markup) — the foot of a `DialogIcon` dialog. */
+  /** `stacked`: a confirmation's foot. On a phone the actions stack at full
+   * width, main action on top (keep it last in the markup); from `sm` up they
+   * sit in one row like any footer, the way out at the start. Its buttons
+   * share one height and a destructive action is filled. */
   variant?: "default" | "bare" | "stacked";
+  /** Fill a destructive action (set by `AlertDialogFooter`, and by `stacked`). */
+  fillDestructive?: boolean;
 }) => {
   const mode = useDialogMode();
   // The desktop toolbar band. As a sheet the actions sit on the surface, as
@@ -530,8 +570,12 @@ const DialogFooter = ({
         "max-sm:**:data-[slot=button]:text-body-m max-sm:**:data-[slot=button]:font-heavy",
         variant === "default" && (band ? "edge-t-s bg-muted/72 py-l" : "pt-l"),
         // Side by side, the way out goes to the start (`modal-footer.ts`).
-        variant !== "stacked" && MODAL_FOOTER_DISMISS_START,
-        variant === "stacked" && "sm:flex-col-reverse sm:justify-start sm:*:w-full",
+        MODAL_FOOTER_DISMISS_START,
+        // A confirmation's row: one height for every button, whatever size
+        // each caller gave it (a ghost `lg` beside an `xl` action).
+        variant === "stacked" &&
+          "sm:*:data-[slot=button]:h-10 sm:*:data-[slot=button]:px-xl sm:*:data-[slot=button]:text-body-m sm:*:data-[slot=button]:font-medium",
+        (fillDestructive || variant === "stacked") && FOOTER_DESTRUCTIVE_FILL,
         (variant === "bare" || variant === "stacked") &&
           (mode === "drawer"
             ? "in-[[data-slot=dialog-popup]:has([data-slot=dialog-panel])]:pt-l pt-l pb-[calc(env(safe-area-inset-bottom,0px)+--spacing(4))]"

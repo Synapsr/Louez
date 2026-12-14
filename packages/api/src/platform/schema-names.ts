@@ -989,6 +989,7 @@ export const SCHEMA_NAMES = {
     "daily_stats_store_date_idx",
     "daily_stats_store_idx",
     "daily_stats_unique_store_date",
+    "documents_reservation_idx",
     "google_ads_conversions_due_idx",
     "google_places_cache_expires_at_idx",
     "google_places_cache_place_id_idx",

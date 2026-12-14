@@ -4,7 +4,7 @@ import { TriangleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { CUSTOMER_FIELD_COLLECT_MODES, CUSTOMER_FIELD_TARGET_MODES } from "@louez/types";
-import { Label } from "@louez/ui";
+import { Alert, AlertDescription, Label } from "@louez/ui";
 import { SegmentedControl, SegmentedControlItem } from "@louez/ui/components/segmented-control";
 
 import { PanelSwitchRow } from "@/components/online-store/panel/panel-switch-row";
@@ -93,13 +93,11 @@ export const CustomerFieldOnlineControls = ({
         />
       )}
       {value.targetMode === "products" && value.targets.length === 0 ? (
-        <p
-          id={targetsHelpId}
-          className="text-warning-ink flex items-start gap-s text-body-s font-medium"
-        >
-          <TriangleAlert aria-hidden className="mt-px size-3.5 shrink-0" />
-          {t("targetsNone")}
-        </p>
+        // An alert, not a hint: as it stands the field reaches no booking.
+        <Alert id={targetsHelpId} variant="warning" role="status">
+          <TriangleAlert aria-hidden />
+          <AlertDescription>{t("targetsNone")}</AlertDescription>
+        </Alert>
       ) : (
         <p id={targetsHelpId} className="text-muted-foreground text-body-s">
           {t(`targetHelp.${scopeKey}.${value.targetMode}`)}

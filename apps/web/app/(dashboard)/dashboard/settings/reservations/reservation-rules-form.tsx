@@ -15,7 +15,13 @@ import {
   DEFAULT_CONTRACT_SIGNATURE_MODE,
   type StoreSettings,
 } from "@louez/types";
-import { toastManager } from "@louez/ui";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  InputGroupText,
+  toastManager,
+} from "@louez/ui";
 import {
   DEFAULT_CANCELLATION_POLICY,
   cancellationPolicySchema,
@@ -27,10 +33,14 @@ import { SettingsRow, SettingsSection } from "@/components/dashboard/settings-se
 import { FormRadioCardGroup } from "@/components/form/form-radio-card-group";
 import { RootError } from "@/components/form/root-error";
 import { useAppForm } from "@/hooks/form/form";
+import { useUnsavedChanges } from "@/hooks/form/use-unsaved-changes";
 import { apiErrorKey } from "@/lib/orpc/errors";
 import { orpc } from "@/lib/orpc/react";
 import { getMaxRentalMinutes, getMinRentalMinutes } from "@louez/utils";
-import { StoreSettingsRentalRulesSection } from "../components/store-settings-rental-rules-section";
+import {
+  StoreSettingsBookingSection,
+  StoreSettingsTimingSection,
+} from "../components/store-settings-rental-rules-section";
 import { StripeRequiredDialog } from "../components/stripe-required-dialog";
 import { useStoreSettingsUnits } from "../hooks/use-store-settings-units";
 import { CancellationPolicyCard } from "./cancellation-policy-card";
@@ -72,6 +82,7 @@ export const ReservationRulesForm = ({
   const router = useRouter();
   const t = useTranslations("dashboard.settings");
   const tErrors = useTranslations("errors");
+  const tCommon = useTranslations("common");
   const updateRules = useMutation(orpc.dashboard.settings.updateReservationRules.mutationOptions());
   const [isStripeRequiredDialogOpen, setIsStripeRequiredDialogOpen] = useState(false);
   const [rootError, setRootError] = useState<string | null>(null);
@@ -125,7 +136,7 @@ export const ReservationRulesForm = ({
     },
   });
 
-  const isDirty = useStore(form.store, (state) => state.isDirty);
+  const { isDirty, changeCount } = useUnsavedChanges(form);
   const reservationMode = useStore(form.store, (state) => state.values.reservationMode);
   const automaticExtensions = useStore(form.store, (state) => state.values.automaticExtensions);
   const pendingBlocksAvailability = useStore(
@@ -139,25 +150,70 @@ export const ReservationRulesForm = ({
         <form.Form className="space-y-xl sm:space-y-xxl">
           <RootError error={rootError} />
 
-          <StoreSettingsRentalRulesSection
+          {/* Four sections, in the order a rental happens: booking, its
+              timing, the pickup, then during and after. */}
+          <StoreSettingsBookingSection
             form={form}
             stripeChargesEnabled={stripeChargesEnabled}
             reservationMode={reservationMode}
             pendingBlocksAvailability={pendingBlocksAvailability}
             onStripeRequired={() => setIsStripeRequiredDialogOpen(true)}
-            units={units}
           />
 
-          <form.Field name="cancellationPolicy">
-            {(field) => (
-              <CancellationPolicyCard
-                value={field.state.value}
-                onChange={(next) => field.handleChange(next)}
-              />
-            )}
-          </form.Field>
+          <StoreSettingsTimingSection form={form} units={units} />
 
-          <SettingsSection>
+          <SettingsSection
+            title={t("reservationSettings.sections.pickup.title")}
+            description={t("reservationSettings.sections.pickup.description")}
+          >
+            <form.AppField name="requireCustomerAddress">
+              {(field) => (
+                <field.Switch
+                  variant="row"
+                  label={t("reservationSettings.requireAddress")}
+                  description={t("reservationSettings.requireAddressDescription")}
+                />
+              )}
+            </form.AppField>
+            <form.Field name="contractSignatureMode">
+              {(field) => (
+                <SettingsRow
+                  layout="stack"
+                  label={t("contractSignature.title")}
+                  labelId="contract-signature-title"
+                  description={t("contractSignature.description")}
+                  control={
+                    <FormRadioCardGroup
+                      value={field.state.value}
+                      onChange={field.handleChange}
+                      labelledBy="contract-signature-title"
+                      options={CONTRACT_SIGNATURE_MODES.map((mode) => ({
+                        value: mode,
+                        label: t(`contractSignature.${mode}`),
+                        description: t(`contractSignature.${mode}Description`),
+                      }))}
+                      columns={1}
+                      errors={field.state.meta.errors}
+                    />
+                  }
+                />
+              )}
+            </form.Field>
+            <form.AppField name="reservationPreparationEnabled">
+              {(field) => (
+                <field.Switch
+                  variant="row"
+                  label={t("reservationPreparation.title")}
+                  description={`${t("reservationPreparation.description")} ${t("reservationPreparation.enabledDescription")}`}
+                />
+              )}
+            </form.AppField>
+          </SettingsSection>
+
+          <SettingsSection
+            title={t("reservationSettings.sections.after.title")}
+            description={t("reservationSettings.sections.after.description")}
+          >
             <form.AppField name="automaticExtensions">
               {(field) => (
                 <field.Switch
@@ -176,75 +232,53 @@ export const ReservationRulesForm = ({
                     label={t("extensions.maxDays")}
                     htmlFor={field.name}
                     control={
-                      <field.Input
-                        type="number"
-                        min={1}
-                        max={365}
-                        value={field.state.value ?? ""}
-                        onChange={(event) =>
-                          field.handleChange(
-                            event.target.value === "" ? null : Number(event.target.value),
-                          )
-                        }
-                      />
+                      // Figures only, the unit on the right like the other
+                      // durations; empty is no limit.
+                      <InputGroup>
+                        <InputGroupInput
+                          id={field.name}
+                          inputMode="numeric"
+                          autoComplete="off"
+                          className="tabular-nums"
+                          value={field.state.value ?? ""}
+                          aria-invalid={field.state.meta.errors.length > 0}
+                          onChange={(event) => {
+                            const digits = event.target.value.replace(/\D/g, "").slice(0, 3);
+                            field.handleChange(
+                              digits === "" ? null : Math.min(365, Math.max(1, Number(digits))),
+                            );
+                          }}
+                        />
+                        <InputGroupAddon align="inline-end">
+                          <InputGroupText>{tCommon("dayUnit", { count: 2 })}</InputGroupText>
+                        </InputGroupAddon>
+                      </InputGroup>
                     }
                   />
                 )}
               </form.AppField>
             )}
-          </SettingsSection>
-
-          <form.Field name="depositReturnDeadlineDays">
-            {(field) => (
-              <DepositReturnDeadlineCard
-                value={field.state.value}
-                onChange={(next) => field.handleChange(next)}
-              />
-            )}
-          </form.Field>
-
-          <SettingsSection
-            title={t("contractSignature.title")}
-            titleId="contract-signature-title"
-            description={t("contractSignature.description")}
-          >
-            <form.Field name="contractSignatureMode">
+            <form.Field name="cancellationPolicy">
               {(field) => (
-                <div>
-                  <FormRadioCardGroup
-                    value={field.state.value}
-                    onChange={field.handleChange}
-                    labelledBy="contract-signature-title"
-                    options={CONTRACT_SIGNATURE_MODES.map((mode) => ({
-                      value: mode,
-                      label: t(`contractSignature.${mode}`),
-                      description: t(`contractSignature.${mode}Description`),
-                    }))}
-                    columns={1}
-                    errors={field.state.meta.errors}
-                  />
-                </div>
+                <CancellationPolicyCard
+                  value={field.state.value}
+                  onChange={(next) => field.handleChange(next)}
+                />
+              )}
+            </form.Field>
+            <form.Field name="depositReturnDeadlineDays">
+              {(field) => (
+                <DepositReturnDeadlineCard
+                  value={field.state.value}
+                  onChange={(next) => field.handleChange(next)}
+                />
               )}
             </form.Field>
           </SettingsSection>
 
-          <SettingsSection
-            title={t("reservationPreparation.title")}
-            description={t("reservationPreparation.description")}
-          >
-            <form.AppField name="reservationPreparationEnabled">
-              {(field) => (
-                <field.Switch
-                  variant="row"
-                  label={t("reservationPreparation.enabled")}
-                  description={t("reservationPreparation.enabledDescription")}
-                />
-              )}
-            </form.AppField>
-          </SettingsSection>
-
           <FloatingSaveBar
             isDirty={isDirty}
+            changeCount={changeCount}
             isLoading={updateRules.isPending}
             onReset={() => form.reset()}
           />

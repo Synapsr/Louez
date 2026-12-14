@@ -2,7 +2,6 @@
 
 import { useEffect, useTransition } from "react";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { useStore } from "@tanstack/react-form";
@@ -21,6 +20,7 @@ import {
 import { ActionBar, ActionBarActions } from "@louez/ui/components/action-bar";
 import type { CustomerFormLayoutItem } from "@louez/validations";
 
+import { CustomerCustomFieldsHint } from "./customer-custom-fields-hint";
 import { RootError } from "@/components/form/root-error";
 import { useLeaveGuard } from "@/hooks/use-leave-guard";
 import { trackOpenReplayEvent } from "@/lib/openreplay/client";
@@ -70,7 +70,7 @@ export const CustomerForm = ({
       startRedirect(() => router.push(`/dashboard/customers/${customerId}`));
     },
   });
-  const { essentials, more } = useCustomerFormGroups(form, items);
+  const { essentials, company, more } = useCustomerFormGroups(form, items);
   // Saved, the typed values are on their way to the record: nothing to ask.
   const isDirty = useStore(form.store, (state) => !state.isDefaultValue);
   const { guard, dialog: leaveDialog } = useLeaveGuard(isDirty && !isRedirecting);
@@ -98,6 +98,7 @@ export const CustomerForm = ({
             <CustomerFormEssentials
               form={form}
               groups={essentials}
+              company={company}
               fieldIssues={fieldIssues}
               emailOwner={emailOwner}
             />
@@ -107,14 +108,7 @@ export const CustomerForm = ({
                 <CustomerFormFields form={form} items={more} fieldIssues={fieldIssues} />
               </>
             )}
-            {canCustomize && (
-              <Link
-                href="/dashboard/settings/customer-fields"
-                className="text-muted-foreground hover:text-foreground justify-self-start text-body-m underline underline-offset-2"
-              >
-                {t("form.customizeFields")}
-              </Link>
-            )}
+            {canCustomize && <CustomerCustomFieldsHint />}
           </CardContent>
         </Card>
 
@@ -135,7 +129,7 @@ export const CustomerForm = ({
             From `md` up it drops back into the flow as the form's last row. */}
         <ActionBar
           placement="sticky"
-          className="z-10 -mx-xl mb-[calc(-1*(var(--dashboard-tabbar-h,0px)+--spacing(2)))] bg-background/95 pb-[calc(var(--dashboard-tabbar-h,0px)+--spacing(3))] backdrop-blur sm:-mx-xxl md:static md:mx-zero md:mb-zero md:edge-none md:bg-transparent md:p-zero md:backdrop-blur-none"
+          className="z-10 -mx-(--dashboard-gutter) mb-[calc(-1*(var(--dashboard-tabbar-h,0px)+--spacing(2)))] bg-background/95 pb-[calc(var(--dashboard-tabbar-h,0px)+--spacing(3))] backdrop-blur md:static md:mx-zero md:mb-zero md:edge-none md:bg-transparent md:p-zero md:backdrop-blur-none"
         >
           <ActionBarActions className="gap-l">
             <Button

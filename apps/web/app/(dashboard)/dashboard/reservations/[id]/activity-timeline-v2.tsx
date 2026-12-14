@@ -1,49 +1,44 @@
 'use client'
 
-import { GlobeSolidIcon, TriangleAlertIcon, UserPlusSolidIcon } from '@louez/ui/icons'
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import {
+  AlertCircle,
   Archive,
   ArchiveRestore,
-  Clock,
-  CheckCircle,
-  XCircle,
-  ArrowUpRight,
   ArrowDownRight,
-  FileText,
-  CreditCard,
-  User,
+  ArrowUpRight,
   Ban,
-  Plus,
-  Globe,
-  UserPlus,
-  ShieldCheck,
-  ShieldX,
   Banknote,
-  Wifi,
-  Hourglass,
-  AlertCircle,
-  Link,
-  Pencil,
+  CheckCircle,
   ChevronDown,
+  ChevronRight,
   ClipboardCheck,
   ClipboardX,
-  PenLine,
+  Clock,
+  CreditCard,
   FileCheck2,
-  Phone,
-  Send,
-  PackageMinus,
-  Undo2,
+  FileText,
+  Globe,
+  Hourglass,
+  Link,
+  type LucideIcon,
   PackageCheck,
+  PackageMinus,
   PackageX,
+  Pencil,
+  PenLine,
+  Phone,
+  Plus,
+  Send,
+  ShieldCheck,
+  ShieldX,
+  Undo2,
+  UserPlus,
+  XCircle,
 } from 'lucide-react'
 
-import { Alert, AlertDescription, AlertTitle, Card, CardContent, CardHeader, CardTitle } from '@louez/ui'
-import { Badge } from '@louez/ui'
-import { IconTile } from '@louez/ui/components/icon-tile'
 import { Button } from '@louez/ui'
-import { Avatar, AvatarFallback, AvatarImage } from '@louez/ui'
 import { cn, formatCurrency } from '@louez/utils'
 import { PREPARATION_CLEARED_REASONS } from '@louez/api/contracts/reservations'
 
@@ -57,9 +52,12 @@ import {
 import { readPaymentRow } from '@/lib/reservations/util.payment-status'
 import { formatPaymentFailureDescription } from './utils/payment-failure-description'
 import {
+  type ActivityIconTone,
+  getActivityIconTone,
   getPaymentActivityDisplay,
   isHiddenActivity,
   type PaymentActivityTone,
+  withoutRepeatedPayments,
 } from './util.activity-timeline'
 import {
   type RefundActivityContext,
@@ -150,7 +148,12 @@ interface ActivityTimelineV2Props {
   reservationCreatedAt: Date
   reservationSource: string | null
   currency?: string
+  /** The latest events only, the rest behind « Show all » (the landing demos). */
   initialVisibleCount?: number
+  /** A day's heading ("today", "Fri 11 Dec"): the counter's own words when given. */
+  formatDay?: (date: Date) => string
+  /** An amount opens the payments (the reservation page's panel). */
+  onOpenPayments?: () => void
 }
 
 const PAYMENT_AMOUNT_ACTIVITY_TYPES = new Set<ActivityType>([
@@ -166,41 +169,8 @@ const PAYMENT_AMOUNT_ACTIVITY_TYPES = new Set<ActivityType>([
   'deposit_failed',
 ])
 
-// Green is money collected; money given back or deleted stays neutral.
-const PAYMENT_TONE_VARIANT = {
-  in: 'success',
-  out: 'expired',
-  neutral: 'expired',
-  pending: 'submitted',
-  failed: 'failed',
-  request: 'progress',
-} as const satisfies Record<PaymentActivityTone, string>
-
-/** Damages declared: red, as their button. */
-const DAMAGE_ICON = {
-  bgColor: 'bg-destructive/10',
-  iconColor: 'text-destructive',
-}
-
-const NEUTRAL_ICON = {
-  bgColor: 'bg-muted',
-  iconColor: 'text-muted-foreground',
-}
-
-/**
- * A refund line's amount badge, by the reader's state: made, issued at Stripe,
- * in progress, failed. In the history's own tones: money given back is
- * neutral, what Stripe has not settled yet is pending.
- */
-const REFUND_BADGE = {
-  done: { variant: PAYMENT_TONE_VARIANT.out, sign: '-' },
-  issued: { variant: PAYMENT_TONE_VARIANT.pending, sign: '-' },
-  processing: { variant: PAYMENT_TONE_VARIANT.pending, sign: '-' },
-  failed: { variant: PAYMENT_TONE_VARIANT.failed, sign: '' },
-} as const
-
-/** Each activity's icon. Its circle's colors are in ACTIVITY_ICON_STYLE. */
-const ACTIVITY_ICON: Record<ActivityType, typeof Clock> = {
+/** Each event's icon, in front of its title. */
+const ACTIVITY_ICON: Record<ActivityType, LucideIcon> = {
   created: Plus,
   confirmed: CheckCircle,
   rejected: XCircle,
@@ -210,7 +180,7 @@ const ACTIVITY_ICON: Record<ActivityType, typeof Clock> = {
   note_updated: FileText,
   payment_added: CreditCard,
   payment_updated: CreditCard,
-  payment_received: Wifi,
+  payment_received: CreditCard,
   payment_initiated: Hourglass,
   payment_failed: AlertCircle,
   payment_expired: Clock,
@@ -220,7 +190,6 @@ const ACTIVITY_ICON: Record<ActivityType, typeof Clock> = {
   deposit_failed: ShieldX,
   access_link_sent: Link,
   modified: Pencil,
-  // Inspection events
   inspection_departure_started: ClipboardCheck,
   inspection_departure_completed: ClipboardCheck,
   inspection_return_started: ClipboardCheck,
@@ -238,160 +207,100 @@ const ACTIVITY_ICON: Record<ActivityType, typeof Clock> = {
   preparation_cleared: PackageX,
 }
 
-/** Each activity's icon circle: background and icon colors. */
-const ACTIVITY_ICON_STYLE: Record<ActivityType, { bgColor: string; iconColor: string }> = {
-  created: {
-    // Creation is an ordinary event: stone, not Outremer.
-    bgColor: 'bg-muted',
-    iconColor: 'text-foreground',
-  },
-  confirmed: {
-    bgColor: 'bg-success/12',
-    iconColor: 'text-success',
-  },
-  rejected: {
-    bgColor: 'bg-destructive/10',
-    iconColor: 'text-destructive',
-  },
-  cancelled: {
-    bgColor: 'bg-destructive/10',
-    iconColor: 'text-destructive',
-  },
-  picked_up: {
-    bgColor: 'bg-success/12',
-    iconColor: 'text-success',
-  },
-  returned: {
-    bgColor: 'bg-muted',
-    iconColor: 'text-muted-foreground',
-  },
-  note_updated: {
-    bgColor: 'bg-muted',
-    iconColor: 'text-muted-foreground',
-  },
-  payment_added: {
-    bgColor: 'bg-success/12',
-    iconColor: 'text-success',
-  },
-  payment_updated: {
-    bgColor: 'bg-warning/10',
-    iconColor: 'text-warning-ink',
-  },
-  payment_received: {
-    bgColor: 'bg-success/12',
-    iconColor: 'text-success',
-  },
-  payment_initiated: {
-    bgColor: 'bg-muted',
-    iconColor: 'text-muted-foreground',
-  },
-  payment_failed: {
-    bgColor: 'bg-destructive/10',
-    iconColor: 'text-destructive',
-  },
-  payment_expired: {
-    bgColor: 'bg-muted',
-    iconColor: 'text-muted-foreground',
-  },
-  deposit_authorized: {
-    bgColor: 'bg-warning/10',
-    iconColor: 'text-warning-ink',
-  },
-  deposit_captured: {
-    bgColor: 'bg-destructive/10',
-    iconColor: 'text-destructive',
-  },
-  deposit_released: {
-    bgColor: 'bg-success/12',
-    iconColor: 'text-success',
-  },
-  deposit_failed: {
-    bgColor: 'bg-destructive/10',
-    iconColor: 'text-destructive',
-  },
-  access_link_sent: {
-    bgColor: 'bg-muted',
-    iconColor: 'text-muted-foreground',
-  },
-  modified: {
-    bgColor: 'bg-warning/10',
-    iconColor: 'text-warning-ink',
-  },
-  // Inspection events
-  inspection_departure_started: {
-    bgColor: 'bg-muted',
-    iconColor: 'text-muted-foreground',
-  },
-  inspection_departure_completed: {
-    bgColor: 'bg-success/12',
-    iconColor: 'text-success',
-  },
-  inspection_return_started: {
-    bgColor: 'bg-muted',
-    iconColor: 'text-muted-foreground',
-  },
-  inspection_return_completed: {
-    bgColor: 'bg-success/12',
-    iconColor: 'text-success',
-  },
-  inspection_damage_detected: {
-    bgColor: 'bg-destructive/10',
-    iconColor: 'text-destructive',
-  },
-  inspection_signed: {
-    bgColor: 'bg-success/12',
-    iconColor: 'text-success',
-  },
-  quote_accepted: {
-    bgColor: 'bg-success/12',
-    iconColor: 'text-success',
-  },
-  quote_declined: {
-    bgColor: 'bg-destructive/10',
-    iconColor: 'text-destructive',
-  },
-  contract_signed: {
-    bgColor: 'bg-success/12',
-    iconColor: 'text-success',
-  },
-  archived: {
-    bgColor: 'bg-muted',
-    iconColor: 'text-muted-foreground',
-  },
-  restored: {
-    bgColor: 'bg-info/10',
-    iconColor: 'text-info-ink',
-  },
-  partial_return: {
-    bgColor: 'bg-info/10',
-    iconColor: 'text-info-ink',
-  },
-  partial_return_cancelled: {
-    bgColor: 'bg-warning/10',
-    iconColor: 'text-warning-ink',
-  },
-  prepared: {
-    bgColor: 'bg-success/12',
-    iconColor: 'text-success',
-  },
-  preparation_cleared: {
-    bgColor: 'bg-warning/10',
-    iconColor: 'text-warning-ink',
-  },
+/** The icon's ink carries what the event means; the title stays in the text's own ink. */
+const ICON_TONE = {
+  success: 'text-success',
+  destructive: 'text-destructive',
+  warning: 'text-warning-ink',
+  info: 'text-info-ink',
+  muted: 'text-muted-foreground',
+} as const satisfies Record<ActivityIconTone, string>
+
+/** Arrows fill less of their box than the other icons: drawn a little larger to match. */
+const OPTICALLY_SMALL = new Set<LucideIcon>([ArrowUpRight, ArrowDownRight])
+
+/**
+ * The line under a title: each item after the first opens with a dot, in the gap
+ * before it. An item that wraps to the start of a line has its dot clipped away;
+ * 2px of room keep the amount's focus ring.
+ */
+const META_LINE =
+  'flex min-w-0 flex-wrap items-baseline gap-x-l overflow-x-clip -mx-[2px] px-[2px] text-body-m'
+const META_ITEM =
+  "relative text-body-s text-muted-foreground before:absolute before:start-[calc(var(--space-l)*-1)] before:w-[var(--space-l)] before:text-center before:text-muted-foreground before:content-['·']"
+
+/** A creation's icon, by where the reservation came from. */
+const sourceIcon = (source: string | undefined): LucideIcon =>
+  source === 'manual' ? UserPlus : source === 'phone' ? Phone : Globe
+
+/**
+ * The icon on the title's first line (one body-m line high), the title's text
+ * and everything under it in the next column: details line up with the title.
+ */
+function EventLine({
+  icon: Icon,
+  tone,
+  children,
+}: {
+  icon: LucideIcon
+  tone: string
+  children: ReactNode
+}) {
+  return (
+    <div className="flex min-w-0 gap-x-s">
+      <span aria-hidden className="flex h-[1lh] shrink-0 items-center text-body-m">
+        <Icon className={cn('size-3.5', OPTICALLY_SMALL.has(Icon) && 'scale-125', tone)} />
+      </span>
+      <div className="min-w-0 flex-1">{children}</div>
+    </div>
+  )
 }
 
-function getUserInitials(name: string | null, email: string): string {
-  if (name) {
-    return name
-      .split(' ')
-      .map((n) => n[0])
-      .join('')
-      .toUpperCase()
-      .slice(0, 2)
-  }
-  return email[0].toUpperCase()
+/** Louez's own messages, folded under the day they happened ("+2 automatic"). */
+const AUTOMATIC_TYPES = new Set<ActivityType>([
+  'access_link_sent',
+  'payment_initiated',
+  'payment_expired',
+])
+
+/** The amount's ink: money in is green, money given back or not settled stays muted. */
+const AMOUNT_TONE = {
+  in: 'text-success',
+  out: 'text-muted-foreground',
+  neutral: 'text-muted-foreground',
+  pending: 'text-muted-foreground',
+  failed: 'text-muted-foreground line-through',
+  request: 'text-muted-foreground',
+} as const satisfies Record<PaymentActivityTone, string>
+
+const REFUND_TONE = {
+  done: { tone: AMOUNT_TONE.out, sign: '-' },
+  issued: { tone: AMOUNT_TONE.pending, sign: '-' },
+  processing: { tone: AMOUNT_TONE.pending, sign: '-' },
+  failed: { tone: AMOUNT_TONE.failed, sign: '' },
+} as const
+
+/** "Malo Tanguy" → "Malo T.", as the counter names people. */
+const shortPersonName = (name: string | null | undefined, email?: string) => {
+  const parts = name?.trim().split(/\s+/).filter(Boolean) ?? []
+  if (parts.length === 0) return email ?? null
+  if (parts.length === 1) return parts[0]
+  return `${parts[0]} ${parts[parts.length - 1][0]}.`
 }
 
+const dayKey = (date: Date, timeZone: string | undefined) =>
+  new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(date)
+
+/**
+ * The reservation's history, as the counter page reads it: complete, newest
+ * first, grouped by day in the store's time zone, one line per event (its
+ * time, what happened, the money, who), the automatic messages folded per day.
+ */
 export function ActivityTimelineV2({
   activities,
   payments = [],
@@ -399,7 +308,9 @@ export function ActivityTimelineV2({
   reservationCreatedAt,
   reservationSource,
   currency = 'EUR',
-  initialVisibleCount = 3,
+  initialVisibleCount = Number.POSITIVE_INFINITY,
+  formatDay,
+  onOpenPayments,
 }: ActivityTimelineV2Props) {
   const t = useTranslations('dashboard.reservations')
   const tCommon = useTranslations('common')
@@ -407,6 +318,7 @@ export function ActivityTimelineV2({
   const { intl: formatLocale } = useFormatLocale()
   const timezone = useStoreTimezone()
   const [isExpanded, setIsExpanded] = useState(false)
+  const [openDays, setOpenDays] = useState<Record<string, boolean>>({})
   const [expandedTechnicalDetails, setExpandedTechnicalDetails] = useState<Record<string, boolean>>({})
 
   // Sort activities by date (most recent first), without the ones the history leaves out
@@ -414,28 +326,18 @@ export function ActivityTimelineV2({
     .filter((activity) => !isHiddenActivity(activity.activityType, activity.metadata))
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
 
-  // Build synthetic "payment_received" events from completed Stripe payments when
-  // historical activity is missing (legacy data or webhook race edge-cases).
-  const existingStripeSuccessByIntent = new Set<string>()
-  const existingStripeSuccessBySession = new Set<string>()
-
-  for (const activity of activities) {
-    if (activity.activityType !== 'payment_received') continue
-    if (activity.metadata?.method !== 'stripe') continue
-
-    const paymentIntentId =
-      typeof activity.metadata?.paymentIntentId === 'string'
-        ? activity.metadata.paymentIntentId
-        : undefined
-    const checkoutSessionId =
-      typeof activity.metadata?.checkoutSessionId === 'string'
-        ? activity.metadata.checkoutSessionId
-        : undefined
-
-    if (paymentIntentId) existingStripeSuccessByIntent.add(paymentIntentId)
-    if (checkoutSessionId) existingStripeSuccessBySession.add(checkoutSessionId)
+  // An online payment reported twice is one payment: told once.
+  const dedupedActivities = withoutRepeatedPayments(sortedActivities)
+  const seenStripeSuccess = new Set<string>()
+  for (const activity of dedupedActivities) {
+    if (activity.activityType !== 'payment_received' || activity.metadata?.method !== 'stripe') continue
+    for (const id of [activity.metadata?.paymentIntentId, activity.metadata?.checkoutSessionId]) {
+      if (typeof id === 'string' && id) seenStripeSuccess.add(id)
+    }
   }
 
+  // Build synthetic "payment_received" events from completed Stripe payments when
+  // historical activity is missing (legacy data or webhook race edge-cases).
   const syntheticPaymentReceivedActivities: Activity[] = []
 
   for (const [index, payment] of payments.entries()) {
@@ -451,8 +353,8 @@ export function ActivityTimelineV2({
     if (!paymentIntentId && !checkoutSessionId) continue
 
     const alreadyLogged =
-      (paymentIntentId && existingStripeSuccessByIntent.has(paymentIntentId)) ||
-      (checkoutSessionId && existingStripeSuccessBySession.has(checkoutSessionId))
+      (paymentIntentId && seenStripeSuccess.has(paymentIntentId)) ||
+      (checkoutSessionId && seenStripeSuccess.has(checkoutSessionId))
 
     if (alreadyLogged) continue
 
@@ -483,18 +385,23 @@ export function ActivityTimelineV2({
       user: null,
     })
 
-    if (paymentIntentId) existingStripeSuccessByIntent.add(paymentIntentId)
-    if (checkoutSessionId) existingStripeSuccessBySession.add(checkoutSessionId)
+    if (paymentIntentId) seenStripeSuccess.add(paymentIntentId)
+    if (checkoutSessionId) seenStripeSuccess.add(checkoutSessionId)
   }
 
-  const timelineActivities = [...sortedActivities, ...syntheticPaymentReceivedActivities].sort(
-    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+  // A payment rebuilt from the payments may repeat an older report without Stripe's ids.
+  const timelineActivities = withoutRepeatedPayments(
+    [...dedupedActivities, ...syntheticPaymentReceivedActivities].sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    )
   )
 
   // Find the creation activity to get source info
   const createdActivity = activities.find((a) => a.activityType === 'created')
   const isManualCreation =
     reservationSource === 'manual' || createdActivity?.metadata?.source === 'manual'
+  const fallbackSource =
+    reservationSource === 'phone' ? 'phone' : isManualCreation ? 'manual' : 'online'
 
   const visibleActivities = isExpanded
     ? timelineActivities
@@ -508,31 +415,49 @@ export function ActivityTimelineV2({
     }))
   }
 
-  const renderActivityItem = (activity: Activity, index: number) => {
+  const time = (date: Date) => formatStoreDate(date, timezone, 'TIME_ONLY', formatLocale)
+  const dayLabel = (date: Date) =>
+    formatDay ? formatDay(date) : formatStoreDate(date, timezone, 'WEEKDAY_DATE', formatLocale)
+  const sourceWord = (source: string | undefined) =>
+    source === 'phone'
+      ? tPages('voice.title')
+      : source === 'manual'
+        ? t('sourceManual')
+        : source
+          ? t('sourceOnline')
+          : null
+
+  /** The amount of an event, as the payments read it: a link to them when the page has them. */
+  const renderAmount = (text: string, tone: string) =>
+    onOpenPayments ? (
+      <button
+        type="button"
+        data-attr="reservation-detail.history-amount"
+        onClick={onOpenPayments}
+        className={cn(
+          'corner-xs font-medium tabular-nums underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring',
+          tone,
+        )}
+      >
+        {text}
+      </button>
+    ) : (
+      <span className={cn('font-medium tabular-nums', tone)}>{text}</span>
+    )
+
+  const renderActivityItem = (activity: Activity) => {
     const isCreationEvent = activity.activityType === 'created'
     // A reservation the voice agent took says so, even when an older creation
     // event recorded it as "online".
     const activitySource = isCreationEvent
       ? reservationSource === 'phone'
         ? 'phone'
-        : (activity.metadata?.source as string) || reservationSource
+        : (activity.metadata?.source as string) || reservationSource || undefined
       : undefined
     // A capacity verdict: the booking was created, edited or confirmed over the stock.
     const isOverbooked = showsOverbookedBadge(activity)
     // Confirmed past the turnover buffer, on purpose.
     const isPastTurnoverBuffer = showsTurnoverBufferOverriddenBadge(activity)
-
-    const Icon = activity.activityType === 'payment_added' && activity.metadata?.type === 'damage'
-      ? AlertCircle
-      : activity.activityType === 'note_updated' && activity.metadata?.templateId === 'contract'
-      ? Send
-      : isCreationEvent
-      ? activitySource === 'manual'
-        ? UserPlus
-        : activitySource === 'phone'
-          ? Phone
-          : Globe
-      : ACTIVITY_ICON[activity.activityType]
 
     const paymentDisplay = getPaymentActivityDisplay(activity.activityType, activity.metadata)
     const paymentAmount = paymentDisplay.amount
@@ -580,7 +505,6 @@ export function ActivityTimelineV2({
     const refundRequester =
       refundView?.kind === 'refund' && !refundApprover ? refundView.requestedBy : null
     const signedBy = activity.user ?? refundRequester
-    // A refund's amount, as a badge; Stripe's count is written in its title, as information.
     const refundLine = refundView?.kind === 'refund' ? refundView : null
     const stripeCount =
       refundView?.kind === 'stripe_count' && refundView.amount !== null
@@ -607,16 +531,80 @@ export function ActivityTimelineV2({
       !isDamage && activity.activityType === 'payment_added' && paymentDisplay.paymentType
         ? t(`payment.types.${paymentDisplay.paymentType}`)
         : null
-    const iconColors = isDamage
-      ? DAMAGE_ICON
+    // The icon says what the event means; the title is not tinted a second time.
+    const Icon = isDamage
+      ? AlertCircle
       : isSignatureLinkSent
-      ? ACTIVITY_ICON_STYLE.access_link_sent
-      : refundView || paymentDisplay.tone === 'out' || paymentDisplay.title === 'deleted'
-        ? NEUTRAL_ICON
-        : ACTIVITY_ICON_STYLE[activity.activityType]
+        ? Send
+        : isCreationEvent
+          ? sourceIcon(activitySource)
+          : ACTIVITY_ICON[activity.activityType]
+    const iconTone =
+      ICON_TONE[
+        getActivityIconTone(activity.activityType, activity.metadata, { isRefund: Boolean(refundView) })
+      ]
 
-    const isLastVisibleBeforeFade =
-      !isExpanded && index === initialVisibleCount - 1 && hasMoreActivities
+    // The money, signed as the payments card signs it.
+    const amount = refundLine
+      ? refundLine.amount !== null
+        ? {
+            text: `${REFUND_TONE[refundLine.state].sign}${formatCurrency(
+              refundLine.amount,
+              refundLine.currency || paymentCurrency,
+              formatLocale,
+            )}`,
+            tone: REFUND_TONE[refundLine.state].tone,
+          }
+        : null
+      : !refundView && paymentAmount !== null && PAYMENT_AMOUNT_ACTIVITY_TYPES.has(activity.activityType)
+        ? {
+            text: `${paymentDisplay.sign}${formatCurrency(paymentAmount, paymentCurrency, formatLocale)}`,
+            tone: AMOUNT_TONE[paymentDisplay.tone],
+          }
+        : activity.activityType === 'modified' && typeof activity.metadata?.difference === 'number'
+          ? {
+              text: `${activity.metadata.difference >= 0 ? '+' : ''}${formatCurrency(
+                activity.metadata.difference,
+                currency,
+                formatLocale,
+              )}`,
+              tone: activity.metadata.difference > 0 ? AMOUNT_TONE.in : AMOUNT_TONE.out,
+            }
+          : null
+
+    // What the old badges said, as plain words after the title.
+    const extras: Array<{ text: string; tone?: string }> = []
+    const source = sourceWord(activitySource)
+    if (source) extras.push({ text: source })
+    if (isOverbooked) extras.push({ text: t('activity.overbooked'), tone: 'text-destructive' })
+    if (isPastTurnoverBuffer)
+      extras.push({ text: t('activity.turnoverBufferOverridden'), tone: 'text-warning' })
+    if (contractSignatureMethod) extras.push({ text: t(`contract.methods.${contractSignatureMethod}`) })
+    if (isPickupWithoutSignature)
+      extras.push({ text: t('activity.contractUnsigned'), tone: 'text-warning' })
+    if (preparationClearedReason)
+      extras.push({ text: t(`activity.preparationClearedReasons.${preparationClearedReason}`) })
+    if (
+      isStripePayment &&
+      (activity.activityType === 'payment_received' ||
+        activity.activityType === 'payment_initiated' ||
+        activity.activityType === 'payment_failed' ||
+        activity.activityType === 'payment_expired')
+    )
+      extras.push({ text: 'Stripe' })
+    if (paymentTypeLabel) extras.push({ text: paymentTypeLabel })
+
+    // Who: the member, the signer in store, the customer, or Louez.
+    const actor = contractSignerName
+      ? contractSignerName
+      : signedBy
+        ? shortPersonName(signedBy.name, signedBy.email)
+        : refundApprover
+          ? `${t('activity.approvedBy')} ${shortPersonName(refundApprover.name, refundApprover.email)}`
+          : activitySource === 'online' || CUSTOMER_ACTIVITY_TYPES.has(activity.activityType)
+            ? t('counter.history.byCustomer')
+            : t('counter.history.byLouez')
+
     const isTechnicalDetailExpanded = Boolean(expandedTechnicalDetails[activity.id])
     // A refund line says what it is in its title: an older writer's text ("Refund of …
     // processed") would state a settlement Louez does not know.
@@ -630,253 +618,41 @@ export function ActivityTimelineV2({
         })
 
     return (
-      <div
-        key={activity.id}
-        className={cn(
-          'relative flex gap-l pl-xs transition-opacity duration-300',
-          isLastVisibleBeforeFade && 'opacity-60'
-        )}
-      >
-        {/* Icon Circle */}
-        <div
-          className={cn(
-            'relative z-10 flex h-8 w-8 shrink-0 items-center justify-center corner-full',
-            iconColors.bgColor
-          )}
+      <li key={activity.id} className="grid grid-cols-[3rem_minmax(0,1fr)] gap-x-l py-xs">
+        <time
+          className="pt-[2px] text-body-s text-muted-foreground tabular-nums"
+          dateTime={new Date(activity.createdAt).toISOString()}
         >
-          <Icon className={cn('h-4 w-4', iconColors.iconColor)} />
-        </div>
-
-        {/* Content */}
-        <div className="flex-1 min-w-0 pt-xxs">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-xs">
-            <div className="flex items-center gap-m flex-wrap">
-              <p className="font-medium text-body-m">{activityTitle}</p>
-              {/* Source badge for creation events: taken by the voice agent, by hand, or online */}
-              {activitySource === 'phone' ? (
-                <Badge variant="info" size="xs">
-                  <Phone className="h-2.5 w-2.5 mr-xxs" />
-                  {tPages('voice.title')}
-                </Badge>
-              ) : activitySource && (
-                <Badge
-                  variant={activitySource === 'manual' ? 'progress' : 'success'}
-                  size="xs"
-                >
-                  {activitySource === 'manual' ? (
-                    <>
-                      <UserPlusSolidIcon className="h-2.5 w-2.5 mr-xxs" />
-                      {t('sourceManual')}
-                    </>
-                  ) : (
-                    <>
-                      <GlobeSolidIcon className="h-2.5 w-2.5 mr-xxs" />
-                      {t('sourceOnline')}
-                    </>
-                  )}
-                </Badge>
-              )}
-              {isOverbooked && (
-                <Badge variant="failed" size="xs">
-                  {t('activity.overbooked')}
-                </Badge>
-              )}
-              {isPastTurnoverBuffer && (
-                <Badge variant="warning" size="xs">
-                  {t('activity.turnoverBufferOverridden')}
-                </Badge>
-              )}
-              {contractSignatureMethod && (
-                <Badge variant="tertiary" size="xs">
-                  {t(`contract.methods.${contractSignatureMethod}`)}
-                </Badge>
-              )}
-              {isPickupWithoutSignature && (
-                <Badge variant="warning" size="xs">
-                  {t('activity.contractUnsigned')}
-                </Badge>
-              )}
-              {preparationClearedReason && (
-                <Badge variant="tertiary" size="xs">
-                  {t(`activity.preparationClearedReasons.${preparationClearedReason}`)}
-                </Badge>
-              )}
-              {/* Stripe badge for online payment activities */}
-              {(activity.activityType === 'payment_received' ||
-                activity.activityType === 'payment_initiated' ||
-                activity.activityType === 'payment_failed' ||
-                activity.activityType === 'payment_expired') &&
-                isStripePayment && (
-                  <Badge variant="submitted" size="xs">
-                    Stripe
-                  </Badge>
-                )}
-              {/* Type of the money recorded */}
-              {paymentTypeLabel && (
-                <Badge variant="tertiary" size="xs">
-                  {paymentTypeLabel}
-                </Badge>
-              )}
-              {/* A refund's amount: counted off (-), struck when Stripe failed it */}
-              {refundLine && refundLine.amount !== null && (
-                <Badge
-                  variant={REFUND_BADGE[refundLine.state].variant}
-                  size="xs"
-                  className={cn('font-data', refundLine.state === 'failed' && 'line-through')}
-                >
-                  {REFUND_BADGE[refundLine.state].sign}
-                  {formatCurrency(
-                    refundLine.amount,
-                    refundLine.currency || paymentCurrency,
-                    formatLocale,
-                  )}
-                </Badge>
-              )}
-              {/* Payment amount badge */}
-              {!refundView &&
-                paymentAmount !== null &&
-                PAYMENT_AMOUNT_ACTIVITY_TYPES.has(activity.activityType) && (
-                  <Badge
-                    variant={PAYMENT_TONE_VARIANT[paymentDisplay.tone]}
-                    size="xs"
-                    className="font-data"
-                  >
-                    {paymentDisplay.sign}
-                    {formatCurrency(paymentAmount, paymentCurrency, formatLocale)}
-                  </Badge>
-                )}
-              {/* Modified amount badge */}
-              {activity.activityType === 'modified' &&
-                activity.metadata?.difference !== undefined && (
-                  <Badge
-                    variant={
-                      (activity.metadata.difference as number) > 0
-                        ? 'success'
-                        : (activity.metadata.difference as number) < 0
-                          ? 'failed'
-                          : 'expired'
-                    }
-                    size="xs"
-                    className="font-data"
-                  >
-                    {(activity.metadata.difference as number) >= 0 ? '+' : ''}
-                    {formatCurrency(
-                      activity.metadata.difference as number,
-                      currency,
-                      formatLocale,
-                    )}
-                  </Badge>
-                )}
-            </div>
-            <time className="text-body-s text-muted-foreground">
-              {formatStoreDate(
-                new Date(activity.createdAt),
-                timezone,
-                'COMPACT_DATETIME',
-                formatLocale,
-              )}
-            </time>
-          </div>
-
-          {/* User info; a contract signed in store names its signer instead */}
-          {signedBy && !contractSignerName && (
-            <div className="flex items-center gap-m mt-xs">
-              <Avatar className="h-4 w-4">
-                <AvatarImage
-                  src={signedBy.image || undefined}
-                  alt={signedBy.name || signedBy.email}
-                />
-                <AvatarFallback className="text-body-xxs bg-muted">
-                  {getUserInitials(signedBy.name, signedBy.email)}
-                </AvatarFallback>
-              </Avatar>
-              <span className="text-body-s text-muted-foreground">
-                {t('activityBy')}{' '}
-                <span className="font-medium text-foreground">
-                  {signedBy.name || signedBy.email}
-                </span>
+          {time(new Date(activity.createdAt))}
+        </time>
+        <EventLine icon={Icon} tone={iconTone}>
+          <p className={META_LINE}>
+            {/* The amount follows the title's words, and wraps with them. */}
+            <span>
+              {activityTitle}
+              {amount ? <> {renderAmount(amount.text, amount.tone)}</> : null}
+            </span>
+            {extras.map((extra) => (
+              <span key={extra.text} className={cn(META_ITEM, extra.tone)}>
+                {extra.text}
               </span>
-            </div>
-          )}
-
-          {/* The person who approved a refund an agent asked for */}
-          {!activity.user && refundApprover && (
-            <div className="flex items-center gap-m mt-xs">
-              <Avatar className="h-4 w-4">
-                <AvatarImage
-                  src={refundApprover.image || undefined}
-                  alt={refundApprover.name || refundApprover.email}
-                />
-                <AvatarFallback className="text-body-xxs bg-muted">
-                  {getUserInitials(refundApprover.name, refundApprover.email)}
-                </AvatarFallback>
-              </Avatar>
-              <span className="text-body-s text-muted-foreground">
-                {t('activity.approvedBy')}{' '}
-                <span className="font-medium text-foreground">
-                  {refundApprover.name || refundApprover.email}
-                </span>
-              </span>
-            </div>
-          )}
-
-          {/* Signer of a contract signed in store, on the renter's device: "par …",
-              as any other author, under the "Contrat signé" title */}
-          {contractSignerName && (
-            <div className="flex items-center gap-m mt-xs">
-              <IconTile size={null} shape="round" className="size-4">
-                <User className="size-2.5 text-muted-foreground" />
-              </IconTile>
-              <span className="text-body-s text-muted-foreground">
-                {t('activityBy')}{' '}
-                <span className="font-medium text-foreground">{contractSignerName}</span>
-              </span>
-            </div>
-          )}
-
-          {/* Show "by customer" for online reservations/payments */}
-          {!signedBy &&
-            !contractSignerName &&
-            (activitySource === 'online' || CUSTOMER_ACTIVITY_TYPES.has(activity.activityType)) && (
-              <div className="flex items-center gap-m mt-xs">
-                <IconTile size={null} shape="round" className="size-4">
-                  <User className="size-2.5 text-muted-foreground" />
-                </IconTile>
-                <span className="text-body-s text-muted-foreground">{t('activityByCustomer')}</span>
-              </div>
-            )}
-
-          {/* Show "system" for other cases without user */}
-          {!signedBy &&
-            !refundApprover &&
-            activitySource !== 'online' &&
-            !activitySource &&
-            !CUSTOMER_ACTIVITY_TYPES.has(activity.activityType) && (
-              <div className="flex items-center gap-m mt-xs">
-                <IconTile size={null} shape="round" className="size-4">
-                  <User className="size-2.5 text-muted-foreground" />
-                </IconTile>
-                <span className="text-body-s text-muted-foreground">{t('activitySystem')}</span>
-              </div>
-            )}
+            ))}
+            {actor ? <span className={META_ITEM}>{actor}</span> : null}
+          </p>
 
           {/* What was damaged, as typed when declaring it */}
           {damageNotes && (
-            <Alert role="status" variant="error" className="mt-s">
-              <TriangleAlertIcon />
-              <AlertTitle>{t('payment.damageDescription')}</AlertTitle>
-              <AlertDescription className="whitespace-pre-line">{damageNotes}</AlertDescription>
-            </Alert>
+            <p className="text-body-s whitespace-pre-line text-muted-foreground">{damageNotes}</p>
           )}
 
           {/* Who the signature link went to */}
           {signatureLinkRecipient && (
-            <p className="mt-xs text-body-s text-muted-foreground break-all">{signatureLinkRecipient}</p>
+            <p className="text-body-s break-all text-muted-foreground">{signatureLinkRecipient}</p>
           )}
 
           {/* What a partial return gave back, or the return undone */}
           {partialReturn && (
-            <div className="mt-s space-y-xxs corner-s bg-muted/50 px-s py-xs text-body-s text-muted-foreground">
+            <div className="space-y-xxs text-body-s text-muted-foreground">
               {partialReturn.kind === 'returned' ? (
                 <>
                   {partialReturn.returned.length > 0 && (
@@ -922,146 +698,146 @@ export function ActivityTimelineV2({
             </div>
           )}
 
-          {/* Description/Reason */}
+          {/* Description/Reason: a muted line, its technical detail on demand */}
           {formattedDescription && (
-            <div className="mt-s inline-block corner-m bg-muted px-m py-xs">
-              <p className="text-body-s text-muted-foreground">{formattedDescription.message}</p>
+            <div className="text-body-s text-muted-foreground">
+              <p className="text-pretty">{formattedDescription.message}</p>
               {formattedDescription.technicalMessage && (
-                <div className="mt-xs">
+                <>
                   <button
                     type="button"
-                    className={cn(
-                      'inline-flex items-center gap-xs',
-                      'text-body-s font-medium',
-                      'text-muted-foreground/80 transition-colors',
-                      'hover:text-foreground',
-                    )}
+                    className="inline-flex items-center gap-xs corner-xs font-medium outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
                     onClick={() => toggleTechnicalDetail(activity.id)}
+                    aria-expanded={isTechnicalDetailExpanded}
+                    data-attr="reservation-detail.timeline-technical-detail-toggle"
                   >
                     <ChevronDown
+                      aria-hidden
                       className={cn(
-                        'h-3 w-3 transition-transform',
+                        'size-3 transition-transform',
                         isTechnicalDetailExpanded && 'rotate-180'
                       )}
                     />
                     {tCommon('details')}
                   </button>
                   {isTechnicalDetailExpanded && (
-                    <p className="mt-xs text-body-s text-muted-foreground/80">
+                    // On the text's column, with the line above it; a long id breaks.
+                    <p className="mt-xxs wrap-anywhere text-muted-foreground/80">
                       {t('activity.paymentFailure.technicalDetail', {
                         message: formattedDescription.technicalMessage,
                       })}
                     </p>
                   )}
-                </div>
+                </>
               )}
             </div>
           )}
-        </div>
-      </div>
+        </EventLine>
+      </li>
     )
   }
 
+  // The days, newest first; each day's automatic messages apart.
+  const days: Array<{ key: string; date: Date; events: Activity[]; automatic: Activity[] }> = []
+  for (const activity of visibleActivities) {
+    const date = new Date(activity.createdAt)
+    const key = dayKey(date, timezone)
+    let day = days.find((entry) => entry.key === key)
+    if (!day) {
+      day = { key, date, events: [], automatic: [] }
+      days.push(day)
+    }
+    const automatic =
+      AUTOMATIC_TYPES.has(activity.activityType) && activity.metadata?.isPaymentRequest !== true
+    ;(automatic ? day.automatic : day.events).push(activity)
+  }
+
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-m text-body-l">
-          <Clock className="h-4 w-4" />
-          {t('history')}
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <div className="relative">
-          {/* Timeline line */}
-          <div className="absolute left-4 top-0 bottom-0 w-px bg-border" />
+    <div>
+      {timelineActivities.length === 0 ? (
+        // No event recorded: the creation, from the reservation itself.
+        <ol className="flex flex-col">
+          <li>
+            <p className="text-body-s font-medium text-muted-foreground first-letter:uppercase">
+              {dayLabel(new Date(reservationCreatedAt))}
+            </p>
+            <ul className="mt-xxs flex flex-col">
+              <li className="grid grid-cols-[3rem_minmax(0,1fr)] gap-x-l py-xs">
+                <time className="pt-[2px] text-body-s text-muted-foreground tabular-nums">
+                  {time(new Date(reservationCreatedAt))}
+                </time>
+                <EventLine icon={sourceIcon(fallbackSource)} tone={ICON_TONE.muted}>
+                  <p className={META_LINE}>
+                    <span>{t('reservationCreated')}</span>
+                    <span className={META_ITEM}>{sourceWord(fallbackSource)}</span>
+                  </p>
+                </EventLine>
+              </li>
+            </ul>
+          </li>
+        </ol>
+      ) : (
+        <ol className="flex flex-col">
+          {days.map((day) => {
+            const open = Boolean(openDays[day.key])
+            return (
+              <li key={day.key} className="py-s first:pt-zero">
+                <p className="text-body-s font-medium text-muted-foreground first-letter:uppercase">
+                  {dayLabel(day.date)}
+                </p>
+                <ul className="mt-xxs flex flex-col">
+                  {day.events.map(renderActivityItem)}
+                  {day.automatic.length > 0 ? (
+                    <>
+                      <li>
+                        <button
+                          type="button"
+                          aria-expanded={open}
+                          data-attr="reservation-detail.history-automatic-toggle"
+                          onClick={() =>
+                            setOpenDays((current) => ({ ...current, [day.key]: !open }))
+                          }
+                          className="-mx-s grid w-[calc(100%+var(--space-s)*2)] grid-cols-[3rem_minmax(0,1fr)] gap-x-l corner-s px-s py-xs text-start text-body-s text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          <span />
+                          {/* The chevron in the icons' column, the words in the titles'. */}
+                          <span className="flex items-center gap-x-s">
+                            <ChevronRight
+                              aria-hidden
+                              className={cn('size-3.5 shrink-0 transition-transform', open && 'rotate-90')}
+                            />
+                            {t('counter.history.automatic', { count: day.automatic.length })}
+                          </span>
+                        </button>
+                      </li>
+                      {open ? day.automatic.map(renderActivityItem) : null}
+                    </>
+                  ) : null}
+                </ul>
+              </li>
+            )
+          })}
+        </ol>
+      )}
 
-          <div className="space-y-xl">
-            {timelineActivities.length === 0 ? (
-              // Fallback: show creation event if no activities
-              <div className="relative flex gap-l pl-xs">
-                <div
-                  className={cn(
-                    'relative z-10 flex h-8 w-8 shrink-0 items-center justify-center',
-                    'corner-full',
-                    'bg-muted'
-                  )}
-                >
-                  {isManualCreation ? (
-                    <UserPlus className="h-4 w-4 text-foreground" />
-                  ) : reservationSource === 'phone' ? (
-                    <Phone className="h-4 w-4 text-foreground" />
-                  ) : (
-                    <Globe className="h-4 w-4 text-foreground" />
-                  )}
-                </div>
-                <div className="flex-1 min-w-0 pt-xxs">
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-xs">
-                    <div className="flex items-center gap-m flex-wrap">
-                      <p className="font-medium text-body-m">{t('reservationCreated')}</p>
-                      {reservationSource === 'phone' ? (
-                        <Badge variant="info" size="xs">
-                          <Phone className="h-2.5 w-2.5 mr-xxs" />
-                          {tPages('voice.title')}
-                        </Badge>
-                      ) : (
-                      <Badge
-                        variant={isManualCreation ? 'progress' : 'success'}
-                        size="xs"
-                      >
-                        {isManualCreation ? (
-                          <>
-                            <UserPlusSolidIcon className="h-2.5 w-2.5 mr-xxs" />
-                            {t('sourceManual')}
-                          </>
-                        ) : (
-                          <>
-                            <GlobeSolidIcon className="h-2.5 w-2.5 mr-xxs" />
-                            {t('sourceOnline')}
-                          </>
-                        )}
-                      </Badge>
-                      )}
-                    </div>
-                    <time className="text-body-s text-muted-foreground">
-                      {formatStoreDate(
-                        reservationCreatedAt,
-                        timezone,
-                        'COMPACT_DATETIME',
-                        formatLocale,
-                      )}
-                    </time>
-                  </div>
-                </div>
-              </div>
-            ) : (
-              visibleActivities.map((activity, index) => renderActivityItem(activity, index))
-            )}
-          </div>
-
-          {/* Fade overlay when collapsed and has more */}
-          {!isExpanded && hasMoreActivities && (
-            <div className="absolute bottom-0 left-0 right-0 h-16 bg-gradient-to-t from-card via-card/80 to-transparent pointer-events-none" />
+      {/* The landing demos open on the latest events: the rest on demand. */}
+      {hasMoreActivities && (
+        <Button
+          variant="ghost"
+          className="mt-l w-full text-body-s"
+          onClick={() => setIsExpanded(!isExpanded)}
+          data-attr="reservation-detail.timeline-expand-toggle"
+        >
+          {isExpanded ? (
+            t('activity.showLess')
+          ) : (
+            <>
+              <ChevronDown data-slot="icon" />
+              {t('activity.showAll', { count: timelineActivities.length })}
+            </>
           )}
-        </div>
-
-        {/* Show more button */}
-        {hasMoreActivities && (
-          <Button
-            variant="ghost"
-            className="w-full mt-l text-body-s"
-            onClick={() => setIsExpanded(!isExpanded)}
-          >
-            {isExpanded ? (
-              t('activity.showLess')
-            ) : (
-              <>
-                <ChevronDown className="h-3.5 w-3.5 mr-xs" />
-                {t('activity.showAll', { count: timelineActivities.length })}
-              </>
-            )}
-          </Button>
-        )}
-      </CardContent>
-    </Card>
+        </Button>
+      )}
+    </div>
   )
 }

@@ -105,7 +105,7 @@ export const ProductSummary = ({
               rating={ratingSummary.rating}
               reviewCount={ratingSummary.reviewCount}
               href={ratingSummary.href}
-              className="h-7 border bg-card px-2.5 text-xs"
+              className="h-7 edge-s bg-card px-l text-body-s pointer-coarse:h-9"
             />
           ) : null}
         </div>

@@ -129,26 +129,31 @@ export const CategoryFilterCombobox = ({
                     data-product-category={category.id}
                     value={category.id}
                     onClick={() => toggleCategory(category.id)}
-                    className="flex items-center gap-m"
+                    className="flex items-center gap-s"
                   >
+                    {/* The name leads with no gap kept for a check; the
+                        check, the count and its ⋯ close the row as one
+                        trailing group (the menus' end column). */}
                     <span className="min-w-0 flex-1 truncate">{category.name}</span>
-                    {category.productCount !== undefined && (
-                      <Badge variant="secondary" className="tabular-nums">
-                        {category.productCount}
-                      </Badge>
-                    )}
-                    <Check className={cn("size-4 shrink-0", !isSelected && "opacity-0")} />
-                    {onCategoryAction && (
-                      <CategoryActionsMenu
-                        label={tRoot("categories.actionsFor", { name: category.name })}
-                        editLabel={tRoot("common.edit")}
-                        deleteLabel={tRoot("common.delete")}
-                        onAction={(action) => {
-                          setOpen(false);
-                          onCategoryAction(action, category.id);
-                        }}
-                      />
-                    )}
+                    <span className="flex shrink-0 items-center gap-xs">
+                      {isSelected && <Check aria-hidden="true" className="size-4 shrink-0" />}
+                      {category.productCount !== undefined && (
+                        <Badge variant="secondary" className="tabular-nums">
+                          {category.productCount}
+                        </Badge>
+                      )}
+                      {onCategoryAction && (
+                        <CategoryActionsMenu
+                          label={tRoot("categories.actionsFor", { name: category.name })}
+                          editLabel={tRoot("common.edit")}
+                          deleteLabel={tRoot("common.delete")}
+                          onAction={(action) => {
+                            setOpen(false);
+                            onCategoryAction(action, category.id);
+                          }}
+                        />
+                      )}
+                    </span>
                   </CommandItem>
                 );
               })}

@@ -55,6 +55,7 @@ import {
   PageHeaderDescription,
   PageHeaderTitle,
 } from "@louez/ui/components/page-header";
+import { MessageFillIcon } from "@louez/ui/icons/fill";
 import { cn } from "@louez/utils";
 
 import type { SmsLog, SmsMonthStats, TopupTransaction } from "./actions";
@@ -504,7 +505,7 @@ export function SmsContent({
       {/* SMS Detail Modal */}
       <Dialog open={!!selectedSms} onOpenChange={() => setSelectedSms(null)}>
         <DialogPopup className="sm:max-w-md">
-          <DialogHeader sky="lagon" layout="hero" heroKey={<MessageSquare />}>
+          <DialogHeader sky="lagon" layout="hero" heroKey={<MessageFillIcon />}>
             <DialogTitle>{t("detail.title")}</DialogTitle>
             <DialogDescription>
               {selectedSms &&

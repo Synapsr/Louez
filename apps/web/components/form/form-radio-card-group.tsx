@@ -3,6 +3,8 @@
 import { createElement, isValidElement, useId } from "react";
 import type { ComponentType, ReactElement } from "react";
 
+import { cn } from "@louez/utils";
+
 import { getFieldError } from "@/hooks/form/form-context";
 import {
   Field,
@@ -41,6 +43,12 @@ type FormRadioCardGroupProps<TValue extends string> = {
   /** The id of a label shown elsewhere (a SettingsRow), when `label` is left out. */
   labelledBy?: string;
   disabled?: boolean;
+  /**
+   * "end": the text leads and the radio ends the card, centred on its height,
+   * the cards and each card's title and text a little closer together.
+   * "start" (the default): the radio leads.
+   */
+  indicatorPosition?: "start" | "end";
 };
 
 /**
@@ -59,6 +67,7 @@ export function FormRadioCardGroup<TValue extends string>({
   columns = 2,
   labelledBy,
   disabled,
+  indicatorPosition = "start",
 }: FormRadioCardGroupProps<TValue>) {
   const labelId = useId();
 
@@ -79,11 +88,18 @@ export function FormRadioCardGroup<TValue extends string>({
             disabled={disabled}
             density="card"
             columns={columns}
-            className={className}
+            className={cn(indicatorPosition === "end" && "gap-m", className)}
           >
             {options.map((option) => (
-              <RadioCard key={option.value} value={option.value} disabled={option.disabled}>
-                <RadioCardContent>
+              <RadioCard
+                key={option.value}
+                value={option.value}
+                disabled={option.disabled}
+                className={cn(
+                  indicatorPosition === "end" && "[&>[data-slot=radio-card-indicator]]:order-last",
+                )}
+              >
+                <RadioCardContent className={cn(indicatorPosition === "end" && "gap-xxs")}>
                   <div className="flex items-center gap-m">
                     {option.icon && (
                       <RadioCardIcon className="[&_svg]:size-4">

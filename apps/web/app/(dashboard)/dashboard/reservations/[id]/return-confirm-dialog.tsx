@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, ArrowDownLeft, ArrowDownRight, CheckCircle, TriangleAlert } from "lucide-react";
+import { AlertCircle, ArrowDownLeft, CheckCircle, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
@@ -97,7 +97,7 @@ export const ReturnConfirmDialog = ({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup className="max-w-md">
-        <DialogHeader sky="lagon" layout="hero" heroKey={<ArrowDownRight />}>
+        <DialogHeader>
           <DialogTitle>{t("smartActions.returnConfirmTitle")}</DialogTitle>
           <DialogDescription>{t("smartActions.returnConfirmDescription")}</DialogDescription>
         </DialogHeader>

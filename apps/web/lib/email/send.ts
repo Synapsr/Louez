@@ -9,9 +9,14 @@ import { getLogoForLightBackground } from "@louez/utils";
 import { resolveEmailLogo } from "./logo";
 import { reservationCurrency as currencyOfReservation } from "@/lib/reservations/payment-billing-facts";
 import {
+  composeDepositAuthorizationRequestEmail,
   composeInstantAccessEmail,
+  composePartialReturnEmail,
+  composePaymentRequestEmail,
   composeReminderPickupEmail,
   composeReminderReturnEmail,
+  composeRequestRejectedEmail,
+  type PartialReturnDetails,
 } from "./compose";
 import type { EmailCustomContent } from "@louez/types";
 import {
@@ -24,12 +29,9 @@ import {
   ReservationModifiedEmail,
   getReservationModifiedEmailSubject,
   ReservationCancelledEmail,
-  PartialReturnEmail,
-  getPartialReturnEmailSubject,
   ReservationCompletedEmail,
   RequestReceivedEmail,
   RequestAcceptedEmail,
-  RequestRejectedEmail,
   ReminderPickupAdminEmail,
   ReminderReturnAdminEmail,
   ReminderDigestAdminEmail,
@@ -52,8 +54,6 @@ import {
   ThankYouReviewEmail,
   PaymentConfirmationEmail,
   PaymentFailedEmail,
-  PaymentRequestEmail,
-  DepositAuthorizationRequestEmail,
   QuoteSentEmail,
   SupplierInvoiceReceivedEmail,
   PartnerNotificationEmail,
@@ -110,14 +110,7 @@ interface Customer {
 const currencyOf = (store: Store, reservation: { currency?: string | null }) =>
   currencyOfReservation(reservation.currency ?? null, store.settings ?? null);
 
-/** What a partial return's receipt states: what came back, what is still out, until when. */
-export interface PartialReturnDetails {
-  returnedAt: Date;
-  returned: Array<{ name: string; quantity: number; units: string[] }>;
-  stillOut: Array<{ name: string; quantity: number }>;
-  endDate: Date;
-  depositHeld: boolean;
-}
+export type { PartialReturnDetails } from "./compose";
 
 interface ReservationItem {
   name: string;
@@ -613,28 +606,18 @@ export async function sendRequestRejectedEmail({
   reason?: string | null;
   locale?: EmailLocale;
 }) {
-  const t = getEmailTranslations(locale);
-  const customContent = store.emailSettings?.rejectionContent;
-  const subject = customContent?.subject
-    ? customContent.subject.replace("{number}", reservation.number)
-    : `${t.requestRejected.subject.replace("{number}", reservation.number)} - ${store.name}`;
-
   const logo = await resolveEmailLogo(getLogoForLightBackground(store));
-  const html = await render(
-    RequestRejectedEmail({
-      storeName: store.name,
-      logoUrl: logo.url,
-      primaryColor: store.theme?.primaryColor || "#0066FF",
-      storeEmail: store.email,
-      storePhone: store.phone,
-      storeAddress: store.address,
-      customerFirstName: customer.firstName,
-      reservationNumber: reservation.number,
-      reason,
-      customContent,
-      locale,
-    }),
-  );
+  // Composed as the dashboard previews it (lib/email/compose.ts).
+  const { subject, element } = composeRequestRejectedEmail({
+    store,
+    customer,
+    reservationNumber: reservation.number,
+    reason,
+    customContent: store.emailSettings?.rejectionContent,
+    locale,
+    logoUrl: logo.url,
+  });
+  const html = await render(element);
 
   try {
     const result = await sendEmail({
@@ -2101,28 +2084,18 @@ export async function sendPartialReturnEmail({
   /** The id of the e-mail's `sent` log row (`logEmail`). */
   logId?: string;
 }) {
-  const subject = customContent?.subject
-    ? customContent.subject.replace("{number}", reservation.number)
-    : getPartialReturnEmailSubject(locale, reservation.number, store.name);
-
   const logo = await resolveEmailLogo(getLogoForLightBackground(store));
-  const html = await render(
-    PartialReturnEmail({
-      storeName: store.name,
-      logoUrl: logo.url,
-      primaryColor: store.theme?.primaryColor || "#0066FF",
-      storeAddress: store.address,
-      storeEmail: store.email,
-      storePhone: store.phone,
-      storeTimezone: store.settings?.timezone,
-      storeCountry: store.settings?.country,
-      customerFirstName: customer.firstName,
-      reservationNumber: reservation.number,
-      ...partialReturn,
-      customContent,
-      locale,
-    }),
-  );
+  // Composed as the dashboard previews it (lib/email/compose.ts).
+  const { subject, element } = composePartialReturnEmail({
+    store,
+    customer,
+    reservationNumber: reservation.number,
+    partialReturn,
+    customContent,
+    locale,
+    logoUrl: logo.url,
+  });
+  const html = await render(element);
 
   try {
     const result = await sendEmail({
@@ -2437,28 +2410,21 @@ export async function sendPaymentRequestEmail({
   customMessage?: string;
   locale?: EmailLocale;
 }) {
-  const t = getEmailTranslations(locale);
-  const subject = `${t.paymentRequest.subject.replace("{number}", reservation.number)} - ${store.name}`;
-
   const logo = await resolveEmailLogo(getLogoForLightBackground(store));
-  const html = await render(
-    PaymentRequestEmail({
-      storeName: store.name,
-      logoUrl: logo.url,
-      primaryColor: store.theme?.primaryColor || "#0066FF",
-      storeAddress: store.address,
-      storeEmail: store.email,
-      storePhone: store.phone,
-      customerFirstName: customer.firstName,
-      reservationNumber: reservation.number,
-      amount,
-      description,
-      paymentUrl,
-      customMessage,
-      locale,
-      currency: currencyOf(store, reservation),
-    }),
-  );
+  // Composed as the dashboard previews it (lib/email/compose.ts).
+  const { subject, element } = composePaymentRequestEmail({
+    store,
+    customer,
+    reservationNumber: reservation.number,
+    amount,
+    description,
+    paymentUrl,
+    currency: reservation.currency,
+    customMessage,
+    locale,
+    logoUrl: logo.url,
+  });
+  const html = await render(element);
 
   try {
     const result = await sendEmail({
@@ -2517,27 +2483,20 @@ export async function sendDepositAuthorizationRequestEmail({
   customMessage?: string;
   locale?: EmailLocale;
 }) {
-  const t = getEmailTranslations(locale);
-  const subject = `${t.depositAuthorizationRequest.subject.replace("{number}", reservation.number)} - ${store.name}`;
-
   const logo = await resolveEmailLogo(getLogoForLightBackground(store));
-  const html = await render(
-    DepositAuthorizationRequestEmail({
-      storeName: store.name,
-      logoUrl: logo.url,
-      primaryColor: store.theme?.primaryColor || "#0066FF",
-      storeAddress: store.address,
-      storeEmail: store.email,
-      storePhone: store.phone,
-      customerFirstName: customer.firstName,
-      reservationNumber: reservation.number,
-      depositAmount,
-      authorizationUrl,
-      customMessage,
-      locale,
-      currency: currencyOf(store, reservation),
-    }),
-  );
+  // Composed as the dashboard previews it (lib/email/compose.ts).
+  const { subject, element } = composeDepositAuthorizationRequestEmail({
+    store,
+    customer,
+    reservationNumber: reservation.number,
+    depositAmount,
+    authorizationUrl,
+    currency: reservation.currency,
+    customMessage,
+    locale,
+    logoUrl: logo.url,
+  });
+  const html = await render(element);
 
   try {
     const result = await sendEmail({

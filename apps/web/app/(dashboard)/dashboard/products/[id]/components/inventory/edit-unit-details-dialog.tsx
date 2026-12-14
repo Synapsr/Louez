@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
-import { BarcodeIcon } from 'lucide-react';
+import {  } from 'lucide-react';
 
 import {
   Button,
@@ -31,6 +31,7 @@ import { orpc } from '@/lib/orpc/react';
 
 import type { ProductInventoryUnit } from '../../queries';
 import { getApiErrorMessage } from './util.inventory-format';
+import { UnitBarcodeFillIcon } from "@louez/ui/icons/fill";
 
 interface EditUnitDetailsDialogProps {
   open: boolean;
@@ -98,7 +99,7 @@ export const EditUnitDetailsDialog = ({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup>
-        <DialogHeader sky="lagon" layout="hero" heroKey={<BarcodeIcon />}>
+        <DialogHeader sky="lagon" layout="hero" heroKey={<UnitBarcodeFillIcon />}>
           <DialogTitle>{t('title')}</DialogTitle>
           <DialogDescription>
             {unit ? t('description', { identifier: unit.identifier }) : ''}
@@ -139,11 +140,11 @@ export const EditUnitDetailsDialog = ({
             </div>
           </div>
         </DialogPanel>
-        <DialogFooter variant="stacked">
-          <DialogClose render={<Button variant="ghost" size="lg" />}>
+        <DialogFooter>
+          <DialogClose render={<Button variant="ghost" />}>
             {t('cancel')}
           </DialogClose>
-          <Button size="xl" onClick={handleSubmit} isPending={isSubmitting} disabled={!unit}>
+          <Button onClick={handleSubmit} isPending={isSubmitting} disabled={!unit}>
             {t('submit')}
           </Button>
         </DialogFooter>

@@ -82,6 +82,7 @@ import { planButtonAction } from './util.plan-button';
 import { canConfirmPlanChange, planChangePreviewView } from './util.plan-change-preview';
 import { useFormatLocale } from '@/hooks/use-format-locale';
 import { subscriptionQueries } from '@/lib/queries/subscription.queries';
+import { PlanFillIcon } from "@louez/ui/icons/fill";
 
 interface Subscription {
   id: string;
@@ -1127,7 +1128,7 @@ export function SubscriptionManagement({
         }}
       >
         <DialogPopup className="sm:max-w-md">
-          <DialogHeader sky="ambre" layout="hero" heroKey={<Crown />}>
+          <DialogHeader sky="ambre" layout="hero" heroKey={<PlanFillIcon />}>
             <DialogTitle>{t('changePlan')}</DialogTitle>
           </DialogHeader>
           <DialogPanel>
@@ -1146,17 +1147,16 @@ export function SubscriptionManagement({
               />
             )}
           </DialogPanel>
-          <DialogFooter variant="stacked">
+          <DialogFooter>
             <Button
+              data-dismiss
               variant="ghost"
-              size="lg"
               onClick={closeChangeDialog}
               disabled={loading !== null}
             >
               {tCommon('cancel')}
             </Button>
             <Button
-              size="xl"
               onClick={handleChangePlan}
               disabled={loading !== null || !canConfirmPlanChange(changePreview)}
             >

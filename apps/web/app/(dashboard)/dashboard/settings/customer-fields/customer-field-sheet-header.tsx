@@ -5,7 +5,7 @@ import type { ComponentType, ReactNode } from "react";
 import { Check, LoaderCircle, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { Button, DisabledControlsProvider, SheetTitle } from "@louez/ui";
+import { Button, DisabledControlsProvider, DrawerTitle } from "@louez/ui";
 
 import type { CustomerFieldSaveStatus } from "./use-customer-field-autosave";
 
@@ -20,7 +20,7 @@ interface CustomerFieldSheetHeaderProps {
   onClose: () => void;
 }
 
-/** The Sheet's top: which field, what it is, and whether the last change is saved. */
+/** The Drawer's top: which field, what it is, and whether the last change is saved. */
 export const CustomerFieldSheetHeader = ({
   title,
   kind: { icon: KindIcon, label: kindLabel },
@@ -33,7 +33,9 @@ export const CustomerFieldSheetHeader = ({
   return (
     <div className="flex items-start gap-l edge-b-s px-xl py-xl sm:px-xxl">
       <div className="min-w-0 flex-1">
-        <SheetTitle className="line-clamp-2 text-body-l font-heavy break-words">{title}</SheetTitle>
+        <DrawerTitle className="line-clamp-2 text-body-l font-heavy break-words">
+          {title}
+        </DrawerTitle>
         <p className="text-muted-foreground mt-xs flex flex-wrap items-center gap-x-m gap-y-xs text-body-s">
           <span className="inline-flex items-center gap-xs">
             <KindIcon aria-hidden className="size-3.5" />
@@ -65,7 +67,7 @@ export const CustomerFieldSheetHeader = ({
             size="icon-sm"
             touch
             aria-label={t("close")}
-            // Full screen on a phone: the way out reads as a button, like every Sheet's.
+            // Full screen on a phone: the way out reads as a button, like every Drawer's.
             className="text-muted-foreground max-sm:bg-muted"
             onClick={onClose}
           >

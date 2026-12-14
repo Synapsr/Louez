@@ -102,7 +102,7 @@ const InvoicingSettingsPage = async ({ searchParams }: InvoicingSettingsPageProp
         transmissionPanel={<PdpTransmissionPanel enrollment={enrollment} view={view} />}
         transmissionView={view}
         transmissionAction={
-          // The panel's own call to action, raised into the intro's banner.
+          // The panel's own call to action, raised onto the intro's connection step.
           view.state === "actionRequired" ? (
             <PdpEnrollmentButton labelKey="reconnectAction" disabled={view.lockReason !== null} />
           ) : view.state === "pending" && view.canResumeEnrollment ? (

@@ -1,4 +1,11 @@
-import { addDays, differenceInCalendarDays, startOfDay, startOfMonth, subMonths } from "date-fns";
+import {
+  addDays,
+  differenceInCalendarDays,
+  startOfDay,
+  startOfMonth,
+  startOfWeek,
+  subMonths,
+} from "date-fns";
 import { formatInTimeZone, fromZonedTime, toZonedTime } from "date-fns-tz";
 
 /** Same fallback as the rest of the store's date logic (exports, sales, extensions). */
@@ -69,6 +76,17 @@ export const getStoreDayOffset = (day: StoreDay, date: Date): number =>
 /** Midnight of the day `days` after the one `date` falls on, on the store's clock. */
 export const addStoreDays = (date: Date, days: number, timezone: string): Date =>
   fromZonedTime(addDays(startOfDay(toZonedTime(date, timezone)), days), timezone);
+
+/** The same time of day `days` calendar days after `date`, on the store's clock. */
+export const shiftStoreDays = (date: Date, days: number, timezone: string): Date =>
+  fromZonedTime(addDays(toZonedTime(date, timezone), days), timezone);
+
+/**
+ * Midnight of the Monday opening the store's week that holds `date`: weeks
+ * run Monday to Sunday, as in the planning and the reservations' week filter.
+ */
+export const getStoreWeekStart = (date: Date, timezone: string): Date =>
+  fromZonedTime(startOfWeek(toZonedTime(date, timezone), { weekStartsOn: 1 }), timezone);
 
 /** "2026-11-10": the store-calendar day a moment falls on, as a stable key. */
 export const storeDayKey = (date: Date, timezone: string): string =>

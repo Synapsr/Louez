@@ -23,6 +23,8 @@ import {
 } from '@louez/ui/components/page-header';
 
 import { ProductImage } from '@/components/product/product-image';
+import { useFormatLocale } from '@/hooks/use-format-locale';
+import { formatDate } from '@/lib/utils';
 
 import { useProductActions } from '../hooks/use-product-actions';
 import { ProductActionDialogs } from './product-action-dialogs';
@@ -66,11 +68,16 @@ interface ProductHeaderProps {
   readOnly?: boolean;
   /**
    * The product's figures (revenue, bookings, use, stock), read on every tab:
-   * under the name from `sm`, two by two under the whole header on a phone.
+   * across the header's width from `sm`, two by two under it on a phone.
    */
   figures?: ReactNode;
   /** The member may delete products: otherwise the delete action is hidden. */
   canDelete?: boolean;
+  /**
+   * When the product was created and last changed: a quiet line under the
+   * name, read from every tab.
+   */
+  dates?: { createdAt: Date; updatedAt: Date };
   onBack?: () => void;
 }
 
@@ -80,12 +87,14 @@ export const ProductHeader = ({
   readOnly = false,
   figures,
   canDelete = true,
+  dates,
   onBack,
 }: ProductHeaderProps) => {
   const headerRef = useRef<HTMLDivElement>(null);
   const t = useTranslations('dashboard.products');
   const tDetail = useTranslations('dashboard.products.detail');
   const tCommon = useTranslations('common');
+  const { intl: formatLocale } = useFormatLocale();
 
   const actions = useProductActions({ readOnly });
   const { status, changeStatus, isChanging } = useProductStatusChange(actions, product);
@@ -140,7 +149,7 @@ export const ProductHeader = ({
           of the dashboard scroll area; negative margins cancel the layout
           padding so the bar spans the full content width, flush with the top.
           `z-40` keeps it above the timeline's own sticky header (`z-30`). */}
-      <div className="sticky top-0 z-40 -mx-xl -mt-xl h-0 sm:-mx-xxl sm:-mt-xxl lg:-mx-[calc(var(--space-xxl)*4/3)]">
+      <div className="sticky top-0 z-40 -mx-(--dashboard-gutter) -mt-(--dashboard-gutter) h-0">
         {/* A div, not the primitive's header: the page's own header is the
             landmark. Its h2 keeps the page's single h1. */}
         <DetailHeader
@@ -148,7 +157,7 @@ export const ProductHeader = ({
           compact
           hidden={!isHeaderScrolledOut}
           render={<div />}
-          className="gap-m px-xl sm:px-xxl lg:px-[calc(var(--space-xxl)*4/3)]"
+          className="gap-m px-(--dashboard-gutter)"
         >
           <DetailHeaderLeading>
             <Button
@@ -171,8 +180,8 @@ export const ProductHeader = ({
       </div>
 
       {/* From `sm` a grid: back, photo, the name and status, the actions, all
-          centred on the photo's middle; the figures on the next row, from the
-          name's left edge to under the actions. The first group's wrapper
+          centred on the photo's middle; the figures on the next row, across
+          the whole width. The first group's wrapper
           dissolves into it (`contents`). */}
       <div
         ref={headerRef}
@@ -194,15 +203,16 @@ export const ProductHeader = ({
           <ProductImage
             src={image}
             alt={product.name}
-            sizes="56px"
-            containerClassName="aspect-square size-11 shrink-0 sm:size-14"
+            sizes="75px"
+            containerClassName="h-11 shrink-0 sm:h-14"
           />
 
           {/* The name with its status beside it (a badge that opens the three
-              statuses), the way a record names its state; under them, the
+              statuses), the way a record names its state; under them, a quiet
+              line with when it was created and last changed, then the
               figures. On a phone the name takes its own line, and the status
               shares the next one with the storefront (as an icon) and the
-              menu. Dates live in their tabs (Produit, Historique). */}
+              menu. */}
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-x-l gap-y-s">
               <h1 className="text-body-l font-heavy wrap-break-word max-sm:basis-full sm:text-body-xxl">
@@ -234,6 +244,18 @@ export const ProductHeader = ({
                 {actionsMenu('size-11')}
               </div>
             </div>
+            {dates ? (
+              // Each date stays whole: a narrow screen breaks the line at the dot.
+              <p className="mt-xxs text-body-s text-muted-foreground">
+                <span className="whitespace-nowrap">
+                  {tDetail('quickFacts.createdAt')} {formatDate(dates.createdAt, undefined, formatLocale)}
+                </span>
+                {' · '}
+                <span className="whitespace-nowrap">
+                  {tDetail('quickFacts.updatedAt')} {formatDate(dates.updatedAt, undefined, formatLocale)}
+                </span>
+              </p>
+            ) : null}
           </div>
         </div>
 
@@ -257,14 +279,18 @@ export const ProductHeader = ({
         </div>
 
         {figures ? (
-          // A container: the figures go on one row only when the cell can hold
-          // four columns (with the sidebar open on a tablet it could not, and
-          // « Taux d'utilisation » ran into « Stock »).
-          <div className="@container/figures max-sm:hidden sm:col-span-2 sm:col-start-3">{figures}</div>
+          // The header's whole width, from the back arrow to the menu, as the
+          // tabs and the planning under it. A container: the figures go on
+          // one row only when it can hold four columns with their charts.
+          // 20px more than the grid's row gap above them: the name and the
+          // figures are two blocks, not one.
+          <div className="@container/figures max-sm:hidden sm:col-span-full sm:mt-[calc(var(--space-xl)+var(--space-xs))]">
+            {figures}
+          </div>
         ) : null}
       </div>
 
-      {figures ? <div className="edge-t-s pt-l sm:hidden">{figures}</div> : null}
+      {figures ? <div className="@container/figures edge-t-s pt-l sm:hidden">{figures}</div> : null}
 
       {!readOnly && (
         <ProductActionDialogs actions={actions} deleteRedirectTo="/dashboard/products" />

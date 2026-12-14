@@ -285,7 +285,7 @@ export const NewReservationProductCard = ({
           src={product.images?.[0]}
           alt={product.name}
           sizes="40px"
-          containerClassName="aspect-square h-10 w-10 shrink-0 rounded-md"
+          containerClassName="h-10 shrink-0 rounded-md"
         />
         {/* The name and its note on the left, the price beside both at the
             right: no blank under the name while the price takes two lines. */}

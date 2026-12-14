@@ -109,20 +109,29 @@ export const StripePaymentRowActions = ({
 
   return (
     <Menu>
-      <MenuTrigger
-        render={
-          <Button
-            size="icon-xs"
-            touch
-            variant="ghost"
-            disabled={readOnly}
-            aria-label={t("actions")}
-            className="shrink-0 text-muted-foreground"
-          />
-        }
-      >
-        <MoreHorizontal className="size-4" />
-      </MenuTrigger>
+      {/* An icon button names itself on hover (R4). */}
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <MenuTrigger
+              render={
+                <Button
+                  size="icon-xs"
+                  touch
+                  variant="ghost"
+                  disabled={readOnly}
+                  aria-label={t("actions")}
+                  className="shrink-0 text-muted-foreground"
+                  data-attr="reservation-detail.stripe-payment-row-actions"
+                />
+              }
+            />
+          }
+        >
+          <MoreHorizontal className="size-4" />
+        </TooltipTrigger>
+        <TooltipContent>{t("actions")}</TooltipContent>
+      </Tooltip>
       <MenuPopup align="end">
         {refund.state === "available" && (
           <MenuItem onClick={onRefund}>

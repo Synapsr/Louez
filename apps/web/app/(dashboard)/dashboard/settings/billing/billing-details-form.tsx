@@ -19,6 +19,7 @@ import type {
 import { FloatingSaveBar } from "@/components/dashboard/floating-save-bar";
 import { RootError } from "@/components/form/root-error";
 import { useAppForm } from "@/hooks/form/form";
+import { useUnsavedChanges } from "@/hooks/form/use-unsaved-changes";
 
 import { saveBillingDetailsAction } from "./actions";
 
@@ -88,7 +89,7 @@ export const BillingDetailsFormView = ({
     },
   });
 
-  const isDirty = useStore(form.store, (s) => s.isDirty);
+  const { isDirty, changeCount } = useUnsavedChanges(form);
   const isSubmitting = useStore(form.store, (s) => s.isSubmitting);
 
   /** A field the service or Stripe refused, said under the field. */
@@ -167,6 +168,7 @@ export const BillingDetailsFormView = ({
           {!readOnly && (
             <FloatingSaveBar
               isDirty={isDirty}
+              changeCount={changeCount}
               isLoading={isSubmitting || save.isPending}
               onReset={() => form.reset()}
             />

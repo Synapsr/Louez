@@ -6,7 +6,6 @@ import { useVoicePreview } from "@/hooks/use-voice-preview";
 import { VoicePreviewButton } from "@/components/dashboard/voice/voice-preview-button";
 import { useTranslations } from "next-intl";
 import {
-  AudioLinesIcon,
   CheckCircleIcon,
   CircleIcon,
   PauseIcon,
@@ -34,6 +33,7 @@ import {
   RadioCardGroup,
   RadioCardTitle,
 } from "@louez/ui/components/radio-card";
+import { VoiceFillIcon } from "@louez/ui/icons/fill";
 import { cn } from "@louez/utils";
 
 import { isLocale, localeNames } from "@/i18n/config";
@@ -193,7 +193,7 @@ export const VoicePicker = ({
       {/* Full picker in a dedicated dialog */}
       <Dialog open={modalOpen} onOpenChange={closeModal}>
         <DialogPopup className="sm:max-w-lg">
-          <DialogHeader sky="prune" layout="hero" heroKey={<AudioLinesIcon />}>
+          <DialogHeader sky="prune" layout="hero" heroKey={<VoiceFillIcon />}>
             <DialogTitle>{t("voiceModal.title")}</DialogTitle>
             <DialogDescription>{t("voiceModal.description")}</DialogDescription>
           </DialogHeader>
@@ -312,12 +312,11 @@ export const VoicePicker = ({
             </div>
           </DialogPanel>
 
-          <DialogFooter variant="stacked">
+          <DialogFooter>
             {!isUsingDefault && (
               <Button
                 type="button"
                 variant="ghost"
-                size="lg"
                 className="gap-s"
                 onClick={() => {
                   preview.stop();
@@ -328,7 +327,7 @@ export const VoicePicker = ({
                 {t("voiceModal.resetToRecommended")}
               </Button>
             )}
-            <Button type="button" size="xl" onClick={() => closeModal(false)}>
+            <Button type="button" onClick={() => closeModal(false)}>
               {t("voiceModal.done")}
             </Button>
           </DialogFooter>

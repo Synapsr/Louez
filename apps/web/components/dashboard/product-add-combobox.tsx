@@ -13,6 +13,12 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
+  Dialog,
+  DialogFooter,
+  DialogHeader,
+  DialogPopup,
+  DialogTitle,
+  DialogTrigger,
   Drawer,
   DrawerFooter,
   DrawerHeader,
@@ -58,9 +64,17 @@ interface ProductAddComboboxProps {
   /**
    * "primary" when adding a product is the next thing asked: a filled button
    * led by a plus. "link": a blue text link led by a plus, closing a list it
-   * adds to. The picker otherwise reads as a quiet outlined select.
+   * adds to. "outline": an outlined button led by a plus, beside other
+   * actions of the same weight. The picker otherwise reads as a quiet
+   * outlined select.
    */
-  emphasis?: "default" | "primary" | "link";
+  emphasis?: "default" | "primary" | "link" | "outline";
+  /**
+   * On a desktop, how the list opens: a popover under its trigger, or a
+   * dialog in the middle of the screen when the trigger sits low in a long
+   * page. A phone always gets its sheet.
+   */
+  presentation?: "popover" | "dialog";
 }
 
 export function ProductAddCombobox({
@@ -79,6 +93,7 @@ export function ProductAddCombobox({
   onBeforeOpen,
   className,
   emphasis = "default",
+  presentation = "popover",
 }: ProductAddComboboxProps) {
   const isMobile = useIsMobile();
   const [open, setOpen] = useState(false);
@@ -178,8 +193,9 @@ export function ProductAddCombobox({
           at the bottom of the window instead of running under it. */}
       <CommandList
         className={cn(
-          "max-h-[max(10rem,min(20rem,calc(var(--available-height)-8rem)))] not-empty:pt-zero",
+          "max-h-[max(12rem,min(26rem,calc(var(--available-height)-8rem)))] not-empty:pt-zero",
           isMobile && "max-h-[50vh]",
+          !isMobile && presentation === "dialog" && "max-h-[min(30rem,60vh)]",
         )}
       >
         <CommandGroup>
@@ -203,8 +219,10 @@ export function ProductAddCombobox({
                 }}
                 // Press feedback is felt more than seen: the row gives under
                 // the finger, so the tap registers before the list updates.
+                // The thumbnail sits as far from the edge as from the top,
+                // its corner concentric with the row's.
                 className={cn(
-                  "flex items-center gap-m",
+                  "flex items-center gap-m ps-s",
                   "transition-transform duration-150 ease-out",
                   "active:scale-[0.98] motion-reduce:active:scale-100",
                 )}
@@ -212,9 +230,9 @@ export function ProductAddCombobox({
                 <ProductImage
                   src={product.images?.[0]}
                   alt=""
-                  sizes="32px"
+                  sizes="64px"
                   className={cn(isUnavailable && "opacity-40")}
-                  containerClassName="w-8 shrink-0 rounded-md"
+                  containerClassName="w-16 shrink-0 corner-s"
                 />
 
                 {/* The whole name, on two lines if it needs them: products of one
@@ -290,12 +308,33 @@ export function ProductAddCombobox({
     );
   }
 
+  if (presentation === "dialog") {
+    return (
+      <Dialog open={open} onOpenChange={handleOpenChange}>
+        <DialogTrigger render={trigger}>{triggerChildren}</DialogTrigger>
+        <DialogPopup className="sm:max-w-xl">
+          <DialogHeader>
+            <DialogTitle>{placeholder}</DialogTitle>
+          </DialogHeader>
+          <div className="flex min-h-0 flex-col px-l">{command}</div>
+          {/* Adding keeps the dialog open, so several products go in a row. */}
+          <DialogFooter>
+            <Button type="button" onClick={() => setOpen(false)}>
+              {doneLabel}
+            </Button>
+          </DialogFooter>
+        </DialogPopup>
+      </Dialog>
+    );
+  }
+
   return (
     <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger render={trigger}>{triggerChildren}</PopoverTrigger>
       <PopoverContent
-        className="w-(--radix-popover-trigger-width) p-zero pt-xs sm:w-90 *:p-zero"
-        align="end"
+        className="w-[min(30rem,var(--available-width))] p-zero pt-xs *:p-zero"
+        side="bottom"
+        align="start"
       >
         {command}
       </PopoverContent>

@@ -12,12 +12,14 @@ import { ProductImage } from '@/components/product/product-image'
 import type { ProductActions } from './[id]/hooks/use-product-actions'
 import { ProductDragHandle, useProductSortable } from './product-drag-handle'
 import { ProductRowMenu } from './product-row-menu'
+import { SectionToggle, type FoldableSection } from './product-section-toggle'
 import type { ProductListItem } from './types'
 import { formatListQuantity } from './utils/util.product-list'
 import { PRODUCT_STATUS_BADGE_VARIANTS } from './utils/util.product-status'
 
 interface ProductsMobileListProps {
-  products: ProductListItem[]
+  /** The list's sections: a titled section starts with its label, as in the table, and folds the same. */
+  sections: FoldableSection[]
   /** Each card starts with a grip that moves it (inside the table's drag provider). */
   canReorder?: boolean
   actions: ProductActions
@@ -29,10 +31,10 @@ interface ProductsMobileListProps {
 /**
  * The list on a phone: one card per product with what the table's hidden
  * columns hold (price, stock, status) under its name. The whole card opens
- * the product; the category is the filter's business.
+ * the product; the category is the filter's business, or the section's.
  */
 export const ProductsMobileList = ({
-  products,
+  sections,
   canReorder = false,
   actions,
   canDelete,
@@ -41,11 +43,26 @@ export const ProductsMobileList = ({
 }: ProductsMobileListProps) => {
   const t = useTranslations('dashboard.products')
   const tForm = useTranslations('dashboard.products.form')
+  const rows = sections.flatMap((section) => [
+    ...(section.category !== undefined ? [{ kind: 'section' as const, section }] : []),
+    ...(section.isExpanded ? section.products : []).map((product) => ({ kind: 'product' as const, product })),
+  ])
+  let index = -1
 
   return (
     <Card render={<ul />} className="divide-y overflow-hidden">
-      {products.map((product, index) => {
+      {rows.map((row) => {
+        if (row.kind === 'section') {
+          const { section } = row
+          return (
+            <li key={`section:${section.id}`} className="bg-muted/30 active:bg-muted/60">
+              <SectionToggle section={section} className="min-h-11 px-l py-s text-body-s" />
+            </li>
+          )
+        }
+        const { product } = row
         const status = product.status || 'draft'
+        index += 1
 
         return (
           <SortableItem key={product.id} id={product.id} index={index} canReorder={canReorder}>

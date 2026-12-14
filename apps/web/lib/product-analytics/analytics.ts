@@ -137,15 +137,12 @@ type ReservationActionSucceeded = {
   properties?: Record<string, unknown>;
 };
 
-const reservationActionEvent = ({
+const reservationActionEvent = (
+  { distinctId, storeId, reservationId, action, properties }: ReservationActionSucceeded,
+  event: ProductAnalyticsEvent = productAnalyticsEvents.reservationActionSucceeded,
+): ProductServerEvent => ({
   distinctId,
-  storeId,
-  reservationId,
-  action,
-  properties,
-}: ReservationActionSucceeded): ProductServerEvent => ({
-  distinctId,
-  event: productAnalyticsEvents.reservationActionSucceeded,
+  event,
   properties: {
     feature: 'reservation_management',
     surface: 'dashboard',
@@ -161,6 +158,29 @@ export async function captureReservationActionSucceeded(event: ReservationAction
   // A test reservation has its own events (lib/test-reservations), never this one.
   if (await isTestReservation(db, event.reservationId).catch(() => false)) return;
   await captureProductServerEvent(reservationActionEvent(event));
+}
+
+type ReservationActionFailed = ReservationActionSucceeded & {
+  /** The refusal's error key (`errors.stripe.authorizationFailed`…). */
+  errorCode: string;
+};
+
+/**
+ * An action the server refused, with the refusal's key: counted the same way as
+ * `captureReservationActionSucceeded`, so refusals of the API and agents count too.
+ */
+export async function captureReservationActionFailed({
+  errorCode,
+  properties,
+  ...event
+}: ReservationActionFailed) {
+  if (await isTestReservation(db, event.reservationId).catch(() => false)) return;
+  await captureProductServerEvent(
+    reservationActionEvent(
+      { ...event, properties: { error_code: errorCode, ...properties } },
+      productAnalyticsEvents.reservationActionFailed,
+    ),
+  );
 }
 
 /**

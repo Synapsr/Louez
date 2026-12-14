@@ -37,6 +37,7 @@ import {
 } from "@louez/api/contracts/api-keys";
 import type { ApiKeyPermissions } from "@louez/db/schema";
 import { EyeIcon, KeyIcon, TerminalIcon, WarningIcon } from "@louez/ui/icons";
+import { KeyFillIcon } from "@louez/ui/icons/fill";
 
 import { usePublicEnv } from "@/components/shared/public-env-provider";
 import { CopyButton } from "@/components/ui/copy-button";
@@ -402,7 +403,7 @@ export function ApiKeysPageContent({
         >
           {createdKey ? (
             <>
-              <DialogHeader sky="lagon" layout="hero" heroKey={<KeyIcon />}>
+              <DialogHeader sky="lagon" layout="hero" heroKey={<KeyFillIcon />}>
                 <DialogTitle>{t("keyCreatedTitle")}</DialogTitle>
                 <DialogDescription>{t("keyCreatedDescription")}</DialogDescription>
               </DialogHeader>
@@ -422,9 +423,8 @@ export function ApiKeysPageContent({
                   <AlertDescription>{t("keyCreatedWarning")}</AlertDescription>
                 </Alert>
               </DialogPanel>
-              <DialogFooter variant="stacked">
+              <DialogFooter>
                 <Button
-                  size="xl"
                   onClick={() => {
                     setShowCreate(false);
                     setCreatedKey(null);
@@ -436,7 +436,7 @@ export function ApiKeysPageContent({
             </>
           ) : (
             <>
-              <DialogHeader sky="lagon" layout="hero" heroKey={<KeyIcon />}>
+              <DialogHeader sky="lagon" layout="hero" heroKey={<KeyFillIcon />}>
                 <DialogTitle>{t("createKeyTitle")}</DialogTitle>
                 <DialogDescription>{t("createKeyDescription")}</DialogDescription>
               </DialogHeader>
@@ -546,12 +546,11 @@ export function ApiKeysPageContent({
                   </div>
                 </div>
               </DialogPanel>
-              <DialogFooter variant="stacked">
-                <Button variant="ghost" size="lg" onClick={() => setShowCreate(false)}>
+              <DialogFooter>
+                <Button data-dismiss variant="ghost" onClick={() => setShowCreate(false)}>
                   {t("cancel")}
                 </Button>
                 <Button
-                  size="xl"
                   onClick={() =>
                     createMutation.mutate({
                       name: newKeyName,

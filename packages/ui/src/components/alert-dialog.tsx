@@ -133,6 +133,12 @@ const AlertDialogPopup = (props: AlertDialogPopupProps) => (
   <DialogPopup {...props} role="alertdialog" showCloseButton={false} showHandle={false} />
 );
 
+/* An alert dialog's footer answers its question: a destructive action there
+   is the answer, so it is filled. */
+const AlertDialogFooter = (props: React.ComponentProps<typeof DialogFooter>) => (
+  <DialogFooter fillDestructive {...props} />
+);
+
 export {
   AlertDialogCreateHandle,
   AlertDialog,
@@ -144,7 +150,7 @@ export {
   AlertDialogPopup as AlertDialogContent,
   DialogHeader as AlertDialogHeader,
   DialogIcon as AlertDialogIcon,
-  DialogFooter as AlertDialogFooter,
+  AlertDialogFooter,
   DialogTitle as AlertDialogTitle,
   DialogDescription as AlertDialogDescription,
   DialogPanel as AlertDialogPanel,

@@ -1,7 +1,6 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Shield } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import {
@@ -64,19 +63,18 @@ export const DepositAttemptDialog = ({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup className="max-w-md">
-        <DialogHeader sky="ambre" layout="hero" heroKey={<Shield />}>
+        <DialogHeader>
           <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>
         <DialogPanel>
           <p className="text-body-m text-muted-foreground">{t("explanation")}</p>
         </DialogPanel>
-        <DialogFooter variant="stacked">
-          <Button variant="ghost" size="lg" onClick={() => onOpenChange(false)}>
+        <DialogFooter>
+          <Button data-dismiss variant="ghost" onClick={() => onOpenChange(false)}>
             {tCommon("cancel")}
           </Button>
           <Button
-            size="xl"
             isPending={resolve.isPending}
             disabled={resolve.isPending}
             onClick={close}

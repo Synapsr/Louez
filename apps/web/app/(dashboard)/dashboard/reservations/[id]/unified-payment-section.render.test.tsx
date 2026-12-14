@@ -33,6 +33,7 @@ mock.module("@/lib/product-analytics/reservation-analytics-client", {
       "captureReservationQuickActionClicked",
       "captureStripeRefundRequested",
       "captureStripeRefundBalanceBlocked",
+      "reservationActionErrorCode",
     ].map((name) => [name, noop]),
   ),
 });
@@ -161,22 +162,34 @@ const render = async (payments: Payment[]) => {
   return mounted.container;
 };
 
+/** The deposit block's "Amount to return" row: its label, then the amount. */
+const amountToReturnRow = (container: HTMLElement) =>
+  Array.from(container.querySelectorAll("div")).find((row) => {
+    const cells = Array.from(row.children);
+    return cells.length === 2 && cells[0]?.textContent === words.amountToReturn;
+  });
+
 /** Opens the return dialog from its button, and reads the amount it is filled with. */
 const openReturn = async (container: HTMLElement) => {
-  const button = container.querySelector<HTMLButtonElement>(
-    `button[aria-label="${words.returnDeposit}"]`,
+  const button = Array.from(container.querySelectorAll<HTMLButtonElement>("button")).find(
+    (candidate) => candidate.textContent?.trim() === words.returnDeposit,
   );
   assert.ok(button, "the Return deposit button");
+  assert.equal(button.disabled, false, "the Return deposit button is usable");
   act(() => button.click());
   await settle();
-  const input = document.querySelector<HTMLInputElement>('[role="dialog"] input[type="number"]');
+  const input = document.querySelector<HTMLInputElement>(
+    `[role="dialog"] input[aria-label="${words.amountToReturn}"]`,
+  );
   assert.ok(input, "the amount to return");
   return input.value;
 };
 
 test("a deposit taken by capturing the card hold can be given back, the dialog filled with it", async () => {
   const container = await render(CAPTURED);
-  assert.match(container.textContent ?? "", new RegExp(`${words.toReturn}: €100\\.00`));
+  const row = amountToReturnRow(container);
+  assert.ok(row, "the amount still to return");
+  assert.equal(row.children[1]?.textContent, "€100.00");
   assert.equal(await openReturn(container), "100.00");
 });
 

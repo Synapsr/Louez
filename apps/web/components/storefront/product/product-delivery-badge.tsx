@@ -23,8 +23,8 @@ export const ProductDeliveryBadge = ({ deliveryMode, className }: ProductDeliver
 
   const Icon = badge === "pickup_only" ? StoreIcon : TruckIcon;
   return (
-    <Badge variant="outline" className={className} data-slot="product-delivery-badge">
-      <Icon aria-hidden />
+    <Badge variant="secondary" className={className} data-slot="product-delivery-badge">
+      <Icon aria-hidden className="text-muted-foreground" />
       {badge === "pickup_only" ? t("pickupOnly") : t("deliveryOnly")}
     </Badge>
   );

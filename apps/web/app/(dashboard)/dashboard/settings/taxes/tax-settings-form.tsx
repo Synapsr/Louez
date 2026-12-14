@@ -22,6 +22,7 @@ import { SettingsRow, SettingsSection } from "@/components/dashboard/settings-se
 import { FormRadioCardGroup } from "@/components/form/form-radio-card-group";
 import type { StoreSettings, TaxSettings } from "@louez/types";
 import { useAppForm } from "@/hooks/form/form";
+import { useUnsavedChanges } from "@/hooks/form/use-unsaved-changes";
 import { RootError } from "@/components/form/root-error";
 import { getFieldError } from "@/hooks/form/form-context";
 
@@ -55,6 +56,8 @@ export function TaxSettingsForm({ store }: TaxSettingsFormProps) {
   const t = useTranslations("dashboard.settings.taxes");
   const tValidation = useTranslations("validation");
   const format = useFormatter();
+  // The VAT rate as typed ("5,"), until the field is left.
+  const [rateDraft, setRateDraft] = useState<string | null>(null);
 
   const taxSettingsSchema = createTaxSettingsSchema(tValidation);
 
@@ -96,7 +99,7 @@ export function TaxSettingsForm({ store }: TaxSettingsFormProps) {
     },
   });
 
-  const isDirty = useStore(form.store, (s) => s.isDirty);
+  const { isDirty, changeCount } = useUnsavedChanges(form);
   const isEnabled = useStore(form.store, (s) => s.values.enabled);
   const displayMode = useStore(form.store, (s) => s.values.displayMode);
   const defaultRate = useStore(form.store, (s) => s.values.defaultRate);
@@ -154,17 +157,34 @@ export function TaxSettingsForm({ store }: TaxSettingsFormProps) {
                   description={t("defaultRateDescription")}
                   htmlFor={field.name}
                   control={
+                    // A plain field, no browser arrows: figures and one decimal
+                    // separator (a comma or a point, 5,5 or 5.5), at most two
+                    // decimals, kept as typed until the field is left.
                     <InputGroup>
                       <InputGroupInput
                         id={field.name}
-                        type="number"
                         inputMode="decimal"
-                        min={0}
-                        max={100}
-                        step={0.1}
-                        value={field.state.value}
-                        onChange={(e) => field.handleChange(parseFloat(e.target.value) || 0)}
-                        onBlur={field.handleBlur}
+                        autoComplete="off"
+                        className="tabular-nums"
+                        value={
+                          rateDraft ??
+                          format.number(field.state.value, {
+                            maximumFractionDigits: 2,
+                            useGrouping: false,
+                          })
+                        }
+                        onChange={(event) => {
+                          const typed = event.target.value.replace(/[^\d.,]/g, "");
+                          const match = typed.match(/^(\d{0,3})(?:([.,])(\d{0,2}))?/);
+                          const draft = match ? match[0] : "";
+                          setRateDraft(draft);
+                          const rate = Number.parseFloat(draft.replace(",", "."));
+                          field.handleChange(Number.isNaN(rate) ? 0 : Math.min(100, rate));
+                        }}
+                        onBlur={() => {
+                          setRateDraft(null);
+                          field.handleBlur();
+                        }}
                         aria-invalid={field.state.meta.errors.length > 0}
                       />
                       <InputGroupAddon align="inline-end">
@@ -208,6 +228,7 @@ export function TaxSettingsForm({ store }: TaxSettingsFormProps) {
                         },
                       ]}
                       columns={2}
+                      indicatorPosition="end"
                       errors={field.state.meta.errors}
                     />
                   }
@@ -249,6 +270,7 @@ export function TaxSettingsForm({ store }: TaxSettingsFormProps) {
 
         <FloatingSaveBar
           isDirty={isDirty}
+          changeCount={changeCount}
           isLoading={updateTaxes.isPending}
           onReset={() => form.reset()}
         />

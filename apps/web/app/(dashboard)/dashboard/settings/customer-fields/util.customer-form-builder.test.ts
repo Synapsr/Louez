@@ -9,7 +9,7 @@ import {
   joinCustomerFormItems,
   moveShownItem,
   profileFieldAllowsRequired,
-  selectBuilderItems,
+  splitBusinessItems,
   toPreviewCheckoutInput,
 } from "./util.customer-form-builder";
 
@@ -126,36 +126,27 @@ describe("joinCustomerFormItems", () => {
   });
 });
 
-describe("selectBuilderItems", () => {
+describe("splitBusinessItems", () => {
   const items = joinCustomerFormItems({ scope: "customer", layout, definitions, profileSettings });
 
-  test("an individual customer's form has no company fields", () => {
-    const shown = keys(
-      selectBuilderItems(items, { scope: "customer", customerType: "individual" }),
-    );
-    assert.equal(shown.includes("companyName"), false);
-    assert.equal(shown.includes("accounting"), false);
-    assert.equal(shown.includes("firstName"), true);
-  });
-
-  test("a business shows them in place", () => {
-    const shown = keys(selectBuilderItems(items, { scope: "customer", customerType: "business" }));
-    assert.equal(shown.indexOf("companyName") > shown.indexOf("address"), true);
-    assert.equal(shown.includes("accounting"), true);
+  test("the company's fields go to their own part, the rest stays for anyone", () => {
+    const { everyone, business } = splitBusinessItems(items);
+    assert.equal(keys(everyone).includes("companyName"), false);
+    assert.equal(keys(everyone).includes("accounting"), false);
+    assert.equal(keys(everyone).includes("firstName"), true);
+    assert.equal(keys(business).includes("companyName"), true);
+    assert.equal(keys(business).includes("accounting"), true);
   });
 
   test("hidden items stay, greyed in place", () => {
     const hidden = items.map((item) => (item.key === "cpf" ? { ...item, hidden: true } : item));
-    const shown = keys(
-      selectBuilderItems(hidden, { scope: "customer", customerType: "individual" }),
-    );
-    assert.equal(shown.includes("cpf"), true);
+    assert.equal(keys(splitBusinessItems(hidden).everyone).includes("cpf"), true);
   });
 });
 
 describe("moveShownItem", () => {
   const items = joinCustomerFormItems({ scope: "customer", layout, definitions, profileSettings });
-  const shown = selectBuilderItems(items, { scope: "customer", customerType: "individual" });
+  const shown = splitBusinessItems(items).everyone;
 
   test("a field dropped between first name and e-mail lands there", () => {
     const from = shown.findIndex((item) => item.key === "cpf");
@@ -164,7 +155,7 @@ describe("moveShownItem", () => {
     assert.deepEqual(keys(next ?? []).slice(0, 4), ["firstName", "cpf", "lastName", "email"]);
   });
 
-  test("the other customer type's fields keep their place", () => {
+  test("the company's fields keep their place", () => {
     const from = shown.findIndex((item) => item.key === "cpf");
     const to = shown.findIndex((item) => item.key === "address");
     const next = keys(moveShownItem(items, shown, from, to) ?? []);
@@ -209,6 +200,7 @@ describe("customerFormItemFlags", () => {
       sensitive: false,
       collectMode: "optional",
       noTarget: true,
+      targets: [],
     });
   });
 
@@ -228,6 +220,7 @@ describe("customerFormItemFlags", () => {
       sensitive: false,
       collectMode: "never",
       noTarget: false,
+      targets: [],
     });
   });
 

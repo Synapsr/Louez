@@ -138,12 +138,12 @@ export const useInstallPromptEntry = ({ ignoreSnooze = false }: { ignoreSnooze?:
         )}
         {/* No toolbar band on a promo sheet: the actions sit on the sheet
               surface, stacked full-width, the commit on top. */}
-        <DialogFooter variant="stacked">
-          <DialogClose render={<Button variant="ghost" size="lg" />} onClick={handleDismiss}>
+        <DialogFooter>
+          <DialogClose render={<Button variant="ghost" />} onClick={handleDismiss}>
             {t("later")}
           </DialogClose>
           {isActionable && (
-            <Button size="xl" onClick={handleInstall} isPending={installing}>
+            <Button onClick={handleInstall} isPending={installing}>
               <Download />
               {t("install")}
             </Button>

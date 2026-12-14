@@ -5,6 +5,7 @@ import type * as React from "react";
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
 import { type VariantProps, cva } from "class-variance-authority";
+import { CornerDownLeft } from "lucide-react";
 
 import { cn } from "@louez/utils";
 
@@ -35,25 +36,32 @@ const kbdVariants = cva("font-data text-body-xs [&_svg]:pointer-events-none [&_s
 
 type KbdProps = useRender.ComponentProps<"kbd"> & VariantProps<typeof kbdVariants>;
 
-const MODIFIER_GLYPH = /([⌘⌥⇧⌃])/;
+const KEY_GLYPH = /([⌘⌥⇧⌃↵])/;
 
 /**
  * The mono face draws ⌘ ⌥ ⇧ ⌃ about 3/4 of a capital's height, floating above
  * the baseline: next to « K » they read a size smaller. Each one is set 1.35em
  * (its ink then matches the cap height) and lowered 0.11em onto the letters'
  * centre; a zero line height and a transform keep the key's height as is.
+ * The return key's ↵ falls back to another face, smaller and lower than ⌘:
+ * it is drawn as an icon instead, the glyph kept for screen readers.
  */
 function withModifierGlyphs(children: React.ReactNode): React.ReactNode {
-  if (typeof children !== "string" || !MODIFIER_GLYPH.test(children)) return children;
+  if (typeof children !== "string" || !KEY_GLYPH.test(children)) return children;
   return (
     <span>
-      {children.split(MODIFIER_GLYPH).map((part, index) =>
-        index % 2 === 1 ? (
+      {children.split(KEY_GLYPH).map((part, index) =>
+        index % 2 === 0 ? (
+          part
+        ) : part === "↵" ? (
+          <span key={index} data-slot="kbd-return" className="inline-block align-[-0.2em]">
+            <CornerDownLeft aria-hidden className="block size-[1.2em]" />
+            <span className="sr-only">{part}</span>
+          </span>
+        ) : (
           <span key={index} data-slot="kbd-modifier" className="inline-block translate-y-[0.11em] text-[1.35em] leading-[0]">
             {part}
           </span>
-        ) : (
-          part
         ),
       )}
     </span>

@@ -1,6 +1,5 @@
 "use client";
 
-import { AlertTriangle } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { shortfallChoice, type CapacityShortfall } from "@louez/api/contracts/reservations";
@@ -14,6 +13,7 @@ import {
   DialogPopup,
   DialogTitle,
 } from "@louez/ui";
+import { WarningFillIcon } from "@louez/ui/icons/fill";
 
 type ReservationOverbookingDialogProps = {
   open: boolean;
@@ -96,7 +96,7 @@ export const ReservationOverbookingDialog = ({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup className="sm:max-w-lg">
-        <DialogHeader sky="lagon" layout="hero" heroKey={<AlertTriangle />}>
+        <DialogHeader sky="lagon" layout="hero" heroKey={<WarningFillIcon />}>
           <DialogTitle>{t(WORDING[intent].title)}</DialogTitle>
           <DialogDescription>{t(WORDING[intent].description)}</DialogDescription>
         </DialogHeader>
@@ -132,14 +132,13 @@ export const ReservationOverbookingDialog = ({
             })}
           </div>
         </DialogPanel>
-        <DialogFooter variant="stacked">
-          <Button type="button" variant="ghost" size="lg" onClick={() => onOpenChange(false)}>
+        <DialogFooter>
+          <Button data-dismiss type="button" variant="ghost" onClick={() => onOpenChange(false)}>
             {tCommon("cancel")}
           </Button>
           <Button
             type="button"
             variant="destructive"
-            size="xl"
             isPending={isPending}
             onClick={onConfirm}
           >

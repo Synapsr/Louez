@@ -1,6 +1,10 @@
 import "server-only";
 
-import type { EmailSettings } from "@louez/types";
+import {
+  withCustomerNotificationDefaults,
+  type CustomerNotificationSettings,
+  type EmailSettings,
+} from "@louez/types";
 import { getLogoForLightBackground } from "@louez/utils";
 
 import { resolveEmailLogo } from "@/lib/email/logo";
@@ -11,6 +15,7 @@ import {
   type ManualReservationEmailPayload,
 } from "@/lib/email/manual-reservation-email-core";
 import type { RenderedEmail } from "@/lib/email/send";
+import { mergeTemplateWithLegacy } from "@/lib/notifications/customer-dispatcher";
 import { createReservationInstantAccessUrl } from "@/lib/reservations/instant-access";
 import { getStorefrontUrl } from "@/lib/storefront-url";
 
@@ -32,6 +37,7 @@ interface ManualReservationEmailStore {
   theme?: { mode?: "light" | "dark"; primaryColor?: string } | null;
   settings?: { currency?: string; country?: string; timezone?: string } | null;
   emailSettings?: EmailSettings | null;
+  customerNotificationSettings?: CustomerNotificationSettings | null;
   stripeAccountId?: string | null;
   stripeChargesEnabled?: boolean | null;
 }
@@ -49,6 +55,7 @@ interface ManualReservationEmailReservation {
   items: { productSnapshot: { name: string }; quantity: number; totalPrice: string }[];
   payments?: { type: string; status: string }[];
   signedAt: Date | null;
+  locale?: string | null;
 }
 
 interface BuildManualReservationEmailParams {
@@ -117,11 +124,39 @@ export async function toManualEmailRenderContext(
         quantity: item.quantity,
         totalPrice: item.totalPrice,
       })),
+      locale: reservation.locale ?? null,
     },
     reservationUrl: getStorefrontUrl(store.slug, `/account/reservations/${reservation.id}`),
     logoUrl: logo.url,
     showPaymentCta: !isPaid && isStripeEnabled,
     contractSigned: reservation.signedAt !== null,
+    notificationContent: notificationContentOf(store),
+  };
+}
+
+/**
+ * The store's wording for the notices previewed before an action sends them,
+ * merged as `sendCustomerEmail` merges it. A refusal reads it from the store's
+ * e-mail settings, so a store without any sends the default wording.
+ */
+function notificationContentOf(
+  store: ManualReservationEmailStore,
+): ManualEmailRenderContext["notificationContent"] {
+  const templates = withCustomerNotificationDefaults(store.customerNotificationSettings).templates;
+  const emailSettings = store.emailSettings ?? null;
+  return {
+    requestRejected: emailSettings
+      ? mergeTemplateWithLegacy(
+          "customer_request_rejected",
+          templates?.customer_request_rejected,
+          emailSettings,
+        )
+      : undefined,
+    partialReturn: mergeTemplateWithLegacy(
+      "customer_partial_return",
+      templates?.customer_partial_return,
+      emailSettings,
+    ),
   };
 }
 

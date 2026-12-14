@@ -22,6 +22,8 @@ interface CustomerFormItemGridProps {
   leading?: ReactNode;
   /** "Ajouter un champ" under the list; the empty tab offers its own. */
   showAdd: boolean;
+  /** Where the field being created is drawn: one grid of the tab only. */
+  showDraft?: boolean;
 }
 
 /**
@@ -34,6 +36,7 @@ export const CustomerFormItemGrid = ({
   items,
   leading,
   showAdd,
+  showDraft = true,
 }: CustomerFormItemGridProps) => {
   const t = useTranslations("dashboard.settings.customerFields");
   const { readOnly, draft, setPickerOpen, actions } = useCustomerFieldsBuilder();
@@ -53,7 +56,7 @@ export const CustomerFormItemGrid = ({
           {items.map((item, index) => (
             <CustomerFormItemRow key={item.key} scope={scope} item={item} index={index} />
           ))}
-          {draft?.scope === scope && <CustomerFormDraftRow />}
+          {showDraft && draft?.scope === scope && <CustomerFormDraftRow />}
         </ul>
       </DragDropProvider>
       {showAdd && !readOnly && (

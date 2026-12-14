@@ -1,6 +1,8 @@
 "use client";
 
 import { Copy, MessageCircle, MessageSquare, Phone } from "lucide-react";
+import type { ReactNode } from "react";
+
 import { useTranslations } from "next-intl";
 
 import {
@@ -22,6 +24,10 @@ interface PhoneContactPopoverProps {
   phone: string;
   className?: string;
   disabled?: boolean;
+  /** The trigger's own content (a row with an icon, say). Given, the trigger
+   *  takes only `className`, not the inline link's look. */
+  children?: ReactNode;
+  onOpenChange?: (open: boolean) => void;
 }
 
 const normalizeForWhatsApp = (phone: string) => {
@@ -32,6 +38,8 @@ export const PhoneContactPopover = ({
   phone,
   className,
   disabled = false,
+  children,
+  onOpenChange,
 }: PhoneContactPopoverProps) => {
   const t = useTranslations("dashboard.phoneContact");
   const whatsappPhone = normalizeForWhatsApp(phone);
@@ -74,17 +82,21 @@ export const PhoneContactPopover = ({
   ];
 
   return (
-    <Popover>
+    <Popover onOpenChange={onOpenChange}>
       <PopoverTrigger
         disabled={disabled}
-        className={cn(
-          "text-body-m underline-offset-4",
-          "cursor-pointer text-muted-foreground",
-          "hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-          className,
-        )}
+        className={
+          children
+            ? className
+            : cn(
+                "text-body-m underline-offset-4",
+                "cursor-pointer text-muted-foreground",
+                "hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+                className,
+              )
+        }
       >
-        {formatPhoneForDisplay(phone)}
+        {children ?? formatPhoneForDisplay(phone)}
       </PopoverTrigger>
       <PopoverContent align="start" className="w-64 p-xs *:p-zero">
         <TooltipProvider>

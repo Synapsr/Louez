@@ -2801,7 +2801,11 @@ export const documents = mysqlTable("documents", {
   // Metadata
   generatedAt: timestamp("generated_at", { mode: "date" }).defaultNow().notNull(),
   createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
-});
+}, (table) => ({
+  // A reservation's page reads its documents: without it, a full scan of a
+  // table of base64 PDFs.
+  reservationIdx: index("documents_reservation_idx").on(table.reservationId),
+}));
 
 // Global account-departure totals. Deliberately stores no user, Store,
 // free-text answer, or timestamp so a response cannot be linked back to a

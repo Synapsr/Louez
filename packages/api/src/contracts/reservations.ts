@@ -79,7 +79,16 @@ const paymentTypeSchema = z.enum([
   "deposit_capture",
   "adjustment",
 ]);
-const paymentMethodSchema = z.enum(["cash", "card", "transfer", "check", "other", "stripe"]);
+export const RESERVATION_PAYMENT_METHODS = [
+  "cash",
+  "card",
+  "transfer",
+  "check",
+  "other",
+  "stripe",
+] as const;
+export type ReservationPaymentMethod = (typeof RESERVATION_PAYMENT_METHODS)[number];
+const paymentMethodSchema = z.enum(RESERVATION_PAYMENT_METHODS);
 const paymentStatusSchema = z.enum([
   "pending",
   "completed",
@@ -124,7 +133,8 @@ const customerSummaryOutput = customerSummarySchema.extend(linksShape);
 
 // --- List --------------------------------------------------------------------
 
-const LIST_STATUSES = [
+/** The list's `status` filter: `all`, or one status (`cancelled` covers the refusals too). */
+export const RESERVATION_LIST_STATUSES = [
   "all",
   "pending",
   "confirmed",
@@ -136,10 +146,13 @@ const LIST_STATUSES = [
 ] as const;
 
 export const RESERVATION_SORTS = ["startDate", "amount", "status", "number"] as const;
+export const RESERVATION_SORT_DIRECTIONS = ["asc", "desc"] as const;
+export const RESERVATION_LIST_PERIODS = ["today", "week", "month", "overdue"] as const;
+export const RESERVATION_LIST_OPERATIONS = ["departure", "return"] as const;
 
 export const listReservationsInput = z.object({
   status: z
-    .enum(LIST_STATUSES)
+    .enum(RESERVATION_LIST_STATUSES)
     .optional()
     .describe(
       "Only this status. cancelled also covers rejected and declined. Default all, which leaves out cancelled, rejected and declined reservations unless `search` is set or `archived` is only.",
@@ -160,13 +173,13 @@ export const listReservationsInput = z.object({
       "Only reservations whose rental starts in this calendar year, in the store's time zone.",
     ),
   period: z
-    .enum(["today", "week", "month", "overdue"])
+    .enum(RESERVATION_LIST_PERIODS)
     .optional()
     .describe(
       "Only reservations that start (or end, with operation return) today, this week (Monday to Sunday) or this month. today, without an operation, on the store's clock: what starts or ends today, and what was picked up or returned today. overdue: a hand-over (confirmed, start passed) or a return (ongoing, end passed) that was never recorded.",
     ),
   operation: z
-    .enum(["departure", "return"])
+    .enum(RESERVATION_LIST_OPERATIONS)
     .optional()
     .describe("Which date `period` reads: departure (the start, default) or return (the end)."),
   paymentMethod: paymentMethodSchema
@@ -186,7 +199,7 @@ export const listReservationsInput = z.object({
     .enum(RESERVATION_SORTS)
     .optional()
     .describe("startDate (default), amount (the total), status or number."),
-  sortDirection: z.enum(["asc", "desc"]).optional().describe("Default desc."),
+  sortDirection: z.enum(RESERVATION_SORT_DIRECTIONS).optional().describe("Default desc."),
   cursor: z
     .string()
     .max(512)

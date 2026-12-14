@@ -22,15 +22,16 @@ export const CustomerFieldTypeCard = ({ type, scope, onPick }: CustomerFieldType
   return (
     <button
       type="button"
-      className="hover:border-primary/48 hover:bg-accent/50 focus-visible:ring-ring flex min-w-0 items-start gap-l corner-m edge-s p-l text-left outline-none transition-colors focus-visible:ring-2"
+      // A row, no frame of its own: the list reads as one, the hover marks the line.
+      className="hover:bg-accent focus-visible:bg-accent focus-visible:ring-ring flex min-w-0 items-center gap-l corner-l p-m text-left outline-none transition-colors focus-visible:ring-2"
       onClick={onPick}
     >
       <IconTile size="sm" tone="muted">
         <Icon />
       </IconTile>
-      <span className="flex min-w-0 flex-col gap-xxs">
+      <span className="flex min-w-0 flex-col">
         <span className="text-body-m font-heavy">{t(`dialog.types.${type}`)}</span>
-        <span className="text-muted-foreground text-body-s">
+        <span className="text-muted-foreground truncate text-body-s">
           {t(`builder.picker.examples.${scope}.${type}`)}
         </span>
       </span>

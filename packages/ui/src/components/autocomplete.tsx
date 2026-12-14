@@ -134,6 +134,7 @@ function AutocompletePopup({
             POPUP_WRAPPER_MOTION,
             className,
           )}
+          data-slot="autocomplete-surface"
         >
           <AutocompletePrimitive.Popup
             className="flex max-h-[min(var(--available-height),23rem)] flex-1 flex-col text-foreground"
@@ -249,10 +250,12 @@ function AutocompleteList({
   ...props
 }: AutocompletePrimitive.List.Props) {
   return (
-    <ScrollArea scrollbarGutter scrollFade>
+    // No gutter: the scrollbar overlays the end inset only while scrolling, so
+    // a highlighted row sits as far from the right edge as from the left.
+    <ScrollArea scrollFade scrollbarClassName="me-px">
       <AutocompletePrimitive.List
         className={cn(
-          "not-empty:scroll-py-1 not-empty:p-xs in-data-has-overflow-y:pe-l",
+          "not-empty:scroll-py-1 not-empty:p-xs",
           className,
         )}
         data-slot="autocomplete-list"

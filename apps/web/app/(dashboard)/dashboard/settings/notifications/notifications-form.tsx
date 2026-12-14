@@ -1315,16 +1315,22 @@ const CustomerNotificationRow = ({
         </ChannelCell>
         <div className="ml-auto flex sm:ml-zero sm:w-10 sm:justify-center">
           {onEditTemplate && (
-            <Button
-              data-demo-target={`${eventType}-template`}
-              variant="ghost"
-              size="icon"
-              onClick={onEditTemplate}
-              aria-label={`${editTemplateLabel} · ${label}`}
-              title={editTemplateLabel}
-            >
-              <Pencil className="h-4 w-4" aria-hidden="true" />
-            </Button>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    data-demo-target={`${eventType}-template`}
+                    variant="ghost"
+                    size="icon"
+                    onClick={onEditTemplate}
+                    aria-label={`${editTemplateLabel} · ${label}`}
+                  />
+                }
+              >
+                <Pencil className="size-4" aria-hidden="true" />
+              </TooltipTrigger>
+              <TooltipContent>{editTemplateLabel}</TooltipContent>
+            </Tooltip>
           )}
         </div>
       </div>

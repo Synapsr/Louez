@@ -4,13 +4,7 @@ import { useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { z } from "zod";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-  InputGroupText,
-  toastManager,
-} from "@louez/ui";
+import { InputQuantity, toastManager } from "@louez/ui";
 import { FieldError } from "@louez/ui/components/field";
 import { useStore } from "@tanstack/react-form";
 
@@ -20,6 +14,7 @@ import { FormRadioCardGroup } from "@/components/form/form-radio-card-group";
 import { updateInspectionSettings } from "./actions";
 import type { StoreSettings, InspectionSettings } from "@louez/types";
 import { useAppForm } from "@/hooks/form/form";
+import { useUnsavedChanges } from "@/hooks/form/use-unsaved-changes";
 import { RootError } from "@/components/form/root-error";
 import { getFieldError } from "@/hooks/form/form-context";
 
@@ -92,7 +87,7 @@ export function InspectionSettingsForm({ store, readOnly = false }: InspectionSe
     },
   });
 
-  const isDirty = useStore(form.store, (s) => s.isDirty);
+  const { isDirty, changeCount } = useUnsavedChanges(form);
   const isEnabled = useStore(form.store, (s) => s.values.enabled);
   return (
     <form.AppForm>
@@ -154,6 +149,7 @@ export function InspectionSettingsForm({ store, readOnly = false }: InspectionSe
                           },
                         ]}
                         columns={1}
+                        indicatorPosition="end"
                         errors={field.state.meta.errors}
                       />
                     </div>
@@ -170,27 +166,25 @@ export function InspectionSettingsForm({ store, readOnly = false }: InspectionSe
             <form.Field name="maxPhotosPerItem">
               {(field) => (
                 <SettingsRow
+                  // Inline, like the switches: the compact −/+ field ends the
+                  // row on the right edge, at every width.
+                  layout="inline"
                   label={t("maxPhotosPerItem")}
                   description={t("maxPhotosPerItemDescription")}
                   htmlFor={field.name}
                   control={
-                    <InputGroup>
-                      <InputGroupInput
-                        type="number"
-                        inputMode="numeric"
-                        min={1}
-                        max={50}
-                        id={field.name}
-                        name={field.name}
-                        value={field.state.value}
-                        onBlur={field.handleBlur}
-                        onChange={(e) => field.handleChange(parseInt(e.target.value, 10) || 1)}
-                        aria-invalid={field.state.meta.errors.length > 0}
-                      />
-                      <InputGroupAddon align="inline-end">
-                        <InputGroupText>{t("photoUnit", { count: field.state.value })}</InputGroupText>
-                      </InputGroupAddon>
-                    </InputGroup>
+                    // The custom quantity field (−/+, figures typed), not the
+                    // browser's arrows; the label already says "photos".
+                    <InputQuantity
+                      id={field.name}
+                      variant="field"
+                      value={field.state.value}
+                      onChange={field.handleChange}
+                      min={1}
+                      max={50}
+                      maxDigits={2}
+                      ariaLabel={t("maxPhotosPerItem")}
+                    />
                   }
                 >
                   {field.state.meta.errors.length > 0 && (
@@ -225,7 +219,12 @@ export function InspectionSettingsForm({ store, readOnly = false }: InspectionSe
           </SettingsSection>
         )}
 
-        <FloatingSaveBar isDirty={isDirty} isLoading={isPending} onReset={() => form.reset()} />
+        <FloatingSaveBar
+          isDirty={isDirty}
+          changeCount={changeCount}
+          isLoading={isPending}
+          onReset={() => form.reset()}
+        />
       </form.Form>
     </form.AppForm>
   );

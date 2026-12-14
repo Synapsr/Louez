@@ -27,6 +27,7 @@ import {
   PackageIcon,
   SearchIcon,
 } from "@louez/ui/icons";
+import { ChecklistFillIcon } from "@louez/ui/icons/fill";
 import { cn } from "@louez/utils";
 
 import { ChecklistRow } from "@/components/dashboard/shared/checklist-card";
@@ -79,7 +80,7 @@ export const PublicationChecklistDialog = ({
       </Button>
 
       <DialogPopup className="sm:max-w-xl">
-        <DialogHeader sky="lagon" layout="hero" heroKey={<ListCheckIcon />}>
+        <DialogHeader sky="lagon" layout="hero" heroKey={<ChecklistFillIcon />}>
           <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>

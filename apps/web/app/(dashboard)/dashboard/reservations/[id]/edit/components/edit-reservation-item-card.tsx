@@ -1,28 +1,34 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 
-import { AlertTriangle, Lock, PenLine, Trash2, Unlock } from "lucide-react";
+import { AlertTriangle, Lock, PenLine, RotateCcw, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import type { PricingMode } from "@louez/types";
 import {
   Badge,
   Button,
+  Input,
   InputPrice,
+  Label,
+  Popover,
+  PopoverPopup,
+  PopoverTitle,
+  PopoverTrigger,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@louez/ui";
 import { InputQuantity } from "@louez/ui/components/input-quantity";
+import { SegmentedControl, SegmentedControlItem } from "@louez/ui/components/segmented-control";
 import { cn, formatCurrency } from "@louez/utils";
 
 import { ProductImage } from "@/components/product/product-image";
 import { useFormatLocale } from "@/hooks/use-format-locale";
 
 import type { AvailabilityWarning, CalculatedEditableItem } from "../types";
-
-import { TotalPriceEditor } from "./total-price-editor";
 
 interface EditReservationItemCardProps {
   item: CalculatedEditableItem;
@@ -61,10 +67,9 @@ interface EditReservationItemCardProps {
 }
 
 /**
- * One line of the reservation, read as the basket of a new reservation reads
- * it: its picture, its name and what it is (options, length, rate) on the
- * left, its price at the top right with what it had before, then its
- * quantity, the link that opens its price and the bin.
+ * One line of the reservation on a single row: its picture, its name and what
+ * it is (options, length, rate) on the left; its quantity, its price (a click
+ * opens the price's popover: unit price, total, deposit) and the bin on the right.
  */
 export function EditReservationItemCard({
   item,
@@ -87,9 +92,6 @@ export function EditReservationItemCard({
   const tCommon = useTranslations("common");
   const tProductForm = useTranslations("dashboard.products.form");
   const { intl: formatLocale } = useFormatLocale();
-
-  // Conflicted items start open so their controls are immediately at hand.
-  const [open, setOpen] = useState(() => Boolean(warning));
 
   const unitLabel = getDurationUnit(item.displayPricingMode);
   const isFixedPrice = item.pricingKind === "fixed";
@@ -121,273 +123,332 @@ export function EditReservationItemCard({
 
   const savedPercent =
     originalTotal !== null && originalTotal > 0
-      ? Math.floor(((originalTotal - item.totalPrice) / originalTotal) * 100)
+      ? // Rounded to the cent first: 10 % off 1008 is 9.999… % in floating point.
+        Math.floor(Math.round(((originalTotal - item.totalPrice) / originalTotal) * 10000) / 100)
       : null;
+
+  const canLock = Boolean(item.product || (item.productId && !item.isManualPrice));
+
+  // The discount starts from the line's full price (before its savings).
+  const [discountKind, setDiscountKind] = useState<"percent" | "amount">("percent");
+  const [discountValue, setDiscountValue] = useState("");
+  const fullPrice = originalTotal ?? item.totalPrice;
+  const discountNumber = Number.parseFloat(discountValue);
+  const discountTotal =
+    Number.isFinite(discountNumber) && discountNumber > 0
+      ? Math.max(
+          0,
+          Math.round(
+            (discountKind === "percent"
+              ? fullPrice * (1 - Math.min(discountNumber, 100) / 100)
+              : fullPrice - discountNumber) * 100,
+          ) / 100,
+        )
+      : null;
+  const applyDiscount = () => {
+    if (discountTotal === null) return;
+    onTotalPriceChange(item.id, discountTotal, item.totalPrice, item.displayPricingMode);
+    setDiscountValue("");
+  };
+  const priceFieldLabel = (label: string) => `${label}, ${item.productSnapshot.name}`;
 
   return (
     <li
       id={item.productId ? `edit-item-product-${item.productId}` : undefined}
       className={cn(
-        "bg-muted min-w-0 corner-l p-l transition-shadow duration-300",
-        warning && "ring-warning ring-1",
+        "flex min-w-0 flex-wrap items-center gap-x-l gap-y-m py-l",
+        "edge-t-s border-border first:edge-t-none first:pt-zero",
+        // Lit for a moment when the summary's "View" brings you here.
+        // (a tint past its edges, so its hairline keeps the section's width).
+        "relative before:pointer-events-none before:absolute before:inset-y-0 before:inset-x-[calc(var(--space-m)*-1)] before:corner-m before:bg-warning/12 before:opacity-0 before:transition-opacity before:duration-500 data-flash:before:opacity-100",
       )}
     >
-      <div className="flex min-w-0 items-start gap-l">
+      {/* What it is: picture, name, rate and options. */}
+      <div className="flex min-w-[min(100%,14rem)] flex-1 items-center gap-l">
         {isCustomItem ? (
-          <span className={cn(
-            "flex size-10 shrink-0 items-center justify-center",
-            "corner-s",
-            "bg-background text-muted-foreground",
-          )}>
+          <span className="flex aspect-4/3 h-10 shrink-0 items-center justify-center corner-s bg-muted text-muted-foreground">
             <PenLine className="size-4" />
           </span>
         ) : (
           <ProductImage
             src={item.product?.images?.[0] ?? item.productSnapshot.images?.[0]}
             alt=""
-            sizes="40px"
-            containerClassName="aspect-square size-10 shrink-0 rounded-md"
+            sizes="54px"
+            containerClassName="h-10 shrink-0 rounded-md"
           />
         )}
-        {/* The name and its note on the left, the price beside both at the
-            right: no blank under the name. */}
-        <div className="flex min-w-0 flex-1 items-start justify-between gap-l">
-          <div className="min-w-0 flex-1">
-            <div className="flex min-w-0 flex-wrap items-center gap-x-m gap-y-xs">
-              <p className="text-body-m font-medium wrap-break-word sm:text-body-l">
+        <div className="min-w-0 flex-1">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-m gap-y-xs">
+            {item.product && item.productId ? (
+              <Link
+                href={`/dashboard/products/${item.productId}`}
+                // A new tab: the edit in progress stays where it was.
+                target="_blank"
+                rel="noopener noreferrer"
+                className="min-w-0 text-body-m font-medium wrap-break-word hover:underline"
+              >
                 {item.productSnapshot.name}
-              </p>
-              {!item.product && (
-                <Badge variant="secondary" className="shrink-0 text-body-s">
-                  {tForm("customItem.badge")}
-                </Badge>
-              )}
-            </div>
-            <p className="text-muted-foreground mt-xxs text-body-s tabular-nums wrap-break-word">
-              {note}
-            </p>
-            {warning &&
-              ((warning.turnoverBufferMinutes ?? 0) > 0 ? (
-                <Tooltip>
-                  <TooltipTrigger
-                    render={
-                      <span className={cn(
-                        "flex w-fit items-center gap-xs",
-                        "mt-xs",
-                        "text-body-s",
-                        "cursor-help text-warning-ink",
-                      )} />
-                    }
-                  >
-                    <AlertTriangle className="h-3 w-3" />
-                    {t("edit.stockConflictInline", {
-                      requested: warning.requestedQuantity,
-                      available: warning.availableQuantity,
-                    })}
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    {tForm("warnings.turnoverBufferConflictDetails", {
-                      duration: warning.turnoverBufferMinutes ?? 0,
-                    })}
-                  </TooltipContent>
-                </Tooltip>
-              ) : (
-                <span className="mt-xs flex items-center gap-xs text-body-s text-warning-ink">
-                  <AlertTriangle className="h-3 w-3" />
+              </Link>
+            ) : (
+              <p className="text-body-m font-medium wrap-break-word">{item.productSnapshot.name}</p>
+            )}
+            {!item.product && (
+              <Badge variant="secondary" className="shrink-0">
+                {tForm("customItem.badge")}
+              </Badge>
+            )}
+          </div>
+          <div className="mt-xxs flex min-w-0 flex-wrap items-center gap-x-s gap-y-xxs text-body-s text-muted-foreground tabular-nums">
+            {/* A conflict is a "to do" badge on the line it already has, centred on its text. */}
+            {warning && (
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Badge variant="warning" className="-my-xxs shrink-0 cursor-help tabular-nums" />
+                  }
+                >
+                  <AlertTriangle aria-hidden />
                   {t("edit.stockConflictInline", {
                     requested: warning.requestedQuantity,
                     available: warning.availableQuantity,
                   })}
-                </span>
-              ))}
+                </TooltipTrigger>
+                <TooltipContent>
+                  {(warning.turnoverBufferMinutes ?? 0) > 0
+                    ? tForm("warnings.turnoverBufferConflictDetails", {
+                        duration: warning.turnoverBufferMinutes ?? 0,
+                      })
+                    : t("edit.availabilityConflicts", { count: 1 })}
+                </TooltipContent>
+              </Tooltip>
+            )}
+            <span className="min-w-0 wrap-break-word">
+              {[note, ...options.map((option) => `${option.label} ${option.value}`)].join(" · ")}
+            </span>
           </div>
-          {/* Its price, and above it the price it had and its saving. */}
-          <span className="flex shrink-0 flex-col items-end tabular-nums">
+        </div>
+      </div>
+
+      {/* What it costs: quantity, price (opens its popover), bin. */}
+      <div className="ml-auto flex shrink-0 items-center gap-l">
+        <InputQuantity
+          variant="split"
+          bare
+          editable
+          touch
+          min={1}
+          max={null}
+          value={item.quantity}
+          onChange={(quantity) => onQuantityChange(item.id, quantity)}
+          ariaLabel={tCart("quantityOf", { name: item.productSnapshot.name })}
+        />
+
+        <Popover>
+          <PopoverTrigger
+            render={
+              <button
+                type="button"
+                aria-label={priceFieldLabel(tForm("priceOverride.dialogTitle"))}
+                className="group/price -my-xs flex min-w-28 flex-col items-end corner-m px-m py-xs text-end tabular-nums outline-none transition-colors hover:bg-accent focus-visible:ring-1 focus-visible:ring-ring/50 data-popup-open:bg-accent"
+              />
+            }
+          >
             {originalTotal !== null && (
-              <span className="flex items-center gap-s">
+              <span className="flex items-center gap-s text-body-s">
                 {savedPercent !== null && savedPercent >= 1 && (
-                  <Badge variant="success" className="text-body-s">
-                    -{savedPercent}%
-                  </Badge>
+                  <span className="text-success-ink">-{savedPercent}%</span>
                 )}
-                <span className="text-muted-foreground text-body-s line-through">
+                <span className="text-muted-foreground line-through">
                   {formatCurrency(originalTotal, currency, formatLocale)}
                 </span>
               </span>
             )}
-            <span
-              className={cn(
-                "text-body-l font-heavy",
-                item.isManualPrice &&
-                  item.product &&
-                  originalTotal !== null &&
-                  "text-reservation-confirmed-text",
-              )}
-            >
-              {formatCurrency(item.totalPrice, currency, formatLocale)}
-            </span>
-          </span>
-        </div>
-      </div>
-
-      {/* As a line of the creation's basket: its option(s) at the start, its
-          quantity and the bin at the end, the price's link under the price. */}
-      <div className="mt-l flex flex-wrap items-center gap-x-l gap-y-m">
-        {options.length > 0 && (
-          <div className="flex min-w-0 flex-wrap items-center gap-x-l gap-y-xs">
-            {options.map((option) => (
-              <span key={option.key} className="flex items-center gap-m text-body-m">
-                <span className="text-muted-foreground">{option.label}</span>
-                <span className="font-medium">{option.value}</span>
+            <span className="flex items-center gap-s">
+              <PenLine
+                aria-hidden
+                className="size-3.5 text-muted-foreground opacity-60 transition-opacity group-hover/price:opacity-100"
+              />
+              <span className="text-body-m font-medium">
+                {formatCurrency(item.totalPrice, currency, formatLocale)}
               </span>
-            ))}
-          </div>
-        )}
-        <div className="ml-auto flex items-center">
-          <InputQuantity
-            variant="split"
-            bare
-            editable
-            touch
-            min={1}
-            max={null}
-            value={item.quantity}
-            onChange={(quantity) => onQuantityChange(item.id, quantity)}
-            ariaLabel={tCart("quantityOf", { name: item.productSnapshot.name })}
-          />
-          <Tooltip>
-            <TooltipTrigger
-              render={
+            </span>
+          </PopoverTrigger>
+          <PopoverPopup align="end" className="w-[22rem]">
+            <div className="flex flex-col gap-l p-s">
+              <div className="flex items-center justify-between gap-m">
+                <PopoverTitle className="text-body-m font-medium">
+                  {tForm("priceOverride.dialogTitle")}
+                </PopoverTitle>
+                {item.isManualPrice ? (
+                  <Badge variant="warning">{tForm("priceOverride.modified")}</Badge>
+                ) : item.tierLabel ? (
+                  <Badge variant="success" className="tabular-nums">
+                    {item.tierLabel}
+                  </Badge>
+                ) : null}
+              </div>
+
+              <div className="grid grid-cols-2 gap-m">
+                <div className="space-y-xs">
+                  <Label className="text-body-s text-muted-foreground">
+                    {isFixedPrice ? t("edit.unitPrice") : `${t("edit.unitPrice")} / ${unitLabel}`}
+                  </Label>
+                  <InputPrice
+                    value={displayedUnitPrice}
+                    onValueCommitted={(price) =>
+                      onPriceChange(item.id, price, displayedUnitPrice, item.displayPricingMode)
+                    }
+                    suffix={isFixedPrice ? currencySymbol : `${currencySymbol}/${unitLabel}`}
+                    ariaLabel={priceFieldLabel(t("edit.unitPrice"))}
+                    className="w-full"
+                    wrapperClassName="w-full"
+                  />
+                </div>
+                <div className="space-y-xs">
+                  <Label className="text-body-s text-muted-foreground">{t("edit.total")}</Label>
+                  <InputPrice
+                    value={item.totalPrice}
+                    onValueCommitted={(totalPrice) =>
+                      onTotalPriceChange(item.id, totalPrice, item.totalPrice, item.displayPricingMode)
+                    }
+                    suffix={currencySymbol}
+                    ariaLabel={priceFieldLabel(tForm("customItem.totalPrice"))}
+                    className="w-full"
+                    wrapperClassName="w-full"
+                  />
+                </div>
+              </div>
+
+              {/* A quick discount off the line's full price, in % or in money. */}
+              <div className="space-y-xs">
+                <Label className="text-body-s text-muted-foreground">
+                  {tForm("priceOverride.discount")}
+                </Label>
+                <div className="flex items-center gap-s">
+                  <SegmentedControl
+                    aria-label={tForm("priceOverride.discount")}
+                    value={discountKind}
+                    onValueChange={(value) => setDiscountKind(value as "percent" | "amount")}
+                  >
+                    <SegmentedControlItem value="percent">%</SegmentedControlItem>
+                    <SegmentedControlItem value="amount">{currencySymbol}</SegmentedControlItem>
+                  </SegmentedControl>
+                  <Input
+                    type="number"
+                    inputMode="decimal"
+                    min="0"
+                    step={discountKind === "percent" ? "1" : "0.01"}
+                    placeholder={discountKind === "percent" ? "10" : "0.00"}
+                    value={discountValue}
+                    onChange={(event) => setDiscountValue(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") {
+                        event.preventDefault();
+                        applyDiscount();
+                      }
+                    }}
+                    aria-label={priceFieldLabel(tForm("priceOverride.discount"))}
+                    className="min-w-0 flex-1 tabular-nums"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={!discountTotal}
+                    onClick={applyDiscount}
+                  >
+                    {tForm("priceOverride.apply")}
+                  </Button>
+                </div>
+                {discountTotal !== null && (
+                  <p className="text-body-s text-muted-foreground tabular-nums">
+                    {formatCurrency(fullPrice, currency, formatLocale)} →{" "}
+                    <span className="font-medium text-foreground">
+                      {formatCurrency(discountTotal, currency, formatLocale)}
+                    </span>
+                  </p>
+                )}
+              </div>
+
+              {/* The line's whole deposit, as the customer pays it: typed once,
+                  shared out over its units. */}
+              <div className="space-y-xs">
+                <Label className="flex items-baseline justify-between gap-m text-body-s text-muted-foreground">
+                  {t("edit.deposit")}
+                  {item.quantity > 1 && (
+                    <span className="tabular-nums">
+                      {item.quantity} × {formatCurrency(item.depositPerUnit, currency, formatLocale)}
+                    </span>
+                  )}
+                </Label>
+                <InputPrice
+                  value={item.depositPerUnit * item.quantity}
+                  onValueCommitted={(total) =>
+                    // Per unit to the cent, as it is stored: 1000 over 3 units is 333.33 each.
+                    onDepositChange(
+                      item.id,
+                      item.quantity > 0 ? Math.round((total / item.quantity) * 100) / 100 : total,
+                    )
+                  }
+                  suffix={currencySymbol}
+                  ariaLabel={priceFieldLabel(t("edit.deposit"))}
+                  className="w-full"
+                  wrapperClassName="w-full"
+                />
+              </div>
+
+              {/* The automatic price: back to it, or keep today's one whatever the dates do.
+                  A line whose product was deleted can be locked, never unlocked. */}
+              {canLock && (
                 <Button
                   type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  touch
-                  onClick={() => onRemoveItem(item.id)}
-                  aria-disabled={isLastItem}
-                  aria-label={`${tCommon("delete")} ${item.productSnapshot.name}`}
-                  className={cn(
-                    "text-muted-foreground ml-l shrink-0",
-                    isLastItem ? "cursor-not-allowed opacity-50" : "hover:text-destructive",
+                  variant="outline"
+                  className="w-full"
+                  onClick={() =>
+                    onToggleManualPrice(item.id, item.effectiveUnitPrice, item.displayPricingMode)
+                  }
+                >
+                  {item.isManualPrice ? (
+                    <>
+                      <RotateCcw data-slot="icon" />
+                      {tForm("priceOverride.resetAuto")}
+                    </>
+                  ) : (
+                    <>
+                      <Lock data-slot="icon" />
+                      {t("edit.lockPrice")}
+                    </>
                   )}
-                />
-              }
-            >
-              <Trash2 className="size-3.5" />
-            </TooltipTrigger>
-            <TooltipContent>
-              {isLastItem ? t("edit.cannotRemoveLastItem") : tCommon("delete")}
-            </TooltipContent>
-          </Tooltip>
-        </div>
-      </div>
-      <div className="flex justify-end pr-[calc(var(--space-xxl)*1.75)] sm:pr-[calc(var(--space-xxl)*4/3)]">
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          aria-expanded={open}
-          touch
-          className="text-primary hover:text-primary -mr-l"
-          onClick={() => setOpen((current) => !current)}
-        >
-          <PenLine data-slot="icon" className="size-4" />
-          {tForm("priceOverride.dialogTitle")}
-        </Button>
-      </div>
-
-      {/* The line's price, as the edit has always let it be typed: its unit
-          price (and the lock that keeps it), its deposit, its total. */}
-      {open && (
-        <div className={cn(
-          "flex flex-wrap items-start justify-between gap-x-xxl gap-y-l",
-          "mt-l corner-m p-l",
-          "bg-background",
-        )}>
-          <div className="space-y-xs">
-            <p className="text-muted-foreground flex items-center gap-s text-body-s font-medium">
-              {t("edit.unitPrice")}
-              {item.tierLabel && !item.isManualPrice && (
-                <Badge variant="success" size="xs" className="tabular-nums">
-                  {item.tierLabel}
-                </Badge>
-              )}
-            </p>
-            <div className="flex items-center gap-xs">
-              <InputPrice
-                value={displayedUnitPrice}
-                onValueCommitted={(price) =>
-                  onPriceChange(item.id, price, displayedUnitPrice, item.displayPricingMode)
-                }
-                suffix={isFixedPrice ? currencySymbol : `${currencySymbol}/${unitLabel}`}
-                ariaLabel={`${t("edit.unitPrice")}, ${item.productSnapshot.name}`}
-                className={cn(
-                  item.isManualPrice && "border-warning/30 bg-warning/10",
-                )}
-              />
-              {/* A line whose product was deleted can be locked at its price, never unlocked. */}
-              {(item.product || (item.productId && !item.isManualPrice)) && (
-                <Tooltip>
-                  <TooltipTrigger
-                    render={
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-sm"
-                        touch
-                        aria-label={
-                          item.isManualPrice ? t("edit.unlockPrice") : t("edit.lockPrice")
-                        }
-                        onClick={() =>
-                          onToggleManualPrice(
-                            item.id,
-                            item.effectiveUnitPrice,
-                            item.displayPricingMode,
-                          )
-                        }
-                      />
-                    }
-                  >
-                    {item.isManualPrice ? (
-                      <Lock className="h-3.5 w-3.5 text-warning-ink" />
-                    ) : (
-                      <Unlock className="text-muted-foreground h-3.5 w-3.5" />
-                    )}
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    {item.isManualPrice ? t("edit.unlockPrice") : t("edit.lockPrice")}
-                  </TooltipContent>
-                </Tooltip>
+                </Button>
               )}
             </div>
-          </div>
+          </PopoverPopup>
+        </Popover>
 
-          <div className="space-y-xs">
-            <p className="text-muted-foreground text-body-s font-medium">{t("edit.deposit")}</p>
-            <InputPrice
-              value={item.depositPerUnit}
-              onValueCommitted={(depositPerUnit) => onDepositChange(item.id, depositPerUnit)}
-              suffix={currencySymbol}
-              ariaLabel={`${t("edit.deposit")}, ${item.productSnapshot.name}`}
-            />
-          </div>
-
-          <div className="space-y-xs">
-            <p className="text-muted-foreground text-body-s font-medium">{t("edit.total")}</p>
-            <TotalPriceEditor
-              value={item.totalPrice}
-              savings={item.savings}
-              isManual={item.isManualPrice}
-              currencySymbol={currencySymbol}
-              currency={currency}
-              onChange={(totalPrice) =>
-                onTotalPriceChange(item.id, totalPrice, item.totalPrice, item.displayPricingMode)
-              }
-              ariaLabel={`${tForm("customItem.totalPrice")}, ${item.productSnapshot.name}`}
-            />
-          </div>
-        </div>
-      )}
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                touch
+                onClick={() => onRemoveItem(item.id)}
+                aria-disabled={isLastItem}
+                aria-label={`${tCommon("delete")} ${item.productSnapshot.name}`}
+                className={cn(
+                  "-me-s shrink-0 text-muted-foreground",
+                  isLastItem ? "cursor-not-allowed opacity-50" : "hover:text-destructive",
+                )}
+              />
+            }
+          >
+            <Trash2 className="size-3.5" />
+          </TooltipTrigger>
+          <TooltipContent>
+            {isLastItem ? t("edit.cannotRemoveLastItem") : tCommon("delete")}
+          </TooltipContent>
+        </Tooltip>
+      </div>
     </li>
   );
 }

@@ -30,23 +30,28 @@ import { HelpCircleIcon } from "@louez/ui/icons";
  */
 const ASSET_BASE = "/images/ai-image-examples";
 
-const ENHANCE_HERO_SRC = `${ASSET_BASE}/enhance-hero-transparent.webp`;
+/**
+ * Real enhancer runs (dev benchmark suite), not mock-ups: each "after" is what
+ * the pipeline returned for that very "before". Varied on purpose — rental
+ * shops are not all bike shops.
+ */
+const ENHANCE_HERO_SRC = `${ASSET_BASE}/enhance-tent-after.webp`;
 
 const ENHANCE_EXAMPLES = [
   {
-    id: "example-1",
-    before: `${ASSET_BASE}/enhance-example-1-before.webp`,
-    after: `${ASSET_BASE}/enhance-example-1-after.webp`,
+    id: "kayak",
+    before: `${ASSET_BASE}/enhance-kayak-before.webp`,
+    after: `${ASSET_BASE}/enhance-kayak-after.webp`,
   },
   {
-    id: "example-2",
-    before: `${ASSET_BASE}/enhance-example-2-before.webp`,
-    after: `${ASSET_BASE}/enhance-example-2-after.webp`,
+    id: "speaker",
+    before: `${ASSET_BASE}/enhance-speaker-before.webp`,
+    after: `${ASSET_BASE}/enhance-speaker-after.webp`,
   },
   {
-    id: "example-3",
-    before: `${ASSET_BASE}/enhance-example-3-before.webp`,
-    after: `${ASSET_BASE}/enhance-example-3-after.webp`,
+    id: "stove",
+    before: `${ASSET_BASE}/enhance-stove-before.webp`,
+    after: `${ASSET_BASE}/enhance-stove-after.webp`,
   },
 ] as const;
 
@@ -213,11 +218,9 @@ export function ProductImageAiLearnMoreDialog({
   return (
     <Dialog open={open} onOpenChange={(nextOpen) => !nextOpen && onClose()}>
       <DialogPopup className="max-w-4xl">
-        <DialogHeader
-          sky="prune"
-          layout="hero"
-          heroKey={isBackgroundRemoval ? <Eraser /> : <Sparkles />}
-        >
+        {/* A plain header: the pitch is already big and dense, a sky on top
+            would only push the proof below the fold. */}
+        <DialogHeader>
           <DialogTitle>
             {t(isBackgroundRemoval ? "removeBackgroundLearnMoreTitle" : "aiEnhanceLearnMoreTitle")}
           </DialogTitle>
@@ -324,11 +327,11 @@ export function ProductImageAiLearnMoreDialog({
           )}
         </DialogPanel>
 
-        <DialogFooter variant="stacked">
+        <DialogFooter>
           <Button
+            data-dismiss
             type="button"
             variant="ghost"
-            size="lg"
             onClick={onClose}
             className="text-muted-foreground hover:text-foreground"
           >
@@ -338,7 +341,6 @@ export function ProductImageAiLearnMoreDialog({
             <Button
               type="button"
               variant="outline"
-              size="xl"
               onClick={() => {
                 onClose();
                 onPrimaryAction();

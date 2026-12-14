@@ -3,6 +3,12 @@
 import { useTranslations } from "next-intl";
 
 import { Badge, Tabs, TabsList, TabsPanel, TabsTab } from "@louez/ui";
+import {
+  DescriptionDetails,
+  DescriptionItem,
+  DescriptionList,
+  DescriptionTerm,
+} from "@louez/ui/components/description-list";
 import { cn } from "@louez/utils";
 
 import type { OpeningHoursTab } from "@/lib/utils/util.opening-hours";
@@ -20,13 +26,13 @@ export const OpeningHoursTabs = ({ defaultTabId, tabs }: OpeningHoursTabsProps) 
   const t = useTranslations("storefront.about");
 
   return (
-    <Tabs defaultValue={defaultTabId} className="gap-3">
+    <Tabs defaultValue={defaultTabId} className="gap-l">
       <TabsList className="w-full justify-start overflow-x-auto">
         {tabs.map((tab) => (
-          <TabsTab key={tab.id} value={tab.id} className="shrink-0 gap-1.5">
+          <TabsTab key={tab.id} value={tab.id} className="shrink-0">
             <span>{tab.name ?? t("standardHours")}</span>
             {tab.isCurrent ? (
-              <Badge variant="secondary" className="px-1.5 py-0 text-[10px]">
+              <Badge variant="secondary" size="xs">
                 {t("currentSeason")}
               </Badge>
             ) : null}
@@ -35,27 +41,30 @@ export const OpeningHoursTabs = ({ defaultTabId, tabs }: OpeningHoursTabsProps) 
       </TabsList>
 
       {tabs.map((tab) => (
-        <TabsPanel key={tab.id} value={tab.id} className="flex flex-col gap-2">
+        <TabsPanel key={tab.id} value={tab.id} className="flex flex-col gap-m">
           {tab.dateRangeLabel ? (
-            <p className="text-xs text-muted-foreground">{tab.dateRangeLabel}</p>
+            <p className="text-body-s text-muted-foreground">{tab.dateRangeLabel}</p>
           ) : null}
-          <dl className="divide-y divide-border rounded-2xl bg-muted px-4 sm:px-6">
+          {/* The same table as the standard hours (OpeningHoursCard). */}
+          <DescriptionList className="gap-zero divide-y divide-border corner-xl bg-muted px-xl sm:px-xxl">
             {tab.rows.map((row) => (
-              <div key={row.days} className="flex items-start justify-between gap-4 py-3 text-sm">
-                <dt className="font-medium capitalize">{row.days}</dt>
-                <dd
+              <DescriptionItem key={row.days} className="items-start py-l">
+                <DescriptionTerm className="font-medium capitalize text-foreground">
+                  {row.days}
+                </DescriptionTerm>
+                <DescriptionDetails
                   className={cn(
                     "flex flex-col items-end tabular-nums",
-                    row.isOpen ? "text-foreground" : "text-muted-foreground",
+                    !row.isOpen && "text-foreground/60",
                   )}
                 >
                   {row.isOpen
                     ? row.ranges.map((range) => <span key={range}>{range}</span>)
                     : t("closed")}
-                </dd>
-              </div>
+                </DescriptionDetails>
+              </DescriptionItem>
             ))}
-          </dl>
+          </DescriptionList>
         </TabsPanel>
       ))}
     </Tabs>

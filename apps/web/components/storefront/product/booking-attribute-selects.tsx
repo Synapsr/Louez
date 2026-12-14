@@ -44,7 +44,9 @@ export const BookingAttributeSelects = ({
       <Label className="text-body-m font-medium">
         {axes.length === 1 ? axes[0].label : t("bookingAttributes")}
       </Label>
-      <div className="grid gap-m sm:grid-cols-2">
+      {/* Stacked, never side by side: the booking panel is too narrow for
+          two "Axis · value" triggers, which truncated mid-word. */}
+      <div className="flex flex-col gap-m">
         {axes.map((axis) => {
           const options = values[axis.key] ?? [];
           return (

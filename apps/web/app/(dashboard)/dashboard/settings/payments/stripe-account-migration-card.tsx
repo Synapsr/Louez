@@ -4,21 +4,13 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
-import {
-  Badge,
-  Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-  toastManager,
-} from "@louez/ui";
-import { FastPaymentIcon, ReviewSolidIcon } from "@louez/ui/icons";
+import { Badge, Button, toastManager } from "@louez/ui";
+import { CheckIcon, ReviewSolidIcon } from "@louez/ui/icons";
 import type { ConnectMigrationCancellation } from "@louez/api/services/stripe-connect";
 
 import { useStartStripeAccountMigration } from "@/components/dashboard/stripe-account-migration/use-start-stripe-account-migration";
 import { useStripeAccountMigrationPromptViewed } from "@/components/dashboard/stripe-account-migration/use-stripe-account-migration-prompt-viewed";
+import { SettingsSection } from "@/components/dashboard/settings-section";
 
 import { cancelStripeAccountMigration } from "./actions";
 
@@ -76,42 +68,54 @@ export const StripeAccountMigrationCard = ({
     }
   };
 
+  const benefits = [t("benefits.dashboard"), t("benefits.refunds"), t("benefits.continuity")];
+
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-start justify-between gap-3">
-          <div className="space-y-1">
-            <CardTitle className="flex items-center gap-2">
-              <FastPaymentIcon className="size-5 shrink-0" />
-              {t("title")}
-            </CardTitle>
-            <CardDescription>{t("description")}</CardDescription>
+    <SettingsSection>
+      {/* Wrapped: a row of the section gets the rows' padding, which would
+          override the frame's own. A light frame in Stripe's blurple: an
+          offer, not a setting. */}
+      <div>
+        <div className="space-y-l corner-xl edge-s p-xl bg-[image:linear-gradient(135deg,rgb(99_91_255/0.09),transparent_55%)]">
+          <div className="flex flex-wrap items-center gap-m">
+            <h3 className="text-body-l font-heavy">{t("title")}</h3>
+            {onboarding && (
+              <Badge variant="expired">
+                <ReviewSolidIcon className="mr-xs h-3 w-3" />
+                {t("onboardingStatus")}
+              </Badge>
+            )}
           </div>
-          {onboarding && (
-            <Badge variant="expired" className="shrink-0">
-              <ReviewSolidIcon className="mr-1 size-3" />
-              {t("onboardingStatus")}
-            </Badge>
-          )}
-        </div>
-      </CardHeader>
-      <CardContent>
-        <div className="flex flex-wrap gap-2">
-          <Button onClick={migration.start} isPending={migration.isPending} disabled={isCanceling}>
-            {onboarding ? t("resume") : t("start")}
-          </Button>
-          {onboarding && (
+          <ul className="space-y-s">
+            {benefits.map((benefit) => (
+              <li key={benefit} className="flex items-start gap-m text-body-m">
+                <CheckIcon className="text-success-ink mt-xxs size-4 shrink-0" />
+                {benefit}
+              </li>
+            ))}
+          </ul>
+          <div className="flex flex-col gap-m sm:flex-row sm:flex-wrap sm:items-center">
             <Button
-              variant="outline"
-              onClick={cancel}
-              isPending={isCanceling}
-              disabled={migration.isPending}
+              onClick={migration.start}
+              isPending={migration.isPending}
+              disabled={isCanceling}
             >
-              {t("cancel")}
+              {onboarding ? t("resume") : t("start")}
             </Button>
-          )}
+            {onboarding && (
+              <Button
+                variant="outline"
+                onClick={cancel}
+                isPending={isCanceling}
+                disabled={migration.isPending}
+              >
+                {t("cancel")}
+              </Button>
+            )}
+          </div>
+          <p className="text-muted-foreground text-body-s">{t("verifyNote")}</p>
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </SettingsSection>
   );
 };

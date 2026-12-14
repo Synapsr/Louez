@@ -25,15 +25,20 @@ const TimelineDot = ({ delayed = false }: { delayed?: boolean }) => (
  * A rental's period read at a glance, the same wherever it shows (creating,
  * editing, reading a reservation): the start on the left, the end on the
  * right, the length on the line between them.
+ *
+ * `compact` (reading a reservation): one line, date and time side by side,
+ * the length as a chip on the line between them; no frame.
  */
 export const RentalPeriodTimeline = ({
   startDate,
   endDate,
   timezone,
+  compact = false,
 }: {
   startDate: Date;
   endDate: Date;
   timezone: string | null | undefined;
+  compact?: boolean;
 }) => {
   const tCommon = useTranslations("common");
   const { intl: formatLocale } = useFormatLocale();
@@ -58,6 +63,26 @@ export const RentalPeriodTimeline = ({
       </p>
     </div>
   );
+
+  if (compact) {
+    const point = (date: Date) => (
+      <span className="flex shrink-0 items-baseline gap-s text-body-s tabular-nums">
+        <span className="font-medium">{formatStoreDate(date, tz, "d MMM yyyy", formatLocale)}</span>
+        <span className="text-muted-foreground">{formatStoreDate(date, tz, "HH:mm", formatLocale)}</span>
+      </span>
+    );
+    return (
+      <div className="flex min-w-0 flex-wrap items-center gap-x-m gap-y-xs">
+        {point(startDate)}
+        <span aria-hidden className="h-px min-w-l flex-1 bg-border" />
+        <Badge variant="secondary" className="shrink-0 tabular-nums">
+          {durationLabel}
+        </Badge>
+        <span aria-hidden className="h-px min-w-l flex-1 bg-border" />
+        {point(endDate)}
+      </div>
+    );
+  }
 
   return (
     <div className="bg-card relative flex items-center justify-between gap-l corner-l edge-s px-xl py-l sm:gap-xl">

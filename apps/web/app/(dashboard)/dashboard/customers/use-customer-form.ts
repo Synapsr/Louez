@@ -68,7 +68,6 @@ export const useCustomerForm = ({
   // The form holds strings, blank when empty; the server schema takes it from there.
   const schema = z
     .object({
-      customerType: z.enum(["individual", "business"]),
       // Left blank, it is missing rather than invalid.
       email: z
         .string()
@@ -97,7 +96,10 @@ export const useCustomerForm = ({
       customFields: z.record(z.string(), z.string()),
     })
     .superRefine((values, ctx) => {
-      if (values.customerType === "business" && values.companyName.trim() === "") {
+      // A company number or VAT number belongs to a company: it needs its name.
+      const hasCompanyIdentifier =
+        values.companyNumber.trim() !== "" || values.vatNumber.trim() !== "";
+      if (hasCompanyIdentifier && values.companyName.trim() === "") {
         ctx.addIssue({
           code: "custom",
           message: tValidation("companyNameRequired"),

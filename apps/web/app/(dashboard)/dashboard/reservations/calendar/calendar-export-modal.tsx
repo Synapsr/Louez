@@ -32,7 +32,6 @@ import {
   TooltipTrigger,
 } from "@louez/ui";
 import {
-  CalendarSyncIcon,
   CheckIcon,
   CopyIcon,
   GoogleCalendarIcon,
@@ -41,6 +40,7 @@ import {
   RepeatSolidIcon,
 } from "@louez/ui/icons";
 import { useCopyToClipboard } from "@louez/ui/hooks/use-copy-to-clipboard";
+import { CalendarSyncFillIcon } from "@louez/ui/icons/fill";
 
 import { getCalendarSyncState, regenerateIcsToken } from "./actions";
 import { useStoreHasPermission } from "@/contexts/store-context";
@@ -147,7 +147,7 @@ export function CalendarExportModal({ open, onOpenChange, storeId }: CalendarExp
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup className="sm:max-w-md">
-        <DialogHeader sky="lagon" layout="hero" heroKey={<CalendarSyncIcon />}>
+        <DialogHeader sky="lagon" layout="hero" heroKey={<CalendarSyncFillIcon />}>
           <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>
@@ -207,10 +207,10 @@ export function CalendarExportModal({ open, onOpenChange, storeId }: CalendarExp
           </div>
         </DialogPanel>
 
-        <DialogFooter variant="stacked">
+        <DialogFooter>
           {canManage && <AlertDialog>
             <AlertDialogTrigger
-              render={<Button variant="ghost" size="lg" isPending={regenerating} />}
+              render={<Button variant="ghost" isPending={regenerating} />}
             >
               <RepeatSolidIcon data-slot="icon" />
               {t("regenerate.action")}
@@ -236,7 +236,7 @@ export function CalendarExportModal({ open, onOpenChange, storeId }: CalendarExp
             </AlertDialogPopup>
           </AlertDialog>}
 
-          <DialogClose render={<Button variant="outline" size="xl" />}>{t("done")}</DialogClose>
+          <DialogClose render={<Button variant="outline" />}>{t("done")}</DialogClose>
         </DialogFooter>
       </DialogPopup>
     </Dialog>

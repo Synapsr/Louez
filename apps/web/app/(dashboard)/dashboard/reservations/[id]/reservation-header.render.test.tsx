@@ -1,9 +1,9 @@
 import "@/lib/testing/install-dom";
-// Before the header, whose badges build the oRPC client with the `fetch` they find.
+// Before the header, whose test badge builds the oRPC client with the `fetch` it finds.
 import { setFetchHandler } from "@/lib/testing/fake-fetch";
 
 import assert from "node:assert/strict";
-import { afterEach, mock, test } from "node:test";
+import { afterEach, test } from "node:test";
 import { act, type ComponentProps } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { NextIntlClientProvider } from "next-intl";
@@ -13,31 +13,12 @@ import { mount, settle } from "@/lib/testing/dom";
 import { publicEnvSchema } from "@/lib/validators/validator.public-env";
 import messages from "@/messages/en.json";
 
-// A reservation's header: "Edit" is a direct action, before "Send email" and "Download",
-// on every screen size, and no longer in the "•••" menu. A reservation that cannot be
-// edited, or a read-only one, shows no "Edit" at all.
+// A reservation's header: the way back, the number (a click copies it), then
+// Edit and the contract with their keys, and the Actions menu, whose entries
+// the page builds (a disabled one says why).
 
-const navigations: string[] = [];
-mock.module("next/navigation", {
-  namedExports: {
-    useRouter: () => ({
-      push: (href: string) => navigations.push(href),
-      back: () => {},
-      refresh: () => {},
-    }),
-    useSearchParams: () => new URLSearchParams(),
-  },
-});
-mock.module("@/app/(dashboard)/dashboard/reservations/actions", {
-  namedExports: { generateAccessUrl: async () => ({ url: "https://louez.test/access" }) },
-});
-mock.module("@/lib/product-analytics/reservation-analytics-client", {
-  namedExports: {
-    captureReservationActionStarted: () => {},
-    captureReservationActionSucceeded: () => {},
-    captureReservationActionFailed: () => {},
-  },
-});
+// A `next/link` schedules its prefetch on `self`.
+Object.assign(globalThis, { self: window, location: window.location });
 
 // The store has no test reservation: no "Test" badge.
 setFetchHandler(
@@ -48,16 +29,24 @@ setFetchHandler(
     }),
 );
 
-// Loaded once its server parts are mocked.
 const loadHeader = () => import("./reservation-header");
 
 const words = messages.dashboard.reservations;
+const SHORTCUTS = {
+  transition: "⌘ ↵",
+  recordPayment: "P",
+  edit: "E",
+  contract: "C",
+  actions: ".",
+  next: "J",
+  previous: "K",
+  history: "H",
+};
 
 let unmount: (() => void) | null = null;
 afterEach(() => {
   unmount?.();
   unmount = null;
-  navigations.length = 0;
 });
 
 type Props = ComponentProps<Awaited<ReturnType<typeof loadHeader>>["ReservationHeader"]>;
@@ -80,17 +69,19 @@ const render = async (props: Partial<Props> = {}) => {
             reservationId="res_header"
             reservationNumber="R203106-0042"
             status="confirmed"
-            createdAt={new Date("2031-06-01T09:00:00Z")}
-            startDate={new Date("2031-06-10T09:00:00Z")}
-            endDate={new Date("2031-06-12T09:00:00Z")}
-            customer={{ id: "cus_header", firstName: "Ada", lastName: "Martin", email: "a@b.test" }}
-            storeSlug="store"
-            rentalAmount={100}
-            rentalPaid={0}
-            depositAmount={0}
-            depositCollected={0}
-            depositReturned={0}
-            totalAmount={100}
+            readOnly={false}
+            backHref="/dashboard/reservations?status=confirmed"
+            canEdit
+            onEdit={() => {}}
+            showContract
+            onDownloadContract={() => {}}
+            menuGroups={[]}
+            phoneMenuGroups={[]}
+            menuOpen={false}
+            onMenuOpenChange={() => {}}
+            phoneMenuOpen={false}
+            onPhoneMenuOpenChange={() => {}}
+            shortcuts={SHORTCUTS}
             {...props}
           />
         </QueryClientProvider>
@@ -102,78 +93,80 @@ const render = async (props: Partial<Props> = {}) => {
   return mounted.container;
 };
 
-/** The header's action bar: its buttons, by their text, in order. */
-const actionButtons = (container: HTMLElement) => {
-  const menuTrigger = container.querySelector<HTMLButtonElement>("button[aria-haspopup]");
-  assert.ok(menuTrigger, "the ••• button");
-  const bar = menuTrigger.parentElement;
-  assert.ok(bar);
-  return [...bar.querySelectorAll<HTMLButtonElement>(":scope > button")].filter(
-    (button) => button !== menuTrigger,
+/** The desktop action bar's buttons, by their words (the key cap included), in order. */
+const barButtons = (container: HTMLElement) => {
+  const trigger = container.querySelector<HTMLElement>(
+    '[data-attr="reservation-detail.header-more-actions"]',
   );
+  assert.ok(trigger, "the Actions button");
+  return [...(trigger.parentElement?.querySelectorAll<HTMLButtonElement>(":scope > button") ?? [])];
 };
-const byText = (buttons: HTMLButtonElement[], text: string) =>
-  buttons.find((button) => button.textContent?.trim() === text);
+const label = (button: HTMLElement) => button.textContent?.replace(/\s+/g, " ").trim();
 
-const openMenu = async (container: HTMLElement) => {
-  const trigger = container.querySelector<HTMLButtonElement>("button[aria-haspopup]");
-  assert.ok(trigger);
-  act(() => trigger.focus());
-  act(() => {
-    trigger.dispatchEvent(
-      new window.KeyboardEvent("keydown", { key: "Enter", bubbles: true }) as unknown as Event,
-    );
-    trigger.click();
+test("Edit, then the contract, then Actions, each with its key", async () => {
+  let edits = 0;
+  const container = await render({ onEdit: () => edits++ });
+  assert.deepEqual(barButtons(container).map(label), [
+    `${words.edit.button}E`,
+    `${words.actions.downloadContract}C`,
+    `${messages.common.actions}.`,
+  ]);
+  act(() => barButtons(container)[0]?.click());
+  assert.equal(edits, 1);
+});
+
+test("no Edit when the reservation cannot be edited, no contract on a request", async () => {
+  const container = await render({ canEdit: false, showContract: false });
+  assert.deepEqual(barButtons(container).map(label), [`${messages.common.actions}.`]);
+});
+
+test("a landing demo's e-mail window gets its header button and its demo target", async () => {
+  const container = await render({ onPreviewEmail: () => {} });
+  const button = container.querySelector('[data-demo-target="reservation-preview-email"]');
+  assert.ok(button);
+  assert.equal(label(button as HTMLElement), words.actions.sendEmail);
+  assert.ok(container.querySelector('[data-demo-target="download-contract"]'));
+});
+
+test("the way back leads to the list, the number copies itself, no queue row", async () => {
+  const container = await render();
+  const back = container.querySelector<HTMLElement>('[data-attr="reservation-detail.back"]');
+  assert.equal(back?.getAttribute("href"), "/dashboard/reservations?status=confirmed");
+  assert.equal(back?.getAttribute("aria-label"), words.counter.queue.back);
+  const copy = container.querySelector<HTMLElement>('[data-attr="reservation-detail.copy-number"]');
+  assert.equal(copy?.closest("h1")?.textContent, "#R203106-0042");
+  assert.equal(container.querySelector('[data-attr^="reservation-detail.queue-"]'), null);
+});
+
+test("the menu lists the page's entries; a disabled one says why and runs nothing", async () => {
+  let printed = 0;
+  let archived = 0;
+  await render({
+    menuOpen: true,
+    menuGroups: [
+      {
+        id: "papers",
+        entries: [
+          { id: "print", label: "Print preparation sheet", onSelect: () => printed++ },
+          {
+            id: "archive",
+            label: words.archive.action,
+            disabledReason: words.counter.disabled.notArchivable,
+            onSelect: () => archived++,
+          },
+        ],
+      },
+    ],
   });
   await settle();
-  const menu = document.querySelector<HTMLElement>('[role="menu"]');
-  assert.ok(menu, "the ••• menu opened");
-  return menu;
-};
-
-test("an editable reservation shows Edit first, on every screen, and not in the menu", async () => {
-  const container = await render();
-  const buttons = actionButtons(container);
-  assert.deepEqual(
-    buttons.map((button) => button.textContent?.trim()),
-    [words.edit.button, words.actions.sendEmail, words.contract.download],
-  );
-
-  const edit = byText(buttons, words.edit.button);
-  assert.ok(edit);
-  assert.ok(!edit.className.includes("hidden"), "Edit is shown on mobile too");
-
-  act(() => edit.click());
-  assert.deepEqual(navigations, ["/dashboard/reservations/res_header/edit"]);
-
-  const menu = await openMenu(container);
-  const items = [...menu.querySelectorAll('[role="menuitem"]')].map((item) =>
-    item.textContent?.trim(),
-  );
-  assert.ok(!items.includes(words.edit.button), "no second Edit in the menu");
-  assert.ok(items.includes(words.preparationSheet.open));
-});
-
-test("Send email and Download keep their words, shown from the small breakpoint", async () => {
-  const buttons = actionButtons(await render());
-  for (const label of [words.actions.sendEmail, words.contract.download]) {
-    const button = byText(buttons, label);
-    assert.ok(button, label);
-    assert.ok(button.className.includes("hidden"), `${label} is hidden on mobile`);
-    assert.ok(button.className.includes("sm:flex"), `${label} is shown from sm`);
-  }
-});
-
-for (const status of ["completed", "cancelled"] as const) {
-  test(`a ${status} reservation shows no Edit`, async () => {
-    const buttons = actionButtons(await render({ status }));
-    assert.equal(byText(buttons, words.edit.button), undefined);
-    assert.ok(byText(buttons, words.actions.sendEmail));
-  });
-}
-
-test("a read-only reservation shows no Edit, even when its status allows it", async () => {
-  const buttons = actionButtons(await render({ readOnly: true }));
-  assert.equal(byText(buttons, words.edit.button), undefined);
-  assert.ok(byText(buttons, words.contract.download));
+  const items = [...document.body.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+  const print = items.find((item) => item.textContent?.includes("Print preparation sheet"));
+  const archive = items.find((item) => item.textContent?.includes(words.archive.action));
+  assert.ok(print && archive);
+  assert.ok(archive.textContent?.includes(words.counter.disabled.notArchivable));
+  assert.equal(archive.getAttribute("data-attr"), "reservation-detail.menu-archive");
+  act(() => archive.click());
+  act(() => print.click());
+  assert.equal(archived, 0);
+  assert.equal(printed, 1);
 });

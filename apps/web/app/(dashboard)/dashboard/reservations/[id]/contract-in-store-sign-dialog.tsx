@@ -15,7 +15,7 @@ import {
   toastManager,
 } from "@louez/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ExternalLink, PenLine } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
@@ -99,7 +99,7 @@ export const ContractInStoreSignDialog = ({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogPopup className="max-w-lg">
-        <DialogHeader sky="lagon" layout="hero" heroKey={<PenLine />}>
+        <DialogHeader>
           <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>
@@ -156,12 +156,11 @@ export const ContractInStoreSignDialog = ({
           </div>
         </DialogPanel>
 
-        <DialogFooter variant="stacked">
-          <Button variant="ghost" size="lg" onClick={() => handleOpenChange(false)}>
+        <DialogFooter>
+          <Button data-dismiss variant="ghost" onClick={() => handleOpenChange(false)}>
             {tCommon("cancel")}
           </Button>
           <Button
-            size="xl"
             onClick={handleSubmit}
             isPending={signMutation.isPending}
             disabled={!canSubmit}

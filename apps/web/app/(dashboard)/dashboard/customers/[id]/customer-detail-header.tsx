@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 
-import { ArrowLeft, Building2, Mail, Pencil, Phone, Plus } from "lucide-react";
+import { ArrowLeft, Building2, Mail, Phone, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Badge, Button } from "@louez/ui";
@@ -34,7 +34,6 @@ interface CustomerDetailHeaderProps {
   formatLocale: string;
   readOnly: boolean;
   onBack?: () => void;
-  onEdit: () => void;
 }
 
 /**
@@ -60,7 +59,6 @@ export const CustomerDetailHeader = ({
   formatLocale,
   readOnly,
   onBack,
-  onEdit,
 }: CustomerDetailHeaderProps) => {
   const t = useTranslations("dashboard.customers");
   const tCommon = useTranslations("common");
@@ -142,18 +140,8 @@ export const CustomerDetailHeader = ({
 
       <DetailHeaderActions className="col-span-4 col-start-1 row-start-4 sm:col-span-1 sm:col-start-4 sm:row-start-1">
         <Button
-          variant="outline"
           touch
           className="max-sm:flex-1"
-          disabled={readOnly}
-          onClick={onEdit}
-        >
-          <Pencil className="size-4" />
-          {t("detail.edit")}
-        </Button>
-        <Button
-          touch
-          className="max-sm:flex-[2]"
           disabled={readOnly}
           render={
             readOnly ? undefined : (

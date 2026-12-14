@@ -18,6 +18,7 @@ import {
   toastManager,
 } from "@louez/ui";
 import { LinkIcon, MapPinIcon } from "@louez/ui/icons";
+import { LinkFillIcon, LocationFillIcon } from "@louez/ui/icons/fill";
 
 import type { MarketplaceMatchCandidate } from "@/lib/marketplace-match";
 
@@ -105,7 +106,7 @@ export const DirectoryClaimDialog = ({
       </Button>
 
       <DialogPopup className="sm:max-w-xl">
-        <DialogHeader sky="lagon" layout="hero" heroKey={isLinked ? <LinkIcon /> : <MapPinIcon />}>
+        <DialogHeader sky="lagon" layout="hero" heroKey={isLinked ? <LinkFillIcon /> : <LocationFillIcon />}>
           <DialogTitle>{t(isLinked ? "linkedTitle" : "title")}</DialogTitle>
           <DialogDescription>{t(isLinked ? "linkedDescription" : "description")}</DialogDescription>
         </DialogHeader>
@@ -156,10 +157,9 @@ export const DirectoryClaimDialog = ({
           )}
         </DialogPanel>
 
-        <DialogFooter variant="stacked">
+        <DialogFooter>
           <Button
             variant="ghost"
-            size="lg"
             disabled={isPending}
             onClick={() => handleDismiss(isLinked)}
           >

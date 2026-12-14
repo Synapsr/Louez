@@ -3,7 +3,7 @@
 import { useEffect, useState, useTransition } from 'react';
 
 import { useMutation } from '@tanstack/react-query';
-import { CalendarIcon, CalendarRangeIcon } from 'lucide-react';
+import { CalendarIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useFormatLocale } from '@/hooks/use-format-locale';
 
@@ -33,6 +33,7 @@ import type {
   SeasonalPricingData,
 } from '../types';
 import { seasonalPricingErrorMessage } from './util.seasonal-pricing-error';
+import { PeriodFillIcon } from "@louez/ui/icons/fill";
 
 interface SeasonalPeriodFormDialogProps {
   open: boolean;
@@ -205,7 +206,7 @@ export function SeasonalPeriodFormDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
-        <DialogHeader sky="ambre" layout="hero" heroKey={<CalendarRangeIcon />}>
+        <DialogHeader sky="ambre" layout="hero" heroKey={<PeriodFillIcon />}>
           <DialogTitle>
             {isEditing ? t('editPeriodTitle') : t('createPeriodTitle')}
           </DialogTitle>
@@ -359,16 +360,16 @@ export function SeasonalPeriodFormDialog({
           </div>
         </DialogPanel>
 
-        <DialogFooter variant="stacked">
+        <DialogFooter>
           <Button
+            data-dismiss
             variant="ghost"
-            size="lg"
             onClick={() => onOpenChange(false)}
             disabled={isPending}
           >
             {t('cancel')}
           </Button>
-          <Button size="xl" onClick={handleSave} disabled={isPending}>
+          <Button onClick={handleSave} disabled={isPending}>
             {isPending
               ? t('saving')
               : isEditing

@@ -266,6 +266,10 @@ export const dashboardReservationGetPaymentMethodInputSchema = z.object({
   reservationId: z.string().length(21),
 });
 
+export const dashboardReservationPreviewConfirmationStockInputSchema = z.object({
+  reservationId: z.string().length(21),
+});
+
 export const dashboardReservationRecordPaymentInputSchema = z.object({
   reservationId: z.string().length(21),
   payload: z.object({
@@ -408,6 +412,8 @@ export const dashboardReservationUpdateReservationInputSchema = z.object({
           depositPerUnit: z.number().min(0),
           isManualPrice: z.boolean().optional(),
           pricingMode: z.enum(["hour", "day", "week"]).optional(),
+          /** A custom line's kind: one amount ("fixed") or a price per period. */
+          pricingKind: z.enum(["duration", "fixed"]).optional(),
           productSnapshot: z.object({
             name: z.string().trim().min(1).max(500),
             description: z.string().max(100000).nullable().optional(),

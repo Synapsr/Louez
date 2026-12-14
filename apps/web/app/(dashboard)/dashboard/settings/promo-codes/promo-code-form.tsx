@@ -26,6 +26,7 @@ import {
   toastManager,
 } from "@louez/ui";
 import { FieldError } from "@louez/ui/components/field";
+import { PromoCodeFillIcon } from "@louez/ui/icons/fill";
 
 import { FormRadioCardGroup } from "@/components/form/form-radio-card-group";
 import { ReservationDatePickerControl } from "@/components/form/form-reservation-date-picker";
@@ -204,7 +205,7 @@ export function PromoCodeFormDialog({
         initialFocus={readOnly ? false : undefined}
         finalFocus={readOnly ? false : undefined}
       >
-        <DialogHeader sky="ambre" layout="hero" heroKey={<PercentageIcon />}>
+        <DialogHeader sky="ambre" layout="hero" heroKey={<PromoCodeFillIcon />}>
           <DialogTitle>{isEditing ? t("editCode") : t("createCode")}</DialogTitle>
           <DialogDescription>
             {isEditing ? t("editDescription") : t("createDescription")}
@@ -365,11 +366,11 @@ export function PromoCodeFormDialog({
             />
           </div>
         </DialogPanel>
-        <DialogFooter variant="stacked">
-          <Button variant="ghost" size="lg" onClick={() => onOpenChange(false)}>
+        <DialogFooter>
+          <Button data-dismiss variant="ghost" onClick={() => onOpenChange(false)}>
             {tCommon("cancel")}
           </Button>
-          <Button size="xl" onClick={handleSubmit} isPending={isLoading} disabled={readOnly}>
+          <Button onClick={handleSubmit} isPending={isLoading} disabled={readOnly}>
             {isEditing ? tCommon("save") : tCommon("create")}
           </Button>
         </DialogFooter>

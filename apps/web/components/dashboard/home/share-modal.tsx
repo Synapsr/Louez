@@ -34,6 +34,7 @@ import {
   Textarea,
 } from "@louez/ui";
 import { useCopyToClipboard } from "@louez/ui/hooks/use-copy-to-clipboard";
+import { ShareFillIcon } from "@louez/ui/icons/fill";
 
 import { useVisibilityAnalytics } from "@/components/dashboard/visibility/use-visibility-analytics";
 import { useStore } from "@/contexts/store-context";
@@ -230,7 +231,7 @@ export function ShareModal({ open, onOpenChange, storeUrl, storeName }: ShareMod
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup className="sm:max-w-2xl">
-        <DialogHeader sky="lagon" layout="hero" heroKey={<Share2 />}>
+        <DialogHeader sky="lagon" layout="hero" heroKey={<ShareFillIcon />}>
           <DialogTitle>{tShare("title")}</DialogTitle>
           <DialogDescription>{tShare("description")}</DialogDescription>
         </DialogHeader>

@@ -172,17 +172,20 @@ export function PricingLadder({
           );
         })}
 
-        {/* A blue link, as « Ajouter une remise » in the reservation form; one
-            label before and after the first rate, the word the table uses. */}
+        {/* A blue text link, as « Ajouter une remise » in the reservation
+            form; one label before and after the first rate, the word the
+            table uses. No hover pill: pulled back by its padding so the
+            glyph sits on the rows' text edge, a ghost pill hung 12px out of
+            it; the link underlines the words instead. */}
         <div className="px-l py-s">
           <Button
             data-demo-target="pricing-add-tier"
             type="button"
-            variant="ghost"
+            variant="link"
             onClick={() => draft.addTier()}
             disabled={disabled || !draft.hasBaseRate || !draft.canAddTier}
             touch
-            className="text-primary-ink hover:text-primary-ink -ml-l h-7 text-body-m"
+            className="text-primary-ink -ml-l h-7 text-body-m"
           >
             <Plus data-slot="icon" className="size-4" />
             {isSeason && !hasTiers ? t("addSeasonRate") : t("addRate")}

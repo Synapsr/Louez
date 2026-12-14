@@ -167,7 +167,7 @@ export interface CustomerNotificationResult {
 /**
  * Merge custom template with legacy emailSettings for backward compatibility
  */
-function mergeTemplateWithLegacy(
+export function mergeTemplateWithLegacy(
   eventType: CustomerNotificationEventType,
   customTemplate: CustomerNotificationTemplate | undefined,
   emailSettings: CustomerNotificationStore["emailSettings"],

@@ -31,7 +31,7 @@ import {
   MenuTrigger,
   Spinner,
 } from "@louez/ui";
-import { Input } from "@louez/ui";
+import { Input, InputGroup, InputGroupAddon, InputGroupInput } from "@louez/ui";
 import { InputQuantity } from "@louez/ui";
 import { Label } from "@louez/ui";
 import { Badge } from "@louez/ui";
@@ -564,30 +564,42 @@ function UnitRow({
   return (
     <div
       className={cn(
-        "edge-b-s transition-colors last:edge-b-none",
+        // The whole row lights on hover, as a table's (`TableRow`).
+        "edge-b-s transition-colors last:edge-b-none hover:bg-muted/40",
         isDuplicate && "bg-destructive/5 hover:bg-destructive/5",
       )}
     >
       <Collapsible open={detailsOpen} onOpenChange={setDetailsOpen}>
         <div className={cn(UNIT_GRID, "px-m py-s")}>
           <Field invalid={isEmpty} className="gap-xs">
-            <div className="flex min-w-0 items-center gap-m">
+            {/* A fact about the unit (it is out on a reservation), not an end:
+                inside the field, so every identifier keeps the column's width. */}
+            <InputGroup className={cn((isDuplicate || isEmpty) && "border-destructive")}>
               <FieldControl
                 render={
-                  <Input
+                  <InputGroupInput
+                    // The text where a lone field's starts (the add line's,
+                    // the column's name): the theme's inset skips a grouped field.
+                    className="[&>input]:ps-xl"
                     aria-label={t("identifier")}
                     placeholder={t("identifierPlaceholder")}
                     value={unit.identifier}
                     onChange={(e) => onUpdate(index, { identifier: e.target.value })}
                     onBlur={() => onTouch(index)}
-                    className={cn("flex-1", (isDuplicate || isEmpty) && "border-destructive")}
                     disabled={disabled}
                   />
                 }
               />
-              {/* A fact about the unit (it is out on a reservation), not an end. */}
-              {hasActiveAssignment && <Badge variant="secondary">{t("assignedUnit")}</Badge>}
-            </div>
+              {hasActiveAssignment ? (
+                // On a phone the column is too narrow for both: the reference
+                // wins, the greyed bin (its tooltip) still says why.
+                <InputGroupAddon align="inline-end" className="max-sm:hidden">
+                  <Badge variant="secondary" size="sm">
+                    {t("assignedUnit")}
+                  </Badge>
+                </InputGroupAddon>
+              ) : null}
+            </InputGroup>
             <FieldError className="px-xs text-body-s">
               {isEmpty ? t("identifierRequired") : null}
             </FieldError>
@@ -1463,20 +1475,15 @@ export function UnitTrackingEditor({
               </p>
             ) : null}
 
+            {/* A button of its own under the table, its edge on the table's:
+                no text hanging off the left edge, no focus ring past it. */}
             {units.length > 0 ? (
               <CollapsibleTrigger
                 render={
                   <Button
                     type="button"
-                    variant="ghost"
+                    variant="outline"
                     touch
-                    className={cn(
-                      "h-7",
-                      "-ml-l",
-                      "text-body-m",
-                      "text-primary bg-transparent",
-                      "hover:text-primary aria-expanded:text-primary hover:bg-transparent aria-expanded:bg-transparent data-[panel-open]:bg-transparent",
-                    )}
                     disabled={disabled || unitsFull}
                   />
                 }
@@ -1493,7 +1500,7 @@ export function UnitTrackingEditor({
             ) : null}
 
             <CollapsibleContent>
-              <div className="bg-muted/70 corner-l p-l">
+              <div className="bg-muted/70 corner-l p-l sm:p-xl">
                 <div className="flex flex-wrap items-end gap-m">
                   <div className="min-w-30 flex-1">
                     <Label className="text-muted-foreground text-body-s">{t("bulkPrefix")}</Label>

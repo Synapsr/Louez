@@ -55,20 +55,22 @@ export const ProductPromotionField = ({
   const promotion = values.promotion;
 
   if (!promotion)
-    // A blue link, as « Ajouter une remise » in the reservation form: an
-    // optional extra, set apart from the fields by the rule above it.
+    // A blue text link, as « Ajouter une remise » in the reservation form:
+    // an optional extra, set apart from the fields by the rule above it. No
+    // hover pill: pulled back by its padding so the glyph sits on the
+    // fields' edge, a ghost pill hung 12px out of it; the link underlines.
     return (
       <div className="edge-t-s pt-l">
         <Button
           type="button"
-          variant="ghost"
+          variant="link"
           disabled={disabled}
           onClick={() => {
             setJustAdded(true);
             form.setFieldValue("promotion", { percentage: 0, startsOn: null, endsOn: null });
           }}
           touch
-          className="text-primary-ink hover:text-primary-ink -ml-l h-7 text-body-m"
+          className="text-primary-ink -ml-l h-7 text-body-m"
         >
           <Plus data-slot="icon" className="size-4" />
           {t("add")}

@@ -8,6 +8,11 @@
     "price": "Price",
     "save": "Save",
     "unsavedChanges": "Unsaved changes",
+    "unsavedChangesCount": "{count, plural, one {# unsaved change} other {# unsaved changes}}",
+    "unsavedChangesLeaveDescription": "If you leave now, what you changed on this page will be lost.",
+    "keepEditing": "Keep editing",
+    "leaveWithoutSaving": "Leave without saving",
+    "saveAndLeave": "Save and leave",
     "cancel": "Cancel",
     "delete": "Delete",
     "edit": "Edit",
@@ -665,6 +670,16 @@
       "copySuccess": "Phone number copied",
       "copyError": "Could not copy the phone number"
     },
+    "addressContact": {
+      "googleMaps": "Open in Google Maps",
+      "googleMapsTooltip": "Searches for this address in Google Maps, in a new tab.",
+      "appleMaps": "Open in Apple Maps",
+      "appleMapsTooltip": "Searches for this address in Apple Maps, in a new tab.",
+      "copy": "Copy address",
+      "copyTooltip": "Copies the address to the clipboard.",
+      "copySuccess": "Address copied",
+      "copyError": "Could not copy the address"
+    },
     "emailContact": {
       "default": "Write with mail app",
       "defaultTooltip": "Opens the default mail app.",
@@ -966,7 +981,6 @@
       "preview": "Preview",
       "viewStore": "View store",
       "saved": "Online store updated",
-      "leaveConfirm": "You have unsaved changes. Leave without saving?",
       "railLabel": "Online store sections",
       "resizePanel": "Panel width",
       "device": {
@@ -1566,6 +1580,14 @@
         "cropPrevious": "Previous photo",
         "cropNext": "Next photo",
         "cropZoom": "Zoom",
+        "cropZoomIn": "Zoom in",
+        "cropZoomOut": "Zoom out",
+        "cropRotate": "Rotate left",
+        "cropReset": "Reset",
+        "cropArea": "Crop frame",
+        "cropStraighten": "Straighten",
+        "cropInstructions": "Drag the photo to move it, pinch or scroll to zoom. Arrow keys move the frame, Alt and arrows resize it, plus and minus zoom.",
+        "cropLoadError": "This photo could not be opened.",
         "cropSize": "Crop size",
         "cropApply": "Apply crop",
         "cropSkip": "Keep original",
@@ -1717,7 +1739,6 @@
         "pricePlaceholder": "25.00",
         "deposit": "Deposit",
         "depositPlaceholder": "200.00",
-        "depositHelp": "Amount held during the rental",
         "stock": "Stock",
         "quantity": "Available quantity",
         "quantityHelp": "Number of units available for rent",
@@ -2254,6 +2275,19 @@
       "filterByCategory": "Filter by category",
       "searchCategories": "Search a category...",
       "noCategoriesFound": "No category found",
+      "performance": {
+        "column": "Rentals · 30 d",
+        "rentals": "{count, plural, =0 {No rental} one {# rental} other {# rentals}}",
+        "rank": "Rank {rank} of {total}",
+        "received": "{amount} received",
+        "basis": "Reservations with a payment received in the last 30 days, as in Analytics.",
+        "reorderSorted": "Go back to the catalogue order to reorder"
+      },
+      "grouping": {
+        "toggle": "Group by category",
+        "uncategorized": "Uncategorized",
+        "otherCategories": "Also in: {names}"
+      },
       "detail": {
         "viewOnStorefront": "View on storefront",
         "stats": {
@@ -2267,7 +2301,10 @@
           "unitsInService": "in service",
           "notTracked": "Not tracked",
           "notApplicable": "Not applicable",
-          "notTrackedSubtitle": "No stock capacity"
+          "notTrackedSubtitle": "No stock capacity",
+          "chartRevenue": "Collected over 30 days: {amount}",
+          "chartReservations": "{count} this week · last 12 weeks",
+          "chartStock": "{out} of {total} out now"
         },
         "inventory": {
           "title": "Inventory",
@@ -2335,6 +2372,7 @@
         "activity": {
           "title": "Unit activity",
           "empty": "No activity recorded yet",
+          "showMore": "Show more",
           "types": {
             "created": "Unit created",
             "deleted": "Unit deleted",
@@ -2563,6 +2601,241 @@
       }
     },
     "reservations": {
+      "productName": "Product",
+      "counter": {
+        "history": {
+          "automatic": "+{count} automatic",
+          "byCustomer": "customer",
+          "byLouez": "Louez"
+        },
+        "noCustomer": "Customer unknown",
+        "nextStep": "Next step",
+        "last": "Last",
+        "lastEvent": "{event} by {name} · {day}",
+        "lastEventNoActor": "{event} · {day}",
+        "morePoints": "+{count} more",
+        "allPoints": "All open points",
+        "events": "{count, plural, one {# event} other {# events}}",
+        "ledgerPaid": "{paid} of {total} paid",
+        "queue": {
+          "back": "Back to reservations"
+        },
+        "phase": {
+          "pendingTitle": "Request to answer",
+          "paymentTitle": "Payment in progress",
+          "received": "Received {span} ago",
+          "startsAt": "starts {day} {time}",
+          "startsIn": "starts {relative} ({day})",
+          "pickupIn": "Pickup {relative}",
+          "deliveryIn": "Delivery {relative}",
+          "customerLate": "Customer late by {span}",
+          "deliveryLate": "Delivery overdue by {span}",
+          "backIn": "Back {relative}",
+          "lateBy": "Late by {span}",
+          "returned": "Returned",
+          "returnedByName": "Returned · {name}",
+          "leftToClose": "{count, plural, one {# thing left to close} other {# things left to close}}",
+          "invoiced": "Invoiced · {number}",
+          "closed": "Closed",
+          "quoteSent": "Quote sent {date}",
+          "quoteWaiting": "Waiting for the customer",
+          "cancelled": "Cancelled {date}",
+          "cancelledBy": "Cancelled {date} by {name}",
+          "rejected": "Rejected {date}",
+          "rejectedBy": "Rejected {date} by {name}",
+          "declined": "Declined {date}",
+          "declinedBy": "Declined {date} by {name}",
+          "byCustomerOrAuto": "By the customer or automatically"
+        },
+        "primary": {
+          "moreFor": "{action}: more options",
+          "acceptAnyway": "Accept anyway",
+          "markPrepared": "Mark prepared",
+          "handOver": "Hand over",
+          "handOverOpen": "Hand over · {count} open",
+          "handOverNow": "Hand over now",
+          "confirmReturn": "Confirm return",
+          "returnWithDamage": "Return with damage",
+          "giveBackDeposit": "Give back deposit {amount}",
+          "releaseHold": "Release hold",
+          "cash": "Cash {amount}",
+          "refund": "Refund {amount}",
+          "moreOptions": "More options"
+        },
+        "quiet": {
+          "inStock": "In stock on these dates",
+          "paymentLands": "Confirms itself when the payment lands.",
+          "allSettled": "All settled",
+          "nothingToRefund": "Nothing kept, nothing to refund"
+        },
+        "heading": {
+          "beforeAnswer": "Before you answer",
+          "beforeDay": "{count, plural, one {# point before the day} other {# points before the day}}",
+          "readyForDay": "Ready for the day",
+          "beforePickup": "{count, plural, one {# point before pickup} other {# points before pickup}}",
+          "readyToHandOver": "Ready to hand over",
+          "beforeReturn": "{count, plural, one {# point before the return} other {# points before the return}}",
+          "nothingOpen": "Nothing open",
+          "leftToClose": "Left to close",
+          "quote": "Quote",
+          "leftToSettle": "Left to settle"
+        },
+        "point": {
+          "quoted": "“{text}”",
+          "stockUnchecked": "Stock not checked",
+          "stockUncheckedDetail": "Open the planning to see",
+          "stockShort": "{count, plural, one {# line short on these dates} other {# lines short on these dates}}",
+          "stockBuffer": "Fits only without the {minutes} min buffer",
+          "stockLine": "{line} · {requested} asked, {available} free",
+          "stockLineMore": "{line} · {requested} asked, {available} free · +{more}",
+          "unitTaken": "Unit {unit} no longer free",
+          "unitTakenMore": "Unit {unit} (+{more}) no longer free",
+          "reassignBefore": "Reassign it before accepting",
+          "paidOnline": "{amount} already paid online",
+          "refundedIfDeclined": "Refunded if you decline",
+          "customerQuestion": "The customer left a question",
+          "dateChange": "Asks to return on {date}",
+          "dispute": "Dispute on a payment",
+          "disputeDetail": "{amount} · refunds wait for it",
+          "contractRequiredAhead": "Required before the pickup",
+          "contractRecommendedAhead": "Recommended before the pickup",
+          "contractRequiredToday": "Required: sign before handing over",
+          "contractSignWithCustomer": "Sign it with the customer",
+          "due": "{amount} due",
+          "askBeforeDay": "Ask for it before the day",
+          "depositUnsecured": "Deposit {amount} not secured",
+          "holdFailedAhead": "The last card hold failed",
+          "holdFailedToday": "The card hold failed: take it in store",
+          "takeAtCounter": "Take it at the counter",
+          "holdUnconfirmed": "Card hold not confirmed by Stripe",
+          "holdUnconfirmedDetail": "Check it before the pickup",
+          "getReady": "Get the gear ready",
+          "departureInspection": "Departure inspection",
+          "returnInspection": "Return inspection",
+          "required": "Required",
+          "recommended": "Recommended",
+          "whenBack": "When the gear comes back",
+          "holdExpires": "Card hold expires before the return",
+          "expiresOn": "Expires {date}",
+          "depositToGiveBackOngoing": "{amount} deposit to give back",
+          "afterReturn": "After the return",
+          "depositToGiveBack": "Deposit {amount} to give back",
+          "holdLive": "Card hold {amount} still live",
+          "stillDue": "{amount} still due",
+          "noInvoice": "No invoice yet",
+          "paidAmount": "{amount} paid",
+          "quoteLink": "Quote link",
+          "sendAgain": "Send it again if needed"
+        },
+        "action": {
+          "check": "Check",
+          "copyLink": "Copy link",
+          "decline": "Decline",
+          "generate": "Generate",
+          "giveBack": "Give back",
+          "holdCard": "Hold the card on file",
+          "markReady": "Mark ready",
+          "read": "Read",
+          "reassign": "Reassign",
+          "recordDeposit": "Record deposit",
+          "release": "Release",
+          "requestDeposit": "Request deposit",
+          "review": "Review",
+          "seePlanning": "See planning",
+          "start": "Start",
+          "view": "View"
+        },
+        "disabled": {
+          "acceptFirst": "Accept the request first",
+          "alreadySigned": "Already signed",
+          "bookingClosed": "Booking closed",
+          "connectStripe": "Connect Stripe first",
+          "connectStripeHold": "Connect Stripe to hold a card",
+          "connectStripeLink": "Connect Stripe to send a payment link",
+          "holdLive": "A hold is already live",
+          "noCard": "No card on file",
+          "noDeposit": "No deposit on this booking",
+          "noEmail": "No e-mail for this customer",
+          "noHold": "No hold in place",
+          "notArchivable": "Only finished bookings",
+          "nothingHeld": "Nothing held to give back",
+          "nothingInPart": "Nothing left to return in part",
+          "nothingToInvoice": "Nothing to invoice yet",
+          "readOnly": "Your role can't change this booking"
+        },
+        "money": {
+          "rentalTotal": "Rental total",
+          "overpaid": "Overpaid",
+          "due": "Due",
+          "unpaidCancelled": "Not collected",
+          "invoice": "Invoice",
+          "noneYet": "None yet",
+          "none": "None",
+          "noDeposit": "No deposit on this booking",
+          "holdExpires": "Card hold · expires {relative}",
+          "cardHold": "Card hold",
+          "toGiveBack": "To give back",
+          "toGiveBackBy": "To give back by {date}",
+          "held": "{amount} held",
+          "givenBack": "Given back",
+          "holdReleased": "Hold released",
+          "captured": "Captured",
+          "takenAtPickup": "Taken at pickup",
+          "notSecured": "Not secured",
+          "notSecuredFailed": "Not secured · card hold failed",
+          "refundPending": "Refund pending",
+          "refundFailed": "Refund failed",
+          "otherWays": "Other ways to pay",
+          "otherAmount": "Other amount…",
+          "requestLink": "Request a payment link"
+        },
+        "when": {
+          "sentence": "<out></out>, <back></back> — <b>{length}</b>.",
+          "out": "{mode, select, store {Pickup in store at <place>{name}</place> <at></at>} storeUnnamed {Pickup in store <at></at>} storeDone {Picked up at <place>{name}</place> <at></at>} storeDoneUnnamed {Picked up in store <at></at>} storeCancelled {Pickup was planned at <place>{name}</place> <at></at>} storeCancelledUnnamed {Pickup was planned in store <at></at>} deliveryUnnamed {Delivery to an address to confirm <at></at>} deliveryDone {Delivered to <place>{name}</place><km></km> <at></at>} deliveryDoneUnnamed {Delivered <at></at>} deliveryCancelled {Delivery was planned to <place>{name}</place><km></km> <at></at>} deliveryCancelledUnnamed {Delivery was planned <at></at>} other {Delivery to <place>{name}</place><km></km> <at></at>}}",
+          "back": "{state, select, done {{mode, select, storeSame {returned at the same place <at></at>} store {returned at <place>{name}</place> <at></at>} storeUnnamed {returned in store <at></at>} deliverySame {collected from the same address <at></at>} deliveryUnnamed {collected <at></at>} other {collected from <place>{name}</place><km></km> <at></at>}}} due {{mode, select, storeSame {due back at the same place <at></at>} store {due back at <place>{name}</place> <at></at>} storeUnnamed {due back in store <at></at>} deliverySame {collection from the same address due <at></at>} deliveryUnnamed {collection from an address to confirm due <at></at>} other {collection from <place>{name}</place><km></km> due <at></at>}}} other {{mode, select, storeSame {return at the same place <at></at>} store {return at <place>{name}</place> <at></at>} storeUnnamed {return in store <at></at>} deliverySame {collection from the same address <at></at>} deliveryUnnamed {collection from an address to confirm <at></at>} other {collection from <place>{name}</place><km></km> <at></at>}}}}",
+          "at": "{sameDay, select, yes {the same day at <d>{time}</d>} other {on <d>{date}</d>}}",
+          "km": " ({distance} km)",
+          "noteFrom": "Note from {name}",
+          "noteFromCustomer": "Note from the customer"
+        },
+        "items": {
+          "units": "{count, plural, one {# unit} other {# units}}",
+          "noUnit": "No unit assigned",
+          "unitsOf": "{assigned} of {total}",
+          "editDetails": "Edit details",
+          "detailsError": "Rental details didn't load",
+          "detailsRetry": "Retry",
+          "preparation": "Preparation",
+          "ready": "ready",
+          "readyBy": "ready, {name}",
+          "notPrepared": "not prepared",
+          "undo": "Undo",
+          "priceBreakdown": "Price breakdown"
+        },
+        "documents": {
+          "inspectionReport": "{inspection} · PDF report",
+          "title": "Documents",
+          "signed": "Signed {date}",
+          "signedWith": "Signed {date} · {method}",
+          "invoices": "Invoices and credit notes ({count})",
+          "paidNothingInvoiced": "{amount} paid, nothing invoiced yet",
+          "open": "Open",
+          "inspection": "Inspection",
+          "inspectionDetail": "Departure {departure} · return {return}",
+          "inspectionStarted": "started",
+          "inspectionDone": "done",
+          "inspectionDamage": "done, damage noted",
+          "inspectionNotDone": "not done",
+          "inspectionNotDue": "not due",
+          "compare": "Compare",
+          "preparationSheetDetail": "Items, units and the customer's details, to print",
+          "editNotes": "Edit internal notes"
+        },
+        "menu": {
+          "markPickedUpNow": "Mark picked up now",
+          "printPreparationSheet": "Print preparation sheet"
+        }
+      },
       "title": "Reservations",
       "description": "Manage your reservations and track their status",
       "addReservation": "New reservation",
@@ -2665,11 +2938,14 @@
       "sourceManual": "Manual",
       "sourceMarketplace": "Marketplace",
       "sourcePhone": "By phone",
+      "copyNumber": "Copy number",
+      "numberCopied": "Number copied",
+      "numberCopyError": "Could not copy the number",
+      "sourcePhoneTooltip": "Taken by phone by your team",
       "emailNotProvided": "Email not provided",
       "internalNotes": "Internal notes",
       "internalNotesPlaceholder": "Add notes about this reservation...",
       "internalNotesHelp": "These notes are not visible to the customer",
-      "customerNotes": "Customer notes",
       "viewDetails": "View details",
       "statusUpdated": "Status updated",
       "reservationCancelled": "Reservation cancelled",
@@ -2744,24 +3020,14 @@
       "includedTaxNoRate": "of which VAT",
       "totalDeposit": "Total deposit",
       "totalAmount": "Total",
-      "productName": "Product",
-      "productQty": "Qty",
-      "productUnitPrice": "Unit price",
-      "productTotal": "Total",
-      "deliveryAndReturn": "Delivery & return",
-      "pickupAndReturn": "Pickup & return",
       "storeLegsSummary": {
         "sameLocation": "Pickup and return in store",
         "pickup": "Pickup",
         "return": "Return",
         "edit": "Edit"
       },
-      "outboundLegLabel": "Receive equipment",
-      "returnLegLabel": "Return equipment",
       "deliveryAddressLabel": "Delivery address",
       "returnAddressLabel": "Return address",
-      "storePickup": "Store pickup",
-      "storeReturn": "Store return",
       "deliveryFeeLabel": "Delivery fee",
       "promoDiscount": "Promo discount",
       "billedAs": "{duration} billed as {billed}",
@@ -2769,7 +3035,6 @@
       "tulipInsuredBadge": "Tulip insured",
       "tulipPastStartWarning": "This reservation has already started: no Tulip contract was created. Adjust the rental period if insurance coverage still needs to be created.",
       "tulipContractCardTitle": "Insurance contract",
-      "tulipContractCardDescription": "Open the contract in Colibri.",
       "manageStatus": "Manage reservation status",
       "acceptRequest": "Accept request",
       "rejectRequest": "Reject request",
@@ -2804,9 +3069,9 @@
         "cancel": "Cancel",
         "sendEmail": "Send email",
         "downloadContract": "Download contract",
-        "viewContract": "View contract",
         "copyLink": "Copy customer link",
-        "viewAsCustomer": "View as customer"
+        "viewAsCustomer": "View as customer",
+        "rebook": "Book again"
       },
       "preparationSheet": {
         "open": "Preparation sheet",
@@ -3140,7 +3405,8 @@
           "modeUnit": "Unit price",
           "modeTotal": "Total price",
           "modePercent": "Discount %",
-          "resultingUnitPrice": "Resulting unit price"
+          "resultingUnitPrice": "Resulting unit price",
+          "discount": "Discount"
         },
         "warnings": {
           "advanceNotice": "Start date is before the advance notice period",
@@ -3348,11 +3614,13 @@
         "assignUnits": "Assign units",
         "assignedCount": "{assigned} of {total} assigned",
         "allAssigned": "All units assigned",
+        "toReassign": "{count, plural, one {# unit to reassign} other {# units to reassign}}",
+        "takenElsewhere": "No longer free on these dates",
         "noneAssigned": "No units assigned",
         "noUnitsAvailable": "No units available",
         "selectUnit": "Select unit",
         "unit": "Unit {number}",
-        "optional": "Assignment is optional",
+        "optional": "optional",
         "save": "Save",
         "saved": "Units assigned",
         "notes": "Notes",
@@ -3376,7 +3644,6 @@
         "warningPreparationTitle": "Not marked as prepared",
         "warningPreparationDescription": "Nobody has marked this reservation as prepared yet. You can still hand it over, for example if it is prepared at the counter.",
         "acknowledgePickupWarnings": "I understand and wish to continue despite these warnings",
-        "contractUnsigned": "Contract not signed",
         "warningContractTitle": "Contract not signed",
         "warningContractDescription": "The customer hasn't signed their contract yet. Have them sign it in store, or continue without a signature: it will be noted in the history.",
         "acknowledgePickupWithoutSignature": "I understand and want to continue, even without a signed contract",
@@ -3394,16 +3661,10 @@
         "confirmReturn": "Confirm return",
         "skipInspectionPickup": "Skip and confirm pickup",
         "skipInspectionReturn": "Skip and confirm return",
-        "alreadyCollected": "Already collected",
-        "pointsBeforePickup": "{count, plural, one {# thing left before pickup} other {# things left before pickup}}"
+        "alreadyCollected": "Already collected"
       },
       "preparation": {
-        "prepared": "Prepared",
         "notPrepared": "Not prepared yet",
-        "preparedOn": "On {date}",
-        "preparedByOn": "By {name}, {date}",
-        "mark": "Mark as prepared",
-        "unmark": "Unmark",
         "marked": "Reservation marked as prepared",
         "unmarked": "Preparation mark removed"
       },
@@ -3498,7 +3759,7 @@
           "cash": "Cash",
           "card": "Card",
           "transfer": "Transfer",
-          "check": "Check",
+          "check": "Cheque",
           "stripe": "Stripe",
           "other": "Other"
         },
@@ -3644,7 +3905,7 @@
           },
           "custom": {
             "name": "Custom amount",
-            "description": "Request a specific amount"
+            "description": "Another amount toward the rental, such as an advance"
           }
         },
         "customAmount": "Amount",
@@ -3686,53 +3947,11 @@
         "depositToReturn": "Deposit to return",
         "depositReturned": "Deposit returned",
         "depositToCollectAmount": "{formattedAmount} remaining to collect",
-        "depositToReturnAmount": "{formattedAmount} to return",
         "depositFullyReturned": "The deposit has been fully returned",
         "toRefund": "To refund"
       },
-      "pendingCard": {
-        "title": "Pending request",
-        "description": "This customer wants to book. Accept or reject their request.",
-        "notified": "The customer will be notified by email."
-      },
-      "paymentPendingCard": {
-        "title": "Payment in progress",
-        "description": "Customer is completing their payment. The reservation will be automatically confirmed once payment is received."
-      },
-      "confirmedCard": {
-        "title": "Confirmed reservation",
-        "pickupOn": "Pickup scheduled for {date}",
-        "depositWarning": "Remember to collect the deposit before handover",
-        "paymentWarning": "The rental has not been paid yet",
-        "beforePickup": "Before pickup"
-      },
-      "ongoingCard": {
-        "title": "Ongoing rental",
-        "returnOn": "Return scheduled for {date}"
-      },
-      "completedCard": {
-        "title": "Completed reservation",
-        "description": "The equipment has been returned",
-        "toClose": "To close",
-        "allSettled": "All settled"
-      },
-      "cancelledCard": {
-        "title": "Cancelled reservation",
-        "description": "This reservation has been cancelled",
-        "collected": "{amount} collected"
-      },
-      "rejectedCard": {
-        "title": "Rejected request",
-        "description": "This request has been rejected"
-      },
       "quoteCard": {
-        "title": "Quote sent",
-        "description": "The customer has received this quote. Waiting for their response.",
         "confirm": "Confirm directly"
-      },
-      "declinedCard": {
-        "title": "Quote declined",
-        "description": "The customer declined this quote"
       },
       "emailModal": {
         "title": "Send an email",
@@ -3792,7 +4011,9 @@
         "sendError": "Failed to send access link",
         "smsSendSuccess": "Access link sent via SMS",
         "smsSendError": "Failed to send SMS",
-        "noPhone": "Customer has no phone number"
+        "noPhone": "Customer has no phone number",
+        "popupBlocked": "Your browser blocked the new tab",
+        "openPage": "Open"
       },
       "advisor": {
         "cardTitle": "AI advisor",
@@ -3971,6 +4192,7 @@
         "save": "Save",
         "createCustomer": "Create customer",
         "customerKind": "Customer type",
+        "addCompany": "Add a company",
         "birthDate": "Date of birth",
         "ageYears": "{age, plural, one {# year old} other {# years old}}",
         "acquisitionSource": "How did they hear about you?",
@@ -3979,6 +4201,8 @@
         "acquisitionSourceDetailPlaceholder": "Tourist office, trade show, partner hotel…",
         "socialSection": "Social and links",
         "customizeFields": "Customize fields",
+        "customFieldsTitle": "Need other details?",
+        "customFieldsDescription": "Add your own fields (shoe size, licence, height…): they show here and in the booking form.",
         "fieldsTitle": "Customer details"
       },
       "countries": {
@@ -4052,6 +4276,7 @@
       },
       "detail": {
         "newReservation": "New reservation",
+        "noReservationsDescription": "Their bookings will show here, upcoming first, then past.",
         "edit": "Edit",
         "moreActions": "More actions",
         "createdVia": "Created via: {channel}",
@@ -4267,7 +4492,7 @@
         "cash": "Cash",
         "card": "Card (in person)",
         "transfer": "Bank transfer",
-        "check": "Check",
+        "check": "Cheque",
         "other": "Other"
       },
       "revenueChart": "Receipts trend",
@@ -5181,6 +5406,24 @@
         }
       },
       "reservationSettings": {
+        "sections": {
+          "booking": {
+            "title": "Booking and payment",
+            "description": "How a customer books, and what they pay up front."
+          },
+          "timing": {
+            "title": "Durations and timing",
+            "description": "What can be booked, and how far ahead."
+          },
+          "pickup": {
+            "title": "At pickup",
+            "description": "What is asked before the equipment leaves."
+          },
+          "after": {
+            "title": "During and after the rental",
+            "description": "Extensions, cancellations and deposits."
+          }
+        },
         "title": "Reservation settings",
         "description": "Configure how reservations work",
         "mode": "Reservation mode",
@@ -6072,8 +6315,6 @@
               "emission": "Issuing required in Sept. 2027"
             },
             "startHint": "Free connection · resume whenever you like",
-            "startedTitle": "Setup started · {progress}",
-            "startedDescription": "Your company is registered. Next step: choose what Louez does for you.",
             "steps": {
               "identity": {
                 "title": "Identify your company",
@@ -6088,18 +6329,8 @@
                 "description": "Connection to Super PDP, an approved platform."
               }
             },
-            "trust": {
-              "receptionFirst": "Start with receiving only if you prefer.",
-              "saved": "Every completed step is saved.",
-              "free": "Connection offered by Louez."
-            },
             "title": "Switch to e-invoicing without changing tools",
-            "description": "Louez connects your company to a government-approved platform. Your supplier invoices arrive here, and Louez can also issue yours.",
-            "bullets": {
-              "generate": "Optionally, a compliant invoice created with every payment",
-              "transmit": "Optionally, sending to your business customers and e-reporting done for you",
-              "receive": "All your supplier invoices received and filed in Louez"
-            },
+            "description": "Your supplier invoices arrive in Louez through a state-approved platform. Louez can issue yours too.",
             "start": "Start setup",
             "resume": "Resume setup",
             "stepProgress": "Step {current} of {total}"
@@ -6265,8 +6496,6 @@
         "oneWayDescription": "Price is calculated for delivery only",
         "roundTrip": "Round trip",
         "roundTripDescription": "Price includes delivery and pickup",
-        "exampleTitle": "Calculation example",
-        "example": "Delivery at {distance} km = {fee}",
         "roundTripNote": "{distance} km x 2 = {total} km charged",
         "optionalSection": "Area and conditions",
         "maximumDistance": "Maximum distance",
@@ -6297,6 +6526,7 @@
         "saved": "Delivery settings saved",
         "simulator": {
           "title": "Price Simulator",
+          "open": "Preview prices",
           "description": "Test your settings to see the delivery cost",
           "distance": "Customer distance",
           "orderTotal": "Order amount",
@@ -6312,14 +6542,11 @@
           "distanceLabel": "Distance",
           "rateLabel": "Calculation",
           "minimumLabel": "Minimum",
-          "testAddress": "Test an address",
           "testAddressTitle": "Test an address",
           "testAddressDescription": "Enter a customer address to calculate the actual distance",
           "testAddressPlaceholder": "Search for an address...",
-          "calculatedDistance": "Calculated distance",
-          "applyDistance": "Apply to simulator"
-        },
-        "exampleLegs": "Delivery then collection at the same address = {total}: each trip is charged."
+          "calculatedDistance": "Calculated distance"
+        }
       },
       "inspection": {
         "title": "Inventory Inspection",
@@ -6348,8 +6575,7 @@
         "status": {
           "draft": "In Progress",
           "completed": "Completed",
-          "signed": "Signed",
-          "notStarted": "Not Done"
+          "signed": "Signed"
         },
         "draft": {
           "title": "This inspection was not finished",
@@ -6363,18 +6589,12 @@
           "damaged": "Damaged"
         },
         "card": {
-          "title": "Inspection",
           "departure": "Departure",
           "return": "Return",
           "notDone": "Not done",
-          "availableAtDeparture": "Available at departure",
-          "start": "Start",
-          "view": "View",
-          "compare": "Compare",
           "photos": "{count, plural, one {# photo} other {# photos}}",
           "items": "{count, plural, one {# item} other {# items}}",
           "changesDetected": "{count, plural, one {# change} other {# changes}}",
-          "moreActions": "More actions",
           "downloadPdf": "Download PDF"
         },
         "wizard": {
@@ -6390,28 +6610,18 @@
           "items": "Items",
           "summary": "Summary",
           "signature": "Signature",
-          "departureInspection": "Departure Inspection",
-          "returnInspection": "Return Inspection",
+          "departureInspection": "Departure inspection",
+          "returnInspection": "Return inspection",
           "reservation": "Reservation",
-          "itemsToInspect": "{count, plural, one {item to inspect} other {items to inspect}}",
-          "instructions": "Instructions",
-          "instruction1_departure": "Check the condition of each item before handing it to the customer",
-          "instruction1_return": "Check the condition of each item upon return",
-          "instruction2": "Take photos to document the current condition",
-          "instruction3": "Note any damage or abnormal wear",
-          "allItemsOk": "Everything is in order",
+          "defaultOkHint": "Every item is OK by default. Flag only wear or damage, with a photo and a note if needed.",
           "allOk": "All OK",
           "allOkDescription": "Mark all items as excellent condition",
           "quantity": "Quantity",
           "unitReference": "Reference {identifier}",
           "condition": "Condition",
-          "photos": "Photos",
           "notes": "Notes",
           "notesPlaceholder": "Add notes about the equipment condition...",
           "damageDetected": "Damage detected",
-          "allGood": "Everything is in order",
-          "summaryItems": "{count, plural, one {# item inspected} other {# items inspected}}",
-          "itemsWithIssues": "Items with issues",
           "globalNotes": "General notes",
           "globalNotesPlaceholder": "Add general notes about the inspection...",
           "signingAs": "Signing as {name}",
@@ -6423,8 +6633,6 @@
           "signatureTitle": "Signature",
           "signatureDescription": "The customer must sign to validate the inspection",
           "back": "Back",
-          "continue": "Continue",
-          "next": "Next",
           "previous": "Previous",
           "complete": "Complete",
           "saving": "Saving...",
@@ -6541,26 +6749,23 @@
           "generic": "Generic"
         },
         "smartActions": {
-          "departureInspectionTitle": "Departure Inspection",
-          "returnInspectionTitle": "Return Inspection",
+          "departureInspectionTitle": "Departure inspection",
+          "returnInspectionTitle": "Return inspection",
           "inspectionRequiredDescription": "An inspection is required before proceeding.",
           "inspectionRecommendedDescription": "We recommend performing an inspection.",
           "departureInspectionBenefit": "Document the equipment condition before handing it to the customer",
           "returnInspectionBenefit": "Check the equipment condition and detect any damages",
           "inspectionDuration": "About 2 minutes",
-          "startInspection": "Start Inspection"
+          "startInspection": "Start inspection"
         },
         "modeSectionDescription": "What happens when you confirm a customer has picked up or returned the equipment.",
-        "contentSection": "Photos, signature and report",
-        "photoUnit": "{count, plural, one {photo} other {photos}}"
+        "contentSection": "Photos, signature and report"
       },
       "payments": {
         "title": "Payments",
         "description": "Configure online payments for your store",
         "stripeConnect": "Card payments with Stripe",
-        "stripeConnectDescription": "Accept credit card payments directly on your store",
         "notConnectedDescription": "Connect your Stripe account to accept online payments. You will be redirected to Stripe to complete the setup.",
-        "activeDescription": "Your Stripe account is connected and operational. You can accept online payments.",
         "incompleteDescription": "Your Stripe setup is incomplete. Please complete the setup to accept payments.",
         "connectStripe": "Connect Stripe",
         "completeSetup": "Complete Setup",
@@ -6578,16 +6783,13 @@
           "incomplete": "Incomplete"
         },
         "finances": {
-          "title": "Balance and payouts",
-          "description": "Track the funds collected by Stripe and when they reach your bank account.",
           "unavailable": "Stripe financial information is temporarily unavailable. Refresh the page or check your Stripe Dashboard.",
           "available": "Available",
-          "availableHelp": "Ready to be included in an upcoming payout.",
           "pending": "Pending",
-          "pendingHelp": "Collected payments that Stripe is still processing.",
           "payoutsTitle": "Recent payouts",
           "payoutsDescription": "Payouts sent by Stripe to your bank account.",
-          "noPayouts": "No Stripe payouts yet.",
+          "noPayoutsTitle": "No payouts yet",
+          "noPayoutsDescription": "Each time Stripe sends money to your bank account, the payout shows up here.",
           "viewMore": "View all payouts",
           "drawerTitle": "Payout history",
           "drawerDescription": "See all payouts sent by Stripe to your bank account.",
@@ -6624,11 +6826,9 @@
         "flowExplanation": {
           "title": "Reservation flow",
           "subtitle": "Here's what your customers experience based on your settings",
-          "currentFlow": "Current flow",
           "modes": {
             "request": "Reservation request",
             "instant": "Instant payment",
-            "stripeActive": "Stripe active",
             "configRequired": "Configuration required"
           },
           "steps": {
@@ -6657,10 +6857,6 @@
               "title": "Incomplete configuration",
               "description": "Instant payment mode is enabled but Stripe is not configured. Customers won't be able to complete reservations."
             }
-          },
-          "info": {
-            "requestWithStripe": "Once the request is accepted, your customer can pay online from their account. You can also send a payment link via email or SMS, or collect payment on-site.",
-            "instantPayment": "Optimal setup! Your reservations are fully automated. Payment immediately secures the reservation."
           }
         }
       },
@@ -7214,6 +7410,7 @@
         "channels": {
           "marketplace": {
             "description": "Your products show up in reeent's public search, with direct booking.",
+            "viewAction": "View on reeent",
             "recommended": "Recommended",
             "enableLabel": "Enable the reeent channel",
             "benefits": {
@@ -7237,7 +7434,6 @@
             "paused": "Paused",
             "disabled": "Disabled"
           },
-          "publishedAt": "Published on {date}",
           "reason": {
             "disabledByOwner": "You turned this channel off.",
             "searchIndexingDisabled": "Turned off because your store is hidden from search engines.",
@@ -7320,6 +7516,7 @@
         "cohort": {
           "memberTitle": "reeent lifetime offer — 0 € reeent commission",
           "memberRank": "Member no. {rank} of the launch cohort",
+          "lifetimeBadge": "0% commission for life",
           "incentiveBadge": "Launch offer",
           "incentiveLine": "{remaining} spots left with 0 € reeent commission for life",
           "dismiss": "Hide"
@@ -7688,6 +7885,14 @@
           "later": "Later"
         },
         "builder": {
+          "businessGroup": {
+            "hint": "Asked only when the customer books for a company."
+          },
+          "quickCreate": {
+            "ask": "Ask the customer when booking",
+            "askHint": "Otherwise only your team fills it in. You can make it required and choose the products afterwards.",
+            "create": "Create field"
+          },
           "templates": {
             "all": "See all templates"
           },
@@ -7706,8 +7911,6 @@
             "empty": "Height, shoe size, level… Add what you need to know to prepare each item."
           },
           "inspector": {
-            "newTitle": "New field",
-            "add": "Add",
             "cancel": "Cancel",
             "close": "Close",
             "general": "General",
@@ -7726,6 +7929,21 @@
             }
           },
           "picker": {
+            "searchPlaceholder": "Search a type or a template: height, licence, level…",
+            "types": "Field types",
+            "noResults": "Nothing matches “{query}”.",
+            "createNamed": "Create a text field “{query}”",
+            "keywords": {
+              "text": "name, ID, identifier, licence, permit, passport, reference, code, plate, registration, company, club",
+              "textarea": "notes, comments, remarks, instructions, description, allergies, medical, needs, message",
+              "number": "height, weight, size, shoe size, age, years, quantity, count, cm, kg, measurement",
+              "date": "birth, birthday, date of birth, expiry, expiration, validity, deadline, day",
+              "select": "level, category, choice, option, type, list, skill, experience, size S M L, gender",
+              "checkbox": "yes, no, consent, waiver, agreement, accept, insurance, child seat, helmet, checkbox, signed",
+              "phone": "phone, mobile, cell, emergency contact, number, call",
+              "email": "email, mail, billing, address, contact",
+              "url": "link, website, document, file, URL, route, profile"
+            },
             "title": "Add a field",
             "suggested": "Suggested templates",
             "templates": "Templates",
@@ -8247,7 +8465,6 @@
       "itemDetails": {
         "title": "Rental details",
         "incomplete": "To complete",
-        "empty": "Nothing recorded yet",
         "sheetDescription": "Who uses each item and what to get ready.",
         "participantName": "Who is it for?",
         "participantNamePlaceholder": "First name",
@@ -8704,6 +8921,12 @@
     "stripeAccountMigration": {
       "title": "Switch to your own Stripe account",
       "description": "You'll get your own full Stripe dashboard, and refunds of your new payments will no longer be blocked when they exceed your available balance. Your payments keep working during sign-up: nothing changes for your customers. Stripe will ask you to verify your identity and your bank account.",
+      "benefits": {
+        "dashboard": "Your own full Stripe dashboard",
+        "refunds": "Refunds no longer limited by your balance",
+        "continuity": "No interruption: payments keep working while you sign up"
+      },
+      "verifyNote": "Stripe will ask you to verify your identity and your bank account.",
       "start": "Switch to my own Stripe account",
       "onboardingStatus": "Sign-up in progress",
       "resume": "Resume Stripe sign-up",
@@ -9966,7 +10189,7 @@
           "cash": "Cash",
           "card": "Card",
           "transfer": "Transfer",
-          "check": "Check",
+          "check": "Cheque",
           "other": "Other"
         },
         "status": {
@@ -10798,7 +11021,7 @@
       "cash": "Cash",
       "card": "Card",
       "transfer": "Transfer",
-      "check": "Check",
+      "check": "Cheque",
       "other": "Other"
     },
     "paymentStatus": {
@@ -11073,6 +11296,10 @@
     "smsNotConfigured": "SMS is not configured",
     "smsLimitReached": "SMS limit reached. Upgrade to a higher plan to continue sending SMS.",
     "customerNoPhone": "Customer has no phone number",
+    "noChannelSelected": "Choose at least one channel to send it by.",
+    "noAmountDue": "There is nothing left to pay on this rental.",
+    "noDepositRequired": "This reservation does not require a deposit.",
+    "requestPaymentFailed": "The payment request could not be sent.",
     "smsSendFailed": "Failed to send SMS",
     "minRentalDurationViolation": "The rental duration must be at least {duration}",
     "maxRentalDurationViolation": "The rental duration cannot exceed {duration}",
@@ -11775,7 +12002,7 @@
             "cash": "Cash",
             "card": "Card",
             "transfer": "Bank transfer",
-            "check": "Check",
+            "check": "Cheque",
             "other": "Other"
           },
           "customerMessage": {

@@ -3,7 +3,8 @@
 import { AlertCircleIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { cn, type CartDeliveryPolicy } from "@louez/utils";
+import { Alert, AlertDescription } from "@louez/ui";
+import type { CartDeliveryPolicy } from "@louez/utils";
 
 import type { CartDeliveryProduct } from "@/contexts/cart-context";
 
@@ -28,23 +29,18 @@ export const CartDeliveryPolicyAlert = ({ policy, className }: CartDeliveryPolic
   }
 
   return (
-    <p
-      role="alert"
-      className={cn(
-        "flex items-start gap-2 rounded-2xl bg-destructive/12 p-4 text-sm text-destructive",
-        className,
-      )}
-      data-slot="cart-delivery-policy-alert"
-    >
-      <AlertCircleIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
-      {policy.kind === "conflict"
-        ? tErrors("deliveryModeConflict", {
-            pickupOnly: namesOf(policy.pickupOnly),
-            deliveryOnly: namesOf(policy.deliveryOnly),
-          })
-        : policy.deliveryOnly.length > 0
-          ? tErrors("deliveryUnavailableForProducts", { products: namesOf(policy.deliveryOnly) })
-          : tErrors("deliveryRequired")}
-    </p>
+    <Alert variant="error" className={className} data-slot="cart-delivery-policy-alert">
+      <AlertCircleIcon />
+      <AlertDescription>
+        {policy.kind === "conflict"
+          ? tErrors("deliveryModeConflict", {
+              pickupOnly: namesOf(policy.pickupOnly),
+              deliveryOnly: namesOf(policy.deliveryOnly),
+            })
+          : policy.deliveryOnly.length > 0
+            ? tErrors("deliveryUnavailableForProducts", { products: namesOf(policy.deliveryOnly) })
+            : tErrors("deliveryRequired")}
+      </AlertDescription>
+    </Alert>
   );
 };

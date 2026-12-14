@@ -31,5 +31,15 @@ export {
   // The nav's Équipe: a briefcase, so it never mirrors Clients' people.
   IconSuitcaseOutline18 as CollaboratorsLineIcon,
   IconUsersOutline18 as CustomersLineIcon,
+  // A reservation's status, the glyph of its tile in the list
+  // (`ReservationStatusTile`): told by the rental's own moments.
+  IconHourglassOutline18 as StatusPendingLineIcon,
+  IconFilePenOutline18 as StatusQuoteLineIcon,
+  IconCalendarCheckOutline18 as StatusConfirmedLineIcon,
+  IconHandHoldingBoxOutline18 as StatusOngoingLineIcon,
+  IconBoxCheckOutline18 as StatusCompletedLineIcon,
+  IconCalendarXmarkOutline18 as StatusCancelledLineIcon,
+  IconCircleXmarkOutline18 as StatusRejectedLineIcon,
+  IconFileXmarkOutline18 as StatusDeclinedLineIcon,
   type IconProps as LineIconProps,
 } from "nucleo-ui-outline-18";

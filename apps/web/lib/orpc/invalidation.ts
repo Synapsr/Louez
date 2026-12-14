@@ -55,6 +55,9 @@ export async function invalidateReservationDetail(
   await Promise.all([
     queryClient.invalidateQueries({ queryKey: reservationsQueries.detailKey(reservationId) }),
     queryClient.invalidateQueries({
+      queryKey: reservationsQueries.confirmationStockKey(reservationId),
+    }),
+    queryClient.invalidateQueries({
       queryKey: orpc.dashboard.reservations.getEditContext.key({
         input: { reservationId },
       }),

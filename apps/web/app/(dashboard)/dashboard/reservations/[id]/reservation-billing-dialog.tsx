@@ -4,7 +4,6 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Building2 } from "lucide-react";
 
 import type { ReservationBillingSnapshot } from "@louez/types";
 import {
@@ -98,7 +97,7 @@ export const ReservationBillingDialog = ({
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogPopup className="max-w-sm">
-        <DialogHeader sky="ambre" layout="hero" heroKey={<Building2 />}>
+        <DialogHeader>
           <DialogTitle>{t("edit")}</DialogTitle>
           <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>
@@ -139,11 +138,11 @@ export const ReservationBillingDialog = ({
             )}
           </div>
         </DialogPanel>
-        <DialogFooter variant="stacked">
-          <Button variant="ghost" size="lg" onClick={onClose}>
+        <DialogFooter>
+          <Button data-dismiss variant="ghost" onClick={onClose}>
             {tCommon("cancel")}
           </Button>
-          <Button size="xl" onClick={handleSave} isPending={updateBillingMutation.isPending}>
+          <Button onClick={handleSave} isPending={updateBillingMutation.isPending}>
             {tCommon("save")}
           </Button>
         </DialogFooter>

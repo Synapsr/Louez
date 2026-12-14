@@ -66,6 +66,8 @@ interface TodayCardProps {
   now: Date;
   /** The store has several places: each agenda row says where it happens. */
   showPlaces: boolean;
+  /** The store marks reservations prepared: today's departures say which are. */
+  showPreparation: boolean;
   className?: string;
 }
 
@@ -93,6 +95,7 @@ export const TodayCard = ({
   today,
   now,
   showPlaces,
+  showPreparation,
   className,
 }: TodayCardProps) => {
   const t = useTranslations("dashboard.home");
@@ -322,6 +325,7 @@ export const TodayCard = ({
             now={now}
             isToday
             showPlaces={showPlaces}
+            showPreparation={showPreparation}
           />
         </HomeScrollZone>
       ) : (

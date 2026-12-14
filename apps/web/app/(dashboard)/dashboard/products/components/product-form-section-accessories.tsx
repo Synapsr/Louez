@@ -1,9 +1,12 @@
 'use client';
 
+import { type ReactNode, useState } from 'react';
+
 import { useTranslations } from 'next-intl';
 
 import {
   Card,
+  CardAction,
   CardContent,
   CardDescription,
   CardHeader,
@@ -13,6 +16,7 @@ import { FieldError } from '@louez/ui/components/field';
 import { PuzzleIcon } from '@louez/ui/icons';
 
 import {
+  AccessoriesAddButton,
   AccessoriesEmptyIntro,
   AccessoriesSelector,
 } from '@/components/dashboard/accessories-selector';
@@ -44,8 +48,9 @@ export function ProductFormSectionAccessories({
   asTab = false,
 }: ProductFormSectionAccessoriesProps) {
   const t = useTranslations('dashboard.products.form');
+  const [pickerOpen, setPickerOpen] = useState(false);
 
-  const header = (showDescription: boolean) => (
+  const header = (showDescription: boolean, action?: ReactNode) => (
     <CardHeader>
       <CardTitle className="flex items-center gap-m">
         <ProductFormCardNumber value={4} />
@@ -53,6 +58,7 @@ export function ProductFormSectionAccessories({
       </CardTitle>
       {/* What they are and when the customer sees them, in one sentence. */}
       {showDescription ? <CardDescription>{t('accessoriesDescription')}</CardDescription> : null}
+      {action ? <CardAction>{action}</CardAction> : null}
     </CardHeader>
   );
 
@@ -90,11 +96,35 @@ export function ProductFormSectionAccessories({
         const shownCount = links.filter((link) =>
           availableAccessories.some((product) => product.id === link.accessoryId),
         ).length;
+        // Once the list has a line, the way to add another sits top right of
+        // the section's title; empty, the empty state carries its own.
+        const addButton =
+          shownCount > 0 ? (
+            <AccessoriesAddButton onClick={() => setPickerOpen(true)} disabled={disabled} />
+          ) : null;
 
         return (
           <Card>
-            {header(!asTab || shownCount > 0)}
-            <CardContent>
+            {/* As a tab, the card's title is hidden: the button goes in the
+                small heading below instead of the card's action slot. */}
+            {header(!asTab, asTab ? null : addButton)}
+            <CardContent className={asTab ? 'space-y-xl' : undefined}>
+              {/* As a tab, the card's own title is hidden (it repeats the
+                  tab's name): a small heading as the other tabs' sections
+                  (« Photos 3/5 »), with how many are offered, then the
+                  sentence under it. */}
+              {asTab && shownCount > 0 ? (
+                <div className="space-y-xs">
+                  <div className="flex items-center gap-m">
+                    <h3 className="text-body-l sm:text-body-m font-medium">{t('accessories')}</h3>
+                    <span className="text-muted-foreground text-body-s tabular-nums">
+                      {shownCount}
+                    </span>
+                    <div className="ms-auto">{addButton}</div>
+                  </div>
+                  <p className="text-muted-foreground text-body-m">{t('accessoriesDescription')}</p>
+                </div>
+              ) : null}
               <AccessoriesSelector
                 availableProducts={availableAccessories}
                 value={links}
@@ -102,6 +132,8 @@ export function ProductFormSectionAccessories({
                 currency={currency}
                 disabled={disabled}
                 emptyPresentation={asTab ? 'page' : 'line'}
+                pickerOpen={pickerOpen}
+                onPickerOpenChange={setPickerOpen}
               />
               {field.state.meta.errors.length > 0 && (
                 <FieldError className="font-medium">

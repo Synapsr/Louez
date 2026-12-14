@@ -22,6 +22,7 @@ import { ProductReservationsSection } from "./components/product-reservations-se
 import { ProductStatsSection } from "./components/product-stats-section";
 import { loadProductFormProps } from "./product-form-props";
 import {
+  getProductFigureSeries,
   getProductInventoryDetail,
   getProductReservationCounts,
   getProductReservationsPage,
@@ -86,9 +87,25 @@ export default async function ProductPage({ params }: ProductPageProps) {
 
   const currency = store.settings?.currency || "EUR";
 
-  const [revenueStats, reservationCounts, inventoryDetail, reservationsPage, unitActivity, formProps] =
-    await Promise.all([
-      getProductRevenueStats({ storeId: store.id, productId: id }),
+  const [
+    revenueStats,
+    figureSeries,
+    reservationCounts,
+    inventoryDetail,
+    reservationsPage,
+    unitActivity,
+    formProps,
+  ] = await Promise.all([
+      getProductRevenueStats({
+        storeId: store.id,
+        productId: id,
+        timezone: store.settings?.timezone,
+      }),
+      getProductFigureSeries({
+        storeId: store.id,
+        productId: id,
+        timezone: store.settings?.timezone,
+      }),
       getProductReservationCounts({ storeId: store.id, productId: id }),
       getProductInventoryDetail({
         storeId: store.id,
@@ -100,6 +117,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
         productId: id,
         page: 0,
         pageSize: RESERVATIONS_PAGE_SIZE,
+        storeCurrency: currency,
       }),
       product.trackUnits
         ? serverApi().then((api) => api.products.getActivity({ id }))
@@ -140,9 +158,11 @@ export default async function ProductPage({ params }: ProductPageProps) {
         }}
         storeSlug={store.slug}
         canDelete={productPermissions(store.role).canDelete}
+        dates={{ createdAt: product.createdAt, updatedAt: product.updatedAt }}
         figures={
           <ProductStatsSection
             revenueStats={revenueStats}
+            series={figureSeries}
             reservationCounts={reservationCounts}
             utilization={utilization}
             inventoryDetail={inventoryDetail}
@@ -154,10 +174,10 @@ export default async function ProductPage({ params }: ProductPageProps) {
       />
 
       <ProductDetailTabs
+        storeId={store.id}
+        productId={product.id}
         formProps={formProps}
         inventoryCount={inventoryDetail.mode === "tracked" ? inventoryDetail.units.length : 0}
-        createdAt={product.createdAt}
-        updatedAt={product.updatedAt}
         history={
           product.trackUnits ? (
             <ProductActivityFeed
@@ -165,7 +185,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
               locale={locale}
               productId={product.id}
               referenceDate={new Date().toISOString()}
-              unbounded
+              embedded
             />
           ) : null
         }

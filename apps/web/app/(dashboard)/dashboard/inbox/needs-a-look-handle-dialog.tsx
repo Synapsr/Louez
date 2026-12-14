@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 
-import { CircleCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import {
@@ -16,6 +15,7 @@ import {
   AlertDialogTrigger,
   Button,
 } from "@louez/ui";
+import { DoneFillIcon } from "@louez/ui/icons/fill";
 
 interface NeedsALookHandleDialogProps {
   /** An unconfirmed refund: its amount stays held back, and the confirmation says so. */
@@ -39,18 +39,18 @@ export const NeedsALookHandleDialog = ({
         {t("markHandled")}
       </AlertDialogTrigger>
       <AlertDialogContent>
-        <AlertDialogHeader sky="lagon" layout="hero" heroKey={<CircleCheck />}>
+        <AlertDialogHeader sky="lagon" layout="hero" heroKey={<DoneFillIcon />}>
           <AlertDialogTitle>{t("confirm.title")}</AlertDialogTitle>
           <AlertDialogDescription>
             {t("confirm.description")}
             {heldBack && <> {t("confirm.heldBack")}</>}
           </AlertDialogDescription>
         </AlertDialogHeader>
-        <AlertDialogFooter variant="stacked">
-          <AlertDialogClose render={<Button variant="ghost" size="lg" />}>
+        <AlertDialogFooter>
+          <AlertDialogClose render={<Button variant="ghost" />}>
             {t("confirm.cancel")}
           </AlertDialogClose>
-          <AlertDialogClose render={<Button size="xl" />} onClick={() => void onConfirm()}>
+          <AlertDialogClose render={<Button />} onClick={() => void onConfirm()}>
             {t("confirm.confirm")}
           </AlertDialogClose>
         </AlertDialogFooter>

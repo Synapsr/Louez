@@ -23,6 +23,7 @@ import {
 import { DEFAULT_CONTRACT_SIGNATURE_MODE } from "@louez/types";
 
 import { ReservationGateDialog } from "@/components/dashboard/reservation-gate-dialog";
+import { isPlaceholderCustomerEmail } from "@/components/dashboard/util.advisor-conversation";
 import { useStore } from "@/contexts/store-context";
 import { reservationsQueries } from "@/lib/queries/reservations.queries";
 import { getDepositTotals, getRentalPaid } from "@/lib/reservations/util.payment-status";
@@ -152,6 +153,8 @@ interface UseReservationActionsReturn {
 interface ConfirmDialogsProps {
   rejectDialogOpen: boolean;
   setRejectDialogOpen: (open: boolean) => void;
+  /** The request being refused, when its customer has an address: "See the e-mail" shows the refusal. */
+  rejectEmailPreview: { reservationId: string; customerName: string } | null;
   cancelDialogOpen: boolean;
   setCancelDialogOpen: (open: boolean) => void;
   gateDialogOpen: boolean;
@@ -569,6 +572,15 @@ export function useReservationActions(): UseReservationActionsReturn {
     confirmDialogsProps: {
       rejectDialogOpen,
       setRejectDialogOpen,
+      rejectEmailPreview:
+        selectedReservation?.customer?.email &&
+        !isPlaceholderCustomerEmail(selectedReservation.customer.email)
+          ? {
+              reservationId: selectedReservation.id,
+              customerName:
+                `${selectedReservation.customer.firstName} ${selectedReservation.customer.lastName}`.trim(),
+            }
+          : null,
       cancelDialogOpen,
       setCancelDialogOpen,
       gateDialogOpen,
@@ -598,6 +610,7 @@ export function useReservationActions(): UseReservationActionsReturn {
 export function ReservationConfirmDialogs({
   rejectDialogOpen,
   setRejectDialogOpen,
+  rejectEmailPreview,
   cancelDialogOpen,
   setCancelDialogOpen,
   gateDialogOpen,
@@ -632,6 +645,7 @@ export function ReservationConfirmDialogs({
         onOpenChange={setRejectDialogOpen}
         onConfirm={handleReject}
         isPending={loadingAction?.includes("reject") ?? false}
+        emailPreview={rejectEmailPreview}
       />
 
       {/* The payment dialogs live on the reservation's page: "Enregistrer" leads

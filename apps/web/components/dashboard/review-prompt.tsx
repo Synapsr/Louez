@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { motion } from "framer-motion";
-import { ExternalLink, Github, MessageSquareText, SquarePen } from "lucide-react";
+import { ExternalLink, Github, SquarePen } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import {
@@ -17,6 +17,7 @@ import {
   DialogPopup,
   DialogTitle,
 } from "@louez/ui";
+import { MessageFillIcon } from "@louez/ui/icons/fill";
 
 /** G2's review form for Louez: asks for an honest review, with nothing in exchange. */
 const G2_REVIEW_URL = "https://www.g2.com/products/louez/take_survey";
@@ -99,7 +100,7 @@ export const ReviewPrompt = () => {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogPopup className="sm:max-w-md" initialFocus={reviewButtonRef}>
-        <DialogHeader sky="lagon" layout="hero" heroKey={<MessageSquareText />}>
+        <DialogHeader sky="lagon" layout="hero" heroKey={<MessageFillIcon />}>
           <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>
@@ -138,13 +139,12 @@ export const ReviewPrompt = () => {
           </div>
         </DialogPanel>
 
-        <DialogFooter variant="stacked">
-          <Button variant="ghost" size="lg" onClick={() => setOpen(false)}>
+        <DialogFooter>
+          <Button data-dismiss variant="ghost" onClick={() => setOpen(false)}>
             {t("later")}
           </Button>
           <Button
             ref={reviewButtonRef}
-            size="xl"
             onClick={handleReview}
             className="gap-m active:scale-[0.96]"
           >

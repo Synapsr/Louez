@@ -2,13 +2,16 @@
 
 import { useState } from "react";
 
-import { CalendarDays, ChevronDown } from "lucide-react";
+import Link from "next/link";
+
+import { ChevronDown, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@louez/ui";
 
-import { DashboardEmptyState } from "@/components/dashboard/shared/dashboard-empty-state";
-import { DashboardSectionCard } from "@/components/dashboard/shared/dashboard-section-card";
+import { HomeEmptyState } from "@/components/dashboard/home/home-empty-state";
+
+import { ReadingSection } from "../../reservations/[id]/reservation-reading-sections";
 
 import type { CustomerDetail, CustomerHistoryReservation } from "./customer-detail.types";
 import { CustomerReservationRow } from "./customer-reservation-row";
@@ -50,18 +53,32 @@ export const CustomerReservationsCard = ({
   ].filter((group) => group.rows.length > 0);
 
   return (
-    <div data-demo-target="customer-history">
-      <DashboardSectionCard
-        title={t("reservationHistory")}
-        contentClassName="p-0 sm:p-0 pb-2 sm:pb-2"
-      >
+    <ReadingSection title={t("reservationHistory")}>
+      <div data-demo-target="customer-history">
         {reservations.length === 0 ? (
-          <DashboardEmptyState icon={CalendarDays} description={t("noReservationsForCustomer")} />
+          // Nothing booked yet: the design system's empty state (the drawing
+          // of a list, a title, a sentence) and the one way forward.
+          <HomeEmptyState
+            illustration="list"
+            title={t("noReservationsForCustomer")}
+            description={t("detail.noReservationsDescription")}
+            action={
+              readOnly ? undefined : (
+                <Button
+                  variant="outline"
+                  render={<Link href={`/dashboard/reservations/new?customerId=${customer.id}`} />}
+                >
+                  <Plus data-slot="icon" />
+                  {t("detail.newReservation")}
+                </Button>
+              )
+            }
+          />
         ) : (
           <div className="space-y-l">
             {groups.map((group) => (
               <section key={group.key} aria-label={group.label}>
-                <h3 className="text-muted-foreground px-xl pb-xs text-body-s font-medium uppercase sm:px-xxl">
+                <h3 className="text-muted-foreground pb-xs text-body-s font-medium">
                   {group.label}
                 </h3>
                 <ul className="divide-y">
@@ -82,21 +99,21 @@ export const CustomerReservationsCard = ({
               </section>
             ))}
             {past.length > PAST_PREVIEW && !showAllPast && (
-              <div className="px-xl sm:px-xxl">
-                <Button
-                  variant="ghost"
-                  touch
-                  className="text-muted-foreground w-full"
-                  onClick={() => setShowAllPast(true)}
-                >
-                  <ChevronDown className="size-4" />
-                  {t("detail.showAllPast", { count: past.length })}
-                </Button>
-              </div>
+              <Button
+                // Inside the record's form: never a submit.
+                type="button"
+                variant="ghost"
+                touch
+                className="text-muted-foreground w-full"
+                onClick={() => setShowAllPast(true)}
+              >
+                <ChevronDown className="size-4" />
+                {t("detail.showAllPast", { count: past.length })}
+              </Button>
             )}
           </div>
         )}
-      </DashboardSectionCard>
-    </div>
+      </div>
+    </ReadingSection>
   );
 };

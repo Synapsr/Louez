@@ -18,6 +18,7 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from "@louez/ui";
+import { IconTile } from "@louez/ui/components/icon-tile";
 import { ArrowRightIcon, InfoCircleIcon } from "@louez/ui/icons";
 import { cn } from "@louez/utils";
 
@@ -82,25 +83,15 @@ export const ProductFormStockSwitch = ({
         {variant === "block" ? (
           // The answer said plainly, and one named button to change it: a
           // « Modifier » reads better than a switch's chevrons for whom the
-          // app is new.
-          <div className={cn(
-            "flex flex-wrap items-center gap-x-xl gap-y-l",
-            "corner-l edge-s p-xl",
-            "border-primary/25 bg-primary/5",
-          )}>
-            <span
-              aria-hidden
-              className={cn(
-                "flex size-11 shrink-0 items-center justify-center",
-                "corner-m",
-                "bg-background text-primary shadow-hairline",
-              )}
-            >
-              <CurrentIcon className="size-5" />
-            </span>
-            <span className="flex min-w-0 flex-1 flex-col gap-xxs">
+          // app is new. The Stock tab's own summary (`ProductStockModeSummary`):
+          // the grey well, no edge, the same tile.
+          <div className="bg-muted flex flex-wrap items-center gap-x-xl gap-y-l corner-l p-l sm:p-xl">
+            <IconTile size="lg">
+              <CurrentIcon />
+            </IconTile>
+            <span className="flex min-w-0 flex-1 flex-col">
               <span className="text-muted-foreground text-body-s">{t("stockModeLabel")}</span>
-              <span className="text-body-l font-heavy">{labels.stock[current]}</span>
+              <span className="font-heavy">{labels.stock[current]}</span>
               <span className="text-muted-foreground text-body-m">{descriptions[current]}</span>
             </span>
             <MenuTrigger

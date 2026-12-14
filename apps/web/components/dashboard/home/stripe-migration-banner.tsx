@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { X } from "lucide-react";
 
 import { Badge, Button, toastManager } from "@louez/ui";
 
@@ -10,6 +9,10 @@ import { dismissStripeMigrationBanner } from "@/app/(dashboard)/dashboard/settin
 import { useStartStripeAccountMigration } from "@/components/dashboard/stripe-account-migration/use-start-stripe-account-migration";
 import { useStore } from "@/contexts/store-context";
 import { useStripeAccountMigrationPromptViewed } from "@/components/dashboard/stripe-account-migration/use-stripe-account-migration-prompt-viewed";
+
+import { HomeOfferDismiss } from "./home-offer-dismiss";
+import { HomeOfferTile } from "./home-offer-tile";
+import { StripeAccountVignette } from "./home-offer-vignettes";
 
 interface StripeMigrationBannerProps {
   /** The store is onboarding its own account already: to resume. */
@@ -49,32 +52,18 @@ export const StripeMigrationBanner = ({ onboarding }: StripeMigrationBannerProps
   if (dismissed) return null;
 
   return (
-    <div className="bg-muted/40 ring-border rounded-xl p-4 ring-1 ring-inset">
-      <div className="flex items-start gap-3">
-        <div className="min-w-0 flex-1 space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="text-sm font-medium">{t("title")}</p>
-            {onboarding && <Badge variant="expired">{t("onboardingStatus")}</Badge>}
-          </div>
-          <p className="text-muted-foreground text-sm">{t("description")}</p>
-        </div>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          onClick={dismiss}
-          disabled={isDismissing}
-          aria-label={t("dismiss")}
-          title={t("dismiss")}
-          className="text-muted-foreground -my-1 shrink-0"
-        >
-          <X />
-        </Button>
-      </div>
-      <div className="mt-3">
+    <HomeOfferTile
+      tone="reeent"
+      vignette={<StripeAccountVignette />}
+      eyebrow={onboarding ? <Badge variant="expired">{t("onboardingStatus")}</Badge> : undefined}
+      title={t("title")}
+      text={t("description")}
+      actions={
         <Button size="sm" onClick={migration.start} isPending={migration.isPending}>
           {onboarding ? t("resume") : t("start")}
         </Button>
-      </div>
-    </div>
+      }
+      dismiss={<HomeOfferDismiss label={t("dismiss")} disabled={isDismissing} onDismiss={() => void dismiss()} />}
+    />
   );
 };

@@ -27,20 +27,17 @@ import {
 } from "./use-customer-fields-actions";
 import { DEFAULT_ONLINE_SETTINGS } from "./util.customer-field-online";
 import { type CustomerFieldWithUsage, buildDraftValues } from "./util.customer-fields-builder";
-import { type CustomerType, joinCustomerFormItems } from "./util.customer-form-builder";
+import { joinCustomerFormItems } from "./util.customer-form-builder";
 
 export type BuilderItem = CustomerFormLayoutItem<CustomerFieldWithUsage>;
 
-/**
- * What the Sheet shows: an item of a tab (a Louez field's key or a field id),
- * or the draft (by its key, so the Sheet keeps it while it slides away).
- */
-export type BuilderSelection =
-  | { kind: "item"; scope: CustomerFieldScope; key: string }
-  | { kind: "draft"; key: string }
-  | null;
+/** What the drawer shows: an item of a tab (a Louez field's key or a field id). */
+export type BuilderSelection = { kind: "item"; scope: CustomerFieldScope; key: string } | null;
 
-/** The field being created: in the Sheet, and drawn at the end of its tab. */
+/**
+ * The field being created: in "Ajouter un champ" (its type, its name, what it
+ * needs, whether the customer is asked), and drawn at the end of its tab.
+ */
 export interface BuilderDraft {
   key: string;
   scope: CustomerFieldScope;
@@ -70,17 +67,16 @@ interface CustomerFieldsBuilderContextValue {
   items: Record<CustomerFieldScope, BuilderItem[]>;
   tab: CustomerFieldScope;
   setTab: (tab: CustomerFieldScope) => void;
-  /** Which customer the "Fiche client" tab previews: a business adds the company fields. */
-  customerType: CustomerType;
-  setCustomerType: (customerType: CustomerType) => void;
   selection: BuilderSelection;
   selectItem: (scope: CustomerFieldScope, key: string) => void;
-  /** Closes the Sheet; a draft goes with it (it was never saved). */
+  /** Closes the drawer. */
   closeSheet: () => void;
   draft: BuilderDraft | null;
   draftForm: CustomerFieldForm;
-  /** A new field of this type at the end of the current tab, its settings open. */
-  startDraft: (type: CustomerFieldType) => void;
+  /** A new field of this type at the end of the current tab, its few first settings asked. */
+  startDraft: (type: CustomerFieldType, label?: string) => void;
+  /** Drops the field being created (it was never saved): back to the types. */
+  cancelDraft: () => void;
   pickerOpen: boolean;
   setPickerOpen: (open: boolean) => void;
   galleryOpen: boolean;
@@ -104,7 +100,7 @@ interface CustomerFieldsBuilderProviderProps {
 
 /**
  * The page's state, shared by the header buttons, the two tabs and the
- * Sheets: the tab, the customer type previewed, the item open in the Sheet,
+ * Sheets: the tab, the item open in the Sheet,
  * the field being created and which dialog is open. Server data stays in
  * React Query; each tab's list is read from it on every render.
  */
@@ -138,7 +134,6 @@ export const CustomerFieldsBuilderProvider = ({
   };
 
   const [tab, setTab] = useState<CustomerFieldScope>("customer");
-  const [customerType, setCustomerType] = useState<CustomerType>("individual");
   const [selection, setSelection] = useState<BuilderSelection>(null);
   const [draft, setDraft] = useState<BuilderDraft | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -146,18 +141,19 @@ export const CustomerFieldsBuilderProvider = ({
   const [previewOpen, setPreviewOpen] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [targetsFollowUp, setTargetsFollowUp] = useState<TargetsFollowUp | null>(null);
-  // Drafts only need a key unique on this page, so a new one remounts its Sheet.
+  // Drafts only need a key unique on this page, so a new one starts afresh.
   const draftCount = useRef(0);
 
-  const closeSheet = () => {
-    setSelection(null);
-    setDraft(null);
-  };
+  const closeSheet = () => setSelection(null);
 
   const actions = useCustomerFieldsActions({
     fields,
     items,
-    onCreated: closeSheet,
+    // Created: "Ajouter un champ" closes, the field sits at the end of its tab.
+    onCreated: () => {
+      setDraft(null);
+      setPickerOpen(false);
+    },
     onItemTemplateAdopted: ({ name, fieldIds }) => {
       setGalleryOpen(false);
       setPickerOpen(false);
@@ -175,15 +171,14 @@ export const CustomerFieldsBuilderProvider = ({
     onSubmit: actions.createField,
   });
 
-  const startDraft = (type: CustomerFieldType) => {
+  const startDraft = (type: CustomerFieldType, label?: string) => {
     draftForm.reset(buildDraftValues({ type, scope: tab, online: DEFAULT_ONLINE_SETTINGS }), {
       keepDefaultValues: true,
     });
+    // Searched for and not found: the words typed become its name.
+    if (label) draftForm.setFieldValue("label", label);
     draftCount.current += 1;
-    const key = `draft-${draftCount.current}`;
-    setDraft({ key, scope: tab });
-    setSelection({ kind: "draft", key });
-    setPickerOpen(false);
+    setDraft({ key: `draft-${draftCount.current}`, scope: tab });
   };
 
   const value: CustomerFieldsBuilderContextValue = {
@@ -199,19 +194,19 @@ export const CustomerFieldsBuilderProvider = ({
     items,
     tab,
     setTab,
-    customerType,
-    setCustomerType,
     selection,
-    selectItem: (scope, key) => {
-      setDraft(null);
-      setSelection({ kind: "item", scope, key });
-    },
+    selectItem: (scope, key) => setSelection({ kind: "item", scope, key }),
     closeSheet,
     draft,
     draftForm,
     startDraft,
+    cancelDraft: () => setDraft(null),
     pickerOpen,
-    setPickerOpen,
+    // Closed without creating: the field being created goes with it.
+    setPickerOpen: (open) => {
+      setPickerOpen(open);
+      if (!open) setDraft(null);
+    },
     galleryOpen,
     setGalleryOpen: (open) => {
       setGalleryOpen(open);

@@ -6,6 +6,7 @@ import { Pencil, RefreshCw } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { Badge, Button, Card, Tabs, TabsList, TabsTab } from "@louez/ui";
+import { useIsMobile } from "@louez/ui/hooks/use-mobile";
 import {
   Combobox,
   ComboboxEmpty,
@@ -15,13 +16,13 @@ import {
   ComboboxPopup,
 } from "@louez/ui";
 import {
-  Sheet,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetPanel,
-  SheetPopup,
-  SheetTitle,
+  Drawer,
+  DrawerDescription,
+  DrawerFooter,
+  DrawerHeader,
+  DrawerPanel,
+  DrawerPopup,
+  DrawerTitle,
 } from "@louez/ui";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@louez/ui";
 
@@ -101,7 +102,8 @@ export function TulipProductMappingSection({
   const [statusFilter, setStatusFilter] = useState<"all" | "mapped" | "unmapped">("all");
   const [searchQuery, setSearchQuery] = useState("");
 
-  // Sheet state
+  // Drawer state
+  const isMobile = useIsMobile();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
   const [sheetDraft, setSheetDraft] = useState<TulipProductDraft | null>(null);
@@ -429,13 +431,18 @@ export function TulipProductMappingSection({
         </div>
 
         {/* Edit sheet */}
-        <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
-          <SheetPopup side="right">
-            <SheetHeader>
-              <SheetTitle>{editingProduct?.name}</SheetTitle>
-              <SheetDescription>{t("sheet.description")}</SheetDescription>
-            </SheetHeader>
-            <SheetPanel>
+        {/* A drawer inset from the screen's edges, from the right (the bottom on a phone). */}
+        <Drawer
+          position={isMobile ? "bottom" : "right"}
+          open={sheetOpen}
+          onOpenChange={setSheetOpen}
+        >
+          <DrawerPopup variant="inset" className="max-w-md" showCloseButton>
+            <DrawerHeader>
+              <DrawerTitle>{editingProduct?.name}</DrawerTitle>
+              <DrawerDescription>{t("sheet.description")}</DrawerDescription>
+            </DrawerHeader>
+            <DrawerPanel>
               {editingProduct && sheetDraft && (
                 <div className="space-y-xl">
                   {/* Current mapping status */}
@@ -472,8 +479,8 @@ export function TulipProductMappingSection({
                   />
                 </div>
               )}
-            </SheetPanel>
-            <SheetFooter>
+            </DrawerPanel>
+            <DrawerFooter>
               <Button
                 data-dismiss
                 type="button"
@@ -495,9 +502,9 @@ export function TulipProductMappingSection({
                     ? t("creatingButton")
                     : t("createButton")}
               </Button>
-            </SheetFooter>
-          </SheetPopup>
-        </Sheet>
+            </DrawerFooter>
+          </DrawerPopup>
+        </Drawer>
     </SettingsSection>
   );
 }

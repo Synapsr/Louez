@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useQueryClient } from '@tanstack/react-query';
 
-import { MapPin, Navigation, Search } from 'lucide-react';
+import { Navigation, Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useDebouncedCallback } from 'use-debounce';
 
@@ -241,7 +241,7 @@ export function AddressMapModal({
   return (
     <Dialog mobileVariant="dialog" open={open} onOpenChange={onOpenChange}>
       <DialogPopup className="flex max-h-[90vh] flex-col overflow-hidden sm:max-w-[700px]">
-        <DialogHeader sky="lagon" layout="hero" heroKey={<MapPin />}>
+        <DialogHeader>
           <DialogTitle>{t('title')}</DialogTitle>
           <DialogDescription>{t('description')}</DialogDescription>
         </DialogHeader>

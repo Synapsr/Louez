@@ -97,8 +97,17 @@ export function ActionChecklistItem({
       {actions && actionBelow && (
         <div className="flex basis-full flex-wrap gap-s @min-[15rem]/check:ps-[calc(var(--space-xxl)*1.75)]">{action}</div>
       )}
+      {/* At the end of the line. In the card's list the buttons share one
+          width, so short ones (« Record », « Start ») start on one edge. */}
       {actions && !actionBelow && (
-        <div className="ms-auto flex shrink-0 flex-wrap justify-end gap-s">{action}</div>
+        <div
+          className={cn(
+            "ms-auto flex shrink-0 flex-wrap justify-end gap-s",
+            variant === "list" && "min-w-24 *:data-[slot=button]:w-full",
+          )}
+        >
+          {action}
+        </div>
       )}
     </li>
   );

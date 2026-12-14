@@ -6,7 +6,9 @@ import {
   getStoreDay,
   getStoreDayOffset,
   getStoreDayStart,
+  getStoreWeekStart,
   resolveStoreTimezone,
+  shiftStoreDays,
 } from "./util.store-day";
 
 test("a store's day follows its own timezone, not the server's", () => {
@@ -140,4 +142,24 @@ test("lateness reads in minutes, then hours, then the store's calendar days", as
     unit: "days",
     value: 1,
   });
+});
+
+test("a store's week starts on its own Monday, not the server's", () => {
+  // Monday 00:30 in Paris is still Sunday in UTC: the week has already turned.
+  assert.equal(
+    getStoreWeekStart(new Date("2026-12-06T23:30:00.000Z"), "Europe/Paris").toISOString(),
+    "2026-12-06T23:00:00.000Z",
+  );
+  assert.equal(
+    getStoreWeekStart(new Date("2026-12-06T23:30:00.000Z"), "UTC").toISOString(),
+    "2026-11-30T00:00:00.000Z",
+  );
+});
+
+test("shifting by store days keeps the time of day across a clock change", () => {
+  // 14:00 in Paris on 1 November (UTC+1) is 14:00 on 2 October (UTC+2), 30 days earlier.
+  assert.equal(
+    shiftStoreDays(new Date("2026-11-01T13:00:00.000Z"), -30, "Europe/Paris").toISOString(),
+    "2026-10-02T12:00:00.000Z",
+  );
 });

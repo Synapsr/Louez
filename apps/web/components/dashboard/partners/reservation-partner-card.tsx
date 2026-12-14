@@ -88,6 +88,7 @@ export const ReservationPartnerCard = ({ storeId, reservationId }: ReservationPa
               size="icon"
               className="size-8 shrink-0"
               aria-label={t("remove")}
+              data-attr="reservation-detail.partner-remove"
               disabled={!canManage || setPartner.isPending}
               onClick={() => setPartner.mutate({ reservationId, partnerId: null })}
             >

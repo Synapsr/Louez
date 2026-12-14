@@ -64,7 +64,6 @@ export const BACKLOG_GROUPS: readonly BacklogGroup[] = [
         needs:
           "Un layout wrap sur DescriptionList (paires côte à côte, renvoyées à la ligne) ; les faits légaux du storefront ont pris stacked faute de mieux",
         files: [
-          "app/(dashboard)/dashboard/reservations/[id]/reservation-item-detail-row.tsx:32",
           "faits légaux et conditions du storefront (layout stacked)",
         ],
         wave: 2,
@@ -190,7 +189,7 @@ export const BACKLOG_GROUPS: readonly BacklogGroup[] = [
           "Choisir entre actuel, ciels, graphical et contraste avec ?statuts=<id> (liste, planning, fiche, compte client) et la comparaison #statuts-palettes ; puis écrire le choix dans globals.css (boutique et .theme-lagon, jour et nuit, points d'état), mettre les Ciels choisis dans StatusCover, et retirer le sélecteur de développement",
         files: [
           "packages/ui/src/styles/globals.css (« Status colours », :root et .dark)",
-          "app/(dashboard)/dashboard/reservations/[id]/smart-reservation-actions.tsx (StatusCover light=)",
+          "app/(dashboard)/dashboard/reservations/[id]/status-cover.tsx (STATUS_CIEL)",
           "components/dev/status-palettes.ts, status-palettes.css, status-palette-switcher.tsx, status-palettes.generate.mjs",
           "app/layout.tsx (montage du sélecteur)",
         ],
@@ -218,7 +217,7 @@ export const BACKLOG_GROUPS: readonly BacklogGroup[] = [
           "components/dashboard/whats-new-video-player.tsx:99",
           "app/(dashboard)/dashboard/products/components/product-media-fields.tsx:745",
           "app/(dashboard)/dashboard/ai-credits/perks/photo-compare.tsx:92",
-          "app/(dashboard)/dashboard/products/components/product-image-crop-dialog.tsx:454",
+          "app/(dashboard)/dashboard/products/components/product-image-crop-dialog.tsx:296",
           "components/dashboard/whats-new (disque de lecture)",
         ],
         wave: 3,
@@ -576,7 +575,7 @@ export const BACKLOG_GROUPS: readonly BacklogGroup[] = [
         files: [
           "storefront : boutons h-12 lg:h-10 (confirmation, paiement, erreur, 404, catalogue), filtres et tri h-11 sm:h-9",
           "app/(dashboard)/dashboard/reservations/[id]/unified-payment-section.tsx:1715",
-          "reservations/[id]/advisor-conversation-card.tsx:96, products/category-filter-combobox.tsx:97",
+          "products/category-filter-combobox.tsx:97",
           "customers/[id]/customer-detail-header.tsx:45, products/components/product-promotion-dates.tsx:280",
           "ai-assistant/voice/voice-status-card.tsx:68 (un label, pas un contrôle)",
           "loading.tsx des clients, du catalogue et de la fiche produit",

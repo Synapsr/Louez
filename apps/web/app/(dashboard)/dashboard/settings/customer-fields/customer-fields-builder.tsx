@@ -17,7 +17,7 @@ import { CustomerFormItemPanel } from "./customer-form-item-panel";
 /**
  * Settings → Fiche client: two tabs, each one list of every field in the
  * order and width the forms use. A click opens a field's settings in a
- * Sheet; a drag moves it; its corner switches half and full row.
+ * drawer; a drag moves it; its corner switches half and full row.
  */
 export const CustomerFieldsBuilder = () => {
   const t = useTranslations("dashboard.settings.customerFields");

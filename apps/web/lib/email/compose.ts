@@ -12,10 +12,13 @@ import { reservationCurrency } from '@/lib/reservations/payment-billing-facts'
 import { DEFAULT_PRIMARY_COLOR } from './templates/components/theme'
 import { ContractEmail } from './templates/contract'
 import { CustomMessageEmail } from './templates/custom-message'
+import { DepositAuthorizationRequestEmail } from './templates/deposit-authorization-request'
 import { InstantAccessEmail } from './templates/instant-access'
+import { PartialReturnEmail, getPartialReturnEmailSubject } from './templates/partial-return'
 import { PaymentRequestEmail } from './templates/payment-request'
 import { ReminderPickupEmail } from './templates/reminder-pickup'
 import { ReminderReturnEmail } from './templates/reminder-return'
+import { RequestRejectedEmail } from './templates/request-rejected'
 
 /**
  * Subject + element composition for the emails that are also rendered in the
@@ -343,6 +346,199 @@ export function composeCustomMessageEmail({
     message,
     reservationUrl,
     locale,
+  })
+
+  return { subject, element }
+}
+
+interface ComposeRequestRejectedParams {
+  store: ComposeStore
+  customer: ComposeCustomer
+  reservationNumber: string
+  reason?: string | null
+  /** The store's own wording (Settings > Notifications), when it has some. */
+  customContent?: EmailCustomContent
+  locale?: EmailLocale
+  logoUrl: string | null
+}
+
+/** The refusal of a request, with the reason the store gave. */
+export function composeRequestRejectedEmail({
+  store,
+  customer,
+  reservationNumber,
+  reason,
+  customContent,
+  locale = 'fr',
+  logoUrl,
+}: ComposeRequestRejectedParams): ComposedEmail {
+  const t = getEmailTranslations(locale)
+  const subject = customContent?.subject
+    ? customContent.subject.replace('{number}', reservationNumber)
+    : `${t.requestRejected.subject.replace('{number}', reservationNumber)} - ${store.name}`
+
+  const element = RequestRejectedEmail({
+    storeName: store.name,
+    logoUrl,
+    primaryColor: primaryColorOf(store),
+    storeEmail: store.email,
+    storePhone: store.phone,
+    storeAddress: store.address,
+    customerFirstName: customer.firstName,
+    reservationNumber,
+    reason,
+    customContent,
+    locale,
+  })
+
+  return { subject, element }
+}
+
+/** What a partial return's receipt states: what came back, what is still out, until when. */
+export interface PartialReturnDetails {
+  returnedAt: Date
+  returned: Array<{ name: string; quantity: number; units: string[] }>
+  stillOut: Array<{ name: string; quantity: number }>
+  endDate: Date
+  depositHeld: boolean
+}
+
+interface ComposePartialReturnParams {
+  store: ComposeStore
+  customer: ComposeCustomer
+  reservationNumber: string
+  partialReturn: PartialReturnDetails
+  /** The store's own subject, greeting and message (notification settings). */
+  customContent?: EmailCustomContent
+  locale?: EmailLocale
+  logoUrl: string | null
+}
+
+/** The customer's receipt of a partial return. */
+export function composePartialReturnEmail({
+  store,
+  customer,
+  reservationNumber,
+  partialReturn,
+  customContent,
+  locale = 'fr',
+  logoUrl,
+}: ComposePartialReturnParams): ComposedEmail {
+  const subject = customContent?.subject
+    ? customContent.subject.replace('{number}', reservationNumber)
+    : getPartialReturnEmailSubject(locale, reservationNumber, store.name)
+
+  const element = PartialReturnEmail({
+    storeName: store.name,
+    logoUrl,
+    primaryColor: primaryColorOf(store),
+    storeAddress: store.address,
+    storeEmail: store.email,
+    storePhone: store.phone,
+    storeTimezone: store.settings?.timezone,
+    storeCountry: store.settings?.country,
+    customerFirstName: customer.firstName,
+    reservationNumber,
+    ...partialReturn,
+    customContent,
+    locale,
+  })
+
+  return { subject, element }
+}
+
+interface ComposePaymentRequestParams {
+  store: ComposeStore
+  customer: ComposeCustomer
+  reservationNumber: string
+  amount: number
+  description: string
+  paymentUrl: string
+  /** The reservation's currency; null or absent for one older than it, which states the store's. */
+  currency?: string | null
+  customMessage?: string
+  locale?: EmailLocale
+  logoUrl: string | null
+}
+
+/** A request to pay online (the balance or another amount), with its payment link. */
+export function composePaymentRequestEmail({
+  store,
+  customer,
+  reservationNumber,
+  amount,
+  description,
+  paymentUrl,
+  currency,
+  customMessage,
+  locale = 'fr',
+  logoUrl,
+}: ComposePaymentRequestParams): ComposedEmail {
+  const t = getEmailTranslations(locale)
+  const subject = `${t.paymentRequest.subject.replace('{number}', reservationNumber)} - ${store.name}`
+
+  const element = PaymentRequestEmail({
+    storeName: store.name,
+    logoUrl,
+    primaryColor: primaryColorOf(store),
+    storeAddress: store.address,
+    storeEmail: store.email,
+    storePhone: store.phone,
+    customerFirstName: customer.firstName,
+    reservationNumber,
+    amount,
+    description,
+    paymentUrl,
+    customMessage,
+    locale,
+    currency: reservationCurrency(currency ?? null, store.settings ?? null),
+  })
+
+  return { subject, element }
+}
+
+interface ComposeDepositAuthorizationRequestParams {
+  store: ComposeStore
+  customer: ComposeCustomer
+  reservationNumber: string
+  depositAmount: number
+  authorizationUrl: string
+  /** The reservation's currency; null or absent for one older than it, which states the store's. */
+  currency?: string | null
+  customMessage?: string
+  locale?: EmailLocale
+  logoUrl: string | null
+}
+
+/** A request to authorize the deposit hold, with its link. */
+export function composeDepositAuthorizationRequestEmail({
+  store,
+  customer,
+  reservationNumber,
+  depositAmount,
+  authorizationUrl,
+  currency,
+  customMessage,
+  locale = 'fr',
+  logoUrl,
+}: ComposeDepositAuthorizationRequestParams): ComposedEmail {
+  const t = getEmailTranslations(locale)
+  const subject = `${t.depositAuthorizationRequest.subject.replace('{number}', reservationNumber)} - ${store.name}`
+
+  const element = DepositAuthorizationRequestEmail({
+    storeName: store.name,
+    logoUrl,
+    primaryColor: primaryColorOf(store),
+    storeAddress: store.address,
+    storeEmail: store.email,
+    storePhone: store.phone,
+    customerFirstName: customer.firstName,
+    reservationNumber,
+    depositAmount,
+    authorizationUrl,
+    customMessage,
+    locale,
+    currency: reservationCurrency(currency ?? null, store.settings ?? null),
   })
 
   return { subject, element }

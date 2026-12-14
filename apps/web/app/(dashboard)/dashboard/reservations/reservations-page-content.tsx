@@ -3,9 +3,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 
-import { useQuery } from "@tanstack/react-query";
+import { hashKey, keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Archive, LayoutGrid, Plus, Table2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { parseAsInteger, parseAsStringLiteral, useQueryState, useQueryStates } from "nuqs";
@@ -29,8 +29,8 @@ import { FilteredEmptyState } from "@/components/dashboard/shared/filtered-empty
 import { QueryErrorState } from "@/components/dashboard/shared/query-error-state";
 import { BlurOverlay, LimitBanner, UpgradeModal } from "@/components/dashboard/upgrade-modal";
 import { createDashboardReturnTo } from "@/lib/dashboard/util.reservation-navigation";
-import { reservationsQueries } from "@/lib/queries/reservations.queries";
 import type { LimitStatus } from "@/lib/plan-limits";
+import type { ListReservationsInput } from "@louez/api/contracts/reservations";
 
 import { RESERVATION_VIEWS, type ReservationView } from "./calendar/calendar-query";
 import { CalendarExportModal } from "./calendar/calendar-export-modal";
@@ -39,11 +39,8 @@ import { PlanningTimeline } from "./calendar/planning-timeline";
 import type { Product as CalendarProduct } from "./calendar/types";
 import { ReservationConfirmDialogs, useReservationActions } from "./reservations-actions";
 import { ReservationsCardView } from "./reservations-card-view";
-import {
-  RESERVATION_LIST_FILTER_KEYS,
-  ReservationsFilters,
-  hasReservationListFilters,
-} from "./reservations-filters";
+import { ReservationsFilters } from "./reservations-filters";
+import { hasReservationListFilters, toReservationListInput } from "./reservations-list-query";
 import { ReservationsTableView } from "./reservations-table-view";
 import { ReservationsPageHeading } from "./reservations-page-heading";
 import { ReservationsViewSwitcher } from "./reservations-view-switcher";
@@ -51,19 +48,24 @@ import type {
   Reservation,
   ReservationCounts,
   ReservationsPage,
-  SortDirection,
   SortField,
 } from "./reservations-types";
+import {
+  reservationListQueryOptions,
+  usePrefetchReservationList,
+  useReservationListState,
+} from "./use-reservation-list";
 
 const RESERVATION_PAGE_SIZES = [10, 25, 50] as const;
 
 interface ReservationsPageContentProps {
   view: ReservationView;
   restorePreferredView: boolean;
-  currentStatus?: string;
-  currentPeriod?: string;
-  currentPaymentMethod?: string;
-  initialData?: ReservationsPage;
+  /**
+   * The page the server read for the URL the page opened on: the list's query
+   * takes it for that input only, as if it had just fetched it.
+   */
+  initialList?: { input: ListReservationsInput; data: ReservationsPage; updatedAt: number };
   calendarData: {
     products: CalendarProduct[];
   };
@@ -78,10 +80,7 @@ interface ReservationsPageContentProps {
 export function ReservationsPageContent({
   view,
   restorePreferredView,
-  currentStatus,
-  currentPeriod,
-  currentPaymentMethod,
-  initialData,
+  initialList,
   calendarData,
   storeHasReservations,
   storeId,
@@ -98,7 +97,6 @@ export function ReservationsPageContent({
     Set<Exclude<ReservationView, "list">>
   >(() => (view === "list" ? new Set() : new Set([view])));
   const searchParams = useSearchParams();
-  const router = useRouter();
   const [{ view: activeView }, setReservationViewState] = useQueryStates(
     {
       view: parseAsStringLiteral(RESERVATION_VIEWS).withDefault(view),
@@ -134,21 +132,13 @@ export function ReservationsPageContent({
     void setReservationViewState({ view: preferredView, page: null }, { history: "replace" });
   }, [activeView, restorePreferredView, searchParams, setReservationViewState, storeId]);
 
-  // Read URL params
-  const status = searchParams.get("status") || currentStatus || undefined;
-  const period = searchParams.get("period") || currentPeriod || undefined;
-  const operation = searchParams.get("operation") || undefined;
-  const paymentMethod = searchParams.get("paymentMethod") || currentPaymentMethod || undefined;
-  const search = searchParams.get("search") || undefined;
-  const sortParam = searchParams.get("sort") as SortField | null;
-  const sortDirectionParam = searchParams.get("sortDirection") as SortDirection | null;
-  const pageParam = searchParams.get("page");
-  const pageSizeParam = searchParams.get("pageSize");
-
-  const currentSort = sortParam || undefined;
-  const currentSortDirection = sortDirectionParam || "desc";
-  const currentPage = pageParam ? parseInt(pageParam, 10) : 1;
-  const currentPageSize = pageSizeParam ? parseInt(pageSizeParam, 10) : 25;
+  // Filters, search, sort and page: the URL holds them, changed without a
+  // server round trip; the list's query follows.
+  const [listState, setListState] = useReservationListState();
+  const prefetchList = usePrefetchReservationList();
+  const { period, search, page: currentPage, pageSize: currentPageSize } = listState;
+  const currentSort = listState.sort ?? undefined;
+  const currentSortDirection = listState.sortDirection ?? "desc";
 
   const isListView = activeView === "list";
 
@@ -193,75 +183,34 @@ export function ReservationsPageContent({
   const { loadingAction, handleStatusChange, openRejectDialog, confirmDialogsProps } =
     useReservationActions();
 
-  // Sort handler
+  // A new sort starts again from the first page, newest first; the same
+  // column again flips the direction.
   const handleSortChange = useCallback(
     (field: SortField) => {
-      const params = new URLSearchParams(searchParams.toString());
-      if (currentSort === field) {
-        // Toggle direction
-        const newDir = currentSortDirection === "desc" ? "asc" : "desc";
-        params.set("sort", field);
-        params.set("sortDirection", newDir);
-      } else {
-        params.set("sort", field);
-        params.set("sortDirection", "desc");
-      }
-      params.delete("page"); // reset page on sort change
-      router.push(`/dashboard/reservations?${params.toString()}`);
+      void setListState({
+        sort: field,
+        sortDirection: currentSort === field && currentSortDirection === "desc" ? "asc" : "desc",
+        page: null,
+      });
     },
-    [searchParams, currentSort, currentSortDirection, router],
+    [currentSort, currentSortDirection, setListState],
   );
 
-  // Page and size live in the URL: the default size (25) and page 1 stay out of it.
-  const updatePaginationParams = useCallback(
-    (updates: Record<string, string | null>) => {
-      const params = new URLSearchParams(searchParams.toString());
-      for (const [key, value] of Object.entries(updates)) {
-        if (value === null) params.delete(key);
-        else params.set(key, value);
-      }
-      router.push(`/dashboard/reservations?${params.toString()}`);
-    },
-    [searchParams, router],
-  );
-
+  const listInput = toReservationListInput(listState);
+  const listQueryOptions = reservationListQueryOptions(listInput);
+  // The server's page is this query's first data only for the input it was
+  // read for; any other key fetches its own.
+  const isInitialList =
+    initialList !== undefined &&
+    hashKey(listQueryOptions.queryKey) ===
+      hashKey(reservationListQueryOptions(initialList.input).queryKey);
   const reservationsQuery = useQuery({
-    // The daily list: an archived reservation is in the archive's own page.
-    ...reservationsQueries.list({
-      archived: "exclude",
-      status:
-        status === "all" ||
-        status === "pending" ||
-        status === "confirmed" ||
-        status === "ongoing" ||
-        status === "completed" ||
-        status === "cancelled" ||
-        status === "rejected" ||
-        status === "quote"
-          ? status
-          : undefined,
-      period:
-        period === "today" || period === "week" || period === "month" || period === "overdue"
-          ? period
-          : undefined,
-      operation: operation === "departure" || operation === "return" ? operation : undefined,
-      paymentMethod:
-        paymentMethod === "stripe" ||
-        paymentMethod === "cash" ||
-        paymentMethod === "card" ||
-        paymentMethod === "transfer" ||
-        paymentMethod === "check" ||
-        paymentMethod === "other"
-          ? paymentMethod
-          : undefined,
-      search: search || undefined,
-      sort: currentSort,
-      sortDirection: currentSortDirection as "asc" | "desc",
-      page: currentPage,
-      limit: currentPageSize,
-    }),
-    initialData,
-    placeholderData: (previousData) => previousData,
+    ...listQueryOptions,
+    // The calendar and the planning read their own queries.
+    enabled: isListView,
+    initialData: isInitialList ? initialList.data : undefined,
+    initialDataUpdatedAt: isInitialList ? initialList.updatedAt : undefined,
+    placeholderData: keepPreviousData,
   });
 
   const reservations = reservationsQuery.data?.items ?? [];
@@ -275,6 +224,11 @@ export function ReservationsPageContent({
     quote: 0,
   };
   const totalCount = reservationsQuery.data?.totalCount ?? null;
+  const hasNextPage = totalCount !== null && currentPage * currentPageSize < totalCount;
+  const prefetchNextPage = () => {
+    if (hasNextPage && !reservationsQuery.isPlaceholderData)
+      prefetchList({ page: currentPage + 1 });
+  };
 
   // Determine which reservations to show vs blur
   const displayLimit = limits.limit;
@@ -290,22 +244,31 @@ export function ReservationsPageContent({
   const isEmpty = reservationsQuery.data !== undefined && reservations.length === 0;
   const isTodayPeriod = period === "today";
 
-  const removeParams = (keys: readonly string[]) => {
-    const params = new URLSearchParams(searchParams.toString());
-    for (const key of [...keys, "page"]) params.delete(key);
-    const query = params.toString();
-    router.push(query ? `/dashboard/reservations?${query}` : "/dashboard/reservations");
-  };
+  // The search the list on screen answers. While the next search loads, an
+  // empty result still names the search it found nothing for, not the one
+  // being asked.
+  const [settledSearch, setSettledSearch] = useState(search);
+  if (!reservationsQuery.isPlaceholderData && settledSearch !== search) setSettledSearch(search);
+  const shownSearch = reservationsQuery.isPlaceholderData ? settledSearch : search;
 
   // The way back from « Aucune réservation »: the search, the filters, or both.
   const renderNoResults = () => (
     <FilteredEmptyState
-      title={search ? t("noReservationsForSearch", { search }) : t("noReservations")}
-      onClearSearch={search ? () => removeParams(["search"]) : undefined}
+      title={
+        shownSearch ? t("noReservationsForSearch", { search: shownSearch }) : t("noReservations")
+      }
+      onClearSearch={search ? () => void setListState({ search: null, page: null }) : undefined}
       clearSearchLabel={t("clearSearch")}
       onResetFilters={
-        hasReservationListFilters(searchParams)
-          ? () => removeParams(RESERVATION_LIST_FILTER_KEYS)
+        hasReservationListFilters(listState)
+          ? () =>
+              void setListState({
+                status: null,
+                period: null,
+                paymentMethod: null,
+                operation: null,
+                page: null,
+              })
           : undefined
       }
       resetFiltersLabel={tCalendar("timeline.resetFilters")}
@@ -490,9 +453,6 @@ export function ReservationsPageContent({
           {/* Filters */}
           <ReservationsFilters
             counts={counts}
-            currentStatus={status}
-            currentPeriod={period}
-            currentPaymentMethod={paymentMethod}
             endSlot={
               <div className="hidden sm:block">
                 <ToggleGroup
@@ -526,7 +486,16 @@ export function ReservationsPageContent({
             />
           ) : isEmpty ? (
             storeHasReservations ? (
-              renderNoResults()
+              // Dimmed as the list is while the next search or filter loads.
+              <div
+                aria-busy={reservationsQuery.isPlaceholderData}
+                className={cn(
+                  "transition-opacity",
+                  reservationsQuery.isPlaceholderData && "opacity-60",
+                )}
+              >
+                {renderNoResults()}
+              </div>
             ) : (
               renderEmptyState()
             )
@@ -559,22 +528,21 @@ export function ReservationsPageContent({
               )}
 
               {totalCount !== null && (
-                <Pagination
-                  page={currentPage}
-                  pageSize={currentPageSize}
-                  totalCount={totalCount}
-                  pageSizes={RESERVATION_PAGE_SIZES}
-                  onPageChange={(nextPage) =>
-                    updatePaginationParams({ page: nextPage > 1 ? String(nextPage) : null })
-                  }
-                  onPageSizeChange={(nextSize) =>
-                    // A new size starts again from the first page.
-                    updatePaginationParams({
-                      pageSize: nextSize !== 25 ? String(nextSize) : null,
-                      page: null,
-                    })
-                  }
-                />
+                // Reaching for the pagination loads the next page, so « Page
+                // suivante » finds it ready.
+                <div onPointerEnter={prefetchNextPage} onFocusCapture={prefetchNextPage}>
+                  <Pagination
+                    page={currentPage}
+                    pageSize={currentPageSize}
+                    totalCount={totalCount}
+                    pageSizes={RESERVATION_PAGE_SIZES}
+                    onPageChange={(nextPage) => void setListState({ page: nextPage })}
+                    onPageSizeChange={(nextSize) =>
+                      // A new size starts again from the first page.
+                      void setListState({ pageSize: nextSize, page: null })
+                    }
+                  />
+                </div>
               )}
             </>
           )}

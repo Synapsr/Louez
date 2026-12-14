@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { Button, Card, CardContent, toastManager } from "@louez/ui";
+import { IconTile } from "@louez/ui/components/icon-tile";
 import { useQueryClient } from "@tanstack/react-query";
 import { Clock } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -71,25 +72,31 @@ export const InspectionDraftFinish = ({
     }
   };
 
+  // A plain card like its neighbours: the amber tile says « still to do »,
+  // the wording carries the rest (no orange wash).
   return (
-    <Card className="border-amber-200 bg-amber-50/50 dark:border-amber-800 dark:bg-amber-950/20">
-      <CardContent className="space-y-4 p-4">
-        <div className="flex items-start gap-3">
-          <Clock className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
-          <div>
-            <p className="font-medium">{t("draft.title")}</p>
-            <p className="text-sm text-muted-foreground">{t("draft.description")}</p>
+    <Card>
+      <CardContent className="space-y-xl p-xl">
+        <div className="flex items-center gap-l">
+          <IconTile size="lg" tone="warning">
+            <Clock aria-hidden />
+          </IconTile>
+          <div className="min-w-0">
+            <p className="text-body-l font-medium">{t("draft.title")}</p>
+            <p className="text-body-m text-muted-foreground">{t("draft.description")}</p>
           </div>
         </div>
         {requireSignature && (
-          <div className="space-y-2">
-            <p className="font-medium">{t("wizard.signatureTitle")}</p>
-            <p className="text-sm text-muted-foreground">{t("wizard.signatureDescription")}</p>
+          <div className="space-y-m">
+            <div>
+              <p className="text-body-m font-medium">{t("wizard.signatureTitle")}</p>
+              <p className="text-body-s text-muted-foreground">{t("wizard.signatureDescription")}</p>
+            </div>
             <SignaturePad value={signature} onChange={setSignature} signerName={customerName} />
           </div>
         )}
         <Button
-          className="w-full sm:w-auto"
+          className="w-full"
           disabled={requireSignature && !signature}
           isPending={isPending}
           onClick={() => void finish()}

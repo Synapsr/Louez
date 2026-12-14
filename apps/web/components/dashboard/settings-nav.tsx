@@ -243,7 +243,10 @@ export const SettingsNav = ({
         >
           <CommandInput
             className={cn(
-              "bg-muted border-transparent shadow-none has-focus-visible:border-ring has-focus-visible:ring-2! has-focus-visible:ring-ring",
+              // A field's own border and background (CommandInput strips them for
+              // the palette): bare, the search read as plain text over the menu. Its
+              // focus too: a ring-coloured edge and a soft halo, not a hard ring.
+              "border-input! bg-background! dark:bg-input/32! shadow-none has-focus-visible:border-ring! has-focus-visible:ring-[3px]! has-focus-visible:ring-ring/24",
             )}
             aria-label={t("search.label")}
             // The results list only shows while a query is typed; a combobox
@@ -258,7 +261,9 @@ export const SettingsNav = ({
           {hasSearch && (
             <CommandPanel className={cn(
               "[clip-path:none]",
-              "mx-zero mt-xs corner-l edge-b-s",
+              // The menu's own gap under the search (mt-xxl): typing swaps the
+              // menu for the results without the column jumping.
+              "mx-zero mt-xxl corner-l edge-b-s",
               "not-has-[+[data-slot=command-footer]]:mb-zero not-has-[+[data-slot=command-footer]]:corner-b-l not-has-[+[data-slot=command-footer]]:[clip-path:none]",
             )}>
               <CommandEmpty>{t("search.noResults")}</CommandEmpty>
@@ -266,16 +271,18 @@ export const SettingsNav = ({
                 {(group: SettingsSearchGroup, groupIndex: number) => (
                   <Fragment key={group.value}>
                     <CommandGroup items={group.items}>
-                      <CommandGroupLabel>{group.value}</CommandGroupLabel>
+                      {/* The first label sits as far from the card's top as the rows from its sides. */}
+                      <CommandGroupLabel className={cn(groupIndex === 0 && "pt-zero")}>
+                        {group.value}
+                      </CommandGroupLabel>
                       <CommandCollection>
                         {(item: IndexedSettingsNavigationItem) => (
                           <CommandItem
                             key={item.id}
                             value={item}
-                            className="items-start gap-l py-m"
+                            className="items-start py-m"
                             onClick={() => navigateToSearchMatch(item)}
                           >
-                            <item.icon className="text-muted-foreground mt-xxs size-4 shrink-0" />
                             <span className="min-w-0">
                               <span className="flex items-center gap-s font-medium">
                                 <span className="truncate">{item.label}</span>

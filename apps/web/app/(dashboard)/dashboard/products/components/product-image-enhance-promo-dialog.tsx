@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { Check, Coins, Sparkles } from "lucide-react";
+import { Check, Coins } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
@@ -16,6 +16,7 @@ import {
   DialogPopup,
   DialogTitle,
 } from "@louez/ui";
+import { AiFillIcon } from "@louez/ui/icons/fill";
 
 import { WhatsNewLinkCard } from "@/components/dashboard/whats-new-link-card";
 
@@ -55,7 +56,7 @@ export function ProductImageEnhancePromoDialog({
       }}
     >
       <DialogPopup className="max-w-md">
-        <DialogHeader sky="prune" layout="hero" heroKey={<Sparkles />}>
+        <DialogHeader sky="prune" layout="hero" heroKey={<AiFillIcon />}>
           <DialogTitle>{t("aiEnhancePromoTitle")}</DialogTitle>
           <DialogDescription>{t("aiEnhancePromoDescription")}</DialogDescription>
         </DialogHeader>
@@ -83,18 +84,17 @@ export function ProductImageEnhancePromoDialog({
           />
         </DialogPanel>
 
-        <DialogFooter variant="stacked">
+        <DialogFooter>
           <Button
+            data-dismiss
             type="button"
             variant="ghost"
-            size="lg"
             onClick={onClose}
             className="text-muted-foreground hover:text-foreground"
           >
             {t("aiEnhancePromoClose")}
           </Button>
           <Button
-            size="xl"
             render={<Link href={AI_CREDITS_RECHARGE_HREF} target="_blank" rel="noreferrer" />}
             onClick={onClose}
           >

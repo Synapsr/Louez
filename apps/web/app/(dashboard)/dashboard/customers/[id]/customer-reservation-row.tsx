@@ -57,7 +57,7 @@ export const CustomerReservationRow = ({
 
   return (
     <li
-      className="hover:bg-muted/50 grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] gap-x-l gap-y-s px-xl py-l transition-colors sm:px-xxl"
+      className="hover:bg-muted/50 -mx-m grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] gap-x-l gap-y-s corner-m px-m py-l transition-colors"
       onClick={() => {
         if (opensInPlace) onOpenReservation?.(reservation);
         else router.push(href);

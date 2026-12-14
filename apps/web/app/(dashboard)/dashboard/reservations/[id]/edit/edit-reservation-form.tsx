@@ -4,30 +4,29 @@ import { DateChangeReview } from "@/components/reservations/date-change-review";
 
 import { useState, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { usePostHog } from "posthog-js/react";
 import { toastManager } from "@louez/ui";
+import { Kbd } from "@louez/ui/components/kbd";
+import { useCopyToClipboard } from "@louez/ui/hooks/use-copy-to-clipboard";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
   ArrowRight,
   Plus,
-  PenLine,
   AlertTriangle,
   Check,
   Mail,
-  User,
 } from "lucide-react";
 
 import { Button, Spinner } from "@louez/ui";
-import { Card, CardContent, CardHeader, CardTitle } from "@louez/ui";
+import { Card, CardContent, CardTitle } from "@louez/ui";
 import { Input } from "@louez/ui";
 import { Label } from "@louez/ui";
 import { Textarea } from "@louez/ui";
-import { Badge } from "@louez/ui";
 import { Checkbox } from "@louez/ui";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@louez/ui";
+import { SegmentedControl, SegmentedControlItem } from "@louez/ui/components/segmented-control";
 import {
   Dialog,
   DialogPopup,
@@ -37,7 +36,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@louez/ui";
-import { TooltipProvider } from "@louez/ui";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@louez/ui";
 import { Alert, AlertDescription } from "@louez/ui";
 import {
   AlertDialog,
@@ -47,26 +46,19 @@ import {
   AlertDialogPopup,
   AlertDialogTitle,
 } from "@louez/ui";
-import {
-  DetailHeader,
-  DetailHeaderActions,
-  DetailHeaderContent,
-  DetailHeaderLeading,
-  DetailHeaderMeta,
-  DetailHeaderTitle,
-} from "@louez/ui/components/page-header";
-import { CustomerIdentity } from "@/components/dashboard/customer-combobox";
 import { DashboardBreadcrumbLabel } from "@/components/dashboard/dashboard-breadcrumbs-context";
 import { RentalPeriodTimeline } from "@/components/dashboard/rental-period-timeline";
 import { ReservationOverbookingDialog } from "@/components/dashboard/reservation-overbooking-dialog";
 import { ReservationDatePickerControl } from "@/components/form/form-reservation-date-picker";
 import { cn, formatCurrency, getCurrencySymbol } from "@louez/utils";
 import { useFormatLocale } from "@/hooks/use-format-locale";
+import { useBackTo } from "@/hooks/use-back-to";
 import { useLeaveGuard } from "@/hooks/use-leave-guard";
 import { useStoreTimezone } from "@/contexts/store-context";
 import { evaluateReservationRules, type ReservationValidationWarning } from "@louez/utils";
 import { formatStoreDate } from "@/lib/utils/store-date";
 import { isLegacyTulipInsuranceItem } from "@/lib/integrations/tulip/contracts-insurance";
+import type { CustomerNoticePreview } from "@/lib/email/util.customer-notice-preview";
 import { orpc } from "@/lib/orpc/react";
 import { invalidateReservationAll } from "@/lib/orpc/invalidation";
 import {
@@ -82,6 +74,8 @@ import { isInsufficientCapacityResult } from "@/lib/reservations/util.insufficie
 import type { CapacityShortfall } from "@louez/api/contracts/reservations";
 import { linePricingKind } from "@louez/api/services/pricing-facts";
 import type { PricingMode } from "@louez/types";
+import { CustomerEmailPreview } from "../customer-email-preview";
+import { CustomerRow, ReadingSection } from "../reservation-reading-sections";
 import { getLineOriginalTotal } from "../util.line-savings";
 import { EditReservationItemsSection } from "./components/edit-reservation-items-section";
 import { EditReservationSummarySection } from "./components/edit-reservation-summary-section";
@@ -216,6 +210,7 @@ export function EditReservationForm({
   const tForm = useTranslations("dashboard.reservations.manualForm");
   const tCommon = useTranslations("common");
   const tPricing = useTranslations("dashboard.settings.reservationSettings");
+  const tProductForm = useTranslations("dashboard.products.form");
   const tErrors = useTranslations("errors");
   const posthog = usePostHog();
   const { intl: formatLocale } = useFormatLocale();
@@ -441,6 +436,7 @@ export function EditReservationForm({
     deposit: "",
     quantity: "1",
     pricingMode: "day" as PricingMode,
+    pricingKind: "duration" as "duration" | "fixed",
   });
 
   // Original values for comparison
@@ -618,14 +614,26 @@ export function EditReservationForm({
       deposit: "",
       quantity: "1",
       pricingMode: "day",
+      pricingKind: "duration",
     });
+  };
+
+  // A custom line's price multiplies by its periods, or once for a flat fee.
+  const customItemPeriods = (form: typeof customItemForm) =>
+    form.pricingKind === "fixed" ? 1 : getDurationForMode(form.pricingMode);
+
+  const withCustomTotal = (form: typeof customItemForm): typeof customItemForm => {
+    const unit = parseFloat(form.unitPrice) || 0;
+    const qty = parseInt(form.quantity) || 1;
+    const total = unit * customItemPeriods(form) * qty;
+    return { ...form, totalPrice: unit > 0 && total > 0 ? total.toFixed(2) : "" };
   };
 
   const handleTotalPriceChange = (value: string) => {
     const total = parseFloat(value) || 0;
     const qty = parseInt(customItemForm.quantity) || 1;
-    const customDuration = getDurationForMode(customItemForm.pricingMode);
-    const unit = customDuration > 0 && qty > 0 ? total / (customDuration * qty) : 0;
+    const periods = customItemPeriods(customItemForm);
+    const unit = periods > 0 && qty > 0 ? total / (periods * qty) : 0;
     setCustomItemForm((prev) => ({
       ...prev,
       totalPrice: value,
@@ -634,27 +642,11 @@ export function EditReservationForm({
   };
 
   const handleUnitPriceChange = (value: string) => {
-    const unit = parseFloat(value) || 0;
-    const qty = parseInt(customItemForm.quantity) || 1;
-    const customDuration = getDurationForMode(customItemForm.pricingMode);
-    const total = unit * customDuration * qty;
-    setCustomItemForm((prev) => ({
-      ...prev,
-      unitPrice: value,
-      totalPrice: total > 0 ? total.toFixed(2) : "",
-    }));
+    setCustomItemForm((prev) => withCustomTotal({ ...prev, unitPrice: value }));
   };
 
   const handleCustomItemQuantityChange = (value: string) => {
-    const qty = parseInt(value) || 1;
-    const unit = parseFloat(customItemForm.unitPrice) || 0;
-    const customDuration = getDurationForMode(customItemForm.pricingMode);
-    const total = unit * customDuration * qty;
-    setCustomItemForm((prev) => ({
-      ...prev,
-      quantity: value,
-      totalPrice: unit > 0 ? total.toFixed(2) : prev.totalPrice,
-    }));
+    setCustomItemForm((prev) => withCustomTotal({ ...prev, quantity: value }));
   };
 
   const handleAddCustomItem = () => {
@@ -674,13 +666,13 @@ export function EditReservationForm({
       return;
     }
 
-    const customDuration = getDurationForMode(customItemForm.pricingMode);
-    if (customDuration <= 0) {
+    const periods = customItemPeriods(customItemForm);
+    if (periods <= 0) {
       toastManager.add({ title: tForm("customItem.selectPeriodFirst"), type: "error" });
       return;
     }
 
-    const effectiveUnitPrice = unitPrice > 0 ? unitPrice : totalPrice / (customDuration * quantity);
+    const effectiveUnitPrice = unitPrice > 0 ? unitPrice : totalPrice / (periods * quantity);
 
     const newItem: EditableItem = {
       id: `custom-${Date.now()}`,
@@ -697,7 +689,7 @@ export function EditReservationForm({
       },
       product: null,
       pricingMode: customItemForm.pricingMode,
-      pricingKind: "duration",
+      pricingKind: customItemForm.pricingKind,
       stored: null,
     };
 
@@ -1123,12 +1115,35 @@ export function EditReservationForm({
     hasDeliveryAddressChanges;
 
   // Changes not saved yet ask before leaving. The back arrow and « Annuler »
-  // are links to the reservation, which the guard stops on its own.
-  const { dialog: leaveGuardDialog } = useLeaveGuard(hasChanges);
+  // return through the history when the reservation is where the user came
+  // from: restored from the client cache, not rendered again.
+  const { guard, dialog: leaveGuardDialog } = useLeaveGuard(hasChanges);
+  const goBack = useBackTo(`/dashboard/reservations/${reservation.id}`);
+  const { copy: copyNumber } = useCopyToClipboard({
+    onCopy: () => toastManager.add({ title: t("numberCopied"), type: "success" }),
+    onError: () => toastManager.add({ title: t("numberCopyError"), type: "error" }),
+  });
 
   const hasScheduleChanges =
     (startDate?.getTime() ?? 0) !== new Date(reservation.startDate).getTime() ||
     (endDate?.getTime() ?? 0) !== new Date(reservation.endDate).getTime();
+  // The dates the "modified" e-mail will show: the old ones only when they move.
+  const modificationEmailPreview = useMemo<CustomerNoticePreview | null>(
+    () =>
+      startDate && endDate
+        ? {
+            kind: "reservationModified",
+            previousPeriod: hasScheduleChanges
+              ? {
+                  startDate: new Date(reservation.startDate),
+                  endDate: new Date(reservation.endDate),
+                }
+              : null,
+            period: { startDate, endDate },
+          }
+        : null,
+    [startDate, endDate, hasScheduleChanges, reservation.startDate, reservation.endDate],
+  );
 
   // The add handler increments quantity when the product is already present.
   const availableToAdd = availableProducts;
@@ -1187,75 +1202,67 @@ export function EditReservationForm({
         label={`#${reservation.number}`}
       />
       <DashboardBreadcrumbLabel label={tBreadcrumbs("reservationsEdit")} />
-      <div className="-mx-xl -my-xxl sm:-mx-xxl lg:-mx-[calc(var(--space-xxl)*4/3)] min-h-screen bg-muted">
-        {/* Header: full width, its content on the page's column. */}
-        <DetailHeader sticky compact className="z-10 py-l sm:py-xl">
-          <div className="container max-w-5xl mx-auto flex min-w-0 flex-1 items-center gap-m px-l sm:gap-l sm:px-xl">
-            <DetailHeaderLeading>
-              <Button
-                render={<Link href={`/dashboard/reservations/${reservation.id}`} />}
-                variant="ghost"
-                size="icon"
-                aria-label={tCommon("back")}
+      <div className="@container/detail">
+        {/* Header: the reservation page's own, on the same white ground. */}
+        <header className="flex items-center gap-m">
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  onClick={() => guard(goBack)}
+                  variant="ghost"
+                  size="icon"
+                  aria-label={tCommon("back")}
+                  className="-ms-m shrink-0"
+                />
+              }
+            >
+              <ArrowLeft />
+            </TooltipTrigger>
+            <TooltipContent>{tCommon("back")}</TooltipContent>
+          </Tooltip>
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-l gap-y-xs">
+            <h1 className="min-w-0 font-display text-body-xl font-medium wrap-anywhere @min-[40rem]/detail:text-display-xs">
+              {t("edit.title")}
+            </h1>
+            {/* The number as a key: a click copies it, without its #. */}
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <button
+                    type="button"
+                    className="shrink-0 cursor-copy corner-s outline-none focus-visible:ring-1 focus-visible:ring-ring/50 [&:hover>kbd]:bg-accent"
+                    onClick={() => void copyNumber(reservation.number)}
+                  />
+                }
               >
-                <ArrowLeft className="h-4 w-4" />
-              </Button>
-            </DetailHeaderLeading>
-            <DetailHeaderContent className="space-y-zero">
-              <div className="flex items-center gap-m min-w-0">
-                <DetailHeaderTitle>{t("edit.title")}</DetailHeaderTitle>
-                <Badge variant="secondary" className="font-data shrink-0">
+                <Kbd className="h-6 px-s font-data text-body-s tabular-nums transition-colors">
                   #{reservation.number}
-                </Badge>
-              </div>
-              <DetailHeaderMeta className="text-body-s sm:text-body-m">
-                <span className="truncate">
-                  {reservation.customer.firstName} {reservation.customer.lastName}
-                </span>
-              </DetailHeaderMeta>
-            </DetailHeaderContent>
-            <DetailHeaderActions>
-              <Button
-                render={<Link href={`/dashboard/reservations/${reservation.id}`} />}
-                variant="outline"
-                size="icon"
-                className="sm:hidden"
-                title={tCommon("cancel")}
-                aria-label={tCommon("cancel")}
-              >
-                <ArrowLeft className="h-4 w-4" />
-              </Button>
-              <Button
-                render={<Link href={`/dashboard/reservations/${reservation.id}`} />}
-                variant="outline"
-                className="hidden sm:inline-flex"
-              >
-                {tCommon("cancel")}
-              </Button>
-              <Button
-                onClick={handleSave}
-                isPending={isLoading}
-                disabled={delivery.isCalculating || !hasChanges}
-                size="icon"
-                className="sm:hidden"
-                title={t("edit.save")}
-              >
-                <Check data-slot="icon" />
-              </Button>
-              <Button
-                onClick={handleSave}
-                isPending={isLoading}
-                disabled={delivery.isCalculating || !hasChanges}
-                className="hidden sm:inline-flex"
-              >
-                <Check data-slot="icon" />
-                {t("edit.save")}
-              </Button>
-            </DetailHeaderActions>
+                </Kbd>
+              </TooltipTrigger>
+              <TooltipContent>{t("copyNumber")}</TooltipContent>
+            </Tooltip>
           </div>
-        </DetailHeader>
+          <div className="flex shrink-0 items-center gap-m">
+            <Button
+              onClick={() => guard(goBack)}
+              variant="outline"
+              className="hidden @min-[40rem]/detail:inline-flex"
+            >
+              {tCommon("cancel")}
+            </Button>
+            <Button
+              onClick={handleSave}
+              isPending={isLoading}
+              disabled={delivery.isCalculating || !hasChanges}
+            >
+              <Check data-slot="icon" />
+              {t("edit.save")}
+            </Button>
+          </div>
+        </header>
 
-        <div className="container max-w-5xl mx-auto px-l py-xl sm:px-xl sm:py-xxl">
+        <div className="mt-xl">
           {emailRetryWarning && (
             <Alert variant="warning" className="mb-xl sm:mb-xxl">
               <Mail className="h-4 w-4" />
@@ -1288,24 +1295,19 @@ export function EditReservationForm({
             </Alert>
           )}
 
-          <div className="grid gap-xl sm:gap-xxl lg:grid-cols-3">
-            {/* Main Content */}
-            <div className="lg:col-span-2 space-y-xl sm:space-y-xxl min-w-0">
-              {/* The customer, as the new reservation shows it: read here,
-                  never changed by an edit. */}
-              <Card>
-                <CardHeader>
-                  <CardTitle render={<h2 />} className="flex items-center gap-m">
-                    <User className="h-5 w-5" />
-                    {tForm("customer")}
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="flex min-w-0 items-center gap-l text-body-m">
-                    <CustomerIdentity customer={reservation.customer} />
-                  </div>
-                </CardContent>
-              </Card>
+          {/* As the reservation page: flat sections on the left, a hairline
+              between two, the summary alone in its column. */}
+          <div className="flex flex-col gap-xxl @min-[56rem]/detail:grid @min-[56rem]/detail:grid-cols-[minmax(0,1fr)_24rem] @min-[56rem]/detail:items-start @min-[56rem]/detail:gap-x-[calc(var(--space-xxl)*4/3)]">
+            <div className="flex min-w-0 flex-col gap-xxl">
+              {/* The customer, read as the reservation page reads them: an
+                  edit never changes who it is for. */}
+              <ReadingSection className="@container/customer">
+                <CustomerRow
+                  customer={reservation.customer}
+                  name={`${reservation.customer.firstName} ${reservation.customer.lastName}`.trim()}
+                  readOnly={false}
+                />
+              </ReadingSection>
 
               {/* The products, the dates first in the card, as at creation. */}
               <EditReservationItemsSection
@@ -1388,11 +1390,9 @@ export function EditReservationForm({
 
               {/* Delivery Card */}
               {!storeDelivery && deliveryPolicyError && (
-                <Card>
-                  <CardContent className="p-4 sm:p-6">
-                    <EditReservationDeliveryPolicyAlert message={deliveryPolicyError} />
-                  </CardContent>
-                </Card>
+                <ReadingSection>
+                  <EditReservationDeliveryPolicyAlert message={deliveryPolicyError} />
+                </ReadingSection>
               )}
               {storeDelivery && (
                 <EditReservationDeliverySection
@@ -1416,7 +1416,7 @@ export function EditReservationForm({
             </div>
 
             {/* Sidebar */}
-            <div className="space-y-xl sm:space-y-xxl min-w-0">
+            <div className="space-y-xl sm:space-y-xxl min-w-0 @min-[56rem]/detail:sticky @min-[56rem]/detail:top-24">
               {tulipInsuranceMode !== "no_public" && (
                 <Card>
                   <CardContent className="p-xl sm:p-xxl space-y-l">
@@ -1506,7 +1506,6 @@ export function EditReservationForm({
 
               {/* Summary Card */}
               <EditReservationSummarySection
-                customer={reservation.customer}
                 startDate={startDate}
                 endDate={endDate}
                 timezone={timezone}
@@ -1526,6 +1525,14 @@ export function EditReservationForm({
                 notifyCustomerByEmail={notifyCustomerByEmail}
                 onNotifyCustomerByEmailChange={setNotifyCustomerByEmail}
                 hasScheduleChanges={hasScheduleChanges}
+                emailPreview={
+                  <CustomerEmailPreview
+                    reservationId={reservation.id}
+                    customerName={reservation.customer.firstName}
+                    preview={modificationEmailPreview}
+                    className="-me-s"
+                  />
+                }
                 onSave={handleSave}
               />
             </div>
@@ -1535,13 +1542,15 @@ export function EditReservationForm({
 
       {/* Custom Item Dialog */}
       <Dialog open={showCustomItemDialog} onOpenChange={setShowCustomItemDialog}>
-        <DialogPopup className="sm:max-w-md">
-          <DialogHeader sky="lagon" layout="hero" heroKey={<PenLine />}>
+        <DialogPopup className="sm:max-w-3xl">
+          <DialogHeader>
             <DialogTitle>{tForm("customItem.dialogTitle")}</DialogTitle>
             <DialogDescription>{tForm("customItem.dialogDescription")}</DialogDescription>
           </DialogHeader>
 
           <DialogPanel>
+            {/* Two columns on a wide screen: what the item is, then its price. */}
+            <div className="grid gap-xxl md:grid-cols-2">
             <div className="space-y-xl">
               <div className="space-y-m">
                 <Label htmlFor="custom-name">{tForm("customItem.name")} *</Label>
@@ -1563,131 +1572,148 @@ export function EditReservationForm({
                     setCustomItemForm({ ...customItemForm, description: e.target.value })
                   }
                   className="resize-none"
-                  rows={2}
+                  rows={6}
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-xl">
-                <div className="space-y-m">
-                  <Label htmlFor="custom-quantity">{tForm("customItem.quantity")}</Label>
-                  <Input
-                    id="custom-quantity"
-                    type="number"
-                    min="1"
-                    value={customItemForm.quantity}
-                    onChange={(e) => handleCustomItemQuantityChange(e.target.value)}
-                  />
-                </div>
-                <div className="space-y-m">
-                  <Label htmlFor="custom-deposit">{tForm("customItem.deposit")}</Label>
-                  <div className="relative">
-                    <Input
-                      id="custom-deposit"
-                      type="number"
-                      step="0.01"
-                      min="0"
-                      placeholder="0.00"
-                      value={customItemForm.deposit}
-                      onChange={(e) =>
-                        setCustomItemForm({ ...customItemForm, deposit: e.target.value })
-                      }
-                      className="pr-[calc(var(--space-xxl)*4/3)]"
-                    />
-                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-body-m text-muted-foreground">
-                      {currencySymbol}
-                    </span>
-                  </div>
-                </div>
+            </div>
+
+            <div className="space-y-xl">
+              {/* How it is priced, as a product is: one amount, or by the period. */}
+              <div className="space-y-m">
+                <Label>{tProductForm("pricingKindQuestion")}</Label>
+                <SegmentedControl
+                  fullWidth
+                  aria-label={tProductForm("pricingKindQuestion")}
+                  value={customItemForm.pricingKind}
+                  onValueChange={(value) => {
+                    const pricingKind = value as "duration" | "fixed";
+                    setCustomItemForm((prev) => withCustomTotal({ ...prev, pricingKind }));
+                  }}
+                >
+                  <SegmentedControlItem value="duration">
+                    {tProductForm("pricingKindDuration")}
+                  </SegmentedControlItem>
+                  <SegmentedControlItem value="fixed">
+                    {tProductForm("pricingKindFixed")}
+                  </SegmentedControlItem>
+                </SegmentedControl>
+                <p className="text-body-s text-muted-foreground">
+                  {customItemForm.pricingKind === "fixed"
+                    ? tProductForm("pricingKindFixedDescription")
+                    : `${getDurationForMode(customItemForm.pricingMode)} ${getDurationUnit(customItemForm.pricingMode)} × ${customItemForm.quantity || 1} ${tForm("customItem.units")}`}
+                </p>
               </div>
 
-              {getDurationForMode(customItemForm.pricingMode) > 0 ? (
-                <div className="corner-m edge-s bg-muted p-xl space-y-xl">
-                  <div className="flex items-center justify-between text-body-m">
-                    <span className="text-muted-foreground">
-                      {tForm("customItem.pricingPeriod")}
-                    </span>
-                    <span className="font-medium">
-                      {getDurationForMode(customItemForm.pricingMode)}{" "}
-                      {getDurationUnit(customItemForm.pricingMode)} × {customItemForm.quantity || 1}{" "}
-                      {tForm("customItem.units")}
-                    </span>
+              {customItemPeriods(customItemForm) > 0 ? (
+                <div className="grid grid-cols-2 gap-xl">
+                  {customItemForm.pricingKind === "duration" && (
+                    <div className="col-span-2 space-y-m">
+                      <Label htmlFor="custom-pricing-mode">{tForm("pricingMode")}</Label>
+                      <Select
+                        value={customItemForm.pricingMode}
+                        onValueChange={(value) => {
+                          if (value === null) return;
+                          const pricingMode = value as PricingMode;
+                          setCustomItemForm((prev) => withCustomTotal({ ...prev, pricingMode }));
+                        }}
+                      >
+                        <SelectTrigger id="custom-pricing-mode">
+                          <SelectValue>
+                            {customItemForm.pricingMode === "hour"
+                              ? tPricing("pricingHour")
+                              : customItemForm.pricingMode === "day"
+                                ? tPricing("pricingDay")
+                                : tPricing("pricingWeek")}
+                          </SelectValue>
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="hour" label={tPricing("pricingHour")}>
+                            {tPricing("pricingHour")}
+                          </SelectItem>
+                          <SelectItem value="day" label={tPricing("pricingDay")}>
+                            {tPricing("pricingDay")}
+                          </SelectItem>
+                          <SelectItem value="week" label={tPricing("pricingWeek")}>
+                            {tPricing("pricingWeek")}
+                          </SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
+
+                  <div className="space-y-m">
+                    <Label htmlFor="custom-unit">
+                      {customItemForm.pricingKind === "fixed"
+                        ? tProductForm("fixedPrice")
+                        : tForm("customItem.unitPrice")}
+                    </Label>
+                    <div className="relative">
+                      <Input
+                        id="custom-unit"
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        placeholder="0.00"
+                        value={customItemForm.unitPrice}
+                        onChange={(e) => handleUnitPriceChange(e.target.value)}
+                        className="pr-[calc(var(--space-xxl)*2)] tabular-nums"
+                      />
+                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-body-m text-muted-foreground">
+                        {customItemForm.pricingKind === "fixed"
+                          ? currencySymbol
+                          : `${currencySymbol}/${getDurationUnit(customItemForm.pricingMode)}`}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="space-y-m">
+                    <Label htmlFor="custom-total">{tForm("customItem.totalPrice")} *</Label>
+                    <div className="relative">
+                      <Input
+                        id="custom-total"
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        placeholder="0.00"
+                        value={customItemForm.totalPrice}
+                        onChange={(e) => handleTotalPriceChange(e.target.value)}
+                        className="pr-[calc(var(--space-xxl)*4/3)] tabular-nums"
+                      />
+                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-body-m text-muted-foreground">
+                        {currencySymbol}
+                      </span>
+                    </div>
                   </div>
 
                   <div className="space-y-m">
-                    <Label htmlFor="custom-pricing-mode" className="text-body-s">
-                      {tForm("pricingMode")}
-                    </Label>
-                    <Select
-                      value={customItemForm.pricingMode}
-                      onValueChange={(value) => {
-                        if (value === null) return;
-                        const pricingMode = value as PricingMode;
-                        setCustomItemForm((prev) => ({ ...prev, pricingMode }));
-                      }}
-                    >
-                      <SelectTrigger id="custom-pricing-mode" className="h-9">
-                        <SelectValue>
-                          {customItemForm.pricingMode === "hour"
-                            ? tPricing("pricingHour")
-                            : customItemForm.pricingMode === "day"
-                              ? tPricing("pricingDay")
-                              : tPricing("pricingWeek")}
-                        </SelectValue>
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="hour" label={tPricing("pricingHour")}>
-                          {tPricing("pricingHour")}
-                        </SelectItem>
-                        <SelectItem value="day" label={tPricing("pricingDay")}>
-                          {tPricing("pricingDay")}
-                        </SelectItem>
-                        <SelectItem value="week" label={tPricing("pricingWeek")}>
-                          {tPricing("pricingWeek")}
-                        </SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <Label htmlFor="custom-quantity">{tForm("customItem.quantity")}</Label>
+                    <Input
+                      id="custom-quantity"
+                      type="number"
+                      min="1"
+                      value={customItemForm.quantity}
+                      onChange={(e) => handleCustomItemQuantityChange(e.target.value)}
+                      className="tabular-nums"
+                    />
                   </div>
-
-                  <div className="grid grid-cols-2 gap-xl">
-                    <div className="space-y-m">
-                      <Label htmlFor="custom-total" className="text-body-s">
-                        {tForm("customItem.totalPrice")} *
-                      </Label>
-                      <div className="relative">
-                        <Input
-                          id="custom-total"
-                          type="number"
-                          step="0.01"
-                          min="0"
-                          placeholder="0.00"
-                          value={customItemForm.totalPrice}
-                          onChange={(e) => handleTotalPriceChange(e.target.value)}
-                          className="pr-[calc(var(--space-xxl)*4/3)]"
-                        />
-                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-body-m text-muted-foreground">
-                          {currencySymbol}
-                        </span>
-                      </div>
-                    </div>
-                    <div className="space-y-m">
-                      <Label htmlFor="custom-unit" className="text-body-s">
-                        {tForm("customItem.unitPrice")}
-                      </Label>
-                      <div className="relative">
-                        <Input
-                          id="custom-unit"
-                          type="number"
-                          step="0.01"
-                          min="0"
-                          placeholder="0.00"
-                          value={customItemForm.unitPrice}
-                          onChange={(e) => handleUnitPriceChange(e.target.value)}
-                          className="pr-[calc(var(--space-xxl)*2)]"
-                        />
-                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-body-m text-muted-foreground">
-                          {currencySymbol}/{getDurationUnit(customItemForm.pricingMode)}
-                        </span>
-                      </div>
+                  <div className="space-y-m">
+                    <Label htmlFor="custom-deposit">{tForm("customItem.deposit")}</Label>
+                    <div className="relative">
+                      <Input
+                        id="custom-deposit"
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        placeholder="0.00"
+                        value={customItemForm.deposit}
+                        onChange={(e) =>
+                          setCustomItemForm({ ...customItemForm, deposit: e.target.value })
+                        }
+                        className="pr-[calc(var(--space-xxl)*4/3)] tabular-nums"
+                      />
+                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-body-m text-muted-foreground">
+                        {currencySymbol}
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -1698,13 +1724,14 @@ export function EditReservationForm({
                 </Alert>
               )}
             </div>
+            </div>
           </DialogPanel>
 
-          <DialogFooter variant="stacked">
+          <DialogFooter>
             <Button
+              data-dismiss
               type="button"
               variant="ghost"
-              size="lg"
               onClick={() => {
                 resetCustomItemForm();
                 setShowCustomItemDialog(false);
@@ -1714,9 +1741,8 @@ export function EditReservationForm({
             </Button>
             <Button
               type="button"
-              size="xl"
               onClick={handleAddCustomItem}
-              disabled={getDurationForMode(customItemForm.pricingMode) === 0}
+              disabled={customItemPeriods(customItemForm) === 0}
             >
               <Plus className="h-4 w-4 mr-m" />
               {tForm("customItem.addButton")}
@@ -1727,7 +1753,7 @@ export function EditReservationForm({
 
       <Dialog open={showValidationConfirmDialog} onOpenChange={setShowValidationConfirmDialog}>
         <DialogPopup className="sm:max-w-lg">
-          <DialogHeader sky="lagon" layout="hero" heroKey={<AlertTriangle />}>
+          <DialogHeader>
             <DialogTitle>{t("edit.warningDialogTitle")}</DialogTitle>
             <DialogDescription>{t("edit.warningDialogDescription")}</DialogDescription>
           </DialogHeader>
@@ -1747,16 +1773,16 @@ export function EditReservationForm({
             </div>
           </DialogPanel>
 
-          <DialogFooter variant="stacked">
+          <DialogFooter>
             <Button
+              data-dismiss
               variant="ghost"
-              size="lg"
               onClick={() => setShowValidationConfirmDialog(false)}
               disabled={isLoading}
             >
               {tCommon("cancel")}
             </Button>
-            <Button size="xl" onClick={handleConfirmWarningSave} isPending={isLoading}>
+            <Button onClick={handleConfirmWarningSave} isPending={isLoading}>
               <AlertTriangle data-slot="icon" />
               {t("edit.confirmWithWarnings")}
             </Button>

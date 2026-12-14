@@ -13,7 +13,9 @@ for (const name of ["@louez/types", "@louez/utils"]) {
   mock.module(name, { namedExports });
 }
 
-const { archiveBlockers, CUSTOMER_INTENT_CONFIRMABLE_MS } = await import("./reservation-archive");
+const { archiveBlockers, CUSTOMER_INTENT_CONFIRMABLE_MS, readArchiveBlockers } = await import(
+  "./reservation-archive"
+);
 
 // What keeps a reservation out of the archive, decided on its facts alone: the
 // database test (routers/dashboard/reservation-archive.db.test.ts) reads them
@@ -236,5 +238,47 @@ describe("archiveBlockers", () => {
       archiveBlockers(facts({ payments: [charge, { ...stripeRefund, status: "completed" }] }), NOW),
       [],
     );
+  });
+
+  test("readArchiveBlockers reuses prefetched payments and activity without re-querying them", async () => {
+    let selectCount = 0;
+    const executor = {
+      select: () => {
+        selectCount += 1;
+        return {
+          from: () => ({
+            where: () => Promise.resolve([{ count: 0 }]),
+          }),
+        };
+      },
+    } as never;
+
+    const reservation = {
+      id: "res_prefetched",
+      status: "completed" as const,
+      totalAmount: "70.00",
+      currency: "EUR",
+      depositStatus: "pending",
+      depositAuthorizationExpiresAt: null,
+    };
+
+    const blockers = await readArchiveBlockers(executor, reservation, {
+      payments: [row({ type: "rental", amount: "70.00" })],
+      activity: [
+        {
+          activityType: "modified",
+          metadata: { kind: "rental_extension", status: "refund_pending" },
+          createdAt: new Date(),
+        },
+        {
+          activityType: "payment_initiated",
+          metadata: { kind: "deposit_customer_intent", paymentIntentId: "pi_recent" },
+          createdAt: new Date(),
+        },
+      ],
+    });
+
+    assert.equal(selectCount, 2, "only paymentRequests and paymentRefundOperations are queried");
+    assert.deepEqual(blockers, ["deposit_held", "refund_pending"]);
   });
 });

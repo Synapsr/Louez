@@ -6,7 +6,6 @@ import { ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import {
-  Badge,
   Card,
   CardContent,
   Table,
@@ -18,12 +17,13 @@ import {
 } from "@louez/ui";
 import { formatCurrency } from "@louez/utils";
 
+import { ReservationStatusBadge } from "@/components/dashboard/reservation-status-badge";
+import { LIST_TABLE_FRAME } from "@/components/dashboard/shared/list-toolbar";
 import { TestBadge } from "@/components/dashboard/test-reservation/test-badge";
 import { useFormatLocale } from "@/hooks/use-format-locale";
 import { createDashboardReservationHref } from "@/lib/dashboard/util.reservation-navigation";
 import { formatStoreDate, formatStoreDateRange } from "@/lib/utils/store-date";
 
-import { STATUS_CONFIG } from "../reservations-utils";
 import type { ArchivedReservation } from "./reservation-archive.types";
 
 interface ReservationArchiveListProps {
@@ -57,10 +57,8 @@ export const ReservationArchiveList = ({
       ? formatStoreDate(item.archivedAt, timezone, "SHORT_DATE", formatLocale)
       : null,
     status: (
-      <span className="flex items-center gap-1">
-        <Badge variant={STATUS_CONFIG[item.status].badgeVariant}>
-          {t(`status.${item.status}`)}
-        </Badge>
+      <span className="flex items-center gap-xs">
+        <ReservationStatusBadge status={item.status} />
         <TestBadge reservationId={item.id} />
       </span>
     ),
@@ -68,7 +66,7 @@ export const ReservationArchiveList = ({
 
   return (
     <>
-      <div className="hidden rounded-md border sm:block">
+      <div className={`hidden sm:block ${LIST_TABLE_FRAME}`}>
         <Table>
           <TableHeader>
             <TableRow>
@@ -83,21 +81,21 @@ export const ReservationArchiveList = ({
           <TableBody>
             {rows.map(({ item, href, customer, dates, total, paid, archivedOn, status }) => (
               <TableRow key={item.id}>
-                <TableCell className="font-mono text-sm font-medium">
+                <TableCell className="font-data text-body-m font-medium">
                   <Link href={href} className="hover:underline">
                     #{item.number}
                   </Link>
                 </TableCell>
                 <TableCell>{customer}</TableCell>
-                <TableCell className="whitespace-nowrap text-sm">{dates}</TableCell>
+                <TableCell className="whitespace-nowrap text-body-m">{dates}</TableCell>
                 <TableCell>{status}</TableCell>
                 <TableCell className="text-right">
-                  <div className="font-medium">{total}</div>
-                  <div className="text-muted-foreground text-xs">
+                  <div className="font-medium tabular-nums">{total}</div>
+                  <div className="text-muted-foreground text-body-s tabular-nums">
                     {t("archive.paid", { amount: paid })}
                   </div>
                 </TableCell>
-                <TableCell className="text-muted-foreground whitespace-nowrap text-sm">
+                <TableCell className="text-muted-foreground whitespace-nowrap text-body-m">
                   {archivedOn}
                 </TableCell>
               </TableRow>
@@ -106,20 +104,20 @@ export const ReservationArchiveList = ({
         </Table>
       </div>
 
-      <ul className="space-y-3 sm:hidden">
+      <ul className="space-y-l sm:hidden">
         {rows.map(({ item, href, customer, dates, total, paid, archivedOn, status }) => (
           <li key={item.id}>
-            <Link href={href} className="block">
-              <Card className="hover:bg-muted/50 transition-colors">
-                <CardContent className="flex items-center gap-3 p-4">
-                  <div className="min-w-0 flex-1 space-y-1.5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-sm font-medium">#{item.number}</span>
+            <Link href={href} className="group block">
+              <Card className="transition-colors hover:bg-muted/50">
+                <CardContent className="flex items-center gap-l p-xl">
+                  <div className="min-w-0 flex-1 space-y-s">
+                    <div className="flex flex-wrap items-center gap-m">
+                      <span className="font-data text-body-m font-heavy">#{item.number}</span>
                       {status}
                     </div>
-                    <p className="truncate text-sm font-medium">{customer}</p>
-                    <p className="text-muted-foreground text-xs">{dates}</p>
-                    <p className="text-sm">
+                    <p className="truncate text-body-m font-medium">{customer}</p>
+                    <p className="text-muted-foreground text-body-s">{dates}</p>
+                    <p className="text-body-m tabular-nums">
                       <span className="font-medium">{total}</span>
                       <span className="text-muted-foreground">
                         {" · "}
@@ -127,12 +125,12 @@ export const ReservationArchiveList = ({
                       </span>
                     </p>
                     {archivedOn && (
-                      <p className="text-muted-foreground text-xs">
+                      <p className="text-muted-foreground text-body-s">
                         {t("archive.archivedOnDate", { date: archivedOn })}
                       </p>
                     )}
                   </div>
-                  <ChevronRight className="text-muted-foreground h-4 w-4 shrink-0" />
+                  <ChevronRight className="text-muted-foreground group-hover:text-primary size-5 shrink-0 transition-colors" />
                 </CardContent>
               </Card>
             </Link>

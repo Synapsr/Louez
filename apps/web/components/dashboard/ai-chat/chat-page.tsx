@@ -120,8 +120,8 @@ export const ChatPage = ({ access, advisorDiscovery, voiceDiscovery }: ChatPageP
       // mobile browsers whose URL bar collapses.
       className={cn(
         "flex h-[calc(100svh-3.5rem-var(--dashboard-tabbar-h,0px))] overflow-hidden",
-        "-mx-xl -mt-xl -mb-m",
-        "sm:-mx-xxl md:-mt-xxl md:-mb-xxl md:h-[calc(100svh-4.5rem)] lg:-mx-[calc(var(--space-xxl)*4/3)]",
+        "-mx-(--dashboard-gutter) -mt-(--dashboard-gutter) -mb-m",
+        "md:-mb-xxl md:h-[calc(100svh-4.5rem)]",
       )}
     >
       {/* Desktop history rail */}

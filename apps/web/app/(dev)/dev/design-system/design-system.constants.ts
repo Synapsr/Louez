@@ -787,7 +787,7 @@ export const COLLECTION_CIELS: readonly CielSample[] = [
 ];
 
 /**
- * The status card's cover (StatusCover in smart-reservation-actions.tsx, DA.md « Carte d'état
+ * The status card's cover (StatusCover in reservations/[id]/status-cover.tsx, DA.md « Carte d'état
  * d'une réservation »): each status's Ciel today. The proposals swap them (#statuts-palettes).
  */
 export const STATUS_CIELS: readonly CielSample[] = [

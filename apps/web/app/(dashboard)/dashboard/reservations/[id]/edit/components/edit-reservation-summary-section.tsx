@@ -8,8 +8,6 @@ import { useTranslations } from "next-intl";
 import { Button, Card, CardContent, CardHeader, CardTitle, Checkbox, Separator } from "@louez/ui";
 import { cn, formatCurrency } from "@louez/utils";
 
-import { CustomerIdentity } from "@/components/dashboard/customer-combobox";
-import type { DashboardCustomer } from "@/components/dashboard/customer.types";
 import { useFormatLocale } from "@/hooks/use-format-locale";
 import { getDetailedDuration } from "@/lib/utils/duration";
 import { formatStoreDate } from "@/lib/utils/store-date";
@@ -19,7 +17,6 @@ import type { EditSummaryFigures } from "../hooks/use-edit-reservation-pricing";
 import type { AvailabilityWarning, ReservationCalculations } from "../types";
 
 interface EditReservationSummarySectionProps {
-  customer: DashboardCustomer;
   startDate: Date | undefined;
   endDate: Date | undefined;
   timezone: string | null | undefined;
@@ -41,6 +38,8 @@ interface EditReservationSummarySectionProps {
   isDeliveryCalculating: boolean;
   hasChanges: boolean;
   notifyCustomerByEmail: boolean;
+  /** Opens the e-mail the save will send, shown once the notice is on. */
+  emailPreview?: ReactNode;
   onNotifyCustomerByEmailChange: (checked: boolean) => void;
   hasScheduleChanges: boolean;
   onSave: () => void;
@@ -90,7 +89,6 @@ const Row = ({
  * what was stored, the deposit, and saving.
  */
 export const EditReservationSummarySection = ({
-  customer,
   startDate,
   endDate,
   timezone,
@@ -108,6 +106,7 @@ export const EditReservationSummarySection = ({
   isDeliveryCalculating,
   hasChanges,
   notifyCustomerByEmail,
+  emailPreview,
   onNotifyCustomerByEmailChange,
   hasScheduleChanges,
   onSave,
@@ -135,19 +134,20 @@ export const EditReservationSummarySection = ({
       behavior: reducedMotion ? "auto" : "smooth",
       block: "center",
     });
+    // The line lights up once there, so "View" lands somewhere you can see.
+    if (target) {
+      target.removeAttribute("data-flash");
+      requestAnimationFrame(() => target.setAttribute("data-flash", ""));
+      window.setTimeout(() => target.removeAttribute("data-flash"), 1800);
+    }
   };
 
   return (
-    <Card className="lg:sticky lg:top-24">
+    <Card>
       <CardHeader>
         <CardTitle render={<h2 />}>{t("edit.summary")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-xxl">
-        {/* Who and when, as the new reservation's recap shows them. */}
-        <div className="flex min-w-0 items-center gap-l text-body-m">
-          <CustomerIdentity customer={customer} />
-        </div>
-
         {hasPeriod && startDate && endDate && (
           <div className="space-y-xs text-body-m">
             <div className="flex justify-between gap-m">
@@ -255,39 +255,45 @@ export const EditReservationSummarySection = ({
               {money(calculations.deposit)}
             </Row>
           </div>
-        </div>
-
-        {availabilityWarnings.length > 0 && (
-          <div className="flex items-center justify-between gap-m text-body-m">
-            <span className="flex min-w-0 items-center gap-s text-warning-ink">
-              <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-              <span className="truncate">
-                {t("edit.availabilityConflicts", {
-                  count: availabilityWarnings.length,
-                })}
+          {/* A conflict right under the deposit, on the same inset. */}
+          {availabilityWarnings.length > 0 && (
+            <div className="-mx-l mt-s flex items-center justify-between gap-m corner-m bg-warning/10 py-xs ps-l pe-xs text-body-m">
+              <span className="flex min-w-0 items-center gap-s font-medium text-warning-ink">
+                <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">
+                  {t("edit.availabilityConflicts", {
+                    count: availabilityWarnings.length,
+                  })}
+                </span>
               </span>
-            </span>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              touch
-              className="h-7 shrink-0 px-m text-body-s"
-              onClick={scrollToFirstConflict}
-            >
-              {t("edit.seeConflict")}
-            </Button>
-          </div>
-        )}
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                touch
+                className="shrink-0 text-warning-ink hover:text-warning-ink"
+                onClick={scrollToFirstConflict}
+              >
+                {t("edit.seeConflict")}
+              </Button>
+            </div>
+          )}
+        </div>
 
         <Separator />
 
+        {/* A tinted surface, no frame inside the card; the e-mail's preview beside it. */}
+        <div
+          className={cn(
+            "flex items-start gap-m corner-l p-l text-body-m",
+            hasChanges ? "bg-muted" : "bg-muted/60",
+          )}
+        >
         <label
           htmlFor="notifyCustomerByEmailSummary"
           className={cn(
-            // A tinted surface, no frame inside the card.
-            "flex items-start gap-l corner-l p-l text-body-m",
-            hasChanges ? "cursor-pointer bg-muted" : "cursor-not-allowed bg-muted/60",
+            "flex min-w-0 flex-1 items-start gap-l",
+            hasChanges ? "cursor-pointer" : "cursor-not-allowed",
           )}
         >
           <Checkbox
@@ -311,6 +317,8 @@ export const EditReservationSummarySection = ({
             )}
           </span>
         </label>
+        {hasChanges && notifyCustomerByEmail && emailPreview}
+        </div>
 
         <Button
           className="w-full"

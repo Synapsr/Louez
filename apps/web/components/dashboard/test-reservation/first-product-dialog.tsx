@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { ExternalLink, PackageCheck } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import {
@@ -16,6 +16,7 @@ import {
   DialogTitle,
   toastManager,
 } from "@louez/ui";
+import { ProductReadyFillIcon } from "@louez/ui/icons/fill";
 
 import { testReservationQueries } from "@/lib/queries/test-reservations.queries";
 
@@ -67,16 +68,15 @@ export const FirstProductDialog = ({ open, onClose, onExistingTest }: FirstProdu
       }}
     >
       <DialogPopup className="sm:max-w-md">
-        <DialogHeader sky="ambre" layout="hero" heroKey={<PackageCheck />}>
+        <DialogHeader sky="ambre" layout="hero" heroKey={<ProductReadyFillIcon />}>
           <DialogTitle>{tForm("productCreated")}</DialogTitle>
           <DialogDescription>{t("toast.description")}</DialogDescription>
         </DialogHeader>
-        <DialogFooter variant="stacked">
-          <Button variant="ghost" size="lg" onClick={onClose} disabled={isPending}>
+        <DialogFooter>
+          <Button data-dismiss variant="ghost" onClick={onClose} disabled={isPending}>
             {tCommon("close")}
           </Button>
           <Button
-            size="xl"
             isPending={isPending}
             onClick={handleStart}
             className="gap-m active:scale-[0.96]"

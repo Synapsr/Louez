@@ -3,9 +3,9 @@ import { DesignSystemGroup } from "./design-system-group";
 const UNRENDERED_PATTERNS = [
   {
     name: "Carte d'état (StatusCover)",
-    path: "app/(dashboard)/dashboard/reservations/[id]/smart-reservation-actions.tsx",
+    path: "app/(dashboard)/dashboard/reservations/[id]/status-cover.tsx",
     reason:
-      "Fonction privée de SmartReservationActions, qui lit le contexte de la boutique et lance les mutations de la réservation. Ses Ciels sont dans « Couvertures d'état », ceux des propositions dans « Palettes de statuts ».",
+      "La bande du comptoir de la réservation, lue avec la page (son modèle, ses mutations). Ses Ciels sont dans « Couvertures d'état », ceux des propositions dans « Palettes de statuts ».",
   },
   {
     name: "Compteurs de notification de la navigation",

@@ -14,7 +14,6 @@ import {
   reservationItemUnits,
   reservationItems,
   reservations,
-  stores,
   users,
 } from '@louez/db';
 import { DEFAULT_INSPECTION_SETTINGS } from '@louez/types';
@@ -66,14 +65,7 @@ export default async function InspectionPage({ params }: PageProps) {
     redirect('/login');
   }
 
-  // Get store settings
-  const [storeData] = await db
-    .select({ settings: stores.settings })
-    .from(stores)
-    .where(eq(stores.id, store.id))
-    .limit(1);
-
-  const settings = storeData?.settings as {
+  const settings = store.settings as {
     inspection?: typeof DEFAULT_INSPECTION_SETTINGS;
   } | null;
   const inspectionSettings =
@@ -84,22 +76,67 @@ export default async function InspectionPage({ params }: PageProps) {
     redirect(`/dashboard/reservations/${reservationId}`);
   }
 
-  // Get reservation
-  const [reservation] = await db
-    .select({
-      id: reservations.id,
-      number: reservations.number,
-      status: reservations.status,
-      customerId: reservations.customerId,
-    })
-    .from(reservations)
-    .where(
-      and(
-        eq(reservations.id, reservationId),
-        eq(reservations.storeId, store.id),
-      ),
-    )
-    .limit(1);
+  // Everything the page may need, at once: each query is a round trip, and
+  // waiting on one before the next made opening the inspection slow.
+  const [[reservation], [existingInspection], reservationItemsData] =
+    await Promise.all([
+      db
+        .select({
+          id: reservations.id,
+          number: reservations.number,
+          status: reservations.status,
+          customerFirstName: customers.firstName,
+          customerLastName: customers.lastName,
+        })
+        .from(reservations)
+        .leftJoin(customers, eq(customers.id, reservations.customerId))
+        .where(
+          and(
+            eq(reservations.id, reservationId),
+            eq(reservations.storeId, store.id),
+          ),
+        )
+        .limit(1),
+      db
+        .select({
+          id: inspections.id,
+          type: inspections.type,
+          status: inspections.status,
+          hasDamage: inspections.hasDamage,
+          notes: inspections.notes,
+          performedById: inspections.performedById,
+          createdAt: inspections.createdAt,
+          signedAt: inspections.signedAt,
+          customerSignature: inspections.customerSignature,
+        })
+        .from(inspections)
+        .innerJoin(reservations, eq(reservations.id, inspections.reservationId))
+        .where(
+          and(
+            eq(inspections.reservationId, reservationId),
+            eq(reservations.storeId, store.id),
+            eq(inspections.type, inspectionType),
+          ),
+        )
+        .limit(1),
+      db
+        .select({
+          id: reservationItems.id,
+          quantity: reservationItems.quantity,
+          productId: reservationItems.productId,
+          productName: products.name,
+          productImages: products.images,
+        })
+        .from(reservationItems)
+        .innerJoin(products, eq(products.id, reservationItems.productId))
+        .innerJoin(reservations, eq(reservations.id, reservationItems.reservationId))
+        .where(
+          and(
+            eq(reservationItems.reservationId, reservationId),
+            eq(reservations.storeId, store.id),
+          ),
+        ),
+    ]);
 
   if (!reservation) {
     notFound();
@@ -120,101 +157,77 @@ export default async function InspectionPage({ params }: PageProps) {
     </>
   );
 
-  // Get customer
-  const [customer] = await db
-    .select({
-      id: customers.id,
-      firstName: customers.firstName,
-      lastName: customers.lastName,
-    })
-    .from(customers)
-    .where(eq(customers.id, reservation.customerId))
-    .limit(1);
-
-  const customerName = customer
-    ? `${customer.firstName} ${customer.lastName}`
+  const customerName = reservation.customerFirstName
+    ? `${reservation.customerFirstName} ${reservation.customerLastName ?? ''}`.trim()
     : 'Client';
-
-  // Check if inspection already exists
-  const [existingInspection] = await db
-    .select({
-      id: inspections.id,
-      type: inspections.type,
-      status: inspections.status,
-      hasDamage: inspections.hasDamage,
-      notes: inspections.notes,
-      performedById: inspections.performedById,
-      createdAt: inspections.createdAt,
-      signedAt: inspections.signedAt,
-      customerSignature: inspections.customerSignature,
-    })
-    .from(inspections)
-    .where(
-      and(
-        eq(inspections.reservationId, reservationId),
-        eq(inspections.type, inspectionType),
-      ),
-    )
-    .limit(1);
 
   // If inspection exists, show the view
   if (existingInspection) {
-    // Get performer name
-    let performedByName: string | null = null;
-    if (existingInspection.performedById) {
-      const [performer] = await db
-        .select({ name: users.name })
-        .from(users)
-        .where(eq(users.id, existingInspection.performedById))
-        .limit(1);
-      performedByName = performer?.name || null;
-    }
+    const [performer, items] = await Promise.all([
+      existingInspection.performedById
+        ? db
+            .select({ name: users.name })
+            .from(users)
+            .where(eq(users.id, existingInspection.performedById))
+            .limit(1)
+            .then(([row]) => row)
+        : Promise.resolve(undefined),
+      db
+        .select({
+          id: inspectionItems.id,
+          productSnapshot: inspectionItems.productSnapshot,
+          overallCondition: inspectionItems.overallCondition,
+          notes: inspectionItems.notes,
+        })
+        .from(inspectionItems)
+        .where(eq(inspectionItems.inspectionId, existingInspection.id)),
+    ]);
+    const performedByName = performer?.name || null;
 
-    // Get inspection items with photos
-    const items = await db
-      .select({
-        id: inspectionItems.id,
-        productSnapshot: inspectionItems.productSnapshot,
-        overallCondition: inspectionItems.overallCondition,
-        notes: inspectionItems.notes,
-      })
-      .from(inspectionItems)
-      .where(eq(inspectionItems.inspectionId, existingInspection.id));
+    // Every item's photos in one query.
+    const photos =
+      items.length > 0
+        ? await db
+            .select({
+              id: inspectionPhotos.id,
+              inspectionItemId: inspectionPhotos.inspectionItemId,
+              photoUrl: inspectionPhotos.photoUrl,
+              thumbnailUrl: inspectionPhotos.thumbnailUrl,
+              caption: inspectionPhotos.caption,
+            })
+            .from(inspectionPhotos)
+            .where(
+              inArray(
+                inspectionPhotos.inspectionItemId,
+                items.map((item) => item.id),
+              ),
+            )
+        : [];
 
-    const itemsWithPhotos = await Promise.all(
-      items.map(async (item) => {
-        const photos = await db
-          .select({
-            id: inspectionPhotos.id,
-            photoUrl: inspectionPhotos.photoUrl,
-            thumbnailUrl: inspectionPhotos.thumbnailUrl,
-            caption: inspectionPhotos.caption,
-          })
-          .from(inspectionPhotos)
-          .where(eq(inspectionPhotos.inspectionItemId, item.id));
+    const itemsWithPhotos = items.map((item) => {
+      const productSnapshot = item.productSnapshot as {
+        name?: string;
+        unitIdentifier?: string | null;
+      };
+      const productName = productSnapshot?.unitIdentifier
+        ? `${productSnapshot.name || 'Équipement'} — ${productSnapshot.unitIdentifier}`
+        : productSnapshot?.name || 'Équipement';
 
-        const productSnapshot = item.productSnapshot as {
-          name?: string;
-          unitIdentifier?: string | null;
-        };
-        const productName = productSnapshot?.unitIdentifier
-          ? `${productSnapshot.name || 'Équipement'} — ${productSnapshot.unitIdentifier}`
-          : productSnapshot?.name || 'Équipement';
-
-        return {
-          id: item.id,
-          productName,
-          condition: item.overallCondition as ConditionRating,
-          notes: item.notes,
-          photos: photos.map((p) => ({
+      return {
+        id: item.id,
+        productName,
+        condition: item.overallCondition as ConditionRating,
+        notes: item.notes,
+        photos: photos
+          .filter((photo) => photo.inspectionItemId === item.id)
+          .map((p) => ({
             id: p.id,
             url: p.photoUrl,
             thumbnailUrl: p.thumbnailUrl,
             caption: p.caption,
           })),
-        };
-      }),
-    );
+      };
+    });
 
     return (
       <>
@@ -252,19 +265,6 @@ export default async function InspectionPage({ params }: PageProps) {
   if (inspectionType === 'return' && reservation.status !== 'ongoing') {
     redirect(`/dashboard/reservations/${reservationId}`);
   }
-
-  // Get reservation items with products for wizard
-  const reservationItemsData = await db
-    .select({
-      id: reservationItems.id,
-      quantity: reservationItems.quantity,
-      productId: reservationItems.productId,
-      productName: products.name,
-      productImages: products.images,
-    })
-    .from(reservationItems)
-    .innerJoin(products, eq(products.id, reservationItems.productId))
-    .where(eq(reservationItems.reservationId, reservationId));
 
   const reservationItemIds = reservationItemsData.map((item) => item.id);
   const assignedUnits =

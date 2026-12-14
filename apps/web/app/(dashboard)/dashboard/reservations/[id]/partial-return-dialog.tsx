@@ -2,7 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import {
   Button,
@@ -23,6 +23,8 @@ import { invalidateReservationAll } from "@/lib/orpc/invalidation";
 import { orpc } from "@/lib/orpc/react";
 import { formatStoreDate } from "@/lib/utils/store-date";
 
+import { CustomerEmailPreview } from "./customer-email-preview";
+
 import { PartialReturnEmailOption } from "./partial-return-email-option";
 import { PartialReturnLineRow } from "./partial-return-line-row";
 import {
@@ -31,6 +33,7 @@ import {
   maintenanceConflictNumbers,
   newReturnActionKey,
   partialReturnEmailOption,
+  partialReturnReceipt,
   returnableLines,
   selectedCount,
   setBulk,
@@ -48,6 +51,10 @@ interface PartialReturnDialogProps {
   /** A unit coming back damaged may go into maintenance: the units' right, never on a test reservation. */
   maintenanceAllowed: boolean;
   customerEmail: string | null;
+  /** The customer's name, for the receipt's preview. */
+  customerName: string;
+  /** A deposit is held until everything is back: the receipt says so. */
+  depositHeld: boolean;
   onClose: () => void;
 }
 
@@ -64,6 +71,8 @@ export const PartialReturnDialog = ({
   emailEnabled,
   maintenanceAllowed,
   customerEmail,
+  customerName,
+  depositHeld,
   onClose,
 }: PartialReturnDialogProps) => {
   const t = useTranslations("dashboard.reservations.partialReturn");
@@ -77,6 +86,18 @@ export const PartialReturnDialog = ({
   const [actionKey] = useState(newReturnActionKey);
   const [selection, setSelection] = useState(EMPTY_SELECTION);
   const [notifyCustomer, setNotifyCustomer] = useState(emailOption === "available");
+  // The receipt's time: this opening's, as near the real one as a preview gets.
+  const [openedAt] = useState(() => new Date());
+  const receiptPreview = useMemo(() => {
+    const partialReturn = partialReturnReceipt({
+      items,
+      selection,
+      endDate,
+      depositHeld,
+      returnedAt: openedAt,
+    });
+    return partialReturn ? ({ kind: "partialReturn", partialReturn } as const) : null;
+  }, [items, selection, endDate, depositHeld, openedAt]);
 
   const recordMutation = useMutation(orpc.dashboard.reservations.recordReturn.mutationOptions());
   const lines = returnableLines(items);
@@ -132,7 +153,7 @@ export const PartialReturnDialog = ({
         <DialogPanel>
           {/* As a bottom sheet the panel ends tight on the actions: room under
               the last note keeps it clear of the scroll fade. */}
-          <div className="space-y-3 max-sm:pb-6">
+          <div className="space-y-l max-sm:pb-xxl">
             {lines.map((line) => (
               <PartialReturnLineRow
                 key={line.id}
@@ -158,15 +179,23 @@ export const PartialReturnDialog = ({
               checked={notifyCustomer}
               disabled={pending}
               onCheckedChange={setNotifyCustomer}
+              emailPreview={
+                <CustomerEmailPreview
+                  reservationId={reservationId}
+                  customerName={customerName}
+                  preview={receiptPreview}
+                  className="-me-s"
+                />
+              }
             />
-            <p className="text-muted-foreground text-xs">{t("priceUnchanged")}</p>
+            <p className="text-body-s text-muted-foreground">{t("priceUnchanged")}</p>
           </div>
         </DialogPanel>
-        <DialogFooter className="flex-col-reverse gap-2 sm:flex-row sm:items-center">
-          <p className="text-muted-foreground text-xs sm:mr-auto" aria-live="polite">
+        <DialogFooter className="sm:items-center">
+          <p className="text-body-s text-muted-foreground tabular-nums" aria-live="polite">
             {t("selectedCount", { count })}
           </p>
-          <Button type="button" variant="outline" disabled={pending} onClick={onClose}>
+          <Button type="button" variant="ghost" data-dismiss disabled={pending} onClick={onClose}>
             {tCommon("cancel")}
           </Button>
           <Button

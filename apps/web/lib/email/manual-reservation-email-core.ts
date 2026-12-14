@@ -1,4 +1,5 @@
 import { render } from '@react-email/render'
+import type { EmailCustomContent } from '@louez/types'
 
 import {
   composeContractEmail,
@@ -55,6 +56,8 @@ export interface ManualEmailRenderContext {
     /** Frozen at creation; null or absent for a reservation older than its own currency. */
     currency?: string | null
     items: { name: string; quantity: number; totalPrice: string }[]
+    /** The language the customer booked in; the store's notices go out in it (`resolveReservationEmailLocale`). */
+    locale?: string | null
   }
   reservationUrl: string
   /** Absolute logo URL for a browser rendering (never a `cid:` reference). */
@@ -63,6 +66,14 @@ export interface ManualEmailRenderContext {
   showPaymentCta: boolean
   /** An unsigned contract turns the contract email and the pickup reminder into a request to sign. */
   contractSigned: boolean
+  /**
+   * The store's own wording (Settings > Notifications) for the notices the
+   * dashboard previews before an action sends them, as the dispatcher merges it.
+   */
+  notificationContent?: {
+    requestRejected?: EmailCustomContent
+    partialReturn?: EmailCustomContent
+  } | null
 }
 
 export interface BuildManualEmailFromContextOptions {

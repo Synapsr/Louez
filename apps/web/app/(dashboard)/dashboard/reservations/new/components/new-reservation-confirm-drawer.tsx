@@ -241,7 +241,7 @@ export function NewReservationConfirmDrawer({
                       src={line.imageUrl}
                       alt={line.name}
                       sizes="36px"
-                      containerClassName="aspect-square size-9 shrink-0 rounded-md"
+                      containerClassName="h-9 shrink-0 rounded-md"
                     />
                   )}
                   <div className="min-w-0 flex-1 space-y-xxs">

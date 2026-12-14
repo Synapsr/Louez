@@ -1,6 +1,5 @@
 "use client";
 
-import { CircleCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import {
@@ -12,6 +11,7 @@ import {
   AlertDialogTitle,
   Button,
 } from "@louez/ui";
+import { DoneFillIcon } from "@louez/ui/icons/fill";
 
 type PurchaseInvoiceAcceptDialogProps = {
   invoiceNumber: string;
@@ -38,18 +38,18 @@ export const PurchaseInvoiceAcceptDialog = ({
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogPopup className="sm:max-w-[460px]">
-        <AlertDialogHeader sky="ambre" layout="hero" heroKey={<CircleCheck />}>
+        <AlertDialogHeader sky="ambre" layout="hero" heroKey={<DoneFillIcon />}>
           <AlertDialogTitle>{t("title")}</AlertDialogTitle>
           <AlertDialogDescription>
             {t("description", { number: invoiceNumber })}
           </AlertDialogDescription>
         </AlertDialogHeader>
 
-        <AlertDialogFooter variant="stacked">
+        <AlertDialogFooter>
           <Button
+            data-dismiss
             type="button"
             variant="ghost"
-            size="lg"
             onClick={() => onOpenChange(false)}
             disabled={isPending}
           >
@@ -57,7 +57,6 @@ export const PurchaseInvoiceAcceptDialog = ({
           </Button>
           <Button
             type="button"
-            size="xl"
             onClick={onConfirm}
             disabled={isPending}
             isPending={isPending}

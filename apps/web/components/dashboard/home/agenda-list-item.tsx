@@ -1,8 +1,18 @@
 "use client";
 
-import { ArrowDownRight, ArrowRight, ArrowUpRight, MapPin, Store } from "lucide-react";
+import {
+  ArrowDownRight,
+  ArrowRight,
+  ArrowUpRight,
+  MapPin,
+  PackageCheck,
+  PackageOpen,
+  Store,
+} from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
+import { type RefObject, useEffect, useRef, useState } from "react";
 
+import { Badge, Tooltip, TooltipPopup, TooltipTrigger } from "@louez/ui";
 import { cn } from "@louez/utils";
 
 import { DashboardListRow } from "@/components/dashboard/shared/dashboard-list-row";
@@ -30,6 +40,8 @@ interface AgendaListItemProps {
   now: Date;
   /** The store has several places: each row says where it happens. */
   showPlaces?: boolean;
+  /** The store marks reservations prepared: a departure says whether it is. */
+  showPreparation?: boolean;
   className?: string;
 }
 
@@ -49,16 +61,22 @@ export const AgendaListItem = ({
   isDone = false,
   now,
   showPlaces = false,
+  showPreparation = false,
   className,
 }: AgendaListItemProps) => {
   const t = useTranslations("dashboard.home");
   const format = useFormatter();
   const latenessText = useLatenessText();
   const { reservation, kind } = entry;
+  const titleRef = useRef<HTMLSpanElement>(null);
   const isDeparture = kind === "departure";
   const Arrow = isDeparture ? ArrowUpRight : ArrowDownRight;
   const { storeName } = useStore();
   const place = showPlaces ? getAgendaPlace(entry, storeName) : null;
+  const preparationLabel = reservation.preparedAt
+    ? t("activity.prepared")
+    : t("activity.notPrepared");
+  const isPreparationFolded = usePreparationFolded(titleRef, showPreparation && isDeparture);
 
   const what = (
     <>
@@ -134,11 +152,34 @@ export const AgendaListItem = ({
         </>
       }
       title={
-        <>
+        // The name keeps the line: where it is short, the preparation mark
+        // folds to its icon, its words in a tooltip and for screen readers.
+        <span
+          ref={titleRef}
+          className="@container/agenda-title flex min-w-0 flex-1 items-center gap-m"
+        >
           <span className="truncate font-heavy">
             {reservation.customer.firstName} {reservation.customer.lastName}
           </span>
-        </>
+          {/* A fact, like the reservation's own page says it. */}
+          {showPreparation && isDeparture && (
+            <Tooltip disabled={!isPreparationFolded}>
+              <TooltipTrigger render={<span />} className="flex shrink-0">
+                <Badge variant="secondary" size="sm">
+                  {reservation.preparedAt ? (
+                    <PackageCheck aria-hidden />
+                  ) : (
+                    <PackageOpen aria-hidden />
+                  )}
+                  <span className="sr-only @min-[20rem]/agenda-title:not-sr-only">
+                    {preparationLabel}
+                  </span>
+                </Badge>
+              </TooltipTrigger>
+              <TooltipPopup>{preparationLabel}</TooltipPopup>
+            </Tooltip>
+          )}
+        </span>
       }
       subtitle={
         place ? (
@@ -179,6 +220,35 @@ export const AgendaListItem = ({
       }
     />
   );
+};
+
+/** Below this width the preparation badge shows its icon alone (its `@min-[20rem]`). */
+const PREPARATION_FOLD_REM = 20;
+
+/**
+ * Whether the title line is narrow enough that the preparation badge has
+ * folded to its icon, so its words go in a tooltip only then.
+ */
+const usePreparationFolded = (
+  ref: RefObject<HTMLElement | null>,
+  enabled: boolean,
+) => {
+  const [folded, setFolded] = useState(false);
+
+  useEffect(() => {
+    const element = ref.current;
+    if (!enabled || !element || typeof ResizeObserver === "undefined") return;
+    const measure = () => {
+      const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      setFolded(element.getBoundingClientRect().width < PREPARATION_FOLD_REM * rem);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [ref, enabled]);
+
+  return folded;
 };
 
 /**

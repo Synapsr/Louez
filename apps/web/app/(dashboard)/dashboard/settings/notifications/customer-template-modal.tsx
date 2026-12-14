@@ -18,6 +18,7 @@ import { Textarea } from "@louez/ui";
 import { Label } from "@louez/ui";
 import { Badge } from "@louez/ui";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@louez/ui";
+import { EmailFillIcon } from "@louez/ui/icons/fill";
 import type {
   CustomerNotificationTemplate,
   CustomerTemplateNotificationEventType,
@@ -103,7 +104,7 @@ export function CustomerTemplateModal({
     <TooltipProvider>
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogPopup className="max-w-lg">
-          <DialogHeader sky="lagon" layout="hero" heroKey={<MailIcon />}>
+          <DialogHeader sky="lagon" layout="hero" heroKey={<EmailFillIcon />}>
             <DialogTitle>{t("title")}</DialogTitle>
           </DialogHeader>
 
@@ -255,14 +256,14 @@ export function CustomerTemplateModal({
             </div>
           </DialogPanel>
 
-          <DialogFooter variant="stacked">
-            <Button variant="ghost" size="lg" onClick={handleResetAll}>
+          <DialogFooter>
+            <Button variant="ghost" onClick={handleResetAll}>
               {t("resetAll")}
             </Button>
-            <Button variant="ghost" size="lg" onClick={() => onOpenChange(false)}>
+            <Button data-dismiss variant="ghost" onClick={() => onOpenChange(false)}>
               {tc("cancel")}
             </Button>
-            <Button size="xl" onClick={handleSave}>
+            <Button onClick={handleSave}>
               {tc("save")}
             </Button>
           </DialogFooter>

@@ -1,6 +1,5 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import {
   ArrowLeft,
@@ -14,14 +13,8 @@ import {
 import { useCallback, useRef, useState } from 'react'
 import { cn } from '@louez/utils'
 import { Button, MediaLightbox } from '@louez/ui'
-import {
-  DetailHeader,
-  DetailHeaderActions,
-  DetailHeaderContent,
-  DetailHeaderLeading,
-  DetailHeaderMeta,
-  DetailHeaderTitle,
-} from '@louez/ui/components/page-header'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@louez/ui'
+import { Kbd } from '@louez/ui/components/kbd'
 import { Badge } from '@louez/ui'
 import {
   Card,
@@ -33,6 +26,7 @@ import { formatStoreDate } from '@/lib/utils/store-date'
 import { useFormatLocale } from '@/hooks/use-format-locale'
 import { useStoreTimezone } from '@/contexts/store-context'
 import type { ConditionRating, InspectionStatus, InspectionType } from '@louez/types'
+import { useBackTo } from '@/hooks/use-back-to'
 import { InspectionDraftFinish } from './inspection-draft-finish'
 
 interface InspectionPhoto {
@@ -100,7 +94,8 @@ export function InspectionView({
   requireSignature,
   readOnly = false,
 }: InspectionViewProps) {
-  const router = useRouter()
+  // Back through the history when the reservation is where the user came from.
+  const goBack = useBackTo(`/dashboard/reservations/${reservationId}`)
   const t = useTranslations('dashboard.settings.inspection')
   const tCommon = useTranslations('common')
   const { intl: formatLocale } = useFormatLocale()
@@ -134,45 +129,45 @@ export function InspectionView({
   const damagedItems = inspection.items.filter((item) => item.condition === 'damaged')
 
   return (
-    <div className={cn(
-      'flex min-h-[calc(100dvh-3.5rem)] flex-col',
-      '-mx-xl -mt-xxl -mb-xxl',
-      'sm:-mx-xxl lg:-mx-[calc(var(--space-xxl)*4/3)] lg:min-h-dvh',
-    )}>
-      {/* Header: full width, its content on the page's column. */}
-      <DetailHeader sticky compact className="z-10 py-zero">
-        <div className="mx-auto flex w-full min-w-0 max-w-2xl items-center gap-l px-xl py-l sm:px-xxl lg:px-[calc(var(--space-xxl)*4/3)]">
-          <DetailHeaderLeading>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              disabled={readOnly}
-              onClick={() => router.push(`/dashboard/reservations/${reservationId}`)}
-            >
-              <ArrowLeft className="h-4 w-4" />
-              <span className="sr-only">{t('wizard.back')}</span>
-            </Button>
-          </DetailHeaderLeading>
-          <DetailHeaderContent className="space-y-zero">
-            <DetailHeaderTitle>
-              {t(`wizard.${inspection.type}Inspection`)}
-            </DetailHeaderTitle>
-            <DetailHeaderMeta className="text-body-s">
-              {t('wizard.reservation')} #{reservationNumber}
-            </DetailHeaderMeta>
-          </DetailHeaderContent>
-          <DetailHeaderActions>
-            <Button variant="outline" disabled={readOnly} render={readOnly ? undefined : <a href={`/api/inspections/${inspection.id}/report`} download />}>
-              <Download className="mr-m h-4 w-4" />
-              {t('card.downloadPdf')}
-            </Button>
-          </DetailHeaderActions>
+    <div className="@container/detail mx-auto w-full max-w-3xl">
+      {/* Header: the reservation page's own. */}
+      <header className="flex items-center gap-m">
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={t('wizard.back')}
+                className="-ms-m shrink-0"
+                disabled={readOnly}
+                onClick={goBack}
+              />
+            }
+          >
+            <ArrowLeft />
+          </TooltipTrigger>
+          <TooltipContent>{t('wizard.back')}</TooltipContent>
+        </Tooltip>
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-l gap-y-xs">
+          <h1 className="min-w-0 font-display text-body-xl font-medium wrap-anywhere @min-[40rem]/detail:text-display-xs">
+            {t(`wizard.${inspection.type}Inspection`)}
+          </h1>
+          <Kbd className="h-6 px-s font-data text-body-s tabular-nums">#{reservationNumber}</Kbd>
+          <span className="min-w-0 truncate text-body-m text-muted-foreground">{customerName}</span>
         </div>
-      </DetailHeader>
+        <Button
+          variant="outline"
+          className="shrink-0"
+          disabled={readOnly}
+          render={readOnly ? undefined : <a href={`/api/inspections/${inspection.id}/report`} download />}
+        >
+          <Download data-slot="icon" />
+          {t('card.downloadPdf')}
+        </Button>
+      </header>
 
-      {/* Content */}
-      <div className="flex-1 overflow-auto">
-        <div className="mx-auto max-w-2xl px-xl py-xxl sm:px-xxl lg:px-[calc(var(--space-xxl)*4/3)] space-y-xxl">
+      <div className="mt-xl space-y-xxl">
           {/* Status Card */}
           <Card data-demo-target="inspection-result">
             <CardContent className="p-xl">
@@ -391,7 +386,6 @@ export function InspectionView({
               </CardContent>
             </Card>
           )}
-        </div>
       </div>
 
       {/* Photo viewer */}

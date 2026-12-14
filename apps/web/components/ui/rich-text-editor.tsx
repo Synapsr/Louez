@@ -99,7 +99,7 @@ export const RichTextEditor = ({
   const actualPlaceholder = placeholder || t("placeholder");
   const containerClassName = cn(
     "relative w-full min-w-0 max-w-full overflow-x-clip",
-    "corner-s edge-s",
+    "corner-m edge-s",
     "border-input bg-background",
     "focus-within:ring-ring focus-within:ring-2 focus-within:ring-offset-2",
     disabled && "opacity-50",
@@ -262,7 +262,7 @@ export const RichTextEditor = ({
     );
 
     return (
-      <div className={containerClassName} aria-hidden="true">
+      <div className={containerClassName} data-slot="rich-text-editor" aria-hidden="true">
         <ScrollArea scrollFade className="h-auto w-full min-w-0 edge-b-s">
           <div className="flex w-full flex-wrap items-center gap-xs p-xs">
             {inline ? null : (
@@ -309,7 +309,7 @@ export const RichTextEditor = ({
         : t("text");
 
   return (
-    <div className={containerClassName}>
+    <div className={containerClassName} data-slot="rich-text-editor">
       {/* Toolbar: it wraps whenever the column is too narrow (a phone, the
           online store panel), so no tool hides past the edge or scrolls. */}
       <ScrollArea scrollFade className="h-auto w-full min-w-0 edge-b-s">

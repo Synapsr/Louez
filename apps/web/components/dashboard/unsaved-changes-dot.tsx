@@ -2,8 +2,8 @@ import { cn } from "@louez/utils";
 
 /**
  * The pulsing dot that says « modifications non enregistrées », beside its
- * label (the floating save bar, the online store editor's top bar). Still
- * when the system asks for reduced motion.
+ * label in the online store editor's top bar. Still when the system asks for
+ * reduced motion.
  */
 export const UnsavedChangesDot = ({ className }: { className?: string }) => (
   <span aria-hidden className={cn("relative flex size-1.5", className)}>

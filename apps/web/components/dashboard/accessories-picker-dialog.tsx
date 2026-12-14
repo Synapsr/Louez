@@ -13,9 +13,8 @@ import {
   DialogPanel,
   DialogPopup,
   DialogTitle,
-  DialogTrigger,
 } from '@louez/ui';
-import { CheckIcon, PlusIcon } from '@louez/ui/icons';
+import { CheckIcon } from '@louez/ui/icons';
 import { cn, formatCurrency } from '@louez/utils';
 
 import { ProductImage } from '@/components/product/product-image';
@@ -34,8 +33,13 @@ interface AccessoriesPickerDialogProps {
   onToggle: (productId: string) => void;
   currency: string;
   disabled?: boolean;
-  /** `link` beside a list (the form's additions), `button` as an empty state's action. */
-  trigger?: 'link' | 'button';
+  /**
+   * Opened from outside: the button that adds an accessory moves with the
+   * list's state (empty state, section title), the dialog stays put, so
+   * choosing the first accessory never closes it.
+   */
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
 }
 
 /**
@@ -49,11 +53,11 @@ export const AccessoriesPickerDialog = ({
   onToggle,
   currency,
   disabled = false,
-  trigger = 'link',
+  open,
+  onOpenChange,
 }: AccessoriesPickerDialogProps) => {
   const t = useTranslations('dashboard.products.form');
   const tCommon = useTranslations('common');
-  const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
 
   const selected = useMemo(() => new Set(selectedIds), [selectedIds]);
@@ -72,34 +76,16 @@ export const AccessoriesPickerDialog = ({
   }, [options, search]);
 
   const handleOpenChange = (nextOpen: boolean) => {
-    setOpen(nextOpen);
+    onOpenChange(nextOpen);
     if (!nextOpen) setSearch('');
   };
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogTrigger
-        render={
-          trigger === 'button' ? (
-            <Button type="button" disabled={disabled || options.length === 0} />
-          ) : (
-            // A blue link, as the product form's other additions (« Ajouter une remise »).
-            <Button
-              type="button"
-              variant="ghost"
-              touch
-              className="text-primary hover:text-primary -ml-l h-7 self-start text-body-m"
-              disabled={disabled || options.length === 0}
-            />
-          )
-        }
-      >
-        <PlusIcon data-slot="icon" className="size-4" />
-        {t('addAccessory')}
-      </DialogTrigger>
-
-      <DialogPopup className="sm:max-w-md">
-        <DialogHeader sky="lagon" layout="hero" heroKey={<PlusIcon />}>
+      {/* Wide for a long catalog, and a plain header: a dense list keeps its
+          room for rows rather than 176px of Ciel (DA.md, dense dialogs). */}
+      <DialogPopup className="sm:max-w-2xl">
+        <DialogHeader>
           <DialogTitle>{t('selectAccessories')}</DialogTitle>
           <DialogDescription>{t('selectAccessoriesDescription')}</DialogDescription>
           <SearchInput
@@ -113,7 +99,9 @@ export const AccessoriesPickerDialog = ({
           />
         </DialogHeader>
 
-        <DialogPanel className="px-xl">
+        {/* Rows hang their 6px inset into the panel's 24px gutter, so the
+            thumbnail lines up with the title and the hover fills the row. */}
+        <DialogPanel className="px-[calc(var(--space-xxl)-var(--space-s))]">
           {filteredOptions.length === 0 ? (
             <p className="text-muted-foreground py-[calc(var(--space-xxl)*4/3)] text-center text-body-m">
               {search ? t('noProductsFound') : t('noProductsAvailable')}
@@ -132,7 +120,10 @@ export const AccessoriesPickerDialog = ({
                       onClick={() => onToggle(option.id)}
                       className={cn(
                         'flex w-full items-center gap-l',
-                        'corner-m px-m py-m',
+                        // 6px all round; the 6px thumbnail inside a 12px
+                        // row keeps the corners concentric. The 4:3
+                        // thumbnail (36px high) sets every row's height.
+                        'corner-l p-s',
                         'text-left',
                         'transition-colors',
                         'hover:bg-muted focus-visible:ring-ring/50 focus-visible:ring-1 focus-visible:outline-none',
@@ -143,15 +134,15 @@ export const AccessoriesPickerDialog = ({
                       <ProductImage
                         src={option.images?.[0]}
                         alt={option.name}
-                        sizes="36px"
-                        containerClassName="aspect-square size-9 shrink-0 rounded-md"
+                        sizes="48px"
+                        containerClassName="h-9 shrink-0 rounded-[var(--radius-s)]"
                       />
 
                       <span className="min-w-0 flex-1 truncate text-body-m font-medium">
                         {option.name}
                       </span>
 
-                      <span className="text-muted-foreground shrink-0 text-body-m tabular-nums">
+                      <span className="text-muted-foreground shrink-0 text-end text-body-m tabular-nums">
                         {formatCurrency(parseFloat(option.price), currency)}
                       </span>
 
@@ -176,11 +167,11 @@ export const AccessoriesPickerDialog = ({
           )}
         </DialogPanel>
 
-        <DialogFooter variant="stacked">
-          <p className="text-muted-foreground self-center text-center text-body-m">
+        <DialogFooter>
+          <p className="text-muted-foreground self-center text-center text-body-m sm:me-auto">
             {t('accessoriesSelectedCount', { count: selectedCount })}
           </p>
-          <Button type="button" size="xl" onClick={() => handleOpenChange(false)}>
+          <Button type="button" onClick={() => handleOpenChange(false)}>
             {tCommon('done')}
           </Button>
         </DialogFooter>

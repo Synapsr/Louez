@@ -34,6 +34,14 @@ type CalendarProps = React.ComponentProps<typeof DayPicker> & {
   density?: CalendarDensity;
   /** 44 px cells on a coarse pointer. Only affects `density="default"`. */
   touchTarget?: boolean;
+  /**
+   * Stretch the grid to its container while rows stay `--cell-size` tall —
+   * phone sheets and wide popovers, where square cells would make a month as
+   * tall as it is wide. The day marks stay `--cell-size` squares centred in
+   * their column, so a selected day or today is still a disc, and the range
+   * wash runs between the discs.
+   */
+  fill?: boolean;
 };
 
 const Calendar = ({
@@ -44,6 +52,7 @@ const Calendar = ({
   buttonVariant = "ghost",
   density = "default",
   touchTarget = false,
+  fill = false,
   formatters,
   components,
   ...props
@@ -57,6 +66,7 @@ const Calendar = ({
       className={cn(
         "group/calendar p-l [[data-slot=card-content]_&]:bg-transparent [[data-slot=popover-content]_&]:bg-transparent",
         isCompact && "text-body-s",
+        fill && "w-full",
         String.raw`rtl:**:[.rdp-button\_next>svg]:rotate-180`,
         String.raw`rtl:**:[.rdp-button\_previous>svg]:rotate-180`,
         className,
@@ -67,9 +77,9 @@ const Calendar = ({
         ...formatters,
       }}
       classNames={{
-        root: cn("w-fit", defaultClassNames.root),
+        root: cn(fill ? "w-full" : "w-fit", defaultClassNames.root),
         months: cn("relative flex flex-col gap-4 md:flex-row", defaultClassNames.months),
-        month: cn("flex w-full flex-col gap-4", defaultClassNames.month),
+        month: cn("flex w-full flex-col", fill ? "gap-m" : "gap-4", defaultClassNames.month),
         nav: cn(
           "absolute inset-x-0 top-0 flex w-full items-center justify-between gap-1",
           defaultClassNames.nav,
@@ -114,33 +124,61 @@ const Calendar = ({
           isCompact ? "text-[0.65rem]" : "text-[0.8rem]",
           defaultClassNames.weekday,
         ),
-        week: cn("flex w-full", isCompact ? "mt-0.5" : "mt-2", defaultClassNames.week),
+        week: cn(
+          "flex w-full",
+          isCompact ? "mt-0.5" : fill ? "mt-xs" : "mt-2",
+          defaultClassNames.week,
+        ),
         week_number_header: cn("w-(--cell-size) select-none", defaultClassNames.week_number_header),
         week_number: cn(
           "text-muted-foreground text-[0.8rem] select-none",
           defaultClassNames.week_number,
         ),
         day: cn(
-          "group/day relative aspect-square h-full w-full p-0 text-center select-none [&:last-child[data-selected=true]_button]:rounded-r-md",
-          props.showWeekNumber
-            ? "[&:nth-child(2)[data-selected=true]_button]:rounded-l-md"
-            : "[&:first-child[data-selected=true]_button]:rounded-l-md",
+          "group/day relative p-0 text-center select-none",
+          fill
+            ? "flex h-(--cell-size) w-full justify-center"
+            : cn(
+                "aspect-square h-full w-full [&:last-child[data-selected=true]_button]:rounded-r-md",
+                props.showWeekNumber
+                  ? "[&:nth-child(2)[data-selected=true]_button]:rounded-l-md"
+                  : "[&:first-child[data-selected=true]_button]:rounded-l-md",
+              ),
           defaultClassNames.day,
         ),
         // Back office (see Formes in globals.css): the range is an Outremer
         // wash whose ends round off under the chosen discs; today is a figure,
         // not a fill.
+        // In a stretched grid the column is wider than the disc: the wash
+        // starts or ends at the disc's centre, and a one-day range has none.
         range_start: cn(
-          "bg-accent rounded-l-md in-[.theme-lagon]:bg-muted in-[.theme-lagon]:rounded-l-full",
+          fill
+            ? cn(
+                "to-accent in-[.theme-lagon]:to-muted bg-linear-to-r from-transparent from-50% to-50%",
+                String.raw`[&.rdp-range\_end]:bg-none`,
+              )
+            : "bg-accent rounded-l-md in-[.theme-lagon]:bg-muted in-[.theme-lagon]:rounded-l-full",
           defaultClassNames.range_start,
         ),
-        range_middle: cn("rounded-none", defaultClassNames.range_middle),
+        range_middle: cn(
+          "rounded-none",
+          fill && "bg-accent in-[.theme-lagon]:bg-muted",
+          defaultClassNames.range_middle,
+        ),
         range_end: cn(
-          "bg-accent rounded-r-md in-[.theme-lagon]:bg-muted in-[.theme-lagon]:rounded-r-full",
+          fill
+            ? cn(
+                "to-accent in-[.theme-lagon]:to-muted bg-linear-to-l from-transparent from-50% to-50%",
+                String.raw`[&.rdp-range\_start]:bg-none`,
+              )
+            : "bg-accent rounded-r-md in-[.theme-lagon]:bg-muted in-[.theme-lagon]:rounded-r-full",
           defaultClassNames.range_end,
         ),
         today: cn(
-          "bg-accent text-foreground rounded-md data-[selected=true]:rounded-none in-[.theme-lagon]:bg-transparent",
+          "text-foreground",
+          fill
+            ? "not-in-[.theme-lagon]:[&:not([data-selected=true])>button]:bg-accent"
+            : "bg-accent rounded-md data-[selected=true]:rounded-none in-[.theme-lagon]:bg-transparent",
           defaultClassNames.today,
         ),
         outside: cn(
@@ -158,6 +196,7 @@ const Calendar = ({
               data-slot="calendar"
               data-density={density}
               data-touch-target={touchTarget ? "true" : undefined}
+              data-fill={fill ? "true" : undefined}
               ref={rootRef}
               className={cn(className)}
               {...props}
@@ -223,6 +262,8 @@ const CalendarDayButton = ({
       data-range-middle={modifiers.range_middle}
       className={cn(
         "flex aspect-square size-auto w-full min-w-(--cell-size) flex-col gap-xs",
+        // Stretched grid: the mark keeps the cell's square, centred.
+        "in-data-[fill=true]:size-(--cell-size) in-data-[fill=true]:min-w-0",
         "leading-none font-regular",
         "data-[selected-single=true]:bg-primary data-[selected-single=true]:text-primary-foreground",
         "data-[range-middle=true]:bg-accent data-[range-middle=true]:text-foreground",

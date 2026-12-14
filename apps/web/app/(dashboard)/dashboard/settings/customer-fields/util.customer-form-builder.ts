@@ -2,6 +2,7 @@ import type {
   CustomerFieldCollectMode,
   CustomerFieldDefinition,
   CustomerFieldScope,
+  CustomerFieldTarget,
   CustomerFormLayout,
   CustomerProfileFieldKey,
   CustomerProfileFieldSettings,
@@ -12,12 +13,9 @@ import {
   type CustomerFormLayoutItem,
   isCustomerProfileFieldKey,
   moveCustomerFormLayoutItem,
-  selectCustomerFormItems,
 } from "@louez/validations";
 
 import { describeTargeting } from "./util.customer-field-online";
-
-export type CustomerType = "individual" | "business";
 
 const toCustomItem = <TDefinition extends CustomerFieldDefinition>(
   definition: TDefinition,
@@ -88,23 +86,22 @@ export const joinCustomerFormItems = <TDefinition extends CustomerFieldDefinitio
 };
 
 /**
- * What a tab shows: every item of the customer form for the customer type
- * being previewed (hidden ones included, greyed in place), every per-item field.
+ * The customer form as the builder shows it, the way the checkout asks it:
+ * every field for anyone first, then the company's fields, which the checkout
+ * only asks once "Je réserve pour une entreprise" is ticked. Hidden items stay,
+ * greyed in place. Each part is reordered within itself.
  */
-export const selectBuilderItems = <
-  TItem extends Pick<CustomerFormLayoutItem, "appliesTo" | "hidden">,
->(
+export const splitBusinessItems = <TItem extends Pick<CustomerFormLayoutItem, "appliesTo">>(
   items: readonly TItem[],
-  { scope, customerType }: { scope: CustomerFieldScope; customerType: CustomerType },
-): TItem[] =>
-  scope === "customer"
-    ? selectCustomerFormItems(items, { customerType, includeHidden: true })
-    : [...items];
+): { everyone: TItem[]; business: TItem[] } => ({
+  everyone: items.filter((item) => item.appliesTo !== "business"),
+  business: items.filter((item) => item.appliesTo === "business"),
+});
 
 /**
  * The full list once a shown item was dropped from `from` to `to` (indexes in
  * `shown`): it takes the place of the item it was dropped on, and the items
- * not shown (the other customer type's) keep theirs. Null when nothing moved.
+ * not shown (the other part of the form) keep theirs. Null when nothing moved.
  */
 export const moveShownItem = <TItem extends { key: string }>(
   items: readonly TItem[],
@@ -131,7 +128,12 @@ export interface CustomerFormItemFlags {
   collectMode: CustomerFieldCollectMode;
   /** "Selon les produits" with nothing picked: the field concerns no reservation. */
   noTarget: boolean;
+  /** The categories and products it is limited to; empty when it is for every booking. */
+  targets: CustomerFieldTarget[];
 }
+
+const targetsOf = (targeting: ReturnType<typeof describeTargeting>): CustomerFieldTarget[] =>
+  targeting.kind === "targets" ? targeting.targets : [];
 
 const HIDDEN_FLAGS: CustomerFormItemFlags = {
   hidden: true,
@@ -139,6 +141,7 @@ const HIDDEN_FLAGS: CustomerFormItemFlags = {
   sensitive: false,
   collectMode: "never",
   noTarget: false,
+  targets: [],
 };
 
 const customFieldFlags = (definition: CustomerFieldDefinition): CustomerFormItemFlags =>
@@ -149,6 +152,7 @@ const customFieldFlags = (definition: CustomerFieldDefinition): CustomerFormItem
         sensitive: definition.isSensitive,
         collectMode: definition.collectMode,
         noTarget: describeTargeting(definition).kind === "empty",
+        targets: targetsOf(describeTargeting(definition)),
       }
     : HIDDEN_FLAGS;
 
@@ -161,6 +165,7 @@ const profileFieldFlags = (settings: CustomerProfileFieldSettings): CustomerForm
         sensitive: false,
         collectMode: settings.collectMode,
         noTarget: describeTargeting({ scope: "customer", ...settings }).kind === "empty",
+        targets: targetsOf(describeTargeting({ scope: "customer", ...settings })),
       };
 
 /**

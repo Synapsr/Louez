@@ -200,6 +200,7 @@ function ComboboxPopup({
             POPUP_WRAPPER_MOTION,
             className,
           )}
+          data-slot="combobox-surface"
         >
           <ComboboxPrimitive.Popup
             className="text-foreground flex max-h-[min(var(--available-height),23rem)] flex-1 flex-col"
@@ -301,10 +302,12 @@ function ComboboxValue({ ...props }: ComboboxPrimitive.Value.Props) {
 
 function ComboboxList({ className, ...props }: ComboboxPrimitive.List.Props) {
   return (
-    <ScrollArea scrollbarGutter scrollFade>
+    // No gutter: the scrollbar overlays the end inset only while scrolling, so
+    // a highlighted row sits as far from the right edge as from the left.
+    <ScrollArea scrollFade scrollbarClassName="me-px">
       <ComboboxPrimitive.List
         className={cn(
-          "not-empty:scroll-py-1 not-empty:px-xs not-empty:py-xs in-data-has-overflow-y:pe-l",
+          "not-empty:scroll-py-1 not-empty:px-xs not-empty:py-xs",
           className,
         )}
         data-slot="combobox-list"

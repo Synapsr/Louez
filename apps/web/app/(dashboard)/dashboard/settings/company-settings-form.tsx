@@ -18,6 +18,7 @@ import { FloatingSaveBar } from "@/components/dashboard/floating-save-bar";
 import { SettingsRow, SettingsSection } from "@/components/dashboard/settings-section";
 import { RootError } from "@/components/form/root-error";
 import { useAppForm } from "@/hooks/form/form";
+import { useUnsavedChanges } from "@/hooks/form/use-unsaved-changes";
 import { apiErrorKey } from "@/lib/orpc/errors";
 import { orpc } from "@/lib/orpc/react";
 import { SUPPORTED_CURRENCIES, getDefaultCurrencyForCountry } from "@/lib/utils/currency";
@@ -90,7 +91,7 @@ export const CompanySettingsForm = ({ settings, storeAddress }: CompanySettingsF
     },
   });
 
-  const isDirty = useStore(form.store, (state) => state.isDirty);
+  const { isDirty, changeCount } = useUnsavedChanges(form);
   const billingAddressSameAsStore = useStore(
     form.store,
     (state) => state.values.billingAddressSameAsStore,
@@ -159,6 +160,7 @@ export const CompanySettingsForm = ({ settings, storeAddress }: CompanySettingsF
 
         <FloatingSaveBar
           isDirty={isDirty}
+          changeCount={changeCount}
           isLoading={updateCompany.isPending}
           onReset={() => form.reset()}
         />

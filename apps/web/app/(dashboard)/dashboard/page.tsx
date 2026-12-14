@@ -388,6 +388,8 @@ interface DashboardContentProps {
   cardPreviews: HomeCardPreview[] | null;
   /** The checkout offers a choice of pickup and return places. */
   multiLocationEnabled: boolean;
+  /** The store marks reservations prepared: today's departures say which are. */
+  preparationEnabled: boolean;
   /** What the offer of the store's own Stripe account reads of the store and the member. */
   stripeMigration: Pick<
     StoreWithFullData,
@@ -415,6 +417,7 @@ async function DashboardContent({
   isDemoStore,
   cardPreviews,
   multiLocationEnabled,
+  preparationEnabled,
   stripeMigration,
 }: DashboardContentProps) {
   const [
@@ -560,6 +563,7 @@ async function DashboardContent({
         today={day.todayStart}
         now={day.now}
         showPlaces={showPlaces}
+        showPreparation={preparationEnabled}
       />
     </>
   );
@@ -635,6 +639,7 @@ export default async function DashboardHomePage({
       isDemoStore={Boolean(store.demoVertical)}
       cardPreviews={readHomeCardPreviews((await searchParams).carte)}
       multiLocationEnabled={Boolean(settings?.delivery?.multiLocationEnabled)}
+      preparationEnabled={settings?.reservationPreparationEnabled === true}
       stripeMigration={store}
     />
   );

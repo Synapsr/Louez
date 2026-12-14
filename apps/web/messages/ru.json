@@ -8,6 +8,11 @@
     "price": "Цена",
     "save": "Сохранить",
     "unsavedChanges": "Несохраненные изменения",
+    "unsavedChangesCount": "{count, plural, one {# несохранённое изменение} few {# несохранённых изменения} many {# несохранённых изменений} other {# несохранённого изменения}}",
+    "unsavedChangesLeaveDescription": "Если уйти сейчас, изменения на этой странице будут потеряны.",
+    "keepEditing": "Продолжить редактирование",
+    "leaveWithoutSaving": "Уйти без сохранения",
+    "saveAndLeave": "Сохранить и уйти",
     "cancel": "Отмена",
     "delete": "Удалить",
     "edit": "Редактировать",
@@ -665,6 +670,16 @@
       "copySuccess": "Номер телефона скопирован.",
       "copyError": "Не удалось скопировать номер телефона"
     },
+    "addressContact": {
+      "googleMaps": "Открыть в Google Картах",
+      "googleMapsTooltip": "Ищет этот адрес в Google Картах в новой вкладке.",
+      "appleMaps": "Открыть в Apple Картах",
+      "appleMapsTooltip": "Ищет этот адрес в Apple Картах в новой вкладке.",
+      "copy": "Скопировать адрес",
+      "copyTooltip": "Копирует адрес в буфер обмена.",
+      "copySuccess": "Адрес скопирован",
+      "copyError": "Не удалось скопировать адрес"
+    },
     "emailContact": {
       "default": "Напишите с помощью почтового приложения",
       "defaultTooltip": "Открывает почтовое приложение по умолчанию.",
@@ -966,7 +981,6 @@
       "preview": "Предварительный просмотр",
       "viewStore": "Посмотреть магазин",
       "saved": "Интернет-магазин обновлен",
-      "leaveConfirm": "У вас есть несохраненные изменения. Уйти без сохранения?",
       "railLabel": "Разделы интернет-магазина",
       "resizePanel": "Ширина панели",
       "device": {
@@ -1566,6 +1580,14 @@
         "cropPrevious": "Предыдущее фото",
         "cropNext": "Следующее фото",
         "cropZoom": "Увеличить",
+        "cropZoomIn": "Увеличить",
+        "cropZoomOut": "Уменьшить",
+        "cropRotate": "Повернуть влево",
+        "cropReset": "Сбросить",
+        "cropArea": "Рамка кадрирования",
+        "cropStraighten": "Выровнять",
+        "cropInstructions": "Перетащите фото, чтобы сдвинуть его; сведите пальцы или прокрутите, чтобы изменить масштаб. Стрелки двигают рамку, Alt со стрелками меняет её размер, плюс и минус меняют масштаб.",
+        "cropLoadError": "Не удалось открыть это фото.",
         "cropSize": "Размер урожая",
         "cropApply": "Применить обрезку",
         "cropSkip": "Сохранить оригинал",
@@ -1717,7 +1739,6 @@
         "pricePlaceholder": "25.00",
         "deposit": "Залог",
         "depositPlaceholder": "200.00",
-        "depositHelp": "Сумма, удерживаемая во время аренды",
         "stock": "Запасы",
         "quantity": "Доступное количество",
         "quantityHelp": "Количество квартир, доступных для аренды",
@@ -2246,6 +2267,19 @@
       "filterByCategory": "Фильтровать по категории",
       "searchCategories": "Поиск категории...",
       "noCategoriesFound": "Категория не найдена",
+      "performance": {
+        "column": "Аренды · 30 дн.",
+        "rentals": "{count, plural, =0 {Нет аренд} one {# аренда} few {# аренды} many {# аренд} other {# аренды}}",
+        "rank": "{rank}-е место из {total}",
+        "received": "Получено {amount}",
+        "basis": "Бронирования с платежом, полученным за последние 30 дней, как в аналитике.",
+        "reorderSorted": "Вернитесь к порядку каталога, чтобы изменить порядок"
+      },
+      "grouping": {
+        "toggle": "Группировать по категориям",
+        "uncategorized": "Без категории",
+        "otherCategories": "Также в: {names}"
+      },
       "detail": {
         "viewOnStorefront": "Посмотреть на витрине",
         "stats": {
@@ -2259,7 +2293,10 @@
           "notTracked": "Не отслеживается",
           "notApplicable": "Не применимо",
           "notTrackedSubtitle": "Нет складских мощностей",
-          "unitsInService": "в работе"
+          "unitsInService": "в работе",
+          "chartRevenue": "Получено за 30 дней: {amount}",
+          "chartReservations": "{count} на этой неделе · последние 12 недель",
+          "chartStock": "{out} из {total} сейчас в аренде"
         },
         "inventory": {
           "title": "Склад",
@@ -2327,6 +2364,7 @@
         "activity": {
           "title": "Деятельность подразделения",
           "empty": "Никаких действий пока не зафиксировано",
+          "showMore": "Показать ещё",
           "types": {
             "created": "Подразделение создано",
             "deleted": "Объект удален.",
@@ -2563,6 +2601,241 @@
       }
     },
     "reservations": {
+      "productName": "Продукт",
+      "counter": {
+        "history": {
+          "automatic": "+{count} автоматически",
+          "byCustomer": "клиент",
+          "byLouez": "Louez"
+        },
+        "noCustomer": "Клиент неизвестен",
+        "nextStep": "Следующий шаг",
+        "last": "Последнее",
+        "lastEvent": "{event} — {name} · {day}",
+        "lastEventNoActor": "{event} · {day}",
+        "morePoints": "Ещё {count}",
+        "allPoints": "Все открытые пункты",
+        "events": "{count, plural, one {# событие} few {# события} many {# событий} other {# события}}",
+        "ledgerPaid": "Оплачено {paid} из {total}",
+        "queue": {
+          "back": "Назад к бронированиям"
+        },
+        "phase": {
+          "pendingTitle": "Запрос ждёт ответа",
+          "paymentTitle": "Идёт оплата",
+          "received": "Получен {span} назад",
+          "startsAt": "начало {day} в {time}",
+          "startsIn": "начало {relative} ({day})",
+          "pickupIn": "Выдача {relative}",
+          "deliveryIn": "Доставка {relative}",
+          "customerLate": "Клиент опаздывает на {span}",
+          "deliveryLate": "Доставка просрочена на {span}",
+          "backIn": "Возврат {relative}",
+          "lateBy": "Просрочено на {span}",
+          "returned": "Возвращено",
+          "returnedByName": "Возвращено · {name}",
+          "leftToClose": "{count, plural, one {# пункт к закрытию} few {# пункта к закрытию} many {# пунктов к закрытию} other {# пункта к закрытию}}",
+          "invoiced": "Выставлен счёт · {number}",
+          "closed": "Закрыто",
+          "quoteSent": "Смета отправлена {date}",
+          "quoteWaiting": "Ждёт клиента",
+          "cancelled": "Отменено {date}",
+          "cancelledBy": "Отменено {date}, {name}",
+          "rejected": "Отклонено {date}",
+          "rejectedBy": "Отклонено {date}, {name}",
+          "declined": "Отказ клиента {date}",
+          "declinedBy": "Отказ {date}, {name}",
+          "byCustomerOrAuto": "Клиентом или автоматически"
+        },
+        "primary": {
+          "moreFor": "{action}: другие варианты",
+          "acceptAnyway": "Всё равно принять",
+          "markPrepared": "Отметить как подготовленное",
+          "handOver": "Выдать",
+          "handOverOpen": "Выдать · открыто: {count}",
+          "handOverNow": "Выдать сейчас",
+          "confirmReturn": "Подтвердить возврат",
+          "returnWithDamage": "Возврат с повреждениями",
+          "giveBackDeposit": "Вернуть залог {amount}",
+          "releaseHold": "Снять блокировку",
+          "cash": "Наличные {amount}",
+          "refund": "Вернуть {amount}",
+          "moreOptions": "Другие варианты"
+        },
+        "quiet": {
+          "inStock": "В наличии на эти даты",
+          "paymentLands": "Подтвердится само, когда придёт оплата.",
+          "allSettled": "Всё урегулировано",
+          "nothingToRefund": "Ничего не получено, нечего возвращать"
+        },
+        "heading": {
+          "beforeAnswer": "Перед ответом",
+          "beforeDay": "{count, plural, one {# пункт до дня выдачи} few {# пункта до дня выдачи} many {# пунктов до дня выдачи} other {# пункта до дня выдачи}}",
+          "readyForDay": "Готово к дню выдачи",
+          "beforePickup": "{count, plural, one {# пункт до выдачи} few {# пункта до выдачи} many {# пунктов до выдачи} other {# пункта до выдачи}}",
+          "readyToHandOver": "Готово к выдаче",
+          "beforeReturn": "{count, plural, one {# пункт до возврата} few {# пункта до возврата} many {# пунктов до возврата} other {# пункта до возврата}}",
+          "nothingOpen": "Ничего не открыто",
+          "leftToClose": "Осталось закрыть",
+          "quote": "Смета",
+          "leftToSettle": "Осталось урегулировать"
+        },
+        "point": {
+          "quoted": "«{text}»",
+          "stockUnchecked": "Наличие не проверено",
+          "stockUncheckedDetail": "Откройте планирование",
+          "stockShort": "{count, plural, one {# позиции не хватает на эти даты} few {# позиций не хватает на эти даты} many {# позиций не хватает на эти даты} other {# позиции не хватает на эти даты}}",
+          "stockBuffer": "Помещается только без перерыва {minutes} мин",
+          "stockLine": "{line} · запрошено {requested}, свободно {available}",
+          "stockLineMore": "{line} · запрошено {requested}, свободно {available} · +{more}",
+          "unitTaken": "Единица {unit} больше не свободна",
+          "unitTakenMore": "Единица {unit} (+{more}) больше не свободна",
+          "reassignBefore": "Переназначьте её перед принятием",
+          "paidOnline": "{amount} уже оплачено онлайн",
+          "refundedIfDeclined": "Будет возвращено при отказе",
+          "customerQuestion": "Клиент оставил вопрос",
+          "dateChange": "Просит вернуть {date}",
+          "dispute": "Спор по платежу",
+          "disputeDetail": "{amount} · возвраты ждут",
+          "contractRequiredAhead": "Обязательно до выдачи",
+          "contractRecommendedAhead": "Рекомендуется до выдачи",
+          "contractRequiredToday": "Обязательно: подписать до выдачи",
+          "contractSignWithCustomer": "Подписать с клиентом",
+          "due": "К оплате {amount}",
+          "askBeforeDay": "Запросить до дня выдачи",
+          "depositUnsecured": "Залог {amount} не обеспечен",
+          "holdFailedAhead": "Последняя блокировка не удалась",
+          "holdFailedToday": "Блокировка не удалась: примите в магазине",
+          "takeAtCounter": "Принять на стойке",
+          "holdUnconfirmed": "Блокировка не подтверждена Stripe",
+          "holdUnconfirmedDetail": "Проверьте до выдачи",
+          "getReady": "Подготовить снаряжение",
+          "departureInspection": "Осмотр при выдаче",
+          "returnInspection": "Осмотр при возврате",
+          "required": "Обязательно",
+          "recommended": "Рекомендуется",
+          "whenBack": "Когда снаряжение вернётся",
+          "holdExpires": "Блокировка истекает до возврата",
+          "expiresOn": "Истекает {date}",
+          "depositToGiveBackOngoing": "{amount} залога к возврату",
+          "afterReturn": "После возврата",
+          "depositToGiveBack": "Залог {amount} к возврату",
+          "holdLive": "Блокировка {amount} всё ещё активна",
+          "stillDue": "Ещё к оплате {amount}",
+          "noInvoice": "Счёта пока нет",
+          "paidAmount": "Оплачено {amount}",
+          "quoteLink": "Ссылка на смету",
+          "sendAgain": "Отправить снова при необходимости"
+        },
+        "action": {
+          "check": "Проверить",
+          "copyLink": "Копировать ссылку",
+          "decline": "Отклонить",
+          "generate": "Создать",
+          "giveBack": "Вернуть",
+          "holdCard": "Заблокировать сумму на сохранённой карте",
+          "markReady": "Отметить готовым",
+          "read": "Прочитать",
+          "reassign": "Переназначить",
+          "recordDeposit": "Записать залог",
+          "release": "Снять",
+          "requestDeposit": "Запросить залог",
+          "review": "Рассмотреть",
+          "seePlanning": "Открыть планирование",
+          "start": "Начать",
+          "view": "Открыть"
+        },
+        "disabled": {
+          "acceptFirst": "Сначала примите запрос",
+          "alreadySigned": "Уже подписан",
+          "bookingClosed": "Бронирование закрыто",
+          "connectStripe": "Сначала подключите Stripe",
+          "connectStripeHold": "Подключите Stripe, чтобы блокировать сумму на карте",
+          "connectStripeLink": "Подключите Stripe, чтобы отправить ссылку на оплату",
+          "holdLive": "Блокировка уже активна",
+          "noCard": "Нет сохранённой карты",
+          "noDeposit": "В этом бронировании нет залога",
+          "noEmail": "У клиента нет e-mail",
+          "noHold": "Нет активной блокировки",
+          "notArchivable": "Только завершённые бронирования",
+          "nothingHeld": "Нечего возвращать",
+          "nothingInPart": "Больше нечего возвращать частично",
+          "nothingToInvoice": "Пока нечего выставлять",
+          "readOnly": "Ваша роль не позволяет менять это бронирование"
+        },
+        "money": {
+          "rentalTotal": "Сумма аренды",
+          "overpaid": "Переплата",
+          "due": "К оплате",
+          "unpaidCancelled": "Не получено",
+          "invoice": "Счёт",
+          "noneYet": "Пока нет",
+          "none": "Нет",
+          "noDeposit": "В этом бронировании нет залога",
+          "holdExpires": "Блокировка на карте · истекает {relative}",
+          "cardHold": "Блокировка на карте",
+          "toGiveBack": "К возврату",
+          "toGiveBackBy": "Вернуть до {date}",
+          "held": "Удержано {amount}",
+          "givenBack": "Возвращён",
+          "holdReleased": "Блокировка снята",
+          "captured": "Списан",
+          "takenAtPickup": "Берётся при выдаче",
+          "notSecured": "Не обеспечен",
+          "notSecuredFailed": "Не обеспечен · блокировка не удалась",
+          "refundPending": "Возврат в обработке",
+          "refundFailed": "Возврат не удался",
+          "otherWays": "Другие способы оплаты",
+          "otherAmount": "Другая сумма…",
+          "requestLink": "Запросить ссылку на оплату"
+        },
+        "when": {
+          "sentence": "<out></out>; <back></back> — <b>{length}</b>.",
+          "out": "{mode, select, store {Выдача в магазине <place>{name}</place> <at></at>} storeUnnamed {Выдача в магазине <at></at>} storeDone {Выдано в магазине <place>{name}</place> <at></at>} storeDoneUnnamed {Выдано в магазине <at></at>} storeCancelled {Выдача планировалась в магазине <place>{name}</place> <at></at>} storeCancelledUnnamed {Выдача планировалась в магазине <at></at>} deliveryUnnamed {Доставка (адрес уточняется) <at></at>} deliveryDone {Доставлено по адресу <place>{name}</place><km></km> <at></at>} deliveryDoneUnnamed {Доставлено <at></at>} deliveryCancelled {Доставка планировалась по адресу <place>{name}</place><km></km> <at></at>} deliveryCancelledUnnamed {Доставка планировалась <at></at>} other {Доставка по адресу <place>{name}</place><km></km> <at></at>}}",
+          "back": "{state, select, done {{mode, select, storeSame {возвращено в то же место <at></at>} store {возвращено в магазин <place>{name}</place> <at></at>} storeUnnamed {возвращено в магазин <at></at>} deliverySame {забрано с того же адреса <at></at>} deliveryUnnamed {забрано <at></at>} other {забрано с адреса <place>{name}</place><km></km> <at></at>}}} due {{mode, select, storeSame {вернуть в то же место <at></at>} store {вернуть в магазин <place>{name}</place> <at></at>} storeUnnamed {вернуть в магазин <at></at>} deliverySame {забор с того же адреса запланирован <at></at>} deliveryUnnamed {забор (адрес уточняется) запланирован <at></at>} other {забор с адреса <place>{name}</place><km></km> запланирован <at></at>}}} other {{mode, select, storeSame {возврат в то же место <at></at>} store {возврат в магазин <place>{name}</place> <at></at>} storeUnnamed {возврат в магазин <at></at>} deliverySame {забор с того же адреса <at></at>} deliveryUnnamed {забор (адрес уточняется) <at></at>} other {забор с адреса <place>{name}</place><km></km> <at></at>}}}}",
+          "at": "{sameDay, select, yes {в тот же день в <d>{time}</d>} other {<d>{date}</d>}}",
+          "km": " ({distance} км)",
+          "noteFrom": "Заметка от {name}",
+          "noteFromCustomer": "Заметка клиента"
+        },
+        "items": {
+          "units": "{count, plural, one {# единица} few {# единицы} many {# единиц} other {# единицы}}",
+          "noUnit": "Единица не назначена",
+          "unitsOf": "{assigned} из {total}",
+          "editDetails": "Изменить данные",
+          "detailsError": "Не удалось загрузить детали аренды",
+          "detailsRetry": "Повторить",
+          "preparation": "Подготовка",
+          "ready": "готово",
+          "readyBy": "готово, {name}",
+          "notPrepared": "не подготовлено",
+          "undo": "Отменить",
+          "priceBreakdown": "Расчёт цены"
+        },
+        "documents": {
+          "inspectionReport": "{inspection} · отчёт PDF",
+          "title": "Документы",
+          "signed": "Подписан {date}",
+          "signedWith": "Подписан {date} · {method}",
+          "invoices": "Счета и корректировки ({count})",
+          "paidNothingInvoiced": "Оплачено {amount}, счёт не выставлен",
+          "open": "Открыть",
+          "inspection": "Осмотр",
+          "inspectionDetail": "Выдача: {departure} · возврат: {return}",
+          "inspectionStarted": "начат",
+          "inspectionDone": "выполнен",
+          "inspectionDamage": "выполнен, есть повреждения",
+          "inspectionNotDone": "не выполнен",
+          "inspectionNotDue": "ещё не нужен",
+          "compare": "Сравнить",
+          "preparationSheetDetail": "Предметы, единицы и данные клиента для печати",
+          "editNotes": "Изменить внутренние заметки"
+        },
+        "menu": {
+          "markPickedUpNow": "Отметить как выданное сейчас",
+          "printPreparationSheet": "Распечатать лист подготовки"
+        }
+      },
       "title": "Бронирования",
       "description": "Управляйте своими бронированиями и отслеживайте их статус",
       "addReservation": "Новое бронирование",
@@ -2667,7 +2940,6 @@
       "internalNotes": "Внутренние примечания",
       "internalNotesPlaceholder": "Добавить примечания к этому бронированию...",
       "internalNotesHelp": "Эти примечания не видны клиенту.",
-      "customerNotes": "Примечания клиента",
       "viewDetails": "Посмотреть детали",
       "statusUpdated": "Статус обновлен",
       "reservationCancelled": "Бронирование отменено",
@@ -2742,31 +3014,20 @@
       "includedTaxNoRate": "в т. ч. НДС",
       "totalDeposit": "Общий депозит",
       "totalAmount": "Итого",
-      "productName": "Продукт",
-      "productQty": "Кол-во",
-      "productUnitPrice": "Цена за единицу",
-      "productTotal": "Итого",
-      "deliveryAndReturn": "Доставка и возврат",
-      "pickupAndReturn": "Самовывоз и возврат",
       "storeLegsSummary": {
         "sameLocation": "Самовывоз и возврат в магазине",
         "pickup": "Получение",
         "return": "Возврат",
         "edit": "Редактировать"
       },
-      "outboundLegLabel": "Получить оборудование",
-      "returnLegLabel": "Возврат оборудования",
       "deliveryAddressLabel": "Адрес доставки",
       "returnAddressLabel": "Обратный адрес",
-      "storePickup": "Самовывоз из магазина",
-      "storeReturn": "Возврат магазина",
       "deliveryFeeLabel": "Стоимость доставки",
       "promoDiscount": "Промо-скидка",
       "pickupAtStore": "Самовывоз из магазина",
       "tulipInsuredBadge": "Застраховано Tulip",
       "tulipPastStartWarning": "Это резервирование уже началось: контракт Tulip не был создан. Скорректируйте период аренды, если страховое покрытие все еще необходимо создать.",
       "tulipContractCardTitle": "Договор страхования",
-      "tulipContractCardDescription": "Откройте контракт в Колибри.",
       "manageStatus": "Управление статусом бронирования",
       "acceptRequest": "Принять запрос",
       "rejectRequest": "Отклонить запрос",
@@ -2801,9 +3062,9 @@
         "cancel": "Отмена",
         "sendEmail": "Отправить письмо",
         "downloadContract": "Скачать договор",
-        "viewContract": "Посмотреть контракт",
         "copyLink": "Скопировать ссылку клиента",
-        "viewAsCustomer": "Посмотреть как клиент"
+        "viewAsCustomer": "Посмотреть как клиент",
+        "rebook": "Забронировать снова"
       },
       "preparationSheet": {
         "open": "Лист подготовки",
@@ -3133,7 +3394,8 @@
           "modeUnit": "Цена за единицу",
           "modeTotal": "Общая стоимость",
           "modePercent": "Скидка %",
-          "resultingUnitPrice": "Итоговая цена за единицу"
+          "resultingUnitPrice": "Итоговая цена за единицу",
+          "discount": "Скидка"
         },
         "warnings": {
           "advanceNotice": "Дата начала предшествует периоду предварительного уведомления",
@@ -3344,11 +3606,13 @@
         "assignUnits": "Назначение единиц",
         "assignedCount": "{assigned} из {total} назначен",
         "allAssigned": "Все назначенные подразделения",
+        "toReassign": "{count, plural, one {# единицу нужно переназначить} few {# единицы нужно переназначить} many {# единиц нужно переназначить} other {# единицы нужно переназначить}}",
+        "takenElsewhere": "Больше не свободна в эти даты",
         "noneAssigned": "Единицы не назначены",
         "noUnitsAvailable": "Нет доступных единиц",
         "selectUnit": "Выберите единицу измерения",
         "unit": "Блок {number}",
-        "optional": "Назначение не является обязательным",
+        "optional": "необязательно",
         "save": "Сохранить",
         "saved": "Назначенные единицы",
         "notes": "Примечания",
@@ -3373,7 +3637,6 @@
         "warningPreparationTitle": "Не отмечено как подготовленное",
         "warningPreparationDescription": "Никто ещё не отметил это бронирование как подготовленное. Вы всё равно можете выдать его, например если его готовят у стойки.",
         "acknowledgePickupWarnings": "Я понимаю и хочу продолжить, несмотря на эти предупреждения",
-        "contractUnsigned": "Договор не подписан",
         "warningContractTitle": "Договор не подписан",
         "warningContractDescription": "Клиент ещё не подписал договор. Попросите подписать его на месте или продолжите без подписи: это будет отмечено в истории.",
         "acknowledgePickupWithoutSignature": "Я понимаю и хочу продолжить даже без подписанного договора",
@@ -3391,16 +3654,10 @@
         "confirmReturn": "Подтвердить возврат",
         "skipInspectionPickup": "Пропустить осмотр и подтвердить выдачу",
         "skipInspectionReturn": "Пропустить осмотр и подтвердить возврат",
-        "alreadyCollected": "Уже получено",
-        "pointsBeforePickup": "{count, plural, one {# пункт до выдачи} few {# пункта до выдачи} many {# пунктов до выдачи} other {# пункта до выдачи}}"
+        "alreadyCollected": "Уже получено"
       },
       "preparation": {
-        "prepared": "Подготовлено",
         "notPrepared": "Ещё не подготовлено",
-        "preparedOn": "{date}",
-        "preparedByOn": "{name}, {date}",
-        "mark": "Отметить как подготовленное",
-        "unmark": "Снять отметку",
         "marked": "Бронирование отмечено как подготовленное",
         "unmarked": "Отметка о подготовке снята"
       },
@@ -3641,7 +3898,7 @@
           },
           "custom": {
             "name": "Пользовательская сумма",
-            "description": "Запросить конкретную сумму"
+            "description": "Другая сумма за аренду, например аванс"
           }
         },
         "customAmount": "Сумма",
@@ -3683,53 +3940,11 @@
         "depositToReturn": "Залог к возврату",
         "depositReturned": "Залог возвращён",
         "depositToCollectAmount": "{formattedAmount} осталось забрать",
-        "depositToReturnAmount": "{formattedAmount} для возврата",
         "depositFullyReturned": "Залог полностью возвращен.",
         "toRefund": "К возврату"
       },
-      "pendingCard": {
-        "title": "Ожидающий запрос",
-        "description": "Этот клиент хочет забронировать. Примите или отклоните их запрос.",
-        "notified": "Клиент получит уведомление по электронной почте."
-      },
-      "paymentPendingCard": {
-        "title": "Платеж в процессе",
-        "description": "Клиент завершает оплату. Бронирование будет автоматически подтверждено после получения оплаты."
-      },
-      "confirmedCard": {
-        "title": "Подтвержденное бронирование",
-        "pickupOn": "Самовывоз запланирован на {date}.",
-        "depositWarning": "Не забудьте получить залог перед передачей",
-        "paymentWarning": "Арендная плата еще не оплачена",
-        "beforePickup": "До выдачи"
-      },
-      "ongoingCard": {
-        "title": "Постоянная аренда",
-        "returnOn": "Возвращение запланировано на {date}."
-      },
-      "completedCard": {
-        "title": "Завершенное бронирование",
-        "description": "Оборудование было возвращено.",
-        "toClose": "Для закрытия",
-        "allSettled": "Всё урегулировано"
-      },
-      "cancelledCard": {
-        "title": "Отменено бронирование",
-        "description": "Это бронирование было отменено",
-        "collected": "Получено {amount}"
-      },
-      "rejectedCard": {
-        "title": "Запрос отклонен",
-        "description": "Этот запрос был отклонен"
-      },
       "quoteCard": {
-        "title": "Цитата отправлена",
-        "description": "Клиент получил это предложение. Ждем их ответа.",
         "confirm": "Подтвердите напрямую"
-      },
-      "declinedCard": {
-        "title": "Цитирование отклонено",
-        "description": "Клиент отклонил это предложение"
       },
       "emailModal": {
         "title": "Отправить электронное письмо",
@@ -3789,7 +4004,9 @@
         "sendError": "Не удалось отправить ссылку для доступа.",
         "smsSendSuccess": "Ссылка на доступ отправлена по SMS",
         "smsSendError": "Не удалось отправить СМС",
-        "noPhone": "У клиента нет номера телефона"
+        "noPhone": "У клиента нет номера телефона",
+        "popupBlocked": "Браузер заблокировал новую вкладку",
+        "openPage": "Открыть"
       },
       "advisor": {
         "cardTitle": "советник по искусственному интеллекту",
@@ -3815,6 +4032,10 @@
       },
       "billedAs": "{duration} оплачено как {billed}",
       "sourcePhone": "По телефону",
+      "copyNumber": "Скопировать номер",
+      "numberCopied": "Номер скопирован",
+      "numberCopyError": "Не удалось скопировать номер",
+      "sourcePhoneTooltip": "Принято по телефону вашей командой",
       "emailNotProvided": "E-mail не указан",
       "partialReturn": {
         "action": "Частичный возврат",
@@ -3971,6 +4192,7 @@
         "save": "Сохранить",
         "createCustomer": "Создать клиента",
         "customerKind": "Тип клиента",
+        "addCompany": "Добавить компанию",
         "birthDate": "Дата рождения",
         "ageYears": "{age, plural, one {# год} few {# года} many {# лет} other {# года}}",
         "acquisitionSource": "Как клиент о вас узнал?",
@@ -3979,6 +4201,8 @@
         "acquisitionSourceDetailPlaceholder": "Туристический офис, выставка, отель-партнер…",
         "socialSection": "Соцсети и ссылки",
         "customizeFields": "Настроить поля",
+        "customFieldsTitle": "Нужны другие данные?",
+        "customFieldsDescription": "Добавьте свои поля (размер обуви, права, рост…): они появятся здесь и в форме бронирования.",
         "fieldsTitle": "Информация о клиенте"
       },
       "countries": {
@@ -4052,6 +4276,7 @@
       },
       "detail": {
         "newReservation": "Новое бронирование",
+        "noReservationsDescription": "Здесь появятся бронирования: сначала предстоящие, затем прошедшие.",
         "edit": "Редактировать",
         "moreActions": "Другие действия",
         "createdVia": "Создан через: {channel}",
@@ -5180,6 +5405,24 @@
         }
       },
       "reservationSettings": {
+        "sections": {
+          "booking": {
+            "title": "Бронирование и оплата",
+            "description": "Как клиент бронирует и что платит заранее."
+          },
+          "timing": {
+            "title": "Сроки и время",
+            "description": "Что можно забронировать и за сколько времени."
+          },
+          "pickup": {
+            "title": "При выдаче",
+            "description": "Что требуется до того, как оборудование будет выдано."
+          },
+          "after": {
+            "title": "Во время и после аренды",
+            "description": "Продления, отмены и залоги."
+          }
+        },
         "title": "Настройки бронирования",
         "description": "Настройка работы резервирования",
         "mode": "Режим бронирования",
@@ -6071,8 +6314,6 @@
               "emission": "Выставление обязательно с сент. 2027"
             },
             "startHint": "Подключение бесплатно · продолжите, когда удобно",
-            "startedTitle": "Настройка начата · {progress}",
-            "startedDescription": "Ваша компания зарегистрирована. Следующий шаг: выберите, что Louez делает за вас.",
             "steps": {
               "identity": {
                 "title": "Укажите компанию",
@@ -6087,18 +6328,8 @@
                 "description": "Подключение к Super PDP, аккредитованной платформе."
               }
             },
-            "trust": {
-              "receptionFirst": "Если хотите, начните только с приёма.",
-              "saved": "Каждый подтверждённый шаг сохраняется.",
-              "free": "Подключение — подарок от Louez."
-            },
             "title": "Переходите на электронные счета, не меняя инструмент",
-            "description": "Louez подключает вашу компанию к платформе, аккредитованной государством. Счета поставщиков приходят сюда, а Louez может выставлять и ваши.",
-            "bullets": {
-              "generate": "По желанию: соответствующий требованиям счёт при каждой оплате",
-              "transmit": "По желанию: отправка бизнес-клиентам и e-reporting — за вас",
-              "receive": "Все счета поставщиков получены и разложены в Louez"
-            },
+            "description": "Счета поставщиков поступают в Louez через одобренную государством платформу. Louez может выставлять и ваши.",
             "start": "Начать настройку",
             "resume": "Возобновить настройку",
             "stepProgress": "Шаг {current} из {total}"
@@ -6264,8 +6495,6 @@
         "oneWayDescription": "Цена рассчитана только за доставку",
         "roundTrip": "Туда и обратно",
         "roundTripDescription": "В стоимость входит доставка и самовывоз",
-        "exampleTitle": "Пример расчета",
-        "example": "Доставка по адресу {distance} км = {fee}",
         "roundTripNote": "{distance} км x 2 = {total} км заряжено",
         "optionalSection": "Зона и условия",
         "maximumDistance": "Максимальное расстояние",
@@ -6296,6 +6525,7 @@
         "saved": "Настройки доставки сохранены.",
         "simulator": {
           "title": "Симулятор цен",
+          "open": "Посмотреть цены",
           "description": "Проверьте свои настройки, чтобы узнать стоимость доставки.",
           "distance": "Расстояние до клиента",
           "orderTotal": "Сумма заказа",
@@ -6311,14 +6541,11 @@
           "distanceLabel": "Расстояние",
           "rateLabel": "Расчет",
           "minimumLabel": "Минимум",
-          "testAddress": "Проверка адреса",
           "testAddressTitle": "Проверка адреса",
           "testAddressDescription": "Введите адрес клиента, чтобы рассчитать фактическое расстояние",
           "testAddressPlaceholder": "Искать адрес...",
-          "calculatedDistance": "Расчетное расстояние",
-          "applyDistance": "Подать заявку на симулятор"
-        },
-        "exampleLegs": "Доставка и вывоз с того же адреса = {total}: оплачивается каждая поездка."
+          "calculatedDistance": "Расчетное расстояние"
+        }
       },
       "inspection": {
         "title": "Инвентаризация",
@@ -6347,8 +6574,7 @@
         "status": {
           "draft": "В процессе",
           "completed": "Завершено",
-          "signed": "Подписано",
-          "notStarted": "Не сделано"
+          "signed": "Подписано"
         },
         "draft": {
           "title": "Этот осмотр не завершён",
@@ -6362,18 +6588,12 @@
           "damaged": "Поврежденный"
         },
         "card": {
-          "title": "Инспекция",
           "departure": "Отъезд",
           "return": "Возврат",
           "notDone": "Не сделано",
-          "availableAtDeparture": "Доступно при отъезде",
-          "start": "Старт",
-          "view": "Посмотреть",
-          "compare": "Сравнить",
           "photos": "{count,plural,one{# фото} few{# фотографии} many{# фотографий} other{# фотографии}}",
           "items": "{count,plural,one{# предмет} few{# предмета} many{# предметов} other{# шт.}}",
           "changesDetected": "{count,plural,one{# изменение} few{# изменения} many{# изменений} other{# изменения}}",
-          "moreActions": "Дополнительные действия",
           "downloadPdf": "Скачать PDF"
         },
         "wizard": {
@@ -6392,25 +6612,15 @@
           "departureInspection": "Выездная инспекция",
           "returnInspection": "Возвратная инспекция",
           "reservation": "Бронирование",
-          "itemsToInspect": "{count,plural,one{предмет для проверки} few{предмета для проверки} many{предметов для проверки} other{предмета для проверки}}",
-          "instructions": "Инструкции",
-          "instruction1_departure": "Проверяйте состояние каждого товара перед передачей его покупателю.",
-          "instruction1_return": "Проверяйте состояние каждого товара при возврате",
-          "instruction2": "Сделайте фотографии, чтобы задокументировать текущее состояние.",
-          "instruction3": "Обратите внимание на любые повреждения или ненормальный износ.",
-          "allItemsOk": "Все в порядке",
+          "defaultOkHint": "Каждый предмет по умолчанию в порядке. Отмечайте только износ или повреждения, при необходимости с фото и заметкой.",
           "allOk": "Все ОК",
           "allOkDescription": "Отметить все вещи как отличное состояние",
           "quantity": "Количество",
           "unitReference": "Артикул {identifier}",
           "condition": "Состояние",
-          "photos": "Фотографии",
           "notes": "Примечания",
           "notesPlaceholder": "Добавляйте заметки о состоянии оборудования...",
           "damageDetected": "Обнаружено повреждение",
-          "allGood": "Все в порядке",
-          "summaryItems": "{count,plural,one{# товар проверен} few{# предмета проверено} many{# предметов проверено} other{# предмета проверено}}",
-          "itemsWithIssues": "Предметы с проблемами",
           "globalNotes": "Общие замечания",
           "globalNotesPlaceholder": "Добавьте общие замечания по осмотру...",
           "signingAs": "Подписание как {name}",
@@ -6422,8 +6632,6 @@
           "signatureTitle": "Подпись",
           "signatureDescription": "Клиент должен подписать подтверждение проверки.",
           "back": "Назад",
-          "continue": "Продолжить",
-          "next": "Далее",
           "previous": "Предыдущий",
           "complete": "Завершить",
           "saving": "Сохранение...",
@@ -6550,16 +6758,13 @@
           "startInspection": "Начать проверку"
         },
         "modeSectionDescription": "Что происходит, когда вы подтверждаете, что клиент забрал или вернул оборудование.",
-        "contentSection": "Фото, подпись и отчёт",
-        "photoUnit": "{count, plural, one {фото} few {фото} many {фото} other {фото}}"
+        "contentSection": "Фото, подпись и отчёт"
       },
       "payments": {
         "title": "Платежи",
         "description": "Настройте онлайн-платежи для вашего магазина",
         "stripeConnect": "Оплата картой через Stripe",
-        "stripeConnectDescription": "Принимайте платежи по кредитным картам прямо в вашем магазине",
         "notConnectedDescription": "Подключите свою учетную запись Stripe, чтобы принимать онлайн-платежи. Вы будете перенаправлены на Stripe для завершения настройки.",
-        "activeDescription": "Ваша учетная запись Stripe подключена и работает. Вы можете принимать онлайн-платежи.",
         "incompleteDescription": "Ваша настройка Stripe не завершена. Пожалуйста, завершите настройку для приема платежей.",
         "connectStripe": "Подключить Stripe",
         "completeSetup": "Завершить настройку",
@@ -6577,16 +6782,13 @@
           "incomplete": "Неполный"
         },
         "finances": {
-          "title": "Баланс и выплаты",
-          "description": "Отслеживайте средства, собранные Stripe, и когда они поступят на ваш банковский счет.",
           "unavailable": "Финансовая информация Stripe временно недоступна. Обновите страницу или проверьте панель управления Stripe.",
           "available": "Доступно",
-          "availableHelp": "Готовы быть включены в предстоящую выплату.",
           "pending": "Ожидается",
-          "pendingHelp": "Собранные платежи, которые Stripe все еще обрабатывает.",
           "payoutsTitle": "Недавние выплаты",
           "payoutsDescription": "Выплаты, отправленные Stripe на ваш банковский счет.",
-          "noPayouts": "Выплат Stripe пока нет.",
+          "noPayoutsTitle": "Выплат пока нет",
+          "noPayoutsDescription": "Каждый раз, когда Stripe переводит деньги на ваш банковский счёт, выплата появится здесь.",
           "viewMore": "Все выплаты",
           "drawerTitle": "История выплат",
           "drawerDescription": "Просмотрите все выплаты, отправленные Stripe на ваш банковский счет.",
@@ -6623,11 +6825,9 @@
         "flowExplanation": {
           "title": "Поток резервирования",
           "subtitle": "Вот что испытывают ваши клиенты в зависимости от ваших настроек",
-          "currentFlow": "Текущий поток",
           "modes": {
             "request": "Запрос на бронирование",
             "instant": "Мгновенная оплата",
-            "stripeActive": "Stripe активен",
             "configRequired": "Требуется конфигурация"
           },
           "steps": {
@@ -6656,10 +6856,6 @@
               "title": "Неполная конфигурация",
               "description": "Режим мгновенной оплаты включен, но Stripe не настроен. Клиенты не смогут завершить бронирование."
             }
-          },
-          "info": {
-            "requestWithStripe": "Как только запрос будет принят, ваш клиент сможет оплатить онлайн со своего счета. Вы также можете отправить ссылку для оплаты по электронной почте или SMS или получить оплату на месте.",
-            "instantPayment": "Оптимальная настройка! Ваши бронирования полностью автоматизированы. Оплата немедленно гарантирует бронирование."
           }
         }
       },
@@ -7213,6 +7409,7 @@
         "channels": {
           "marketplace": {
             "description": "Ваши продукты появляются в общедоступном поиске reeent с прямым бронированием.",
+            "viewAction": "Открыть на reeent",
             "recommended": "Рекомендуется",
             "enableLabel": "Включить повторный доступ к каналу",
             "benefits": {
@@ -7236,7 +7433,6 @@
             "paused": "Приостановлено",
             "disabled": "Отключено"
           },
-          "publishedAt": "Опубликовано на {date}",
           "reason": {
             "disabledByOwner": "Вы выключили этот канал.",
             "searchIndexingDisabled": "Отключено, потому что ваш магазин скрыт от поисковых систем.",
@@ -7319,6 +7515,7 @@
         "cohort": {
           "memberTitle": "повторное пожизненное предложение — 0 € повторная комиссия",
           "memberRank": "Номер участника. {rank} из стартовой когорты",
+          "lifetimeBadge": "0 % комиссии навсегда",
           "incentiveBadge": "Запустить предложение",
           "incentiveLine": "Остались места {remaining} с пожизненной комиссией в размере 0 евро.",
           "dismiss": "Скрыть"
@@ -7688,6 +7885,14 @@
           "later": "Позже"
         },
         "builder": {
+          "businessGroup": {
+            "hint": "Запрашиваются, только если клиент бронирует для компании."
+          },
+          "quickCreate": {
+            "ask": "Спрашивать клиента при бронировании",
+            "askHint": "Иначе его заполняет только ваша команда. Сделать поле обязательным и выбрать товары можно позже.",
+            "create": "Создать поле"
+          },
           "templates": {
             "all": "Посмотреть все шаблоны"
           },
@@ -7706,8 +7911,6 @@
             "empty": "Рост, размер обуви, уровень… Добавьте то, что нужно знать, чтобы подготовить каждую единицу."
           },
           "inspector": {
-            "newTitle": "Новое поле",
-            "add": "Добавить",
             "cancel": "Отмена",
             "close": "Закрыть",
             "general": "Основное",
@@ -7726,6 +7929,21 @@
             }
           },
           "picker": {
+            "searchPlaceholder": "Найти тип или шаблон: рост, права, уровень…",
+            "types": "Типы полей",
+            "noResults": "Ничего не найдено по запросу «{query}».",
+            "createNamed": "Создать текстовое поле «{query}»",
+            "keywords": {
+              "text": "имя, название, идентификатор, ID, права, лицензия, паспорт, номер, код, госномер, компания, клуб",
+              "textarea": "заметки, комментарии, примечания, инструкции, описание, аллергии, медицинские, потребности, сообщение",
+              "number": "рост, вес, размер, размер обуви, возраст, годы, количество, см, кг, мерка",
+              "date": "рождение, день рождения, дата рождения, срок действия, истечение, срок, день",
+              "select": "уровень, категория, выбор, вариант, тип, список, опыт, размер S M L, пол",
+              "checkbox": "да, нет, согласие, отказ от претензий, соглашение, принять, страховка, детское кресло, шлем, галочка, подписано",
+              "phone": "телефон, мобильный, экстренный контакт, номер, звонок",
+              "email": "email, почта, электронная почта, счёт, адрес, контакт",
+              "url": "ссылка, сайт, документ, файл, URL, маршрут, профиль"
+            },
             "title": "Добавить поле",
             "suggested": "Рекомендуемые шаблоны",
             "templates": "Шаблоны",
@@ -8247,7 +8465,6 @@
       "itemDetails": {
         "title": "Детали аренды",
         "incomplete": "Нужно заполнить",
-        "empty": "Пока ничего не указано",
         "sheetDescription": "Кто будет пользоваться каждой единицей и что нужно подготовить.",
         "participantName": "Для кого?",
         "participantNamePlaceholder": "Имя",
@@ -8704,6 +8921,12 @@
     "stripeAccountMigration": {
       "title": "Перейдите на собственный аккаунт Stripe",
       "description": "У вас будет собственная полноценная панель Stripe, а возвраты по вашим новым платежам больше не будут блокироваться, если они превышают доступный баланс. Во время регистрации платежи продолжают поступать: для ваших клиентов ничего не меняется. Stripe попросит подтвердить вашу личность и банковский счёт.",
+      "benefits": {
+        "dashboard": "Собственная полная панель Stripe",
+        "refunds": "Возвраты больше не ограничены балансом",
+        "continuity": "Без перерыва: платежи работают во время регистрации"
+      },
+      "verifyNote": "Stripe попросит подтвердить личность и банковский счёт.",
       "start": "Перейти на собственный аккаунт Stripe",
       "onboardingStatus": "Регистрация в процессе",
       "resume": "Продолжить регистрацию в Stripe",
@@ -11073,6 +11296,10 @@
     "smsNotConfigured": "СМС не настроено",
     "smsLimitReached": "Достигнут лимит SMS. Перейдите на более высокий план, чтобы продолжать отправлять SMS.",
     "customerNoPhone": "У клиента нет номера телефона",
+    "noChannelSelected": "Выберите хотя бы один способ отправки.",
+    "noAmountDue": "По этой аренде больше нечего оплачивать.",
+    "noDepositRequired": "Для этого бронирования залог не нужен.",
+    "requestPaymentFailed": "Не удалось отправить запрос на оплату.",
     "smsSendFailed": "Не удалось отправить СМС",
     "minRentalDurationViolation": "Продолжительность аренды должна быть не менее {duration}.",
     "maxRentalDurationViolation": "Срок аренды не может превышать {duration}.",

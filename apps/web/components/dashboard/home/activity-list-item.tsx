@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 
 import { format } from "date-fns";
+import { PackageCheck, PackageOpen } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Badge } from "@louez/ui";
@@ -86,11 +87,8 @@ export const ActivityListItem = ({
           )}
           {badge}
           {showPreparation && (
-            <Badge
-              variant={reservation.preparedAt ? "success" : "outline"}
-              size="sm"
-              className="shrink-0"
-            >
+            <Badge variant="secondary" size="sm" className="shrink-0">
+              {reservation.preparedAt ? <PackageCheck aria-hidden /> : <PackageOpen aria-hidden />}
               {reservation.preparedAt ? t("activity.prepared") : t("activity.notPrepared")}
             </Badge>
           )}

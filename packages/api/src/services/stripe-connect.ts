@@ -1280,21 +1280,20 @@ export async function getConnectAccountAccess(input: {
   const { viewer } = input;
   if (!viewer) return "shared";
   const storeIds = [input.storeId, ...sharing.map((linked) => linked.storeId)];
-  const memberships = await db
-    .select({ storeId: storeMembers.storeId, role: storeMembers.role })
-    .from(storeMembers)
-    .where(and(eq(storeMembers.userId, viewer.userId), inArray(storeMembers.storeId, storeIds)));
+  const [memberships, staffStoreRows] = await Promise.all([
+    db
+      .select({ storeId: storeMembers.storeId, role: storeMembers.role })
+      .from(storeMembers)
+      .where(and(eq(storeMembers.userId, viewer.userId), inArray(storeMembers.storeId, storeIds))),
+    viewer.platformAdmin
+      ? db
+          .select({ id: stores.id })
+          .from(stores)
+          .where(and(inArray(stores.id, storeIds), excludeDemoStores()))
+      : Promise.resolve(null),
+  ]);
   const roles = new Map(memberships.map((member) => [member.storeId, member.role]));
-  const staffStores = viewer.platformAdmin
-    ? new Set(
-        (
-          await db
-            .select({ id: stores.id })
-            .from(stores)
-            .where(and(inArray(stores.id, storeIds), excludeDemoStores()))
-        ).map((store) => store.id),
-      )
-    : null;
+  const staffStores = staffStoreRows ? new Set(staffStoreRows.map((store) => store.id)) : null;
   const managedStoreIds = new Set(
     storeIds.filter((id) => {
       if (staffStores && !staffStores.has(id)) return false;

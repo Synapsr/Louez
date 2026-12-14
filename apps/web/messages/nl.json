@@ -8,6 +8,11 @@
     "price": "Prijs",
     "save": "Opslaan",
     "unsavedChanges": "Niet-opgeslagen wijzigingen",
+    "unsavedChangesCount": "{count, plural, one {# niet-opgeslagen wijziging} other {# niet-opgeslagen wijzigingen}}",
+    "unsavedChangesLeaveDescription": "Als je nu weggaat, gaan je wijzigingen op deze pagina verloren.",
+    "keepEditing": "Verder bewerken",
+    "leaveWithoutSaving": "Verlaten zonder opslaan",
+    "saveAndLeave": "Opslaan en verlaten",
     "cancel": "Annuleren",
     "delete": "Verwijderen",
     "edit": "Bewerken",
@@ -665,6 +670,16 @@
       "copySuccess": "Telefoonnummer gekopieerd",
       "copyError": "Telefoonnummer kon niet worden gekopieerd"
     },
+    "addressContact": {
+      "googleMaps": "Openen in Google Maps",
+      "googleMapsTooltip": "Zoekt dit adres op in Google Maps, in een nieuw tabblad.",
+      "appleMaps": "Openen in Apple Kaarten",
+      "appleMapsTooltip": "Zoekt dit adres op in Apple Kaarten, in een nieuw tabblad.",
+      "copy": "Adres kopiëren",
+      "copyTooltip": "Kopieert het adres naar het klembord.",
+      "copySuccess": "Adres gekopieerd",
+      "copyError": "Kan het adres niet kopiëren"
+    },
     "emailContact": {
       "default": "Schrijven met mail-app",
       "defaultTooltip": "Opent de standaard mail-app.",
@@ -966,7 +981,6 @@
       "preview": "Voorbeeld",
       "viewStore": "Winkel bekijken",
       "saved": "Online winkel bijgewerkt",
-      "leaveConfirm": "U heeft niet-opgeslagen wijzigingen. Verlaten zonder op te slaan?",
       "railLabel": "Secties van de online winkel",
       "resizePanel": "Breedte van het paneel",
       "device": {
@@ -1527,6 +1541,14 @@
         "cropPrevious": "Vorige foto",
         "cropNext": "Volgende foto",
         "cropZoom": "Zoom",
+        "cropZoomIn": "Inzoomen",
+        "cropZoomOut": "Uitzoomen",
+        "cropRotate": "Linksom draaien",
+        "cropReset": "Herstellen",
+        "cropArea": "Uitsnedekader",
+        "cropStraighten": "Rechtzetten",
+        "cropInstructions": "Sleep de foto om hem te verplaatsen, knijp of scrol om te zoomen. Pijltjestoetsen verplaatsen het kader, Alt en pijltjes passen de grootte aan, plus en min zoomen.",
+        "cropLoadError": "Deze foto kon niet worden geopend.",
         "cropSize": "Formaat uitsnede",
         "cropApply": "Uitsnede toepassen",
         "cropSkip": "Origineel behouden",
@@ -1678,7 +1700,6 @@
         "pricePlaceholder": "25,00",
         "deposit": "Borg",
         "depositPlaceholder": "200,00",
-        "depositHelp": "Bedrag dat tijdens de verhuur wordt vastgehouden",
         "stock": "Voorraad",
         "quantity": "Beschikbare hoeveelheid",
         "quantityHelp": "Aantal beschikbare eenheden voor verhuur",
@@ -2207,6 +2228,19 @@
       "filterByCategory": "Filteren op categorie",
       "searchCategories": "Zoek een categorie...",
       "noCategoriesFound": "Geen categorie gevonden",
+      "performance": {
+        "column": "Verhuringen · 30 d",
+        "rentals": "{count, plural, =0 {Geen verhuring} one {# verhuring} other {# verhuringen}}",
+        "rank": "Plaats {rank} van {total}",
+        "received": "{amount} ontvangen",
+        "basis": "Reserveringen met een betaling ontvangen in de afgelopen 30 dagen, zoals in Statistieken.",
+        "reorderSorted": "Ga terug naar de catalogusvolgorde om te herschikken"
+      },
+      "grouping": {
+        "toggle": "Groeperen op categorie",
+        "uncategorized": "Zonder categorie",
+        "otherCategories": "Ook in: {names}"
+      },
       "detail": {
         "viewOnStorefront": "Bekijken in de winkel",
         "stats": {
@@ -2220,7 +2254,10 @@
           "notTracked": "Niet gevolgd",
           "notApplicable": "Niet van toepassing",
           "notTrackedSubtitle": "Geen voorraadcapaciteit",
-          "unitsInService": "in gebruik"
+          "unitsInService": "in gebruik",
+          "chartRevenue": "Ontvangen in 30 dagen: {amount}",
+          "chartReservations": "{count} deze week · laatste 12 weken",
+          "chartStock": "{out} van {total} nu weg"
         },
         "inventory": {
           "title": "Inventaris",
@@ -2288,6 +2325,7 @@
         "activity": {
           "title": "Activiteit van eenheden",
           "empty": "Nog geen activiteit geregistreerd",
+          "showMore": "Meer tonen",
           "types": {
             "created": "Eenheid aangemaakt",
             "deleted": "Eenheid verwijderd",
@@ -2524,6 +2562,241 @@
       }
     },
     "reservations": {
+      "productName": "Product",
+      "counter": {
+        "history": {
+          "automatic": "+{count} automatisch",
+          "byCustomer": "klant",
+          "byLouez": "Louez"
+        },
+        "noCustomer": "Klant onbekend",
+        "nextStep": "Volgende stap",
+        "last": "Laatst",
+        "lastEvent": "{event} door {name} · {day}",
+        "lastEventNoActor": "{event} · {day}",
+        "morePoints": "+{count} meer",
+        "allPoints": "Alle open punten",
+        "events": "{count, plural, one {# gebeurtenis} other {# gebeurtenissen}}",
+        "ledgerPaid": "{paid} van {total} betaald",
+        "queue": {
+          "back": "Terug naar reserveringen"
+        },
+        "phase": {
+          "pendingTitle": "Aanvraag te beantwoorden",
+          "paymentTitle": "Betaling bezig",
+          "received": "{span} geleden ontvangen",
+          "startsAt": "begint {day} om {time}",
+          "startsIn": "begint {relative} ({day})",
+          "pickupIn": "Ophalen {relative}",
+          "deliveryIn": "Bezorging {relative}",
+          "customerLate": "Klant {span} te laat",
+          "deliveryLate": "Bezorging {span} te laat",
+          "backIn": "Terug {relative}",
+          "lateBy": "{span} te laat",
+          "returned": "Teruggebracht",
+          "returnedByName": "Teruggebracht · {name}",
+          "leftToClose": "{count, plural, one {# punt af te sluiten} other {# punten af te sluiten}}",
+          "invoiced": "Gefactureerd · {number}",
+          "closed": "Afgesloten",
+          "quoteSent": "Offerte verstuurd op {date}",
+          "quoteWaiting": "Wacht op de klant",
+          "cancelled": "Geannuleerd op {date}",
+          "cancelledBy": "Geannuleerd op {date} door {name}",
+          "rejected": "Geweigerd op {date}",
+          "rejectedBy": "Geweigerd op {date} door {name}",
+          "declined": "Afgewezen op {date}",
+          "declinedBy": "Afgewezen op {date} door {name}",
+          "byCustomerOrAuto": "Door de klant of automatisch"
+        },
+        "primary": {
+          "moreFor": "{action}: meer opties",
+          "acceptAnyway": "Toch accepteren",
+          "markPrepared": "Markeer als voorbereid",
+          "handOver": "Overhandigen",
+          "handOverOpen": "Overhandigen · {count} open",
+          "handOverNow": "Nu overhandigen",
+          "confirmReturn": "Retour bevestigen",
+          "returnWithDamage": "Retour met schade",
+          "giveBackDeposit": "Borg van {amount} terugstorten",
+          "releaseHold": "Reservering op kaart vrijgeven",
+          "cash": "Contant {amount}",
+          "refund": "{amount} terugbetalen",
+          "moreOptions": "Meer opties"
+        },
+        "quiet": {
+          "inStock": "Op voorraad op deze data",
+          "paymentLands": "Bevestigt zichzelf zodra de betaling binnen is.",
+          "allSettled": "Alles afgehandeld",
+          "nothingToRefund": "Niets ontvangen, niets terug te betalen"
+        },
+        "heading": {
+          "beforeAnswer": "Voordat u antwoordt",
+          "beforeDay": "{count, plural, one {# punt voor de dag} other {# punten voor de dag}}",
+          "readyForDay": "Klaar voor de dag",
+          "beforePickup": "{count, plural, one {# punt voor het ophalen} other {# punten voor het ophalen}}",
+          "readyToHandOver": "Klaar om te overhandigen",
+          "beforeReturn": "{count, plural, one {# punt voor de retour} other {# punten voor de retour}}",
+          "nothingOpen": "Niets open",
+          "leftToClose": "Nog af te sluiten",
+          "quote": "Offerte",
+          "leftToSettle": "Nog af te handelen"
+        },
+        "point": {
+          "quoted": "‘{text}’",
+          "stockUnchecked": "Voorraad niet gecontroleerd",
+          "stockUncheckedDetail": "Open de planning om te kijken",
+          "stockShort": "{count, plural, one {# regel tekort op deze data} other {# regels tekort op deze data}}",
+          "stockBuffer": "Past alleen zonder de buffer van {minutes} min",
+          "stockLine": "{line} · {requested} gevraagd, {available} vrij",
+          "stockLineMore": "{line} · {requested} gevraagd, {available} vrij · +{more}",
+          "unitTaken": "Eenheid {unit} niet meer vrij",
+          "unitTakenMore": "Eenheid {unit} (+{more}) niet meer vrij",
+          "reassignBefore": "Wijs opnieuw toe voor het accepteren",
+          "paidOnline": "{amount} al online betaald",
+          "refundedIfDeclined": "Terugbetaald als u weigert",
+          "customerQuestion": "De klant heeft een vraag achtergelaten",
+          "dateChange": "Vraagt om retour op {date}",
+          "dispute": "Geschil over een betaling",
+          "disputeDetail": "{amount} · terugbetalingen wachten erop",
+          "contractRequiredAhead": "Verplicht voor het ophalen",
+          "contractRecommendedAhead": "Aanbevolen voor het ophalen",
+          "contractRequiredToday": "Verplicht: tekenen voor de overhandiging",
+          "contractSignWithCustomer": "Samen met de klant tekenen",
+          "due": "{amount} te betalen",
+          "askBeforeDay": "Voor de dag opvragen",
+          "depositUnsecured": "Borg van {amount} niet gedekt",
+          "holdFailedAhead": "De laatste reservering op de kaart is mislukt",
+          "holdFailedToday": "Reservering op kaart mislukt: in de winkel innen",
+          "takeAtCounter": "Aan de balie innen",
+          "holdUnconfirmed": "Reservering op kaart niet bevestigd door Stripe",
+          "holdUnconfirmedDetail": "Controleer het voor het ophalen",
+          "getReady": "Materiaal klaarzetten",
+          "departureInspection": "Inspectie bij vertrek",
+          "returnInspection": "Inspectie bij retour",
+          "required": "Verplicht",
+          "recommended": "Aanbevolen",
+          "whenBack": "Als het materiaal terugkomt",
+          "holdExpires": "Reservering op kaart verloopt voor de retour",
+          "expiresOn": "Verloopt op {date}",
+          "depositToGiveBackOngoing": "{amount} borg terug te storten",
+          "afterReturn": "Na de retour",
+          "depositToGiveBack": "Borg van {amount} terug te storten",
+          "holdLive": "Reservering van {amount} nog actief",
+          "stillDue": "{amount} nog te betalen",
+          "noInvoice": "Nog geen factuur",
+          "paidAmount": "{amount} betaald",
+          "quoteLink": "Offertelink",
+          "sendAgain": "Zo nodig opnieuw versturen"
+        },
+        "action": {
+          "check": "Controleren",
+          "copyLink": "Link kopiëren",
+          "decline": "Weigeren",
+          "generate": "Aanmaken",
+          "giveBack": "Terugstorten",
+          "holdCard": "Bedrag reserveren op opgeslagen kaart",
+          "markReady": "Markeer klaar",
+          "read": "Lezen",
+          "reassign": "Opnieuw toewijzen",
+          "recordDeposit": "Borg registreren",
+          "release": "Vrijgeven",
+          "requestDeposit": "Borg opvragen",
+          "review": "Bekijken",
+          "seePlanning": "Planning bekijken",
+          "start": "Starten",
+          "view": "Bekijken"
+        },
+        "disabled": {
+          "acceptFirst": "Accepteer eerst de aanvraag",
+          "alreadySigned": "Al getekend",
+          "bookingClosed": "Reservering afgesloten",
+          "connectStripe": "Koppel eerst Stripe",
+          "connectStripeHold": "Koppel Stripe om een bedrag op een kaart te reserveren",
+          "connectStripeLink": "Koppel Stripe om een betaallink te sturen",
+          "holdLive": "Er is al een reservering op de kaart actief",
+          "noCard": "Geen kaart opgeslagen",
+          "noDeposit": "Geen borg op deze reservering",
+          "noEmail": "Geen e-mail voor deze klant",
+          "noHold": "Geen reservering op kaart actief",
+          "notArchivable": "Alleen afgeronde reserveringen",
+          "nothingHeld": "Niets terug te storten",
+          "nothingInPart": "Niets meer gedeeltelijk terug te brengen",
+          "nothingToInvoice": "Nog niets te factureren",
+          "readOnly": "Uw rol mag deze reservering niet wijzigen"
+        },
+        "money": {
+          "rentalTotal": "Totaal huur",
+          "overpaid": "Te veel betaald",
+          "due": "Openstaand",
+          "unpaidCancelled": "Niet geïnd",
+          "invoice": "Factuur",
+          "noneYet": "Nog geen",
+          "none": "Geen",
+          "noDeposit": "Geen borg op deze reservering",
+          "holdExpires": "Reservering op kaart · verloopt {relative}",
+          "cardHold": "Reservering op kaart",
+          "toGiveBack": "Terug te storten",
+          "toGiveBackBy": "Terug te storten voor {date}",
+          "held": "{amount} ontvangen",
+          "givenBack": "Teruggestort",
+          "holdReleased": "Reservering vrijgegeven",
+          "captured": "Afgeschreven",
+          "takenAtPickup": "Bij het ophalen",
+          "notSecured": "Niet gedekt",
+          "notSecuredFailed": "Niet gedekt · reservering op kaart mislukt",
+          "refundPending": "Terugbetaling bezig",
+          "refundFailed": "Terugbetaling mislukt",
+          "otherWays": "Andere betaalmethoden",
+          "otherAmount": "Ander bedrag…",
+          "requestLink": "Betaallink aanvragen"
+        },
+        "when": {
+          "sentence": "<out></out>, <back></back> — <b>{length}</b>.",
+          "out": "{mode, select, store {Ophalen in de winkel bij <place>{name}</place> <at></at>} storeUnnamed {Ophalen in de winkel <at></at>} storeDone {Opgehaald bij <place>{name}</place> <at></at>} storeDoneUnnamed {Opgehaald in de winkel <at></at>} storeCancelled {Ophalen was gepland bij <place>{name}</place> <at></at>} storeCancelledUnnamed {Ophalen was gepland in de winkel <at></at>} deliveryUnnamed {Bezorging op een nog te bevestigen adres <at></at>} deliveryDone {Bezorgd bij <place>{name}</place><km></km> <at></at>} deliveryDoneUnnamed {Bezorgd <at></at>} deliveryCancelled {Bezorging was gepland bij <place>{name}</place><km></km> <at></at>} deliveryCancelledUnnamed {Bezorging was gepland <at></at>} other {Bezorging bij <place>{name}</place><km></km> <at></at>}}",
+          "back": "{state, select, done {{mode, select, storeSame {teruggebracht op dezelfde plek <at></at>} store {teruggebracht bij <place>{name}</place> <at></at>} storeUnnamed {teruggebracht in de winkel <at></at>} deliverySame {teruggehaald op hetzelfde adres <at></at>} deliveryUnnamed {teruggehaald <at></at>} other {teruggehaald bij <place>{name}</place><km></km> <at></at>}}} due {{mode, select, storeSame {terug verwacht op dezelfde plek <at></at>} store {terug verwacht bij <place>{name}</place> <at></at>} storeUnnamed {terug verwacht in de winkel <at></at>} deliverySame {terughalen gepland op hetzelfde adres <at></at>} deliveryUnnamed {terughalen gepland op een nog te bevestigen adres <at></at>} other {terughalen gepland bij <place>{name}</place><km></km> <at></at>}}} other {{mode, select, storeSame {terugbrengen op dezelfde plek <at></at>} store {terugbrengen bij <place>{name}</place> <at></at>} storeUnnamed {terugbrengen in de winkel <at></at>} deliverySame {terughalen op hetzelfde adres <at></at>} deliveryUnnamed {terughalen op een nog te bevestigen adres <at></at>} other {terughalen bij <place>{name}</place><km></km> <at></at>}}}}",
+          "at": "{sameDay, select, yes {dezelfde dag om <d>{time}</d>} other {op <d>{date}</d>}}",
+          "km": " ({distance} km)",
+          "noteFrom": "Notitie van {name}",
+          "noteFromCustomer": "Notitie van de klant"
+        },
+        "items": {
+          "units": "{count, plural, one {# eenheid} other {# eenheden}}",
+          "noUnit": "Geen eenheid toegewezen",
+          "unitsOf": "{assigned} van {total}",
+          "editDetails": "Details bewerken",
+          "detailsError": "Huurdetails niet geladen",
+          "detailsRetry": "Opnieuw proberen",
+          "preparation": "Voorbereiding",
+          "ready": "klaar",
+          "readyBy": "klaar, {name}",
+          "notPrepared": "niet voorbereid",
+          "undo": "Ongedaan maken",
+          "priceBreakdown": "Prijsopbouw"
+        },
+        "documents": {
+          "inspectionReport": "{inspection} · pdf-rapport",
+          "title": "Documenten",
+          "signed": "Getekend {date}",
+          "signedWith": "Getekend {date} · {method}",
+          "invoices": "Facturen en creditnota's ({count})",
+          "paidNothingInvoiced": "{amount} betaald, nog niets gefactureerd",
+          "open": "Openen",
+          "inspection": "Inspectie",
+          "inspectionDetail": "Vertrek {departure} · retour {return}",
+          "inspectionStarted": "begonnen",
+          "inspectionDone": "gedaan",
+          "inspectionDamage": "gedaan, schade genoteerd",
+          "inspectionNotDone": "niet gedaan",
+          "inspectionNotDue": "nog niet",
+          "compare": "Vergelijken",
+          "preparationSheetDetail": "Artikelen, eenheden en klantgegevens, om af te drukken",
+          "editNotes": "Interne notities bewerken"
+        },
+        "menu": {
+          "markPickedUpNow": "Nu markeren als opgehaald",
+          "printPreparationSheet": "Voorbereidingsblad afdrukken"
+        }
+      },
       "title": "Reserveringen",
       "description": "Beheer uw reserveringen en volg hun status",
       "addReservation": "Nieuwe reservering",
@@ -2628,7 +2901,6 @@
       "internalNotes": "Interne notities",
       "internalNotesPlaceholder": "Voeg notities toe over deze reservering...",
       "internalNotesHelp": "Deze notities zijn niet zichtbaar voor de klant",
-      "customerNotes": "Klantnotities",
       "viewDetails": "Details bekijken",
       "statusUpdated": "Status bijgewerkt",
       "reservationCancelled": "Reservering geannuleerd",
@@ -2703,31 +2975,20 @@
       "includedTaxNoRate": "waarvan BTW",
       "totalDeposit": "Totale borg",
       "totalAmount": "Totaal",
-      "productName": "Product",
-      "productQty": "Aantal",
-      "productUnitPrice": "Eenheidsprijs",
-      "productTotal": "Totaal",
-      "deliveryAndReturn": "Levering & retour",
-      "pickupAndReturn": "Ophalen & retour",
       "storeLegsSummary": {
         "sameLocation": "Ophalen en retourneren in de winkel",
         "pickup": "Ophalen",
         "return": "Retour",
         "edit": "Wijzigen"
       },
-      "outboundLegLabel": "Materiaal ontvangen",
-      "returnLegLabel": "Materiaal retourneren",
       "deliveryAddressLabel": "Leveringsadres",
       "returnAddressLabel": "Retouradres",
-      "storePickup": "Ophalen in winkel",
-      "storeReturn": "Retour in winkel",
       "deliveryFeeLabel": "Leveringskosten",
       "promoDiscount": "Actiekorting",
       "pickupAtStore": "Afhalen in winkel",
       "tulipInsuredBadge": "Tulip verzekerd",
       "tulipPastStartWarning": "De reservering is al gestart: er is geen Tulip contract aangemaakt. Pas de periode aan als u nog verzekeringsdekking moet aanmaken.",
       "tulipContractCardTitle": "Verzekeringscontract",
-      "tulipContractCardDescription": "Open het contract in Colibri.",
       "manageStatus": "Reserveringsstatus beheren",
       "acceptRequest": "Aanvraag accepteren",
       "rejectRequest": "Aanvraag afwijzen",
@@ -2762,9 +3023,9 @@
         "cancel": "Annuleren",
         "sendEmail": "E-mail verzenden",
         "downloadContract": "Contract downloaden",
-        "viewContract": "Contract bekijken",
         "copyLink": "Klantlink kopiëren",
-        "viewAsCustomer": "Bekijken als klant"
+        "viewAsCustomer": "Bekijken als klant",
+        "rebook": "Opnieuw boeken"
       },
       "preparationSheet": {
         "open": "Voorbereidingsblad",
@@ -3094,7 +3355,8 @@
           "modeUnit": "Stukprijs",
           "modeTotal": "Totaalprijs",
           "modePercent": "Korting %",
-          "resultingUnitPrice": "Resulterende stukprijs"
+          "resultingUnitPrice": "Resulterende stukprijs",
+          "discount": "Korting"
         },
         "warnings": {
           "advanceNotice": "Startdatum is vóór de vooraanmeldingsperiode",
@@ -3302,11 +3564,13 @@
         "assignUnits": "Eenheden toewijzen",
         "assignedCount": "{assigned} van {total} toegewezen",
         "allAssigned": "Alle eenheden toegewezen",
+        "toReassign": "{count, plural, one {# eenheid opnieuw toewijzen} other {# eenheden opnieuw toewijzen}}",
+        "takenElsewhere": "Niet meer vrij op deze data",
         "noneAssigned": "Geen eenheden toegewezen",
         "noUnitsAvailable": "Geen eenheden beschikbaar",
         "selectUnit": "Selecteer eenheid",
         "unit": "Eenheid {number}",
-        "optional": "Toewijzing is optioneel",
+        "optional": "optioneel",
         "save": "Opslaan",
         "saved": "Eenheden toegewezen",
         "notes": "Notities",
@@ -3334,7 +3598,6 @@
         "warningPreparationTitle": "Niet gemarkeerd als voorbereid",
         "warningPreparationDescription": "Nog niemand heeft deze reservering als voorbereid gemarkeerd. U kunt haar toch meegeven, bijvoorbeeld als ze aan de balie wordt voorbereid.",
         "acknowledgePickupWarnings": "Ik begrijp het en wil ondanks deze waarschuwingen doorgaan",
-        "contractUnsigned": "Contract niet ondertekend",
         "warningContractTitle": "Contract niet ondertekend",
         "warningContractDescription": "De klant heeft zijn contract nog niet ondertekend. Laat het ter plaatse ondertekenen of ga verder zonder handtekening: dit wordt in de geschiedenis vermeld.",
         "acknowledgePickupWithoutSignature": "Ik begrijp het en wil doorgaan, ook zonder ondertekend contract",
@@ -3352,16 +3615,10 @@
         "confirmReturn": "Retour bevestigen",
         "skipInspectionPickup": "Overslaan en ophaling bevestigen",
         "skipInspectionReturn": "Overslaan en retour bevestigen",
-        "alreadyCollected": "Al geïnd",
-        "pointsBeforePickup": "{count, plural, one {# punt vóór het ophalen} other {# punten vóór het ophalen}}"
+        "alreadyCollected": "Al geïnd"
       },
       "preparation": {
-        "prepared": "Voorbereid",
         "notPrepared": "Nog niet voorbereid",
-        "preparedOn": "Op {date}",
-        "preparedByOn": "Door {name}, {date}",
-        "mark": "Markeer als voorbereid",
-        "unmark": "Markering verwijderen",
         "marked": "Reservering gemarkeerd als voorbereid",
         "unmarked": "Voorbereidingsmarkering verwijderd"
       },
@@ -3602,7 +3859,7 @@
           },
           "custom": {
             "name": "Aangepast bedrag",
-            "description": "Vraag een specifiek bedrag aan"
+            "description": "Een ander bedrag voor de huur, bijvoorbeeld een voorschot"
           }
         },
         "customAmount": "Bedrag",
@@ -3644,53 +3901,11 @@
         "depositToReturn": "Borg te retourneren",
         "depositReturned": "Borg geretourneerd",
         "depositToCollectAmount": "{formattedAmount} nog te innen",
-        "depositToReturnAmount": "{formattedAmount} te retourneren",
         "depositFullyReturned": "De borg is volledig geretourneerd",
         "toRefund": "Terug te betalen"
       },
-      "pendingCard": {
-        "title": "Aanvraag in behandeling",
-        "description": "Deze klant wil reserveren. Accepteer of wijs de aanvraag af.",
-        "notified": "De klant wordt per e-mail op de hoogte gebracht."
-      },
-      "paymentPendingCard": {
-        "title": "Betaling bezig",
-        "description": "De klant is bezig met betalen. De reservering wordt automatisch bevestigd zodra de betaling is ontvangen."
-      },
-      "confirmedCard": {
-        "title": "Bevestigde reservering",
-        "pickupOn": "Ophalen gepland voor {date}",
-        "depositWarning": "Vergeet niet de borg te innen voor overdracht",
-        "paymentWarning": "De verhuur is nog niet betaald",
-        "beforePickup": "Vóór het ophalen"
-      },
-      "ongoingCard": {
-        "title": "Lopende verhuur",
-        "returnOn": "Retour gepland voor {date}"
-      },
-      "completedCard": {
-        "title": "Voltooide reservering",
-        "description": "Het materiaal is geretourneerd",
-        "toClose": "Om af te sluiten",
-        "allSettled": "Alles is afgehandeld"
-      },
-      "cancelledCard": {
-        "title": "Geannuleerde reservering",
-        "description": "Deze reservering is geannuleerd",
-        "collected": "{amount} geïnd"
-      },
-      "rejectedCard": {
-        "title": "Afgewezen aanvraag",
-        "description": "Deze aanvraag is afgewezen"
-      },
       "quoteCard": {
-        "title": "Offerte verzonden",
-        "description": "De klant heeft deze offerte ontvangen. Wachten op antwoord.",
         "confirm": "Direct bevestigen"
-      },
-      "declinedCard": {
-        "title": "Offerte geweigerd",
-        "description": "De klant heeft deze offerte geweigerd"
       },
       "emailModal": {
         "title": "E-mail verzenden",
@@ -3750,7 +3965,9 @@
         "sendError": "Fout bij verzenden toegangslink",
         "smsSendSuccess": "Toegangslink via SMS verzonden",
         "smsSendError": "Fout bij verzenden SMS",
-        "noPhone": "Klant heeft geen telefoonnummer"
+        "noPhone": "Klant heeft geen telefoonnummer",
+        "popupBlocked": "Je browser heeft het nieuwe tabblad geblokkeerd",
+        "openPage": "Openen"
       },
       "advisor": {
         "cardTitle": "AI-adviseur",
@@ -3776,6 +3993,10 @@
       },
       "billedAs": "{duration} gefactureerd als {billed}",
       "sourcePhone": "Telefonisch",
+      "copyNumber": "Nummer kopiëren",
+      "numberCopied": "Nummer gekopieerd",
+      "numberCopyError": "Nummer kon niet worden gekopieerd",
+      "sourcePhoneTooltip": "Telefonisch aangenomen door je team",
       "emailNotProvided": "E-mail niet opgegeven",
       "partialReturn": {
         "action": "Gedeeltelijke retour",
@@ -3932,6 +4153,7 @@
         "save": "Opslaan",
         "createCustomer": "Klant aanmaken",
         "customerKind": "Klanttype",
+        "addCompany": "Bedrijf toevoegen",
         "birthDate": "Geboortedatum",
         "ageYears": "{age, plural, one {# jaar} other {# jaar}}",
         "acquisitionSource": "Hoe heeft de klant u leren kennen?",
@@ -3940,6 +4162,8 @@
         "acquisitionSourceDetailPlaceholder": "Toeristenbureau, beurs, partnerhotel…",
         "socialSection": "Sociale media en links",
         "customizeFields": "Velden aanpassen",
+        "customFieldsTitle": "Andere gegevens nodig?",
+        "customFieldsDescription": "Voeg je eigen velden toe (schoenmaat, rijbewijs, lengte…): ze verschijnen hier en in het boekingsformulier.",
         "fieldsTitle": "Gegevens van de klant"
       },
       "countries": {
@@ -4013,6 +4237,7 @@
       },
       "detail": {
         "newReservation": "Nieuwe reservering",
+        "noReservationsDescription": "De boekingen verschijnen hier, eerst de komende, dan de afgelopen.",
         "edit": "Bewerken",
         "moreActions": "Meer acties",
         "createdVia": "Aangemaakt via: {channel}",
@@ -4834,6 +5059,24 @@
         }
       },
       "reservationSettings": {
+        "sections": {
+          "booking": {
+            "title": "Boeking en betaling",
+            "description": "Hoe een klant boekt en wat die vooraf betaalt."
+          },
+          "timing": {
+            "title": "Duur en termijnen",
+            "description": "Wat geboekt kan worden en hoe ver vooruit."
+          },
+          "pickup": {
+            "title": "Bij het ophalen",
+            "description": "Wat er gevraagd wordt voordat het materiaal vertrekt."
+          },
+          "after": {
+            "title": "Tijdens en na de huur",
+            "description": "Verlengingen, annuleringen en borgsommen."
+          }
+        },
         "title": "Reserveringsinstellingen",
         "description": "Configureer hoe reserveringen werken",
         "mode": "Reserveringsmodus",
@@ -5933,8 +6176,6 @@
               "emission": "Uitgifte verplicht in sept. 2027"
             },
             "startHint": "Gratis aansluiting · ga verder wanneer u wilt",
-            "startedTitle": "Instelling gestart · {progress}",
-            "startedDescription": "Uw bedrijf is geregistreerd. Volgende stap: kies wat Louez voor u doet.",
             "steps": {
               "identity": {
                 "title": "Identificeer uw bedrijf",
@@ -5949,18 +6190,8 @@
                 "description": "Verbinding met Super PDP, een erkend platform."
               }
             },
-            "trust": {
-              "receptionFirst": "Begin desgewenst met alleen ontvangst.",
-              "saved": "Elke afgeronde stap wordt opgeslagen.",
-              "free": "Aansluiting aangeboden door Louez."
-            },
             "title": "Stap over op e-facturatie zonder van tool te wisselen",
-            "description": "Louez sluit uw bedrijf aan op een door de overheid erkend platform. Uw leveranciersfacturen komen hier binnen, en Louez kan ook die van u uitgeven.",
-            "bullets": {
-              "generate": "Optioneel: bij elke betaling een conforme factuur",
-              "transmit": "Optioneel: verzending naar uw zakelijke klanten en e-reporting voor u geregeld",
-              "receive": "Al uw leveranciersfacturen ontvangen en geordend in Louez"
-            },
+            "description": "Je leveranciersfacturen komen via een door de overheid erkend platform binnen in Louez. Louez kan ook die van jou uitgeven.",
             "start": "Instellen starten",
             "resume": "Instellen hervatten",
             "stepProgress": "Stap {current} van {total}"
@@ -6126,8 +6357,6 @@
         "oneWayDescription": "Prijs wordt alleen voor bezorging berekend",
         "roundTrip": "Retour",
         "roundTripDescription": "Prijs inclusief bezorging en ophalen",
-        "exampleTitle": "Rekenvoorbeeld",
-        "example": "Bezorging op {distance} km = {fee}",
         "roundTripNote": "{distance} km x 2 = {total} km in rekening gebracht",
         "optionalSection": "Gebied en voorwaarden",
         "maximumDistance": "Maximale afstand",
@@ -6158,6 +6387,7 @@
         "saved": "Bezorginstellingen opgeslagen",
         "simulator": {
           "title": "Prijssimulator",
+          "open": "Prijzen bekijken",
           "description": "Test uw instellingen om de bezorgkosten te zien",
           "distance": "Klantafstand",
           "orderTotal": "Bestelbedrag",
@@ -6173,14 +6403,11 @@
           "distanceLabel": "Afstand",
           "rateLabel": "Berekening",
           "minimumLabel": "Minimum",
-          "testAddress": "Test een adres",
           "testAddressTitle": "Test een adres",
           "testAddressDescription": "Voer een klantadres in om de werkelijke afstand te berekenen",
           "testAddressPlaceholder": "Zoek een adres...",
-          "calculatedDistance": "Berekende afstand",
-          "applyDistance": "Toepassen op simulator"
-        },
-        "exampleLegs": "Bezorgen en terughalen op hetzelfde adres = {total}: elke rit wordt berekend."
+          "calculatedDistance": "Berekende afstand"
+        }
       },
       "inspection": {
         "title": "Opnameverslag",
@@ -6209,8 +6436,7 @@
         "status": {
           "draft": "In uitvoering",
           "completed": "Voltooid",
-          "signed": "Ondertekend",
-          "notStarted": "Niet uitgevoerd"
+          "signed": "Ondertekend"
         },
         "draft": {
           "title": "Dit verslag is niet afgerond",
@@ -6224,18 +6450,12 @@
           "damaged": "Beschadigd"
         },
         "card": {
-          "title": "Opnameverslag",
           "departure": "Ophalen",
           "return": "Terugbrengen",
           "notDone": "Niet uitgevoerd",
-          "availableAtDeparture": "Beschikbaar bij ophalen",
-          "start": "Starten",
-          "view": "Bekijken",
-          "compare": "Vergelijken",
           "photos": "{count, plural, one {# foto} other {# foto's}}",
           "items": "{count, plural, one {# artikel} other {# artikelen}}",
           "changesDetected": "{count, plural, one {# wijziging} other {# wijzigingen}}",
-          "moreActions": "Meer acties",
           "downloadPdf": "PDF downloaden"
         },
         "wizard": {
@@ -6254,25 +6474,15 @@
           "departureInspection": "Opnameverslag - Ophalen",
           "returnInspection": "Opnameverslag - Terugbrengen",
           "reservation": "Reservering",
-          "itemsToInspect": "{count, plural, one {artikel te inspecteren} other {artikelen te inspecteren}}",
-          "instructions": "Instructies",
-          "instruction1_departure": "Controleer de staat van elk artikel voordat u het aan de klant overhandigt",
-          "instruction1_return": "Controleer de staat van elk artikel bij terugbrengen",
-          "instruction2": "Maak foto's om de huidige staat te documenteren",
-          "instruction3": "Noteer eventuele schade of abnormale slijtage",
-          "allItemsOk": "Alles in orde",
+          "defaultOkHint": "Elk artikel is standaard OK. Meld alleen slijtage of schade, met een foto en een notitie indien nodig.",
           "allOk": "Alles OK",
           "allOkDescription": "Alle artikelen als uitstekend markeren",
           "quantity": "Hoeveelheid",
           "unitReference": "Referentie {identifier}",
           "condition": "Staat",
-          "photos": "Foto's",
           "notes": "Opmerkingen",
           "notesPlaceholder": "Voeg opmerkingen toe over de staat van de apparatuur...",
           "damageDetected": "Schade gedetecteerd",
-          "allGood": "Alles in orde",
-          "summaryItems": "{count, plural, one {# artikel geïnspecteerd} other {# artikelen geïnspecteerd}}",
-          "itemsWithIssues": "Artikelen met opmerkingen",
           "globalNotes": "Algemene opmerkingen",
           "globalNotesPlaceholder": "Voeg algemene opmerkingen toe over de inspectie...",
           "signingAs": "Handtekening van {name}",
@@ -6284,8 +6494,6 @@
           "signatureTitle": "Handtekening",
           "signatureDescription": "De klant moet ondertekenen om het verslag te valideren",
           "back": "Terug",
-          "continue": "Doorgaan",
-          "next": "Volgende",
           "previous": "Vorige",
           "complete": "Voltooien",
           "saving": "Opslaan...",
@@ -6412,16 +6620,13 @@
           "startInspection": "Opnameverslag starten"
         },
         "modeSectionDescription": "Wat er gebeurt wanneer u bevestigt dat een klant het materiaal heeft opgehaald of teruggebracht.",
-        "contentSection": "Foto's, handtekening en rapport",
-        "photoUnit": "{count, plural, one {foto} other {foto's}}"
+        "contentSection": "Foto's, handtekening en rapport"
       },
       "payments": {
         "title": "Betalingen",
         "description": "Configureer online betalingen voor uw winkel",
         "stripeConnect": "Kaartbetalingen met Stripe",
-        "stripeConnectDescription": "Accepteer kaartbetalingen rechtstreeks in uw winkel",
         "notConnectedDescription": "Verbind uw Stripe-account om online betalingen te accepteren. U wordt doorgestuurd naar Stripe om de configuratie te voltooien.",
-        "activeDescription": "Uw Stripe-account is verbonden en operationeel. U kunt online betalingen accepteren.",
         "incompleteDescription": "Uw Stripe-configuratie is onvolledig. Voltooi de configuratie om betalingen te accepteren.",
         "connectStripe": "Stripe verbinden",
         "completeSetup": "Configuratie voltooien",
@@ -6439,16 +6644,13 @@
           "incomplete": "Onvolledig"
         },
         "finances": {
-          "title": "Saldo en uitbetalingen",
-          "description": "Volg de door Stripe geïncasseerde bedragen en wanneer ze op uw bankrekening aankomen.",
           "unavailable": "De financiële informatie van Stripe is tijdelijk niet beschikbaar. Vernieuw de pagina of raadpleeg uw Stripe-dashboard.",
           "available": "Beschikbaar",
-          "availableHelp": "Klaar om in een volgende uitbetaling te worden opgenomen.",
           "pending": "In afwachting",
-          "pendingHelp": "Geïncasseerde betalingen die Stripe nog verwerkt.",
           "payoutsTitle": "Recente uitbetalingen",
           "payoutsDescription": "Uitbetalingen die Stripe naar uw bankrekening heeft verstuurd.",
-          "noPayouts": "Nog geen Stripe-uitbetalingen.",
+          "noPayoutsTitle": "Nog geen uitbetalingen",
+          "noPayoutsDescription": "Elke keer dat Stripe geld naar je bankrekening stuurt, verschijnt de uitbetaling hier.",
           "viewMore": "Alle uitbetalingen bekijken",
           "drawerTitle": "Uitbetalingsgeschiedenis",
           "drawerDescription": "Bekijk alle uitbetalingen die Stripe naar uw bankrekening heeft verstuurd.",
@@ -6485,11 +6687,9 @@
         "flowExplanation": {
           "title": "Reserveringsproces",
           "subtitle": "Dit is hoe uw klanten het proces ervaren op basis van uw configuratie",
-          "currentFlow": "Huidig proces",
           "modes": {
             "request": "Reserveringsaanvraag",
             "instant": "Directe betaling",
-            "stripeActive": "Stripe actief",
             "configRequired": "Configuratie vereist"
           },
           "steps": {
@@ -6518,10 +6718,6 @@
               "title": "Onvolledige configuratie",
               "description": "Directe betaling is geactiveerd maar Stripe is niet geconfigureerd. Klanten kunnen reserveringen niet voltooien."
             }
-          },
-          "info": {
-            "requestWithStripe": "Na acceptatie van de aanvraag kan uw klant online betalen via zijn account. U kunt ook een betaallink sturen via e-mail of SMS, of ter plaatse incasseren.",
-            "instantPayment": "Optimale configuratie! Uw reserveringen zijn volledig geautomatiseerd. De betaling beveiligt direct de reservering."
           }
         }
       },
@@ -7214,6 +7410,7 @@
         "channels": {
           "marketplace": {
             "description": "Je producten verschijnen in de openbare zoekfunctie van reeent, met directe boeking.",
+            "viewAction": "Bekijken op reeent",
             "recommended": "Aanbevolen",
             "enableLabel": "reeent-kanaal inschakelen",
             "benefits": {
@@ -7237,7 +7434,6 @@
             "paused": "Gepauzeerd",
             "disabled": "Uitgeschakeld"
           },
-          "publishedAt": "Gepubliceerd op {date}",
           "reason": {
             "disabledByOwner": "Je hebt dit kanaal uitgeschakeld.",
             "searchIndexingDisabled": "Uitgeschakeld omdat je winkel verborgen is voor zoekmachines.",
@@ -7320,6 +7516,7 @@
         "cohort": {
           "memberTitle": "reeent-aanbieding voor het leven — 0 € reeent-commissie",
           "memberRank": "Lid nr. {rank} van de lanceercohort",
+          "lifetimeBadge": "0% commissie voor altijd",
           "incentiveBadge": "Lanceeraanbieding",
           "incentiveLine": "nog {remaining} plaatsen met 0 € reeent-commissie voor het leven",
           "dismiss": "Verbergen"
@@ -7688,6 +7885,14 @@
           "later": "Later"
         },
         "builder": {
+          "businessGroup": {
+            "hint": "Alleen gevraagd als de klant voor een bedrijf boekt."
+          },
+          "quickCreate": {
+            "ask": "Vragen aan de klant bij het boeken",
+            "askHint": "Anders vult alleen je team het in. Daarna kun je het verplicht maken en de producten kiezen.",
+            "create": "Veld aanmaken"
+          },
           "templates": {
             "all": "Alle sjablonen bekijken"
           },
@@ -7706,8 +7911,6 @@
             "empty": "Lengte, schoenmaat, niveau… Voeg toe wat u moet weten om elk artikel klaar te zetten."
           },
           "inspector": {
-            "newTitle": "Nieuw veld",
-            "add": "Toevoegen",
             "cancel": "Annuleren",
             "close": "Sluiten",
             "general": "Algemeen",
@@ -7726,6 +7929,21 @@
             }
           },
           "picker": {
+            "searchPlaceholder": "Zoek een type of sjabloon: lengte, rijbewijs, niveau…",
+            "types": "Veldtypen",
+            "noResults": "Niets komt overeen met ‘{query}’.",
+            "createNamed": "Tekstveld ‘{query}’ aanmaken",
+            "keywords": {
+              "text": "naam, ID, identificatie, rijbewijs, licentie, paspoort, referentie, code, kenteken, bedrijf, club",
+              "textarea": "notities, opmerkingen, instructies, beschrijving, allergieën, medisch, behoeften, bericht",
+              "number": "lengte, gewicht, maat, schoenmaat, leeftijd, jaren, aantal, cm, kg, afmeting",
+              "date": "geboorte, verjaardag, geboortedatum, vervaldatum, geldigheid, termijn, dag",
+              "select": "niveau, categorie, keuze, optie, type, lijst, ervaring, maat S M L, geslacht",
+              "checkbox": "ja, nee, toestemming, vrijwaring, akkoord, accepteren, verzekering, kinderzitje, helm, vinkje, getekend",
+              "phone": "telefoon, mobiel, gsm, noodcontact, nummer, bellen",
+              "email": "e-mail, mail, facturatie, adres, contact",
+              "url": "link, website, site, document, bestand, URL, route, profiel"
+            },
             "title": "Veld toevoegen",
             "suggested": "Voorgestelde sjablonen",
             "templates": "Sjablonen",
@@ -8247,7 +8465,6 @@
       "itemDetails": {
         "title": "Huurgegevens",
         "incomplete": "Aan te vullen",
-        "empty": "Nog niets ingevuld",
         "sheetDescription": "Wie elk artikel gebruikt en wat er klaargezet moet worden.",
         "participantName": "Voor wie?",
         "participantNamePlaceholder": "Voornaam",
@@ -8704,6 +8921,12 @@
     "stripeAccountMigration": {
       "title": "Stap over naar uw eigen Stripe-account",
       "description": "U krijgt uw eigen volledige Stripe-dashboard, en terugbetalingen van uw nieuwe betalingen worden niet meer geblokkeerd wanneer ze uw beschikbare saldo overschrijden. Uw betalingen gaan door tijdens de registratie: voor uw klanten verandert er niets. Stripe vraagt u uw identiteit en uw bankrekening te verifiëren.",
+      "benefits": {
+        "dashboard": "Je eigen volledige Stripe-dashboard",
+        "refunds": "Terugbetalingen niet langer beperkt door je saldo",
+        "continuity": "Zonder onderbreking: betalingen blijven werken tijdens de aanmelding"
+      },
+      "verifyNote": "Stripe vraagt je om je identiteit en bankrekening te verifiëren.",
       "start": "Overstappen naar mijn eigen Stripe-account",
       "onboardingStatus": "Registratie bezig",
       "resume": "Stripe-registratie hervatten",
@@ -11073,6 +11296,10 @@
     "smsNotConfigured": "SMS is niet geconfigureerd",
     "smsLimitReached": "SMS-limiet bereikt. Upgrade naar een hoger plan om SMS te blijven versturen.",
     "customerNoPhone": "Klant heeft geen telefoonnummer",
+    "noChannelSelected": "Kies ten minste één verzendkanaal.",
+    "noAmountDue": "Er valt niets meer te betalen voor deze verhuur.",
+    "noDepositRequired": "Voor deze reservering is geen borg nodig.",
+    "requestPaymentFailed": "Het betalingsverzoek kon niet worden verstuurd.",
     "smsSendFailed": "Fout bij verzenden SMS",
     "minRentalDurationViolation": "De huurduur moet minstens {duration} zijn",
     "maxRentalDurationViolation": "De huurduur mag niet meer dan {duration} zijn",

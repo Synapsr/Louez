@@ -27,6 +27,8 @@ interface InputPriceProps {
   /** Called when the user cancels with Escape (the draft is discarded) */
   onCancel?: () => void;
   className?: string;
+  /** Sizes the field's box in its row (e.g. `w-full`); `className` styles the input. */
+  wrapperClassName?: string;
 }
 
 function InputPrice({
@@ -42,6 +44,7 @@ function InputPrice({
   onEmptyCommitted,
   onCancel,
   className,
+  wrapperClassName,
 }: InputPriceProps) {
   const [localValue, setLocalValue] = useState(displayEmpty ? "" : value.toFixed(2));
   const inputRef = useRef<HTMLInputElement>(null);
@@ -68,7 +71,7 @@ function InputPrice({
   return (
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions
     <div
-      className="relative cursor-text w-fit"
+      className={cn("relative cursor-text w-fit", wrapperClassName)}
       // Focus the input when the padding or suffix area is clicked
       onMouseDown={(event) => {
         if (event.target !== inputRef.current) {

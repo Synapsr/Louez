@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 
 import { revalidateLogic, useStore } from "@tanstack/react-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, Check, FileText, PenLine, ShieldCheckIcon } from "lucide-react";
+import { AlertTriangle, Check, FileText, ShieldCheckIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { usePostHog } from "posthog-js/react";
 
@@ -27,6 +27,7 @@ import {
   DialogTitle,
 } from "@louez/ui";
 import { Label } from "@louez/ui";
+import { EditFillIcon } from "@louez/ui/icons/fill";
 import { cn, formatCurrency } from "@louez/utils";
 
 import { NewReservationPartnerCard } from "@/components/dashboard/partners/new-reservation-partner-card";
@@ -1722,7 +1723,7 @@ export function NewReservationForm({
         onOpenChange={(open) => !open && closePriceOverrideDialog()}
       >
         <DialogPopup className="sm:max-w-sm">
-          <DialogHeader sky="ambre" layout="hero" heroKey={<PenLine />}>
+          <DialogHeader sky="ambre" layout="hero" heroKey={<EditFillIcon />}>
             <DialogTitle>{t("priceOverride.dialogTitle")}</DialogTitle>
             <DialogDescription>{t("priceOverride.dialogDescription")}</DialogDescription>
           </DialogHeader>
@@ -1831,14 +1832,14 @@ export function NewReservationForm({
               )}
             </div>
           </DialogPanel>
-          <DialogFooter variant="stacked">
-            <Button type="button" variant="ghost" size="lg" onClick={resetPriceOverride}>
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={resetPriceOverride}>
               {t("priceOverride.reset")}
             </Button>
-            <Button type="button" variant="ghost" size="lg" onClick={closePriceOverrideDialog}>
+            <Button data-dismiss type="button" variant="ghost" onClick={closePriceOverrideDialog}>
               {tCommon("cancel")}
             </Button>
-            <Button type="button" size="xl" onClick={applyPriceOverride}>
+            <Button type="button" onClick={applyPriceOverride}>
               {t("priceOverride.apply")}
             </Button>
           </DialogFooter>

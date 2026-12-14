@@ -2,14 +2,13 @@
 
 import { CheckSolidIcon } from '@louez/ui/icons'
 
-import { useEffect, useState, useTransition } from 'react'
+import { Fragment, useEffect, useState, useTransition } from 'react'
 
 import {
-  AlertCircle,
   AlertTriangle,
   Check,
   ChevronsUpDown,
-  Package,
+  Info,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
@@ -34,19 +33,16 @@ import {
   CommandItem,
   CommandList,
 } from '@louez/ui';
+import { POPUP_ITEM, POPUP_SEPARATOR } from '@louez/ui/lib/popup-styles';
 import { Popover, PopoverContent, PopoverTrigger } from '@louez/ui';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '@louez/ui';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@louez/ui';
 import { cn, type LineAttribute } from '@louez/utils';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { invalidateReservationAll } from '@/lib/orpc/invalidation';
 import { orpc } from '@/lib/orpc/react';
+import { WarningFillIcon } from "@louez/ui/icons/fill";
 
 interface AvailableUnit {
   id: string;
@@ -75,22 +71,26 @@ type AssignmentFailure = {
 interface UnitAssignmentSelectorProps {
   reservationId: string;
   reservationItemId: string;
-  productName: string;
   quantity: number;
   trackUnits: boolean;
   initialAssignedUnitIds?: string[];
   /** The line's options as booked (`describeLineAttributes`). */
   lineAttributes?: LineAttribute[];
+  /**
+   * Units another booking now holds over these dates (the confirmation's
+   * stock check): their slots are flagged, the first one opens to replace it.
+   */
+  takenUnitIds?: string[];
 }
 
 export function UnitAssignmentSelector({
   reservationId,
   reservationItemId,
-  productName,
   quantity,
   trackUnits,
   initialAssignedUnitIds = [],
   lineAttributes = [],
+  takenUnitIds = [],
 }: UnitAssignmentSelectorProps) {
   const t = useTranslations('dashboard.reservations.unitAssignment');
   const tReservations = useTranslations('dashboard.reservations');
@@ -112,7 +112,13 @@ export function UnitAssignmentSelector({
   const [selectedUnitIds, setSelectedUnitIds] = useState<string[]>(
     initialAssignedUnitIds,
   );
-  const [openPopovers, setOpenPopovers] = useState<Record<number, boolean>>({});
+  // A unit taken elsewhere opens its slot at once: the next step is to pick
+  // another one.
+  const [openPopovers, setOpenPopovers] = useState<Record<number, boolean>>(() => {
+    const firstTaken = initialAssignedUnitIds.findIndex((id) => takenUnitIds.includes(id));
+    return firstTaken >= 0 ? { [firstTaken]: true } : {};
+  });
+  const takenCount = selectedUnitIds.filter((id) => id && takenUnitIds.includes(id)).length;
   const [bufferOverrideFailure, setBufferOverrideFailure] =
     useState<AssignmentFailure | null>(null);
 
@@ -407,30 +413,41 @@ export function UnitAssignmentSelector({
   }
 
   return (
-    <div className="bg-muted mt-m space-y-l corner-l p-xl">
-      {/* Header with status badge */}
-      <div className="flex items-center justify-between">
+    <div className="bg-muted mt-m space-y-m corner-l p-l">
+      {/* The title with its hint beside it; the state, and the suggestion
+          while a slot is empty, on the right. */}
+      <div className="flex flex-wrap items-center justify-between gap-x-l gap-y-s">
+        <p className="flex min-w-0 flex-wrap items-baseline gap-x-s text-body-s">
+          <span className="font-medium">{t('title')}</span>
+          <span className="text-muted-foreground">{t('optional')}</span>
+        </p>
         <div className="flex items-center gap-m">
-          <Package className="text-muted-foreground h-4 w-4" />
-          <div className="flex flex-col">
-            <span className="text-body-m font-medium">{t('title')}</span>
-            <span className="text-muted-foreground text-body-s">{productName}</span>
-          </div>
-        </div>
-        <div className="flex items-center gap-m">
-          {allAssigned ? (
-            <Badge variant="success" className="">
+          {takenCount > 0 ? (
+            <Badge variant="warning">
+              <AlertTriangle className="mr-xs h-3 w-3" />
+              {t('toReassign', { count: takenCount })}
+            </Badge>
+          ) : allAssigned ? (
+            <Badge variant="success">
               <CheckSolidIcon className="mr-xs h-3 w-3" />
               {t('allAssigned')}
             </Badge>
           ) : noneAssigned ? (
-            <Badge variant="secondary" className="">
-              {t('noneAssigned')}
-            </Badge>
+            <Badge variant="secondary">{t('noneAssigned')}</Badge>
           ) : (
-            <Badge variant="pending" className="">
+            <Badge variant="pending">
               {t('assignedCount', { assigned: assignedCount, total: quantity })}
             </Badge>
+          )}
+          {!allAssigned && availableUnits.length > 0 && (
+            <Button
+              size="xs"
+              variant="outline"
+              onClick={handleSuggestUnits}
+              isPending={isPending}
+            >
+              {t('suggestUnits')}
+            </Button>
           )}
         </div>
       </div>
@@ -450,20 +467,22 @@ export function UnitAssignmentSelector({
         </div>
       )}
 
-      {/* Unit slots */}
-      <div className="space-y-m">
+      {/* One row per unit: its label, a select as wide as a unit's name, and
+          the unit's note behind an info button when it has one. */}
+      <div className="grid grid-cols-[auto_minmax(0,16rem)_auto] items-center justify-start gap-x-l gap-y-s">
         {Array.from({ length: quantity }).map((_, index) => {
           const selectedUnitId = selectedUnitIds[index] || '';
           const selectedUnit = selectedUnitId ? getUnit(selectedUnitId) : null;
           const availableForSlot = getAvailableForSlot(index);
+          const slotLabel = t('unit', { number: index + 1 });
+          const taken = Boolean(selectedUnitId) && takenUnitIds.includes(selectedUnitId);
 
           return (
-            <div key={index} className="flex items-center gap-m">
-              <span className="text-muted-foreground w-16 text-body-s">
-                {t('unit', { number: index + 1 })}
-              </span>
+            <Fragment key={index}>
+              <span className="text-muted-foreground text-body-s">{slotLabel}</span>
               <Popover
-                open={openPopovers[index]}
+                // Controlled from the first render: never undefined, then a boolean.
+                open={openPopovers[index] ?? false}
                 onOpenChange={(open) =>
                   setOpenPopovers((prev) => ({ ...prev, [index]: open }))
                 }
@@ -472,76 +491,42 @@ export function UnitAssignmentSelector({
                   render={
                     <Button
                       variant="outline"
+                      size="sm"
                       role="combobox"
-                      aria-expanded={openPopovers[index]}
+                      aria-expanded={openPopovers[index] ?? false}
                       className={cn(
-                        'flex-1 justify-between font-regular',
+                        'w-full justify-between font-regular',
                         !selectedUnit && 'text-muted-foreground',
+                        taken &&
+                          'border-warning bg-warning/10 text-warning-ink hover:bg-warning/16',
                       )}
                       disabled={isPending}
                     />
                   }
                 >
-                  {selectedUnit ? (
-                    <span className="flex items-center gap-m">
-                      <span className="font-medium">
-                        {selectedUnit.identifier}
-                      </span>
-                      {selectedUnit.notes && (
-                        <TooltipProvider>
-                          <Tooltip>
-                            <TooltipTrigger
-                              render={
-                                <AlertCircle className="text-muted-foreground h-3 w-3" />
-                              }
-                            />
-                            <TooltipContent>
-                              <p className="max-w-[200px] text-body-s">
-                                {selectedUnit.notes}
-                              </p>
-                            </TooltipContent>
-                          </Tooltip>
-                        </TooltipProvider>
-                      )}
-                    </span>
-                  ) : (
-                    t('selectUnit')
-                  )}
-                  <ChevronsUpDown className="ml-m h-4 w-4 shrink-0 opacity-50" />
+                  <span className="flex min-w-0 items-center gap-xs truncate font-medium">
+                    {taken ? <AlertTriangle aria-hidden className="size-3.5 shrink-0" /> : null}
+                    {selectedUnit ? selectedUnit.identifier : t('selectUnit')}
+                  </span>
+                  <ChevronsUpDown data-slot="icon" className="size-3.5 shrink-0 opacity-50" />
                 </PopoverTrigger>
-                <PopoverContent className="w-[280px] p-zero" align="start">
-                  <Command open items={availableForSlot}>
-                    <CommandInput placeholder={t('selectUnit')} />
+                {/* Tight as a menu: the popup's own padding off (`*:p-zero`), the
+                    list's 4 px around the rows. The unit at the start, its check
+                    at the end; clearing last, apart, under a hairline. */}
+                <PopoverContent className="w-[280px] p-zero *:p-zero" align="start">
+                  <Command open items={availableForSlot} keepHighlight={false}>
+                    <CommandInput placeholder={t('selectUnit')} size="default" />
                     <CommandEmpty>{t('noUnitsAvailable')}</CommandEmpty>
-                    <CommandList>
+                    <CommandList className="not-empty:p-xs">
                       <CommandGroup>
-                        {/* Option to clear selection */}
-                        {selectedUnit && (
-                          <CommandItem
-                            value="__clear__"
-                            onClick={() => handleUnitSelect(index, null)}
-                            className="text-muted-foreground"
-                          >
-                            <span className="italic">
-                              {t('clearSelection')}
-                            </span>
-                          </CommandItem>
-                        )}
                         {availableForSlot.map((unit) => (
                           <CommandItem
                             key={unit.id}
                             value={unit.identifier}
                             onClick={() => handleUnitSelect(index, unit.id)}
+                            className="gap-m"
                           >
-                            <Check
-                              className={cn(
-                                'mr-m h-4 w-4',
-                                selectedUnitId === unit.id
-                                  ? 'opacity-100'
-                                  : 'opacity-0',
-                              )}
-                            />
-                            <div className="flex flex-col">
+                            <div className="flex min-w-0 flex-1 flex-col">
                               <span className="font-medium">
                                 {unit.identifier}
                               </span>
@@ -551,33 +536,67 @@ export function UnitAssignmentSelector({
                                 </span>
                               )}
                             </div>
+                            {selectedUnitId === unit.id ? (
+                              <Check aria-hidden className="size-4 shrink-0" />
+                            ) : null}
                           </CommandItem>
                         ))}
                       </CommandGroup>
                     </CommandList>
                   </Command>
+                  {/* Not one of the list's items (those are units, the search
+                      filters them): a row of its own, with its own hover. */}
+                  {selectedUnit && (
+                    <div className="px-xs pb-xs">
+                      <div className={POPUP_SEPARATOR} />
+                      <button
+                        type="button"
+                        onClick={() => handleUnitSelect(index, null)}
+                        className={cn(
+                          POPUP_ITEM,
+                          'w-full text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:bg-accent',
+                        )}
+                        data-attr="reservation-detail.unit-clear"
+                      >
+                        {t('clearSelection')}
+                      </button>
+                    </div>
+                  )}
                 </PopoverContent>
               </Popover>
-            </div>
+              {/* The unit's note: a real button beside the select (not inside
+                  it), focusable, its tooltip naming the unit and the note. */}
+              {taken ? (
+                <span className="text-warning-ink text-body-s">{t('takenElsewhere')}</span>
+              ) : selectedUnit?.notes ? (
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-xs"
+                        touch
+                        className="text-muted-foreground"
+                        aria-label={`${t('notes')} (${selectedUnit.identifier}): ${selectedUnit.notes}`}
+                        data-attr="reservation-detail.unit-note-info"
+                      />
+                    }
+                  >
+                    <Info />
+                  </TooltipTrigger>
+                  <TooltipContent className="max-w-[240px] text-body-s">
+                    {selectedUnit.notes}
+                  </TooltipContent>
+                </Tooltip>
+              ) : (
+                <span aria-hidden />
+              )}
+            </Fragment>
           );
         })}
       </div>
 
-      {/* Footer with the suggestion action */}
-      <div className="flex items-center justify-between pt-xs">
-        <div className="space-y-xxs">
-          <p className="text-muted-foreground text-body-s">{t('optional')}</p>
-        </div>
-        {!allAssigned && availableUnits.length > 0 && (
-          <Button
-            variant="outline"
-            onClick={handleSuggestUnits}
-            isPending={isPending}
-          >
-            {t('suggestUnits')}
-          </Button>
-        )}
-      </div>
       <AlertDialog
         open={Boolean(bufferOverrideFailure)}
         onOpenChange={(open) => {
@@ -587,7 +606,7 @@ export function UnitAssignmentSelector({
         }}
       >
         <AlertDialogContent>
-          <AlertDialogHeader sky="lagon" layout="hero" heroKey={<AlertTriangle />}>
+          <AlertDialogHeader sky="lagon" layout="hero" heroKey={<WarningFillIcon />}>
             <AlertDialogTitle>{t('bufferConflictTitle')}</AlertDialogTitle>
             <AlertDialogDescription>
               {t('bufferConflictDescription', {
@@ -597,12 +616,12 @@ export function UnitAssignmentSelector({
               })}
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter variant="stacked">
-            <AlertDialogClose render={<Button variant="ghost" size="lg" />}>
+          <AlertDialogFooter>
+            <AlertDialogClose render={<Button variant="ghost" />}>
               {t('bufferConflictCancel')}
             </AlertDialogClose>
             <AlertDialogClose
-              render={<Button size="xl" />}
+              render={<Button />}
               onClick={() => {
                 const request = bufferOverrideFailure;
                 setBufferOverrideFailure(null);

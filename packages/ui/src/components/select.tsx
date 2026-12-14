@@ -124,7 +124,10 @@ function SelectPopup({
           >
             <ChevronUpIcon className="relative size-4.5 sm:size-4" />
           </SelectPrimitive.ScrollUpArrow>
-          <div className={cn("relative h-full min-w-(--anchor-width)", POPUP_SURFACE)}>
+          <div
+            className={cn("relative h-full min-w-(--anchor-width)", POPUP_SURFACE)}
+            data-slot="select-surface"
+          >
             <SelectPrimitive.List
               className={cn("max-h-(--available-height) overflow-y-auto p-xs", className)}
               data-slot="select-list"

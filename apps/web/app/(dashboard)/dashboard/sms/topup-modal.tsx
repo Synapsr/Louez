@@ -33,6 +33,7 @@ import { DashboardIconTile } from '@/components/dashboard/shared/dashboard-icon-
 import { SMS_TOPUP_PACKAGES } from '@/lib/sms/sms-topup.constants'
 
 import { createTopupCheckout } from './actions'
+import { BillingFillIcon } from "@louez/ui/icons/fill";
 
 interface TopupModalProps {
   open: boolean
@@ -89,7 +90,7 @@ export function TopupModal({ open, onOpenChange, priceCents, planSlug }: TopupMo
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup className="sm:max-w-md">
-        <DialogHeader sky="ambre" layout="hero" heroKey={<CreditCard />}>
+        <DialogHeader sky="ambre" layout="hero" heroKey={<BillingFillIcon />}>
           <DialogTitle>{t('title')}</DialogTitle>
           <DialogDescription>
             {t('description', {
@@ -186,17 +187,16 @@ export function TopupModal({ open, onOpenChange, priceCents, planSlug }: TopupMo
           </div>
         </DialogPanel>
 
-        <DialogFooter variant="stacked">
+        <DialogFooter>
           <Button
+            data-dismiss
             variant="ghost"
-            size="lg"
             onClick={() => onOpenChange(false)}
             disabled={loading}
           >
             {t('cancel')}
           </Button>
           <Button
-            size="xl"
             onClick={handlePurchase}
             isPending={loading}
             pendingContent={t('processing')}

@@ -28,6 +28,13 @@ import { Button } from "@louez/ui";
 import { Badge } from "@louez/ui";
 import { Alert, AlertDescription, AlertTitle } from "@louez/ui";
 import { IconTile } from "@louez/ui/components/icon-tile";
+import {
+  CustomersFillIcon,
+  GrowthFillIcon,
+  MessageFillIcon,
+  ProductFillIcon,
+  ReservationFillIcon,
+} from "@louez/ui/icons/fill";
 import { cn } from "@louez/utils";
 
 export type LimitType = "products" | "reservations" | "customers" | "sms";
@@ -49,6 +56,14 @@ const LIMIT_ICONS = {
   sms: MessageSquare,
 };
 
+// The same limits, filled, for the glass key of the hero.
+const LIMIT_HERO_ICONS = {
+  products: ProductFillIcon,
+  reservations: ReservationFillIcon,
+  customers: CustomersFillIcon,
+  sms: MessageFillIcon,
+};
+
 export function UpgradeModal({
   open,
   onOpenChange,
@@ -62,7 +77,7 @@ export function UpgradeModal({
   const t = useTranslations("upgradeModal");
   const [isNavigating, setIsNavigating] = useState(false);
 
-  const Icon = LIMIT_ICONS[limitType];
+  const HeroIcon = LIMIT_HERO_ICONS[limitType];
   const isOverLimit = currentCount > limit;
 
   const handleUpgrade = () => {
@@ -79,7 +94,7 @@ export function UpgradeModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup className="sm:max-w-md overflow-hidden p-zero">
         {/* Ambre, the sky of money and plans, as a hero. */}
-        <DialogHeader sky="ambre" layout="hero" heroKey={isOverLimit ? <TrendingUp /> : <Icon />}>
+        <DialogHeader sky="ambre" layout="hero" heroKey={isOverLimit ? <GrowthFillIcon /> : <HeroIcon />}>
           <DialogTitle>
             {isOverLimit
               ? t(`${limitType}.overLimitTitle`)
@@ -139,16 +154,16 @@ export function UpgradeModal({
           </div>
         </DialogPanel>
 
-        <DialogFooter variant="stacked">
+        <DialogFooter>
           <Button
+            data-dismiss
             variant="ghost"
-            size="lg"
             onClick={() => onOpenChange(false)}
             className="text-muted-foreground"
           >
             {t("maybeLater")}
           </Button>
-          <Button onClick={handleUpgrade} disabled={isNavigating} className="gap-m" size="xl">
+          <Button onClick={handleUpgrade} disabled={isNavigating} className="gap-m">
             {isNavigating ? (
               t("loading")
             ) : (

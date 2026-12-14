@@ -30,6 +30,8 @@ interface DayAgendaProps {
   isToday?: boolean;
   /** The store has several places: each row says where it happens. */
   showPlaces?: boolean;
+  /** The store marks reservations prepared: each departure says whether it is. */
+  showPreparation?: boolean;
 }
 
 /**
@@ -43,6 +45,7 @@ export const DayAgenda = ({
   now,
   isToday = false,
   showPlaces = false,
+  showPreparation = false,
 }: DayAgendaProps) => {
   const t = useTranslations("dashboard.home");
   const timeZone = resolveStoreTimezone(useStore().timezone);
@@ -91,6 +94,7 @@ export const DayAgenda = ({
               isDone={index < nowIndex && !entry.reservation.isOverdue}
               now={now}
               showPlaces={showPlaces}
+              showPreparation={showPreparation}
               className={cn(index >= STACKED_ROWS && "@max-[55rem]/home:hidden")}
             />
           </Fragment>

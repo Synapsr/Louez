@@ -14,6 +14,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@louez/ui';
+import { PlusIcon } from '@louez/ui/icons';
 import { SegmentedControl, SegmentedControlItem } from '@louez/ui/components/segmented-control';
 import { cn, formatCurrency } from '@louez/utils';
 
@@ -44,6 +45,34 @@ interface AccessoriesSelectorProps {
    * page's Accessoires).
    */
   emptyPresentation?: 'line' | 'page';
+  /**
+   * The picker, opened by the empty state's own button here, or by
+   * `AccessoriesAddButton` in the section's title row once the list has a line.
+   */
+  pickerOpen: boolean;
+  onPickerOpenChange: (open: boolean) => void;
+}
+
+/**
+ * « Ajouter un accessoire », a real button as the other sections' actions
+ * (outline, small, the plus before the words): top right of the section's
+ * title row, or beside the « none chosen » line of the long form.
+ */
+export function AccessoriesAddButton({
+  onClick,
+  disabled,
+}: {
+  onClick: () => void;
+  disabled?: boolean;
+}) {
+  const t = useTranslations('dashboard.products.form');
+
+  return (
+    <Button type="button" variant="outline" size="sm" onClick={onClick} disabled={disabled}>
+      <PlusIcon data-slot="icon" />
+      {t('addAccessory')}
+    </Button>
+  );
 }
 
 /**
@@ -84,8 +113,10 @@ function AccessoryRow({
       ref={ref}
       className={cn(
         'flex flex-wrap items-center gap-x-l gap-y-m',
-        'px-l py-xl',
-        'bg-background',
+        // One 16px inset all round, read on the handle's and the bin's
+        // glyphs (their 32px hit areas hang 8px into it).
+        'px-xl py-xl',
+        'bg-background transition-colors hover:bg-muted/40',
         // Room under the stepper for « par unité louée », clear of the rule.
         link.required && 'sm:pb-[calc(var(--space-xxl)*1.25)]',
         isDragging && 'relative z-10 corner-m shadow-raised ring-2 ring-ring/25',
@@ -96,16 +127,17 @@ function AccessoryRow({
         type="button"
         aria-label={`${tProducts('reorder')} — ${product.name}`}
         disabled={disabled}
-        className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 -mx-xs flex size-8 cursor-grab touch-none items-center justify-center corner-s outline-none focus-visible:ring-2 active:cursor-grabbing disabled:cursor-default"
+        className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 -ms-m flex size-8 shrink-0 cursor-grab touch-none items-center justify-center corner-s outline-none focus-visible:ring-2 active:cursor-grabbing disabled:cursor-default"
       >
         <GripVertical className="size-4" />
       </button>
 
+      {/* 4:3 as every product picture, 40px high whatever the line. */}
       <ProductImage
         src={product.images?.[0]}
         alt={product.name}
-        sizes="40px"
-        containerClassName="aspect-square size-10 shrink-0 rounded-md"
+        sizes="56px"
+        containerClassName="h-10 shrink-0 rounded-md"
       />
 
       <div className="min-w-0 flex-1">
@@ -120,7 +152,7 @@ function AccessoryRow({
           computer the quantity has a fixed slot, empty while suggested, so
           every control sits at the same place. On a phone the controls wrap
           under the name, past the handle and the photo. */}
-      <div className="flex min-h-9 flex-wrap items-center gap-x-l gap-y-m [--accessory-text-inset:calc(var(--space-xxl)*3.5)] max-sm:order-last max-sm:basis-full max-sm:ps-(--accessory-text-inset) sm:grid sm:grid-cols-[7rem_auto]">
+      <div className="flex min-h-9 flex-wrap items-center gap-x-l gap-y-m [--accessory-text-inset:calc(var(--space-xxl)+var(--space-l)*2+2.5rem*4/3)] max-sm:order-last max-sm:basis-full max-sm:ps-(--accessory-text-inset) sm:grid sm:grid-cols-[7rem_auto]">
         <div className="flex justify-end max-sm:order-last">
           {link.required ? (
             // « par unité louée » hangs under the stepper without taking part
@@ -182,7 +214,7 @@ function AccessoryRow({
               type="button"
               variant="ghost"
               size="icon"
-              className="text-muted-foreground hover:text-destructive size-8 shrink-0"
+              className="text-muted-foreground hover:text-destructive -me-m size-8 shrink-0"
               onClick={onRemove}
               disabled={disabled}
               aria-label={`${tCommon('remove')} — ${product.name}`}
@@ -204,6 +236,8 @@ export function AccessoriesSelector({
   currency = 'EUR',
   disabled = false,
   emptyPresentation = 'line',
+  pickerOpen,
+  onPickerOpenChange,
 }: AccessoriesSelectorProps) {
   const t = useTranslations('dashboard.products.form');
   const tDetail = useTranslations('dashboard.products.detail.info');
@@ -265,69 +299,64 @@ export function AccessoriesSelector({
   const isEmpty = selectedLinks.length === 0;
   const isEmptyPage = isEmpty && emptyPresentation === 'page';
 
-  const picker = (
-    <AccessoriesPickerDialog
-      options={availableProducts}
-      selectedIds={selectedIds}
-      onToggle={handleToggle}
-      currency={currency}
-      disabled={disabled}
-      trigger={isEmptyPage ? 'button' : 'link'}
-    />
-  );
+  const cannotAdd = disabled || availableProducts.length === 0;
+  const openPicker = () => onPickerOpenChange(true);
 
-
-  // The picker keeps one place in the tree in both states: choosing the first
-  // accessory turns the empty line into the list without closing the picker.
+  // The dialog keeps one place in the tree in every state: choosing the first
+  // accessory turns the empty state into the list without closing it. Once
+  // the list has a line, its button sits in the section's title row.
   return (
     <div className="space-y-l">
       {isEmptyPage ? (
-        <AccessoriesEmptyIntro
-          title={tDetail('noAccessories')}
-          description={t('accessoriesDescription')}
-        />
-      ) : isEmpty ? null : (
         <>
-          <DragDropProvider onDragEnd={handleDragEnd}>
-            <div className="bg-background divide-y overflow-hidden corner-l edge-s">
-              {selectedLinks.map(({ link, product }, index) => (
-                <AccessoryRow
-                  key={product.id}
-                  link={link}
-                  product={product}
-                  index={index}
-                  currency={currency}
-                  disabled={disabled}
-                  onChange={(patch) => handleLinkChange(product.id, patch)}
-                  onRemove={() => handleRemove(product.id)}
-                />
-              ))}
-            </div>
-          </DragDropProvider>
-
+          <AccessoriesEmptyIntro
+            title={tDetail('noAccessories')}
+            description={t('accessoriesDescription')}
+          />
+          <div className="flex justify-center pb-xxl">
+            <Button type="button" onClick={openPicker} disabled={cannotAdd}>
+              <PlusIcon data-slot="icon" />
+              {t('addAccessory')}
+            </Button>
+          </div>
         </>
-      )}
-
-      {/* Empty, in a long form: a light dashed line saying none is chosen yet,
-          the way to add one beside it. Empty, as a tab of its own: the intro
-          above, the same picker as its button. Then the same link under the
-          list. */}
-      <div
-        className={cn(
-          isEmptyPage
-            ? 'flex justify-center pb-xxl'
-            : isEmpty
-              ? 'flex flex-wrap items-center justify-between gap-x-xl gap-y-xs corner-l edge-s border-dashed px-xl py-l'
-              : 'flex',
-        )}
-      >
-        {isEmpty && !isEmptyPage ? (
+      ) : isEmpty ? (
+        // In a long form: a light dashed line saying none is chosen yet, the
+        // button to add one beside it.
+        <div className="flex flex-wrap items-center justify-between gap-x-xl gap-y-xs corner-l edge-s border-dashed px-xl py-l">
           <p className="text-muted-foreground text-body-m">
             {t('accessoriesSelectedCount', { count: 0 })}
           </p>
-        ) : null}
-        {picker}
-      </div>
+          <AccessoriesAddButton onClick={openPicker} disabled={cannotAdd} />
+        </div>
+      ) : (
+        <DragDropProvider onDragEnd={handleDragEnd}>
+          <div className="bg-background divide-y overflow-hidden corner-l edge-s">
+            {selectedLinks.map(({ link, product }, index) => (
+              <AccessoryRow
+                key={product.id}
+                link={link}
+                product={product}
+                index={index}
+                currency={currency}
+                disabled={disabled}
+                onChange={(patch) => handleLinkChange(product.id, patch)}
+                onRemove={() => handleRemove(product.id)}
+              />
+            ))}
+          </div>
+        </DragDropProvider>
+      )}
+
+      <AccessoriesPickerDialog
+        options={availableProducts}
+        selectedIds={selectedIds}
+        onToggle={handleToggle}
+        currency={currency}
+        disabled={disabled}
+        open={pickerOpen}
+        onOpenChange={onPickerOpenChange}
+      />
     </div>
   );
 }

@@ -29,6 +29,8 @@ interface PhotoCaptureProps {
   maxPhotos?: number;
   disabled?: boolean;
   readOnly?: boolean;
+  /** Smaller tiles, for photos inside an item's row. */
+  compact?: boolean;
 }
 
 /**
@@ -96,6 +98,7 @@ export function PhotoCapture({
   maxPhotos = 10,
   disabled = false,
   readOnly = false,
+  compact = false,
 }: PhotoCaptureProps) {
   const t = useTranslations("dashboard.settings.inspection");
   const tCommon = useTranslations("common");
@@ -204,7 +207,7 @@ export function PhotoCapture({
   return (
     <div className="space-y-l">
       {/* Photo grid */}
-      <div className="grid grid-cols-3 gap-m sm:grid-cols-4 sm:gap-l">
+      <div className={cn("grid gap-m", compact ? "grid-cols-4 sm:grid-cols-6" : "grid-cols-3 gap-m sm:grid-cols-4 sm:gap-l")}>
         {photos.map((photo, index) => (
           <button
             key={photo.id}
@@ -269,7 +272,7 @@ export function PhotoCapture({
               <Spinner className="h-6 w-6 text-muted-foreground" />
             ) : (
               <>
-                <IconTile size="lg" shape="round" tone="neutral">
+                <IconTile size={compact ? "sm" : "lg"} shape="round" tone="neutral">
                   <Plus />
                 </IconTile>
                 <span className="text-body-s text-muted-foreground">
@@ -295,7 +298,7 @@ export function PhotoCapture({
       />
 
       {/* Quick capture button for mobile */}
-      {canAddMore && (
+      {canAddMore && !compact && (
         <Button
           type="button"
           variant="outline"

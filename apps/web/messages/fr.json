@@ -8,6 +8,11 @@
     "price": "Prix",
     "save": "Enregistrer",
     "unsavedChanges": "Modifications non enregistrées",
+    "unsavedChangesCount": "{count, plural, one {# modification non enregistrée} other {# modifications non enregistrées}}",
+    "unsavedChangesLeaveDescription": "Si vous quittez maintenant, ce que vous avez modifié sur cette page sera perdu.",
+    "keepEditing": "Continuer",
+    "leaveWithoutSaving": "Quitter sans enregistrer",
+    "saveAndLeave": "Enregistrer et quitter",
     "cancel": "Annuler",
     "delete": "Supprimer",
     "edit": "Modifier",
@@ -665,6 +670,16 @@
       "copySuccess": "Numéro copié",
       "copyError": "Impossible de copier le numéro"
     },
+    "addressContact": {
+      "googleMaps": "Ouvrir dans Google Maps",
+      "googleMapsTooltip": "Cherche cette adresse dans Google Maps, dans un nouvel onglet.",
+      "appleMaps": "Ouvrir dans Plans d'Apple",
+      "appleMapsTooltip": "Cherche cette adresse dans Plans d'Apple, dans un nouvel onglet.",
+      "copy": "Copier l'adresse",
+      "copyTooltip": "Copie l'adresse dans le presse-papier.",
+      "copySuccess": "Adresse copiée",
+      "copyError": "Impossible de copier l'adresse"
+    },
     "emailContact": {
       "default": "Écrire avec l'app mail",
       "defaultTooltip": "Ouvre l'application mail par défaut.",
@@ -966,7 +981,6 @@
       "preview": "Aperçu",
       "viewStore": "Voir la boutique",
       "saved": "Boutique en ligne mise à jour",
-      "leaveConfirm": "Vous avez des modifications non enregistrées. Quitter sans enregistrer ?",
       "railLabel": "Sections de la boutique en ligne",
       "resizePanel": "Largeur du panneau",
       "device": {
@@ -1566,6 +1580,14 @@
         "cropPrevious": "Photo précédente",
         "cropNext": "Photo suivante",
         "cropZoom": "Zoom",
+        "cropZoomIn": "Zoomer",
+        "cropZoomOut": "Dézoomer",
+        "cropRotate": "Pivoter à gauche",
+        "cropReset": "Réinitialiser",
+        "cropArea": "Cadre de recadrage",
+        "cropStraighten": "Redresser",
+        "cropInstructions": "Faites glisser la photo pour la déplacer, pincez ou faites défiler pour zoomer. Les flèches déplacent le cadre, Alt et les flèches le redimensionnent, plus et moins zooment.",
+        "cropLoadError": "Impossible d’ouvrir cette photo.",
         "cropSize": "Taille du recadrage",
         "cropApply": "Appliquer le recadrage",
         "cropSkip": "Conserver l'originale",
@@ -1717,7 +1739,6 @@
         "pricePlaceholder": "25.00",
         "deposit": "Caution",
         "depositPlaceholder": "200.00",
-        "depositHelp": "Montant bloqué pendant la location",
         "stock": "Stock",
         "quantity": "Quantité disponible",
         "quantityHelp": "Nombre d'unités disponibles à la location",
@@ -2254,6 +2275,19 @@
       "filterByCategory": "Filtrer par catégorie",
       "searchCategories": "Rechercher une catégorie...",
       "noCategoriesFound": "Aucune catégorie trouvée",
+      "performance": {
+        "column": "Locations · 30 j",
+        "rentals": "{count, plural, =0 {Aucune location} one {# location} other {# locations}}",
+        "rank": "Rang {rank} sur {total}",
+        "received": "{amount} encaissés",
+        "basis": "Réservations payées ces 30 derniers jours, comme dans les statistiques.",
+        "reorderSorted": "Revenez à l’ordre du catalogue pour réordonner"
+      },
+      "grouping": {
+        "toggle": "Grouper par catégorie",
+        "uncategorized": "Sans catégorie",
+        "otherCategories": "Aussi dans : {names}"
+      },
       "detail": {
         "viewOnStorefront": "Voir sur la boutique",
         "stats": {
@@ -2267,7 +2301,10 @@
           "unitsInService": "en service",
           "notTracked": "Non suivi",
           "notApplicable": "Non applicable",
-          "notTrackedSubtitle": "Aucune capacité de stock"
+          "notTrackedSubtitle": "Aucune capacité de stock",
+          "chartRevenue": "Encaissé sur 30 jours : {amount}",
+          "chartReservations": "{count} cette semaine · 12 dernières semaines",
+          "chartStock": "{out} sur {total} sortis en ce moment"
         },
         "inventory": {
           "title": "Inventaire",
@@ -2335,6 +2372,7 @@
         "activity": {
           "title": "Activité des unités",
           "empty": "Aucune activité enregistrée",
+          "showMore": "Voir plus",
           "types": {
             "created": "Unité créée",
             "deleted": "Unité supprimée",
@@ -2563,6 +2601,241 @@
       }
     },
     "reservations": {
+      "productName": "Produit",
+      "counter": {
+        "history": {
+          "automatic": "{count, plural, one {+# automatique} other {+# automatiques}}",
+          "byCustomer": "client",
+          "byLouez": "Louez"
+        },
+        "noCustomer": "Client inconnu",
+        "nextStep": "Prochaine étape",
+        "last": "Dernier",
+        "lastEvent": "{event} par {name} · {day}",
+        "lastEventNoActor": "{event} · {day}",
+        "morePoints": "{count} de plus",
+        "allPoints": "Tous les points ouverts",
+        "events": "{count, plural, one {# événement} other {# événements}}",
+        "ledgerPaid": "{paid} payés sur {total}",
+        "queue": {
+          "back": "Retour aux réservations"
+        },
+        "phase": {
+          "pendingTitle": "Demande à traiter",
+          "paymentTitle": "Paiement en cours",
+          "received": "Reçue il y a {span}",
+          "startsAt": "commence {day} à {time}",
+          "startsIn": "commence {relative} ({day})",
+          "pickupIn": "Retrait {relative}",
+          "deliveryIn": "Livraison {relative}",
+          "customerLate": "Client en retard de {span}",
+          "deliveryLate": "Livraison en retard de {span}",
+          "backIn": "Retour {relative}",
+          "lateBy": "En retard de {span}",
+          "returned": "Rendue",
+          "returnedByName": "Rendue · {name}",
+          "leftToClose": "{count, plural, one {# point à clôturer} other {# points à clôturer}}",
+          "invoiced": "Facturée · {number}",
+          "closed": "Clôturée",
+          "quoteSent": "Devis envoyé le {date}",
+          "quoteWaiting": "En attente du client",
+          "cancelled": "Annulée le {date}",
+          "cancelledBy": "Annulée le {date} par {name}",
+          "rejected": "Refusée le {date}",
+          "rejectedBy": "Refusée le {date} par {name}",
+          "declined": "Déclinée le {date}",
+          "declinedBy": "Déclinée le {date} par {name}",
+          "byCustomerOrAuto": "Par le client ou automatiquement"
+        },
+        "primary": {
+          "moreFor": "{action} : plus d’options",
+          "acceptAnyway": "Accepter quand même",
+          "markPrepared": "Marquer préparée",
+          "handOver": "Remettre",
+          "handOverOpen": "Remettre · {count, plural, one {# ouvert} other {# ouverts}}",
+          "handOverNow": "Remettre maintenant",
+          "confirmReturn": "Confirmer le retour",
+          "returnWithDamage": "Retour avec dommages",
+          "giveBackDeposit": "Restituer la caution de {amount}",
+          "releaseHold": "Libérer l’empreinte",
+          "cash": "Espèces {amount}",
+          "refund": "Rembourser {amount}",
+          "moreOptions": "Plus d’options"
+        },
+        "quiet": {
+          "inStock": "En stock à ces dates",
+          "paymentLands": "Se confirme seule à l’arrivée du paiement.",
+          "allSettled": "Tout est réglé",
+          "nothingToRefund": "Rien d’encaissé, rien à rembourser"
+        },
+        "heading": {
+          "beforeAnswer": "Avant de répondre",
+          "beforeDay": "{count, plural, one {# point avant le jour J} other {# points avant le jour J}}",
+          "readyForDay": "Prête pour le jour J",
+          "beforePickup": "{count, plural, one {# point avant le retrait} other {# points avant le retrait}}",
+          "readyToHandOver": "Prête à remettre",
+          "beforeReturn": "{count, plural, one {# point avant le retour} other {# points avant le retour}}",
+          "nothingOpen": "Rien d’ouvert",
+          "leftToClose": "Reste à clôturer",
+          "quote": "Devis",
+          "leftToSettle": "Reste à régler"
+        },
+        "point": {
+          "quoted": "« {text} »",
+          "stockUnchecked": "Stock non vérifié",
+          "stockUncheckedDetail": "Ouvrez le planning pour voir",
+          "stockShort": "{count, plural, one {# ligne en manque à ces dates} other {# lignes en manque à ces dates}}",
+          "stockBuffer": "Ne passe qu’en ignorant le battement de {minutes} min",
+          "stockLine": "{line} · {requested} demandés, {available} libres",
+          "stockLineMore": "{line} · {requested} demandés, {available} libres · +{more}",
+          "unitTaken": "L’unité {unit} n’est plus libre",
+          "unitTakenMore": "L’unité {unit} (+{more}) n’est plus libre",
+          "reassignBefore": "Réaffectez-la avant d’accepter",
+          "paidOnline": "{amount} déjà payés en ligne",
+          "refundedIfDeclined": "Remboursés si vous refusez",
+          "customerQuestion": "Le client a laissé une question",
+          "dateChange": "Demande un retour le {date}",
+          "dispute": "Litige sur un paiement",
+          "disputeDetail": "{amount} · les remboursements attendent",
+          "contractRequiredAhead": "Obligatoire avant le retrait",
+          "contractRecommendedAhead": "Conseillé avant le retrait",
+          "contractRequiredToday": "Obligatoire : à signer avant la remise",
+          "contractSignWithCustomer": "À signer avec le client",
+          "due": "{amount} dus",
+          "askBeforeDay": "À demander avant le jour J",
+          "depositUnsecured": "Caution de {amount} non garantie",
+          "holdFailedAhead": "La dernière empreinte a échoué",
+          "holdFailedToday": "L’empreinte a échoué : à prendre en boutique",
+          "takeAtCounter": "À prendre au comptoir",
+          "holdUnconfirmed": "Empreinte non confirmée par Stripe",
+          "holdUnconfirmedDetail": "À vérifier avant le retrait",
+          "getReady": "Préparer le matériel",
+          "departureInspection": "État des lieux de départ",
+          "returnInspection": "État des lieux de retour",
+          "required": "Obligatoire",
+          "recommended": "Conseillé",
+          "whenBack": "Au retour du matériel",
+          "holdExpires": "L’empreinte expire avant le retour",
+          "expiresOn": "Expire le {date}",
+          "depositToGiveBackOngoing": "{amount} de caution à restituer",
+          "afterReturn": "Après le retour",
+          "depositToGiveBack": "Caution de {amount} à restituer",
+          "holdLive": "Empreinte de {amount} encore active",
+          "stillDue": "{amount} encore dus",
+          "noInvoice": "Pas encore de facture",
+          "paidAmount": "{amount} payés",
+          "quoteLink": "Lien du devis",
+          "sendAgain": "À renvoyer si besoin"
+        },
+        "action": {
+          "check": "Vérifier",
+          "copyLink": "Copier le lien",
+          "decline": "Refuser",
+          "generate": "Générer",
+          "giveBack": "Restituer",
+          "holdCard": "Empreinte sur la carte enregistrée",
+          "markReady": "Marquer prête",
+          "read": "Lire",
+          "reassign": "Réaffecter",
+          "recordDeposit": "Encaisser la caution",
+          "release": "Libérer",
+          "requestDeposit": "Demander la caution",
+          "review": "Examiner",
+          "seePlanning": "Voir le planning",
+          "start": "Commencer",
+          "view": "Voir"
+        },
+        "disabled": {
+          "acceptFirst": "Acceptez d’abord la demande",
+          "alreadySigned": "Déjà signé",
+          "bookingClosed": "Réservation close",
+          "connectStripe": "Connectez d’abord Stripe",
+          "connectStripeHold": "Connectez Stripe pour prendre une empreinte",
+          "connectStripeLink": "Connectez Stripe pour envoyer un lien de paiement",
+          "holdLive": "Une empreinte est déjà active",
+          "noCard": "Aucune carte enregistrée",
+          "noDeposit": "Pas de caution sur cette réservation",
+          "noEmail": "Pas d’e-mail pour ce client",
+          "noHold": "Aucune empreinte en place",
+          "notArchivable": "Seulement les réservations terminées",
+          "nothingHeld": "Rien à restituer",
+          "nothingInPart": "Plus rien à rendre en partie",
+          "nothingToInvoice": "Rien à facturer pour l’instant",
+          "readOnly": "Votre rôle ne permet pas de modifier cette réservation"
+        },
+        "money": {
+          "rentalTotal": "Total de la location",
+          "overpaid": "Trop-perçu",
+          "due": "Reste dû",
+          "unpaidCancelled": "Non encaissé",
+          "invoice": "Facture",
+          "noneYet": "Pas encore",
+          "none": "Aucune",
+          "noDeposit": "Pas de caution sur cette réservation",
+          "holdExpires": "Empreinte · expire {relative}",
+          "cardHold": "Empreinte bancaire",
+          "toGiveBack": "À restituer",
+          "toGiveBackBy": "À restituer avant le {date}",
+          "held": "{amount} encaissés",
+          "givenBack": "Restituée",
+          "holdReleased": "Empreinte libérée",
+          "captured": "Prélevée",
+          "takenAtPickup": "Prise au retrait",
+          "notSecured": "Non garantie",
+          "notSecuredFailed": "Non garantie · empreinte échouée",
+          "refundPending": "Remboursement en cours",
+          "refundFailed": "Remboursement échoué",
+          "otherWays": "Autres moyens de paiement",
+          "otherAmount": "Autre montant…",
+          "requestLink": "Demander un lien de paiement"
+        },
+        "when": {
+          "sentence": "<out></out>, <back></back> — <b>{length}</b>.",
+          "out": "{mode, select, store {Retrait en boutique à <place>{name}</place> <at></at>} storeUnnamed {Retrait en boutique <at></at>} storeDone {Retrait effectué à <place>{name}</place> <at></at>} storeDoneUnnamed {Retrait effectué en boutique <at></at>} storeCancelled {Le retrait était prévu à <place>{name}</place> <at></at>} storeCancelledUnnamed {Le retrait était prévu en boutique <at></at>} deliveryUnnamed {Livraison à une adresse à confirmer <at></at>} deliveryDone {Livraison effectuée à <place>{name}</place><km></km> <at></at>} deliveryDoneUnnamed {Livraison effectuée <at></at>} deliveryCancelled {La livraison était prévue à <place>{name}</place><km></km> <at></at>} deliveryCancelledUnnamed {La livraison était prévue <at></at>} other {Livraison à <place>{name}</place><km></km> <at></at>}}",
+          "back": "{state, select, done {{mode, select, storeSame {retour effectué au même endroit <at></at>} store {retour effectué à <place>{name}</place> <at></at>} storeUnnamed {retour effectué en boutique <at></at>} deliverySame {reprise effectuée à la même adresse <at></at>} deliveryUnnamed {reprise effectuée <at></at>} other {reprise effectuée à <place>{name}</place><km></km> <at></at>}}} due {{mode, select, storeSame {retour prévu au même endroit <at></at>} store {retour prévu à <place>{name}</place> <at></at>} storeUnnamed {retour prévu en boutique <at></at>} deliverySame {reprise prévue à la même adresse <at></at>} deliveryUnnamed {reprise prévue à une adresse à confirmer <at></at>} other {reprise prévue à <place>{name}</place><km></km> <at></at>}}} other {{mode, select, storeSame {retour au même endroit <at></at>} store {retour à <place>{name}</place> <at></at>} storeUnnamed {retour en boutique <at></at>} deliverySame {reprise à la même adresse <at></at>} deliveryUnnamed {reprise à une adresse à confirmer <at></at>} other {reprise à <place>{name}</place><km></km> <at></at>}}}}",
+          "at": "{sameDay, select, yes {le même jour à <d>{time}</d>} other {le <d>{date}</d>}}",
+          "km": " ({distance} km)",
+          "noteFrom": "Note de {name}",
+          "noteFromCustomer": "Note du client"
+        },
+        "items": {
+          "units": "{count, plural, one {# unité} other {# unités}}",
+          "noUnit": "Aucune unité affectée",
+          "unitsOf": "{assigned} sur {total}",
+          "editDetails": "Modifier les détails",
+          "detailsError": "Détails de location non chargés",
+          "detailsRetry": "Réessayer",
+          "preparation": "Préparation",
+          "ready": "prête",
+          "readyBy": "prête, {name}",
+          "notPrepared": "pas préparée",
+          "undo": "Annuler",
+          "priceBreakdown": "Détail du prix"
+        },
+        "documents": {
+          "inspectionReport": "{inspection} · rapport PDF",
+          "title": "Documents",
+          "signed": "Signé {date}",
+          "signedWith": "Signé {date} · {method}",
+          "invoices": "Factures et avoirs ({count})",
+          "paidNothingInvoiced": "{amount} payés, rien de facturé",
+          "open": "Ouvrir",
+          "inspection": "État des lieux",
+          "inspectionDetail": "Départ : {departure} · retour : {return}",
+          "inspectionStarted": "commencé",
+          "inspectionDone": "fait",
+          "inspectionDamage": "fait, dommages notés",
+          "inspectionNotDone": "pas fait",
+          "inspectionNotDue": "pas encore",
+          "compare": "Comparer",
+          "preparationSheetDetail": "Articles, unités et détails du client, à imprimer",
+          "editNotes": "Modifier les notes internes"
+        },
+        "menu": {
+          "markPickedUpNow": "Marquer récupéré maintenant",
+          "printPreparationSheet": "Imprimer la fiche de préparation"
+        }
+      },
       "title": "Réservations",
       "description": "Gérez vos réservations et suivez leur statut",
       "addReservation": "Nouvelle réservation",
@@ -2665,11 +2938,14 @@
       "sourceManual": "Manuel",
       "sourceMarketplace": "Place de marché",
       "sourcePhone": "Par téléphone",
+      "copyNumber": "Copier le numéro",
+      "numberCopied": "Numéro copié",
+      "numberCopyError": "Impossible de copier le numéro",
+      "sourcePhoneTooltip": "Prise par téléphone par votre équipe",
       "emailNotProvided": "E-mail non communiqué",
       "internalNotes": "Notes internes",
       "internalNotesPlaceholder": "Ajoutez des notes sur cette réservation...",
       "internalNotesHelp": "Ces notes ne sont pas visibles par le client",
-      "customerNotes": "Notes du client",
       "viewDetails": "Voir les détails",
       "statusUpdated": "Statut mis à jour",
       "reservationCancelled": "Réservation annulée",
@@ -2744,28 +3020,17 @@
       "includedTaxNoRate": "dont TVA",
       "totalDeposit": "Caution totale",
       "totalAmount": "Total",
-      "productName": "Produit",
-      "productQty": "Qté",
-      "productUnitPrice": "Prix unit.",
-      "productTotal": "Total",
       "tulipInsuredBadge": "Assuré Tulip",
       "tulipPastStartWarning": "La réservation a déjà commencé : aucun contrat Tulip n'a été créé. Ajustez la période si vous devez créer une couverture assurance.",
       "tulipContractCardTitle": "Contrat assurance",
-      "tulipContractCardDescription": "Ouvrir le contrat dans Colibri.",
-      "deliveryAndReturn": "Livraison & retour",
-      "pickupAndReturn": "Retrait & retour",
       "storeLegsSummary": {
         "sameLocation": "Retrait et retour en magasin",
         "pickup": "Retrait",
         "return": "Retour",
         "edit": "Modifier"
       },
-      "outboundLegLabel": "Réception du matériel",
-      "returnLegLabel": "Retour du matériel",
       "deliveryAddressLabel": "Adresse de livraison",
       "returnAddressLabel": "Adresse de retour",
-      "storePickup": "Retrait en magasin",
-      "storeReturn": "Retour en magasin",
       "deliveryFeeLabel": "Frais de livraison",
       "promoDiscount": "Réduction promo",
       "billedAs": "{duration} facturés {billed}",
@@ -2804,9 +3069,9 @@
         "cancel": "Annuler",
         "sendEmail": "Envoyer un email",
         "downloadContract": "Télécharger le contrat",
-        "viewContract": "Voir le contrat",
         "copyLink": "Copier le lien client",
-        "viewAsCustomer": "Voir côté client"
+        "viewAsCustomer": "Voir côté client",
+        "rebook": "Réserver à nouveau"
       },
       "preparationSheet": {
         "open": "Fiche de préparation",
@@ -2917,7 +3182,9 @@
         "sendError": "Erreur lors de l'envoi du lien",
         "smsSendSuccess": "Lien d'accès envoyé par SMS",
         "smsSendError": "Erreur lors de l'envoi du SMS",
-        "noPhone": "Le client n'a pas de numéro de téléphone"
+        "noPhone": "Le client n'a pas de numéro de téléphone",
+        "popupBlocked": "Le navigateur a bloqué le nouvel onglet",
+        "openPage": "Ouvrir"
       },
       "contract": {
         "title": "Contrat",
@@ -3149,7 +3416,8 @@
           "modeUnit": "Prix unitaire",
           "modeTotal": "Prix total",
           "modePercent": "Remise %",
-          "resultingUnitPrice": "Prix unitaire résultant"
+          "resultingUnitPrice": "Prix unitaire résultant",
+          "discount": "Remise"
         },
         "warnings": {
           "advanceNotice": "Date de début avant le délai de préavis",
@@ -3357,11 +3625,13 @@
         "assignUnits": "Assigner les unités",
         "assignedCount": "{assigned} sur {total} assignées",
         "allAssigned": "Toutes les unités assignées",
+        "toReassign": "{count, plural, one {# unité à réassigner} other {# unités à réassigner}}",
+        "takenElsewhere": "Plus libre sur ces dates",
         "noneAssigned": "Aucune unité assignée",
         "noUnitsAvailable": "Aucune unité disponible",
         "selectUnit": "Sélectionner une unité",
         "unit": "Unité {number}",
-        "optional": "L'assignation est optionnelle",
+        "optional": "facultative",
         "save": "Enregistrer",
         "saved": "Unités assignées",
         "notes": "Notes",
@@ -3385,7 +3655,6 @@
         "warningPreparationTitle": "Non marquée préparée",
         "warningPreparationDescription": "Personne n'a encore marqué cette réservation comme préparée. Vous pouvez quand même remettre le matériel, par exemple s'il est préparé au comptoir.",
         "acknowledgePickupWarnings": "Je comprends et souhaite continuer malgré ces avertissements",
-        "contractUnsigned": "Contrat non signé",
         "warningContractTitle": "Contrat non signé",
         "warningContractDescription": "Le client n'a pas encore signé son contrat. Faites-le signer sur place, ou continuez sans signature : ce sera noté dans l'historique.",
         "acknowledgePickupWithoutSignature": "Je comprends et souhaite continuer, même sans contrat signé",
@@ -3403,16 +3672,10 @@
         "confirmReturn": "Confirmer le retour",
         "skipInspectionPickup": "Passer et confirmer le retrait",
         "skipInspectionReturn": "Passer et confirmer le retour",
-        "alreadyCollected": "Déjà encaissé",
-        "pointsBeforePickup": "{count, plural, one {# point avant le retrait} other {# points avant le retrait}}"
+        "alreadyCollected": "Déjà encaissé"
       },
       "preparation": {
-        "prepared": "Préparée",
         "notPrepared": "Pas encore préparée",
-        "preparedOn": "Le {date}",
-        "preparedByOn": "Par {name}, le {date}",
-        "mark": "Marquer préparée",
-        "unmark": "Retirer la marque",
         "marked": "Réservation marquée préparée",
         "unmarked": "Marque de préparation retirée"
       },
@@ -3653,7 +3916,7 @@
           },
           "custom": {
             "name": "Montant personnalisé",
-            "description": "Demander un montant spécifique"
+            "description": "Un autre montant de la location, par exemple un acompte"
           }
         },
         "customAmount": "Montant",
@@ -3695,53 +3958,11 @@
         "depositToReturn": "Caution à rendre",
         "depositReturned": "Caution rendue",
         "depositToCollectAmount": "{formattedAmount} restant à encaisser",
-        "depositToReturnAmount": "{formattedAmount} à restituer",
         "depositFullyReturned": "La caution a été intégralement restituée",
         "toRefund": "À rembourser"
       },
-      "pendingCard": {
-        "title": "Demande en attente",
-        "description": "Ce client souhaite réserver. Acceptez ou refusez sa demande.",
-        "notified": "Le client sera notifié par email."
-      },
-      "paymentPendingCard": {
-        "title": "Paiement en cours",
-        "description": "Le client est en train de finaliser son paiement. La réservation sera automatiquement confirmée une fois le paiement reçu."
-      },
-      "confirmedCard": {
-        "title": "Réservation confirmée",
-        "pickupOn": "Retrait prévu le {date}",
-        "depositWarning": "Pensez à encaisser la caution avant la remise",
-        "paymentWarning": "La location n'a pas encore été réglée",
-        "beforePickup": "Avant le retrait"
-      },
-      "ongoingCard": {
-        "title": "Location en cours",
-        "returnOn": "Retour prévu le {date}"
-      },
-      "completedCard": {
-        "title": "Réservation terminée",
-        "description": "Le matériel a été rendu",
-        "toClose": "Pour clôturer",
-        "allSettled": "Tout est réglé"
-      },
-      "cancelledCard": {
-        "title": "Réservation annulée",
-        "description": "Cette réservation a été annulée",
-        "collected": "{amount} encaissés"
-      },
-      "rejectedCard": {
-        "title": "Demande refusée",
-        "description": "Cette demande a été refusée"
-      },
       "quoteCard": {
-        "title": "Devis envoyé",
-        "description": "Le client a reçu ce devis. En attente de sa réponse.",
         "confirm": "Confirmer directement"
-      },
-      "declinedCard": {
-        "title": "Devis refusé",
-        "description": "Le client a refusé ce devis"
       },
       "emailModal": {
         "title": "Envoyer un email",
@@ -3971,6 +4192,7 @@
         "save": "Enregistrer",
         "createCustomer": "Créer le client",
         "customerKind": "Type de client",
+        "addCompany": "Ajouter une entreprise",
         "birthDate": "Date de naissance",
         "ageYears": "{age, plural, one {# an} other {# ans}}",
         "acquisitionSource": "Comment vous a-t-il connu ?",
@@ -3979,6 +4201,8 @@
         "acquisitionSourceDetailPlaceholder": "Office de tourisme, salon, hôtel partenaire…",
         "socialSection": "Réseaux et liens",
         "customizeFields": "Personnaliser les champs",
+        "customFieldsTitle": "Besoin d'autres informations ?",
+        "customFieldsDescription": "Ajoutez vos propres champs (pointure, permis, taille…) : ils s'affichent ici et dans le formulaire de réservation.",
         "fieldsTitle": "Informations du client"
       },
       "countries": {
@@ -4052,6 +4276,7 @@
       },
       "detail": {
         "newReservation": "Nouvelle réservation",
+        "noReservationsDescription": "Ses réservations s'afficheront ici, à venir puis passées.",
         "edit": "Modifier",
         "moreActions": "Autres actions",
         "createdVia": "Créé via : {channel}",
@@ -5181,6 +5406,24 @@
         }
       },
       "reservationSettings": {
+        "sections": {
+          "booking": {
+            "title": "Réservation et paiement",
+            "description": "Comment un client réserve, et ce qu'il paie d'avance."
+          },
+          "timing": {
+            "title": "Durées et délais",
+            "description": "Ce qui peut être réservé, et combien de temps à l'avance."
+          },
+          "pickup": {
+            "title": "Au retrait",
+            "description": "Ce qui est demandé avant que le matériel parte."
+          },
+          "after": {
+            "title": "Pendant et après la location",
+            "description": "Prolongations, annulations et cautions."
+          }
+        },
         "title": "Paramètres de réservation",
         "description": "Configurez le fonctionnement des réservations",
         "mode": "Mode de réservation",
@@ -6072,8 +6315,6 @@
               "emission": "Émission obligatoire en sept. 2027"
             },
             "startHint": "Raccordement offert · reprenez quand vous voulez",
-            "startedTitle": "Configuration commencée · {progress}",
-            "startedDescription": "Votre société est enregistrée. Prochaine étape : choisir ce que Louez fait pour vous.",
             "steps": {
               "identity": {
                 "title": "Identifiez votre société",
@@ -6088,18 +6329,8 @@
                 "description": "Connexion à Super PDP, plateforme agréée."
               }
             },
-            "trust": {
-              "receptionFirst": "Commencez par la réception seule si vous préférez.",
-              "saved": "Chaque étape validée est enregistrée.",
-              "free": "Raccordement offert par Louez."
-            },
             "title": "Passez à la facture électronique sans changer d'outil",
-            "description": "Louez raccorde votre société à une plateforme agréée par l'État. Vos factures fournisseurs arrivent ici, et Louez peut aussi émettre les vôtres.",
-            "bullets": {
-              "generate": "En option, une facture conforme créée à chaque encaissement",
-              "transmit": "En option, l'envoi à vos clients pros et l'e-reporting faits pour vous",
-              "receive": "Toutes vos factures fournisseurs reçues et rangées dans Louez"
-            },
+            "description": "Vos factures fournisseurs arrivent dans Louez via une plateforme agréée par l'État. Louez peut aussi émettre les vôtres.",
             "start": "Commencer la configuration",
             "resume": "Reprendre la configuration",
             "stepProgress": "Étape {current} sur {total}"
@@ -6265,8 +6496,6 @@
         "oneWayDescription": "Le tarif est calculé pour la livraison uniquement",
         "roundTrip": "Aller-retour",
         "roundTripDescription": "Le tarif inclut la livraison et la récupération",
-        "exampleTitle": "Exemple de calcul",
-        "example": "Livraison à {distance} km = {fee}",
         "roundTripNote": "{distance} km x 2 = {total} km facturés",
         "optionalSection": "Zone et conditions",
         "maximumDistance": "Distance maximale",
@@ -6297,6 +6526,7 @@
         "saved": "Paramètres de livraison enregistrés",
         "simulator": {
           "title": "Simulateur de tarif",
+          "open": "Visualiser les prix",
           "description": "Testez vos paramètres pour voir le coût de livraison",
           "distance": "Distance client",
           "orderTotal": "Montant de la commande",
@@ -6312,14 +6542,11 @@
           "distanceLabel": "Distance",
           "rateLabel": "Calcul",
           "minimumLabel": "Minimum",
-          "testAddress": "Tester une adresse",
           "testAddressTitle": "Tester une adresse",
           "testAddressDescription": "Saisissez une adresse client pour calculer la distance réelle",
           "testAddressPlaceholder": "Rechercher une adresse...",
-          "calculatedDistance": "Distance calculée",
-          "applyDistance": "Appliquer au simulateur"
-        },
-        "exampleLegs": "Livraison puis reprise à la même adresse = {total} : chaque trajet est facturé."
+          "calculatedDistance": "Distance calculée"
+        }
       },
       "inspection": {
         "title": "État des lieux",
@@ -6348,8 +6575,7 @@
         "status": {
           "draft": "En cours",
           "completed": "Terminé",
-          "signed": "Signé",
-          "notStarted": "Non effectué"
+          "signed": "Signé"
         },
         "draft": {
           "title": "Cet état des lieux n'est pas terminé",
@@ -6363,18 +6589,12 @@
           "damaged": "Endommagé"
         },
         "card": {
-          "title": "État des lieux",
           "departure": "Départ",
           "return": "Retour",
           "notDone": "Non effectué",
-          "availableAtDeparture": "Disponible au départ",
-          "start": "Commencer",
-          "view": "Voir",
-          "compare": "Comparer",
           "photos": "{count, plural, one {# photo} other {# photos}}",
           "items": "{count, plural, one {# équipement} other {# équipements}}",
           "changesDetected": "{count, plural, one {# modification} other {# modifications}}",
-          "moreActions": "Plus d'actions",
           "downloadPdf": "Télécharger le PDF"
         },
         "wizard": {
@@ -6393,25 +6613,15 @@
           "departureInspection": "État des lieux - Départ",
           "returnInspection": "État des lieux - Retour",
           "reservation": "Réservation",
-          "itemsToInspect": "{count, plural, one {équipement à inspecter} other {équipements à inspecter}}",
-          "instructions": "Instructions",
-          "instruction1_departure": "Vérifiez l'état de chaque équipement avant de le remettre au client",
-          "instruction1_return": "Vérifiez l'état de chaque équipement au retour du client",
-          "instruction2": "Prenez des photos pour documenter l'état actuel",
-          "instruction3": "Notez tout dommage ou usure anormale",
-          "allItemsOk": "Tout est en ordre",
+          "defaultOkHint": "Chaque équipement est OK par défaut. Signalez seulement l'usure ou les dommages, avec une photo et une remarque si besoin.",
           "allOk": "Tout est OK",
           "allOkDescription": "Marquer tous les équipements en excellent état",
           "quantity": "Quantité",
           "unitReference": "Référence {identifier}",
           "condition": "État général",
-          "photos": "Photos",
           "notes": "Remarques",
           "notesPlaceholder": "Ajoutez des remarques sur l'état de l'équipement...",
           "damageDetected": "Dommage détecté",
-          "allGood": "Tout est en ordre",
-          "summaryItems": "{count, plural, one {# équipement inspecté} other {# équipements inspectés}}",
-          "itemsWithIssues": "Équipements avec remarques",
           "globalNotes": "Notes générales",
           "globalNotesPlaceholder": "Ajoutez des notes générales sur l'inspection...",
           "signingAs": "Signature de {name}",
@@ -6423,8 +6633,6 @@
           "signatureTitle": "Signature",
           "signatureDescription": "Le client doit signer pour valider l'état des lieux",
           "back": "Retour",
-          "continue": "Continuer",
-          "next": "Suivant",
           "previous": "Précédent",
           "complete": "Terminer",
           "saving": "Enregistrement...",
@@ -6551,16 +6759,13 @@
           "startInspection": "Commencer l'état des lieux"
         },
         "modeSectionDescription": "Ce qui se passe quand vous confirmez qu'un client a retiré ou rendu le matériel.",
-        "contentSection": "Photos, signature et rapport",
-        "photoUnit": "{count, plural, one {photo} other {photos}}"
+        "contentSection": "Photos, signature et rapport"
       },
       "payments": {
         "title": "Paiements",
         "description": "Configurez les paiements en ligne pour votre boutique",
         "stripeConnect": "Paiement par carte avec Stripe",
-        "stripeConnectDescription": "Acceptez les paiements par carte bancaire directement sur votre boutique",
         "notConnectedDescription": "Connectez votre compte Stripe pour accepter les paiements en ligne. Vous serez redirigé vers Stripe pour compléter la configuration.",
-        "activeDescription": "Votre compte Stripe est connecté et opérationnel. Vous pouvez accepter les paiements en ligne.",
         "incompleteDescription": "Votre configuration Stripe est incomplète. Veuillez terminer la configuration pour accepter les paiements.",
         "connectStripe": "Connecter Stripe",
         "completeSetup": "Terminer la configuration",
@@ -6578,16 +6783,13 @@
           "incomplete": "Incomplet"
         },
         "finances": {
-          "title": "Argent et virements",
-          "description": "Suivez les montants encaissés par Stripe et leur arrivée sur votre compte bancaire.",
           "unavailable": "Les informations financières Stripe sont temporairement indisponibles. Réessayez en actualisant la page ou consultez votre tableau de bord Stripe.",
           "available": "Disponible",
-          "availableHelp": "Prêt à être inclus dans un prochain virement.",
           "pending": "En attente",
-          "pendingHelp": "Paiements encaissés, encore en cours de traitement par Stripe.",
           "payoutsTitle": "Derniers virements",
           "payoutsDescription": "Virements envoyés par Stripe vers votre compte bancaire.",
-          "noPayouts": "Aucun virement Stripe pour le moment.",
+          "noPayoutsTitle": "Aucun virement pour l'instant",
+          "noPayoutsDescription": "Chaque fois que Stripe envoie de l'argent sur votre compte bancaire, le virement apparaît ici.",
           "viewMore": "Voir tous les virements",
           "drawerTitle": "Historique des virements",
           "drawerDescription": "Retrouvez tous les virements envoyés par Stripe vers votre compte bancaire.",
@@ -6624,11 +6826,9 @@
         "flowExplanation": {
           "title": "Parcours de réservation",
           "subtitle": "Voici ce que vivent vos clients selon votre configuration",
-          "currentFlow": "Parcours actuel",
           "modes": {
             "request": "Demande de réservation",
             "instant": "Paiement immédiat",
-            "stripeActive": "Stripe actif",
             "configRequired": "Configuration requise"
           },
           "steps": {
@@ -6657,10 +6857,6 @@
               "title": "Configuration incomplète",
               "description": "Le mode paiement immédiat est activé mais Stripe n'est pas configuré. Vos clients ne pourront pas finaliser leurs réservations."
             }
-          },
-          "info": {
-            "requestWithStripe": "Une fois la demande acceptée, votre client peut payer en ligne depuis son espace client. Vous pouvez aussi lui envoyer un lien de paiement par email ou SMS, ou encaisser sur place.",
-            "instantPayment": "Configuration optimale ! Vos réservations sont entièrement automatisées. Le paiement sécurise immédiatement la réservation."
           }
         }
       },
@@ -7214,6 +7410,7 @@
         "channels": {
           "marketplace": {
             "description": "Vos produits apparaissent dans la recherche publique de reeent, avec réservation directe.",
+            "viewAction": "Voir sur reeent",
             "recommended": "Recommandé",
             "enableLabel": "Activer le canal reeent",
             "benefits": {
@@ -7237,7 +7434,6 @@
             "paused": "En pause",
             "disabled": "Désactivé"
           },
-          "publishedAt": "Publié le {date}",
           "reason": {
             "disabledByOwner": "Vous avez désactivé ce canal.",
             "searchIndexingDisabled": "Désactivé car votre boutique est masquée des moteurs de recherche.",
@@ -7320,6 +7516,7 @@
         "cohort": {
           "memberTitle": "Offre reeent à vie — 0 € de commission reeent",
           "memberRank": "Membre n°{rank} de la cohorte de lancement",
+          "lifetimeBadge": "0 % de commission à vie",
           "incentiveBadge": "Offre de lancement",
           "incentiveLine": "encore {remaining} places avec 0 € de commission reeent à vie",
           "dismiss": "Masquer"
@@ -7688,6 +7885,14 @@
           "later": "Plus tard"
         },
         "builder": {
+          "businessGroup": {
+            "hint": "Demandés seulement quand le client réserve pour une entreprise."
+          },
+          "quickCreate": {
+            "ask": "Demander au client à la réservation",
+            "askHint": "Sinon, seule votre équipe le remplit. Vous pourrez le rendre obligatoire et choisir les produits ensuite.",
+            "create": "Créer le champ"
+          },
           "templates": {
             "all": "Voir tous les modèles"
           },
@@ -7706,8 +7911,6 @@
             "empty": "Taille, pointure, niveau… Ajoutez ce qu'il faut savoir pour préparer chaque article."
           },
           "inspector": {
-            "newTitle": "Nouveau champ",
-            "add": "Ajouter",
             "cancel": "Annuler",
             "close": "Fermer",
             "general": "Général",
@@ -7726,6 +7929,21 @@
             }
           },
           "picker": {
+            "searchPlaceholder": "Chercher un type ou un modèle : taille, permis, niveau…",
+            "types": "Types de champ",
+            "noResults": "Rien ne correspond à « {query} ».",
+            "createNamed": "Créer un champ texte « {query} »",
+            "keywords": {
+              "text": "nom, identifiant, ID, permis, licence, passeport, référence, code, plaque, immatriculation, société, club",
+              "textarea": "notes, commentaire, remarques, instructions, description, allergies, médical, besoins, message",
+              "number": "taille, poids, pointure, âge, années, quantité, nombre, cm, kg, mesure",
+              "date": "naissance, anniversaire, date de naissance, expiration, validité, échéance, jour",
+              "select": "niveau, catégorie, choix, option, type, liste, expérience, taille S M L, sexe, genre",
+              "checkbox": "oui, non, consentement, décharge, accord, accepter, assurance, siège enfant, casque, case à cocher, signé",
+              "phone": "téléphone, portable, mobile, contact d'urgence, numéro, appel",
+              "email": "email, e-mail, mail, courriel, facturation, adresse, contact",
+              "url": "lien, site, site web, document, fichier, URL, parcours, profil"
+            },
             "title": "Ajouter un champ",
             "suggested": "Modèles suggérés",
             "templates": "Modèles",
@@ -8247,7 +8465,6 @@
       "itemDetails": {
         "title": "Détails de la location",
         "incomplete": "À compléter",
-        "empty": "Rien de renseigné",
         "sheetDescription": "Qui utilise chaque article et ce qu'il faut préparer.",
         "participantName": "Pour qui ?",
         "participantNamePlaceholder": "Prénom",
@@ -8704,6 +8921,12 @@
     "stripeAccountMigration": {
       "title": "Passez sur votre propre compte Stripe",
       "description": "Vous aurez votre propre tableau de bord Stripe complet, et les remboursements de vos nouveaux paiements ne seront plus bloqués quand ils dépassent votre solde disponible. Vos paiements continuent pendant l'inscription : rien ne change pour vos clients. Stripe vous demandera de vérifier votre identité et votre compte bancaire.",
+      "benefits": {
+        "dashboard": "Votre propre tableau de bord Stripe complet",
+        "refunds": "Des remboursements qui ne dépendent plus de votre solde",
+        "continuity": "Sans interruption : vos paiements continuent pendant l'inscription"
+      },
+      "verifyNote": "Stripe vous demandera de vérifier votre identité et votre compte bancaire.",
       "start": "Passer sur mon propre compte Stripe",
       "onboardingStatus": "Inscription en cours",
       "resume": "Reprendre l'inscription Stripe",
@@ -11073,6 +11296,10 @@
     "smsNotConfigured": "Les SMS ne sont pas configurés",
     "smsLimitReached": "Limite de SMS atteinte. Passez à un plan supérieur pour continuer à envoyer des SMS.",
     "customerNoPhone": "Le client n'a pas de numéro de téléphone",
+    "noChannelSelected": "Choisissez au moins un canal d'envoi.",
+    "noAmountDue": "Il n'y a plus rien à payer sur cette location.",
+    "noDepositRequired": "Cette réservation ne demande pas de caution.",
+    "requestPaymentFailed": "La demande de paiement n'a pas pu être envoyée.",
     "smsSendFailed": "Erreur lors de l'envoi du SMS",
     "minRentalDurationViolation": "La durée de location doit être d'au moins {duration}",
     "maxRentalDurationViolation": "La durée de location ne peut pas dépasser {duration}",

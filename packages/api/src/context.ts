@@ -176,6 +176,7 @@ export interface BaseContext {
           depositPerUnit: number;
           isManualPrice?: boolean;
           pricingMode?: "hour" | "day" | "week";
+          pricingKind?: "duration" | "fixed";
           productSnapshot: {
             name: string;
             description?: string | null;
@@ -419,6 +420,12 @@ export interface BaseContext {
          * (`fallbackLinkSent`), or not, the link for the store to send itself.
          */
         depositAuthorizationRequest?: { fallbackLinkSent: boolean; authorizationUrl: string };
+        /** What Stripe said of a hold it refused: its codes, the PaymentIntent's status. */
+        stripeCause?: {
+          code: string | null;
+          declineCode: string | null;
+          intentStatus: string | null;
+        };
       } & Record<string, unknown>
     >;
     captureDepositHold?: (

@@ -26,3 +26,26 @@ export const depositAuthorizationRequestOf = (
   const parsed = refusalDataSchema.safeParse(error.data);
   return parsed.success ? parsed.data.depositAuthorizationRequest : null;
 };
+
+const stripeCauseDataSchema = z.object({
+  stripeCause: z.object({
+    code: z.string().nullable(),
+    declineCode: z.string().nullable(),
+    intentStatus: z.string().nullable(),
+  }),
+});
+
+/**
+ * What Stripe said of a deposit hold it refused (`createDepositHold`'s refusal data), as
+ * product analytics properties: its codes and the PaymentIntent's status, no personal
+ * data. Empty for any other error.
+ */
+export const depositHoldStripeCauseOf = (
+  error: unknown,
+): { stripe_code?: string | null; decline_code?: string | null; intent_status?: string | null } => {
+  if (!(error instanceof ORPCError)) return {};
+  const parsed = stripeCauseDataSchema.safeParse(error.data);
+  if (!parsed.success) return {};
+  const { code, declineCode, intentStatus } = parsed.data.stripeCause;
+  return { stripe_code: code, decline_code: declineCode, intent_status: intentStatus };
+};

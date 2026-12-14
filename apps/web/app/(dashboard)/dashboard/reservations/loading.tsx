@@ -38,18 +38,23 @@ export default function ReservationsLoading() {
       {/* Cards */}
       <div className="space-y-l">
         {Array.from({ length: 5 }).map((_, i) => (
-          <Card key={i} className="edge-l-l">
-            <CardContent className="p-xl">
-              <div className="flex items-start justify-between gap-xl">
-                <div className="min-w-0 flex-1 space-y-m">
-                  <div className="flex items-center gap-l">
+          <Card key={i} className="corner-l">
+            {/* The status tile, set into the card's edge as on the list */}
+            <Skeleton className="absolute inset-y-[2px] start-[2px] w-14 rounded-[calc(var(--radius-l)-2px)] max-sm:hidden" />
+            <CardContent className="p-l sm:ps-[4.375rem]">
+              <div className="flex items-center gap-l">
+                <div className="min-w-0 flex-1 space-y-xs">
+                  <div className="flex h-6 items-center gap-m">
                     <Skeleton className="h-4 w-20" />
                     <Skeleton className="h-5 w-24 corner-full" />
                   </div>
                   <Skeleton className="h-4 w-64 max-w-full" />
-                  <Skeleton className="h-4 w-48 max-w-full" />
                 </div>
-                <Skeleton className="h-6 w-20" />
+                <Skeleton className="aspect-4/3 h-10 shrink-0 corner-s max-sm:hidden" />
+                <div className="flex flex-col items-end gap-xs">
+                  <Skeleton className="h-6 w-20" />
+                  <Skeleton className="h-9 w-36 max-sm:hidden" />
+                </div>
               </div>
             </CardContent>
           </Card>

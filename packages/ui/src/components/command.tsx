@@ -77,7 +77,6 @@ function CommandDialogPopup({ className, children, ...props }: CommandDialogPrim
             "data-nested-dialog-open:origin-top",
             "data-starting-style:scale-98 data-starting-style:opacity-0",
             "data-nested:data-starting-style:translate-y-8",
-            "**:data-[slot=scroll-area-viewport]:data-has-overflow-y:pe-xs",
             "dark:before:shadow-[0_-1px_--theme(--color-white/6%)]",
             "in-[.theme-lagon]:before:shadow-none dark:in-[.theme-lagon]:before:shadow-none",
             className,

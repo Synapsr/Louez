@@ -28,9 +28,10 @@ export const CustomerFieldTemplateCard = ({
 }: CustomerFieldTemplateCardProps) => {
   const t = useTranslations("dashboard.settings.customerFields.templates");
 
+  // A light card: the name and its "Ajouter" on one line, then what it brings.
   return (
-    <div className="flex h-full flex-col gap-l corner-m edge-s p-l">
-      <div className="flex items-start gap-l">
+    <div className="flex h-full flex-col gap-m corner-l edge-s p-l">
+      <div className="flex items-start gap-m">
         {template.country && (
           <CountryFlag
             country={template.country}
@@ -53,13 +54,24 @@ export const CustomerFieldTemplateCard = ({
             {compact ? t("fieldsCount", { count: template.fields.length }) : template.description}
           </p>
         </div>
+        <Button
+          type="button"
+          size="xs"
+          variant={isAdopted ? "ghost" : "secondary"}
+          disabled={isAdopted || isPending}
+          className="shrink-0"
+          onClick={() => onAdopt(template)}
+        >
+          {isAdopted ? <Check aria-hidden /> : <Plus aria-hidden />}
+          {isAdopted ? t("adopted") : t("adopt")}
+        </Button>
       </div>
       {!compact && (
-        <ul className="text-muted-foreground flex-1 space-y-xs text-body-s">
+        <ul className="text-muted-foreground flex flex-wrap gap-x-l gap-y-xxs text-body-s">
           {template.fields.map((field) => {
             const Icon = CUSTOMER_FIELD_TYPE_ICONS[field.type];
             return (
-              <li key={field.key} className="flex items-center gap-m">
+              <li key={field.key} className="flex min-w-0 items-center gap-s">
                 <Icon className="size-3.5 shrink-0" />
                 <span className="truncate">{field.label}</span>
               </li>
@@ -67,17 +79,6 @@ export const CustomerFieldTemplateCard = ({
           })}
         </ul>
       )}
-      <Button
-        type="button"
-        size="sm"
-        variant={isAdopted ? "ghost" : "outline"}
-        disabled={isAdopted || isPending}
-        className="self-start"
-        onClick={() => onAdopt(template)}
-      >
-        {isAdopted ? <Check className="size-4" /> : <Plus className="size-4" />}
-        {isAdopted ? t("adopted") : t("adopt")}
-      </Button>
     </div>
   );
 };

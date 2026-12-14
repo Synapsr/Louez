@@ -9,9 +9,8 @@ import {
   DescriptionList,
   DescriptionTerm,
 } from "@louez/ui/components/description-list";
-import { formatCurrency } from "@louez/utils";
+import { cn, formatCurrency } from "@louez/utils";
 
-import { DashboardSectionCard } from "@/components/dashboard/shared/dashboard-section-card";
 import { useFormatLocale } from "@/hooks/use-format-locale";
 
 import type { CustomerStats } from "./customer-detail.types";
@@ -23,7 +22,10 @@ interface CustomerSummaryCardProps {
   className?: string;
 }
 
-/** "Résumé": the customer's four figures, compact, under what needs doing. */
+/**
+ * The customer's four figures, always on top of the record (zeros for a new
+ * customer): what they booked, spent, spend on average, and when last.
+ */
 export const CustomerSummaryCard = ({
   stats,
   lastRentalStart,
@@ -61,13 +63,15 @@ export const CustomerSummaryCard = ({
   ];
 
   return (
-    <DashboardSectionCard title={t("detail.summary")} className={className}>
-      {/* Two columns at every width, as before: the card sits in a narrow side column. */}
-      <DescriptionList layout="grid" className="grid-cols-2 gap-y-xl">
+    <section
+      aria-label={t("detail.summary")}
+      className={cn("edge-b-s border-border pb-xxl", className)}
+    >
+      <DescriptionList layout="grid" className="grid-cols-2 gap-x-xl gap-y-xl sm:grid-cols-4">
         {figures.map((figure) => (
           <DescriptionItem key={figure.key} className="min-w-0">
             <DescriptionTerm className="text-body-s">{figure.label}</DescriptionTerm>
-            <DescriptionDetails className="text-body-l font-heavy tabular-nums">
+            <DescriptionDetails className="text-body-xl font-medium tabular-nums">
               {figure.value}
             </DescriptionDetails>
             {figure.hint && (
@@ -78,6 +82,6 @@ export const CustomerSummaryCard = ({
           </DescriptionItem>
         ))}
       </DescriptionList>
-    </DashboardSectionCard>
+    </section>
   );
 };

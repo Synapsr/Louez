@@ -28,6 +28,7 @@ import { resolveStoreTimezone } from "@/lib/dashboard/util.store-day";
 import { formatStoreDateRange } from "@/lib/utils/store-date";
 import { useFormatLocale } from "@/hooks/use-format-locale";
 import { formatCurrency, isPaymentReceipt } from "@louez/utils";
+import { ReservationItemsTooltipList } from "./reservation-items-tooltip-list";
 import { ProductThumbs } from "@/components/dashboard/home/product-thumbs";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
@@ -294,34 +295,7 @@ export function ReservationsTableView({
                           </span>
                         </TooltipTrigger>
                         <TooltipContent side="bottom" className="max-w-[300px]">
-                          <ul className="space-y-m text-body-s">
-                            {reservation.items.map((item) => {
-                              const attrs = item.selectedAttributes;
-                              const hasAttrs = attrs && Object.keys(attrs).length > 0;
-                              return (
-                                <li key={item.id}>
-                                  <div className="flex justify-between gap-xl">
-                                    <span className="font-medium">{item.productSnapshot.name}</span>
-                                    <span className="shrink-0 text-muted-foreground">
-                                      ×{item.quantity}
-                                    </span>
-                                  </div>
-                                  {hasAttrs && (
-                                    <div className="mt-xxs flex flex-wrap gap-xs">
-                                      {Object.entries(attrs).map(([key, value]) => (
-                                        <span
-                                          key={key}
-                                          className="inline-flex items-center corner-s bg-muted px-s py-xxs text-body-xs text-muted-foreground"
-                                        >
-                                          {key}: {value}
-                                        </span>
-                                      ))}
-                                    </div>
-                                  )}
-                                </li>
-                              );
-                            })}
-                          </ul>
+                          <ReservationItemsTooltipList items={reservation.items} />
                         </TooltipContent>
                       </Tooltip>
                     </TableCell>

@@ -2,8 +2,6 @@
 
 import { useState } from "react";
 
-import { Sparkles } from "lucide-react";
-
 import {
   Badge,
   Button,
@@ -16,6 +14,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@louez/ui";
+import { AiFillIcon } from "@louez/ui/icons/fill";
 
 import { ConnectAgentDialog } from "@/components/agent-connections/connect-agent-dialog";
 
@@ -34,7 +33,7 @@ export const HeroDialogsDemo = () => {
       <Dialog>
         <DialogTrigger render={<Button variant="outline" />}>Héros Prune, avec badge</DialogTrigger>
         <DialogPopup className="sm:max-w-md">
-          <DialogHeader sky="prune" layout="hero" heroKey={<Sparkles />}>
+          <DialogHeader sky="prune" layout="hero" heroKey={<AiFillIcon />}>
             <div className="flex items-center gap-m">
               <DialogTitle>Le conseiller web</DialogTitle>
               <Badge variant="tertiary">Bêta</Badge>
@@ -44,7 +43,7 @@ export const HeroDialogsDemo = () => {
               disponibilités.
             </DialogDescription>
           </DialogHeader>
-          <DialogFooter variant="bare">
+          <DialogFooter>
             <DialogClose render={<Button variant="ghost" />}>Plus tard</DialogClose>
             <DialogClose render={<Button />}>L'essayer</DialogClose>
           </DialogFooter>

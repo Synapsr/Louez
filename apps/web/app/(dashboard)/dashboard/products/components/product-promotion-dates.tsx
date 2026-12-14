@@ -34,9 +34,8 @@ const toDay = (date: Date) => format(date, "yyyy-MM-dd");
 
 /** The reservation date picker's phone calendar: full width, comfortable cells. */
 const SHEET_CALENDAR_PROPS = {
-  className:
-    "w-full p-zero [--cell-size:2.25rem] [&_td]:aspect-auto [&_td]:h-(--cell-size) [&_td_button]:aspect-auto [&_td_button]:h-(--cell-size)",
-  classNames: { root: "w-full", month: "flex w-full flex-col gap-2", week: "mt-1 flex w-full" },
+  fill: true,
+  className: "p-zero [--cell-size:2.25rem]",
 };
 
 interface ProductPromotionDateChipsProps {

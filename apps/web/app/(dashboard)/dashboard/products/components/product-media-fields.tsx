@@ -42,6 +42,7 @@ import {
   TooltipTrigger,
 } from "@louez/ui";
 import { FieldError } from "@louez/ui/components/field";
+import { VideoFillIcon } from "@louez/ui/icons/fill";
 import {
   canApplyProductImageOperation,
   cn,
@@ -942,7 +943,7 @@ function ProductVideoField({
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogPopup className="max-w-md">
-          <DialogHeader sky="lagon" layout="hero" heroKey={<Video />}>
+          <DialogHeader sky="lagon" layout="hero" heroKey={<VideoFillIcon />}>
             <DialogTitle>{t("videoUrl")}</DialogTitle>
             <DialogDescription>{t("videoUrlHelp")}</DialogDescription>
           </DialogHeader>
@@ -981,11 +982,11 @@ function ProductVideoField({
               )}
             </div>
           </DialogPanel>
-          <DialogFooter variant="stacked">
-            <Button type="button" variant="ghost" size="lg" onClick={() => setDialogOpen(false)}>
+          <DialogFooter>
+            <Button data-dismiss type="button" variant="ghost" onClick={() => setDialogOpen(false)}>
               {tCommon("cancel")}
             </Button>
-            <Button type="button" size="xl" onClick={saveDraft} disabled={isDraftInvalid}>
+            <Button type="button" onClick={saveDraft} disabled={isDraftInvalid}>
               {tCommon("save")}
             </Button>
           </DialogFooter>

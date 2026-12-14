@@ -108,7 +108,7 @@ export const CartLineItem = ({
                 {t("requiredWith", { name: parent.name })}
               </p>
             ) : null}
-            <ProductDeliveryBadge deliveryMode={item.deliveryMode} className="mt-1" />
+            <ProductDeliveryBadge deliveryMode={item.deliveryMode} className="mt-xs" />
           </div>
           <Price
             amount={subtotal}

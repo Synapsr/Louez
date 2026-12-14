@@ -23,6 +23,7 @@ import { ChatDock } from "@/components/dashboard/ai-chat/chat-dock";
 import { ChatDockProvider } from "@/components/dashboard/ai-chat/chat-dock-context";
 import { DashboardSidebarTrigger } from "@/components/dashboard/dashboard-sidebar-trigger";
 import { DashboardThemeShortcut } from "@/components/dashboard/dashboard-theme-shortcut";
+import { PreviousPathnameTracker } from "@/components/dashboard/previous-pathname-tracker";
 import { MobileTabBar } from "@/components/dashboard/mobile-tab-bar";
 import { ReservationGateBanner } from "@/components/dashboard/reservation-gate-banner";
 import { ReservationPollingProvider } from "@/components/dashboard/reservation-polling-provider";
@@ -33,6 +34,7 @@ import { WelcomeOverlay } from "@/components/dashboard/welcome-overlay";
 import { shouldOfferAgentAssistant } from "@/components/dashboard/home/util.agent-assistant";
 import { getMcpEndpoint } from "@/lib/agent-connections/mcp-endpoint";
 import { type OnlinePaymentsStep, getSetupProgressCounts } from "@/lib/dashboard/setup-progress";
+import { buildMarketplaceListingUrl } from "@/lib/marketplace-listing-url";
 import { getIntendedReservationMode, isStripeChargeable } from "@/lib/reservation-mode";
 import { DashboardSaveShortcut } from "@/components/shared/dashboard-save-shortcut";
 import { KeyboardShortcutsProvider } from "@/components/shared/keyboard-shortcuts-provider";
@@ -101,8 +103,7 @@ const getMarketplaceListingUrl = async (storeId: string): Promise<string | null>
   try {
     const { channel } = await getMarketplaceChannelState({ storeId });
     if (channel?.status !== "published") return null;
-    // The marketplace redirect is locale-agnostic; `/fr` is its canonical entry.
-    return new URL(`/fr/go/louez/${storeId}`, env.MARKETPLACE_URL).toString();
+    return buildMarketplaceListingUrl(storeId);
   } catch {
     return null;
   }
@@ -196,6 +197,7 @@ export default async function DashboardMainLayout({ children }: { children: Reac
       <WhatsNewProvider initialProgress={parseWhatsNewProgress(userPreferences?.whatsNewProgress)}>
         <DashboardSaveShortcut />
         <DashboardThemeShortcut />
+        <PreviousPathnameTracker />
         <StoreProvider
           role={store.role}
           storeId={store.id}

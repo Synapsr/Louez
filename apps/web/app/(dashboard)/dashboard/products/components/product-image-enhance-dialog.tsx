@@ -16,6 +16,7 @@ import {
   DialogPopup,
   DialogTitle,
 } from "@louez/ui";
+import { AiFillIcon, BackgroundRemovalFillIcon } from "@louez/ui/icons/fill";
 import { cn } from "@louez/utils";
 
 import type { ProductImageEnhanceReviewItem } from "../hooks/use-product-image-enhance";
@@ -179,7 +180,7 @@ export function ProductImageEnhanceDialog({
         <DialogHeader
           sky="prune"
           layout="hero"
-          heroKey={isBackgroundRemoval ? <Eraser /> : <Sparkles />}
+          heroKey={isBackgroundRemoval ? <BackgroundRemovalFillIcon /> : <AiFillIcon />}
         >
           <DialogTitle>
             {t(isBackgroundRemoval ? "removeBackgroundDialogTitle" : "aiEnhanceDialogTitle")}

@@ -1,4 +1,4 @@
-import { and, count, eq, gte, lt, notExists, sql, type SQLWrapper } from 'drizzle-orm';
+import { and, count, eq, gte, lt, notExists, sql } from 'drizzle-orm';
 
 import {
   customers,
@@ -17,6 +17,7 @@ import {
 } from '@louez/api/services/sales-analytics';
 import { roundSalesAmount } from '@louez/api/services/sales-window';
 
+import { bucketIndexSql, runningTotal } from './util.bucket-sql';
 import { addStoreDays, getStoreDayOffset, type StoreDay } from './util.store-day';
 
 /**
@@ -116,28 +117,6 @@ const monthDayStarts = (day: StoreDay): Date[] =>
   );
 
 /**
- * Which day of the month a timestamp falls on, as an index into the month's
- * day starts: SQL that sorts the rows into days, so a single grouped query
- * counts the whole month. The last day stays open-ended, like the figure it
- * ends on. Only called with two days or more: a single day needs no sorting.
- */
-const dayIndexSql = (column: SQLWrapper, dayStarts: Date[]) =>
-  sql<number>`CASE ${sql.join(
-    dayStarts.slice(1).map((start, index) => sql`WHEN ${column} < ${start} THEN ${index}`),
-    sql` `,
-  )} ELSE ${dayStarts.length - 1} END`;
-
-/** Per-day amounts, read in any order, as a running total over the month's days. */
-const runningTotal = (days: number, rows: Array<{ index: number; amount: number }>): number[] => {
-  const perDay = new Array<number>(days).fill(0);
-  for (const row of rows) {
-    if (row.index >= 0 && row.index < days) perDay[row.index] += row.amount;
-  }
-  let total = 0;
-  return perDay.map((amount) => (total += amount));
-};
-
-/**
  * Rows created since the 1st, counted per day of the month in one grouped
  * query: the same filter as the home's figure, so the series ends on it.
  */
@@ -152,11 +131,11 @@ async function countCreatedPerDay(
     const [row] = await db.select({ count: count() }).from(table).where(since);
     return [Number(row?.count ?? 0)];
   }
-  const index = dayIndexSql(table.createdAt, dayStarts);
+  const index = bucketIndexSql(table.createdAt, dayStarts);
   const rows = await db.select({ index, count: count() }).from(table).where(since).groupBy(index);
   return runningTotal(
     dayStarts.length,
-    rows.map((row) => ({ index: Number(row.index), amount: Number(row.count) })),
+    rows.map((row) => ({ index: row.index, amount: row.count })),
   );
 }
 

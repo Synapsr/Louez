@@ -62,6 +62,8 @@ export interface HomeViewProps {
   now: Date;
   /** The store has several places: the agenda says where each row happens. */
   showPlaces: boolean;
+  /** The store marks reservations prepared: today's departures say which are. */
+  showPreparation: boolean;
 }
 
 /**
@@ -92,6 +94,7 @@ export const HomeView = ({
   today,
   now,
   showPlaces,
+  showPreparation,
 }: HomeViewProps) => {
   const isNew = storeState === "virgin" || storeState === "building";
 
@@ -157,6 +160,7 @@ export const HomeView = ({
             today={today}
             now={now}
             showPlaces={showPlaces}
+            showPreparation={showPreparation}
           />
         </div>
       </div>

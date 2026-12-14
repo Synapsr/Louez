@@ -20,19 +20,19 @@ export const PreparationSheetCustomer = ({ customer, fields }: PreparationSheetC
   const contact = [customer.phone, customer.email].filter(Boolean).join(" · ");
 
   return (
-    <section className="border-b py-5 break-inside-avoid">
-      <h2 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+    <section className="edge-b-s py-xl break-inside-avoid">
+      <h2 className="text-body-s font-medium text-muted-foreground">
         {t("customer")}
       </h2>
-      <p className="mt-1 text-base font-semibold">
+      <p className="mt-xs text-body-l font-medium">
         {customer.firstName} {customer.lastName}
         {customer.companyName ? (
           <span className="font-normal text-muted-foreground"> · {customer.companyName}</span>
         ) : null}
       </p>
-      {contact ? <p className="mt-0.5 text-sm">{contact}</p> : null}
+      {contact ? <p className="mt-xxs text-body-m">{contact}</p> : null}
       {fields.length > 0 ? (
-        <dl className="mt-3 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2 print:grid-cols-2">
+        <dl className="mt-l grid gap-x-xxl gap-y-xs text-body-m sm:grid-cols-2 print:grid-cols-2">
           {fields.map((field) => (
             <PreparationSheetFieldValue key={field.id} field={field} />
           ))}

@@ -67,7 +67,7 @@ export const ComplementaryAccessoriesSection = ({
         description={t("complementaryAccessories.description")}
       />
 
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-l sm:grid-cols-3 md:gap-xl lg:grid-cols-4">
         {accessories.map((accessory) => {
           const selected = selectedIds.has(accessory.id);
           const href =
@@ -80,16 +80,17 @@ export const ComplementaryAccessoriesSection = ({
               data-slot="complementary-accessory-card"
               data-product-id={accessory.id}
               className={cn(
-                "group relative flex h-full flex-col gap-2 rounded-2xl bg-card p-1 shadow-card transition-shadow duration-150",
+                // The product card's shell: a hairline that darkens under the pointer, no elevation.
+                "group relative flex h-full flex-col gap-m corner-xl bg-card p-xs transition-shadow duration-200",
                 selected
                   ? "ring-2 ring-primary"
-                  : "hover:ring-1 hover:ring-foreground/12",
+                  : "ring-1 ring-border hover:ring-foreground/16",
               )}
             >
               <StorefrontLink
                 href={href}
                 aria-label={accessory.name}
-                className="relative block aspect-4/3 overflow-hidden rounded-xl bg-muted shadow-[0_0_1px_0.75px_var(--color-border)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="relative block aspect-4/3 overflow-hidden corner-l bg-muted shadow-hairline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <ProductImage
                   src={accessory.images?.[0] ?? null}
@@ -101,9 +102,9 @@ export const ComplementaryAccessoriesSection = ({
                 />
               </StorefrontLink>
 
-              <div className="flex flex-1 flex-col gap-2 px-1.5 pb-1.5">
-                <div className="flex flex-1 flex-col gap-1">
-                  <h3 className="line-clamp-2 text-sm leading-snug font-medium">
+              <div className="flex flex-1 flex-col gap-m px-s pb-s">
+                <div className="flex flex-1 flex-col gap-xs">
+                  <h3 className="line-clamp-2 text-body-m font-medium">
                     <StorefrontLink
                       href={href}
                       className="hover:underline focus-visible:underline focus-visible:outline-none"

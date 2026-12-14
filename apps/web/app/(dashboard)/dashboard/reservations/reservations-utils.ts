@@ -23,50 +23,42 @@ export const STATUS_CONFIG: Record<
   declined: { badgeVariant: 'expired' },
 };
 
-/** Each status's colours: its text, its soft background and its left edge. */
+/** Each status's colours: its text and its soft background. */
 export const STATUS_CLASSES: Record<
   ReservationStatus,
-  { text: string; background: string; border: string }
+  { text: string; background: string }
 > = {
   pending: {
     text: 'text-reservation-pending-text',
     background: 'bg-reservation-pending-soft',
-    border: 'border-l-reservation-pending',
   },
   confirmed: {
     text: 'text-reservation-confirmed-text',
     background: 'bg-reservation-confirmed-soft',
-    border: 'border-l-reservation-confirmed',
   },
   ongoing: {
     text: 'text-reservation-ongoing-text',
     background: 'bg-reservation-ongoing-soft',
-    border: 'border-l-reservation-ongoing',
   },
   completed: {
     text: 'text-reservation-completed-text',
     background: 'bg-reservation-completed-soft',
-    border: 'border-l-reservation-completed',
   },
   cancelled: {
     text: 'text-reservation-cancelled-text',
     background: 'bg-reservation-cancelled-soft',
-    border: 'border-l-reservation-cancelled',
   },
   rejected: {
     text: 'text-reservation-rejected-text',
     background: 'bg-reservation-rejected-soft',
-    border: 'border-l-reservation-rejected',
   },
   quote: {
     text: 'text-reservation-quote-text',
     background: 'bg-reservation-quote-soft',
-    border: 'border-l-reservation-quote',
   },
   declined: {
     text: 'text-reservation-declined-text',
     background: 'bg-reservation-declined-soft',
-    border: 'border-l-reservation-declined',
   },
 };
 

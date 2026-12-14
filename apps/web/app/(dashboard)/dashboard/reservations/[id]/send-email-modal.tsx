@@ -29,7 +29,6 @@ import {
   EyeIcon,
   FileTextIcon,
   LinkIcon,
-  MailIcon,
   SendIcon,
 } from "@louez/ui/icons";
 import {
@@ -348,7 +347,7 @@ export function SendEmailModal({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange} modal={modal}>
       <DialogPopup initialFocus={autoFocus} finalFocus={autoFocus} className={cn("max-w-lg", showSidePreview && "lg:max-w-5xl")}>
-        <DialogHeader sky="lagon" layout="hero" heroKey={<MailIcon />}>
+        <DialogHeader>
           <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription>
             {t("description", {

@@ -113,7 +113,13 @@ export const CancelReturnDialog = ({
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <Button type="button" variant="outline" disabled={pending} onClick={onClose}>
+          <Button
+            type="button"
+            variant="ghost"
+            data-dismiss
+            disabled={pending}
+            onClick={onClose}
+          >
             {t("keepReturn")}
           </Button>
           <Button

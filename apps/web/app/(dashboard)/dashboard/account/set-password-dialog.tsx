@@ -6,8 +6,6 @@ import { useRouter } from "next/navigation";
 
 import { useTranslations } from "next-intl";
 
-import { KeyRoundIcon } from "lucide-react";
-
 import {
   Button,
   Dialog,
@@ -22,6 +20,7 @@ import {
   toastManager,
 } from "@louez/ui";
 import { FieldError } from "@louez/ui/components/field";
+import { KeyFillIcon } from "@louez/ui/icons/fill";
 
 import { useSetPasswordForm } from "./use-set-password-form";
 
@@ -50,7 +49,7 @@ export const SetPasswordDialog = () => {
         {t("setPassword")}
       </DialogTrigger>
       <DialogPopup>
-        <DialogHeader sky="lagon" layout="hero" heroKey={<KeyRoundIcon />}>
+        <DialogHeader sky="lagon" layout="hero" heroKey={<KeyFillIcon />}>
           <DialogTitle>{t("setPasswordTitle")}</DialogTitle>
           <DialogDescription>{t("setPasswordDescription")}</DialogDescription>
         </DialogHeader>
@@ -72,11 +71,11 @@ export const SetPasswordDialog = () => {
               <FieldError role="alert">{rootError}</FieldError>
             </DialogPanel>
 
-            <DialogFooter variant="stacked">
-              <DialogClose render={<Button type="button" variant="ghost" size="lg" />}>
+            <DialogFooter>
+              <DialogClose render={<Button type="button" variant="ghost" />}>
                 {t("cancel")}
               </DialogClose>
-              <form.SubscribeButton size="xl">{t("setPasswordSubmit")}</form.SubscribeButton>
+              <form.SubscribeButton>{t("setPasswordSubmit")}</form.SubscribeButton>
             </DialogFooter>
           </form.Form>
         </form.AppForm>

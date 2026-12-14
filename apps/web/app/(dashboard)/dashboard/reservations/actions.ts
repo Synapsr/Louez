@@ -173,6 +173,7 @@ import { dispatchCustomerNotification } from "@/lib/notifications/customer-dispa
 import { toReservationEmailDetails } from "@/lib/email/util.reservation-email-details";
 import {
   captureProductServerEvent,
+  captureReservationActionFailed,
   captureReservationActionSucceeded,
   toAnalyticsAmountCents,
 } from "@/lib/product-analytics/analytics";
@@ -200,6 +201,7 @@ import {
   captureDepositHold as captureReferencedDepositHold,
   releaseDepositHold as releaseReferencedDepositHold,
   resolveSavedCardAccount,
+  type DepositHoldStripeCause,
 } from "@/lib/reservations/deposit-hold";
 import {
   type DepositAuthorizationMessage,
@@ -1702,6 +1704,8 @@ interface UpdateReservationItem {
   depositPerUnit: number;
   isManualPrice?: boolean;
   pricingMode?: PricingMode;
+  /** A custom line's kind (one amount, or a price per period); its stored kind when unset. */
+  pricingKind?: PricingKind;
   productSnapshot: {
     name: string;
     description?: string | null;
@@ -2464,6 +2468,16 @@ export async function updateReservation(
           product: manualPriceProduct,
           pricingBreakdown: item.id ? existingItemsById.get(item.id)?.pricingBreakdown : null,
         });
+        duration = manualPricingKind === "fixed" ? 1 : duration;
+        totalPrice = item.unitPrice * duration * item.quantity;
+      } else if (!item.productId) {
+        // A custom line is one amount or a price per period, as typed; an
+        // older client sends no kind, and the line keeps the one it recorded.
+        manualPricingKind =
+          item.pricingKind ??
+          linePricingKind({
+            pricingBreakdown: item.id ? existingItemsById.get(item.id)?.pricingBreakdown : null,
+          });
         duration = manualPricingKind === "fixed" ? 1 : duration;
         totalPrice = item.unitPrice * duration * item.quantity;
       }
@@ -4664,11 +4678,41 @@ async function sendDepositAuthorizationEmail(
  * says so (`depositAuthorizationRequest`), with the link for the store to send itself
  * when no email went out.
  */
-export async function createDepositHold(reservationId: string) {
+type CreateDepositHoldResult =
+  | { success: true; paymentIntentId: string; error?: undefined }
+  | {
+      success?: undefined;
+      error: string;
+      /** What Stripe said of a hold it refused, for the dashboard's analytics. */
+      stripeCause?: DepositHoldStripeCause;
+      depositAuthorizationRequest?: { fallbackLinkSent: boolean; authorizationUrl: string };
+    };
+
+export async function createDepositHold(reservationId: string): Promise<CreateDepositHoldResult> {
   const store = await getStoreForUser();
-  if (!store || !store.stripeAccountId) {
-    return { error: "errors.noStripeAccount" };
-  }
+  if (!store) return { error: "errors.noStripeAccount" };
+  // Every refusal is counted with its key, from the dashboard, the API or an agent.
+  const refused = async (
+    error: string,
+    stripe?: DepositHoldStripeCause,
+  ): Promise<CreateDepositHoldResult> => {
+    await captureReservationActionFailed({
+      distinctId: store.userId,
+      storeId: store.id,
+      reservationId,
+      action: reservationAnalyticsActions.createDepositHold,
+      errorCode: error,
+      properties: stripe
+        ? {
+            stripe_code: stripe.code,
+            decline_code: stripe.declineCode,
+            intent_status: stripe.intentStatus,
+          }
+        : undefined,
+    });
+    return stripe ? { error, stripeCause: stripe } : { error };
+  };
+  if (!store.stripeAccountId) return await refused("errors.noStripeAccount");
   if (!isRecordId(reservationId)) return { error: "errors.reservationNotFound" };
   const actorUserId = await getActorUserId();
 
@@ -4695,8 +4739,23 @@ export async function createDepositHold(reservationId: string) {
     if (request.requested) {
       revalidatePath("/dashboard/reservations");
       revalidatePath(`/dashboard/reservations/${reservationId}`);
+      // Not a failure: the customer was asked to authorize the deposit again.
+      await captureReservationActionSucceeded({
+        distinctId: store.userId,
+        storeId: store.id,
+        reservationId,
+        action: reservationAnalyticsActions.requestDepositAuthorization,
+        properties: {
+          outcome: request.emailSent ? "authorization_link_emailed" : "authorization_link_shown",
+          hold_error_code: result.error,
+          stripe_code: result.stripe?.code ?? null,
+          decline_code: result.stripe?.declineCode ?? null,
+          intent_status: result.stripe?.intentStatus ?? null,
+        },
+      });
       return {
         error: result.error,
+        ...(result.stripe ? { stripeCause: result.stripe } : {}),
         depositAuthorizationRequest: {
           fallbackLinkSent: request.emailSent,
           authorizationUrl: request.authorizationUrl,
@@ -4708,7 +4767,7 @@ export async function createDepositHold(reservationId: string) {
   revalidatePath("/dashboard/reservations");
   revalidatePath(`/dashboard/reservations/${reservationId}`);
   if (!result.ok) {
-    return { error: result.error };
+    return await refused(result.error, result.stripe);
   }
 
   await captureReservationActionSucceeded({

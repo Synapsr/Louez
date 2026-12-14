@@ -1,6 +1,5 @@
 "use client";
 
-import { Package } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import {
@@ -49,7 +48,7 @@ export const CustomerFieldTargetsDialog = ({ followUp }: CustomerFieldTargetsDia
         <form.AppForm>
           {/* A flex column, so a long form scrolls in its panel and the footer stays put. */}
           <form.Form className="flex min-h-0 flex-col">
-            <DialogHeader sky="lagon" layout="hero" heroKey={<Package />}>
+            <DialogHeader>
               <DialogTitle>{t("adoptedTitle")}</DialogTitle>
               <DialogDescription>
                 {t("adoptedDescription", { section: followUp.templateName })}

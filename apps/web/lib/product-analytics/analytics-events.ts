@@ -148,6 +148,11 @@ export const reservationAnalyticsActions = {
   returnDeposit: "return_deposit",
   recordDamage: "record_damage",
   createDepositHold: "create_deposit_hold",
+  /**
+   * A hold refused on a card saved on a Stripe account the store left: the customer was
+   * asked to authorize the deposit again (`outcome`: link emailed, or shown to the store).
+   */
+  requestDepositAuthorization: "request_deposit_authorization",
   captureDepositHold: "capture_deposit_hold",
   releaseDepositHold: "release_deposit_hold",
   startDepartureInspection: "start_departure_inspection",

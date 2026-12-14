@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 
-import { ShieldCheckIcon } from 'lucide-react'
+import {  } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import {
@@ -29,6 +29,7 @@ import {
 } from '@/lib/integrations/tulip/product-form-utils'
 
 import { TulipProductFormFields } from './tulip-product-form-fields'
+import { InsuranceFillIcon } from "@louez/ui/icons/fill";
 
 export type { TulipProductActionInput as ProductAssuranceActionInput } from '@/lib/integrations/tulip/product-form-utils'
 export type ProductAssuranceDialogMode = 'create' | 'update'
@@ -153,7 +154,7 @@ export function ProductAssuranceDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup className="sm:max-w-2xl">
-        <DialogHeader sky="lagon" layout="hero" heroKey={<ShieldCheckIcon />}>
+        <DialogHeader sky="lagon" layout="hero" heroKey={<InsuranceFillIcon />}>
           <DialogTitle>{product.name}</DialogTitle>
           <DialogDescription>{t('description')}</DialogDescription>
         </DialogHeader>

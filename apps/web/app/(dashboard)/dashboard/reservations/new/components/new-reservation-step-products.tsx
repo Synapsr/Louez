@@ -31,6 +31,7 @@ import {
   DialogTitle,
   Spinner,
 } from "@louez/ui";
+import { WarningFillIcon } from "@louez/ui/icons/fill";
 import type { StockQuantityLimit } from "@louez/utils";
 import { cn, formatCurrency } from "@louez/utils";
 
@@ -267,6 +268,8 @@ export function NewReservationStepProducts({
           priceLabelByProduct={priceLabelByProduct}
           onBeforeOpen={guardPeriodSelected}
           emphasis={emphasis}
+          // As on the edit page: the catalogue in a dialog, room to search and add several.
+          presentation="dialog"
           className="min-w-0"
         />
       )}
@@ -472,7 +475,7 @@ export function NewReservationStepProducts({
         }}
       >
         <DialogPopup className="sm:max-w-md">
-          <DialogHeader sky="lagon" layout="hero" heroKey={<AlertTriangle />}>
+          <DialogHeader sky="lagon" layout="hero" heroKey={<WarningFillIcon />}>
             <DialogTitle>{t("addUnavailable.title")}</DialogTitle>
             <DialogDescription>
               {t("addUnavailable.description", {
@@ -480,11 +483,11 @@ export function NewReservationStepProducts({
               })}
             </DialogDescription>
           </DialogHeader>
-          <DialogFooter variant="stacked">
+          <DialogFooter>
             <Button
+              data-dismiss
               type="button"
               variant="ghost"
-              size="lg"
               onClick={() => setConfirmUnavailableProductId(null)}
             >
               {tCommon("cancel")}
@@ -492,7 +495,6 @@ export function NewReservationStepProducts({
             <Button
               type="button"
               variant="destructive"
-              size="xl"
               onClick={() => {
                 if (confirmUnavailableProductId) {
                   addProduct(confirmUnavailableProductId, { allowUnavailable: true });

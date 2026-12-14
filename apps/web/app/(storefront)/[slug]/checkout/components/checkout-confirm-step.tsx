@@ -313,7 +313,7 @@ export const CheckoutConfirmStep = withForm({
         </CheckoutStepActions>
 
         {submitLabel.kind !== "request" ? (
-          <PaymentMethodBadges showSecureLabel className="mt-3 lg:hidden" />
+          <PaymentMethodBadges showSecureLabel className="mt-l lg:hidden" />
         ) : null}
       </>
     );

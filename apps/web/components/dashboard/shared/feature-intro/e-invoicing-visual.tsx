@@ -21,8 +21,6 @@ export const EInvoicingVisual = ({ className }: { className?: string }) => {
 
   return (
     <FeatureVisual steps={STEPS} artClassName={styles.art} className={className}>
-      <span className={styles.grid} />
-
       <div className={cn(v.paper, styles.doc)}>
         <div className={styles.docHead}>
           <b>{t("invoice")}</b>

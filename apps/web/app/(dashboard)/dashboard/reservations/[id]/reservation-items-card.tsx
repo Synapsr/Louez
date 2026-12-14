@@ -1,19 +1,30 @@
 "use client";
-import type { ReactNode } from "react";
+
+import { Fragment, type ReactNode, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { Package, PenLine, Tag, Truck } from "lucide-react";
-import { Badge, Card, CardAction, CardContent, CardHeader, CardTitle } from "@louez/ui";
+import { ChevronRight, PenLine, Pencil } from "lucide-react";
+
+import type { ReservationReturn } from "@louez/api/contracts/reservations";
+import type { ReservationItemDetailsView } from "@louez/api/services/customer-fields-online";
+import type { BookingAttributeAxis } from "@louez/types";
+import {
+  Badge,
+  Button,
+  Collapsible,
+  CollapsiblePanel,
+  CollapsibleTrigger,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@louez/ui";
 import { IconTile } from "@louez/ui/components/icon-tile";
 import { ShieldSolidIcon } from "@louez/ui/icons";
-import type { ReservationReturn } from "@louez/api/contracts/reservations";
-import type { BookingAttributeAxis } from "@louez/types";
-import { describeLineAttributes, formatCurrency, formatNumber } from "@louez/utils";
-import { RentalPeriodTimeline } from "@/components/dashboard/rental-period-timeline";
+import { cn, describeLineAttributes, formatCurrency, formatNumber } from "@louez/utils";
+
+import { CustomerFieldValue } from "@/components/dashboard/customers/customer-field-value";
 import { ProductImage } from "@/components/product/product-image";
 import { useBillingNoteLabel } from "@/hooks/use-billing-note-label";
-
-import { getLineOriginalTotal } from "./util.line-savings";
 import { useFormatLocale } from "@/hooks/use-format-locale";
 import { getRecordedBilledMinutes } from "@/lib/reservations/util.billed-duration";
 import {
@@ -21,7 +32,10 @@ import {
   toReservationTotalsAmounts,
   type ReservationTotalsRowKind,
 } from "@/lib/reservations/util.reservation-totals-rows";
+
+import { getLineOriginalTotal } from "./util.line-savings";
 import { returnedSummary } from "./util.partial-returns";
+import { getItemDetailRows } from "./util.reservation-item-details";
 
 export interface ReservationDisplayItem {
   id: string;
@@ -34,7 +48,11 @@ export interface ReservationDisplayItem {
   pricingBreakdown?: Record<string, unknown> | null;
   /** The exact combination booked; null when the line left a choice open. */
   combinationKey?: string | null;
-  productSnapshot?: { name?: string; selectedAttributes?: Record<string, string> | null } | null;
+  productSnapshot?: {
+    name?: string;
+    selectedAttributes?: Record<string, string> | null;
+    images?: string[] | null;
+  } | null;
   product?: {
     name: string;
     bookingAttributeAxes?: BookingAttributeAxis[] | null;
@@ -42,7 +60,7 @@ export interface ReservationDisplayItem {
     basePeriodMinutes?: number | null;
     images?: string[] | null;
   } | null;
-  assignedUnits?: { productUnitId: string }[];
+  assignedUnits?: { productUnitId: string | null; identifierSnapshot?: string | null }[];
   /** Its partial returns, the undone ones included. */
   returns?: readonly ReservationReturn[];
 }
@@ -62,11 +80,35 @@ export interface ReservationItemsDisplay {
   deliveryFee?: string | null;
   depositAmount: string;
 }
+
+/** The counter's "Rental total ›" opens the breakdown it scrolls to. */
+export const OPEN_PRICE_BREAKDOWN_EVENT = "reservation:open-price-breakdown";
+
+/** Where the rows sit on screen; the reading order stays the one they add up in. */
+const ROW_CLASS_NAMES: Record<ReservationTotalsRowKind, string> = {
+  itemsSubtotal: "text-muted-foreground",
+  discount: "text-success",
+  deliveryFee: "text-muted-foreground",
+  totalExclTax: "order-1",
+  tax: "order-1 text-muted-foreground",
+  // What the total includes, quieter, so nobody adds it again.
+  includedExclTax: "order-1 text-body-s text-muted-foreground",
+  includedTax: "order-1 text-body-s text-muted-foreground",
+  total: "order-1 font-medium",
+  // Held, never in the total: after it, set apart.
+  deposit: "order-2 mt-s edge-t-s border-border pt-s text-muted-foreground",
+};
+
+/**
+ * The reservation's lines, read at the counter: each with its photo, what was
+ * booked, its units (the pencil assigns them), what came back in part and the
+ * customer's details per unit; then the preparation and the price breakdown,
+ * the deposit after the total, never in it.
+ */
 export const ReservationItemsCard = ({
   reservation,
   startDate,
   endDate,
-  storeTimezone,
   durationDays,
   durationHours,
   currency,
@@ -74,29 +116,60 @@ export const ReservationItemsCard = ({
   insuredProductIds,
   renderUnitAssignment,
   renderLineReturns,
+  unitEditorItemId,
+  onUnitEditorChange,
+  onUnitEditorIntent,
+  itemDetails = [],
   headerAction,
+  footer,
 }: {
   reservation: ReservationItemsDisplay;
   startDate: Date;
   endDate: Date;
+  /** Kept for callers that name the store's zone; the lines read the dates only. */
   storeTimezone?: string;
   durationDays: number;
   durationHours: number;
   currency: string;
   rental: number;
   insuredProductIds: ReadonlySet<string>;
+  /** A tracked line's unit assignment, shown once its pencil opens it. */
   renderUnitAssignment?: (item: ReservationDisplayItem) => ReactNode;
   /** A line's partial returns, beneath its units. */
   renderLineReturns?: (item: ReservationDisplayItem) => ReactNode;
-  /** An action beside the card's title (the partial return). */
+  /** The line whose units are being assigned (the counter's "Reassign" opens it too). */
+  unitEditorItemId?: string | null;
+  onUnitEditorChange?: (itemId: string | null) => void;
+  /** The pencil is about to be pressed (hover, focus, touch): its units can load ahead. */
+  onUnitEditorIntent?: (itemId: string) => void;
+  /** "Détails de la location", per rented unit. */
+  itemDetails?: readonly ReservationItemDetailsView[];
+  /** An action beside the title (edit the details). */
   headerAction?: ReactNode;
+  /** Under the lines, above the breakdown (the preparation). */
+  footer?: ReactNode;
 }) => {
   const t = useTranslations("dashboard.reservations");
   const tForm = useTranslations("dashboard.reservations.manualForm");
+  const tDetails = useTranslations("dashboard.reservationDetails.itemDetails");
   const tCommon = useTranslations("common");
   const { intl: formatLocale } = useFormatLocale();
+  const money = (amount: number) => formatCurrency(amount, currency, formatLocale);
+  const [ownEditor, setOwnEditor] = useState<string | null>(null);
+  const editorItemId = unitEditorItemId === undefined ? ownEditor : unitEditorItemId;
+  const setEditorItemId = onUnitEditorChange ?? setOwnEditor;
+  const [breakdownOpen, setBreakdownOpen] = useState(false);
+
+  useEffect(() => {
+    const open = () => setBreakdownOpen(true);
+    window.addEventListener(OPEN_PRICE_BREAKDOWN_EVENT, open);
+    return () => window.removeEventListener(OPEN_PRICE_BREAKDOWN_EVENT, open);
+  }, []);
+
+  const items = reservation.items ?? [];
+  const units = items.reduce((sum, item) => sum + item.quantity, 0);
   // Savings read as at creation: the price before them, then what they took.
-  const totalSavings = (reservation.items || []).reduce((sum, item) => {
+  const totalSavings = items.reduce((sum, item) => {
     const original = getLineOriginalTotal(item);
     return original === null ? sum : sum + original - parseFloat(item.totalPrice);
   }, 0);
@@ -121,23 +194,18 @@ export const ReservationItemsCard = ({
           ? t("subtotalInclTax")
           : t("subtotalRental"),
     discount: (
-      <span className="flex items-center gap-s">
-        <Tag className="h-3.5 w-3.5" />
+      <span className="flex flex-wrap items-center gap-x-s gap-y-xxs">
         {/* The discount typed at creation keeps its name; "Réduction promo" is a code's. */}
         {reservation.promoCodeSnapshot ? t("promoDiscount") : t("manualForm.globalDiscount.label")}
         {reservation.promoCodeSnapshot && (
-          <Badge variant="success" className="ml-xs text-body-s">
+          // The code used is a fact, not a state: stone, in the data face.
+          <span className="corner-xs bg-muted px-xs font-data text-body-xs text-foreground">
             {reservation.promoCodeSnapshot.code}
-          </Badge>
+          </span>
         )}
       </span>
     ),
-    deliveryFee: (
-      <span className="flex items-center gap-s">
-        <Truck className="h-3.5 w-3.5" />
-        {t("deliveryFeeLabel")}
-      </span>
-    ),
+    deliveryFee: t("deliveryFeeLabel"),
     totalExclTax: t("totalExclTax"),
     tax: taxRate === null ? t("taxLineNoRate") : t("taxLine", { rate: taxRate }),
     total: totals.mode === "untaxed" ? t("totalAmount") : t("totalInclTax"),
@@ -145,206 +213,275 @@ export const ReservationItemsCard = ({
     includedTax: taxRate === null ? t("includedTaxNoRate") : t("includedTax", { rate: taxRate }),
     deposit: t("totalDeposit"),
   };
+  const detailRows = getItemDetailRows(itemDetails);
+
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-body-l flex items-center gap-m">
-          <Package className="h-4 w-4" />
-          {t("items")}
-        </CardTitle>
-        {headerAction && <CardAction>{headerAction}</CardAction>}
-      </CardHeader>
-      <CardContent className="space-y-l">
-        {/* The period as it reads when creating and editing. */}
-        <RentalPeriodTimeline startDate={startDate} endDate={endDate} timezone={storeTimezone} />
+    <section
+      id="items"
+      data-reading-section
+      className="min-w-0 scroll-mt-[calc(var(--space-xxl)*3)] edge-t-s border-border pt-xxl first:edge-t-none first:pt-zero"
+    >
+      <div className="mb-l flex min-h-8 items-center justify-between gap-m">
+        <h2 className="text-body-l font-medium">
+          {t("items")}{" "}
+          <span className="font-regular text-muted-foreground">
+            · {t("counter.items.units", { count: units })}
+          </span>
+        </h2>
+        {headerAction}
+      </div>
 
-        {/* One list, hairlines between items: no table framed inside the card.
-            The columns follow the card's own width, not the viewport's. */}
-        <div className="@container">
-          <div
-            aria-hidden
-            className="hidden @lg:grid grid-cols-[minmax(0,1fr)_4rem_7rem_7rem] gap-x-xl edge-b-s pb-m text-body-s font-medium text-muted-foreground"
-          >
-            <span>{t("productName")}</span>
-            <span className="text-center">{t("productQty")}</span>
-            <span className="text-right">{t("productUnitPrice")}</span>
-            <span className="text-right">{t("productTotal")}</span>
-          </div>
-          <ul className="divide-y">
-            {(reservation.items || []).map((item) => {
-              const itemProductId = typeof item.productId === "string" ? item.productId : null;
-              const isTulipInsured = itemProductId !== null && insuredProductIds.has(itemProductId);
-              const lineAttributes = describeLineAttributes({
-                selectedAttributes:
-                  item.selectedAttributes || item.productSnapshot?.selectedAttributes,
-                combinationKey: item.combinationKey,
-                axes: item.product?.bookingAttributeAxes,
-                trackUnits: item.product?.trackUnits,
-              });
-              const unitPrice = formatCurrency(parseFloat(item.unitPrice), currency, formatLocale);
-              const unitAssignment = renderUnitAssignment?.(item);
-              const lineReturns = renderLineReturns?.(item);
-              const returned = returnedSummary(item);
-              const lineOriginal = getLineOriginalTotal(item);
-              const linePercent =
-                lineOriginal === null
-                  ? null
-                  : Math.floor(((lineOriginal - parseFloat(item.totalPrice)) / lineOriginal) * 100);
-              // "2 jours et 20 heures facturés 3 jours", when the recorded line says so.
-              const billedMinutes = getRecordedBilledMinutes({
-                breakdown: item.pricingBreakdown,
-                basePeriodMinutes: item.product?.basePeriodMinutes,
-                startDate,
-                endDate,
-              });
-              const [billingNote] = formatBillingNote(
-                billedMinutes === null ? null : { detail: null, billedMinutes },
-                durationLabel,
-              );
+      <ul className="flex flex-col">
+        {items.map((item) => {
+          const name = item.productSnapshot?.name || item.product?.name || "";
+          const productId = typeof item.productId === "string" ? item.productId : null;
+          const insured = productId !== null && insuredProductIds.has(productId);
+          const attributes = describeLineAttributes({
+            selectedAttributes: item.selectedAttributes || item.productSnapshot?.selectedAttributes,
+            combinationKey: item.combinationKey,
+            axes: item.product?.bookingAttributeAxes,
+            trackUnits: item.product?.trackUnits,
+          });
+          const returned = returnedSummary(item);
+          const lineOriginal = getLineOriginalTotal(item);
+          // "9 hours billed 1 day", when the recorded line says so.
+          const billedMinutes = getRecordedBilledMinutes({
+            breakdown: item.pricingBreakdown,
+            basePeriodMinutes: item.product?.basePeriodMinutes,
+            startDate,
+            endDate,
+          });
+          const [billingNote] = formatBillingNote(
+            billedMinutes === null ? null : { detail: null, billedMinutes },
+            durationLabel,
+          );
+          // A product deleted since keeps its units on the line, read only.
+          const assigned = (item.assignedUnits ?? []).filter((unit) => unit.identifierSnapshot);
+          const tracks = Boolean(item.product?.trackUnits) || assigned.length > 0;
+          const unitAssignment = renderUnitAssignment?.(item);
+          const editing = editorItemId === item.id && Boolean(unitAssignment);
+          const lineReturns = renderLineReturns?.(item);
+          const details = detailRows.filter((row) => row.key.startsWith(`${item.id}:`));
+          const image = item.product?.images?.[0] ?? item.productSnapshot?.images?.[0];
 
-              return (
-                <li
-                  key={item.id}
-                  className="grid grid-cols-[minmax(0,1fr)_auto] @lg:grid-cols-[minmax(0,1fr)_4rem_7rem_7rem] gap-x-xl gap-y-xs py-xl text-body-m"
-                >
-                  <div className="flex min-w-0 items-start gap-l">
-                  {/* A thumbnail, as in the basket and the quote's recap. */}
-                  {item.productId ? (
-                    <ProductImage
-                      src={item.product?.images?.[0]}
-                      alt={item.productSnapshot?.name || item.product?.name || ""}
-                      sizes="40px"
-                      containerClassName="aspect-square size-10 shrink-0 rounded-md"
-                    />
-                  ) : (
-                    <IconTile size="lg" tone="muted">
-                      <PenLine className="size-4" />
-                    </IconTile>
-                  )}
-                  <div className="min-w-0 space-y-s">
-                    <div className="flex flex-wrap items-center gap-m font-medium">
-                      {item.productId ? (
-                        <Link
-                          href={`/dashboard/products/${item.productId}`}
-                          target="_blank"
-                          className="hover:underline max-sm:inline-flex max-sm:min-h-6 max-sm:items-center"
-                        >
-                          {item.productSnapshot?.name || item.product?.name}
-                        </Link>
-                      ) : (
-                        <span>{item.productSnapshot?.name || item.product?.name}</span>
-                      )}
-                      {isTulipInsured && (
-                        <Badge variant="success" className="">
-                          <ShieldSolidIcon className="mr-xs h-3 w-3" />
-                          {t("tulipInsuredBadge")}
-                        </Badge>
-                      )}
-                    </div>
-                    {lineAttributes.length > 0 && (
-                      <div className="flex flex-wrap gap-xs">
-                        {lineAttributes.map((attribute) => (
-                          <Badge
-                            key={`${item.id}-${attribute.key}`}
-                            variant="secondary"
-                            className="text-body-s"
-                          >
-                            {attribute.label}: {attribute.value ?? t("openChoice")}
-                          </Badge>
-                        ))}
-                      </div>
+          return (
+            <li
+              key={item.id}
+              id={`item-${item.id}`}
+              className="flex scroll-mt-[calc(var(--space-xxl)*3)] items-start gap-l edge-t-s border-border py-l first:edge-t-none first:pt-zero"
+            >
+              {productId ? (
+                <ProductImage
+                  src={image}
+                  alt=""
+                  sizes="64px"
+                  containerClassName="h-9 shrink-0 corner-s"
+                />
+              ) : (
+                <IconTile size="lg" tone="muted">
+                  <PenLine className="size-4" />
+                </IconTile>
+              )}
+              <div className="flex min-w-0 flex-1 flex-col gap-xxs">
+                <div className="flex items-baseline gap-l">
+                  <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-s gap-y-xxs">
+                    {productId ? (
+                      <Link
+                        href={`/dashboard/products/${productId}`}
+                        // A new tab: the counter stays where it was.
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="min-w-0 truncate text-body-m font-medium hover:underline"
+                      >
+                        {name}
+                      </Link>
+                    ) : (
+                      <span className="min-w-0 truncate text-body-m font-medium">{name}</span>
                     )}
-                    {billingNote && <p className="text-body-s text-muted-foreground">{billingNote}</p>}
-                    {/* Narrow card: quantity and unit price under the name. */}
-                    <p className="@lg:hidden text-body-s text-muted-foreground tabular-nums">
-                      {item.quantity} × {unitPrice}
-                      {returned && <> · {t("partialReturn.returnedCount", returned)}</>}
-                    </p>
-                  </div>
-                  </div>
-                  <span className="hidden @lg:block text-center tabular-nums">
-                    <span>{item.quantity}</span>
-                    {returned && (
-                      <span className="mt-xs block text-body-s whitespace-nowrap text-muted-foreground">
-                        {t("partialReturn.returnedCount", returned)}
-                      </span>
-                    )}
+                    {insured ? (
+                      <Badge variant="success" size="xs">
+                        <ShieldSolidIcon className="size-3" />
+                        {t("tulipInsuredBadge")}
+                      </Badge>
+                    ) : null}
                   </span>
-                  <span className="hidden @lg:block text-right text-muted-foreground tabular-nums">
-                    {unitPrice}
-                  </span>
-                  {/* The price it had and its saving above the price it has, as in
-                      the basket. */}
-                  <span className="flex flex-col items-end tabular-nums">
-                    {lineOriginal !== null && (
-                      <span className="flex items-center gap-s">
-                        {linePercent !== null && linePercent >= 1 && (
-                          <Badge variant="success" className="text-body-s">
-                            -{linePercent}%
-                          </Badge>
-                        )}
-                        <span className="text-body-s text-muted-foreground line-through">
-                          {formatCurrency(lineOriginal, currency, formatLocale)}
-                        </span>
+                  <span className="flex shrink-0 items-baseline gap-s tabular-nums">
+                    {lineOriginal !== null ? (
+                      <span className="text-body-s text-muted-foreground line-through">
+                        {money(lineOriginal)}
                       </span>
-                    )}
-                    <span className="font-medium">
-                      {formatCurrency(parseFloat(item.totalPrice), currency, formatLocale)}
+                    ) : null}
+                    <span className="text-body-m font-medium">
+                      {money(parseFloat(item.totalPrice))}
                     </span>
                   </span>
-                  {unitAssignment && <div className="col-span-full">{unitAssignment}</div>}
-                  {lineReturns && <div className="col-span-full">{lineReturns}</div>}
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-
-        {/* Pricing summary */}
-        <div className="flex justify-end edge-t-s pt-xl">
-          <div className="w-full sm:w-64 space-y-m text-body-m">
-            {totalSavings >= 0.01 && (
-              <>
-                <div className="flex justify-between text-muted-foreground">
-                  <span>{tForm("originalPrice")}</span>
-                  <span className="tabular-nums">
-                    {formatCurrency(
-                      parseFloat(reservation.subtotalAmount) + totalSavings,
-                      currency,
-                      formatLocale,
-                    )}
-                  </span>
                 </div>
-                <div className="flex justify-between text-reservation-confirmed-text">
-                  <span>{tForm("totalSavings")}</span>
-                  <span className="tabular-nums">
-                    -{formatCurrency(totalSavings, currency, formatLocale)}
+                <span className="text-body-s text-muted-foreground tabular-nums">
+                  {item.quantity} × <span>{money(parseFloat(item.unitPrice))}</span>
+                  {attributes.map((attribute) => (
+                    <Fragment key={attribute.key}>
+                      {" · "}
+                      {attribute.label}: {attribute.value ?? t("openChoice")}
+                    </Fragment>
+                  ))}
+                  {returned ? <> · {t("partialReturn.returnedCount", returned)}</> : null}
+                </span>
+                {billingNote ? (
+                  <span className="text-body-s text-muted-foreground">{billingNote}</span>
+                ) : null}
+                {tracks ? (
+                  <span className="flex min-h-6 items-center gap-xs text-body-s">
+                    <span
+                      className={cn("font-data", assigned.length === 0 && "text-muted-foreground")}
+                    >
+                      {assigned.length > 0
+                        ? assigned.map((unit) => unit.identifierSnapshot).join(" · ")
+                        : t("counter.items.noUnit")}
+                    </span>
+                    {assigned.length > 0 && assigned.length < item.quantity ? (
+                      <span className="text-muted-foreground">
+                        ·{" "}
+                        {t("counter.items.unitsOf", {
+                          assigned: assigned.length,
+                          total: item.quantity,
+                        })}
+                      </span>
+                    ) : null}
+                    {unitAssignment ? (
+                      <UnitsToggle
+                        label={t("unitAssignment.assignUnits")}
+                        pressed={editing}
+                        onClick={() => setEditorItemId(editing ? null : item.id)}
+                        onIntent={() => onUnitEditorIntent?.(item.id)}
+                      />
+                    ) : null}
                   </span>
-                </div>
-              </>
-            )}
-            {totals.rows.map((row) => (
-              <div key={row.kind} className={ROW_CLASS_NAMES[row.kind]}>
-                <span>{labels[row.kind]}</span>
-                <span className="tabular-nums">{formatCurrency(row.amount, currency, formatLocale)}</span>
+                ) : null}
+                {editing ? unitAssignment : null}
+                {details.map((row) => (
+                  <span key={row.key} className="text-body-s text-muted-foreground">
+                    {[row.position, row.participantName].filter(Boolean).join(" · ")}
+                    {row.entries.map(({ field, value }, index) => (
+                      <Fragment key={field.id}>
+                        {index > 0 || row.position || row.participantName ? " · " : ""}
+                        {field.label}{" "}
+                        {value === null ? (
+                          <span className="text-warning">{tDetails("incomplete")}</span>
+                        ) : (
+                          <span className="text-foreground">
+                            <CustomerFieldValue definition={field} value={value} />
+                          </span>
+                        )}
+                      </Fragment>
+                    ))}
+                  </span>
+                ))}
+                {lineReturns}
               </div>
-            ))}
-          </div>
+            </li>
+          );
+        })}
+      </ul>
+
+      {footer}
+
+      <Collapsible open={breakdownOpen} onOpenChange={setBreakdownOpen}>
+        <div
+          id="price-breakdown"
+          className="scroll-mt-[calc(var(--space-xxl)*3)] edge-t-s border-border pt-[calc(var(--space-l)+var(--space-m))]"
+        >
+          {/* Equal padding all round, cancelled by margin: the text lines up with
+              the rows above, the hover and the ring stay inside the row, and the
+              box sits 12px from the divider above and from the section's below
+              (the page's 24px gap, less the 12px the bottom margin takes back). */}
+          <CollapsibleTrigger
+            data-attr="reservation-detail.toggle-price-breakdown"
+            className="relative -mx-m -mt-m -mb-l flex w-[calc(100%+var(--space-m)*2)] items-center gap-m corner-s p-m text-start outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+          >
+            <ChevronRight
+              aria-hidden
+              className={cn(
+                "size-3.5 shrink-0 text-muted-foreground transition-transform",
+                breakdownOpen && "rotate-90",
+              )}
+            />
+            <span className="flex-1 text-body-m">{t("counter.items.priceBreakdown")}</span>
+            <span className="text-body-m font-heavy tabular-nums">{money(rental)}</span>
+          </CollapsibleTrigger>
+          {/* Rendered closed too: the totals are the page's, readers find them. */}
+          <CollapsiblePanel keepMounted>
+            {/* The totals as everywhere: one list, label left and amount right,
+                the total last of what adds up, the deposit after it, apart. */}
+            <dl className="flex flex-col gap-xxs ps-[calc(0.875rem+var(--space-m))] pt-l text-body-m">
+              {totalSavings >= 0.01 ? (
+                <>
+                  <div className="flex justify-between gap-l py-xxs text-muted-foreground">
+                    <dt>{tForm("originalPrice")}</dt>
+                    <dd className="whitespace-nowrap tabular-nums">
+                      {money(parseFloat(reservation.subtotalAmount) + totalSavings)}
+                    </dd>
+                  </div>
+                  <div className="flex justify-between gap-l py-xxs text-success">
+                    <dt>{tForm("totalSavings")}</dt>
+                    <dd className="whitespace-nowrap tabular-nums">-{money(totalSavings)}</dd>
+                  </div>
+                </>
+              ) : null}
+              {totals.rows.map((row) => (
+                <div
+                  key={row.kind}
+                  className={cn("flex justify-between gap-l py-xxs", ROW_CLASS_NAMES[row.kind])}
+                >
+                  <dt className="min-w-0">{labels[row.kind]}</dt>
+                  {/* An amount never breaks, its sign kept on its figure. */}
+                  <dd
+                    className={cn(
+                      "whitespace-nowrap tabular-nums",
+                      row.kind === "total" && "font-heavy",
+                    )}
+                  >
+                    {money(row.amount)}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </CollapsiblePanel>
         </div>
-      </CardContent>
-    </Card>
+      </Collapsible>
+    </section>
   );
 };
 
-const ROW_CLASS_NAMES: Record<ReservationTotalsRowKind, string> = {
-  itemsSubtotal: "flex justify-between text-muted-foreground",
-  discount: "flex justify-between text-reservation-confirmed-text",
-  deliveryFee: "flex justify-between text-muted-foreground",
-  totalExclTax: "flex justify-between edge-t-s pt-m",
-  tax: "flex justify-between text-muted-foreground",
-  total: "flex justify-between edge-t-s pt-m font-heavy",
-  // What the total includes, beneath it and quieter, so nobody adds it again.
-  includedExclTax: "flex justify-between pl-l text-body-s text-muted-foreground",
-  includedTax: "flex justify-between pl-l text-body-s text-muted-foreground",
-  deposit: "flex justify-between pt-m text-muted-foreground",
-};
+/** The pencil that opens a line's unit assignment: an icon button names itself. */
+const UnitsToggle = ({
+  label,
+  pressed,
+  onClick,
+  onIntent,
+}: {
+  label: string;
+  pressed: boolean;
+  onClick: () => void;
+  onIntent: () => void;
+}) => (
+  <Tooltip>
+    <TooltipTrigger
+      render={
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={label}
+          aria-pressed={pressed}
+          data-attr="reservation-detail.assign-units"
+          className="-my-xs size-6"
+          onClick={onClick}
+          onPointerEnter={onIntent}
+          onFocus={onIntent}
+        />
+      }
+    >
+      <Pencil className="size-3" />
+    </TooltipTrigger>
+    <TooltipContent>{label}</TooltipContent>
+  </Tooltip>
+);

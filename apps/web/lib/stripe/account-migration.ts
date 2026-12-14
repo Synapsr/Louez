@@ -70,8 +70,13 @@ export async function signedInConnectViewer(): Promise<ConnectAccountViewer | nu
 export async function getStripeAccountAccess(
   storeId: string,
   accountId: string,
+  viewer?: ConnectAccountViewer | null,
 ): Promise<ConnectAccountAccess> {
-  return getConnectAccountAccess({ storeId, accountId, viewer: await signedInConnectViewer() });
+  return getConnectAccountAccess({
+    storeId,
+    accountId,
+    viewer: viewer === undefined ? await signedInConnectViewer() : viewer,
+  });
 }
 
 /** The accounts the store left that its payment settings still show, read now. */

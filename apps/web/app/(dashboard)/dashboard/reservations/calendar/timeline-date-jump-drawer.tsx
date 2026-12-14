@@ -209,15 +209,14 @@ export const TimelineDateJumpDrawer = ({
               startMonth={calendarBounds.startMonth}
               endMonth={calendarBounds.endMonth}
               modifiers={parsedDate ? { preview: parsedDate } : undefined}
-              modifiersClassNames={{ preview: "ring-primary/50 rounded-lg ring-2" }}
+              // The ring sits on the day mark, not the wider column, so it stays a disc.
+              modifiersClassNames={{ preview: "[&>button]:ring-primary/50 [&>button]:ring-2" }}
               // Day cells are square by default, so a full-width grid grows as
-              // tall as it is wide. Keeping the width but capping the height
-              // gives back ~80px — a six-week month then fits without scrolling.
-              className="w-full p-zero [--cell-size:2.25rem] [&_td]:aspect-auto [&_td]:h-(--cell-size) [&_td_button]:aspect-auto [&_td_button]:h-(--cell-size)"
+              // tall as it is wide. `fill` keeps the width but caps the rows —
+              // a six-week month then fits without scrolling.
+              fill
+              className="p-zero [--cell-size:2.25rem]"
               classNames={{
-                root: "w-full",
-                month: "flex w-full flex-col gap-2",
-                week: "mt-1 flex w-full",
                 // A grey box on today reads as a stray hover state next to the
                 // filled selection; colouring the number keeps both legible.
                 today: "text-primary font-semibold",

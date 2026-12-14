@@ -3,7 +3,6 @@
 import { useState } from "react";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Clock } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { PARTNER_ATTRIBUTION_DAY_OPTIONS } from "@louez/api/contracts/partners";
@@ -24,6 +23,7 @@ import {
   SelectValue,
   toastManager,
 } from "@louez/ui";
+import { TimeWindowFillIcon } from "@louez/ui/icons/fill";
 
 import { apiErrorKey } from "@/lib/orpc/errors";
 import { partnersMutations, partnersQueries } from "@/lib/queries/partners.queries";
@@ -71,7 +71,7 @@ export const PartnerSettingsDialog = ({
       }}
     >
       <DialogPopup className="sm:max-w-sm">
-        <DialogHeader sky="lagon" layout="hero" heroKey={<Clock />}>
+        <DialogHeader sky="lagon" layout="hero" heroKey={<TimeWindowFillIcon />}>
           <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>
@@ -91,12 +91,11 @@ export const PartnerSettingsDialog = ({
             </SelectContent>
           </Select>
         </DialogPanel>
-        <DialogFooter variant="stacked">
-          <Button variant="ghost" size="lg" onClick={() => onOpenChange(false)}>
+        <DialogFooter>
+          <Button data-dismiss variant="ghost" onClick={() => onOpenChange(false)}>
             {t("cancel")}
           </Button>
           <Button
-            size="xl"
             isPending={save.isPending}
             onClick={() => save.mutate({ attributionDays: Number(days) })}
           >

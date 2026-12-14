@@ -449,19 +449,31 @@ export async function listReservationItemDetails(params: {
   reservationId: string;
   audience: ReservationItemDetailsAudience;
 }): Promise<ReservationItemDetailsView[]> {
-  const items = await listReservationProductItems(params.storeId, params.reservationId);
+  const itemsWithCategoriesPromise = listReservationProductItems(
+    params.storeId,
+    params.reservationId,
+  ).then(async (items) => ({
+    items,
+    categoryIds:
+      items.length > 0
+        ? await getProductCategoryIds(
+            params.storeId,
+            items.flatMap((item) => (item.productId ? [item.productId] : [])),
+          )
+        : new Map<string, string[]>(),
+  }));
+
+  const [{ items, categoryIds }, rawDefinitions, details] = await Promise.all([
+    itemsWithCategoriesPromise,
+    listCustomerFieldDefinitions(params.storeId, { activeOnly: true, scope: "item" }),
+    getReservationItemDetails(params.storeId, params.reservationId),
+  ]);
   if (items.length === 0) return [];
 
-  const definitions = (
-    await listCustomerFieldDefinitions(params.storeId, { activeOnly: true, scope: "item" })
-  ).filter((definition) => params.audience === "team" || definition.collectMode !== "never");
-  if (definitions.length === 0) return [];
-
-  const categoryIds = await getProductCategoryIds(
-    params.storeId,
-    items.flatMap((item) => (item.productId ? [item.productId] : [])),
+  const definitions = rawDefinitions.filter(
+    (definition) => params.audience === "team" || definition.collectMode !== "never",
   );
-  const details = await getReservationItemDetails(params.storeId, params.reservationId);
+  if (definitions.length === 0) return [];
 
   return items.flatMap((item): ReservationItemDetailsView[] => {
     if (!item.productId) return [];

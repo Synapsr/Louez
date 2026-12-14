@@ -298,6 +298,14 @@ export const capabilities = [
     migrated: true,
   },
   {
+    // The stock check Accept runs, read ahead without row locks: the detail page only.
+    id: "reservations.previewConfirmationStock",
+    sources: [procedure("reservations", "previewConfirmationStock")],
+    kind: "read",
+    plan: { lot: "2a" },
+    actors: ["session"],
+  },
+  {
     id: "reservations.cancel",
     sources: [procedure("reservations", "cancel")],
     kind: "write",
@@ -1238,7 +1246,7 @@ export const capabilities = [
   },
   {
     id: "customers.get",
-    sources: [tool(MCP.customers, "get_customer")],
+    sources: [procedure("customers", "get"), tool(MCP.customers, "get_customer")],
     kind: "read",
     plan: { lot: "4" },
   },
@@ -1251,12 +1259,6 @@ export const capabilities = [
   {
     id: "customers.update",
     sources: [action(SA.customers, "updateCustomer"), tool(MCP.customers, "update_customer")],
-    kind: "write",
-    plan: { lot: "4" },
-  },
-  {
-    id: "customers.updateNotes",
-    sources: [action(SA.customers, "updateCustomerNotes")],
     kind: "write",
     plan: { lot: "4" },
   },

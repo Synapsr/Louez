@@ -1,3 +1,6 @@
+// The shared UI package loads with the classic JSX runtime: the DOM setup gives it React.
+import "@/lib/testing/install-dom";
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { NextIntlClientProvider } from "next-intl";
@@ -27,6 +30,8 @@ const render = (reservation: ReservationItemsDisplay, rental = 115) =>
           rental={rental}
           insuredProductIds={new Set(["bike"])}
           renderUnitAssignment={(item) => <button>Affecter {item.id}</button>}
+          // The line's pencil opened: its unit assignment shows under it.
+          unitEditorItemId="line-1"
         />
       </NextIntlClientProvider>
     </PublicEnvProvider>,
@@ -80,8 +85,6 @@ test("shared reservation card preserves taxes, promotion, delivery, deposit and 
     "120,00",
     "115,00",
     "300,00",
-    "09:00",
-    "18:00",
     "Affecter line-1",
   ])
     assert.ok(html.includes(text), text);

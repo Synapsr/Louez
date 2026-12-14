@@ -8,8 +8,8 @@ interface EditCustomerPageProps {
   params: Promise<{ id: string }>
 }
 
-/** Old links ("Modifier" in the list, bookmarks): the record, its "Modifier le client" Sheet open. */
+/** Old links ("Modifier" in the list, bookmarks): the record, which is its own form. */
 export default async function EditCustomerPage({ params }: EditCustomerPageProps) {
   const { id } = await params
-  redirect(`/dashboard/customers/${id}?edit=1`)
+  redirect(`/dashboard/customers/${id}`)
 }

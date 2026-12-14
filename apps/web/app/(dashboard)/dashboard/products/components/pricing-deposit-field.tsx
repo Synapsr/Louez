@@ -13,8 +13,8 @@ interface PricingDepositFieldProps {
 
 /**
  * The deposit is a rental condition: it stays in view under the rates, never
- * folded. Read as every field: label (« optionnel » beside it, as in the
- * delivery settings), the field, then what it does.
+ * folded. Its label (« optionnel » beside it, as in the delivery settings),
+ * then the field: everyone knows what a deposit is, no line explains it.
  */
 export const PricingDepositField = ({ form, currencySymbol }: PricingDepositFieldProps) => {
   const t = useTranslations("dashboard.products.form");
@@ -32,7 +32,6 @@ export const PricingDepositField = ({ form, currencySymbol }: PricingDepositFiel
       <form.AppField name="deposit">
         {(field) => <field.Input suffix={currencySymbol} placeholder={t("depositPlaceholder")} />}
       </form.AppField>
-      <p className="text-muted-foreground text-body-m">{t("depositHelp")}</p>
     </div>
   );
 };

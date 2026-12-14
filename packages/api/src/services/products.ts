@@ -785,6 +785,26 @@ export async function listProducts(
           .from(products)
           .leftJoin(categories, eq(products.categoryId, categories.id))
           .where(inArray(products.id, pageIds));
+  // The categories after the main one, in the product's own order.
+  const links =
+    pageIds.length === 0
+      ? []
+      : await db
+          .select({
+            productId: productCategories.productId,
+            id: categories.id,
+            name: categories.name,
+          })
+          .from(productCategories)
+          .innerJoin(categories, eq(productCategories.categoryId, categories.id))
+          .where(inArray(productCategories.productId, pageIds))
+          .orderBy(asc(productCategories.productId), asc(productCategories.position), asc(categories.id));
+  const linksByProduct = new Map<string, { id: string; name: string }[]>();
+  for (const { productId, id, name } of links) {
+    const list = linksByProduct.get(productId) ?? [];
+    list.push({ id, name });
+    linksByProduct.set(productId, list);
+  }
   const byId = new Map(rows.map((row) => [row.id, row]));
   const items: ProductListItem[] = pageIds.flatMap((id) => {
     const row = byId.get(id);
@@ -796,6 +816,7 @@ export async function listProducts(
         quantity: Number(item.quantity),
         unitsInService: item.unitsInService === null ? null : Number(item.unitsInService),
         category: categoryId && categoryName ? { id: categoryId, name: categoryName } : null,
+        otherCategories: (linksByProduct.get(id) ?? []).filter((link) => link.id !== categoryId),
       },
     ];
   });

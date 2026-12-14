@@ -64,7 +64,13 @@ export const SettingsPageShell = ({
             size from `sm` and the actions stay on one line, as before. */}
         <PageHeader>
           <PageHeaderContent data-page-title="">
-            <PageHeaderTitle size="section" render={<Title />}>
+            {/* From 1024 px it sits level with "Paramètres" at the head of the
+                menu column, so it takes the same size. */}
+            <PageHeaderTitle
+              size="section"
+              className={cn(titleLevel === "h2" && "lg:text-body-xxl")}
+              render={<Title />}
+            >
               {title}
             </PageHeaderTitle>
             {description && (

@@ -374,18 +374,18 @@ export const CheckoutOrderSummary = ({
         <CancellationPolicyNotice
           policy={cancellationPolicy}
           variant="row"
-          className="mt-1 border-t pt-3"
+          className="mt-xs edge-t-s pt-m"
         />
 
         {shouldShowCheckoutPaymentBadges(reservationMode, totals.total) ? (
-          <PaymentMethodBadges showSecureLabel className="mt-1 border-t pt-3" />
+          <PaymentMethodBadges showSecureLabel className="mt-xs edge-t-s pt-m" />
         ) : null}
 
         {googleRating ? (
-          <p className="mt-1 flex items-center justify-center gap-1.5 border-t pt-3 text-xs text-muted-foreground">
+          <p className="mt-xs flex items-center justify-center gap-s edge-t-s pt-m text-body-s text-muted-foreground">
             <Star
               aria-hidden="true"
-              className="size-3.5 shrink-0 fill-amber-500 text-amber-500"
+              className="size-3.5 shrink-0 fill-warning text-warning"
             />
             <span>
               {googleRating.reviewCount !== null

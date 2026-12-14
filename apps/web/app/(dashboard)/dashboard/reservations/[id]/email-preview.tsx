@@ -147,7 +147,7 @@ export function EmailPreviewDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange} modal={modal}>
       <DialogPopup initialFocus={autoFocus} finalFocus={autoFocus} className="max-w-2xl">
-        <DialogHeader sky="lagon" layout="hero" heroKey={<EyeIcon />}>
+        <DialogHeader>
           <DialogTitle>{t("previewTitle")}</DialogTitle>
           <DialogDescription>
             {t("previewDescription", { name: customerFirstName })}

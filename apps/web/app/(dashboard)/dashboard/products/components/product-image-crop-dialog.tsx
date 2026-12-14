@@ -18,12 +18,9 @@ import {
   TriangleAlertIcon,
   Undo2Icon,
   WandSparklesIcon,
-  ZoomInIcon,
-  ZoomOutIcon,
 } from "lucide-react";
+import type { CropValue } from "@zriz/react";
 import { useTranslations } from "next-intl";
-import type { PercentCrop, PixelCrop } from "react-image-crop";
-import ReactCrop from "react-image-crop";
 
 import {
   Button,
@@ -34,7 +31,6 @@ import {
   DialogPanel,
   DialogPopup,
   DialogTitle,
-  Slider,
   Spinner,
 } from "@louez/ui";
 import { cn } from "@louez/utils";
@@ -51,15 +47,6 @@ import type {
   ProductImageEnhanceReviewItem,
   ProductImageOperation,
 } from "../hooks/use-product-image-enhance";
-import {
-  PRODUCT_IMAGE_ASPECT_RATIO,
-  type ProductImagePercentCropRect,
-  type ProductImagePixelCropRect,
-  getCropSizePercentFromRect,
-  getPixelCropFromPercentRect,
-  normalizePercentCropRect,
-  scaleCropRectToPercent,
-} from "../utils/product-image-crop";
 import { ProductImageAiLearnMoreLink } from "./product-image-ai-learn-more";
 import { ProductImageAiShimmer, ProductImageAiStepper } from "./product-image-ai-progress";
 import {
@@ -67,11 +54,8 @@ import {
   ProductImageCreditsChip,
   ProductImageCreditsTooltip,
 } from "./product-image-credits-hint";
+import { ProductImageCropper } from "./product-image-cropper";
 import { ProductImageEnhanceComparison } from "./product-image-enhance-dialog";
-
-const CROP_SIZE_STEP = 10;
-const CROP_SIZE_MIN = 20;
-const CROP_SIZE_MAX = 100;
 
 // Strong ease-out: the view swap must feel answered, not played back.
 const VIEW_EASE = [0.19, 1, 0.22, 1] as const;
@@ -109,9 +93,7 @@ interface ProductImageCropDialogProps {
   onSelectIndex: (index: number) => void;
   onPrevious: () => void;
   onNext: () => void;
-  onCropChange: (itemId: string, crop: ProductImagePercentCropRect) => void;
-  onCropComplete: (itemId: string, croppedAreaPixels: ProductImagePixelCropRect) => void;
-  onCropSizeChange: (itemId: string, cropSizePercent: number) => void;
+  onCropChange: (itemId: string, crop: CropValue) => void;
   onApplyCrop: () => void | Promise<void>;
   onSkipCrop: () => void | Promise<void>;
   /** Keeps the original and hands the uploaded object to the AI queue. */
@@ -120,34 +102,6 @@ interface ProductImageCropDialogProps {
   onRetryAi: () => void;
   onResolveReviewItem: (itemId: string, decision: "accept" | "reject") => void;
   onReplaceCurrentImage: (file: File) => void | Promise<void>;
-}
-
-function toPercentCropRect(
-  crop: PercentCrop,
-  fallback: ProductImagePercentCropRect,
-): ProductImagePercentCropRect {
-  return normalizePercentCropRect(
-    {
-      unit: "%",
-      x: crop.x,
-      y: crop.y,
-      width: crop.width,
-      height: crop.height,
-    },
-    fallback,
-  );
-}
-
-function isSamePixelCrop(
-  a: ProductImagePixelCropRect | null,
-  b: ProductImagePixelCropRect | null,
-): boolean {
-  if (!a || !b) return a === b;
-  return a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
-}
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value));
 }
 
 export function ProductImageCropDialog({
@@ -167,8 +121,6 @@ export function ProductImageCropDialog({
   onPrevious,
   onNext,
   onCropChange,
-  onCropComplete,
-  onCropSizeChange,
   onApplyCrop,
   onSkipCrop,
   onStartAi,
@@ -183,35 +135,15 @@ export function ProductImageCropDialog({
   const currentItem = items[selectedIndex] ?? null;
   const isMultiImageSession = items.length > 1;
 
-  const editorImageRef = useRef<HTMLImageElement | null>(null);
   const replaceImageInputRef = useRef<HTMLInputElement | null>(null);
   // « Utiliser telle quelle » of the choice step: where focus lands on opening.
   const useAsIsButtonRef = useRef<HTMLButtonElement | null>(null);
-  const lastCommittedCropRef = useRef<ProductImagePixelCropRect | null>(null);
 
   // Which of the two editing steps each queue item sits on. UI-only state: an
   // AI run in flight is owned by the enhance queue, never by this component.
   const [stepByItemId, setStepByItemId] = useState<Record<string, CropDialogStep>>({});
 
   const [pendingAction, setPendingAction] = useState<CropFooterAction | null>(null);
-
-  // Local crop state for smooth dragging — avoids parent re-renders per frame.
-  // `null` means "use the parent's crop"; a value means "actively dragging".
-  const [localDragCrop, setLocalDragCrop] = useState<PercentCrop | null>(null);
-  const isDraggingRef = useRef(false);
-
-  // The crop ReactCrop sees: local during drag, parent otherwise
-  const displayCrop = localDragCrop ?? currentItem?.crop;
-
-  // Reset local drag state when the current item changes (image switch, zoom)
-  useEffect(() => {
-    if (!isDraggingRef.current) setLocalDragCrop(null);
-  }, [currentItem?.crop]);
-
-  useEffect(() => {
-    const initialPreviewCrop = currentItem?.croppedAreaPixels ?? null;
-    lastCommittedCropRef.current = initialPreviewCrop;
-  }, [currentItem?.id, currentItem?.croppedAreaPixels]);
 
   // A closed dialog must not keep stale steps for the next session.
   useEffect(() => {
@@ -268,73 +200,6 @@ export function ProductImageCropDialog({
     [currentItem],
   );
 
-  const commitPreviewCrop = useCallback(
-    (cropPixels: ProductImagePixelCropRect) => {
-      if (!currentItem) return;
-      if (isSamePixelCrop(lastCommittedCropRef.current, cropPixels)) return;
-      lastCommittedCropRef.current = cropPixels;
-      onCropComplete(currentItem.id, cropPixels);
-    },
-    [currentItem, onCropComplete],
-  );
-
-  const getNaturalPixelCropFromRenderedCrop = useCallback(
-    (renderedCrop: PixelCrop): ProductImagePixelCropRect | null => {
-      if (!currentItem) return null;
-      const image = editorImageRef.current;
-      if (!image) return null;
-
-      const rect = image.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) return null;
-
-      const scaleX = currentItem.imageSize.width / rect.width;
-      const scaleY = currentItem.imageSize.height / rect.height;
-      const width = Math.max(1, Math.round(renderedCrop.width * scaleX));
-      const height = Math.max(1, Math.round(renderedCrop.height * scaleY));
-      const x = Math.round(renderedCrop.x * scaleX);
-      const y = Math.round(renderedCrop.y * scaleY);
-
-      return {
-        x: clamp(x, 0, Math.max(0, currentItem.imageSize.width - width)),
-        y: clamp(y, 0, Math.max(0, currentItem.imageSize.height - height)),
-        width,
-        height,
-      };
-    },
-    [currentItem],
-  );
-
-  const handleZoomChange = useCallback(
-    (nextPercent: number) => {
-      if (!currentItem) return;
-      const normalizedPercent = Math.round(
-        Math.max(CROP_SIZE_MIN, Math.min(CROP_SIZE_MAX, nextPercent)),
-      );
-      const nextCrop = scaleCropRectToPercent({
-        crop: currentItem.crop,
-        imageSize: currentItem.imageSize,
-        cropSizePercent: normalizedPercent,
-        aspect: PRODUCT_IMAGE_ASPECT_RATIO,
-      });
-      const nextPixels = getPixelCropFromPercentRect(nextCrop, currentItem.imageSize);
-
-      onCropChange(currentItem.id, nextCrop);
-      onCropSizeChange(currentItem.id, normalizedPercent);
-      commitPreviewCrop(nextPixels);
-    },
-    [commitPreviewCrop, currentItem, onCropChange, onCropSizeChange],
-  );
-
-  const handleZoomIn = useCallback(() => {
-    if (!currentItem) return;
-    handleZoomChange(currentItem.cropSizePercent - CROP_SIZE_STEP);
-  }, [currentItem, handleZoomChange]);
-
-  const handleZoomOut = useCallback(() => {
-    if (!currentItem) return;
-    handleZoomChange(currentItem.cropSizePercent + CROP_SIZE_STEP);
-  }, [currentItem, handleZoomChange]);
-
   const handleReplaceImage = useCallback(() => {
     replaceImageInputRef.current?.click();
   }, []);
@@ -350,35 +215,12 @@ export function ProductImageCropDialog({
     [onReplaceCurrentImage],
   );
 
-  // During drag: only update local state — no parent re-renders, no preview work
-  const handleCropChange = useCallback((_renderedCrop: PixelCrop, percentCrop: PercentCrop) => {
-    isDraggingRef.current = true;
-    setLocalDragCrop(percentCrop);
-  }, []);
-
-  // On drag end: flush everything to parent + commit preview
-  const handleCropComplete = useCallback(
-    (renderedCrop: PixelCrop, percentCrop: PercentCrop) => {
-      if (!currentItem) return;
-      isDraggingRef.current = false;
-      setLocalDragCrop(null);
-
-      const nextCrop = toPercentCropRect(percentCrop, currentItem.crop);
-      const nextPixels =
-        getNaturalPixelCropFromRenderedCrop(renderedCrop) ??
-        getPixelCropFromPercentRect(nextCrop, currentItem.imageSize);
-
-      onCropChange(currentItem.id, nextCrop);
-      onCropSizeChange(currentItem.id, getCropSizePercentFromRect(nextCrop, currentItem.imageSize));
-      commitPreviewCrop(nextPixels);
+  const currentItemId = currentItem?.id;
+  const handleCropCommit = useCallback(
+    (crop: CropValue) => {
+      if (currentItemId) onCropChange(currentItemId, crop);
     },
-    [
-      commitPreviewCrop,
-      currentItem,
-      getNaturalPixelCropFromRenderedCrop,
-      onCropChange,
-      onCropSizeChange,
-    ],
+    [currentItemId, onCropChange],
   );
 
   const { credits } = imageEnhance;
@@ -534,89 +376,17 @@ export function ProductImageCropDialog({
               )}
 
               {view === "crop" && currentItem && (
-                <div className="flex min-h-0 flex-1 shrink-0 flex-col lg:flex-row">
-                  <div className="h-fit shrink-0 flex-col md:flex-1">
-                    {/* Crop area — full dark, overflow-hidden clips the 9999px
-                        box-shadow overlay */}
-                    <div
-                      className={cn(
-                        "flex min-h-[40vh] flex-1 items-center justify-center overflow-hidden",
-                        "p-l",
-                        "bg-stage",
-                        "sm:p-xl lg:min-h-0",
-                      )}
-                    >
-                      <ReactCrop
-                        crop={displayCrop}
-                        keepSelection
-                        aspect={PRODUCT_IMAGE_ASPECT_RATIO}
-                        minWidth={48}
-                        minHeight={36}
-                        className="product-image-crop max-h-[55vh] max-w-full lg:max-h-[62vh]"
-                        onChange={handleCropChange}
-                        onComplete={handleCropComplete}
-                        ruleOfThirds
-                      >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          ref={editorImageRef}
-                          src={currentItem.originalDataUrl}
-                          alt={t("cropThumbnailAlt", {
-                            index: selectedIndex + 1,
-                          })}
-                          className="max-h-[55vh] max-w-full select-none lg:max-h-[62vh]"
-                          draggable={false}
-                        />
-                      </ReactCrop>
-                    </div>
-
-                    {/* Compact toolbar */}
-                    <div
-                      className={cn(
-                        "flex items-center gap-m",
-                        "edge-t-s px-l py-m",
-                        "sm:gap-l sm:px-xl sm:py-l",
-                      )}
-                    >
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        onClick={handleZoomOut}
-                        disabled={currentItem.cropSizePercent >= CROP_SIZE_MAX || isUploading}
-                        aria-label={t("cropZoom")}
-                      >
-                        <ZoomOutIcon className="size-3.5" />
-                      </Button>
-
-                      <div className="flex-1">
-                        <Slider
-                          value={currentItem.cropSizePercent}
-                          min={CROP_SIZE_MIN}
-                          max={CROP_SIZE_MAX}
-                          step={1}
-                          onValueChange={(value) => {
-                            const next = Array.isArray(value) ? value[0] : value;
-                            if (typeof next === "number") handleZoomChange(next);
-                          }}
-                        />
-                      </div>
-
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        onClick={handleZoomIn}
-                        disabled={currentItem.cropSizePercent <= CROP_SIZE_MIN || isUploading}
-                        aria-label={t("cropZoom")}
-                      >
-                        <ZoomInIcon className="size-3.5" />
-                      </Button>
-
-                      <span className="text-muted-foreground hidden text-body-s font-medium tabular-nums sm:inline">
-                        {currentItem.cropSizePercent}%
-                      </span>
-
-                      <div className="bg-border mx-xxs hidden h-5 w-px sm:block" />
-
+                <ProductImageCropper
+                  // One cropper per photo: stepping through the queue or
+                  // swapping the file starts a fresh one on its saved crop.
+                  key={`${currentItem.id}:${currentItem.originalDataUrl.length}:${currentItem.originalDataUrl.slice(-32)}`}
+                  src={currentItem.originalDataUrl}
+                  crop={currentItem.crop}
+                  alt={t("cropThumbnailAlt", { index: selectedIndex + 1 })}
+                  disabled={isUploading}
+                  onCropCommit={handleCropCommit}
+                  toolbarEnd={
+                    <>
                       <input
                         ref={replaceImageInputRef}
                         type="file"
@@ -630,14 +400,16 @@ export function ProductImageCropDialog({
                         size="sm"
                         onClick={handleReplaceImage}
                         disabled={isUploading}
+                        // The word hides on a phone: the icon keeps its name.
+                        aria-label={tCommon("edit")}
                         className="text-muted-foreground hover:text-foreground gap-s"
                       >
                         <RefreshCcwIcon className="size-3.5" />
                         <span className="hidden sm:inline">{tCommon("edit")}</span>
                       </Button>
-                    </div>
-                  </div>
-                </div>
+                    </>
+                  }
+                />
               )}
 
               {view === "processing" && aiSession && (

@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  AlertTriangle,
   ArrowUpRight,
   ClipboardCheck,
   CreditCard,
@@ -113,11 +112,7 @@ export const PickupConfirmDialog = ({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup className="max-w-md">
-        <DialogHeader
-          sky="lagon"
-          layout="hero"
-          heroKey={hasWarnings ? <AlertTriangle /> : <ArrowUpRight />}
-        >
+        <DialogHeader>
           <DialogTitle>{t("smartActions.pickupConfirmTitle")}</DialogTitle>
           <DialogDescription>{t("smartActions.pickupConfirmDescription")}</DialogDescription>
         </DialogHeader>
@@ -235,17 +230,16 @@ export const PickupConfirmDialog = ({
           </div>
         </DialogPanel>
 
-        <DialogFooter variant="stacked">
+        <DialogFooter>
           <Button
+            data-dismiss
             disabled={readOnly}
             variant="ghost"
-            size="lg"
             onClick={() => onOpenChange(false)}
           >
             {tCommon("cancel")}
           </Button>
           <Button
-            size="xl"
             onClick={onConfirm}
             isPending={isPending}
             disabled={

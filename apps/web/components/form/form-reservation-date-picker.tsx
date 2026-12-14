@@ -118,6 +118,11 @@ export type ReservationDatePickerControlProps = {
   referenceDate?: Date;
   /** When false, the control is date-only: no time UI, date-only formatting. */
   showTime?: boolean;
+  /**
+   * The months the calendar's menus reach, when the default (5 years back,
+   * 10 ahead) does not fit: a birth date goes back decades.
+   */
+  calendarBounds?: { startMonth: Date; endMonth: Date };
 };
 
 function generateTimeOptions(step = 30, minTime = "00:00", maxTime = "23:59") {
@@ -351,6 +356,7 @@ export function ReservationDatePickerControl({
   id,
   referenceDate,
   showTime = true,
+  calendarBounds,
 }: ReservationDatePickerControlProps) {
   const t = useTranslations("common.dateTimePicker");
   const locale = useLocale();
@@ -462,8 +468,8 @@ export function ReservationDatePickerControl({
       ? { from: pickerFixedStart, to: pickerDate }
       : undefined;
   const calendarNavigationBounds = React.useMemo(
-    () => getCalendarNavigationBounds(pickerDate ?? pickerOtherDate),
-    [pickerDate, pickerOtherDate],
+    () => calendarBounds ?? getCalendarNavigationBounds(pickerDate ?? pickerOtherDate),
+    [calendarBounds, pickerDate, pickerOtherDate],
   );
   const inputId = id ?? label;
   // The hint and the error get ids of their own: `inputId` may be the label,
@@ -591,16 +597,11 @@ export function ReservationDatePickerControl({
   };
 
   // Day cells are square by default, so a full-width grid grows as tall as it
-  // is wide and pushes the time controls off the sheet. Keeping the width but
-  // capping the height fits a six-week month with room to spare.
+  // is wide and pushes the time controls off the sheet. `fill` keeps the width
+  // but caps the rows, so a six-week month fits with room to spare.
   const mobileCalendarProps = {
-    className:
-      "w-full p-zero [--cell-size:2.25rem] [&_td]:aspect-auto [&_td]:h-(--cell-size) [&_td_button]:aspect-auto [&_td_button]:h-(--cell-size)",
-    classNames: {
-      root: "w-full",
-      month: "flex w-full flex-col gap-2",
-      week: "mt-1 flex w-full",
-    },
+    fill: true,
+    className: "p-zero [--cell-size:2.25rem]",
   };
 
   const calendarElement =

@@ -189,7 +189,7 @@ export const RepairDowntimeSuggestionDialog = ({
       }}
     >
       <DialogPopup className="max-w-lg">
-        <DialogHeader sky="lagon" layout="hero" heroKey={<Wrench />}>
+        <DialogHeader>
           <DialogTitle>{t('title')}</DialogTitle>
           <DialogDescription>{t('description')}</DialogDescription>
         </DialogHeader>
@@ -250,21 +250,21 @@ export const RepairDowntimeSuggestionDialog = ({
             ) : null}
           </div>
         </DialogPanel>
-        <DialogFooter variant="stacked">
+        <DialogFooter>
           <Button
+            data-dismiss
             variant="ghost"
-            size="lg"
             onClick={onDone}
             disabled={isSubmitting}
           >
             {t('skip')}
           </Button>
           {conflictsDetected ? (
-            <Button size="xl" onClick={onDone}>
+            <Button onClick={onDone}>
               {t('done')}
             </Button>
           ) : (
-            <Button size="xl" onClick={handleSubmit} isPending={isSubmitting}>
+            <Button onClick={handleSubmit} isPending={isSubmitting}>
               {t('submit')}
             </Button>
           )}

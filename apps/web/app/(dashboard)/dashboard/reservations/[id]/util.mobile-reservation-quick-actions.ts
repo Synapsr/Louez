@@ -64,8 +64,3 @@ export const getMobileReservationQuickActions = ({
     statusAction,
   };
 };
-
-export const hasMobileReservationQuickActions = (input: MobileReservationQuickActionsInput) => {
-  const actions = getMobileReservationQuickActions(input);
-  return actions.showPaymentAction || actions.statusAction !== null;
-};

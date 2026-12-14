@@ -6,8 +6,6 @@ import { useRouter } from "next/navigation";
 
 import { useTranslations } from "next-intl";
 
-import { KeyRoundIcon } from "lucide-react";
-
 import {
   Button,
   Dialog,
@@ -22,6 +20,7 @@ import {
   toastManager,
 } from "@louez/ui";
 import { FieldError } from "@louez/ui/components/field";
+import { KeyFillIcon } from "@louez/ui/icons/fill";
 
 import { useChangePasswordForm } from "./use-change-password-form";
 
@@ -50,7 +49,7 @@ export const ChangePasswordDialog = () => {
         {t("signIn.changePassword")}
       </DialogTrigger>
       <DialogPopup>
-        <DialogHeader sky="lagon" layout="hero" heroKey={<KeyRoundIcon />}>
+        <DialogHeader sky="lagon" layout="hero" heroKey={<KeyFillIcon />}>
           <DialogTitle>{t("changePassword")}</DialogTitle>
           <DialogDescription>{t("signIn.changePasswordDescription")}</DialogDescription>
         </DialogHeader>
@@ -81,11 +80,11 @@ export const ChangePasswordDialog = () => {
               <FieldError role="alert">{rootError}</FieldError>
             </DialogPanel>
 
-            <DialogFooter variant="stacked">
-              <DialogClose render={<Button type="button" variant="ghost" size="lg" />}>
+            <DialogFooter>
+              <DialogClose render={<Button type="button" variant="ghost" />}>
                 {t("signIn.cancel")}
               </DialogClose>
-              <form.SubscribeButton size="xl">
+              <form.SubscribeButton>
                 {t("signIn.changePasswordSubmit")}
               </form.SubscribeButton>
             </DialogFooter>

@@ -109,10 +109,7 @@ export const CustomerFormBuiltInField = ({
       return (
         <form.AppField name="companyName">
           {(field) => (
-            <field.Input
-              label={`${t("companyName")} *`}
-              placeholder={t("companyNamePlaceholder")}
-            />
+            <field.Input label={t("companyName")} placeholder={t("companyNamePlaceholder")} />
           )}
         </form.AppField>
       );

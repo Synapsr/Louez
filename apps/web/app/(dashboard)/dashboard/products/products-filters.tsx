@@ -69,9 +69,14 @@ interface ProductsFiltersProps {
   mobileTabsAction?: ReactNode;
   onManageCategories?: () => void;
   onCategoryAction?: (action: "edit" | "delete", categoryId: string) => void;
+  /** The toolbar's end group: how the list shows. */
+  toolbarEnd?: ReactNode;
+  /** A column sorts the list: the reset brings the catalogue order back too. */
+  isSorted?: boolean;
+  onResetSort?: () => void;
 }
 
-export const ProductsFilters = ({ categories, counts, isLoadingCategories, mobileTabsAction, onManageCategories, onCategoryAction }: ProductsFiltersProps) => {
+export const ProductsFilters = ({ categories, counts, isLoadingCategories, mobileTabsAction, onManageCategories, onCategoryAction, toolbarEnd, isSorted, onResetSort }: ProductsFiltersProps) => {
   const filters = useProductsFilters();
-  return <ProductsFiltersView categories={categories} counts={counts} isLoadingCategories={isLoadingCategories} mobileTabsAction={mobileTabsAction} onManageCategories={onManageCategories} onCategoryAction={onCategoryAction} {...filters} />;
+  return <ProductsFiltersView categories={categories} counts={counts} isLoadingCategories={isLoadingCategories} mobileTabsAction={mobileTabsAction} onManageCategories={onManageCategories} onCategoryAction={onCategoryAction} toolbarEnd={toolbarEnd} isSorted={isSorted} onResetSort={onResetSort} {...filters} />;
 };

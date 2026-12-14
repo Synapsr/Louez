@@ -347,7 +347,12 @@ function ProductFilterCombobox({
           />
         )}
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-72 p-zero pt-xs sm:w-80 *:p-zero">
+      {/* Wide enough that most product names read in full; the positioner
+          caps it to the viewport on a phone. */}
+      <PopoverContent
+        align="end"
+        className="w-100 max-w-(--available-width) p-zero pt-xs *:p-zero"
+      >
         <Command open items={filteredProducts} filter={null}>
           <CommandInput
             placeholder={tTimeline("searchProductsPlaceholder", { count: products.length })}
@@ -365,13 +370,15 @@ function ProductFilterCombobox({
                     key={product.id}
                     value={product.id}
                     onClick={() => toggleProduct(product.id)}
-                    className="flex items-center gap-m"
+                    // The thumbnail sits as far from the edge as from the top,
+                    // its corner concentric with the row's.
+                    className="flex items-center gap-m ps-s"
                   >
                     <ProductImage
                       src={product.images?.[0]}
                       alt=""
-                      sizes="32px"
-                      containerClassName="w-8 shrink-0 rounded-md"
+                      sizes="48px"
+                      containerClassName="w-12 shrink-0 corner-s"
                     />
                     <span className="min-w-0 flex-1 truncate">{product.name}</span>
                     <Badge variant="secondary" className="tabular-nums">

@@ -194,7 +194,7 @@ export function useProductActions({ readOnly = false }: { readOnly?: boolean } =
       });
       // The copy opens in its form, to be renamed and adapted: straight on its
       // page's Produit tab (`/edit` only redirects there, after a blank page).
-      router.push(`/dashboard/products/${copy.id}#section-product`);
+      router.push(`/dashboard/products/${copy.id}?tab=product`);
       await queryClient.invalidateQueries({ queryKey: productsQueries.key() });
     }, product.id);
   };

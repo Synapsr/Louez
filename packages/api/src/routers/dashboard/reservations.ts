@@ -14,6 +14,7 @@ import {
   dashboardReservationGetAvailableUnitsInputSchema,
   dashboardReservationGetByIdInputSchema,
   dashboardReservationGetPaymentMethodInputSchema,
+  dashboardReservationPreviewConfirmationStockInputSchema,
   dashboardReservationPreviewManualTulipQuoteInputSchema,
   dashboardReservationGetEmailRenderContextInputSchema,
   dashboardReservationPreviewTulipQuoteInputSchema,
@@ -40,6 +41,7 @@ import {
 import { dashboardProcedure, requirePermission } from "../../procedures";
 import { resolveDepositAttempt } from "./deposit-attempts";
 import { getDashboardReservationEditContext, signReservationInStore } from "../../services";
+import { previewConfirmationStock as readConfirmationStockPreview } from "../../services/reservation-inventory";
 import { toORPCError } from "../../utils/orpc-error";
 import {
   archive,
@@ -101,6 +103,25 @@ const getPaymentMethod = dashboardProcedure
         });
       }
       return await fn(input.reservationId);
+    } catch (error) {
+      throw toORPCError(error);
+    }
+  });
+
+/**
+ * What the store's confirmation would find of the stock now, read before
+ * Accept on a request or a quote: the same check, with no override, without
+ * row locks and in a read-only transaction. The confirmation itself still
+ * runs the locked check and refuses what changed since.
+ */
+const previewConfirmationStock = dashboardProcedure
+  .input(dashboardReservationPreviewConfirmationStockInputSchema)
+  .handler(async ({ context, input }) => {
+    try {
+      return await db.transaction(
+        (tx) => readConfirmationStockPreview(tx, input.reservationId, context.store.id),
+        { accessMode: "read only", isolationLevel: "repeatable read" },
+      );
     } catch (error) {
       throw toORPCError(error);
     }
@@ -436,12 +457,17 @@ const createDepositHold = requirePermission("write")
       const result = await fn(input.reservationId);
       if (result.error) {
         // A hold refused on a card saved on an account the store left: the customer was
-        // asked to authorize the deposit again, which the refusal's data says.
+        // asked to authorize the deposit again, which the refusal's data says. Stripe's
+        // codes of a refused hold, for the dashboard's analytics (no personal data).
+        const data = {
+          ...(result.depositAuthorizationRequest
+            ? { depositAuthorizationRequest: result.depositAuthorizationRequest }
+            : {}),
+          ...(result.stripeCause ? { stripeCause: result.stripeCause } : {}),
+        };
         throw new ORPCError("BAD_REQUEST", {
           message: result.error,
-          data: result.depositAuthorizationRequest
-            ? { depositAuthorizationRequest: result.depositAuthorizationRequest }
-            : undefined,
+          data: Object.keys(data).length > 0 ? data : undefined,
         });
       }
       return result;
@@ -600,11 +626,20 @@ const getEmailRenderContextOutputSchema = z.object({
         totalPrice: z.string(),
       }),
     ),
+    // The language the customer booked in, which the store's notices use.
+    locale: z.string().nullish(),
   }),
   reservationUrl: z.string(),
   logoUrl: z.string().nullable(),
   showPaymentCta: z.boolean(),
   contractSigned: z.boolean(),
+  // The store's wording for the notices previewed before an action sends them.
+  notificationContent: z
+    .object({
+      requestRejected: emailContentOverrideSchema,
+      partialReturn: emailContentOverrideSchema,
+    })
+    .nullish(),
 });
 
 const getEmailRenderContext = requirePermission("write")
@@ -760,6 +795,8 @@ export const dashboardReservationsRouter = {
   create,
   getEditContext,
   getPaymentMethod,
+  // Read before Accept (the detail page): the dashboard only.
+  previewConfirmationStock,
   getAvailableUnitsForItem,
   createManualReservation,
   updateReservation,

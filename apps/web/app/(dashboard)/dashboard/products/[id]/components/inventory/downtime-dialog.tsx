@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
-import { WrenchIcon } from 'lucide-react';
+import {  } from 'lucide-react';
 
 import {
   Button,
@@ -42,6 +42,7 @@ import {
 } from './inventory.constants';
 import type { InventoryConflict } from './unit-types';
 import { getApiErrorMessage } from './util.inventory-format';
+import { MaintenanceFillIcon } from "@louez/ui/icons/fill";
 
 interface DowntimeDialogProps {
   open: boolean;
@@ -149,7 +150,7 @@ export const DowntimeDialog = ({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup className="max-w-2xl">
-        <DialogHeader sky="lagon" layout="hero" heroKey={<WrenchIcon />}>
+        <DialogHeader sky="lagon" layout="hero" heroKey={<MaintenanceFillIcon />}>
           <DialogTitle>{t(isEditing ? 'editTitle' : 'title')}</DialogTitle>
           <DialogDescription>
             {unit ? t('description', { identifier: unit.identifier }) : ''}

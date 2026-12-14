@@ -26,9 +26,15 @@ export const useProductSortable = (id: string, index: number, disabled: boolean)
  */
 export const ProductDragHandle = ({
   handleRef,
+  sorted = false,
   className,
 }: {
   handleRef: Ref<HTMLButtonElement>
+  /**
+   * A column sorts the list: the grip stays in its place, faint, and says the
+   * way back (the order it moves is the catalogue's, not the sorted one).
+   */
+  sorted?: boolean
   className?: string
 }) => {
   const t = useTranslations('dashboard.products')
@@ -38,7 +44,8 @@ export const ProductDragHandle = ({
       ref={handleRef}
       type="button"
       aria-label={t('reorder')}
-      title={t('orderDialog.description')}
+      aria-disabled={sorted || undefined}
+      title={sorted ? t('performance.reorderSorted') : t('orderDialog.description')}
       className={cn(
         'flex size-7 items-center justify-center',
         'corner-s',
@@ -47,6 +54,7 @@ export const ProductDragHandle = ({
         'hover:bg-well-hover hover:text-foreground',
         'focus-visible:text-foreground focus-visible:ring-ring focus-visible:ring-2',
         'active:cursor-grabbing',
+        sorted && 'cursor-not-allowed text-muted-foreground/40 group-hover/row:text-muted-foreground/40 hover:bg-transparent hover:text-muted-foreground/40 active:cursor-not-allowed',
         className,
       )}
     >

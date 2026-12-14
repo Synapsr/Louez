@@ -46,6 +46,7 @@ import { cn } from '@louez/utils'
 import { createAiCreditTopupCheckout } from '@/app/(dashboard)/dashboard/ai-assistant/credit-actions'
 import type { AiCreditsOffer } from '@/components/dashboard/ai-credits/util.ai-credits-offer'
 import type { AiCreditPackage } from '@/lib/plans'
+import { BillingFillIcon } from "@louez/ui/icons/fill";
 
 type AiCreditsTopupModalProps = {
   open: boolean
@@ -171,7 +172,7 @@ export function AiCreditsTopupModal({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup className="sm:max-w-2xl">
-        <DialogHeader sky="prune" layout="hero" heroKey={<CreditCard />}>
+        <DialogHeader sky="prune" layout="hero" heroKey={<BillingFillIcon />}>
           <DialogTitle>{t('title')}</DialogTitle>
           <DialogDescription>{t('description')}</DialogDescription>
         </DialogHeader>

@@ -41,9 +41,12 @@ export const SeasonalRatesDisplay = ({ product }: { product: StorefrontProductPr
       </CardHeader>
       <CardContent>
         <Tabs defaultValue={defaultSeasonId}>
-          <TabsList variant="underline" className="w-full justify-start overflow-x-auto border-b">
+          {/* Seasons wrap onto more rows rather than scroll sideways: a
+              clipped last tab gave no cue that more seasons existed. The
+              pill variant, because the underline only tracks a single row. */}
+          <TabsList className="w-full flex-wrap justify-start">
             {rates.map((rate) => (
-              <TabsTab key={rate.id} value={rate.id} className="shrink-0 gap-2 px-3 py-2">
+              <TabsTab key={rate.id} value={rate.id} className="grow-0 gap-m">
                 <SeasonSwatch toneIndex={rate.toneIndex} />
                 <span>{rate.name ?? t("baseSeason")}</span>
               </TabsTab>

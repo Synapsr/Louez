@@ -2,10 +2,17 @@
 
 import { useState } from "react";
 
-import { X } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { Badge, Input, useControlsDisabled } from "@louez/ui";
+import {
+  Badge,
+  Button,
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  useControlsDisabled,
+} from "@louez/ui";
 
 interface CustomerFieldOptionsInputProps {
   id: string;
@@ -61,20 +68,40 @@ export const CustomerFieldOptionsInput = ({
           ))}
         </ul>
       )}
-      <Input
-        id={id}
-        value={draft}
-        placeholder={placeholder}
-        aria-invalid={invalid}
-        onChange={(event) => setDraft(event.target.value)}
-        onBlur={commit}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" || event.key === ",") {
-            event.preventDefault();
-            commit();
-          }
-        }}
-      />
+      {/* Enter adds the choice; the button inside the field does the same for
+          whoever does not think of it. */}
+      <InputGroup>
+        <InputGroupInput
+          id={id}
+          value={draft}
+          placeholder={placeholder}
+          aria-invalid={invalid}
+          onChange={(event) => setDraft(event.target.value)}
+          onBlur={commit}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" || event.key === ",") {
+              event.preventDefault();
+              commit();
+            }
+          }}
+        />
+        {!readOnly && (
+          <InputGroupAddon align="inline-end">
+            <Button
+              type="button"
+              size="xs"
+              variant="secondary"
+              disabled={!draft.trim()}
+              // Kept from blurring the field first: the click adds what is typed.
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={commit}
+            >
+              <Plus aria-hidden />
+              {tCommon("add")}
+            </Button>
+          </InputGroupAddon>
+        )}
+      </InputGroup>
     </div>
   );
 };

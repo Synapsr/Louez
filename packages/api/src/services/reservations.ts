@@ -731,9 +731,10 @@ export async function getReservation(
   const productIds = row.items.flatMap((item) =>
     !item.isCustomItem && item.productId ? [item.productId] : [],
   );
-  const insured =
+  const currency = row.currency ?? reader.currency;
+  const [insured, refunds, disputes, archiveBlockers] = await Promise.all([
     hasReservationInsuranceCoverage(row) && productIds.length > 0
-      ? await executor
+      ? executor
           .selectDistinct({ productId: productsTulip.productId })
           .from(productsTulip)
           .innerJoin(products, eq(productsTulip.productId, products.id))
@@ -744,26 +745,28 @@ export async function getReservation(
               sql`${productsTulip.tulipProductId} IS NOT NULL AND ${productsTulip.tulipProductId} <> ''`,
             ),
           )
-      : [];
-
-  // What the payment rows cannot say: whether Stripe has given a refund's final word, who
-  // asked or approved it, and the disputes that stop a refund.
-  const refunds = reader.payments
-    ? await listReservationOnlineRefunds(executor, reader.storeId, row.id, row.payments)
-    : [];
-  const disputes = reader.payments
-    ? await listReservationPaymentDisputes(executor, row.id, row.payments)
-    : [];
-
-  const currency = row.currency ?? reader.currency;
-  const archiveBlockers = await readArchiveBlockers(executor, {
-    id: row.id,
-    status: row.status,
-    totalAmount: row.totalAmount,
-    currency,
-    depositStatus: row.depositStatus,
-    depositAuthorizationExpiresAt: row.depositAuthorizationExpiresAt,
-  });
+      : Promise.resolve([]),
+    // What the payment rows cannot say: whether Stripe has given a refund's final word, who
+    // asked or approved it, and the disputes that stop a refund.
+    reader.payments
+      ? listReservationOnlineRefunds(executor, reader.storeId, row.id, row.payments)
+      : Promise.resolve([]),
+    reader.payments
+      ? listReservationPaymentDisputes(executor, row.id, row.payments)
+      : Promise.resolve([]),
+    readArchiveBlockers(
+      executor,
+      {
+        id: row.id,
+        status: row.status,
+        totalAmount: row.totalAmount,
+        currency,
+        depositStatus: row.depositStatus,
+        depositAuthorizationExpiresAt: row.depositAuthorizationExpiresAt,
+      },
+      { payments: row.payments, activity: row.activity },
+    ),
+  ]);
 
   const { preparedByUser, detailsRevision: _detailsRevision, ...stored } = row;
 

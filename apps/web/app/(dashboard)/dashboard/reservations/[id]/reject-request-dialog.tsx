@@ -2,7 +2,7 @@
 
 import { XCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import {
   Button,
@@ -18,6 +18,10 @@ import {
   Textarea,
 } from "@louez/ui";
 
+import type { CustomerNoticePreview } from "@/lib/email/util.customer-notice-preview";
+
+import { CustomerEmailPreview } from "./customer-email-preview";
+
 interface RejectRequestDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -25,6 +29,8 @@ interface RejectRequestDialogProps {
   onConfirm: (reason: string | undefined) => Promise<void> | void;
   isPending?: boolean;
   readOnly?: boolean;
+  /** The reservation refused and its customer: "See the e-mail" shows them the refusal. */
+  emailPreview?: { reservationId: string; customerName: string } | null;
 }
 
 /**
@@ -37,10 +43,16 @@ export const RejectRequestDialog = ({
   onConfirm,
   isPending = false,
   readOnly = false,
+  emailPreview = null,
 }: RejectRequestDialogProps) => {
   const t = useTranslations("dashboard.reservations");
   const tCommon = useTranslations("common");
   const [reason, setReason] = useState("");
+  const trimmedReason = reason.trim();
+  const preview = useMemo<CustomerNoticePreview>(
+    () => ({ kind: "requestRejected", reason: trimmedReason || null }),
+    [trimmedReason],
+  );
 
   const handleOpenChange = (next: boolean) => {
     if (!next) setReason("");
@@ -72,7 +84,17 @@ export const RejectRequestDialog = ({
               placeholder={t("rejectDialog.reasonPlaceholder")}
               rows={3}
             />
-            <p className="text-body-s text-muted-foreground">{t("rejectDialog.reasonHint")}</p>
+            <div className="flex items-start justify-between gap-m">
+              <p className="text-body-s text-muted-foreground">{t("rejectDialog.reasonHint")}</p>
+              {emailPreview && (
+                <CustomerEmailPreview
+                  reservationId={emailPreview.reservationId}
+                  customerName={emailPreview.customerName}
+                  preview={preview}
+                  className="-me-s -mt-xs"
+                />
+              )}
+            </div>
           </div>
         </DialogPanel>
         <DialogFooter variant="stacked">
