@@ -10,6 +10,13 @@ export interface DaySchedule {
   ranges: TimeRange[]; // At least 1 range when isOpen=true
 }
 
+/**
+ * How a closure's hours read. `continuous`: closed without a break from
+ * `startDate` at `startTime` to `endDate` at `endTime`. `daily`: closed every
+ * day of the period from `startTime` to `endTime`.
+ */
+export type ClosureTimeMode = "continuous" | "daily";
+
 export interface ClosurePeriod {
   id: string;
   name: string;
@@ -17,6 +24,8 @@ export interface ClosurePeriod {
   endDate: string; // ISO date string
   startTime?: string; // "HH:mm" for partial-day closures
   endTime?: string; // "HH:mm" for partial-day closures
+  /** Only with both times; a closure with times and no mode reads as `daily`. */
+  timeMode?: ClosureTimeMode;
   reason?: string;
 }
 

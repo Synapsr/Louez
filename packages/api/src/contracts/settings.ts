@@ -2,6 +2,7 @@ import { CONTRACT_SIGNATURE_MODES, DURATION_ROUNDING_MODES } from "@louez/types"
 import {
   cancellationPolicySchema,
   closurePeriodSchema,
+  closureTimeModeSchema,
   dayScheduleSchema,
   durationRoundingSchema,
   isPossiblePhoneNumberInput,
@@ -86,6 +87,11 @@ const closurePeriodView = z.object({
   endDate: z.string(),
   startTime: z.string().optional(),
   endTime: z.string().optional(),
+  timeMode: closureTimeModeSchema
+    .optional()
+    .describe(
+      "With startTime and endTime: continuous = closed without a break from startDate at startTime to endDate at endTime; daily = closed every day of the period from startTime to endTime.",
+    ),
   reason: z.string().optional(),
 });
 
@@ -487,6 +493,11 @@ const closurePeriodInput = z
     endDate: z.string().max(40).describe("YYYY-MM-DD, included."),
     startTime: z.string().max(5).optional().describe("HH:mm, for a closure of part of a day."),
     endTime: z.string().max(5).optional().describe("HH:mm, with startTime."),
+    timeMode: closureTimeModeSchema
+      .optional()
+      .describe(
+        "How startTime and endTime read. continuous: closed without a break from startDate at startTime to endDate at endTime (e.g. Dec 20 21:00 to Jan 15 07:00). daily (the default): closed every day of the period from startTime to endTime, which must then come after startTime.",
+      ),
     reason: z.string().max(500).optional(),
   })
   .superRefine((value, ctx) => {
@@ -542,7 +553,7 @@ export const updateBusinessHoursInput = z.object({
     .max(SETTINGS_LIMITS.closurePeriods)
     .optional()
     .describe(
-      "Replaces every closure (holidays, events): { name, startDate, endDate } as YYYY-MM-DD, both included, with startTime and endTime (HH:mm) for part of a day. Send the current list with your change to keep the others.",
+      "Replaces every closure (holidays, events): { name, startDate, endDate } as YYYY-MM-DD, both included, for whole days; add startTime and endTime (HH:mm) with timeMode \"continuous\" (closed from startDate startTime until endDate endTime) or \"daily\" (closed each day from startTime to endTime, the default). Send the current list with your change to keep the others.",
     ),
   seasonalSchedules: z
     .array(seasonalScheduleInput)

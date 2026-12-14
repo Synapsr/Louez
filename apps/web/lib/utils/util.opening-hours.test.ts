@@ -7,6 +7,7 @@ import {
   buildOpeningHoursRows,
   buildOpeningHoursSpecification,
   buildOpeningHoursTabs,
+  formatClosurePeriod,
   getUpcomingClosures,
 } from "./util.opening-hours";
 
@@ -139,6 +140,50 @@ test("lists only closures that are not over, soonest first", () => {
     upcoming.map((closure) => closure.name),
     ["Toussaint", "Noël"],
   );
+});
+
+test("writes a closure's dates and hours as its mode reads them", () => {
+  const [lunch, winter, holiday] = getUpcomingClosures(
+    [
+      { id: "h", name: "Noël", startDate: "2026-12-25", endDate: "2026-12-25" },
+      {
+        id: "w",
+        name: "Hiver",
+        startDate: "2026-12-20",
+        endDate: "2027-01-15",
+        startTime: "21:00",
+        endTime: "07:00",
+        timeMode: "continuous",
+      },
+      // Saved before the choice: hours repeat each day.
+      {
+        id: "l",
+        name: "Pause",
+        startDate: "2026-12-01",
+        endDate: "2026-12-05",
+        startTime: "12:00",
+        endTime: "14:00",
+      },
+    ],
+    new Date("2026-11-01T10:00:00Z"),
+  );
+  assert.deepEqual(formatClosurePeriod(lunch!, "en-US"), {
+    dates: "1 Dec – 5 Dec",
+    daily: { start: "12:00 PM", end: "2:00 PM" },
+  });
+  assert.deepEqual(formatClosurePeriod(winter!, "en-US"), {
+    dates: "20 Dec 9:00 PM – 15 Jan 7:00 AM",
+    daily: null,
+  });
+  assert.deepEqual(formatClosurePeriod(holiday!, "en-US"), { dates: "25 Dec", daily: null });
+});
+
+test("keeps a closure listed until its last day is over on the store's calendar", () => {
+  const closures = [{ id: "x", name: "Noël", startDate: "2026-12-25", endDate: "2026-12-25" }];
+  // 20:00 on the 25th in New York, already the 26th in UTC.
+  const evening = new Date("2026-12-26T01:00:00Z");
+  assert.equal(getUpcomingClosures(closures, evening, "America/New_York").length, 1);
+  assert.equal(getUpcomingClosures(closures, evening).length, 0);
 });
 
 test("buildOpeningHoursTabs returns null when no seasonal schedules exist", () => {

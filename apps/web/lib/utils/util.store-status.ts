@@ -1,9 +1,9 @@
-import { addDays, format } from "date-fns";
-import { formatInTimeZone } from "date-fns-tz";
+import { addDays, format, parseISO } from "date-fns";
+import { formatInTimeZone, fromZonedTime } from "date-fns-tz";
 
 import type { BusinessHours, TimeRange } from "@louez/types";
 
-import { getDaySchedule, isInClosurePeriod } from "@louez/utils";
+import { getDaySchedule, isInClosurePeriod, subtractClosures } from "@louez/utils";
 
 export type StoreClosedReason = "closed_today" | "closure_period" | "outside_hours" | "break";
 
@@ -37,28 +37,46 @@ const findCurrentRange = (time: string, ranges: TimeRange[]): TimeRange | null =
 const findNextRangeToday = (time: string, ranges: TimeRange[]): TimeRange | null =>
   ranges.find((range) => range.openTime > time) ?? null;
 
+const toStoreDayKey = (date: Date, timezone?: string): string =>
+  timezone ? formatInTimeZone(date, timezone, "yyyy-MM-dd") : format(date, "yyyy-MM-dd");
+
+/** Noon of a store calendar day `offset` days after `dayKey`: away from midnight, whatever DST does. */
+const storeNoonAfter = (dayKey: string, offset: number, timezone?: string): Date => {
+  const key = format(addDays(parseISO(dayKey), offset), "yyyy-MM-dd");
+  return timezone ? fromZonedTime(`${key}T12:00:00`, timezone) : parseISO(`${key}T12:00:00`);
+};
+
+/** The day's opening ranges with its closures (whole days, hours of a day) cut out. */
+const getOpenRanges = (day: Date, businessHours: BusinessHours, timezone?: string): TimeRange[] => {
+  const schedule = getDaySchedule(day, businessHours, timezone);
+  if (!schedule.isOpen) return [];
+  return subtractClosures(
+    schedule.ranges,
+    toStoreDayKey(day, timezone),
+    businessHours.closurePeriods,
+  );
+};
+
 const findNextOpening = (
   now: Date,
   businessHours: BusinessHours,
   timezone?: string,
 ): StoreNextOpening | null => {
   const currentTime = toStoreTime(now, timezone);
+  const today = toStoreDayKey(now, timezone);
 
   for (let offset = 0; offset < LOOKAHEAD_DAYS; offset++) {
-    const day = offset === 0 ? now : addDays(now, offset);
-    const closure = isInClosurePeriod(day, businessHours.closurePeriods, timezone);
-    if (closure && !closure.startTime && !closure.endTime) continue;
-
-    const schedule = getDaySchedule(day, businessHours, timezone);
-    if (!schedule.isOpen || schedule.ranges.length === 0) continue;
+    const day = offset === 0 ? now : storeNoonAfter(today, offset, timezone);
+    const ranges = getOpenRanges(day, businessHours, timezone);
+    if (ranges.length === 0) continue;
 
     if (offset === 0) {
-      const nextRange = findNextRangeToday(currentTime, schedule.ranges);
+      const nextRange = findNextRangeToday(currentTime, ranges);
       if (nextRange) return { dayOffset: 0, dayIso: day.toISOString(), time: nextRange.openTime };
       continue;
     }
 
-    return { dayOffset: offset, dayIso: day.toISOString(), time: schedule.ranges[0].openTime };
+    return { dayOffset: offset, dayIso: day.toISOString(), time: ranges[0].openTime };
   }
 
   return null;
@@ -76,12 +94,13 @@ export const getStoreStatus = (
 ): StoreStatus | null => {
   if (!businessHours?.enabled) return null;
 
-  const closure = isInClosurePeriod(now, businessHours.closurePeriods, timezone);
-  if (closure) {
-    const nextOpening = closure.endTime
-      ? { dayOffset: 0, dayIso: now.toISOString(), time: closure.endTime }
-      : findNextOpening(now, businessHours, timezone);
-    return { isOpen: false, closesAt: null, nextOpening, reason: "closure_period" };
+  if (isInClosurePeriod(now, businessHours.closurePeriods, timezone)) {
+    return {
+      isOpen: false,
+      closesAt: null,
+      nextOpening: findNextOpening(now, businessHours, timezone),
+      reason: "closure_period",
+    };
   }
 
   const schedule = getDaySchedule(now, businessHours, timezone);
@@ -96,8 +115,19 @@ export const getStoreStatus = (
     };
   }
 
-  const firstRange = schedule.ranges[0];
-  const lastRange = schedule.ranges[schedule.ranges.length - 1];
+  // Closures later today take their hours away: the store closes when one starts.
+  const ranges = getOpenRanges(now, businessHours, timezone);
+  if (ranges.length === 0) {
+    return {
+      isOpen: false,
+      closesAt: null,
+      nextOpening: findNextOpening(now, businessHours, timezone),
+      reason: "closure_period",
+    };
+  }
+
+  const firstRange = ranges[0];
+  const lastRange = ranges[ranges.length - 1];
 
   if (currentTime < firstRange.openTime) {
     return {
@@ -117,12 +147,12 @@ export const getStoreStatus = (
     };
   }
 
-  const currentRange = findCurrentRange(currentTime, schedule.ranges);
+  const currentRange = findCurrentRange(currentTime, ranges);
   if (currentRange) {
     return { isOpen: true, closesAt: currentRange.closeTime, nextOpening: null, reason: null };
   }
 
-  const nextRange = findNextRangeToday(currentTime, schedule.ranges);
+  const nextRange = findNextRangeToday(currentTime, ranges);
   return {
     isOpen: false,
     closesAt: null,

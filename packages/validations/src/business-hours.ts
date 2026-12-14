@@ -41,20 +41,25 @@ export const dayScheduleSchema = z
     message: 'Time ranges must not overlap',
   })
 
+/**
+ * How a closure's hours read: `continuous` from the start date and time to the
+ * end date and time, or `daily` from startTime to endTime on each day.
+ */
+export const closureTimeModeSchema = z.enum(['continuous', 'daily'])
+
+/** Where a continuous closure starts or ends, comparable as text: `YYYY-MM-DDTHH:mm`. */
+const closureMoment = (date: string, time: string) => `${date.slice(0, 10)}T${time}`
+
 export const closurePeriodSchema = z
   .object({
     id: z.string().min(1),
     name: z.string().min(1).max(100),
-    startDate: z
-      .string()
-      .datetime({ offset: true })
-      .or(z.string().regex(/^\d{4}-\d{2}-\d{2}$/)),
-    endDate: z
-      .string()
-      .datetime({ offset: true })
-      .or(z.string().regex(/^\d{4}-\d{2}-\d{2}$/)),
+    // A real calendar date: 2026-02-31 would be read as 3 March.
+    startDate: z.string().datetime({ offset: true }).or(z.iso.date()),
+    endDate: z.string().datetime({ offset: true }).or(z.iso.date()),
     startTime: timeSchema.optional(),
     endTime: timeSchema.optional(),
+    timeMode: closureTimeModeSchema.optional(),
     reason: z.string().max(500).optional(),
   })
   .refine((data) => new Date(data.startDate) <= new Date(data.endDate), {
@@ -63,9 +68,19 @@ export const closurePeriodSchema = z
   .refine((data) => Boolean(data.startTime) === Boolean(data.endTime), {
     message: 'Both start and end times are required for partial-day closures',
   })
-  .refine((data) => !data.startTime || !data.endTime || data.startTime < data.endTime, {
-    message: 'End time must be after start time',
+  .refine((data) => !data.timeMode || Boolean(data.startTime && data.endTime), {
+    message: 'A time mode needs a start and an end time',
   })
+  // Without a mode, hours repeat each day (closures saved before the choice).
+  .refine(
+    (data) =>
+      !data.startTime ||
+      !data.endTime ||
+      (data.timeMode === 'continuous'
+        ? closureMoment(data.startDate, data.startTime) < closureMoment(data.endDate, data.endTime)
+        : data.startTime < data.endTime),
+    { message: 'End time must be after start time' },
+  )
 
 const weeklyScheduleSchema = z.object({
   0: dayScheduleSchema, // Sunday

@@ -11,10 +11,10 @@ import { cn } from "@louez/utils";
 
 import { StoreStatusBadge } from "@/components/storefront/store-status-badge";
 import { SectionHeader } from "@/components/storefront/ui/section-header";
-import { formatStoreDate } from "@/lib/utils/store-date";
 import {
   buildOpeningHoursRows,
   buildOpeningHoursTabs,
+  formatClosurePeriod,
   getUpcomingClosures,
 } from "@/lib/utils/util.opening-hours";
 import { getStoreStatus } from "@/lib/utils/util.store-status";
@@ -31,7 +31,7 @@ export const OpeningHoursCard = async ({ businessHours, timezone }: OpeningHours
   const [t, locale] = await Promise.all([getTranslations("storefront.about"), getLocale()]);
   const seasonalTabs = buildOpeningHoursTabs(businessHours, locale, timezone);
   const rows = seasonalTabs ? [] : buildOpeningHoursRows(businessHours, locale);
-  const closures = getUpcomingClosures(businessHours?.closurePeriods);
+  const closures = getUpcomingClosures(businessHours?.closurePeriods, new Date(), timezone);
 
   return (
     <section aria-labelledby="about-hours" className="flex flex-col gap-xl">
@@ -74,14 +74,15 @@ export const OpeningHoursCard = async ({ businessHours, timezone }: OpeningHours
         <div className="flex flex-col gap-xs text-body-m">
           <p className="font-medium">{t("closuresTitle")}</p>
           <ul className="flex flex-col gap-xxs text-muted-foreground">
-            {closures.map((closure) => (
-              <li key={closure.id}>
-                {closure.name} ·{" "}
-                {closure.startDate === closure.endDate
-                  ? formatStoreDate(new Date(closure.startDate), timezone, "d MMM", locale)
-                  : `${formatStoreDate(new Date(closure.startDate), timezone, "d MMM", locale)} – ${formatStoreDate(new Date(closure.endDate), timezone, "d MMM", locale)}`}
-              </li>
-            ))}
+            {closures.map((closure) => {
+              const { dates, daily } = formatClosurePeriod(closure, locale);
+              return (
+                <li key={closure.id}>
+                  {closure.name} · {dates}
+                  {daily ? ` · ${t("closureDailyHours", daily)}` : null}
+                </li>
+              );
+            })}
           </ul>
         </div>
       ) : null}

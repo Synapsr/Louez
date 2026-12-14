@@ -88,6 +88,65 @@ describe("getStoreStatus", () => {
     assert.equal(status?.reason, "closure_period");
     assert.equal(status?.nextOpening?.dayOffset, 1);
   });
+
+  it("reopens at the end of a continuous closure, and closes when it starts", () => {
+    const closed: BusinessHours = {
+      ...hours,
+      closurePeriods: [
+        {
+          id: "x",
+          name: "Déménagement",
+          startDate: "2026-01-05",
+          endDate: "2026-01-07",
+          startTime: "16:00",
+          endTime: "11:00",
+          timeMode: "continuous",
+        },
+      ],
+    };
+    const before = getStoreStatus(closed, TIMEZONE, parisInstant("2026-01-05T15:00:00"));
+    assert.equal(before?.isOpen, true);
+    assert.equal(before?.closesAt, "16:00");
+
+    // Tuesday 10:00, inside the closure: Wednesday's split day opens again at 11:00.
+    const during = getStoreStatus(closed, TIMEZONE, parisInstant("2026-01-06T10:00:00"));
+    assert.equal(during?.reason, "closure_period");
+    assert.equal(during?.nextOpening?.dayOffset, 1);
+    assert.equal(during?.nextOpening?.time, "11:00");
+  });
+
+  it("finds the next day across a daylight saving change", () => {
+    const sundayMorning = { isOpen: true, ranges: [{ openTime: "10:00", closeTime: "12:00" }] };
+    // Saturday 2026-03-28 23:30 Paris; clocks move forward that night.
+    const status = getStoreStatus(
+      { ...hours, schedule: { ...hours.schedule, 0: sundayMorning } },
+      TIMEZONE,
+      new Date("2026-03-28T22:30:00Z"),
+    );
+    assert.equal(status?.nextOpening?.dayOffset, 1);
+    assert.equal(status?.nextOpening?.time, "10:00");
+  });
+
+  it("reopens the same day after a daily closure", () => {
+    const closed: BusinessHours = {
+      ...hours,
+      closurePeriods: [
+        {
+          id: "x",
+          name: "Pause",
+          startDate: "2026-01-05",
+          endDate: "2026-01-09",
+          startTime: "12:30",
+          endTime: "13:30",
+          timeMode: "daily",
+        },
+      ],
+    };
+    const status = getStoreStatus(closed, TIMEZONE, parisInstant("2026-01-06T13:00:00"));
+    assert.equal(status?.reason, "closure_period");
+    assert.equal(status?.nextOpening?.dayOffset, 0);
+    assert.equal(status?.nextOpening?.time, "13:30");
+  });
 });
 
 describe("formatStoreClockTime", () => {

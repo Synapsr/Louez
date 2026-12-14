@@ -3829,7 +3829,7 @@ export const manifest: Manifest = {
       "method": "PATCH",
       "path": "/settings/business-hours",
       "summary": "Update Business Hours",
-      "description": "Changes the opening hours and closures; with `enabled: true`, pickups and returns are only offered within them, and with `enabled: false` the store takes bookings at any time. `schedule` names the days to change (`monday` … `sunday`), each with `isOpen` and up to 4 `ranges` of `openTime` and `closeTime` (HH:mm, in the store's time zone); days left out stay as they are. `closurePeriods` replaces every closure, 200 at most: send the current ones, as `GET /settings` returns them with their `id`, along with your change to keep them. Send only the fields to change; a request with none is refused with `NOTHING_TO_UPDATE`. Returns the hours. `links.dashboard` is the page of these settings in the Louez dashboard; once the store is online, `links.storefront` is its storefront's home.",
+      "description": "Changes the opening hours and closures; with `enabled: true`, pickups and returns are only offered within them, and with `enabled: false` the store takes bookings at any time. `schedule` names the days to change (`monday` … `sunday`), each with `isOpen` and up to 4 `ranges` of `openTime` and `closeTime` (HH:mm, in the store's time zone); days left out stay as they are. `closurePeriods` replaces every closure, 200 at most: whole days, or with `startTime` and `endTime` a `timeMode` of `continuous` (closed without a break from the start date and time to the end date and time) or `daily` (closed every day of the period between those hours, the default). Send the current ones, as `GET /settings` returns them with their `id`, along with your change to keep them. Send only the fields to change; a request with none is refused with `NOTHING_TO_UPDATE`. Returns the hours. `links.dashboard` is the page of these settings in the Louez dashboard; once the store is online, `links.storefront` is its storefront's home.",
       "pathParams": [],
       "query": [],
       "body": {
@@ -3851,7 +3851,7 @@ export const manifest: Manifest = {
             "name": "closurePeriods",
             "flag": "closure-periods",
             "kind": "json",
-            "description": "Replaces every closure (holidays, events): { name, startDate, endDate } as YYYY-MM-DD, both included, with startTime and endTime (HH:mm) for part of a day. Send the current list with your change to keep the others."
+            "description": "Replaces every closure (holidays, events): { name, startDate, endDate } as YYYY-MM-DD, both included, for whole days; add startTime and endTime (HH:mm) with timeMode \"continuous\" (closed from startDate startTime until endDate endTime) or \"daily\" (closed each day from startTime to endTime, the default). Send the current list with your change to keep the others."
           },
           {
             "name": "seasonalSchedules",

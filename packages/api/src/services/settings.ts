@@ -20,6 +20,7 @@ import {
   beforeTaxRateBps,
   getMaxRentalMinutes,
   getMinRentalMinutes,
+  getClosureTimeMode,
   getTimezoneForCountry,
   normalizeCurrency,
   hasRichTextContent,
@@ -280,7 +281,11 @@ export const toBusinessHoursView = (settings: StoreSettings) => {
   return {
     enabled: hours.enabled,
     schedule: toNamedSchedule(hours.schedule),
-    closurePeriods: hours.closurePeriods,
+    // A closure saved before the choice reads as daily: say so, rather than leave readers guessing.
+    closurePeriods: hours.closurePeriods.map((period) => {
+      const timeMode = getClosureTimeMode(period);
+      return timeMode ? { ...period, timeMode } : period;
+    }),
     seasonalSchedules: (hours.seasonalSchedules ?? []).map((season) => ({
       id: season.id,
       name: season.name,

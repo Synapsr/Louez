@@ -1,4 +1,3 @@
-import type { BusinessHours } from "@louez/types";
 import "server-only";
 import { createHash } from "node:crypto";
 import { and, eq, inArray } from "drizzle-orm";
@@ -300,28 +299,6 @@ export const checkExtensionInventory = async (
   }
 };
 
-export const isExtensionReturnOpen = (
-  end: Date,
-  businessHours: BusinessHours | undefined,
-  timezone = "UTC",
-) => {
-  if (!businessHours?.enabled) return true;
-  if (!isWithinBusinessHours(end, { ...businessHours, closurePeriods: [] }, timezone).valid)
-    return false;
-  return !(businessHours.closurePeriods ?? []).some((period) => {
-    if (!period.startDate || !period.endDate) return false;
-    const start = fromZonedTime(
-      `${period.startDate.slice(0, 10)}T${period.startTime || "00:00"}`,
-      timezone,
-    );
-    const finish = fromZonedTime(
-      `${period.endDate.slice(0, 10)}T${period.endTime || "23:59:59.999"}`,
-      timezone,
-    );
-    return end >= start && end <= finish;
-  });
-};
-
 export const quoteExtension = async (
   tx: Transaction,
   reservation: ExtensionReservation,
@@ -347,7 +324,7 @@ export const quoteExtension = async (
     }),
   );
   if (maxDays && end.getTime() - firstEnd > maxDays * 86400000) throw new ExtensionError("tooLong");
-  if (!isExtensionReturnOpen(end, settings?.businessHours, settings?.timezone))
+  if (!isWithinBusinessHours(end, settings?.businessHours, settings?.timezone ?? "UTC").valid)
     throw new ExtensionError("closed");
   const duration = validateRentalDuration({
     window: { start: reservation.startDate, end },

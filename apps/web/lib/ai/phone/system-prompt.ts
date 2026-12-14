@@ -1,7 +1,7 @@
 import type { AiPhoneAnswerMode, BusinessHours } from "@louez/types";
 import { normalizeDaySchedule } from "@louez/utils";
 
-import { getUpcomingClosures } from "@louez/utils";
+import { getClosureTimeMode, getUpcomingClosures } from "@louez/utils";
 import { localeNames, type Locale } from "@/i18n/config";
 
 export type PhonePromptParams = {
@@ -93,12 +93,15 @@ function formatClosures(businessHours: BusinessHours | null, today: string): str
   return upcoming
     .slice(0, 5)
     .map((period) => {
+      const mode = getClosureTimeMode(period);
+      if (mode === "continuous") {
+        return `${period.startDate} ${period.startTime} to ${period.endDate} ${period.endTime}`;
+      }
       const range =
         period.startDate === period.endDate
           ? period.startDate
           : `${period.startDate} to ${period.endDate}`;
-      const time =
-        period.startTime && period.endTime ? ` (${period.startTime}-${period.endTime})` : "";
+      const time = mode === "daily" ? ` (every day ${period.startTime}-${period.endTime})` : "";
       return `${range}${time}`;
     })
     .join("; ");

@@ -6,17 +6,24 @@ import { useRouter } from "next/navigation";
 
 import { useStore } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
-import { format } from "date-fns";
+import { type Locale, format, isValid, parseISO } from "date-fns";
 
 import { CalendarOff, Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import type { BusinessHours, SeasonalBusinessHours, StoreSettings } from "@louez/types";
+import type {
+  BusinessHours,
+  ClosurePeriod,
+  ClosureTimeMode,
+  SeasonalBusinessHours,
+  StoreSettings,
+} from "@louez/types";
 import { toastManager } from "@louez/ui";
 import { WarningIcon } from "@louez/ui/icons";
 import { Button } from "@louez/ui";
 import { Input } from "@louez/ui";
 import { Label } from "@louez/ui";
+import { Radio, RadioGroup } from "@louez/ui";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@louez/ui";
 import { Switch } from "@louez/ui";
 import {
@@ -32,7 +39,7 @@ import {
 import { Alert, AlertDescription } from "@louez/ui";
 import { Badge } from "@louez/ui";
 import { Textarea } from "@louez/ui";
-import { normalizeDaySchedule } from "@louez/utils";
+import { getClosureTimeMode, normalizeDaySchedule } from "@louez/utils";
 import {
   type BusinessHoursInput,
   businessHoursSchema,
@@ -54,6 +61,12 @@ import { useFormatLocale } from "@/hooks/use-format-locale";
 import { SeasonalSchedulesCard } from "./seasonal-schedules-card";
 
 const MAX_RANGES_PER_DAY = 4;
+
+/** A closure day as written, on its own calendar day; a date the store saved malformed shows as is. */
+const formatClosureDay = (value: string, locale: Locale) => {
+  const day = parseISO(value.slice(0, 10));
+  return isValid(day) ? format(day, "dd MMM yyyy", { locale }) : value;
+};
 
 interface Store {
   id: string;
@@ -140,14 +153,7 @@ export function BusinessHoursForm({ store }: BusinessHoursFormProps) {
   const timeSlots = generateTimeSlots("00:00", "23:30", 30);
   const timezone = store.settings?.timezone;
 
-  const addClosurePeriod = (data: {
-    name: string;
-    startDate: string;
-    endDate: string;
-    startTime?: string;
-    endTime?: string;
-    reason?: string;
-  }) => {
+  const addClosurePeriod = (data: Omit<ClosurePeriod, "id">) => {
     form.pushFieldValue("closurePeriods", {
       id: crypto.randomUUID(),
       ...data,
@@ -244,17 +250,13 @@ export function BusinessHoursForm({ store }: BusinessHoursFormProps) {
                   <div className="min-w-0 space-y-xxs">
                     <p className="truncate text-body-m font-medium">{closure.name}</p>
                     <p className="text-muted-foreground text-body-m tabular-nums">
-                      {format(new Date(closure.startDate), "dd MMM yyyy", { locale: dateLocale })}
+                      {formatClosureDay(closure.startDate, dateLocale)}
+                      {getClosureTimeMode(closure) === "continuous" && ` ${closure.startTime}`}
                       {" – "}
-                      {format(new Date(closure.endDate), "dd MMM yyyy", { locale: dateLocale })}
-                      {closure.startTime && closure.endTime && (
-                        <>
-                          {" · "}
-                          {closure.startTime}
-                          {" – "}
-                          {closure.endTime}
-                        </>
-                      )}
+                      {formatClosureDay(closure.endDate, dateLocale)}
+                      {getClosureTimeMode(closure) === "continuous" && ` ${closure.endTime}`}
+                      {getClosureTimeMode(closure) === "daily" &&
+                        ` · ${t("closureForm.dailyHours", { start: closure.startTime!, end: closure.endTime! })}`}
                     </p>
                     {closure.reason && (
                       <p className="text-muted-foreground text-body-m break-words">
@@ -476,14 +478,7 @@ function ClosurePeriodDialog({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onAdd: (data: {
-    name: string;
-    startDate: string;
-    endDate: string;
-    startTime?: string;
-    endTime?: string;
-    reason?: string;
-  }) => void;
+  onAdd: (data: Omit<ClosurePeriod, "id">) => void;
   t: ReturnType<typeof useTranslations>;
   tCommon: ReturnType<typeof useTranslations>;
   timezone?: string;
@@ -495,8 +490,17 @@ function ClosurePeriodDialog({
   const [endDate, setEndDate] = useState("");
   const [startTime, setStartTime] = useState("");
   const [endTime, setEndTime] = useState("");
+  const [timeMode, setTimeMode] = useState<ClosureTimeMode>("continuous");
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
+
+  // Dates picked without touching the time (midnight to midnight, or to the
+  // picker's last slot) mean whole days: no hours to read.
+  const hasHours =
+    Boolean(startTime && endTime) &&
+    !(startTime === "00:00" && (endTime === "00:00" || endTime >= "23:30"));
+  // On a single day both readings close the same hours: only ask across several days.
+  const asksTimeMode = hasHours && Boolean(startDate && endDate) && startDate !== endDate;
 
   const getClosureDateValue = (date: string, time: string) => {
     if (!date) return undefined;
@@ -542,8 +546,12 @@ function ClosurePeriodDialog({
       return;
     }
 
-    if (startTime && endTime && startTime >= endTime) {
-      setError(t("validation.closeAfterOpen"));
+    const daily = asksTimeMode && timeMode === "daily";
+    const endsAfterStart = daily
+      ? startTime < endTime
+      : `${startDate}T${startTime}` < `${endDate}T${endTime}`;
+    if (hasHours && !endsAfterStart) {
+      setError(t(daily ? "closureForm.dailyEndAfterStart" : "errors.endAfterStart"));
       return;
     }
 
@@ -551,8 +559,7 @@ function ClosurePeriodDialog({
       name,
       startDate,
       endDate,
-      startTime: startTime || undefined,
-      endTime: endTime || undefined,
+      ...(hasHours ? { startTime, endTime, timeMode: asksTimeMode ? timeMode : "continuous" } : {}),
       reason: reason || undefined,
     });
 
@@ -562,6 +569,7 @@ function ClosurePeriodDialog({
     setEndDate("");
     setStartTime("");
     setEndTime("");
+    setTimeMode("continuous");
     setReason("");
     setError("");
   };
@@ -573,6 +581,7 @@ function ClosurePeriodDialog({
       setEndDate("");
       setStartTime("");
       setEndTime("");
+      setTimeMode("continuous");
       setReason("");
       setError("");
     }
@@ -642,6 +651,24 @@ function ClosurePeriodDialog({
               timezone={timezone}
             />
           </div>
+
+          {asksTimeMode && (
+            <RadioGroup
+              aria-label={t("closureForm.timeModeLabel")}
+              value={timeMode}
+              onValueChange={(value) => setTimeMode(value as ClosureTimeMode)}
+              className="gap-m"
+            >
+              {(["continuous", "daily"] as const).map((mode) => (
+                <Label key={mode} className="flex cursor-pointer items-center gap-m font-normal">
+                  <Radio value={mode} />
+                  {mode === "continuous"
+                    ? t("closureForm.timeModeContinuous")
+                    : t("closureForm.timeModeDaily", { start: startTime, end: endTime })}
+                </Label>
+              ))}
+            </RadioGroup>
+          )}
 
           <div className="space-y-m">
             <Label htmlFor="closure-reason">{t("closureForm.reason")}</Label>

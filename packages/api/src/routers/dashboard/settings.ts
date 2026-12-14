@@ -269,7 +269,7 @@ const updateBusinessHoursProcedure = storeProcedure
     mcp: {
       name: "settings_update_business_hours",
       title: "Update Business Hours",
-      description: `Change the store's opening hours and closures: pickups and returns are only offered within them. Days are named (monday…sunday), each open or closed with up to 4 ranges (HH:mm, in the store's time zone); days left out stay as they are. closurePeriods replaces every closure, the current ones included (settings_get lists them). Returns the hours. ${LINKS_HELP}`,
+      description: `Change the store's opening hours and closures: pickups and returns are only offered within them. Days are named (monday…sunday), each open or closed with up to 4 ranges (HH:mm, in the store's time zone); days left out stay as they are. closurePeriods replaces every closure, the current ones included (settings_get lists them): whole days, or with startTime and endTime a timeMode of continuous (closed without a break from the start date and time to the end date and time, e.g. Dec 20 21:00 to Jan 15 07:00) or daily (closed every day of the period between those hours). Returns the hours. ${LINKS_HELP}`,
       bundle: "settings",
       effect: "overwrite",
       reach: "public",
@@ -279,7 +279,7 @@ const updateBusinessHoursProcedure = storeProcedure
   .route({
     method: "PATCH",
     path: "/settings/business-hours",
-    description: `Changes the opening hours and closures; with \`enabled: true\`, pickups and returns are only offered within them, and with \`enabled: false\` the store takes bookings at any time. \`schedule\` names the days to change (\`monday\` … \`sunday\`), each with \`isOpen\` and up to ${SETTINGS_LIMITS.rangesPerDay} \`ranges\` of \`openTime\` and \`closeTime\` (HH:mm, in the store's time zone); days left out stay as they are. \`closurePeriods\` replaces every closure, ${SETTINGS_LIMITS.closurePeriods} at most: send the current ones, as \`GET /settings\` returns them with their \`id\`, along with your change to keep them. ${REST_SEND_ONLY} Returns the hours. ${REST_LINKS_NOTE}`,
+    description: `Changes the opening hours and closures; with \`enabled: true\`, pickups and returns are only offered within them, and with \`enabled: false\` the store takes bookings at any time. \`schedule\` names the days to change (\`monday\` … \`sunday\`), each with \`isOpen\` and up to ${SETTINGS_LIMITS.rangesPerDay} \`ranges\` of \`openTime\` and \`closeTime\` (HH:mm, in the store's time zone); days left out stay as they are. \`closurePeriods\` replaces every closure, ${SETTINGS_LIMITS.closurePeriods} at most: whole days, or with \`startTime\` and \`endTime\` a \`timeMode\` of \`continuous\` (closed without a break from the start date and time to the end date and time) or \`daily\` (closed every day of the period between those hours, the default). Send the current ones, as \`GET /settings\` returns them with their \`id\`, along with your change to keep them. ${REST_SEND_ONLY} Returns the hours. ${REST_LINKS_NOTE}`,
   })
   .input(updateBusinessHoursInput)
   .output(updateBusinessHoursOutput)
