@@ -1,0 +1,42 @@
+/* The film stage: a fixed canvas the size of the composition, no scrollbars,
+   no text smoothing surprises. Everything inside is laid out in CSS pixels. */
+html,
+body {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: var(--stage-ground, #f3f1ed);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+.stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  font-family: "Inter Variable", "Inter", ui-sans-serif, system-ui, sans-serif;
+  font-optical-sizing: auto;
+  font-feature-settings: "cv11", "ss01";
+  -webkit-font-smoothing: antialiased;
+  text-rendering: geometricPrecision;
+  color: var(--foreground);
+}
+
+.stage.night {
+  --stage-ground: #161513;
+}
+
+/* A layer that fills the stage; scenes stack them. */
+.layer {
+  position: absolute;
+  inset: 0;
+}
+
+/* Words revealed one by one keep their own box for transforms and blur. */
+.word {
+  display: inline-block;
+  white-space: pre;
+  will-change: transform, opacity, filter;
+}

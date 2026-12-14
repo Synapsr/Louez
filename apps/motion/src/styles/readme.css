@@ -1,0 +1,558 @@
+/* README loops (1600 × 900, night): R2 « Self-host terminal », R3 « API, MCP & agents ».
+   The look of B30 at the film's pixel sizes, so the README column still reads them. */
+.rl {
+  --rl-ink: #f3f1ed;
+  --rl-muted: #a8a49e;
+  --rl-sheet: #161513;
+  --rl-card: #1b1a18;
+  --rl-well: #24221f;
+  --rl-line: #2d2b29;
+  background: #0f0e0d;
+  color: var(--rl-ink);
+}
+.rl .rl-muted {
+  color: var(--rl-muted);
+}
+.rl svg {
+  display: inline-block;
+}
+.rl .rl-hair {
+  fill: none;
+  stroke: rgb(243 241 237 / 30%);
+  stroke-width: 1;
+}
+.rl .tick {
+  fill: none;
+  stroke: var(--rl-ink);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The terminal window (C3): night sheet, hairline ring, overlay shadow, a centred title. */
+.rl-term {
+  overflow: hidden;
+  border-radius: 32px;
+  background: var(--rl-sheet);
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 16%),
+    0 56px 140px -48px rgb(0 0 0 / 75%);
+}
+.rl-term-bar {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-bottom: 1px solid var(--rl-line);
+}
+.rl-term-title {
+  font-size: 22px;
+  font-weight: 500;
+  color: var(--rl-muted);
+  white-space: pre;
+}
+.rl-term-body {
+  position: absolute;
+  inset: 56px 0 0 0;
+  padding: 22px 40px 0;
+  font-size: 34px;
+  line-height: 50px;
+  white-space: pre;
+}
+.rl-term-line {
+  height: 50px;
+}
+.rl-caret {
+  display: inline-block;
+  width: 0.6em;
+  height: 1.19em;
+  vertical-align: -0.27em;
+  background: var(--rl-ink);
+  opacity: 0;
+}
+.rl-caret.is-on {
+  opacity: 1;
+}
+
+/* The stack tree (C4). */
+.rl-tree {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.rl-status {
+  position: absolute;
+  overflow: visible;
+}
+.rl-status .ring {
+  fill: none;
+  stroke: rgb(168 164 158 / 55%);
+  stroke-width: 2;
+}
+.rl-status .arc {
+  fill: none;
+  stroke: var(--rl-ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.rl-row-name {
+  font-size: 30px;
+  line-height: 44px;
+  white-space: pre;
+}
+.rl-row-role {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 30px;
+  font-weight: 420;
+  line-height: 44px;
+  color: var(--rl-muted);
+  white-space: nowrap;
+}
+.rl-row-state {
+  font-size: 28px;
+  line-height: 44px;
+  text-align: right;
+  color: var(--rl-muted);
+}
+.rl-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 48px;
+  padding: 0 18px;
+  border-radius: 24px;
+  background: var(--rl-sheet);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 16%);
+  font-size: 28px;
+  color: var(--rl-muted);
+  margin-left: 6px;
+}
+.rl-note {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 30px;
+  font-weight: 420;
+  line-height: 44px;
+}
+
+/* The port chip, then the address pill (C5). */
+.rl-addr {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  padding-left: 18px;
+  border-radius: 24px;
+  background: var(--rl-sheet);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 40%);
+  font-size: 28px;
+  white-space: pre;
+  color: var(--rl-ink);
+}
+.rl-addr-host {
+  display: inline-block;
+  overflow: hidden;
+  white-space: pre;
+  vertical-align: top;
+}
+.rl-fieldcaret {
+  display: inline-block;
+  flex: none;
+  width: 2px;
+  height: 1.12em;
+  margin: 0 1px;
+  background: var(--rl-ink);
+}
+.rl-ring {
+  pointer-events: none;
+}
+.rl-ring circle {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1;
+}
+
+/* The sign-up door of a self-hosted instance, dark (app/(auth): login-page-client.tsx and
+   login-password-step.tsx), laid out in CSS px at a 1024 × 576 viewport and zoomed to the frame. */
+.rl-signup {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1024px;
+  height: 576px;
+  zoom: 1.5625;
+  display: flex;
+  padding: 8px;
+  background: var(--rl-sheet);
+  color: var(--rl-ink);
+  font-size: 14px;
+  line-height: 21px;
+}
+.rl-signup-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 24px 48px;
+}
+.rl-signup-skyslot {
+  width: 50%;
+  flex: none;
+}
+.rl-signup-lockup {
+  width: 100%;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  color: var(--rl-ink);
+}
+/* Below the fold at this viewport: the switch to /login and the privacy link; the form sits low. */
+.rl-signup-block {
+  margin: auto 0 0;
+  width: 100%;
+  max-width: 448px;
+}
+.rl-signup-head {
+  text-align: center;
+}
+.rl-signup-head h1 {
+  margin: 0;
+  font-size: 24px;
+  line-height: 26px;
+  font-weight: 560;
+  letter-spacing: -0.02em;
+}
+.rl-signup-head p {
+  margin: 8px auto 0;
+  max-width: 384px;
+  color: var(--rl-muted);
+}
+.rl-signup-form {
+  margin-top: 24px;
+}
+.rl-signup-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.rl-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.rl-field-label {
+  font-weight: 500;
+}
+.rl-input {
+  display: flex;
+  align-items: center;
+  height: 46px;
+  padding: 0 11px;
+  border-radius: 8px;
+  border: 1px solid rgb(243 241 237 / 8%);
+  background: rgb(243 241 237 / 2.6%);
+}
+.rl-input--password {
+  height: 48px;
+  padding-right: 4px;
+}
+.rl-placeholder {
+  flex: 1;
+  color: var(--rl-muted);
+}
+.rl-eye {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  color: var(--rl-muted);
+}
+.rl-rule {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--rl-muted);
+}
+.rl-rule-dot {
+  width: 16px;
+  height: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.rl-rule-dot::before {
+  content: "";
+  width: 13px;
+  height: 13px;
+  border-radius: 9999px;
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+.rl-submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 48px;
+  margin-top: 24px;
+  border-radius: 9999px;
+  background: var(--rl-ink);
+  color: var(--rl-sheet);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.rl-pointer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+
+/* R3 · the doors diagram (C10). */
+.rl-label {
+  font-size: 28px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  line-height: 34px;
+  color: var(--rl-muted);
+  white-space: nowrap;
+}
+.rl-code {
+  font-size: 28px;
+  line-height: 40px;
+  white-space: pre;
+  color: var(--rl-ink);
+}
+.rl-code b {
+  font-weight: 600;
+}
+.rl-tag {
+  font-size: 22px;
+  line-height: 28px;
+  color: rgb(168 164 158 / 70%);
+  white-space: pre;
+}
+.rl-accept {
+  position: absolute;
+}
+.rl-node {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 36px;
+  background: var(--rl-sheet);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 30%);
+  font-size: 28px;
+  white-space: pre;
+}
+.rl-wires {
+  pointer-events: none;
+}
+.rl .rl-pulse {
+  fill: none;
+  stroke: var(--rl-ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.rl-badge {
+  position: absolute;
+  display: flex;
+}
+.rl-badge-pill {
+  background: var(--rl-well);
+  color: var(--rl-ink);
+}
+.rl-json {
+  font-size: 28px;
+  line-height: 40px;
+  white-space: pre;
+  color: var(--rl-muted);
+}
+
+/* R3 · the agent's terminal (C11): mono 30 px, line pitch 48. */
+.rl-term--agent .rl-term-body {
+  padding: 26px 40px 0;
+  font-size: 30px;
+  line-height: 48px;
+}
+.rl-term--agent .rl-term-line {
+  height: 48px;
+}
+.rl-tooldot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 14px;
+  border-radius: 9999px;
+  background: var(--rl-ink);
+  vertical-align: 0.15em;
+}
+.rl-strong {
+  font-weight: 500;
+}
+.rl-code600 {
+  font-weight: 600;
+}
+.rl-pause {
+  display: inline-flex;
+  gap: 6px;
+  margin-right: 14px;
+  vertical-align: -0.1em;
+}
+.rl-pause i {
+  width: 4px;
+  height: 20px;
+  border-radius: 1px;
+  background: var(--rl-ink);
+}
+.rl-done {
+  vertical-align: -0.12em;
+  overflow: visible;
+}
+.rl-done path {
+  fill: none;
+  stroke: var(--rl-ink);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* R3 · the approval page (apps/web/app/handoffs), CSS px inside a × 1.4 zoom (C12). */
+.rl-panel {
+  overflow: hidden;
+  border-radius: 24px 24px 0 0;
+  background: var(--rl-sheet);
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 10%),
+    0 40px 100px -34px rgb(0 0 0 / 75%);
+}
+.rl-page {
+  zoom: 1.4;
+  width: 512px;
+  padding: 12px 32px 40px;
+  font-size: 14px;
+  line-height: 21px;
+  color: var(--rl-ink);
+}
+.rl-page-addr {
+  width: max-content;
+  margin: 0 auto;
+  height: 24px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  border-radius: 9999px;
+  background: var(--rl-card);
+  font-size: 12px;
+  color: var(--rl-muted);
+}
+.rl-page-mark {
+  display: flex;
+  justify-content: center;
+  margin: 20px 0;
+  color: var(--rl-ink);
+}
+.rl-page-card {
+  padding: 24px;
+  border-radius: 16px;
+  background: var(--rl-card);
+  box-shadow: 0 0 0 1px var(--rl-line);
+}
+.rl-page-title {
+  margin: 0;
+  font-size: 21px;
+  line-height: 26px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.rl-page-prov {
+  margin: 6px 0 0;
+  color: var(--rl-muted);
+}
+.rl-page-facts {
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.rl-page-trust {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--rl-muted);
+}
+.rl-page-alert {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, transparent 40%, rgb(252 187 0 / 9%));
+  box-shadow: 0 0 0 1px var(--rl-line);
+}
+.rl-page-alert .icon {
+  flex: none;
+  margin-top: 2px;
+  color: #fcbb00;
+}
+.rl-page-disclosure {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  margin-top: 6px;
+}
+.rl-page-disclosure .icon {
+  color: var(--rl-muted);
+}
+.rl-page-ack {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+.rl-check {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 6px;
+  border: 1px solid #6e6b68;
+}
+.rl-check path {
+  fill: none;
+  stroke: var(--rl-sheet);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.rl-page-actions {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 20px;
+}
+.rl-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 6px;
+  font-weight: 500;
+  transform-origin: 50% 50%;
+}
+.rl-btn--outline {
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 16%);
+}
+.rl-btn--ink {
+  background: var(--rl-ink);
+  color: var(--rl-sheet);
+}

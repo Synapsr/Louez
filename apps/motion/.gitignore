@@ -1,0 +1,6 @@
+# Built by `pnpm assets` and `pnpm bundle` (scripts/assets.mjs, scripts/bundle.mjs)
+generated/
+# Renders and HyperFrames working files
+renders/
+.hyperframes/
+.debug/

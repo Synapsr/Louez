@@ -1,0 +1,22 @@
+/*
+ * The films wear the back office exactly as the app does: the same Tailwind
+ * build, Graphical's theme and the shared tokens of @louez/ui, in the order of
+ * apps/web/app/globals.css (without the app-only plugins). Only the motion
+ * project's own sources are scanned, plus what @louez/ui scans itself.
+ */
+@import "tailwindcss" source(none);
+@source "../**/*.js";
+@source "../../compositions/**/*.html";
+
+@import "../../../web/graphical/generated/tailwind-theme.css";
+@import "../../../web/graphical/generated/theme.css";
+@import "../../../../packages/ui/src/styles/globals.css";
+@import "../../../web/graphical/generated/aliases.css";
+@import "../../../web/app/styles/dashboard-theme.css";
+
+@import "./stage.css";
+@import "./motion.css";
+@import "./b30.css";
+@import "./a30.css";
+@import "./readme.css";
+@import "../../generated/photos.css";
