@@ -29,9 +29,14 @@
 
 <div align="center">
 
-<img src=".github/assets/demo.gif" alt="Un client réserve sur la vitrine, le loueur accepte dans le tableau de bord" width="100%">
+<picture>
+  <source media="(prefers-color-scheme: dark)" type="image/avif" srcset=".github/assets/motion/readme-hero-fr-dark.avif">
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/motion/readme-hero-fr-dark.webp">
+  <source type="image/avif" srcset=".github/assets/motion/readme-hero-fr-light.avif">
+  <img src=".github/assets/motion/readme-hero-fr-light.webp" alt="Une demande de réservation dans le tableau de bord Louez, de « Demande à traiter » à « Rendue » : Accepter, Remettre, Confirmer le retour." width="100%">
+</picture>
 
-_Un client choisit ses dates sur votre vitrine — la demande arrive dans votre tableau de bord_
+_Une réservation, de la demande au retour : accepter, remettre, confirmer le retour_
 
 |                                         Catalogue de la vitrine                                          |                                                     Calendrier des réservations                                                      |                                                      Inventaire                                                       |
 | :------------------------------------------------------------------------------------------------------: | :----------------------------------------------------------------------------------------------------------------------------------: | :-------------------------------------------------------------------------------------------------------------------: |
@@ -97,6 +102,11 @@ git clone https://github.com/Synapsr/Louez.git
 cd Louez
 docker compose up -d
 ```
+
+<picture>
+  <source type="image/avif" srcset=".github/assets/motion/readme-selfhost-fr.avif">
+  <img src=".github/assets/motion/readme-selfhost-fr.webp" alt="git clone, cd Louez puis docker compose up -d démarrent Louez avec sa base de données, son stockage d’images et son détourage" width="100%">
+</picture>
 
 **C'est tout.** Ouvrez [http://localhost:3000](http://localhost:3000), créez votre compte et configurez votre boutique. Votre vitrine est servie à la racine du site ; votre tableau de bord vit sous `/dashboard`.
 
@@ -173,6 +183,21 @@ Louez embarque une couche IA complète qui travaille pour votre boutique en cont
 - 🎛️ **Un seul panneau de contrôle** — configurez les deux assistants, réécoutez les conversations et les appels, et voyez quels échanges se sont transformés en réservations.
 
 L'assistant IA est disponible immédiatement sur **[Louez Cloud](https://louez.io)**. Les auto-hébergeurs peuvent connecter leurs propres fournisseurs d'IA et de téléphonie — la configuration se trouve dans [.env.example](.env.example).
+
+### 🔌 API, MCP et agents
+
+Chaque action du tableau de bord est une seule procédure, servie de trois façons : le tableau de bord, une API REST publique (en bêta) et un serveur MCP. Les paiements, sur-réservations et retraits de membres demandés par un agent attendent votre accord dans Louez.
+
+<picture>
+  <source type="image/avif" srcset=".github/assets/motion/readme-agents-fr.avif">
+  <img src=".github/assets/motion/readme-agents-fr.webp" alt="Le bouton Accepter, un appel REST et un outil MCP mènent à la même procédure ; une sur-réservation demandée par un agent attend l’accord du loueur dans Louez." width="100%">
+</picture>
+
+```bash
+claude mcp add --transport http louez https://app.louez.io/api/mcp
+```
+
+[Référence de l'API (bêta)](https://app.louez.io/api/v1/docs) • [Plugins pour Claude Code, Cursor et d'autres](https://github.com/Synapsr/louez-assistant-plugins)
 
 ---
 
