@@ -7,6 +7,10 @@ import type {
   DocumentPreview,
   DocumentPreviewGroup,
 } from "@/lib/document-previews/document-previews.types";
+import {
+  writeDocumentPreviewView,
+  type DocumentPreviewView,
+} from "@/lib/document-previews/util.document-preview-view";
 import type { EmailLocale } from "@/lib/email/i18n";
 
 interface DocumentPreviewSidebarProps {
@@ -15,6 +19,7 @@ interface DocumentPreviewSidebarProps {
   activeDocumentId: string;
   storeId: string;
   locale: EmailLocale;
+  view: DocumentPreviewView;
 }
 
 export const DocumentPreviewSidebar = ({
@@ -23,6 +28,7 @@ export const DocumentPreviewSidebar = ({
   activeDocumentId,
   storeId,
   locale,
+  view,
 }: DocumentPreviewSidebarProps) => {
   const emailCount = documents.filter((document) => document.kind === "email").length;
   const pdfCount = documents.length - emailCount;
@@ -31,6 +37,7 @@ export const DocumentPreviewSidebar = ({
     const params = new URLSearchParams({ doc: document.id, store: storeId });
     // Keep the locale across documents, unless the target one can't render it.
     if (document.locales.includes(locale)) params.set("locale", locale);
+    writeDocumentPreviewView(params, view);
     return `/dev/documents?${params.toString()}`;
   };
 

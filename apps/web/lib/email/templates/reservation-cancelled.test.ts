@@ -43,7 +43,7 @@ test("the cancellation says when it was, and nothing of a refund", async () => {
   const html = await render(ReservationCancelledEmail({ ...props, locale: "en" }));
   assert.match(html, /Reservation cancelled/);
   assert.match(html, /Your reservation #2030-0001 has been cancelled/);
-  assert.match(html, /Saturday, June 1, 2030/);
+  assert.match(html, /Sat, Jun 1, 2030/);
   assert.doesNotMatch(html, /refund/i);
 
   const fr = await render(ReservationCancelledEmail({ ...props, locale: "fr" }));

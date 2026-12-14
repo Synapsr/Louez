@@ -1,6 +1,6 @@
 import { Hr, Section, Text } from "@react-email/components";
 import { BaseLayout } from "./base-layout";
-import { CtaButton, DetailRow, EmailHeading, EmailText, styles } from "./components";
+import { Callout, CtaButton, DetailRow, EmailHeading, EmailText, styles } from "./components";
 import {
   getEmailTranslations,
   getDateFormatPatterns,
@@ -78,7 +78,12 @@ export function PaymentConfirmationEmail({
       storeAddress={storeAddress}
       locale={locale}
     >
-      <EmailHeading>{messages.title}</EmailHeading>
+      <EmailHeading
+        status={{ value: "paid", locale }}
+        subtitle={tc.reservationNumber.replace("{number}", reservationNumber)}
+      >
+        {messages.title}
+      </EmailHeading>
 
       <EmailText>{tc.greeting.replace("{name}", customerFirstName)}</EmailText>
 
@@ -86,10 +91,6 @@ export function PaymentConfirmationEmail({
 
       {/* Payment details */}
       <Section style={styles.card}>
-        <Text style={{ ...styles.label, margin: "0 0 12px 0" }}>{messages.paymentDetails}</Text>
-
-        <DetailRow label={messages.reservation} value={<>#{reservationNumber}</>} />
-
         <DetailRow
           label={messages.date}
           value={formatEmailDateInStoreTimezone(
@@ -122,14 +123,16 @@ export function PaymentConfirmationEmail({
       )}
 
       {contractSignatureUrl && (
-        <>
-          <EmailText>{contractSignatureText}</EmailText>
+        <Callout>
+          <EmailText style={{ margin: "0" }}>{contractSignatureText}</EmailText>
           <CtaButton
             href={contractSignatureUrl}
             label={contractSignatureLabel}
             primaryColor={primaryColor}
+            variant="outline"
+            compact
           />
-        </>
+        </Callout>
       )}
     </BaseLayout>
   );

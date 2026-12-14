@@ -8,7 +8,7 @@ export const DOCUMENT_PREVIEW_STORES: readonly DocumentPreviewStore[] = [
     label: "Avec logo",
     name: "Ar Mor Location",
     slug: "ar-mor-location",
-    logoUrl: "https://placehold.co/160x40/png?text=Ar+Mor",
+    logoUrl: "https://placehold.co/240x60/0e7490/ffffff/png?text=Ar+Mor+Location&font=raleway",
     primaryColor: "#0e7490",
     email: "contact@armor.example",
     phone: "+33 2 98 00 00 00",
@@ -46,6 +46,10 @@ export const DOCUMENT_PREVIEW_LOCALE_LABELS = localeNames;
 
 export const PREVIEW_LINK_URL = "https://example.com/preview-link";
 
+/** The store's own words, as a store writes them in its notification settings or by hand. */
+export const PREVIEW_STORE_NOTE =
+  "Pensez à prendre une pièce d'identité : on la vérifie au départ. Les casques et l'antivol sont fournis.";
+
 export const previewCustomer = {
   firstName: "Tanguy",
   lastName: "Le Goff",
@@ -56,6 +60,9 @@ export const previewCustomer = {
   postalCode: "29000",
 };
 
+/** The demo store's product photos (scripts/seed/demo), public on the dev bucket. */
+const DEMO_PRODUCT_IMAGES = "https://louez-dev.s3.fr-par.scw.cloud/demo/ar-mor-location/products";
+
 export const previewReservation = {
   number: "2026-0365",
   createdAt: new Date("2026-07-28T14:20:00.000Z"),
@@ -64,8 +71,20 @@ export const previewReservation = {
   previousStartDate: new Date("2026-08-05T07:00:00.000Z"),
   previousEndDate: new Date("2026-08-08T16:00:00.000Z"),
   items: [
-    { name: "Paddle géant", quantity: 2, unitPrice: 229, totalPrice: 458 },
-    { name: "Combinaison enfant", quantity: 1, unitPrice: 700, totalPrice: 700 },
+    {
+      name: "Paddle géant",
+      quantity: 2,
+      unitPrice: 229,
+      totalPrice: 458,
+      imageUrl: `${DEMO_PRODUCT_IMAGES}/sup.png`,
+    },
+    {
+      name: "Combinaison enfant",
+      quantity: 1,
+      unitPrice: 700,
+      totalPrice: 700,
+      imageUrl: `${DEMO_PRODUCT_IMAGES}/wetsuit.jpg`,
+    },
   ],
   subtotal: 1158,
   deposit: 100,

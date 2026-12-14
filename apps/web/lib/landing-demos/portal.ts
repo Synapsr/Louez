@@ -281,7 +281,8 @@ export const createDemoPortalEmail = (
   reservationNumber: reservation.number,
   startDate: reservation.start,
   endDate: reservation.end,
-  items: reservation.items,
+  // The inert demo document loads nothing remote: the lines go without their photo.
+  items: reservation.items.map(({ imageUrl: _imageUrl, ...item }) => item),
   totalAmount: reservation.total,
   accessUrl: "#portal-access",
   showPaymentCta: !reservation.paid,

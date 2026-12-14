@@ -1,4 +1,4 @@
-import { Hr, Section, Text } from "@react-email/components";
+import { Section } from "@react-email/components";
 import { BaseLayout } from "./base-layout";
 import {
   CtaButton,
@@ -58,7 +58,9 @@ export function DepositAuthorizationRequestEmail({
       storeAddress={storeAddress}
       locale={locale}
     >
-      <EmailHeading>{messages.title}</EmailHeading>
+      <EmailHeading subtitle={tc.reservationNumber.replace("{number}", reservationNumber)}>
+        {messages.title}
+      </EmailHeading>
 
       <EmailText>{tc.greeting.replace("{name}", customerFirstName)}</EmailText>
 
@@ -68,6 +70,8 @@ export function DepositAuthorizationRequestEmail({
           .replace("{amount}", formatCurrency(depositAmount))
           .replace("{number}", reservationNumber)}
       </EmailText>
+
+      <StoreNote message={customMessage} primaryColor={primaryColor} />
 
       {/* How it works, condensed */}
       <EmailText small>
@@ -79,17 +83,8 @@ export function DepositAuthorizationRequestEmail({
 
       {/* Deposit details */}
       <Section style={styles.card}>
-        <Text style={{ ...styles.label, margin: "0 0 12px 0" }}>{tc.summary}</Text>
-
-        <DetailRow label={tc.reservationNumber.replace("{number}", reservationNumber)} />
-
-        <Hr style={styles.hr} />
-
         <DetailRow label={tc.deposit} value={formatCurrency(depositAmount)} emphasis="amount" />
       </Section>
-
-      {/* Custom message from store owner */}
-      <StoreNote message={customMessage} />
 
       {/* CTA */}
       <CtaButton
@@ -98,10 +93,8 @@ export function DepositAuthorizationRequestEmail({
         primaryColor={primaryColor}
       />
 
-      <EmailText small center>
-        {messages.linkFallback}
-      </EmailText>
-      <EmailText small center style={{ wordBreak: "break-all" }}>
+      <EmailText small>{messages.linkFallback}</EmailText>
+      <EmailText small style={{ wordBreak: "break-all" }}>
         {authorizationUrl}
       </EmailText>
 

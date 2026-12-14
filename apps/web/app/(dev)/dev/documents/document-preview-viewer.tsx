@@ -5,6 +5,10 @@ import { useState } from "react";
 
 import { cn } from "@louez/utils";
 
+import {
+  writeDocumentPreviewView,
+  type DocumentPreviewView,
+} from "@/lib/document-previews/util.document-preview-view";
 import type { EmailLocale } from "@/lib/email/i18n";
 
 import { DocumentPreviewToolbar, type PreviewViewport } from "./document-preview-toolbar";
@@ -21,6 +25,7 @@ interface DocumentPreviewViewerProps {
   stores: readonly { id: string; label: string }[];
   storeId: string;
   locale: EmailLocale;
+  view: DocumentPreviewView;
 }
 
 export const DocumentPreviewViewer = ({
@@ -29,21 +34,31 @@ export const DocumentPreviewViewer = ({
   stores,
   storeId,
   locale,
+  view,
 }: DocumentPreviewViewerProps) => {
   const router = useRouter();
   const [viewport, setViewport] = useState<PreviewViewport>("desktop");
   // Bumped by the refresh button so the iframe refetches after a template edit.
   const [revision, setRevision] = useState(0);
 
-  const renderUrl = `/api/dev/documents/${document.id}?store=${storeId}&locale=${locale}`;
+  const renderParams = writeDocumentPreviewView(
+    new URLSearchParams({ store: storeId, locale }),
+    view,
+  );
+  const renderUrl = `/api/dev/documents/${document.id}?${renderParams.toString()}`;
   const frameSrc = `${renderUrl}&v=${revision}`;
 
-  const navigate = (next: { store?: string; locale?: EmailLocale }) => {
+  const navigate = (next: {
+    store?: string;
+    locale?: EmailLocale;
+    view?: Partial<DocumentPreviewView>;
+  }) => {
     const params = new URLSearchParams({
       doc: document.id,
       store: next.store ?? storeId,
       locale: next.locale ?? locale,
     });
+    writeDocumentPreviewView(params, { ...view, ...next.view });
     router.replace(`/dev/documents?${params.toString()}`);
   };
 
@@ -59,6 +74,8 @@ export const DocumentPreviewViewer = ({
         openUrl={renderUrl}
         onStoreChange={(store) => navigate({ store })}
         onLocaleChange={(nextLocale) => navigate({ locale: nextLocale })}
+        view={view}
+        onViewChange={(nextView) => navigate({ view: nextView })}
         onViewportChange={setViewport}
         onRefresh={() => setRevision((current) => current + 1)}
       />

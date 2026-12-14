@@ -50,7 +50,12 @@ export function PaymentFailedEmail({
       storeAddress={storeAddress}
       locale={locale}
     >
-      <EmailHeading>{messages.title}</EmailHeading>
+      <EmailHeading
+        status={{ value: "paymentFailed", locale }}
+        subtitle={tc.reservationNumber.replace("{number}", reservationNumber)}
+      >
+        {messages.title}
+      </EmailHeading>
 
       <EmailText>{tc.greeting.replace("{name}", customerFirstName)}</EmailText>
 

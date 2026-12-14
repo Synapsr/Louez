@@ -3,6 +3,7 @@ import {
   isCustomerReminder,
   resolveCustomerReminderChannels,
 } from "./util.customer-reminder-preferences";
+import { mergeTemplateWithLegacy } from "./util.customer-email-content";
 /**
  * Customer Notification Dispatcher
  *
@@ -137,7 +138,14 @@ export interface CustomerNotificationContext {
   store: CustomerNotificationStore;
   customer: CustomerNotificationCustomer;
   reservation: CustomerNotificationReservation;
-  items?: Array<{ name: string; quantity: number; unitPrice: number; totalPrice: number }>;
+  items?: Array<{
+    name: string;
+    quantity: number;
+    unitPrice: number;
+    totalPrice: number;
+    /** Absolute (`getEmailItemImageUrl`). */
+    imageUrl?: string | null;
+  }>;
   reservationUrl?: string;
   /** The online store's home page, linked from a cancellation. */
   storefrontUrl?: string;
@@ -162,48 +170,6 @@ export interface CustomerNotificationContext {
 export interface CustomerNotificationResult {
   email: { sent: boolean; error?: string; skipped?: boolean };
   sms: { sent: boolean; error?: string; skipped?: boolean; limitReached?: boolean };
-}
-
-/**
- * Merge custom template with legacy emailSettings for backward compatibility
- */
-function mergeTemplateWithLegacy(
-  eventType: CustomerNotificationEventType,
-  customTemplate: CustomerNotificationTemplate | undefined,
-  emailSettings: CustomerNotificationStore["emailSettings"],
-): { subject?: string; greeting?: string; message?: string; signature?: string } | undefined {
-  // Map new event types to legacy emailSettings keys
-  const legacyKeyMap: Record<
-    CustomerNotificationEventType,
-    keyof NonNullable<CustomerNotificationStore["emailSettings"]> | null
-  > = {
-    customer_request_received: "requestReceivedContent",
-    customer_request_accepted: "requestAcceptedContent",
-    customer_request_rejected: "rejectionContent",
-    customer_reservation_confirmed: "confirmationContent",
-    customer_reservation_cancelled: null, // No legacy mapping
-    customer_reminder_pickup: "pickupReminderContent",
-    customer_reminder_return: "returnReminderContent",
-    customer_payment_requested: null, // No legacy mapping
-    customer_deposit_authorization_requested: null, // No legacy mapping
-    customer_quote_sent: null, // No legacy mapping
-    customer_quote_accepted: null, // No legacy mapping
-    customer_partial_return: null, // No legacy mapping
-  };
-
-  const legacyKey = legacyKeyMap[eventType];
-  const legacyContent = legacyKey ? emailSettings?.[legacyKey] : undefined;
-
-  // If we have new custom template, use it
-  if (customTemplate) {
-    return {
-      subject: customTemplate.subject,
-      message: customTemplate.emailMessage,
-    };
-  }
-
-  // Fall back to legacy emailSettings
-  return legacyContent;
 }
 
 /**
@@ -503,6 +469,7 @@ async function sendCustomerEmail(
           name: item.name,
           quantity: item.quantity,
           totalPrice: item.totalPrice,
+          imageUrl: item.imageUrl,
         })),
         reservationUrl: ctx.reservationUrl || "",
         locale,

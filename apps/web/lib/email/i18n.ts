@@ -44,55 +44,107 @@ const messagesMap = {
 };
 
 // Date format patterns by locale
-const dateFormatPatterns: Record<EmailLocale, { full: string; short: string; dateTime: string }> = {
-  zh: { full: "yyyy年M月d日 EEEE HH:mm", short: "M月d日 HH:mm", dateTime: "yyyy年M月d日 HH:mm" },
-  ja: { full: "yyyy年M月d日 EEEE HH:mm", short: "M月d日 HH:mm", dateTime: "yyyy年M月d日 HH:mm" },
-  ru: { full: "EEEE, d MMMM yyyy HH:mm", short: "d MMM HH:mm", dateTime: "d MMMM yyyy HH:mm" },
-  id: { full: "EEEE, d MMMM yyyy HH.mm", short: "d MMM HH.mm", dateTime: "d MMMM yyyy HH.mm" },
+const dateFormatPatterns: Record<
+  EmailLocale,
+  {
+    full: string;
+    short: string;
+    dateTime: string;
+    /** The day alone, for a date shown above its time. */
+    day: string;
+    time: string;
+  }
+> = {
+  zh: {
+    full: "yyyy年M月d日 EEEE HH:mm",
+    short: "M月d日 HH:mm",
+    dateTime: "yyyy年M月d日 HH:mm",
+    day: "yyyy年M月d日 EEE",
+    time: "HH:mm",
+  },
+  ja: {
+    full: "yyyy年M月d日 EEEE HH:mm",
+    short: "M月d日 HH:mm",
+    dateTime: "yyyy年M月d日 HH:mm",
+    day: "yyyy年M月d日 (EEE)",
+    time: "HH:mm",
+  },
+  ru: {
+    full: "EEEE, d MMMM yyyy HH:mm",
+    short: "d MMM HH:mm",
+    dateTime: "d MMMM yyyy HH:mm",
+    day: "EEE, d MMMM yyyy",
+    time: "HH:mm",
+  },
+  id: {
+    full: "EEEE, d MMMM yyyy HH.mm",
+    short: "d MMM HH.mm",
+    dateTime: "d MMMM yyyy HH.mm",
+    day: "EEE, d MMM yyyy",
+    time: "HH.mm",
+  },
   ko: {
     full: "yyyy년 M월 d일 EEEE HH:mm",
     short: "M월 d일 HH:mm",
     dateTime: "yyyy년 M월 d일 HH:mm",
+    day: "yyyy년 M월 d일 (EEE)",
+    time: "HH:mm",
   },
   fr: {
     full: "EEEE d MMMM yyyy 'à' HH:mm",
     short: "d MMM 'à' HH:mm",
     dateTime: "d MMMM yyyy 'à' HH:mm",
+    day: "EEE d MMMM yyyy",
+    time: "HH:mm",
   },
   en: {
     full: "EEEE, MMMM d, yyyy 'at' h:mm a",
     short: "MMM d 'at' h:mm a",
     dateTime: "MMMM d, yyyy 'at' h:mm a",
+    day: "EEE, MMM d, yyyy",
+    time: "h:mm a",
   },
   de: {
     full: "EEEE, d. MMMM yyyy 'um' HH:mm",
     short: "d. MMM 'um' HH:mm",
     dateTime: "d. MMMM yyyy 'um' HH:mm",
+    day: "EEE, d. MMMM yyyy",
+    time: "HH:mm",
   },
   es: {
     full: "EEEE, d 'de' MMMM 'de' yyyy 'a las' HH:mm",
     short: "d MMM 'a las' HH:mm",
     dateTime: "d 'de' MMMM 'de' yyyy 'a las' HH:mm",
+    day: "EEE, d 'de' MMM 'de' yyyy",
+    time: "HH:mm",
   },
   it: {
     full: "EEEE d MMMM yyyy 'alle' HH:mm",
     short: "d MMM 'alle' HH:mm",
     dateTime: "d MMMM yyyy 'alle' HH:mm",
+    day: "EEE d MMMM yyyy",
+    time: "HH:mm",
   },
   nl: {
     full: "EEEE d MMMM yyyy 'om' HH:mm",
     short: "d MMM 'om' HH:mm",
     dateTime: "d MMMM yyyy 'om' HH:mm",
+    day: "EEE d MMMM yyyy",
+    time: "HH:mm",
   },
   pl: {
     full: "EEEE, d MMMM yyyy 'o' HH:mm",
     short: "d MMM 'o' HH:mm",
     dateTime: "d MMMM yyyy 'o' HH:mm",
+    day: "EEE, d MMMM yyyy",
+    time: "HH:mm",
   },
   pt: {
     full: "EEEE, d 'de' MMMM 'de' yyyy 'às' HH:mm",
     short: "d MMM 'às' HH:mm",
     dateTime: "d 'de' MMMM 'de' yyyy 'às' HH:mm",
+    day: "EEE, d 'de' MMM 'de' yyyy",
+    time: "HH:mm",
   },
 };
 

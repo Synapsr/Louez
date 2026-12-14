@@ -4,7 +4,6 @@
   "reservation_modified_messagesByLocale_body": "Reservasi Anda #{number} telah diperbarui. Anda dapat melihat detail terbaru dari akun pelanggan Anda.",
   "reservation_modified_messagesByLocale_scheduleChanged": "Jadwal reservasi Anda telah berubah.",
   "reservation_modified_messagesByLocale_previousSchedule": "Jadwal sebelumnya",
-  "reservation_modified_messagesByLocale_newSchedule": "Jadwal baru",
   "reservation_modified_messagesByLocale_fromTo": "Dari {startDate} hingga {endDate}",
   "dispatcher_ADMIN_SMS_TEMPLATES_reservation_new": "[{value0}] Permintaan baru #{value1} dari {value2}. Jumlah: {value3}",
   "dispatcher_ADMIN_SMS_TEMPLATES_reservation_confirmed": "[{value0}] Reservasi #{value1} dikonfirmasi untuk {value2}",

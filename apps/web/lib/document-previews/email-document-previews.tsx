@@ -19,6 +19,7 @@ import {
 import { getEmailTranslations } from "@/lib/email/i18n";
 import {
   BalanceLimitEmail,
+  ContactMessageEmail,
   DepositAuthorizationRequestEmail,
   MagicLinkEmail,
   NewRequestLandlordEmail,
@@ -27,7 +28,9 @@ import {
   PaymentConfirmationEmail,
   PaymentFailedEmail,
   PaymentRequestEmail,
+  PartnerNotificationEmail,
   PhoneCallbackLandlordEmail,
+  PlanOfferEmail,
   QuoteSentEmail,
   ReminderDigestAdminEmail,
   ReminderPickupAdminEmail,
@@ -40,16 +43,19 @@ import {
   ReservationCompletedEmail,
   ReservationModifiedEmail,
   RewardUnlockedEmail,
+  StripeAccountMigratedEmail,
   SupplierInvoiceReceivedEmail,
   TeamInvitationEmail,
   ThankYouReviewEmail,
   VerificationCodeEmail,
   VoiceNumberBillingEmail,
   StatusChangeAdminEmail,
+  getPartnerNotificationSubject,
   getPaymentAdminEmailSubject,
   getPartialReturnEmailSubject,
   getReservationModifiedEmailSubject,
   getStatusChangeAdminEmailSubject,
+  type PartnerNotification,
   type PaymentAdminEmailKind,
   type StatusChangeAdminEmailKind,
 } from "@/lib/email/templates";
@@ -59,6 +65,7 @@ import type { VoiceNumberBillingVariant } from "@/lib/email/templates/voice-numb
 import {
   EMAIL_PREVIEW_LOCALES,
   PREVIEW_LINK_URL,
+  PREVIEW_STORE_NOTE,
   previewCustomer,
   previewReservation,
 } from "./document-previews.fixtures";
@@ -115,6 +122,14 @@ const composeArgs = ({ store, locale }: DocumentPreviewContext) => ({
   logoUrl: store.logoUrl,
 });
 
+/** The store's note when the gallery shows it: the free text an email sent by hand carries. */
+const storeNoteOf = ({ storeNote }: DocumentPreviewContext) =>
+  storeNote ? PREVIEW_STORE_NOTE : undefined;
+
+/** The same note as the message of the store's notification settings. */
+const customContentOf = ({ storeNote }: DocumentPreviewContext) =>
+  storeNote ? { message: PREVIEW_STORE_NOTE } : undefined;
+
 const withNumber = (subject: string) => subject.replace("{number}", number);
 const fromStore = (subject: string, store: DocumentPreviewStore) => `${subject} - ${store.name}`;
 
@@ -162,7 +177,6 @@ const voiceNumberBilling = (
       element: VoiceNumberBillingEmail({
         variant,
         storeName: store.name,
-        primaryColor: store.primaryColor,
         e164: "+33298112233",
         credits: 40,
         deadlineText: variant === "failed" ? "le 15 septembre 2026" : null,
@@ -189,7 +203,6 @@ const balanceLimit = (
       element: BalanceLimitEmail({
         variant,
         storeName: store.name,
-        primaryColor: store.primaryColor,
         balance: variant === "near" ? "12,34 €" : "23,45 €",
         limit: "23,45 €",
         ctaUrl: url,
@@ -209,7 +222,6 @@ const paymentAdminPreview = (kind: PaymentAdminEmailKind, title: string, descrip
       element: PaymentAdminEmail({
         kind,
         storeName: store.name,
-        primaryColor: store.primaryColor,
         customer: previewCustomer,
         reservationNumber: number,
         startDate,
@@ -240,7 +252,6 @@ const statusChangeAdminPreview = (
       element: StatusChangeAdminEmail({
         kind,
         storeName: store.name,
-        primaryColor: store.primaryColor,
         customer: previewCustomer,
         reservationNumber: number,
         startDate,
@@ -255,20 +266,62 @@ const statusChangeAdminPreview = (
     }),
   });
 
+/** A partner's email (Liens partenaires): sent in the store's name to the partner. */
+const partnerNotificationPreview = (
+  notification: PartnerNotification,
+  title: string,
+  description: string,
+) =>
+  storeEmail({
+    id: `partner-${notification.kind}`,
+    title,
+    description,
+    compose: ({ store, locale }) => ({
+      subject: getPartnerNotificationSubject(locale, store.name, notification),
+      element: PartnerNotificationEmail({
+        storeName: store.name,
+        storeLogoUrl: store.logoUrl,
+        primaryColor: store.primaryColor,
+        partnerName: "Camping des Sables Blancs",
+        notification,
+        spaceUrl: url,
+        locale,
+      }),
+    }),
+  });
+
 export const EMAIL_DOCUMENT_PREVIEWS: readonly EmailDocumentPreview[] = [
   // ----- Customer-facing -----
   customerEmail({
     id: "reservation-confirmation",
     title: "Confirmation de réservation",
     description: "Réservation payée ou confirmée par le loueur.",
-    compose: (context) => composeConfirmationPreview({
-      ...baseProps(context),
-      startDate,
-      endDate,
-      items,
-      ...reservationDetails,
-      reservationUrl: url,
-    }),
+    compose: (context) =>
+      composeConfirmationPreview({
+        ...baseProps(context),
+        startDate,
+        endDate,
+        items,
+        ...reservationDetails,
+        reservationUrl: url,
+        customContent: customContentOf(context),
+      }),
+  }),
+  customerEmail({
+    id: "reservation-confirmation-contract",
+    title: "Confirmation avec contrat à signer",
+    description: "La même confirmation quand le contrat attend la signature du client.",
+    compose: (context) =>
+      composeConfirmationPreview({
+        ...baseProps(context),
+        startDate,
+        endDate,
+        items,
+        ...reservationDetails,
+        reservationUrl: url,
+        contractSignatureUrl: url,
+        customContent: customContentOf(context),
+      }),
   }),
   customerEmail({
     id: "request-received",
@@ -279,7 +332,12 @@ export const EMAIL_DOCUMENT_PREVIEWS: readonly EmailDocumentPreview[] = [
         withNumber(getEmailTranslations(context.locale).requestReceived.subject),
         context.store,
       ),
-      element: RequestReceivedEmail({ ...baseProps(context), startDate, endDate }),
+      element: RequestReceivedEmail({
+        ...baseProps(context),
+        startDate,
+        endDate,
+        customContent: customContentOf(context),
+      }),
     }),
   }),
   customerEmail({
@@ -301,6 +359,29 @@ export const EMAIL_DOCUMENT_PREVIEWS: readonly EmailDocumentPreview[] = [
         contractUrl: url,
         termsUrl: url,
         paymentUrl: url,
+        customContent: customContentOf(context),
+      }),
+    }),
+  }),
+  customerEmail({
+    id: "request-accepted-offline",
+    title: "Demande acceptée (sans paiement en ligne)",
+    description:
+      "Le loueur accepte la demande ; pas de paiement en ligne ni de CGV, le contrat seul.",
+    compose: (context) => ({
+      subject: fromStore(
+        withNumber(getEmailTranslations(context.locale).requestAccepted.subject),
+        context.store,
+      ),
+      element: RequestAcceptedEmail({
+        ...baseProps(context),
+        startDate,
+        endDate,
+        items,
+        ...reservationDetails,
+        reservationUrl: url,
+        contractUrl: url,
+        customContent: customContentOf(context),
       }),
     }),
   }),
@@ -316,6 +397,7 @@ export const EMAIL_DOCUMENT_PREVIEWS: readonly EmailDocumentPreview[] = [
       element: RequestRejectedEmail({
         ...baseProps(context),
         reason: "Matériel indisponible sur ces dates.",
+        customContent: customContentOf(context),
       }),
     }),
   }),
@@ -369,6 +451,7 @@ export const EMAIL_DOCUMENT_PREVIEWS: readonly EmailDocumentPreview[] = [
         endDate,
         items,
         storefrontUrl: url,
+        customContent: customContentOf(context),
       }),
     }),
   }),
@@ -390,6 +473,7 @@ export const EMAIL_DOCUMENT_PREVIEWS: readonly EmailDocumentPreview[] = [
         ],
         endDate,
         depositHeld: deposit > 0,
+        customContent: customContentOf(context),
       }),
     }),
   }),
@@ -415,13 +499,26 @@ export const EMAIL_DOCUMENT_PREVIEWS: readonly EmailDocumentPreview[] = [
   customerEmail({
     id: "reminder-pickup",
     title: "Rappel de retrait",
-    description: "Envoyé la veille du début de la location, avec un mot du loueur.",
+    description: "Envoyé la veille du début de la location.",
     compose: (context) =>
       composeReminderPickupEmail({
         ...composeArgs(context),
         reservation: { number, startDate },
         reservationUrl: url,
-        additionalMessage: "Pensez à prévoir un coupe-vent, la brise se lève souvent.",
+        additionalMessage: storeNoteOf(context),
+      }),
+  }),
+  customerEmail({
+    id: "reminder-pickup-contract",
+    title: "Rappel de retrait avec contrat à signer",
+    description: "Le même rappel quand le client n'a pas encore signé le contrat.",
+    compose: (context) =>
+      composeReminderPickupEmail({
+        ...composeArgs(context),
+        reservation: { number, startDate },
+        reservationUrl: url,
+        contractSignatureUrl: url,
+        additionalMessage: storeNoteOf(context),
       }),
   }),
   customerEmail({
@@ -432,6 +529,7 @@ export const EMAIL_DOCUMENT_PREVIEWS: readonly EmailDocumentPreview[] = [
       composeReminderReturnEmail({
         ...composeArgs(context),
         reservation: { number, endDate },
+        additionalMessage: storeNoteOf(context),
       }),
   }),
   customerEmail({
@@ -445,7 +543,7 @@ export const EMAIL_DOCUMENT_PREVIEWS: readonly EmailDocumentPreview[] = [
         items,
         accessUrl: url,
         showPaymentCta: true,
-        additionalMessage: "Demo message du loueur.",
+        additionalMessage: storeNoteOf(context),
       }),
   }),
   customerEmail({
@@ -457,7 +555,7 @@ export const EMAIL_DOCUMENT_PREVIEWS: readonly EmailDocumentPreview[] = [
         ...composeArgs(context),
         reservationNumber: number,
         contractUrl: url,
-        additionalMessage: "Signature avant vendredi svp.",
+        additionalMessage: storeNoteOf(context),
       }),
   }),
   customerEmail({
@@ -486,7 +584,7 @@ export const EMAIL_DOCUMENT_PREVIEWS: readonly EmailDocumentPreview[] = [
         amount: total,
         description: "Solde de la réservation",
         paymentUrl: url,
-        customMessage: "Merci de régler avant le retrait.",
+        customMessage: storeNoteOf(context),
       }),
     }),
   }),
@@ -500,7 +598,7 @@ export const EMAIL_DOCUMENT_PREVIEWS: readonly EmailDocumentPreview[] = [
         reservationNumber: number,
         amount: total,
         reservationUrl: url,
-        additionalMessage: "Merci de régler avant le retrait.",
+        additionalMessage: storeNoteOf(context),
       }),
   }),
   customerEmail({
@@ -551,7 +649,7 @@ export const EMAIL_DOCUMENT_PREVIEWS: readonly EmailDocumentPreview[] = [
         ...baseProps(context),
         depositAmount: deposit,
         authorizationUrl: url,
-        customMessage: "Empreinte à faire avant jeudi.",
+        customMessage: storeNoteOf(context),
       }),
     }),
   }),
@@ -609,8 +707,6 @@ export const EMAIL_DOCUMENT_PREVIEWS: readonly EmailDocumentPreview[] = [
       subject: withNumber(getEmailTranslations(locale).newRequestLandlord.subject),
       element: NewRequestLandlordEmail({
         storeName: store.name,
-        logoUrl: store.logoUrl,
-        primaryColor: store.primaryColor,
         customerFirstName: previewCustomer.firstName,
         customerLastName: previewCustomer.lastName,
         customerEmail: previewCustomer.email,
@@ -702,11 +798,6 @@ export const EMAIL_DOCUMENT_PREVIEWS: readonly EmailDocumentPreview[] = [
       ),
       element: ReminderDigestAdminEmail({
         storeName: store.name,
-        logoUrl: store.logoUrl,
-        primaryColor: store.primaryColor,
-        storeAddress: store.address,
-        storeEmail: store.email,
-        storePhone: store.phone,
         dateLabel: "jeudi 6 août",
         pickups: [
           { number: "2026-0365", customerName: "Tanguy Le Goff", timeLabel: "09:00" },
@@ -729,7 +820,6 @@ export const EMAIL_DOCUMENT_PREVIEWS: readonly EmailDocumentPreview[] = [
       ),
       element: PhoneCallbackLandlordEmail({
         storeName: store.name,
-        primaryColor: store.primaryColor,
         callerPhone: "+33 6 11 22 33 44",
         message:
           "Le client souhaite louer trois kayaks pour samedi et demande si un transport est possible.",
@@ -789,16 +879,98 @@ export const EMAIL_DOCUMENT_PREVIEWS: readonly EmailDocumentPreview[] = [
       subject: getEmailTranslations(locale).supplierInvoiceReceived.subject,
       element: SupplierInvoiceReceivedEmail({
         storeName: store.name,
-        primaryColor: store.primaryColor,
         sellerName: "Nautic Supply SAS",
         invoiceNumber: "F-2026-1187",
-        totalInclTax: "1 842,00",
+        totalInclTax: "1842.00",
         currency: store.currency,
         dashboardUrl: url,
         locale,
       }),
     }),
   }),
+  storeEmail({
+    id: "contact-message",
+    title: "Message de contact",
+    description:
+      "Un visiteur écrit à la boutique depuis le formulaire de contact de la boutique en ligne.",
+    compose: ({ store, locale }) => ({
+      subject: getEmailTranslations(locale)
+        .contactMessage.subject.replace("{name}", "Maëlle Kerjean")
+        .replace("{store}", store.name),
+      element: ContactMessageEmail({
+        storeName: store.name,
+        senderName: "Maëlle Kerjean",
+        senderEmail: "maelle.kerjean@example.com",
+        senderPhone: "+33 6 45 67 89 01",
+        message: "Bonjour, vos paddles géants conviennent-ils à des enfants de 8 ans ?\nMerci !",
+        locale,
+      }),
+    }),
+  }),
+  storeEmail({
+    id: "plan-offer",
+    title: "Offre d'abonnement",
+    description:
+      "Un abonnement aurait coûté moins cher à la boutique que ce qu'elle a payé ce mois-ci.",
+    compose: ({ store, locale }) => ({
+      subject: getEmailTranslations(locale)
+        .planOffer.subjectCurrent.replace("{storeName}", store.name)
+        .replace("{plan}", "Pro"),
+      element: PlanOfferEmail({
+        storeName: store.name,
+        plan: "Pro",
+        source: "service",
+        period: "current",
+        month: "août 2026",
+        paid: "84,20 €",
+        price: "29 €",
+        priceWithVat: "34,80 €",
+        savings: "55,20 €",
+        ctaUrl: url,
+        locale,
+      }),
+    }),
+  }),
+  storeEmail({
+    id: "stripe-account-migrated",
+    title: "Compte Stripe propre",
+    description:
+      "La boutique passe sur son propre compte Stripe ; Stripe vérifie encore le compte bancaire.",
+    compose: ({ store, locale }) => ({
+      subject: getEmailTranslations(locale).stripeAccountMigrated.subject.replace(
+        "{storeName}",
+        store.name,
+      ),
+      element: StripeAccountMigratedEmail({
+        storeName: store.name,
+        payoutsEnabled: false,
+        ctaUrl: url,
+        locale,
+      }),
+    }),
+  }),
+  partnerNotificationPreview(
+    { kind: "booking", amount: "23,66 €", endDate: "9 août 2026" },
+    "Partenaire : nouvelle réservation",
+    "Une réservation est créditée à un partenaire (camping, hôtel…).",
+  ),
+  partnerNotificationPreview(
+    { kind: "payout", amount: "118,30 €", month: "juillet 2026" },
+    "Partenaire : paiement",
+    "La boutique a payé ses commissions au partenaire.",
+  ),
+  partnerNotificationPreview(
+    {
+      kind: "statement",
+      month: "juillet 2026",
+      bookings: 5,
+      due: "118,30 €",
+      paid: "80,00 €",
+      remaining: "38,30 €",
+    },
+    "Partenaire : relevé du mois",
+    "Le relevé mensuel des réservations apportées par le partenaire.",
+  ),
 
   // ----- Platform (Louez account) -----
   platformEmail({
@@ -806,7 +978,7 @@ export const EMAIL_DOCUMENT_PREVIEWS: readonly EmailDocumentPreview[] = [
     title: "Code de connexion Louez",
     description: "Code à usage unique pour se connecter au tableau de bord.",
     compose: ({ locale }) => ({
-      subject: null,
+      subject: `${getOtpEmailSubject(locale, "sign-in")}: 482913`,
       element: OTPEmail({ otp: "482913", locale }),
     }),
   }),

@@ -23,6 +23,7 @@ import { ensureReservationInstantAccessUrl } from "@/lib/customer-auth/instant-a
 import { sendPlatformReservationCreated } from "@/lib/discord/platform-notifications";
 import { isEmailDelivered } from "@/lib/email/send";
 import { toReservationEmailDetails } from "@/lib/email/util.reservation-email-details";
+import { getEmailItemImageUrl } from "@/lib/email/util.email-item-image";
 import { sendCustomerNotificationChannel } from "@/lib/notifications/customer-dispatcher";
 import { sendReservationModificationEmailForStore } from "@/lib/reservations/modification-email";
 import { getStorefrontUrl } from "@/lib/storefront-url";
@@ -278,6 +279,7 @@ async function sendCreationEmail(
         quantity: item.quantity,
         unitPrice: parseFloat(item.unitPrice),
         totalPrice: parseFloat(item.totalPrice),
+        imageUrl: getEmailItemImageUrl(item.productSnapshot?.images?.[0]),
       })),
       ...(quote
         ? { reservationUrl: accessUrl }

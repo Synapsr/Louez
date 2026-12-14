@@ -1,3 +1,4 @@
+export { Callout } from "./callout";
 export { CtaButton } from "./cta-button";
 export { DetailRow } from "./detail-row";
 export { stripLabelColon } from "./util.label";
@@ -6,8 +7,8 @@ export { EmailHeading } from "./email-heading";
 export { EmailText } from "./email-text";
 export { FooterNote } from "./footer-note";
 export { InfoCard, InfoCardItem } from "./info-card";
-export { ItemsTable, type ItemsTableTotal } from "./items-table";
-export { ReservationPlaces } from "./reservation-places";
+export { ItemsTable, type EmailItem, type ItemsTableTotal } from "./items-table";
+export { ReservationPeriod } from "./reservation-period";
 export {
   getReservationEmailPlaces,
   type ReservationEmailPlacesSource,

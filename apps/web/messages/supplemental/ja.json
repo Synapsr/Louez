@@ -4,7 +4,6 @@
   "reservation_modified_messagesByLocale_body": "ご予約#{number}が更新されました。顧客アカウントから最新の詳細を確認できます。",
   "reservation_modified_messagesByLocale_scheduleChanged": "ご予約スケジュールが変更になりました。",
   "reservation_modified_messagesByLocale_previousSchedule": "前回のスケジュール",
-  "reservation_modified_messagesByLocale_newSchedule": "新しいスケジュール",
   "reservation_modified_messagesByLocale_fromTo": "{startDate} から {endDate}",
   "dispatcher_ADMIN_SMS_TEMPLATES_reservation_new": "[{value0}] {value2} からの新しいリクエスト #{value1}。金額: {value3}",
   "dispatcher_ADMIN_SMS_TEMPLATES_reservation_confirmed": "[{value0}] {value2} の予約 #{value1} が確認されました",

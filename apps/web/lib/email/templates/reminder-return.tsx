@@ -91,7 +91,12 @@ export function ReminderReturnEmail({
       storeAddress={storeAddress}
       locale={locale}
     >
-      <EmailHeading>{messages.title}</EmailHeading>
+      <EmailHeading
+        status={{ value: "ongoing", locale }}
+        subtitle={tc.reservationNumber.replace("{number}", reservationNumber)}
+      >
+        {messages.title}
+      </EmailHeading>
 
       <EmailText>{greeting}</EmailText>
 
@@ -102,15 +107,15 @@ export function ReminderReturnEmail({
         })}
       </EmailText>
 
-      {/* Custom message from store settings */}
-      {message && <EmailText>{message}</EmailText>}
+      <StoreNote message={message} primaryColor={primaryColor} />
 
-      <StoreNote message={additionalMessage} />
+      <StoreNote message={additionalMessage} primaryColor={primaryColor} />
 
       <InfoCard label={messages.scheduledReturn} value={formattedEndDate} footnote={timezoneLine}>
         {storeAddress && (
           <InfoCardItem
             label={tc.returnAddress}
+            quiet
             value={
               <>
                 {storeName}

@@ -9,6 +9,7 @@ import {
 } from './i18n'
 import { formatEmailDateInStoreTimezone } from './date-time'
 import { reservationCurrency } from '@/lib/reservations/payment-billing-facts'
+import type { EmailItem } from './templates/components/items-table'
 import { DEFAULT_PRIMARY_COLOR } from './templates/components/theme'
 import { ContractEmail } from './templates/contract'
 import { CustomMessageEmail } from './templates/custom-message'
@@ -161,7 +162,7 @@ interface ComposeInstantAccessParams {
     /** Frozen at creation; null or absent for a reservation older than its own currency. */
     currency?: string | null
   }
-  items: { name: string; quantity: number; totalPrice: number }[]
+  items: EmailItem[]
   accessUrl: string
   showPaymentCta: boolean
   additionalMessage?: string | null

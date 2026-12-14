@@ -221,7 +221,12 @@ describe("reservation e-mail totals", () => {
       for (const label of [tc.pickupAddress, tc.pickupAndReturnAddress, tc.deliveryAddress]) {
         assert.ok(!html.includes(`>${label}<`), `${name}: no "${label}"`);
       }
-      assert.ok(!html.includes("1 quai du Port"), `${name}: no store address as the place`);
+      // The footer names the store with its address; the place block does not.
+      assert.equal(
+        html.split("1 quai du Port").length - 1,
+        1,
+        `${name}: no store address as the place`,
+      );
     });
 
     test(`${name}: a location recorded without an address is named alone`, async () => {

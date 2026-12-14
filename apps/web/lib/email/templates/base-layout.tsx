@@ -25,12 +25,12 @@ interface BaseLayoutProps {
 }
 
 /**
- * The shared shell of every store-branded email, laid out like a letter: the
- * store logo (or its name as a wordmark) centred over a narrow column, the
- * message, and the store contact plus the Louez mention on the grey footer
- * band. The store's primary color is reserved for the CTA, so the shell stays
- * neutral whatever the palette. The postal address deliberately stays out of
- * the footer: it appears in the body of the emails where the customer needs it.
+ * The shared shell of every store-branded email, laid out like the
+ * storefront's pages: the store logo (or its name as a wordmark) on the left
+ * over a narrow white column, the message, and, under a hairline, the store's
+ * name, address and contact plus the Louez mention, as the Louez emails end.
+ * The store's primary color is reserved for the CTA, so the shell stays
+ * neutral whatever the palette.
  */
 export function BaseLayout({
   preview,
@@ -39,6 +39,7 @@ export function BaseLayout({
   primaryColor: _primaryColor = DEFAULT_PRIMARY_COLOR,
   storeEmail,
   storePhone,
+  storeAddress,
   locale = "fr",
   children,
 }: BaseLayoutProps) {
@@ -47,12 +48,12 @@ export function BaseLayout({
 
   const contactParts = [
     storeEmail && (
-      <Link key="email" href={`mailto:${storeEmail}`} style={shell.footerLink}>
+      <Link key="email" href={`mailto:${storeEmail}`} style={contactLink}>
         {storeEmail}
       </Link>
     ),
     storePhone && (
-      <Link key="phone" href={`tel:${storePhone}`} style={shell.footerLink}>
+      <Link key="phone" href={`tel:${storePhone}`} style={contactLink}>
         {storePhone}
       </Link>
     ),
@@ -73,32 +74,36 @@ export function BaseLayout({
               )}
             </Section>
             <Section style={shell.content}>{children}</Section>
-          </Container>
-        </Section>
 
-        <Section style={shell.footerBand}>
-          <Container style={shell.container}>
-            <Text style={shell.footerStrong}>
-              {storeName}
-              {contactParts.map((part, index) => (
-                <span key={index}>
-                  {" · "}
-                  {part}
-                </span>
-              ))}
-            </Text>
-            <Text style={shell.footerText}>
-              {baseLayout.sentBy.replace("{storeName}", storeName)}. {baseLayout.ignoreIfNotYou}
-            </Text>
-            <Text style={shell.footerText}>
-              {baseLayout.poweredBy}{" "}
-              <Link href="https://louez.io" style={shell.footerLink}>
-                Louez.io
-              </Link>
-            </Text>
+            <Section style={shell.footer}>
+              <Text style={shell.footerName}>{storeName}</Text>
+              {storeAddress && <Text style={shell.footerContact}>{storeAddress}</Text>}
+              {contactParts.length > 0 && (
+                <Text style={shell.footerContact}>
+                  {contactParts.map((part, index) => (
+                    <span key={index}>
+                      {index > 0 && " · "}
+                      {part}
+                    </span>
+                  ))}
+                </Text>
+              )}
+              <Text style={shell.footerText}>
+                {baseLayout.sentBy.replace("{storeName}", storeName)}. {baseLayout.ignoreIfNotYou}
+              </Text>
+              <Text style={shell.footerLegal}>
+                {baseLayout.poweredBy}{" "}
+                <Link href="https://louez.io" style={shell.footerLink}>
+                  Louez.io
+                </Link>
+              </Text>
+            </Section>
           </Container>
         </Section>
       </Body>
     </Html>
   );
 }
+
+/** The store's own contacts read as text, in the line's grey. */
+const contactLink = { color: shell.footerContact.color, textDecoration: "none" };

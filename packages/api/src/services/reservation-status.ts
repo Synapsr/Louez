@@ -352,6 +352,7 @@ async function readLockedReservation(tx: Transaction, reservationId: string, sto
       quantity: item.quantity,
       unitPrice: item.unitPrice,
       totalPrice: item.totalPrice,
+      image: item.productSnapshot?.images?.[0] ?? null,
     })),
   };
   return { ...row, customer: customer ?? null, snapshot };

@@ -76,21 +76,24 @@ export function PaymentRequestEmail({
       storeAddress={storeAddress}
       locale={locale}
     >
-      <EmailHeading>{messages.title}</EmailHeading>
+      <EmailHeading
+        status={{ value: "paymentDue", locale }}
+        subtitle={tc.reservationNumber.replace("{number}", reservationNumber)}
+      >
+        {messages.title}
+      </EmailHeading>
 
       <EmailText>{tc.greeting.replace("{name}", customerFirstName)}</EmailText>
 
       <EmailText>{body}</EmailText>
 
-      <StoreNote message={customMessage} />
+      <StoreNote message={customMessage} primaryColor={primaryColor} />
 
       {/* Payment details */}
       <Section style={styles.card}>
-        <DetailRow label={messages.reservation} value={<>#{reservationNumber}</>} />
-
         {!isManual && description && <DetailRow label={messages.description} value={description} />}
 
-        <Hr style={styles.hr} />
+        {!isManual && description && <Hr style={styles.hr} />}
 
         <DetailRow label={messages.amountDue} value={formatCurrency(amount)} emphasis="amount" />
       </Section>

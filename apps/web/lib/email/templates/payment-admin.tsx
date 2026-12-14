@@ -1,5 +1,6 @@
 import { Section } from "@react-email/components";
-import { BaseLayout } from "./base-layout";
+import { BaseLayoutSimple } from "./base-layout-simple";
+import { LOUEZ_BRAND_COLOR } from "./components/theme";
 import { CtaButton, DetailRow, EmailHeading, EmailText, FooterNote, styles } from "./components";
 import {
   getEmailTranslations,
@@ -15,7 +16,6 @@ export type PaymentAdminEmailKind = "received" | "failed" | "disputed";
 interface PaymentAdminEmailProps {
   kind: PaymentAdminEmailKind;
   storeName: string;
-  primaryColor?: string;
   /** Absent when the payment has no customer on record. */
   customer?: { firstName: string; lastName: string; email: string } | null;
   reservationNumber: string;
@@ -45,7 +45,6 @@ export const getPaymentAdminEmailSubject = (
 export function PaymentAdminEmail({
   kind,
   storeName,
-  primaryColor,
   customer,
   reservationNumber,
   startDate,
@@ -74,11 +73,8 @@ export function PaymentAdminEmail({
     );
 
   return (
-    <BaseLayout
+    <BaseLayoutSimple
       preview={getPaymentAdminEmailSubject(kind, reservationNumber, locale)}
-      storeName="Louez.io"
-      logoUrl={null}
-      primaryColor={primaryColor}
       locale={locale}
     >
       <EmailHeading>{event.title}</EmailHeading>
@@ -105,10 +101,14 @@ export function PaymentAdminEmail({
         <DetailRow label={event.amount} value={formatAmount(amount)} emphasis="amount" />
       </Section>
 
-      <CtaButton href={dashboardUrl} label={messages.viewReservation} primaryColor={primaryColor} />
+      <CtaButton
+        href={dashboardUrl}
+        label={messages.viewReservation}
+        primaryColor={LOUEZ_BRAND_COLOR}
+      />
 
       <FooterNote>{messages.connectToManage}</FooterNote>
-    </BaseLayout>
+    </BaseLayoutSimple>
   );
 }
 

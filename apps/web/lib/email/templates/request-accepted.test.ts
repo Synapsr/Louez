@@ -25,7 +25,8 @@ test('keeps Dutch for a Belgian reservation acceptance email', async () => {
     locale,
   }))
   assert.match(html, /Aanvraag geaccepteerd!/)
-  assert.match(html, /dinsdag 8 september 2026 om 14:00/)
+  assert.match(html, /din 8 september 2026/)
+  assert.match(html, />14:00</)
   assert.match(html, /Mijn reservering bekijken/)
   assert.match(html, /Huurovereenkomst bekijken/)
   assert.doesNotMatch(html, /Demande acceptée|Bonjour|Votre réservation/)

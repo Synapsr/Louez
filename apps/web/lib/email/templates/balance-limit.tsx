@@ -1,5 +1,6 @@
 import { Section } from "@react-email/components";
-import { BaseLayout } from "./base-layout";
+import { BaseLayoutSimple } from "./base-layout-simple";
+import { LOUEZ_BRAND_COLOR } from "./components/theme";
 import {
   CtaButton,
   DetailRow,
@@ -16,7 +17,6 @@ export type BalanceLimitVariant = "near" | "reached";
 interface BalanceLimitEmailProps {
   variant: BalanceLimitVariant;
   storeName: string;
-  primaryColor?: string;
   /** The unpaid balance, already formatted in the store's currency. */
   balance: string;
   /** The limit, already formatted; null when the service gave none. */
@@ -34,7 +34,6 @@ interface BalanceLimitEmailProps {
 export function BalanceLimitEmail({
   variant,
   storeName,
-  primaryColor,
   balance,
   limit,
   ctaUrl,
@@ -45,11 +44,8 @@ export function BalanceLimitEmail({
   const variantMessages = messages[variant];
 
   return (
-    <BaseLayout
+    <BaseLayoutSimple
       preview={variantMessages.subject.replace("{storeName}", storeName)}
-      storeName="Louez.io"
-      logoUrl={null}
-      primaryColor={primaryColor}
       locale={locale}
     >
       <EmailHeading>{variantMessages.title}</EmailHeading>
@@ -61,10 +57,10 @@ export function BalanceLimitEmail({
         {limit && <DetailRow label={stripLabelColon(messages.limitLabel)} value={limit} />}
       </Section>
 
-      <CtaButton href={ctaUrl} label={messages.cta} primaryColor={primaryColor} />
+      <CtaButton href={ctaUrl} label={messages.cta} primaryColor={LOUEZ_BRAND_COLOR} />
 
       <FooterNote>{messages.footer}</FooterNote>
-    </BaseLayout>
+    </BaseLayoutSimple>
   );
 }
 

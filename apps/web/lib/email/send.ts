@@ -124,6 +124,8 @@ interface ReservationItem {
   quantity: number;
   unitPrice: number;
   totalPrice: number;
+  /** Absolute (`getEmailItemImageUrl`); the email shows the row without it. */
+  imageUrl?: string | null;
 }
 
 // Log email in database
@@ -865,15 +867,9 @@ export async function sendReminderPickupAdminEmail({
 }) {
   const t = getEmailTranslations(locale);
   const subject = t.reminderPickupAdmin.subject.replace("{number}", reservation.number);
-  const logo = await resolveEmailLogo(getLogoForLightBackground(store));
   const html = await render(
     ReminderPickupAdminEmail({
       storeName: store.name,
-      logoUrl: logo.url,
-      primaryColor: store.theme?.primaryColor || "#0066FF",
-      storeAddress: store.address,
-      storeEmail: store.email,
-      storePhone: store.phone,
       storeTimezone: store.settings?.timezone,
       storeCountry: store.settings?.country,
       customerFirstName: customer.firstName,
@@ -894,7 +890,6 @@ export async function sendReminderPickupAdminEmail({
       to,
       subject,
       html,
-      attachments: logo.attachments,
       fromName: store.name,
     });
     await logEmail({
@@ -946,15 +941,9 @@ export async function sendReminderReturnAdminEmail({
 }) {
   const t = getEmailTranslations(locale);
   const subject = t.reminderReturnAdmin.subject.replace("{number}", reservation.number);
-  const logo = await resolveEmailLogo(getLogoForLightBackground(store));
   const html = await render(
     ReminderReturnAdminEmail({
       storeName: store.name,
-      logoUrl: logo.url,
-      primaryColor: store.theme?.primaryColor || "#0066FF",
-      storeAddress: store.address,
-      storeEmail: store.email,
-      storePhone: store.phone,
       storeTimezone: store.settings?.timezone,
       storeCountry: store.settings?.country,
       customerFirstName: customer.firstName,
@@ -975,7 +964,6 @@ export async function sendReminderReturnAdminEmail({
       to,
       subject,
       html,
-      attachments: logo.attachments,
       fromName: store.name,
     });
     await logEmail({
@@ -1022,15 +1010,9 @@ export async function sendReminderDigestAdminEmail({
 }) {
   const t = getEmailTranslations(locale);
   const subject = t.reminderDigestAdmin.subject.replace("{date}", dateLabel);
-  const logo = await resolveEmailLogo(getLogoForLightBackground(store));
   const html = await render(
     ReminderDigestAdminEmail({
       storeName: store.name,
-      logoUrl: logo.url,
-      primaryColor: store.theme?.primaryColor || "#0066FF",
-      storeAddress: store.address,
-      storeEmail: store.email,
-      storePhone: store.phone,
       dateLabel,
       pickups,
       returns,
@@ -1044,7 +1026,6 @@ export async function sendReminderDigestAdminEmail({
       to,
       subject,
       html,
-      attachments: logo.attachments,
       fromName: store.name,
     });
     await logEmail({
@@ -1096,12 +1077,9 @@ export async function sendNewRequestLandlordEmail({
 }) {
   const t = getEmailTranslations(locale);
   const subject = t.newRequestLandlord.subject.replace("{number}", reservation.number);
-  const logo = await resolveEmailLogo(getLogoForLightBackground(store));
   const html = await render(
     NewRequestLandlordEmail({
       storeName: store.name,
-      logoUrl: logo.url,
-      primaryColor: store.theme?.primaryColor || "#0066FF",
       customerFirstName: customer.firstName,
       customerLastName: customer.lastName,
       customerEmail: customer.email,
@@ -1123,7 +1101,6 @@ export async function sendNewRequestLandlordEmail({
       to,
       subject,
       html,
-      attachments: logo.attachments,
       fromName: store.name,
     });
     await logEmail({
@@ -1188,7 +1165,6 @@ export async function sendPaymentAdminEmail({
     PaymentAdminEmail({
       kind,
       storeName: store.name,
-      primaryColor: store.theme?.primaryColor || "#0066FF",
       customer,
       reservationNumber: reservation.number,
       startDate: reservation.startDate,
@@ -1263,7 +1239,6 @@ export async function sendStatusChangeAdminEmail({
     StatusChangeAdminEmail({
       kind,
       storeName: store.name,
-      primaryColor: store.theme?.primaryColor || "#0066FF",
       customer,
       reservationNumber: reservation.number,
       startDate: reservation.startDate,
@@ -1309,7 +1284,6 @@ export async function sendPhoneCallbackLandlordEmail({
   to,
   storeId,
   storeName,
-  primaryColor,
   callerPhone,
   message,
   conversationUrl,
@@ -1318,7 +1292,6 @@ export async function sendPhoneCallbackLandlordEmail({
   to: string;
   storeId: string;
   storeName: string;
-  primaryColor?: string;
   callerPhone: string;
   message: string;
   conversationUrl: string;
@@ -1329,7 +1302,6 @@ export async function sendPhoneCallbackLandlordEmail({
   const html = await render(
     PhoneCallbackLandlordEmail({
       storeName,
-      primaryColor: primaryColor || "#0066FF",
       callerPhone,
       message,
       conversationUrl,
@@ -1366,7 +1338,6 @@ export async function sendContactMessageEmail({
   to,
   storeId,
   storeName,
-  primaryColor,
   senderName,
   senderEmail,
   senderPhone,
@@ -1376,7 +1347,6 @@ export async function sendContactMessageEmail({
   to: string;
   storeId: string;
   storeName: string;
-  primaryColor?: string;
   senderName: string;
   senderEmail: string;
   senderPhone: string | null;
@@ -1390,7 +1360,6 @@ export async function sendContactMessageEmail({
   const html = await render(
     ContactMessageEmail({
       storeName,
-      primaryColor: primaryColor || "#0066FF",
       senderName,
       senderEmail,
       senderPhone,
@@ -1435,7 +1404,6 @@ export async function sendVoiceNumberBillingEmail({
   to,
   storeId,
   storeName,
-  primaryColor,
   e164,
   credits,
   deadline,
@@ -1445,7 +1413,6 @@ export async function sendVoiceNumberBillingEmail({
   to: string;
   storeId: string;
   storeName: string;
-  primaryColor?: string;
   e164: string;
   credits: number;
   deadline?: Date | null;
@@ -1460,7 +1427,6 @@ export async function sendVoiceNumberBillingEmail({
     VoiceNumberBillingEmail({
       variant,
       storeName,
-      primaryColor: primaryColor || "#0066FF",
       e164,
       credits,
       deadlineText,
@@ -1499,7 +1465,6 @@ export async function sendBalanceLimitEmail({
   to,
   storeId,
   storeName,
-  primaryColor,
   balance,
   limit,
   ctaUrl,
@@ -1509,7 +1474,6 @@ export async function sendBalanceLimitEmail({
   to: string;
   storeId: string;
   storeName: string;
-  primaryColor?: string;
   balance: string;
   limit: string | null;
   ctaUrl: string;
@@ -1521,7 +1485,6 @@ export async function sendBalanceLimitEmail({
     BalanceLimitEmail({
       variant,
       storeName,
-      primaryColor: primaryColor || "#0066FF",
       balance,
       limit,
       ctaUrl,
@@ -1561,7 +1524,6 @@ export async function sendPlanOfferEmail({
   to,
   storeId,
   storeName,
-  primaryColor,
   plan,
   source,
   period,
@@ -1577,7 +1539,6 @@ export async function sendPlanOfferEmail({
   to: string;
   storeId: string;
   storeName: string;
-  primaryColor?: string;
   plan: string;
   source: "legacy" | "service";
   period: "current" | "previous";
@@ -1596,7 +1557,6 @@ export async function sendPlanOfferEmail({
   const html = await render(
     PlanOfferEmail({
       storeName,
-      primaryColor: primaryColor || "#0066FF",
       plan,
       source,
       period,
@@ -1643,7 +1603,6 @@ export async function sendStripeAccountMigratedEmail({
   to,
   storeId,
   storeName,
-  primaryColor,
   payoutsEnabled,
   ctaUrl,
   locale = "fr",
@@ -1652,7 +1611,6 @@ export async function sendStripeAccountMigratedEmail({
   to: string;
   storeId: string;
   storeName: string;
-  primaryColor?: string;
   payoutsEnabled: boolean;
   ctaUrl: string;
   locale?: EmailLocale;
@@ -1664,7 +1622,6 @@ export async function sendStripeAccountMigratedEmail({
   const html = await render(
     StripeAccountMigratedEmail({
       storeName,
-      primaryColor: primaryColor || "#0066FF",
       payoutsEnabled,
       ctaUrl,
       locale,
@@ -2682,7 +2639,6 @@ export async function sendSupplierInvoiceReceivedEmail({
   const html = await render(
     SupplierInvoiceReceivedEmail({
       storeName: store.name,
-      primaryColor: store.theme?.primaryColor || "#0066FF",
       sellerName: invoice.sellerName,
       invoiceNumber: invoice.number,
       totalInclTax: invoice.totalInclTax,

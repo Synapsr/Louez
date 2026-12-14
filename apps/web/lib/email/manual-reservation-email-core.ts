@@ -54,7 +54,7 @@ export interface ManualEmailRenderContext {
     depositAmount: string
     /** Frozen at creation; null or absent for a reservation older than its own currency. */
     currency?: string | null
-    items: { name: string; quantity: number; totalPrice: string }[]
+    items: { name: string; quantity: number; totalPrice: string; imageUrl?: string | null }[]
   }
   reservationUrl: string
   /** Absolute logo URL for a browser rendering (never a `cid:` reference). */
@@ -192,6 +192,7 @@ export async function buildManualReservationEmailFromContext(
           name: item.name,
           quantity: item.quantity,
           totalPrice: Number.parseFloat(item.totalPrice),
+          imageUrl: item.imageUrl,
         })),
         accessUrl: options.accessUrl ?? context.reservationUrl,
         showPaymentCta: context.showPaymentCta,

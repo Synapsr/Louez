@@ -4,29 +4,17 @@ import {
   EmailHeading,
   EmailText,
   FooterNote,
-  InfoCard,
   ItemsTable,
-  ReservationPlaces,
+  ReservationPeriod,
   getReservationEmailPlaces,
   getReservationEmailTotals,
   resolveCustomContent,
+  type EmailItem,
   type ReservationEmailAmounts,
   type ReservationEmailPlacesSource,
 } from "./components";
-import {
-  getEmailTranslations,
-  getDateFormatPatterns,
-  getCurrencyFormatter,
-  type EmailLocale,
-} from "../i18n";
+import { getEmailTranslations, getCurrencyFormatter, type EmailLocale } from "../i18n";
 import type { EmailCustomContent } from "@louez/types";
-import { formatEmailDateInStoreTimezone, getStoreTimezoneLabel } from "../date-time";
-
-interface ReservationItem {
-  name: string;
-  quantity: number;
-  totalPrice: number;
-}
 
 interface QuoteSentEmailProps extends ReservationEmailAmounts, ReservationEmailPlacesSource {
   storeName: string;
@@ -41,7 +29,7 @@ interface QuoteSentEmailProps extends ReservationEmailAmounts, ReservationEmailP
   reservationNumber: string;
   startDate: Date;
   endDate: Date;
-  items: ReservationItem[];
+  items: EmailItem[];
   reservationUrl: string;
   customContent?: EmailCustomContent;
   locale?: EmailLocale;
@@ -71,16 +59,7 @@ export function QuoteSentEmail({
   const t = getEmailTranslations(locale);
   const messages = t.quoteSent;
   const tc = t.common;
-  const datePatterns = getDateFormatPatterns(locale);
   const formatCurrency = getCurrencyFormatter(locale, currency);
-  const timezoneLabel = getStoreTimezoneLabel(startDate, storeTimezone, storeCountry);
-  const timezoneLine =
-    typeof tc.timezone === "string"
-      ? tc.timezone.replace("{timezone}", timezoneLabel)
-      : `Timezone: ${timezoneLabel}`;
-
-  const formatDate = (date: Date) =>
-    formatEmailDateInStoreTimezone(date, locale, datePatterns.full, storeTimezone, storeCountry);
 
   const { greeting } = resolveCustomContent(
     customContent,
@@ -108,7 +87,12 @@ export function QuoteSentEmail({
       storeAddress={storeAddress}
       locale={locale}
     >
-      <EmailHeading>{messages.title}</EmailHeading>
+      <EmailHeading
+        status={{ value: "quote", locale }}
+        subtitle={tc.reservationNumber.replace("{number}", reservationNumber)}
+      >
+        {messages.title}
+      </EmailHeading>
 
       <EmailText>{greeting}</EmailText>
 
@@ -116,23 +100,21 @@ export function QuoteSentEmail({
         {messages.body.replace("{number}", reservationNumber).replace("{store}", storeName)}
       </EmailText>
 
-      <InfoCard
-        label={messages.rentalPeriod}
-        value={
-          <>
-            {tc.periodFrom.replace("{startDate}", formatDate(startDate))}
-            <br />
-            {tc.periodTo.replace("{endDate}", formatDate(endDate))}
-          </>
-        }
-        footnote={timezoneLine}
-      >
-        <ReservationPlaces places={places} messages={tc} />
-      </InfoCard>
+      <ReservationPeriod
+        startDate={startDate}
+        endDate={endDate}
+        locale={locale}
+        storeTimezone={storeTimezone}
+        storeCountry={storeCountry}
+        places={places}
+      />
 
-      <EmailText bold>{messages.yourQuote}</EmailText>
-
-      <ItemsTable items={items} totals={totals} formatCurrency={formatCurrency} />
+      <ItemsTable
+        items={items}
+        totals={totals}
+        formatCurrency={formatCurrency}
+        quantityLabel={tc.quantity}
+      />
 
       <CtaButton href={reservationUrl} label={messages.viewQuote} primaryColor={primaryColor} />
 

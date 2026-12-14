@@ -4,6 +4,7 @@ import type { EmailSettings } from "@louez/types";
 import { getLogoForLightBackground } from "@louez/utils";
 
 import { resolveEmailLogo } from "@/lib/email/logo";
+import { getEmailItemImageUrl } from "@/lib/email/util.email-item-image";
 import {
   buildManualReservationEmailFromContext,
   type BuildManualEmailFromContextOptions,
@@ -46,7 +47,11 @@ interface ManualReservationEmailReservation {
   /** Frozen at creation; null for a reservation older than its own currency. */
   currency?: string | null;
   customer: { firstName: string; lastName: string; email: string };
-  items: { productSnapshot: { name: string }; quantity: number; totalPrice: string }[];
+  items: {
+    productSnapshot: { name: string; images?: string[] | null };
+    quantity: number;
+    totalPrice: string;
+  }[];
   payments?: { type: string; status: string }[];
   signedAt: Date | null;
 }
@@ -116,6 +121,7 @@ export async function toManualEmailRenderContext(
         name: item.productSnapshot.name,
         quantity: item.quantity,
         totalPrice: item.totalPrice,
+        imageUrl: getEmailItemImageUrl(item.productSnapshot.images?.[0]),
       })),
     },
     reservationUrl: getStorefrontUrl(store.slug, `/account/reservations/${reservation.id}`),

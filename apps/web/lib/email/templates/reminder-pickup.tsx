@@ -1,5 +1,6 @@
 import { BaseLayout } from "./base-layout";
 import {
+  Callout,
   CtaButton,
   EmailHeading,
   EmailText,
@@ -82,16 +83,20 @@ export function ReminderPickupEmail({
       storeAddress={storeAddress}
       locale={locale}
     >
-      <EmailHeading>{messages.title}</EmailHeading>
+      <EmailHeading
+        status={{ value: "confirmed", locale }}
+        subtitle={tc.reservationNumber.replace("{number}", reservationNumber)}
+      >
+        {messages.title}
+      </EmailHeading>
 
       <EmailText>{greeting}</EmailText>
 
       <EmailText>{messages.body.replace("{number}", reservationNumber)}</EmailText>
 
-      {/* Custom message from store settings */}
-      {message && <EmailText>{message}</EmailText>}
+      <StoreNote message={message} primaryColor={primaryColor} />
 
-      <StoreNote message={additionalMessage} />
+      <StoreNote message={additionalMessage} primaryColor={primaryColor} />
 
       <InfoCard
         label={messages.scheduledPickup}
@@ -107,6 +112,7 @@ export function ReminderPickupEmail({
         {storeAddress && (
           <InfoCardItem
             label={tc.address}
+            quiet
             value={
               <>
                 {storeName}
@@ -122,18 +128,20 @@ export function ReminderPickupEmail({
         {messages.dontForget} {messages.bringId} · {messages.bringConfirmation}
       </EmailText>
 
+      <CtaButton href={reservationUrl} label={tc.viewReservation} primaryColor={primaryColor} />
+
       {contractSignatureUrl && (
-        <>
-          <EmailText>{messages.contractSignature}</EmailText>
+        <Callout>
+          <EmailText style={{ margin: "0" }}>{messages.contractSignature}</EmailText>
           <CtaButton
             href={contractSignatureUrl}
             label={messages.signContract}
             primaryColor={primaryColor}
+            variant="outline"
+            compact
           />
-        </>
+        </Callout>
       )}
-
-      <CtaButton href={reservationUrl} label={tc.viewReservation} primaryColor={primaryColor} />
 
       <Signature text={signature} />
     </BaseLayout>

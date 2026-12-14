@@ -236,7 +236,9 @@ export function OTPEmail({ otp, locale = "fr", purpose = "sign-in" }: OTPEmailPr
   const t = translations[locale][purpose];
 
   return (
-    <BaseLayoutSimple preview={t.subject} locale={locale}>
+    // The code leads the preview, as it ends the subject: mail apps read it
+    // from there to offer it for copying or autofill.
+    <BaseLayoutSimple preview={`${otp} · ${t.title}`} locale={locale}>
       <Heading style={styles.title}>{t.title}</Heading>
 
       <Text style={styles.paragraph}>{greeting}</Text>

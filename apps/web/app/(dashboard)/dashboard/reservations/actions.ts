@@ -141,6 +141,7 @@ import {
 } from "@louez/validations";
 
 import { auth } from "@/lib/auth";
+import { getEmailItemImageUrl } from "@/lib/email/util.email-item-image";
 import { runReservationEffects } from "@/lib/billing/reservation-effects";
 import { checkReservationGate, logReservationGateRefusal } from "@/lib/billing/reservation-gate";
 import { notifyNewReservation, notifyPaymentReceived } from "@/lib/discord/platform-notifications";
@@ -1454,6 +1455,7 @@ export async function createManualReservation(data: CreateReservationData) {
           quantity: detail.quantity,
           unitPrice: lockedLines[lineIndex]!.taxed.unitPrice,
           totalPrice: lockedLines[lineIndex]!.taxed.subtotal,
+          imageUrl: getEmailItemImageUrl(lockedProductsById.get(detail.product.id)?.images?.[0]),
         })),
       };
     })

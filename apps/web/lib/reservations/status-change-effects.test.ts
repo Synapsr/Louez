@@ -167,7 +167,10 @@ describe("reservation effect senders", () => {
     assert.ok(ctx.termsUrl);
     assert.equal(ctx.reservation.locale, "de", "the language frozen with the message");
     assert.equal(ctx.reservation.startDate.toISOString(), "2030-06-01T09:00:00.000Z");
-    assert.deepEqual(ctx.items, [{ name: "Kayak", quantity: 1, unitPrice: 20, totalPrice: 20 }]);
+    // A row queued before the products' photos were frozen in it lists them without one.
+    assert.deepEqual(ctx.items, [
+      { name: "Kayak", quantity: 1, unitPrice: 20, totalPrice: 20, imageUrl: null },
+    ]);
     assert.equal(claimChecks, 1, "the claim is checked before the provider");
   });
 

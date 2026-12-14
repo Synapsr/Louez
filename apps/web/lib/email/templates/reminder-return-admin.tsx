@@ -1,5 +1,6 @@
 import { Section } from "@react-email/components";
-import { BaseLayout } from "./base-layout";
+import { BaseLayoutSimple } from "./base-layout-simple";
+import { LOUEZ_BRAND_COLOR } from "./components/theme";
 import {
   CtaButton,
   DetailRow,
@@ -20,11 +21,6 @@ import { formatEmailDateInStoreTimezone, getStoreTimezoneLabel } from "../date-t
 
 interface ReminderReturnAdminEmailProps {
   storeName: string;
-  logoUrl?: string | null;
-  primaryColor?: string;
-  storeAddress?: string | null;
-  storeEmail?: string | null;
-  storePhone?: string | null;
   storeTimezone?: string | null;
   storeCountry?: string | null;
   customerFirstName: string;
@@ -41,11 +37,6 @@ interface ReminderReturnAdminEmailProps {
 
 export function ReminderReturnAdminEmail({
   storeName,
-  logoUrl,
-  primaryColor,
-  storeAddress,
-  storeEmail,
-  storePhone,
   storeTimezone,
   storeCountry,
   customerFirstName,
@@ -70,14 +61,8 @@ export function ReminderReturnAdminEmail({
       : `Timezone: ${timezoneLabel}`;
 
   return (
-    <BaseLayout
+    <BaseLayoutSimple
       preview={messages.subject.replace("{number}", reservationNumber)}
-      storeName={storeName}
-      logoUrl={logoUrl}
-      primaryColor={primaryColor}
-      storeEmail={storeEmail}
-      storePhone={storePhone}
-      storeAddress={storeAddress}
       locale={locale}
     >
       <EmailHeading>{messages.title}</EmailHeading>
@@ -108,10 +93,14 @@ export function ReminderReturnAdminEmail({
         <DetailRow label={stripLabelColon(messages.amount)} value={formatCurrency(total)} />
       </Section>
 
-      <CtaButton href={dashboardUrl} label={messages.viewReservation} primaryColor={primaryColor} />
+      <CtaButton
+        href={dashboardUrl}
+        label={messages.viewReservation}
+        primaryColor={LOUEZ_BRAND_COLOR}
+      />
 
       <FooterNote>{messages.connectToManage}</FooterNote>
-    </BaseLayout>
+    </BaseLayoutSimple>
   );
 }
 
