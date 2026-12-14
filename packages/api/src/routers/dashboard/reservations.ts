@@ -733,7 +733,7 @@ const getEmailRenderContextOutputSchema = z.object({
     id: z.string(),
     number: z.string(),
     startDate: z.string(),
-    endDate: z.string(),
+    endDate: z.string().nullable(),
     totalAmount: z.string(),
     depositAmount: z.string(),
     items: z.array(
