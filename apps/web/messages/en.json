@@ -180,8 +180,32 @@
     "or": "or",
     "loginTitle": "Welcome to louez",
     "loginDescription": "Enter your email to continue. If you don't have an account, one will be created for you.",
-    "reeentLoginTitle": "Welcome to louez × <reeent>reeent</reeent>",
-    "reeentLoginDescription": "reeent is the storefront, louez is your tool: bookings, payments and calendar are handled here. If you don't have an account, one will be created for you.",
+    "reeentLoginTitle": "Welcome to <logos></logos>",
+    "reeentLoginDescription": "reeent is the storefront, Louez is your tool: bookings, payments and calendar are handled here. If you don't have an account, one will be created for you.",
+    "reeentJoin": {
+      "eyebrow": "Join <reeent>reeent</reeent>",
+      "title": "Your equipment, bookable online in three steps",
+      "youAreHere": "You are here",
+      "steps": {
+        "account": {
+          "title": "Create your Louez account",
+          "description": "Online shop, planning and contracts in one tool"
+        },
+        "checklist": {
+          "title": "Complete the checklist",
+          "description": "Address, one product with a photo and a price, Stripe, rental terms"
+        },
+        "online": {
+          "title": "Live on reeent",
+          "description": "Published automatically, bookings arrive in Louez"
+        }
+      },
+      "offer": {
+        "title": "reeent commission, for life",
+        "remaining": "{remaining, plural, one {# spot left} other {# spots left}} out of {total, number}",
+        "progressLabel": "Spots left"
+      }
+    },
     "linkWillBeSent": "A one-time code will be sent to your email. A password stays optional.",
     "checkEmail": "Check your email",
     "emailSentTo": "A login link has been sent to",
@@ -7942,7 +7966,7 @@
       "other": {
         "title": "Other channels",
         "reeent": {
-          "title": "Publish on reeent",
+          "title": "Publish on <reeent>reeent</reeent>",
           "description": "The rental marketplace"
         },
         "website": {

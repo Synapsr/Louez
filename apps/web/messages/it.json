@@ -180,8 +180,32 @@
     "or": "o",
     "loginTitle": "Benvenuto su louez",
     "loginDescription": "Inserisci la tua email per continuare. Se non hai un account, verrà creato automaticamente.",
-    "reeentLoginTitle": "Benvenuto su louez × <reeent>reeent</reeent>",
-    "reeentLoginDescription": "reeent è la vetrina, louez è il tuo strumento: prenotazioni, pagamenti e calendario si gestiscono qui. Se non hai un account, verrà creato automaticamente.",
+    "reeentLoginTitle": "Benvenuto su <logos></logos>",
+    "reeentLoginDescription": "reeent è la vetrina, Louez è il tuo strumento: prenotazioni, pagamenti e calendario si gestiscono qui. Se non hai un account, verrà creato automaticamente.",
+    "reeentJoin": {
+      "eyebrow": "Unisciti a <reeent>reeent</reeent>",
+      "title": "La tua attrezzatura, prenotabile online in tre passaggi",
+      "youAreHere": "Sei qui",
+      "steps": {
+        "account": {
+          "title": "Crea il tuo account Louez",
+          "description": "Negozio online, pianificazione e contratti in un unico strumento"
+        },
+        "checklist": {
+          "title": "Completa la checklist",
+          "description": "Indirizzo, un prodotto con foto e prezzo, Stripe, condizioni di noleggio"
+        },
+        "online": {
+          "title": "Online su reeent",
+          "description": "Pubblicazione automatica, le prenotazioni arrivano su Louez"
+        }
+      },
+      "offer": {
+        "title": "di commissione reeent, a vita",
+        "remaining": "{remaining, plural, one {# posto rimasto} other {# posti rimasti}} su {total, number}",
+        "progressLabel": "Posti rimasti"
+      }
+    },
     "linkWillBeSent": "Riceverai un codice monouso via email. La password resta facoltativa.",
     "checkEmail": "Controlla la tua email",
     "emailSentTo": "Un link di accesso è stato inviato a",
@@ -7942,7 +7966,7 @@
       "other": {
         "title": "Altri canali",
         "reeent": {
-          "title": "Pubblica su reeent",
+          "title": "Pubblica su <reeent>reeent</reeent>",
           "description": "Il marketplace del noleggio"
         },
         "website": {

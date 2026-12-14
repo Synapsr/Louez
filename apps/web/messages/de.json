@@ -180,8 +180,32 @@
     "or": "oder",
     "loginTitle": "Willkommen bei louez",
     "loginDescription": "Geben Sie Ihre E-Mail ein, um fortzufahren. Wenn Sie kein Konto haben, wird automatisch eines erstellt.",
-    "reeentLoginTitle": "Willkommen bei louez × <reeent>reeent</reeent>",
-    "reeentLoginDescription": "reeent ist das Schaufenster, louez ist Ihr Werkzeug: Buchungen, Zahlungen und Kalender verwalten Sie hier. Wenn Sie kein Konto haben, wird automatisch eines erstellt.",
+    "reeentLoginTitle": "Willkommen bei <logos></logos>",
+    "reeentLoginDescription": "reeent ist das Schaufenster, Louez ist Ihr Werkzeug: Buchungen, Zahlungen und Kalender verwalten Sie hier. Wenn Sie kein Konto haben, wird automatisch eines erstellt.",
+    "reeentJoin": {
+      "eyebrow": "<reeent>reeent</reeent> beitreten",
+      "title": "Ihre Ausrüstung, in drei Schritten online buchbar",
+      "youAreHere": "Sie sind hier",
+      "steps": {
+        "account": {
+          "title": "Erstellen Sie Ihr Louez-Konto",
+          "description": "Online-Shop, Planung und Verträge in einem Tool"
+        },
+        "checklist": {
+          "title": "Checkliste abschließen",
+          "description": "Adresse, ein Produkt mit Foto und Preis, Stripe, Mietbedingungen"
+        },
+        "online": {
+          "title": "Online auf reeent",
+          "description": "Automatisch veröffentlicht, Buchungen landen in Louez"
+        }
+      },
+      "offer": {
+        "title": "reeent-Provision, auf Lebenszeit",
+        "remaining": "{remaining, plural, one {Noch # Platz} other {Noch # Plätze}} von {total, number} frei",
+        "progressLabel": "Freie Plätze"
+      }
+    },
     "linkWillBeSent": "Sie erhalten einen Einmalcode per E-Mail. Ein Passwort bleibt optional.",
     "checkEmail": "Überprüfen Sie Ihre E-Mail",
     "emailSentTo": "Ein Anmeldelink wurde gesendet an",
@@ -7942,7 +7966,7 @@
       "other": {
         "title": "Weitere Kanäle",
         "reeent": {
-          "title": "Auf reeent veröffentlichen",
+          "title": "Auf <reeent>reeent</reeent> veröffentlichen",
           "description": "Der Marktplatz für Vermietung"
         },
         "website": {

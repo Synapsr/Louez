@@ -180,8 +180,32 @@
     "or": "또는",
     "loginTitle": "Louez에 오신 것을 환영합니다",
     "loginDescription": "계속하려면 이메일을 입력하세요. 계정이 없으면 계정이 생성됩니다.",
-    "reeentLoginTitle": "루에즈 × <reeent>reeent</reeent>에 오신 것을 환영합니다",
-    "reeentLoginDescription": "reeent는 매장이고 louez는 도구입니다. 예약, 결제 및 일정이 여기에서 처리됩니다. 계정이 없으면 계정이 생성됩니다.",
+    "reeentLoginTitle": "<logos></logos>에 오신 것을 환영합니다",
+    "reeentLoginDescription": "reeent는 매장이고 Louez는 도구입니다. 예약, 결제 및 일정이 여기에서 처리됩니다. 계정이 없으면 계정이 생성됩니다.",
+    "reeentJoin": {
+      "eyebrow": "<reeent>reeent</reeent> 가입하기",
+      "title": "세 단계로 장비를 온라인 예약 가능하게",
+      "youAreHere": "현재 단계",
+      "steps": {
+        "account": {
+          "title": "Louez 계정 만들기",
+          "description": "온라인 상점, 일정, 계약서를 하나의 도구로"
+        },
+        "checklist": {
+          "title": "체크리스트 완료하기",
+          "description": "주소, 사진과 가격이 있는 상품, Stripe, 임대 조건"
+        },
+        "online": {
+          "title": "reeent에 게시",
+          "description": "자동 게시, 예약은 Louez로 들어옵니다"
+        }
+      },
+      "offer": {
+        "title": "reeent 수수료, 평생",
+        "remaining": "{total, number}자리 중 {remaining, plural, other {#}}자리 남음",
+        "progressLabel": "남은 자리"
+      }
+    },
     "linkWillBeSent": "이메일로 일회용 코드를 보내드립니다. 비밀번호 설정은 선택 사항입니다.",
     "checkEmail": "이메일을 확인하세요",
     "emailSentTo": "로그인 링크가 다음 주소로 전송되었습니다.",
@@ -7942,7 +7966,7 @@
       "other": {
         "title": "다른 채널",
         "reeent": {
-          "title": "reeent에 게시",
+          "title": "<reeent>reeent</reeent>에 게시",
           "description": "대여 마켓플레이스"
         },
         "website": {

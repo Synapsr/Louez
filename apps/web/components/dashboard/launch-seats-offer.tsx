@@ -15,21 +15,15 @@ import { accountMutations } from "@/lib/queries/account.queries";
 export interface LaunchSeatsOfferProps {
   /** Seats still open in the reeent launch cohort. */
   remaining: number;
-  /**
-   * The home's invitation to publish on reeent: the line leads to the sales
-   * channels page and can be closed. The sales channels page itself shows it
-   * plain, as the place where the offer can always be found.
-   */
-  asHomeInvitation?: boolean;
   className?: string;
 }
 
-/** "Offre de lancement": the seats a store can still claim by publishing on reeent. */
-export const LaunchSeatsOffer = ({
-  remaining,
-  asHomeInvitation = false,
-  className,
-}: LaunchSeatsOfferProps) => {
+/**
+ * "Offre de lancement": the home's invitation to publish on reeent while launch seats
+ * remain. The line leads to the sales channels page, where the offer can always be
+ * found (`MarketplaceCohortNotice`), and can be closed.
+ */
+export const LaunchSeatsOffer = ({ remaining, className }: LaunchSeatsOfferProps) => {
   const t = useTranslations("dashboard.settings.salesChannels.cohort");
   const tErrors = useTranslations("errors");
   const format = useFormatter();
@@ -47,26 +41,16 @@ export const LaunchSeatsOffer = ({
 
   if (remaining <= 0 || dismissal.isSuccess) return null;
 
-  const line = (
-    <>
-      <Badge variant="success" className="me-2 align-middle">
-        {t("incentiveBadge")}
-      </Badge>
-      {t("incentiveLine", { remaining: format.number(remaining) })}
-    </>
-  );
-
-  if (!asHomeInvitation) {
-    return <p className={cn("text-muted-foreground text-sm", className)}>{line}</p>;
-  }
-
   return (
     <div className={cn("flex items-center gap-2", className)}>
       <Link
         href="/dashboard/settings/marketplace"
         className="group text-muted-foreground hover:text-foreground text-sm"
       >
-        {line}
+        <Badge variant="success" className="me-2 align-middle">
+          {t("incentiveBadge")}
+        </Badge>
+        {t("incentiveLine", { remaining: format.number(remaining) })}
         <ArrowRight className="ms-1 inline size-3.5 align-[-2px] transition-transform group-hover:translate-x-0.5" />
       </Link>
       <Button

@@ -180,8 +180,32 @@
     "or": "of",
     "loginTitle": "Welkom bij louez",
     "loginDescription": "Voer uw e-mail in om door te gaan. Als u geen account heeft, wordt er automatisch een aangemaakt.",
-    "reeentLoginTitle": "Welkom bij louez × <reeent>reeent</reeent>",
-    "reeentLoginDescription": "reeent is de etalage, louez is uw tool: reserveringen, betalingen en agenda beheert u hier. Als u geen account heeft, wordt er automatisch een aangemaakt.",
+    "reeentLoginTitle": "Welkom bij <logos></logos>",
+    "reeentLoginDescription": "reeent is de etalage, Louez is uw tool: reserveringen, betalingen en agenda beheert u hier. Als u geen account heeft, wordt er automatisch een aangemaakt.",
+    "reeentJoin": {
+      "eyebrow": "Aansluiten bij <reeent>reeent</reeent>",
+      "title": "Uw materiaal, in drie stappen online te reserveren",
+      "youAreHere": "U bent hier",
+      "steps": {
+        "account": {
+          "title": "Maak uw Louez-account aan",
+          "description": "Online winkel, planning en contracten in één tool"
+        },
+        "checklist": {
+          "title": "Vul de checklist aan",
+          "description": "Adres, een product met foto en prijs, Stripe, huurvoorwaarden"
+        },
+        "online": {
+          "title": "Online op reeent",
+          "description": "Automatisch gepubliceerd, reserveringen komen binnen in Louez"
+        }
+      },
+      "offer": {
+        "title": "reeent-commissie, voor het leven",
+        "remaining": "{remaining, plural, one {Nog # plaats} other {Nog # plaatsen}} van de {total, number} vrij",
+        "progressLabel": "Vrije plaatsen"
+      }
+    },
     "linkWillBeSent": "U ontvangt een eenmalige code per e-mail. Een wachtwoord blijft optioneel.",
     "checkEmail": "Controleer uw e-mail",
     "emailSentTo": "Een inloglink is verzonden naar",
@@ -7942,7 +7966,7 @@
       "other": {
         "title": "Andere kanalen",
         "reeent": {
-          "title": "Publiceren op reeent",
+          "title": "Publiceren op <reeent>reeent</reeent>",
           "description": "De marktplaats voor verhuur"
         },
         "website": {

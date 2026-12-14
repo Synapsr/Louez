@@ -180,8 +180,32 @@
     "or": "lub",
     "loginTitle": "Witamy w louez",
     "loginDescription": "Wpisz swój email, aby kontynuować. Jeśli nie masz konta, zostanie utworzone automatycznie.",
-    "reeentLoginTitle": "Witamy w louez × <reeent>reeent</reeent>",
-    "reeentLoginDescription": "reeent to witryna, louez to Twoje narzędzie: rezerwacje, płatności i kalendarz obsługujesz tutaj. Jeśli nie masz konta, zostanie utworzone automatycznie.",
+    "reeentLoginTitle": "Witamy w <logos></logos>",
+    "reeentLoginDescription": "reeent to witryna, Louez to Twoje narzędzie: rezerwacje, płatności i kalendarz obsługujesz tutaj. Jeśli nie masz konta, zostanie utworzone automatycznie.",
+    "reeentJoin": {
+      "eyebrow": "Dołącz do <reeent>reeent</reeent>",
+      "title": "Twój sprzęt do rezerwacji online w trzech krokach",
+      "youAreHere": "Jesteś tutaj",
+      "steps": {
+        "account": {
+          "title": "Utwórz konto Louez",
+          "description": "Sklep online, harmonogram i umowy w jednym narzędziu"
+        },
+        "checklist": {
+          "title": "Uzupełnij listę",
+          "description": "Adres, produkt ze zdjęciem i ceną, Stripe, warunki wynajmu"
+        },
+        "online": {
+          "title": "Online w reeent",
+          "description": "Automatyczna publikacja, rezerwacje trafiają do Louez"
+        }
+      },
+      "offer": {
+        "title": "prowizji reeent, na zawsze",
+        "remaining": "{remaining, plural, one {Zostało # miejsce} few {Zostały # miejsca} many {Zostało # miejsc} other {Zostało # miejsca}} z {total, number}",
+        "progressLabel": "Pozostałe miejsca"
+      }
+    },
     "linkWillBeSent": "Wyślemy Ci e-mailem jednorazowy kod. Hasło pozostaje opcjonalne.",
     "checkEmail": "Sprawdź swoją skrzynkę",
     "emailSentTo": "Link logowania został wysłany na",
@@ -7942,7 +7966,7 @@
       "other": {
         "title": "Inne kanały",
         "reeent": {
-          "title": "Opublikuj na reeent",
+          "title": "Opublikuj na <reeent>reeent</reeent>",
           "description": "Marketplace wynajmu"
         },
         "website": {
