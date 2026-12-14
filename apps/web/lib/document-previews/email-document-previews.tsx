@@ -503,7 +503,7 @@ export const EMAIL_DOCUMENT_PREVIEWS: readonly EmailDocumentPreview[] = [
     compose: (context) =>
       composeReminderPickupEmail({
         ...composeArgs(context),
-        reservation: { number, startDate },
+        reservation: { number, startDate, ...previewReservation.delivery },
         reservationUrl: url,
         additionalMessage: storeNoteOf(context),
       }),
@@ -515,7 +515,7 @@ export const EMAIL_DOCUMENT_PREVIEWS: readonly EmailDocumentPreview[] = [
     compose: (context) =>
       composeReminderPickupEmail({
         ...composeArgs(context),
-        reservation: { number, startDate },
+        reservation: { number, startDate, ...previewReservation.delivery },
         reservationUrl: url,
         contractSignatureUrl: url,
         additionalMessage: storeNoteOf(context),
@@ -528,7 +528,7 @@ export const EMAIL_DOCUMENT_PREVIEWS: readonly EmailDocumentPreview[] = [
     compose: (context) =>
       composeReminderReturnEmail({
         ...composeArgs(context),
-        reservation: { number, endDate },
+        reservation: { number, endDate, ...previewReservation.delivery },
         additionalMessage: storeNoteOf(context),
       }),
   }),
@@ -766,6 +766,7 @@ export const EMAIL_DOCUMENT_PREVIEWS: readonly EmailDocumentPreview[] = [
         customerPhone: previewCustomer.phone,
         startDate,
         total,
+        ...previewReservation.delivery,
         dashboardUrl: url,
       }),
     }),
@@ -783,6 +784,7 @@ export const EMAIL_DOCUMENT_PREVIEWS: readonly EmailDocumentPreview[] = [
         customerPhone: previewCustomer.phone,
         endDate,
         total,
+        ...previewReservation.delivery,
         dashboardUrl: url,
       }),
     }),
@@ -799,11 +801,33 @@ export const EMAIL_DOCUMENT_PREVIEWS: readonly EmailDocumentPreview[] = [
       element: ReminderDigestAdminEmail({
         storeName: store.name,
         dateLabel: "jeudi 6 août",
+        // A delivery, a pickup at the store itself (no place) and a return to
+        // the second location.
         pickups: [
-          { number: "2026-0365", customerName: "Tanguy Le Goff", timeLabel: "09:00" },
+          {
+            number: "2026-0365",
+            customerName: "Tanguy Le Goff",
+            timeLabel: "09:00",
+            place: {
+              kind: "delivery",
+              name: null,
+              address: "Plage de Kerleven, 29940 La Forêt-Fouesnant",
+            },
+          },
           { number: "2026-0368", customerName: "Maïwenn Kerbrat", timeLabel: "14:30" },
         ],
-        returns: [{ number: "2026-0351", customerName: "Yann Guivarc'h", timeLabel: "18:00" }],
+        returns: [
+          {
+            number: "2026-0351",
+            customerName: "Yann Guivarc'h",
+            timeLabel: "18:00",
+            place: {
+              kind: "return",
+              name: "Ar Mor Location Port-la-Forêt",
+              address: "Quai Jacques Kerhoas, 29940 La Forêt-Fouesnant",
+            },
+          },
+        ],
         dashboardUrl: url,
         locale,
       }),

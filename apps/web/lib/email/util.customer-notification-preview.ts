@@ -202,12 +202,13 @@ export function composeCustomerNotificationPreview({
       return pickup
         ? composeReminderPickupEmail({
             ...composeArgs,
-            reservation: { number: SAMPLE_NUMBER, startDate },
+            // The sample is picked up and brought back at the store, at its address.
+            reservation: { number: SAMPLE_NUMBER, startDate, placesRecorded: true },
             reservationUrl: SAMPLE_URL,
           })
         : composeReminderReturnEmail({
             ...composeArgs,
-            reservation: { number: SAMPLE_NUMBER, endDate },
+            reservation: { number: SAMPLE_NUMBER, endDate, placesRecorded: true },
           });
     }
 

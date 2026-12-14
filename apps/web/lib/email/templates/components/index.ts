@@ -9,8 +9,10 @@ export { FooterNote } from "./footer-note";
 export { InfoCard, InfoCardItem } from "./info-card";
 export { ItemsTable, type EmailItem, type ItemsTableTotal } from "./items-table";
 export { ReservationPeriod } from "./reservation-period";
+export { ReservationPlaces } from "./reservation-places";
 export {
   getReservationEmailPlaces,
+  getReservationLegPlaces,
   type ReservationEmailPlacesSource,
 } from "./util.reservation-email-places";
 export {

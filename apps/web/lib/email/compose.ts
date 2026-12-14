@@ -9,7 +9,9 @@ import {
 } from './i18n'
 import { formatEmailDateInStoreTimezone } from './date-time'
 import { reservationCurrency } from '@/lib/reservations/payment-billing-facts'
+import { toReservationEmailPlacesSource } from './util.reservation-email-details'
 import type { EmailItem } from './templates/components/items-table'
+import type { ReservationEmailPlacesSource } from './templates/components/util.reservation-email-places'
 import { DEFAULT_PRIMARY_COLOR } from './templates/components/theme'
 import { ContractEmail } from './templates/contract'
 import { CustomMessageEmail } from './templates/custom-message'
@@ -56,7 +58,8 @@ const primaryColorOf = (store: ComposeStore) =>
 interface ComposeReminderPickupParams {
   store: ComposeStore
   customer: ComposeCustomer
-  reservation: { number: string; startDate: Date }
+  /** With where its legs happen: the reminder names the pickup's place. */
+  reservation: ReservationEmailPlacesSource & { number: string; startDate: Date }
   reservationUrl: string
   /** Set while the customer has not signed the contract: the reminder asks them to. */
   contractSignatureUrl?: string
@@ -80,6 +83,7 @@ export function composeReminderPickupEmail({
   const subject = customContent?.subject || `${t.reminderPickup.subject} - ${store.name}`
 
   const element = ReminderPickupEmail({
+    ...toReservationEmailPlacesSource(reservation),
     storeName: store.name,
     logoUrl,
     primaryColor: primaryColorOf(store),
@@ -104,7 +108,8 @@ export function composeReminderPickupEmail({
 interface ComposeReminderReturnParams {
   store: ComposeStore
   customer: ComposeCustomer
-  reservation: { number: string; endDate: Date }
+  /** With where its legs happen: the reminder names the return's place. */
+  reservation: ReservationEmailPlacesSource & { number: string; endDate: Date }
   additionalMessage?: string | null
   locale?: EmailLocale
   logoUrl: string | null
@@ -132,6 +137,7 @@ export function composeReminderReturnEmail({
     `${translate('reminderReturn.subject', { date: formattedEndDate })} - ${store.name}`
 
   const element = ReminderReturnEmail({
+    ...toReservationEmailPlacesSource(reservation),
     storeName: store.name,
     logoUrl,
     primaryColor: primaryColorOf(store),

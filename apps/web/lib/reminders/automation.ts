@@ -17,10 +17,13 @@ import { formatInTimeZone, fromZonedTime } from 'date-fns-tz'
 import { dispatchCustomerNotification } from '@/lib/notifications/customer-dispatcher'
 import { dispatchAdminReminder, dispatchAdminDigest } from '@/lib/notifications/dispatcher'
 import { getLocaleFromCountry } from '@/lib/email/i18n'
+import { toReservationEmailPlacesSource } from '@/lib/email/util.reservation-email-details'
 import { getStorefrontUrl } from '@/lib/storefront-url'
 import { createReservationInstantAccessUrl } from '@/lib/reservations/instant-access'
 import { formatStoreDate } from '@/lib/utils/store-date'
 import type { DigestEntry } from '@/lib/email/templates'
+import { getReservationLegPlaces } from '@/lib/email/templates/components/util.reservation-email-places'
+import type { ReservationLegFields } from '@louez/utils'
 import {
   DEFAULT_CUSTOMER_NOTIFICATION_SETTINGS,
   DEFAULT_NOTIFICATION_SETTINGS,
@@ -427,6 +430,7 @@ async function sendCustomerReminder(
       subtotalAmount: Number(reservation.subtotalAmount),
       depositAmount: Number(reservation.depositAmount),
       currency: reservation.currency,
+      ...toReservationEmailPlacesSource(reservation),
     },
     reservationUrl,
     contractSignatureUrl,
@@ -487,6 +491,7 @@ async function sendAdminReminder(
       endDate: reservation.endDate,
       totalAmount: Number(reservation.totalAmount),
       currency: reservation.currency,
+      ...toReservationEmailPlacesSource(reservation),
     },
     customer: {
       firstName: customer.firstName,
@@ -582,13 +587,23 @@ async function processAdminDigest(
   if (pickupRows.length === 0 && returnRows.length === 0) return
 
   const locale = getLocaleFromCountry(storeSettings?.country)
-  const toEntry = (row: DigestReservationRow): DigestEntry => ({
-    number: row.number,
-    customerName: `${row.firstName} ${row.lastName}`.trim(),
-    timeLabel: formatStoreDate(row.date, timezone, 'TIME_ONLY', locale),
-  })
-  const pickups = pickupRows.map(toEntry)
-  const returns = returnRows.map(toEntry)
+  // The store's own address goes without saying for its team: only a delivery,
+  // a collection or one of its locations is named.
+  const toEntry =
+    (leg: ReminderType) =>
+    (row: DigestReservationRow): DigestEntry => ({
+      number: row.number,
+      customerName: `${row.firstName} ${row.lastName}`.trim(),
+      timeLabel: formatStoreDate(row.date, timezone, 'TIME_ONLY', locale),
+      place:
+        getReservationLegPlaces(
+          { ...row, placesRecorded: true },
+          { name: store.name, address: null },
+          leg
+        )[0] ?? null,
+    })
+  const pickups = pickupRows.map(toEntry('pickup'))
+  const returns = returnRows.map(toEntry('return'))
 
   // Reserve-then-send: write each pending channel's dedup row BEFORE dispatching.
   // This makes the send idempotent — a crash or a failed log-write can never
@@ -647,7 +662,7 @@ async function processAdminDigest(
   if (anyChannelSent) result.adminDigestsSent += 1
 }
 
-type DigestReservationRow = {
+type DigestReservationRow = ReservationLegFields & {
   number: string
   date: Date
   firstName: string
@@ -685,6 +700,18 @@ async function findDigestReservations(
       date: dateColumn,
       firstName: customers.firstName,
       lastName: customers.lastName,
+      // Where each leg happens, for the place under the entry.
+      outboundMethod: reservations.outboundMethod,
+      returnMethod: reservations.returnMethod,
+      deliveryOption: reservations.deliveryOption,
+      deliveryAddress: reservations.deliveryAddress,
+      deliveryCity: reservations.deliveryCity,
+      deliveryPostalCode: reservations.deliveryPostalCode,
+      returnAddress: reservations.returnAddress,
+      returnCity: reservations.returnCity,
+      returnPostalCode: reservations.returnPostalCode,
+      pickupLocationSnapshot: reservations.pickupLocationSnapshot,
+      returnLocationSnapshot: reservations.returnLocationSnapshot,
     })
     .from(reservations)
     .innerJoin(customers, eq(customers.id, reservations.customerId))

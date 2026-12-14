@@ -96,13 +96,22 @@ export const previewReservation = {
   subtotalExclTax: 985.83,
   taxAmount: 197.17,
   taxDisplayMode: "inclusive" as const,
-  // Delivered to a beach, brought back to the store.
+  // Delivered to a beach, brought back to the store's second location: both
+  // cases the reminders name a place for.
   delivery: {
     outboundMethod: "address",
     returnMethod: "store",
     deliveryAddress: "Plage de Kerleven",
     deliveryCity: "La Forêt-Fouesnant",
     deliveryPostalCode: "29940",
+    returnLocationSnapshot: {
+      type: "additional" as const,
+      name: "Ar Mor Location Port-la-Forêt",
+      address: "Quai Jacques Kerhoas",
+      city: "La Forêt-Fouesnant",
+      postalCode: "29940",
+      country: "FR",
+    },
   },
 };
 

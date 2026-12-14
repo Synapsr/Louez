@@ -3,10 +3,12 @@ import {
   EmailHeading,
   EmailText,
   InfoCard,
-  InfoCardItem,
+  ReservationPlaces,
   Signature,
   StoreNote,
+  getReservationLegPlaces,
   resolveCustomContent,
+  type ReservationEmailPlacesSource,
 } from "./components";
 import {
   getEmailTranslator,
@@ -17,7 +19,7 @@ import {
 import type { EmailCustomContent } from "@louez/types";
 import { formatEmailDateInStoreTimezone, getStoreTimezoneLabel } from "../date-time";
 
-interface ReminderReturnEmailProps {
+interface ReminderReturnEmailProps extends ReservationEmailPlacesSource {
   storeName: string;
   logoUrl?: string | null;
   primaryColor?: string;
@@ -50,11 +52,17 @@ export function ReminderReturnEmail({
   customContent,
   additionalMessage,
   locale = "fr",
+  ...reservation
 }: ReminderReturnEmailProps) {
   const t = getEmailTranslations(locale);
   const translate = getEmailTranslator(locale);
   const messages = t.reminderReturn;
   const tc = t.common;
+  const places = getReservationLegPlaces(
+    reservation,
+    { name: storeName, address: storeAddress ?? null },
+    "return",
+  );
   const datePatterns = getDateFormatPatterns(locale);
   const formattedEndDate = formatEmailDateInStoreTimezone(
     endDate,
@@ -111,20 +119,12 @@ export function ReminderReturnEmail({
 
       <StoreNote message={additionalMessage} primaryColor={primaryColor} />
 
-      <InfoCard label={messages.scheduledReturn} value={formattedEndDate} footnote={timezoneLine}>
-        {storeAddress && (
-          <InfoCardItem
-            label={tc.returnAddress}
-            quiet
-            value={
-              <>
-                {storeName}
-                <br />
-                {storeAddress}
-              </>
-            }
-          />
-        )}
+      <InfoCard
+        label={places[0]?.kind === "collection" ? tc.legs.collection : messages.scheduledReturn}
+        value={formattedEndDate}
+        footnote={timezoneLine}
+      >
+        <ReservationPlaces places={places} messages={tc} quiet />
       </InfoCard>
 
       <EmailText>{messages.returnInfo}</EmailText>

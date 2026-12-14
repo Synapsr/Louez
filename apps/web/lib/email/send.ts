@@ -16,8 +16,10 @@ import {
 import type { EmailCustomContent } from "@louez/types";
 import {
   toReservationEmailProps,
+  toReservationEmailPlacesSource,
   type ReservationEmailDetails,
 } from "./util.reservation-email-details";
+import type { ReservationEmailPlacesSource } from "./templates/components/util.reservation-email-places";
 import {
   VerificationCodeEmail,
   ReservationConfirmationEmail,
@@ -684,7 +686,8 @@ export interface RenderedEmail {
 interface ReminderPickupEmailParams {
   store: Store;
   customer: Customer;
-  reservation: {
+  /** With where its legs happen: the reminder names the pickup's place. */
+  reservation: ReservationEmailPlacesSource & {
     id: string;
     number: string;
     startDate: Date;
@@ -709,7 +712,7 @@ export async function renderReminderPickupEmail({
   const { subject, element } = composeReminderPickupEmail({
     store,
     customer,
-    reservation: { number: reservation.number, startDate: reservation.startDate },
+    reservation,
     reservationUrl,
     contractSignatureUrl,
     additionalMessage,
@@ -770,7 +773,8 @@ export async function sendReminderPickupEmail({
 interface ReminderReturnEmailParams {
   store: Store;
   customer: Customer;
-  reservation: {
+  /** With where its legs happen: the reminder names the return's place. */
+  reservation: ReservationEmailPlacesSource & {
     id: string;
     number: string;
     endDate: Date;
@@ -790,7 +794,7 @@ export async function renderReminderReturnEmail({
   const { subject, element } = composeReminderReturnEmail({
     store,
     customer,
-    reservation: { number: reservation.number, endDate: reservation.endDate },
+    reservation,
     additionalMessage,
     locale,
     logoUrl: logo.url,
@@ -854,7 +858,8 @@ export async function sendReminderPickupAdminEmail({
   to: string;
   store: Store;
   customer: { firstName: string; lastName: string; email: string; phone?: string | null };
-  reservation: {
+  /** With where its legs happen: the reminder names the leg's place. */
+  reservation: ReservationEmailPlacesSource & {
     /** Frozen at creation; null or absent for a reservation older than its own currency. */
     currency?: string | null;
     id: string;
@@ -869,6 +874,7 @@ export async function sendReminderPickupAdminEmail({
   const subject = t.reminderPickupAdmin.subject.replace("{number}", reservation.number);
   const html = await render(
     ReminderPickupAdminEmail({
+      ...toReservationEmailPlacesSource(reservation),
       storeName: store.name,
       storeTimezone: store.settings?.timezone,
       storeCountry: store.settings?.country,
@@ -928,7 +934,8 @@ export async function sendReminderReturnAdminEmail({
   to: string;
   store: Store;
   customer: { firstName: string; lastName: string; email: string; phone?: string | null };
-  reservation: {
+  /** With where its legs happen: the reminder names the leg's place. */
+  reservation: ReservationEmailPlacesSource & {
     /** Frozen at creation; null or absent for a reservation older than its own currency. */
     currency?: string | null;
     id: string;
@@ -943,6 +950,7 @@ export async function sendReminderReturnAdminEmail({
   const subject = t.reminderReturnAdmin.subject.replace("{number}", reservation.number);
   const html = await render(
     ReminderReturnAdminEmail({
+      ...toReservationEmailPlacesSource(reservation),
       storeName: store.name,
       storeTimezone: store.settings?.timezone,
       storeCountry: store.settings?.country,

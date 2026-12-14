@@ -5,16 +5,18 @@ import {
   EmailHeading,
   EmailText,
   InfoCard,
-  InfoCardItem,
+  ReservationPlaces,
   Signature,
   StoreNote,
+  getReservationLegPlaces,
   resolveCustomContent,
+  type ReservationEmailPlacesSource,
 } from "./components";
 import { getEmailTranslations, getDateFormatPatterns, type EmailLocale } from "../i18n";
 import type { EmailCustomContent } from "@louez/types";
 import { formatEmailDateInStoreTimezone, getStoreTimezoneLabel } from "../date-time";
 
-interface ReminderPickupEmailProps {
+interface ReminderPickupEmailProps extends ReservationEmailPlacesSource {
   storeName: string;
   logoUrl?: string | null;
   primaryColor?: string;
@@ -52,6 +54,7 @@ export function ReminderPickupEmail({
   customContent,
   additionalMessage,
   locale = "fr",
+  ...reservation
 }: ReminderPickupEmailProps) {
   const t = getEmailTranslations(locale);
   const messages = t.reminderPickup;
@@ -62,6 +65,12 @@ export function ReminderPickupEmail({
     typeof tc.timezone === "string"
       ? tc.timezone.replace("{timezone}", timezoneLabel)
       : `Timezone: ${timezoneLabel}`;
+
+  const places = getReservationLegPlaces(
+    reservation,
+    { name: storeName, address: storeAddress ?? null },
+    "pickup",
+  );
 
   const { greeting, message, signature } = resolveCustomContent(
     customContent,
@@ -99,7 +108,7 @@ export function ReminderPickupEmail({
       <StoreNote message={additionalMessage} primaryColor={primaryColor} />
 
       <InfoCard
-        label={messages.scheduledPickup}
+        label={places[0]?.kind === "delivery" ? tc.legs.delivery : messages.scheduledPickup}
         value={formatEmailDateInStoreTimezone(
           startDate,
           locale,
@@ -109,19 +118,7 @@ export function ReminderPickupEmail({
         )}
         footnote={timezoneLine}
       >
-        {storeAddress && (
-          <InfoCardItem
-            label={tc.address}
-            quiet
-            value={
-              <>
-                {storeName}
-                <br />
-                {storeAddress}
-              </>
-            }
-          />
-        )}
+        <ReservationPlaces places={places} messages={tc} quiet />
       </InfoCard>
 
       <EmailText small>

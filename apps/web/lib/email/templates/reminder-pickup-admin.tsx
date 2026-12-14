@@ -8,8 +8,11 @@ import {
   EmailText,
   FooterNote,
   InfoCard,
+  ReservationPlaces,
+  getReservationLegPlaces,
   stripLabelColon,
   styles,
+  type ReservationEmailPlacesSource,
 } from "./components";
 import {
   getEmailTranslations,
@@ -19,7 +22,7 @@ import {
 } from "../i18n";
 import { formatEmailDateInStoreTimezone, getStoreTimezoneLabel } from "../date-time";
 
-interface ReminderPickupAdminEmailProps {
+interface ReminderPickupAdminEmailProps extends ReservationEmailPlacesSource {
   storeName: string;
   storeTimezone?: string | null;
   storeCountry?: string | null;
@@ -49,12 +52,16 @@ export function ReminderPickupAdminEmail({
   dashboardUrl,
   currency = "EUR",
   locale = "fr",
+  ...reservation
 }: ReminderPickupAdminEmailProps) {
   const t = getEmailTranslations(locale);
   const messages = t.reminderPickupAdmin;
   const datePatterns = getDateFormatPatterns(locale);
   const formatCurrency = getCurrencyFormatter(locale, currency);
   const timezoneLabel = getStoreTimezoneLabel(startDate, storeTimezone, storeCountry);
+  // The store's own address goes without saying for its team: only a delivery,
+  // a collection or one of its locations is named.
+  const places = getReservationLegPlaces(reservation, { name: storeName, address: null }, "pickup");
   const timezoneLine =
     typeof t.common.timezone === "string"
       ? t.common.timezone.replace("{timezone}", timezoneLabel)
@@ -70,7 +77,11 @@ export function ReminderPickupAdminEmail({
       <EmailText>{messages.body.replace("{number}", reservationNumber)}</EmailText>
 
       <InfoCard
-        label={stripLabelColon(messages.scheduledPickup)}
+        label={
+          places[0]?.kind === "delivery"
+            ? t.common.legs.delivery
+            : stripLabelColon(messages.scheduledPickup)
+        }
         value={formatEmailDateInStoreTimezone(
           startDate,
           locale,
@@ -79,7 +90,9 @@ export function ReminderPickupAdminEmail({
           storeCountry,
         )}
         footnote={timezoneLine}
-      />
+      >
+        <ReservationPlaces places={places} messages={t.common} quiet />
+      </InfoCard>
 
       <Section style={styles.card}>
         <DetailRow

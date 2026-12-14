@@ -11,6 +11,8 @@ import {
   type ComposeStore,
 } from './compose'
 import { getLocaleFromCountry } from './i18n'
+import type { ReservationEmailPlacesSource } from './templates/components/util.reservation-email-places'
+import { toReservationEmailPlacesSource } from './util.reservation-email-details'
 
 /**
  * The emails a store owner sends by hand from a reservation. This module is
@@ -45,7 +47,8 @@ export interface ManualReservationEmailPayload {
 export interface ManualEmailRenderContext {
   store: ComposeStore
   customer: ComposeCustomer
-  reservation: {
+  /** With where its legs happen (`toReservationEmailPlacesSource`), for the reminders. */
+  reservation: ReservationEmailPlacesSource & {
     id: string
     number: string
     startDate: string
@@ -148,6 +151,7 @@ export async function buildManualReservationEmailFromContext(
         store,
         customer,
         reservation: {
+          ...toReservationEmailPlacesSource(reservation),
           number: reservation.number,
           startDate: new Date(reservation.startDate),
         },
@@ -166,6 +170,7 @@ export async function buildManualReservationEmailFromContext(
         store,
         customer,
         reservation: {
+          ...toReservationEmailPlacesSource(reservation),
           number: reservation.number,
           endDate: new Date(reservation.endDate),
         },

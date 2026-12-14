@@ -1,10 +1,11 @@
 import "server-only";
 
 import type { EmailSettings } from "@louez/types";
-import { getLogoForLightBackground } from "@louez/utils";
+import { getLogoForLightBackground, type ReservationLegFields } from "@louez/utils";
 
 import { resolveEmailLogo } from "@/lib/email/logo";
 import { getEmailItemImageUrl } from "@/lib/email/util.email-item-image";
+import { toReservationEmailPlacesSource } from "@/lib/email/util.reservation-email-details";
 import {
   buildManualReservationEmailFromContext,
   type BuildManualEmailFromContextOptions,
@@ -37,7 +38,7 @@ interface ManualReservationEmailStore {
   stripeChargesEnabled?: boolean | null;
 }
 
-interface ManualReservationEmailReservation {
+interface ManualReservationEmailReservation extends ReservationLegFields {
   id: string;
   number: string;
   startDate: Date;
@@ -117,6 +118,7 @@ export async function toManualEmailRenderContext(
       totalAmount: reservation.totalAmount,
       depositAmount: reservation.depositAmount,
       currency: reservation.currency,
+      ...toReservationEmailPlacesSource(reservation),
       items: reservation.items.map((item) => ({
         name: item.productSnapshot.name,
         quantity: item.quantity,
