@@ -42,7 +42,8 @@ const preview = (
     ...overrides,
   });
 
-// The events whose send carries the store's template (customer-dispatcher.ts).
+// Every event's send carries the store's template (customer-dispatcher.ts,
+// lib/review-booster/automation.ts), and so does its preview.
 const CARRIED: CustomerNotificationPreviewEvent[] = [
   "customer_request_received",
   "customer_request_accepted",
@@ -51,9 +52,6 @@ const CARRIED: CustomerNotificationPreviewEvent[] = [
   "customer_reservation_cancelled",
   "customer_reminder_pickup",
   "customer_reminder_return",
-];
-// …and those whose send does not, so neither does the preview.
-const NOT_CARRIED: CustomerNotificationPreviewEvent[] = [
   "customer_payment_requested",
   "customer_deposit_authorization_requested",
   "customer_quote_sent",
@@ -69,16 +67,7 @@ describe("the template preview renders the email the event sends", () => {
       assert.match(html, /#0e7490/, "the store's colour");
       assert.match(html, /Ar Mor Location/);
       assert.match(html, /cdn\.example\.test\/logo\.png/, "the store's logo");
-      // The reminders keep the subject as typed, as their send does.
       assert.ok(subject.startsWith("Votre réservation #"), subject);
-    });
-  }
-
-  for (const eventType of NOT_CARRIED) {
-    test(`${eventType}: no message, as its send carries none`, async () => {
-      const { subject, html } = await preview(eventType);
-      assert.doesNotMatch(html, /pièce d&#x27;identité/);
-      assert.ok(subject.endsWith(" - Ar Mor Location"), subject);
     });
   }
 
@@ -103,8 +92,9 @@ describe("the template preview renders the email the event sends", () => {
     assert.match(html, /Réponse sous 24 h\./);
   });
 
-  test("a quote accepted speaks with the request-accepted settings, not its template", async () => {
+  test("a quote accepted with no template speaks with the request-accepted settings", async () => {
     const { html } = await preview("customer_quote_accepted", {
+      template: undefined,
       store: {
         ...store,
         emailSettings: { requestAcceptedContent: { message: "Merci pour votre confiance." } },

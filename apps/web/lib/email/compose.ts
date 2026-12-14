@@ -80,7 +80,9 @@ export function composeReminderPickupEmail({
 }: ComposeReminderPickupParams): ComposedEmail {
   const t = getEmailTranslations(locale)
   const customContent = store.emailSettings?.pickupReminderContent
-  const subject = customContent?.subject || `${t.reminderPickup.subject} - ${store.name}`
+  const subject = customContent?.subject
+    ? customContent.subject.replace('{number}', reservation.number)
+    : `${t.reminderPickup.subject} - ${store.name}`
 
   const element = ReminderPickupEmail({
     ...toReservationEmailPlacesSource(reservation),
@@ -133,7 +135,7 @@ export function composeReminderReturnEmail({
     store.settings?.country,
   )
   const subject =
-    customContent?.subject ||
+    customContent?.subject?.replace('{number}', reservation.number) ||
     `${translate('reminderReturn.subject', { date: formattedEndDate })} - ${store.name}`
 
   const element = ReminderReturnEmail({

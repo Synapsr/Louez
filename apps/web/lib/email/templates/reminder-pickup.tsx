@@ -83,7 +83,7 @@ export function ReminderPickupEmail({
 
   return (
     <BaseLayout
-      preview={customContent?.subject || messages.subject}
+      preview={customContent?.subject?.replace("{number}", reservationNumber) || messages.subject}
       storeName={storeName}
       logoUrl={logoUrl}
       primaryColor={primaryColor}

@@ -8,8 +8,10 @@ import {
   FooterNote,
   Signature,
   StoreNote,
+  resolveCustomContent,
   styles,
 } from "./components";
+import type { EmailCustomContent } from "@louez/types";
 import { getEmailTranslations, getCurrencyFormatter, type EmailLocale } from "../i18n";
 
 interface PaymentRequestEmailProps {
@@ -31,6 +33,8 @@ interface PaymentRequestEmailProps {
   description?: string;
   paymentUrl: string;
   customMessage?: string | null;
+  /** The store's template for this email: its message goes above the rest. */
+  customContent?: EmailCustomContent;
   locale?: EmailLocale;
   currency?: string;
 }
@@ -49,6 +53,7 @@ export function PaymentRequestEmail({
   description,
   paymentUrl,
   customMessage,
+  customContent,
   locale = "fr",
   currency = "EUR",
 }: PaymentRequestEmailProps) {
@@ -57,6 +62,12 @@ export function PaymentRequestEmail({
   const tc = t.common;
   const formatCurrency = getCurrencyFormatter(locale, currency);
   const isManual = variant === "manual";
+
+  const { greeting, message } = resolveCustomContent(
+    customContent,
+    { greeting: tc.greeting, signature: "" },
+    { name: customerFirstName, number: reservationNumber },
+  );
 
   const body = isManual
     ? messages.manualBody.replace("{number}", reservationNumber)
@@ -83,9 +94,11 @@ export function PaymentRequestEmail({
         {messages.title}
       </EmailHeading>
 
-      <EmailText>{tc.greeting.replace("{name}", customerFirstName)}</EmailText>
+      <EmailText>{greeting}</EmailText>
 
       <EmailText>{body}</EmailText>
+
+      <StoreNote message={message} primaryColor={primaryColor} />
 
       <StoreNote message={customMessage} primaryColor={primaryColor} />
 

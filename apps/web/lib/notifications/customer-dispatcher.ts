@@ -352,28 +352,29 @@ async function sendCustomerEmail(
     to: ctx.customer.email,
     store: {
       ...ctx.store,
-      emailSettings: ctx.store.emailSettings
-        ? {
-            ...ctx.store.emailSettings,
-            // Inject custom content for the specific template
-            ...(eventType === "customer_request_received" && {
-              requestReceivedContent: customContent,
-            }),
-            ...(eventType === "customer_request_accepted" && {
-              requestAcceptedContent: customContent,
-            }),
-            ...(eventType === "customer_request_rejected" && { rejectionContent: customContent }),
-            ...(eventType === "customer_reservation_confirmed" && {
-              confirmationContent: customContent,
-            }),
-            ...(eventType === "customer_reminder_pickup" && {
-              pickupReminderContent: customContent,
-            }),
-            ...(eventType === "customer_reminder_return" && {
-              returnReminderContent: customContent,
-            }),
-          }
-        : undefined,
+      // The event's content goes in where its email reads it, whether or not
+      // the store ever saved email settings of its own.
+      emailSettings: {
+        ...ctx.store.emailSettings,
+        ...(eventType === "customer_request_received" && {
+          requestReceivedContent: customContent,
+        }),
+        // A quote accepted takes the request-accepted email, with this event's content.
+        ...((eventType === "customer_request_accepted" ||
+          eventType === "customer_quote_accepted") && {
+          requestAcceptedContent: customContent,
+        }),
+        ...(eventType === "customer_request_rejected" && { rejectionContent: customContent }),
+        ...(eventType === "customer_reservation_confirmed" && {
+          confirmationContent: customContent,
+        }),
+        ...(eventType === "customer_reminder_pickup" && {
+          pickupReminderContent: customContent,
+        }),
+        ...(eventType === "customer_reminder_return" && {
+          returnReminderContent: customContent,
+        }),
+      },
     },
     customer: ctx.customer,
     reservation: ctx.reservation,
@@ -441,6 +442,7 @@ async function sendCustomerEmail(
         description: ctx.paymentRequestDescription,
         paymentUrl: ctx.paymentRequestUrl,
         customMessage: ctx.customMessage,
+        customContent,
         locale,
       });
 
@@ -456,6 +458,7 @@ async function sendCustomerEmail(
         depositAmount: ctx.depositAuthorizationAmount,
         authorizationUrl: ctx.depositAuthorizationUrl,
         customMessage: ctx.customMessage,
+        customContent,
         locale,
       });
 
@@ -472,6 +475,7 @@ async function sendCustomerEmail(
           imageUrl: item.imageUrl,
         })),
         reservationUrl: ctx.reservationUrl || "",
+        customContent,
         locale,
         logId,
       });

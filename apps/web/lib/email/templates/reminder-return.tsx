@@ -89,7 +89,8 @@ export function ReminderReturnEmail({
   return (
     <BaseLayout
       preview={
-        customContent?.subject || translate("reminderReturn.subject", { date: formattedEndDate })
+        customContent?.subject?.replace("{number}", reservationNumber) ||
+        translate("reminderReturn.subject", { date: formattedEndDate })
       }
       storeName={storeName}
       logoUrl={logoUrl}

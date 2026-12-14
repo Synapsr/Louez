@@ -1,6 +1,14 @@
 import { BaseLayout } from "./base-layout";
 import { Text } from "@react-email/components";
-import { CtaButton, EmailHeading, EmailText, FooterNote } from "./components";
+import {
+  CtaButton,
+  EmailHeading,
+  EmailText,
+  FooterNote,
+  StoreNote,
+  resolveCustomContent,
+} from "./components";
+import type { EmailCustomContent } from "@louez/types";
 import { getEmailTranslations, type EmailLocale } from "../i18n";
 import { formatEmailDateRange } from "../date-time";
 
@@ -18,6 +26,8 @@ interface ThankYouReviewEmailProps {
   startDate: Date;
   endDate: Date;
   reviewUrl: string;
+  /** The store's Review Booster template: its message goes above the request. */
+  customContent?: EmailCustomContent;
   locale?: EmailLocale;
 }
 
@@ -35,6 +45,7 @@ export function ThankYouReviewEmail({
   startDate,
   endDate,
   reviewUrl,
+  customContent,
   locale = "fr",
 }: ThankYouReviewEmailProps) {
   const t = getEmailTranslations(locale);
@@ -42,7 +53,11 @@ export function ThankYouReviewEmail({
   const tc = t.common;
   const period = formatEmailDateRange(startDate, endDate, locale, storeTimezone, storeCountry);
 
-  const greeting = tc.greeting.replace("{name}", customerFirstName);
+  const { greeting, message } = resolveCustomContent(
+    customContent,
+    { greeting: tc.greeting, signature: "" },
+    { name: customerFirstName, number: reservationNumber },
+  );
 
   return (
     <BaseLayout
@@ -70,6 +85,8 @@ export function ThankYouReviewEmail({
       <EmailText>{greeting}</EmailText>
 
       <EmailText>{messages.body}</EmailText>
+
+      <StoreNote message={message} primaryColor={primaryColor} />
 
       <CtaButton href={reviewUrl} label={messages.cta} primaryColor={primaryColor} />
 

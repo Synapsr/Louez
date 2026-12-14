@@ -72,8 +72,8 @@ const samplePeriod = (now: Date) => {
  * template being edited: what "Personnaliser le modèle" shows before saving.
  *
  * The content follows the send's rule (`mergeTemplateWithLegacy`): the
- * template when there is one, else the older email settings. Where a send
- * does not carry the store's message, neither does its preview.
+ * template when there is one, else the older email settings. The review
+ * request takes the Review Booster template it is given the same way.
  */
 export function composeCustomerNotificationPreview({
   eventType,
@@ -106,10 +106,17 @@ export function composeCustomerNotificationPreview({
   };
 
   if (eventType === "thank_you_review") {
-    // The review request's email carries no template content (lib/review-booster/automation.ts).
+    // As lib/review-booster/automation.ts sends it: the template's subject and message.
+    const review = template && { subject: template.subject, message: template.emailMessage };
     return {
-      subject: `${t.thankYouReview.subject} - ${store.name}`,
-      element: ThankYouReviewEmail({ ...shared, startDate, endDate, reviewUrl: SAMPLE_URL }),
+      subject: review?.subject ? withNumber(review.subject) : fromStore(t.thankYouReview.subject),
+      element: ThankYouReviewEmail({
+        ...shared,
+        startDate,
+        endDate,
+        reviewUrl: SAMPLE_URL,
+        customContent: review,
+      }),
     };
   }
 
@@ -124,18 +131,11 @@ export function composeCustomerNotificationPreview({
         element: RequestReceivedEmail({ ...shared, startDate, endDate, customContent: content }),
       };
 
+    // A quote accepted takes the request-accepted email, with its own content.
     case "customer_request_accepted":
-    case "customer_quote_accepted": {
-      // A quote accepted takes the request-accepted email, with what the store
-      // saved for it in its email settings, not this event's template.
-      const accepted =
-        eventType === "customer_request_accepted"
-          ? content
-          : store.emailSettings?.requestAcceptedContent;
+    case "customer_quote_accepted":
       return {
-        subject: accepted?.subject
-          ? withNumber(accepted.subject)
-          : fromStore(t.requestAccepted.subject),
+        subject: customSubject(t.requestAccepted.subject),
         element: RequestAcceptedEmail({
           ...shared,
           startDate,
@@ -144,11 +144,10 @@ export function composeCustomerNotificationPreview({
           ...amounts,
           reservationUrl: SAMPLE_URL,
           contractUrl: SAMPLE_URL,
-          customContent: accepted,
+          customContent: content,
           currency,
         }),
       };
-    }
 
     case "customer_request_rejected":
       return {
@@ -213,34 +212,35 @@ export function composeCustomerNotificationPreview({
     }
 
     case "customer_payment_requested":
-      // The note typed when asking for the payment is the message; the template's is not sent.
+      // The template's message, above the note typed with each request.
       return {
-        subject: fromStore(t.paymentRequest.subject),
+        subject: customSubject(t.paymentRequest.subject),
         element: PaymentRequestEmail({
           ...shared,
           amount: total,
           // What the payment is for comes with each request; the sample names none.
           description: "",
           paymentUrl: SAMPLE_URL,
+          customContent: content,
           currency,
         }),
       };
 
     case "customer_deposit_authorization_requested":
       return {
-        subject: fromStore(t.depositAuthorizationRequest.subject),
+        subject: customSubject(t.depositAuthorizationRequest.subject),
         element: DepositAuthorizationRequestEmail({
           ...shared,
           depositAmount: total,
           authorizationUrl: SAMPLE_URL,
+          customContent: content,
           currency,
         }),
       };
 
     case "customer_quote_sent":
-      // The quote's send carries no template content (lib/notifications/customer-dispatcher.ts).
       return {
-        subject: fromStore(t.quoteSent.subject),
+        subject: customSubject(t.quoteSent.subject),
         element: QuoteSentEmail({
           ...shared,
           startDate,
@@ -248,6 +248,7 @@ export function composeCustomerNotificationPreview({
           items,
           ...amounts,
           reservationUrl: SAMPLE_URL,
+          customContent: content,
           currency,
         }),
       };

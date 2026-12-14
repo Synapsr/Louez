@@ -168,6 +168,11 @@ async function processEmailRequests(
           endDate: reservation.endDate,
         },
         reviewUrl,
+        // The store's Review Booster template: its subject and its message.
+        customContent: {
+          subject: settings.template?.subject,
+          message: settings.template?.emailMessage,
+        },
         locale,
       });
 
@@ -340,6 +345,11 @@ export async function sendManualReviewRequest(
           endDate: reservation.endDate,
         },
         reviewUrl,
+        // The store's Review Booster template: its subject and its message.
+        customContent: {
+          subject: settings.template?.subject,
+          message: settings.template?.emailMessage,
+        },
         locale,
       });
     } else {

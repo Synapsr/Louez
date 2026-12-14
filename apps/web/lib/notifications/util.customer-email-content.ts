@@ -27,7 +27,8 @@ const LEGACY_KEYS: Record<CustomerNotificationEventType, keyof LegacyCustomerEma
     customer_payment_requested: null, // No legacy mapping
     customer_deposit_authorization_requested: null, // No legacy mapping
     customer_quote_sent: null, // No legacy mapping
-    customer_quote_accepted: null, // No legacy mapping
+    // A quote accepted sends the request-accepted email, and so its saved words.
+    customer_quote_accepted: "requestAcceptedContent",
     customer_partial_return: null, // No legacy mapping
   };
 

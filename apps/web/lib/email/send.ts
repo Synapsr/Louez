@@ -20,6 +20,7 @@ import {
   type ReservationEmailDetails,
 } from "./util.reservation-email-details";
 import type { ReservationEmailPlacesSource } from "./templates/components/util.reservation-email-places";
+import type { EmailItem } from "./templates/components";
 import {
   VerificationCodeEmail,
   ReservationConfirmationEmail,
@@ -1872,6 +1873,7 @@ export async function sendThankYouReviewEmail({
   customer,
   reservation,
   reviewUrl,
+  customContent,
   locale = "fr",
 }: {
   to: string;
@@ -1897,10 +1899,15 @@ export async function sendThankYouReviewEmail({
     endDate: Date;
   };
   reviewUrl: string;
+  /** The store's template for this email: its subject and its message. */
+  customContent?: EmailCustomContent;
   locale?: EmailLocale;
 }) {
   const t = getEmailTranslations(locale);
-  const subject = `${t.thankYouReview.subject} - ${store.name}`;
+  const defaultSubject = `${t.thankYouReview.subject} - ${store.name}`;
+  const subject = customContent?.subject
+    ? customContent.subject.replace("{number}", reservation.number)
+    : defaultSubject;
 
   const logo = await resolveEmailLogo(getLogoForLightBackground(store));
   const html = await render(
@@ -1918,6 +1925,7 @@ export async function sendThankYouReviewEmail({
       startDate: reservation.startDate,
       endDate: reservation.endDate,
       reviewUrl,
+      customContent,
       locale,
     }),
   );
@@ -2385,6 +2393,7 @@ export async function sendPaymentRequestEmail({
   description,
   paymentUrl,
   customMessage,
+  customContent,
   locale = "fr",
 }: {
   to: string;
@@ -2400,10 +2409,15 @@ export async function sendPaymentRequestEmail({
   description: string;
   paymentUrl: string;
   customMessage?: string;
+  /** The store's template for this email: its subject and its message. */
+  customContent?: EmailCustomContent;
   locale?: EmailLocale;
 }) {
   const t = getEmailTranslations(locale);
-  const subject = `${t.paymentRequest.subject.replace("{number}", reservation.number)} - ${store.name}`;
+  const defaultSubject = `${t.paymentRequest.subject.replace("{number}", reservation.number)} - ${store.name}`;
+  const subject = customContent?.subject
+    ? customContent.subject.replace("{number}", reservation.number)
+    : defaultSubject;
 
   const logo = await resolveEmailLogo(getLogoForLightBackground(store));
   const html = await render(
@@ -2420,6 +2434,7 @@ export async function sendPaymentRequestEmail({
       description,
       paymentUrl,
       customMessage,
+      customContent,
       locale,
       currency: currencyOf(store, reservation),
     }),
@@ -2466,6 +2481,7 @@ export async function sendDepositAuthorizationRequestEmail({
   depositAmount,
   authorizationUrl,
   customMessage,
+  customContent,
   locale = "fr",
 }: {
   to: string;
@@ -2480,10 +2496,15 @@ export async function sendDepositAuthorizationRequestEmail({
   depositAmount: number;
   authorizationUrl: string;
   customMessage?: string;
+  /** The store's template for this email: its subject and its message. */
+  customContent?: EmailCustomContent;
   locale?: EmailLocale;
 }) {
   const t = getEmailTranslations(locale);
-  const subject = `${t.depositAuthorizationRequest.subject.replace("{number}", reservation.number)} - ${store.name}`;
+  const defaultSubject = `${t.depositAuthorizationRequest.subject.replace("{number}", reservation.number)} - ${store.name}`;
+  const subject = customContent?.subject
+    ? customContent.subject.replace("{number}", reservation.number)
+    : defaultSubject;
 
   const logo = await resolveEmailLogo(getLogoForLightBackground(store));
   const html = await render(
@@ -2499,6 +2520,7 @@ export async function sendDepositAuthorizationRequestEmail({
       depositAmount,
       authorizationUrl,
       customMessage,
+      customContent,
       locale,
       currency: currencyOf(store, reservation),
     }),
@@ -2544,6 +2566,7 @@ export async function sendQuoteSentEmail({
   reservation,
   items,
   reservationUrl,
+  customContent,
   locale = "fr",
   logId,
 }: {
@@ -2558,14 +2581,19 @@ export async function sendQuoteSentEmail({
     startDate: Date;
     endDate: Date;
   };
-  items: { name: string; quantity: number; totalPrice: number }[];
+  items: EmailItem[];
   reservationUrl: string;
+  /** The store's template for this email: its subject and its message. */
+  customContent?: EmailCustomContent;
   locale?: EmailLocale;
   /** The id of the e-mail's `sent` log row (`logEmail`). */
   logId?: string;
 }) {
   const t = getEmailTranslations(locale);
-  const subject = `${t.quoteSent.subject.replace("{number}", reservation.number)} - ${store.name}`;
+  const defaultSubject = `${t.quoteSent.subject.replace("{number}", reservation.number)} - ${store.name}`;
+  const subject = customContent?.subject
+    ? customContent.subject.replace("{number}", reservation.number)
+    : defaultSubject;
 
   const logo = await resolveEmailLogo(getLogoForLightBackground(store));
   const html = await render(
@@ -2585,6 +2613,7 @@ export async function sendQuoteSentEmail({
       items,
       ...toReservationEmailProps(reservation),
       reservationUrl,
+      customContent,
       locale,
       currency: currencyOf(store, reservation),
     }),

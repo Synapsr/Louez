@@ -6,6 +6,7 @@ import {
   FooterNote,
   ItemsTable,
   ReservationPeriod,
+  StoreNote,
   getReservationEmailPlaces,
   getReservationEmailTotals,
   resolveCustomContent,
@@ -61,7 +62,7 @@ export function QuoteSentEmail({
   const tc = t.common;
   const formatCurrency = getCurrencyFormatter(locale, currency);
 
-  const { greeting } = resolveCustomContent(
+  const { greeting, message } = resolveCustomContent(
     customContent,
     {
       greeting: tc.greeting,
@@ -99,6 +100,8 @@ export function QuoteSentEmail({
       <EmailText>
         {messages.body.replace("{number}", reservationNumber).replace("{store}", storeName)}
       </EmailText>
+
+      <StoreNote message={message} primaryColor={primaryColor} />
 
       <ReservationPeriod
         startDate={startDate}
