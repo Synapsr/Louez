@@ -2440,7 +2440,7 @@
       },
       "periodStart": "开始",
       "periodEnd": "结束",
-        "noEndDate": "无结束日期",
+      "noEndDate": "无结束日期",
       "duration": "持续时间",
       "subtotalRental": "租金小计",
       "subtotalExclTax": "不包括小计税",

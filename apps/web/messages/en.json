@@ -2440,7 +2440,7 @@
       },
       "periodStart": "Start",
       "periodEnd": "End",
-        "noEndDate": "No end date",
+      "noEndDate": "No end date",
       "duration": "Duration",
       "subtotalRental": "Rental subtotal",
       "subtotalExclTax": "Subtotal excl. tax",

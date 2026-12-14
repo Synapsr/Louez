@@ -2440,7 +2440,7 @@
       },
       "periodStart": "Mulai",
       "periodEnd": "Akhir",
-        "noEndDate": "Tanpa tanggal akhir",
+      "noEndDate": "Tanpa tanggal akhir",
       "duration": "Durasi",
       "subtotalRental": "Subtotal sewa",
       "subtotalExclTax": "Subtotal tidak termasuk. pajak",

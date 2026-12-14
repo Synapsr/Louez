@@ -2420,7 +2420,7 @@
       },
       "periodStart": "Beginn",
       "periodEnd": "Ende",
-        "noEndDate": "Kein Enddatum",
+      "noEndDate": "Kein Enddatum",
       "duration": "Dauer",
       "subtotalRental": "Miet-Zwischensumme",
       "subtotalExclTax": "Zwischensumme netto",

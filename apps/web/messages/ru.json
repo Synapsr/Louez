@@ -2440,7 +2440,7 @@
       },
       "periodStart": "Старт",
       "periodEnd": "Конец",
-        "noEndDate": "Без даты окончания",
+      "noEndDate": "Без даты окончания",
       "duration": "Продолжительность",
       "subtotalRental": "Итого по аренде",
       "subtotalExclTax": "Итого, искл. налог",

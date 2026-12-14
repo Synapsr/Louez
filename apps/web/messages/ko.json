@@ -2440,7 +2440,7 @@
       },
       "periodStart": "시작",
       "periodEnd": "종료",
-        "noEndDate": "종료일 없음",
+      "noEndDate": "종료일 없음",
       "duration": "기간",
       "subtotalRental": "임대소계",
       "subtotalExclTax": "제외 소계 세금",

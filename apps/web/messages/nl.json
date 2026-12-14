@@ -2381,7 +2381,7 @@
       },
       "periodStart": "Begin",
       "periodEnd": "Einde",
-        "noEndDate": "Geen einddatum",
+      "noEndDate": "Geen einddatum",
       "duration": "Duur",
       "subtotalRental": "Subtotaal verhuur",
       "subtotalExclTax": "Subtotaal excl. BTW",

@@ -2381,7 +2381,7 @@
       },
       "periodStart": "Inizio",
       "periodEnd": "Fine",
-        "noEndDate": "Senza data di fine",
+      "noEndDate": "Senza data di fine",
       "duration": "Durata",
       "subtotalRental": "Subtotale noleggio",
       "subtotalExclTax": "Subtotale IVA esclusa",

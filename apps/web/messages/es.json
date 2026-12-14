@@ -2420,7 +2420,7 @@
       },
       "periodStart": "Inicio",
       "periodEnd": "Fin",
-        "noEndDate": "Sin fecha de fin",
+      "noEndDate": "Sin fecha de fin",
       "duration": "Duracion",
       "subtotalRental": "Subtotal alquiler",
       "subtotalExclTax": "Subtotal sin IVA",

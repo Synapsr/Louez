@@ -2421,7 +2421,7 @@
       },
       "periodStart": "Début",
       "periodEnd": "Fin",
-        "noEndDate": "Pas de date de fin",
+      "noEndDate": "Pas de date de fin",
       "duration": "Durée",
       "subtotalRental": "Sous-total location",
       "subtotalExclTax": "Sous-total HT",

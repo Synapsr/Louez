@@ -2440,7 +2440,7 @@
       },
       "periodStart": "スタート",
       "periodEnd": "終了",
-        "noEndDate": "終了日なし",
+      "noEndDate": "終了日なし",
       "duration": "期間",
       "subtotalRental": "レンタル小計",
       "subtotalExclTax": "小計（除く）税金",

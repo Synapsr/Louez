@@ -2401,7 +2401,7 @@
       },
       "periodStart": "Początek",
       "periodEnd": "Koniec",
-        "noEndDate": "Brak daty zakończenia",
+      "noEndDate": "Brak daty zakończenia",
       "duration": "Czas trwania",
       "subtotalRental": "Suma wynajmu",
       "subtotalExclTax": "Suma netto",
