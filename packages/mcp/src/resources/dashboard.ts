@@ -1,6 +1,7 @@
 import { db, excludeTestReservations, reservations, stores } from '@louez/db'
-import { revenueReport } from '@louez/api/services/analytics'
-import { and, eq, lte, sql } from 'drizzle-orm'
+import { dashboardStats, revenueReport } from '@louez/api/services/analytics'
+import { awaitsOwnerDecisionSql } from '@louez/api/services/store-metrics'
+import { and, eq } from 'drizzle-orm'
 import type { McpServer } from '@modelcontextprotocol/server'
 
 import type { McpRequestContext } from '../auth/context'
@@ -40,38 +41,13 @@ export function registerDashboardResources(server: McpServer, ctx: McpRequestCon
       }
       const now = new Date()
 
-      // The last 30 days, as the dashboard's sales page counts them.
-      const report = await revenueReport(await analyticsStore(ctx.storeId), { period: '30d' }, now)
-
-      // Reservation counts by status
-      const statusCounts = await db
-        .select({
-          status: reservations.status,
-          count: sql<number>`COUNT(*)`,
-        })
-        .from(reservations)
-        // An agent never sees a test reservation.
-        .where(and(eq(reservations.storeId, ctx.storeId), excludeTestReservations()))
-        .groupBy(reservations.status)
-
-      const counts: Record<string, number> = {}
-      for (const row of statusCounts) {
-        counts[row.status] = row.count
-      }
-
-      // Overdue returns
-      const [overdueCount] = await db
-        .select({ count: sql<number>`COUNT(*)` })
-        .from(reservations)
-        .where(
-          and(
-            eq(reservations.storeId, ctx.storeId),
-            // An agent never sees a test reservation.
-            excludeTestReservations(),
-            eq(reservations.status, 'ongoing'),
-            lte(reservations.endDate, now)
-          )
-        )
+      // The last 30 days, as the dashboard's sales page counts them, and the
+      // reservations as the home counts them (get_dashboard_stats).
+      const store = await analyticsStore(ctx.storeId)
+      const [report, stats] = await Promise.all([
+        revenueReport(store, { period: '30d' }, now),
+        dashboardStats(store, now),
+      ])
 
       const text =
         `Business Summary — ${ctx.storeName}\n\n` +
@@ -80,11 +56,11 @@ export function registerDashboardResources(server: McpServer, ctx: McpRequestCon
         otherCurrenciesLine(report.otherCurrencies, 'over these 30 days') +
         `  Reservations starting: ${report.reservations}\n\n` +
         `Current reservations:\n` +
-        `  Pending: ${counts.pending ?? 0}\n` +
-        `  Confirmed: ${counts.confirmed ?? 0}\n` +
-        `  Ongoing: ${counts.ongoing ?? 0}\n` +
-        `  Completed: ${counts.completed ?? 0}\n` +
-        `  Overdue returns: ${overdueCount?.count ?? 0}`
+        `  Pending (waiting for the store's answer): ${stats.reservations.pending}\n` +
+        `  Confirmed: ${stats.reservations.confirmed}\n` +
+        `  Ongoing: ${stats.reservations.ongoing}\n` +
+        `  Completed: ${stats.reservations.completed}\n` +
+        `  Overdue from previous days: ${stats.reservations.overdue.departures} pickups, ${stats.reservations.overdue.returns} returns`
 
       return { contents: [{ uri: 'louez://dashboard/summary', text }] }
     }
@@ -101,7 +77,9 @@ export function registerDashboardResources(server: McpServer, ctx: McpRequestCon
       const rows = await db.query.reservations.findMany({
         where: and(
           eq(reservations.storeId, ctx.storeId),
-          eq(reservations.status, 'pending'),
+          // Waiting on the store, as the home counts it: an online checkout
+          // underway confirms itself when paid.
+          awaitsOwnerDecisionSql(),
           // An agent never sees a test reservation.
           excludeTestReservations()
         ),

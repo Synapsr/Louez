@@ -1,18 +1,21 @@
 "use client";
 
-import { useCallback, useRef } from "react";
+import { useCallback, useRef, useState } from "react";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRightIcon, CodeIcon, TerminalIcon, WarningIcon } from "@louez/ui/icons";
+import { CodeIcon, PlusIcon, TerminalIcon, WarningIcon } from "@louez/ui/icons";
 import { useTranslations } from "next-intl";
 
-import { Alert, AlertDescription, Badge, Card, Skeleton } from "@louez/ui";
+import { Alert, AlertDescription, Badge, Skeleton } from "@louez/ui";
 
 import type { IntegrationCatalogItem } from "@/lib/integrations/registry/types";
+import { SearchInput } from "@/components/ui/search-input";
 import { orpc } from "@/lib/orpc/react";
+
+import { RequestIntegrationDialog } from "./request-integration-dialog";
 
 type BuiltInItem = {
   id: string;
@@ -60,13 +63,17 @@ const LOUEZ_ITEMS: BuiltInItem[] = [
 
 const TULIP_INTEGRATION_ID = "tulip";
 
-function IntegrationItemCard({
+type Status = { label: string } | undefined;
+
+/** One integration, one small card: the whole card opens it. */
+function IntegrationTile({
   href,
   icon: Icon,
   logo,
   name,
   description,
   badge,
+  status,
   onPrefetch,
 }: {
   href: string;
@@ -74,10 +81,8 @@ function IntegrationItemCard({
   logo?: string;
   name: string;
   description: string;
-  badge?: {
-    label: string;
-    variant: "progress" | "expired" | "success";
-  };
+  badge?: { label: string; variant: "progress" | "expired" };
+  status?: Status;
   onPrefetch?: () => void;
 }) {
   return (
@@ -86,42 +91,57 @@ function IntegrationItemCard({
       onFocus={onPrefetch}
       onMouseEnter={onPrefetch}
       onTouchStart={onPrefetch}
-      className="group focus-visible:ring-ring focus-visible:ring-offset-background block corner-xl outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+      className={TILE_CLASS}
     >
-      <Card className="group-hover:border-primary/40 group-hover:bg-well-hover h-full px-xl py-xl transition sm:px-xxl">
-        <div className="flex items-start gap-xl">
-          {Icon ? (
-            <div className="bg-muted text-foreground flex h-11 w-11 shrink-0 items-center justify-center corner-l">
-              <Icon className="h-5 w-5" />
-            </div>
-          ) : logo ? (
-            <div className="bg-background h-11 w-11 shrink-0 overflow-hidden corner-l edge-s p-s">
-              <img src={logo} alt="" className="h-full w-full object-contain" />
-            </div>
-          ) : null}
-          <div className="min-w-0 flex-1 py-xxs">
-            <div className="flex flex-wrap items-center gap-x-m gap-y-xs">
-              <span className="font-medium">{name}</span>
-              {badge && (
-                <Badge variant={badge.variant}>
-                  {badge.label}
-                </Badge>
-              )}
-            </div>
-            <p className="text-muted-foreground mt-xs text-body-m">{description}</p>
-          </div>
-          <ArrowRightIcon
-            aria-hidden="true"
-            className="text-muted-foreground mt-xs h-4 w-4 shrink-0 opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100"
-          />
-        </div>
-      </Card>
+      <span className="flex items-start justify-between gap-m">
+        {Icon ? (
+          <span className="bg-muted flex size-9 shrink-0 items-center justify-center corner-m">
+            <Icon aria-hidden="true" className="size-4" />
+          </span>
+        ) : (
+          <span className="bg-background size-9 shrink-0 overflow-hidden corner-m edge-s p-xs">
+            {logo && <img src={logo} alt="" className="size-full object-contain" />}
+          </span>
+        )}
+        {status ? (
+          <span className="flex items-center gap-s text-body-s">
+            <span aria-hidden="true" className="bg-success size-1.5 corner-full" />
+            {status.label}
+          </span>
+        ) : (
+          badge && <Badge variant={badge.variant}>{badge.label}</Badge>
+        )}
+      </span>
+      <span className="min-w-0">
+        <span className="block truncate font-medium">{name}</span>
+        <span className="text-muted-foreground line-clamp-2 text-body-s">{description}</span>
+      </span>
     </Link>
   );
 }
 
-export function IntegrationsCatalogView() {
+const TILE_CLASS =
+  "bg-card shadow-card hover:bg-muted/40 focus-visible:ring-ring flex min-w-0 flex-col gap-l corner-l p-l text-left outline-none transition-colors focus-visible:ring-2";
+
+type Category = "louez" | "calendar" | "insurance";
+
+type Entry = {
+  id: string;
+  category: Category;
+  name: string;
+  description: string;
+  row: React.ReactNode;
+};
+
+const normalize = (text: string) =>
+  text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+
+export function IntegrationsCatalogView({ canRequest }: { canRequest: boolean }) {
   const t = useTranslations();
+  const tRequest = useTranslations("dashboard.settings.integrationsHub.request");
   const router = useRouter();
   const queryClient = useQueryClient();
   const prefetchedIntegrationsRef = useRef<Set<string>>(new Set());
@@ -183,142 +203,171 @@ export function IntegrationsCatalogView() {
       ? (catalogQuery.data.integrations as unknown as IntegrationCatalogItem[])
       : [];
 
-  const insuranceIntegrations = integrations.filter((i) => i.category === "insurance");
-  const calendarIntegrations = integrations.filter((i) => i.category === "calendar");
+  const [search, setSearch] = useState("");
+  const [requestOpen, setRequestOpen] = useState(false);
+  const [requestTool, setRequestTool] = useState("");
+  const openRequest = (tool = "") => {
+    setRequestTool(tool);
+    setRequestOpen(true);
+  };
+
+  const hub = "dashboard.settings.integrationsHub";
+  const entries: Entry[] = [
+    ...LOUEZ_ITEMS.map((item): Entry => {
+      const name = resolveMessage(item.nameKey, item.id);
+      const description = resolveMessage(item.descriptionKey, "");
+      return {
+        id: item.id,
+        category: "louez",
+        name,
+        description,
+        row: (
+          <IntegrationTile
+            key={item.id}
+            href={item.href}
+            icon={item.icon}
+            name={name}
+            description={description}
+            onPrefetch={() => prefetchRoute(item.href)}
+            badge={
+              item.badge
+                ? { label: resolveMessage(item.badge.labelKey, ""), variant: item.badge.variant }
+                : undefined
+            }
+          />
+        ),
+      };
+    }),
+    ...integrations
+      .filter(
+        (item): item is IntegrationCatalogItem & { category: "calendar" | "insurance" } =>
+          item.category === "calendar" || item.category === "insurance",
+      )
+      .map((item): Entry => {
+        const name = resolveMessage(item.nameKey, item.id);
+        const description = resolveMessage(item.descriptionKey, "");
+        // A calendar is connected; an insurer is switched on.
+        const status: Status =
+          item.category === "calendar"
+            ? item.connected
+              ? { label: resolveMessage(`${hub}.statusLabels.connected`, "Connected") }
+              : undefined
+            : item.enabled
+              ? { label: resolveMessage(`${hub}.statusLabels.enabled`, "Enabled") }
+              : undefined;
+        return {
+          id: item.id,
+          category: item.category,
+          name,
+          description,
+          row: (
+            <IntegrationTile
+              key={item.id}
+              href={`/dashboard/settings/integrations/${item.id}`}
+              logo={item.logoPath}
+              name={name}
+              description={description}
+              status={status}
+              onPrefetch={() => prefetchIntegration(item.id)}
+            />
+          ),
+        };
+      }),
+  ];
+
+  const query = normalize(search.trim());
+  const shown = entries.filter(
+    (entry) => !query || normalize(`${entry.name} ${entry.description}`).includes(query),
+  );
+  const typed = search.trim();
+
+  const groups: { category: Category; label: string }[] = [
+    { category: "louez", label: "Louez" },
+    { category: "calendar", label: resolveMessage(`${hub}.categories.calendar.name`, "Calendar") },
+    {
+      category: "insurance",
+      label: resolveMessage(`${hub}.categories.insurance.name`, "Insurance"),
+    },
+  ];
+  const visibleGroups = groups.filter(
+    (group) =>
+      shown.some((entry) => entry.category === group.category) ||
+      (catalogQuery.isLoading && !query && group.category !== "louez"),
+  );
+  const lastGroup = visibleGroups.at(-1)?.category;
+
+  // What is not here can be asked for: the search's words go along.
+  const requestTile = (
+    <button
+      key="request"
+      type="button"
+      onClick={() => openRequest(shown.length === 0 ? typed : "")}
+      className="hover:bg-muted/40 focus-visible:ring-ring text-muted-foreground flex min-w-0 flex-col gap-l corner-l border border-dashed p-l text-left outline-none transition-colors focus-visible:ring-2"
+    >
+      <span className="flex size-9 items-center justify-center corner-m border border-dashed">
+        <PlusIcon aria-hidden="true" className="size-4" />
+      </span>
+      <span className="min-w-0">
+        <span className="text-foreground block truncate font-medium">
+          {shown.length === 0 && typed
+            ? tRequest("buttonFor", { tool: typed })
+            : tRequest("button")}
+        </span>
+        <span className="line-clamp-2 text-body-s">{tRequest("description")}</span>
+      </span>
+    </button>
+  );
+  const gridClass = "grid grid-cols-1 gap-m @md/catalog:grid-cols-2 @3xl/catalog:grid-cols-3";
 
   return (
-    <div className="@container/catalog space-y-xxl sm:space-y-[calc(var(--space-xxl)*4/3)]">
-      {/* Built-in by Louez.io */}
-      <section className="space-y-l">
-        <h3 className="text-muted-foreground text-body-s font-medium tracking-wider uppercase">
-          {resolveMessage("dashboard.settings.integrationsHub.sections.byLouez", "By Louez.io")}
-        </h3>
-        <div className="grid gap-l @2xl/catalog:grid-cols-2">
-          {LOUEZ_ITEMS.map((item) => (
-            <IntegrationItemCard
-              key={item.id}
-              href={item.href}
-              icon={item.icon}
-              name={resolveMessage(item.nameKey, item.id)}
-              description={resolveMessage(item.descriptionKey, "")}
-              onPrefetch={() => prefetchRoute(item.href)}
-              badge={
-                item.badge
-                  ? {
-                      label: resolveMessage(item.badge.labelKey, ""),
-                      variant: item.badge.variant,
-                    }
-                  : undefined
-              }
-            />
-          ))}
-        </div>
-      </section>
+    <div className="@container/catalog min-w-0 space-y-xl">
+      <SearchInput
+        value={search}
+        onChange={(event) => setSearch(event.target.value)}
+        onClear={() => setSearch("")}
+        clearLabel={t("dashboard.products.clearSearch")}
+        placeholder={resolveMessage(`${hub}.searchPlaceholder`, "Search")}
+        aria-label={resolveMessage(`${hub}.searchPlaceholder`, "Search")}
+      />
 
       {catalogLoadError && (
         <Alert variant="error">
-          <WarningIcon className="h-4 w-4" />
+          <WarningIcon className="size-4" />
           <AlertDescription>
-            {resolveMessage(
-              "dashboard.settings.integrationsHub.loadError",
-              "Unable to load integrations.",
-            )}
+            {resolveMessage(`${hub}.loadError`, "Unable to load integrations.")}
           </AlertDescription>
         </Alert>
       )}
 
-      {/* Calendar */}
-      {!catalogLoadError && (
-        <section className="space-y-l">
-          <h3 className="text-muted-foreground text-body-s font-medium tracking-wider uppercase">
-            {resolveMessage("dashboard.settings.integrationsHub.sections.calendar", "Calendar")}
-          </h3>
-          {catalogQuery.isLoading ? (
-            <div className="grid gap-l @2xl/catalog:grid-cols-2">
-              <Skeleton className="h-[84px] corner-m" />
-              <Skeleton className="h-[84px] corner-m" />
-            </div>
-          ) : (
-            <div className="grid gap-l @2xl/catalog:grid-cols-2">
-              {calendarIntegrations.map((item) => (
-                <IntegrationItemCard
-                  key={item.id}
-                  href={`/dashboard/settings/integrations/${item.id}`}
-                  logo={item.logoPath}
-                  name={resolveMessage(item.nameKey, item.id)}
-                  description={resolveMessage(item.descriptionKey, "")}
-                  onPrefetch={() => prefetchIntegration(item.id)}
-                  badge={
-                    item.connected
-                      ? {
-                          label: resolveMessage(
-                            "dashboard.settings.integrationsHub.statusLabels.connected",
-                            "Connected",
-                          ),
-                          variant: "success",
-                        }
-                      : undefined
-                  }
-                />
+      {visibleGroups.map((group) => (
+        <section key={group.category} className="space-y-m">
+          <h3 className="text-muted-foreground text-body-s font-medium">{group.label}</h3>
+          <div className={gridClass}>
+            {shown.filter((entry) => entry.category === group.category).map((entry) => entry.row)}
+            {catalogQuery.isLoading &&
+              group.category !== "louez" &&
+              [0, 1].map((index) => (
+                <Skeleton key={`skeleton-${index}`} className="h-32 corner-l" />
               ))}
-              {!catalogQuery.isLoading && calendarIntegrations.length === 0 && (
-                <p className="text-muted-foreground text-body-m">
-                  {resolveMessage(
-                    "dashboard.settings.integrationsHub.noIntegrations",
-                    "No integrations available yet.",
-                  )}
-                </p>
-              )}
-            </div>
-          )}
+            {canRequest && group.category === lastGroup && requestTile}
+          </div>
         </section>
+      ))}
+
+      {visibleGroups.length === 0 && (
+        <div className="space-y-m">
+          <p className="text-muted-foreground text-body-m">
+            {typed ? tRequest("noMatch", { search: typed }) : null}
+          </p>
+          {canRequest && <div className={gridClass}>{requestTile}</div>}
+        </div>
       )}
 
-      {/* Insurance */}
-      {!catalogLoadError && (
-        <section className="space-y-l">
-          <h3 className="text-muted-foreground text-body-s font-medium tracking-wider uppercase">
-            {resolveMessage("dashboard.settings.integrationsHub.sections.insurance", "Insurance")}
-          </h3>
-          {catalogQuery.isLoading ? (
-            <div className="grid gap-l @2xl/catalog:grid-cols-2">
-              <Skeleton className="h-[84px] corner-m" />
-            </div>
-          ) : (
-            <div className="grid gap-l @2xl/catalog:grid-cols-2">
-              {insuranceIntegrations.map((item) => (
-                <IntegrationItemCard
-                  key={item.id}
-                  href={`/dashboard/settings/integrations/${item.id}`}
-                  logo={item.logoPath}
-                  name={resolveMessage(item.nameKey, item.id)}
-                  description={resolveMessage(item.descriptionKey, "")}
-                  onPrefetch={() => prefetchIntegration(item.id)}
-                  badge={
-                    item.enabled
-                      ? {
-                          label: resolveMessage(
-                            "dashboard.settings.integrationsHub.statusLabels.enabled",
-                            "Enabled",
-                          ),
-                          variant: "success",
-                        }
-                      : undefined
-                  }
-                />
-              ))}
-              {!catalogQuery.isLoading && insuranceIntegrations.length === 0 && (
-                <p className="text-muted-foreground text-body-m">
-                  {resolveMessage(
-                    "dashboard.settings.integrationsHub.noIntegrations",
-                    "No integrations available yet.",
-                  )}
-                </p>
-              )}
-            </div>
-          )}
-        </section>
-      )}
+      <RequestIntegrationDialog
+        open={requestOpen}
+        onOpenChange={setRequestOpen}
+        initialTool={requestTool}
+      />
     </div>
   );
 }

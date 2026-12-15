@@ -119,7 +119,7 @@ export const FeatureIntro = ({
           "@min-[40rem]/feature:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] @min-[40rem]/feature:items-center @min-[40rem]/feature:gap-[calc(var(--space-xxl)*4/3)]",
         )}
       >
-        <div className="flex min-w-0 flex-col gap-l">
+        <div data-feature-copy="" className="flex min-w-0 flex-col gap-l">
           {tags && tags.length > 0 && (
             <div className="flex flex-wrap gap-s">
               {tags.map((tag, index) => (

@@ -1,7 +1,5 @@
 import type { AiAdvisorLauncherStyle, AiAdvisorMode, AiAdvisorSettings } from "@louez/types";
 
-import type { AiMascotState } from "@/components/dashboard/ai-mascot/ai-mascot";
-
 /** The advisor settings as the form edits them (optional texts as ""). */
 export interface AdvisorFormValues {
   enabled: boolean;
@@ -38,22 +36,4 @@ export const resolveAdvisorStatus = ({
 }): AdvisorStatus => {
   if (!enabled) return "paused";
   return savedEnabled ? "live" : "pending";
-};
-
-/** The slice of the AI-credit balance the mascot reacts to. */
-export interface AdvisorCreditsState {
-  /** null = unlimited. */
-  totalCredits: number | null;
-  low: boolean;
-}
-
-/** The mascot carries the state: asleep in pause, tired when credits run low, empty at 0. */
-export const resolveAdvisorMascotState = (
-  status: AdvisorStatus,
-  credits: AdvisorCreditsState | null,
-): AiMascotState => {
-  if (status === "paused") return "sleep";
-  if (credits?.totalCredits != null && credits.totalCredits <= 0) return "empty";
-  if (credits?.low) return "tired";
-  return "idle";
 };

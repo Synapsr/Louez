@@ -496,7 +496,7 @@ const listOverdueProcedure = storeProcedure
     mcp: {
       name: "reservations_list_overdue",
       title: "List Overdue Reservations",
-      description: `Late returns: ongoing reservations past their end date, the longest overdue first, with the days late. ${LINKS_NOTE} ${CUSTOMER_NOTE}`,
+      description: `Late returns, by the hour: ongoing reservations past their end time, a return due earlier today included, the longest overdue first, with the days late. The dashboard's overdue figure (get_dashboard_stats reservations.overdue, reservations_list with period overdue) counts only what previous days left over, pickups included. ${LINKS_NOTE} ${CUSTOMER_NOTE}`,
       bundle: "daily",
     },
   })

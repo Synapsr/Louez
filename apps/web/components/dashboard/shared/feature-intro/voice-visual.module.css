@@ -1,12 +1,12 @@
-/* Voice agent — dusk: the line rings, the agent picks up and talks (a live
+/* Voice agent — on the Prune sky (the phone channel's sky): the line rings, the agent picks up and talks (a live
    timer), then hangs up with a booking to confirm and an SMS sent.
    Steps: 1 ringing · 2 on the line · 3 talking · 4 call ended, booking. */
 
+/* The sky is the frame's (`sky sky-ciel-prune`): no ground, no orbs here. */
 .art {
-  --orb-a: #ffffff;
-  --orb-b: #8b6cf0;
-  --orb-b-opacity: 0.5;
-  background: linear-gradient(165deg, #f4efff 0%, #ddd0ff 50%, #b9a3f7 100%);
+  --orb-a-opacity: 0;
+  --orb-b-opacity: 0;
+  background: none;
 }
 
 .core {
@@ -23,7 +23,7 @@
   width: 86px;
   height: 86px;
   border-radius: 50%;
-  border: 1.5px solid #ffffffcc;
+  border: 1.5px solid #ffffffb3;
   opacity: 0;
 }
 
@@ -61,12 +61,10 @@
   place-items: center;
   width: 78px;
   height: 78px;
-  border-radius: 26px;
-  background: linear-gradient(160deg, #ffffffe6, #cbbcfbcc);
-  box-shadow:
-    0 1px 0 #fff inset,
-    0 18px 34px -12px #5b3fd080;
-  color: #5b3fd0;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: 0 18px 34px -14px #1b254059;
+  color: #1b2540;
   opacity: 0;
   transform: scale(0.9);
   transition: all 0.6s var(--spring);
@@ -77,17 +75,23 @@
   transform: none;
 }
 
+/* Text never sits on the sky bare: the name and the state ride a white pill. */
 .meta {
   position: absolute;
-  left: 0;
-  right: 0;
+  left: 50%;
   top: 150px;
-  text-align: center;
-  color: #2b1d63;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #fffffff2;
+  color: #1b2540;
+  white-space: nowrap;
+  transform: translateX(-50%);
 }
 
 .meta b {
-  display: block;
   font-size: 13px;
 }
 
@@ -97,7 +101,7 @@
   gap: 6px;
   font-size: 11.5px;
   font-weight: 700;
-  color: #4b3d8a;
+  color: #5a6175;
 }
 
 .status::before {
@@ -146,7 +150,7 @@
   width: 2px;
   height: 30%;
   border-radius: 2px;
-  background: #5b3fd0;
+  background: #1b2540;
 }
 
 [data-s2] .wave i {
@@ -203,8 +207,8 @@
   width: 30px;
   height: 30px;
   border-radius: 9px;
-  background: #efeaff;
-  color: #5b3fd0;
+  background: #f2f1ee;
+  color: #1b2540;
 }
 
 .toast b {

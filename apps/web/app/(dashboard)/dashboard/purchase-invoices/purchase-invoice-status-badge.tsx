@@ -1,4 +1,4 @@
-import { getTranslations } from "next-intl/server";
+import { useTranslations } from "next-intl";
 
 import { Badge } from "@louez/ui";
 
@@ -10,10 +10,8 @@ type PurchaseInvoiceStatusBadgeProps = {
 };
 
 /** Where the invoice stands in the PDP network's lifecycle. */
-export const PurchaseInvoiceStatusBadge = async ({
-  latestStatus,
-}: PurchaseInvoiceStatusBadgeProps) => {
-  const t = await getTranslations("dashboard.purchaseInvoices.statuses");
+export const PurchaseInvoiceStatusBadge = ({ latestStatus }: PurchaseInvoiceStatusBadgeProps) => {
+  const t = useTranslations("dashboard.purchaseInvoices.statuses");
   const status = resolveReceivedInvoiceStatus(latestStatus);
 
   // An unnamed provider code is printed verbatim: guessing a label for a legal

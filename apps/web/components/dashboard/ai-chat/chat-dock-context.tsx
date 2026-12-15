@@ -27,7 +27,7 @@ export const CHAT_DOCK_TRIGGER_ATTRIBUTE = "data-ai-chat-trigger";
 const ChatDockContext = createContext<ChatDockState | null>(null);
 
 /**
- * Who opens the copilot (the header's mascot, Cmd+Shift+K, the palette) and
+ * Who opens the copilot (the header's mascot, Cmd+J, the palette) and
  * where it shows (`ChatDock`, beside the page) live in different parts of the
  * dashboard's frame: this is what they share. It sits in the dashboard
  * layout, so the panel stays open, on the same conversation, from one page to

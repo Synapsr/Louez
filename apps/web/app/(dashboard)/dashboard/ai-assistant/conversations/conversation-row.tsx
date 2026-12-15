@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { ChevronRight, MessagesSquare, Phone } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 
 import { Button, TableCell, TableRow } from "@louez/ui";
 import { cn } from "@louez/utils";
 
+import { ConversationChannelTile } from "@/components/dashboard/conversation-channel-tile";
 import { AdvisorConversationOutcome } from "@/components/dashboard/advisor-conversation-outcome";
-import { DashboardIconTile } from "@/components/dashboard/shared/dashboard-icon-tile";
 import { getConversationOutcome, isSilentCall } from "@/components/dashboard/util.advisor-conversation";
 
 import { ConversationFirstMessage } from "./conversation-first-message";
@@ -48,16 +48,18 @@ export const ConversationRow = ({ conversation, onOpen }: ConversationRowProps) 
       )}
       onClick={() => onOpen(conversation.id)}
     >
-      {/* The channel at a glance: a chat bubble or a phone. */}
-      <TableCell className="w-px py-l pe-zero" title={channel}>
-        <DashboardIconTile icon={isPhone ? Phone : MessagesSquare} size="sm" />
-        <span className="sr-only">{channel}</span>
-      </TableCell>
       <TableCell className="w-px py-l text-body-m whitespace-nowrap">
         <time dateTime={new Date(conversation.createdAt).toISOString()} className="flex flex-col">
           <span>{meta.day(conversation)}</span>
           <span className="text-muted-foreground text-body-s">{meta.time(conversation)}</span>
         </time>
+      </TableCell>
+      {/* The channel in words, its sky tile before: chat on Lagon, call on Prune. */}
+      <TableCell className="w-px py-l whitespace-nowrap">
+        <span className="inline-flex items-center gap-m text-body-m">
+          <ConversationChannelTile channel={conversation.channel} />
+          {channel}
+        </span>
       </TableCell>
       <TableCell className="max-w-0 w-full py-l">
         <ConversationFirstMessage conversation={conversation} variant="row" />
@@ -71,7 +73,7 @@ export const ConversationRow = ({ conversation, onOpen }: ConversationRowProps) 
           reservationNumber={conversation.reservationNumber}
         />
       </TableCell>
-      <TableCell className="py-l pe-zero text-right">
+      <TableCell className="py-l text-right">
         <Button
           variant="ghost"
           size="sm"

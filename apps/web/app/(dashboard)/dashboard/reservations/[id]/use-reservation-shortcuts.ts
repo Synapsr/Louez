@@ -10,7 +10,7 @@ import {
 } from "@/lib/product-analytics/analytics-events";
 
 /**
- * The reservation page's keys. None meets a global default (⌘K, ⌘⇧K, D, ⌘B,
+ * The reservation page's keys. None meets a global default (⌘K, ⌘J, D, ⌘B,
  * ⌘F, ⌘S) nor starts a global sequence (N R, G R, G A). Each is shown as a
  * `Kbd` where its action is drawn, but J and K: the queue has no row.
  */

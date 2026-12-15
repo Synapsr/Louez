@@ -1,9 +1,16 @@
-import { Card, CardContent, CardHeader, Skeleton } from '@louez/ui'
+import { Skeleton } from '@louez/ui'
 import { PageHeaderSkeleton } from '@louez/ui/components/page-header'
 
+/** One flat section of the form, a hairline between two of them. */
+const SectionSkeleton = ({ children }: { children: React.ReactNode }) => (
+  <div className="min-w-0 space-y-l edge-t-s border-border pt-xxl first:edge-t-none first:pt-zero">
+    {children}
+  </div>
+)
+
 /**
- * The new-customer form's outline while it loads: back and title, the fields
- * card, the notes card, the actions. Without it, the list's skeleton showed
+ * The new-customer form's outline while it loads: back and title, the
+ * details, the notes, the actions. Without it, the list's skeleton showed
  * on the way to the form.
  */
 export default function NewCustomerLoading() {
@@ -15,35 +22,26 @@ export default function NewCustomerLoading() {
         <PageHeaderSkeleton className="min-w-0 flex-1" />
       </div>
 
-      <div className="space-y-xl sm:space-y-xxl">
-        {/* Fields: the type switch, then the essentials */}
-        <Card>
-          <CardHeader>
-            <Skeleton className="h-5 w-32" />
-          </CardHeader>
-          <CardContent className="grid gap-xxl">
-            <Skeleton className="h-9 w-64 max-w-full" />
-            <div className="grid gap-xl sm:grid-cols-2">
-              {Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="space-y-m">
-                  <Skeleton className="h-4 w-24" />
-                  <Skeleton className="h-9 w-full" />
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
+      <div className="flex flex-col gap-xxl">
+        {/* The details: the essentials */}
+        <SectionSkeleton>
+          <Skeleton className="h-5 w-32" />
+          <div className="grid gap-xl sm:grid-cols-2">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="space-y-m">
+                <Skeleton className="h-4 w-24" />
+                <Skeleton className="h-9 w-full" />
+              </div>
+            ))}
+          </div>
+        </SectionSkeleton>
 
         {/* Internal notes */}
-        <Card>
-          <CardHeader className="space-y-m">
-            <Skeleton className="h-5 w-36" />
-            <Skeleton className="h-4 w-64 max-w-full" />
-          </CardHeader>
-          <CardContent>
-            <Skeleton className="h-24 w-full" />
-          </CardContent>
-        </Card>
+        <SectionSkeleton>
+          <Skeleton className="h-5 w-36" />
+          <Skeleton className="h-4 w-64 max-w-full" />
+          <Skeleton className="h-24 w-full" />
+        </SectionSkeleton>
 
         {/* Cancel, create */}
         <div className="flex justify-end gap-l">

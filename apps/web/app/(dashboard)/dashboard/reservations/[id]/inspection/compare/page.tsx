@@ -1,6 +1,6 @@
 import { notFound, redirect } from 'next/navigation'
 import { eq, and } from 'drizzle-orm'
-import { getTranslations } from 'next-intl/server'
+import { getLocale, getTranslations } from 'next-intl/server'
 import { db } from '@louez/db'
 import {
   reservations,
@@ -13,6 +13,10 @@ import { getCurrentStore } from '@/lib/store-context'
 import { ComparisonView } from './comparison-view'
 import type { ConditionRating } from '@louez/types'
 import { DashboardBreadcrumbLabel } from '@/components/dashboard/dashboard-breadcrumbs-context'
+import { DevStatesMenu } from '@/components/dashboard/shared/dev-states-menu'
+import { DEV_STATES_ENABLED, parseDevState } from '@/components/dashboard/shared/util.dev-states'
+import type { Locale } from '@/i18n/config'
+import { COMPARISON_DEV_LABELS, comparisonSample } from './comparison-samples'
 
 // TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
 // See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
@@ -20,10 +24,21 @@ export const instant = false;
 
 interface PageProps {
   params: Promise<{ id: string }>
+  searchParams: Promise<{ devState?: string | string[] }>
 }
 
-export default async function InspectionComparePage({ params }: PageProps) {
+/**
+ * A reservation's departure and return inspections, compared. In
+ * development, `?devState=` swaps in the landing demo's inspections, in each
+ * case the page has (`DevStatesMenu`, in the header).
+ */
+export default async function InspectionComparePage({ params, searchParams }: PageProps) {
   const { id: reservationId } = await params
+  const devState = parseDevState(
+    Object.keys(COMPARISON_DEV_LABELS) as (keyof typeof COMPARISON_DEV_LABELS)[],
+    (await searchParams).devState,
+  )
+  const sample = comparisonSample(devState, (await getLocale()) as Locale)
 
   const store = await getCurrentStore()
   if (!store) {
@@ -85,7 +100,7 @@ export default async function InspectionComparePage({ params }: PageProps) {
   const returnInspection = reservationInspections.find((i) => i.type === 'return')
 
   // Need at least one inspection
-  if (!departureInspection && !returnInspection) {
+  if (!sample && !departureInspection && !returnInspection) {
     redirect(`/dashboard/reservations/${reservationId}`)
   }
 
@@ -185,8 +200,13 @@ export default async function InspectionComparePage({ params }: PageProps) {
         reservationId={reservationId}
         reservationNumber={reservation.number}
         customerName={customerName}
-        departure={formattedDeparture}
-        return_={formattedReturn}
+        departure={sample ? sample.departure : formattedDeparture}
+        return_={sample ? sample.return_ : formattedReturn}
+        actions={
+          DEV_STATES_ENABLED ? (
+            <DevStatesMenu state={devState} labels={COMPARISON_DEV_LABELS} />
+          ) : undefined
+        }
       />
     </>
   )

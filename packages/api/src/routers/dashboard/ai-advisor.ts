@@ -24,6 +24,9 @@ const listConversations = dashboardProcedure
         db,
         storeId: context.store.id,
         filter: input.filter,
+        search: input.search,
+        sort: input.sort,
+        desc: input.desc,
         page: input.page,
         pageSize: input.pageSize,
       });

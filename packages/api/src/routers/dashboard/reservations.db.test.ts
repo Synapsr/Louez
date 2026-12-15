@@ -840,6 +840,32 @@ describe("reservation follow-up procedures (database)", { skip: skipWithoutTestD
     );
   });
 
+  test("the overdue list holds what the home counts as left over, and what falls due today is not", async () => {
+    const { getStoreMetrics } = await import("../../services/store-metrics");
+    const now = new Date();
+    // The store has no time zone: its day is UTC's.
+    const todayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+    const yesterday = new Date(todayStart.getTime() - 3_600_000);
+    const today = new Date(todayStart.getTime() + 60_000);
+    const lateDeparture = await reservation("confirmed", { start: yesterday, end: END });
+    await reservation("confirmed", { start: today, end: END });
+    const lastWeek = new Date(todayStart.getTime() - 7 * 86_400_000);
+    const lateReturn = await reservation("ongoing", { start: lastWeek, end: yesterday });
+    await reservation("ongoing", { start: lastWeek, end: today });
+
+    const list = await run("list", { period: "overdue" }, session());
+    assert.deepEqual(list.items.map((entry) => entry.id).sort(), [lateDeparture, lateReturn].sort());
+    const departures = await run("list", { period: "overdue", operation: "departure" }, session());
+    assert.deepEqual(
+      departures.items.map((entry) => entry.id),
+      [lateDeparture],
+    );
+
+    const home = await getStoreMetrics({ id: STORE, currency: "EUR" }, { timezone: null, now });
+    assert.equal(home.overdueDepartures, 1);
+    assert.equal(home.overdueReturns, 1);
+  });
+
   test("the global search answers only what the connection may read", async () => {
     const productId = await product();
     await reservation("pending", { productId, number: "2030-0777" });

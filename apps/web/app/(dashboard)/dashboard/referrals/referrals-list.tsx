@@ -1,14 +1,13 @@
 'use client'
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@louez/ui'
 import { Badge } from '@louez/ui'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@louez/ui'
 import { Avatar, AvatarFallback, AvatarImage } from '@louez/ui'
-import { Users } from 'lucide-react'
 import { SparklesSolidIcon, StarSolidIcon, ZapSolidIcon } from '@louez/ui/icons'
 import { useTranslations } from 'next-intl'
 import { formatDate } from '@louez/utils'
-import { DashboardEmptyState } from '@/components/dashboard/shared/dashboard-empty-state'
+import { HomeEmptyState } from '@/components/dashboard/home/home-empty-state'
+import { SettingsSection } from '@/components/dashboard/settings-section'
 import { useFormatLocale } from '@/hooks/use-format-locale'
 import type { ReferralData } from './actions'
 
@@ -79,27 +78,20 @@ export function ReferralsList({ referrals }: ReferralsListProps) {
   const { intl: formatLocale } = useFormatLocale()
   const t = useTranslations('dashboard.referrals.list')
 
-  if (referrals.length === 0) {
-    return (
-      <Card>
-        <DashboardEmptyState
-          icon={Users}
-          title={t('empty')}
-          description={t('emptyDescription')}
-        />
-      </Card>
-    )
-  }
-
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t('title')}</CardTitle>
-        <CardDescription>
-          {t('count', { count: referrals.length })}
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
+    <SettingsSection
+      title={t('title')}
+      description={referrals.length > 0 ? t('count', { count: referrals.length }) : undefined}
+    >
+      {referrals.length === 0 ? (
+        <div className="flex">
+          <HomeEmptyState
+            illustration="referrals"
+            title={t('empty')}
+            description={t('emptyDescription')}
+          />
+        </div>
+      ) : (
         <div className="overflow-x-auto">
           <Table>
             <TableHeader>
@@ -147,7 +139,7 @@ export function ReferralsList({ referrals }: ReferralsListProps) {
             </TableBody>
           </Table>
         </div>
-      </CardContent>
-    </Card>
+      )}
+    </SettingsSection>
   )
 }

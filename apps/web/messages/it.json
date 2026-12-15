@@ -4,6 +4,12 @@
     "description": "Piattaforma di noleggio attrezzature semplice e moderna"
   },
   "common": {
+    "dateRangePicker": {
+      "placeholder": "Scegli un periodo",
+      "pickStart": "Scegli il primo giorno",
+      "pickEnd": "Scegli l'ultimo giorno",
+      "maxDays": "{count, plural, one {# giorno} other {# giorni}} al massimo"
+    },
     "duration": "Durata",
     "price": "Prezzo",
     "save": "Salva",
@@ -416,13 +422,6 @@
     "featureIntro": {
       "trustTitle": "Il controllo resta a te",
       "visuals": {
-        "reviewBooster": {
-          "reviews": "recensioni Google",
-          "store": "Il tuo negozio",
-          "thanks": "Grazie per il tuo noleggio!",
-          "customer": "Un cliente",
-          "justNow": "proprio ora"
-        },
         "eInvoicing": {
           "invoice": "FATTURA",
           "total": "Totale IVA incl.",
@@ -522,6 +521,8 @@
       "viewAll": "Apri la pagina completa"
     },
     "electronicInvoicingUnavailable": {
+      "requestAccess": "Richiedi l'accesso",
+      "requested": "Richiesta inviata",
       "title": "La fatturazione elettronica non è disponibile",
       "description": "Questa funzione non è ancora attiva per il tuo negozio."
     },
@@ -591,22 +592,7 @@
           "title": "Mai più una chiamata senza risposta",
           "description": "L'agente vocale risponde sulla tua linea, informa i tuoi clienti e prende le loro prenotazioni, nella lingua che preferisci.",
           "b3": "Prende le prenotazioni e ti inoltra i messaggi",
-          "cta": "Attiva l'agente vocale",
-          "steps": {
-            "line": {
-              "title": "Ottieni una linea dedicata",
-              "description": "Un numero riservato all'agente."
-            },
-            "voice": {
-              "title": "Dagli una voce",
-              "description": "Voce, lingua e cosa può fare."
-            }
-          },
-          "trust": {
-            "validation": "Ogni prenotazione presa al telefono attende la tua convalida.",
-            "sms": "Il tuo cliente riceve un SMS di riepilogo.",
-            "cost": "Ogni minuto iniziato viene conteggiato · riepilogo in <link>{page}</link>"
-          }
+          "cta": "Attiva l'agente vocale"
         }
       }
     },
@@ -801,23 +787,26 @@
       "description": "Invita altri noleggiatori e monitora le tue referenze.",
       "stats": {
         "totalReferrals": "Referenze totali",
-        "activePaid": "Referenze a pagamento",
-        "thisMonth": "Questo mese",
         "qualified": "Referral qualificati",
         "freeReservationsEarned": "Prenotazioni guadagnate",
-        "valueEarned": "≈ {value} risparmiati",
         "remainingTitle": "Le tue prenotazioni gratuite",
-        "valueRemaining": "benvenuto + referral · ≈ {value} di risparmi"
+        "earnedCredit": "Credito guadagnato"
       },
       "link": {
-        "title": "Invita e guadagna",
-        "description": "Condividi il tuo link e invita altri noleggiatori a unirsi a Louez.",
-        "reward": "Per ogni noleggiatore che inviti e che effettua la sua prima vendita, guadagni {referrer} prenotazioni gratuite (≈ {rewardValue}).",
-        "rewardInvoiceCredit": "Per ogni noleggiatore che inviti e che effettua la sua prima vendita, guadagni un credito di {rewardValue} sulla fattura Louez.",
         "copyLink": "Copia link",
         "linkCopied": "Link copiato!",
         "linkCopyFailed": "Impossibile copiare il link.",
-        "inputLabel": "Link di referral"
+        "inputLabel": "Link di referral",
+        "headlineCredit": "Guadagna {rewardValue} per ogni noleggiatore invitato",
+        "headlineReservations": "Guadagna {count, plural, one {# prenotazione gratuita} other {# prenotazioni gratuite}} per ogni noleggiatore invitato",
+        "creditedInvoice": "Accreditati sulla tua fattura Louez dopo la sua prima vendita.",
+        "creditedReservations": "Aggiunte al tuo account dopo la sua prima vendita (≈ {rewardValue}).",
+        "share": {
+          "title": "Condividi via",
+          "email": "Email",
+          "subject": "Ti consiglio Louez",
+          "message": "Gestisco i miei noleggi con Louez e te lo consiglio: {url}"
+        }
       },
       "list": {
         "title": "Le tue referenze",
@@ -868,43 +857,48 @@
     "sms": {
       "title": "Crediti SMS",
       "description": "Monitora il tuo consumo mensile di SMS",
+      "summary": {
+        "label": "Quello che le resta",
+        "available": "SMS disponibili",
+        "sent": "{count, plural, =0 {Nessun invio questo mese} one {# inviato questo mese} other {# inviati questo mese}}",
+        "sentIn": "SMS inviati a {month}",
+        "gaugeLabel": "Piano: {left} su {limit} SMS. Crediti acquistati: {credits} SMS.",
+        "plan": "Piano del mese",
+        "planDetail": "{left} su {limit}, si rinnova il {date}",
+        "prepaid": "Crediti acquistati",
+        "prepaidDetail": "{count}, senza scadenza",
+        "topups": "{count, plural, one {# ricarica} other {# ricariche}}"
+      },
+      "log": {
+        "title": "Invii",
+        "search": "Nome, numero o testo del messaggio",
+        "clear": "Cancella la ricerca",
+        "all": "Tutti",
+        "failed": "Non riusciti",
+        "type": "Tipo",
+        "allTypes": "Tutti i tipi",
+        "noResults": "Nessun invio corrisponde"
+      },
+      "topupList": {
+        "quantity": "{count, plural, one {# SMS} other {# SMS}}",
+        "unitPrice": "{price} per SMS"
+      },
       "quota": {
-        "title": "Quota SMS del mese",
-        "description": "Si reimposta il 1° di ogni mese",
-        "smsThisMonth": "SMS inviati questo mese",
-        "remaining": "{count} rimanenti",
-        "used": "utilizzato",
-        "resetsMonthly": "Reimpostazione mensile",
-        "limitReached": "Limite raggiunto",
         "upgradeMessage": "Hai raggiunto il limite mensile di SMS. Passa a un piano superiore per continuare a inviare SMS.",
         "upgradePlan": "Cambia piano",
-        "titlePastMonth": "Riepilogo SMS",
-        "descriptionPastMonth": "Cronologia per {month}",
-        "smsSentThisMonth": "SMS inviati",
         "failed": "{count} falliti",
         "topup": "Ricarica",
         "topupNow": "Ricarica ora",
         "topupMessage": "Hai raggiunto il limite mensile. Ricarica per continuare a inviare SMS.",
-        "nearLimit": "Solo {count} SMS rimasti",
-        "planIncluded": "Incluso nel piano",
-        "prepaidCredits": "Crediti prepagati",
-        "available": "disponibili",
-        "totalAvailable": "Totale disponibile"
+        "nearLimit": "Solo {count} SMS rimasti"
       },
       "history": {
-        "title": "Cronologia SMS",
-        "description": "Gli ultimi 90 giorni di invii",
-        "descriptionMonth": "SMS inviati a {month}",
         "empty": "Nessun SMS inviato per il momento",
         "emptyMonth": "Nessun SMS inviato questo mese",
-        "date": "Data",
-        "recipient": "Destinatario",
         "type": "Tipo",
-        "status": "Stato",
-        "view": "Vedi dettagli"
+        "status": "Stato"
       },
       "detail": {
-        "title": "Dettaglio SMS",
         "recipient": "Destinatario",
         "message": "Messaggio inviato",
         "error": "Errore"
@@ -961,11 +955,8 @@
         "description": "I tuoi acquisti di crediti SMS",
         "date": "Data",
         "quantity": "Quantità",
-        "unitPrice": "Prezzo unitario",
         "total": "Totale",
-        "statusColumn": "Stato",
         "status": {
-          "completed": "Completato",
           "pending": "In attesa",
           "failed": "Fallito",
           "refunded": "Rimborsato"
@@ -3045,7 +3036,6 @@
         "units": "Unità",
         "unitsToAssign": "{count, plural, one {# unità da assegnare} other {# unità da assegnare}}",
         "deletedUnit": "{identifier} (eliminata dallo stock)",
-        "accessories": "Accessori",
         "requiredAccessory": "obbligatorio, {perUnit} per unità, {booked, plural, one {# prenotato} other {# prenotati}}",
         "optionalAccessory": "{booked, plural, one {# prenotato} other {# prenotati}}",
         "unit": "Unità {position}",
@@ -3055,7 +3045,9 @@
         "notes": "Note",
         "internalNotes": "Note del team",
         "customerNotes": "Nota del cliente",
-        "preparedBy": "Preparato da"
+        "preparedBy": "Preparato da",
+        "quantityColumn": "Q.tà",
+        "checkedBy": "Restituzione verificata da"
       },
       "edit": {
         "button": "Modifica",
@@ -4106,6 +4098,7 @@
         "importRun": "Da un'importazione",
         "noResults": "Nessun cliente corrisponde a questi filtri.",
         "noResultsForSearch": "Nessun cliente corrisponde a «{search}».",
+        "noResultsDescription": "Prova un’altra ricerca o allenta i filtri.",
         "from": "Da: {date}",
         "to": "A: {date}",
         "more": "Filtri",
@@ -4674,7 +4667,10 @@
           "canceledTitle": "Pagamento annullato",
           "canceledDescription": "Il pagamento è stato annullato. Puoi riprovare in qualsiasi momento.",
           "cancellingAt": "Il tuo abbonamento verrà annullato il {date}.",
-          "pastDue": "Il pagamento non è andato a buon fine. Aggiorna le informazioni di pagamento."
+          "pastDueTitle": "Il pagamento del tuo abbonamento non è andato a buon fine",
+          "pastDueConsequence": "Aggiorna la tua carta: esauriti i nuovi tentativi di addebito, il tuo abbonamento {plan} verrà annullato e il tuo negozio passerà al pagamento a noleggio.",
+          "cancellingDescription": "Mantieni {plan} fino ad allora; poi il tuo negozio passerà al pagamento a noleggio.",
+          "switchingDescription": "Mantieni {plan} fino ad allora, senza doppia fatturazione."
         },
         "noSubscription": {
           "title": "Fai crescere il tuo business",
@@ -4683,7 +4679,8 @@
         },
         "currentPlan": {
           "title": "Piano attuale",
-          "nextBilling": "Prossima fatturazione il {date}"
+          "nextBilling": "Prossima fatturazione il {date}",
+          "offerPending": "Tariffa in preparazione"
         },
         "billingPortal": {
           "title": "Fatturazione",
@@ -4732,13 +4729,16 @@
             "smsPerMonth": "{count} SMS / mese",
             "aiCreditsPerMonth": "{count} crediti IA / mese",
             "aiAssistant": "Assistente IA"
-          }
+          },
+          "included": "Incluso anche: {list}",
+          "ultraTagline": "Tutto illimitato"
         },
         "usage": {
           "products": "Prodotti",
           "reservations": "Prenotazioni",
           "collaborators": "Collaboratori",
-          "sms": "SMS questo mese"
+          "sms": "SMS questo mese",
+          "unlimited": "illimitati"
         },
         "earlyBird": {
           "badge": "-50%",
@@ -4801,6 +4801,18 @@
           "addPaymentMethod": "Aggiungi una carta",
           "freeReservationsTitle": "{count} prenotazioni gratuite rimaste",
           "freeReservationsDescription": "Ti restano {remaining} delle {granted} prenotazioni gratuite di benvenuto — nessuna commissione su queste."
+        },
+        "billingInterval": "Periodo di fatturazione",
+        "smsRow": {
+          "title": "Crediti SMS",
+          "included": "{count} SMS inclusi ogni mese",
+          "unlimited": "SMS illimitati",
+          "prepaid": "{count, plural, =0 {nessun credito extra} one {# credito extra} other {# crediti extra}}",
+          "topUp": "Ricarica",
+          "history": "Cronologia"
+        },
+        "paygRow": {
+          "description": "Nessun canone mensile: una quota di ogni noleggio."
         }
       },
       "team": "Team",
@@ -4812,11 +4824,8 @@
       },
       "billing": {
         "label": "Fatturazione",
-        "description": "Ciò che Louez fattura al tuo negozio: la tua offerta, questo mese, la tua carta di fatturazione, i tuoi dati di fatturazione e i tuoi estratti.",
-        "offerTitle": "La tua offerta Louez",
-        "offerPending": "La tua offerta comparirà qui quando Louez avrà configurato la fatturazione di questo negozio.",
+        "description": "Ciò che Louez fattura al suo negozio, e come lo paga.",
         "status": {
-          "accepting": "Accetta prenotazioni",
           "blocked": "Prenotazioni in pausa"
         },
         "blocked": {
@@ -4831,10 +4840,7 @@
         "settingUp": "La tua fatturazione è in fase di configurazione. Ricontrolla questa pagina tra qualche minuto.",
         "month": {
           "title": "Questo mese",
-          "atSource": "Già trattenuto sui tuoi pagamenti online",
-          "due": "Saldo previsto",
-          "credit": "Credito previsto",
-          "statementAt": "Prossimo estratto: {date}."
+          "atSource": "Già trattenuto sui tuoi pagamenti online"
         },
         "card": {
           "title": "Carta di fatturazione",
@@ -4844,19 +4850,25 @@
           "onFile": "È salvato un metodo di pagamento.",
           "expires": "Scade a {date}",
           "expired": "Scaduta da {date}. Sostituiscila perché i tuoi estratti possano essere pagati.",
-          "missing": "Nessuna carta di fatturazione per ora.",
           "unknown": "La tua carta di fatturazione non è ancora visibile qui.",
           "notNeeded": "Nessuna carta necessaria: al tuo negozio non viene fatturato nulla.",
           "inLouez": "Per ora il metodo di pagamento di questo negozio si gestisce nel suo abbonamento.",
-          "balance": "Saldo non pagato: {amount}",
-          "balanceWithLimit": "Saldo non pagato: {amount} · limite {limit}",
-          "addCardNotice": "Aggiungi una carta così i tuoi estratti vengono pagati senza che tu debba fare nulla.",
           "add": "Aggiungi una carta",
           "replace": "Sostituisci la carta",
           "opening": "Apertura di Stripe…",
           "stripeNote": "Inserisci la carta nella pagina sicura di Stripe, poi torni qui.",
           "startFailed": "Impossibile aprire la pagina di Stripe. Riprova tra un attimo.",
-          "off": "L'aggiunta di una carta non è ancora disponibile."
+          "off": "L'aggiunta di una carta non è ancora disponibile.",
+          "emptyTitle": "Aggiunga una carta perché i suoi estratti si paghino da soli",
+          "seeSubscription": "Vedi l'abbonamento",
+          "noneLabel": "Nessuna carta",
+          "unknownLabel": "Non ancora visibile",
+          "notNeededLabel": "Non necessaria",
+          "inLouezLabel": "Gestita nell'abbonamento",
+          "balanceLabel": "Saldo non pagato",
+          "balanceOf": "su {limit} consentiti senza carta",
+          "balanceNear": "Vicino al limite: le nuove prenotazioni verranno sospese.",
+          "balanceReached": "Limite raggiunto: le nuove prenotazioni sono sospese."
         },
         "details": {
           "title": "Dati di fatturazione",
@@ -4891,7 +4903,9 @@
             "unavailable": "I tuoi dati di fatturazione non possono ancora essere salvati. Aggiungi prima una carta di fatturazione.",
             "failed": "Impossibile salvare i tuoi dati di fatturazione. Riprova tra un attimo."
           },
-          "saved": "Dati di fatturazione salvati."
+          "saved": "Dati di fatturazione salvati.",
+          "emptyLabel": "Non ancora compilate",
+          "unavailableLabel": "Non disponibili al momento"
         },
         "statements": {
           "title": "Estratti",
@@ -4902,10 +4916,12 @@
           "creditOf": "Credito di {amount}",
           "legacy": "Per ora Louez fattura il tuo negozio come prima. I tuoi estratti compariranno qui quando la tua fatturazione passerà a questa pagina.",
           "legacyUntil": "Louez fattura il tuo negozio come prima fino al {date}. Da quel momento i tuoi estratti compaiono qui.",
-          "empty": "Nessun estratto per ora. Il primo comparirà qui quando qualcosa verrà fatturato al tuo negozio."
+          "seeAll": "Vedi tutti",
+          "emptyTitle": "Ancora nessun estratto",
+          "firstOn": "Il suo primo estratto arriva il {date}",
+          "emptyDescription": "Ogni mese, il dettaglio di ciò che Louez ha fatturato: commissioni, spese e quanto resta da pagare."
         },
         "statement": {
-          "totals": "Totali",
           "owed": "Dovuto",
           "atSource": "Trattenuto sui tuoi pagamenti online",
           "due": "Saldo",
@@ -4930,7 +4946,26 @@
           },
           "reservation": "Prenotazione {number}",
           "adjusts": "Rettifica per {period}"
-        }
+        },
+        "summary": {
+          "label": "In breve",
+          "offer": "La sua offerta",
+          "offerPending": "Non ancora fissata",
+          "monthEmpty": "Ancora nulla di fatturato",
+          "offerPendingHint": "Louez la fissa quando parte la sua fatturazione",
+          "next": "Prossimo estratto",
+          "nextOn": "Il {date}",
+          "nextNone": "Nessun estratto previsto",
+          "credit": "Credito di {amount}",
+          "changeOffer": "Cambia offerta"
+        },
+        "settingUpTitle": "La sua fatturazione è in preparazione",
+        "attention": {
+          "contact": "Contatta Louez",
+          "nearLimitTitle": "Il suo saldo si avvicina al limite",
+          "nearLimit": "Senza carta, le nuove prenotazioni si sospendono quando il saldo non pagato raggiunge il limite. Aggiunga una carta per evitarlo."
+        },
+        "settingUpHint": "Louez sta preparando la sua offerta e i suoi estratti. Torni su questa pagina tra qualche minuto."
       },
       "nav": {
         "storeDescription": "Informazioni e configurazione",
@@ -5205,39 +5240,8 @@
       },
       "reviewBooster": {
         "intro": {
-          "tagIncluded": "Incluso in Pro",
-          "tagOptional": "Facoltativo",
-          "title": "Ogni noleggio concluso diventa una recensione Google",
-          "description": "Louez ringrazia i tuoi clienti al momento giusto e li porta direttamente alla tua scheda Google. Non devi più chiederlo.",
-          "benefits": {
-            "request": "Una richiesta di recensione inviata dopo ogni restituzione",
-            "link": "Un link diretto alla tua scheda: un clic per valutare",
-            "display": "La tua valutazione Google mostrata sul tuo negozio"
-          },
-          "searchLabel": "Inizia collegando la tua scheda Google",
-          "searchLabelHint": "È l'unico passaggio per iniziare.",
           "searchPlaceholder": "Nome della tua attività, città…",
-          "searchKeyHint": "Digita per cercare",
           "searchHelp": "Inserisci il nome come appare su Google Maps.",
-          "steps": {
-            "link": {
-              "title": "Collega la tua scheda Google",
-              "description": "In pochi secondi, a partire dal suo nome."
-            },
-            "timing": {
-              "title": "Scegli il momento giusto",
-              "description": "Email o SMS, da 1 a 72 ore dopo la restituzione dell'attrezzatura."
-            },
-            "display": {
-              "title": "Mostra la tua valutazione",
-              "description": "Le tue recensioni rassicurano chi visita il tuo negozio."
-            }
-          },
-          "trust": {
-            "consent": "Nessun messaggio parte senza il tuo consenso: email e SMS si attivano separatamente.",
-            "once": "Un solo messaggio per noleggio, una volta restituita l'attrezzatura.",
-            "yours": "Il messaggio è tuo: lo rileggi e lo adatti."
-          },
           "linkedTitle": "La tua scheda Google è collegata",
           "linkedDescription": "Ultimo passaggio: attiva l'email o l'SMS qui sotto per iniziare a ricevere recensioni."
         },
@@ -5245,11 +5249,8 @@
         "description": "Raccogli più recensioni Google e mostrali nel tuo negozio",
         "searchPlace": "La tua attività su Google",
         "searchPlaceDescription": "Cerca la tua scheda Google per nome per abilitare le funzioni di recensione: serve a mostrare la tua valutazione e a portare i clienti alla pagina in cui lasciare una recensione.",
-        "searchPlaceholder": "Cerca la tua attività...",
         "noResults": "Nessun risultato trovato",
-        "selectedPlace": "Attività selezionata",
         "changePlace": "Cambia attività",
-        "reviews": "recensioni",
         "displaySettings": "Sul tuo negozio online",
         "displayOnStorefront": "Mostra recensioni nel negozio",
         "displayOnStorefrontDesc": "La tua valutazione e le recensioni Google compaiono nella home page del tuo negozio.",
@@ -5258,12 +5259,7 @@
         "previewOnStorefront": "Anteprima nel negozio",
         "automationSettings": "Ringraziamento dopo il noleggio",
         "automationSettingsDescription": "Invia automaticamente richieste di recensione dopo i noleggi",
-        "autoEmail": "Invia email di ringraziamento automaticamente",
-        "autoEmailDesc": "Invia una email con un link per lasciare una recensione",
-        "autoSms": "Invia SMS di ringraziamento automaticamente",
-        "autoSmsDesc": "Invia un SMS con un link per lasciare una recensione. Gli SMS sono soggetti ai limiti del tuo piano.",
         "delayHours": "Invio",
-        "hours": "ore",
         "saved": "Impostazioni booster recensioni salvate",
         "error": "Errore nel salvataggio",
         "locked": {
@@ -5277,18 +5273,50 @@
         "templateSaved": "Modello salvato",
         "delayOption": "{hours} h dopo la restituzione",
         "templateLabel": "Messaggio di ringraziamento",
-        "templateDescription": "Il testo dell'email e quello dell'SMS, con il link per lasciare una recensione."
+        "connect": {
+          "title": "Collega la tua scheda Google"
+        },
+        "viewOnGoogle": "Vedi su Google",
+        "reviewCount": "{count, plural, one {# recensione} other {# recensioni}}",
+        "channels": {
+          "email": "Email",
+          "sms": "SMS",
+          "smsCredits": "Usa i tuoi crediti SMS"
+        },
+        "changeDialog": {
+          "title": "Cambia attività",
+          "unlink": "Scollega"
+        }
       },
       "notifications": {
+        "tabs": {
+          "team": "Per te",
+          "customers": "Per i tuoi clienti"
+        },
+        "channels": {
+          "title": "I tuoi canali",
+          "notSet": "Non configurato",
+          "emailStatus": "Sempre attivo",
+          "emailDetail": "All'indirizzo del tuo account",
+          "smsCredits": "{remaining} / {total} crediti",
+          "edit": "Modifica",
+          "add": "Aggiungi un numero",
+          "notConnected": "Non connesso",
+          "connect": "Connetti",
+          "pushOff": "Disattivato su questo dispositivo",
+          "pushOn": "Attivato su questo dispositivo",
+          "pushNeedsApp": "Richiede l'app",
+          "pushBlocked": "Bloccato dal browser",
+          "pushUnavailable": "Non disponibile qui",
+          "enable": "Attiva",
+          "webhookLabel": "URL del webhook"
+        },
         "push": {
           "title": "Notifiche push",
           "description": "Ricevi un avviso su questo dispositivo appena arriva una nuova prenotazione, anche con l'app chiusa.",
           "enable": "Attiva su questo dispositivo",
-          "enabled": "Attivate su questo dispositivo",
           "disable": "Disattiva",
           "disabledToast": "Notifiche push disattivate su questo dispositivo.",
-          "iosNeedsInstall": "Su iPhone, aggiungi prima l'app alla schermata Home per attivare le notifiche.",
-          "denied": "Le notifiche sono bloccate. Abilitale nelle impostazioni del browser.",
           "confirmTitle": "Notifiche attivate",
           "confirmBody": "Riceverai un avviso per ogni nuova prenotazione.",
           "sidebarLabel": "Notifiche push",
@@ -5306,7 +5334,6 @@
           "title": "Numero di telefono",
           "description": "Per ricevere notifiche SMS",
           "placeholder": "+39 333 1234567",
-          "configured": "Numero configurato",
           "saved": "Numero salvato",
           "invalidNumber": "Numero di telefono non valido",
           "required": "Configura prima il tuo numero di telefono"
@@ -5325,6 +5352,7 @@
           "required": "Configura prima Discord"
         },
         "events": {
+          "title": "Di cosa vieni avvisato",
           "event": "Evento",
           "reservation": {
             "title": "Eventi prenotazione",
@@ -5394,13 +5422,10 @@
           "remaining": "rimanenti",
           "lowWarning": "Saldo crediti basso"
         },
-        "adminSection": {
-          "title": "Notifiche amministratore",
-          "description": "Ricevi avvisi quando si verificano eventi"
-        },
         "customerSection": {
           "title": "Notifiche cliente",
-          "description": "Email e SMS inviati automaticamente ai clienti"
+          "description": "Email e SMS inviati automaticamente ai clienti",
+          "language": "inviati in {language}, la lingua del tuo negozio"
         },
         "customerEvents": {
           "reservationTitle": "Percorso di prenotazione",
@@ -5483,6 +5508,16 @@
           "resetAll": "Ripristina tutto"
         },
         "templateSheet": {
+          "insertVariable": "Inserisci:",
+          "variables": {
+            "storeName": "Nome del negozio",
+            "number": "N. prenotazione",
+            "startDate": "Data di inizio",
+            "endDate": "Data di fine"
+          },
+          "smsSegments": "{count, plural, =1 {1 SMS} other {# SMS}}",
+          "smsCharacters": "{count, plural, =1 {1 carattere} other {# caratteri}}",
+          "description": "Il messaggio che ricevono i tuoi clienti, via email e SMS.",
           "hidePreview": "Nascondi anteprima",
           "showPreview": "Mostra anteprima",
           "configuration": "Configurazione",
@@ -5495,7 +5530,6 @@
           "additionalMessageHint": "Questo messaggio sarà aggiunto al contenuto predefinito dell'email",
           "preview": "Anteprima",
           "smsMessage": "Messaggio SMS",
-          "smsVariables": "Variabili: {storeName}, {number}, {startDate}, {endDate}, {reviewUrl}",
           "clearMessage": "Cancella messaggio"
         },
         "templateSaved": "Modello salvato"
@@ -5509,34 +5543,18 @@
         "editDescription": "Modifica le impostazioni del codice promozionale",
         "noPromoCodes": "Nessun codice promozionale",
         "noPromoCodesDescription": "Crea il tuo primo codice promozionale per offrire sconti ai tuoi clienti",
-        "count": "{count, plural, =0 {Nessun codice} =1 {1 codice} other {# codici}}",
         "code": "Codice",
         "codePlaceholder": "es: ESTATE25",
-        "generateRandom": "Genera un codice casuale",
         "type": "Tipo di sconto",
         "percentage": "Percentuale",
-        "percentageDescription": "Sconto in percentuale sul totale",
         "fixedAmount": "Importo fisso",
-        "fixedAmountDescription": "Sconto di un importo fisso in {currency}",
-        "value": "Valore",
-        "minimumAmount": "Importo minimo",
-        "minimumAmountPlaceholder": "Nessun minimo",
-        "minimumAmountDescription": "Importo minimo dell'ordine per utilizzare questo codice",
-        "maxUsage": "Numero massimo di utilizzi",
-        "maxUsageDescription": "Lascia vuoto per utilizzo illimitato",
-        "unlimited": "Illimitato",
         "startsAt": "Data di inizio",
         "expiresAt": "Data di scadenza",
-        "descriptionLabel": "Descrizione interna",
         "descriptionPlaceholder": "Nota interna (visibile solo a te)",
-        "activeToggle": "Codice attivo",
-        "activeToggleDescription": "I codici disattivati non possono essere utilizzati",
         "active": "Attivo",
         "inactive": "Inattivo",
         "expired": "Scaduto",
         "exhausted": "Esaurito",
-        "usageLabel": "Utilizzi",
-        "minLabel": "Ordine min.",
         "saved": "Codice promozionale salvato",
         "activate": "Attivare",
         "deactivate": "Disattivare",
@@ -5555,16 +5573,31 @@
         "scheduled": "Programmato",
         "validFrom": "Dal {date}",
         "validUntil": "Fino al {date}",
-        "validBetween": "Dal {start} al {end}"
+        "generate": "Genera",
+        "discount": "Sconto",
+        "conditions": "Condizioni",
+        "optional": "facoltativo",
+        "conditionMinimum": "Ordine minimo",
+        "conditionLimit": "Limite di utilizzo",
+        "conditionDates": "Date",
+        "conditionNote": "Nota interna",
+        "removeCondition": "Rimuovi {condition}",
+        "datePlaceholder": "es. 1 giugno",
+        "always": "Sempre",
+        "fromAmount": "da {amount}",
+        "copyCode": "Copia {code}",
+        "copied": "{code} copiato",
+        "copiedShort": "Copiato",
+        "columns": {
+          "code": "Codice",
+          "discount": "Sconto",
+          "used": "Usato",
+          "valid": "Validità",
+          "status": "Stato"
+        }
       },
       "integrationsHub": {
         "recommended": "Consigliato",
-        "noIntegrations": "Nessuna integrazione disponibile al momento.",
-        "sections": {
-          "byLouez": "Da Louez.io",
-          "calendar": "Calendario",
-          "insurance": "Assicurazione"
-        },
         "builtIn": {
           "widget": {
             "name": "Widget",
@@ -5763,64 +5796,73 @@
               "support": "Supporto"
             }
           }
+        },
+        "request": {
+          "description": "Dicci quale: leggiamo ogni richiesta.",
+          "button": "Richiedi un'integrazione",
+          "buttonFor": "Richiedi «{tool}»",
+          "noMatch": "Nessuna integrazione corrisponde a «{search}».",
+          "dialogTitle": "Richiedi un'integrazione",
+          "dialogDescription": "Quale strumento, e cosa dovrebbe fare con Louez?",
+          "toolLabel": "Strumento",
+          "toolPlaceholder": "Shopify, Fatture in Cloud…",
+          "toolRequired": "Indica il nome dello strumento.",
+          "usageLabel": "Per cosa lo useresti? (facoltativo)",
+          "usagePlaceholder": "Sincronizzare gli ordini, inviare le fatture…",
+          "submit": "Invia richiesta",
+          "sent": "Grazie, la tua richiesta è stata inviata."
         }
       },
       "export": {
         "title": "Esportazione dati",
         "description": "Scarica i dati del tuo negozio per contabilità, analisi o backup: tabelle CSV o JSON, contratti in PDF.",
+        "period": {
+          "label": "Periodo",
+          "presets": {
+            "lastMonth": "Mese scorso",
+            "thisMonth": "Questo mese",
+            "lastQuarter": "Trimestre scorso",
+            "thisYear": "Quest'anno"
+          }
+        },
+        "options": "Opzioni",
         "payments": {
           "title": "Pagamenti",
-          "description": "Esporta i record dei pagamenti inclusi importi, metodi, stati e riferimenti Stripe.",
-          "button": "Esporta pagamenti",
-          "dateRangeHint": "I pagamenti registrati tra queste due date, al massimo un anno."
+          "description": "Registrati nel periodo · importi, metodi di pagamento, stati, riferimenti Stripe",
+          "button": "Esporta pagamenti"
         },
         "reservations": {
           "title": "Prenotazioni",
-          "description": "Esporta i dettagli delle prenotazioni con informazioni sui clienti, articoli, date e importi.",
-          "button": "Esporta prenotazioni",
-          "dateRangeHint": "Le prenotazioni create tra queste due date (non i noleggi che si svolgono in quel periodo), al massimo un anno."
+          "description": "Create nel periodo · cliente, articoli, date e importi",
+          "button": "Esporta prenotazioni"
         },
         "products": {
           "title": "Prodotti",
-          "description": "Esporta il catalogo prodotti completo con prezzi, categorie e informazioni sullo stock.",
+          "description": "Tutto il catalogo, senza periodo · prezzi, categorie e scorte",
           "button": "Esporta prodotti"
         },
         "contracts": {
           "title": "Contratti",
-          "description": "Un archivio ZIP con il contratto PDF di ogni prenotazione.",
+          "description": "Noleggi che iniziano nel periodo · il contratto PDF di ogni prenotazione",
           "button": "Esporta contratti",
           "statusesLabel": "Stati da includere",
           "selectAll": "Seleziona tutto",
-          "clearAll": "Deseleziona tutto",
-          "exporting": "Preparazione ZIP...",
-          "dateRangeHint": "I noleggi che iniziano tra queste due date, al massimo un anno."
+          "clearAll": "Deseleziona tutto"
         },
-        "dateRange": {
-          "label": "Periodo",
-          "startDate": "Data di inizio",
-          "endDate": "Data di fine"
-        },
-        "format": {
-          "label": "Formato",
-          "csv": "CSV (Excel, Sheets)",
-          "json": "JSON"
-        },
-        "exporting": "Esportazione in corso...",
         "errors": {
-          "invalidDateRange": "La data di fine deve essere successiva alla data di inizio.",
-          "dateRequired": "Seleziona un periodo.",
-          "maxRange": "Il periodo non può superare un anno.",
           "statusRequired": "Seleziona almeno uno stato.",
           "noContracts": "Nessuna prenotazione corrisponde al periodo e agli stati selezionati.",
           "exportFailed": "Esportazione fallita. Riprova."
         },
         "customers": {
           "title": "Clienti",
-          "description": "Esporta le schede dei tuoi clienti: recapiti, data di nascita, provenienza, canale di creazione e i tuoi campi personalizzati.",
+          "description": "contatti, data di nascita, origine e i tuoi campi",
           "button": "Esporta i clienti",
-          "dateRangeHint": "Il periodo si riferisce alla data di creazione delle schede, al massimo un anno. Lascialo vuoto per esportare tutti i tuoi clienti.",
           "includeSensitive": "Includi i dati sensibili",
-          "includeSensitiveWarning": "I campi contrassegnati come sensibili compariranno in chiaro nel file: conservalo in un luogo sicuro."
+          "includeSensitiveWarning": "I campi contrassegnati come sensibili compariranno in chiaro nel file: conservalo in un luogo sicuro.",
+          "scopeAll": "Tutti i tuoi clienti",
+          "scopePeriod": "Creati nel periodo",
+          "onlyPeriod": "Solo i clienti creati nel periodo"
         }
       },
       "embed": {
@@ -6589,14 +6631,13 @@
           "performedBy": "Eseguito da"
         },
         "comparison": {
+          "items": "Articoli",
+          "sideBySide": "Affiancati",
+          "startDeparture": "Fai il verbale di consegna",
+          "startReturn": "Fai il verbale di restituzione",
           "title": "Confronto",
           "departure": "Ritiro",
           "return": "Riconsegna",
-          "noChanges": "Nessuna modifica rilevata",
-          "changes": "Modifiche rilevate",
-          "conditionChanged": "Stato modificato",
-          "newDamage": "Nuovo danno",
-          "swipeHint": "Scorri per confrontare",
           "noDepartureInspection": "Nessun verbale di ritiro",
           "noReturnInspection": "Nessun verbale di riconsegna",
           "noPhotos": "Nessuna foto"
@@ -6693,7 +6734,14 @@
           "successDescription": "Il tuo account Stripe è ora collegato. Puoi accettare pagamenti online.",
           "incompleteTitle": "Configurazione incompleta",
           "incompleteDescription": "Alcune informazioni sono mancanti. Potrai completare la configurazione in seguito.",
-          "backToSettings": "Torna alle impostazioni"
+          "backToSettings": "Torna alle impostazioni",
+          "factPayments": "I suoi clienti pagano online al momento della prenotazione.",
+          "factPayouts": "Stripe versa il denaro sul suo conto bancario.",
+          "factFollow": "Saldi e bonifici si seguono in Pagamenti.",
+          "seePayments": "Vedi i miei pagamenti",
+          "scenePayment": "Pagamento ricevuto",
+          "sceneDeposit": "Cauzione bloccata",
+          "scenePayout": "Bonifico inviato"
         },
         "refresh": {
           "title": "Link scaduto",
@@ -6918,7 +6966,7 @@
         },
         "passwordAlert": {
           "title": "Non sei stato tu?",
-          "description": "La password dell'account {email} è appena stata aggiunta, modificata o rimossa. Se non c'entri nulla, metti al sicuro il tuo account adesso.",
+          "description": "La password dell'account <strong>{email}</strong> è appena stata aggiunta, modificata o rimossa. Se non c'entri nulla, metti al sicuro il tuo account adesso.",
           "effectPassword": "La password verrà rimossa dall'account.",
           "effectSessions": "Tutti i dispositivi verranno disconnessi, compreso questo.",
           "effectSignIn": "Accederai di nuovo con un codice ricevuto via email.",
@@ -7195,10 +7243,8 @@
         "storeContextPlaceholder": "Es: Chiedi sempre l'altezza del cliente prima di consigliare una taglia di bici, precisa che i caschi sono inclusi, la consegna è disponibile solo entro 10 km...",
         "personalizationSection": "Personalizzazione",
         "displayName": "Nome visualizzato",
-        "displayNameDescription": "Titolo del widget mostrato ai clienti (per impostazione predefinita, un titolo tradotto)",
         "displayNamePlaceholder": "Es: Leo, il tuo consulente per il noleggio",
         "welcomeMessage": "Messaggio di benvenuto",
-        "welcomeMessageDescription": "Primo messaggio mostrato all'apertura della chat (per impostazione predefinita, un messaggio tradotto)",
         "welcomeMessagePlaceholder": "Es: Ciao! Raccontami il tuo progetto e ti aiuterò a scegliere l'attrezzatura giusta.",
         "notConfigured": {
           "title": "Provider IA non configurato",
@@ -7217,6 +7263,10 @@
           "empty": "Ancora nessuna conversazione",
           "emptyDescription": "Le conversazioni appariranno qui non appena i clienti chatteranno con il consulente nel tuo negozio o chiameranno il tuo agente vocale",
           "emptyFilteredDescription": "Nessuna conversazione corrisponde a questo filtro",
+          "searchPlaceholder": "Cerca un messaggio, un cliente, una prenotazione…",
+          "clearSearch": "Cancella ricerca",
+          "noResultsForSearch": "Nessuna conversazione corrisponde a «{search}».",
+          "count": "{count, plural, one {# conversazione} other {# conversazioni}}",
           "columnDate": "Data",
           "columnFirstMessage": "Primo messaggio",
           "columnMessages": "Messaggi",
@@ -7257,13 +7307,8 @@
         "launcherStyleIcon": "Solo icona",
         "productContextHint": "Per una regola specifica di un prodotto: <link>scheda prodotto</link> › <b>{field}</b>",
         "requiredNoCredits": "Senza crediti, la verifica viene saltata: la prenotazione passa senza controllo.",
-        "widgetPreview": {
-          "views": "Vista dell'anteprima",
-          "chat": "Conversazione",
-          "checkout": "Al momento della prenotazione",
-          "hidden": "Non visibile nel tuo negozio",
-          "optionalCheckout": "Nulla cambia al momento della prenotazione: il tuo cliente può sempre aprire il consulente.",
-          "requiredCheckout": "Il tuo cliente non deve indovinare nulla: il consulente apre la verifica e pone le sue domande in base alle tue istruzioni. Basta rispondere."
+        "test": {
+          "action": "Prova il consulente"
         },
         "status": {
           "online": "Online nel tuo negozio",
@@ -7317,6 +7362,7 @@
           "search": "Cerca",
           "noResults": "Nessun numero trovato. Prova un altro prefisso o paese.",
           "provision": "Ottieni questo numero",
+          "showMore": "Mostra {count, plural, one {# altro numero} other {altri # numeri}}",
           "costNote": "L'attivazione aggiunge un numero alla tua linea e lo configura automaticamente.",
           "provisioned": "Numero attivato",
           "released": "Numero rilasciato",
@@ -8080,7 +8126,6 @@
       "emptyStateHint": "Prova uno di questi suggerimenti o fai la tua domanda.",
       "placeholder": "Cosa vuoi sapere o fare?",
       "send": "Invia",
-      "disclaimer": "L'assistente IA può commettere errori. Verifica le informazioni importanti.",
       "newConversation": "Nuova conversazione",
       "openFullPage": "Apri a pagina intera",
       "opensInNewTab": "si apre in una nuova scheda",
@@ -8133,7 +8178,6 @@
       "examples": "Esempi di domande",
       "answering": "Risposta in corso…",
       "notSent": "Non inviato",
-      "lastActivity": "{day}, {time}",
       "trace": {
         "label": "Cosa ha fatto l'assistente",
         "read": "Consultato: {topics}",
@@ -8421,6 +8465,9 @@
         "historyDescription": "Il dettaglio di ciò che hai consumato e acquistato.",
         "tabUsage": "Crediti utilizzati",
         "tabPurchases": "Crediti aggiunti",
+        "usageEntryHint": "{credits} crediti spesi questo mese",
+        "purchasesEntryHint": "Ultima aggiunta il {date}",
+        "purchasesDrawerDescription": "Le tue ricariche, automatiche o no, e i crediti regalati.",
         "usageEmpty": "Nessun consumo",
         "usageEmptyDescription": "Appena l'IA lavorerà per te, ogni spesa comparirà qui.",
         "purchasesEmpty": "Nessun acquisto",
@@ -8433,7 +8480,6 @@
         "columnDate": "Data",
         "columnDetail": "Dettaglio",
         "columnCredits": "Crediti",
-        "columnAmount": "Importo",
         "columnStatus": "Stato",
         "status": {
           "completed": "Completato",
@@ -8449,7 +8495,6 @@
         "recapRunwayLessThanDay": "A questo ritmo, il tuo saldo dura meno di un giorno.",
         "recapRunwayOverYear": "A questo ritmo, il tuo saldo dura più di un anno.",
         "recapSuggestAutoTopup": "Attiva la ricarica automatica",
-        "showMore": "Mostra altro",
         "monthlyRenewal": "Rinnovati il 1° di ogni mese",
         "monthlyUsedValue": "<value>{used}</value> di {included} usati"
       },
@@ -8488,6 +8533,15 @@
       }
     },
     "needsALook": {
+      "filter": {
+        "all": "Tutto",
+        "payments": "Pagamenti",
+        "deposits": "Cauzioni",
+        "invoicing": "Fatturazione",
+        "messages": "Messaggi",
+        "other": "Altro",
+        "label": "Filtra per tipo"
+      },
       "title": "Da verificare",
       "description": "Ciò che Louez non è riuscito a risolvere da solo.",
       "empty": {
@@ -8496,7 +8550,6 @@
       },
       "incomplete": "Alcuni elementi non sono stati caricati. Ricarica la pagina tra poco.",
       "urgent": "Urgente",
-      "details": "Dettagli",
       "markHandled": "Segna come gestito",
       "confirm": {
         "title": "Segnare come gestito?",
@@ -8608,6 +8661,15 @@
       }
     },
     "visibility": {
+      "results": {
+        "title": "Cosa ti ha portato",
+        "visits": "visite dai tuoi link",
+        "aiVisits": "dagli assistenti IA",
+        "aiBookings": "prenotazioni dalle IA",
+        "empty": "Ancora niente: i link e il codice QR qui sotto vengono contati qui."
+      },
+      "progress": "{done} su {total}",
+      "stepsTitle": "I tuoi primi clienti",
       "title": "Fatti conoscere",
       "description": "Tre semplici mosse perché i clienti ti trovino e prenotino online.",
       "steps": {
@@ -8636,9 +8698,14 @@
         "reopen": "Segna come da fare"
       },
       "share": {
+        "target": "Il link da condividere",
+        "targetSearch": "Cerca un prodotto…",
+        "targetEmpty": "Nessun prodotto corrisponde",
+        "messageLabel": "Il tuo messaggio",
+        "messageReset": "Torna al messaggio proposto",
+        "sendLabel": "Invia con",
         "title": "Condividi il tuo negozio",
         "description": "Invia il link dalle tue app, alle persone che scegli tu.",
-        "targetLabel": "Cosa vuoi condividere?",
         "targetStore": "Tutto il negozio",
         "messageStore": "Ciao! Ora puoi prenotare online da {storeName}: {url}",
         "messageProduct": "Ciao! {productName} è a noleggio da {storeName} e puoi prenotarlo online: {url}",
@@ -8665,10 +8732,7 @@
         "copied": "Copiato!"
       },
       "visits": {
-        "title": "Visite dai tuoi link condivisi",
         "period": "Ultimi 28 giorni",
-        "emptyTitle": "Ancora nessuna visita",
-        "emptyHint": "I link e il QR code di questa pagina vengono conteggiati qui.",
         "sources": {
           "whatsapp": "WhatsApp",
           "sms": "SMS",
@@ -8680,6 +8744,9 @@
         }
       },
       "other": {
+        "ai": {
+          "description": "ChatGPT, Claude, Perplexity e Gemini"
+        },
         "title": "Altri canali",
         "reeent": {
           "title": "Pubblica su reeent",
@@ -8705,24 +8772,40 @@
         "dismiss": "Nascondi"
       },
       "ai": {
+        "emptyWait": "Le IA impiegano spesso qualche settimana a scoprire un nuovo negozio.",
+        "emptyTitle": "Il tuo negozio sta arrivando alle IA",
+        "ask": {
+          "action": "Chiedi a {assistant}",
+          "prompt": "Cosa sai di {storeName}, il negozio di noleggio? Si può prenotare online?"
+        },
+        "why": {
+          "title": "Perché è utile",
+          "ask": "I tuoi futuri clienti chiedono a ChatGPT o Gemini dove noleggiare vicino a loro, invece di cercare su Google.",
+          "read": "Louez fornisce loro i tuoi prodotti, prezzi, indirizzo e orari, in un formato che leggono senza fatica.",
+          "recommend": "Poi citano il tuo negozio nella risposta, con il link per prenotare: più clienti, senza pubblicità."
+        },
         "title": "Farsi trovare dalle IA",
         "description": "ChatGPT, Claude, Perplexity e Gemini leggono il tuo negozio per rispondere ai tuoi futuri clienti.",
         "readyCount": "{ready} su {total} pronti",
         "indexingOff": "Questa istanza nasconde i suoi negozi ai motori di ricerca e agli assistenti IA (LOUEZ_SEARCH_INDEXING=off).",
         "items": {
           "description": {
+            "action": "Scrivi la descrizione",
             "title": "Una descrizione del negozio",
             "missing": "Qualche frase su cosa noleggi e dove: è ciò che un assistente riprende."
           },
           "address": {
+            "action": "Aggiungi l'indirizzo",
             "title": "Il tuo indirizzo",
             "missing": "Senza indirizzo, un assistente non può proporti a chi cerca nelle vicinanze."
           },
           "businessHours": {
+            "action": "Imposta gli orari",
             "title": "I tuoi orari di apertura",
             "missing": "Un assistente risponde a «è aperto?» con i tuoi orari."
           },
           "products": {
+            "action": "Completa i prodotti",
             "title": "Prodotti con foto e prezzo",
             "count": "{ready} prodotti su {total} hanno foto e prezzo",
             "none": "Ancora nessun prodotto online"
@@ -8732,14 +8815,12 @@
           "ready": "pronto",
           "missing": "da completare"
         },
-        "fix": "Completa",
         "stats": {
           "visits": "Visite da un assistente IA",
           "crawls": "Letture dei crawler IA",
           "period": "Ultimi 28 giorni",
           "bookings": "Prenotazioni durante queste visite"
         },
-        "details": "Dettagli",
         "table": {
           "assistant": "Assistente",
           "visits": "Visite",
@@ -8750,23 +8831,21 @@
           "other": "Altre IA"
         },
         "empty": "Ancora nessuna visita né lettura: gli assistenti IA impiegano spesso qualche settimana a scoprire un nuovo negozio.",
-        "llmsTxt": {
-          "reads": "La tua pagina per le IA (llms.txt): {count, plural, =0 {non ancora letta} one {letta una volta} other {letta # volte}}",
-          "open": "Vedi la pagina"
-        },
-        "note": "Un assistente non indica sempre da dove arriva un visitatore: queste cifre sono un minimo.",
         "readiness": {
+          "allReady": {
+            "title": "Il tuo negozio è pronto per le IA",
+            "description": "Tutte le {total} informazioni di cui hanno bisogno sono complete."
+          },
+          "showDetails": "Vedi dettagli",
+          "hideDetails": "Nascondi",
+          "llmsTxt": "Vedi cosa leggono le IA",
+          "checking": "Controllo in corso…",
+          "recheck": "Ricontrolla",
           "title": "Cosa devono sapere le IA"
         },
         "results": {
           "title": "Cosa ti hanno portato le IA",
           "openAnalytics": "Vedi l'andamento in Analisi"
-        },
-        "summary": {
-          "fold": "Comprimi",
-          "unfold": "Espandi",
-          "openPage": "Vedi i dettagli",
-          "complete": "Completa le mie informazioni"
         },
         "notIncluded": {
           "title": "Non incluso nel tuo piano",
@@ -8784,6 +8863,7 @@
       "dueAmount": "{amount} da pagare",
       "archivedNotice": "Questo partner è archiviato: il suo link non gli attribuisce più nuove prenotazioni. I suoi estratti restano consultabili.",
       "empty": {
+        "howTitle": "Come funziona",
         "title": "Premia chi ti consiglia",
         "description": "Il campeggio, l'hotel o l'ufficio turistico della zona ti manda già clienti? Dagli un link: Louez conta le prenotazioni e calcola la sua commissione.",
         "steps": {
@@ -8797,6 +8877,20 @@
         "fixed": "{value} per prenotazione"
       },
       "form": {
+        "newCode": {
+          "option": "Crea un codice per questo partner",
+          "code": "Codice",
+          "codeHint": "I suoi clienti lo digitano, oppure si applica da solo tramite il suo link.",
+          "discount": "Sconto",
+          "value": "Valore",
+          "invalid": "Da 2 a 50 lettere, cifre, - o _.",
+          "duplicate": "Questo codice esiste già: scegline un altro.",
+          "description": "Codice del partner {name}",
+          "types": {
+            "percentage": "Percentuale",
+            "fixed": "Importo fisso"
+          }
+        },
         "titleCreate": "Nuovo partner",
         "titleEdit": "Modifica partner",
         "description": "Bastano un nome e una commissione. Il suo link è pronto appena salvi.",

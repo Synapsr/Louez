@@ -4,6 +4,12 @@
     "description": "简洁现代的设备租赁平台"
   },
   "common": {
+    "dateRangePicker": {
+      "placeholder": "选择时间段",
+      "pickStart": "选择第一天",
+      "pickEnd": "选择最后一天",
+      "maxDays": "最多 {count} 天"
+    },
     "duration": "持续时间",
     "price": "价格",
     "save": "保存",
@@ -416,13 +422,6 @@
     "featureIntro": {
       "trustTitle": "一切由您掌控",
       "visuals": {
-        "reviewBooster": {
-          "reviews": "条 Google 评价",
-          "store": "您的店铺",
-          "thanks": "感谢您的租赁！",
-          "customer": "一位客户",
-          "justNow": "刚刚"
-        },
         "eInvoicing": {
           "invoice": "发票",
           "total": "含税总额",
@@ -522,6 +521,8 @@
       "viewAll": "打开完整页面"
     },
     "electronicInvoicingUnavailable": {
+      "requestAccess": "申请开通",
+      "requested": "申请已发送",
       "title": "电子发票不可用",
       "description": "您的商店尚未启用此功能。"
     },
@@ -591,22 +592,7 @@
           "title": "再也不会漏接电话",
           "description": "语音代理在您的线路上接听，为客户提供信息并接受预订，使用您选择的语言。",
           "b3": "接受预订并为您转达留言",
-          "cta": "启用语音代理",
-          "steps": {
-            "line": {
-              "title": "获取专用线路",
-              "description": "一个专属于代理的号码。"
-            },
-            "voice": {
-              "title": "为它设置声音",
-              "description": "声音、语言以及它可以做的事。"
-            }
-          },
-          "trust": {
-            "validation": "每一笔电话预订都需等待您的确认。",
-            "sms": "您的客户会收到一条摘要短信。",
-            "cost": "每个开始的分钟都会计费 · 在“<link>{page}</link>”中查看"
-          }
+          "cta": "启用语音代理"
         }
       }
     },
@@ -801,23 +787,26 @@
       "description": "邀请其他租赁企业并跟踪您的推荐。",
       "stats": {
         "totalReferrals": "总推荐数",
-        "activePaid": "付费推荐",
-        "thisMonth": "这个月",
         "qualified": "合格的推荐人",
         "freeReservationsEarned": "已获预订",
-        "valueEarned": "≈ {value} 已保存",
         "remainingTitle": "您的免费预订",
-        "valueRemaining": "欢迎+推荐 · 储蓄中 ≈ {value}"
+        "earnedCredit": "已获抵扣额"
       },
       "link": {
-        "title": "推荐并赚取",
-        "description": "分享您的链接并邀请其他租赁企业加入 Louez。",
-        "reward": "您推荐的每家租赁商户完成首笔销售后，您可获得 {referrer} 次免费预订（≈ {rewardValue}）。",
-        "rewardInvoiceCredit": "您推荐的每家租赁商户完成首笔销售后，您的 Louez 账单可获得 {rewardValue} 抵扣额。",
         "copyLink": "复制链接",
         "linkCopied": "链接已复制！",
         "linkCopyFailed": "无法复制链接。",
-        "inputLabel": "推荐链接"
+        "inputLabel": "推荐链接",
+        "headlineCredit": "每推荐一家租赁商家赚取 {rewardValue}",
+        "headlineReservations": "每推荐一家租赁商家获得 {count, plural, other {# 次免费预订}}",
+        "creditedInvoice": "对方完成首笔销售后，计入您的 Louez 账单抵扣。",
+        "creditedReservations": "对方完成首笔销售后，添加到您的账户（≈ {rewardValue}）。",
+        "share": {
+          "title": "分享到",
+          "email": "电子邮件",
+          "subject": "推荐你使用 Louez",
+          "message": "我用 Louez 管理租赁业务，推荐给你：{url}"
+        }
       },
       "list": {
         "title": "您的推荐",
@@ -868,43 +857,48 @@
     "sms": {
       "title": "短信积分",
       "description": "跟踪您每月的短信使用情况",
+      "summary": {
+        "label": "剩余额度",
+        "available": "条短信可用",
+        "sent": "{count, plural, =0 {本月尚未发送} other {本月已发送 # 条}}",
+        "sentIn": "{month}发送的短信",
+        "gaugeLabel": "套餐：剩余 {left} 条，共 {limit} 条。已购额度：{credits} 条。",
+        "plan": "本月套餐",
+        "planDetail": "剩余 {left} / {limit}，{date} 重置",
+        "prepaid": "已购额度",
+        "prepaidDetail": "{count} 条，永不过期",
+        "topups": "{count, plural, other {# 次充值}}"
+      },
+      "log": {
+        "title": "发送记录",
+        "search": "姓名、号码或短信内容",
+        "clear": "清除搜索",
+        "all": "全部",
+        "failed": "失败",
+        "type": "类型",
+        "allTypes": "全部类型",
+        "noResults": "没有匹配的短信"
+      },
+      "topupList": {
+        "quantity": "{count, plural, other {# 条短信}}",
+        "unitPrice": "每条 {price}"
+      },
       "quota": {
-        "title": "每月短信配额",
-        "titlePastMonth": "短信总结",
-        "description": "每月1号重置",
-        "descriptionPastMonth": "{month} 的历史记录",
-        "smsThisMonth": "本月发送的短信",
-        "smsSentThisMonth": "短信已发送",
-        "remaining": "剩余{count}",
         "failed": "{count} 失败",
-        "used": "使用过的",
-        "resetsMonthly": "每月重置",
-        "limitReached": "达到限制",
         "upgradeMessage": "您已达到每月短信限额。升级到更高的套餐以继续发送短信。",
         "upgradePlan": "改变计划",
         "topup": "充值",
         "topupNow": "立即充值",
         "topupMessage": "您已达到每月限额。充值以继续发送短信。",
-        "nearLimit": "仅剩 {count} 短信",
-        "planIncluded": "包含在计划中",
-        "prepaidCredits": "预付积分",
-        "available": "可用",
-        "totalAvailable": "可用总数"
+        "nearLimit": "仅剩 {count} 短信"
       },
       "history": {
-        "title": "短信历史记录",
-        "description": "最近 90 天的消息",
-        "descriptionMonth": "短信发送 {month}",
         "empty": "尚未发送短信",
         "emptyMonth": "本月没有发送短信",
-        "date": "日期",
-        "recipient": "收件人",
         "type": "类型",
-        "status": "状态",
-        "view": "查看详情"
+        "status": "状态"
       },
       "detail": {
-        "title": "短信详情",
         "recipient": "收件人",
         "message": "消息已发送",
         "error": "错误"
@@ -961,11 +955,8 @@
         "description": "您的短信积分购买",
         "date": "日期",
         "quantity": "数量",
-        "unitPrice": "单价",
         "total": "总计",
-        "statusColumn": "状态",
         "status": {
-          "completed": "已完成",
           "pending": "待定",
           "failed": "失败",
           "refunded": "已退款"
@@ -3084,7 +3075,6 @@
         "units": "单件",
         "unitsToAssign": "{count, plural, other {待分配 # 件}}",
         "deletedUnit": "{identifier}（已从库存中删除）",
-        "accessories": "配件",
         "requiredAccessory": "必需，每件 {perUnit} 个，已预订 {booked, plural, other {# 个}}",
         "optionalAccessory": "已预订 {booked, plural, other {# 个}}",
         "unit": "单件 {position}",
@@ -3094,7 +3084,9 @@
         "notes": "备注",
         "internalNotes": "团队备注",
         "customerNotes": "客户备注",
-        "preparedBy": "备货人"
+        "preparedBy": "备货人",
+        "quantityColumn": "数量",
+        "checkedBy": "归还检查人"
       },
       "edit": {
         "button": "编辑",
@@ -4145,6 +4137,7 @@
         "importRun": "来自导入",
         "noResults": "没有符合这些过滤条件的客户。",
         "noResultsForSearch": "没有与“{search}”匹配的客户。",
+        "noResultsDescription": "请尝试其他搜索，或放宽筛选条件。",
         "from": "从 {date}",
         "to": "至 {date}",
         "more": "过滤器",
@@ -4942,12 +4935,6 @@
           }
         },
         "recommended": "推荐",
-        "noIntegrations": "尚无可用的集成。",
-        "sections": {
-          "byLouez": "作者：Louez.io",
-          "calendar": "日历",
-          "insurance": "保险"
-        },
         "builtIn": {
           "widget": {
             "name": "小工具",
@@ -4965,6 +4952,21 @@
             "openReference": "打开 API 参考文档",
             "createKey": "创建 API 密钥"
           }
+        },
+        "request": {
+          "description": "告诉我们是哪一个：每条请求我们都会阅读。",
+          "button": "申请集成",
+          "buttonFor": "申请“{tool}”",
+          "noMatch": "没有与“{search}”匹配的集成。",
+          "dialogTitle": "申请集成",
+          "dialogDescription": "哪个工具？它应该与 Louez 一起做什么？",
+          "toolLabel": "工具",
+          "toolPlaceholder": "Shopify、Xero…",
+          "toolRequired": "请填写工具名称。",
+          "usageLabel": "您想用它做什么？（可选）",
+          "usagePlaceholder": "同步订单、发送发票…",
+          "submit": "发送申请",
+          "sent": "谢谢，您的申请已发送。"
         }
       },
       "subscription": {
@@ -5020,7 +5022,10 @@
           "canceledTitle": "付款已取消",
           "canceledDescription": "付款已取消。您可以随时重试。",
           "cancellingAt": "您的订阅将在 {date} 上取消。",
-          "pastDue": "您的付款失败。请更新您的付款信息。"
+          "pastDueTitle": "您的订阅付款失败",
+          "pastDueConsequence": "请更新您的银行卡：重试扣款用尽后，您的 {plan} 订阅将被取消，店铺将改为按租赁付费。",
+          "cancellingDescription": "在此之前您保留 {plan}；之后店铺将改为按租赁付费。",
+          "switchingDescription": "在此之前您保留 {plan}，不会重复计费。"
         },
         "noSubscription": {
           "title": "提升您的业务水平",
@@ -5029,7 +5034,8 @@
         },
         "currentPlan": {
           "title": "目前计划",
-          "nextBilling": "下次计费在 {date}"
+          "nextBilling": "下次计费在 {date}",
+          "offerPending": "价格准备中"
         },
         "billingPortal": {
           "title": "计费",
@@ -5078,13 +5084,16 @@
             "smsPerMonth": "{count}短信/月",
             "aiCreditsPerMonth": "{count} AI 积分/月",
             "aiAssistant": "人工智能助手"
-          }
+          },
+          "included": "还包括：{list}",
+          "ultraTagline": "全部无限制"
         },
         "usage": {
           "products": "设备",
           "reservations": "预订",
           "collaborators": "团队成员",
-          "sms": "本月短信"
+          "sms": "本月短信",
+          "unlimited": "无限"
         },
         "earlyBird": {
           "badge": "-50%",
@@ -5147,6 +5156,18 @@
           "addPaymentMethod": "添加卡",
           "freeReservationsTitle": "{count} 剩余免费预约",
           "freeReservationsDescription": "{remaining} 或 {granted} 欢迎免费预订 - 这些不收取任何佣金。"
+        },
+        "billingInterval": "计费周期",
+        "smsRow": {
+          "title": "短信额度",
+          "included": "每月包含 {count} 条短信",
+          "unlimited": "短信不限量",
+          "prepaid": "{count, plural, =0 {无额外额度} other {额外 # 条额度}}",
+          "topUp": "充值",
+          "history": "历史记录"
+        },
+        "paygRow": {
+          "description": "无月费：按每笔租赁收取一部分。"
         }
       },
       "team": "团队",
@@ -5158,11 +5179,8 @@
       },
       "billing": {
         "label": "账单",
-        "description": "Louez 向您的商店收取的费用：您的方案、本月情况、账单卡、账单信息和账单明细。",
-        "offerTitle": "您的 Louez 方案",
-        "offerPending": "Louez 为此商店设置好账单后，您的方案将显示在这里。",
+        "description": "Louez 向您的店铺收取的费用，以及支付方式。",
         "status": {
-          "accepting": "正在接受预订",
           "blocked": "预订已暂停"
         },
         "blocked": {
@@ -5177,10 +5195,7 @@
         "settingUp": "正在为您设置账单。请几分钟后再查看此页面。",
         "month": {
           "title": "本月",
-          "atSource": "已从在线收款中扣除",
-          "due": "预计待付余额",
-          "credit": "预计抵扣额",
-          "statementAt": "下一份账单明细：{date}"
+          "atSource": "已从在线收款中扣除"
         },
         "card": {
           "title": "账单卡",
@@ -5190,19 +5205,25 @@
           "onFile": "已保存一种付款方式。",
           "expires": "有效期至 {date}",
           "expired": "已于 {date} 过期。请更换此卡，以便支付您的账单明细。",
-          "missing": "尚未添加账单卡。",
           "unknown": "您的账单卡暂时无法在此显示。",
           "notNeeded": "无需银行卡：您的商店没有任何费用。",
           "inLouez": "此商店的付款方式目前在其订阅中管理。",
-          "balance": "未付余额：{amount}",
-          "balanceWithLimit": "未付余额：{amount} · 上限 {limit}",
-          "addCardNotice": "添加一张卡，账单将自动支付，无需您操作。",
           "add": "添加银行卡",
           "replace": "更换银行卡",
           "opening": "正在打开 Stripe…",
           "stripeNote": "您将在 Stripe 的安全页面输入银行卡信息，然后返回此处。",
           "startFailed": "无法打开 Stripe 页面。请稍后重试。",
-          "off": "暂时无法添加银行卡。"
+          "off": "暂时无法添加银行卡。",
+          "emptyTitle": "添加银行卡，账单将自动支付",
+          "seeSubscription": "查看订阅",
+          "noneLabel": "无银行卡",
+          "unknownLabel": "尚未显示",
+          "notNeededLabel": "无需",
+          "inLouezLabel": "在订阅中管理",
+          "balanceLabel": "未付余额",
+          "balanceOf": "无卡时最多 {limit}",
+          "balanceNear": "即将达到上限：新预订将暂停。",
+          "balanceReached": "已达上限：新预订已暂停。"
         },
         "details": {
           "title": "账单信息",
@@ -5237,7 +5258,9 @@
             "unavailable": "暂时无法保存您的账单信息。请先添加账单卡。",
             "failed": "您的账单信息保存失败。请稍后重试。"
           },
-          "saved": "账单信息已保存。"
+          "saved": "账单信息已保存。",
+          "emptyLabel": "尚未填写",
+          "unavailableLabel": "暂不可用"
         },
         "statements": {
           "title": "账单明细",
@@ -5248,10 +5271,12 @@
           "creditOf": "抵扣额 {amount}",
           "legacy": "目前，Louez 仍按原有方式向您的商店收费。您的账单转到此页面后，账单明细将显示在这里。",
           "legacyUntil": "在 {date} 之前，Louez 仍按原有方式向您的商店收费。此后，账单明细将显示在这里。",
-          "empty": "暂无账单明细。向您的商店收取费用后，第一份明细将显示在这里。"
+          "seeAll": "查看全部",
+          "emptyTitle": "暂无账单",
+          "firstOn": "您的第一份账单将于 {date} 生成",
+          "emptyDescription": "每月列出 Louez 的收费明细：佣金、费用和待付金额。"
         },
         "statement": {
-          "totals": "合计",
           "owed": "应付",
           "atSource": "从在线收款中扣除",
           "due": "待付余额",
@@ -5276,7 +5301,26 @@
           },
           "reservation": "预订 {number}",
           "adjusts": "{period} 的更正"
-        }
+        },
+        "summary": {
+          "label": "概览",
+          "offer": "您的方案",
+          "offerPending": "尚未确定",
+          "monthEmpty": "暂未计费",
+          "offerPendingHint": "Louez 会在您开始计费时确定",
+          "next": "下一份账单",
+          "nextOn": "{date}",
+          "nextNone": "暂无计划账单",
+          "credit": "退还 {amount}",
+          "changeOffer": "更改方案"
+        },
+        "settingUpTitle": "您的计费正在设置中",
+        "attention": {
+          "contact": "联系 Louez",
+          "nearLimitTitle": "您的余额接近上限",
+          "nearLimit": "没有银行卡时，未付余额达到上限后新预订将暂停。添加银行卡即可避免。"
+        },
+        "settingUpHint": "Louez 正在准备您的方案和账单。请几分钟后再查看此页面。"
       },
       "nav": {
         "storeDescription": "信息和配置",
@@ -5551,39 +5595,8 @@
       },
       "reviewBooster": {
         "intro": {
-          "tagIncluded": "Pro 已包含",
-          "tagOptional": "可选",
-          "title": "每一次完成的租赁，都变成一条 Google 评价",
-          "description": "Louez 会在合适的时机感谢您的客户，并将他们直接引导到您的 Google 商家资料。您无需再开口请求。",
-          "benefits": {
-            "request": "每次归还后发送评价邀请",
-            "link": "直达您商家资料的链接：一键评分",
-            "display": "在您的店铺展示 Google 评分"
-          },
-          "searchLabel": "先关联您的 Google 商家资料",
-          "searchLabelHint": "这是开始所需的唯一步骤。",
           "searchPlaceholder": "商家名称、城市…",
-          "searchKeyHint": "输入以搜索",
           "searchHelp": "请输入与 Google 地图上一致的名称。",
-          "steps": {
-            "link": {
-              "title": "关联 Google 商家资料",
-              "description": "根据名称，几秒即可完成。"
-            },
-            "timing": {
-              "title": "选择合适的时机",
-              "description": "电子邮件或短信，在设备归还后 1 至 72 小时发送。"
-            },
-            "display": {
-              "title": "展示您的评分",
-              "description": "评价让店铺访客更放心。"
-            }
-          },
-          "trust": {
-            "consent": "未经您同意，不会发送任何消息：电子邮件和短信分别开启。",
-            "once": "每次租赁只发一条消息，在设备归还后发送。",
-            "yours": "消息由您决定：您可以审阅并修改。"
-          },
           "linkedTitle": "您的 Google 商家资料已关联",
           "linkedDescription": "最后一步：在下方开启电子邮件或短信，开始收到评价。"
         },
@@ -5591,11 +5604,8 @@
         "description": "收集更多 Google 评论并将其显示在您的店面上",
         "searchPlace": "您在 Google 上的商家",
         "searchPlaceDescription": "按名称搜索您的 Google 商家资料以启用评论功能：它用于显示您的评分，并将客户引导到留下评论的页面。",
-        "searchPlaceholder": "搜索您的企业...",
         "noResults": "没有找到结果",
-        "selectedPlace": "精选业务",
         "changePlace": "更换商家",
-        "reviews": "评论",
         "displaySettings": "在您的在线商店",
         "displayOnStorefront": "在店面显示评论",
         "displayOnStorefrontDesc": "您的 Google 评分和评论会显示在商店首页。",
@@ -5604,12 +5614,7 @@
         "previewOnStorefront": "在店面预览",
         "automationSettings": "租赁后的感谢",
         "automationSettingsDescription": "租赁后自动发送审核请求",
-        "autoEmail": "自动发送感谢电子邮件",
-        "autoEmailDesc": "发送带有链接的电子邮件以留下评论",
-        "autoSms": "自动发送感谢短信",
-        "autoSmsDesc": "发送带有链接的短信以留下评论。短信受您的计划限制。",
         "delayHours": "发送",
-        "hours": "小时",
         "saved": "查看已保存的助推器设置",
         "error": "保存设置时出错",
         "locked": {
@@ -5623,18 +5628,50 @@
         "templateSaved": "模板已保存",
         "delayOption": "归还后 {hours} 小时",
         "templateLabel": "感谢消息",
-        "templateDescription": "邮件和短信的文字，附带留下评论的链接。"
+        "connect": {
+          "title": "关联 Google 商家资料"
+        },
+        "viewOnGoogle": "在 Google 上查看",
+        "reviewCount": "{count, plural, other {# 条评价}}",
+        "channels": {
+          "email": "电子邮件",
+          "sms": "短信",
+          "smsCredits": "使用您的短信额度"
+        },
+        "changeDialog": {
+          "title": "更换商家",
+          "unlink": "取消关联"
+        }
       },
       "notifications": {
+        "tabs": {
+          "team": "给您",
+          "customers": "给您的客户"
+        },
+        "channels": {
+          "title": "您的渠道",
+          "notSet": "未设置",
+          "emailStatus": "始终开启",
+          "emailDetail": "发送至您的账户邮箱",
+          "smsCredits": "{remaining} / {total} 条额度",
+          "edit": "编辑",
+          "add": "添加号码",
+          "notConnected": "未连接",
+          "connect": "连接",
+          "pushOff": "此设备已关闭",
+          "pushOn": "此设备已开启",
+          "pushNeedsApp": "需要安装应用",
+          "pushBlocked": "已被浏览器阻止",
+          "pushUnavailable": "此处不可用",
+          "enable": "开启",
+          "webhookLabel": "Webhook 网址"
+        },
         "push": {
           "title": "推送通知",
           "description": "当新的预订到来时，即使应用程序关闭，也会在该设备上收到提醒。",
           "enable": "在此设备上启用",
-          "enabled": "在此设备上启用",
           "disable": "禁用",
           "disabledToast": "此设备上禁用推送通知。",
-          "iosNeedsInstall": "在 iPhone 上，首先将应用程序添加到主屏幕以启用通知。",
-          "denied": "通知被阻止。允许它们在您的浏览器设置中启用。",
           "confirmTitle": "已启用通知",
           "confirmBody": "每次新预订时您都会收到通知。",
           "sidebarLabel": "推送通知",
@@ -5652,7 +5689,6 @@
           "title": "电话号码",
           "description": "接收短信通知",
           "placeholder": "+1 555 123 4567",
-          "configured": "配置数量",
           "saved": "已保存电话号码",
           "invalidNumber": "电话号码无效",
           "required": "首先配置您的电话号码"
@@ -5671,6 +5707,7 @@
           "required": "首先配置Discord"
         },
         "events": {
+          "title": "您会收到哪些通知",
           "event": "活动",
           "reservation": {
             "title": "预约活动",
@@ -5740,13 +5777,10 @@
           "remaining": "剩余",
           "lowWarning": "信用余额低"
         },
-        "adminSection": {
-          "title": "管理员通知",
-          "description": "当您的商店发生事件时收到警报"
-        },
         "customerSection": {
           "title": "客户通知",
-          "description": "电子邮件和短信自动发送给您的客户"
+          "description": "电子邮件和短信自动发送给您的客户",
+          "language": "以{language}发送，即您店铺的语言"
         },
         "customerEvents": {
           "reservationTitle": "预订旅程",
@@ -5829,6 +5863,16 @@
           "resetAll": "全部重置"
         },
         "templateSheet": {
+          "insertVariable": "插入：",
+          "variables": {
+            "storeName": "店铺名称",
+            "number": "预订编号",
+            "startDate": "开始日期",
+            "endDate": "结束日期"
+          },
+          "smsSegments": "{count} 条短信",
+          "smsCharacters": "{count} 个字符",
+          "description": "您的客户通过邮件和短信收到的消息。",
           "hidePreview": "隐藏预览",
           "showPreview": "显示预览",
           "configuration": "配置",
@@ -5841,7 +5885,6 @@
           "additionalMessageHint": "此消息将添加到默认电子邮件内容中",
           "preview": "预览",
           "smsMessage": "短信",
-          "smsVariables": "变量：{storeName}、{number}、{startDate}、{endDate}、{reviewUrl}",
           "clearMessage": "清除消息"
         },
         "templateSaved": "模板已保存"
@@ -5855,34 +5898,18 @@
         "editDescription": "编辑促销代码设置",
         "noPromoCodes": "没有促销代码",
         "noPromoCodesDescription": "创建您的第一个促销代码以向您的客户提供折扣",
-        "count": "{count,plural,other{# 代码} =0{无代码} =1{1 个代码}}",
         "code": "代码",
         "codePlaceholder": "例如夏季25",
-        "generateRandom": "生成随机代码",
         "type": "折扣类型",
         "percentage": "百分比",
-        "percentageDescription": "占总数的百分比折扣",
         "fixedAmount": "固定金额",
-        "fixedAmountDescription": "固定金额折扣 {currency}",
-        "value": "价值",
-        "minimumAmount": "最低金额",
-        "minimumAmountPlaceholder": "没有最低限度",
-        "minimumAmountDescription": "使用此代码的最低订单金额",
-        "maxUsage": "最大使用次数",
-        "maxUsageDescription": "留空即可无限制使用",
-        "unlimited": "无限",
         "startsAt": "开始日期",
         "expiresAt": "有效期",
-        "descriptionLabel": "内部说明",
         "descriptionPlaceholder": "内部注释（仅您可见）",
-        "activeToggle": "活动代码",
-        "activeToggleDescription": "禁用代码无法使用",
         "active": "已启用",
         "inactive": "不活跃",
         "expired": "已过期",
         "exhausted": "筋疲力尽",
-        "usageLabel": "用途",
-        "minLabel": "最低订单",
         "saved": "促销代码已保存",
         "activate": "激活",
         "deactivate": "停用",
@@ -5901,64 +5928,79 @@
         "scheduled": "已排期",
         "validFrom": "{date} 起",
         "validUntil": "至 {date}",
-        "validBetween": "{start} 至 {end}"
+        "generate": "生成",
+        "discount": "折扣",
+        "conditions": "条件",
+        "optional": "可选",
+        "conditionMinimum": "最低订单金额",
+        "conditionLimit": "使用次数上限",
+        "conditionDates": "日期",
+        "conditionNote": "内部备注",
+        "removeCondition": "移除{condition}",
+        "datePlaceholder": "例如 6月1日",
+        "always": "始终有效",
+        "fromAmount": "满 {amount}",
+        "copyCode": "复制 {code}",
+        "copied": "已复制 {code}",
+        "copiedShort": "已复制",
+        "columns": {
+          "code": "代码",
+          "discount": "折扣",
+          "used": "已使用",
+          "valid": "有效期",
+          "status": "状态"
+        }
       },
       "export": {
         "title": "数据导出",
         "description": "下载商店数据用于会计、分析或备份：表格为 CSV 或 JSON，合同为 PDF。",
+        "period": {
+          "label": "日期范围",
+          "presets": {
+            "lastMonth": "上个月",
+            "thisMonth": "本月",
+            "lastQuarter": "上季度",
+            "thisYear": "今年"
+          }
+        },
+        "options": "选项",
         "payments": {
           "title": "付款方式",
-          "description": "导出付款记录，包括金额、方式、状态和 Stripe 参考。",
-          "button": "出口付汇",
-          "dateRangeHint": "在这两个日期之间记录的付款，最长一年。"
+          "description": "在此期间记录 · 金额、支付方式、状态、Stripe 参考",
+          "button": "出口付汇"
         },
         "reservations": {
           "title": "预订",
-          "description": "导出包含客户信息、项目、日期和金额的预订详细信息。",
-          "button": "出口预订",
-          "dateRangeHint": "在这两个日期之间创建的预订（而非在此期间进行的租赁），最长一年。"
+          "description": "在此期间创建 · 客户、物品、日期和金额",
+          "button": "出口预订"
         },
         "products": {
           "title": "设备",
-          "description": "导出包含价格、类别和库存信息的完整产品目录。",
+          "description": "整个目录，无期间 · 价格、类别和库存",
           "button": "出口产品"
         },
         "contracts": {
           "title": "合约",
-          "description": "一个 ZIP 存档，包含每个预订的 PDF 合同。",
+          "description": "在此期间开始的租赁 · 每个预订的 PDF 合同",
           "button": "出口合同",
           "statusesLabel": "要包括的状态",
           "selectAll": "选择全部",
-          "clearAll": "全部清除",
-          "exporting": "正在准备 ZIP...",
-          "dateRangeHint": "在这两个日期之间开始的租赁，最长一年。"
+          "clearAll": "全部清除"
         },
-        "dateRange": {
-          "label": "日期范围",
-          "startDate": "开始日期",
-          "endDate": "结束日期"
-        },
-        "format": {
-          "label": "格式",
-          "csv": "CSV（Excel、表格）",
-          "json": "JSON"
-        },
-        "exporting": "正在导出...",
         "errors": {
-          "invalidDateRange": "结束日期必须晚于开始日期。",
-          "dateRequired": "请选择日期范围。",
-          "maxRange": "日期范围不能超过一年。",
           "statusRequired": "至少选择一种状态。",
           "noContracts": "没有符合此日期范围和这些状态的预订。",
           "exportFailed": "导出失败。请再试一次。"
         },
         "customers": {
           "title": "客户",
-          "description": "导出您的客户档案：联系方式、出生日期、来源、创建渠道以及您的自定义字段。",
+          "description": "联系方式、出生日期、来源和自定义字段",
           "button": "导出客户",
-          "dateRangeHint": "该期间以档案的创建日期为准，最长一年。留空即可导出所有客户。",
           "includeSensitive": "包含敏感数据",
-          "includeSensitiveWarning": "标记为敏感的字段将以明文形式出现在文件中：请妥善保管该文件。"
+          "includeSensitiveWarning": "标记为敏感的字段将以明文形式出现在文件中：请妥善保管该文件。",
+          "scopeAll": "您的所有客户",
+          "scopePeriod": "在此期间创建",
+          "onlyPeriod": "仅在此期间创建的客户"
         }
       },
       "embed": {
@@ -6727,14 +6769,13 @@
           "performedBy": "表演者："
         },
         "comparison": {
+          "items": "物品",
+          "sideBySide": "并排",
+          "startDeparture": "进行出租检查",
+          "startReturn": "进行归还检查",
           "title": "比较",
           "departure": "出发",
           "return": "归还",
-          "noChanges": "未检测到任何变化",
-          "changes": "检测到的变化",
-          "conditionChanged": "条件改变",
-          "newDamage": "新伤害",
-          "swipeHint": "滑动比较",
           "noDepartureInspection": "无需出境检查",
           "noReturnInspection": "无退货检验",
           "noPhotos": "没有照片"
@@ -6831,7 +6872,14 @@
           "successDescription": "您的 Stripe 帐户现已连接。您可以接受在线付款。",
           "incompleteTitle": "设置不完整",
           "incompleteDescription": "缺少一些信息。您可以稍后完成设置。",
-          "backToSettings": "返回设置"
+          "backToSettings": "返回设置",
+          "factPayments": "客户在预订时在线付款。",
+          "factPayouts": "Stripe 会将款项转入您的银行账户。",
+          "factFollow": "余额和提现可在“付款”中查看。",
+          "seePayments": "查看我的付款",
+          "scenePayment": "已收款",
+          "sceneDeposit": "押金已冻结",
+          "scenePayout": "已提现"
         },
         "refresh": {
           "title": "链接已过期",
@@ -7056,7 +7104,7 @@
         },
         "passwordAlert": {
           "title": "不是您本人操作？",
-          "description": "账户 {email} 的密码刚刚被添加、更改或移除。如果这不是您本人的操作，请立即保护您的账户。",
+          "description": "账户 <strong>{email}</strong> 的密码刚刚被添加、更改或移除。如果这不是您本人的操作，请立即保护您的账户。",
           "effectPassword": "此账户的密码将被移除。",
           "effectSessions": "所有设备都将退出登录，包括当前设备。",
           "effectSignIn": "您将使用电子邮件验证码重新登录。",
@@ -7194,10 +7242,8 @@
         "storeContextPlaceholder": "例如在推荐自行车尺寸之前，请务必询问客户的身高，并注明包含头盔，送货范围仅限 10 公里以内...",
         "personalizationSection": "个性化",
         "displayName": "显示名称",
-        "displayNameDescription": "向客户显示的小部件标题（默认为翻译后的标题）",
         "displayNamePlaceholder": "例如Leo，您的租赁顾问",
         "welcomeMessage": "欢迎留言",
-        "welcomeMessageDescription": "聊天打开时显示的第一条消息（默认为翻译后的消息）",
         "welcomeMessagePlaceholder": "例如你好！告诉我您的项目，我将帮助您选择合适的装备。",
         "notConfigured": {
           "title": "AI 提供商未配置",
@@ -7216,6 +7262,10 @@
           "empty": "还没有对话",
           "emptyDescription": "客户在您的店铺与顾问聊天或拨打您的语音代理后，对话将显示在这里",
           "emptyFilteredDescription": "没有对话符合此过滤器",
+          "searchPlaceholder": "搜索消息、客户或预订…",
+          "clearSearch": "清除搜索",
+          "noResultsForSearch": "没有与“{search}”匹配的对话。",
+          "count": "{count} 个对话",
           "columnDate": "日期",
           "columnFirstMessage": "第一条消息",
           "columnMessages": "留言",
@@ -7256,13 +7306,8 @@
         "launcherStyleIcon": "仅图标",
         "productContextHint": "针对单个商品的规则：<link>商品页面</link> › <b>{field}</b>",
         "requiredNoCredits": "没有额度时将跳过核实：预订会在未经核实的情况下完成。",
-        "widgetPreview": {
-          "views": "预览视图",
-          "chat": "对话",
-          "checkout": "预订时",
-          "hidden": "在您的店铺中不可见",
-          "optionalCheckout": "预订流程不变：您的客户仍可随时打开顾问。",
-          "requiredCheckout": "您的客户无需猜测：顾问会打开核实环节，并根据您的说明提问。客户只需回答即可。"
+        "test": {
+          "action": "试用顾问"
         },
         "status": {
           "online": "已在您的店铺上线",
@@ -7316,6 +7361,7 @@
           "search": "搜索",
           "noResults": "没有找到号码。尝试其他地区或国家。",
           "provision": "得到这个号码",
+          "showMore": "显示另外 {count} 个号码",
           "costNote": "配置会向您的线路添加一个号码并自动对其进行配置。",
           "provisioned": "已配置数量",
           "released": "释放数量",
@@ -8080,7 +8126,6 @@
       "emptyStateHint": "尝试这些建议之一或提出您自己的问题。",
       "placeholder": "您想了解什么或做什么？",
       "send": "发送",
-      "disclaimer": "人工智能助手可能会犯错误。检查重要信息。",
       "newConversation": "新对话",
       "openFullPage": "打开整页",
       "opensInNewTab": "在新标签页中打开",
@@ -8133,7 +8178,6 @@
       "examples": "问题示例",
       "answering": "正在回答…",
       "notSent": "未发送",
-      "lastActivity": "{day}，{time}",
       "trace": {
         "label": "助手执行的操作",
         "read": "已查看：{topics}",
@@ -8421,6 +8465,9 @@
         "historyDescription": "你用过的一切和你买过的一切。",
         "tabUsage": "已用积分",
         "tabPurchases": "已添加积分",
+        "usageEntryHint": "本月已用 {credits} 积分",
+        "purchasesEntryHint": "最近一次添加：{date}",
+        "purchasesDrawerDescription": "您的充值（自动或手动）以及赠送的积分。",
         "usageEmpty": "还没有用过",
         "usageEmptyDescription": "一旦人工智能为您工作，每笔支出都会显示在这里。",
         "purchasesEmpty": "还没有购买",
@@ -8433,7 +8480,6 @@
         "columnDate": "日期",
         "columnDetail": "详情",
         "columnCredits": "制作人员",
-        "columnAmount": "金额",
         "columnStatus": "状态",
         "status": {
           "completed": "已完成",
@@ -8449,7 +8495,6 @@
         "recapRunwayLessThanDay": "按此速度，您的余额可用不到一天。",
         "recapRunwayOverYear": "按此速度，您的余额可用一年以上。",
         "recapSuggestAutoTopup": "开启自动回充",
-        "showMore": "显示更多",
         "monthlyRenewal": "每月1日重置",
         "monthlyUsedValue": "使用{included}的<value>{used}</value>"
       },
@@ -8488,6 +8533,15 @@
       }
     },
     "needsALook": {
+      "filter": {
+        "all": "全部",
+        "payments": "付款",
+        "deposits": "押金",
+        "invoicing": "开票",
+        "messages": "消息",
+        "other": "其他",
+        "label": "按类型筛选"
+      },
       "title": "待检查",
       "description": "Louez 无法自行处理的事项。",
       "empty": {
@@ -8496,7 +8550,6 @@
       },
       "incomplete": "部分事项无法加载。请稍后刷新页面。",
       "urgent": "紧急",
-      "details": "详情",
       "markHandled": "标记为已处理",
       "confirm": {
         "title": "标记为已处理？",
@@ -8608,6 +8661,15 @@
       }
     },
     "visibility": {
+      "results": {
+        "title": "带来的成果",
+        "visits": "来自您链接的访问",
+        "aiVisits": "来自 AI 助手",
+        "aiBookings": "来自 AI 的预订",
+        "empty": "暂无数据：下方的链接和二维码会在此统计。"
+      },
+      "progress": "{done}/{total}",
+      "stepsTitle": "您的首批客户",
       "title": "让客户找到你",
       "description": "三个简单步骤，让客户找到你并在线预订。",
       "steps": {
@@ -8636,9 +8698,14 @@
         "reopen": "标记为待办"
       },
       "share": {
+        "target": "要分享的链接",
+        "targetSearch": "搜索商品…",
+        "targetEmpty": "没有匹配的商品",
+        "messageLabel": "您的消息",
+        "messageReset": "恢复建议的消息",
+        "sendLabel": "发送方式",
         "title": "分享你的店铺",
         "description": "通过你自己的应用，把链接发给你选择的人。",
-        "targetLabel": "你想分享什么？",
         "targetStore": "整个店铺",
         "messageStore": "你好！现在可以在 {storeName} 在线预订了：{url}",
         "messageProduct": "你好！{storeName} 有 {productName} 可租，可在线预订：{url}",
@@ -8665,10 +8732,7 @@
         "copied": "已复制！"
       },
       "visits": {
-        "title": "来自你分享链接的访问",
         "period": "最近 28 天",
-        "emptyTitle": "暂无访问",
-        "emptyHint": "此页面上的链接和二维码带来的访问会在这里统计。",
         "sources": {
           "whatsapp": "WhatsApp",
           "sms": "SMS",
@@ -8680,6 +8744,9 @@
         }
       },
       "other": {
+        "ai": {
+          "description": "ChatGPT、Claude、Perplexity 和 Gemini"
+        },
         "title": "其他渠道",
         "reeent": {
           "title": "发布到 reeent",
@@ -8705,24 +8772,40 @@
         "dismiss": "隐藏"
       },
       "ai": {
+        "emptyWait": "AI 通常需要几周时间才能发现一家新店铺。",
+        "emptyTitle": "您的店铺正在被 AI 助手认识",
+        "ask": {
+          "action": "询问 {assistant}",
+          "prompt": "你对租赁店 {storeName} 了解多少？可以在线预订吗？"
+        },
+        "why": {
+          "title": "为什么有用",
+          "ask": "您未来的客户会向 ChatGPT 或 Gemini 询问附近哪里可以租赁，而不是在 Google 上搜索。",
+          "read": "Louez 会以 AI 易读的格式，向它们提供您的商品、价格、地址和营业时间。",
+          "recommend": "随后它们会在回答中推荐您的店铺，并附上预订链接：无需广告，客户更多。"
+        },
         "title": "让 AI 找到你",
         "description": "ChatGPT、Claude、Perplexity 和 Gemini 会读取你的店铺，来回答你未来的客户。",
         "readyCount": "{ready}/{total} 项已就绪",
         "indexingOff": "此实例对搜索引擎和 AI 助手隐藏其店铺（LOUEZ_SEARCH_INDEXING=off）。",
         "items": {
           "description": {
+            "action": "撰写描述",
             "title": "店铺简介",
             "missing": "用几句话说明你出租什么、在哪里：AI 助手会引用这些内容。"
           },
           "address": {
+            "action": "添加地址",
             "title": "你的地址",
             "missing": "没有地址，AI 助手无法向附近的人推荐你。"
           },
           "businessHours": {
+            "action": "设置营业时间",
             "title": "营业时间",
             "missing": "AI 助手会用你的营业时间回答“现在营业吗?”。"
           },
           "products": {
+            "action": "完善商品",
             "title": "带照片和价格的商品",
             "count": "{total} 件商品中有 {ready} 件带照片和价格",
             "none": "暂无上线商品"
@@ -8732,14 +8815,12 @@
           "ready": "已就绪",
           "missing": "待完善"
         },
-        "fix": "去完善",
         "stats": {
           "visits": "来自 AI 助手的访问",
           "crawls": "AI 爬虫读取次数",
           "period": "最近 28 天",
           "bookings": "这些访问中产生的预订"
         },
-        "details": "详情",
         "table": {
           "assistant": "助手",
           "visits": "访问",
@@ -8750,23 +8831,21 @@
           "other": "其他 AI"
         },
         "empty": "暂无访问或读取：AI 助手通常需要几周时间才能发现新店铺。",
-        "llmsTxt": {
-          "reads": "你为 AI 准备的页面（llms.txt）：{count, plural, =0 {尚未被读取} other {已被读取 # 次}}",
-          "open": "查看页面"
-        },
-        "note": "AI 助手并不总会注明访客来源：这些数字是最低值。",
         "readiness": {
+          "allReady": {
+            "title": "您的店铺已为 AI 准备就绪",
+            "description": "它们所需的 {total} 项信息均已完善。"
+          },
+          "showDetails": "查看详情",
+          "hideDetails": "收起",
+          "llmsTxt": "查看 AI 助手读取的内容",
+          "checking": "检查中…",
+          "recheck": "重新检查",
           "title": "AI 需要知道的信息"
         },
         "results": {
           "title": "AI 为你带来的成果",
           "openAnalytics": "在分析中查看趋势"
-        },
-        "summary": {
-          "fold": "收起",
-          "unfold": "展开",
-          "openPage": "查看详情",
-          "complete": "完善我的信息"
         },
         "notIncluded": {
           "title": "你的套餐未包含",
@@ -8784,6 +8863,7 @@
       "dueAmount": "待支付 {amount}",
       "archivedNotice": "该合作伙伴已存档：通过其链接的新预订不再计入。其对账单仍可查看。",
       "empty": {
+        "howTitle": "运作方式",
         "title": "回馈为你推荐客户的人",
         "description": "附近的露营地、酒店或游客中心已经在给你介绍客户？给他们一个链接：Louez 会统计预订并计算佣金。",
         "steps": {
@@ -8797,6 +8877,20 @@
         "fixed": "每个预订 {value}"
       },
       "form": {
+        "newCode": {
+          "option": "为此合作伙伴创建代码",
+          "code": "代码",
+          "codeHint": "其客户输入该代码，或通过其链接自动生效。",
+          "discount": "折扣",
+          "value": "数值",
+          "invalid": "2 至 50 个字母、数字、- 或 _。",
+          "duplicate": "此代码已存在：请另选一个。",
+          "description": "合作伙伴 {name} 的代码",
+          "types": {
+            "percentage": "百分比",
+            "fixed": "固定金额"
+          }
+        },
         "titleCreate": "新建合作伙伴",
         "titleEdit": "编辑合作伙伴",
         "description": "填写名称和佣金即可。保存后链接立即可用。",

@@ -2,6 +2,7 @@ export const referralAnalyticsEvents = {
   hubViewed: 'referral_hub_viewed',
   linkCopied: 'referral_link_copied',
   linkCopyFailed: 'referral_link_copy_failed',
+  linkShared: 'referral_link_shared',
   nudgeViewed: 'referral_nudge_viewed',
   nudgeClicked: 'referral_nudge_clicked',
   nudgeDismissed: 'referral_nudge_dismissed',

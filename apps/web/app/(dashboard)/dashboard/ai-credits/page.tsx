@@ -3,6 +3,8 @@ import { connection } from "next/server";
 
 import { getTranslations } from "next-intl/server";
 
+import { cn } from "@louez/utils";
+
 import { AiCreditsTopupBanners } from "@/components/dashboard/ai-credits-topup-banners";
 import { AiCreditsTopupHost } from "@/components/dashboard/ai-credits-topup-host";
 import { nextAiCreditsOffer } from "@/components/dashboard/ai-credits/util.ai-credits-offer";
@@ -30,6 +32,7 @@ import { DEFAULT_STORE_THEME, type StoreThemeInput } from "@/lib/theme/util.stor
 import { AiCreditsAutoTopup } from "./ai-credits-auto-topup";
 import { AiCreditsHistory, type AiCreditsHistoryTab } from "./ai-credits-history";
 import { AiCreditsPerks } from "./ai-credits-perks";
+import { AiCreditsOfferBanner } from "./ai-credits-offer-banner";
 import { AiCreditsPlanCard } from "./ai-credits-plan-card";
 import { AiCreditsPrepaidCard } from "./ai-credits-prepaid-card";
 import { AiCreditsRecap } from "./ai-credits-recap";
@@ -40,15 +43,14 @@ import { getMonthSpendByUse } from "./month-spend-by-use";
 export const instant = false;
 
 const USAGE_PAGE_SIZE = 20;
-/** Enough purchase rows to both fill the tab and tell a newcomer from a customer. */
+/** Enough purchase rows to both fill the drawer and tell a newcomer from a customer. */
 const PURCHASE_HISTORY_LIMIT = 30;
 
 /**
- * The AI wallet's own page, one card per section: what the plan includes
- * this month (or the plan that would include credits), the prepaid credits
- * with the page's one "Recharge" and automatic recharge, what credits unlock
- * and what each use brought back, then the history, headed by this month's
- * spend per use. Extracted from the assistant page because credits are
+ * The AI wallet's own page: the balance in one frame (what the plan includes
+ * this month beside the prepaid credits, the page's one "Recharge", automatic
+ * recharge), the plan that would include more, what credits unlock, then the
+ * history as two lines, each opening its ledger in a drawer. Extracted from the assistant page because credits are
  * shared by every AI surface (storefront advisor, voice agent, number rental,
  * product-image enhancement) — not by the assistant alone.
  *
@@ -58,7 +60,7 @@ const PURCHASE_HISTORY_LIMIT = 30;
 export default async function AiCreditsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string; tab?: string; topup?: string }>;
+  searchParams: Promise<{ page?: string; history?: string; topup?: string }>;
 }) {
   await connection();
 
@@ -71,14 +73,16 @@ export default async function AiCreditsPage({
     redirect("/onboarding");
   }
 
-  const [{ page: pageParam, tab: tabParam, topup }, t] = await Promise.all([
+  const [{ page: pageParam, history: historyParam, topup }, t] = await Promise.all([
     searchParams,
     getTranslations("dashboard.aiCredits"),
   ]);
 
   const parsedPage = Number(pageParam);
   const page = Number.isFinite(parsedPage) && parsedPage > 1 ? Math.trunc(parsedPage) : 1;
-  const tab: AiCreditsHistoryTab = tabParam === "purchases" ? "purchases" : "usage";
+  // The history's drawer: open on one ledger, or closed.
+  const history: AiCreditsHistoryTab | null =
+    historyParam === "purchases" || historyParam === "usage" ? historyParam : null;
 
   const packages = getAiCreditPackages();
   const canTopup = packages.length > 0;
@@ -150,22 +154,33 @@ export default async function AiCreditsPage({
         upgrade={upgrade}
       />
 
-      {/* One column of sections: the plan, the prepaid wallet, what credits
-          unlock, then the ledgers. */}
+      {/* One column: the balance, what credits unlock, then the ledgers. */}
       <div className="@container/credits">
         <div className="flex flex-col gap-xl sm:gap-xxl">
-          <AiCreditsPlanCard balance={balance} upgrade={upgrade} />
-
-          <AiCreditsPrepaidCard
-            balance={balance}
-            hasPurchased={hasPurchased}
-            isNewcomer={isNewcomer}
-            justRecharged={topup === "success"}
-            canTopup={canTopup}
-            spentThisMonth={spentThisMonth}
-            autoTopup={
-              // An unlimited month never runs out: nothing to refill.
-              canTopup && monthlyIncludedCredits !== null ? (
+          {/* The balance in one frame: the month's credits beside the prepaid
+              ones (stacked on a narrow page), automatic recharge under them. */}
+          <div className="flex flex-col gap-m">
+            <div className="bg-card divide-border/70 min-w-0 divide-y corner-xl edge-s">
+              <div
+                className={cn(
+                  "divide-border/70 grid divide-y",
+                  // Pay as you go: no monthly half, the prepaid one takes the row.
+                  monthlyIncludedCredits !== 0 &&
+                    "@2xl/credits:grid-cols-2 @2xl/credits:divide-x @2xl/credits:divide-y-0",
+                )}
+              >
+                <AiCreditsPlanCard balance={balance} />
+                <AiCreditsPrepaidCard
+                  balance={balance}
+                  hasPurchased={hasPurchased}
+                  isNewcomer={isNewcomer}
+                  justRecharged={topup === "success"}
+                  canTopup={canTopup}
+                  spentThisMonth={spentThisMonth}
+                />
+              </div>
+              {/* An unlimited month never runs out: nothing to refill. */}
+              {canTopup && monthlyIncludedCredits !== null ? (
                 <AiCreditsAutoTopup
                   enabled={info.autoTopupEnabled}
                   thresholdCredits={
@@ -183,9 +198,11 @@ export default async function AiCreditsPage({
                   packages={packages}
                   hasBillingCustomer={hasBillingCustomer}
                 />
-              ) : null
-            }
-          />
+              ) : null}
+            </div>
+            {/* A plan with more monthly credits, under the balance it would grow. */}
+            {upgrade && monthlyIncludedCredits !== null && <AiCreditsOfferBanner offer={upgrade} />}
+          </div>
 
           <AiCreditsPerks
             advisorEnabled={Boolean(store.aiAdvisorSettings?.enabled)}
@@ -203,7 +220,8 @@ export default async function AiCreditsPage({
           />
 
           <AiCreditsHistory
-            tab={tab}
+            open={history}
+            spentThisMonth={spentThisMonth}
             page={page}
             pageSize={USAGE_PAGE_SIZE}
             usageTotal={debits.total}

@@ -1,11 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import {
-  resolveAdvisorMascotState,
-  resolveAdvisorStatus,
-  toAdvisorFormValues,
-} from "./advisor-form-state";
+import { resolveAdvisorStatus, toAdvisorFormValues } from "./advisor-form-state";
 
 describe("toAdvisorFormValues", () => {
   test("fills the optional texts and the launcher style", () => {
@@ -45,23 +41,5 @@ describe("resolveAdvisorStatus", () => {
 
   test("on and saved is live", () => {
     assert.equal(resolveAdvisorStatus({ enabled: true, savedEnabled: true }), "live");
-  });
-});
-
-describe("resolveAdvisorMascotState", () => {
-  test("sleeps in pause whatever the balance", () => {
-    assert.equal(resolveAdvisorMascotState("paused", { totalCredits: 0, low: true }), "sleep");
-  });
-
-  test("is empty at 0 credits, tired when low", () => {
-    assert.equal(resolveAdvisorMascotState("live", { totalCredits: 0, low: true }), "empty");
-    assert.equal(resolveAdvisorMascotState("live", { totalCredits: 3, low: true }), "tired");
-    assert.equal(resolveAdvisorMascotState("pending", { totalCredits: 3, low: true }), "tired");
-  });
-
-  test("idles with a fine, unlimited or unknown balance", () => {
-    assert.equal(resolveAdvisorMascotState("live", { totalCredits: 40, low: false }), "idle");
-    assert.equal(resolveAdvisorMascotState("live", { totalCredits: null, low: false }), "idle");
-    assert.equal(resolveAdvisorMascotState("live", null), "idle");
   });
 });

@@ -20,7 +20,7 @@ const RATE_LIMIT_CODES = new Set(["rate_limit:minute", "rate_limit:hour", "rate_
 export type ChatLimitKind = "upgrade" | "minute" | "hour" | "day";
 
 /**
- * The dashboard copilot's client wiring, shared by the Cmd+Shift+K modal and
+ * The dashboard copilot's client wiring, shared by the Cmd+J modal and
  * the full-page chat: one `useChat` whose transport sends the current
  * conversation id, intercepts the `X-Chat-Id` the API mints for brand-new
  * conversations, loads stored conversations back into UI messages, and maps
@@ -62,9 +62,6 @@ export const useDashboardChat = () => {
   });
 
   const isLoading = status === "submitted" || status === "streaming";
-  // When the conversation was last active: its last stored message when
-  // reopened, the last turn sent since.
-  const [lastActivityAt, setLastActivityAt] = useState<Date | null>(null);
 
   // Parse the error code from the SDK error message
   const errorCode = error?.message?.trim() ?? "";
@@ -89,7 +86,6 @@ export const useDashboardChat = () => {
     chatIdRef.current = null;
     setChatId(null);
     setMessages([]);
-    setLastActivityAt(null);
     clearError();
   }, [setMessages, clearError]);
 
@@ -115,7 +111,6 @@ export const useDashboardChat = () => {
         chatIdRef.current = selectedChatId;
         setChatId(selectedChatId);
         setMessages(uiMessages);
-        setLastActivityAt(new Date(result.messages[result.messages.length - 1].createdAt));
         clearError();
       });
     },
@@ -126,7 +121,6 @@ export const useDashboardChat = () => {
     (text: string) => {
       if (!text.trim() || isLoading) return;
       clearError();
-      setLastActivityAt(new Date());
       sendMessage({ text });
     },
     [isLoading, clearError, sendMessage],
@@ -136,7 +130,6 @@ export const useDashboardChat = () => {
   const retry = useCallback(() => {
     if (isLoading) return;
     clearError();
-    setLastActivityAt(new Date());
     void regenerate();
   }, [isLoading, clearError, regenerate]);
 
@@ -162,7 +155,6 @@ export const useDashboardChat = () => {
       continuedRef.current.add(card.approvalId);
       setContinuedIds(new Set(continuedRef.current));
       clearError();
-      setLastActivityAt(new Date());
       const id = crypto.randomUUID();
       setFollowUpIds((sent) => new Set(sent).add(id));
       sendMessage({ id, role: "user", parts: [{ type: "text", text: approvalFollowUp(card) }] });
@@ -178,7 +170,6 @@ export const useDashboardChat = () => {
     chatId,
     /** The open conversation's title, as the server stores it, or null for a new one. */
     title: conversationTitleOf(messages),
-    lastActivityAt,
     /** Attach to the ChatHistory that must refresh when a chat is created. */
     historyRef,
     errorMessage,

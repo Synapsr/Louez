@@ -1,0 +1,107 @@
+/*
+ * The steps' drawings come in one after the other: each shape of a drawing
+ * rises in turn, and the next drawing starts once the one before is drawn
+ * (`--step-delay`, set per step). Loops (`data-loop`) keep a drawing alive
+ * afterwards, quietly. Still for anyone who asks for less motion.
+ */
+
+.drawing > g > * {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: rise 420ms cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+  animation-delay: calc(var(--step-delay, 0ms) + var(--i, 0) * 70ms);
+}
+
+.drawing > g > :nth-child(2) {
+  --i: 1;
+}
+.drawing > g > :nth-child(3) {
+  --i: 2;
+}
+.drawing > g > :nth-child(4) {
+  --i: 3;
+}
+.drawing > g > :nth-child(5) {
+  --i: 4;
+}
+.drawing > g > :nth-child(6) {
+  --i: 5;
+}
+.drawing > g > :nth-child(7) {
+  --i: 6;
+}
+.drawing > g > :nth-child(8) {
+  --i: 7;
+}
+.drawing > g > :nth-child(9) {
+  --i: 8;
+}
+.drawing > g > :nth-child(10) {
+  --i: 9;
+}
+.drawing > g > :nth-child(11) {
+  --i: 10;
+}
+.drawing > g > :nth-child(12) {
+  --i: 11;
+}
+
+/* Typing dots: after they appear, each one bobs in turn. */
+.drawing > g > [data-loop="typing"] {
+  animation:
+    rise 420ms cubic-bezier(0.2, 0.7, 0.2, 1) forwards,
+    typing 1.2s ease-in-out infinite;
+  animation-delay:
+    calc(var(--step-delay, 0ms) + var(--i, 0) * 70ms),
+    calc(var(--step-delay, 0ms) + 600ms + var(--i, 0) * 150ms);
+}
+
+/* The chosen mark (a link, a tick): a soft pulse once everything is drawn. */
+.drawing > g > [data-loop="pulse"] {
+  animation:
+    rise 420ms cubic-bezier(0.2, 0.7, 0.2, 1) forwards,
+    pulse 2.4s ease-in-out infinite;
+  animation-delay:
+    calc(var(--step-delay, 0ms) + var(--i, 0) * 70ms), calc(var(--step-delay, 0ms) + 900ms);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes typing {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+  }
+  30% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drawing > g > *,
+  .drawing > g > [data-loop] {
+    opacity: 1;
+    animation: none;
+  }
+}

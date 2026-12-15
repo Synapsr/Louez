@@ -94,7 +94,7 @@ export const SettingsSection = ({
           {/* Heading > button, the accessible accordion pattern: the button
               carries the open state, the heading keeps the page outline. */}
           <h3 id={titleId}>
-            <CollapsibleTrigger className="group focus-visible:ring-ring/50 flex w-full items-start justify-between gap-xl corner-xl p-xl text-left outline-none focus-visible:ring-[3px] sm:p-xxl in-[#settings-content]:px-zero in-[#settings-content]:py-xl sm:in-[#settings-content]:py-xxl">
+            <CollapsibleTrigger className="group focus-visible:ring-ring/50 flex w-full items-start justify-between gap-xl corner-xl p-xl text-left outline-none focus-visible:ring-[3px] sm:p-xxl in-[#settings-content]:px-zero in-[#settings-content]:py-xl sm:in-[#settings-content]:px-zero sm:in-[#settings-content]:py-xxl in-[#settings-content]:data-panel-open:pb-l sm:in-[#settings-content]:data-panel-open:pb-l">
               <span className="min-w-0 space-y-s">
                 <span className="block text-body-l leading-none font-heavy">{title}</span>
                 {description && (

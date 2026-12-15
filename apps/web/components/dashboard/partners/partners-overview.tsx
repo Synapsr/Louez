@@ -7,7 +7,7 @@ import { Clock, Plus } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 
 import type { PartnerList } from "@louez/api/contracts/partners";
-import { Badge, Button, Card } from "@louez/ui";
+import { Badge, Button } from "@louez/ui";
 import {
   PageHeader,
   PageHeaderActions,
@@ -17,6 +17,7 @@ import {
 import { cn, formatCurrency } from "@louez/utils";
 
 import { DashboardListRow } from "@/components/dashboard/shared/dashboard-list-row";
+import { LIST_TABLE_FRAME } from "@/components/dashboard/shared/list-toolbar";
 import { useStoreHasPermission } from "@/contexts/store-context";
 import { partnersQueries } from "@/lib/queries/partners.queries";
 
@@ -97,8 +98,17 @@ export const PartnersOverview = ({ storeId, initialList }: PartnersOverviewProps
         <PartnersEmptyState canManage={canManage} onAdd={() => setAdding(true)} />
       ) : (
         <div className="space-y-l">
-          {/* The link's duration counts for every partner: it heads the list. */}
-          <div className="flex">
+          {/* What the store still owes this month, then the link's duration,
+              which counts for every partner: both head the list. */}
+          <div className="flex flex-wrap items-end justify-between gap-l">
+            <div className="min-w-0">
+              <p className="text-muted-foreground text-body-m first-letter:uppercase">
+                {t("statement.remaining")} · {monthLabel}
+              </p>
+              <p className="text-display-xs font-heavy tabular-nums">
+                {formatCurrency(remaining, list.currency)}
+              </p>
+            </div>
             <Button
               variant="outline"
               size="sm"
@@ -113,75 +123,56 @@ export const PartnersOverview = ({ storeId, initialList }: PartnersOverviewProps
               </span>
             </Button>
           </div>
-          <Card className="gap-zero overflow-hidden p-zero">
-            <div
-              className={cn(
-                "flex items-end justify-between gap-l",
-                "px-xl pt-xl pb-l",
-                "sm:px-xxl sm:pt-xxl",
-              )}
-            >
-              <div className="min-w-0">
-                <p className="text-muted-foreground text-body-m">{t("statement.remaining")}</p>
-                <p className="text-display-xs font-heavy tabular-nums">
-                  {formatCurrency(remaining, list.currency)}
-                </p>
-              </div>
-              <span className="text-muted-foreground pb-xs text-body-m first-letter:uppercase">
-                {monthLabel}
-              </span>
-            </div>
-            <ul className="space-y-xxs px-m pb-m sm:px-l">
-              {list.partners.map((partner) => (
-                <li key={partner.id}>
-                  <DashboardListRow
-                    href={`/dashboard/visibility/partners/${partner.id}`}
-                    className={cn(partner.archived && "opacity-85")}
-                    leading={null}
-                    title={
-                      <>
-                        <span className="truncate font-medium">{partner.name}</span>
-                        {partner.archived && <Badge variant="tertiary">{t("archived")}</Badge>}
-                      </>
-                    }
-                    subtitle={
-                      <span className="flex min-w-0 flex-col">
-                        <span className="truncate">
-                          {formatPartnerRule(partner.commission, list.currency, t)}
-                        </span>
-                        {/* Phone: the figures come under the rule, the name keeps the width. */}
-                        <span className="truncate sm:hidden">
-                          {partner.totals.remaining > 0 && (
-                            <span className="text-foreground font-heavy tabular-nums">
-                              {t("dueAmount", {
-                                amount: formatCurrency(partner.totals.remaining, list.currency),
-                              })}
-                              {" · "}
-                            </span>
-                          )}
-                          {t("bookings", { count: partner.totals.bookings })}
-                        </span>
+          <ul className={cn(LIST_TABLE_FRAME, "space-y-xxs p-xs")}>
+            {list.partners.map((partner) => (
+              <li key={partner.id}>
+                <DashboardListRow
+                  href={`/dashboard/visibility/partners/${partner.id}`}
+                  className={cn(partner.archived && "opacity-85")}
+                  leading={null}
+                  title={
+                    <>
+                      <span className="truncate font-medium">{partner.name}</span>
+                      {partner.archived && <Badge variant="tertiary">{t("archived")}</Badge>}
+                    </>
+                  }
+                  subtitle={
+                    <span className="flex min-w-0 flex-col">
+                      <span className="truncate">
+                        {formatPartnerRule(partner.commission, list.currency, t)}
                       </span>
-                    }
-                    meta={
-                      <div className="text-right max-sm:hidden">
+                      {/* Phone: the figures come under the rule, the name keeps the width. */}
+                      <span className="truncate sm:hidden">
                         {partner.totals.remaining > 0 && (
-                          <p className="font-heavy">
+                          <span className="text-foreground font-heavy tabular-nums">
                             {t("dueAmount", {
                               amount: formatCurrency(partner.totals.remaining, list.currency),
                             })}
-                          </p>
+                            {" · "}
+                          </span>
                         )}
-                        <p className="text-muted-foreground font-regular">
-                          {t("bookings", { count: partner.totals.bookings })}
+                        {t("bookings", { count: partner.totals.bookings })}
+                      </span>
+                    </span>
+                  }
+                  meta={
+                    <div className="text-right max-sm:hidden">
+                      {partner.totals.remaining > 0 && (
+                        <p className="font-heavy">
+                          {t("dueAmount", {
+                            amount: formatCurrency(partner.totals.remaining, list.currency),
+                          })}
                         </p>
-                      </div>
-                    }
-                  />
-                </li>
-              ))}
-            </ul>
-          </Card>
+                      )}
+                      <p className="text-muted-foreground font-regular">
+                        {t("bookings", { count: partner.totals.bookings })}
+                      </p>
+                    </div>
+                  }
+                />
+              </li>
+            ))}
+          </ul>
         </div>
       )}
 

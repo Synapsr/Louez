@@ -35,6 +35,8 @@ export const CustomersNoResults = ({
   return (
     <FilteredEmptyState
       title={search ? t("filter.noResultsForSearch", { search }) : t("filter.noResults")}
+      illustration="customers"
+      description={t("filter.noResultsDescription")}
       onClearSearch={onClearSearch}
       clearSearchLabel={t("clearSearch")}
       onResetFilters={onResetFilters}
@@ -43,7 +45,6 @@ export const CustomersNoResults = ({
         readOnly ? null : (
           <Button
             variant="outline"
-            touch
             render={<Link href="/dashboard/customers/new?source=customers_page" />}
           >
             <Plus />

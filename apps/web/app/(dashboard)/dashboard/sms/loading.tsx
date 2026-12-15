@@ -1,49 +1,39 @@
-import { Card, CardContent, CardHeader, Skeleton } from "@louez/ui";
+import { Skeleton } from "@louez/ui";
 import { PageHeaderSkeleton } from "@louez/ui/components/page-header";
 
-/** The SMS page's shape: title and month, the quota card, then the history table. */
+import { LIST_TABLE_FRAME } from "@/components/dashboard/shared/list-toolbar";
+
+/** The SMS page's shape: title and month, what is left with its gauge, then the month's SMS. */
 const SmsLoading = () => (
   <div className="space-y-xxl">
-    <PageHeaderSkeleton actions={1} />
+    <PageHeaderSkeleton actions={2} />
 
-    <Card>
-      <CardHeader className="pb-m">
-        <div className="flex items-center gap-l">
-          <Skeleton className="size-9 corner-m" />
-          <div className="space-y-s">
-            <Skeleton className="h-5 w-40" />
-            <Skeleton className="h-4 w-56" />
-          </div>
-        </div>
-      </CardHeader>
-      <CardContent className="space-y-xl">
-        <Skeleton className="h-10 w-28 corner-s" />
-        <div className="flex items-center gap-xl">
-          <Skeleton className="h-14 flex-1 corner-m" />
-          <Skeleton className="h-14 flex-1 corner-m" />
-        </div>
-        <Skeleton className="h-2 w-full corner-full" />
-      </CardContent>
-    </Card>
+    <div className="space-y-m">
+      <Skeleton className="h-10 w-48 corner-s" />
+      <Skeleton className="h-2 w-full corner-full" />
+      <Skeleton className="h-4 w-80 max-w-full" />
+    </div>
 
-    <Card>
-      <CardHeader>
-        <Skeleton className="h-5 w-36" />
-        <Skeleton className="h-4 w-64 max-w-full" />
-      </CardHeader>
-      <CardContent>
-        <div className="corner-s edge-s">
-          {["row-1", "row-2", "row-3", "row-4", "row-5"].map((row) => (
-            <div key={row} className="grid grid-cols-4 gap-xl edge-b-s p-xl last:edge-none">
-              <Skeleton className="h-4 w-24" />
+    <div className="space-y-l">
+      <Skeleton className="h-6 w-24" />
+      <div className="flex flex-wrap items-center gap-m">
+        <Skeleton className="h-9 w-full corner-full sm:w-80" />
+        <Skeleton className="h-9 w-20 corner-full" />
+        <Skeleton className="h-9 w-20 corner-full" />
+      </div>
+      <div className={LIST_TABLE_FRAME}>
+        {["row-1", "row-2", "row-3", "row-4", "row-5"].map((row) => (
+          <div key={row} className="flex items-center gap-xl edge-b-s px-xl py-l last:edge-none">
+            <div className="w-40 space-y-xs">
               <Skeleton className="h-4 w-32" />
-              <Skeleton className="h-5 w-20 corner-full" />
-              <Skeleton className="h-4 w-16 justify-self-center" />
+              <Skeleton className="h-3 w-24" />
             </div>
-          ))}
-        </div>
-      </CardContent>
-    </Card>
+            <Skeleton className="hidden h-4 flex-1 md:block" />
+            <Skeleton className="ms-auto h-4 w-24" />
+          </div>
+        ))}
+      </div>
+    </div>
   </div>
 );
 

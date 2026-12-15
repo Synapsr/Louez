@@ -40,7 +40,7 @@ export const CustomerFieldsPreviewFrame = ({
     <div
       style={themeStyle}
       className={cn(
-        "@container/frame overflow-hidden corner-xl edge-s bg-background text-foreground shadow-card",
+        "@container/frame overflow-hidden corner-xl edge-s bg-background text-foreground",
         getStoreThemeClassName(theme.mode),
       )}
     >

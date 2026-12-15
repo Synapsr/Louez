@@ -76,12 +76,19 @@ export const useVisibilityAnalytics = (storeId: string) => {
     ),
     /**
      * A readiness item's fix, or: `llms_txt` the file assistants read,
-     * `ai_page` the AI page, `analytics` the AI sources view.
+     * `ai_page` the AI page, `analytics` the AI sources view, `ask_*` an
+     * assistant opened with a question about the store.
      */
     aiFixOpened: useCallback(
       (
         placement: AiVisibilityPlacement,
-        item: AiReadinessItemKey | "llms_txt" | "ai_page" | "analytics",
+        item:
+          | AiReadinessItemKey
+          | "llms_txt"
+          | "ai_page"
+          | "analytics"
+          | "ask_chatgpt"
+          | "ask_claude",
       ) => capture(productAnalyticsEvents.visibilityAiFixOpened, { placement, item }),
       [capture],
     ),

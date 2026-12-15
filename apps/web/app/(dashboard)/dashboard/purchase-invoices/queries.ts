@@ -1,8 +1,17 @@
-import { count, desc, eq } from "drizzle-orm";
+import { asc, count, desc, eq } from "drizzle-orm";
 
 import { db, receivedInvoices } from "@louez/db";
 
-import type { ReceivedInvoiceAction } from "./util.purchase-invoices";
+import type { PurchaseInvoiceSort, ReceivedInvoiceAction } from "./util.purchase-invoices";
+
+const SORT_COLUMNS = {
+  seller: receivedInvoices.sellerName,
+  number: receivedInvoices.number,
+  issueDate: receivedInvoices.issueDate,
+  total: receivedInvoices.totalInclTax,
+  status: receivedInvoices.latestStatus,
+  response: receivedInvoices.ourAction,
+} satisfies Record<PurchaseInvoiceSort, unknown>;
 
 export const PURCHASE_INVOICES_PAGE_SIZE = 20;
 
@@ -28,15 +37,18 @@ export type ReceivedInvoicesPage = {
 };
 
 /**
- * Read one page of the store's received supplier invoices, newest first.
- * Always scoped to `storeId` — this table is multi-tenant.
+ * Read one page of the store's received supplier invoices, newest first, or
+ * by the column chosen (ties stay newest first). Always scoped to `storeId` —
+ * this table is multi-tenant.
  */
 export const getReceivedInvoicesPage = async ({
   page,
   storeId,
+  sorting = null,
 }: {
   page: number;
   storeId: string;
+  sorting?: { sort: PurchaseInvoiceSort; desc: boolean } | null;
 }): Promise<ReceivedInvoicesPage> => {
   const [totals] = await db
     .select({ value: count() })
@@ -63,7 +75,11 @@ export const getReceivedInvoicesPage = async ({
     })
     .from(receivedInvoices)
     .where(eq(receivedInvoices.storeId, storeId))
-    .orderBy(desc(receivedInvoices.issueDate), desc(receivedInvoices.createdAt))
+    .orderBy(
+      ...(sorting ? [(sorting.desc ? desc : asc)(SORT_COLUMNS[sorting.sort])] : []),
+      desc(receivedInvoices.issueDate),
+      desc(receivedInvoices.createdAt),
+    )
     .limit(PURCHASE_INVOICES_PAGE_SIZE)
     .offset((currentPage - 1) * PURCHASE_INVOICES_PAGE_SIZE);
 

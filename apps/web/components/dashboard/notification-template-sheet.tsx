@@ -1,7 +1,7 @@
 "use client";
 
 import { supplementalMessages, formatSupplementalMessage } from "@/lib/i18n/supplemental-messages";
-import { useState, useEffect, useMemo, type ReactNode } from "react";
+import { useState, useEffect, useMemo, useRef, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { format, addDays } from "date-fns";
 import { resolveFormatLocale } from "@/lib/i18n/format-locale";
@@ -9,9 +9,9 @@ import { Mail, Smartphone } from "lucide-react";
 
 import {
   Dialog,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogIcon,
   DialogPopup,
   DialogTitle,
 } from "@louez/ui";
@@ -342,6 +342,10 @@ const EMAIL_TITLES: Record<string, Record<EmailLocale, string>> = {
   },
 };
 
+/** What an SMS can carry, filled in at sending; `replaceSmsVariables` reads the same names. */
+const SMS_VARIABLES = ["storeName", "number", "startDate", "endDate"] as const;
+type SmsVariable = (typeof SMS_VARIABLES)[number];
+
 // Email body descriptions per event type
 const EMAIL_BODY_DESCRIPTIONS: Record<string, Record<EmailLocale, string>> = {
   customer_request_received: {
@@ -531,7 +535,7 @@ const THANK_YOU_SUBJECTS: Record<EmailLocale, string> = {
   ko: supplementalMessages.ko.notification_template_sheet_THANK_YOU_SUBJECTS,
 };
 
-const THANK_YOU_SMS: Record<EmailLocale, string> = {
+export const THANK_YOU_SMS: Record<EmailLocale, string> = {
   fr: "{storeName}\nMerci pour votre location !\nVotre avis nous aiderait beaucoup.\n{reviewUrl}",
   en: "{storeName}\nThank you for your rental!\nYour review would help us a lot.\n{reviewUrl}",
   de: "{storeName}\nVielen Dank für Ihre Miete!\nIhre Bewertung würde uns sehr helfen.\n{reviewUrl}",
@@ -633,6 +637,43 @@ export function NotificationTemplateSheet({
     });
   }, [smsMessage, store.name, previewData]);
 
+  // The preview's pieces: plain text, and each variable with its sample value.
+  const smsPreviewParts = useMemo(() => {
+    const values: Record<SmsVariable, string> = {
+      storeName: store.name,
+      number: previewData.reservationNumber,
+      startDate: previewData.formattedStartDate,
+      endDate: previewData.formattedEndDate,
+    };
+    return smsMessage
+      .split(/(\{(?:storeName|number|startDate|endDate)\})/g)
+      .filter(Boolean)
+      .map((piece) => {
+        const name = piece.slice(1, -1) as SmsVariable;
+        return SMS_VARIABLES.includes(name) && piece.startsWith("{")
+          ? { text: values[name], variable: true }
+          : { text: piece, variable: false };
+      });
+  }, [smsMessage, store.name, previewData]);
+
+  // A chip puts its variable at the cursor, then the cursor after it.
+  const smsInputRef = useRef<HTMLTextAreaElement>(null);
+  const insertSmsVariable = (variable: SmsVariable) => {
+    const token = `{${variable}}`;
+    const input = smsInputRef.current;
+    const start = input?.selectionStart ?? smsMessage.length;
+    const end = input?.selectionEnd ?? smsMessage.length;
+    const next = (smsMessage.slice(0, start) + token + smsMessage.slice(end)).slice(
+      0,
+      SMS_TEMPLATE_MAX_LENGTH,
+    );
+    setSmsMessage(next);
+    requestAnimationFrame(() => {
+      input?.focus();
+      input?.setSelectionRange(start + token.length, start + token.length);
+    });
+  };
+
   // Email content
   const emailTitle = EMAIL_TITLES[eventType]?.[locale] || EMAIL_TITLES[eventType]?.["en"] || "";
   const emailBody =
@@ -723,21 +764,20 @@ export function NotificationTemplateSheet({
   return (
     <Dialog open={open} onOpenChange={onOpenChange} modal={modal}>
       <DialogPopup initialFocus={autoFocus} finalFocus={autoFocus} className="sm:max-w-4xl p-zero gap-zero max-h-[90vh] overflow-hidden">
-        <DialogHeader sky="lagon">
-          <DialogIcon tone="primary">
-            <Mail />
-          </DialogIcon>
-          <DialogTitle>{eventLabel}</DialogTitle>
-        </DialogHeader>
-
-        {/* Tab Switcher */}
-        <div className="px-xxl pt-xl shrink-0">
+        {/* A plain header: the message's name and what is edited, the
+            Email / SMS switch on the same line. */}
+        <DialogHeader className="shrink-0 gap-l pb-xl pe-[calc(var(--space-xxl)*7/3)] sm:flex-row sm:items-end sm:justify-between in-[[data-slot=dialog-popup]:has([data-slot=dialog-panel])]:pb-xl">
+          <div className="min-w-0 space-y-s">
+            <DialogTitle>{eventLabel}</DialogTitle>
+            <DialogDescription>{t("description")}</DialogDescription>
+          </div>
           {/* Switching the preview changes nothing: it stays live for a
               read-only member and in the landing demo, as the buttons were. */}
           <DisabledControlsProvider disabled={false}>
             <SegmentedControl
               value={activeTab}
               onValueChange={(next) => setActiveTab(next as "email" | "sms")}
+              className="shrink-0 self-start sm:self-auto"
             >
               <SegmentedControlItem value="email">
                 <Mail className="size-3.5" />
@@ -749,11 +789,11 @@ export function NotificationTemplateSheet({
               </SegmentedControlItem>
             </SegmentedControl>
           </DisabledControlsProvider>
-        </div>
+        </DialogHeader>
 
         {/* Content - Two columns */}
         <div className="flex-1 overflow-y-auto">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-xxl p-xxl">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-xxl px-xxl pt-s pb-xxl">
             {/* Left Column - Form */}
             <div className="space-y-xl">
               {activeTab === "email" && (
@@ -824,18 +864,35 @@ export function NotificationTemplateSheet({
                     )}
                   </div>
                   <Textarea
+                    ref={smsInputRef}
                     id="smsMessage"
                     value={smsMessage}
                     onChange={(e) => setSmsMessage(e.target.value)}
                     maxLength={SMS_TEMPLATE_MAX_LENGTH}
                     rows={6}
-                    className="font-data text-body-m resize-none"
+                    className="text-body-m resize-none"
                   />
-                  <div className="flex items-center justify-between text-body-s text-muted-foreground">
-                    {/* The hint lists `{placeholders}` literally: formatting it would read them as arguments. */}
-                    <span>{t.raw('smsVariables')}</span>
-                    <span className={smsMessage.length > 160 ? 'text-warning-ink font-medium' : ''}>
-                      {smsMessage.length}/160
+                  {/* The variables as chips: a click puts one where the cursor is. */}
+                  <div className="flex flex-wrap items-center gap-s">
+                    <span className="text-body-s text-muted-foreground">{t("insertVariable")}</span>
+                    {SMS_VARIABLES.map((variable) => (
+                      <Button
+                        key={variable}
+                        type="button"
+                        variant="outline"
+                        size="xs"
+                        onClick={() => insertSmsVariable(variable)}
+                      >
+                        {t(`variables.${variable}`)}
+                      </Button>
+                    ))}
+                    <span
+                      className={cn(
+                        "ms-auto text-body-s tabular-nums",
+                        smsMessage.length > 160 ? "text-warning-ink font-medium" : "text-muted-foreground",
+                      )}
+                    >
+                      {smsMessage.length} / 160
                     </span>
                   </div>
                 </div>
@@ -847,133 +904,75 @@ export function NotificationTemplateSheet({
               <p className="text-body-m font-medium text-muted-foreground">{t("preview")}</p>
 
               {activeTab === "email" && (
-                <div className="corner-m edge-s bg-muted/30 overflow-hidden">
-                  {/* Email client header */}
-                  <div className="bg-muted/50 px-xl py-l edge-b-s">
-                    <div className="flex items-center gap-s mb-m">
-                      <div className="w-2.5 h-2.5 corner-full bg-foreground/15" />
-                      <div className="w-2.5 h-2.5 corner-full bg-foreground/15" />
-                      <div className="w-2.5 h-2.5 corner-full bg-foreground/15" />
+                // The e-mail as it reads, without a mail client drawn around it:
+                // its subject, then the message on a quiet ground.
+                <div className="space-y-m corner-l bg-muted/50 p-l">
+                  <p className="truncate px-xs text-body-s">
+                    <span className="text-muted-foreground">{t("subject")} · </span>
+                    <span className="font-medium">{subject}</span>
+                  </p>
+                  <div className="space-y-l corner-m bg-card p-xl">
+                    {store.logoUrl ? (
+                      <img src={store.logoUrl} alt={store.name} className="h-6 object-contain" />
+                    ) : (
+                      <p className="text-body-m font-heavy" style={{ color: primaryColor }}>
+                        {store.name}
+                      </p>
+                    )}
+                    <div className="space-y-m">
+                      <h3 className="text-body-m font-heavy">{emailTitle}</h3>
+                      <p className="text-muted-foreground text-body-s">{greetings[locale]}</p>
+                      <p className="text-muted-foreground text-body-s">{emailBody}</p>
                     </div>
-                    <div className="space-y-xs text-body-s">
-                      <div className="flex gap-m">
-                        <span className="text-muted-foreground w-10">De:</span>
-                        <span className="font-medium truncate">
-                          {store.name} &lt;{store.email || "noreply@louez.io"}&gt;
-                        </span>
-                      </div>
-                      <div className="flex gap-m">
-                        <span className="text-muted-foreground w-10">Objet:</span>
-                        <span className="font-medium truncate">{subject}</span>
-                      </div>
+                    {emailMessage && (
+                      <p className="corner-s bg-muted/60 p-l text-body-s whitespace-pre-wrap">
+                        {emailMessage}
+                      </p>
+                    )}
+                    <div className="edge-t-s pt-l text-body-s">
+                      <p className="font-medium">
+                        {reservationLabels[locale]} #{previewData.reservationNumber}
+                      </p>
+                      <p className="text-muted-foreground">
+                        {dateRangeLabels[locale].from} {previewData.formattedStartDate}{" "}
+                        {dateRangeLabels[locale].to} {previewData.formattedEndDate}
+                      </p>
                     </div>
-                  </div>
-
-                  {/* Email body */}
-                  <div className="bg-[#f6f9fc] dark:bg-muted/20 p-xl">
-                    <div className="bg-white dark:bg-card corner-m shadow-sm overflow-hidden max-w-sm mx-auto">
-                      {/* Header */}
-                      <div
-                        className="px-xl py-l text-center bg-muted/30"
-                        style={{ borderBottom: `3px solid ${primaryColor}` }}
-                      >
-                        {store.logoUrl ? (
-                          <img
-                            src={store.logoUrl}
-                            alt={store.name}
-                            className="h-8 mx-auto object-contain"
-                          />
-                        ) : (
-                          <span className="text-body-l font-heavy" style={{ color: primaryColor }}>
-                            {store.name}
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Content */}
-                      <div className="p-xl space-y-l">
-                        <h3 className="text-body-m font-heavy text-gray-900 dark:text-foreground">
-                          {emailTitle}
-                        </h3>
-                        <p className="text-body-s text-gray-600 dark:text-muted-foreground">
-                          {greetings[locale]}
-                        </p>
-                        <p className="text-body-s text-gray-600 dark:text-muted-foreground">
-                          {emailBody}
-                        </p>
-
-                        {/* Reservation info box */}
-                        <div className="bg-gray-100 dark:bg-muted corner-s p-l">
-                          <p className="text-body-s font-medium text-gray-900 dark:text-foreground">
-                            {reservationLabels[locale]} #{previewData.reservationNumber}
-                          </p>
-                          <p className="text-body-s text-gray-600 dark:text-muted-foreground">
-                            {dateRangeLabels[locale].from} {previewData.formattedStartDate}{" "}
-                            {dateRangeLabels[locale].to} {previewData.formattedEndDate}
-                          </p>
-                        </div>
-
-                        {/* Additional message */}
-                        {emailMessage && (
-                          <div className="bg-blue-50 dark:bg-blue-950/30 edge-s border-blue-100 dark:border-blue-900/50 corner-s p-l">
-                            <p className="text-body-s text-gray-700 dark:text-blue-100 whitespace-pre-wrap">
-                              {emailMessage}
-                            </p>
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Footer */}
-                      <div className="bg-gray-50 dark:bg-muted/50 px-xl py-l edge-t-s text-center">
-                        <p className="text-body-xs text-gray-500 dark:text-muted-foreground">
-                          {store.name} • Propulsé par Louez.io
-                        </p>
-                      </div>
-                    </div>
+                    <p className="text-muted-foreground text-body-xs">
+                      {store.name} • Propulsé par Louez.io
+                    </p>
                   </div>
                 </div>
               )}
 
-              {activeTab === 'sms' && (renderSmsPreview ? renderSmsPreview(previewSms) : (
-                <div className="corner-m edge-s overflow-hidden">
-                  <div className="bg-muted/50 px-xl py-l edge-b-s flex items-center gap-l">
-                    <div className={cn(
-                      "h-8 w-8 flex items-center justify-center shrink-0",
-                      "corner-full",
-                      "bg-muted",
-                    )}>
-                      <span className="text-body-s font-heavy text-foreground">
-                        {store.name.charAt(0).toUpperCase()}
-                      </span>
-                    </div>
-                    <div>
-                      <p className="text-body-m font-medium">{store.name}</p>
-                      <p className="text-body-s text-muted-foreground">SMS</p>
-                    </div>
+              {activeTab === "sms" &&
+                (renderSmsPreview ? (
+                  renderSmsPreview(previewSms)
+                ) : (
+                  // The message as the phone shows it, without a phone drawn
+                  // around it: who sends it, the bubble, what it costs.
+                  <div className="space-y-m corner-l bg-muted/50 p-l">
+                    <p className="px-xs text-body-s text-muted-foreground">
+                      <span className="font-medium text-foreground">{store.name}</span> · SMS
+                    </p>
+                    <p className="max-w-[85%] corner-xl corner-bl-s bg-card px-l py-m text-body-m whitespace-pre-wrap break-words">
+                      {smsPreviewParts.map((part, index) =>
+                        part.variable ? (
+                          // A variable's sample value, marked so it reads as filled in.
+                          <mark key={index} className="corner-s bg-primary/10 px-xxs text-inherit">
+                            {part.text}
+                          </mark>
+                        ) : (
+                          <span key={index}>{part.text}</span>
+                        ),
+                      )}
+                    </p>
+                    <p className="px-xs text-body-s text-muted-foreground tabular-nums">
+                      {t("smsSegments", { count: Math.ceil(smsMessage.length / 160) || 1 })} ·{" "}
+                      {t("smsCharacters", { count: smsMessage.length })}
+                    </p>
                   </div>
-                  <div className="p-xl bg-muted/20 min-h-[200px]">
-                    <div className="bg-card edge-s corner-xl corner-tl-s px-xl py-l max-w-[85%] shadow-sm">
-                      <p className="text-body-m whitespace-pre-wrap break-words">
-                        {previewSms}
-                      </p>
-                      <p className="text-body-xs text-muted-foreground mt-m text-right">
-                        Maintenant
-                      </p>
-                    </div>
-                  </div>
-                  <div className={cn(
-                    "flex items-center justify-between",
-                    "px-xl py-m edge-t-s",
-                    "text-body-s",
-                    "bg-muted/30 text-muted-foreground",
-                  )}>
-                    <span>{Math.ceil(smsMessage.length / 160) || 1} SMS</span>
-                    <span className={smsMessage.length > 160 ? "text-warning-ink font-medium" : ""}>
-                      {smsMessage.length} caractères
-                    </span>
-                  </div>
-                </div>
-              ))}
+                ))}
             </div>
           </div>
         </div>

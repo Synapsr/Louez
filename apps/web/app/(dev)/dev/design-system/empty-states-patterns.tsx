@@ -64,6 +64,51 @@ const SPECIMENS: {
     title: "Vos clients apparaîtront ici",
     description: "Chaque réservation crée sa fiche client : coordonnées, historique, cautions.",
   },
+  {
+    variant: "customers",
+    title: "Aucun client ne correspond à ces filtres.",
+    description: "Essayez une autre recherche, ou élargissez les filtres.",
+    action: <Button variant="outline">Réinitialiser les filtres</Button>,
+  },
+  {
+    variant: "promoCodes",
+    title: "Aucun code promo",
+    description: "Créez votre premier code promo pour offrir des remises à vos clients.",
+    action: (
+      <Button variant="outline">
+        <Plus />
+        Créer un code
+      </Button>
+    ),
+  },
+  {
+    variant: "referrals",
+    title: "Aucun filleul",
+    description: "Les loueurs qui s'inscrivent avec votre lien apparaissent ici.",
+  },
+  {
+    variant: "conversations",
+    title: "Aucune conversation pour le moment",
+    description: "Les échanges avec le conseiller en ligne et l'agent vocal arrivent ici.",
+  },
+  {
+    variant: "checks",
+    title: "Rien à vérifier",
+    description:
+      "Les remboursements, cautions, avoirs ou messages qui ont besoin de vous apparaîtront ici.",
+  },
+  {
+    variant: "invoices",
+    title: "Aucune facture fournisseur",
+    description:
+      "Les factures arrivent ici dès qu'un fournisseur en adresse une à votre entreprise.",
+  },
+  {
+    variant: "partners",
+    title: "Récompensez ceux qui vous recommandent",
+    description:
+      "Le camping, l'hôtel ou l'office de tourisme du coin envoie déjà des clients ? Donnez-lui un lien : Louez compte les réservations et calcule sa commission.",
+  },
 ];
 
 export const EmptyStatesPatterns = () => (
@@ -86,7 +131,7 @@ export const EmptyStatesPatterns = () => (
         <div key={specimen.variant} className="flex flex-col gap-s">
           <p className="text-muted-foreground font-data text-body-xs">
             EmptyIllustration variant=&quot;{specimen.variant}&quot;
-            {specimen.action ? " + action outline" : ""}
+            {specimen.action ? " + action outline" : ""}
           </p>
           <div className="bg-card shadow-card flex flex-1 corner-l">
             <HomeEmptyState

@@ -38,10 +38,8 @@ export default async function AiAdvisorPage({
     getStorePlan(store.id),
   ]);
 
-  // The live preview wears the storefront's own colors and logo, as the
-  // storefront shell picks them.
+  // The advisor tried from the page wears the storefront's own colors.
   const theme: StoreThemeInput = store.theme ?? DEFAULT_STORE_THEME;
-  const logoUrl = theme.mode === "dark" && store.darkLogoUrl ? store.darkLogoUrl : store.logoUrl;
 
   return (
     <AiAssistantSettingsChrome
@@ -52,11 +50,7 @@ export default async function AiAdvisorPage({
       <StoreSettingsAccess>
         <AiAdvisorForm
           store={{ id: store.id, aiAdvisorSettings: store.aiAdvisorSettings }}
-          previewStore={{
-            name: store.name,
-            logoUrl,
-            theme: { mode: theme.mode, primaryColor: theme.primaryColor },
-          }}
+          storeTheme={{ mode: theme.mode, primaryColor: theme.primaryColor }}
           storefrontUrl={getStorefrontUrl(store.slug)}
           hasFeatureAccess={plan.features.aiAdvisor}
           aiConfigured={isAIChatConfigured()}

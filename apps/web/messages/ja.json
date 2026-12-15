@@ -4,6 +4,12 @@
     "description": "シンプルかつモダンな機器レンタルプラットフォーム"
   },
   "common": {
+    "dateRangePicker": {
+      "placeholder": "期間を選択",
+      "pickStart": "最初の日を選択",
+      "pickEnd": "最後の日を選択",
+      "maxDays": "最大 {count} 日"
+    },
     "duration": "期間",
     "price": "価格",
     "save": "保存",
@@ -416,13 +422,6 @@
     "featureIntro": {
       "trustTitle": "主導権はあなたに",
       "visuals": {
-        "reviewBooster": {
-          "reviews": "件の Google レビュー",
-          "store": "あなたのショップ",
-          "thanks": "ご利用ありがとうございました！",
-          "customer": "お客様",
-          "justNow": "たった今"
-        },
         "eInvoicing": {
           "invoice": "請求書",
           "total": "合計（税込）",
@@ -522,6 +521,8 @@
       "viewAll": "全ページを開く"
     },
     "electronicInvoicingUnavailable": {
+      "requestAccess": "利用を申請する",
+      "requested": "申請を送信しました",
       "title": "電子請求書発行は利用できません",
       "description": "この機能はストアではまだ有効になっていません。"
     },
@@ -591,22 +592,7 @@
           "title": "もう電話を取り逃しません",
           "description": "音声エージェントがあなたの回線で応答し、お客様に案内して予約を受け付けます。言語はお好みで選べます。",
           "b3": "予約を受け付け、メッセージをお伝えします",
-          "cta": "音声エージェントを有効にする",
-          "steps": {
-            "line": {
-              "title": "専用回線を取得",
-              "description": "エージェント専用の番号。"
-            },
-            "voice": {
-              "title": "声を設定",
-              "description": "声、言語、対応できる内容。"
-            }
-          },
-          "trust": {
-            "validation": "電話で受けた予約は、すべてあなたの承認を待ちます。",
-            "sms": "お客様には確認のSMSが届きます。",
-            "cost": "通話は開始した分ごとに課金 · 「<link>{page}</link>」で確認"
-          }
+          "cta": "音声エージェントを有効にする"
         }
       }
     },
@@ -801,23 +787,26 @@
       "description": "他のレンタル業者を招待し、紹介を追跡します。",
       "stats": {
         "totalReferrals": "合計紹介数",
-        "activePaid": "有料紹介",
-        "thisMonth": "今月",
         "qualified": "適格な紹介",
         "freeReservationsEarned": "獲得した予約",
-        "valueEarned": "≈ {value} が保存されました",
         "remainingTitle": "無料のご予約",
-        "valueRemaining": "歓迎 + 紹介 · ≈ {value} の節約"
+        "earnedCredit": "獲得したクレジット"
       },
       "link": {
-        "title": "紹介して獲得",
-        "description": "リンクを共有して、他のレンタル業者を Louez に招待してください。",
-        "reward": "紹介したレンタル事業者が初めての販売を行うたびに、無料予約 {referrer} 件（≈ {rewardValue}）を獲得できます。",
-        "rewardInvoiceCredit": "紹介したレンタル事業者が初めての販売を行うたびに、Louez の請求書に {rewardValue} のクレジットが付与されます。",
         "copyLink": "リンクをコピー",
         "linkCopied": "リンクがコピーされました!",
         "linkCopyFailed": "リンクをコピーできませんでした。",
-        "inputLabel": "紹介リンク"
+        "inputLabel": "紹介リンク",
+        "headlineCredit": "紹介したレンタル事業者 1 社ごとに {rewardValue} 獲得",
+        "headlineReservations": "紹介したレンタル事業者 1 社ごとに {count, plural, other {# 件の無料予約}}を獲得",
+        "creditedInvoice": "初回販売後、Louez の請求額から差し引かれます。",
+        "creditedReservations": "初回販売後、アカウントに追加されます（≈ {rewardValue}）。",
+        "share": {
+          "title": "共有",
+          "email": "メール",
+          "subject": "Louez のおすすめ",
+          "message": "レンタル管理に Louez を使っています。おすすめです：{url}"
+        }
       },
       "list": {
         "title": "あなたの紹介",
@@ -868,43 +857,48 @@
     "sms": {
       "title": "SMS クレジット",
       "description": "毎月の SMS 使用量を追跡する",
+      "summary": {
+        "label": "残りの送信数",
+        "available": "通のSMSを送信可能",
+        "sent": "{count, plural, =0 {今月の送信はありません} other {今月 # 通送信}}",
+        "sentIn": "{month}に送信したSMS",
+        "gaugeLabel": "プラン：{limit} 通中 残り {left} 通。購入クレジット：{credits} 通。",
+        "plan": "今月のプラン",
+        "planDetail": "{limit} 通中 残り {left} 通、{date}に更新",
+        "prepaid": "購入クレジット",
+        "prepaidDetail": "{count} 通、有効期限なし",
+        "topups": "{count, plural, other {チャージ # 件}}"
+      },
+      "log": {
+        "title": "送信履歴",
+        "search": "名前、番号、メッセージ本文",
+        "clear": "検索をクリア",
+        "all": "すべて",
+        "failed": "失敗",
+        "type": "種類",
+        "allTypes": "すべての種類",
+        "noResults": "一致するメッセージはありません"
+      },
+      "topupList": {
+        "quantity": "{count, plural, other {# 通}}",
+        "unitPrice": "1通あたり {price}"
+      },
       "quota": {
-        "title": "毎月の SMS 割り当て",
-        "titlePastMonth": "SMS の概要",
-        "description": "毎月1日にリセットされる",
-        "descriptionPastMonth": "{month}の歴史",
-        "smsThisMonth": "今月送信されたSMS",
-        "smsSentThisMonth": "SMS が送信されました",
-        "remaining": "{count}残り",
         "failed": "{count} が失敗しました",
-        "used": "使用済み",
-        "resetsMonthly": "毎月リセット",
-        "limitReached": "限界に達しました",
         "upgradeMessage": "毎月の SMS の制限に達しました。 SMS の送信を続けるには、上位プランにアップグレードしてください。",
         "upgradePlan": "計画の変更",
         "topup": "補充する",
         "topupNow": "今すぐ補充してください",
         "topupMessage": "毎月の制限に達しました。 SMS の送信を続けるにはチャージしてください。",
-        "nearLimit": "SMS は {count} のみ残っています",
-        "planIncluded": "プランに含まれるもの",
-        "prepaidCredits": "プリペイドクレジット",
-        "available": "利用可能",
-        "totalAvailable": "利用可能な合計"
+        "nearLimit": "SMS は {count} のみ残っています"
       },
       "history": {
-        "title": "SMS履歴",
-        "description": "過去 90 日間のメッセージ",
-        "descriptionMonth": "{month} で送信された SMS",
         "empty": "まだSMSは送信されていません",
         "emptyMonth": "今月は SMS が送信されませんでした",
-        "date": "日付",
-        "recipient": "受信者",
         "type": "種類",
-        "status": "ステータス",
-        "view": "詳細を見る"
+        "status": "ステータス"
       },
       "detail": {
-        "title": "SMSの詳細",
         "recipient": "受信者",
         "message": "メッセージが送信されました",
         "error": "エラー"
@@ -961,11 +955,8 @@
         "description": "SMS クレジットの購入",
         "date": "日付",
         "quantity": "数量",
-        "unitPrice": "単価",
         "total": "合計",
-        "statusColumn": "ステータス",
         "status": {
-          "completed": "完了",
           "pending": "保留中",
           "failed": "失敗しました",
           "refunded": "返金されました"
@@ -3084,7 +3075,6 @@
         "units": "ユニット",
         "unitsToAssign": "{count, plural, other {未割り当てのユニット #件}}",
         "deletedUnit": "{identifier}（在庫から削除済み）",
-        "accessories": "付属品",
         "requiredAccessory": "必須、1ユニットにつき{perUnit}個、予約済み{booked, plural, other {#個}}",
         "optionalAccessory": "予約済み{booked, plural, other {#個}}",
         "unit": "ユニット {position}",
@@ -3094,7 +3084,9 @@
         "notes": "メモ",
         "internalNotes": "チームのメモ",
         "customerNotes": "お客様のメモ",
-        "preparedBy": "準備担当者"
+        "preparedBy": "準備担当者",
+        "quantityColumn": "数量",
+        "checkedBy": "返却確認者"
       },
       "edit": {
         "button": "編集",
@@ -4145,6 +4137,7 @@
         "importRun": "インポートから",
         "noResults": "これらのフィルターに一致する顧客はいません。",
         "noResultsForSearch": "「{search}」に一致する顧客はいません。",
+        "noResultsDescription": "別の検索を試すか、フィルターを緩めてください。",
         "from": "{date}から",
         "to": "{date}まで",
         "more": "フィルター",
@@ -4942,12 +4935,6 @@
           }
         },
         "recommended": "おすすめ",
-        "noIntegrations": "利用可能な連携はまだありません。",
-        "sections": {
-          "byLouez": "作成者: Louez.io",
-          "calendar": "カレンダー",
-          "insurance": "保険"
-        },
         "builtIn": {
           "widget": {
             "name": "ウィジェット",
@@ -4965,6 +4952,21 @@
             "openReference": "API リファレンスを開く",
             "createKey": "API キーを作成"
           }
+        },
+        "request": {
+          "description": "どのツールか教えてください。すべてのリクエストに目を通しています。",
+          "button": "連携をリクエスト",
+          "buttonFor": "「{tool}」をリクエスト",
+          "noMatch": "「{search}」に一致する連携はありません。",
+          "dialogTitle": "連携をリクエスト",
+          "dialogDescription": "どのツールで、Louez と何をしたいですか？",
+          "toolLabel": "ツール",
+          "toolPlaceholder": "Shopify、freee…",
+          "toolRequired": "ツール名を入力してください。",
+          "usageLabel": "用途（任意）",
+          "usagePlaceholder": "注文の同期、請求書の送信…",
+          "submit": "リクエストを送信",
+          "sent": "リクエストを送信しました。ありがとうございます。"
         }
       },
       "subscription": {
@@ -5020,7 +5022,10 @@
           "canceledTitle": "支払いがキャンセルされました",
           "canceledDescription": "支払いがキャンセルされました。いつでも再試行できます。",
           "cancellingAt": "あなたのサブスクリプションは {date} にキャンセルされます。",
-          "pastDue": "お支払いが失敗しました。お支払い情報を更新してください。"
+          "pastDueTitle": "サブスクリプションのお支払いに失敗しました",
+          "pastDueConsequence": "カードを更新してください。再請求の試行が終わると {plan} のサブスクリプションは解約され、ストアはレンタルごとの支払いに切り替わります。",
+          "cancellingDescription": "それまでは {plan} をご利用いただけます。その後、ストアはレンタルごとの支払いに切り替わります。",
+          "switchingDescription": "それまでは {plan} をご利用いただけます。二重請求はありません。"
         },
         "noSubscription": {
           "title": "ビジネスをレベルアップする",
@@ -5029,7 +5034,8 @@
         },
         "currentPlan": {
           "title": "現在の計画",
-          "nextBilling": "次回の請求は {date}"
+          "nextBilling": "次回の請求は {date}",
+          "offerPending": "料金を準備中"
         },
         "billingPortal": {
           "title": "請求",
@@ -5078,13 +5084,16 @@
             "smsPerMonth": "{count} SMS / 月",
             "aiCreditsPerMonth": "{count} AIクレジット / 月",
             "aiAssistant": "AIアシスタント"
-          }
+          },
+          "included": "その他の内容：{list}",
+          "ultraTagline": "すべて無制限"
         },
         "usage": {
           "products": "商品",
           "reservations": "予約",
           "collaborators": "チームメンバー",
-          "sms": "今月のSMS"
+          "sms": "今月のSMS",
+          "unlimited": "無制限"
         },
         "earlyBird": {
           "badge": "-50%",
@@ -5147,6 +5156,18 @@
           "addPaymentMethod": "カードを追加する",
           "freeReservationsTitle": "{count} 無料予約が残っています",
           "freeReservationsDescription": "{granted} ウェルカム無料予約のうち {remaining} はまだ残っており、手数料はかかりません。"
+        },
+        "billingInterval": "請求期間",
+        "smsRow": {
+          "title": "SMS クレジット",
+          "included": "毎月 {count} 通の SMS を含む",
+          "unlimited": "SMS 無制限",
+          "prepaid": "{count, plural, =0 {追加クレジットなし} other {追加クレジット # 件}}",
+          "topUp": "チャージ",
+          "history": "履歴"
+        },
+        "paygRow": {
+          "description": "月額料金なし：レンタルごとに一部をいただきます。"
         }
       },
       "team": "チーム",
@@ -5158,11 +5179,8 @@
       },
       "billing": {
         "label": "請求",
-        "description": "Louez からストアへの請求：プラン、今月の状況、請求用カード、請求先情報、明細書。",
-        "offerTitle": "Louez のプラン",
-        "offerPending": "Louez がこのストアの請求を設定すると、ここにプランが表示されます。",
+        "description": "Louez がストアに請求する内容と、その支払い方法。",
         "status": {
-          "accepting": "予約受付中",
           "blocked": "予約を一時停止中"
         },
         "blocked": {
@@ -5177,10 +5195,7 @@
         "settingUp": "請求の設定を進めています。数分後にこのページをもう一度ご確認ください。",
         "month": {
           "title": "今月",
-          "atSource": "オンライン決済から差し引き済み",
-          "due": "見込み残額",
-          "credit": "見込みクレジット",
-          "statementAt": "次回の明細書：{date}"
+          "atSource": "オンライン決済から差し引き済み"
         },
         "card": {
           "title": "請求用カード",
@@ -5190,19 +5205,25 @@
           "onFile": "支払い方法が登録されています。",
           "expires": "有効期限 {date}",
           "expired": "{date} に有効期限が切れました。明細書をお支払いいただけるよう、カードを交換してください。",
-          "missing": "請求用カードはまだ登録されていません。",
           "unknown": "請求用カードはまだここに表示されません。",
           "notNeeded": "カードは不要です。このストアへの請求はありません。",
           "inLouez": "このストアの支払い方法は、現在サブスクリプションで管理されています。",
-          "balance": "未払い残高：{amount}",
-          "balanceWithLimit": "未払い残高：{amount} · 上限 {limit}",
-          "addCardNotice": "カードを追加すると、明細のお支払いが自動で行われます。",
           "add": "カードを追加",
           "replace": "カードを交換",
           "opening": "Stripe を開いています…",
           "stripeNote": "Stripe の安全なページでカードを入力し、その後ここに戻ります。",
           "startFailed": "Stripe のページを開けませんでした。しばらくしてからもう一度お試しください。",
-          "off": "カードの追加はまだご利用いただけません。"
+          "off": "カードの追加はまだご利用いただけません。",
+          "emptyTitle": "カードを追加すると明細が自動で支払われます",
+          "seeSubscription": "サブスクリプションを見る",
+          "noneLabel": "カードなし",
+          "unknownLabel": "まだ表示されていません",
+          "notNeededLabel": "不要",
+          "inLouezLabel": "サブスクリプションで管理",
+          "balanceLabel": "未払い残高",
+          "balanceOf": "カードなしで {limit} まで",
+          "balanceNear": "上限間近：新規予約が一時停止されます。",
+          "balanceReached": "上限に達しました：新規予約は一時停止中です。"
         },
         "details": {
           "title": "請求先情報",
@@ -5237,7 +5258,9 @@
             "unavailable": "請求先情報はまだ保存できません。まず請求用カードを追加してください。",
             "failed": "請求先情報を保存できませんでした。しばらくしてからもう一度お試しください。"
           },
-          "saved": "請求先情報を保存しました。"
+          "saved": "請求先情報を保存しました。",
+          "emptyLabel": "未入力",
+          "unavailableLabel": "現在利用できません"
         },
         "statements": {
           "title": "明細書",
@@ -5248,10 +5271,12 @@
           "creditOf": "{amount} のクレジット",
           "legacy": "現在、Louez はこれまでどおりの方法でストアに請求しています。請求がこのページに移行すると、明細書がここに表示されます。",
           "legacyUntil": "{date} までは、Louez はこれまでどおりの方法でストアに請求します。それ以降、明細書はここに表示されます。",
-          "empty": "明細書はまだありません。ストアへの請求が発生すると、最初の明細書がここに表示されます。"
+          "seeAll": "すべて見る",
+          "emptyTitle": "まだ明細はありません",
+          "firstOn": "最初の明細は {date} に届きます",
+          "emptyDescription": "毎月、Louez の請求内容（手数料、料金、未払い額）の明細です。"
         },
         "statement": {
-          "totals": "合計",
           "owed": "請求額",
           "atSource": "オンライン決済から差し引き",
           "due": "残額",
@@ -5276,7 +5301,26 @@
           },
           "reservation": "予約 {number}",
           "adjusts": "{period} の修正"
-        }
+        },
+        "summary": {
+          "label": "概要",
+          "offer": "ご利用プラン",
+          "offerPending": "未設定",
+          "monthEmpty": "まだ請求はありません",
+          "offerPendingHint": "請求の開始時に Louez が設定します",
+          "next": "次回の明細",
+          "nextOn": "{date}",
+          "nextNone": "予定されている明細はありません",
+          "credit": "{amount} のクレジット",
+          "changeOffer": "プランを変更"
+        },
+        "settingUpTitle": "請求の設定中です",
+        "attention": {
+          "contact": "Louez に問い合わせる",
+          "nearLimitTitle": "残高が上限に近づいています",
+          "nearLimit": "カードがない場合、未払い残高が上限に達すると新規予約が一時停止されます。カードを追加して防ぎましょう。"
+        },
+        "settingUpHint": "Louez がプランと明細を準備しています。数分後にこのページをもう一度ご確認ください。"
       },
       "nav": {
         "storeDescription": "情報と設定",
@@ -5551,39 +5595,8 @@
       },
       "reviewBooster": {
         "intro": {
-          "tagIncluded": "Pro に含まれます",
-          "tagOptional": "任意",
-          "title": "完了したレンタルが、そのまま Google レビューに",
-          "description": "Louez が最適なタイミングでお客様にお礼を伝え、あなたの Google ビジネス情報へ直接案内します。もうお願いする必要はありません。",
-          "benefits": {
-            "request": "返却のたびにレビュー依頼を送信",
-            "link": "ビジネス情報への直接リンク：ワンクリックで評価",
-            "display": "Google の評価をショップに表示"
-          },
-          "searchLabel": "まず Google ビジネス情報を連携しましょう",
-          "searchLabelHint": "始めるのに必要なのはこれだけです。",
           "searchPlaceholder": "店舗名、市区町村…",
-          "searchKeyHint": "入力して検索",
           "searchHelp": "Google マップに表示されている名前を入力してください。",
-          "steps": {
-            "link": {
-              "title": "Google ビジネス情報を連携",
-              "description": "名前から数秒で完了します。"
-            },
-            "timing": {
-              "title": "タイミングを選ぶ",
-              "description": "メールまたは SMS、機材の返却から 1〜72 時間後。"
-            },
-            "display": {
-              "title": "評価を表示",
-              "description": "レビューがショップを訪れる人の安心につながります。"
-            }
-          },
-          "trust": {
-            "consent": "あなたの同意なしにメッセージは送られません。メールと SMS は個別に有効にします。",
-            "once": "メッセージはレンタルごとに 1 通、機材の返却後に送られます。",
-            "yours": "メッセージはあなたのもの。内容を確認して調整できます。"
-          },
           "linkedTitle": "Google ビジネス情報が連携されました",
           "linkedDescription": "最後のステップ：下でメールまたは SMS を有効にすると、レビューが届き始めます。"
         },
@@ -5591,11 +5604,8 @@
         "description": "より多くの Google レビューを収集し、ストアフロントに表示します",
         "searchPlace": "Google 上のビジネス",
         "searchPlaceDescription": "名前で Google のビジネス情報を検索して、レビュー機能を有効にします。評価の表示と、お客様をレビュー投稿ページへ案内するために使われます。",
-        "searchPlaceholder": "ビジネスを検索...",
         "noResults": "結果が見つかりませんでした",
-        "selectedPlace": "選択された事業",
         "changePlace": "ビジネスを変更",
-        "reviews": "レビュー",
         "displaySettings": "オンラインストア上",
         "displayOnStorefront": "店頭にレビューを表示する",
         "displayOnStorefrontDesc": "Google の評価とレビューがストアのトップページに表示されます。",
@@ -5604,12 +5614,7 @@
         "previewOnStorefront": "店頭でのプレビュー",
         "automationSettings": "レンタル後のお礼",
         "automationSettingsDescription": "レンタル後にレビューリクエストを自動送信",
-        "autoEmail": "お礼メールを自動送信",
-        "autoEmailDesc": "レビューを残すためのリンクを含むメールを送信します",
-        "autoSms": "感謝のSMSを自動送信",
-        "autoSmsDesc": "レビュー投稿リンク付きの SMS を送信します。SMS にはプランの制限が適用されます。",
         "delayHours": "送信",
-        "hours": "時間",
         "saved": "レビューブースター設定が保存されました",
         "error": "設定の保存中にエラーが発生しました",
         "locked": {
@@ -5623,18 +5628,50 @@
         "templateSaved": "テンプレートが保存されました",
         "delayOption": "返却の {hours} 時間後",
         "templateLabel": "お礼メッセージ",
-        "templateDescription": "メールと SMS の本文（レビュー投稿リンク付き）。"
+        "connect": {
+          "title": "Google ビジネス情報を連携"
+        },
+        "viewOnGoogle": "Google で見る",
+        "reviewCount": "{count, plural, other {# 件のレビュー}}",
+        "channels": {
+          "email": "メール",
+          "sms": "SMS",
+          "smsCredits": "SMS クレジットを使用します"
+        },
+        "changeDialog": {
+          "title": "ビジネスを変更",
+          "unlink": "連携を解除"
+        }
       },
       "notifications": {
+        "tabs": {
+          "team": "あなた向け",
+          "customers": "お客様向け"
+        },
+        "channels": {
+          "title": "通知チャネル",
+          "notSet": "未設定",
+          "emailStatus": "常に有効",
+          "emailDetail": "アカウントのメールアドレス宛",
+          "smsCredits": "{remaining} / {total} クレジット",
+          "edit": "編集",
+          "add": "番号を追加",
+          "notConnected": "未接続",
+          "connect": "接続",
+          "pushOff": "この端末ではオフ",
+          "pushOn": "この端末ではオン",
+          "pushNeedsApp": "アプリが必要",
+          "pushBlocked": "ブラウザでブロック中",
+          "pushUnavailable": "ここでは利用不可",
+          "enable": "有効にする",
+          "webhookLabel": "Webhook URL"
+        },
         "push": {
           "title": "プッシュ通知",
           "description": "アプリが閉じているときでも、新しい予約が入った瞬間にこのデバイスでアラートを受け取ります。",
           "enable": "このデバイスで有効にする",
-          "enabled": "このデバイスで有効になっています",
           "disable": "無効にする",
           "disabledToast": "このデバイスではプッシュ通知が無効になっています。",
-          "iosNeedsInstall": "iPhone では、まずアプリをホーム画面に追加して通知を有効にします。",
-          "denied": "通知はブロックされています。ブラウザの設定で有効化を許可してください。",
           "confirmTitle": "通知が有効になっています",
           "confirmBody": "新しい予約が入るたびに通知が届きます。",
           "sidebarLabel": "プッシュ通知",
@@ -5652,7 +5689,6 @@
           "title": "電話番号",
           "description": "SMS通知を受信するには",
           "placeholder": "+1 555 123 4567",
-          "configured": "設定された数",
           "saved": "電話番号が保存されました",
           "invalidNumber": "無効な電話番号",
           "required": "最初に電話番号を設定してください"
@@ -5671,6 +5707,7 @@
           "required": "まずDiscordを設定します"
         },
         "events": {
+          "title": "通知される内容",
           "event": "イベント",
           "reservation": {
             "title": "予約イベント",
@@ -5740,13 +5777,10 @@
           "remaining": "残り",
           "lowWarning": "信用残高が低い"
         },
-        "adminSection": {
-          "title": "管理者への通知",
-          "description": "ストア内でイベントが発生したときにアラートを受け取る"
-        },
         "customerSection": {
           "title": "お客様へのお知らせ",
-          "description": "顧客に自動的に送信される電子メールと SMS"
+          "description": "顧客に自動的に送信される電子メールと SMS",
+          "language": "ストアの言語（{language}）で送信"
         },
         "customerEvents": {
           "reservationTitle": "予約旅行",
@@ -5829,6 +5863,16 @@
           "resetAll": "すべてリセット"
         },
         "templateSheet": {
+          "insertVariable": "挿入：",
+          "variables": {
+            "storeName": "ストア名",
+            "number": "予約番号",
+            "startDate": "開始日",
+            "endDate": "終了日"
+          },
+          "smsSegments": "SMS {count} 通",
+          "smsCharacters": "{count} 文字",
+          "description": "お客様にメールとSMSで届くメッセージです。",
           "hidePreview": "プレビューを非表示にする",
           "showPreview": "プレビューを表示",
           "configuration": "構成",
@@ -5841,7 +5885,6 @@
           "additionalMessageHint": "このメッセージはデフォルトの電子メールコンテンツに追加されます",
           "preview": "プレビュー",
           "smsMessage": "SMSメッセージ",
-          "smsVariables": "変数: {storeName}、{number}、{startDate}、{endDate}、{reviewUrl}",
           "clearMessage": "明確なメッセージ"
         },
         "templateSaved": "テンプレートが保存されました"
@@ -5855,34 +5898,18 @@
         "editDescription": "プロモーション コード設定を編集する",
         "noPromoCodes": "プロモーションコードなし",
         "noPromoCodesDescription": "最初のプロモーション コードを作成して顧客に割引を提供します",
-        "count": "{count,plural,other{# コード} =0{コードなし} =1{1コード}}",
         "code": "コード",
         "codePlaceholder": "例:サマー25",
-        "generateRandom": "ランダムなコードを生成する",
         "type": "割引タイプ",
         "percentage": "パーセンテージ",
-        "percentageDescription": "合計に対する割引率",
         "fixedAmount": "定額",
-        "fixedAmountDescription": "{currency}の定額割引",
-        "value": "値",
-        "minimumAmount": "最低金額",
-        "minimumAmountPlaceholder": "最小値なし",
-        "minimumAmountDescription": "このコードを使用するための最低注文金額",
-        "maxUsage": "最大使用回数",
-        "maxUsageDescription": "無制限に使用するには空のままにしてください",
-        "unlimited": "無制限",
         "startsAt": "開始日",
         "expiresAt": "有効期限",
-        "descriptionLabel": "内部説明",
         "descriptionPlaceholder": "内部メモ (自分のみに表示)",
-        "activeToggle": "アクティブなコード",
-        "activeToggleDescription": "無効なコードは使用できません",
         "active": "アクティブ",
         "inactive": "非アクティブ",
         "expired": "期限切れ",
         "exhausted": "疲れ果てた",
-        "usageLabel": "使用法",
-        "minLabel": "最低注文額",
         "saved": "プロモーションコードを保存しました",
         "activate": "アクティブ化する",
         "deactivate": "非アクティブ化",
@@ -5901,64 +5928,79 @@
         "scheduled": "予定",
         "validFrom": "{date}から",
         "validUntil": "{date}まで",
-        "validBetween": "{start}〜{end}"
+        "generate": "生成",
+        "discount": "割引",
+        "conditions": "条件",
+        "optional": "任意",
+        "conditionMinimum": "最低注文金額",
+        "conditionLimit": "利用回数の上限",
+        "conditionDates": "期間",
+        "conditionNote": "社内メモ",
+        "removeCondition": "{condition}を削除",
+        "datePlaceholder": "例：6月1日",
+        "always": "常に有効",
+        "fromAmount": "{amount}以上",
+        "copyCode": "{code}をコピー",
+        "copied": "{code}をコピーしました",
+        "copiedShort": "コピーしました",
+        "columns": {
+          "code": "コード",
+          "discount": "割引",
+          "used": "利用数",
+          "valid": "有効期間",
+          "status": "ステータス"
+        }
       },
       "export": {
         "title": "データのエクスポート",
         "description": "会計、分析、バックアップ用にストアのデータをダウンロードします。表は CSV または JSON、契約書は PDF です。",
+        "period": {
+          "label": "日付範囲",
+          "presets": {
+            "lastMonth": "先月",
+            "thisMonth": "今月",
+            "lastQuarter": "前四半期",
+            "thisYear": "今年"
+          }
+        },
+        "options": "オプション",
         "payments": {
           "title": "支払い",
-          "description": "金額、方法、ステータス、Stripe 参照を含む支払い記録をエクスポートします。",
-          "button": "輸出支払い",
-          "dateRangeHint": "この 2 つの日付の間に記録された支払い（最長 1 年）。"
+          "description": "期間内に記録 · 金額、支払方法、ステータス、Stripe 参照",
+          "button": "輸出支払い"
         },
         "reservations": {
           "title": "予約",
-          "description": "顧客情報、品目、日付、金額を含む予約の詳細をエクスポートします。",
-          "button": "予約のエクスポート",
-          "dateRangeHint": "この 2 つの日付の間に作成された予約（その期間に行われるレンタルではありません。最長 1 年）。"
+          "description": "期間内に作成 · 顧客、アイテム、日付、金額",
+          "button": "予約のエクスポート"
         },
         "products": {
           "title": "商品",
-          "description": "価格、カテゴリ、在庫情報を含む完全な製品カタログをエクスポートします。",
+          "description": "カタログ全体、期間なし · 価格、カテゴリ、在庫",
           "button": "製品の輸出"
         },
         "contracts": {
           "title": "契約",
-          "description": "予約ごとの契約書 PDF をまとめた ZIP アーカイブ。",
+          "description": "期間内に始まるレンタル · 各予約の PDF 契約書",
           "button": "輸出契約",
           "statusesLabel": "含めるステータス",
           "selectAll": "すべて選択",
-          "clearAll": "すべてクリア",
-          "exporting": "ZIP を準備しています...",
-          "dateRangeHint": "この 2 つの日付の間に開始するレンタル（最長 1 年）。"
+          "clearAll": "すべてクリア"
         },
-        "dateRange": {
-          "label": "日付範囲",
-          "startDate": "開始日",
-          "endDate": "終了日"
-        },
-        "format": {
-          "label": "フォーマット",
-          "csv": "CSV（エクセル、シート）",
-          "json": "JSON"
-        },
-        "exporting": "エクスポート中...",
         "errors": {
-          "invalidDateRange": "終了日は開始日より後である必要があります。",
-          "dateRequired": "日付範囲を選択してください。",
-          "maxRange": "日付範囲は 1 年を超えることはできません。",
           "statusRequired": "少なくとも 1 つのステータスを選択します。",
           "noContracts": "この日付範囲およびこれらのステータスに一致する予約はありません。",
           "exportFailed": "エクスポートに失敗しました。もう一度試してください。"
         },
         "customers": {
           "title": "顧客",
-          "description": "顧客情報をエクスポートします。連絡先、生年月日、流入経路、作成チャネル、カスタムフィールドが含まれます。",
+          "description": "連絡先、生年月日、流入元、カスタム項目",
           "button": "顧客をエクスポート",
-          "dateRangeHint": "期間は各顧客情報の作成日に適用されます（最長 1 年）。空欄のままにすると、すべての顧客をエクスポートします。",
           "includeSensitive": "機密データを含める",
-          "includeSensitiveWarning": "機密に設定されたフィールドは、マスクされずにファイルに記載されます。ファイルは安全な場所に保管してください。"
+          "includeSensitiveWarning": "機密に設定されたフィールドは、マスクされずにファイルに記載されます。ファイルは安全な場所に保管してください。",
+          "scopeAll": "すべての顧客",
+          "scopePeriod": "期間内に作成",
+          "onlyPeriod": "期間内に作成された顧客のみ"
         }
       },
       "embed": {
@@ -6727,14 +6769,13 @@
           "performedBy": "出演者"
         },
         "comparison": {
+          "items": "アイテム",
+          "sideBySide": "並べて表示",
+          "startDeparture": "出発時の点検を行う",
+          "startReturn": "返却時の点検を行う",
           "title": "比較",
           "departure": "出発",
           "return": "返却",
-          "noChanges": "変化は検出されませんでした",
-          "changes": "検出された変更",
-          "conditionChanged": "条件が変更されました",
-          "newDamage": "新たなダメージ",
-          "swipeHint": "スワイプして比較してください",
           "noDepartureInspection": "出国検査なし",
           "noReturnInspection": "返品検査なし",
           "noPhotos": "写真はありません"
@@ -6831,7 +6872,14 @@
           "successDescription": "Stripe アカウントが接続されました。オンライン支払いを受け入れることができます。",
           "incompleteTitle": "セットアップが不完全",
           "incompleteDescription": "一部の情報が不足しています。セットアップは後で完了できます。",
-          "backToSettings": "設定に戻る"
+          "backToSettings": "設定に戻る",
+          "factPayments": "お客様は予約時にオンラインで支払います。",
+          "factPayouts": "Stripe が銀行口座へ入金します。",
+          "factFollow": "残高と入金は「支払い」で確認できます。",
+          "seePayments": "支払いを見る",
+          "scenePayment": "支払いを受領",
+          "sceneDeposit": "デポジットを保留",
+          "scenePayout": "入金を送金"
         },
         "refresh": {
           "title": "リンクの有効期限が切れています",
@@ -7056,7 +7104,7 @@
         },
         "passwordAlert": {
           "title": "心当たりがありませんか？",
-          "description": "アカウント {email} のパスワードが追加、変更、または削除されました。心当たりがない場合は、今すぐアカウントを保護してください。",
+          "description": "アカウント <strong>{email}</strong> のパスワードが追加、変更、または削除されました。心当たりがない場合は、今すぐアカウントを保護してください。",
           "effectPassword": "アカウントのパスワードが削除されます。",
           "effectSessions": "このデバイスを含むすべてのデバイスからログアウトされます。",
           "effectSignIn": "メールで届くコードで再度ログインします。",
@@ -7194,10 +7242,8 @@
         "storeContextPlaceholder": "例：自転車のサイズを推奨する前に必ずお客様の身長を尋ね、ヘルメットが含まれていること、配達は 10 km 以内のみ可能であることを明記してください。",
         "personalizationSection": "パーソナライゼーション",
         "displayName": "表示名",
-        "displayNameDescription": "顧客に表示されるウィジェットのタイトル (デフォルトでは翻訳されたタイトル)",
         "displayNamePlaceholder": "例：レンタルアドバイザーのレオ",
         "welcomeMessage": "ウェルカムメッセージ",
-        "welcomeMessageDescription": "チャットが開いたときに表示される最初のメッセージ (デフォルトでは翻訳されたメッセージ)",
         "welcomeMessagePlaceholder": "例：こんにちは！あなたのプロジェクトについて教えてください。適切な機材選びをお手伝いします。",
         "notConfigured": {
           "title": "AI プロバイダーが構成されていません",
@@ -7216,6 +7262,10 @@
           "empty": "まだ会話はありません",
           "emptyDescription": "お客様がストアでアドバイザーとチャットしたり、音声エージェントに電話したりすると、会話がここに表示されます",
           "emptyFilteredDescription": "このフィルターに一致する会話はありません",
+          "searchPlaceholder": "メッセージ、顧客、予約を検索…",
+          "clearSearch": "検索をクリア",
+          "noResultsForSearch": "「{search}」に一致する会話はありません。",
+          "count": "{count}件の会話",
           "columnDate": "日付",
           "columnFirstMessage": "最初のメッセージ",
           "columnMessages": "メッセージ",
@@ -7256,13 +7306,8 @@
         "launcherStyleIcon": "アイコンのみ",
         "productContextHint": "特定の商品だけのルールは：<link>商品ページ</link> › <b>{field}</b>",
         "requiredNoCredits": "クレジットがない場合、確認はスキップされ、予約はチェックなしで成立します。",
-        "widgetPreview": {
-          "views": "プレビューの表示",
-          "chat": "会話",
-          "checkout": "予約時",
-          "hidden": "ストアには表示されません",
-          "optionalCheckout": "予約時の流れは変わりません。お客様はいつでもアドバイザーを開けます。",
-          "requiredCheckout": "お客様が迷うことはありません。アドバイザーが確認を開き、ご指定の指示に沿って質問します。お客様は答えるだけです。"
+        "test": {
+          "action": "アドバイザーを試す"
         },
         "status": {
           "online": "ストアで公開中",
@@ -7316,6 +7361,7 @@
           "search": "検索",
           "noResults": "数字が見つかりません。別の地域または国を試してください。",
           "provision": "この番号を取得します",
+          "showMore": "他の番号を表示（{count}件）",
           "costNote": "プロビジョニングにより回線に番号が追加され、自動的に設定されます。",
           "provisioned": "プロビジョニングされた数",
           "released": "リリースされた数",
@@ -8080,7 +8126,6 @@
       "emptyStateHint": "これらの提案のいずれかを試すか、独自の質問をしてください。",
       "placeholder": "何を知りたい、または何をしたいですか?",
       "send": "送信",
-      "disclaimer": "AI アシスタントは間違いを犯す可能性があります。重要な情報を確認してください。",
       "newConversation": "新しい会話",
       "openFullPage": "全ページを開く",
       "opensInNewTab": "新しいタブで開きます",
@@ -8133,7 +8178,6 @@
       "examples": "質問の例",
       "answering": "回答中…",
       "notSent": "未送信",
-      "lastActivity": "{day}、{time}",
       "trace": {
         "label": "アシスタントが行ったこと",
         "read": "参照：{topics}",
@@ -8421,6 +8465,9 @@
         "historyDescription": "あなたが使ったもの、買ったものすべて。",
         "tabUsage": "使用したクレジット",
         "tabPurchases": "追加されたクレジット",
+        "usageEntryHint": "今月の使用クレジット：{credits}",
+        "purchasesEntryHint": "最終追加日：{date}",
+        "purchasesDrawerDescription": "自動・手動のチャージと付与されたクレジット。",
         "usageEmpty": "まだ何も使用されていません",
         "usageEmptyDescription": "AI が機能するとすぐに、すべての支出がここに表示されます。",
         "purchasesEmpty": "まだ購入はありません",
@@ -8433,7 +8480,6 @@
         "columnDate": "日付",
         "columnDetail": "詳細",
         "columnCredits": "クレジット",
-        "columnAmount": "金額",
         "columnStatus": "ステータス",
         "status": {
           "completed": "完了",
@@ -8449,7 +8495,6 @@
         "recapRunwayLessThanDay": "このペースでは、残高は 1 日ももちません。",
         "recapRunwayOverYear": "このペースでは、残高は 1 年以上もちます。",
         "recapSuggestAutoTopup": "自動リチャージを有効にする",
-        "showMore": "もっと見る",
         "monthlyRenewal": "毎月1日に更新",
         "monthlyUsedValue": "{included}の<value>{used}</value>を使用"
       },
@@ -8488,6 +8533,15 @@
       }
     },
     "needsALook": {
+      "filter": {
+        "all": "すべて",
+        "payments": "支払い",
+        "deposits": "保証金",
+        "invoicing": "請求",
+        "messages": "メッセージ",
+        "other": "その他",
+        "label": "種類で絞り込む"
+      },
       "title": "要確認",
       "description": "Louez が自動で解決できなかったもの。",
       "empty": {
@@ -8496,7 +8550,6 @@
       },
       "incomplete": "一部の項目を読み込めませんでした。しばらくしてからページを再読み込みしてください。",
       "urgent": "緊急",
-      "details": "詳細",
       "markHandled": "対応済みにする",
       "confirm": {
         "title": "対応済みにしますか？",
@@ -8608,6 +8661,15 @@
       }
     },
     "visibility": {
+      "results": {
+        "title": "得られた成果",
+        "visits": "リンクからの訪問",
+        "aiVisits": "AIアシスタントから",
+        "aiBookings": "AI経由の予約",
+        "empty": "まだありません。下のリンクとQRコードはここで集計されます。"
+      },
+      "progress": "{total}件中{done}件",
+      "stepsTitle": "最初のお客様",
       "title": "お店を知ってもらう",
       "description": "お客様に見つけてもらい、オンラインで予約してもらうための3つの簡単なステップです。",
       "steps": {
@@ -8636,9 +8698,14 @@
         "reopen": "未対応に戻す"
       },
       "share": {
+        "target": "共有するリンク",
+        "targetSearch": "商品を検索…",
+        "targetEmpty": "一致する商品がありません",
+        "messageLabel": "メッセージ",
+        "messageReset": "提案メッセージに戻す",
+        "sendLabel": "送信方法",
         "title": "ストアを共有",
         "description": "お好きな相手に、普段使っているアプリでリンクを送りましょう。",
-        "targetLabel": "何を共有しますか？",
         "targetStore": "ストア全体",
         "messageStore": "こんにちは！{storeName}でオンライン予約ができるようになりました：{url}",
         "messageProduct": "こんにちは！{storeName}で{productName}をレンタルできます。オンラインで予約できます：{url}",
@@ -8665,10 +8732,7 @@
         "copied": "コピーしました！"
       },
       "visits": {
-        "title": "共有したリンクからの訪問",
         "period": "過去28日間",
-        "emptyTitle": "まだ訪問はありません",
-        "emptyHint": "このページのリンクとQRコードからの訪問がここに集計されます。",
         "sources": {
           "whatsapp": "WhatsApp",
           "sms": "SMS",
@@ -8680,6 +8744,9 @@
         }
       },
       "other": {
+        "ai": {
+          "description": "ChatGPT、Claude、Perplexity、Gemini"
+        },
         "title": "その他のチャネル",
         "reeent": {
           "title": "reeentに掲載",
@@ -8705,24 +8772,40 @@
         "dismiss": "非表示"
       },
       "ai": {
+        "emptyWait": "AI が新しいお店を見つけるまで、数週間かかることがよくあります。",
+        "emptyTitle": "お店は AI アシスタントに届きつつあります",
+        "ask": {
+          "action": "{assistant} に聞く",
+          "prompt": "レンタルショップ「{storeName}」について何を知っていますか？オンラインで予約できますか？"
+        },
+        "why": {
+          "title": "なぜ役立つのか",
+          "ask": "これからのお客様は、Google で検索する代わりに ChatGPT や Gemini に近くのレンタル先を尋ねます。",
+          "read": "Louez は、商品・価格・住所・営業時間を AI が読みやすい形式で渡します。",
+          "recommend": "そして回答の中であなたのお店を予約リンク付きで紹介します。広告なしでお客様が増えます。"
+        },
         "title": "AI に見つけてもらう",
         "description": "ChatGPT、Claude、Perplexity、Gemini はあなたのショップを読み、将来のお客様の質問に答えます。",
         "readyCount": "{total} 項目中 {ready} 項目が完了",
         "indexingOff": "このインスタンスはショップを検索エンジンと AI アシスタントから隠しています（LOUEZ_SEARCH_INDEXING=off）。",
         "items": {
           "description": {
+            "action": "説明を書く",
             "title": "ショップの説明",
             "missing": "何をどこでレンタルしているかを数文で。AI アシスタントはこれを引用します。"
           },
           "address": {
+            "action": "住所を追加",
             "title": "住所",
             "missing": "住所がないと、AI アシスタントは近くで探している人にあなたを紹介できません。"
           },
           "businessHours": {
+            "action": "営業時間を設定",
             "title": "営業時間",
             "missing": "AI アシスタントは「今開いている?」に営業時間で答えます。"
           },
           "products": {
+            "action": "商品を完成させる",
             "title": "写真と価格のある商品",
             "count": "{total} 件中 {ready} 件の商品に写真と価格があります",
             "none": "公開中の商品はまだありません"
@@ -8732,14 +8815,12 @@
           "ready": "完了",
           "missing": "未完了"
         },
-        "fix": "入力する",
         "stats": {
           "visits": "AI アシスタントからの訪問",
           "crawls": "AI クローラーの読み取り",
           "period": "過去 28 日間",
           "bookings": "その訪問中の予約"
         },
-        "details": "詳細",
         "table": {
           "assistant": "アシスタント",
           "visits": "訪問",
@@ -8750,23 +8831,21 @@
           "other": "その他の AI"
         },
         "empty": "訪問も読み取りもまだありません。AI アシスタントが新しいショップを見つけるには数週間かかることがよくあります。",
-        "llmsTxt": {
-          "reads": "AI 向けページ（llms.txt）：{count, plural, =0 {まだ読まれていません} other {# 回読まれました}}",
-          "open": "ページを見る"
-        },
-        "note": "AI アシスタントは訪問者の出どころを必ず伝えるわけではありません。これらの数値は最低値です。",
         "readiness": {
+          "allReady": {
+            "title": "お店は AI への準備ができています",
+            "description": "必要な {total} 項目の情報がすべて揃っています。"
+          },
+          "showDetails": "詳細を見る",
+          "hideDetails": "閉じる",
+          "llmsTxt": "AIアシスタントが読む内容を見る",
+          "checking": "確認中…",
+          "recheck": "再確認",
           "title": "AI が知っておくべきこと"
         },
         "results": {
           "title": "AI がもたらした成果",
           "openAnalytics": "分析で推移を見る"
-        },
-        "summary": {
-          "fold": "折りたたむ",
-          "unfold": "展開する",
-          "openPage": "詳細を見る",
-          "complete": "情報を入力する"
         },
         "notIncluded": {
           "title": "ご利用のプランに含まれていません",
@@ -8784,6 +8863,7 @@
       "dueAmount": "{amount} 支払い予定",
       "archivedNotice": "このパートナーはアーカイブ済みです。リンクからの新しい予約は計上されません。明細は引き続き確認できます。",
       "empty": {
+        "howTitle": "仕組み",
         "title": "お店を紹介してくれる人にお礼を",
         "description": "地元のキャンプ場、ホテル、観光案内所からすでにお客様が来ていますか？リンクを渡せば、Louez が予約を数えて紹介料を計算します。",
         "steps": {
@@ -8797,6 +8877,20 @@
         "fixed": "予約1件につき{value}"
       },
       "form": {
+        "newCode": {
+          "option": "このパートナー用のコードを作成",
+          "code": "コード",
+          "codeHint": "お客様が入力するか、パートナーのリンク経由で自動適用されます。",
+          "discount": "割引",
+          "value": "値",
+          "invalid": "2〜50文字の英字・数字・-・_。",
+          "duplicate": "このコードは既に存在します。別のコードを選んでください。",
+          "description": "パートナー {name} のコード",
+          "types": {
+            "percentage": "パーセント",
+            "fixed": "固定額"
+          }
+        },
         "titleCreate": "新しいパートナー",
         "titleEdit": "パートナーを編集",
         "description": "名前と紹介料だけで始められます。保存するとすぐにリンクが使えます。",

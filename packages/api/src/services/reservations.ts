@@ -32,7 +32,6 @@ import {
   lte,
   max,
   min,
-  notExists,
   notInArray,
   or,
   sql,
@@ -76,6 +75,7 @@ import {
   listReservationPaymentDisputes,
 } from "./reservation-refunds";
 import { resolveTimezone } from "./sales-window";
+import { awaitsOwnerDecisionSql, overdueDepartureSql, overdueReturnSql } from "./store-metrics";
 import { storeTodayBounds, TODAY_OPERATION_DATES } from "./util.reservation-period";
 
 /**
@@ -401,11 +401,11 @@ export async function listReservations(reader: ReservationReader, input: ListRes
     conditions.push(notInArray(reservations.status, [...CLOSED_STATUSES]));
   }
   if (input.period === "overdue") {
-    // Still `confirmed` past its pickup time: never handed over. Still
-    // `ongoing` past its return time: the gear is not back.
-    const now = new Date();
-    const lateDeparture = and(eq(reservations.status, "confirmed"), lt(reservations.startDate, now))!;
-    const lateReturn = and(eq(reservations.status, "ongoing"), lt(reservations.endDate, now))!;
+    // Left over from a previous day of the store, as the home counts it: never
+    // handed over, or never brought back. What falls due today is today's.
+    const { start: todayStart } = storeTodayBounds(new Date(), reader.timezone);
+    const lateDeparture = overdueDepartureSql(todayStart);
+    const lateReturn = overdueReturnSql(todayStart);
     conditions.push(
       input.operation === "departure"
         ? lateDeparture
@@ -937,24 +937,9 @@ export async function updateReservationNotes(
 export async function pollReservations(reader: ReservationReader): Promise<ReservationPoll> {
   const { storeId } = reader;
   // A pending reservation waits on the owner unless its online checkout is
-  // underway: that one confirms itself when paid (same reading as the home).
+  // underway: that one confirms itself when paid (the home's reading).
   const pending = and(readerStore(reader), eq(reservations.status, "pending"));
-  const awaitsOwner = and(
-    pending,
-    notExists(
-      db
-        .select({ id: payments.id })
-        .from(payments)
-        .where(
-          and(
-            eq(payments.reservationId, reservations.id),
-            eq(payments.method, "stripe"),
-            eq(payments.type, "rental"),
-            eq(payments.status, "pending"),
-          ),
-        ),
-    ),
-  );
+  const awaitsOwner = and(readerStore(reader), awaitsOwnerDecisionSql());
 
   const [[pendingCount], latest, pendingRows, [supplierInvoices], [total], counts] =
     await Promise.all([

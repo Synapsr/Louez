@@ -1,29 +1,47 @@
-'use client';
+"use client";
 
-import { Check, Copy, Crown, Gift } from 'lucide-react';
-import { useTranslations } from 'next-intl';
-import { usePostHog } from 'posthog-js/react';
+import { Check, ChevronDown, Copy, Mail } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { usePostHog } from "posthog-js/react";
 
-import { Button, Card, Input, toastManager } from '@louez/ui';
-import { useCopyToClipboard } from '@louez/ui/hooks/use-copy-to-clipboard';
+import {
+  Button,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  Input,
+  toastManager,
+} from "@louez/ui";
+import { ButtonGroup, ButtonGroupSeparator } from "@louez/ui/components/button-group";
+import { useCopyToClipboard } from "@louez/ui/hooks/use-copy-to-clipboard";
 
+import { SettingsSection } from "@/components/dashboard/settings-section";
+import { SocialNetworkIcon } from "@/components/shared/social-network-icon";
+import { useFormatLocale } from "@/hooks/use-format-locale";
 import {
   referralAnalyticsBaseProperties,
   referralAnalyticsEvents,
-} from '@/lib/referral/analytics-events';
-import { formatCurrency } from '@/lib/utils';
-import { useFormatLocale } from '@/hooks/use-format-locale';
+} from "@/lib/referral/analytics-events";
+import { formatCurrency } from "@/lib/utils";
+
+import type { ReferralStats } from "./actions";
 
 interface ReferralLinkProps {
   storeId: string;
   referralUrl: string;
   referrerReward: number;
   referredReward: number;
-  rewardKind: 'free_reservations' | 'invoice_credit';
+  rewardKind: "free_reservations" | "invoice_credit";
   rewardValueCents: number;
   currency: string;
+  stats: ReferralStats;
 }
 
+/**
+ * The referral programme in one card: what a referral earns, the link to
+ * share, and what it has brought so far.
+ */
 export const ReferralLink = ({
   storeId,
   referralUrl,
@@ -32,20 +50,21 @@ export const ReferralLink = ({
   rewardKind,
   rewardValueCents,
   currency,
+  stats,
 }: ReferralLinkProps) => {
-  const t = useTranslations('dashboard.referrals.link');
+  const t = useTranslations("dashboard.referrals.link");
+  const tStats = useTranslations("dashboard.referrals.stats");
   const { intl: formatLocale } = useFormatLocale();
   const posthog = usePostHog();
 
-  const rewardValue = formatCurrency(
-    rewardValueCents / 100,
-    currency.toUpperCase(),
-    formatLocale,
-  );
+  const money = (cents: number, code: string) =>
+    formatCurrency(cents / 100, code.toUpperCase(), formatLocale);
+  const rewardValue = money(rewardValueCents, currency);
+  const isCredit = rewardKind === "invoice_credit";
 
   const analyticsProperties = {
     ...referralAnalyticsBaseProperties,
-    placement: 'dashboard_referrals',
+    placement: "dashboard_referrals",
     referrer_store_id: storeId,
     reward_kind: rewardKind,
     referrer_reward_free_reservations: referrerReward,
@@ -59,60 +78,130 @@ export const ReferralLink = ({
     legacyFallback: true,
     onCopy: () => {
       posthog.capture(referralAnalyticsEvents.linkCopied, analyticsProperties);
-      toastManager.add({ title: t('linkCopied'), type: 'success' });
+      toastManager.add({ title: t("linkCopied"), type: "success" });
     },
     onError: () => {
       posthog.capture(referralAnalyticsEvents.linkCopyFailed, analyticsProperties);
-      toastManager.add({ title: t('linkCopyFailed'), type: 'error' });
+      toastManager.add({ title: t("linkCopyFailed"), type: "error" });
     },
   });
 
+  // What the programme gives decides the figures: euros on the invoice, or
+  // free reservations (then what is left of them too).
+  const figures = [
+    { label: tStats("totalReferrals"), value: stats.total },
+    { label: tStats("qualified"), value: stats.qualified },
+    ...(isCredit
+      ? [{ label: tStats("earnedCredit"), value: money(stats.rewardValueCents, stats.currency) }]
+      : [
+          { label: tStats("freeReservationsEarned"), value: stats.freeReservationsEarned },
+          { label: tStats("remainingTitle"), value: stats.freeReservationsRemaining },
+        ]),
+  ];
+
+  // The message a referrer sends, with the link: the same in every channel.
+  const message = t("share.message", { url: referralUrl });
+  const encoded = encodeURIComponent(referralUrl);
+  const shareChannels = [
+    {
+      id: "whatsapp",
+      label: "WhatsApp",
+      href: `https://wa.me/?text=${encodeURIComponent(message)}`,
+      icon: <SocialNetworkIcon network="whatsapp" className="size-4 text-[#25D366]" />,
+    },
+    {
+      id: "email",
+      label: t("share.email"),
+      href: `mailto:?subject=${encodeURIComponent(t("share.subject"))}&body=${encodeURIComponent(message)}`,
+      icon: <Mail aria-hidden="true" className="size-4" />,
+    },
+    {
+      id: "linkedin",
+      label: "LinkedIn",
+      href: `https://www.linkedin.com/sharing/share-offsite/?url=${encoded}`,
+      icon: <SocialNetworkIcon network="linkedin" className="size-4 text-[#0A66C2]" />,
+    },
+    {
+      id: "facebook",
+      label: "Facebook",
+      href: `https://www.facebook.com/sharer/sharer.php?u=${encoded}`,
+      icon: <SocialNetworkIcon network="facebook" className="size-4 text-[#1877F2]" />,
+    },
+  ];
+
   return (
-    <Card variant="inset" className="p-xxl md:p-[calc(var(--space-xxl)*4/3)]">
-      <div className="flex flex-col gap-xxl">
-        <div className="flex flex-col items-start gap-xl sm:flex-row sm:items-center sm:gap-xxl">
-          <div className="bg-card shadow-hairline flex h-14 w-14 shrink-0 items-center justify-center corner-full">
-            <Gift className="text-foreground h-7 w-7" />
-          </div>
-          <div className="space-y-xs">
-            <h2 className="text-body-xl font-heavy">
-              {t('title')}
-            </h2>
-            <p className="text-muted-foreground text-body-m">{t('description')}</p>
-          </div>
+    <SettingsSection>
+      <div className="min-w-0 space-y-xl">
+        <div className="space-y-xs">
+          <h2 className="text-display-xxs font-heavy text-balance">
+            {isCredit
+              ? t("headlineCredit", { rewardValue })
+              : t("headlineReservations", { count: referrerReward })}
+          </h2>
+          <p className="text-muted-foreground text-body-m">
+            {isCredit ? t("creditedInvoice") : t("creditedReservations", { rewardValue })}
+          </p>
         </div>
 
-        <Card variant="inset" className="flex-row items-center gap-l corner-m px-xl py-l">
-          <Crown className="h-5 w-5 shrink-0 text-foreground" />
-          <p className="text-body-m font-medium text-foreground">
-            {rewardKind === 'invoice_credit'
-              ? t('rewardInvoiceCredit', { rewardValue })
-              : t('reward', { referrer: referrerReward, rewardValue })}
-          </p>
-        </Card>
-
-        <div className="flex flex-col gap-m sm:flex-row">
+        <div className="flex flex-col gap-m @md/section:flex-row">
+          {/* Centred: the field takes the button's height, its text sits in the middle. */}
           <Input
+            size="lg"
             value={referralUrl}
             readOnly
-            aria-label={t('inputLabel')}
-            className="bg-background min-w-0 text-body-m"
+            aria-label={t("inputLabel")}
+            onFocus={(event) => event.currentTarget.select()}
+            className="min-w-0 flex-1 items-center"
           />
-          <Button
-            onClick={() => void copy(referralUrl)}
-            className="w-full shrink-0 gap-m sm:w-auto"
-          >
-            {copied ? (
-              <Check className="h-4 w-4" />
-            ) : (
-              <Copy className="h-4 w-4" />
-            )}
-            {/* The button itself confirms the copy for two seconds, like the
-                home page's link, not only the passing toast. */}
-            {copied ? t('linkCopied') : t('copyLink')}
-          </Button>
+          {/* Copy, and a chevron for the channels, the way the header's
+              « New reservation » opens its other creations. */}
+          <ButtonGroup className="shrink-0">
+            {/* The button confirms the copy for two seconds, not only the passing toast. */}
+            <Button size="lg" onClick={() => void copy(referralUrl)} className="flex-1">
+              {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+              {copied ? t("linkCopied") : t("copyLink")}
+            </Button>
+            <ButtonGroupSeparator className="bg-primary-hover" />
+            <DropdownMenu>
+              <DropdownMenuTrigger render={<Button size="icon-lg" aria-label={t("share.title")} />}>
+                <ChevronDown aria-hidden="true" className="size-4 opacity-90" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="min-w-48">
+                {shareChannels.map((channel) => (
+                  <DropdownMenuItem
+                    key={channel.id}
+                    render={
+                      <a
+                        href={channel.href}
+                        target={channel.id === "email" ? undefined : "_blank"}
+                        rel="noopener noreferrer"
+                      />
+                    }
+                    onClick={() =>
+                      posthog.capture(referralAnalyticsEvents.linkShared, {
+                        ...analyticsProperties,
+                        channel: channel.id,
+                      })
+                    }
+                  >
+                    {channel.icon}
+                    {channel.label}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </ButtonGroup>
         </div>
+
+        <dl className="flex flex-wrap gap-x-xxl gap-y-l">
+          {figures.map((figure) => (
+            <div key={figure.label} className="flex flex-col-reverse">
+              <dt className="text-muted-foreground text-body-s">{figure.label}</dt>
+              <dd className="text-body-xl font-heavy tabular-nums">{figure.value}</dd>
+            </div>
+          ))}
+        </dl>
       </div>
-    </Card>
+    </SettingsSection>
   );
 };

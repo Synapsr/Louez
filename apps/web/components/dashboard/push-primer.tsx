@@ -31,7 +31,7 @@ const DISMISS_TTL_MS = 30 * 24 * 60 * 60 * 1000; // ~30 days
  * them and is not subscribed yet, as an entry of the account menu (not a fixed
  * sidebar row). The entry is one line; the case for turning them on lives in
  * the dialog it opens, returned apart so it outlives the menu. Pairs with the
- * manage card in Settings → Notifications.
+ * Push card of « Vos canaux » in Settings → Notifications.
  */
 export const usePushPrimerEntry = () => {
   const t = useTranslations("dashboard.settings.notifications.push");

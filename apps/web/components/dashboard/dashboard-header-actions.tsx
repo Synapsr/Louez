@@ -59,7 +59,7 @@ export const DashboardHeaderActions = ({
   const createReservationShortcut = useKeyboardShortcutSequence("createReservation");
   const share = useStoreShare();
   // The copilot, shown by `ChatDock` beside the page: the palette opens it,
-  // the mascot and Cmd+Shift+K open and close it.
+  // the mascot and Cmd+J open and close it.
   const aiChat = useChatDock();
 
   const handleCreateReservation = () => {

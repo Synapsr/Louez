@@ -2193,7 +2193,7 @@ export const manifest: Manifest = {
             "month",
             "overdue"
           ],
-          "description": "Only reservations that start (or end, with operation return) today, this week (Monday to Sunday) or this month. today, without an operation, on the store's clock: what starts or ends today, and what was picked up or returned today. overdue: a hand-over (confirmed, start passed) or a return (ongoing, end passed) that was never recorded."
+          "description": "today: on the store's clock, what starts or ends today and what was picked up or returned today; with an operation, only what starts (departure) or ends (return) today. week (Monday to Sunday) and month: what starts in it, or ends with operation return. overdue: left over from a previous day of the store, a hand-over never recorded (confirmed, its start before today) or a return never recorded (ongoing, its end before today), the figures get_dashboard_stats gives; operation keeps one of the two."
         },
         {
           "name": "operation",
@@ -2203,7 +2203,7 @@ export const manifest: Manifest = {
             "departure",
             "return"
           ],
-          "description": "Which date `period` reads: departure (the start, default) or return (the end)."
+          "description": "Narrows `period` to departures (the start) or returns (the end). Without it, today and overdue hold both, week and month read the start."
         },
         {
           "name": "paymentMethod",

@@ -152,6 +152,15 @@ export function getStoreCalendar(now: Date, timezone: string | null | undefined)
   };
 }
 
+/**
+ * The same moment one month earlier, on the store's clock: where a month-to-date
+ * comparison stops. date-fns clamps the 31st to the last day of a shorter month.
+ */
+export function sameMomentLastMonth(now: Date, timezone: string | null | undefined): Date {
+  const zone = resolveTimezone(timezone);
+  return fromZonedTime(subMonths(toZonedTime(now, zone), 1), zone);
+}
+
 export const roundSalesAmount = (amount: number): number => Math.round(amount * 100) / 100;
 
 /** Growth is undefined when there was no revenue in the previous period. */

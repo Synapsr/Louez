@@ -7,7 +7,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { Badge, Card, CardHeader, CardPanel, CardTitle } from "@louez/ui";
+import { Badge } from "@louez/ui";
 import { cn } from "@louez/utils";
 
 import { AI_DOT, AI_FOCUS, AI_LINK } from "@/components/dashboard/ai-credits/ai-tone";
@@ -133,99 +133,93 @@ export const AiCreditsPerks = ({
   };
 
   return (
-    // The page's other cards: the same header and padding (CardHeader/CardTitle).
-    <Card className="@container/perks min-w-0">
-      <CardHeader>
-        <CardTitle render={<h2 />}>{t("page.pitchTitle")}</CardTitle>
-      </CardHeader>
-      <CardPanel className="flex flex-col gap-l">
-        <ul
-          ref={listRef}
-          onScroll={handleScroll}
-          // Scrollable on a phone: reachable and scrollable with the keyboard.
-          tabIndex={0}
-          aria-label={t("page.pitchTitle")}
-          className={cn(
-            // `relative`: the tiles' offsets are measured from the row itself.
-            "relative corner-l outline-none focus-visible:ring-[3px]",
-            AI_FOCUS,
-            // Phone: a swipeable row that bleeds to the card's edges. The
-            // bottom padding keeps the links' focus halo inside the scroller.
-            "flex gap-xl overflow-x-auto overscroll-x-contain [scrollbar-width:none]",
-            "-mx-xl scroll-px-4 px-xl pb-xs",
-            "snap-x snap-mandatory",
-            "sm:-mx-xxl sm:scroll-px-5 sm:px-xxl [&::-webkit-scrollbar]:hidden",
-            // Tablet up: three tiles side by side.
-            "@3xl/perks:mx-zero @3xl/perks:grid @3xl/perks:grid-cols-3 @3xl/perks:gap-xxl @3xl/perks:overflow-visible @3xl/perks:px-zero",
-          )}
-        >
-          {perks.map(({ key, visual, title, description, rates, enabled, href, link }) => (
-            <li
-              key={key}
-              className={cn(
-                "flex w-[80%] shrink-0 flex-col gap-m",
-                "snap-start",
-                "@lg/perks:w-[46%] @3xl/perks:w-auto",
+    // A flat section of the page: its title, then the tiles.
+    <section className="@container/perks flex min-w-0 flex-col gap-l">
+      <h2 className="text-body-l font-medium">{t("page.pitchTitle")}</h2>
+      <ul
+        ref={listRef}
+        onScroll={handleScroll}
+        // Scrollable on a phone: reachable and scrollable with the keyboard.
+        tabIndex={0}
+        aria-label={t("page.pitchTitle")}
+        className={cn(
+          // `relative`: the tiles' offsets are measured from the row itself.
+          "relative corner-l outline-none focus-visible:ring-[3px]",
+          AI_FOCUS,
+          // Phone: a swipeable row that bleeds to the card's edges. The
+          // bottom padding keeps the links' focus halo inside the scroller.
+          "flex gap-xl overflow-x-auto overscroll-x-contain [scrollbar-width:none]",
+          "-mx-xl scroll-px-4 px-xl pb-xs",
+          "snap-x snap-mandatory",
+          "sm:-mx-xxl sm:scroll-px-5 sm:px-xxl [&::-webkit-scrollbar]:hidden",
+          // Tablet up: three tiles side by side.
+          "@3xl/perks:mx-zero @3xl/perks:grid @3xl/perks:grid-cols-3 @3xl/perks:gap-xxl @3xl/perks:overflow-visible @3xl/perks:px-zero",
+        )}
+      >
+        {perks.map(({ key, visual, title, description, rates, enabled, href, link }) => (
+          <li
+            key={key}
+            className={cn(
+              "flex w-[80%] shrink-0 flex-col gap-m",
+              "snap-start",
+              "@lg/perks:w-[46%] @3xl/perks:w-auto",
+            )}
+          >
+            <div className="mb-xs">{visual}</div>
+            <div className="flex flex-wrap items-center gap-x-m gap-y-xs">
+              <p className="text-body-m font-heavy">{title}</p>
+              {enabled && (
+                <Badge variant="success" size="sm">
+                  {t("page.perkEnabled")}
+                </Badge>
               )}
-            >
-              <div className="mb-xs">{visual}</div>
-              <div className="flex flex-wrap items-center gap-x-m gap-y-xs">
-                <p className="text-body-m font-heavy">{title}</p>
-                {enabled && (
-                  <Badge variant="success" size="sm">
-                    {t("page.perkEnabled")}
-                  </Badge>
-                )}
-              </div>
-              <p className="text-muted-foreground text-body-m">{description}</p>
-              <p className="text-muted-foreground text-body-s">
-                {rates.filter(Boolean).join(" · ")}
-              </p>
-              <div className="mt-auto pt-xs">
-                <Link
-                  href={href}
-                  className={cn(
-                    "inline-flex min-h-11 items-center gap-xs",
-                    "corner-s",
-                    "text-body-m font-medium",
-                    "outline-none",
-                    "focus-visible:ring-[3px] @3xl/perks:min-h-0",
-                    AI_LINK,
-                    AI_FOCUS,
-                  )}
-                >
-                  {link}
-                  <ArrowRight className="size-3.5" aria-hidden />
-                </Link>
-              </div>
-            </li>
-          ))}
-        </ul>
-
-        {/* Where the phone's row stands; each dot also jumps to its tile (44px targets). */}
-        <div className="-my-l flex justify-center @3xl/perks:hidden">
-          {perks.map(({ key, title }, index) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => scrollTo(index)}
-              aria-label={title}
-              aria-current={index === activeIndex ? "true" : undefined}
-              className={cn(
-                "flex size-11 items-center justify-center corner-full outline-none focus-visible:ring-[3px]",
-                AI_FOCUS,
-              )}
-            >
-              <span
+            </div>
+            <p className="text-muted-foreground text-body-m">{description}</p>
+            <p className="text-muted-foreground text-body-s">{rates.filter(Boolean).join(" · ")}</p>
+            <div className="mt-auto pt-xs">
+              <Link
+                href={href}
                 className={cn(
-                  "block h-1.5 corner-full transition-all duration-200 motion-reduce:transition-none",
-                  index === activeIndex ? cn(AI_DOT, "w-4") : "bg-muted-foreground/75 w-1.5",
+                  "inline-flex min-h-11 items-center gap-xs",
+                  "corner-s",
+                  "text-body-m font-medium",
+                  "outline-none",
+                  "focus-visible:ring-[3px] @3xl/perks:min-h-0",
+                  AI_LINK,
+                  AI_FOCUS,
                 )}
-              />
-            </button>
-          ))}
-        </div>
-      </CardPanel>
-    </Card>
+              >
+                {link}
+                <ArrowRight className="size-3.5" aria-hidden />
+              </Link>
+            </div>
+          </li>
+        ))}
+      </ul>
+
+      {/* Where the phone's row stands; each dot also jumps to its tile (44px targets). */}
+      <div className="-my-l flex justify-center @3xl/perks:hidden">
+        {perks.map(({ key, title }, index) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => scrollTo(index)}
+            aria-label={title}
+            aria-current={index === activeIndex ? "true" : undefined}
+            className={cn(
+              "flex size-11 items-center justify-center corner-full outline-none focus-visible:ring-[3px]",
+              AI_FOCUS,
+            )}
+          >
+            <span
+              className={cn(
+                "block h-1.5 corner-full transition-all duration-200 motion-reduce:transition-none",
+                index === activeIndex ? cn(AI_DOT, "w-4") : "bg-muted-foreground/75 w-1.5",
+              )}
+            />
+          </button>
+        ))}
+      </div>
+    </section>
   );
 };

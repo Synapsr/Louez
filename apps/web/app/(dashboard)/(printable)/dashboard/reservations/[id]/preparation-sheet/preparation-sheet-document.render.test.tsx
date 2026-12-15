@@ -166,7 +166,7 @@ const assertInOrder = (html: string, texts: string[]) => {
   }
 };
 
-test("the sheet reads top to bottom as the team prepares: when, who, what, then the notes", () => {
+test("the sheet reads top to bottom as the team prepares: when and who in one strip, the list to tick, the notes, the signatures", () => {
   const html = render(sheet);
   assertInOrder(html, [
     "Retour à la réservation",
@@ -185,22 +185,25 @@ test("the sheet reads top to bottom as the team prepares: when, who, what, then 
     "Récupéré chez le client",
     "2 rue du Port, 29200 Brest, FR",
     "Ada Lovelace",
-    "+33600000000 · ada@example.com",
+    "+33600000000",
+    "ada@example.com",
     "Pointure",
     "42",
     "Accessoires obligatoires manquants",
     "Casque pour Vélo et Kayak : 1 réservé sur 3 requis",
     "Articles à préparer",
+    "Unités",
+    "Qté",
     "Vélo",
     "Taille: M · Couleur: à définir",
-    "× 2",
-    "SN-001",
-    "SN-002 (supprimée du stock)",
-    "1 unité à attribuer",
     "Casque",
     "obligatoire, 1 par unité, 1 réservé",
     "Panier",
     "2 réservés",
+    "SN-001",
+    "SN-002 (supprimée du stock)",
+    "1 unité à attribuer",
+    "× 2",
     "Unité 1/2 · Léa",
     "172 cm",
     "Oui",
@@ -214,6 +217,7 @@ test("the sheet reads top to bottom as the team prepares: when, who, what, then 
     "Note du client",
     "J'arrive en train",
     "Préparé par",
+    "Retour vérifié par",
   ]);
 });
 

@@ -285,12 +285,7 @@ export const ChatSurface = ({ chat, access, container, titleId, onClose }: ChatS
 
           {/* Input: none on a plan without the assistant, it would only be refused. */}
           {access.available && (
-            <>
-              <ChatInput onSend={send} isLoading={isLoading} className="mb-s" />
-              <p className="text-muted-foreground px-xl pb-l text-center text-body-s text-balance">
-                {t("disclaimer")}
-              </p>
-            </>
+            <ChatInput onSend={send} isLoading={isLoading} />
           )}
         </div>
       </div>

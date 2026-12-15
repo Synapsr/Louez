@@ -3,9 +3,17 @@
 import { useCallback, useState, useSyncExternalStore } from "react";
 
 import { History, PanelLeftClose, PanelLeftOpen, PenSquare } from "lucide-react";
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 
-import { Button, Sheet, SheetPopup, SheetTitle } from "@louez/ui";
+import {
+  Button,
+  Sheet,
+  SheetPopup,
+  SheetTitle,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@louez/ui";
 import { cn } from "@louez/utils";
 
 import { ChatEmptyState, type ChatDiscovery } from "./chat-empty-state";
@@ -18,7 +26,6 @@ import { ChatSky } from "./chat-sky";
 import { useDashboardChat } from "./use-dashboard-chat";
 import { useStickToBottom } from "./use-stick-to-bottom";
 import type { ChatAccess } from "./util.chat-access";
-import { activityDay } from "./util.chat-activity";
 import { readHistoryPanelPreference, writeHistoryPanelPreference } from "./util.history-panel";
 
 interface ChatPageProps {
@@ -32,14 +39,14 @@ const subscribeToNothing = () => () => undefined;
 
 /**
  * The merchant copilot as a full page — the ChatGPT-shaped sibling of the
- * Cmd+Shift+K modal, sharing its wiring (useDashboardChat) and thus its
+ * Cmd+J modal, sharing its wiring (useDashboardChat) and thus its
  * history. Desktop shows a history rail the person may fold away (the
- * choice is remembered); below `lg` the rail becomes a left sheet. A title
- * line names the open conversation and when it was last active.
+ * choice is remembered, the fold animated so the whole column moves with
+ * the orb); below `lg` the rail becomes a left sheet. No bar of its own:
+ * the history and a new conversation float at the top of the chat.
  */
 export const ChatPage = ({ access, advisorDiscovery, voiceDiscovery }: ChatPageProps) => {
   const t = useTranslations("dashboard.aiChat");
-  const format = useFormatter();
   const [mobileHistoryOpen, setMobileHistoryOpen] = useState(false);
   // The rail's stored state, read once hydrated (the server renders it open).
   const storedRail = useSyncExternalStore(
@@ -57,8 +64,6 @@ export const ChatPage = ({ access, advisorDiscovery, voiceDiscovery }: ChatPageP
     followUpIds,
     continuedIds,
     chatId,
-    title,
-    lastActivityAt,
     historyRef,
     errorMessage,
     limitKind,
@@ -91,18 +96,6 @@ export const ChatPage = ({ access, advisorDiscovery, voiceDiscovery }: ChatPageP
   const hasConversation = messages.length > 0;
   const failed = errorMessage !== null && messages[messages.length - 1]?.role === "user";
 
-  const lastActivity = lastActivityAt
-    ? t("lastActivity", {
-        day: (() => {
-          const day = activityDay(lastActivityAt, new Date());
-          return day === "earlier"
-            ? format.dateTime(lastActivityAt, { day: "numeric", month: "short" })
-            : t(`history.${day}`);
-        })(),
-        time: format.dateTime(lastActivityAt, { hour: "2-digit", minute: "2-digit" }),
-      })
-    : null;
-
   const RailIcon = railOpen ? PanelLeftClose : PanelLeftOpen;
 
   return (
@@ -121,15 +114,25 @@ export const ChatPage = ({ access, advisorDiscovery, voiceDiscovery }: ChatPageP
       className={cn(
         "flex h-[calc(100svh-3.5rem-var(--dashboard-tabbar-h,0px))] overflow-hidden",
         "-mx-(--dashboard-gutter) -mt-(--dashboard-gutter) -mb-m",
-        "md:-mb-xxl md:h-[calc(100svh-4.5rem)]",
+        // md+: the 3.5rem header and the SidebarInset's margin above and below.
+        "md:-mb-xxl md:h-[calc(100svh-3.5rem-2*var(--space-l))]",
       )}
     >
-      {/* Desktop history rail */}
-      {railOpen && (
-        <div
-          id="ai-chat-history-rail"
-          className="bg-muted hidden w-64 shrink-0 edge-r-s lg:block xl:w-72"
-        >
+      {/* Desktop history rail: it folds in width, at the orb's pace, so the
+          chat column slides with it instead of jumping while the orb glides.
+          Animated only once the person folds it, not when the stored choice
+          lands after hydration. */}
+      <div
+        id="ai-chat-history-rail"
+        inert={!railOpen}
+        className={cn(
+          "bg-muted hidden shrink-0 overflow-hidden lg:block",
+          railOpen ? "w-64 edge-r-s xl:w-72" : "w-0",
+          railChoice !== null &&
+            "transition-[width] duration-[540ms] ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none",
+        )}
+      >
+        <div className="h-full w-64 xl:w-72">
           <ChatHistory
             ref={historyRef}
             variant="page"
@@ -139,7 +142,7 @@ export const ChatPage = ({ access, advisorDiscovery, voiceDiscovery }: ChatPageP
             open
           />
         </div>
-      )}
+      </div>
 
       {/* Mobile history sheet */}
       <Sheet open={mobileHistoryOpen} onOpenChange={setMobileHistoryOpen}>
@@ -159,15 +162,14 @@ export const ChatPage = ({ access, advisorDiscovery, voiceDiscovery }: ChatPageP
       </Sheet>
 
       {/* Main column */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        {/* Title line: the history (a sheet on phones, the rail folding away
-            on desktop), the open conversation and when it was last active,
-            and a new conversation where the rail does not offer one. */}
-        <div className={cn("flex h-12 shrink-0 items-center gap-m", "edge-b-s px-l", "lg:px-xl")}>
+      <div className="relative flex min-w-0 flex-1 flex-col">
+        {/* No bar of its own: the history and, once a conversation is open,
+            a new one float over the top of the chat, on the page's ground. */}
+        <div className="pointer-events-none absolute inset-x-(--space-xl) top-(--space-xl) z-10 flex items-center justify-between gap-m">
           <Button
-            variant="ghost"
+            variant="outline"
             size="sm"
-            className="text-muted-foreground hover:text-foreground h-11 gap-s px-l lg:hidden"
+            className="bg-background/90 pointer-events-auto gap-s backdrop-blur lg:hidden"
             onClick={() => setMobileHistoryOpen(true)}
             aria-haspopup="dialog"
           >
@@ -175,9 +177,9 @@ export const ChatPage = ({ access, advisorDiscovery, voiceDiscovery }: ChatPageP
             {t("history.title")}
           </Button>
           <Button
-            variant="ghost"
+            variant="outline"
             size="sm"
-            className="text-muted-foreground hover:text-foreground hidden gap-s px-m lg:inline-flex"
+            className="bg-background/90 pointer-events-auto hidden gap-s backdrop-blur lg:inline-flex"
             onClick={toggleRail}
             aria-expanded={railOpen}
             aria-controls="ai-chat-history-rail"
@@ -186,30 +188,26 @@ export const ChatPage = ({ access, advisorDiscovery, voiceDiscovery }: ChatPageP
             {t("history.title")}
           </Button>
 
-          <div className="flex min-w-0 flex-1 items-baseline gap-m max-sm:invisible lg:ps-m">
-            {hasConversation && title && (
-              <>
-                <h2 className="truncate text-body-m font-heavy">{title}</h2>
-                {lastActivity && (
-                  <span className="text-muted-foreground shrink-0 text-body-s">{lastActivity}</span>
-                )}
-              </>
-            )}
-          </div>
-
           {hasConversation && (
-            <Button
-              variant="ghost"
-              size="icon"
-              className={cn(
-                "text-muted-foreground hover:text-foreground size-11 lg:size-8",
-                railOpen && "lg:hidden",
-              )}
-              onClick={startNewChat}
-              aria-label={t("newConversation")}
-            >
-              <PenSquare className="size-4" />
-            </Button>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    variant="outline"
+                    size="icon-sm"
+                    className={cn(
+                      "bg-background/90 pointer-events-auto backdrop-blur",
+                      railOpen && "lg:hidden",
+                    )}
+                    onClick={startNewChat}
+                    aria-label={t("newConversation")}
+                  />
+                }
+              >
+                <PenSquare className="size-4" />
+              </TooltipTrigger>
+              <TooltipContent>{t("newConversation")}</TooltipContent>
+            </Tooltip>
           )}
         </div>
 
@@ -224,7 +222,8 @@ export const ChatPage = ({ access, advisorDiscovery, voiceDiscovery }: ChatPageP
             <div
               className={cn(
                 "relative flex min-h-full w-full max-w-3xl flex-col",
-                "mx-auto px-xl py-xxl",
+                // Clear of the floating history button at the top.
+                "mx-auto px-xl pt-[calc(var(--space-xxl)*2.5)] pb-xxl",
                 "sm:px-xxl",
               )}
             >
@@ -266,10 +265,7 @@ export const ChatPage = ({ access, advisorDiscovery, voiceDiscovery }: ChatPageP
         {/* Input pinned at the bottom: none on a plan without the assistant. */}
         {access.available && (
           <div className="mx-auto w-full max-w-3xl shrink-0 px-xs sm:px-l">
-            <ChatInput onSend={send} isLoading={isLoading} className="mb-s" />
-            <p className="text-muted-foreground px-l pb-l text-center text-body-s text-balance">
-              {t("disclaimer")}
-            </p>
+            <ChatInput onSend={send} isLoading={isLoading} />
           </div>
         )}
       </div>

@@ -17,7 +17,6 @@ import { getReferralData } from './actions';
 import { ReferralHowItWorks } from './referral-how-it-works';
 import { ReferralHubViewedTracker } from './referral-hub-viewed-tracker';
 import { ReferralLink } from './referral-link';
-import { ReferralStats } from './referral-stats';
 import { ReferralsList } from './referrals-list';
 
 // TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
@@ -78,8 +77,8 @@ export default async function ReferralsPage() {
         rewardKind={data.program.referrerRewardKind}
         rewardValueCents={data.program.rewardValueCents}
         currency={data.program.currency}
+        stats={data.stats}
       />
-      <ReferralStats stats={data.stats} />
       <ReferralsList referrals={data.referrals} />
     </div>
   );

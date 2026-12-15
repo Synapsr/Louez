@@ -10,6 +10,7 @@ import { useTranslations } from "next-intl";
 import type { AiVisibilityView } from "@louez/api/contracts/ai-visibility";
 import type { VisibilityStepKey, VisibilityView } from "@louez/api/contracts/visibility";
 import {
+  Badge,
   Button,
   Dialog,
   DialogDescription,
@@ -21,24 +22,36 @@ import {
   toastManager,
 } from "@louez/ui";
 import { PageHeader, PageHeaderContent, PageHeaderTitle } from "@louez/ui/components/page-header";
+import { ChatGptIcon, ClaudeIcon } from "@louez/ui/icons";
+import { cn } from "@louez/utils";
 
-import { ChecklistCard } from "@/components/dashboard/shared/checklist-card";
-import { DashboardSectionCard } from "@/components/dashboard/shared/dashboard-section-card";
+import { LIST_TABLE_FRAME } from "@/components/dashboard/shared/list-toolbar";
 import { ReeentMark } from "@/components/shared/reeent-mark";
 import { apiErrorKey } from "@/lib/orpc/errors";
 import { visibilityMutations, visibilityQueries } from "@/lib/queries/visibility.queries";
 
-import { AiVisibilityCard } from "./ai-visibility-summary-card";
 import { GoogleBusinessPanel } from "./google-business-panel";
 import { PosterPanel } from "./poster-panel";
 import { SharePanel, type ShareableProduct } from "./share-panel";
 import { useVisibilityAnalytics } from "./use-visibility-analytics";
-import { visibilityCounts } from "./util.visibility-steps";
+import { nextVisibilityStep, visibilityCounts } from "./util.visibility-steps";
 import { VisibilityChannelRow } from "./visibility-channel-row";
+import { VisibilityResults } from "./visibility-results";
 import { VisibilityStepRow } from "./visibility-step-row";
-import { VisibilityVisitsCard } from "./visibility-visits-card";
 
 const PLACEMENT = "page";
+
+/** The assistants themselves, two of their marks overlapping, rather than a generic sparkle. */
+const AssistantMarks = () => (
+  <span aria-hidden className="flex items-center">
+    <span className="bg-background flex size-6 items-center justify-center rounded-full edge-s">
+      <ChatGptIcon className="text-foreground size-3.5" />
+    </span>
+    <span className="bg-background -ms-s flex size-6 items-center justify-center rounded-full edge-s">
+      <ClaudeIcon className="size-3.5" />
+    </span>
+  </span>
+);
 
 interface VisibilityGuideProps {
   storeId: string;
@@ -58,10 +71,10 @@ interface VisibilityGuideProps {
 }
 
 /**
- * The "Se faire connaître" page, an overview in two columns: what to do (the
- * three steps as one path with their progress, then reeent and the website)
- * beside what it brought (the shares' visits, the AI assistants with their
- * readiness).
+ * The "Se faire connaître" page, one column of flat sections (a hairline
+ * between two, no card): what it brought over 28 days as a line of figures,
+ * then what to do (the three steps as one numbered list with their progress),
+ * then the other ways in, the AI assistants among them with their readiness.
  */
 export const VisibilityGuide = ({
   storeId,
@@ -92,7 +105,15 @@ export const VisibilityGuide = ({
     if (tracked.current) return;
     tracked.current = true;
     analytics.viewed(PLACEMENT, visibilityCounts(initialView.steps));
-  }, [analytics, initialView.steps]);
+    if (aiView) {
+      analytics.aiViewed("summary", {
+        readyCount: aiView.readiness.filter((item) => item.ready).length,
+        itemCount: aiView.readiness.length,
+        aiVisits: aiView.visits.total,
+        aiCrawls: aiView.crawls.total,
+      });
+    }
+  }, [analytics, initialView.steps, aiView]);
 
   const setStep = useMutation({
     ...visibilityMutations.setStep(),
@@ -123,6 +144,9 @@ export const VisibilityGuide = ({
   const current = view.steps.find((step) => step.key === openStep) ?? null;
   const counts = visibilityCounts(view.steps);
   const decidedCount = counts.done + counts.skipped;
+  const nextKey = nextVisibilityStep(view.steps)?.key ?? null;
+  const aiReady = aiView ? aiView.readiness.filter((item) => item.ready).length : 0;
+  const aiTotal = aiView?.readiness.length ?? 0;
 
   const panelFor = (key: VisibilityStepKey) => {
     switch (key) {
@@ -153,69 +177,72 @@ export const VisibilityGuide = ({
     }
   };
 
-  /** What to do: the three steps as one path, then the other ways in. */
-  const actions = (
-    <>
-      <ChecklistCard done={decidedCount} heading={t("description")} total={view.steps.length}>
-        {view.steps.map((step, index) => (
-          <VisibilityStepRow
-            index={index}
-            isFirst={index === 0}
-            isLast={index === view.steps.length - 1}
-            key={step.key}
-            onOpen={() => setOpenStep(step.key)}
-            step={step}
-          />
-        ))}
-      </ChecklistCard>
-
-      <DashboardSectionCard contentClassName="-mx-2 space-y-1 sm:-mx-3" title={t("other.title")}>
-        {marketplaceAvailable && (
-          <VisibilityChannelRow
-            description={t("other.reeent.description")}
-            href="/dashboard/settings/marketplace"
-            leading={
-              <ReeentMark className="size-10 shrink-0 corner-l shadow-card" />
-            }
-            title={t("other.reeent.title")}
-          />
-        )}
-        <VisibilityChannelRow
-          description={t("other.website.description")}
-          href="/dashboard/settings/integrations/widget"
-          icon={Code2}
-          title={t("other.website.title")}
-        />
-      </DashboardSectionCard>
-    </>
-  );
-
-  /** What it brought: the shares' visits, then the AI assistants with their readiness. */
-  const results = (
-    <>
-      <VisibilityVisitsCard visits={view.visits} />
-      {aiView && <AiVisibilityCard storeId={storeId} view={aiView} />}
-    </>
-  );
-
   return (
-    <div className="@container/visibility mx-auto max-w-6xl space-y-xxl">
+    <div className="mx-auto max-w-3xl space-y-xxl">
       <PageHeader>
         <PageHeaderContent>
           <PageHeaderTitle>{t("title")}</PageHeaderTitle>
         </PageHeaderContent>
       </PageHeader>
 
-      {/* Two columns, always in the same places: what to do on the left,
-          what it brought on the right. Under 48rem of page one column that
-          can shrink (grid-cols-1 = minmax(0,1fr)): an auto track grew to the
-          widest card's content and cut the texts at the phone's right edge.
-          The page's width, not the screen's: beside the assistant panel the
-          two columns ran their steps one word a line. */}
-      <div className="grid grid-cols-1 gap-xxl @3xl/visibility:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] @3xl/visibility:items-start">
-        <div className="space-y-xxl">{actions}</div>
-        <div className="space-y-xxl">{results}</div>
-      </div>
+      <VisibilityResults aiView={aiView} visits={view.visits} />
+
+      <section className="min-w-0 space-y-l edge-t-s border-border pt-xxl">
+        <div className="flex items-start justify-between gap-m">
+          <div className="min-w-0 space-y-xxs">
+            <h2 className="text-body-l font-medium">{t("stepsTitle")}</h2>
+            <p className="text-muted-foreground text-body-m text-pretty">{t("description")}</p>
+          </div>
+          <span className="text-muted-foreground shrink-0 text-body-m tabular-nums">
+            {t("progress", { done: decidedCount, total: view.steps.length })}
+          </span>
+        </div>
+        <ol className={cn(LIST_TABLE_FRAME, "divide-border/70 divide-y")}>
+          {view.steps.map((step, index) => (
+            <VisibilityStepRow
+              index={index}
+              isNext={step.key === nextKey}
+              key={step.key}
+              onOpen={() => setOpenStep(step.key)}
+              step={step}
+            />
+          ))}
+        </ol>
+      </section>
+
+      <section className="min-w-0 space-y-l">
+        <h2 className="text-body-l font-medium">{t("other.title")}</h2>
+        <ul className={cn(LIST_TABLE_FRAME, "divide-border/70 divide-y")}>
+          {marketplaceAvailable && (
+            <VisibilityChannelRow
+              description={t("other.reeent.description")}
+              href="/dashboard/settings/marketplace"
+              leading={<ReeentMark className="size-8" />}
+              title={t("other.reeent.title")}
+            />
+          )}
+          <VisibilityChannelRow
+            description={t("other.website.description")}
+            href="/dashboard/settings/integrations/widget"
+            icon={Code2}
+            title={t("other.website.title")}
+          />
+          {aiView && (
+            <VisibilityChannelRow
+              description={t("other.ai.description")}
+              href="/dashboard/visibility/ai"
+              leading={<AssistantMarks />}
+              onClick={() => analytics.aiFixOpened("summary", "ai_page")}
+              title={t("ai.title")}
+              trailing={
+                <Badge variant={aiReady === aiTotal ? "success" : "tertiary"}>
+                  {t("ai.readyCount", { ready: aiReady, total: aiTotal })}
+                </Badge>
+              }
+            />
+          )}
+        </ul>
+      </section>
 
       <Dialog open={current !== null} onOpenChange={(open) => !open && setOpenStep(null)}>
         <DialogPopup className="sm:max-w-md">
@@ -229,8 +256,10 @@ export const VisibilityGuide = ({
               <DialogFooter>
                 {current.status === "todo" ? (
                   <>
+                    {/* Declining sits apart, on the left: the way out, not a second answer. */}
                     <Button
                       variant="ghost"
+                      className="sm:me-auto"
                       disabled={setStep.isPending}
                       onClick={() => setStep.mutate({ step: current.key, status: "skipped" })}
                     >

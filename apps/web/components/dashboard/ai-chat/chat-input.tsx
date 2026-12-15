@@ -18,7 +18,7 @@ interface ChatInputProps {
 }
 
 /**
- * The chat composer, shared by the full-page chat and the Cmd+Shift+K modal.
+ * The chat composer, shared by the full-page chat and the Cmd+J modal.
  * It stays editable while an answer arrives, so the focus never drops to the
  * page and the next question can be prepared: only sending waits.
  */

@@ -122,7 +122,8 @@ export const AiCreditsAutoTopup = ({
   const pack = packages[saved.pack];
 
   return (
-    <div className="border-border/70 space-y-l edge-t-s pt-xxl">
+    // A row of the balance's frame: the frame draws the hairline above.
+    <div className="space-y-l p-xl">
       <div className="flex items-start justify-between gap-xl">
         <div className="min-w-0 space-y-xxs">
           <p id={LABEL_ID} className="text-body-m font-medium">

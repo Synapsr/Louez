@@ -75,10 +75,11 @@ const alertVariants = cva(
       },
       layout: {
         // The boxed alert: icon, title and description on a grid, the action
-        // to the right (under the text on phones). The rows sit at the top
+        // to the right (under the text on phones, where an alert without an
+        // icon keeps one column). The rows sit at the top
         // when a grid stretches the alert. The wash fills the right 60%.
         default: [
-          "grid content-start items-start gap-x-m gap-y-xxs corner-l edge-s px-xl py-l shadow-s has-[>svg]:has-data-[slot=alert-action]:grid-cols-[calc(var(--spacing)*4)_1fr_auto] has-[>svg]:grid-cols-[calc(var(--spacing)*4)_1fr] has-data-[slot=alert-action]:grid-cols-[1fr_auto] has-[>svg]:gap-x-m",
+          "grid content-start items-start gap-x-m gap-y-xxs corner-l edge-s px-xl py-l shadow-s has-[>svg]:has-data-[slot=alert-action]:grid-cols-[calc(var(--spacing)*4)_1fr_auto] has-[>svg]:grid-cols-[calc(var(--spacing)*4)_1fr] sm:has-data-[slot=alert-action]:grid-cols-[1fr_auto] has-[>svg]:gap-x-m",
           "before:[mask-image:linear-gradient(to_right,transparent_40%,#000)]",
           // A single line (a title or a description alone): the icon, the
           // line and the action share one row and one centre, rather than
@@ -157,7 +158,8 @@ function AlertAction({ className, ...props }: React.ComponentProps<"div">) {
     <div
       className={cn(
         "flex gap-xs",
-        "max-sm:col-start-2 max-sm:mt-m",
+        // On a phone, under the text: in the text's column, beside the icon's when there is one.
+        "max-sm:mt-m max-sm:[svg~&]:col-start-2",
         "sm:row-start-1 sm:row-end-3 sm:self-center sm:[[data-slot=alert-description]~&]:col-start-2 sm:[[data-slot=alert-title]~&]:col-start-2 sm:[svg~&]:col-start-2 sm:[svg~[data-slot=alert-description]~&]:col-start-3 sm:[svg~[data-slot=alert-title]~&]:col-start-3",
         "in-[.theme-lagon]:*:data-[slot=button]:corner-s",
         className,

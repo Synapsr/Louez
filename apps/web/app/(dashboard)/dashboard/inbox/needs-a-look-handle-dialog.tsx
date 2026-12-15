@@ -35,7 +35,7 @@ export const NeedsALookHandleDialog = ({
 
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
-      <AlertDialogTrigger render={<Button variant="outline" size="sm" isPending={pending} />}>
+      <AlertDialogTrigger render={<Button variant="outline" isPending={pending} />}>
         {t("markHandled")}
       </AlertDialogTrigger>
       <AlertDialogContent>

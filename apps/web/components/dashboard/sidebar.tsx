@@ -31,7 +31,6 @@ import {
   AccentSparklesIcon,
   AdminShieldIcon,
   BellIcon,
-  CrownIcon,
   DownloadIcon,
   HelpLineIcon,
   LogoutIcon,
@@ -42,6 +41,7 @@ import {
 import { UserAvatar } from "@/components/dashboard/shared/user-avatar";
 import { useInstanceConfig } from "@/components/instance-provider";
 import { AppTile } from "@/components/dashboard/app-tile";
+import { UltraMark } from "@/components/dashboard/ultra/ultra-mark";
 import { useInstallPromptEntry } from "@/components/dashboard/install-prompt";
 import { SidebarSetupChecklist } from "@/components/dashboard/setup/sidebar-setup-checklist";
 import type { OnlinePaymentsContext } from "@/components/dashboard/setup/use-setup-checklist-items";
@@ -513,7 +513,19 @@ export const DashboardSidebar = ({
 function PlanBadge({ planSlug }: { planSlug?: string }) {
   const plan = planSlug || "pay_as_you_go";
 
-  // The top plan is the promo pill (ink), not a gold tint; Pro the stone one.
+  // The top plan wears its own mark (components/dashboard/ultra), as on the plan page.
+  if (plan === "ultra") {
+    return (
+      <Link
+        href="/dashboard/settings/subscription"
+        className="group-data-[collapsible=icon]:hidden"
+      >
+        <UltraMark />
+      </Link>
+    );
+  }
+
+  // Pro is the stone pill.
   const planConfig: Record<
     string,
     { label: string; icon: React.ReactNode; variant: "secondary" | "promo" }
@@ -522,11 +534,6 @@ function PlanBadge({ planSlug }: { planSlug?: string }) {
       label: "Pro",
       icon: <AccentSparklesIcon />,
       variant: "secondary",
-    },
-    ultra: {
-      label: "Ultra",
-      icon: <CrownIcon />,
-      variant: "promo",
     },
   };
 

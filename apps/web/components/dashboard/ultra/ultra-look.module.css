@@ -1,0 +1,93 @@
+/*
+ * Ultra on the plan page and in the menu (ultra-mark.tsx). The card's light is a mesh of soft,
+ * blurred lights rather than a line from one hue to the next, with a pale core and the
+ * Ciels' grain over it (public/images/textures/grain.png), so it reads as light, not
+ * as a fill. The tones stay in one family: Outremer, periwinkle, lilac, a warm peach.
+ */
+
+/* The Ciels' grain, over whatever the element paints. */
+.grain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  background-image: url("/images/textures/grain.png");
+  background-size: 192px 192px;
+  mix-blend-mode: overlay;
+  opacity: 0.32;
+}
+
+/* ---- The card: a night card crossed by a beam of light ---- */
+
+.prisme {
+  background: #0b0a12;
+  color: #f5f3ef;
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.06) inset,
+    0 24px 48px -28px rgb(54 46 190 / 0.7);
+}
+
+/* The beam, laid out on the card itself: a white core near the top right, a ring of
+   periwinkle, Outremer spreading out, a peach and a pink fringe on its edges. */
+.prisme::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  filter: blur(10px) saturate(1.15);
+  background:
+    radial-gradient(12% 9% at 80% 16%, #fff 0%, #fff 30%, transparent 100%),
+    radial-gradient(22% 15% at 78% 18%, rgb(255 255 255 / 0.9) 0%, transparent 100%),
+    radial-gradient(9% 22% at 70% 30%, rgb(255 255 255 / 0.55) 0%, transparent 100%),
+    radial-gradient(30% 20% at 74% 22%, rgb(160 180 255 / 0.95) 0%, transparent 100%),
+    radial-gradient(14% 18% at 92% 30%, rgb(255 178 112 / 0.95) 0%, transparent 100%),
+    radial-gradient(12% 10% at 86% 38%, rgb(255 120 150 / 0.7) 0%, transparent 100%),
+    radial-gradient(54% 36% at 76% 20%, rgb(80 92 255) 0%, transparent 100%),
+    radial-gradient(90% 60% at 88% 0%, rgb(54 46 190 / 0.75) 0%, transparent 100%);
+}
+
+/* ---- The mark: « Ultra » as a pill, in the header and the menu ---- */
+
+.mark {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  border-radius: 9999px;
+  white-space: nowrap;
+  background: #0b0a12;
+  color: #fff;
+}
+
+/* Pure black, the colour only in a one-pixel edge that catches the light (Outremer,
+   a white glint, a touch of peach), like a metal rim. */
+.mark::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  padding: 1px;
+  background: conic-gradient(
+    from 200deg,
+    #2b2880,
+    #6d7cff 20%,
+    #fff 30%,
+    #ffb38a 36%,
+    #2b2880 50%,
+    #2b2880 75%,
+    #8d9bff 88%,
+    #2b2880
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}

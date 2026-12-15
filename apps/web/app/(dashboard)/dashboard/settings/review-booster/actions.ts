@@ -85,16 +85,6 @@ export async function fetchGooglePlaceDetails(placeId: string) {
   return { details };
 }
 
-export async function getReviewBoosterTemplate() {
-  const store = await getCurrentStore();
-  if (!store) {
-    return { error: "errors.unauthorized" };
-  }
-
-  const template = store.reviewBoosterSettings?.template || {};
-  return { template };
-}
-
 export async function updateReviewBoosterTemplate(input: {
   subject?: string;
   emailMessage?: string;

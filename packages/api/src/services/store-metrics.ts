@@ -1,22 +1,58 @@
-import { and, count, eq, gte, lt, sql } from "drizzle-orm";
+import { and, count, eq, gte, lt, notExists, sql } from "drizzle-orm";
 
 import {
   customers,
   db,
   excludeTestCustomers,
   excludeTestReservations,
+  payments,
   products,
   reservations,
 } from "@louez/db";
 
 import { getReceiptTotals, instantSql, type SalesStore } from "./sales-analytics";
-import { getStoreCalendar, type StoreCalendar } from "./sales-window";
+import { getStoreCalendar, sameMomentLastMonth, type StoreCalendar } from "./sales-window";
+
+/**
+ * A pending reservation that waits on the owner. One whose online payment is
+ * underway is not: it confirms itself when paid, or lapses with the checkout.
+ */
+export const awaitsOwnerDecisionSql = () =>
+  and(
+    eq(reservations.status, "pending"),
+    notExists(
+      db
+        .select({ id: payments.id })
+        .from(payments)
+        .where(
+          and(
+            eq(payments.reservationId, reservations.id),
+            eq(payments.method, "stripe"),
+            eq(payments.type, "rental"),
+            eq(payments.status, "pending"),
+          ),
+        ),
+    ),
+  )!;
+
+/**
+ * Left over from a previous day of the store, `todayStart` being its midnight:
+ * a hand-over never recorded (still confirmed, its start before today) or a
+ * return never recorded (still ongoing, its end before today). What falls
+ * due today is today's departures and returns, never overdue: the home's
+ * counters, its overdue list and the reservations list read these two.
+ */
+export const overdueDepartureSql = (todayStart: Date) =>
+  and(eq(reservations.status, "confirmed"), lt(reservations.startDate, todayStart))!;
+export const overdueReturnSql = (todayStart: Date) =>
+  and(eq(reservations.status, "ongoing"), lt(reservations.endDate, todayStart))!;
 
 /**
  * The figures of the dashboard's home, live from the store's records: the
  * catalog, the customers, the reservations, today's departures and returns,
- * and the rental payments received (as the sales pages count them, in the
- * store's currency). Today and the month are the store's, in its time zone.
+ * what previous days left over, and the rental payments received (as the
+ * sales pages count them, in the store's currency). Today and the month are
+ * the store's, in its time zone. `get_dashboard_stats` reads the same figures.
  */
 export interface StoreMetrics {
   // Catalog
@@ -30,7 +66,10 @@ export interface StoreMetrics {
 
   // Reservations
   totalReservations: number;
+  /** Created since the first of the month. */
+  reservationsThisMonth: number;
   completedReservations: number;
+  /** Requests waiting on the owner (awaitsOwnerDecisionSql): online checkouts underway left out. */
   pendingReservations: number;
   confirmedReservations: number;
   ongoingReservations: number;
@@ -39,9 +78,15 @@ export interface StoreMetrics {
   todaysDepartures: number;
   todaysReturns: number;
 
+  // Left over from previous days (overdueDepartureSql, overdueReturnSql)
+  overdueDepartures: number;
+  overdueReturns: number;
+
   // Financial: rental payments received
   todaysRevenue: number;
   monthlyRevenue: number;
+  /** The same stretch of the previous month, to the same day and time: what monthlyRevenue compares with. */
+  previousPeriodRevenue: number;
   lastMonthRevenue: number;
   allTimeRevenue: number;
 
@@ -57,6 +102,7 @@ export async function getStoreMetrics(
   const now = options.now ?? new Date();
   const calendar = getStoreCalendar(now, options.timezone);
   const { todayStart, tomorrowStart, monthStart, lastMonthStart } = calendar;
+  const previousMonthNow = sameMomentLastMonth(now, calendar.timezone);
 
   const [
     productStats,
@@ -64,8 +110,10 @@ export async function getStoreMetrics(
     reservationStats,
     departures,
     returns,
+    awaitingOwner,
     today,
     month,
+    previousPeriod,
     lastMonth,
     allTime,
   ] = await Promise.all([
@@ -88,10 +136,12 @@ export async function getStoreMetrics(
     db
       .select({
         total: count(),
+        thisMonth: sql<number>`SUM(CASE WHEN ${reservations.createdAt} >= ${instantSql(monthStart)} THEN 1 ELSE 0 END)`,
         completed: sql<number>`SUM(CASE WHEN ${reservations.status} = 'completed' THEN 1 ELSE 0 END)`,
-        pending: sql<number>`SUM(CASE WHEN ${reservations.status} = 'pending' THEN 1 ELSE 0 END)`,
         confirmed: sql<number>`SUM(CASE WHEN ${reservations.status} = 'confirmed' THEN 1 ELSE 0 END)`,
         ongoing: sql<number>`SUM(CASE WHEN ${reservations.status} = 'ongoing' THEN 1 ELSE 0 END)`,
+        overdueDepartures: sql<number>`SUM(CASE WHEN ${overdueDepartureSql(todayStart)} THEN 1 ELSE 0 END)`,
+        overdueReturns: sql<number>`SUM(CASE WHEN ${overdueReturnSql(todayStart)} THEN 1 ELSE 0 END)`,
       })
       .from(reservations)
       .where(and(eq(reservations.storeId, storeId), excludeTestReservations())),
@@ -119,8 +169,15 @@ export async function getStoreMetrics(
           lt(reservations.endDate, tomorrowStart),
         ),
       ),
+    db
+      .select({ count: count() })
+      .from(reservations)
+      .where(
+        and(eq(reservations.storeId, storeId), awaitsOwnerDecisionSql(), excludeTestReservations()),
+      ),
     getReceiptTotals(store, { start: todayStart, end: now }),
     getReceiptTotals(store, { start: monthStart, end: now }),
+    getReceiptTotals(store, { start: lastMonthStart, end: previousMonthNow }),
     getReceiptTotals(store, { start: lastMonthStart, end: monthStart }),
     getReceiptTotals(store, { end: now }),
   ]);
@@ -134,16 +191,21 @@ export async function getStoreMetrics(
     newCustomersThisMonth: Number(customerStats[0]?.newThisMonth) || 0,
 
     totalReservations: reservationStats[0]?.total || 0,
+    reservationsThisMonth: Number(reservationStats[0]?.thisMonth) || 0,
     completedReservations: Number(reservationStats[0]?.completed) || 0,
-    pendingReservations: Number(reservationStats[0]?.pending) || 0,
+    pendingReservations: awaitingOwner[0]?.count || 0,
     confirmedReservations: Number(reservationStats[0]?.confirmed) || 0,
     ongoingReservations: Number(reservationStats[0]?.ongoing) || 0,
 
     todaysDepartures: departures[0]?.count || 0,
     todaysReturns: returns[0]?.count || 0,
 
+    overdueDepartures: Number(reservationStats[0]?.overdueDepartures) || 0,
+    overdueReturns: Number(reservationStats[0]?.overdueReturns) || 0,
+
     todaysRevenue: today.revenue,
     monthlyRevenue: month.revenue,
+    previousPeriodRevenue: previousPeriod.revenue,
     lastMonthRevenue: lastMonth.revenue,
     allTimeRevenue: allTime.revenue,
 

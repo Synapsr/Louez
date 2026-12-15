@@ -1,4 +1,4 @@
-import { and, count, desc, eq, isNotNull, isNull, sql } from 'drizzle-orm'
+import { and, asc, count, desc, eq, isNotNull, isNull, like, or, sql, type SQL } from 'drizzle-orm'
 
 import type { Database } from '@louez/db'
 import {
@@ -10,6 +10,7 @@ import {
 import {
   VERIFICATION_KICKOFF_PROMPT,
   type AdvisorConversationFilter,
+  type AdvisorConversationSort,
 } from '@louez/validations'
 
 import { ApiServiceError } from './errors'
@@ -24,12 +25,17 @@ export async function listAdvisorConversations(params: {
   db: Database
   storeId: string
   filter?: AdvisorConversationFilter
+  /** Words in the messages, the customer's name or the reservation number. */
+  search?: string
+  sort?: AdvisorConversationSort
+  desc?: boolean
   page?: number
   pageSize?: number
 }) {
   const { db, storeId } = params
   const page = params.page ?? 1
   const pageSize = params.pageSize ?? DEFAULT_PAGE_SIZE
+  const search = params.search?.trim()
 
   const conditions = [eq(aiAdvisorConversations.storeId, storeId)]
   if (params.filter === 'converted') {
@@ -37,7 +43,48 @@ export async function listAdvisorConversations(params: {
   } else if (params.filter === 'not_converted') {
     conditions.push(isNull(aiAdvisorConversations.reservationId))
   }
+  if (search) {
+    // LIKE's own wildcards typed in the search are read as plain characters.
+    const term = `%${search.replace(/[\\%_]/g, (char) => `\\${char}`)}%`
+    conditions.push(
+      or(
+        like(reservations.number, term),
+        like(customers.firstName, term),
+        like(customers.lastName, term),
+        sql`CONCAT(${customers.firstName}, ' ', ${customers.lastName}) LIKE ${term}`,
+        sql`EXISTS (
+          SELECT 1 FROM ${aiAdvisorMessages}
+          WHERE ${aiAdvisorMessages.conversationId} = ${aiAdvisorConversations.id}
+            AND ${aiAdvisorMessages.role} IN ('user', 'assistant')
+            AND ${aiAdvisorMessages.content} LIKE ${term}
+        )`,
+      ) as SQL,
+    )
+  }
   const whereClause = and(...conditions)
+
+  const messageCount = sql<number>`(
+    SELECT COUNT(*) FROM ${aiAdvisorMessages}
+    WHERE ${aiAdvisorMessages.conversationId} = ${aiAdvisorConversations.id}
+      AND (${aiAdvisorMessages.content} IS NULL
+        OR ${aiAdvisorMessages.content} <> ${VERIFICATION_KICKOFF_PROMPT})
+  )`
+  // Across every page, then the newest first among equals.
+  const sortExpression: Record<AdvisorConversationSort, SQL | typeof aiAdvisorConversations.createdAt> = {
+    date: aiAdvisorConversations.createdAt,
+    channel: sql`${aiAdvisorConversations.channel}`,
+    // Messages for every channel: a call's length and a chat's count do not compare.
+    exchange: messageCount,
+    credits: sql`${aiAdvisorConversations.accruedCreditsMicro}`,
+    // Converted, then validated by the advisor, then neither.
+    status: sql`CASE WHEN ${aiAdvisorConversations.reservationId} IS NOT NULL THEN 2 WHEN ${aiAdvisorConversations.validatedAt} IS NOT NULL THEN 1 ELSE 0 END`,
+  }
+  const sortBy = sortExpression[params.sort ?? 'date']
+  const direction = (params.desc ?? true) ? desc : asc
+  const orderBy =
+    params.sort && params.sort !== 'date'
+      ? [direction(sortBy), desc(aiAdvisorConversations.createdAt)]
+      : [direction(aiAdvisorConversations.createdAt)]
 
   const [rows, totalResult] = await Promise.all([
     db
@@ -56,12 +103,7 @@ export async function listAdvisorConversations(params: {
         durationSeconds: aiAdvisorConversations.durationSeconds,
         recordingSid: aiAdvisorConversations.recordingSid,
         accruedCreditsMicro: aiAdvisorConversations.accruedCreditsMicro,
-        messageCount: sql<number>`(
-          SELECT COUNT(*) FROM ${aiAdvisorMessages}
-          WHERE ${aiAdvisorMessages.conversationId} = ${aiAdvisorConversations.id}
-            AND (${aiAdvisorMessages.content} IS NULL
-              OR ${aiAdvisorMessages.content} <> ${VERIFICATION_KICKOFF_PROMPT})
-        )`.mapWith(Number),
+        messageCount: messageCount.mapWith(Number),
         firstUserMessage: sql<string | null>`(
           SELECT LEFT(${aiAdvisorMessages.content}, 160) FROM ${aiAdvisorMessages}
           WHERE ${aiAdvisorMessages.conversationId} = ${aiAdvisorConversations.id}
@@ -78,12 +120,14 @@ export async function listAdvisorConversations(params: {
         eq(aiAdvisorConversations.reservationId, reservations.id),
       )
       .where(whereClause)
-      .orderBy(desc(aiAdvisorConversations.createdAt))
+      .orderBy(...orderBy)
       .limit(pageSize)
       .offset((page - 1) * pageSize),
     db
       .select({ count: count() })
       .from(aiAdvisorConversations)
+      .leftJoin(customers, eq(aiAdvisorConversations.customerId, customers.id))
+      .leftJoin(reservations, eq(aiAdvisorConversations.reservationId, reservations.id))
       .where(whereClause),
   ])
 

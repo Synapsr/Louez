@@ -74,8 +74,24 @@ export type AdvisorConversationFilter = z.infer<
   typeof advisorConversationFilterSchema
 >
 
+/** The columns the conversations list sorts by, across every page. */
+export const advisorConversationSortSchema = z.enum([
+  'date',
+  'channel',
+  'exchange',
+  'credits',
+  'status',
+])
+
+export type AdvisorConversationSort = z.infer<typeof advisorConversationSortSchema>
+
 export const advisorConversationsListInputSchema = z.object({
   filter: advisorConversationFilterSchema.optional(),
+  /** Words found in the messages, the customer's name or the reservation number. */
+  search: z.string().trim().max(120).optional(),
+  sort: advisorConversationSortSchema.optional(),
+  /** Descending when true; the newest first when no sort is given. */
+  desc: z.boolean().optional(),
   page: z.number().int().min(1).optional(),
   pageSize: z.number().int().min(1).max(50).optional(),
 })

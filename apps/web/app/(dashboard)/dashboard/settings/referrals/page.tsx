@@ -7,7 +7,6 @@ import { getReferralData } from "@/app/(dashboard)/dashboard/referrals/actions";
 import { ReferralHowItWorks } from "@/app/(dashboard)/dashboard/referrals/referral-how-it-works";
 import { ReferralHubViewedTracker } from "@/app/(dashboard)/dashboard/referrals/referral-hub-viewed-tracker";
 import { ReferralLink } from "@/app/(dashboard)/dashboard/referrals/referral-link";
-import { ReferralStats } from "@/app/(dashboard)/dashboard/referrals/referral-stats";
 import { ReferralsList } from "@/app/(dashboard)/dashboard/referrals/referrals-list";
 import { SettingsPageShell } from "@/components/dashboard/settings-page-shell";
 import { requireLegacyBilling, requirePlatformBilling } from "@/lib/billing/require-billing";
@@ -71,8 +70,8 @@ const SettingsReferralsPage = async () => {
         rewardKind={data.program.referrerRewardKind}
         rewardValueCents={data.program.rewardValueCents}
         currency={data.program.currency}
+        stats={data.stats}
       />
-      <ReferralStats stats={data.stats} />
       <ReferralsList referrals={data.referrals} />
     </SettingsPageShell>
   );

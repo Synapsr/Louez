@@ -113,7 +113,7 @@ type DashboardCommandPaletteProps = {
   onCreateReservation: () => void;
   /** Opens the copilot beside the page (`ChatDock`). */
   onOpenAIChat: () => void;
-  /** Cmd+Shift+K: opens it, or closes it when it is open, like the mascot. */
+  /** Cmd+J: opens it, or closes it when it is open, like the mascot. */
   onToggleAIChat: () => void;
   showAIChat: boolean;
 };

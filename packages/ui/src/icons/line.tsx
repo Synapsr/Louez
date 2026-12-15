@@ -12,6 +12,8 @@
 // consumed from Nucleo's official `nucleo-ui-outline-18` npm package.
 export {
   IconBellOutline18 as NotificationsLineIcon,
+  // The online advisor: the AI answering on the storefront, a chat bubble with its sparkle.
+  IconChatBubbleSparkleOutline18 as AdvisorLineIcon,
   IconBox2Outline18 as ProductLineIcon,
   IconCalendarOutline18 as ReservationsLineIcon,
   IconChartColumnOutline18 as AnalyticsLineIcon,
@@ -22,8 +24,6 @@ export {
   IconHouse3Outline18 as HomeLineIcon,
   // « Se faire connaître »: a megaphone, the plain reading of the section.
   IconMegaphoneOutline18 as VisibilityLineIcon,
-  // An empty search: nothing found.
-  IconMagnifierSlashOutline18 as NoResultsLineIcon,
   IconMsgOutline18 as CommunicationLineIcon,
   IconShopOutline18 as StoreLineIcon,
   IconSidebarLeftOutline18 as SidebarLineIcon,
@@ -31,6 +31,8 @@ export {
   // The nav's Équipe: a briefcase, so it never mirrors Clients' people.
   IconSuitcaseOutline18 as CollaboratorsLineIcon,
   IconUsersOutline18 as CustomersLineIcon,
+  // The voice agent: the waveform of the fill set's VoiceFillIcon, in line.
+  IconWaveformLinesOutline18 as VoiceAgentLineIcon,
   // A reservation's status, the glyph of its tile in the list
   // (`ReservationStatusTile`): told by the rental's own moments.
   IconHourglassOutline18 as StatusPendingLineIcon,
@@ -41,5 +43,14 @@ export {
   IconCalendarXmarkOutline18 as StatusCancelledLineIcon,
   IconCircleXmarkOutline18 as StatusRejectedLineIcon,
   IconFileXmarkOutline18 as StatusDeclinedLineIcon,
+  // « À vérifier »: each kind of item, by what it is about.
+  IconGavelOutline18 as DisputeLineIcon,
+  IconMoneyRefundOutline18 as RefundLineIcon,
+  IconReceiptOutline18 as CreditNoteLineIcon,
+  IconShieldCheckOutline18 as DepositLineIcon,
+  IconInvoiceOutline18 as InvoiceLineIcon,
+  IconEnvelopeAlertOutline18 as MessageNotSentLineIcon,
+  IconUserPlusOutline18 as InvitationLineIcon,
+  IconHandshakeOutline18 as PartnerLineIcon,
   type IconProps as LineIconProps,
 } from "nucleo-ui-outline-18";

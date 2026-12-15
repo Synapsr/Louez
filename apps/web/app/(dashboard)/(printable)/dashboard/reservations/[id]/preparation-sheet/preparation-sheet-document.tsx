@@ -5,9 +5,12 @@ import { TriangleAlert } from "lucide-react";
 
 import type { PreparationSheetOutput } from "@louez/api/contracts/reservation-preparation-sheet";
 
+import { cn } from "@louez/utils";
+
 import { ReservationStatusBadge } from "@/components/dashboard/reservation-status-badge";
 
 import { PreparationSheetCustomer } from "./preparation-sheet-customer";
+import { PreparationSheetFieldValue } from "./preparation-sheet-field-value";
 import { PreparationSheetHandover } from "./preparation-sheet-handover";
 import { PreparationSheetLine } from "./preparation-sheet-line";
 import { PreparationSheetNotes } from "./preparation-sheet-notes";
@@ -26,17 +29,19 @@ export const PreparationSheetDocument = ({ sheet }: PreparationSheetDocumentProp
   const t = useTranslations("dashboard.reservations.preparationSheet");
   const format = useFormatter();
   const { reservation, store } = sheet;
+  // The units column only when a line is tracked unit by unit.
+  const hasUnits = sheet.lines.some((line) => line.units !== null);
 
   return (
     <main className="min-h-screen bg-muted px-xl py-xxl print:min-h-0 print:bg-transparent print:p-zero">
       <PreparationSheetToolbar reservationId={reservation.id} />
       <article className="light mx-auto max-w-3xl corner-xl bg-background p-xl text-foreground shadow-card sm:p-xxl print:max-w-none print:corner-zero print:p-zero print:shadow-none">
-        <header className="flex flex-wrap items-start justify-between gap-xl edge-b-s pb-xl">
+        <header className="flex flex-wrap items-start justify-between gap-xl">
           <div className="min-w-0">
             <p className="text-body-m text-muted-foreground">{store.name}</p>
             <h1 className="text-body-xxl font-medium">{t("title")}</h1>
           </div>
-          <div className="flex flex-col items-end gap-xs">
+          <div className="flex flex-col items-start gap-xs sm:items-end print:items-end">
             <p className="text-body-l font-medium tabular-nums">
               {t("reservation", { number: reservation.number })}
             </p>
@@ -44,7 +49,15 @@ export const PreparationSheetDocument = ({ sheet }: PreparationSheetDocumentProp
           </div>
         </header>
 
-        <div className="grid gap-l edge-b-s py-xl sm:grid-cols-2 print:grid-cols-2">
+        {/* When it leaves, when it comes back, for whom: one strip, read at a glance. */}
+        <div
+          className={cn(
+            "mt-xl grid divide-y corner-l edge-s sm:divide-x sm:divide-y-0 print:divide-x print:divide-y-0",
+            sheet.customer
+              ? "sm:grid-cols-3 print:grid-cols-3"
+              : "sm:grid-cols-2 print:grid-cols-2",
+          )}
+        >
           <PreparationSheetHandover
             kind="outbound"
             date={reservation.startDate}
@@ -57,10 +70,15 @@ export const PreparationSheetDocument = ({ sheet }: PreparationSheetDocumentProp
             leg={sheet.return}
             timezone={store.timezone}
           />
+          {sheet.customer ? <PreparationSheetCustomer customer={sheet.customer} /> : null}
         </div>
 
-        {sheet.customer ? (
-          <PreparationSheetCustomer customer={sheet.customer} fields={sheet.customerFields} />
+        {sheet.customer && sheet.customerFields.length > 0 ? (
+          <dl className="mt-l flex flex-wrap gap-x-xl gap-y-xs px-l text-body-m">
+            {sheet.customerFields.map((field) => (
+              <PreparationSheetFieldValue key={field.id} field={field} />
+            ))}
+          </dl>
         ) : null}
 
         {sheet.missingAccessories.length > 0 ? (
@@ -87,22 +105,30 @@ export const PreparationSheetDocument = ({ sheet }: PreparationSheetDocumentProp
           </section>
         ) : null}
 
-        <section className="py-xl">
-          <h2 className="text-body-s font-medium text-muted-foreground">
-            {t("items")}
-          </h2>
-          <ul className="mt-m divide-y edge-y-s">
-            {sheet.lines.map((line) => (
-              <PreparationSheetLine key={line.id} line={line} />
-            ))}
-          </ul>
-        </section>
+        {/* The list to tick, one row per line: what, which units, how many. */}
+        <table className="mt-xl w-full border-collapse text-body-m">
+          <thead>
+            <tr className="edge-b-s border-foreground text-left text-body-s text-muted-foreground">
+              <th className="w-0 pb-s" aria-hidden="true" />
+              <th className="pb-s font-medium">{t("items")}</th>
+              {hasUnits ? <th className="pb-s font-medium">{t("units")}</th> : null}
+              <th className="pb-s text-right font-medium">{t("quantityColumn")}</th>
+            </tr>
+          </thead>
+          {sheet.lines.map((line) => (
+            <PreparationSheetLine key={line.id} line={line} showUnits={hasUnits} />
+          ))}
+        </table>
 
         <PreparationSheetNotes notes={sheet.notes} />
 
-        <footer className="mt-xxl flex items-end gap-m text-body-m break-inside-avoid">
-          <span>{t("preparedBy")}</span>
-          <span aria-hidden="true" className="mb-xs flex-1 edge-b-s border-dashed" />
+        <footer className="mt-xxl grid gap-xxl text-body-m break-inside-avoid sm:grid-cols-2 print:grid-cols-2">
+          {[t("preparedBy"), t("checkedBy")].map((label) => (
+            <p key={label} className="flex items-end gap-m">
+              <span>{label}</span>
+              <span aria-hidden="true" className="mb-xs flex-1 edge-b-s border-dashed" />
+            </p>
+          ))}
         </footer>
       </article>
     </main>

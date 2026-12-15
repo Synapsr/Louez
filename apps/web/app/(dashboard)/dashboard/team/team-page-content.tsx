@@ -7,12 +7,14 @@ import type { MemberLimit, TeamInvitation, TeamMember } from "@louez/api/contrac
 import { Card } from "@louez/ui";
 import {
   PageHeader,
+  PageHeaderActions,
   PageHeaderContent,
   PageHeaderDescription,
   PageHeaderTitle,
 } from "@louez/ui/components/page-header";
 
 import { TeamInviteForm } from "./team-invite-form";
+import { TeamLimitNotice } from "./team-limit-notice";
 import { TeamList } from "./team-list";
 
 interface TeamPageContentProps {
@@ -27,9 +29,10 @@ interface TeamPageContentProps {
 }
 
 /**
- * One card for the whole team (Gleap #12): the invite form as a compact band on
- * top, then a single list — the owner first, then pending invitations, then
- * members. Status lives in a quiet pill per row, not in separate boxes.
+ * One card for the whole team (Gleap #12): a single list — the owner first,
+ * then pending invitations, then members, status in a quiet pill per row.
+ * Inviting is one field in the header, the size of what it does; when the
+ * plan allows no more members, a notice above the list says so instead.
  */
 export const TeamPageContent = ({
   members,
@@ -41,6 +44,9 @@ export const TeamPageContent = ({
   onInvite,
 }: TeamPageContentProps) => {
   const t = useTranslations("dashboard.team");
+  const hasNoCollaboratorAccess = limits.limit === 0;
+  const isAtLimit = !limits.canAddMember && limits.limit !== null && limits.limit > 0;
+  const canInvite = canManageMembers && !hasNoCollaboratorAccess && !isAtLimit;
 
   return (
     <div className="mx-auto max-w-3xl space-y-xl sm:space-y-xxl">
@@ -51,12 +57,35 @@ export const TeamPageContent = ({
             {t("description")}
           </PageHeaderDescription>
         </PageHeaderContent>
+        {canInvite && (
+          <PageHeaderActions>
+            <TeamInviteForm limits={limits} readOnly={readOnly} onInvite={onInvite} />
+          </PageHeaderActions>
+        )}
       </PageHeader>
 
+      {canManageMembers && (hasNoCollaboratorAccess || isAtLimit) && (
+        <div className="@container/team bg-muted p-xl corner-l">
+          {hasNoCollaboratorAccess ? (
+            <TeamLimitNotice
+              title={t("featureNotAvailable")}
+              description={t("featureNotAvailableDescription")}
+              actionLabel={t("upgradeToPro")}
+            />
+          ) : (
+            <TeamLimitNotice
+              title={t("limitReachedTitle")}
+              description={t("limitReachedDescription", {
+                current: limits.current,
+                limit: limits.limit ?? 0,
+              })}
+              actionLabel={t("upgradeForMore")}
+            />
+          )}
+        </div>
+      )}
+
       <Card className="@container/team min-w-0 overflow-hidden">
-        {canManageMembers && (
-          <TeamInviteForm limits={limits} readOnly={readOnly} onInvite={onInvite} />
-        )}
         <TeamList
           members={members}
           invitations={invitations}

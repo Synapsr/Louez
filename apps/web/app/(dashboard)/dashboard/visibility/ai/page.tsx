@@ -1,12 +1,10 @@
 import { redirect } from "next/navigation";
 
-import { Sparkles } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
-import { Card } from "@louez/ui";
 import { PageHeader, PageHeaderContent, PageHeaderTitle } from "@louez/ui/components/page-header";
 
-import { DashboardEmptyState } from "@/components/dashboard/shared/dashboard-empty-state";
+import { HomeEmptyState } from "@/components/dashboard/home/home-empty-state";
 import { AiVisibilityOverview } from "@/components/dashboard/visibility/ai-visibility-overview";
 import { canUseAiVisibility } from "@/lib/ai-visibility/entitlement";
 import { serverApi } from "@/lib/api/server-api";
@@ -35,13 +33,11 @@ export default async function VisibilityAiPage() {
             <PageHeaderTitle>{t("title")}</PageHeaderTitle>
           </PageHeaderContent>
         </PageHeader>
-        <Card className="items-center pb-[calc(var(--space-xxl)*4/3)]">
-          <DashboardEmptyState
-            icon={Sparkles}
-            title={t("notIncluded.title")}
-            description={t("notIncluded.description")}
-          />
-        </Card>
+        <HomeEmptyState
+          illustration="conversations"
+          title={t("notIncluded.title")}
+          description={t("notIncluded.description")}
+        />
       </div>
     );
   }
@@ -55,6 +51,7 @@ export default async function VisibilityAiPage() {
   return (
     <AiVisibilityOverview
       storeId={store.id}
+      storeName={store.name}
       initialView={view}
       llmsTxtUrl={checklist.online ? getStorefrontUrl(store.slug, "/llms.txt") : null}
       indexingEnabled={isSearchIndexingEnabled()}

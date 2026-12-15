@@ -12,9 +12,8 @@ import { SetupProgressRing } from "@/components/dashboard/setup/setup-progress-r
 
 /**
  * A list of things to do, read as one path: a header with a progress ring,
- * what the list is for and « 2/4 », then its rows linked by a rule. Shared by
- * « Se faire connaître » (its three steps) and « Être trouvé par les IA »
- * (what assistants need to know).
+ * what the list is for and « 2/4 », then its rows linked by a rule. Its rows
+ * also serve the marketplace's publication checklist.
  */
 export const ChecklistCard = ({
   heading,

@@ -21,12 +21,22 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  Tooltip,
+  TooltipPopup,
+  TooltipTrigger,
   toastManager,
 } from "@louez/ui";
-import { TagIcon } from "@louez/ui/icons";
-
+import { Meter, MeterIndicator, MeterTrack } from "@louez/ui/components/meter";
+import { useCopyToClipboard } from "@louez/ui/hooks/use-copy-to-clipboard";
+import { SettingsPageShell } from "@/components/dashboard/settings-page-shell";
 import { SettingsSection } from "@/components/dashboard/settings-section";
-import { DashboardEmptyState } from "@/components/dashboard/shared/dashboard-empty-state";
+import { HomeEmptyState } from "@/components/dashboard/home/home-empty-state";
 
 import { togglePromoCode, deletePromoCode } from "./actions";
 import { PromoCodeFormDialog } from "./promo-code-form";
@@ -68,7 +78,10 @@ function getPromoCodeStatus(code: PromoCode): PromoCodeStatus {
 function StatusBadge({ status }: { status: PromoCodeStatus }) {
   const t = useTranslations("dashboard.settings.promoCodes");
 
-  const variants: Record<PromoCodeStatus, { variant: "success" | "expired" | "progress"; label: string }> = {
+  const variants: Record<
+    PromoCodeStatus,
+    { variant: "success" | "expired" | "progress"; label: string }
+  > = {
     active: { variant: "success", label: t("active") },
     inactive: { variant: "expired", label: t("inactive") },
     scheduled: { variant: "progress", label: t("scheduled") },
@@ -78,6 +91,50 @@ function StatusBadge({ status }: { status: PromoCodeStatus }) {
 
   const { variant, label } = variants[status];
   return <Badge variant={variant}>{label}</Badge>;
+}
+
+/** The code itself, copied in one click; the tooltip and a toast say it reached the clipboard. */
+function PromoCodeCopyButton({ code }: { code: string }) {
+  const t = useTranslations("dashboard.settings.promoCodes");
+  const { copy, copied } = useCopyToClipboard({
+    onCopy: () => toastManager.add({ title: t("copied", { code }), type: "success" }),
+  });
+
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <button
+            type="button"
+            onClick={() => copy(code)}
+            aria-label={t("copyCode", { code })}
+            className="hover:bg-accent focus-visible:ring-ring/50 inline-flex max-w-full corner-s bg-muted px-m py-xxs outline-none transition-colors focus-visible:ring-[3px]"
+          />
+        }
+      >
+        <span className="truncate font-data text-body-m font-heavy">{code}</span>
+      </TooltipTrigger>
+      <TooltipPopup>{copied ? t("copiedShort") : t("copyCode", { code })}</TooltipPopup>
+    </Tooltip>
+  );
+}
+
+/** Times used, and against its limit a gauge of how much is left. */
+function PromoCodeUsage({ used, max, label }: { used: number; max: number | null; label: string }) {
+  if (max === null) return <span className="tabular-nums">{used}</span>;
+
+  return (
+    <div className="flex w-24 flex-col gap-xs">
+      <span className="tabular-nums">
+        {used} / {max}
+      </span>
+      <Meter aria-label={label} min={0} max={max} value={Math.min(used, max)} size="sm">
+        <MeterTrack>
+          <MeterIndicator className="corner-full" />
+        </MeterTrack>
+      </Meter>
+    </div>
+  );
 }
 
 export function PromoCodesManager({ codes, currency, readOnly = false }: PromoCodesManagerProps) {
@@ -153,21 +210,14 @@ export function PromoCodesManager({ codes, currency, readOnly = false }: PromoCo
     return formatCurrency(parseFloat(code.value), currency);
   };
 
-  const formatUsage = (code: PromoCode) => {
-    if (code.maxUsageCount !== null) {
-      return `${code.currentUsageCount} / ${code.maxUsageCount}`;
-    }
-    return `${code.currentUsageCount}`;
-  };
-
-  // Validity in words, in the viewer's date format.
-  const formatDateRange = (code: PromoCode) => {
-    const date = (value: Date) => format.dateTime(value, { dateStyle: "short" });
+  // Validity in words, in the viewer's date format; "Always" when open-ended.
+  const formatValidity = (code: PromoCode) => {
+    const options = { day: "numeric", month: "short", year: "numeric" } as const;
     if (code.startsAt && code.expiresAt)
-      return t("validBetween", { start: date(code.startsAt), end: date(code.expiresAt) });
-    if (code.startsAt) return t("validFrom", { date: date(code.startsAt) });
-    if (code.expiresAt) return t("validUntil", { date: date(code.expiresAt) });
-    return null;
+      return format.dateTimeRange(code.startsAt, code.expiresAt, options);
+    if (code.startsAt) return t("validFrom", { date: format.dateTime(code.startsAt, options) });
+    if (code.expiresAt) return t("validUntil", { date: format.dateTime(code.expiresAt, options) });
+    return t("always");
   };
 
   const createButton = (
@@ -178,105 +228,138 @@ export function PromoCodesManager({ codes, currency, readOnly = false }: PromoCo
   );
 
   return (
-    <>
+    // The create button sits beside the page title, once there is a list to add to.
+    <SettingsPageShell
+      title={t("title")}
+      description={t("description")}
+      actions={codes.length > 0 ? createButton : undefined}
+    >
       {codes.length === 0 ? (
-        // The page title already names the list: the empty card needs no header.
-        <SettingsSection>
-          <DashboardEmptyState
-            icon={TagIcon}
+        // The design system's empty state: the coupons drawn, a title, one line,
+        // and the way forward (the header has no button until a code exists).
+        <section className="flex">
+          <HomeEmptyState
+            illustration="promoCodes"
             title={t("noPromoCodes")}
             description={t("noPromoCodesDescription")}
-            action={createButton}
+            action={
+              <Button variant="outline" onClick={openCreateDialog} data-demo-target="promo-create">
+                <Plus />
+                {t("createCode")}
+              </Button>
+            }
           />
-        </SettingsSection>
+        </section>
       ) : (
-        <SettingsSection title={t("count", { count: codes.length })} action={createButton}>
-          {codes.map((code) => {
-            const status = getPromoCodeStatus(code);
-            const dateRange = formatDateRange(code);
+        <SettingsSection>
+          <Table>
+            <TableHeader className="bg-transparent">
+              <TableRow>
+                <TableHead className="ps-zero">{t("columns.code")}</TableHead>
+                <TableHead>{t("columns.discount")}</TableHead>
+                <TableHead className="hidden @2xl/section:table-cell">
+                  {t("columns.used")}
+                </TableHead>
+                <TableHead className="hidden @xl/section:table-cell">
+                  {t("columns.valid")}
+                </TableHead>
+                <TableHead>{t("columns.status")}</TableHead>
+                <TableHead className="w-0 pe-zero">
+                  <span className="sr-only">{tCommon("actions")}</span>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {codes.map((code) => {
+                const minimum = code.minimumAmount ? parseFloat(code.minimumAmount) : 0;
 
-            return (
-              <div key={code.id} className="flex items-start justify-between gap-l">
-                <div className="min-w-0 flex-1 space-y-xs">
-                  <div className="flex flex-wrap items-center gap-m">
-                    <code className="bg-muted corner-s px-m py-xxs text-body-m font-heavy break-all">
-                      {code.code}
-                    </code>
-                    <StatusBadge status={status} />
-                    <span className="text-primary-ink text-body-m font-medium">
-                      -{formatValue(code)}
-                    </span>
-                  </div>
-                  <div className="text-muted-foreground flex flex-wrap items-center gap-x-xl gap-y-xs text-body-m">
-                    <span>
-                      {t("usageLabel")}: {formatUsage(code)}
-                    </span>
-                    {code.minimumAmount && parseFloat(code.minimumAmount) > 0 && (
-                      <span>
-                        {t("minLabel")}: {formatCurrency(parseFloat(code.minimumAmount), currency)}
-                      </span>
-                    )}
-                    {dateRange && <span>{dateRange}</span>}
-                  </div>
-                  {code.description && (
-                    <p className="text-muted-foreground line-clamp-2 text-body-m italic">
-                      {code.description}
-                    </p>
-                  )}
-                </div>
-                <DropdownMenu modal={!readOnly}>
-                  <DropdownMenuTrigger
-                    disabled={readOnly}
-                    render={
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="-my-xs shrink-0"
-                        aria-label={`${tCommon("actions")} ${code.code}`}
-                      />
-                    }
-                  >
-                    <MoreHorizontal className="h-4 w-4" />
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" finalFocus={readOnly ? false : undefined}>
-                    <DropdownMenuItem onClick={() => openEditDialog(code)}>
-                      <Pencil />
-                      {tCommon("edit")}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      onClick={() => handleToggle(code)}
-                      disabled={isLoading || readOnly}
-                    >
-                      {code.isActive ? (
-                        <>
-                          <PowerOff />
-                          {t("deactivate")}
-                        </>
-                      ) : (
-                        <>
-                          <Power />
-                          {t("activate")}
-                        </>
+                return (
+                  <TableRow key={code.id}>
+                    <TableCell className="max-w-64 ps-zero">
+                      <PromoCodeCopyButton code={code.code} />
+                      {code.description && (
+                        <p className="text-muted-foreground mt-xxs truncate text-body-s">
+                          {code.description}
+                        </p>
                       )}
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem
-                      variant="destructive"
-                      disabled={readOnly}
-                      onClick={() => {
-                        if (readOnly) return;
-                        setCodeToDelete(code);
-                        setDeleteDialogOpen(true);
-                      }}
-                    >
-                      <Trash2 />
-                      {tCommon("delete")}
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
-            );
-          })}
+                    </TableCell>
+                    <TableCell>
+                      <span className="text-body-m font-heavy">-{formatValue(code)}</span>
+                      {minimum > 0 && (
+                        <p className="text-muted-foreground text-body-s">
+                          {t("fromAmount", { amount: formatCurrency(minimum, currency) })}
+                        </p>
+                      )}
+                    </TableCell>
+                    <TableCell className="hidden @2xl/section:table-cell">
+                      <PromoCodeUsage
+                        used={code.currentUsageCount}
+                        max={code.maxUsageCount}
+                        label={t("columns.used")}
+                      />
+                    </TableCell>
+                    <TableCell className="text-muted-foreground hidden whitespace-normal @xl/section:table-cell">
+                      {formatValidity(code)}
+                    </TableCell>
+                    <TableCell>
+                      <StatusBadge status={getPromoCodeStatus(code)} />
+                    </TableCell>
+                    <TableCell className="pe-zero text-right">
+                      <DropdownMenu modal={!readOnly}>
+                        <DropdownMenuTrigger
+                          disabled={readOnly}
+                          render={
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              aria-label={`${tCommon("actions")} ${code.code}`}
+                            />
+                          }
+                        >
+                          <MoreHorizontal className="h-4 w-4" />
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" finalFocus={readOnly ? false : undefined}>
+                          <DropdownMenuItem onClick={() => openEditDialog(code)}>
+                            <Pencil />
+                            {tCommon("edit")}
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            onClick={() => handleToggle(code)}
+                            disabled={isLoading || readOnly}
+                          >
+                            {code.isActive ? (
+                              <>
+                                <PowerOff />
+                                {t("deactivate")}
+                              </>
+                            ) : (
+                              <>
+                                <Power />
+                                {t("activate")}
+                              </>
+                            )}
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem
+                            variant="destructive"
+                            disabled={readOnly}
+                            onClick={() => {
+                              if (readOnly) return;
+                              setCodeToDelete(code);
+                              setDeleteDialogOpen(true);
+                            }}
+                          >
+                            <Trash2 />
+                            {tCommon("delete")}
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
         </SettingsSection>
       )}
 
@@ -311,6 +394,6 @@ export function PromoCodesManager({ codes, currency, readOnly = false }: PromoCo
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </>
+    </SettingsPageShell>
   );
 }

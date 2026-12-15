@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { ChevronRight, MessagesSquare, Phone } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 
 import { cn } from "@louez/utils";
 
+import { ConversationChannelTile } from "@/components/dashboard/conversation-channel-tile";
 import { AdvisorConversationOutcome } from "@/components/dashboard/advisor-conversation-outcome";
-import { DashboardIconTile } from "@/components/dashboard/shared/dashboard-icon-tile";
 import { getConversationOutcome, isSilentCall } from "@/components/dashboard/util.advisor-conversation";
 
 import { ConversationFirstMessage } from "./conversation-first-message";
@@ -41,10 +41,13 @@ export const ConversationCard = ({ conversation, onOpen }: ConversationCardProps
         "has-[[data-row-link]:focus-visible]:bg-primary/5 has-[[data-row-link]:focus-visible]:ring-2 has-[[data-row-link]:focus-visible]:ring-inset has-[[data-row-link]:focus-visible]:ring-ring",
       )}
     >
-      <DashboardIconTile icon={isPhone ? Phone : MessagesSquare} size="sm" className="self-start" />
       <div className={cn("min-w-0 flex-1 space-y-xs", isSilentCall(conversation) && "opacity-60")}>
         <div className="text-foreground/70 flex items-baseline justify-between gap-m text-body-s">
-          <span className="truncate">{date}</span>
+          <span className="flex min-w-0 items-center gap-s">
+            <ConversationChannelTile channel={conversation.channel} />
+            <span className="truncate">{date}</span>
+            <span className="sr-only">{isPhone ? t("channelPhone") : t("channelWeb")}</span>
+          </span>
           <span className="shrink-0 tabular-nums">
             {meta.exchange(conversation)} · {meta.credits(conversation)}
           </span>

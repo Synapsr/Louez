@@ -160,8 +160,6 @@ const cssModuleOwners = {
     "./e-invoicing-visual.module.css",
   "apps/web/components/dashboard/shared/feature-intro/feature-visual.tsx":
     "./feature-visual.module.css",
-  "apps/web/components/dashboard/shared/feature-intro/review-booster-visual.tsx":
-    "./review-booster-visual.module.css",
   "apps/web/components/dashboard/shared/feature-intro/voice-visual.tsx":
     "./voice-visual.module.css",
 };

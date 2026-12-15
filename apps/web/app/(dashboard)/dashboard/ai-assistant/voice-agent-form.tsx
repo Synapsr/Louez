@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { isLiveVoice } from "@louez/voice/catalog";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { revalidateLogic, useStore } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
@@ -138,7 +137,6 @@ export const VoiceAgentForm = ({
   const tErrors = useTranslations("errors");
   const tIntro = useTranslations("dashboard.aiAssistant.intro.voice");
   const tHero = useTranslations("dashboard.aiAssistant.hero");
-  const tNavigation = useTranslations("dashboard.navigation");
 
   const schema = createAiPhoneSettingsSchema(t, tValidation);
   const current = store.aiPhoneSettings || defaultAiPhoneSettings;
@@ -290,14 +288,18 @@ export const VoiceAgentForm = ({
   // settings are no longer on screen, the save bar would show nothing).
   const handleReleased = () => form.reset();
 
-  // The presentation's action leads to the step to do, below it: nothing is
-  // switched on or saved from there.
+  // The presentation alone first; its action opens the line's choice in its
+  // place, so the page never shows both at once.
+  const [setupOpen, setSetupOpen] = useState(false);
   const goToSetup = () => {
-    const step = document.getElementById("voice-setup-step-1");
-    if (!step) return;
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    step.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
-    document.getElementById(`${step.id}-title`)?.focus({ preventScroll: true });
+    setSetupOpen(true);
+    requestAnimationFrame(() => {
+      const step = document.getElementById("voice-setup-step-1");
+      if (!step) return;
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      step.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+      document.getElementById(`${step.id}-title`)?.focus({ preventScroll: true });
+    });
   };
 
   // The agent's on/off switch. Turning off an agent that is answering
@@ -550,82 +552,58 @@ export const VoiceAgentForm = ({
 
         {view === "setup" ? (
           <>
-            {/* The presentation stays on top while the agent is set up; its
-                action leads to the step to do. */}
-            <FeatureIntro
-              tags={[{ label: tHero("eyebrow") }, { label: tIntro("tagWhere"), tone: "neutral" }]}
-              title={tIntro("title")}
-              description={tIntro("description")}
-              benefits={[tHero("voice.b1"), tHero("voice.b2"), tIntro("b3")]}
-              cta={
-                <Button type="button" onClick={goToSetup}>
-                  {tIntro("cta")}
-                </Button>
-              }
-              ctaHint={
-                (numberRentalCredits !== null || voiceCreditsPerMinute !== null) && (
-                  <span className="flex flex-wrap gap-s">
-                    {numberRentalCredits !== null && (
-                      <span className="bg-muted text-foreground corner-m px-l py-xs font-heavy tabular-nums">
-                        {t("setup.rentalChip", { credits: numberRentalCredits })}
-                      </span>
-                    )}
-                    {voiceCreditsPerMinute !== null && (
-                      <span className="bg-muted text-foreground corner-m px-l py-xs font-heavy tabular-nums">
-                        {t("setup.perMinuteChip", { credits: voiceCreditsPerMinute })}
-                      </span>
-                    )}
-                  </span>
-                )
-              }
-              visual={<VoiceVisual />}
-              steps={(["line", "voice"] as const).map((key) => ({
-                title: tIntro(`steps.${key}.title`),
-                description: tIntro(`steps.${key}.description`),
-              }))}
-              trust={[
-                { text: tIntro("trust.validation") },
-                { text: tIntro("trust.sms") },
-                // Per started minute only in the flat tariff: without it, no claim.
-                ...(voiceCreditsPerMinute !== null
-                  ? [
-                      {
-                        kind: "cost" as const,
-                        // One grid cell: the sentence and its link.
-                        text: (
-                          <span>
-                            {tIntro.rich("trust.cost", {
-                              page: tNavigation("aiCredits"),
-                              link: (chunks) => (
-                                <Link
-                                  href="/dashboard/ai-credits"
-                                  className="text-primary-ink font-heavy underline-offset-2 hover:underline"
-                                >
-                                  {chunks}
-                                </Link>
-                              ),
-                            })}
-                          </span>
-                        ),
-                      },
-                    ]
-                  : []),
-              ]}
-            />
-
-            {/* The one delicate part: choosing the line. Once bound, the page
-                becomes the agent's settings page. */}
-            <VoiceSetupStep id="voice-setup-step-1" index={1} title={t("setup.step1")} state="current">
-              <VoiceNumberProvisioning
-                webhookUrl={webhookUrl}
-                defaultCountry={defaultCountry}
-                disabled={!phoneConfigured}
-                numberRentalCredits={numberRentalCredits}
-                voiceCreditsPerMinute={voiceCreditsPerMinute}
-                hasRentalFunds={hasRentalFunds}
-                onBound={handleBound}
+            {/* The presentation first; its action opens the line's choice
+                in its place. */}
+            {setupOpen ? (
+              <VoiceSetupStep
+                id="voice-setup-step-1"
+                title={t("setup.step1")}
+                onBack={() => setSetupOpen(false)}
+                backLabel={tCommon("back")}
+              >
+                <VoiceNumberProvisioning
+                  webhookUrl={webhookUrl}
+                  defaultCountry={defaultCountry}
+                  disabled={!phoneConfigured}
+                  numberRentalCredits={numberRentalCredits}
+                  voiceCreditsPerMinute={voiceCreditsPerMinute}
+                  hasRentalFunds={hasRentalFunds}
+                  onBound={handleBound}
+                />
+              </VoiceSetupStep>
+            ) : (
+              <FeatureIntro
+                // Alone on the page: centred in the screen's height rather
+                // than over an empty half, its copy given more air.
+                className="justify-center @min-[40rem]/feature:min-h-[calc(100svh-14rem)] [&_[data-feature-copy]]:gap-xl"
+                tags={[{ label: tHero("eyebrow") }, { label: tIntro("tagWhere"), tone: "neutral" }]}
+                title={tIntro("title")}
+                description={tIntro("description")}
+                benefits={[tHero("voice.b1"), tHero("voice.b2"), tIntro("b3")]}
+                cta={
+                  <Button type="button" onClick={goToSetup}>
+                    {tIntro("cta")}
+                  </Button>
+                }
+                ctaHint={
+                  (numberRentalCredits !== null || voiceCreditsPerMinute !== null) && (
+                    <span className="flex flex-wrap gap-s">
+                      {numberRentalCredits !== null && (
+                        <span className="bg-muted text-foreground corner-m px-l py-xs font-heavy tabular-nums">
+                          {t("setup.rentalChip", { credits: numberRentalCredits })}
+                        </span>
+                      )}
+                      {voiceCreditsPerMinute !== null && (
+                        <span className="bg-muted text-foreground corner-m px-l py-xs font-heavy tabular-nums">
+                          {t("setup.perMinuteChip", { credits: voiceCreditsPerMinute })}
+                        </span>
+                      )}
+                    </span>
+                  )
+                }
+                visual={<VoiceVisual />}
               />
-            </VoiceSetupStep>
+            )}
 
           </>
         ) : (

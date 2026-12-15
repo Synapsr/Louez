@@ -95,16 +95,19 @@ export async function dashboardStats(
     revenue: {
       monthStart: calendar.monthStart,
       monthToDate: amount(metrics.monthlyRevenue),
+      lastMonthToDate: amount(metrics.previousPeriodRevenue),
       lastMonth: amount(metrics.lastMonthRevenue),
       allTime: amount(metrics.allTimeRevenue),
     },
     otherCurrencies: otherCurrenciesOutput(others),
     reservations: {
       total: metrics.totalReservations,
+      thisMonth: metrics.reservationsThisMonth,
       pending: metrics.pendingReservations,
       confirmed: metrics.confirmedReservations,
       ongoing: metrics.ongoingReservations,
       completed: metrics.completedReservations,
+      overdue: { departures: metrics.overdueDepartures, returns: metrics.overdueReturns },
     },
     catalog: {
       products: metrics.productCount,

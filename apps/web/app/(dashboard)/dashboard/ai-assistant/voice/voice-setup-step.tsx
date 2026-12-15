@@ -1,79 +1,48 @@
 import type { ReactNode } from "react";
 
-import { Check } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 
-import { Card, CardPanel } from "@louez/ui";
-import { cn } from "@louez/utils";
-
-/** `current`: the step to do now; `done`: folded to one line; `upcoming`: not reachable yet. */
-export type VoiceSetupStepState = "current" | "done" | "upcoming";
+import { Button, Tooltip, TooltipContent, TooltipTrigger } from "@louez/ui";
 
 interface VoiceSetupStepProps {
   id: string;
-  index: number;
   title: ReactNode;
-  state: VoiceSetupStepState;
-  /** A compact action beside the title ("Modifier"). */
-  action?: ReactNode;
+  /** Back to the presentation: the arrow leads the title, as on every page. */
+  onBack: () => void;
+  backLabel: string;
   children: ReactNode;
 }
 
-const NUMBER_CLASSES: Record<VoiceSetupStepState, string> = {
-  current: "bg-primary text-primary-foreground",
-  done: "bg-success text-white",
-  upcoming: "bg-muted text-muted-foreground",
-};
-
 /**
- * One step of the voice agent's setup, under the presentation: numbered like
- * the presentation's steps, framed while it is the one to do, dimmed while it
- * waits for the previous one. The title takes focus when the presentation's
- * action leads here.
+ * The voice agent's setup, once the presentation's action asked for it: a
+ * flat section on the page, the way back before its title, the title taking
+ * focus as it opens.
  */
-export const VoiceSetupStep = ({
-  id,
-  index,
-  title,
-  state,
-  action,
-  children,
-}: VoiceSetupStepProps) => (
-  <Card
-    id={id}
-    render={<section aria-labelledby={`${id}-title`} />}
-    aria-current={state === "current" ? "step" : undefined}
-    className={cn(
-      "min-w-0 scroll-mt-6",
-      state === "current" && "ring-primary/45 ring-2",
-      state === "upcoming" && "bg-card/60",
-    )}
-  >
-    <CardPanel className="space-y-xl">
-      <div className="flex min-h-8 items-center gap-l">
-        <span
-          aria-hidden="true"
-          className={cn(
-            "grid size-7 shrink-0 place-items-center",
-            "corner-full",
-            "text-body-s font-heavy tabular-nums",
-            NUMBER_CLASSES[state],
-          )}
+export const VoiceSetupStep = ({ id, title, onBack, backLabel, children }: VoiceSetupStepProps) => (
+  <section id={id} aria-labelledby={`${id}-title`} className="min-w-0 scroll-mt-6 space-y-xl">
+    <div className="flex min-h-8 items-center gap-l">
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              touch
+              aria-label={backLabel}
+              className="shrink-0"
+              onClick={onBack}
+            />
+          }
         >
-          {state === "done" ? <Check className="size-3.5" strokeWidth={3.5} /> : index}
-        </span>
-        <h3
-          id={`${id}-title`}
-          tabIndex={-1}
-          className={cn(
-            "min-w-0 flex-1 text-body-l font-heavy outline-none",
-            state === "upcoming" && "text-muted-foreground",
-          )}
-        >
-          {title}
-        </h3>
-        {action}
-      </div>
-      {children}
-    </CardPanel>
-  </Card>
+          <ArrowLeft aria-hidden className="size-4" />
+        </TooltipTrigger>
+        <TooltipContent>{backLabel}</TooltipContent>
+      </Tooltip>
+      <h2 id={`${id}-title`} tabIndex={-1} className="min-w-0 text-body-l font-medium outline-none">
+        {title}
+      </h2>
+    </div>
+    {children}
+  </section>
 );

@@ -75,7 +75,7 @@ function generateTimeOptions(step: number = 30, minTime?: string, maxTime?: stri
   return options
 }
 
-export function DateTimePicker({
+function DateTimePicker({
   date,
   setDate,
   placeholder,

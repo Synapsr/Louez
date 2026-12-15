@@ -55,6 +55,11 @@ export type SettingsNavigationItem = {
    * (lib/billing/billing-access.ts), which need the service.
    */
   requiresBillingPages?: boolean;
+  /**
+   * Hidden while Louez's own billing still bills this store (legacyBillingEnabled):
+   * its card lives in the subscription, the page would have nothing to show.
+   */
+  hiddenWithLegacyBilling?: boolean;
   /** Hidden unless the store's electronic-invoicing rollout flag is on. */
   requiresElectronicInvoicing?: boolean;
   searchPaths: string[];
@@ -402,6 +407,7 @@ export const SETTINGS_NAVIGATION_ITEMS: SettingsNavigationItem[] = [
     group: "accountData",
     navigation: true,
     requiresBillingPages: true,
+    hiddenWithLegacyBilling: true,
   },
   {
     id: "export",
@@ -454,5 +460,6 @@ export const filterSettingsNavigationItems = ({
       (!item.requiresBilling || billingEnabled) &&
       (!item.requiresLegacyBilling || legacyBillingEnabled) &&
       (!item.requiresBillingPages || billingPagesEnabled) &&
+      (!item.hiddenWithLegacyBilling || !legacyBillingEnabled) &&
       (!item.requiresElectronicInvoicing || electronicInvoicingEnabled),
   );

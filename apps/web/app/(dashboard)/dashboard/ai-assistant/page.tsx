@@ -51,7 +51,7 @@ export default async function AiAssistantPage({
     redirect("/onboarding");
   }
 
-  // Same gate as the layout's Cmd+Shift+K entry: a self-hosted deployment
+  // Same gate as the layout's Cmd+J entry: a self-hosted deployment
   // without an AI key must never land on a dead chat, so the assistant's home
   // falls back to the advisor configuration.
   if (!isAIChatConfigured()) {

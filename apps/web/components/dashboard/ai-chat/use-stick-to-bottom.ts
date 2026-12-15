@@ -15,7 +15,7 @@ const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: r
 
 /**
  * Keeps a chat transcript pinned to its latest message without ever seizing
- * the viewport — shared by the full-page chat and the Cmd+Shift+K modal, which
+ * the viewport — shared by the full-page chat and the Cmd+J modal, which
  * both used to force a smooth `scrollTo(bottom)` on every streamed delta and
  * dragged a merchant scrolling back through the answer down again each token.
  *

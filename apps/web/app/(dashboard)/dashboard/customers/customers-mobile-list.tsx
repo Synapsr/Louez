@@ -7,7 +7,7 @@ import { Building2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import type { CustomerFieldDefinition } from "@louez/types";
-import { Badge, Card } from "@louez/ui";
+import { Card } from "@louez/ui";
 import {
   List,
   ListItem,
@@ -117,10 +117,10 @@ export const CustomersMobileList = ({
                 )}
               </ListItemContent>
               <ListItemTrailing className="flex flex-col items-end gap-xs">
-                <Badge variant="secondary">
+                <span className="text-muted-foreground text-body-s tabular-nums">
                   <span className="sr-only">{t("totalReservations")} : </span>
                   {customer.reservationCount}
-                </Badge>
+                </span>
                 <span className="text-body-m font-heavy tabular-nums">
                   <span className="sr-only">{t("totalSpent")} : </span>
                   {formatMoney(Number.parseFloat(customer.totalSpent))}

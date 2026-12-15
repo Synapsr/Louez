@@ -1,0 +1,89 @@
+/*
+ * The Stripe connected card's little scene (stripe-connected-card.tsx): three
+ * notifications arrive one after the other on the sky — a payment, a deposit, a
+ * payout — then leave together, and the loop starts again. Still and all shown for
+ * people who ask for less motion.
+ */
+
+.scene {
+  display: grid;
+  gap: 8px;
+  width: min(280px, calc(100% - 32px));
+}
+
+.pill {
+  opacity: 0;
+  animation-duration: 7.5s;
+  animation-iteration-count: infinite;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pill:nth-child(1) {
+  animation-name: first;
+}
+.pill:nth-child(2) {
+  animation-name: second;
+}
+.pill:nth-child(3) {
+  animation-name: third;
+}
+
+@keyframes first {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+  8%,
+  84% {
+    opacity: 1;
+    transform: none;
+  }
+  94%,
+  100% {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes second {
+  0%,
+  22% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+  30%,
+  84% {
+    opacity: 1;
+    transform: none;
+  }
+  94%,
+  100% {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes third {
+  0%,
+  44% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+  52%,
+  84% {
+    opacity: 1;
+    transform: none;
+  }
+  94%,
+  100% {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pill {
+    animation: none;
+    opacity: 1;
+  }
+}

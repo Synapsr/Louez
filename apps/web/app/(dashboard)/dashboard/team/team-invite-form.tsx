@@ -9,13 +9,11 @@ import { z } from "zod";
 import type { MemberLimit } from "@louez/api/contracts/team";
 import { toastManager } from "@louez/ui";
 import { useCopyToClipboard } from "@louez/ui/hooks/use-copy-to-clipboard";
-import { cn } from "@louez/utils";
 
 import { useAppForm } from "@/hooks/form/form";
 import { orpcClient } from "@/lib/orpc/client";
 import { orpc } from "@/lib/orpc/react";
 
-import { TeamLimitNotice } from "./team-limit-notice";
 import { teamErrorKey } from "./util.team-errors";
 
 interface TeamInviteFormProps {
@@ -24,6 +22,11 @@ interface TeamInviteFormProps {
   onInvite?: (email: string) => void | Promise<void>;
 }
 
+/**
+ * Inviting someone, compact: one e-mail field and its button, in the page's
+ * header, with the seats left under it. The plan's limits are the page's
+ * concern (`TeamPageContent`), which shows its notice instead of this form.
+ */
 export const TeamInviteForm = ({ limits, readOnly = false, onInvite }: TeamInviteFormProps) => {
   const t = useTranslations("dashboard.team");
   const tErrors = useTranslations("errors");
@@ -31,9 +34,7 @@ export const TeamInviteForm = ({ limits, readOnly = false, onInvite }: TeamInvit
   const router = useRouter();
   const { copy } = useCopyToClipboard();
 
-  const hasNoCollaboratorAccess = limits.limit === 0;
-  const isAtLimit = !limits.canAddMember && limits.limit !== null && limits.limit > 0;
-  const showUsageBadge = limits.limit !== null && limits.limit > 0;
+  const showUsage = limits.limit !== null && limits.limit > 0;
 
   /** The team page's own keys first, then the shared error keys. */
   const resolveErrorMessage = (error: unknown) => {
@@ -98,93 +99,58 @@ export const TeamInviteForm = ({ limits, readOnly = false, onInvite }: TeamInvit
     },
   });
 
-  const seatsUsage = showUsageBadge && (
-    <span
-      className={cn(
-        "shrink-0 text-body-s tabular-nums",
-        limits.canAddMember ? "text-muted-foreground" : "text-reservation-pending-text font-medium",
-      )}
-    >
-      {t("seatsUsage", { current: limits.current, limit: limits.limit ?? 0 })}
-    </span>
-  );
-
   return (
-    <section
-      aria-labelledby="team-invite-title"
-      className="bg-muted border-border/70 space-y-l edge-b-s p-xl sm:p-xxl"
-    >
-      <div className="flex items-baseline justify-between gap-l">
-        <h2 id="team-invite-title" className="text-body-m font-heavy">
-          {t("addMember")}
-        </h2>
-        {seatsUsage}
-      </div>
-
-      {hasNoCollaboratorAccess ? (
-        <TeamLimitNotice
-          title={t("featureNotAvailable")}
-          description={t("featureNotAvailableDescription")}
-          actionLabel={t("upgradeToPro")}
-        />
-      ) : isAtLimit ? (
-        <TeamLimitNotice
-          title={t("limitReachedTitle")}
-          description={t("limitReachedDescription", {
-            current: limits.current,
-            limit: limits.limit ?? 0,
-          })}
-          actionLabel={t("upgradeForMore")}
-        />
-      ) : (
-        <form.AppForm>
-          <form.Form
-            className="space-y-m"
-            formName="team-invite"
-            {...(readOnly
-              ? {
-                  // Local demos must also bypass the form wrapper's remote validation logging.
-                  onSubmit: (event: React.FormEvent<HTMLFormElement>) => {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    void form.handleSubmit();
-                  },
-                }
-              : {})}
+    <form.AppForm>
+      <form.Form
+        className="w-full space-y-xs sm:w-80"
+        formName="team-invite"
+        {...(readOnly
+          ? {
+              // Local demos must also bypass the form wrapper's remote validation logging.
+              onSubmit: (event: React.FormEvent<HTMLFormElement>) => {
+                event.preventDefault();
+                event.stopPropagation();
+                void form.handleSubmit();
+              },
+            }
+          : {})}
+      >
+        <div className="flex items-start gap-s">
+          <div className="min-w-0 flex-1">
+            <form.AppField name="email">
+              {(field) => (
+                <field.Input
+                  data-demo-target="team-invite-email"
+                  type="email"
+                  autoComplete="off"
+                  autoFocus={false}
+                  disabled={readOnly && !onInvite}
+                  placeholder={t("emailPlaceholder")}
+                  aria-label={t("addMember")}
+                  aria-describedby="team-invite-hint"
+                />
+              )}
+            </form.AppField>
+          </div>
+          <form.SubscribeButton
+            data-demo-target="team-invite-submit"
+            disabled={readOnly && !onInvite}
+            className="shrink-0"
           >
-            <div className="flex flex-col gap-m @md/team:flex-row @md/team:items-start">
-              <div className="min-w-0 flex-1">
-                <form.AppField name="email">
-                  {(field) => (
-                    <field.Input
-                      data-demo-target="team-invite-email"
-                      type="email"
-                      autoComplete="off"
-                      autoFocus={false}
-                      disabled={readOnly && !onInvite}
-                      placeholder={t("emailPlaceholder")}
-                      aria-labelledby="team-invite-title"
-                      aria-describedby="team-invite-hint"
-                      className="bg-background"
-                    />
-                  )}
-                </form.AppField>
-              </div>
-              <form.SubscribeButton
-                data-demo-target="team-invite-submit"
-                disabled={readOnly && !onInvite}
-                // The field's height beside it, not the page buttons' 40 px.
-                className="w-full @md/team:w-auto in-[.theme-lagon]:h-9"
-              >
-                {t("invite")}
-              </form.SubscribeButton>
-            </div>
-            <p id="team-invite-hint" className="text-muted-foreground text-body-s">
-              {t("addMemberHint")}
-            </p>
-          </form.Form>
-        </form.AppForm>
-      )}
-    </section>
+            {t("invite")}
+          </form.SubscribeButton>
+        </div>
+        {/* Who gets added at once and who gets an e-mail: said to screen
+            readers; the toast says which happened. */}
+        <p id="team-invite-hint" className="sr-only">
+          {t("addMemberHint")}
+        </p>
+        {showUsage && (
+          <p className="text-muted-foreground ps-l text-body-s tabular-nums">
+            {t("seatsUsage", { current: limits.current, limit: limits.limit ?? 0 })}
+          </p>
+        )}
+      </form.Form>
+    </form.AppForm>
   );
 };

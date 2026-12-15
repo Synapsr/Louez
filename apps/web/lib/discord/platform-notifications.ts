@@ -756,3 +756,26 @@ export async function notifyBillingAlert(kind: string, message: string): Promise
   const text = message.length > 1800 ? `${message.slice(0, 1800)}…` : message
   await send(`🧾 Billing sync alert (${kind}): ${text}`)
 }
+
+// ---------------------------------------------------------------------------
+// Integration requests
+// ---------------------------------------------------------------------------
+
+/**
+ * A store asked for an integration Louez does not have yet (Settings →
+ * Integrations). What the user typed is quoted, mentions neutralised.
+ */
+export async function notifyIntegrationRequested(
+  store: StoreInfo,
+  tool: string,
+  usage?: string
+): Promise<void> {
+  // A demo store (lib/demo) is no business to report.
+  if (await isDemoStore(db, store.id)) return
+  if (!isEnabled()) return
+  const quote = (text: string, max: number) =>
+    (text.length > max ? `${text.slice(0, max)}…` : text).replaceAll('@', '@​')
+  const prefix = await storePrefix(store)
+  const detail = usage ? ` — "${quote(usage, 400)}"` : ''
+  await send(`🧩 ${prefix} integration request: **${quote(tool, 120)}**${detail}`)
+}

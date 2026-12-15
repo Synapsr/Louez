@@ -36,6 +36,9 @@ const installDom = () => {
     KeyboardEvent: window.KeyboardEvent,
     MouseEvent: window.MouseEvent,
     FocusEvent: window.FocusEvent,
+    // The Matière skies (components/shared/matiere.ts) observe their size and visibility.
+    ResizeObserver: window.ResizeObserver,
+    IntersectionObserver: window.IntersectionObserver,
     MutationObserver: window.MutationObserver,
     getComputedStyle: window.getComputedStyle.bind(window),
     requestAnimationFrame: (callback: FrameRequestCallback) =>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type ComponentType, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
@@ -28,8 +28,6 @@ import {
 import {
   CreditCardIcon,
   InfoCircleIcon,
-  LinkIcon,
-  PhoneCallIcon,
   TriangleAlertIcon,
 } from "@louez/ui/icons";
 import { CountryFlag } from "@louez/ui/icons/flags";
@@ -50,7 +48,6 @@ import {
 } from "./voice-provisioning-actions";
 import { VoiceTariffChip } from "./voice/voice-tariff-chip";
 import { openAiCreditsTopup } from "@/components/dashboard/ai-credits-topup-host";
-import { DashboardIconTile } from "@/components/dashboard/shared/dashboard-icon-tile";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { SearchInput } from "@/components/ui/search-input";
 import { getCountryName } from "@louez/utils/countries";
@@ -60,6 +57,8 @@ import type { AvailableNumber } from "@/lib/voice/types";
 
 // Countries the operator's telephony account most commonly serves. Extend as
 // needed — the server accepts any ISO-3166 alpha-2 code.
+const FIRST_NUMBERS = 6;
+
 const COUNTRIES = ["FR", "BE", "LU", "CH", "ES", "IT", "DE", "NL", "PT", "GB", "US", "CA"] as const;
 
 /** The two ways to give the agent a line. */
@@ -168,15 +167,22 @@ export const VoiceNumberProvisioning = ({
   const numbers: AvailableNumber[] =
     numbersResult && "numbers" in numbersResult ? numbersResult.numbers : [];
 
+  // Six numbers to choose from at first (most pick the first one); the
+  // rest on demand, folded again by a new country or search.
+  const [showAll, setShowAll] = useState(false);
+  const shownNumbers = showAll ? numbers : numbers.slice(0, FIRST_NUMBERS);
+
   const clearFilter = () => {
     setFilterInput("");
     setAppliedFilter("");
+    setShowAll(false);
   };
 
   const selectCountry = (value: string) => {
     setCountry(value);
     setFilterInput("");
     setAppliedFilter("");
+    setShowAll(false);
   };
 
   const provisionMutation = useMutation({
@@ -226,15 +232,16 @@ export const VoiceNumberProvisioning = ({
 
   const choiceCard = (
     value: NumberPath,
-    icon: ComponentType<{ className?: string }>,
     title: string,
     description: string,
     chips: ReactNode,
   ) => (
-    // The radio sits at the card's top end, across from the icon tile.
-    <RadioCard value={value} className="min-w-0 flex-row-reverse gap-l corner-l p-xl">
-      <RadioCardContent className="items-start gap-m">
-        <DashboardIconTile icon={icon} accent="primary" size="sm" />
+    // The text leads, left-aligned; the radio ends the card, centred on its height.
+    <RadioCard
+      value={value}
+      className="min-w-0 [&>[data-slot=radio-card-indicator]]:order-last"
+    >
+      <RadioCardContent className="gap-m">
         <span className="space-y-xxs">
           <RadioCardTitle>{title}</RadioCardTitle>
           <RadioCardDescription>{description}</RadioCardDescription>
@@ -256,11 +263,10 @@ export const VoiceNumberProvisioning = ({
           setPath(value as NumberPath);
         }}
         columns={2}
-        className="gap-l"
+        className="gap-m"
       >
         {choiceCard(
           "rent",
-          PhoneCallIcon,
           t("title"),
           t("costNote"),
           <>
@@ -272,7 +278,7 @@ export const VoiceNumberProvisioning = ({
             {perMinuteChip}
           </>,
         )}
-        {choiceCard("link", LinkIcon, t("advanced"), t("manualSetup"), perMinuteChip)}
+        {choiceCard("link", t("advanced"), t("manualSetup"), perMinuteChip)}
       </RadioCardGroup>
 
       {error && (
@@ -376,6 +382,7 @@ export const VoiceNumberProvisioning = ({
                     if (event.key === "Enter") {
                       event.preventDefault();
                       setAppliedFilter(filterInput.trim());
+                      setShowAll(false);
                     }
                   }}
                   placeholder={
@@ -391,7 +398,10 @@ export const VoiceNumberProvisioning = ({
                   touch
                   aria-label={t("search")}
                   disabled={disabled || numbersQuery.isFetching}
-                  onClick={() => setAppliedFilter(filterInput.trim())}
+                  onClick={() => {
+                    setAppliedFilter(filterInput.trim());
+                    setShowAll(false);
+                  }}
                 >
                   <Search className="h-4 w-4" />
                 </Button>
@@ -462,7 +472,7 @@ export const VoiceNumberProvisioning = ({
                 density="row"
                 columns={2}
               >
-                {numbers.map((number) => (
+                {shownNumbers.map((number) => (
                   <RadioCard
                     key={number.phoneNumber}
                     value={number.phoneNumber}
@@ -485,8 +495,15 @@ export const VoiceNumberProvisioning = ({
                 ))}
               </RadioCardGroup>
 
-              {/* The cost note already sits on the "phone number" card above. */}
-              <div className="flex justify-end">
+              {/* A few numbers first: the rest on demand. */}
+              <div className="flex flex-wrap items-center justify-between gap-m">
+                {numbers.length > shownNumbers.length ? (
+                  <Button type="button" variant="ghost" touch onClick={() => setShowAll(true)}>
+                    {t("showMore", { count: numbers.length - shownNumbers.length })}
+                  </Button>
+                ) : (
+                  <span />
+                )}
                 <Button
                   type="button"
                   touch
@@ -513,7 +530,8 @@ export const VoiceNumberProvisioning = ({
         <div className="space-y-xl">
           <div className="space-y-s">
             <p className="text-muted-foreground text-body-m">{t("manualHint")}</p>
-            <div className="bg-muted flex min-w-0 items-center gap-m corner-m edge-s py-xs ps-l pe-xs">
+            {/* A pill like the Copy button inside it: concentric corners. */}
+            <div className="bg-muted flex min-w-0 items-center gap-m corner-full edge-s py-xs ps-xl pe-xs">
               <code className="min-w-0 flex-1 truncate text-body-s">{webhookUrl}</code>
               <Button
                 type="button"

@@ -5,15 +5,10 @@ import { useId } from "react";
 import { useTranslations } from "next-intl";
 
 import { CUSTOMER_ACQUISITION_SOURCES, CUSTOMER_CREATED_VIA } from "@louez/types";
-import {
-  Input,
-  Label,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@louez/ui";
+import { Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@louez/ui";
+
+import { ReservationDatePickerControl } from "@/components/form/form-reservation-date-picker";
+import { dateToIsoDay, isoDayToDate } from "@/components/form/util.iso-day";
 
 export interface CustomersMoreFiltersValue {
   source: string;
@@ -52,21 +47,29 @@ export const CustomersMoreFiltersFields = ({
   return (
     <>
       <div className="space-y-m">
-        <Label>{t("filter.created")}</Label>
+        <Label htmlFor={`${id}-created-from`}>{t("filter.created")}</Label>
         <div className="grid grid-cols-2 gap-m">
-          <Input
-            type="date"
-            aria-label={t("filter.createdFrom")}
-            value={value.createdFrom}
-            max={value.createdTo || undefined}
-            onChange={(event) => onChange({ createdFrom: event.target.value })}
+          <ReservationDatePickerControl
+            id={`${id}-created-from`}
+            value={isoDayToDate(value.createdFrom)}
+            onChange={(date) => onChange({ createdFrom: dateToIsoDay(date) })}
+            showTime={false}
+            placeholder={t("filter.createdFrom")}
+            disabledDates={(date) =>
+              Boolean(value.createdTo) && dateToIsoDay(date) > value.createdTo
+            }
+            className="min-w-0"
           />
-          <Input
-            type="date"
-            aria-label={t("filter.createdTo")}
-            value={value.createdTo}
-            min={value.createdFrom || undefined}
-            onChange={(event) => onChange({ createdTo: event.target.value })}
+          <ReservationDatePickerControl
+            id={`${id}-created-to`}
+            value={isoDayToDate(value.createdTo)}
+            onChange={(date) => onChange({ createdTo: dateToIsoDay(date) })}
+            showTime={false}
+            placeholder={t("filter.createdTo")}
+            disabledDates={(date) =>
+              Boolean(value.createdFrom) && dateToIsoDay(date) < value.createdFrom
+            }
+            className="min-w-0"
           />
         </div>
       </div>

@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 
 import { useFormatter, useTranslations } from "next-intl";
 
-import { Badge, Card, CardHeader, CardPanel, CardTitle } from "@louez/ui";
+import { Badge } from "@louez/ui";
 import { cn } from "@louez/utils";
 
 import { AI_WASH } from "@/components/dashboard/ai-credits/ai-tone";
@@ -42,16 +42,15 @@ interface AiCreditsPrepaidCardProps {
   canTopup: boolean;
   /** Credits spent since the 1st: the pace the runway is projected from. */
   spentThisMonth: number;
-  /** Automatic recharge, the card's last row (null when it does not apply). */
-  autoTopup: ReactNode;
 }
 
 /**
- * The prepaid credits: what a recharge fills and what never expires. The
- * figure with its state ("Low", "Used up", from the whole available balance),
- * how long it lasts at this month's pace, the page's one "Recharge", then
- * automatic recharge as a row under a hairline and, when it runs low, the warning as the
- * card's footer band. It follows the live balance the sidebar already reads.
+ * The prepaid half of the balance: what a recharge fills and what never
+ * expires. The figure with its state ("Low", "Used up", from the whole
+ * available balance), the page's one "Recharge" beside it, then one line:
+ * how long it lasts at this month's pace, or the warning when it runs low.
+ * A plain block, set by the page beside the month's credits in one frame.
+ * It follows the live balance the sidebar already reads.
  */
 export const AiCreditsPrepaidCard = ({
   balance,
@@ -60,7 +59,6 @@ export const AiCreditsPrepaidCard = ({
   justRecharged,
   canTopup,
   spentThisMonth,
-  autoTopup,
 }: AiCreditsPrepaidCardProps) => {
   const t = useTranslations("dashboard.aiCredits");
   const format = useFormatter();
@@ -124,70 +122,55 @@ export const AiCreditsPrepaidCard = ({
         : null;
 
   return (
-    <Card className="@container/prepaid min-w-0 overflow-hidden">
-      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-x-xl gap-y-l">
-        <div className="flex min-w-0 items-center gap-s">
-          <CardTitle id={TITLE_ID} render={<h2 />} className="whitespace-nowrap">
-            {t("page.prepaidTitle")}
-          </CardTitle>
-          <AiCreditsInfoButton subject={t("page.prepaidTitle")} lines={details} />
+    <section
+      aria-labelledby={TITLE_ID}
+      className="@container/prepaid flex min-w-0 flex-col gap-m p-xl"
+    >
+      <div className="flex items-center gap-s">
+        <h2 id={TITLE_ID} className="text-muted-foreground text-body-m font-medium">
+          {t("page.prepaidTitle")}
+        </h2>
+        <AiCreditsInfoButton subject={t("page.prepaidTitle")} lines={details} />
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-x-l gap-y-m">
+        <div className="flex flex-wrap items-center gap-x-l gap-y-xs">
+          <p
+            className={cn(
+              "-mx-m corner-m px-m",
+              "text-body-m",
+              "text-muted-foreground transition-colors duration-700",
+              "motion-reduce:transition-none",
+              lit && AI_WASH,
+            )}
+          >
+            {t.rich("page.balanceValue", {
+              count: Math.round(prepaidCredits * 10) / 10,
+              value: (chunks) => (
+                <span className="text-foreground me-xxs text-body-xxl leading-none font-heavy tabular-nums">
+                  {chunks}
+                </span>
+              ),
+            })}
+          </p>
+          {shownLevel === "low" && <Badge variant="warning">{t("lowBalance")}</Badge>}
+          {/* The error wash with a deeper red ink: the token's red reads 4.2:1 on it. */}
+          {shownLevel === "empty" && (
+            <Badge variant="error" className="text-destructive-ink font-heavy">
+              {t("emptyBalance")}
+            </Badge>
+          )}
         </div>
         {canTopup && (
-          <RechargeButton
-            label={t("recharge")}
-            touch
-            className="shrink-0 @max-sm/prepaid:w-full"
-          />
+          <RechargeButton label={t("recharge")} touch className="shrink-0 @max-xs/prepaid:w-full" />
         )}
-      </CardHeader>
-
-      <CardPanel className="space-y-xxl">
-        <div className="space-y-s">
-          <div className="flex flex-wrap items-center gap-x-l gap-y-xs">
-            <p
-              className={cn(
-                "-mx-m corner-m px-m",
-                "text-body-l",
-                "text-muted-foreground transition-colors duration-700",
-                "motion-reduce:transition-none",
-                lit && AI_WASH,
-              )}
-            >
-              {t.rich("page.balanceValue", {
-                count: Math.round(prepaidCredits * 10) / 10,
-                value: (chunks) => (
-                  <span className="text-foreground me-xxs text-display-s font-heavy tabular-nums sm:text-display-l">
-                    {chunks}
-                  </span>
-                ),
-              })}
-            </p>
-            {shownLevel === "low" && <Badge variant="warning">{t("lowBalance")}</Badge>}
-            {/* The error wash with a deeper red ink: the token's red reads 4.2:1 on it. */}
-            {shownLevel === "empty" && (
-              <Badge variant="error" className="text-destructive-ink font-heavy">
-                {t("emptyBalance")}
-              </Badge>
-            )}
-          </div>
-          {line && <p className="text-muted-foreground max-w-prose text-body-m">{line}</p>}
-        </div>
-
-        {autoTopup}
-      </CardPanel>
-
-      {alert && (
-        // When it runs low, the card's own footer band, full width.
-        <p
-          role="status"
-          className={cn(
-            "text-foreground px-xl py-l text-body-m sm:px-xxl",
-            shownLevel === "empty" ? "bg-reservation-rejected-soft" : "bg-warning/10",
-          )}
-        >
+      </div>
+      {alert ? (
+        <p role="status" className="text-foreground text-body-s">
           {alert}
         </p>
+      ) : (
+        line && <p className="text-muted-foreground max-w-prose text-body-s">{line}</p>
       )}
-    </Card>
+    </section>
   );
 };

@@ -31,21 +31,25 @@ export async function createPromoCode(data: unknown) {
 
   if (existing) return { error: 'errors.promoCodeDuplicate' }
 
-  await db.insert(promoCodes).values({
-    storeId: store.id,
-    code,
-    description: validated.data.description || null,
-    type: validated.data.type,
-    value: validated.data.value.toFixed(2),
-    minimumAmount: validated.data.minimumAmount?.toFixed(2) ?? null,
-    maxUsageCount: validated.data.maxUsageCount,
-    startsAt: validated.data.startsAt,
-    expiresAt: validated.data.expiresAt,
-    isActive: validated.data.isActive,
-  })
+  const [created] = await db
+    .insert(promoCodes)
+    .values({
+      storeId: store.id,
+      code,
+      description: validated.data.description || null,
+      type: validated.data.type,
+      value: validated.data.value.toFixed(2),
+      minimumAmount: validated.data.minimumAmount?.toFixed(2) ?? null,
+      maxUsageCount: validated.data.maxUsageCount,
+      startsAt: validated.data.startsAt,
+      expiresAt: validated.data.expiresAt,
+      isActive: validated.data.isActive,
+    })
+    .$returningId()
 
   revalidatePath('/dashboard/settings/promo-codes')
-  return { success: true }
+  // The id, for a caller that links the new code at once (a partner's perk).
+  return { success: true, id: created.id }
 }
 
 export async function updatePromoCode(id: string, data: unknown) {

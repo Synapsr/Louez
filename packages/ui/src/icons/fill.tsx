@@ -23,10 +23,7 @@ export {
   IconCircleCheckFill18 as DoneFillIcon,
   IconClockFill18 as TimeWindowFillIcon,
   IconCreditCardFill18 as BillingFillIcon,
-  IconCrown2Fill18 as PlanFillIcon,
   IconCubesFill18 as QuantityStockFillIcon,
-  // A badge with a percent sign: the promo code, not a bare « % ».
-  IconDiscountFill18 as PromoCodeFillIcon,
   IconDropletFill18 as ConsumableStockFillIcon,
   IconEnvelopeFill18 as EmailFillIcon,
   IconEraserFill18 as BackgroundRemovalFillIcon,

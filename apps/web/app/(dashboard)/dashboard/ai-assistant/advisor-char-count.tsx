@@ -10,9 +10,12 @@ interface AdvisorCharCountProps {
   className?: string;
 }
 
-/** "233 / 4 000" under a long field: the limit is visible before it is hit. */
+/** "3 400 / 4 000" under a long field, once the limit comes near. */
 export const AdvisorCharCount = ({ count, max, className }: AdvisorCharCountProps) => {
   const format = useFormatter();
+
+  // Out of the way until the limit comes near.
+  if (count < max * 0.8) return null;
 
   return (
     <p

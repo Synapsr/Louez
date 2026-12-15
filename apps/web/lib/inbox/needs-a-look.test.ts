@@ -4,6 +4,7 @@ import { describe, test } from "node:test";
 import type { InboxItem } from "@louez/api/contracts/inbox";
 
 import {
+  NEEDS_A_LOOK_GROUPS,
   NEEDS_A_LOOK_TYPES,
   acknowledgeNeedsALook,
   loadNeedsALook,
@@ -75,5 +76,12 @@ describe("the bell never waits on the inbox", () => {
       { timeoutMs: 1_000 },
     );
     assert.equal(loaded.items.length, 1);
+  });
+});
+
+describe("the page's filter", () => {
+  test("every kind belongs to exactly one family", () => {
+    const grouped = Object.values(NEEDS_A_LOOK_GROUPS).flat();
+    assert.deepEqual([...grouped].sort(), [...NEEDS_A_LOOK_TYPES].sort());
   });
 });

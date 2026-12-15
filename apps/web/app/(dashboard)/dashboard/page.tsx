@@ -25,9 +25,10 @@ import { serverApi } from "@/lib/api/server-api";
 import { isBillingEnabled } from "@/lib/billing/mode";
 import {
   awaitsOwnerDecisionSql,
-  getStoreMetrics,
-  determineStoreState,
-} from "@/lib/dashboard/metrics";
+  overdueDepartureSql,
+  overdueReturnSql,
+} from "@louez/api/services/store-metrics";
+import { getHomeMetrics, determineStoreState } from "@/lib/dashboard/metrics";
 import type { OnlinePaymentsStep } from "@/lib/dashboard/setup-progress";
 import { getFirstDayPath } from "@/lib/dashboard/util.first-day-path";
 import { OVERDUE_ROWS_MAX } from "@/lib/dashboard/util.overdue-summary";
@@ -170,8 +171,7 @@ async function getOverdueList(storeId: string, day: StoreDay): Promise<OverdueHo
       where: and(
         eq(reservations.storeId, storeId),
         excludeTestReservations(),
-        eq(reservations.status, "ongoing"),
-        lt(reservations.endDate, day.todayStart),
+        overdueReturnSql(day.todayStart),
       ),
       with: listRelations,
       orderBy: [asc(reservations.endDate)],
@@ -181,8 +181,7 @@ async function getOverdueList(storeId: string, day: StoreDay): Promise<OverdueHo
       where: and(
         eq(reservations.storeId, storeId),
         excludeTestReservations(),
-        eq(reservations.status, "confirmed"),
-        lt(reservations.startDate, day.todayStart),
+        overdueDepartureSql(day.todayStart),
       ),
       with: listRelations,
       orderBy: [asc(reservations.startDate)],
@@ -432,7 +431,7 @@ async function DashboardContent({
     launchCohort,
     showPlaces,
   ] = await Promise.all([
-    getStoreMetrics(sales, day),
+    getHomeMetrics(sales, day),
     getTodaysDeparturesList(storeId, day),
     getTodaysReturnsList(storeId, day),
     getHandledTodayCount(storeId, day),

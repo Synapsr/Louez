@@ -42,7 +42,7 @@ function TooltipPopup({
   ...props
 }: TooltipPrimitive.Popup.Props & {
   /**
-   * The action's shortcut label (« ⌘⇧K », « N R »), shown after the text as
+   * The action's shortcut label (« ⌘J », « N R »), shown after the text as
    * key caps, one shared gap apart. Hidden on a touch screen.
    */
   shortcut?: React.ReactNode;

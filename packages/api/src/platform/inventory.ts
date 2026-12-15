@@ -133,6 +133,7 @@ const SA = {
   hours: `${DASH}/settings/hours/actions.ts`,
   inspectionSettings: `${DASH}/settings/inspections/actions.ts`,
   integrations: `${DASH}/settings/integrations/actions.ts`,
+  requestIntegration: `${DASH}/settings/integrations/request-integration-action.ts`,
   invoicing: `${DASH}/settings/invoicing/actions.ts`,
   marketplace: `${DASH}/settings/marketplace/actions.ts`,
   notifications: `${DASH}/settings/notifications/actions.ts`,
@@ -1617,12 +1618,6 @@ export const capabilities = [
     plan: { lot: "6" },
   },
   {
-    id: "settings.getReviewBoosterTemplate",
-    sources: [action(SA.reviewBooster, "getReviewBoosterTemplate")],
-    kind: "read",
-    plan: { lot: "6" },
-  },
-  {
     id: "settings.updateReviewBoosterTemplate",
     sources: [action(SA.reviewBooster, "updateReviewBoosterTemplate")],
     kind: "write",
@@ -1907,6 +1902,15 @@ export const capabilities = [
   },
 
   // --- Integrations, purchase invoices, SMS, AI (7) -----------------------
+  {
+    id: "integrations.request",
+    sources: [action(SA.requestIntegration, "requestIntegration")],
+    kind: "write",
+    plan: {
+      exclude:
+        "asks the Louez team by email and Discord for an integration it lacks: a message to us, not a store capability",
+    },
+  },
   {
     id: "integrations.listCatalog",
     sources: [

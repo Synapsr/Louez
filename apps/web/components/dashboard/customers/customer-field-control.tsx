@@ -18,6 +18,8 @@ import {
 import { FieldError } from "@louez/ui/components/field";
 import { hasSuspiciousIdentityValue } from "@louez/validations";
 
+import { ReservationDatePickerControl } from "@/components/form/form-reservation-date-picker";
+import { dateToIsoDay, isoDayToDate } from "@/components/form/util.iso-day";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { useStoreCountry } from "@/contexts/store-context";
 
@@ -53,7 +55,13 @@ interface CustomerFieldControlProps {
 }
 
 const getInputType = (type: ControlDefinition["type"]) =>
-  type === "email" || type === "url" || type === "date" ? type : "text";
+  type === "email" || type === "url" ? type : "text";
+
+// A custom date can be far back (a licence obtained) or ahead (one expiring).
+const DATE_CALENDAR_BOUNDS = {
+  startMonth: new Date(1900, 0, 1),
+  endMonth: new Date(new Date().getFullYear() + 30, 11, 31),
+};
 
 const getInputMode = (type: ControlDefinition["type"]) => {
   if (type === "number") return "decimal";
@@ -73,6 +81,7 @@ export const CustomerFieldControl = ({
   inputId,
 }: CustomerFieldControlProps) => {
   const t = useTranslations("dashboard.customers.fields");
+  const tPicker = useTranslations("common.dateTimePicker");
   const storeCountry = useStoreCountry();
   const id = inputId ?? `custom-field-${definition.id}`;
   const label = definition.isRequired ? `${definition.label} *` : definition.label;
@@ -132,6 +141,21 @@ export const CustomerFieldControl = ({
           </Select>
         );
       }
+      case "date":
+        // Typed ("12/03/2031") or picked in the calendar, its menus a century wide.
+        return (
+          <ReservationDatePickerControl
+            id={id}
+            value={isoDayToDate(value)}
+            onChange={(date) => {
+              onChange(dateToIsoDay(date));
+              onBlur?.();
+            }}
+            showTime={false}
+            placeholder={tPicker("chooseDate")}
+            calendarBounds={DATE_CALENDAR_BOUNDS}
+          />
+        );
       case "phone":
         return (
           <PhoneInput

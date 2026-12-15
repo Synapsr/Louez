@@ -21,19 +21,6 @@ test("a store's day follows its own timezone, not the server's", () => {
   assert.equal(day.timeOfDay, "evening");
 });
 
-test("the month-to-date comparison stops at the same moment one month earlier", () => {
-  const day = getStoreDay(new Date("2026-11-10T14:00:00.000Z"), "UTC");
-
-  assert.equal(day.previousMonthStart.toISOString(), "2026-10-01T00:00:00.000Z");
-  assert.equal(day.previousMonthNow.toISOString(), "2026-10-10T14:00:00.000Z");
-});
-
-test("the 31st compares to the last day of a shorter previous month", () => {
-  const day = getStoreDay(new Date("2026-03-31T10:00:00.000Z"), "UTC");
-
-  assert.equal(day.previousMonthNow.toISOString(), "2026-02-28T10:00:00.000Z");
-});
-
 test("a missing or unknown timezone falls back to UTC", () => {
   assert.equal(resolveStoreTimezone(undefined), "UTC");
   assert.equal(resolveStoreTimezone("  "), "UTC");

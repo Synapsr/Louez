@@ -7,8 +7,6 @@ import {
   CalendarDays,
   ChevronRight,
   Coins,
-  MessagesSquare,
-  Phone,
   RefreshCw,
 } from 'lucide-react'
 
@@ -24,13 +22,15 @@ import {
   Spinner,
 } from '@louez/ui'
 
+import { AdvisorLineIcon, VoiceAgentLineIcon } from '@louez/ui/icons'
+
 import { AdvisorCallbackRequest } from '@/components/dashboard/advisor-callback-request'
 import { AdvisorConversationOutcome } from '@/components/dashboard/advisor-conversation-outcome'
 import {
   AdvisorCollectedData,
   AdvisorTranscriptMessages,
 } from '@/components/dashboard/advisor-transcript'
-import { AiMascot } from '@/components/dashboard/ai-mascot/ai-mascot'
+import { ConversationChannelTile } from '@/components/dashboard/conversation-channel-tile'
 import { CallRecordingPlayer } from '@/components/dashboard/call-recording-player'
 import {
   formatCallDuration,
@@ -84,16 +84,10 @@ export const AdvisorConversationSheet = ({
         if (!open) onOpenChange(false)
       }}
     >
-      <SheetContent side="right" className="sm:max-w-lg">
+      <SheetContent side="right" variant="inset" className="sm:max-w-lg">
         <SheetHeader className="gap-l pe-[calc(var(--space-xxl)*7/3)]">
           <div className="flex items-center gap-l">
-            {transcript && (
-              <AiMascot
-                role={isPhone ? 'voice' : 'advisor'}
-                state={outcome === 'converted' ? 'happy' : 'idle'}
-                size={40}
-              />
-            )}
+            {transcript && <ConversationChannelTile channel={transcript.channel} size="md" />}
             <div className="min-w-0 space-y-s">
               <SheetTitle>{t('transcriptTitle')}</SheetTitle>
               {transcript && (
@@ -122,7 +116,7 @@ export const AdvisorConversationSheet = ({
                 showReservationLink={false}
               />
               <Badge variant="secondary">
-                {isPhone ? <Phone /> : <MessagesSquare />}
+                {isPhone ? <VoiceAgentLineIcon /> : <AdvisorLineIcon />}
                 {isPhone
                   ? [
                       t('channelPhone'),

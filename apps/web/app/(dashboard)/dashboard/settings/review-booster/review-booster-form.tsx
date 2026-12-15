@@ -1,212 +1,156 @@
-'use client'
+"use client";
 
-import { useState, useTransition, useMemo, useCallback, useId } from 'react'
-import { useRouter } from 'next/navigation'
-import { useTranslations } from 'next-intl'
-import { toastManager } from '@louez/ui'
-import { Lock, Pencil } from 'lucide-react'
+import { useId, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useMutation } from "@tanstack/react-query";
+import { useFormatter, useTranslations } from "next-intl";
+import { Lock, Pencil } from "lucide-react";
 
-import { Button } from '@louez/ui'
-import { Switch } from '@louez/ui'
-import { Label } from '@louez/ui'
-import { Card, CardContent } from '@louez/ui'
-import { ArrowRightIcon, ExternalLinkIcon, StarIcon, ZapIcon } from '@louez/ui/icons'
 import {
+  Button,
+  Card,
+  CardContent,
+  Dialog,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogPanel,
+  DialogPopup,
+  DialogTitle,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@louez/ui'
-import { IconTile } from '@louez/ui/components/icon-tile'
+  Switch,
+  toastManager,
+} from "@louez/ui";
+import { IconTile } from "@louez/ui/components/icon-tile";
+import { ArrowRightIcon, ExternalLinkIcon, StarIcon, StoreIcon, ZapIcon } from "@louez/ui/icons";
+import type { CustomerNotificationTemplate, ReviewBoosterSettings, StoreTheme } from "@louez/types";
+import { defaultReviewBoosterSettings } from "@louez/validations";
 
-import { FloatingSaveBar } from '@/components/dashboard/floating-save-bar'
-import { FeatureBanner } from '@/components/dashboard/shared/feature-intro/feature-banner'
-import { FeatureIntro } from '@/components/dashboard/shared/feature-intro/feature-intro'
-import { ReviewBoosterVisual } from '@/components/dashboard/shared/feature-intro/review-booster-visual'
-import { SettingsRow, SettingsSection } from '@/components/dashboard/settings-section'
-import { GooglePlaceSearch } from './google-place-search'
-import { NotificationTemplateSheet } from '@/components/dashboard/notification-template-sheet'
-import { updateReviewBoosterSettings, updateReviewBoosterTemplate, getReviewBoosterTemplate } from './actions'
-import { defaultReviewBoosterSettings } from '@louez/validations'
-import type { ReviewBoosterSettings, StoreTheme, CustomerNotificationTemplate } from '@louez/types'
-import type { EmailLocale } from '@/lib/email/i18n'
+import {
+  NotificationTemplateSheet,
+  THANK_YOU_SMS,
+} from "@/components/dashboard/notification-template-sheet";
+import { SettingsRow, SettingsSection } from "@/components/dashboard/settings-section";
+import { FeatureBanner } from "@/components/dashboard/shared/feature-intro/feature-banner";
+import type { EmailLocale } from "@/lib/email/i18n";
+
+import { updateReviewBoosterSettings, updateReviewBoosterTemplate } from "./actions";
+import { type GooglePlace, GooglePlaceSearch } from "./google-place-search";
 
 interface Store {
-  id: string
-  slug: string
-  name: string
-  logoUrl?: string | null
-  darkLogoUrl?: string | null
-  email?: string | null
-  phone?: string | null
-  address?: string | null
-  theme?: StoreTheme | null
-  reviewBoosterSettings: ReviewBoosterSettings | null
+  id: string;
+  slug: string;
+  name: string;
+  logoUrl?: string | null;
+  darkLogoUrl?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  address?: string | null;
+  theme?: StoreTheme | null;
+  reviewBoosterSettings: ReviewBoosterSettings | null;
 }
 
 interface ReviewBoosterFormProps {
-  store: Store
-  hasFeatureAccess: boolean
-  planSlug: string
-  storeLocale: EmailLocale
+  store: Store;
+  hasFeatureAccess: boolean;
+  planSlug: string;
+  storeLocale: EmailLocale;
 }
 
 // Hours between the return and the message.
-const DELAY_OPTIONS = [1, 6, 12, 24, 48, 72]
+const DELAY_OPTIONS = [1, 6, 12, 24, 48, 72];
+
+const placeFields = (place: GooglePlace | null) => ({
+  googlePlaceId: place?.placeId ?? null,
+  googlePlaceName: place?.name ?? null,
+  googlePlaceAddress: place?.address ?? null,
+  googleRating: place?.rating ?? null,
+  googleReviewCount: place?.reviewCount ?? null,
+});
 
 export function ReviewBoosterForm({
   store,
   hasFeatureAccess,
   storeLocale,
 }: ReviewBoosterFormProps) {
-  const router = useRouter()
-  const [isPending, startTransition] = useTransition()
-  const t = useTranslations('dashboard.settings.reviewBooster')
-  const fieldId = useId()
+  const router = useRouter();
+  const format = useFormatter();
+  const t = useTranslations("dashboard.settings.reviewBooster");
+  const tc = useTranslations("common");
+  const fieldId = useId();
 
-  const initialSettingsRef = useMemo(
-    () => store.reviewBoosterSettings || defaultReviewBoosterSettings,
-    [store.reviewBoosterSettings]
-  )
+  // Every change is saved at once: this is what is saved, or being saved.
+  const [settings, setSettings] = useState<ReviewBoosterSettings>(
+    store.reviewBoosterSettings || defaultReviewBoosterSettings,
+  );
+  const [template, setTemplate] = useState<CustomerNotificationTemplate>(
+    store.reviewBoosterSettings?.template ?? {},
+  );
+  const [changeOpen, setChangeOpen] = useState(false);
+  const [templateOpen, setTemplateOpen] = useState(false);
 
-  const [settings, setSettings] = useState<ReviewBoosterSettings>(initialSettingsRef)
+  const saveMutation = useMutation({
+    mutationFn: async (next: ReviewBoosterSettings) => {
+      const result = await updateReviewBoosterSettings(next);
+      if (result.error) throw new Error(result.error);
+    },
+    onSuccess: () => {
+      toastManager.add({ title: t("saved"), type: "success" });
+      router.refresh();
+    },
+  });
+  const isPending = saveMutation.isPending;
 
-  // Deep comparison for dirty state
-  const isDirty = useMemo(() => {
-    return JSON.stringify(settings) !== JSON.stringify(initialSettingsRef)
-  }, [settings, initialSettingsRef])
+  const save = (next: ReviewBoosterSettings) => {
+    const previous = settings;
+    setSettings(next);
+    saveMutation.mutate(next, {
+      onError: () => {
+        setSettings(previous);
+        toastManager.add({ title: t("error"), type: "error" });
+      },
+    });
+  };
 
-  const handleReset = useCallback(() => {
-    setSettings(initialSettingsRef)
-  }, [initialSettingsRef])
+  const update = <K extends keyof ReviewBoosterSettings>(key: K, value: ReviewBoosterSettings[K]) =>
+    save({ ...settings, [key]: value });
 
-  // Template customization state
-  const [templateSheetOpen, setTemplateSheetOpen] = useState(false)
-  const [editingTemplate, setEditingTemplate] = useState<CustomerNotificationTemplate | null>(null)
+  const linkPlace = (place: GooglePlace) => {
+    save({ ...settings, ...placeFields(place), enabled: true });
+    setChangeOpen(false);
+  };
 
-  const updateSetting = <K extends keyof ReviewBoosterSettings>(
-    key: K,
-    value: ReviewBoosterSettings[K]
-  ) => {
-    setSettings((prev) => ({ ...prev, [key]: value }))
-  }
-
-  const handlePlaceSelect = (place: {
-    placeId: string
-    name: string
-    address: string
-    rating: number | null
-    reviewCount: number | null
-  }) => {
-    setSettings((prev) => ({
-      ...prev,
-      googlePlaceId: place.placeId,
-      googlePlaceName: place.name,
-      googlePlaceAddress: place.address,
-      googleRating: place.rating,
-      googleReviewCount: place.reviewCount,
-      enabled: true,
-    }))
-  }
-
-  const handlePlaceClear = () => {
-    setSettings((prev) => ({
-      ...prev,
-      googlePlaceId: null,
-      googlePlaceName: null,
-      googlePlaceAddress: null,
-      googleRating: null,
-      googleReviewCount: null,
+  // Without a listing nothing can link to it: what shows it goes off too.
+  const unlinkPlace = () => {
+    save({
+      ...settings,
+      ...placeFields(null),
       enabled: false,
       displayReviewsOnStorefront: false,
       showReviewPromptInPortal: false,
-    }))
-  }
+    });
+    setChangeOpen(false);
+  };
 
-  const onSubmit = () => {
-    startTransition(async () => {
-      const result = await updateReviewBoosterSettings(settings)
-      if (result.error) {
-        toastManager.add({ title: t('error'), type: 'error' })
-        return
-      }
-      toastManager.add({ title: t('saved'), type: 'success' })
-      router.refresh()
-    })
-  }
-
-  const handleUpgrade = () => {
-    router.push('/dashboard/settings/subscription')
-  }
-
-  const handleOpenTemplateSheet = async () => {
-    const result = await getReviewBoosterTemplate()
-    if (!result.error) {
-      setEditingTemplate(result.template || {})
-    }
-    setTemplateSheetOpen(true)
-  }
-
-  const handleSaveTemplate = async (template: CustomerNotificationTemplate) => {
-    const result = await updateReviewBoosterTemplate(template)
+  const handleSaveTemplate = async (next: CustomerNotificationTemplate) => {
+    const result = await updateReviewBoosterTemplate(next);
     if (result.error) {
-      toastManager.add({ title: t('error'), type: 'error' })
+      toastManager.add({ title: t("error"), type: "error" });
     } else {
-      toastManager.add({ title: t('templateSaved'), type: 'success' })
+      setTemplate(next);
+      toastManager.add({ title: t("templateSaved"), type: "success" });
     }
-    setTemplateSheetOpen(false)
-    setEditingTemplate(null)
-  }
-
-  // Store info for preview
-  const storeInfo = {
-    name: store.name,
-    logoUrl: store.logoUrl,
-    darkLogoUrl: store.darkLogoUrl,
-    email: store.email,
-    phone: store.phone,
-    address: store.address,
-    theme: store.theme,
-  }
-
-  const delayLabel = (hours: number) => t('delayOption', { hours })
-
-  // The delay of a thank-you message, shown under its switch once it is on.
-  const renderDelay = (key: 'emailDelayHours' | 'smsDelayHours') => {
-    const id = `${fieldId}-${key}`
-    return (
-      <div className="flex flex-col gap-m @md/section:flex-row @md/section:items-center @md/section:gap-l">
-        <Label htmlFor={id} className="text-muted-foreground font-regular">
-          {t('delayHours')}
-        </Label>
-        <Select
-          value={settings[key].toString()}
-          onValueChange={(value) => {
-            if (value !== null) updateSetting(key, parseInt(value))
-          }}
-          disabled={isPending}
-        >
-          <SelectTrigger id={id} className="w-full @md/section:w-auto">
-            <SelectValue>{delayLabel(settings[key])}</SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            {DELAY_OPTIONS.map((hours) => (
-              <SelectItem key={hours} value={hours.toString()} label={delayLabel(hours)}>
-                {delayLabel(hours)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-    )
-  }
+    setTemplateOpen(false);
+  };
 
   // Locked state for Start plan
   if (!hasFeatureAccess) {
     return (
       <div className="space-y-xl sm:space-y-xxl">
-        {/* Locked Banner */}
         <Card className="@container/section">
           <CardContent className="p-xxl">
             <div className="flex flex-col items-start justify-between gap-xl @lg/section:flex-row @lg/section:items-center">
@@ -215,16 +159,19 @@ export function ReviewBoosterForm({
                   <StarIcon className="size-6" />
                 </IconTile>
                 <div className="min-w-0">
-                  <h3 className="font-heavy text-body-l">{t('locked.title')}</h3>
-                  <p className="text-body-m text-muted-foreground mt-xs">
-                    {t('locked.description')}
+                  <h3 className="text-body-l font-heavy">{t("locked.title")}</h3>
+                  <p className="text-muted-foreground mt-xs text-body-m">
+                    {t("locked.description")}
                   </p>
                 </div>
               </div>
-              <Button onClick={handleUpgrade} className="w-full gap-m flex-shrink-0 @lg/section:w-auto">
-                <ZapIcon className="h-4 w-4" />
-                {t('locked.upgrade')}
-                <ArrowRightIcon className="h-4 w-4" />
+              <Button
+                onClick={() => router.push("/dashboard/settings/subscription")}
+                className="w-full shrink-0 gap-m @lg/section:w-auto"
+              >
+                <ZapIcon className="size-4" />
+                {t("locked.upgrade")}
+                <ArrowRightIcon className="size-4" />
               </Button>
             </div>
           </CardContent>
@@ -232,12 +179,12 @@ export function ReviewBoosterForm({
 
         {/* Preview of the settings, locked */}
         <div className="relative overflow-hidden corner-l">
-          <div className="absolute inset-0 z-10 flex items-center justify-center bg-background/80 backdrop-blur-[2px]">
-            <div className="text-center p-xxl">
-              <Lock aria-hidden="true" className="h-8 w-8 mx-auto mb-l text-muted-foreground" />
-              <p className="font-medium">{t('locked.featureLocked')}</p>
-              <p className="text-body-m text-muted-foreground mt-xs">
-                {t('locked.upgradeToUnlock')}
+          <div className="bg-background/80 absolute inset-0 z-10 flex items-center justify-center backdrop-blur-[2px]">
+            <div className="p-xxl text-center">
+              <Lock aria-hidden="true" className="text-muted-foreground mx-auto mb-l size-8" />
+              <p className="font-medium">{t("locked.featureLocked")}</p>
+              <p className="text-muted-foreground mt-xs text-body-m">
+                {t("locked.upgradeToUnlock")}
               </p>
             </div>
           </div>
@@ -245,260 +192,281 @@ export function ReviewBoosterForm({
             <SettingsSection>
               <SettingsRow
                 layout="stack"
-                label={t('searchPlace')}
-                control={<div className="h-10 corner-s edge-s bg-muted" />}
+                label={t("searchPlace")}
+                control={<div className="bg-muted h-10 corner-s edge-s" />}
               />
-              <SettingsRow layout="inline" label={t('displayOnStorefront')} control={<Switch disabled />} />
-              <SettingsRow layout="inline" label={t('showPromptInPortal')} control={<Switch disabled />} />
+              <SettingsRow
+                layout="inline"
+                label={t("displayOnStorefront")}
+                control={<Switch disabled />}
+              />
+              <SettingsRow
+                layout="inline"
+                label={t("showPromptInPortal")}
+                control={<Switch disabled />}
+              />
             </SettingsSection>
           </div>
         </div>
       </div>
-    )
+    );
   }
 
-  const anyMessageOn = settings.autoSendThankYouEmail || settings.autoSendThankYouSms
-
-  // Nothing linked yet, saved or picked: the feature is presented, and the
-  // Google search is its one action.
-  const showsIntro = !settings.googlePlaceId && !initialSettingsRef.googlePlaceId
-  // Linked but no thank-you turned on (as saved): one step left.
-  const showsLinkedBanner =
-    Boolean(initialSettingsRef.googlePlaceId && settings.googlePlaceId) &&
-    !initialSettingsRef.autoSendThankYouEmail &&
-    !initialSettingsRef.autoSendThankYouSms
-
-  const placeSearchProps = {
-    selectedPlace: {
-      placeId: settings.googlePlaceId,
-      name: settings.googlePlaceName,
-      address: settings.googlePlaceAddress,
-      rating: settings.googleRating,
-      reviewCount: settings.googleReviewCount,
-    },
-    onPlaceSelect: handlePlaceSelect,
-    onPlaceClear: handlePlaceClear,
-    disabled: isPending,
-  }
-
-  // Full access for Pro/Ultra plans
-  return (
-    <div className="min-w-0 space-y-xl sm:space-y-xxl">
-      {showsIntro ? (
-        <FeatureIntro
-          tags={[
-            { label: t('intro.tagIncluded') },
-            { label: t('intro.tagOptional'), tone: 'neutral' },
-          ]}
-          title={t('intro.title')}
-          description={t('intro.description')}
-          benefits={[
-            t('intro.benefits.request'),
-            t('intro.benefits.link'),
-            t('intro.benefits.display'),
-          ]}
-          visual={<ReviewBoosterVisual />}
-          action={
-            <div className="min-w-0">
-              <label
-                htmlFor={`${fieldId}-placeSearch`}
-                className="mb-l flex flex-wrap items-baseline gap-x-m gap-y-xs text-body-m font-heavy"
-              >
-                {t('intro.searchLabel')}
-                <span className="text-muted-foreground text-body-s font-medium">
-                  {t('intro.searchLabelHint')}
-                </span>
-              </label>
-              <GooglePlaceSearch
-                {...placeSearchProps}
-                variant="prominent"
-                inputId={`${fieldId}-placeSearch`}
-                describedBy={`${fieldId}-placeSearchHelp`}
-              />
-              <p id={`${fieldId}-placeSearchHelp`} className="text-muted-foreground mt-m text-body-s">
-                {t('intro.searchHelp')}
-              </p>
-            </div>
-          }
-          steps={[
-            {
-              title: t('intro.steps.link.title'),
-              description: t('intro.steps.link.description'),
-              status: 'here',
-            },
-            {
-              title: t('intro.steps.timing.title'),
-              description: t('intro.steps.timing.description'),
-            },
-            {
-              title: t('intro.steps.display.title'),
-              description: t('intro.steps.display.description'),
-            },
-          ]}
-          trust={[
-            { text: t('intro.trust.consent') },
-            { text: t('intro.trust.once') },
-            { text: t('intro.trust.yours') },
-          ]}
+  // Nothing linked: the Google search is the page's one action.
+  if (!settings.googlePlaceId) {
+    return (
+      <SettingsSection
+        title={<label htmlFor={`${fieldId}-placeSearch`}>{t("connect.title")}</label>}
+        description={t("searchPlaceDescription")}
+      >
+        <GooglePlaceSearch
+          inputId={`${fieldId}-placeSearch`}
+          onPlaceSelect={linkPlace}
+          disabled={isPending}
         />
-      ) : (
-        <>
-          {showsLinkedBanner && (
-            <div className="@container/feature min-w-0">
-              <FeatureBanner
-                tone="ok"
-                title={t('intro.linkedTitle')}
-                description={t('intro.linkedDescription')}
-              />
-            </div>
-          )}
+      </SettingsSection>
+    );
+  }
 
-          {/* The Google listing every other setting depends on */}
-          <SettingsSection>
-            <SettingsRow
-              layout="stack"
-              label={t('searchPlace')}
-              description={t('searchPlaceDescription')}
-              control={<GooglePlaceSearch {...placeSearchProps} />}
-            />
-          </SettingsSection>
-        </>
+  const anyMessageOn = settings.autoSendThankYouEmail || settings.autoSendThankYouSms;
+  // The message as the customer reads it, on one line: the store's name in,
+  // the link left out.
+  const messageExcerpt = (template.smsMessage || THANK_YOU_SMS[storeLocale] || THANK_YOU_SMS.en)
+    .replaceAll("{storeName}", store.name)
+    .replace(/\{\w+\}/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  const googleUrl = `https://www.google.com/maps/place/?q=place_id:${settings.googlePlaceId}`;
+
+  const delayLabel = (hours: number) => t("delayOption", { hours });
+  const channelControl = (
+    on: boolean,
+    toggleKey: "autoSendThankYouEmail" | "autoSendThankYouSms",
+    delayKey: "emailDelayHours" | "smsDelayHours",
+  ) => (
+    <div className="flex items-center gap-l">
+      {on && (
+        <Select
+          value={settings[delayKey].toString()}
+          onValueChange={(value) => {
+            if (value !== null) update(delayKey, parseInt(value));
+          }}
+          disabled={isPending}
+        >
+          <SelectTrigger aria-label={t("delayHours")} className="w-auto">
+            <SelectValue>{delayLabel(settings[delayKey])}</SelectValue>
+          </SelectTrigger>
+          <SelectContent alignItemWithTrigger={false}>
+            {DELAY_OPTIONS.map((hours) => (
+              <SelectItem key={hours} value={hours.toString()} label={delayLabel(hours)}>
+                {delayLabel(hours)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       )}
-
-      {/* Feature Toggles - Only show if a place is selected */}
-      {settings.googlePlaceId && (
-        <>
-          <SettingsSection title={t('displaySettings')}>
-            <SettingsRow
-              layout="inline"
-              label={t('displayOnStorefront')}
-              description={t('displayOnStorefrontDesc')}
-              htmlFor={`${fieldId}-displayOnStorefront`}
-              labelId={`${fieldId}-displayOnStorefront-label`}
-              control={
-                <Switch
-                  id={`${fieldId}-displayOnStorefront`}
-                  aria-labelledby={`${fieldId}-displayOnStorefront-label`}
-                  checked={settings.displayReviewsOnStorefront}
-                  onCheckedChange={(checked) =>
-                    updateSetting('displayReviewsOnStorefront', checked)
-                  }
-                  disabled={isPending}
-                />
-              }
-            >
-              {settings.displayReviewsOnStorefront && (
-                <a
-                  href={`/${store.slug}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-m text-body-m font-medium text-primary-ink underline-offset-4 hover:underline"
-                >
-                  <ExternalLinkIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  {t('previewOnStorefront')}
-                </a>
-              )}
-            </SettingsRow>
-
-            <SettingsRow
-              layout="inline"
-              label={t('showPromptInPortal')}
-              description={t('showPromptInPortalDesc')}
-              htmlFor={`${fieldId}-showPromptInPortal`}
-              labelId={`${fieldId}-showPromptInPortal-label`}
-              control={
-                <Switch
-                  id={`${fieldId}-showPromptInPortal`}
-                  aria-labelledby={`${fieldId}-showPromptInPortal-label`}
-                  checked={settings.showReviewPromptInPortal}
-                  onCheckedChange={(checked) =>
-                    updateSetting('showReviewPromptInPortal', checked)
-                  }
-                  disabled={isPending}
-                />
-              }
-            />
-          </SettingsSection>
-
-          <SettingsSection
-            title={t('automationSettings')}
-            description={t('automationSettingsDescription')}
-          >
-            <SettingsRow
-              layout="inline"
-              label={t('autoEmail')}
-              description={t('autoEmailDesc')}
-              htmlFor={`${fieldId}-autoEmail`}
-              control={
-                <Switch
-                  id={`${fieldId}-autoEmail`}
-                  checked={settings.autoSendThankYouEmail}
-                  onCheckedChange={(checked) =>
-                    updateSetting('autoSendThankYouEmail', checked)
-                  }
-                  disabled={isPending}
-                />
-              }
-            >
-              {settings.autoSendThankYouEmail && renderDelay('emailDelayHours')}
-            </SettingsRow>
-
-            <SettingsRow
-              layout="inline"
-              label={t('autoSms')}
-              description={t('autoSmsDesc')}
-              htmlFor={`${fieldId}-autoSms`}
-              control={
-                <Switch
-                  id={`${fieldId}-autoSms`}
-                  checked={settings.autoSendThankYouSms}
-                  onCheckedChange={(checked) =>
-                    updateSetting('autoSendThankYouSms', checked)
-                  }
-                  disabled={isPending}
-                />
-              }
-            >
-              {settings.autoSendThankYouSms && renderDelay('smsDelayHours')}
-            </SettingsRow>
-
-            {/* One message, written once for both channels (the sheet has an email and an SMS tab). */}
-            {anyMessageOn && (
-              <SettingsRow
-                label={t('templateLabel')}
-                description={t('templateDescription')}
-              >
-                <Button
-                  variant="outline"
-                  onClick={handleOpenTemplateSheet}
-                  className="w-full gap-m @md/section:w-auto"
-                >
-                  <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                  {t('customizeTemplate')}
-                </Button>
-              </SettingsRow>
-            )}
-          </SettingsSection>
-        </>
-      )}
-
-      <FloatingSaveBar
-        isDirty={isDirty}
-        isLoading={isPending}
-        onReset={handleReset}
-        onSubmit={onSubmit}
-      />
-
-      {/* Template Sheet */}
-      <NotificationTemplateSheet
-        open={templateSheetOpen}
-        onOpenChange={setTemplateSheetOpen}
-        eventType="thank_you_review"
-        template={editingTemplate || undefined}
-        onSave={handleSaveTemplate}
-        locale={storeLocale}
-        store={storeInfo}
+      <Switch
+        id={`${fieldId}-${toggleKey}`}
+        checked={on}
+        onCheckedChange={(checked) => update(toggleKey, checked)}
+        disabled={isPending}
       />
     </div>
-  )
+  );
+
+  return (
+    <div className="min-w-0 space-y-xl sm:space-y-xxl">
+      {/* Linked, no thank-you on yet: one step left. */}
+      {!anyMessageOn && (
+        <div className="@container/feature min-w-0">
+          <FeatureBanner
+            tone="ok"
+            title={t("intro.linkedTitle")}
+            description={t("intro.linkedDescription")}
+          />
+        </div>
+      )}
+
+      {/* The Google listing every other setting depends on. */}
+      <SettingsSection>
+        <div className="flex min-w-0 flex-col gap-l @md/section:flex-row @md/section:items-center @md/section:justify-between @md/section:gap-xxl">
+          <div className="flex min-w-0 items-center gap-l">
+            <span
+              aria-hidden="true"
+              className="bg-muted flex size-11 shrink-0 items-center justify-center corner-m"
+            >
+              <StoreIcon className="size-5" />
+            </span>
+            {/* The name opens the listing on Google: no separate link line. */}
+            <div className="min-w-0">
+              <a
+                href={googleUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={t("viewOnGoogle")}
+                className="group/place inline-flex max-w-full min-w-0 items-center gap-xs font-medium underline-offset-4 hover:underline"
+              >
+                <span className="truncate">{settings.googlePlaceName}</span>
+                <ExternalLinkIcon
+                  aria-hidden="true"
+                  className="text-muted-foreground group-hover/place:text-foreground size-3.5 shrink-0"
+                />
+                <span className="sr-only">{t("viewOnGoogle")}</span>
+              </a>
+              <p className="text-muted-foreground truncate text-body-s">
+                {settings.googlePlaceAddress}
+              </p>
+            </div>
+          </div>
+          <div className="flex shrink-0 items-center justify-between gap-xl">
+            {settings.googleRating !== null && (
+              <div className="text-end">
+                <p className="flex items-center justify-end gap-xs text-display-xxs font-heavy tabular-nums">
+                  <StarIcon aria-hidden="true" className="fill-rating text-rating size-5" />
+                  {format.number(settings.googleRating, {
+                    minimumFractionDigits: 1,
+                    maximumFractionDigits: 1,
+                  })}
+                </p>
+                {settings.googleReviewCount !== null && (
+                  <p className="text-muted-foreground text-body-s">
+                    {t("reviewCount", { count: settings.googleReviewCount })}
+                  </p>
+                )}
+              </div>
+            )}
+            <Button variant="outline" onClick={() => setChangeOpen(true)} disabled={isPending}>
+              {t("changePlace")}
+            </Button>
+          </div>
+        </div>
+      </SettingsSection>
+
+      <SettingsSection title={t("displaySettings")}>
+        <SettingsRow
+          layout="inline"
+          label={t("displayOnStorefront")}
+          description={t("displayOnStorefrontDesc")}
+          htmlFor={`${fieldId}-displayOnStorefront`}
+          labelId={`${fieldId}-displayOnStorefront-label`}
+          control={
+            <Switch
+              id={`${fieldId}-displayOnStorefront`}
+              aria-labelledby={`${fieldId}-displayOnStorefront-label`}
+              checked={settings.displayReviewsOnStorefront}
+              onCheckedChange={(checked) => update("displayReviewsOnStorefront", checked)}
+              disabled={isPending}
+            />
+          }
+        >
+          {settings.displayReviewsOnStorefront && (
+            <Button
+              variant="outline"
+              size="sm"
+              render={<a href={`/${store.slug}`} target="_blank" rel="noopener noreferrer" />}
+            >
+              <ExternalLinkIcon aria-hidden="true" />
+              {t("previewOnStorefront")}
+            </Button>
+          )}
+        </SettingsRow>
+
+        <SettingsRow
+          layout="inline"
+          label={t("showPromptInPortal")}
+          description={t("showPromptInPortalDesc")}
+          htmlFor={`${fieldId}-showPromptInPortal`}
+          labelId={`${fieldId}-showPromptInPortal-label`}
+          control={
+            <Switch
+              id={`${fieldId}-showPromptInPortal`}
+              aria-labelledby={`${fieldId}-showPromptInPortal-label`}
+              checked={settings.showReviewPromptInPortal}
+              onCheckedChange={(checked) => update("showReviewPromptInPortal", checked)}
+              disabled={isPending}
+            />
+          }
+        />
+      </SettingsSection>
+
+      <SettingsSection
+        title={t("automationSettings")}
+        description={t("automationSettingsDescription")}
+      >
+        <SettingsRow
+          layout="inline"
+          label={t("channels.email")}
+          htmlFor={`${fieldId}-autoSendThankYouEmail`}
+          control={channelControl(
+            settings.autoSendThankYouEmail,
+            "autoSendThankYouEmail",
+            "emailDelayHours",
+          )}
+        />
+        <SettingsRow
+          layout="inline"
+          label={t("channels.sms")}
+          description={t("channels.smsCredits")}
+          htmlFor={`${fieldId}-autoSendThankYouSms`}
+          control={channelControl(
+            settings.autoSendThankYouSms,
+            "autoSendThankYouSms",
+            "smsDelayHours",
+          )}
+        />
+        {/* One message, written once for both channels (the sheet has an email and an SMS tab). */}
+        <SettingsRow
+          label={t("templateLabel")}
+          description={<span className="line-clamp-2 italic">« {messageExcerpt} »</span>}
+          control={
+            <Button
+              variant="outline"
+              onClick={() => setTemplateOpen(true)}
+              className="w-full gap-m @md/section:w-auto"
+            >
+              <Pencil className="size-3.5" aria-hidden="true" />
+              {t("customizeTemplate")}
+            </Button>
+          }
+        />
+      </SettingsSection>
+
+      <Dialog open={changeOpen} onOpenChange={setChangeOpen}>
+        <DialogPopup className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{t("changeDialog.title")}</DialogTitle>
+            <DialogDescription>{t("intro.searchHelp")}</DialogDescription>
+          </DialogHeader>
+          <DialogPanel>
+            <GooglePlaceSearch autoFocus onPlaceSelect={linkPlace} disabled={isPending} />
+          </DialogPanel>
+          <DialogFooter>
+            <Button data-dismiss variant="ghost" onClick={() => setChangeOpen(false)}>
+              {tc("cancel")}
+            </Button>
+            <Button variant="destructive-ghost" onClick={unlinkPlace} disabled={isPending}>
+              {t("changeDialog.unlink")}
+            </Button>
+          </DialogFooter>
+        </DialogPopup>
+      </Dialog>
+
+      <NotificationTemplateSheet
+        open={templateOpen}
+        onOpenChange={setTemplateOpen}
+        eventType="thank_you_review"
+        template={template}
+        onSave={handleSaveTemplate}
+        locale={storeLocale}
+        store={{
+          name: store.name,
+          logoUrl: store.logoUrl,
+          email: store.email,
+          phone: store.phone,
+          address: store.address,
+          theme: store.theme,
+        }}
+      />
+    </div>
+  );
 }

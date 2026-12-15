@@ -7,24 +7,17 @@ import { useRouter } from "next/navigation";
 import { useStore } from "@tanstack/react-form";
 import { useTranslations } from "next-intl";
 
-import {
-  Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-  Separator,
-  toastManager,
-} from "@louez/ui";
+import { Button, toastManager } from "@louez/ui";
 import { ActionBar, ActionBarActions } from "@louez/ui/components/action-bar";
 import type { CustomerFormLayoutItem } from "@louez/validations";
 
-import { CustomerCustomFieldsHint } from "./customer-custom-fields-hint";
 import { RootError } from "@/components/form/root-error";
 import { useLeaveGuard } from "@/hooks/use-leave-guard";
 import { trackOpenReplayEvent } from "@/lib/openreplay/client";
 import { openReplayEvents } from "@/lib/openreplay/events";
+
+import { ReadingSection } from "../reservations/[id]/reservation-reading-sections";
+import { CustomerCustomFieldsHint } from "./customer-custom-fields-hint";
 
 import { CustomerFormEssentials } from "./customer-form-essentials";
 import { CustomerFormFields } from "./customer-form-fields";
@@ -85,16 +78,13 @@ export const CustomerForm = ({
 
   return (
     <form.AppForm>
-      <form.Form className="space-y-xl sm:space-y-xxl" formName="customer-create">
+      <form.Form className="flex flex-col gap-xxl" formName="customer-create">
         {/* A taken e-mail is told under its field. */}
         <RootError error={emailOwner ? null : rootError} />
         {leaveDialog}
 
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("form.fieldsTitle")}</CardTitle>
-          </CardHeader>
-          <CardContent className="grid gap-xxl">
+        <ReadingSection id="customer-info" title={t("form.fieldsTitle")}>
+          <div className="space-y-xxl">
             <CustomerFormEssentials
               form={form}
               groups={essentials}
@@ -103,26 +93,23 @@ export const CustomerForm = ({
               emailOwner={emailOwner}
             />
             {more.length > 0 && (
-              <>
-                <Separator />
-                <CustomerFormFields form={form} items={more} fieldIssues={fieldIssues} />
-              </>
+              <CustomerFormFields form={form} items={more} fieldIssues={fieldIssues} />
             )}
+            {/* The store's own fields: where to add them, in the form itself. */}
             {canCustomize && <CustomerCustomFieldsHint />}
-          </CardContent>
-        </Card>
+          </div>
+        </ReadingSection>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("form.internalNotes")}</CardTitle>
-            <CardDescription>{t("form.internalNotesDescription")}</CardDescription>
-          </CardHeader>
-          <CardContent>
+        <ReadingSection id="customer-note" title={t("form.internalNotes")}>
+          <div className="space-y-m">
+            <p className="text-muted-foreground text-body-m">
+              {t("form.internalNotesDescription")}
+            </p>
             <form.AppField name="notes">
               {(field) => <field.Textarea rows={4} placeholder={t("form.notesPlaceholder")} />}
             </form.AppField>
-          </CardContent>
-        </Card>
+          </div>
+        </ReadingSection>
 
         {/* Phones keep the actions in reach: the bar runs down under the floating tab
             bar, its buttons just above it, and takes the page's bottom padding over.

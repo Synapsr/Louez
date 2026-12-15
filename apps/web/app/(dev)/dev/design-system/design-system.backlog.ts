@@ -228,11 +228,11 @@ export const BACKLOG_GROUPS: readonly BacklogGroup[] = [
         title: "Bord doublé sous une ombre à filet",
         reason: "decision",
         needs:
-          "shadow-raised et shadow-overlay portent leur propre filet : garder ou retirer l'edge-s qui reste dessous (toasts et bulles boutique, tiroir par défaut en Lagon, champs d'adresse, bulle de lien, pastille de disponibilité, guide de démo, aperçu du conseiller)",
+          "shadow-raised et shadow-overlay portent leur propre filet : garder ou retirer l'edge-s qui reste dessous (toasts et bulles boutique, tiroir par défaut en Lagon, champs d'adresse, bulle de lien, pastille de disponibilité, guide de démo)",
         files: [
           "packages/ui/src/components/toast.tsx, tooltip.tsx, drawer.tsx",
           "components/ui/address-input.tsx:572, address-map-modal.tsx:285, rich-text-link-bubble-menu.tsx:61",
-          "demo-storefront-guide.tsx:107, advisor-preview-panel.tsx:22, period-panel (pastille)",
+          "demo-storefront-guide.tsx:107, period-panel (pastille)",
         ],
         wave: 3,
       },
@@ -686,7 +686,7 @@ export const BACKLOG_GROUPS: readonly BacklogGroup[] = [
           "Des appelants passent une bordure à <Card>, qui porte désormais shadow-card en boutique : ajouter shadow-none ou retirer la bordure (jamais les deux)",
         files: [
           "app/(storefront)/[slug]/checkout/components/checkout-advisor-verification-panel.tsx:171",
-          "advisor-preview-checkout.tsx:39, comparison-view.tsx:344",
+          "comparison-view.tsx:344",
           "account-deletion-confirmation.tsx:107",
         ],
         wave: 3,

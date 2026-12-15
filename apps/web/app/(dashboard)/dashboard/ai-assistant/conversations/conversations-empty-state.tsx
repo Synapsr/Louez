@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { ChevronRight, MessagesSquare, Phone } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 
 import { Badge, Button } from "@louez/ui";
+import { EmptyIllustration } from "@louez/ui/components/empty-illustration";
+import { AdvisorLineIcon, VoiceAgentLineIcon } from "@louez/ui/icons";
 
-import { AiMascot } from "@/components/dashboard/ai-mascot/ai-mascot";
 import { DashboardIconTile } from "@/components/dashboard/shared/dashboard-icon-tile";
 
 interface ConversationsEmptyStateProps {
@@ -15,9 +16,9 @@ interface ConversationsEmptyStateProps {
 }
 
 /**
- * No conversation yet: say what feeds this page and whether it is switched
- * on, with one click to each source's settings. The mascot sleeps while
- * neither source is on.
+ * No conversation yet, drawn like the dashboard's other empty states (a
+ * line drawing of a conversation, a title, one line), then what feeds this
+ * page and whether it is switched on, with one click to each source's settings.
  */
 export const ConversationsEmptyState = ({
   advisorEnabled,
@@ -30,7 +31,7 @@ export const ConversationsEmptyState = ({
   const sources = [
     {
       id: "advisor",
-      icon: MessagesSquare,
+      icon: AdvisorLineIcon,
       title: tPages("advisor.title"),
       description: tHero("advisor.b1"),
       enabled: advisorEnabled,
@@ -38,7 +39,7 @@ export const ConversationsEmptyState = ({
     },
     {
       id: "voice",
-      icon: Phone,
+      icon: VoiceAgentLineIcon,
       title: tPages("voice.title"),
       description: tHero("voice.b1"),
       enabled: voiceEnabled,
@@ -47,15 +48,13 @@ export const ConversationsEmptyState = ({
   ];
 
   return (
-    <div className="mx-auto flex max-w-xl flex-col items-center gap-xxl py-xxl text-center sm:py-[calc(var(--space-xxl)*5/3)]">
-      <AiMascot
-        role="advisor"
-        state={advisorEnabled || voiceEnabled ? "idle" : "sleep"}
-        size={64}
-      />
-      <div className="space-y-s">
-        <h2 className="text-body-l font-heavy">{t("empty")}</h2>
-        <p className="text-muted-foreground text-body-m text-balance">{t("emptyDescription")}</p>
+    <div className="mx-auto flex max-w-xl flex-col items-center gap-xxl py-xxl text-center">
+      <div className="flex max-w-full flex-col items-center gap-xs">
+        <EmptyIllustration variant="conversations" className="animate-enter" />
+        <div className="flex max-w-sm flex-col items-center gap-s">
+          <h2 className="text-body-l font-heavy text-balance">{t("empty")}</h2>
+          <p className="text-muted-foreground text-body-m text-balance">{t("emptyDescription")}</p>
+        </div>
       </div>
 
       <ul className="w-full divide-y edge-y-s text-left">

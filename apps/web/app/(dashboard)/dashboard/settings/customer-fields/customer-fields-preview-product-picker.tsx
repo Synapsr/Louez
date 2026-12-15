@@ -55,7 +55,7 @@ export const CustomerFieldsPreviewProductPicker = ({
           onChange(next && next.value !== ALL_PRODUCTS ? next.value : null)
         }
       >
-        <ComboboxInput id={inputId} showTrigger size="sm" placeholder={tCalendar("allProducts")} />
+        <ComboboxInput id={inputId} showTrigger placeholder={tCalendar("allProducts")} />
         <ComboboxPopup>
           <ComboboxEmpty>{t("noProduct")}</ComboboxEmpty>
           <ComboboxList>

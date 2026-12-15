@@ -21,7 +21,6 @@ import {
   TableHeader,
   TableRow,
 } from '@louez/ui'
-import { Badge } from '@louez/ui'
 import { LIST_TABLE_FRAME } from '@/components/dashboard/shared/list-toolbar'
 import { DashboardPageEmptyState } from '@/components/dashboard/shared/dashboard-page-empty-state'
 import { EmailContactPopover } from '@/components/dashboard/email-contact-popover'
@@ -248,8 +247,13 @@ export const CustomersTable = ({
                       </div>
                     </TableCell>
                   ))}
-                  <TableCell className="text-center">
-                    <Badge variant="secondary">{customer.reservationCount}</Badge>
+                  <TableCell
+                    className={cn(
+                      "text-center tabular-nums",
+                      customer.reservationCount === 0 && "text-muted-foreground",
+                    )}
+                  >
+                    {customer.reservationCount}
                   </TableCell>
                   <TableCell className="text-right font-medium tabular-nums">
                     {formatMoney(Number.parseFloat(customer.totalSpent))}

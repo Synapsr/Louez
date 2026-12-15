@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { CalendarDays, Phone } from "lucide-react";
+import { CalendarDays } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { VoiceFillIcon } from "@louez/ui/icons/fill";
 import { cn } from "@louez/utils";
 
 import { FeatureVisual, featureVisualClasses as v } from "./feature-visual";
@@ -56,13 +57,19 @@ export const VoiceVisual = ({ className }: { className?: string }) => {
   useEffect(() => stopTick, [stopTick]);
 
   return (
-    <FeatureVisual steps={STEPS} artClassName={styles.art} onStep={onStep} className={className}>
+    <FeatureVisual
+      steps={STEPS}
+      artClassName={styles.art}
+      onStep={onStep}
+      // The phone channel's sky, as on the conversations' tiles.
+      className={cn("sky sky-ciel-prune", className)}
+    >
       <div className={styles.core}>
         <span className={styles.ring} />
         <span className={styles.ring} />
         <span className={styles.ring} />
         <div className={styles.tile}>
-          <Phone size={30} strokeWidth={2} />
+          <VoiceFillIcon className="size-7" />
         </div>
       </div>
 

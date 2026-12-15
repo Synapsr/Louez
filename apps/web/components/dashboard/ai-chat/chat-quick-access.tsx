@@ -20,7 +20,7 @@ interface ChatQuickAccessProps {
 /**
  * The copilot's door in the header, next to the bell: its mascot, shaped like
  * the header's other buttons, opening the panel beside the page (the sheet on
- * a phone) from any page, and closing it, like Cmd+Shift+K. While the panel
+ * a phone) from any page, and closing it, like Cmd+J. While the panel
  * is open the button stays pressed. On a plan without the assistant it opens
  * all the same, and the panel says so. On a touch screen its target reaches 44 px without growing the
  * button the bell sits beside.

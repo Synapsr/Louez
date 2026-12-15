@@ -3,18 +3,17 @@
 import type { ReactNode } from "react";
 
 import { Button } from "@louez/ui";
-import {
-  EmptyState,
-  EmptyStateActions,
-  EmptyStateMedia,
-  EmptyStateTitle,
-} from "@louez/ui/components/empty-state";
-import { IconTile } from "@louez/ui/components/icon-tile";
-import { NoResultsLineIcon } from "@louez/ui/icons";
+import type { EmptyIllustrationVariant } from "@louez/ui/components/empty-illustration";
+
+import { HomeEmptyState } from "@/components/dashboard/home/home-empty-state";
 
 interface FilteredEmptyStateProps {
   /** « Aucun … ne correspond » — with the search term when there is one. */
   title: string;
+  /** The line drawing of the list's rows; a plain list by default. */
+  illustration?: EmptyIllustrationVariant;
+  /** A line under the title, e.g. what to try next. */
+  description?: ReactNode;
   /** Shown when a search narrows the list. */
   onClearSearch?: () => void;
   clearSearchLabel?: string;
@@ -27,44 +26,49 @@ interface FilteredEmptyStateProps {
 
 /**
  * Items exist, none match: say so and offer the way back — clear the search,
- * reset the filters — before anything else. The customers list's pattern,
- * shared. Its picture is the page's white key (`EmptyKey`, 64px).
+ * reset the filters — before anything else. Drawn like the other empty
+ * states of the dashboard: the list's line drawing, a title, one line.
  */
 export function FilteredEmptyState({
   title,
+  illustration = "list",
+  description,
   onClearSearch,
   clearSearchLabel,
   onResetFilters,
   resetFiltersLabel,
   actions,
 }: FilteredEmptyStateProps) {
+  const clearSearch =
+    onClearSearch && clearSearchLabel ? (
+      <Button variant="outline" onClick={onClearSearch}>
+        {clearSearchLabel}
+      </Button>
+    ) : null;
+  const resetFilters =
+    onResetFilters && resetFiltersLabel ? (
+      <Button variant="outline" onClick={onResetFilters}>
+        {resetFiltersLabel}
+      </Button>
+    ) : null;
+  const hasActions = Boolean(clearSearch || resetFilters || actions);
+
   return (
-    <EmptyState
-      size="page"
-      render={<section />}
-      className="gap-xl sm:py-[calc(var(--space-xxl)*8/3)]"
-    >
-      <EmptyStateMedia>
-        <IconTile variant="key" size="2xl" className="animate-enter">
-          <NoResultsLineIcon size={28} strokeWidth={1.3} aria-hidden />
-        </IconTile>
-      </EmptyStateMedia>
-      <EmptyStateTitle render={<h2 />} className="font-heavy text-balance">
-        {title}
-      </EmptyStateTitle>
-      <EmptyStateActions>
-        {onClearSearch && clearSearchLabel ? (
-          <Button variant="outline" touch onClick={onClearSearch}>
-            {clearSearchLabel}
-          </Button>
-        ) : null}
-        {onResetFilters && resetFiltersLabel ? (
-          <Button variant="outline" touch onClick={onResetFilters}>
-            {resetFiltersLabel}
-          </Button>
-        ) : null}
-        {actions}
-      </EmptyStateActions>
-    </EmptyState>
+    <section className="flex sm:py-xxl">
+      <HomeEmptyState
+        illustration={illustration}
+        title={title}
+        description={description}
+        action={
+          hasActions ? (
+            <>
+              {clearSearch}
+              {resetFilters}
+              {actions}
+            </>
+          ) : undefined
+        }
+      />
+    </section>
   );
 }

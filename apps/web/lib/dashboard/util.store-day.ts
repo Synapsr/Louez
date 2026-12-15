@@ -1,11 +1,4 @@
-import {
-  addDays,
-  differenceInCalendarDays,
-  startOfDay,
-  startOfMonth,
-  startOfWeek,
-  subMonths,
-} from "date-fns";
+import { addDays, differenceInCalendarDays, startOfDay, startOfMonth, startOfWeek } from "date-fns";
 import { formatInTimeZone, fromZonedTime, toZonedTime } from "date-fns-tz";
 
 /** Same fallback as the rest of the store's date logic (exports, sales, extensions). */
@@ -23,9 +16,6 @@ export interface StoreDay {
   todayStart: Date;
   tomorrowStart: Date;
   monthStart: Date;
-  previousMonthStart: Date;
-  /** The same moment one month earlier: where the month-to-date comparison stops. */
-  previousMonthNow: Date;
   timeOfDay: TimeOfDay;
 }
 
@@ -58,9 +48,6 @@ export const getStoreDay = (now: Date, timezone: string | null | undefined): Sto
     todayStart: fromZonedTime(localToday, resolved),
     tomorrowStart: fromZonedTime(addDays(localToday, 1), resolved),
     monthStart: fromZonedTime(localMonth, resolved),
-    previousMonthStart: fromZonedTime(subMonths(localMonth, 1), resolved),
-    // date-fns clamps the 31st to the last day of a shorter month.
-    previousMonthNow: fromZonedTime(subMonths(local, 1), resolved),
     timeOfDay: getTimeOfDay(local.getHours()),
   };
 };

@@ -24,8 +24,15 @@ export type EmptyIllustrationVariant =
   | "day"
   | "calendar"
   | "list"
+  | "customers"
+  | "promoCodes"
+  | "referrals"
+  | "conversations"
+  | "partners"
   | "chart"
-  | "assistants";
+  | "assistants"
+  | "checks"
+  | "invoices";
 
 const WIDTH = 360;
 const HEIGHT = 225;
@@ -87,6 +94,8 @@ const Box = ({
   style: CSSProperties;
 }) => <rect x={x + 0.5} y={y + 0.5} width={w - 1} height={h - 1} rx={r - 0.5} style={style} />;
 
+type Slot = "photo" | "icon" | "avatar";
+
 /** A grey text line. */
 const Bar = ({ x, y, w, soft }: { x: number; y: number; w: number; soft?: boolean }) => (
   <rect x={x} y={y} width={w} height={6} rx={3} style={soft ? S.barSoft : S.bar} />
@@ -129,8 +138,9 @@ const Count = ({ cx, cy }: { cx: number; cy: number }) => (
 );
 
 /**
- * One row of a list: the leading slot (a 4:3 photo, or a square icon), two
- * lines of text at its height, and, for a request, its amount at the end.
+ * One row of a list: the leading slot (a 4:3 photo, a square icon, or a
+ * customer's round avatar), two lines of text at its height, and, for a
+ * request, its amount at the end.
  */
 const Row = ({
   y,
@@ -140,7 +150,7 @@ const Row = ({
 }: {
   y: number;
   chosen?: boolean;
-  slot: "photo" | "icon";
+  slot: Slot;
   amount?: boolean;
 }) => {
   const { x, width, height, radius, inset } = ROW;
@@ -167,7 +177,8 @@ const Row = ({
         y={y + inset}
         width={slotW}
         height={slotH}
-        rx={Math.max(radius - inset, 3)}
+        // A customer's avatar is round; otherwise concentric with the row.
+        rx={slot === "avatar" ? slotH / 2 : Math.max(radius - inset, 3)}
         style={chosen ? S.slotChosen : S.slot}
       />
       <Bar x={text} y={y + 13} w={slot === "photo" ? 60 : 70} />
@@ -177,8 +188,20 @@ const Row = ({
   );
 };
 
-/** Three rows stacked on a thread, the first one put forward. */
-const Stack = ({ slot, amount }: { slot: "photo" | "icon"; amount?: boolean }) => {
+/**
+ * Three rows stacked on a thread, the first one put forward, with the
+ * Outremer count of what waits (left out where nothing waits, as for
+ * customers).
+ */
+const Stack = ({
+  slot,
+  amount,
+  count = true,
+}: {
+  slot: Slot;
+  amount?: boolean;
+  count?: boolean;
+}) => {
   const top = TOP;
   const step = ROW.height + GAP;
   const threadX = ROW.x + ROW.width / 2;
@@ -194,7 +217,264 @@ const Stack = ({ slot, amount }: { slot: "photo" | "icon"; amount?: boolean }) =
           </g>
         );
       })}
-      <Count cx={ROW.x + ROW.width - 3} cy={top + 3} />
+      {count ? <Count cx={ROW.x + ROW.width - 3} cy={top + 3} /> : null}
+    </g>
+  );
+};
+
+/**
+ * One promo code as a coupon: its code in a dashed chip, a perforation with
+ * a notch at each edge, and the discount past it.
+ */
+const Coupon = ({ y, chosen }: { y: number; chosen?: boolean }) => {
+  const { x, width, height, radius, inset } = ROW;
+  const edge = chosen ? S.sheetChosen : S.sheet;
+  // The perforation, near the end, on a half pixel.
+  const cut = x + width - 54.5;
+  const notch = 5;
+  const chipH = height - inset * 2;
+  return (
+    <g>
+      {chosen ? (
+        <rect
+          x={x - 3}
+          y={y - 3}
+          width={width + 6}
+          height={height + 6}
+          rx={radius + 3}
+          style={S.halo}
+        />
+      ) : null}
+      <Box x={x} y={y} w={width} h={height} r={radius} style={edge} />
+      {/* The notches: an arc into each edge, the card's ground over the edge line. */}
+      {[y + 0.5, y + height - 0.5].map((cy) => (
+        <g key={cy}>
+          <circle cx={cut} cy={cy} r={notch} style={{ ...edge, fill: "var(--card)" }} />
+          <rect
+            x={cut - notch - 1}
+            y={cy < y + height / 2 ? cy - notch - 1 : cy - 1}
+            width={notch * 2 + 2}
+            height={notch + 2}
+            style={{ fill: "var(--card)" }}
+          />
+        </g>
+      ))}
+      <line
+        x1={cut}
+        y1={y + notch + 3}
+        x2={cut}
+        y2={y + height - notch - 3}
+        style={{ stroke: chosen ? INK_CHOSEN : ink(16), strokeWidth: 1, strokeDasharray: "3 3" }}
+      />
+      {/* The code, in its dashed chip: concentric with the coupon. */}
+      <Box
+        x={x + inset}
+        y={y + inset}
+        w={96}
+        h={chipH}
+        r={Math.max(radius - inset, 3)}
+        style={chosen ? { ...S.sheetDashed, fill: ink(4), stroke: INK_CHOSEN } : S.sheetDashed}
+      />
+      <Bar x={x + inset + 12} y={y + height / 2 - 3} w={72} />
+      {/* The discount. */}
+      <Bar x={cut + 16} y={y + height / 2 - 3} w={22} soft={!chosen} />
+    </g>
+  );
+};
+
+/** Three coupons stacked on a thread, the first one put forward. */
+const Coupons = () => {
+  const step = ROW.height + GAP;
+  const threadX = ROW.x + ROW.width / 2;
+  return (
+    <g>
+      <Ground y={TOP} rows={FADE.length} />
+      {FADE.map((opacity, index) => {
+        const y = TOP + index * step;
+        return (
+          <g key={y} opacity={opacity}>
+            {index > 0 ? <Thread x={threadX} from={y - GAP} to={y} /> : null}
+            <Coupon y={y} chosen={index === 0} />
+          </g>
+        );
+      })}
+    </g>
+  );
+};
+
+/**
+ * A shop as a half-width card: its square icon and two lines. A shop still
+ * to come is dashed.
+ */
+const Shop = ({ x, y, dashed }: { x: number; y: number; dashed?: boolean }) => {
+  const { height, radius, inset } = ROW;
+  const width = (ROW.width - 12) / 2;
+  const slot = height - inset * 2;
+  const text = x + inset + slot + 8;
+  return (
+    <g>
+      <Box x={x} y={y} w={width} h={height} r={radius} style={dashed ? S.sheetDashed : S.sheet} />
+      <rect
+        x={x + inset}
+        y={y + inset}
+        width={slot}
+        height={slot}
+        rx={Math.max(radius - inset, 3)}
+        style={S.slot}
+      />
+      <Bar x={text} y={y + 13} w={30} />
+      <Bar x={text} y={y + 25} w={20} soft />
+    </g>
+  );
+};
+
+/**
+ * Referrals: the store in ink at the top, its thread branching down to the
+ * shops it brought (one landed, one on its way with the Outremer count),
+ * fading as they go.
+ */
+const Referrals = () => {
+  const step = ROW.height + GAP;
+  const half = (ROW.width - 12) / 2;
+  const left = ROW.x;
+  const right = ROW.x + ROW.width - half;
+  const centers = [left + half / 2, right + half / 2];
+  const fork = TOP + ROW.height + GAP / 2;
+  return (
+    <g>
+      <Ground y={TOP} rows={FADE.length} />
+      <Row y={TOP} chosen slot="icon" />
+      <g opacity={FADE[1]}>
+        <line
+          x1={ROW.x + ROW.width / 2 + 0.5}
+          y1={TOP + ROW.height}
+          x2={ROW.x + ROW.width / 2 + 0.5}
+          y2={fork}
+          style={S.thread}
+        />
+        <line
+          x1={centers[0]}
+          y1={fork + 0.5}
+          x2={centers[1] + 1}
+          y2={fork + 0.5}
+          style={S.thread}
+        />
+        {centers.map((cx) => (
+          <Thread key={cx} x={cx} from={fork} to={TOP + step} />
+        ))}
+        <Shop x={left} y={TOP + step} />
+        <Shop x={right} y={TOP + step} dashed />
+      </g>
+      <g opacity={FADE[2]}>
+        {centers.map((cx) => (
+          <Thread key={cx} x={cx} from={TOP + step + ROW.height} to={TOP + step * 2} />
+        ))}
+        <Shop x={left} y={TOP + step * 2} dashed />
+        <Shop x={right} y={TOP + step * 2} dashed />
+      </g>
+      <Count cx={right + half - 3} cy={TOP + step + 3} />
+    </g>
+  );
+};
+
+/**
+ * A booking as a half-width card: its 4:3 photo and two lines.
+ */
+const Booking = ({ x, y }: { x: number; y: number }) => {
+  const { height, radius, inset } = ROW;
+  const width = (ROW.width - 12) / 2;
+  const photoH = height - inset * 2;
+  const photoW = (photoH * 4) / 3;
+  const text = x + inset + photoW + 8;
+  return (
+    <g>
+      <Box x={x} y={y} w={width} h={height} r={radius} style={S.sheet} />
+      <rect
+        x={x + inset}
+        y={y + inset}
+        width={photoW}
+        height={photoH}
+        rx={Math.max(radius - inset, 3)}
+        style={S.slot}
+      />
+      <Bar x={text} y={y + 13} w={22} />
+      <Bar x={text} y={y + 25} w={15} soft />
+    </g>
+  );
+};
+
+/**
+ * Partners: the partner in ink at the top, its QR code at the end of the
+ * row; its thread branches down to the bookings its link brought, and they
+ * meet again on the month's line, what the store owes it.
+ */
+const Partners = () => {
+  const { x, width, height, radius, inset } = ROW;
+  const step = height + GAP;
+  const half = (width - 12) / 2;
+  const right = x + width - half;
+  const centers = [x + half / 2, right + half / 2];
+  const middle = x + width / 2;
+  const fork = TOP + height + GAP / 2;
+  const join = TOP + step + height + GAP / 2;
+  const qr = height - inset * 2;
+  const qrX = x + width - inset - qr;
+  const total = TOP + step * 2;
+  return (
+    <g>
+      <Ground y={TOP} rows={FADE.length} />
+      <Row y={TOP} chosen slot="icon" />
+      {/* The partner's QR code: its frame and three corner marks. */}
+      <Box x={qrX} y={TOP + inset} w={qr} h={qr} r={Math.max(radius - inset, 3)} style={S.sheet} />
+      {[
+        [qrX + 5, TOP + inset + 5],
+        [qrX + qr - 12, TOP + inset + 5],
+        [qrX + 5, TOP + inset + qr - 12],
+      ].map(([markX, markY]) => (
+        <rect
+          key={`${markX}-${markY}`}
+          x={markX}
+          y={markY}
+          width={7}
+          height={7}
+          rx={1.5}
+          style={S.mark}
+        />
+      ))}
+      <rect x={qrX + qr - 11} y={TOP + inset + qr - 11} width={5} height={5} rx={1} style={S.bar} />
+      <g opacity={FADE[1]}>
+        <Thread x={middle} from={TOP + height} to={fork} />
+        <line
+          x1={centers[0]}
+          y1={fork + 0.5}
+          x2={centers[1] + 1}
+          y2={fork + 0.5}
+          style={S.thread}
+        />
+        {centers.map((cx) => (
+          <Thread key={cx} x={cx} from={fork} to={TOP + step} />
+        ))}
+        <Booking x={x} y={TOP + step} />
+        <Booking x={right} y={TOP + step} />
+      </g>
+      <g opacity={FADE[2]}>
+        {centers.map((cx) => (
+          <Thread key={cx} x={cx} from={TOP + step + height} to={join} />
+        ))}
+        <line
+          x1={centers[0]}
+          y1={join + 0.5}
+          x2={centers[1] + 1}
+          y2={join + 0.5}
+          style={S.thread}
+        />
+        <Thread x={middle} from={join} to={total} />
+        {/* The month's line: its label, and what the store owes at the end. */}
+        <Box x={x} y={total} w={width} h={height} r={radius} style={S.sheet} />
+        <Bar x={x + inset + 3} y={total + 13} w={60} />
+        <Bar x={x + inset + 3} y={total + 25} w={40} soft />
+        <Bar x={x + width - inset - 3 - 36} y={total + 19} w={36} />
+      </g>
     </g>
   );
 };
@@ -239,7 +519,14 @@ const Day = () => {
               />
             ) : null}
             {/* The weekday, the date, and a dot when something is on. */}
-            <rect x={mid - 6} y={top + inset + 6} width={12} height={3} rx={1.5} style={S.barSoft} />
+            <rect
+              x={mid - 6}
+              y={top + inset + 6}
+              width={12}
+              height={3}
+              rx={1.5}
+              style={S.barSoft}
+            />
             <rect
               x={mid - 6}
               y={top + inset + 12}
@@ -343,6 +630,63 @@ const Calendar = () => {
 };
 
 /**
+ * A conversation: the customer's question on the left (put forward, an
+ * avatar at its start), the answer on the right, and a reply still being
+ * typed, dashed, its three dots waiting. Each bubble spans the row less 40,
+ * one side each, so the talk zigzags down the grid.
+ */
+const Conversation = () => {
+  const { x, width, height, radius, inset } = ROW;
+  const bubble = 140;
+  const step = height + GAP;
+  const avatar = height - inset * 2;
+  const right = x + width - bubble;
+  return (
+    <g>
+      {/* The question, put forward. */}
+      <rect
+        x={x - 3}
+        y={TOP - 3}
+        width={bubble + 6}
+        height={height + 6}
+        rx={radius + 3}
+        style={S.halo}
+      />
+      <Box x={x} y={TOP} w={bubble} h={height} r={radius} style={S.sheetChosen} />
+      <rect
+        x={x + inset}
+        y={TOP + inset}
+        width={avatar}
+        height={avatar}
+        rx={avatar / 2}
+        style={S.slotChosen}
+      />
+      <Bar x={x + inset + avatar + 12} y={TOP + 13} w={70} />
+      <Bar x={x + inset + avatar + 12} y={TOP + 25} w={45} soft />
+      {/* The answer, on the other side. */}
+      <g opacity={FADE[1]}>
+        <Box x={right} y={TOP + step} w={bubble} h={height} r={radius} style={S.sheet} />
+        <Bar x={right + bubble - inset - 3 - 80} y={TOP + step + 13} w={80} />
+        <Bar x={right + bubble - inset - 3 - 55} y={TOP + step + 25} w={55} soft />
+      </g>
+      {/* A reply on its way: dashed, three dots. */}
+      <g opacity={FADE[2]}>
+        <Box x={x} y={TOP + step * 2} w={bubble} h={height} r={radius} style={S.sheetDashed} />
+        {[0, 1, 2].map((dot) => (
+          <circle
+            key={dot}
+            cx={x + inset + 6 + dot * 10}
+            cy={TOP + step * 2 + height / 2}
+            r={2.5}
+            style={S.bar}
+          />
+        ))}
+      </g>
+    </g>
+  );
+};
+
+/**
  * A figure and its curve, on a card the height of the month: the label and
  * the figure on top, the curve over a dashed baseline, its peak put forward
  * (a dot in ink on its halo), what is under it lightly washed.
@@ -376,7 +720,13 @@ const Chart = () => {
       <Bar x={left + 1} y={card.y + 15} w={54} soft />
       <rect x={left + 1} y={card.y + 28} width={72} height={10} rx={5} style={S.mark} />
       <path d={`${line} L${right} ${base} L${left} ${base} Z`} style={{ fill: ink(5) }} />
-      <line x1={left} y1={base} x2={right} y2={base} style={{ ...S.thread, strokeDasharray: "3 3" }} />
+      <line
+        x1={left}
+        y1={base}
+        x2={right}
+        y2={base}
+        style={{ ...S.thread, strokeDasharray: "3 3" }}
+      />
       <path d={line} style={{ stroke: INK_CHOSEN, strokeWidth: 1.5, fill: "none" }} />
       <circle cx={peakX} cy={peakY} r={6} style={S.halo} />
       <circle cx={peakX} cy={peakY} r={3} style={S.mark} />
@@ -421,17 +771,155 @@ const Assistants = () => {
   );
 };
 
+/**
+ * A row settled: the row's slot is a round mark with its tick, in ink for
+ * the row put forward, quiet for the others. No count: nothing waits.
+ */
+const CheckedRow = ({ y, chosen }: { y: number; chosen?: boolean }) => {
+  const { x, width, height, radius, inset } = ROW;
+  const size = height - inset * 2;
+  const cx = x + inset + size / 2;
+  const cy = y + height / 2;
+  const text = x + inset + size + 12;
+  return (
+    <g>
+      {chosen ? (
+        <rect
+          x={x - 3}
+          y={y - 3}
+          width={width + 6}
+          height={height + 6}
+          rx={radius + 3}
+          style={S.halo}
+        />
+      ) : null}
+      <Box x={x} y={y} w={width} h={height} r={radius} style={chosen ? S.sheetChosen : S.sheet} />
+      <circle cx={cx} cy={cy} r={size / 2} style={chosen ? S.mark : S.slot} />
+      <path
+        d={`M${cx - 5} ${cy + 0.5} l3.5 3.5 l6.5 -7`}
+        style={{
+          stroke: chosen ? "var(--card)" : ink(30),
+          strokeWidth: 1.75,
+          strokeLinecap: "round",
+          strokeLinejoin: "round",
+          fill: "none",
+        }}
+      />
+      <Bar x={text} y={y + 13} w={70} />
+      <Bar x={text} y={y + 25} w={45} soft />
+    </g>
+  );
+};
+
+/** Three settled rows stacked on a thread: everything checked. */
+const Checks = () => {
+  const step = ROW.height + GAP;
+  const threadX = ROW.x + ROW.width / 2;
+  return (
+    <g>
+      <Ground y={TOP} rows={FADE.length} />
+      {FADE.map((opacity, index) => {
+        const y = TOP + index * step;
+        return (
+          <g key={y} opacity={opacity}>
+            {index > 0 ? <Thread x={threadX} from={y - GAP} to={y} /> : null}
+            <CheckedRow y={y} chosen={index === 0} />
+          </g>
+        );
+      })}
+    </g>
+  );
+};
+
+/**
+ * An invoice as a row: the document in the slot (a page, its corner folded,
+ * two lines of text), the supplier and its number, the amount at the end.
+ */
+const InvoiceRow = ({ y, chosen }: { y: number; chosen?: boolean }) => {
+  const { x, width, height, radius, inset } = ROW;
+  const pageH = height - inset * 2;
+  const pageW = 21;
+  const px = x + inset + 3;
+  const py = y + inset;
+  const fold = 6;
+  const text = px + pageW + 12;
+  const edge = chosen ? S.sheetChosen : S.sheet;
+  return (
+    <g>
+      {chosen ? (
+        <rect
+          x={x - 3}
+          y={y - 3}
+          width={width + 6}
+          height={height + 6}
+          rx={radius + 3}
+          style={S.halo}
+        />
+      ) : null}
+      <Box x={x} y={y} w={width} h={height} r={radius} style={edge} />
+      {/* The page, its top right corner folded over. */}
+      <path
+        d={`M${px + 0.5} ${py + 3.5} a3 3 0 0 1 3 -3 h${pageW - fold - 4} l${fold} ${fold} v${pageH - fold - 4} a3 3 0 0 1 -3 3 h${-(pageW - 7)} a3 3 0 0 1 -3 -3 z`}
+        style={edge}
+      />
+      <path
+        d={`M${px + pageW - fold - 0.5} ${py + 0.5} v${fold - 2} a2 2 0 0 0 2 2 h${fold - 2}`}
+        style={{ ...edge, fill: "none" }}
+      />
+      <rect
+        x={px + 5}
+        y={py + 12}
+        width={pageW - 10}
+        height={2}
+        rx={1}
+        style={chosen ? S.mark : S.bar}
+      />
+      <rect x={px + 5} y={py + 17} width={pageW - 14} height={2} rx={1} style={S.barSoft} />
+      <Bar x={text} y={y + 13} w={58} />
+      <Bar x={text} y={y + 25} w={36} soft />
+      <Bar x={x + width - inset - 26} y={y + 13} w={26} soft={!chosen} />
+    </g>
+  );
+};
+
+/** Three invoices stacked on a thread, the newest put forward: the supplier invoices' inbox. */
+const Invoices = () => {
+  const step = ROW.height + GAP;
+  const threadX = ROW.x + ROW.width / 2;
+  return (
+    <g>
+      <Ground y={TOP} rows={FADE.length} />
+      {FADE.map((opacity, index) => {
+        const y = TOP + index * step;
+        return (
+          <g key={y} opacity={opacity}>
+            {index > 0 ? <Thread x={threadX} from={y - GAP} to={y} /> : null}
+            <InvoiceRow y={y} chosen={index === 0} />
+          </g>
+        );
+      })}
+    </g>
+  );
+};
+
 const DRAWINGS: Record<EmptyIllustrationVariant, () => ReactNode> = {
   requests: () => <Stack slot="photo" amount />,
   day: () => <Day />,
   calendar: () => <Calendar />,
   list: () => <Stack slot="icon" />,
+  customers: () => <Stack slot="avatar" count={false} />,
+  promoCodes: () => <Coupons />,
+  referrals: () => <Referrals />,
+  conversations: () => <Conversation />,
+  partners: () => <Partners />,
   chart: () => <Chart />,
   assistants: () => <Assistants />,
+  checks: () => <Checks />,
+  invoices: () => <Invoices />,
 };
 
 interface EmptyIllustrationProps {
-  /** Which piece of the app it draws: request rows, the day, the month, any list, a chart, AI assistants. */
+  /** Which piece of the app it draws: request rows, the day, the month, any list, customers, promo codes, a conversation, partners, a chart, AI assistants, items all checked, invoices. */
   variant: EmptyIllustrationVariant;
   className?: string;
 }

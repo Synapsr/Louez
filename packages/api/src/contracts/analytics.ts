@@ -148,6 +148,9 @@ export const getDashboardStatsOutput = z.object({
   revenue: z.object({
     monthStart: z.date(),
     monthToDate: money.describe("Rental payments received since the first of the month."),
+    lastMonthToDate: money.describe(
+      "Rental payments received over the same stretch of the previous month, to the same day and time: what monthToDate compares with.",
+    ),
     lastMonth: money.describe("Rental payments received over the whole previous month."),
     allTime: money.describe("Rental payments received since the store opened."),
   }),
@@ -157,10 +160,32 @@ export const getDashboardStatsOutput = z.object({
       .number()
       .int()
       .describe("Every reservation of the store, quotes and cancellations included."),
-    pending: z.number().int().describe("Requests waiting for the store's answer."),
+    thisMonth: z.number().int().describe("Reservations created since the first of the month."),
+    pending: z
+      .number()
+      .int()
+      .describe(
+        "Requests waiting for the store's answer. One whose online payment is underway is left out: it confirms itself when paid.",
+      ),
     confirmed: z.number().int(),
     ongoing: z.number().int().describe("Rentals out with the customer."),
     completed: z.number().int(),
+    overdue: z
+      .object({
+        departures: z
+          .number()
+          .int()
+          .describe(
+            "Confirmed reservations whose start fell on a previous day, never handed over.",
+          ),
+        returns: z
+          .number()
+          .int()
+          .describe("Ongoing reservations due back on a previous day, never returned."),
+      })
+      .describe(
+        "What previous days left over, today's departures and returns aside. reservations_list with period overdue lists them.",
+      ),
   }),
   catalog: z.object({
     products: z.number().int(),
