@@ -7,6 +7,7 @@ import {
   InfoCard,
   InfoCardItem,
   Signature,
+  StoreNote,
   resolveCustomContent,
 } from "./components";
 import { getEmailTranslations, getDateFormatPatterns, type EmailLocale } from "../i18n";
@@ -114,14 +115,18 @@ export function PartialReturnEmail({
       storeAddress={storeAddress}
       locale={locale}
     >
-      <EmailHeading>{messages.title}</EmailHeading>
+      <EmailHeading
+        status={{ value: "ongoing", locale }}
+        subtitle={tc.reservationNumber.replace("{number}", reservationNumber)}
+      >
+        {messages.title}
+      </EmailHeading>
 
       <EmailText>{greeting}</EmailText>
 
       <EmailText>{messages.body.replace("{number}", reservationNumber)}</EmailText>
 
-      {/* Custom message from store settings */}
-      {message && <EmailText>{message}</EmailText>}
+      <StoreNote message={message} primaryColor={primaryColor} />
 
       <InfoCard label={messages.returnedNowLabel} value={lines(returned)}>
         <InfoCardItem label={messages.returnedAtLabel} value={formatDate(returnedAt)} />

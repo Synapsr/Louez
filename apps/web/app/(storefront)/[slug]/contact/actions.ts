@@ -56,7 +56,6 @@ export const sendContactMessage = async (rawInput: unknown): Promise<SendContact
       to: channels.form.recipient,
       storeId: store.id,
       storeName: store.name,
-      primaryColor: store.theme?.primaryColor,
       senderName: `${values.firstName} ${values.lastName}`,
       senderEmail: values.email,
       senderPhone: values.phone === "" ? null : values.phone,

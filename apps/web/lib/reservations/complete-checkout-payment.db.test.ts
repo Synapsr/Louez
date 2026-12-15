@@ -804,8 +804,8 @@ describe("the paid checkout's completion (database)", { skip: skipWithoutTestDat
             placesRecorded: true,
           },
           items: [
-            { name: "Kayak", quantity: 1, unitPrice: 40, totalPrice: 80 },
-            { name: "Wax", quantity: 1, unitPrice: 20, totalPrice: 20 },
+            { name: "Kayak", quantity: 1, unitPrice: 40, totalPrice: 80, imageUrl: null },
+            { name: "Wax", quantity: 1, unitPrice: 20, totalPrice: 20, imageUrl: null },
           ],
           reservationUrl: storefront.getStorefrontUrl(
             store.slug,

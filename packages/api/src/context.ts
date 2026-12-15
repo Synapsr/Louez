@@ -1,4 +1,5 @@
 import type { StoreSettings } from "@louez/types";
+import type { ReservationLegFields } from "@louez/utils";
 
 import type { Transport } from "./platform/actor";
 import type { ErrorScope } from "./platform/error-reporting";
@@ -464,7 +465,7 @@ export interface BaseContext {
             } | null;
           };
           customer: { firstName: string; lastName: string; email: string };
-          reservation: {
+          reservation: ReservationLegFields & {
             id: string;
             number: string;
             startDate: string;
@@ -472,12 +473,25 @@ export interface BaseContext {
             totalAmount: string;
             depositAmount: string;
             currency?: string | null;
-            items: { name: string; quantity: number; totalPrice: string }[];
+            placesRecorded?: boolean;
+            items: {
+              name: string;
+              quantity: number;
+              totalPrice: string;
+              imageUrl?: string | null;
+            }[];
+            locale?: string | null;
           };
           reservationUrl: string;
           logoUrl: string | null;
           showPaymentCta: boolean;
           contractSigned: boolean;
+          notificationContent?: {
+            requestRejected?: EmailContentOverride;
+            partialReturn?: EmailContentOverride;
+            paymentRequested?: EmailContentOverride;
+            depositAuthorizationRequested?: EmailContentOverride;
+          } | null;
         }
       | { error: string }
     >;

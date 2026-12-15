@@ -4,7 +4,6 @@
   "reservation_modified_messagesByLocale_body": "Your reservation #{number} has been updated. You can view the latest details from your customer account.",
   "reservation_modified_messagesByLocale_scheduleChanged": "Your reservation schedule has changed.",
   "reservation_modified_messagesByLocale_previousSchedule": "Previous schedule",
-  "reservation_modified_messagesByLocale_newSchedule": "New schedule",
   "reservation_modified_messagesByLocale_fromTo": "From {startDate} to {endDate}",
   "dispatcher_ADMIN_SMS_TEMPLATES_reservation_new": "[{value0}] New request #{value1} from {value2}. Amount: {value3}",
   "dispatcher_ADMIN_SMS_TEMPLATES_reservation_confirmed": "[{value0}] Reservation #{value1} confirmed for {value2}",

@@ -366,7 +366,7 @@ export const listReservationsOutput = reservationsPageSchema.extend({
 
 export const getReservationInput = z.object({ id: idSchema });
 
-const locationSnapshotSchema = z.object({
+export const locationSnapshotSchema = z.object({
   type: z.enum(["primary", "additional"]),
   name: z.string(),
   address: z.string().nullable(),

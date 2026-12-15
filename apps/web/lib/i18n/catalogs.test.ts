@@ -10,6 +10,8 @@ import { DEMO_SCENES } from "@/lib/landing-demos/policy";
 import { getEmailTranslator, resolveReservationEmailLocale } from "@/lib/email/i18n";
 
 const addedLocales = ["zh", "ja", "ru", "id", "ko"] as const;
+// The older locales are held to the English source for the emails catalogs only.
+const emailOnlyLocales = ["de", "es", "it", "nl", "pl", "pt"] as const;
 const readCatalog = (group: string, locale: string): Record<string, unknown> =>
   JSON.parse(
     readFileSync(new URL(`../../messages/${group}${locale}.json`, import.meta.url), "utf8"),
@@ -38,15 +40,11 @@ const signature = (nodes: MessageFormatElement[]): string[] => {
   return [...tokens].sort();
 };
 
-for (const locale of addedLocales) {
-  for (const group of [
-    "",
-    "emails/",
-    "supplemental/",
-    "inspections/",
-    "invoices/",
-    "landing-demos/",
-  ]) {
+for (const locale of [...addedLocales, ...emailOnlyLocales]) {
+  const added = (addedLocales as readonly string[]).includes(locale);
+  for (const group of added
+    ? ["", "emails/", "supplemental/", "inspections/", "invoices/", "landing-demos/"]
+    : ["emails/"]) {
     test(`${locale} ${group || "app"}: catalog keys and ICU arguments match the English source`, () => {
       const source = flatten(readCatalog(group, "en"));
       const translated = flatten(readCatalog(group, locale));
@@ -80,6 +78,7 @@ for (const locale of addedLocales) {
       }
     });
   }
+  if (!added) continue;
   test(`${locale}: booking validation and reservation email locale accept the chosen language`, () => {
     assert.equal(reservationLocaleSchema.parse(locale), locale);
     assert.equal(

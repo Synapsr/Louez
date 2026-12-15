@@ -108,6 +108,7 @@ export function composeCustomerNoticePreview(
         paymentUrl: context.reservationUrl,
         currency: preview.currency,
         customMessage: preview.customMessage,
+        customContent: context.notificationContent?.paymentRequested,
         locale,
         logoUrl,
       });
@@ -121,6 +122,7 @@ export function composeCustomerNoticePreview(
         authorizationUrl: context.reservationUrl,
         currency: preview.currency,
         customMessage: preview.customMessage,
+        customContent: context.notificationContent?.depositAuthorizationRequested,
         locale,
         logoUrl,
       });

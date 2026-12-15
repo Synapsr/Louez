@@ -168,13 +168,13 @@ test('an unsigned contract turns the contract email and the pickup reminder into
   assert.doesNotMatch(contract.html, /Télécharger le contrat/)
 })
 
-test('the shared shell keeps contact info but no postal address in the footer', async () => {
+test('the shared shell names the store with its address and contact in the footer', async () => {
   const result = await build({ templateId: 'contract' })
 
   assert.ok(!('error' in result))
   assert.match(result.html, /contact@armor\.example/)
+  assert.match(result.html, /29900 Concarneau/)
   assert.match(result.html, /Propulsé par/)
-  assert.doesNotMatch(result.html, /29900 Concarneau/)
 })
 
 test('the browser renderer produces the exact html the server sends', async () => {

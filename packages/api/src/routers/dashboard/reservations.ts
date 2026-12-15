@@ -38,6 +38,7 @@ import {
   resolveCompanyNumberScheme,
 } from "@louez/validations";
 
+import { locationSnapshotSchema } from "../../contracts/reservations";
 import { dashboardProcedure, requirePermission } from "../../procedures";
 import { resolveDepositAttempt } from "./deposit-attempts";
 import { getDashboardReservationEditContext, signReservationInStore } from "../../services";
@@ -619,11 +620,28 @@ const getEmailRenderContextOutputSchema = z.object({
     // The reservation's own currency; null or absent for one older than it, which
     // states the store's.
     currency: z.string().nullish(),
+    // Where each leg happens (`toReservationEmailPlacesSource`), so the
+    // reminders name the recorded place.
+    outboundMethod: z.string().nullish(),
+    returnMethod: z.string().nullish(),
+    deliveryOption: z.string().nullish(),
+    deliveryAddress: z.string().nullish(),
+    deliveryCity: z.string().nullish(),
+    deliveryPostalCode: z.string().nullish(),
+    returnAddress: z.string().nullish(),
+    returnCity: z.string().nullish(),
+    returnPostalCode: z.string().nullish(),
+    pickupLocationSnapshot: locationSnapshotSchema.nullish(),
+    returnLocationSnapshot: locationSnapshotSchema.nullish(),
+    // False when nothing recorded the legs: the e-mail then names no place.
+    placesRecorded: z.boolean().optional(),
     items: z.array(
       z.object({
         name: z.string(),
         quantity: z.number(),
         totalPrice: z.string(),
+        // The product's first photo, as an absolute URL; null without one.
+        imageUrl: z.string().nullish(),
       }),
     ),
     // The language the customer booked in, which the store's notices use.
@@ -638,6 +656,8 @@ const getEmailRenderContextOutputSchema = z.object({
     .object({
       requestRejected: emailContentOverrideSchema,
       partialReturn: emailContentOverrideSchema,
+      paymentRequested: emailContentOverrideSchema,
+      depositAuthorizationRequested: emailContentOverrideSchema,
     })
     .nullish(),
 });

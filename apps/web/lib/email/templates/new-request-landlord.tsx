@@ -1,5 +1,6 @@
 import { Section, Text } from "@react-email/components";
-import { BaseLayout } from "./base-layout";
+import { BaseLayoutSimple } from "./base-layout-simple";
+import { LOUEZ_BRAND_COLOR } from "./components/theme";
 import {
   CtaButton,
   DetailRow,
@@ -19,8 +20,6 @@ import { formatEmailDateInStoreTimezone } from "../date-time";
 
 interface NewRequestLandlordEmailProps {
   storeName: string;
-  logoUrl?: string | null;
-  primaryColor?: string;
   customerFirstName: string;
   customerLastName: string;
   customerEmail: string;
@@ -38,8 +37,6 @@ interface NewRequestLandlordEmailProps {
 
 export function NewRequestLandlordEmail({
   storeName,
-  logoUrl: _logoUrl,
-  primaryColor,
   customerFirstName,
   customerLastName,
   customerEmail,
@@ -69,11 +66,8 @@ export function NewRequestLandlordEmail({
     );
 
   return (
-    <BaseLayout
+    <BaseLayoutSimple
       preview={messages.subject.replace("{number}", reservationNumber)}
-      storeName="Louez.io"
-      logoUrl={null}
-      primaryColor={primaryColor}
       locale={locale}
     >
       <EmailHeading>{messages.title}</EmailHeading>
@@ -100,10 +94,14 @@ export function NewRequestLandlordEmail({
         </Section>
       )}
 
-      <CtaButton href={dashboardUrl} label={messages.viewRequest} primaryColor={primaryColor} />
+      <CtaButton
+        href={dashboardUrl}
+        label={messages.viewRequest}
+        primaryColor={LOUEZ_BRAND_COLOR}
+      />
 
       <FooterNote>{messages.connectToManage}</FooterNote>
-    </BaseLayout>
+    </BaseLayoutSimple>
   );
 }
 

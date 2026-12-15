@@ -3,6 +3,7 @@ import type { Transporter } from 'nodemailer';
 
 import { env } from './env';
 import type { SendEmailOptions } from './types';
+import { emailTextOf } from './util.email-text';
 
 function toBoolean(value: unknown): boolean {
   if (typeof value === 'boolean') return value;
@@ -152,6 +153,8 @@ export async function sendEmail({
     to,
     subject,
     html,
+    // A plain-text part beside the HTML, as mail clients and spam filters expect.
+    text: emailTextOf(html),
     attachments,
     ...(replyTo ? { replyTo } : {}),
   });

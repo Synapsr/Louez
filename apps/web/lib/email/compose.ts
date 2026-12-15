@@ -9,6 +9,9 @@ import {
 } from './i18n'
 import { formatEmailDateInStoreTimezone } from './date-time'
 import { reservationCurrency } from '@/lib/reservations/payment-billing-facts'
+import { toReservationEmailPlacesSource } from './util.reservation-email-details'
+import type { EmailItem } from './templates/components/items-table'
+import type { ReservationEmailPlacesSource } from './templates/components/util.reservation-email-places'
 import { DEFAULT_PRIMARY_COLOR } from './templates/components/theme'
 import { ContractEmail } from './templates/contract'
 import { CustomMessageEmail } from './templates/custom-message'
@@ -58,7 +61,8 @@ const primaryColorOf = (store: ComposeStore) =>
 interface ComposeReminderPickupParams {
   store: ComposeStore
   customer: ComposeCustomer
-  reservation: { number: string; startDate: Date }
+  /** With where its legs happen: the reminder names the pickup's place. */
+  reservation: ReservationEmailPlacesSource & { number: string; startDate: Date }
   reservationUrl: string
   /** Set while the customer has not signed the contract: the reminder asks them to. */
   contractSignatureUrl?: string
@@ -79,9 +83,12 @@ export function composeReminderPickupEmail({
 }: ComposeReminderPickupParams): ComposedEmail {
   const t = getEmailTranslations(locale)
   const customContent = store.emailSettings?.pickupReminderContent
-  const subject = customContent?.subject || `${t.reminderPickup.subject} - ${store.name}`
+  const subject = customContent?.subject
+    ? customContent.subject.replace('{number}', reservation.number)
+    : `${t.reminderPickup.subject} - ${store.name}`
 
   const element = ReminderPickupEmail({
+    ...toReservationEmailPlacesSource(reservation),
     storeName: store.name,
     logoUrl,
     primaryColor: primaryColorOf(store),
@@ -106,7 +113,8 @@ export function composeReminderPickupEmail({
 interface ComposeReminderReturnParams {
   store: ComposeStore
   customer: ComposeCustomer
-  reservation: { number: string; endDate: Date }
+  /** With where its legs happen: the reminder names the return's place. */
+  reservation: ReservationEmailPlacesSource & { number: string; endDate: Date }
   additionalMessage?: string | null
   locale?: EmailLocale
   logoUrl: string | null
@@ -130,10 +138,11 @@ export function composeReminderReturnEmail({
     store.settings?.country,
   )
   const subject =
-    customContent?.subject ||
+    customContent?.subject?.replace('{number}', reservation.number) ||
     `${translate('reminderReturn.subject', { date: formattedEndDate })} - ${store.name}`
 
   const element = ReminderReturnEmail({
+    ...toReservationEmailPlacesSource(reservation),
     storeName: store.name,
     logoUrl,
     primaryColor: primaryColorOf(store),
@@ -164,7 +173,7 @@ interface ComposeInstantAccessParams {
     /** Frozen at creation; null or absent for a reservation older than its own currency. */
     currency?: string | null
   }
-  items: { name: string; quantity: number; totalPrice: number }[]
+  items: EmailItem[]
   accessUrl: string
   showPaymentCta: boolean
   additionalMessage?: string | null
@@ -457,6 +466,8 @@ interface ComposePaymentRequestParams {
   /** The reservation's currency; null or absent for one older than it, which states the store's. */
   currency?: string | null
   customMessage?: string
+  /** The store's template for this email (Settings > Notifications): its subject and its message. */
+  customContent?: EmailCustomContent
   locale?: EmailLocale
   logoUrl: string | null
 }
@@ -471,11 +482,14 @@ export function composePaymentRequestEmail({
   paymentUrl,
   currency,
   customMessage,
+  customContent,
   locale = 'fr',
   logoUrl,
 }: ComposePaymentRequestParams): ComposedEmail {
   const t = getEmailTranslations(locale)
-  const subject = `${t.paymentRequest.subject.replace('{number}', reservationNumber)} - ${store.name}`
+  const subject = customContent?.subject
+    ? customContent.subject.replace('{number}', reservationNumber)
+    : `${t.paymentRequest.subject.replace('{number}', reservationNumber)} - ${store.name}`
 
   const element = PaymentRequestEmail({
     storeName: store.name,
@@ -490,6 +504,7 @@ export function composePaymentRequestEmail({
     description,
     paymentUrl,
     customMessage,
+    customContent,
     locale,
     currency: reservationCurrency(currency ?? null, store.settings ?? null),
   })
@@ -506,6 +521,8 @@ interface ComposeDepositAuthorizationRequestParams {
   /** The reservation's currency; null or absent for one older than it, which states the store's. */
   currency?: string | null
   customMessage?: string
+  /** The store's template for this email (Settings > Notifications): its subject and its message. */
+  customContent?: EmailCustomContent
   locale?: EmailLocale
   logoUrl: string | null
 }
@@ -519,11 +536,14 @@ export function composeDepositAuthorizationRequestEmail({
   authorizationUrl,
   currency,
   customMessage,
+  customContent,
   locale = 'fr',
   logoUrl,
 }: ComposeDepositAuthorizationRequestParams): ComposedEmail {
   const t = getEmailTranslations(locale)
-  const subject = `${t.depositAuthorizationRequest.subject.replace('{number}', reservationNumber)} - ${store.name}`
+  const subject = customContent?.subject
+    ? customContent.subject.replace('{number}', reservationNumber)
+    : `${t.depositAuthorizationRequest.subject.replace('{number}', reservationNumber)} - ${store.name}`
 
   const element = DepositAuthorizationRequestEmail({
     storeName: store.name,
@@ -537,6 +557,7 @@ export function composeDepositAuthorizationRequestEmail({
     depositAmount,
     authorizationUrl,
     customMessage,
+    customContent,
     locale,
     currency: reservationCurrency(currency ?? null, store.settings ?? null),
   })

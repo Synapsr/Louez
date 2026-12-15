@@ -1,5 +1,6 @@
 import { Section } from "@react-email/components";
-import { BaseLayout } from "./base-layout";
+import { BaseLayoutSimple } from "./base-layout-simple";
+import { LOUEZ_BRAND_COLOR } from "./components/theme";
 import {
   CtaButton,
   DetailRow,
@@ -7,8 +8,11 @@ import {
   EmailText,
   FooterNote,
   InfoCard,
+  ReservationPlaces,
+  getReservationLegPlaces,
   stripLabelColon,
   styles,
+  type ReservationEmailPlacesSource,
 } from "./components";
 import {
   getEmailTranslations,
@@ -18,13 +22,8 @@ import {
 } from "../i18n";
 import { formatEmailDateInStoreTimezone, getStoreTimezoneLabel } from "../date-time";
 
-interface ReminderPickupAdminEmailProps {
+interface ReminderPickupAdminEmailProps extends ReservationEmailPlacesSource {
   storeName: string;
-  logoUrl?: string | null;
-  primaryColor?: string;
-  storeAddress?: string | null;
-  storeEmail?: string | null;
-  storePhone?: string | null;
   storeTimezone?: string | null;
   storeCountry?: string | null;
   customerFirstName: string;
@@ -41,11 +40,6 @@ interface ReminderPickupAdminEmailProps {
 
 export function ReminderPickupAdminEmail({
   storeName,
-  logoUrl,
-  primaryColor,
-  storeAddress,
-  storeEmail,
-  storePhone,
   storeTimezone,
   storeCountry,
   customerFirstName,
@@ -58,26 +52,24 @@ export function ReminderPickupAdminEmail({
   dashboardUrl,
   currency = "EUR",
   locale = "fr",
+  ...reservation
 }: ReminderPickupAdminEmailProps) {
   const t = getEmailTranslations(locale);
   const messages = t.reminderPickupAdmin;
   const datePatterns = getDateFormatPatterns(locale);
   const formatCurrency = getCurrencyFormatter(locale, currency);
   const timezoneLabel = getStoreTimezoneLabel(startDate, storeTimezone, storeCountry);
+  // The store's own address goes without saying for its team: only a delivery,
+  // a collection or one of its locations is named.
+  const places = getReservationLegPlaces(reservation, { name: storeName, address: null }, "pickup");
   const timezoneLine =
     typeof t.common.timezone === "string"
       ? t.common.timezone.replace("{timezone}", timezoneLabel)
       : `Timezone: ${timezoneLabel}`;
 
   return (
-    <BaseLayout
+    <BaseLayoutSimple
       preview={messages.subject.replace("{number}", reservationNumber)}
-      storeName={storeName}
-      logoUrl={logoUrl}
-      primaryColor={primaryColor}
-      storeEmail={storeEmail}
-      storePhone={storePhone}
-      storeAddress={storeAddress}
       locale={locale}
     >
       <EmailHeading>{messages.title}</EmailHeading>
@@ -85,7 +77,11 @@ export function ReminderPickupAdminEmail({
       <EmailText>{messages.body.replace("{number}", reservationNumber)}</EmailText>
 
       <InfoCard
-        label={stripLabelColon(messages.scheduledPickup)}
+        label={
+          places[0]?.kind === "delivery"
+            ? t.common.legs.delivery
+            : stripLabelColon(messages.scheduledPickup)
+        }
         value={formatEmailDateInStoreTimezone(
           startDate,
           locale,
@@ -94,7 +90,9 @@ export function ReminderPickupAdminEmail({
           storeCountry,
         )}
         footnote={timezoneLine}
-      />
+      >
+        <ReservationPlaces places={places} messages={t.common} quiet />
+      </InfoCard>
 
       <Section style={styles.card}>
         <DetailRow
@@ -108,10 +106,14 @@ export function ReminderPickupAdminEmail({
         <DetailRow label={stripLabelColon(messages.amount)} value={formatCurrency(total)} />
       </Section>
 
-      <CtaButton href={dashboardUrl} label={messages.viewReservation} primaryColor={primaryColor} />
+      <CtaButton
+        href={dashboardUrl}
+        label={messages.viewReservation}
+        primaryColor={LOUEZ_BRAND_COLOR}
+      />
 
       <FooterNote>{messages.connectToManage}</FooterNote>
-    </BaseLayout>
+    </BaseLayoutSimple>
   );
 }
 

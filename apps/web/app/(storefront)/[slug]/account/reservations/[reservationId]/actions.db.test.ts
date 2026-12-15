@@ -563,7 +563,7 @@ describe("the customer's status changes (database)", { skip: skipWithoutTestData
             placesRecorded: true,
             currency: "GBP",
           },
-          items: [{ name: "Kayak", quantity: 1, unitPrice: 5, totalPrice: 10 }],
+          items: [{ name: "Kayak", quantity: 1, unitPrice: 5, totalPrice: 10, imageUrl: null }],
           reservationUrl: storefront.getStorefrontUrl(slug, `/account/reservations/${id}`),
           contractUrl: CONTRACT_URL,
           termsUrl: store.cgv?.trim() ? storefront.getStorefrontUrl(slug, "/terms") : null,

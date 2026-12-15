@@ -21,6 +21,9 @@ export const env = createEnv({
     // guard blocks everyone else). Comma-separated full emails (you@example.com)
     // and/or domain suffixes (@example.com).
     DEV_EMAIL_ALLOWLIST: z.string().optional(),
+    // Where the app serves its public files: the Louez icon in the header of
+    // the emails Louez sends. Without it, the header shows the name alone.
+    NEXT_PUBLIC_APP_URL: z.string().url().optional(),
   },
   runtimeEnv: {
     NODE_ENV: process.env.NODE_ENV,
@@ -31,6 +34,7 @@ export const env = createEnv({
     SMTP_PASSWORD: process.env.SMTP_PASSWORD,
     SMTP_FROM: process.env.SMTP_FROM,
     DEV_EMAIL_ALLOWLIST: process.env.DEV_EMAIL_ALLOWLIST,
+    NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
   },
   skipValidation: !!process.env.SKIP_ENV_VALIDATION,
 });

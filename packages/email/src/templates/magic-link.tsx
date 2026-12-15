@@ -179,7 +179,7 @@ const urlText = {
   color: emailTheme.colors.muted,
   wordBreak: "break-all" as const,
   backgroundColor: emailTheme.colors.bgSubtle,
-  borderRadius: emailTheme.radius.button,
+  borderRadius: "12px",
   padding: "12px 14px",
   margin: "0",
 };

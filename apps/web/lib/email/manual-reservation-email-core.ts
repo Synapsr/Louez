@@ -12,6 +12,8 @@ import {
   type ComposeStore,
 } from './compose'
 import { getLocaleFromCountry } from './i18n'
+import type { ReservationEmailPlacesSource } from './templates/components/util.reservation-email-places'
+import { toReservationEmailPlacesSource } from './util.reservation-email-details'
 
 /**
  * The emails a store owner sends by hand from a reservation. This module is
@@ -46,7 +48,8 @@ export interface ManualReservationEmailPayload {
 export interface ManualEmailRenderContext {
   store: ComposeStore
   customer: ComposeCustomer
-  reservation: {
+  /** With where its legs happen (`toReservationEmailPlacesSource`), for the reminders. */
+  reservation: ReservationEmailPlacesSource & {
     id: string
     number: string
     startDate: string
@@ -55,7 +58,7 @@ export interface ManualEmailRenderContext {
     depositAmount: string
     /** Frozen at creation; null or absent for a reservation older than its own currency. */
     currency?: string | null
-    items: { name: string; quantity: number; totalPrice: string }[]
+    items: { name: string; quantity: number; totalPrice: string; imageUrl?: string | null }[]
     /** The language the customer booked in; the store's notices go out in it (`resolveReservationEmailLocale`). */
     locale?: string | null
   }
@@ -73,6 +76,8 @@ export interface ManualEmailRenderContext {
   notificationContent?: {
     requestRejected?: EmailCustomContent
     partialReturn?: EmailCustomContent
+    paymentRequested?: EmailCustomContent
+    depositAuthorizationRequested?: EmailCustomContent
   } | null
 }
 
@@ -159,6 +164,7 @@ export async function buildManualReservationEmailFromContext(
         store,
         customer,
         reservation: {
+          ...toReservationEmailPlacesSource(reservation),
           number: reservation.number,
           startDate: new Date(reservation.startDate),
         },
@@ -177,6 +183,7 @@ export async function buildManualReservationEmailFromContext(
         store,
         customer,
         reservation: {
+          ...toReservationEmailPlacesSource(reservation),
           number: reservation.number,
           endDate: new Date(reservation.endDate),
         },
@@ -203,6 +210,7 @@ export async function buildManualReservationEmailFromContext(
           name: item.name,
           quantity: item.quantity,
           totalPrice: Number.parseFloat(item.totalPrice),
+          imageUrl: item.imageUrl,
         })),
         accessUrl: options.accessUrl ?? context.reservationUrl,
         showPaymentCta: context.showPaymentCta,

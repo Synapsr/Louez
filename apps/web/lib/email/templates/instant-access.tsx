@@ -4,23 +4,12 @@ import {
   EmailHeading,
   EmailText,
   FooterNote,
-  InfoCard,
   ItemsTable,
+  ReservationPeriod,
   StoreNote,
+  type EmailItem,
 } from "./components";
-import {
-  getEmailTranslations,
-  getDateFormatPatterns,
-  getCurrencyFormatter,
-  type EmailLocale,
-} from "../i18n";
-import { formatEmailDateInStoreTimezone, getStoreTimezoneLabel } from "../date-time";
-
-interface InstantAccessItem {
-  name: string;
-  quantity: number;
-  totalPrice: number;
-}
+import { getEmailTranslations, getCurrencyFormatter, type EmailLocale } from "../i18n";
 
 interface InstantAccessEmailProps {
   storeName: string;
@@ -35,7 +24,7 @@ interface InstantAccessEmailProps {
   reservationNumber: string;
   startDate: Date;
   endDate: Date;
-  items: InstantAccessItem[];
+  items: EmailItem[];
   totalAmount: number;
   accessUrl: string;
   showPaymentCta: boolean;
@@ -69,16 +58,7 @@ export function InstantAccessEmail({
   const t = getEmailTranslations(locale);
   const messages = t.instantAccess;
   const tc = t.common;
-  const datePatterns = getDateFormatPatterns(locale);
   const formatCurrency = getCurrencyFormatter(locale, currency);
-  const timezoneLabel = getStoreTimezoneLabel(startDate, storeTimezone, storeCountry);
-  const timezoneLine =
-    typeof tc.timezone === "string"
-      ? tc.timezone.replace("{timezone}", timezoneLabel)
-      : `Timezone: ${timezoneLabel}`;
-
-  const formatDate = (date: Date) =>
-    formatEmailDateInStoreTimezone(date, locale, datePatterns.full, storeTimezone, storeCountry);
 
   return (
     <BaseLayout
@@ -91,35 +71,34 @@ export function InstantAccessEmail({
       storeAddress={storeAddress}
       locale={locale}
     >
-      <EmailHeading>{messages.title}</EmailHeading>
+      <EmailHeading subtitle={tc.reservationNumber.replace("{number}", reservationNumber)}>
+        {messages.title}
+      </EmailHeading>
 
       <EmailText>{tc.greeting.replace("{name}", customerFirstName)}</EmailText>
 
       <EmailText>{messages.body.replace("{number}", reservationNumber)}</EmailText>
 
-      <StoreNote message={additionalMessage} />
+      <StoreNote message={additionalMessage} primaryColor={primaryColor} />
 
-      <InfoCard
-        label={tc.period}
-        value={
-          <>
-            {tc.periodFrom.replace("{startDate}", formatDate(startDate))}
-            <br />
-            {tc.periodTo.replace("{endDate}", formatDate(endDate))}
-          </>
-        }
-        footnote={timezoneLine}
+      <ReservationPeriod
+        startDate={startDate}
+        endDate={endDate}
+        locale={locale}
+        storeTimezone={storeTimezone}
+        storeCountry={storeCountry}
       />
 
       <ItemsTable
         items={items}
         totals={[{ label: tc.total, amount: totalAmount, tone: "strong" }]}
         formatCurrency={formatCurrency}
+        quantityLabel={tc.quantity}
       />
 
       {/* Payment notice if unpaid */}
       {showPaymentCta && (
-        <EmailText muted center small>
+        <EmailText muted small>
           {messages.paymentPending}
         </EmailText>
       )}

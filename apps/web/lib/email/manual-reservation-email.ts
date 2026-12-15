@@ -5,9 +5,11 @@ import {
   type CustomerNotificationSettings,
   type EmailSettings,
 } from "@louez/types";
-import { getLogoForLightBackground } from "@louez/utils";
+import { getLogoForLightBackground, type ReservationLegFields } from "@louez/utils";
 
 import { resolveEmailLogo } from "@/lib/email/logo";
+import { getEmailItemImageUrl } from "@/lib/email/util.email-item-image";
+import { toReservationEmailPlacesSource } from "@/lib/email/util.reservation-email-details";
 import {
   buildManualReservationEmailFromContext,
   type BuildManualEmailFromContextOptions,
@@ -15,7 +17,7 @@ import {
   type ManualReservationEmailPayload,
 } from "@/lib/email/manual-reservation-email-core";
 import type { RenderedEmail } from "@/lib/email/send";
-import { mergeTemplateWithLegacy } from "@/lib/notifications/customer-dispatcher";
+import { mergeTemplateWithLegacy } from "@/lib/notifications/util.customer-email-content";
 import { createReservationInstantAccessUrl } from "@/lib/reservations/instant-access";
 import { getStorefrontUrl } from "@/lib/storefront-url";
 
@@ -42,7 +44,7 @@ interface ManualReservationEmailStore {
   stripeChargesEnabled?: boolean | null;
 }
 
-interface ManualReservationEmailReservation {
+interface ManualReservationEmailReservation extends ReservationLegFields {
   id: string;
   number: string;
   startDate: Date;
@@ -52,7 +54,11 @@ interface ManualReservationEmailReservation {
   /** Frozen at creation; null for a reservation older than its own currency. */
   currency?: string | null;
   customer: { firstName: string; lastName: string; email: string };
-  items: { productSnapshot: { name: string }; quantity: number; totalPrice: string }[];
+  items: {
+    productSnapshot: { name: string; images?: string[] | null };
+    quantity: number;
+    totalPrice: string;
+  }[];
   payments?: { type: string; status: string }[];
   signedAt: Date | null;
   locale?: string | null;
@@ -119,10 +125,12 @@ export async function toManualEmailRenderContext(
       totalAmount: reservation.totalAmount,
       depositAmount: reservation.depositAmount,
       currency: reservation.currency,
+      ...toReservationEmailPlacesSource(reservation),
       items: reservation.items.map((item) => ({
         name: item.productSnapshot.name,
         quantity: item.quantity,
         totalPrice: item.totalPrice,
+        imageUrl: getEmailItemImageUrl(item.productSnapshot.images?.[0]),
       })),
       locale: reservation.locale ?? null,
     },
@@ -136,8 +144,8 @@ export async function toManualEmailRenderContext(
 
 /**
  * The store's wording for the notices previewed before an action sends them,
- * merged as `sendCustomerEmail` merges it. A refusal reads it from the store's
- * e-mail settings, so a store without any sends the default wording.
+ * merged as `dispatchCustomerNotification` merges it (`mergeTemplateWithLegacy`):
+ * the template for the event, else what the older e-mail settings saved.
  */
 function notificationContentOf(
   store: ManualReservationEmailStore,
@@ -145,16 +153,24 @@ function notificationContentOf(
   const templates = withCustomerNotificationDefaults(store.customerNotificationSettings).templates;
   const emailSettings = store.emailSettings ?? null;
   return {
-    requestRejected: emailSettings
-      ? mergeTemplateWithLegacy(
-          "customer_request_rejected",
-          templates?.customer_request_rejected,
-          emailSettings,
-        )
-      : undefined,
+    requestRejected: mergeTemplateWithLegacy(
+      "customer_request_rejected",
+      templates?.customer_request_rejected,
+      emailSettings,
+    ),
     partialReturn: mergeTemplateWithLegacy(
       "customer_partial_return",
       templates?.customer_partial_return,
+      emailSettings,
+    ),
+    paymentRequested: mergeTemplateWithLegacy(
+      "customer_payment_requested",
+      templates?.customer_payment_requested,
+      emailSettings,
+    ),
+    depositAuthorizationRequested: mergeTemplateWithLegacy(
+      "customer_deposit_authorization_requested",
+      templates?.customer_deposit_authorization_requested,
       emailSettings,
     ),
   };

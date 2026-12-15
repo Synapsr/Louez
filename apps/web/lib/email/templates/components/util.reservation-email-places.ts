@@ -86,3 +86,40 @@ export const getReservationEmailPlaces = (
     ...toRow(dropoff, dropoff.kind === "address" ? "collection" : "return", returnLocation),
   ];
 };
+
+type ReservationLeg = "pickup" | "return";
+
+/** Each row's kind, as the reminder of one leg labels it; absent when the row is the other leg's. */
+const LEG_KINDS: Record<
+  ReservationLeg,
+  Partial<Record<ReservationEmailPlaceKind, ReservationEmailPlaceKind>>
+> = {
+  pickup: {
+    delivery: "delivery",
+    pickup: "pickup",
+    deliveryAndCollection: "delivery",
+    pickupAndReturn: "pickup",
+  },
+  return: {
+    collection: "collection",
+    return: "return",
+    deliveryAndCollection: "collection",
+    pickupAndReturn: "return",
+  },
+};
+
+/**
+ * Where one leg happens, as its reminder names it: the customer's address for
+ * a delivery or a collection, else the location (or the store) where the
+ * equipment is picked up or brought back. A shared row keeps only that leg's
+ * label: a pickup reminder says "pickup address", not "pickup and return".
+ */
+export const getReservationLegPlaces = (
+  reservation: ReservationEmailPlacesSource,
+  store: { name: string; address: string | null },
+  leg: ReservationLeg,
+): ReservationEmailPlace[] =>
+  getReservationEmailPlaces(reservation, store).flatMap((place) => {
+    const kind = LEG_KINDS[leg][place.kind];
+    return kind ? [{ ...place, kind }] : [];
+  });

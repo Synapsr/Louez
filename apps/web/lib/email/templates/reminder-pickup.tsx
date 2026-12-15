@@ -1,19 +1,22 @@
 import { BaseLayout } from "./base-layout";
 import {
+  Callout,
   CtaButton,
   EmailHeading,
   EmailText,
   InfoCard,
-  InfoCardItem,
+  ReservationPlaces,
   Signature,
   StoreNote,
+  getReservationLegPlaces,
   resolveCustomContent,
+  type ReservationEmailPlacesSource,
 } from "./components";
 import { getEmailTranslations, getDateFormatPatterns, type EmailLocale } from "../i18n";
 import type { EmailCustomContent } from "@louez/types";
 import { formatEmailDateInStoreTimezone, getStoreTimezoneLabel } from "../date-time";
 
-interface ReminderPickupEmailProps {
+interface ReminderPickupEmailProps extends ReservationEmailPlacesSource {
   storeName: string;
   logoUrl?: string | null;
   primaryColor?: string;
@@ -51,6 +54,7 @@ export function ReminderPickupEmail({
   customContent,
   additionalMessage,
   locale = "fr",
+  ...reservation
 }: ReminderPickupEmailProps) {
   const t = getEmailTranslations(locale);
   const messages = t.reminderPickup;
@@ -61,6 +65,12 @@ export function ReminderPickupEmail({
     typeof tc.timezone === "string"
       ? tc.timezone.replace("{timezone}", timezoneLabel)
       : `Timezone: ${timezoneLabel}`;
+
+  const places = getReservationLegPlaces(
+    reservation,
+    { name: storeName, address: storeAddress ?? null },
+    "pickup",
+  );
 
   const { greeting, message, signature } = resolveCustomContent(
     customContent,
@@ -73,7 +83,7 @@ export function ReminderPickupEmail({
 
   return (
     <BaseLayout
-      preview={customContent?.subject || messages.subject}
+      preview={customContent?.subject?.replace("{number}", reservationNumber) || messages.subject}
       storeName={storeName}
       logoUrl={logoUrl}
       primaryColor={primaryColor}
@@ -82,19 +92,23 @@ export function ReminderPickupEmail({
       storeAddress={storeAddress}
       locale={locale}
     >
-      <EmailHeading>{messages.title}</EmailHeading>
+      <EmailHeading
+        status={{ value: "confirmed", locale }}
+        subtitle={tc.reservationNumber.replace("{number}", reservationNumber)}
+      >
+        {messages.title}
+      </EmailHeading>
 
       <EmailText>{greeting}</EmailText>
 
       <EmailText>{messages.body.replace("{number}", reservationNumber)}</EmailText>
 
-      {/* Custom message from store settings */}
-      {message && <EmailText>{message}</EmailText>}
+      <StoreNote message={message} primaryColor={primaryColor} />
 
-      <StoreNote message={additionalMessage} />
+      <StoreNote message={additionalMessage} primaryColor={primaryColor} />
 
       <InfoCard
-        label={messages.scheduledPickup}
+        label={places[0]?.kind === "delivery" ? tc.legs.delivery : messages.scheduledPickup}
         value={formatEmailDateInStoreTimezone(
           startDate,
           locale,
@@ -104,36 +118,27 @@ export function ReminderPickupEmail({
         )}
         footnote={timezoneLine}
       >
-        {storeAddress && (
-          <InfoCardItem
-            label={tc.address}
-            value={
-              <>
-                {storeName}
-                <br />
-                {storeAddress}
-              </>
-            }
-          />
-        )}
+        <ReservationPlaces places={places} messages={tc} quiet />
       </InfoCard>
 
       <EmailText small>
         {messages.dontForget} {messages.bringId} · {messages.bringConfirmation}
       </EmailText>
 
+      <CtaButton href={reservationUrl} label={tc.viewReservation} primaryColor={primaryColor} />
+
       {contractSignatureUrl && (
-        <>
-          <EmailText>{messages.contractSignature}</EmailText>
+        <Callout>
+          <EmailText style={{ margin: "0" }}>{messages.contractSignature}</EmailText>
           <CtaButton
             href={contractSignatureUrl}
             label={messages.signContract}
             primaryColor={primaryColor}
+            variant="outline"
+            compact
           />
-        </>
+        </Callout>
       )}
-
-      <CtaButton href={reservationUrl} label={tc.viewReservation} primaryColor={primaryColor} />
 
       <Signature text={signature} />
     </BaseLayout>

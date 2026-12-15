@@ -4,7 +4,6 @@
   "reservation_modified_messagesByLocale_body": "귀하의 예약 #{number}가 업데이트되었습니다. 고객 계정의 최신 세부정보를 볼 수 있습니다.",
   "reservation_modified_messagesByLocale_scheduleChanged": "예약 일정이 변경되었습니다.",
   "reservation_modified_messagesByLocale_previousSchedule": "이전 일정",
-  "reservation_modified_messagesByLocale_newSchedule": "새로운 일정",
   "reservation_modified_messagesByLocale_fromTo": "{startDate}에서 {endDate}까지",
   "dispatcher_ADMIN_SMS_TEMPLATES_reservation_new": "[{value0}] {value2}의 새로운 요청 #{value1}입니다. 금액: {value3}",
   "dispatcher_ADMIN_SMS_TEMPLATES_reservation_confirmed": "[{value0}] {value2}에 대한 예약 #{value1}가 확인되었습니다.",

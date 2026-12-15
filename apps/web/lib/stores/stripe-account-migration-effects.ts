@@ -27,7 +27,7 @@ type Payload = ApiEffectPayloads["store.stripeAccountMigratedEmail"];
 async function readRecipient(storeId: string) {
   const store = await db.query.stores.findFirst({
     where: eq(stores.id, storeId),
-    columns: { name: true, userId: true, email: true, settings: true, theme: true },
+    columns: { name: true, userId: true, email: true, settings: true },
   });
   if (!store) return null;
   const owner = await db.query.users.findFirst({
@@ -38,7 +38,6 @@ async function readRecipient(storeId: string) {
     to: owner?.email ?? store.email,
     storeName: store.name,
     country: store.settings?.country ?? null,
-    primaryColor: store.theme?.primaryColor ?? undefined,
   };
 }
 
@@ -78,7 +77,6 @@ export function createStripeAccountMigrationEffectSenders(
           to: recipient.to,
           storeId: context.row.storeId,
           storeName: recipient.storeName,
-          primaryColor: recipient.primaryColor,
           payoutsEnabled: payload.payoutsEnabled,
           ctaUrl: apiUrls.dashboard(
             dashboardPath({ id: context.row.storeId }, "/dashboard/settings/payments"),

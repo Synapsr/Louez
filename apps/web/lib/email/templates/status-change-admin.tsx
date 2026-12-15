@@ -1,5 +1,6 @@
 import { Section } from "@react-email/components";
-import { BaseLayout } from "./base-layout";
+import { BaseLayoutSimple } from "./base-layout-simple";
+import { LOUEZ_BRAND_COLOR } from "./components/theme";
 import { CtaButton, DetailRow, EmailHeading, EmailText, FooterNote, styles } from "./components";
 import {
   getEmailTranslations,
@@ -15,7 +16,6 @@ export type StatusChangeAdminEmailKind = "confirmed" | "cancelled" | "quote_decl
 interface StatusChangeAdminEmailProps {
   kind: StatusChangeAdminEmailKind;
   storeName: string;
-  primaryColor?: string;
   customer?: { firstName: string; lastName: string; email: string } | null;
   reservationNumber: string;
   startDate: Date;
@@ -43,7 +43,6 @@ export const getStatusChangeAdminEmailSubject = (
 export function StatusChangeAdminEmail({
   kind,
   storeName,
-  primaryColor,
   customer,
   reservationNumber,
   startDate,
@@ -69,11 +68,8 @@ export function StatusChangeAdminEmail({
     );
 
   return (
-    <BaseLayout
+    <BaseLayoutSimple
       preview={getStatusChangeAdminEmailSubject(kind, reservationNumber, locale)}
-      storeName="Louez.io"
-      logoUrl={null}
-      primaryColor={primaryColor}
       locale={locale}
     >
       <EmailHeading>{event.title}</EmailHeading>
@@ -99,10 +95,14 @@ export function StatusChangeAdminEmail({
         <DetailRow label={messages.total} value={formatCurrency(reservationTotal)} />
       </Section>
 
-      <CtaButton href={dashboardUrl} label={messages.viewReservation} primaryColor={primaryColor} />
+      <CtaButton
+        href={dashboardUrl}
+        label={messages.viewReservation}
+        primaryColor={LOUEZ_BRAND_COLOR}
+      />
 
       <FooterNote>{messages.connectToManage}</FooterNote>
-    </BaseLayout>
+    </BaseLayoutSimple>
   );
 }
 

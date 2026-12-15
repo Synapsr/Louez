@@ -37,6 +37,7 @@ import {
 import { getEffectiveReservationMode } from "@/lib/reservation-mode";
 import { log } from "@/lib/evlog";
 import { cancelTulipContractForReservation } from "@/lib/integrations/tulip/contracts";
+import { getEmailItemImageUrl } from "@/lib/email/util.email-item-image";
 import { generateContract } from "@/lib/pdf/generate";
 import { canSignContract } from "@/lib/reservations/util.reservation-actions";
 import { getStorefrontUrl } from "@/lib/storefront-url";
@@ -250,6 +251,7 @@ export async function acceptQuote(storeSlug: string, reservationId: string) {
     quantity: item.quantity,
     unitPrice: parseFloat(item.unitPrice),
     totalPrice: parseFloat(item.totalPrice),
+    imageUrl: getEmailItemImageUrl(item.productSnapshot?.images?.[0]),
   }));
 
   try {

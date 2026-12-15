@@ -23,7 +23,7 @@ async function notifyCrossing(
 ): Promise<void> {
   const store = await db.query.stores.findFirst({
     where: eq(stores.id, storeId),
-    columns: { name: true, userId: true, email: true, settings: true, theme: true },
+    columns: { name: true, userId: true, email: true, settings: true },
   });
   if (!store) {
     log.warn("billing", `balance limit email: store ${storeId} v${version} does not exist`);
@@ -62,7 +62,6 @@ async function notifyCrossing(
     to,
     storeId,
     storeName: store.name,
-    primaryColor: store.theme?.primaryColor ?? undefined,
     balance: formatMinor(amountMinor, currency, locale),
     limit: limitMinor === null ? null : formatMinor(limitMinor, currency, locale),
     ctaUrl: `${env.NEXT_PUBLIC_APP_URL}${BILLING_SETTINGS_PATH}`,

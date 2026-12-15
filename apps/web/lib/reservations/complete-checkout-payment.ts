@@ -11,6 +11,7 @@ import { validateReservationContract, confirmMarketplaceBookingAttempt } from "@
 import { ConsumableStockError, db, toWholeSeconds } from "@louez/db";
 import { payments, paymentRequests, reservationActivity, reservations, stores } from "@louez/db";
 
+import { getEmailItemImageUrl } from "@/lib/email/util.email-item-image";
 import { runReservationEffects } from "@/lib/billing/reservation-effects";
 import { readFeeMetadata } from "@/lib/billing-sync/fee-metadata";
 import { reservationTotalsMinor } from "@/lib/billing-sync/money";
@@ -251,6 +252,7 @@ export const sendPaidConfirmationMessages = async (reservation: ReservationRow):
       quantity: item.quantity,
       unitPrice: Number(item.unitPrice),
       totalPrice: Number(item.totalPrice),
+      imageUrl: getEmailItemImageUrl(item.productSnapshot?.images?.[0]),
     })),
     reservationUrl: getStorefrontUrl(store.slug, `/account/reservations/${reservation.id}`),
     documentAttachments: invoiceDelivery.attachments,

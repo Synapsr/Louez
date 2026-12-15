@@ -1,6 +1,13 @@
 "use client";
 
-import { ExternalLinkIcon, MonitorIcon, RefreshCwIcon, SmartphoneIcon } from "lucide-react";
+import {
+  ExternalLinkIcon,
+  MessageSquareTextIcon,
+  MonitorIcon,
+  MoonIcon,
+  RefreshCwIcon,
+  SmartphoneIcon,
+} from "lucide-react";
 
 import {
   Badge,
@@ -15,6 +22,7 @@ import {
 } from "@louez/ui";
 
 import { DOCUMENT_PREVIEW_LOCALE_LABELS } from "@/lib/document-previews/document-previews.fixtures";
+import type { DocumentPreviewView } from "@/lib/document-previews/util.document-preview-view";
 import type { EmailLocale } from "@/lib/email/i18n";
 
 export type PreviewViewport = "desktop" | "mobile";
@@ -34,6 +42,8 @@ interface DocumentPreviewToolbarProps {
   openUrl: string;
   onStoreChange: (storeId: string) => void;
   onLocaleChange: (locale: EmailLocale) => void;
+  view: DocumentPreviewView;
+  onViewChange: (view: Partial<DocumentPreviewView>) => void;
   onViewportChange: (viewport: PreviewViewport) => void;
   onRefresh: () => void;
 }
@@ -48,6 +58,8 @@ export const DocumentPreviewToolbar = ({
   openUrl,
   onStoreChange,
   onLocaleChange,
+  view,
+  onViewChange,
   onViewportChange,
   onRefresh,
 }: DocumentPreviewToolbarProps) => {
@@ -121,6 +133,29 @@ export const DocumentPreviewToolbar = ({
               <SmartphoneIcon />
             </Toggle>
           </ToggleGroup>
+        ) : null}
+
+        {document.kind === "email" ? (
+          <>
+            <Toggle
+              variant="outline"
+              size="sm"
+              pressed={view.storeNote}
+              onPressedChange={(storeNote) => onViewChange({ storeNote })}
+            >
+              <MessageSquareTextIcon />
+              Mot du loueur
+            </Toggle>
+            <Toggle
+              variant="outline"
+              size="sm"
+              pressed={view.forcedDark}
+              onPressedChange={(forcedDark) => onViewChange({ forcedDark })}
+            >
+              <MoonIcon />
+              Sombre forcé
+            </Toggle>
+          </>
         ) : null}
 
         <Button variant="outline" size="sm" onClick={onRefresh}>
