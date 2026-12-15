@@ -13,8 +13,12 @@ import { parsePeriod, type Period } from "./period";
 
 type AnalyticsPage = "sales" | "traffic" | "ai";
 
-/** How many ready-made questions each page has, asked in turn. */
-const PROMPT_COUNT = 3;
+/** Each page's ready-made questions, asked in turn. */
+const PROMPT_KEYS = {
+  sales: ["prompts.sales.0", "prompts.sales.1", "prompts.sales.2"],
+  traffic: ["prompts.traffic.0", "prompts.traffic.1", "prompts.traffic.2"],
+  ai: ["prompts.ai.0", "prompts.ai.1", "prompts.ai.2"],
+} as const satisfies Record<AnalyticsPage, readonly string[]>;
 
 /** The period as the statistics say it in full (« 30 derniers jours »). */
 const PERIOD_LABELS = {
@@ -66,10 +70,10 @@ export const ExploreWithAi = () => {
 
   const handleClick = () => {
     const asked = readAsked(page);
-    const index = asked % PROMPT_COUNT;
+    const keys = PROMPT_KEYS[page];
     writeAsked(page, asked + 1);
     ask(
-      t(`prompts.${page}.${index}` as `prompts.sales.0`, {
+      t(keys[asked % keys.length], {
         period: tStatistics(`periods.${PERIOD_LABELS[period]}`),
       }),
     );
