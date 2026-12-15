@@ -78,7 +78,7 @@ Derived in `globals.css` with `color-mix` (not in the role map, they follow the 
 
 `text-success`, `text-warning`, `text-destructive` and `text-info` read these inks (an `@layer utilities` rule in `globals.css`); `bg-`, `border-` and `fill-` keep the bright fill.
 
-Kept as authored (`fixed` in the role map): `--chart-1`, `--chart-2`, `--season-1`…`--season-4`, `--reeent`, `--reeent-ink`, and three `.theme-lagon` tokens no Graphical color carries in both modes: `--info-foreground` (white in both modes), `--photo-ground` (a light ground for photos at night), `--primary-hover` (brightens to white in dark).
+Kept as authored (`fixed` in the role map): `--chart-1`, `--chart-2`, `--season-1`…`--season-4`, and three `.theme-lagon` tokens no Graphical color carries in both modes: `--info-foreground` (white in both modes), `--photo-ground` (a light ground for photos at night), `--primary-hover` (brightens to white in dark).
 
 Content keeps its own colors: white and black (scrims, photo overlays, the QR code, the signature pad), the AI rose, third-party brands, store-palette previews (`components/online-store/`, onboarding previews, the partner space), e-mail previews and artwork. See `graphical/install/analyze-styles.mjs`.
 

@@ -201,7 +201,7 @@ export const MarketplaceChannelForm = ({
                 />
               ) : (
                 // reeent's look: its Lueur accent on the pill.
-                <span className="bg-lueur-50 text-lueur-800 ring-lueur-200 dark:bg-lueur-500/15 dark:text-lueur-300 dark:ring-lueur-500/30 inline-flex h-6 items-center gap-s corner-full px-2.5 text-[12.5px] font-semibold ring-1 ring-inset">
+                <span className="bg-lueur-50 text-lueur-800 ring-lueur-200 dark:bg-lueur-500/15 dark:text-lueur-300 dark:ring-lueur-500/30 inline-flex h-6 items-center gap-s corner-full px-m text-body-s font-semibold ring-1 ring-inset">
                   <span aria-hidden="true" className="bg-lueur-500 size-1.5 corner-full" />
                   {t("channels.marketplace.recommended")}
                 </span>
@@ -241,7 +241,7 @@ export const MarketplaceChannelForm = ({
           >
             {/* The benefits stay once the channel is on: they say what it keeps bringing.
                 From `sm` the two sit side by side as balanced lines. */}
-            <ul className="text-foreground/80 flex flex-col gap-m text-[13.5px] leading-[1.45] sm:flex-row sm:gap-7">
+            <ul className="text-foreground/80 flex flex-col gap-s text-body-m sm:flex-row sm:gap-xxl">
               {MARKETPLACE_BENEFITS.map((benefit) => (
                 <li key={benefit.key} className={cn("flex gap-m", benefit.className)}>
                   <CheckIcon className="text-lueur-600 dark:text-lueur-400 mt-xxs size-4 shrink-0" />

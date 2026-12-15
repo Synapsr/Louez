@@ -13,6 +13,7 @@ import { createAdvisorTools } from "@/lib/ai/advisor/tools";
 import { buildProductGuidance } from "@/lib/ai/product-guidance";
 import { getAdvisorAIModel, isAIChatConfigured } from "@/lib/ai/provider";
 import { auth } from "@/lib/auth";
+import { log } from "@/lib/evlog";
 import { getStorePlan } from "@/lib/plan-limits";
 import { getClientIp } from "@/lib/request";
 import { currentUserHasPermission, getCurrentStore } from "@/lib/store-context";
@@ -22,7 +23,7 @@ import { currentUserHasPermission, getCurrentStore } from "@/lib/store-context";
 // « Conversations clients », no credit debit). The run needs what the
 // storefront's needs (plan, credits left, the per-IP window), and since it
 // leaves no assistant row for the storefront's daily store cap to count, it
-// has its own: TEST_RUNS_PER_DAY replies a store, counted in the database so
+// has its own: TEST_RUNS_PER_DAY requests a store, counted in the database so
 // every app instance shares it.
 
 const MAX_BODY_BYTES = 128 * 1024;
@@ -31,7 +32,8 @@ const HISTORY_WINDOW = 12;
 const MAX_TURNS = 20;
 // No conversation row exists: tools that write to it match nothing.
 const TEST_CONVERSATION_ID = "dashboard-test-000000";
-// Enough to try every setting several times a day; each reply is a paid model run.
+// Enough to try every setting several times a day. One per request, though a
+// reply may run up to 8 model steps.
 const TEST_RUNS_PER_DAY = 50;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -129,13 +131,22 @@ export async function POST(req: Request) {
   }
 
   // Counted only once the run is otherwise allowed, so refused requests use nothing.
+  // A fixed daily window: the cap resets at 00:00 UTC, not 24 hours after a test.
   // Fails closed, like the storefront's limits: no counter, no paid run.
   const testRuns = await consumeRateLimit(`advisor-test:${store.id}`, {
     windowMs: DAY_MS,
     max: TEST_RUNS_PER_DAY,
-  }).catch(() => ({ allowed: false as const, retryAfterSeconds: 60 }));
+  }).catch((error: unknown) => {
+    log.error(
+      "advisor",
+      `test run count failed: ${error instanceof Error ? error.message : String(error)}`,
+    );
+    return { allowed: false as const, retryAfterSeconds: 60 };
+  });
   if (!testRuns.allowed) {
-    return new Response("rate_limit:store", {
+    // Its own code: `rate_limit:store` is the storefront's cap, which the
+    // sheet must not word as "today's 50 tries".
+    return new Response("rate_limit:test", {
       status: 429,
       headers: { "Retry-After": String(testRuns.retryAfterSeconds) },
     });

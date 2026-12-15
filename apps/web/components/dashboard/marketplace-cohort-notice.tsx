@@ -42,7 +42,7 @@ export const MarketplaceCohortNotice = ({
   return (
     <div
       className={cn(
-        "bg-lueur-50 ring-lueur-100 dark:bg-lueur-500/10 dark:ring-lueur-500/20 relative flex items-center gap-xl overflow-hidden corner-l p-3.5 ring-1 ring-inset sm:px-[18px] sm:py-4",
+        "bg-lueur-50 ring-lueur-100 dark:bg-lueur-500/10 dark:ring-lueur-500/20 relative flex items-center gap-xl overflow-hidden corner-l p-l ring-1 ring-inset sm:p-xl",
         className,
       )}
     >
@@ -50,12 +50,10 @@ export const MarketplaceCohortNotice = ({
         {format.number(0, { style: "currency", currency: "EUR", maximumFractionDigits: 0 })}
       </span>
       {/* Kept clear of the r, which stands in the strip's right end. */}
-      <span className="flex min-w-0 flex-1 flex-col gap-xxs pe-11 leading-[normal] sm:pe-24">
-        <span className="text-body-m leading-[normal] font-semibold sm:text-[14.5px]">
-          {t("incentiveBadge")}
-        </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-xxs pe-11 sm:pe-24">
+        <span className="text-body-m font-semibold">{t("incentiveBadge")}</span>
         {/* The seats line is written to follow a badge: it starts lowercase. */}
-        <span className="text-foreground/70 text-[13px] first-letter:uppercase">
+        <span className="text-foreground/70 text-body-s first-letter:uppercase">
           {t("incentiveLine", { remaining: format.number(remaining) })}
         </span>
       </span>

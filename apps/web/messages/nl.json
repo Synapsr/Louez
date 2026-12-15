@@ -7332,7 +7332,8 @@
         "productContextHint": "Voor een regel die voor één product geldt: <link>productpagina</link> › <b>{field}</b>",
         "requiredNoCredits": "Zonder tegoed wordt de controle overgeslagen: de reservering gaat door zonder controle.",
         "test": {
-          "action": "Adviseur testen"
+          "action": "Adviseur testen",
+          "dailyLimit": "Je hebt de 50 pogingen van vandaag voor deze winkel gebruikt. Probeer het morgen opnieuw."
         },
         "status": {
           "online": "Online in uw winkel",

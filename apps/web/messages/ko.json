@@ -8,7 +8,7 @@
       "placeholder": "기간 선택",
       "pickStart": "첫째 날을 선택하세요",
       "pickEnd": "마지막 날을 선택하세요",
-      "maxDays": "최대 {count}일"
+      "maxDays": "최대 {count, plural, other {#일}}"
     },
     "duration": "기간",
     "price": "가격",
@@ -5894,8 +5894,8 @@
             "startDate": "시작일",
             "endDate": "종료일"
           },
-          "smsSegments": "SMS {count}건",
-          "smsCharacters": "{count}자",
+          "smsSegments": "SMS {count, plural, other {#건}}",
+          "smsCharacters": "{count, plural, other {#자}}",
           "description": "고객이 이메일과 SMS로 받는 메시지입니다.",
           "hidePreview": "미리보기 숨기기",
           "showPreview": "미리보기 표시",
@@ -7289,7 +7289,7 @@
           "searchPlaceholder": "메시지, 고객, 예약 검색…",
           "clearSearch": "검색 지우기",
           "noResultsForSearch": "‘{search}’와 일치하는 대화가 없습니다.",
-          "count": "대화 {count}개",
+          "count": "대화 {count, plural, other {#개}}",
           "columnDate": "날짜",
           "columnFirstMessage": "첫 번째 메시지",
           "columnMessages": "메시지",
@@ -7331,7 +7331,8 @@
         "productContextHint": "특정 상품에만 적용되는 규칙: <link>상품 페이지</link> › <b>{field}</b>",
         "requiredNoCredits": "크레딧이 없으면 확인 절차를 건너뛰며, 예약이 확인 없이 진행됩니다.",
         "test": {
-          "action": "상담사 테스트"
+          "action": "상담사 테스트",
+          "dailyLimit": "이 매장의 오늘 테스트 50회를 모두 사용했습니다. 내일 다시 시도해 주세요."
         },
         "status": {
           "online": "매장에서 운영 중",
@@ -7385,7 +7386,7 @@
           "search": "검색",
           "noResults": "번호를 찾을 수 없습니다. 다른 지역이나 국가를 시도해 보세요.",
           "provision": "이 번호를 받으세요",
-          "showMore": "번호 {count}개 더 보기",
+          "showMore": "번호 {count, plural, other {#개}} 더 보기",
           "costNote": "프로비저닝은 회선에 번호를 추가하고 자동으로 구성합니다.",
           "provisioned": "프로비저닝된 번호",
           "released": "공개된 번호",

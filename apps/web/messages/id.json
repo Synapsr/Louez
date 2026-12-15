@@ -8,7 +8,7 @@
       "placeholder": "Pilih periode",
       "pickStart": "Pilih hari pertama",
       "pickEnd": "Pilih hari terakhir",
-      "maxDays": "maksimal {count} hari"
+      "maxDays": "maksimal {count, plural, other {# hari}}"
     },
     "duration": "Durasi",
     "price": "Harga",
@@ -5894,8 +5894,8 @@
             "startDate": "Tanggal mulai",
             "endDate": "Tanggal selesai"
           },
-          "smsSegments": "{count} SMS",
-          "smsCharacters": "{count} karakter",
+          "smsSegments": "{count, plural, other {# SMS}}",
+          "smsCharacters": "{count, plural, other {# karakter}}",
           "description": "Pesan yang diterima pelanggan Anda, lewat email dan SMS.",
           "hidePreview": "Sembunyikan pratinjau",
           "showPreview": "Tampilkan pratinjau",
@@ -7331,7 +7331,8 @@
         "productContextHint": "Untuk aturan khusus satu produk: <link>halaman produk</link> › <b>{field}</b>",
         "requiredNoCredits": "Tanpa kredit, verifikasi dilewati: reservasi tetap berjalan tanpa pemeriksaan.",
         "test": {
-          "action": "Coba penasihat"
+          "action": "Coba penasihat",
+          "dailyLimit": "Anda telah memakai 50 percobaan hari ini untuk toko ini. Coba lagi besok."
         },
         "status": {
           "online": "Aktif di toko Anda",
@@ -7385,7 +7386,7 @@
           "search": "Cari",
           "noResults": "Tidak ada nomor yang ditemukan. Coba wilayah atau negara lain.",
           "provision": "Dapatkan nomor ini",
-          "showMore": "Tampilkan {count} nomor lainnya",
+          "showMore": "Tampilkan {count, plural, other {# nomor lainnya}}",
           "costNote": "Penyediaan menambahkan nomor ke saluran Anda dan mengonfigurasinya secara otomatis.",
           "provisioned": "Nomor disediakan",
           "released": "Nomor dirilis",

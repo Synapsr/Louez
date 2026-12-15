@@ -288,7 +288,7 @@ export const RESERVATION_GROUPS: readonly TokenGroup[] = [
   },
 ];
 
-/** Colours outside the roles: data, the payment brand, the glass icons, the inks that never flip. */
+/** Colours outside the roles: data, reeent's palette, the glass icons, the inks that never flip. */
 export const OTHER_COLOR_GROUPS: readonly TokenGroup[] = [
   {
     id: "couleurs-autres",
@@ -298,8 +298,24 @@ export const OTHER_COLOR_GROUPS: readonly TokenGroup[] = [
   },
   {
     title: "reeent",
-    note: "La marque de paiement, gardée telle quelle (fixed dans le role map) : l'orange de marque et sa version lisible.",
-    tokens: ["--reeent", "--reeent-ink"],
+    note: "La marque partenaire, copiée de son thème dans app/globals.css, hors Graphical et sans version sombre : son encre et ses gris chauds, et Lueur, l'orange de son r.",
+    tokens: [
+      "--color-reeent-ink",
+      "--color-reeent-ink-2",
+      "--color-reeent-text-2",
+      "--color-reeent-well",
+      "--color-reeent-line-strong",
+      "--color-lueur-50",
+      "--color-lueur-100",
+      "--color-lueur-200",
+      "--color-lueur-300",
+      "--color-lueur-400",
+      "--color-lueur-500",
+      "--color-lueur-600",
+      "--color-lueur-700",
+      "--color-lueur-800",
+      "--color-lueur-900",
+    ],
   },
   {
     title: "Verre des illustrations",

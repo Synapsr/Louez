@@ -7332,7 +7332,8 @@
         "productContextHint": "Reguła dotycząca jednego produktu: <link>karta produktu</link> › <b>{field}</b>",
         "requiredNoCredits": "Bez kredytów weryfikacja jest pomijana: rezerwacja przechodzi bez kontroli.",
         "test": {
-          "action": "Przetestuj doradcę"
+          "action": "Przetestuj doradcę",
+          "dailyLimit": "Wykorzystano dzisiejsze 50 prób dla tego sklepu. Spróbuj ponownie jutro."
         },
         "status": {
           "online": "Online w Twoim sklepie",

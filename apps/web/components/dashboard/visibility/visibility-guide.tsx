@@ -218,7 +218,12 @@ export const VisibilityGuide = ({
             <VisibilityChannelRow
               description={t("other.reeent.description")}
               href="/dashboard/settings/marketplace"
-              leading={<ReeentSymbol className="size-8" />}
+              // reeent's r in its white tile, as on the sales-channel page.
+              leading={
+                <span className="ring-border flex size-8 items-center justify-center corner-m bg-white ring-1">
+                  <ReeentSymbol className="size-5" />
+                </span>
+              }
               // The name is reeent's logo, at the text's size and on its baseline.
               title={t.rich("other.reeent.title", reeentRichTags)}
             />

@@ -7332,7 +7332,8 @@
         "productContextHint": "Für eine Regel zu einem einzelnen Produkt: <link>Produktseite</link> › <b>{field}</b>",
         "requiredNoCredits": "Ohne Guthaben entfällt die Prüfung: Die Reservierung geht ohne Kontrolle durch.",
         "test": {
-          "action": "Berater testen"
+          "action": "Berater testen",
+          "dailyLimit": "Sie haben die 50 Tests von heute für diesen Shop aufgebraucht. Versuchen Sie es morgen erneut."
         },
         "status": {
           "online": "Online in Ihrem Shop",

@@ -18,6 +18,7 @@ import {
 import type { ReferralInviteContext } from "@/lib/referral/invite";
 import { REEENT_SIGNUP_ORIGIN, type SignupOrigin } from "@/lib/utils/signup-origin";
 
+import { AuthLagonScope } from "../../auth-lagon-scope";
 import { LoginForm } from "./login-form";
 import { LoginLegalNotice } from "./login-legal-notice";
 import { LOGIN_SKIES, type LoginSky } from "./login-panel";
@@ -110,40 +111,42 @@ export const LoginPageClient = ({
   }
 
   return (
-    <div className="flex min-h-screen p-m">
-      {/* --legal-line-clearance under lg: room for the legal line (absolute, up to 3 lines on a
+    <AuthLagonScope>
+      <div className="flex min-h-screen p-m">
+        {/* --legal-line-clearance under lg: room for the legal line (absolute, up to 3 lines on a
           phone) so it never covers the form when its links row and errors make it taller
           (iPhone SE, zoom 200 %). The step sits in the middle of the column (my-auto); the lockup
           at the top has a twin spacer at the bottom, so the step stays centred on the column and
           never runs under the lockup. */}
-      <div className="bg-background relative flex flex-1 flex-col items-center [--legal-line-clearance:calc(var(--space-xxl)*4)] p-xxl pb-(--legal-line-clearance) lg:p-[calc(var(--space-xxl)*2)] lg:pb-xl">
-        {/* The brand lockup, symbol and word in ink, at the column's top left. */}
-        <LouezLockup className="w-full" />
+        <div className="bg-background relative flex flex-1 flex-col items-center [--legal-line-clearance:calc(var(--space-xxl)*4)] p-xxl pb-(--legal-line-clearance) lg:p-[calc(var(--space-xxl)*2)] lg:pb-xl">
+          {/* The brand lockup, symbol and word in ink, at the column's top left. */}
+          <LouezLockup className="w-full" />
 
-        <div className="my-auto w-full max-w-md space-y-xl py-xxl">
-          {referralBanner}
+          <div className="my-auto w-full max-w-md space-y-xl py-xxl">
+            {referralBanner}
 
-          {loginForm}
+            {loginForm}
+          </div>
+
+          <div aria-hidden className="h-7 shrink-0" />
+
+          <LoginLegalNotice />
         </div>
 
-        <div aria-hidden className="h-7 shrink-0" />
-
-        <LoginLegalNotice />
-      </div>
-
-      {/* A sky, live (Matière): the door of the back office, with Louez Cloud's social proof on
+        {/* A sky, live (Matière): the door of the back office, with Louez Cloud's social proof on
           both doors, which a self-hosted instance cannot claim. */}
-      <Matiere
-        settings={LOGIN_SKIES[sky]}
-        className="text-foreground hidden flex-col items-center justify-center overflow-hidden corner-xl p-[calc(var(--space-xxl)*2)] lg:flex lg:w-1/2"
-      >
-        {billingEnabled ? (
-          <>
-            <div aria-hidden className={LOGIN_SKY_VEIL} />
-            <LoginSocialProof />
-          </>
-        ) : null}
-      </Matiere>
-    </div>
+        <Matiere
+          settings={LOGIN_SKIES[sky]}
+          className="text-foreground hidden flex-col items-center justify-center overflow-hidden corner-xl p-[calc(var(--space-xxl)*2)] lg:flex lg:w-1/2"
+        >
+          {billingEnabled ? (
+            <>
+              <div aria-hidden className={LOGIN_SKY_VEIL} />
+              <LoginSocialProof />
+            </>
+          ) : null}
+        </Matiere>
+      </div>
+    </AuthLagonScope>
   );
 };

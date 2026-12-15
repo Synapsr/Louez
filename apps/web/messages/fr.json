@@ -7276,7 +7276,8 @@
         "productContextHint": "Pour une règle propre à un produit : <link>fiche produit</link> › <b>{field}</b>",
         "requiredNoCredits": "Sans crédits, la vérification est sautée : la réservation passe sans contrôle.",
         "test": {
-          "action": "Tester le conseiller"
+          "action": "Tester le conseiller",
+          "dailyLimit": "Vous avez atteint les 50 essais du jour pour cette boutique. Réessayez demain."
         },
         "status": {
           "online": "En ligne sur votre boutique",

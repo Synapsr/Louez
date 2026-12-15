@@ -8,7 +8,7 @@
       "placeholder": "期間を選択",
       "pickStart": "最初の日を選択",
       "pickEnd": "最後の日を選択",
-      "maxDays": "最大 {count} 日"
+      "maxDays": "最大 {count, plural, other {# 日}}"
     },
     "duration": "期間",
     "price": "価格",
@@ -5894,8 +5894,8 @@
             "startDate": "開始日",
             "endDate": "終了日"
           },
-          "smsSegments": "SMS {count} 通",
-          "smsCharacters": "{count} 文字",
+          "smsSegments": "SMS {count, plural, other {# 通}}",
+          "smsCharacters": "{count, plural, other {# 文字}}",
           "description": "お客様にメールとSMSで届くメッセージです。",
           "hidePreview": "プレビューを非表示にする",
           "showPreview": "プレビューを表示",
@@ -7289,7 +7289,7 @@
           "searchPlaceholder": "メッセージ、顧客、予約を検索…",
           "clearSearch": "検索をクリア",
           "noResultsForSearch": "「{search}」に一致する会話はありません。",
-          "count": "{count}件の会話",
+          "count": "{count, plural, other {#件の会話}}",
           "columnDate": "日付",
           "columnFirstMessage": "最初のメッセージ",
           "columnMessages": "メッセージ",
@@ -7331,7 +7331,8 @@
         "productContextHint": "特定の商品だけのルールは：<link>商品ページ</link> › <b>{field}</b>",
         "requiredNoCredits": "クレジットがない場合、確認はスキップされ、予約はチェックなしで成立します。",
         "test": {
-          "action": "アドバイザーを試す"
+          "action": "アドバイザーを試す",
+          "dailyLimit": "このストアの本日のお試し50回をすべて使いました。明日もう一度お試しください。"
         },
         "status": {
           "online": "ストアで公開中",
@@ -7385,7 +7386,7 @@
           "search": "検索",
           "noResults": "数字が見つかりません。別の地域または国を試してください。",
           "provision": "この番号を取得します",
-          "showMore": "他の番号を表示（{count}件）",
+          "showMore": "他の番号を表示（{count, plural, other {#件}}）",
           "costNote": "プロビジョニングにより回線に番号が追加され、自動的に設定されます。",
           "provisioned": "プロビジョニングされた数",
           "released": "リリースされた数",

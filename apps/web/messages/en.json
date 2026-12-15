@@ -7276,7 +7276,8 @@
         "productContextHint": "For a rule specific to one product: <link>product page</link> › <b>{field}</b>",
         "requiredNoCredits": "Without credits, the check is skipped: the booking goes through unchecked.",
         "test": {
-          "action": "Try the advisor"
+          "action": "Try the advisor",
+          "dailyLimit": "You've used today's 50 tries for this store. Try again tomorrow."
         },
         "status": {
           "online": "Live on your storefront",

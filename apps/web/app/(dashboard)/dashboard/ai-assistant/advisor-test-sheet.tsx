@@ -40,6 +40,7 @@ export const AdvisorTestSheet = ({
   theme,
 }: AdvisorTestSheetProps) => {
   const t = useTranslations("storefront.advisor");
+  const tTest = useTranslations("dashboard.settings.aiAdvisor.test");
   const scrollRef = useRef<HTMLDivElement>(null);
 
   // The transport reads the latest settings when a message leaves.
@@ -71,13 +72,16 @@ export const AdvisorTestSheet = ({
     if (element && open) element.scrollTo({ top: element.scrollHeight, behavior: "smooth" });
   }, [messages, isLoading, open]);
 
+  // The transport puts the refused response's body in `error.message`.
   const errorCode = error?.message?.trim() ?? "";
   const errorMessage = error
-    ? errorCode.startsWith("rate_limit")
-      ? t("errors.rateLimited")
-      : errorCode === "credits_exhausted"
-        ? t("errors.unavailable")
-        : t("errors.generic")
+    ? errorCode === "rate_limit:test"
+      ? tTest("dailyLimit")
+      : errorCode.startsWith("rate_limit")
+        ? t("errors.rateLimited")
+        : errorCode === "credits_exhausted"
+          ? t("errors.unavailable")
+          : t("errors.generic")
     : null;
 
   const send = (text: string) => {

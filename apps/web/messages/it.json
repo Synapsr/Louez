@@ -7332,7 +7332,8 @@
         "productContextHint": "Per una regola specifica di un prodotto: <link>scheda prodotto</link> › <b>{field}</b>",
         "requiredNoCredits": "Senza crediti, la verifica viene saltata: la prenotazione passa senza controllo.",
         "test": {
-          "action": "Prova il consulente"
+          "action": "Prova il consulente",
+          "dailyLimit": "Hai usato le 50 prove di oggi per questo negozio. Riprova domani."
         },
         "status": {
           "online": "Online nel tuo negozio",

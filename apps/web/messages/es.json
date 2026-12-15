@@ -7332,7 +7332,8 @@
         "productContextHint": "Para una regla propia de un producto: <link>ficha de producto</link> › <b>{field}</b>",
         "requiredNoCredits": "Sin créditos, se omite la verificación: la reserva se realiza sin control.",
         "test": {
-          "action": "Probar el asesor"
+          "action": "Probar el asesor",
+          "dailyLimit": "Ha usado los 50 intentos de hoy para esta tienda. Vuelva a intentarlo mañana."
         },
         "status": {
           "online": "En línea en tu tienda",
