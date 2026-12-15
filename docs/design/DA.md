@@ -70,7 +70,7 @@ Couleurs des points (les teintes d'aujourd'hui, gardées telles quelles ; un sé
 | --- | --- | --- |
 | Boutons, champs d'une ligne, listes déroulantes, onglets, bascules, badges | **Pilule** | 32 / 36 / 40 / 44 px (36 par défaut, la hauteur des champs) |
 | Zones de texte | 16 px | — |
-| Cartes | 16 px | — |
+| Cartes | 12 px | — |
 | Menus, popovers, listes | 12 px, lignes 8 px | — |
 | Infobulles | 8 px, encre | — |
 | Dialogues | 20 px | — |

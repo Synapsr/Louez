@@ -489,7 +489,7 @@
      or live, in a few moments only (sign in, heads, banners, the
      assistant). Never behind running text without a measured veil.
    - Shape: every control is a pill (buttons, fields, selects, tabs, badges);
-     surfaces are 16px (cards), 12px (menus, popovers), 20px (dialogs).
+     surfaces are 12px (cards, menus, popovers), 20px (dialogs).
    - Flat: no tinted shadow, no gradient or sheen on a button, a hairline
      ring instead of a drop shadow at rest.
    --------------------------------------------------------------------------- */
@@ -654,11 +654,23 @@
   --glass-pane-2: #3a3734c7;
 }
 
-/* A card's edge is always `--shadow-card` (`--border`). In development the
-   Graphical editor also paints every card with the edge colour of the theme
-   it holds at runtime (`surfaceDetails.edgeColor`; an account theme or a
-   draft can lag the file), as an `!important` literal under `:where()`.
-   Unlayered and more specific, this outranks it. */
+/* Back-office cards: Graphical's "cards, outlined" treatment (role-map.json
+   `appearance.initial`), the paint the editor gives every card in
+   development. `:where()` and `!important` as the editor writes them: they
+   beat any utility a card carries (corner-xl, bg-muted, border-t,
+   shadow-none) and still lose to the two rules that settle a card's edge,
+   the one below and `#settings-content` (app/globals.css). */
+:where(.theme-lagon [data-slot="card"]) {
+  background-color: var(--card) !important;
+  background-image: none !important;
+  border-width: 0 !important;
+  border-color: transparent !important;
+  border-radius: var(--radius-l) !important;
+  box-shadow: var(--border-shadow-s) !important;
+}
+
+/* A card that asks for `shadow-card` keeps it (`--border`): more specific,
+   this outranks the theme's edge ring above. */
 .theme-lagon [data-slot="card"].shadow-card {
   box-shadow: var(--shadow-card) !important;
 }
@@ -962,6 +974,13 @@
    keep the page's 10px rhythm on top, left and bottom. */
 .sky-ground [data-slot="sidebar-container"] {
   padding: var(--space-l) var(--space-zero) var(--space-l) var(--space-l);
+}
+
+/* Navigation "subtle" (role-map.json `appearance.initial`): the nav one step
+   lighter than the ground. The desktop column is transparent over
+   `.sky-ground`, so only the mobile sheet (bg-sidebar) shows it. */
+.theme-lagon :is([data-slot="sidebar-container"], [data-sidebar="sidebar"]) {
+  --sidebar: var(--neutral-2);
 }
 
 .sky-ground [data-slot="sidebar"]:not([data-mobile]) {
