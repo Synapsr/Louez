@@ -106,6 +106,8 @@ interface TimelineReservationBarProps {
   returnTo?: string | null;
   /** Flags an overbooked placement (no free unit lane was available) */
   isConflict?: boolean;
+  /** Reservation has no end date: the bar fades toward the right edge */
+  isOpenEnded?: boolean;
   /** Keeps the label visible while its reservation intersects the horizontal viewport */
   isLabelSticky?: boolean;
   /** Left edge reserved by a sticky timeline column */
@@ -127,6 +129,7 @@ export function TimelineReservationBar({
   onBeforeNavigate,
   returnTo,
   isConflict = false,
+  isOpenEnded = false,
   isLabelSticky = false,
   stickyLabelOffset = 0,
   continuesBeforeViewport = false,
@@ -149,6 +152,13 @@ export function TimelineReservationBar({
 
   const hasOutboundDelivery = Boolean(reservation.outboundDeliveryAddress);
   const hasReturnDelivery = Boolean(reservation.returnDeliveryAddress);
+
+  const openEndedFade = isOpenEnded ? (
+    <span
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-y-0 right-0 w-1/2 bg-linear-to-r from-transparent to-card"
+    />
+  ) : null;
 
   const barLabel = (
     <span
@@ -210,6 +220,7 @@ export function TimelineReservationBar({
             />
           }
         >
+          {openEndedFade}
           {barLabel}
         </TooltipTrigger>
         <TooltipContent side="top" className="max-w-xs">
@@ -260,6 +271,7 @@ export function TimelineReservationBar({
             />
           }
         >
+          {openEndedFade}
           {barLabel}
         </DrawerTrigger>
         <DrawerPopup showCloseButton>

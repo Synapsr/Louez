@@ -11,7 +11,7 @@ export const toStoreTimelineReservation = (
   number: row.number,
   status: row.status,
   startDate: new Date(row.startDate),
-  endDate: new Date(row.endDate),
+  endDate: row.endDate ? new Date(row.endDate) : null,
   customerId: row.customerId,
   customerName: row.customerName,
   subtotalAmount: row.subtotalAmount,

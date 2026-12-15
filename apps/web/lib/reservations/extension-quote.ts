@@ -126,6 +126,8 @@ export const extensionManualReason = (
   now = new Date(),
 ): ExtensionReason | null => {
   if (reservation.store.settings?.automaticExtensions === false) return "disabled";
+  // Open-ended reservations have no return date to extend from.
+  if (!reservation.endDate) return "manualPrice";
   if (reservation.endDate <= now) return "overdue";
   if (
     reservation.tulipInsuranceOptIn ||
@@ -262,6 +264,8 @@ export const quoteExtension = async (
 ): Promise<{ preview: ExtensionPreview; plan?: ExtensionAttempt["plan"] }> => {
   if (!["confirmed", "ongoing"].includes(reservation.status))
     throw new ExtensionError("invalidStatus");
+  // Open-ended reservations have no return date to extend from.
+  if (!reservation.endDate) throw new ExtensionError("invalidStatus");
   if (!(end > reservation.endDate) || !(end > new Date())) throw new ExtensionError("invalidDate");
   const pending = reservation.activity.some((row) => {
     if (row.id === ignoreAttemptId) return false;

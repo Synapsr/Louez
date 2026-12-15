@@ -1,4 +1,4 @@
-import { and, eq, gte, inArray, lte } from "drizzle-orm";
+import { and, eq, gte, inArray, isNull, lte, or } from "drizzle-orm";
 
 import {
   customers,
@@ -24,7 +24,7 @@ export async function getReservationsForCalendarPeriod(params: {
     where: and(
       eq(reservations.storeId, storeId),
       lte(reservations.startDate, endDate),
-      gte(reservations.endDate, startDate),
+      or(isNull(reservations.endDate), gte(reservations.endDate, startDate)),
     ),
     columns: {
       id: true,
@@ -122,7 +122,7 @@ export async function getStorePlanningTimeline(params: {
       and(
         eq(reservations.storeId, storeId),
         lte(reservations.startDate, endDate),
-        gte(reservations.endDate, startDate),
+        or(isNull(reservations.endDate), gte(reservations.endDate, startDate)),
       ),
     );
 

@@ -59,7 +59,11 @@ export function getWeekEnd(date: Date): Date {
  */
 export function reservationIncludesDay(reservation: Reservation, day: Date): boolean {
   const resStart = startOfDay(new Date(reservation.startDate));
-  const resEnd = endOfDay(new Date(reservation.endDate));
+  // Open-ended reservations extend indefinitely, so they include every day
+  // from their start date onward.
+  const resEnd = reservation.endDate
+    ? endOfDay(new Date(reservation.endDate))
+    : new Date(9999, 11, 31, 23, 59, 59, 999);
   const dayStart = startOfDay(day);
   const dayEnd = endOfDay(day);
 

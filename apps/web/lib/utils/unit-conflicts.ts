@@ -1,5 +1,5 @@
-import { reservationAvailabilityEndSql } from "@louez/db";
-import { and, eq, gt, inArray, lt, not, sql } from "drizzle-orm";
+import { reservationAvailabilityEndSql, reservationEndsAfterSql } from "@louez/db";
+import { and, eq, inArray, lt, not, sql } from "drizzle-orm";
 import "server-only";
 
 import {
@@ -95,8 +95,7 @@ export async function getUnitConflicts(
     );
   } else {
     conditions.push(
-      gt(
-        reservationAvailabilityEndSql(),
+      reservationEndsAfterSql(
         new Date(window.start.getTime() - Math.max(0, turnoverBufferMinutes) * 60_000),
       ),
     );
@@ -204,7 +203,7 @@ export async function getUnitConflictFlags(
     inArray(reservationItemUnits.productUnitId, unitIds),
     eq(reservations.storeId, options.storeId),
     inArray(reservations.status, blockingStatuses),
-    gt(reservations.endDate, minStart),
+    reservationEndsAfterSql(minStart),
   ];
 
   if (bufferedMaxFiniteEnd) {
@@ -239,7 +238,7 @@ export async function getUnitConflictFlags(
           : null;
 
         return (
-          assignment.endDate > bufferedStart &&
+          (assignment.endDate === null || assignment.endDate > bufferedStart) &&
           (bufferedEnd === null || assignment.startDate < bufferedEnd)
         );
       })

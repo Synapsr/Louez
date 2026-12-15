@@ -13,7 +13,7 @@ test("the detail page preserves the customer, prices and payment from each selec
     assert.ok(row.status);
     const detail = createDemoReservationDetail(
       pages.bookings[index],
-      { start: new Date(row.startDate), end: new Date(row.endDate) },
+      { start: new Date(row.startDate), end: new Date(row.endDate ?? row.startDate) },
       index,
       row.status,
     );

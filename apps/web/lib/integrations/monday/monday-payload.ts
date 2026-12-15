@@ -33,7 +33,8 @@ export type ReservationMondayPayloadInput = {
   bookedByName: string | null;
   status: ReservationStatus;
   startDate: Date;
-  endDate: Date;
+  /** Null for open-ended reservations (no return date yet). */
+  endDate: Date | null;
   totalAmount: string;
   customerNotes: string | null;
   internalNotes: string | null;
@@ -377,7 +378,9 @@ export function buildMondayReservationPayload(
 
   if (cols.timelineColumnId) {
     const startLocal = formatDateInTimezone(reservation.startDate, timeZone);
-    const endLocal = formatDateInTimezone(reservation.endDate, timeZone);
+    const endLocal = reservation.endDate
+      ? formatDateInTimezone(reservation.endDate, timeZone)
+      : startLocal;
     const fromDate = startLocal.datePart;
     const toDate = endLocal.datePart >= fromDate ? endLocal.datePart : fromDate;
     columnValues[cols.timelineColumnId] = {
@@ -391,7 +394,9 @@ export function buildMondayReservationPayload(
   }
 
   if (cols.endDateColumnId) {
-    columnValues[cols.endDateColumnId] = formatUtcDateColumnValue(reservation.endDate);
+    columnValues[cols.endDateColumnId] = reservation.endDate
+      ? formatUtcDateColumnValue(reservation.endDate)
+      : "";
   }
 
   if (cols.customerColumnId) {
@@ -425,13 +430,18 @@ export function buildMondayReservationPayload(
 
   if (cols.notesColumnId) {
     const startLocal = formatDateInTimezone(reservation.startDate, timeZone);
-    const endLocal = formatDateInTimezone(reservation.endDate, timeZone);
+    const endLocal = reservation.endDate
+      ? formatDateInTimezone(reservation.endDate, timeZone)
+      : null;
     const logisticsLines = buildReservationLogisticsDescriptionLines({
       reservation,
       store: reservation.store,
     });
+    const termText = endLocal
+      ? `Termin: ${startLocal.datePart} ${startLocal.timePart.slice(0, 5)} -> ${endLocal.datePart} ${endLocal.timePart.slice(0, 5)}`
+      : `Termin: ${startLocal.datePart} ${startLocal.timePart.slice(0, 5)} -> ?`;
     const noteParts = [
-      `Termin: ${startLocal.datePart} ${startLocal.timePart.slice(0, 5)} -> ${endLocal.datePart} ${endLocal.timePart.slice(0, 5)}`,
+      termText,
       ...logisticsLines,
       reservation.bookedByName ? `Wprowadził(a): ${reservation.bookedByName}` : null,
       reservation.customerNotes ? `Notatki klienta: ${reservation.customerNotes}` : null,

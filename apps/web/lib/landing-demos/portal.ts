@@ -57,7 +57,7 @@ export const createDemoPortal = (
       number: row.number,
       status,
       start: new Date(row.startDate),
-      end: new Date(row.endDate),
+      end: new Date(row.endDate ?? row.startDate),
       created,
       paid: status !== "quote",
       contractValidated: status !== "quote",

@@ -2420,6 +2420,7 @@
       },
       "periodStart": "Beginn",
       "periodEnd": "Ende",
+      "noEndDate": "Kein Enddatum",
       "duration": "Dauer",
       "subtotalRental": "Miet-Zwischensumme",
       "subtotalExclTax": "Zwischensumme netto",
@@ -2582,6 +2583,9 @@
         "error": "Ein Fehler ist aufgetreten"
       },
       "manualForm": {
+        "noEndTimeLabel": "Reservierung ohne Endzeit",
+        "noEndTimeDescription": "Das Rückgabedatum ist unbekannt. Es wird gesetzt, wenn die Reservierung als abgeschlossen markiert wird.",
+        "noEndTimeStartDateHint": "Für diese Reservierung ist nur das Startdatum erforderlich.",
         "title": "Neue manuelle Reservierung",
         "selectCustomer": "Kunde auswählen",
         "newCustomerBadge": "Neuer Kunde",
@@ -7504,6 +7508,7 @@
       "end": "Ende",
       "pickedUpAt": "Abgeholt am",
       "returnedAt": "Zurückgegeben am",
+      "noEndDate": "Kein Enddatum",
       "rentedItems": "Gemietete Artikel",
       "quantityLabel": "Menge",
       "insuredProductTooltip": "Durch Bruch-/Diebstahlschutz abgedeckt",

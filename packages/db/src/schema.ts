@@ -1566,8 +1566,10 @@ export const reservations = mysqlTable(
     status: reservationStatus.default("pending").notNull(),
 
     // Dates
+    // `endDate` is null for open-ended reservations (unknown return date); it is
+    // only populated once the reservation is marked as finished.
     startDate: timestamp("start_date", { mode: "date" }).notNull(),
-    endDate: timestamp("end_date", { mode: "date" }).notNull(),
+    endDate: timestamp("end_date", { mode: "date" }),
 
     // Amounts
     subtotalAmount: decimal("subtotal_amount", {

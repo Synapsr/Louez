@@ -13,7 +13,7 @@ export interface AvailabilityReservationItem {
 export interface AvailabilityReservation {
   status?: string;
   startDate: Date;
-  endDate: Date;
+  endDate: Date | null;
   items: AvailabilityReservationItem[];
 }
 
@@ -90,7 +90,10 @@ export function calculatePeakReservedQuantities(params: {
     }
 
     const overlapStart = Math.max(reservation.startDate.getTime(), requestedStart);
-    const overlapEnd = Math.min(reservation.endDate.getTime() + bufferMs, requestedEnd);
+    // An open-ended reservation (null end date) holds its units indefinitely,
+    // so it overlaps the entire requested window from its start onward.
+    const reservationEnd = reservation.endDate?.getTime() ?? Number.MAX_SAFE_INTEGER;
+    const overlapEnd = Math.min(reservationEnd + bufferMs, requestedEnd);
 
     if (overlapStart >= overlapEnd) {
       continue;

@@ -54,7 +54,7 @@ export interface MarketplaceBookingStore {
 export interface CalendarReservation {
   status: string;
   startDate: Date;
-  endDate: Date;
+  endDate: Date | null;
   items: Array<{
     productId: string | null;
     combinationKey?: string | null;

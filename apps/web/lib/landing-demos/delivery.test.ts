@@ -24,7 +24,10 @@ test("delivery fixtures preserve rental bookings and valid logistics in every lo
     for (const [index, reservation] of data.calendar.entries()) {
       assert.ok(dashboardReservationCalendarPeriodEntrySchema.safeParse(reservation).success);
       assert.equal(reservation.startDate.getTime(), source.calendar[index].startDate.getTime());
-      assert.equal(reservation.endDate.getTime(), source.calendar[index].endDate.getTime());
+      assert.equal(
+        reservation.endDate?.getTime(),
+        source.calendar[index].endDate?.getTime(),
+      );
       assert.equal(reservation.totalAmount, source.calendar[index].totalAmount);
       assert.deepEqual(reservation.customer, source.calendar[index].customer);
       assert.deepEqual(reservation.items, source.calendar[index].items);
@@ -55,7 +58,7 @@ test("scripted delivery and collection stay around today as the dates roll forwa
     assert.ok(delivery);
     assert.ok(returning);
     assert.ok(delivery.startDate >= today && delivery.startDate <= tomorrow);
-    assert.equal(returning.endDate.toDateString(), today.toDateString());
+    assert.equal(returning.endDate?.toDateString(), today.toDateString());
     assert.equal(returning.status, "ongoing");
     assert.equal(delivery.deliveryCity, "Nantes");
     assert.equal(returning.returnAddress, returning.deliveryAddress);

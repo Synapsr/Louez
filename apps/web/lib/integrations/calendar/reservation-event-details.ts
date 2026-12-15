@@ -26,7 +26,8 @@ type CalendarReservationDescription = CalendarReservationLogistics & {
   internalTitle: string | null;
   number: string;
   startDate: Date;
-  endDate: Date;
+  /** Null for open-ended reservations (no return date yet). */
+  endDate: Date | null;
   customer: {
     customerType: "individual" | "business";
     firstName: string | null;
@@ -291,6 +292,8 @@ export function buildReservationCalendarEventDetails(params: {
       reservationUrl: params.reservationUrl,
     }),
     startDate: params.reservation.startDate,
-    endDate: params.reservation.endDate,
+    // Open-ended reservations only occupy their start date; a small block keeps
+    // the timed event valid (providers reject zero-length events).
+    endDate: params.reservation.endDate ?? new Date(params.reservation.startDate.getTime() + 30 * 60 * 1000),
   };
 }

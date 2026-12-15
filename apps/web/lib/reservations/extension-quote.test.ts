@@ -96,7 +96,7 @@ const fixtureTx = (quantity = 2, price = "20.00", overrides: Record<string, unkn
 
 test("only later return dates are accepted; nonexistent DST wall times are rejected", async () => {
   const { quoteExtension, parseExtensionEnd } = await load();
-  await assert.rejects(quoteExtension(fixtureTx(), base(), base().endDate), /invalidDate/);
+  await assert.rejects(quoteExtension(fixtureTx(), base(), base().endDate!), /invalidDate/);
   await assert.rejects(quoteExtension(fixtureTx(), base(), new Date("2030-06-09")), /invalidDate/);
   assert.throws(() => parseExtensionEnd("2030-03-31T02:30", "Europe/Paris"), /invalidDate/);
 });
@@ -366,7 +366,7 @@ test("return hours and the cumulative extension limit are enforced", async () =>
       metadata: {
         kind: "rental_extension",
         status: "confirmed",
-        requestedEndMs: reservation.endDate.getTime(),
+        requestedEndMs: reservation.endDate!.getTime(),
         expiresMs: 0,
         fingerprint: "prior",
         originalEndDate: "2030-06-09T10:00:00.000Z",

@@ -211,7 +211,10 @@ export async function GET(request: Request) {
   // Add events for each reservation
   for (const reservation of storeReservations) {
     const startDate = new Date(reservation.startDate);
-    const endDate = new Date(reservation.endDate);
+    // Open-ended reservations occupy only their start date until finished.
+    const endDate = reservation.endDate
+      ? new Date(reservation.endDate)
+      : new Date(startDate.getTime() + 30 * 60 * 1000);
     const updatedAt = new Date(reservation.updatedAt);
 
     // Build product list

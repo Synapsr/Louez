@@ -1609,7 +1609,7 @@ export async function sendReservationCancelledEmail({
     id: string;
     number: string;
     startDate: Date;
-    endDate: Date;
+    endDate: Date | null;
   };
   reason?: string | null;
   storefrontUrl?: string;

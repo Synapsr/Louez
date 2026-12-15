@@ -67,7 +67,8 @@ test("tracked assignments and maintenance never overlap or exceed stock before a
       const occupied = reservations
         .filter(
           (reservation) =>
-            startOfDay(reservation.startDate) <= date && startOfDay(reservation.endDate) >= date,
+            startOfDay(reservation.startDate) <= date &&
+            startOfDay(reservation.endDate ?? reservation.startDate) >= date,
         )
         .flatMap((reservation) => reservation.assignedUnitIds);
       const maintenance = timeline.downtimes

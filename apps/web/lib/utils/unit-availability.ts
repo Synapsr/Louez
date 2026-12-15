@@ -87,14 +87,14 @@ export function unitMatchesAssignmentScope(
     : matchesSelectedAttributes(scope.selectedAttributes, unit.attributes);
 }
 
-export function isUnitRentableDuring(startDate: Date, endDate: Date) {
+export function isUnitRentableDuring(startDate: Date, endDate: Date | null) {
   return buildUnitRentableDuringPredicate(db, startDate, endDate);
 }
 
 export async function getAvailableUnitsForProduct(
   productId: string,
   startDate: Date,
-  endDate: Date,
+  endDate: Date | null,
   options: AvailableUnitsForProductOptions,
 ): Promise<AvailableUnit[]> {
   const unitConditions = [

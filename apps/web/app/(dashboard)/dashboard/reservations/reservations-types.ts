@@ -50,7 +50,8 @@ export interface Reservation {
   source?: string | null;
   status: ReservationStatus | null;
   startDate: Date;
-  endDate: Date;
+  /** Null for open-ended reservations (no return date yet). */
+  endDate: Date | null;
   subtotalAmount: string;
   depositAmount: string;
   totalAmount: string;

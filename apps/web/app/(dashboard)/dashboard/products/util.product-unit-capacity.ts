@@ -1,6 +1,6 @@
 export interface TrackedUnitCapacityReservation {
   startDate: Date;
-  endDate: Date;
+  endDate: Date | null;
   combinationKey: string | null;
   quantity: number;
 }
@@ -82,7 +82,8 @@ export function hasTrackedUnitCapacityConflict({
     }
 
     const startTimestamp = Math.max(fromTimestamp, reservation.startDate.getTime());
-    const endTimestamp = reservation.endDate.getTime();
+    // An open-ended reservation (null end date) holds its unit indefinitely.
+    const endTimestamp = reservation.endDate?.getTime() ?? Number.MAX_SAFE_INTEGER;
     if (
       !Number.isFinite(startTimestamp) ||
       !Number.isFinite(endTimestamp) ||

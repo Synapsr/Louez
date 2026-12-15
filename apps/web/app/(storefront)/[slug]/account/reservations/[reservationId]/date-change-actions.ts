@@ -58,6 +58,8 @@ export const requestReturnDateChange = async (input: z.infer<typeof inputSchema>
         )
         .for("update");
       if (!reservation) return { error: "reservationNotFound" };
+      // Open-ended reservations have no return date to change.
+      if (!reservation.endDate) return { error: "invalidData" };
       if (
         !canRequestDateChange(reservation.status) ||
         !isValidRequestedEndDate(endDate, reservation.startDate, reservation.endDate, new Date())

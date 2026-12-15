@@ -43,7 +43,7 @@ type ReservationWithAssignedUnits = {
   activity?: Array<{ metadata: unknown }>;
   status: string;
   startDate: Date;
-  endDate: Date;
+  endDate: Date | null;
   items: Array<{
     productId: string | null;
     combinationKey?: string | null;
@@ -78,7 +78,11 @@ function excludedUnitAbsorbsReservation(params: {
   }
 
   return !params.unitInfo.downtimes.some((downtime) =>
-    downtimeOverlaps(downtime, params.reservation.startDate, params.reservation.endDate),
+    downtimeOverlaps(
+      downtime,
+      params.reservation.startDate,
+      getReservationAvailabilityEnd(params.reservation),
+    ),
   );
 }
 

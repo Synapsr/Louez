@@ -2381,6 +2381,7 @@
       },
       "periodStart": "Inizio",
       "periodEnd": "Fine",
+      "noEndDate": "Senza data di fine",
       "duration": "Durata",
       "subtotalRental": "Subtotale noleggio",
       "subtotalExclTax": "Subtotale IVA esclusa",
@@ -2543,6 +2544,9 @@
         "error": "Si e verificato un errore"
       },
       "manualForm": {
+        "noEndTimeLabel": "Prenotazione senza data di fine",
+        "noEndTimeDescription": "La data di restituzione è sconosciuta. Verrà impostata quando la prenotazione viene contrassegnata come terminata.",
+        "noEndTimeStartDateHint": "Per questa prenotazione è richiesta solo la data di inizio.",
         "title": "Nuova prenotazione manuale",
         "selectCustomer": "Seleziona un cliente",
         "newCustomerBadge": "Nuovo cliente",
@@ -7504,6 +7508,7 @@
       "end": "Fine",
       "pickedUpAt": "Ritirato il",
       "returnedAt": "Restituito il",
+      "noEndDate": "Senza data di fine",
       "rentedItems": "Articoli noleggiati",
       "quantityLabel": "Quantita",
       "insuredProductTooltip": "Coperto dalla copertura danni/furto",

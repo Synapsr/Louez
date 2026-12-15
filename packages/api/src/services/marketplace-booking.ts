@@ -902,7 +902,7 @@ type BookingRow = {
   bookingNumber: string;
   customerEmail: string | null;
   depositAmount: string;
-  endAt: Date;
+  endAt: Date | null;
   expiresAt: Date;
   marketplaceUserId: string | null;
   reservationStatus: string;
@@ -961,7 +961,9 @@ async function snapshotsFromRows(
     }),
     bookingNumber: row.bookingNumber,
     startAt: row.startAt.toISOString(),
-    endAt: row.endAt.toISOString(),
+    // Marketplace bookings always carry an end date; fall back to the start
+    // defensively so an open-ended row can never break snapshot rendering.
+    endAt: (row.endAt ?? row.startAt).toISOString(),
     currency: row.storeSettings?.currency ?? "PLN",
     totalAmount: row.totalAmount,
     depositAmount: row.depositAmount,

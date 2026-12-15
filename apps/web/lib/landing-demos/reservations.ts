@@ -229,7 +229,7 @@ export const createDemoPlanningEntries = (
         number: reservation.number,
         status: reservation.status,
         startDate: new Date(reservation.startDate),
-        endDate: new Date(reservation.endDate),
+        endDate: reservation.endDate ? new Date(reservation.endDate) : null,
         customerId: reservation.customer?.id ?? null,
         customerName:
           [reservation.customer?.firstName, reservation.customer?.lastName]

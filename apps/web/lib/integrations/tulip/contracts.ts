@@ -679,6 +679,18 @@ export async function createTulipContractForReservation(params: {
     throw new Error("errors.reservationNotFound");
   }
 
+  // Open-ended reservations have no return date, so there is no insurable period.
+  if (!reservation.endDate) {
+    console.info("[tulip][contract-create] skipped: open-ended reservation has no end date", {
+      reservationId: reservation.id,
+    });
+    await db
+      .update(reservations)
+      .set({ tulipContractStatus: "not_required", updatedAt: new Date() })
+      .where(eq(reservations.id, reservation.id));
+    return { contractId: null, created: false };
+  }
+
   console.info("[tulip][contract-create] start", {
     reservationId: reservation.id,
     storeId: reservation.storeId,
@@ -1023,6 +1035,14 @@ export async function syncTulipContractForReservation(params: { reservationId: s
   }
 
   if (reservation.status !== "confirmed" && reservation.status !== "ongoing") {
+    return {
+      synced: false,
+      action: "skipped_status" as const,
+    };
+  }
+
+  // Open-ended reservations have no insurable period to sync.
+  if (!reservation.endDate) {
     return {
       synced: false,
       action: "skipped_status" as const,

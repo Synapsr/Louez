@@ -30,7 +30,8 @@ export interface HomeReservation {
   id: string;
   number: string;
   startDate: Date;
-  endDate: Date;
+  /** Null for open-ended reservations (no return date yet). */
+  endDate: Date | null;
   /**
    * Its scheduled moment has passed and the status says it still has not been
    * handed over (or brought back). Computed on the server: comparing against

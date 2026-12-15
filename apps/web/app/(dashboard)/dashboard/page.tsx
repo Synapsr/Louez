@@ -91,7 +91,7 @@ async function getTodaysReturnsList(storeId: string) {
 
   // Same reading on the way back: still `ongoing` past its return time means
   // the gear is not back yet.
-  return rows.map((row) => ({ ...row, isOverdue: row.endDate < now }));
+  return rows.map((row) => ({ ...row, isOverdue: row.endDate ? row.endDate < now : false }));
 }
 
 async function getPendingReservationsList(storeId: string) {

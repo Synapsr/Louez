@@ -2440,6 +2440,7 @@
       },
       "periodStart": "Mulai",
       "periodEnd": "Akhir",
+      "noEndDate": "Tanpa tanggal akhir",
       "duration": "Durasi",
       "subtotalRental": "Subtotal sewa",
       "subtotalExclTax": "Subtotal tidak termasuk. pajak",
@@ -2602,6 +2603,9 @@
         "error": "Terjadi kesalahan"
       },
       "manualForm": {
+        "noEndTimeLabel": "Reservasi tanpa waktu berakhir",
+        "noEndTimeDescription": "Tanggal pengembalian tidak diketahui. Tanggal akan ditetapkan saat reservasi ditandai selesai.",
+        "noEndTimeStartDateHint": "Hanya tanggal mulai yang diperlukan untuk reservasi ini.",
         "title": "Reservasi manual baru",
         "selectCustomer": "Pilih pelanggan",
         "newCustomerBadge": "Pelanggan baru",
@@ -7550,6 +7554,7 @@
       "end": "Akhir",
       "pickedUpAt": "Diangkat",
       "returnedAt": "Kembali",
+      "noEndDate": "Tanpa tanggal akhir",
       "rentedItems": "Barang sewaan",
       "quantityLabel": "Kuantitas",
       "insuredProductTooltip": "Dilindungi oleh jaminan kerusakan/pencurian",

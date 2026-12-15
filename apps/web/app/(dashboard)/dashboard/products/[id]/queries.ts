@@ -571,7 +571,7 @@ export type UnitTimelineEntry =
       identifierSnapshot: string;
       customerName: string | null;
       startDate: Date;
-      endDate: Date;
+      endDate: Date | null;
       createdAt: Date;
     };
 

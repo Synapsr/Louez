@@ -2381,6 +2381,7 @@
       },
       "periodStart": "Begin",
       "periodEnd": "Einde",
+      "noEndDate": "Geen einddatum",
       "duration": "Duur",
       "subtotalRental": "Subtotaal verhuur",
       "subtotalExclTax": "Subtotaal excl. BTW",
@@ -2543,6 +2544,9 @@
         "error": "Er is een fout opgetreden"
       },
       "manualForm": {
+        "noEndTimeLabel": "Reservering zonder eindtijd",
+        "noEndTimeDescription": "De retourdatum is onbekend. Deze wordt ingesteld wanneer de reservering als voltooid wordt gemarkeerd.",
+        "noEndTimeStartDateHint": "Voor deze reservering is alleen de startdatum vereist.",
         "title": "Nieuwe handmatige reservering",
         "selectCustomer": "Selecteer een klant",
         "newCustomerBadge": "Nieuwe klant",
@@ -7504,6 +7508,7 @@
       "end": "Einde",
       "pickedUpAt": "Opgehaald op",
       "returnedAt": "Geretourneerd op",
+      "noEndDate": "Geen einddatum",
       "rentedItems": "Gehuurde artikelen",
       "quantityLabel": "Aantal",
       "insuredProductTooltip": "Gedekt door breuk-/diefstaldekking",

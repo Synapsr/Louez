@@ -168,7 +168,7 @@ export interface NewReservationFormProps {
   existingReservations?: Array<{
     id: string;
     startDate: Date;
-    endDate: Date;
+    endDate: Date | null;
     status: string;
     items: Array<{
       productId: string | null;
@@ -191,6 +191,8 @@ export interface NewReservationFormValues {
   customerId: string;
   startDate: Date | undefined;
   endDate: Date | undefined;
+  /** When true, only a start date is required — the return date is unknown. */
+  hasNoEndTime: boolean;
   productionStartDate?: Date | undefined;
   productionEndDate?: Date | undefined;
   internalTitle: string;

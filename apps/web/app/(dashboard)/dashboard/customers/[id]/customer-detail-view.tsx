@@ -305,7 +305,9 @@ export const CustomerDetailView = ({
                         <div className="text-sm">
                           {format(reservation.startDate, "dd/MM/yyyy", { locale: dateLocale })}
                           {" - "}
-                          {format(reservation.endDate, "dd/MM/yyyy", { locale: dateLocale })}
+                          {reservation.endDate
+                            ? format(reservation.endDate, "dd/MM/yyyy", { locale: dateLocale })
+                            : "—"}
                         </div>
                       </TableCell>
                       <TableCell>

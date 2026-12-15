@@ -10,7 +10,7 @@ import {
   SuccessSolidIcon,
   XCircleSolidIcon,
 } from "@louez/ui/icons";
-import { formatStoreDateRange } from "@/lib/utils/store-date";
+import { formatStoreDate, formatStoreDateRange } from "@/lib/utils/store-date";
 import { useFormatLocale } from "@/hooks/use-format-locale";
 import { cn, getCurrencySymbol } from "@louez/utils";
 import { useTranslations } from "next-intl";
@@ -216,12 +216,14 @@ export function ReservationsCardView({
                       {/* Dates */}
                       <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
                         <Calendar className="h-3.5 w-3.5" />
-                        {formatStoreDateRange(
-                          reservation.startDate,
-                          reservation.endDate,
-                          timezone,
-                          formatLocale,
-                        )}
+                        {reservation.endDate
+                          ? formatStoreDateRange(
+                              reservation.startDate,
+                              reservation.endDate,
+                              timezone,
+                              formatLocale,
+                            )
+                          : `${formatStoreDate(reservation.startDate, timezone, "SHORTEST_DATE", formatLocale)} → ${t("noEndDate")}`}
                       </div>
                     </div>
 

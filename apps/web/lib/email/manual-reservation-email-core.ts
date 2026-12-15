@@ -49,7 +49,8 @@ export interface ManualEmailRenderContext {
     id: string;
     number: string;
     startDate: string;
-    endDate: string;
+    /** Null for open-ended reservations (no return date yet). */
+    endDate: string | null;
     totalAmount: string;
     depositAmount: string;
     items: { name: string; quantity: number; totalPrice: string }[];
@@ -155,7 +156,7 @@ export async function buildManualReservationEmailFromContext(
         customer,
         reservation: {
           number: reservation.number,
-          endDate: new Date(reservation.endDate),
+          endDate: reservation.endDate ? new Date(reservation.endDate) : new Date(reservation.startDate),
         },
         additionalMessage,
         locale,
@@ -172,7 +173,7 @@ export async function buildManualReservationEmailFromContext(
         reservation: {
           number: reservation.number,
           startDate: new Date(reservation.startDate),
-          endDate: new Date(reservation.endDate),
+          endDate: reservation.endDate ? new Date(reservation.endDate) : new Date(reservation.startDate),
           totalAmount: Number.parseFloat(reservation.totalAmount),
         },
         items: reservation.items.map((item) => ({

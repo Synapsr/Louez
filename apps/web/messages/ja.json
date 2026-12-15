@@ -2440,6 +2440,7 @@
       },
       "periodStart": "スタート",
       "periodEnd": "終了",
+      "noEndDate": "終了日なし",
       "duration": "期間",
       "subtotalRental": "レンタル小計",
       "subtotalExclTax": "小計（除く）税金",
@@ -2602,6 +2603,9 @@
         "error": "エラーが発生しました"
       },
       "manualForm": {
+        "noEndTimeLabel": "終了時刻なしの予約",
+        "noEndTimeDescription": "返却日は未定です。予約が終了としてマークされたときに設定されます。",
+        "noEndTimeStartDateHint": "この予約に必要なのは開始日のみです。",
         "title": "新規手動予約",
         "selectCustomer": "顧客を選択してください",
         "newCustomerBadge": "新規のお客様",
@@ -7550,6 +7554,7 @@
       "end": "終了",
       "pickedUpAt": "にピックアップされました",
       "returnedAt": "返却日",
+      "noEndDate": "終了日なし",
       "rentedItems": "レンタル品",
       "quantityLabel": "数量",
       "insuredProductTooltip": "破損・盗難補償の対象となります",

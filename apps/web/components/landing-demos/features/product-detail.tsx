@@ -33,7 +33,7 @@ export const ProductDetail = ({
     onOpenReservation(
       index,
       data.pages.bookings[index],
-      { start: row.startDate, end: row.endDate },
+      { start: row.startDate, end: row.endDate ?? row.startDate },
       row.status ?? "confirmed",
     );
   };

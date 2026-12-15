@@ -43,9 +43,11 @@ export {
 export { isPaymentReceiptSql, isStripeRefundPaymentSql } from "./payment-receipts";
 export {
   BLOCKING_RESERVATION_STATUSES,
+  OPEN_ENDED_RESERVATION_END,
   buildReservationAvailabilityPredicate,
   buildReservationOverlapPredicate,
   reservationAvailabilityEndSql,
+  reservationEndsAfterSql,
   reservationStillHoldsUnitsSql,
   getReservationAvailabilityEnd,
   buildUnitInDowntimeAtPredicate,

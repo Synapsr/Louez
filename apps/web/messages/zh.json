@@ -2440,6 +2440,7 @@
       },
       "periodStart": "开始",
       "periodEnd": "结束",
+      "noEndDate": "无结束日期",
       "duration": "持续时间",
       "subtotalRental": "租金小计",
       "subtotalExclTax": "不包括小计税",
@@ -2602,6 +2603,9 @@
         "error": "发生错误"
       },
       "manualForm": {
+        "noEndTimeLabel": "无结束时间的预订",
+        "noEndTimeDescription": "归还日期未知。预订标记为已完成时将设置该日期。",
+        "noEndTimeStartDateHint": "此预订仅需要开始日期。",
         "title": "新的手动预订",
         "selectCustomer": "选择客户",
         "newCustomerBadge": "新客户",
@@ -7550,6 +7554,7 @@
       "end": "结束",
       "pickedUpAt": "拾取于",
       "returnedAt": "返回日期",
+      "noEndDate": "无结束日期",
       "rentedItems": "租借物品",
       "quantityLabel": "数量",
       "insuredProductTooltip": "包含破损/盗窃保险",

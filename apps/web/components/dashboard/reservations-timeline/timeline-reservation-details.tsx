@@ -139,8 +139,14 @@ export const TimelineReservationDetails = ({
         <div className="flex items-center justify-between gap-3">
           <span className="text-muted-foreground/70">{t("periodEnd")}</span>
           <span>
-            {formatDateShort(reservation.endDate, locale)}{" "}
-            <span className="tabular-nums">{formatTime(reservation.endDate, locale)}</span>
+            {reservation.endDate ? (
+              <>
+                {formatDateShort(reservation.endDate, locale)}{" "}
+                <span className="tabular-nums">{formatTime(reservation.endDate, locale)}</span>
+              </>
+            ) : (
+              t("noEndDate")
+            )}
           </span>
         </div>
         <div className="flex items-center justify-between gap-3 pt-0.5 font-medium">

@@ -32,6 +32,13 @@ export type BlockingReservationStatus = (typeof BLOCKING_RESERVATION_STATUSES)[n
 
 export type BusyUnitReason = "overlap" | "buffer";
 
+/**
+ * Stand-in for the end of a reservation that has no return date yet in
+ * in-memory JS calculations. SQL queries must use `IS NULL` checks instead of
+ * comparing this sentinel against MySQL `TIMESTAMP` columns.
+ */
+export const OPEN_ENDED_RESERVATION_END = new Date("9999-12-31T23:59:59.000Z");
+
 function applyTurnoverBuffer(date: Date, minutes: number, direction: -1 | 1) {
   return new Date(date.getTime() + direction * Math.max(0, minutes) * 60_000);
 }
@@ -42,9 +49,12 @@ export function getBlockingReservationStatuses(
   return pendingBlocksAvailability ? [...BLOCKING_RESERVATION_STATUSES] : ["confirmed", "ongoing"];
 }
 
-/** Effective stock end includes a live customer extension checkout. */
+/**
+ * Effective stock end includes a live customer extension checkout. Returns `null`
+ * for open-ended reservations (`endDate` null); callers must handle `isNull(reservations.endDate)`.
+ */
 export function reservationAvailabilityEndSql() {
-  return sql<Date>`GREATEST(${reservations.endDate}, COALESCE((
+  return sql<Date | null>`GREATEST(${reservations.endDate}, COALESCE((
     SELECT FROM_UNIXTIME(MAX(CAST(JSON_UNQUOTE(JSON_EXTRACT(extension_hold.metadata, '$.requestedEndMs')) AS UNSIGNED)) / 1000)
     FROM reservation_activity extension_hold
     WHERE extension_hold.reservation_id = ${reservations.id}
@@ -55,23 +65,40 @@ export function reservationAvailabilityEndSql() {
 }
 
 /**
+ * Matches reservations whose effective availability end is strictly after `date`,
+ * including open-ended reservations (`endDate` is `NULL`).
+ */
+export function reservationEndsAfterSql(date: Date) {
+  const predicate = or(isNull(reservations.endDate), gt(reservationAvailabilityEndSql(), date));
+  if (!predicate) {
+    throw new Error("Failed to build reservation ends-after predicate");
+  }
+  return predicate;
+}
+
+/**
  * An assigned unit still belongs to its reservation while the rental has not
- * ended, or while it is `ongoing` (an overdue return is still out). A pending or
- * confirmed reservation whose end has passed was simply never closed; it must
- * not lock the unit in the catalogue forever.
+ * ended, while it is open-ended (`endDate` is `NULL`), or while it is `ongoing`
+ * (an overdue return is still out). A pending or confirmed reservation whose end
+ * has passed was simply never closed; it must not lock the unit in the catalogue
+ * forever.
  */
 export function reservationStillHoldsUnitsSql(now: Date = new Date()): SQL | undefined {
-  return or(eq(reservations.status, "ongoing"), gte(reservationAvailabilityEndSql(), now));
+  return or(
+    eq(reservations.status, "ongoing"),
+    isNull(reservations.endDate),
+    gte(reservationAvailabilityEndSql(), now),
+  );
 }
 
 export function getReservationAvailabilityEnd(
   reservation: {
-    endDate: Date;
+    endDate: Date | null;
     activity?: Array<{ metadata: unknown }>;
   },
   now = Date.now(),
 ): Date {
-  let end = reservation.endDate.getTime();
+  let end = reservation.endDate?.getTime() ?? OPEN_ENDED_RESERVATION_END.getTime();
   for (const row of reservation.activity ?? []) {
     const value = row.metadata;
     if (!value || typeof value !== "object") continue;
@@ -92,16 +119,19 @@ export function getReservationAvailabilityEnd(
 
 export function buildReservationOverlapPredicate(params: {
   start: Date;
-  end: Date;
+  end: Date | null;
   turnoverBufferMinutes: number;
 }) {
   const bufferedStart = applyTurnoverBuffer(params.start, params.turnoverBufferMinutes, -1);
+  const endCondition = reservationEndsAfterSql(bufferedStart);
+
+  if (params.end === null) {
+    return endCondition;
+  }
+
   const bufferedEnd = applyTurnoverBuffer(params.end, params.turnoverBufferMinutes, 1);
 
-  const predicate = and(
-    lt(reservations.startDate, bufferedEnd),
-    gt(reservationAvailabilityEndSql(), bufferedStart),
-  );
+  const predicate = and(lt(reservations.startDate, bufferedEnd), endCondition);
 
   if (!predicate) {
     throw new Error("Failed to build reservation overlap predicate");
@@ -156,21 +186,23 @@ export function buildUnitInDowntimeAtPredicate(now: Date) {
 export function buildUnitRentableDuringPredicate(
   database: Pick<Database, "select">,
   startDate: Date,
-  endDate: Date,
+  endDate: Date | null,
 ) {
+  const downtimeConditions: Array<SQL<unknown> | undefined> = [
+    eq(productUnitDowntimes.productUnitId, productUnits.id),
+    or(isNull(productUnitDowntimes.endsAt), gt(productUnitDowntimes.endsAt, startDate)),
+  ];
+  if (endDate !== null) {
+    downtimeConditions.push(lt(productUnitDowntimes.startsAt, endDate));
+  }
+
   return and(
     eq(productUnits.lifecycleStatus, "active"),
     notExists(
       database
         .select({ id: productUnitDowntimes.id })
         .from(productUnitDowntimes)
-        .where(
-          and(
-            eq(productUnitDowntimes.productUnitId, productUnits.id),
-            lt(productUnitDowntimes.startsAt, endDate),
-            or(isNull(productUnitDowntimes.endsAt), gt(productUnitDowntimes.endsAt, startDate)),
-          ),
-        ),
+        .where(and(...downtimeConditions)),
     ),
   );
 }
@@ -180,7 +212,7 @@ export async function findBusyUnitIds(
   params: {
     unitIds: string[];
     start: Date;
-    end: Date;
+    end: Date | null;
     blockingStatuses: readonly BlockingReservationStatus[];
     turnoverBufferMinutes: number;
     excludeReservationItemId?: string;
@@ -223,10 +255,10 @@ export async function findBusyUnitIds(
       continue;
     }
 
-    const reason =
-      assignment.reservationStart < params.end && assignment.reservationEnd > params.start
-        ? "overlap"
-        : "buffer";
+    const overlapsStart = params.end === null || assignment.reservationStart < params.end;
+    const overlapsEnd =
+      assignment.reservationEnd === null || assignment.reservationEnd > params.start;
+    const reason = overlapsStart && overlapsEnd ? "overlap" : "buffer";
 
     if (reason === "overlap" || !busyUnitIds.has(assignment.productUnitId)) {
       busyUnitIds.set(assignment.productUnitId, reason);

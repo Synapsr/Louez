@@ -12,9 +12,13 @@ export const resolveDateChangeRequests = async (
   tx: Transaction,
   reservationId: string,
   startDate: Date,
-  endDate: Date,
+  endDate: Date | null,
   reservationStatus: string,
 ): Promise<void> => {
+  // Open-ended reservations have no return date, so there is nothing to
+  // reconcile a date-change request against.
+  if (!endDate) return;
+
   const rows = await tx
     .select({ id: reservationActivity.id, metadata: reservationActivity.metadata })
     .from(reservationActivity)

@@ -2440,6 +2440,7 @@
       },
       "periodStart": "Start",
       "periodEnd": "End",
+      "noEndDate": "No end date",
       "duration": "Duration",
       "subtotalRental": "Rental subtotal",
       "subtotalExclTax": "Subtotal excl. tax",
@@ -2608,6 +2609,9 @@
         "error": "An error occurred"
       },
       "manualForm": {
+        "noEndTimeLabel": "Reservation with no end time",
+        "noEndTimeDescription": "The return date is unknown. It will be set when the reservation is marked as finished.",
+        "noEndTimeStartDateHint": "Only the start date is required for this reservation.",
         "title": "New manual reservation",
         "selectCustomer": "Select a customer",
         "newCustomerBadge": "New customer",
@@ -7550,6 +7554,7 @@
       "end": "End",
       "pickedUpAt": "Picked up on",
       "returnedAt": "Returned on",
+      "noEndDate": "No end date",
       "rentedItems": "Rented items",
       "quantityLabel": "Quantity",
       "insuredProductTooltip": "Covered by breakage/theft coverage",

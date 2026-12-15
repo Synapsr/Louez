@@ -143,7 +143,7 @@ export const getProductUnitHistory = async ({
       identifierSnapshot: assignment.identifierSnapshot,
       customerName: assignment.customerName,
       startDate: assignment.startDate.toISOString(),
-      endDate: assignment.endDate.toISOString(),
+      endDate: assignment.endDate?.toISOString() ?? null,
       createdAt: assignment.assignedAt.toISOString(),
     })),
   ].sort((a, b) => {

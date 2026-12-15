@@ -10,6 +10,7 @@ export function createManualReservationSchema(t: ValidationTranslator) {
         (value) => value === undefined || value instanceof Date,
       ),
       endDate: z.custom<Date | undefined>((value) => value === undefined || value instanceof Date),
+      hasNoEndTime: z.boolean(),
       productionStartDate: z.custom<Date | undefined>(
         (value) => value === undefined || value instanceof Date,
       ),
@@ -37,13 +38,13 @@ export function createManualReservationSchema(t: ValidationTranslator) {
         });
       }
 
-      if (!data.endDate) {
+      if (!data.endDate && !data.hasNoEndTime) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           message: t("required"),
           path: ["endDate"],
         });
-      } else if (data.startDate && data.endDate < data.startDate) {
+      } else if (data.startDate && data.endDate && data.endDate < data.startDate) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           message: t("endDateBeforeStart"),

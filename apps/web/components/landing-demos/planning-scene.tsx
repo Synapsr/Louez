@@ -77,7 +77,7 @@ export const PlanningScene = ({
     onOpenReservation(
       index,
       data.bookings[index],
-      { start: row.startDate, end: row.endDate },
+      { start: row.startDate, end: row.endDate ?? row.startDate },
       row.status ?? "confirmed",
     );
   };

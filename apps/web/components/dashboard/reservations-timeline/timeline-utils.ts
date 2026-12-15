@@ -23,7 +23,8 @@ export interface TimelineReservation {
   number: string;
   status: string | null;
   startDate: Date;
-  endDate: Date;
+  /** Null means the reservation has no return date yet (open-ended). */
+  endDate: Date | null;
   customerId: string | null;
   customerName: string;
   /** Rental subtotal, used to identify legacy totals that included the deposit */
@@ -161,10 +162,15 @@ export interface TimelineDayRange {
 
 type DayInterval = TimelineDayRange;
 
-function toDayInterval(start: Date, end: Date, windowStart: Date): DayInterval {
+function toDayInterval(
+  start: Date,
+  end: Date | null,
+  windowStart: Date,
+): DayInterval & { isOpenEnded: boolean } {
   return {
     startIndex: diffInDays(windowStart, start),
-    endIndex: diffInDays(windowStart, end),
+    endIndex: end ? diffInDays(windowStart, end) : Number.MAX_SAFE_INTEGER,
+    isOpenEnded: !end,
   };
 }
 
@@ -233,6 +239,8 @@ export interface PlacedReservation extends DayInterval {
   laneIndex: number;
   /** True when no conflict-free lane was found (overbooking indicator) */
   isConflict: boolean;
+  /** True when the reservation has no end date (bar fades toward the right) */
+  isOpenEnded: boolean;
 }
 
 export interface PlacedDowntime extends DayInterval {
@@ -322,7 +330,7 @@ export function placeReservations(params: {
   for (const reservation of sorted) {
     const interval = toDayInterval(
       new Date(reservation.startDate),
-      new Date(reservation.endDate),
+      reservation.endDate ? new Date(reservation.endDate) : null,
       windowStart,
     );
 
@@ -406,7 +414,7 @@ export function stackReservations(params: {
   for (const reservation of sorted) {
     const interval = toDayInterval(
       new Date(reservation.startDate),
-      new Date(reservation.endDate),
+      reservation.endDate ? new Date(reservation.endDate) : null,
       windowStart,
     );
 
@@ -460,7 +468,11 @@ export function computeDailyAvailability(params: {
   for (const reservation of reservations) {
     if (!BLOCKING_STATUSES.has(reservation.status ?? "")) continue;
     addInterval(
-      toDayInterval(new Date(reservation.startDate), new Date(reservation.endDate), windowStart),
+      toDayInterval(
+        new Date(reservation.startDate),
+        reservation.endDate ? new Date(reservation.endDate) : null,
+        windowStart,
+      ),
       Math.max(1, reservation.quantity),
     );
   }

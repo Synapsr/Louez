@@ -126,7 +126,7 @@ const unitTimelineEntrySchema = z.discriminatedUnion("kind", [
     identifierSnapshot: z.string(),
     customerName: z.string().nullable(),
     startDate: z.string().datetime(),
-    endDate: z.string().datetime(),
+    endDate: z.string().datetime().nullable(),
     createdAt: z.string().datetime(),
   }),
 ]);

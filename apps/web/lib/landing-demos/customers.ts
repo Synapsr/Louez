@@ -53,7 +53,8 @@ export const createDemoCustomers = (
         if (index % 12 !== customerIndex) return [];
         const rowBooking = pages.bookings[index];
         if (!rowBooking) return [];
-        const status = row.endDate < today ? "completed" : (row.status ?? "confirmed");
+        const status =
+          row.endDate && row.endDate < today ? "completed" : (row.status ?? "confirmed");
         const reservation: CustomerHistoryReservation = {
           ...row,
           status,
@@ -64,7 +65,7 @@ export const createDemoCustomers = (
             reservation,
             index,
             booking: rowBooking,
-            period: { start: row.startDate, end: row.endDate },
+            period: { start: row.startDate, end: row.endDate ?? row.startDate },
             status,
           },
         ];

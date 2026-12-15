@@ -2420,6 +2420,7 @@
       },
       "periodStart": "Inicio",
       "periodEnd": "Fin",
+      "noEndDate": "Sin fecha de fin",
       "duration": "Duracion",
       "subtotalRental": "Subtotal alquiler",
       "subtotalExclTax": "Subtotal sin IVA",
@@ -2582,6 +2583,9 @@
         "error": "Ocurrio un error"
       },
       "manualForm": {
+        "noEndTimeLabel": "Reserva sin fecha de fin",
+        "noEndTimeDescription": "La fecha de devolución es desconocida. Se establecerá cuando la reserva se marque como finalizada.",
+        "noEndTimeStartDateHint": "Solo se requiere la fecha de inicio para esta reserva.",
         "title": "Nueva reserva manual",
         "selectCustomer": "Seleccionar un cliente",
         "newCustomerBadge": "Nuevo cliente",
@@ -7504,6 +7508,7 @@
       "end": "Fin",
       "pickedUpAt": "Recogido el",
       "returnedAt": "Devuelto el",
+      "noEndDate": "Sin fecha de fin",
       "rentedItems": "Articulos alquilados",
       "quantityLabel": "Cantidad",
       "insuredProductTooltip": "Cubierto por la cobertura contra rotura/robo",

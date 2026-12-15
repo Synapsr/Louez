@@ -40,7 +40,8 @@ interface ManualReservationEmailReservation {
   id: string;
   number: string;
   startDate: Date;
-  endDate: Date;
+  /** Null for open-ended reservations (no return date yet). */
+  endDate: Date | null;
   totalAmount: string;
   depositAmount: string;
   customer: {
@@ -110,7 +111,7 @@ export async function toManualEmailRenderContext(
       id: reservation.id,
       number: reservation.number,
       startDate: reservation.startDate.toISOString(),
-      endDate: reservation.endDate.toISOString(),
+      endDate: reservation.endDate ? reservation.endDate.toISOString() : null,
       totalAmount: reservation.totalAmount,
       depositAmount: reservation.depositAmount,
       items: reservation.items.map((item) => ({

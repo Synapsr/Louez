@@ -204,7 +204,7 @@ const toNotificationReservation = (reservation: ReservationRow) => ({
   id: reservation.id,
   number: reservation.number,
   startDate: reservation.startDate,
-  endDate: reservation.endDate,
+  endDate: reservation.endDate ?? reservation.startDate,
   totalAmount: Number(reservation.totalAmount),
 });
 
@@ -365,11 +365,13 @@ const runCheckoutPaymentCompletion = async ({
   }
 
   if (reservationConfirmed) {
-    const validationWarnings = evaluateReservationRules({
-      startDate: reservation.startDate,
-      endDate: reservation.endDate,
-      storeSettings: store.settings,
-    });
+    const validationWarnings = reservation.endDate
+      ? evaluateReservationRules({
+          startDate: reservation.startDate,
+          endDate: reservation.endDate,
+          storeSettings: store.settings,
+        })
+      : [];
     if (validationWarnings.length > 0) {
       log.warn({
         checkout: {

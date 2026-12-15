@@ -255,7 +255,7 @@ export const dashboardReservationCalendarPeriodEntrySchema = z.object({
   internalTitle: z.string().nullable(),
   status: reservationStatusSchema.nullable(),
   startDate: z.date(),
-  endDate: z.date(),
+  endDate: z.date().nullable(),
   subtotalAmount: z.string(),
   depositAmount: z.string(),
   totalAmount: z.string(),
@@ -305,7 +305,7 @@ export const dashboardReservationPlanningTimelineEntrySchema = z.object({
   number: z.string(),
   status: reservationStatusSchema.nullable(),
   startDate: z.date(),
-  endDate: z.date(),
+  endDate: z.date().nullable(),
   customerId: z.string().nullable(),
   customerName: z.string(),
   subtotalAmount: z.string(),
@@ -599,7 +599,7 @@ export const dashboardReservationCreateManualReservationInputSchema = z.object({
       })
       .optional(),
     startDate: z.union([dateTimeOrDateSchema, z.date()]),
-    endDate: z.union([dateTimeOrDateSchema, z.date()]),
+    endDate: z.union([dateTimeOrDateSchema, z.date()]).nullable(),
     productionStartDate: z.union([dateTimeOrDateSchema, z.date()]).optional(),
     productionEndDate: z.union([dateTimeOrDateSchema, z.date()]).optional(),
     items: z.array(

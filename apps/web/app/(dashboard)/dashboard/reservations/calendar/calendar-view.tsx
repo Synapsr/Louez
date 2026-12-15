@@ -273,7 +273,7 @@ export function ReservationsCalendarView({
           number: reservation.number,
           status: reservation.status,
           startDate: new Date(reservation.startDate),
-          endDate: new Date(reservation.endDate),
+          endDate: reservation.endDate ? new Date(reservation.endDate) : null,
           customerId: reservation.customer?.id ?? null,
           customerName:
             reservation.internalTitle?.trim() ||
@@ -882,7 +882,9 @@ export function ReservationsCalendarView({
                 {/* Reservations */}
                 {placed.map((item) => {
                   const from = Math.max(0, item.startIndex);
-                  const to = Math.min(daysCount - 1, item.endIndex);
+                  // Open-ended reservations anchor on their start day instead of
+                  // stretching across the window; the right-side fade signals it.
+                  const to = item.isOpenEnded ? from : Math.min(daysCount - 1, item.endIndex);
                   if (to < from) return null;
 
                   return (
@@ -897,6 +899,7 @@ export function ReservationsCalendarView({
                       href={getReservationHref?.(item.reservation.id)}
                       returnTo={returnTo}
                       isLabelSticky
+                      isOpenEnded={item.isOpenEnded}
                       continuesBeforeViewport={item.startIndex < visibleDayRange.startIndex}
                       style={{
                         left: from * dayWidth + 4,

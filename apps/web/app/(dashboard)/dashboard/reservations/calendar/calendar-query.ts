@@ -39,13 +39,14 @@ export function parseReservationView(value: string | undefined): ReservationView
 }
 
 export function matchesTodayOperation(
-  reservation: { startDate: Date; endDate: Date },
+  reservation: { startDate: Date; endDate: Date | null },
   operation: TodayOperation | null,
   today = new Date(),
 ): boolean {
   if (!operation) return true;
 
   const date = operation === "departure" ? reservation.startDate : reservation.endDate;
+  if (!date) return false;
   return (
     date.getFullYear() === today.getFullYear() &&
     date.getMonth() === today.getMonth() &&

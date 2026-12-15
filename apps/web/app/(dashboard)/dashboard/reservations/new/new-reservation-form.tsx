@@ -406,7 +406,7 @@ export function NewReservationForm({
     value: NewReservationFormValues,
     options: { allowOverbooking?: boolean; sendConfirmationEmail?: boolean } = {},
   ) => {
-    if (!value.startDate || !value.endDate) {
+    if (!value.startDate || (!value.hasNoEndTime && !value.endDate)) {
       toastManager.add({ title: t("selectDatesError"), type: "error" });
       return;
     }
@@ -431,7 +431,7 @@ export function NewReservationForm({
         payload: {
           customerId: value.customerId,
           startDate: value.startDate,
-          endDate: value.endDate,
+          endDate: value.hasNoEndTime ? null : (value.endDate ?? null),
           productionStartDate: value.productionStartDate || undefined,
           productionEndDate: value.productionEndDate || undefined,
           items: selectedProducts,
@@ -587,6 +587,7 @@ export function NewReservationForm({
       customerId: "",
       startDate: undefined as Date | undefined,
       endDate: undefined as Date | undefined,
+      hasNoEndTime: false,
       productionStartDate: undefined as Date | undefined,
       productionEndDate: undefined as Date | undefined,
       internalTitle: "",
@@ -631,6 +632,7 @@ export function NewReservationForm({
   const watchCustomerId = useStore(form.store, (s) => s.values.customerId);
   const watchStartDate = useStore(form.store, (s) => s.values.startDate as Date | undefined);
   const watchEndDate = useStore(form.store, (s) => s.values.endDate as Date | undefined);
+  const watchHasNoEndTime = useStore(form.store, (s) => s.values.hasNoEndTime as boolean);
   const watchProductionStartDate = useStore(
     form.store,
     (s) => s.values.productionStartDate as Date | undefined,
@@ -656,9 +658,9 @@ export function NewReservationForm({
     clearStepFieldError("customerId");
   };
 
-  const hasSelectedPeriod = Boolean(watchStartDate && watchEndDate);
+  const hasSelectedPeriod = Boolean(watchStartDate && (watchHasNoEndTime || watchEndDate));
   const hasValidAvailabilityPeriod = Boolean(
-    watchStartDate && watchEndDate && watchEndDate > watchStartDate,
+    !watchHasNoEndTime && watchStartDate && watchEndDate && watchEndDate > watchStartDate,
   );
   const availabilityProductIds = useMemo(() => products.map((product) => product.id), [products]);
   const manualAvailabilityQuery = useQuery({
@@ -1744,6 +1746,8 @@ export function NewReservationForm({
                     <CardDescription>{t("periodStepDescription")}</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-8">
+                    {!watchHasNoEndTime && (
+                      <>
                     {/* 1. Okres rezerwacji (kalendarz i wycena) */}
                     <div className="space-y-4">
                       <div className="space-y-1">
@@ -1993,6 +1997,42 @@ export function NewReservationForm({
                           }}
                         </form.AppField>
                       </div>
+                    </div>
+                      </>
+                    )}
+                    {watchHasNoEndTime && (
+                      <div className="space-y-4">
+                        <div className="space-y-1">
+                          <h3 className="text-sm font-semibold">{t("startDate")}</h3>
+                          <p className="text-xs text-muted-foreground">{t("noEndTimeStartDateHint")}</p>
+                        </div>
+                        <form.AppField name="startDate">
+                          {(field) => {
+                            const timeSlots = getTimeSlotsForDate(field.state.value);
+                            return (
+                              <field.ReservationDatePicker
+                                id="reservation-start-date"
+                                label={t("startDate")}
+                                minTime={timeSlots.minTime}
+                                maxTime={timeSlots.maxTime}
+                                timezone={timezone}
+                                onChange={() => clearStepFieldError("startDate")}
+                                defaultTime={defaultTimeSlot}
+                              />
+                            );
+                          }}
+                        </form.AppField>
+                      </div>
+                    )}
+                    <div className="border-t pt-6">
+                      <form.AppField name="hasNoEndTime">
+                        {(field) => (
+                          <field.Switch
+                            label={t("noEndTimeLabel")}
+                            description={t("noEndTimeDescription")}
+                          />
+                        )}
+                      </form.AppField>
                     </div>
                   </CardContent>
                 </Card>

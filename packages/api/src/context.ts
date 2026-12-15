@@ -267,7 +267,7 @@ export interface BaseContext {
         phone?: string;
       };
       startDate: Date;
-      endDate: Date;
+      endDate: Date | null;
       productionStartDate?: Date;
       productionEndDate?: Date;
       items: Array<{
@@ -448,7 +448,7 @@ export interface BaseContext {
             id: string;
             number: string;
             startDate: string;
-            endDate: string;
+            endDate: string | null;
             totalAmount: string;
             depositAmount: string;
             items: { name: string; quantity: number; totalPrice: string }[];

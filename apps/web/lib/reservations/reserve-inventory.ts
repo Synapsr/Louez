@@ -8,6 +8,7 @@ import {
 import { loadConsumableReservedQuantities } from "@louez/db";
 import type { BlockingReservationStatus, Database, Transaction } from "@louez/db";
 import {
+  OPEN_ENDED_RESERVATION_END,
   getBlockingReservationStatuses,
   buildReservationAvailabilityPredicate,
   buildReservationOverlapPredicate,
@@ -141,7 +142,7 @@ export const reserveInventory = async ({
   storeId: string;
   lockedProductsById: Map<string, LockedProduct>;
   lines: ReserveInventoryLine[];
-  window: RentalWindow;
+  window: Omit<RentalWindow, "end"> & { end: Date | null };
   turnoverBufferMinutes: number;
   blockingStatuses: BlockingReservationStatus[];
 }): Promise<{ ok: true; inventory: ReservedInventory } | ReservationFailure> => {
@@ -250,7 +251,7 @@ export const reserveInventory = async ({
   const { reservedByProduct, reservedByProductCombination } = computeReservedNetOfExcludedUnits({
     reservations: overlappingReservations,
     startDate: window.start,
-    endDate: window.end,
+    endDate: window.end ?? OPEN_ENDED_RESERVATION_END,
     turnoverBufferMinutes,
     excludedProductUnitIds,
     excludedUnitInfo,

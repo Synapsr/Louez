@@ -220,7 +220,7 @@ const createManualReservation = requirePermission("write")
       const result = await fn({
         ...payload,
         startDate: toDate(payload.startDate)!,
-        endDate: toDate(payload.endDate)!,
+        endDate: payload.endDate ? (toDate(payload.endDate) ?? null) : null,
         productionStartDate: payload.productionStartDate
           ? toDate(payload.productionStartDate)
           : undefined,
@@ -733,7 +733,7 @@ const getEmailRenderContextOutputSchema = z.object({
     id: z.string(),
     number: z.string(),
     startDate: z.string(),
-    endDate: z.string(),
+    endDate: z.string().nullable(),
     totalAmount: z.string(),
     depositAmount: z.string(),
     items: z.array(

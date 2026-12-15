@@ -28,7 +28,7 @@ const globalSearchOutputSchema = z.object({
       status: z.string(),
       customerName: z.string(),
       startDate: z.date(),
-      endDate: z.date(),
+      endDate: z.date().nullable(),
     }),
   ),
   customers: z.array(
