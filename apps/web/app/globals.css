@@ -377,12 +377,10 @@
   }
 }
 
-/* The settings' sections drop their card inside the settings column
-   (components/dashboard/settings-section.tsx): a rule above each one instead.
-   The id outranks packages/ui's card edge (`.theme-lagon [data-slot="card"]
-   .shadow-card`, !important), which utilities cannot override. */
+/* The settings' sections keep the card's fill and corner but drop its edge
+   inside the settings column (components/dashboard/settings-section.tsx).
+   The id outranks both of packages/ui's card-edge rules (!important), which
+   utilities cannot override. */
 #settings-content [data-settings-section] {
-  background: transparent;
-  border-radius: 0;
   box-shadow: none !important;
 }

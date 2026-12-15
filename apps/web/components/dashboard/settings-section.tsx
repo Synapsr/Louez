@@ -22,10 +22,9 @@ import { cn } from "@louez/utils";
  * - `SettingsSection`: one card, an optional title, and its settings as rows
  *   split by hairlines. A setting never gets a box of its own inside the card
  *   (one level of frames, no "Russian dolls"). Inside the settings themselves
- *   (`#settings-content`) the card dissolves: no surface, no padding, a rule
- *   above each section and the rows at the page's own left edge, so the
- *   settings read as one document and keep their width. Elsewhere (the AI
- *   assistant pages) it stays a card.
+ *   (`#settings-content`) the card loses its edge and padding, so the rows sit
+ *   at the page's own left edge and keep their width. Elsewhere (the AI
+ *   assistant pages) it stays a full card.
  * - `SettingsRow`: the text of a setting on the left, its control on the right.
  *   A switch always stays on the right; a field or a select moves under the
  *   text when the *card* is narrow. Layout follows the card's own width (a
@@ -34,13 +33,10 @@ import { cn } from "@louez/utils";
  */
 
 // The settings' flat sections (see above): scoped to the settings column so
-// the other pages built from these pieces keep their cards. The surface, edge
-// and corners go in app/globals.css (`[data-settings-section]`): the card's
-// edge is an !important rule no utility outranks.
-const FLAT_IN_SETTINGS = cn(
-  "in-[#settings-content]:[--card-padding:0px]",
-  "in-[#settings-content]:border-t in-[#settings-content]:border-border",
-);
+// the other pages built from these pieces keep their padding. The edge goes in
+// app/globals.css (`[data-settings-section]`): the card's edge is an
+// !important rule no utility outranks.
+const FLAT_IN_SETTINGS = "in-[#settings-content]:[--card-padding:0px]";
 
 type SettingsSectionProps = {
   /** Leave the title out when the card holds one setting: its row says it all. */
