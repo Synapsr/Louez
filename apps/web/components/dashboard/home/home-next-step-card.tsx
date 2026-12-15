@@ -46,7 +46,7 @@ export const HomeNextStepCard = ({
     )}
     {step === "agentAssistant" && assistant && <AgentAssistantNotice {...assistant} />}
     {step === "cohort" && launchOfferSeats !== null && (
-      <LaunchSeatsOffer remaining={launchOfferSeats} asHomeInvitation />
+      <LaunchSeatsOffer remaining={launchOfferSeats} />
     )}
   </>
 );

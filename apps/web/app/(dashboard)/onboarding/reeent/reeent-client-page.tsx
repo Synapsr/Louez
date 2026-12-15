@@ -8,7 +8,7 @@ import { ArrowLeftIcon, CheckIcon } from "@louez/ui/icons";
 import { cn } from "@louez/utils";
 
 import { DashboardIconTile } from "@/components/dashboard/shared/dashboard-icon-tile";
-import { reeentRichTags } from "@/components/shared/reeent-wordmark";
+import { reeentRichTags } from "@/components/shared/reeent-rich-tags";
 
 import { OnboardingStepHeader } from "../_components/step-header";
 import { useReeentIntro } from "../_lib/reeent-intro-context";

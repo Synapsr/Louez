@@ -11,8 +11,9 @@ import { Button, toastManager } from "@louez/ui";
 import { cn } from "@louez/utils";
 
 import { startStripeOnboarding } from "@/app/(dashboard)/dashboard/settings/payments/actions";
-import { ReeentMark } from "@/components/shared/reeent-mark";
-import { reeentRichTags } from "@/components/shared/reeent-wordmark";
+import { DashboardIconTile } from "@/components/dashboard/shared/dashboard-icon-tile";
+import { reeentRichTags } from "@/components/shared/reeent-rich-tags";
+import { ReeentSymbol } from "@/components/shared/reeent-symbol";
 
 interface ReeentStripeSetupCardProps {
   /** A Stripe account already exists, so the KYC is resumed rather than started. */
@@ -30,9 +31,10 @@ interface ReeentStripeSetupCardProps {
  * A plain container rather than a link: the Stripe KYC starts from a server
  * action, so the button owns the action and the card stays inert.
  *
- * Dressed in reeent's identity (mark, wordmark, a wash of its orange) rather
- * than the dashboard's warning tone: this is the partner talking, not an
- * alert, and it should sit quietly with the rest of the home.
+ * Dressed in reeent's identity (its r on white, its logo in the title, a wash
+ * of its Lueur orange) rather than the dashboard's warning tone: this is the
+ * partner talking, not an alert, and it should sit quietly with the rest of
+ * the home.
  */
 export const ReeentStripeSetupCard = ({
   hasStripeAccount,
@@ -63,12 +65,14 @@ export const ReeentStripeSetupCard = ({
   return (
     <div
       className={cn(
-        "bg-reeent/6 ring-reeent/20 flex flex-col gap-3 rounded-2xl p-4 ring-1 ring-inset sm:flex-row sm:items-center sm:justify-between",
+        "bg-lueur-50 ring-lueur-100 dark:bg-lueur-500/10 dark:ring-lueur-500/20 flex flex-col gap-3 rounded-2xl p-4 ring-1 ring-inset sm:flex-row sm:items-center sm:justify-between",
         className,
       )}
     >
       <div className="flex min-w-0 items-start gap-3">
-        <ReeentMark className="size-9 rounded-lg" />
+        <DashboardIconTile className="bg-background">
+          <ReeentSymbol className="size-5" />
+        </DashboardIconTile>
         <div className="min-w-0 space-y-1">
           <p className="font-medium">{t.rich("reeentStripe.title", reeentRichTags)}</p>
           <p className="text-muted-foreground text-sm">{t("reeentStripe.description")}</p>

@@ -1,4 +1,4 @@
-import type { ComponentType } from "react";
+import type { ComponentType, ReactNode } from "react";
 
 import { DashboardIconTile } from "@/components/dashboard/shared/dashboard-icon-tile";
 import { DashboardListRow } from "@/components/dashboard/shared/dashboard-list-row";
@@ -12,7 +12,8 @@ export const VisibilityChannelRow = ({
 }: {
   href: string;
   icon: ComponentType<{ className?: string }>;
-  title: string;
+  /** Text, or text with a partner's logo in it. */
+  title: ReactNode;
   description: string;
 }) => (
   <DashboardListRow

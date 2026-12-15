@@ -23,6 +23,7 @@ import {
 } from "@louez/ui";
 
 import { DashboardSectionCard } from "@/components/dashboard/shared/dashboard-section-card";
+import { ReeentLogo } from "@/components/shared/reeent-logo";
 import { apiErrorKey } from "@/lib/orpc/errors";
 import { visibilityMutations, visibilityQueries } from "@/lib/queries/visibility.queries";
 
@@ -171,7 +172,12 @@ export const VisibilityGuide = ({
           <VisibilityChannelRow
             href="/dashboard/settings/marketplace"
             icon={Store}
-            title={t("other.reeent.title")}
+            // The name is reeent's logo, at the text's size and on its baseline.
+            title={t.rich("other.reeent.title", {
+              reeent: () => (
+                <ReeentLogo className="inline-block h-[0.706em] w-[3.1em] align-[-0.033em] sm:h-[0.8125em] sm:w-[3.566em] sm:align-[-0.0375em]" />
+              ),
+            })}
             description={t("other.reeent.description")}
           />
         )}

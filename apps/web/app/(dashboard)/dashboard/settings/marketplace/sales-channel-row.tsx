@@ -17,9 +17,10 @@ interface SalesChannelRowProps {
 }
 
 /**
- * One line of the sales-channel list. Every channel (reeent, the storefront,
- * the ones to come) shares this shape so the list reads as a single column of
- * comparable rows rather than a grid of unrelated cards.
+ * One line of the sales-channel list. Every channel (the storefront, the ones
+ * to come) shares this shape so the list reads as a single column of comparable
+ * rows rather than a grid of unrelated cards. reeent's card, the same size and
+ * border, carries reeent's own look (`MarketplaceChannelForm`).
  */
 export const SalesChannelRow = ({
   icon,

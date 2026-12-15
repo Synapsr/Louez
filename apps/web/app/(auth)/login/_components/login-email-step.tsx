@@ -3,14 +3,15 @@
 import { useTranslations } from "next-intl";
 
 import { Button, Separator } from "@louez/ui";
-import { cn } from "@louez/utils";
+import { ArrowRightIcon } from "@louez/ui/icons";
 
 import { GoogleIcon } from "@/components/shared/google-icon";
-import { reeentRichTags } from "@/components/shared/reeent-wordmark";
 import { REEENT_SIGNUP_ORIGIN, type SignupOrigin } from "@/lib/utils/signup-origin";
 
+import { EMAIL_STEP_CLASS_NAMES } from "./login-email-step.constants";
 import { LoginErrorAlert } from "./login-error-alert";
 import { LoginPasskeyButton } from "./login-passkey-button";
+import { LoginReeentLogos } from "./login-reeent-logos";
 import { useEmailStep } from "./use-email-step";
 
 interface LoginEmailStepProps {
@@ -39,29 +40,31 @@ export const LoginEmailStep = ({
   // Loueurs sent here by reeent need the relationship spelled out before they
   // sign up: reeent is the storefront, Louez is where rentals are run (ADR 010).
   const isFromReeent = signupOrigin === REEENT_SIGNUP_ORIGIN;
+  const classNames = EMAIL_STEP_CLASS_NAMES[isFromReeent ? "reeent" : "default"];
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-2 text-center">
-        <h2 className="text-2xl font-semibold">
-          {isFromReeent ? t.rich("reeentLoginTitle", reeentRichTags) : t("loginTitle")}
-        </h2>
-        <p
-          className={cn(
-            "text-muted-foreground mx-auto text-sm",
-            isFromReeent ? "max-w-md text-balance" : "max-w-sm",
-          )}
-        >
+    <div className={classNames.root}>
+      <div className={classNames.header}>
+        {isFromReeent ? (
+          <h1 className={classNames.title}>
+            {t.rich("reeentLoginTitle", { logos: () => <LoginReeentLogos /> })}
+          </h1>
+        ) : (
+          <h2 className={classNames.title}>{t("loginTitle")}</h2>
+        )}
+        <p className={classNames.description}>
           {isFromReeent ? t("reeentLoginDescription") : t("loginDescription")}
         </p>
       </div>
-      <div className="space-y-6">
-        {passkeyAvailable && <LoginPasskeyButton disabled={isPending} />}
+      <div className={classNames.controls}>
+        {passkeyAvailable && (
+          <LoginPasskeyButton disabled={isPending} className={classNames.passkeyButton} />
+        )}
         {showGoogle && (
           <>
             <Button
               variant="outline"
-              className="h-12 w-full text-base font-medium"
+              className={classNames.googleButton}
               onClick={handleGoogleSignIn}
               disabled={isPending}
             >
@@ -81,20 +84,21 @@ export const LoginEmailStep = ({
         )}
 
         <form.AppForm>
-          <form.Form className="space-y-2" formName="auth.login.email">
+          <form.Form className={classNames.form} formName="auth.login.email">
             <form.AppField name="email">
               {(field) => (
                 <field.Input
                   label={t("email")}
                   type="email"
                   placeholder={t("emailPlaceholder")}
-                  className="*:h-12"
+                  className={classNames.input}
                 />
               )}
             </form.AppField>
 
-            <form.SubscribeButton size="xl" className="w-full" disabled={isPending}>
+            <form.SubscribeButton size="xl" className={classNames.submit} disabled={isPending}>
               {t("sendCode")}
+              {isFromReeent ? <ArrowRightIcon data-slot="icon" className="size-4" /> : null}
             </form.SubscribeButton>
           </form.Form>
         </form.AppForm>
@@ -102,12 +106,8 @@ export const LoginEmailStep = ({
         <LoginErrorAlert message={rootError} />
 
         {onUsePassword && (
-          <p className="text-center text-sm">
-            <button
-              type="button"
-              onClick={onUsePassword}
-              className="text-muted-foreground hover:text-primary underline underline-offset-4"
-            >
+          <p className={classNames.otherMethod}>
+            <button type="button" onClick={onUsePassword} className={classNames.otherMethodButton}>
               {t("usePasswordInstead")}
             </button>
           </p>
