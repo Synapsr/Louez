@@ -1,32 +1,26 @@
 "use client";
 
-import { useId } from "react";
-
 import { useTranslations } from "next-intl";
-import {
-  Area,
-  AreaChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { Tooltip } from "recharts";
 import type { TooltipContentProps } from "recharts";
 import type { NameType, ValueType } from "recharts/types/component/DefaultTooltipContent";
 
-import { ChartColumnIcon } from "@louez/ui/icons";
 import { formatCurrency } from "@louez/utils";
 
-import { DashboardEmptyState } from "@/components/dashboard/shared/dashboard-empty-state";
+import { EvilAreaChart } from "@/components/evilcharts/charts/recharts-area-chart";
+import type { ChartConfig } from "@/components/evilcharts/ui/recharts-chart";
 import { useFormatLocale } from "@/hooks/use-format-locale";
 
-interface RevenueData {
+import { AnalyticsEmpty } from "./analytics-empty";
+import { useMetricSelection } from "./metric-selection";
+import { createAnalyticsNumberFormat } from "./stats-grid";
+
+type RevenueData = {
   /** Pre-formatted bucket name — a day for the short periods, a month otherwise. */
   label: string;
   revenue: number;
   payments: number;
-}
+};
 
 interface RevenueChartProps {
   data: RevenueData[];
@@ -35,10 +29,20 @@ interface RevenueChartProps {
   initialDimension?: { width: number; height: number };
 }
 
+/** Outremer, the back-office's one colour, for whichever figure the strip charts. */
+const CHART_COLOR = { light: ["var(--brand-outremer)"], dark: ["var(--brand-outremer)"] };
+const CHART_CONFIG = {
+  revenue: { colors: CHART_COLOR },
+  payments: { colors: CHART_COLOR },
+} satisfies ChartConfig;
+
 export const RevenueChart = ({ data, currency, initialDimension }: RevenueChartProps) => {
   const t = useTranslations("dashboard.statistics");
   const { intl: locale } = useFormatLocale();
-  const gradientId = `revenue-fill-${useId().replace(/[^\w-]/g, "")}`;
+  // The strip's « Payments » tab draws their count instead.
+  const selection = useMetricSelection();
+  const metric = selection?.selected === "payments" ? "payments" : "revenue";
+  const countFormat = createAnalyticsNumberFormat(locale);
   // French typography puts a no-break space before the colon.
   const labelSeparator = locale.startsWith("fr") ? "\u00A0:" : ":";
   const axisFormat = new Intl.NumberFormat(locale, {
@@ -49,78 +53,55 @@ export const RevenueChart = ({ data, currency, initialDimension }: RevenueChartP
   });
 
   if (data.every((point) => point.revenue === 0)) {
-    return <DashboardEmptyState icon={ChartColumnIcon} description={t("noRevenueData")} />;
+    return <AnalyticsEmpty title={t("noRevenueData")} />;
   }
 
   return (
-    <div className="h-64 w-full sm:h-72">
-      <ResponsiveContainer width="100%" height="100%" initialDimension={initialDimension}>
-        <AreaChart
-          data-demo-target="analytics-revenue-chart"
-          data={data}
-          margin={{ top: 10, right: 10, left: 0, bottom: 0 }}
-        >
-          <defs>
-            <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="var(--primary)" stopOpacity={0.24} />
-              <stop offset="95%" stopColor="var(--primary)" stopOpacity={0} />
-            </linearGradient>
-          </defs>
-          <CartesianGrid
-            strokeDasharray="3 3"
-            stroke="var(--border)"
-            strokeOpacity={0.8}
-            vertical={false}
-          />
-          <XAxis
-            dataKey="label"
-            tick={{ fontSize: 12, fill: "var(--muted-foreground)" }}
-            tickLine={false}
-            axisLine={false}
-            tickMargin={8}
-            minTickGap={16}
-          />
-          <YAxis
-            tick={{ fontSize: 12, fill: "var(--muted-foreground)" }}
-            tickLine={false}
-            axisLine={false}
-            width={64}
-            tickFormatter={(value: number) => axisFormat.format(value)}
-          />
-          <Tooltip
-            cursor={{ stroke: "var(--muted-foreground)", strokeOpacity: 0.4, strokeDasharray: "3 3" }}
-            content={({ active, payload, label }: TooltipContentProps<ValueType, NameType>) => {
-              if (active && payload && payload.length) {
-                return (
-                  <div className="bg-card text-foreground space-y-xxs corner-l edge-s px-l py-m text-body-s shadow-raised">
-                    <p className="text-body-m font-medium">{label}</p>
-                    <p className="text-muted-foreground">
-                      {t("revenueAbbrev")}
-                      {labelSeparator}{" "}
-                      <span className="text-foreground font-heavy tabular-nums">
-                        {formatCurrency(payload[0].value as number, currency, locale)}
-                      </span>
-                    </p>
-                    <p className="text-muted-foreground tabular-nums">
-                      {t("paymentsCount", { count: payload[0].payload.payments })}
-                    </p>
-                  </div>
-                );
-              }
-              return null;
-            }}
-          />
-          <Area
-            type="monotone"
-            dataKey="revenue"
-            stroke="var(--primary)"
-            strokeWidth={2}
-            fillOpacity={1}
-            fill={`url(#${gradientId})`}
-            activeDot={{ r: 4, fill: "var(--primary)", stroke: "var(--background)", strokeWidth: 2 }}
-          />
-        </AreaChart>
-      </ResponsiveContainer>
+    <div data-demo-target="analytics-revenue-chart">
+      <EvilAreaChart
+        data={data}
+        config={CHART_CONFIG}
+        curveType="monotone"
+        initialDimension={initialDimension}
+        className="aspect-auto h-64 sm:h-72"
+        chartProps={{ margin: { top: 10, right: 10, left: 0, bottom: 0 } }}
+      >
+        <EvilAreaChart.Grid stroke="var(--border)" />
+        <EvilAreaChart.XAxis dataKey="label" minTickGap={16} />
+        <EvilAreaChart.YAxis
+          width={metric === "revenue" ? 64 : 40}
+          allowDecimals={metric === "revenue"}
+          tickFormatter={(value: number) =>
+            metric === "revenue" ? axisFormat.format(value) : countFormat(value)
+          }
+        />
+        <Tooltip
+          cursor={{ stroke: "var(--border)", strokeDasharray: "3 3" }}
+          content={({ active, payload, label }: TooltipContentProps<ValueType, NameType>) => {
+            if (active && payload && payload.length) {
+              return (
+                <div className="bg-card text-foreground space-y-xxs corner-l edge-s px-l py-m text-body-s shadow-raised">
+                  <p className="text-body-m font-medium">{label}</p>
+                  <p className="text-muted-foreground">
+                    {t("revenueAbbrev")}
+                    {labelSeparator}{" "}
+                    <span className="text-foreground font-heavy tabular-nums">
+                      {formatCurrency(payload[0].payload.revenue, currency, locale)}
+                    </span>
+                  </p>
+                  <p className="text-muted-foreground tabular-nums">
+                    {t("paymentsCount", { count: payload[0].payload.payments })}
+                  </p>
+                </div>
+              );
+            }
+            return null;
+          }}
+        />
+        <EvilAreaChart.Area key={metric} dataKey={metric} strokeVariant="solid" strokeWidth={2}>
+          <EvilAreaChart.ActiveDot variant="border" />
+        </EvilAreaChart.Area>
+      </EvilAreaChart>
     </div>
   );
 };

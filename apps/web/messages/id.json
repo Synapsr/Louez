@@ -4463,7 +4463,6 @@
       "occupancyRate": "Estimasi hunian",
       "upcomingRevenue": "Luar Biasa · pemesanan mendatang",
       "avgRentalDuration": "Durasi sewa rata-rata",
-      "rentalActivity": "Aktivitas persewaan",
       "topProducts": {
         "title": "Produk yang paling banyak disewa",
         "description": "10 produk teratas berdasarkan tanda terima selama periode yang dipilih",
@@ -4495,7 +4494,6 @@
         "check": "Periksa",
         "other": "Lainnya"
       },
-      "revenueChart": "Tren penerimaan",
       "revenueChartDescription": "Stripe dan pembayaran sewa manual — tidak termasuk deposit dan pengembalian uang",
       "revenueAbbrev": "Tanda terima",
       "reservationsCount": "{count,plural,one{# reservasi} other{# reservasi}}",
@@ -4509,7 +4507,6 @@
       "upcomingRevenueCount": "{count,plural,one{# pemesanan mendatang dengan saldo jatuh tempo} other{# pemesanan mendatang dengan saldo jatuh tempo} =0{tidak ada pemesanan mendatang dengan saldo jatuh tempo}}",
       "durationDays": "{days,plural,one{{days, number, ::.0} hari} other{{days, number, ::.0} hari}}",
       "durationHours": "{hours,plural,one{# jam} other{# jam}}",
-      "noData": "Datanya tidak cukup",
       "noRentalData": "Belum ada data sewa",
       "noRevenueData": "Belum ada kuitansi"
     },
@@ -4532,8 +4529,26 @@
         "12m": "12 bulan"
       },
       "refresh": "Segarkan",
-      "trafficTrend": "Tren lalu lintas",
-      "trafficTrendDescription": "Pengunjung dan pesanan dari waktu ke waktu",
+      "explore": {
+        "label": "Jelajahi dengan AI",
+        "prompts": {
+          "sales": {
+            "0": "Rangkum penjualan saya ({period}): apa yang paling berhasil, apa yang turun dan mengapa. Beri saya 3 langkah konkret untuk menambah pemasukan, lalu usulkan 3 analisis lain.",
+            "1": "Produk mana yang paling menghasilkan per hari sewa, dan mana yang menganggur di gudang ({period})? Rekomendasikan penyesuaian harga atau stok, lalu usulkan hal lain untuk dijelajahi.",
+            "2": "Siapa pelanggan terbaik saya ({period}) dan apa kesamaan mereka? Beri tahu cara membuat mereka kembali dan menemukan yang serupa, lalu usulkan analisis lain."
+          },
+          "traffic": {
+            "0": "Analisis lalu lintas toko saya ({period}): di mana saya kehilangan pengunjung antara kunjungan dan pesanan, dan 3 perubahan utama untuk menambah pemesanan. Akhiri dengan 3 analisis lain.",
+            "1": "Produk mana yang sering dilihat tetapi jarang dipesan ({period})? Jelaskan kemungkinan penyebabnya (harga, foto, ketersediaan) dan apa yang harus dilakukan, lalu usulkan hal lain untuk dijelajahi.",
+            "2": "Bandingkan pengunjung saya di ponsel dan komputer ({period}): apa artinya bagi pelanggan dan toko saya? Rekomendasikan perbaikan, lalu usulkan analisis lain."
+          },
+          "ai": {
+            "0": "Jelaskan apa yang dibawa asisten AI (ChatGPT, Perplexity…) untuk saya ({period}). Beri saya 3 langkah agar mereka lebih sering merekomendasikan toko saya, lalu usulkan analisis lain.",
+            "1": "Apa yang perlu diketahui asisten AI tentang toko saya agar merekomendasikannya? Periksa apa yang kurang di halaman produk dan informasi saya, lalu usulkan hal lain untuk dijelajahi.",
+            "2": "Tulis 5 pertanyaan yang akan diajukan pelanggan ke ChatGPT untuk mencari penyewaan seperti milik saya, dan beri tahu apakah toko saya menjawabnya dengan baik. Lalu usulkan analisis lain."
+          }
+        }
+      },
       "conversionFunnel": "Corong konversi",
       "conversionFunnelDescription": "Dari kunjungan hingga pemesanan",
       "topProducts": "Produk populer",
@@ -4563,8 +4578,6 @@
           "llmsTxt": "{count, plural, =0 {llms.txt Anda belum dibaca} other {termasuk # dari llms.txt Anda}}"
         },
         "trend": {
-          "title": "Kunjungan dari asisten AI",
-          "description": "Dan pemesanannya",
           "visits": "Kunjungan",
           "bookings": "Pemesanan"
         },
@@ -4572,6 +4585,9 @@
           "title": "Per asisten"
         },
         "improve": "Tingkatkan apa yang diketahui AI tentang Anda",
+        "empty": {
+          "title": "Belum ada kunjungan dari asisten AI pada periode ini"
+        },
         "notIncluded": {
           "title": "Tidak termasuk dalam paket Anda",
           "description": "Kunjungan dari asisten AI tidak termasuk dalam paket Anda saat ini."

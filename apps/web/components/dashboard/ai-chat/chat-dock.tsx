@@ -46,7 +46,7 @@ const focusTrigger = () => {
  * Below, it is the dialog, a bottom sheet on a phone.
  */
 export const ChatDock = ({ planSlug }: { planSlug: string }) => {
-  const { open, setOpen, setThinking } = useChatDock();
+  const { open, setOpen, setThinking, pendingPrompt, clearPendingPrompt } = useChatDock();
   const { billingEnabled } = useInstanceConfig();
   const access = chatAccessOf({ planSlug, billingEnabled });
   const chat = useDashboardChat();
@@ -75,6 +75,18 @@ export const ChatDock = ({ planSlug }: { planSlug: string }) => {
       withSidebar.removeEventListener("change", sync);
     };
   }, []);
+
+  // A page asked the copilot something (`ask`): a new conversation, started
+  // by that message, once the previous answer is done. Without the
+  // assistant in the plan the panel opens all the same and says so.
+  const { startNewChat, send, isLoading } = chat;
+  useEffect(() => {
+    if (!pendingPrompt || isLoading) return;
+    clearPendingPrompt();
+    if (!access.available) return;
+    startNewChat();
+    send(pendingPrompt);
+  }, [pendingPrompt, isLoading, clearPendingPrompt, access.available, startNewChat, send]);
 
   // Arriving on the full chat closes the panel: the page is the chat.
   useEffect(() => {

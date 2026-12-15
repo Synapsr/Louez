@@ -4463,7 +4463,6 @@
       "occupancyRate": "预计入住人数",
       "upcomingRevenue": "优秀 · 即将预订",
       "avgRentalDuration": "平均租赁时间",
-      "rentalActivity": "租赁活动",
       "topProducts": {
         "title": "大多数租赁产品",
         "description": "所选期间内收入排名前 10 的产品",
@@ -4495,7 +4494,6 @@
         "check": "检查",
         "other": "其他"
       },
-      "revenueChart": "收据趋势",
       "revenueChartDescription": "Stripe 和手动租金支付 — 不包括押金和退款",
       "revenueAbbrev": "收据",
       "reservationsCount": "{count,plural,one{# 预订} other{# 预订}}",
@@ -4509,7 +4507,6 @@
       "upcomingRevenueCount": "{count,plural,one{# 即将进行的预订，尚有余额} other{# 即将到期的预订} =0{没有即将到期的预订}}",
       "durationDays": "{days,plural,one{{days, number, ::.0} 日} other{{days, number, ::.0} 天}}",
       "durationHours": "{hours,plural,one{# 小时} other{# 小时}}",
-      "noData": "数据不足",
       "noRentalData": "暂无租金数据",
       "noRevenueData": "还没有收据"
     },
@@ -4532,8 +4529,26 @@
         "12m": "12个月"
       },
       "refresh": "刷新",
-      "trafficTrend": "客流量趋势",
-      "trafficTrendDescription": "随着时间的推移，访客和订单",
+      "explore": {
+        "label": "用 AI 探索",
+        "prompts": {
+          "sales": {
+            "0": "总结一下我的销售情况（{period}）：哪些做得最好，哪些下降了，原因是什么。给我 3 个增加收入的具体行动，然后推荐 3 个你还能做的分析。",
+            "1": "哪些产品每个租赁日为我赚得最多，哪些一直闲置在仓库（{period}）？推荐价格或库存调整，然后推荐其他值得探索的方向。",
+            "2": "我最好的客户是谁（{period}），他们有什么共同点？告诉我如何让他们回头并找到类似的客户，然后推荐其他分析。"
+          },
+          "traffic": {
+            "0": "分析我店铺的流量（{period}）：在访问和下单之间我在哪里流失了访客，以及能带来更多预订的 3 个优先改进。最后推荐 3 个你还能做的分析。",
+            "1": "哪些产品浏览多但预订少（{period}）？解释可能的原因（价格、照片、可租时间）和应对办法，然后推荐其他值得探索的方向。",
+            "2": "比较我在手机和电脑上的访客（{period}）：这说明了我的客户和店铺的什么？推荐改进措施，然后推荐其他分析。"
+          },
+          "ai": {
+            "0": "向我解释 AI 助手（ChatGPT、Perplexity 等）给我带来了什么（{period}）。给我 3 个让它们更多推荐我店铺的行动，然后推荐其他分析。",
+            "1": "AI 助手需要了解我店铺的哪些信息才会推荐它？检查我的产品页面和店铺信息缺少什么，然后推荐其他值得探索的方向。",
+            "2": "写出客户为寻找像我这样的租赁会问 ChatGPT 的 5 个问题，并告诉我我的店铺是否回答得好。然后推荐其他分析。"
+          }
+        }
+      },
       "conversionFunnel": "转化漏斗",
       "conversionFunnelDescription": "从参观到订购",
       "topProducts": "热门产品",
@@ -4563,8 +4578,6 @@
           "llmsTxt": "{count, plural, =0 {你的 llms.txt 尚未被读取} other {其中你的 llms.txt 被读取 # 次}}"
         },
         "trend": {
-          "title": "来自 AI 助手的访问",
-          "description": "以及其中的预订",
           "visits": "访问",
           "bookings": "预订"
         },
@@ -4572,6 +4585,9 @@
           "title": "按助手"
         },
         "improve": "完善 AI 对你的了解",
+        "empty": {
+          "title": "此期间没有来自 AI 助手的访问"
+        },
         "notIncluded": {
           "title": "你的套餐未包含",
           "description": "来自 AI 助手的访问不在你当前的套餐中。"

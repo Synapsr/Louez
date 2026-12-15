@@ -4424,7 +4424,6 @@
       "occupancyRate": "Ocupação estimada",
       "upcomingRevenue": "Por receber · próximas reservas",
       "avgRentalDuration": "Duração média do aluguel",
-      "rentalActivity": "Atividade de aluguel",
       "topProducts": {
         "title": "Produtos mais alugados",
         "description": "Top 10 produtos por recebimentos no período selecionado",
@@ -4456,7 +4455,6 @@
         "check": "Cheque",
         "other": "Outro"
       },
-      "revenueChart": "Evolução dos recebimentos",
       "revenueChartDescription": "Recebimentos Stripe e pagamentos manuais dos aluguéis — cauções e reembolsos excluídos",
       "revenueAbbrev": "Recebimentos",
       "reservationsCount": "{count, plural, one {# reserva} other {# reservas}}",
@@ -4470,7 +4468,6 @@
       "upcomingRevenueCount": "{count, plural, =0 {nenhuma próxima reserva com saldo em dívida} one {# próxima reserva com saldo em dívida} other {# próximas reservas com saldo em dívida}}",
       "durationDays": "{days, plural, one {{days, number, ::.0} dia} other {{days, number, ::.0} dias}}",
       "durationHours": "{hours, plural, one {# hora} other {# horas}}",
-      "noData": "Dados insuficientes",
       "noRentalData": "Nenhum dado de aluguel ainda",
       "noRevenueData": "Nenhum recebimento ainda"
     },
@@ -4493,8 +4490,26 @@
         "12m": "12 meses"
       },
       "refresh": "Atualizar",
-      "trafficTrend": "Tendência de tráfego",
-      "trafficTrendDescription": "Visitantes e pedidos ao longo do tempo",
+      "explore": {
+        "label": "Explorar com IA",
+        "prompts": {
+          "sales": {
+            "0": "Faz o balanço das minhas vendas ({period}): o que funcionou melhor, o que caiu e porquê. Dá-me 3 ações concretas para faturar mais e depois propõe-me 3 outras análises.",
+            "1": "Que produtos me rendem mais por dia de aluguer e quais ficam no armazém ({period})? Recomenda ajustes de preço ou de stock e depois propõe-me outras pistas.",
+            "2": "Quem são os meus melhores clientes ({period}) e o que têm em comum? Diz-me como fazê-los voltar e encontrar outros parecidos, e depois propõe-me outras análises."
+          },
+          "traffic": {
+            "0": "Analisa o tráfego da minha loja ({period}): onde perco visitantes entre a visita e a encomenda, e as 3 mudanças prioritárias para converter mais. Termina com 3 outras análises.",
+            "1": "Que produtos são muito vistos mas pouco reservados ({period})? Explica as causas prováveis (preço, fotos, disponibilidade) e o que fazer, e depois propõe-me outras pistas.",
+            "2": "Compara os meus visitantes no telemóvel e no computador ({period}): o que diz isso dos meus clientes e da minha loja? Recomenda melhorias e depois propõe-me outras análises."
+          },
+          "ai": {
+            "0": "Explica-me o que os assistentes de IA (ChatGPT, Perplexity…) me trouxeram ({period}). Dá-me 3 ações para que recomendem mais a minha loja e depois propõe-me outras análises.",
+            "1": "O que precisam os assistentes de IA de saber sobre a minha loja para a recomendar? Verifica o que falta nas minhas fichas de produto e informações, e depois propõe-me outras pistas.",
+            "2": "Escreve 5 perguntas que um cliente faria ao ChatGPT para encontrar um aluguer como o meu, e diz-me se a minha loja lhes responde bem. Depois propõe-me outras análises."
+          }
+        }
+      },
       "conversionFunnel": "Funil de conversão",
       "conversionFunnelDescription": "Da visita ao pedido",
       "topProducts": "Produtos populares",
@@ -4524,8 +4539,6 @@
           "llmsTxt": "{count, plural, =0 {nenhuma do seu llms.txt} one {das quais # do seu llms.txt} other {das quais # do seu llms.txt}}"
         },
         "trend": {
-          "title": "Visitas vindas de assistentes de IA",
-          "description": "E as suas reservas",
           "visits": "Visitas",
           "bookings": "Reservas"
         },
@@ -4533,6 +4546,9 @@
           "title": "Por assistente"
         },
         "improve": "Melhorar o que as IA sabem de si",
+        "empty": {
+          "title": "Nenhuma visita vinda de assistentes de IA neste período"
+        },
         "notIncluded": {
           "title": "Não incluído no seu plano",
           "description": "As visitas vindas de assistentes de IA não fazem parte do seu plano atual."

@@ -5,30 +5,17 @@ import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
 import { Skeleton } from "@louez/ui";
-import {
-  CartSolidIcon,
-  ChartColumnIcon,
-  EyeIcon,
-  MonitorIcon,
-  ParticipantsSolidIcon,
-  ProductSolidIcon,
-  TrendingUpSolidIcon,
-} from "@louez/ui/icons";
-
-import { DashboardSectionCard } from "@/components/dashboard/shared/dashboard-section-card";
-import { DashboardStatCard } from "@/components/dashboard/shared/dashboard-stat-card";
 
 import { getRequestFormatLocale } from "@/lib/i18n/format-locale.server";
 import { getCurrentStore } from "@/lib/store-context";
 
+import { AnalyticsSection } from "../analytics-section";
 import { DeviceBreakdown } from "../device-breakdown";
 import { FunnelChart, type FunnelStep } from "../funnel-chart";
+import { MetricSelectionProvider } from "../metric-selection";
+import { MetricStrip, MetricStripSkeleton } from "../metric-strip";
 import { parsePeriod, type Period } from "../period";
-import {
-  createAnalyticsNumberFormat,
-  STATS_GRID_CLASS_NAME,
-  StatsGridSkeleton,
-} from "../stats-grid";
+import { createAnalyticsNumberFormat } from "../stats-grid";
 import { TopProductsAnalytics } from "../top-products-analytics";
 import { TrendChart } from "../trend-chart";
 import { getRawEventStats, getTopProductsByViews, getTrafficStats, getTrendData } from "./queries";
@@ -60,41 +47,43 @@ async function TrafficStatsSection({ storeId, period }: { storeId: string; perio
     stats = await getRawEventStats(storeId, period);
   }
 
+  // Visitors, the rate and orders are the curve's tabs.
   return (
-    <div className={STATS_GRID_CLASS_NAME}>
-      <DashboardStatCard
-        title={t("visitors")}
-        value={formatCount(Number(stats.visitors))}
-        icon={ParticipantsSolidIcon}
-        accent="progress"
-        trend={stats.visitorsChange}
-        subtitle={t("vsPreviousPeriod")}
-      />
-      <DashboardStatCard
-        title={t("productViews")}
-        value={formatCount(Number(stats.productViews))}
-        icon={EyeIcon}
-        accent="submitted"
-        trend={stats.viewsChange}
-        subtitle={t("vsPreviousPeriod")}
-      />
-      <DashboardStatCard
-        title={t("conversionRate")}
-        value={formatRate(Number(stats.conversionRate) / 100)}
-        icon={TrendingUpSolidIcon}
-        accent="success"
-        trend={stats.conversionRateChange}
-        subtitle={t("vsPreviousPeriod")}
-      />
-      <DashboardStatCard
-        title={t("conversions")}
-        value={formatCount(Number(stats.conversions))}
-        icon={CartSolidIcon}
-        accent="pending"
-        trend={stats.conversionsChange}
-        subtitle={t("vsPreviousPeriod")}
-      />
-    </div>
+    <MetricStrip
+      metrics={[
+        {
+          key: "visitors",
+          label: t("visitors"),
+          value: formatCount(Number(stats.visitors)),
+          trend: stats.visitorsChange,
+          detail: t("vsPreviousPeriod"),
+          charted: true,
+        },
+        {
+          key: "productViews",
+          label: t("productViews"),
+          value: formatCount(Number(stats.productViews)),
+          trend: stats.viewsChange,
+          detail: t("vsPreviousPeriod"),
+        },
+        {
+          key: "rate",
+          label: t("conversionRate"),
+          value: formatRate(Number(stats.conversionRate) / 100),
+          trend: stats.conversionRateChange,
+          detail: t("vsPreviousPeriod"),
+          charted: true,
+        },
+        {
+          key: "conversions",
+          label: t("conversions"),
+          value: formatCount(Number(stats.conversions)),
+          trend: stats.conversionsChange,
+          detail: t("vsPreviousPeriod"),
+          charted: true,
+        },
+      ]}
+    />
   );
 }
 
@@ -157,15 +146,12 @@ function FunnelSkeleton() {
 
 function TopProductsSkeleton() {
   return (
-    <div className="divide-border/60 -mt-xs divide-y">
-      {Array.from({ length: 5 }, (_, index) => (
-        <div key={index} className="py-l">
-          <div className="flex items-center gap-l">
-            <Skeleton className="size-6 shrink-0 corner-full" />
-            <Skeleton className="h-4 w-40 max-w-[50%]" />
-            <Skeleton className="ms-auto h-4 w-28" />
-          </div>
-          <Skeleton className="ms-[calc(var(--space-xxl)*1.5)] mt-m h-1 corner-full" />
+    <div className="divide-y">
+      {Array.from({ length: 6 }, (_, index) => (
+        <div key={index} className="flex h-12 items-center gap-xl px-m">
+          <Skeleton className="size-5 corner-s" />
+          <Skeleton className="h-4 w-full max-w-56" />
+          <Skeleton className="ml-auto h-4 w-16 shrink-0" />
         </div>
       ))}
     </div>
@@ -199,63 +185,50 @@ export default async function TrafficAnalyticsPage({ searchParams }: TrafficAnal
   }
 
   return (
-    <div className="space-y-xl sm:space-y-xxl">
-      <Suspense fallback={<StatsGridSkeleton />}>
-        <TrafficStatsSection storeId={store.id} period={period} />
-      </Suspense>
+    <MetricSelectionProvider initial="visitors">
+      <div className="flex flex-col gap-xxl sm:gap-[calc(var(--space-xxl)*1.5)]">
+        <Suspense fallback={<MetricStripSkeleton />}>
+          <TrafficStatsSection storeId={store.id} period={period} />
+        </Suspense>
 
-      {/* Three columns once the page is 50rem wide (`lg` with the sidebar
-          folded); beside the assistant panel they stack, the funnel's labels
-          no longer cut to « V. ». */}
-      <div className="grid gap-xl @[50rem]/analytics:grid-cols-3">
-        <DashboardSectionCard
-          title={t("trafficTrend")}
-          description={t("trafficTrendDescription")}
-          icon={ChartColumnIcon}
-          accent="progress"
-          className="@[50rem]/analytics:col-span-2"
-        >
-          <Suspense fallback={<Skeleton className="h-64 w-full corner-l sm:h-80" />}>
-            <TrendChartSection storeId={store.id} period={period} />
-          </Suspense>
-        </DashboardSectionCard>
+        {/* Side by side once the page is 50rem wide; beside the assistant
+            panel they stack, the funnel's labels no longer cut to « V. ». */}
+        <div className="grid gap-xxl @[50rem]/analytics:grid-cols-3 @[50rem]/analytics:gap-[calc(var(--space-xxl)*1.5)]">
+          {/* The strip's chosen tab names the curve, it needs no title. */}
+          <div className="min-w-0 @[50rem]/analytics:col-span-2">
+            <Suspense fallback={<Skeleton className="h-64 w-full corner-l sm:h-80" />}>
+              <TrendChartSection storeId={store.id} period={period} />
+            </Suspense>
+          </div>
 
-        <DashboardSectionCard
-          title={t("conversionFunnel")}
-          description={t("conversionFunnelDescription")}
-          icon={CartSolidIcon}
-          accent="submitted"
-        >
-          <Suspense fallback={<FunnelSkeleton />}>
-            <FunnelSection storeId={store.id} period={period} />
-          </Suspense>
-        </DashboardSectionCard>
+          <AnalyticsSection
+            title={t("conversionFunnel")}
+            description={t("conversionFunnelDescription")}
+          >
+            <Suspense fallback={<FunnelSkeleton />}>
+              <FunnelSection storeId={store.id} period={period} />
+            </Suspense>
+          </AnalyticsSection>
+        </div>
+
+        <div className="grid gap-xxl @[50rem]/analytics:grid-cols-3 @[50rem]/analytics:gap-[calc(var(--space-xxl)*1.5)]">
+          <AnalyticsSection
+            title={t("topProducts")}
+            description={t("topProductsDescription")}
+            className="@[50rem]/analytics:col-span-2"
+          >
+            <Suspense fallback={<TopProductsSkeleton />}>
+              <TopProductsByViewsSection storeId={store.id} period={period} />
+            </Suspense>
+          </AnalyticsSection>
+
+          <AnalyticsSection title={t("devices")} description={t("devicesDescription")}>
+            <Suspense fallback={<DevicesSkeleton />}>
+              <DeviceSection storeId={store.id} period={period} />
+            </Suspense>
+          </AnalyticsSection>
+        </div>
       </div>
-
-      <div className="grid gap-xl @[50rem]/analytics:grid-cols-3">
-        <DashboardSectionCard
-          title={t("topProducts")}
-          description={t("topProductsDescription")}
-          icon={ProductSolidIcon}
-          accent="success"
-          className="@[50rem]/analytics:col-span-2"
-        >
-          <Suspense fallback={<TopProductsSkeleton />}>
-            <TopProductsByViewsSection storeId={store.id} period={period} />
-          </Suspense>
-        </DashboardSectionCard>
-
-        <DashboardSectionCard
-          title={t("devices")}
-          description={t("devicesDescription")}
-          icon={MonitorIcon}
-          accent="neutral"
-        >
-          <Suspense fallback={<DevicesSkeleton />}>
-            <DeviceSection storeId={store.id} period={period} />
-          </Suspense>
-        </DashboardSectionCard>
-      </div>
-    </div>
+    </MetricSelectionProvider>
   );
 }

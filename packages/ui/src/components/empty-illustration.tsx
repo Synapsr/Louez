@@ -19,7 +19,13 @@ import { cn } from "@louez/utils";
  * hidden from assistive tech, the title next to it says the state.
  */
 
-export type EmptyIllustrationVariant = "requests" | "day" | "calendar" | "list";
+export type EmptyIllustrationVariant =
+  | "requests"
+  | "day"
+  | "calendar"
+  | "list"
+  | "chart"
+  | "assistants";
 
 const WIDTH = 360;
 const HEIGHT = 225;
@@ -336,15 +342,96 @@ const Calendar = () => {
   );
 };
 
+/**
+ * A figure and its curve, on a card the height of the month: the label and
+ * the figure on top, the curve over a dashed baseline, its peak put forward
+ * (a dot in ink on its halo), what is under it lightly washed.
+ */
+const Chart = () => {
+  const card = { x: ROW.x, y: TOP, w: ROW.width, h: 180, r: 15 };
+  const left = card.x + 15;
+  const right = card.x + card.w - 15;
+  const base = card.y + card.h - 24.5;
+  // Gentle hills, the last one the highest, every point on the 15-unit rhythm.
+  const points: [number, number][] = [
+    [left, base - 12],
+    [left + 30, base - 30],
+    [left + 60, base - 18],
+    [left + 90, base - 51],
+    [left + 120, base - 36],
+    [right, base - 81],
+  ];
+  const line = points
+    .map(([x, y], index) => {
+      if (index === 0) return `M${x} ${y}`;
+      const [px, py] = points[index - 1];
+      const mid = (px + x) / 2;
+      return `C${mid} ${py} ${mid} ${y} ${x} ${y}`;
+    })
+    .join(" ");
+  const [peakX, peakY] = points[points.length - 1];
+  return (
+    <g>
+      <Box x={card.x} y={card.y} w={card.w} h={card.h} r={card.r} style={S.sheet} />
+      <Bar x={left + 1} y={card.y + 15} w={54} soft />
+      <rect x={left + 1} y={card.y + 28} width={72} height={10} rx={5} style={S.mark} />
+      <path d={`${line} L${right} ${base} L${left} ${base} Z`} style={{ fill: ink(5) }} />
+      <line x1={left} y1={base} x2={right} y2={base} style={{ ...S.thread, strokeDasharray: "3 3" }} />
+      <path d={line} style={{ stroke: INK_CHOSEN, strokeWidth: 1.5, fill: "none" }} />
+      <circle cx={peakX} cy={peakY} r={6} style={S.halo} />
+      <circle cx={peakX} cy={peakY} r={3} style={S.mark} />
+    </g>
+  );
+};
+
+/** The four-pointed spark that stands for an AI assistant. */
+const Spark = ({ cx, cy, r }: { cx: number; cy: number; r: number }) => (
+  <path
+    d={`M${cx} ${cy - r} Q${cx} ${cy} ${cx + r} ${cy} Q${cx} ${cy} ${cx} ${cy + r} Q${cx} ${cy} ${cx - r} ${cy} Q${cx} ${cy} ${cx} ${cy - r} Z`}
+    style={S.mark}
+  />
+);
+
+/**
+ * AI assistants: an assistant's answer put forward (its spark in the icon
+ * slot), its thread down to the visit it sends to the store (a product,
+ * its 4:3 photo), then the booking still to come, dashed.
+ */
+const Assistants = () => {
+  const { x, width, height, inset } = ROW;
+  const step = height + GAP;
+  const threadX = x + width / 2;
+  const slot = height - inset * 2;
+  return (
+    <g>
+      <Ground y={TOP} rows={FADE.length} />
+      <Row y={TOP} chosen slot="icon" />
+      <Spark cx={x + inset + slot / 2} cy={TOP + inset + slot / 2} r={8} />
+      <g opacity={FADE[1]}>
+        <Thread x={threadX} from={TOP + height} to={TOP + step} />
+        <Row y={TOP + step} slot="photo" amount />
+      </g>
+      <g opacity={FADE[2]}>
+        <Thread x={threadX} from={TOP + step + height} to={TOP + step * 2} />
+        <Box x={x} y={TOP + step * 2} w={width} h={height} r={ROW.radius} style={S.sheetDashed} />
+        <Bar x={x + inset + 3} y={TOP + step * 2 + 19} w={60} soft />
+      </g>
+      <Count cx={x + width - 3} cy={TOP + 3} />
+    </g>
+  );
+};
+
 const DRAWINGS: Record<EmptyIllustrationVariant, () => ReactNode> = {
   requests: () => <Stack slot="photo" amount />,
   day: () => <Day />,
   calendar: () => <Calendar />,
   list: () => <Stack slot="icon" />,
+  chart: () => <Chart />,
+  assistants: () => <Assistants />,
 };
 
 interface EmptyIllustrationProps {
-  /** Which piece of the app it draws: request rows, the day, the month, any list. */
+  /** Which piece of the app it draws: request rows, the day, the month, any list, a chart, AI assistants. */
   variant: EmptyIllustrationVariant;
   className?: string;
 }

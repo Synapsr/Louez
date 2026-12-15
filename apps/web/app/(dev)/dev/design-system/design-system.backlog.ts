@@ -149,7 +149,9 @@ export const BACKLOG_GROUPS: readonly BacklogGroup[] = [
         reason: "primitive",
         needs:
           "Kit Chart sur chart-1 et chart-2 (chart-3 à 5 retirés en vague 3, faute de lecteur) et les --reservation-* pour les séries, un seul tooltip",
-        files: ["components/dashboard/rates-editor.tsx:593", "4 recharts ad hoc, 3 tooltips"],
+        files: [
+          "components/evilcharts/ (Evil Charts : Analytics, courbe de prix, multi-boutiques)",
+        ],
         wave: 3,
       },
       {

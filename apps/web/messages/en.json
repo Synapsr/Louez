@@ -4463,7 +4463,6 @@
       "occupancyRate": "Estimated occupancy",
       "upcomingRevenue": "Outstanding · upcoming bookings",
       "avgRentalDuration": "Average rental duration",
-      "rentalActivity": "Rental activity",
       "topProducts": {
         "title": "Most rented products",
         "description": "Top 10 products by receipts over the selected period",
@@ -4495,7 +4494,6 @@
         "check": "Cheque",
         "other": "Other"
       },
-      "revenueChart": "Receipts trend",
       "revenueChartDescription": "Stripe and manual rental payments — deposits and refunds excluded",
       "revenueAbbrev": "Receipts",
       "reservationsCount": "{count, plural, one {# reservation} other {# reservations}}",
@@ -4509,7 +4507,6 @@
       "upcomingRevenueCount": "{count, plural, =0 {no upcoming bookings with a balance due} one {# upcoming booking with a balance due} other {# upcoming bookings with a balance due}}",
       "durationDays": "{days, plural, one {{days, number, ::.0} day} other {{days, number, ::.0} days}}",
       "durationHours": "{hours, plural, one {# hour} other {# hours}}",
-      "noData": "Not enough data",
       "noRentalData": "No rental data yet",
       "noRevenueData": "No receipts yet"
     },
@@ -4532,8 +4529,26 @@
         "12m": "12 months"
       },
       "refresh": "Refresh",
-      "trafficTrend": "Traffic trend",
-      "trafficTrendDescription": "Visitors and orders over time",
+      "explore": {
+        "label": "Explore with AI",
+        "prompts": {
+          "sales": {
+            "0": "Review my sales ({period}): what worked best, what dropped and why. Give me 3 concrete actions to bring in more, then suggest 3 other analyses you can run.",
+            "1": "Which products earn me the most per rental day, and which ones sit in storage ({period})? Recommend price or stock adjustments, then suggest other things to explore.",
+            "2": "Who are my best customers ({period}) and what do they have in common? Tell me how to bring them back and find more like them, then suggest other analyses."
+          },
+          "traffic": {
+            "0": "Analyse my store's traffic ({period}): where I lose visitors between the visit and the order, and the 3 changes that would convert more. End with 3 other analyses you can run.",
+            "1": "Which products get many views but few bookings ({period})? Explain the likely causes (price, photos, availability) and what to do, then suggest other things to explore.",
+            "2": "Compare my visitors on phones and on computers ({period}): what does it say about my customers and my store? Recommend improvements, then suggest other analyses."
+          },
+          "ai": {
+            "0": "Explain what AI assistants (ChatGPT, Perplexity…) brought me ({period}). Give me 3 actions so they recommend my store more, then suggest other analyses.",
+            "1": "What do AI assistants need to know about my store to recommend it? Check what is missing from my product pages and my information, then suggest other things to explore.",
+            "2": "Write 5 questions a customer would ask ChatGPT to find a rental like mine, and tell me whether my store answers them well. Then suggest other analyses."
+          }
+        }
+      },
       "conversionFunnel": "Conversion funnel",
       "conversionFunnelDescription": "From visit to order",
       "topProducts": "Popular products",
@@ -4563,8 +4578,6 @@
           "llmsTxt": "{count, plural, =0 {none of your llms.txt yet} one {incl. # of your llms.txt} other {incl. # of your llms.txt}}"
         },
         "trend": {
-          "title": "Visits from AI assistants",
-          "description": "And their bookings",
           "visits": "Visits",
           "bookings": "Bookings"
         },
@@ -4572,6 +4585,9 @@
           "title": "By assistant"
         },
         "improve": "Improve what AI assistants know about you",
+        "empty": {
+          "title": "No visits from AI assistants over this period"
+        },
         "notIncluded": {
           "title": "Not included in your plan",
           "description": "Visits from AI assistants are not part of your current plan."

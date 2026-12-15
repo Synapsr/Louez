@@ -14,11 +14,11 @@ import {
   TableHeader,
   TableRow,
 } from "@louez/ui";
-import { ProductSolidIcon } from "@louez/ui/icons";
 import { formatCurrency } from "@louez/utils";
 
-import { DashboardEmptyState } from "@/components/dashboard/shared/dashboard-empty-state";
 import { useFormatLocale } from "@/hooks/use-format-locale";
+
+import { AnalyticsNothing } from "./analytics-section";
 
 interface TopProduct {
   productId: string | null;
@@ -60,7 +60,7 @@ export const TopProductsTable = ({
   const money = (amount: number) => formatCurrency(amount, currency, formatLocale);
 
   if (products.length === 0 && totalRevenue === 0) {
-    return <DashboardEmptyState icon={ProductSolidIcon} description={t("noRentalData")} />;
+    return <AnalyticsNothing>{t("noRentalData")}</AnalyticsNothing>;
   }
 
   // What the ten rows leave out, so the footer adds up to the receipts KPI.
@@ -129,7 +129,10 @@ export const TopProductsTable = ({
         <TableFooter>
           {othersCount > 0 && (
             <TableRow>
-              <TableCell colSpan={3} className="text-muted-foreground font-regular whitespace-normal">
+              <TableCell
+                colSpan={3}
+                className="text-muted-foreground font-regular whitespace-normal"
+              >
                 {t("topProducts.othersRow", { count: othersCount })}
               </TableCell>
               <TableCell className="hidden md:table-cell" />
@@ -140,7 +143,9 @@ export const TopProductsTable = ({
           )}
           {nonCatalogRevenue !== 0 && (
             <TableRow>
-              <TableCell colSpan={3} className="whitespace-normal">{t("topProducts.nonCatalog")}</TableCell>
+              <TableCell colSpan={3} className="whitespace-normal">
+                {t("topProducts.nonCatalog")}
+              </TableCell>
               <TableCell className="hidden md:table-cell" />
               <TableCell className="text-right tabular-nums whitespace-nowrap">
                 {money(nonCatalogRevenue)}
@@ -149,7 +154,9 @@ export const TopProductsTable = ({
           )}
           {unallocatedRevenue !== 0 && (
             <TableRow>
-              <TableCell colSpan={3} className="whitespace-normal">{t("topProducts.unallocated")}</TableCell>
+              <TableCell colSpan={3} className="whitespace-normal">
+                {t("topProducts.unallocated")}
+              </TableCell>
               <TableCell className="hidden md:table-cell" />
               <TableCell className="text-right tabular-nums whitespace-nowrap">
                 {money(unallocatedRevenue)}
@@ -157,7 +164,9 @@ export const TopProductsTable = ({
             </TableRow>
           )}
           <TableRow>
-            <TableCell colSpan={3} className="whitespace-normal">{t("topProducts.totalRow")}</TableCell>
+            <TableCell colSpan={3} className="whitespace-normal">
+              {t("topProducts.totalRow")}
+            </TableCell>
             <TableCell className="hidden md:table-cell" />
             <TableCell className="text-right tabular-nums whitespace-nowrap">
               {money(totalRevenue)}

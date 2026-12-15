@@ -4,15 +4,15 @@ import { useFormatter, useTranslations } from "next-intl";
 import type { PaymentMethodKey, PaymentMethodTotal } from "@louez/api/services/sales-analytics";
 import { allocateSalesAmounts } from "@louez/api/services/sales-window";
 
-import { CreditCardSolidIcon } from "@louez/ui/icons";
 import { cn, formatCurrency } from "@louez/utils";
 
 import {
   DASHBOARD_ACCENT_FILL,
   type DashboardAccent,
 } from "@/components/dashboard/shared/dashboard-accent";
-import { DashboardEmptyState } from "@/components/dashboard/shared/dashboard-empty-state";
 import { useFormatLocale } from "@/hooks/use-format-locale";
+
+import { AnalyticsNothing } from "../analytics-section";
 
 const METHOD_ACCENTS: Record<PaymentMethodKey, DashboardAccent> = {
   stripe: "primary",
@@ -42,13 +42,7 @@ export const PaymentMethodsBreakdown = ({
   const total = data.reduce((sum, entry) => sum + entry.amount, 0);
 
   if (total === 0) {
-    return (
-      <DashboardEmptyState
-        icon={CreditCardSolidIcon}
-        description={t("noRevenueData")}
-        className={className}
-      />
-    );
+    return <AnalyticsNothing>{t("noRevenueData")}</AnalyticsNothing>;
   }
 
   // A method that brought nothing over the period would only add an empty row.

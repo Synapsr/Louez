@@ -4424,7 +4424,6 @@
       "occupancyRate": "Szacowane wykorzystanie",
       "upcomingRevenue": "Do zapłaty · nadchodzące rezerwacje",
       "avgRentalDuration": "Średni czas wynajmu",
-      "rentalActivity": "Aktywność wynajmu",
       "topProducts": {
         "title": "Najczęściej wynajmowane produkty",
         "description": "Top 10 produktów według wpływów w wybranym okresie",
@@ -4456,7 +4455,6 @@
         "check": "Czek",
         "other": "Inne"
       },
-      "revenueChart": "Zmiana wpływów",
       "revenueChartDescription": "Wpływy Stripe i płatności ręczne z wynajmów — bez kaucji i zwrotów",
       "revenueAbbrev": "Wpływy",
       "reservationsCount": "{count, plural, one {# rezerwacja} few {# rezerwacje} many {# rezerwacji} other {# rezerwacji}}",
@@ -4470,7 +4468,6 @@
       "upcomingRevenueCount": "{count, plural, =0 {brak nadchodzących rezerwacji z zaległą kwotą} one {# nadchodząca rezerwacja z zaległą kwotą} few {# nadchodzące rezerwacje z zaległą kwotą} other {# nadchodzących rezerwacji z zaległą kwotą}}",
       "durationDays": "{days, plural, one {{days, number, ::.0} dzień} few {{days, number, ::.0} dni} many {{days, number, ::.0} dni} other {{days, number, ::.0} dnia}}",
       "durationHours": "{hours, plural, one {# godzina} few {# godziny} many {# godzin} other {# godziny}}",
-      "noData": "Za mało danych",
       "noRentalData": "Brak jeszcze danych o wynajmie",
       "noRevenueData": "Brak jeszcze wpływów"
     },
@@ -4493,8 +4490,26 @@
         "12m": "12 miesięcy"
       },
       "refresh": "Odśwież",
-      "trafficTrend": "Trend ruchu",
-      "trafficTrendDescription": "Odwiedzający i zamówienia w czasie",
+      "explore": {
+        "label": "Odkrywaj z AI",
+        "prompts": {
+          "sales": {
+            "0": "Podsumuj moją sprzedaż ({period}): co działało najlepiej, co spadło i dlaczego. Daj mi 3 konkretne działania, by zarabiać więcej, a potem zaproponuj 3 inne analizy.",
+            "1": "Które produkty przynoszą mi najwięcej za dzień wynajmu, a które leżą w magazynie ({period})? Zarekomenduj zmiany cen lub stanów, a potem zaproponuj inne tropy.",
+            "2": "Kim są moi najlepsi klienci ({period}) i co ich łączy? Powiedz, jak sprawić, by wracali, i znaleźć podobnych, a potem zaproponuj inne analizy."
+          },
+          "traffic": {
+            "0": "Przeanalizuj ruch w moim sklepie ({period}): gdzie tracę odwiedzających między wizytą a zamówieniem i jakie 3 zmiany dadzą więcej rezerwacji. Zakończ 3 innymi analizami.",
+            "1": "Które produkty są często oglądane, ale rzadko rezerwowane ({period})? Wyjaśnij prawdopodobne przyczyny (cena, zdjęcia, dostępność) i co zrobić, a potem zaproponuj inne tropy.",
+            "2": "Porównaj odwiedzających na telefonie i komputerze ({period}): co to mówi o moich klientach i sklepie? Zarekomenduj usprawnienia, a potem zaproponuj inne analizy."
+          },
+          "ai": {
+            "0": "Wyjaśnij, co dały mi asystenty AI (ChatGPT, Perplexity…) ({period}). Daj mi 3 działania, by częściej polecały mój sklep, a potem zaproponuj inne analizy.",
+            "1": "Co asystenty AI muszą wiedzieć o moim sklepie, by go polecać? Sprawdź, czego brakuje w kartach produktów i informacjach, a potem zaproponuj inne tropy.",
+            "2": "Napisz 5 pytań, które klient zadałby ChatGPT, szukając wynajmu takiego jak mój, i powiedz, czy mój sklep dobrze na nie odpowiada. Potem zaproponuj inne analizy."
+          }
+        }
+      },
       "conversionFunnel": "Lejek konwersji",
       "conversionFunnelDescription": "Od wizyty do zamówienia",
       "topProducts": "Popularne produkty",
@@ -4524,8 +4539,6 @@
           "llmsTxt": "{count, plural, =0 {żaden z Twojego llms.txt} one {w tym # z Twojego llms.txt} few {w tym # z Twojego llms.txt} many {w tym # z Twojego llms.txt} other {w tym # z Twojego llms.txt}}"
         },
         "trend": {
-          "title": "Wizyty z asystentów AI",
-          "description": "I ich rezerwacje",
           "visits": "Wizyty",
           "bookings": "Rezerwacje"
         },
@@ -4533,6 +4546,9 @@
           "title": "Według asystenta"
         },
         "improve": "Popraw to, co AI wie o Tobie",
+        "empty": {
+          "title": "Brak wizyt z asystentów AI w tym okresie"
+        },
         "notIncluded": {
           "title": "Nie ma w Twoim planie",
           "description": "Wizyty z asystentów AI nie są częścią Twojego obecnego planu."

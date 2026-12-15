@@ -5,11 +5,11 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 
 import { Badge, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@louez/ui";
-import { ParticipantsSolidIcon } from "@louez/ui/icons";
 import { formatCurrency } from "@louez/utils";
 
-import { DashboardEmptyState } from "@/components/dashboard/shared/dashboard-empty-state";
 import { useFormatLocale } from "@/hooks/use-format-locale";
+
+import { AnalyticsNothing } from "../analytics-section";
 
 interface TopCustomer {
   customerId: string;
@@ -47,7 +47,7 @@ export const TopCustomersTable = ({
   const { intl: formatLocale } = useFormatLocale();
 
   if (customers.length === 0) {
-    return <DashboardEmptyState icon={ParticipantsSolidIcon} description={t("noRevenueData")} />;
+    return <AnalyticsNothing>{t("noRevenueData")}</AnalyticsNothing>;
   }
 
   return (

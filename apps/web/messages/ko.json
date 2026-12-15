@@ -4463,7 +4463,6 @@
       "occupancyRate": "예상 점유율",
       "upcomingRevenue": "미결제 · 예정된 예약",
       "avgRentalDuration": "평균 대여 기간",
-      "rentalActivity": "임대 활동",
       "topProducts": {
         "title": "가장 많이 임대되는 상품",
         "description": "선택한 기간 동안 영수증 기준 상위 10개 제품",
@@ -4495,7 +4494,6 @@
         "check": "확인",
         "other": "기타"
       },
-      "revenueChart": "영수증 동향",
       "revenueChartDescription": "Stripe 및 수동 렌탈 결제 - 보증금 및 환불 제외",
       "revenueAbbrev": "영수증",
       "reservationsCount": "{count,plural,one{# 예약} other{# 예약}}",
@@ -4509,7 +4507,6 @@
       "upcomingRevenueCount": "{count,plural,one{# 미결제 잔액이 있는 예정된 예약} other{# 미결제 잔액이 있는 예정된 예약} =0{미결제 잔액이 있는 예정된 예약이 없습니다.}}",
       "durationDays": "{days,plural,one{{days, number, ::.0} 일} other{{days, number, ::.0} 일}}",
       "durationHours": "{hours,plural,one{# 시간} other{# 시간}}",
-      "noData": "데이터가 충분하지 않습니다.",
       "noRentalData": "아직 임대 데이터가 없습니다.",
       "noRevenueData": "아직 영수증이 없습니다"
     },
@@ -4532,8 +4529,26 @@
         "12m": "12개월"
       },
       "refresh": "새로고침",
-      "trafficTrend": "트래픽 동향",
-      "trafficTrendDescription": "시간 경과에 따른 방문자 및 주문",
+      "explore": {
+        "label": "AI로 살펴보기",
+        "prompts": {
+          "sales": {
+            "0": "내 매출({period})을 정리해 줘: 무엇이 가장 잘 됐고, 무엇이 줄었고, 그 이유는 무엇인지. 매출을 늘릴 구체적인 행동 3가지를 알려 주고, 마지막에 할 수 있는 다른 분석 3가지를 제안해 줘.",
+            "1": "대여 하루당 가장 많이 버는 상품과 창고에 묵혀 있는 상품은 무엇이야({period})? 가격이나 재고 조정을 추천하고, 마지막에 더 살펴볼 것을 제안해 줘.",
+            "2": "내 최고 고객은 누구이고({period}) 어떤 공통점이 있어? 다시 오게 하고 비슷한 고객을 찾는 방법을 알려 주고, 마지막에 다른 분석을 제안해 줘."
+          },
+          "traffic": {
+            "0": "내 스토어의 트래픽({period})을 분석해 줘: 방문과 주문 사이 어디에서 방문자를 잃는지, 예약을 늘릴 우선 변경 3가지는 무엇인지. 마지막에 다른 분석 3가지를 제안해 줘.",
+            "1": "조회는 많지만 예약은 적은 상품은 무엇이야({period})? 가능한 원인(가격, 사진, 예약 가능 여부)과 해결책을 설명하고, 마지막에 더 살펴볼 것을 제안해 줘.",
+            "2": "휴대폰과 컴퓨터 방문자를 비교해 줘({period}): 내 고객과 스토어에 대해 무엇을 알려 줘? 개선점을 추천하고, 마지막에 다른 분석을 제안해 줘."
+          },
+          "ai": {
+            "0": "AI 어시스턴트(ChatGPT, Perplexity 등)가 나에게 가져다준 것을 설명해 줘({period}). 내 스토어를 더 추천하게 할 행동 3가지를 알려 주고, 마지막에 다른 분석을 제안해 줘.",
+            "1": "AI 어시스턴트가 내 스토어를 추천하려면 무엇을 알아야 해? 상품 페이지와 정보에서 빠진 것을 확인하고, 마지막에 더 살펴볼 것을 제안해 줘.",
+            "2": "나 같은 대여를 찾는 고객이 ChatGPT에 물어볼 질문 5개를 써 주고, 내 스토어가 잘 답하고 있는지 알려 줘. 그다음 다른 분석을 제안해 줘."
+          }
+        }
+      },
       "conversionFunnel": "전환 유입경로",
       "conversionFunnelDescription": "방문부터 주문까지",
       "topProducts": "인기상품",
@@ -4563,8 +4578,6 @@
           "llmsTxt": "{count, plural, =0 {llms.txt는 아직 읽히지 않음} other {그중 llms.txt #회}}"
         },
         "trend": {
-          "title": "AI 어시스턴트에서 온 방문",
-          "description": "그리고 해당 예약",
           "visits": "방문",
           "bookings": "예약"
         },
@@ -4572,6 +4585,9 @@
           "title": "어시스턴트별"
         },
         "improve": "AI가 아는 매장 정보 보완하기",
+        "empty": {
+          "title": "이 기간에 AI 어시스턴트에서 온 방문이 없습니다"
+        },
         "notIncluded": {
           "title": "요금제에 포함되지 않음",
           "description": "AI 어시스턴트에서 온 방문은 현재 요금제에 포함되어 있지 않습니다."

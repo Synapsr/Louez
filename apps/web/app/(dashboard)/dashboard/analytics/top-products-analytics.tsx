@@ -4,13 +4,11 @@ import Link from "next/link";
 
 import { useTranslations } from "next-intl";
 
-import { Badge } from "@louez/ui";
-import { CartSolidIcon, EyeIcon, ProductSolidIcon } from "@louez/ui/icons";
-
-import { DashboardEmptyState } from "@/components/dashboard/shared/dashboard-empty-state";
+import { Badge, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@louez/ui";
 
 import { useFormatLocale } from "@/hooks/use-format-locale";
 
+import { AnalyticsNothing } from "./analytics-section";
 import { createAnalyticsNumberFormat } from "./stats-grid";
 
 export interface TopProductData {
@@ -25,79 +23,72 @@ interface TopProductsAnalyticsProps {
   products: TopProductData[];
 }
 
+/** Gold / silver / bronze for the podium, muted numbers below: the sales rankings' own. */
+const RANK_VARIANTS = ["review", "expired", "pending"] as const;
+
+/**
+ * The most viewed products as a ranking, like the sales page's: views,
+ * cart additions and the share of views that ended in an order, each in
+ * its named column instead of behind an icon.
+ */
 export const TopProductsAnalytics = ({ products }: TopProductsAnalyticsProps) => {
   const t = useTranslations("dashboard.analytics");
+  const tStatistics = useTranslations("dashboard.statistics");
   const { intl } = useFormatLocale();
   const numberFormat = createAnalyticsNumberFormat(intl);
   const rateFormat = createAnalyticsNumberFormat(intl, {
     style: "percent",
-    minimumFractionDigits: 1,
     maximumFractionDigits: 1,
   });
 
   if (products.length === 0) {
-    return <DashboardEmptyState icon={ProductSolidIcon} description={t("noProducts")} />;
+    return <AnalyticsNothing>{t("noProducts")}</AnalyticsNothing>;
   }
 
-  const maxViews = Math.max(...products.map((product) => product.views), 1);
-
   return (
-    // A ruled list, like the other dashboard lists: no bordered box inside the card.
-    <ul className="divide-border/60 -mt-xs divide-y">
-      {products.map((product, index) => {
-        const viewsPercentage = (product.views / maxViews) * 100;
-        const conversionRate =
-          product.views > 0
-            ? rateFormat(Math.round((product.conversions / product.views) * 1000) / 1000)
-            : createAnalyticsNumberFormat(intl, { style: "percent" })(0);
-
-        return (
-          <li key={product.productId} className="py-l">
-            <div className="flex min-w-0 flex-col gap-s sm:flex-row sm:items-center sm:justify-between sm:gap-xl">
-              <div className="flex min-w-0 items-center gap-l">
-                <Badge
-                  variant="secondary"
-                  className="size-6 shrink-0 justify-center corner-full tabular-nums"
-                >
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead className="w-10 sm:w-12.5">#</TableHead>
+          <TableHead>{tStatistics("topProducts.product")}</TableHead>
+          <TableHead className="text-right">{t("funnel.productViews")}</TableHead>
+          <TableHead className="hidden text-right md:table-cell">
+            {t("funnel.cartAdditions")}
+          </TableHead>
+          <TableHead className="hidden text-right sm:table-cell">{t("conversionRate")}</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {products.map((product, index) => (
+          <TableRow key={product.productId}>
+            <TableCell className="font-medium">
+              {index < RANK_VARIANTS.length ? (
+                <Badge variant={RANK_VARIANTS[index]} className="tabular-nums">
                   {index + 1}
                 </Badge>
-                <Link
-                  href={`/dashboard/products/${product.productId}`}
-                  title={product.productName}
-                  className="focus-visible:ring-ring truncate corner-s font-medium hover:underline focus-visible:ring-2 focus-visible:outline-none"
-                >
-                  {product.productName}
-                </Link>
-              </div>
-
-              <div className="flex shrink-0 items-center gap-l text-body-m max-sm:pl-[calc(var(--space-xxl)*1.5)]">
-                <span className="text-muted-foreground flex items-center gap-xs">
-                  <EyeIcon className="size-4" />
-                  <span className="tabular-nums">{numberFormat(product.views)}</span>
-                </span>
-                <span className="text-muted-foreground flex items-center gap-xs">
-                  <CartSolidIcon className="size-4" />
-                  <span className="tabular-nums">{numberFormat(product.cartAdditions)}</span>
-                </span>
-                <Badge variant="secondary" className="tabular-nums">
-                  {conversionRate}
-                </Badge>
-              </div>
-            </div>
-
-            {/* Relative-volume bar: a thin meter under the row instead of a tinted box. */}
-            <div
-              aria-hidden="true"
-              className="bg-muted ms-[calc(var(--space-xxl)*1.5)] mt-m h-1 overflow-hidden corner-full"
-            >
-              <div
-                className="bg-primary/50 h-full corner-full"
-                style={{ width: `${viewsPercentage}%` }}
-              />
-            </div>
-          </li>
-        );
-      })}
-    </ul>
+              ) : (
+                <span className="text-muted-foreground tabular-nums">{index + 1}</span>
+              )}
+            </TableCell>
+            <TableCell className="w-full max-w-0">
+              <Link
+                href={`/dashboard/products/${product.productId}`}
+                title={product.productName}
+                className="focus-visible:ring-ring block truncate corner-s font-medium hover:underline focus-visible:ring-2 focus-visible:outline-none"
+              >
+                {product.productName}
+              </Link>
+            </TableCell>
+            <TableCell className="text-right tabular-nums">{numberFormat(product.views)}</TableCell>
+            <TableCell className="text-muted-foreground hidden text-right tabular-nums md:table-cell">
+              {numberFormat(product.cartAdditions)}
+            </TableCell>
+            <TableCell className="hidden text-right tabular-nums sm:table-cell">
+              {rateFormat(product.views > 0 ? product.conversions / product.views : 0)}
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
   );
 };

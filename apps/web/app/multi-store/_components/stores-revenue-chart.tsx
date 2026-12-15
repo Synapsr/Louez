@@ -1,16 +1,8 @@
 'use client'
 
-import { useState, useMemo, useEffect, useId } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { useLocale } from 'next-intl'
-import {
-  AreaChart,
-  Area,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-} from 'recharts'
+import { Tooltip } from 'recharts'
 import type { TooltipContentProps } from 'recharts'
 import type { NameType, ValueType, Payload } from 'recharts/types/component/DefaultTooltipContent'
 import { ChartColumnIcon } from '@louez/ui/icons'
@@ -18,6 +10,8 @@ import { Eye, EyeOff } from 'lucide-react'
 import { DashboardEmptyState } from '@/components/dashboard/shared/dashboard-empty-state'
 import { DashboardSectionCard } from '@/components/dashboard/shared/dashboard-section-card'
 import { cn, formatCurrency } from '@louez/utils'
+import { EvilAreaChart } from '@/components/evilcharts/charts/recharts-area-chart'
+import type { ChartConfig } from '@/components/evilcharts/ui/recharts-chart'
 import type { StoreRevenueTrend } from '@/lib/dashboard/multi-store-metrics'
 
 interface StoresRevenueChartProps {
@@ -33,21 +27,27 @@ interface StoresRevenueChartProps {
 }
 
 /**
- * Series colours from the theme (the primary, the reservation status fills,
- * then chart-2), so they follow light and dark mode: eight distinct hues in
- * the back office (ink, green, amber, violet, red, blue, stone, teal). The
- * areas are washed out by their gradient.
+ * Series colours from the theme (Outremer first, the charts' colour, then the
+ * reservation status fills, chart-2 and ink), so they follow light and dark
+ * mode: eight distinct hues in the back office (blue, green, amber, violet,
+ * red, stone, teal, ink). Evil Charts washes the areas out by its gradient.
  */
 const CHART_COLORS = [
-  { stroke: 'var(--primary)' },
+  { stroke: 'var(--brand-outremer)' },
   { stroke: 'var(--reservation-confirmed)' },
   { stroke: 'var(--reservation-pending)' },
   { stroke: 'var(--reservation-quote)' },
   { stroke: 'var(--reservation-cancelled)' },
-  { stroke: 'var(--reservation-ongoing)' },
   { stroke: 'var(--reservation-completed)' },
   { stroke: 'var(--chart-2)' },
+  { stroke: 'var(--primary)' },
 ]
+
+/**
+ * A store's series key: its index, since the chart turns keys into CSS
+ * variables and SVG ids, where a store name ("Test (Option)") cannot go.
+ */
+const seriesKey = (index: number) => `store${index}`
 
 interface StoreLegendItemProps {
   index: number
@@ -128,9 +128,6 @@ export function StoresRevenueChart({
     () => new Set(storesWithRevenue)
   )
   const locale = useLocale()
-  // SVG ids cannot hold spaces, parentheses or quotes (a store named "Test (Option)"
-  // broke `url(#…)` and filled its area black): the gradients go by index.
-  const gradientPrefix = `store-gradient-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
 
   // Update visible stores when storesWithRevenue changes
   useEffect(() => {
@@ -186,7 +183,29 @@ export function StoresRevenueChart({
   }
 
   const getColor = (index: number) => CHART_COLORS[index % CHART_COLORS.length]
-  const gradientId = (index: number) => `${gradientPrefix}-${index}`
+
+  // The rows and colours keyed by store index (see seriesKey).
+  const chartData = useMemo(
+    () =>
+      data.map((row) => {
+        const keyed: Record<string, unknown> = { label: row.label }
+        storeNames.forEach((name, index) => {
+          keyed[seriesKey(index)] = row[name]
+        })
+        return keyed
+      }),
+    [data, storeNames]
+  )
+  const chartConfig = useMemo(
+    () =>
+      Object.fromEntries(
+        storeNames.map((name, index) => {
+          const color = CHART_COLORS[index % CHART_COLORS.length].stroke
+          return [seriesKey(index), { label: name, colors: { light: [color], dark: [color] } }]
+        })
+      ) satisfies ChartConfig,
+    [storeNames]
+  )
 
   if (!hasData) {
     return (
@@ -233,128 +252,79 @@ export function StoresRevenueChart({
         </div>
 
         {/* Chart */}
-        <div className="h-64 w-full sm:h-[300px]">
-          <ResponsiveContainer width="100%" height="100%">
-            <AreaChart
-              data={data}
-              margin={{
-                top: 10,
-                right: 10,
-                left: 0,
-                bottom: 0,
-              }}
-            >
-              <defs>
-                {visibleStoreNames.map((name) => {
-                  const originalIndex = storeNames.indexOf(name)
-                  const colors = getColor(originalIndex)
-                  return (
-                    <linearGradient
-                      key={name}
-                      id={gradientId(originalIndex)}
-                      x1="0"
-                      y1="0"
-                      x2="0"
-                      y2="1"
-                    >
-                      <stop offset="5%" stopColor={colors.stroke} stopOpacity={0.18} />
-                      <stop offset="95%" stopColor={colors.stroke} stopOpacity={0} />
-                    </linearGradient>
-                  )
-                })}
-              </defs>
-              <CartesianGrid
-                strokeDasharray="3 3"
-                stroke="var(--border)"
-                vertical={false}
-              />
-              <XAxis
-                dataKey="label"
-                tick={{ fontSize: 12, fill: 'var(--muted-foreground)' }}
-                tickLine={false}
-                axisLine={false}
-                minTickGap={16}
-              />
-              <YAxis
-                tick={{ fontSize: 12, fill: 'var(--muted-foreground)' }}
-                tickLine={false}
-                axisLine={false}
-                width={64}
-                tickFormatter={(value: number) => axisFormat.format(value)}
-              />
-              <Tooltip
-                content={({ active, payload, label }: TooltipContentProps<ValueType, NameType>) => {
-                  if (active && payload && payload.length) {
-                    const total = payload.reduce(
-                      (sum: number, entry: Payload<ValueType, NameType>) => sum + ((entry.value as number) || 0),
-                      0
-                    )
-                    return (
-                      <div className="bg-background corner-m edge-s p-l shadow-raised">
-                        <p className="mb-m font-medium">{label}</p>
-                        <div className="space-y-s">
-                          {payload.map((entry: Payload<ValueType, NameType>, index: number) => (
-                            <div
-                              key={index}
-                              className="flex items-center justify-between gap-xl text-body-m"
-                            >
-                              <span className="flex items-center gap-m">
-                                <span
-                                  className="size-2.5 shrink-0 corner-full"
-                                  style={{ backgroundColor: entry.stroke }}
-                                />
-                                <span className="text-muted-foreground">
-                                  {entry.name}
-                                </span>
-                              </span>
-                              <span className="font-medium tabular-nums">
-                                {formatCurrency(entry.value as number, currencyOf(String(entry.name)))}
-                              </span>
-                            </div>
-                          ))}
-                          {payload.length > 1 && sharedCurrency && (
-                            <>
-                              <div className="edge-t-s my-s" />
-                              <div className="flex items-center justify-between gap-xl text-body-m font-medium">
-                                <span>Total</span>
-                                <span className="tabular-nums">
-                                  {formatCurrency(total, sharedCurrency)}
-                                </span>
-                              </div>
-                            </>
-                          )}
-                        </div>
-                      </div>
-                    )
-                  }
-                  return null
-                }}
-              />
-              {visibleStoreNames.map((name) => {
-                const originalIndex = storeNames.indexOf(name)
-                const colors = getColor(originalIndex)
-                return (
-                  <Area
-                    key={name}
-                    type="monotone"
-                    dataKey={name}
-                    stroke={colors.stroke}
-                    strokeWidth={2}
-                    fill={`url(#${gradientId(originalIndex)})`}
-                fillOpacity={1}
-                    dot={false}
-                    activeDot={{
-                      r: 4,
-                      strokeWidth: 2,
-                      stroke: colors.stroke,
-                      fill: 'var(--background)',
-                    }}
-                  />
+        <EvilAreaChart
+          data={chartData}
+          config={chartConfig}
+          curveType="monotone"
+          className="aspect-auto h-64 sm:h-[300px]"
+          chartProps={{ margin: { top: 10, right: 10, left: 0, bottom: 0 } }}
+        >
+          <EvilAreaChart.Grid stroke="var(--border)" />
+          <EvilAreaChart.XAxis dataKey="label" minTickGap={16} />
+          <EvilAreaChart.YAxis
+            width={64}
+            tickFormatter={(value: number) => axisFormat.format(value)}
+          />
+          <Tooltip
+            cursor={{ stroke: 'var(--border)', strokeDasharray: '3 3' }}
+            content={({ active, payload, label }: TooltipContentProps<ValueType, NameType>) => {
+              if (active && payload && payload.length) {
+                const total = payload.reduce(
+                  (sum: number, entry: Payload<ValueType, NameType>) => sum + ((entry.value as number) || 0),
+                  0
                 )
-              })}
-            </AreaChart>
-          </ResponsiveContainer>
-        </div>
+                return (
+                  <div className="bg-background corner-m edge-s p-l shadow-raised">
+                    <p className="mb-m font-medium">{label}</p>
+                    <div className="space-y-s">
+                      {payload.map((entry: Payload<ValueType, NameType>) => {
+                        const index = Number(String(entry.dataKey).replace('store', ''))
+                        const name = storeNames[index] ?? String(entry.name)
+                        return (
+                          <div
+                            key={String(entry.dataKey)}
+                            className="flex items-center justify-between gap-xl text-body-m"
+                          >
+                            <span className="flex items-center gap-m">
+                              <span
+                                className="size-2.5 shrink-0 corner-full"
+                                style={{ backgroundColor: getColor(index).stroke }}
+                              />
+                              <span className="text-muted-foreground">{name}</span>
+                            </span>
+                            <span className="font-medium tabular-nums">
+                              {formatCurrency(entry.value as number, currencyOf(name))}
+                            </span>
+                          </div>
+                        )
+                      })}
+                      {payload.length > 1 && sharedCurrency && (
+                        <>
+                          <div className="edge-t-s my-s" />
+                          <div className="flex items-center justify-between gap-xl text-body-m font-medium">
+                            <span>Total</span>
+                            <span className="tabular-nums">
+                              {formatCurrency(total, sharedCurrency)}
+                            </span>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                )
+              }
+              return null
+            }}
+          />
+          {visibleStoreNames.map((name) => {
+            const key = seriesKey(storeNames.indexOf(name))
+            return (
+              <EvilAreaChart.Area key={key} dataKey={key} strokeVariant="solid" strokeWidth={2}>
+                <EvilAreaChart.ActiveDot variant="border" />
+              </EvilAreaChart.Area>
+            )
+          })}
+        </EvilAreaChart>
     </DashboardSectionCard>
   )
 }

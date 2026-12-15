@@ -4463,7 +4463,6 @@
       "occupancyRate": "Occupation estimée",
       "upcomingRevenue": "Reste à encaisser · réservations à venir",
       "avgRentalDuration": "Durée moyenne de location",
-      "rentalActivity": "Activité de location",
       "topProducts": {
         "title": "Produits les plus loués",
         "description": "Top 10 des produits par encaissements sur la période sélectionnée",
@@ -4495,7 +4494,6 @@
         "check": "Chèque",
         "other": "Autre"
       },
-      "revenueChart": "Évolution des encaissements",
       "revenueChartDescription": "Encaissements Stripe et paiements manuels des locations — cautions et remboursements exclus",
       "revenueAbbrev": "Encaissements",
       "reservationsCount": "{count, plural, one {# réservation} other {# réservations}}",
@@ -4509,7 +4507,6 @@
       "upcomingRevenueCount": "{count, plural, =0 {aucune réservation à venir avec un solde dû} one {# réservation à venir avec un solde dû} other {# réservations à venir avec un solde dû}}",
       "durationDays": "{days, plural, one {{days, number, ::.0} jour} other {{days, number, ::.0} jours}}",
       "durationHours": "{hours, plural, one {# heure} other {# heures}}",
-      "noData": "Pas assez de données",
       "noRentalData": "Pas encore de données de location",
       "noRevenueData": "Pas encore d'encaissements"
     },
@@ -4532,8 +4529,26 @@
         "12m": "12 mois"
       },
       "refresh": "Actualiser",
-      "trafficTrend": "Tendance du trafic",
-      "trafficTrendDescription": "Évolution des visiteurs et des commandes",
+      "explore": {
+        "label": "Explorer avec l'IA",
+        "prompts": {
+          "sales": {
+            "0": "Fais le point sur mes ventes ({period}) : ce qui a le mieux marché, ce qui a baissé et pourquoi. Donne-moi 3 actions concrètes pour encaisser plus, puis propose-moi 3 autres analyses que tu peux faire.",
+            "1": "Quels produits me rapportent le plus par jour de location, et lesquels restent au dépôt ({period}) ? Recommande des ajustements de prix ou de stock, puis propose-moi d'autres pistes à explorer.",
+            "2": "Qui sont mes meilleurs clients ({period}) et qu'ont-ils en commun ? Dis-moi comment les faire revenir et en trouver d'autres comme eux, puis propose-moi d'autres analyses."
+          },
+          "traffic": {
+            "0": "Analyse le trafic de ma boutique ({period}) : où je perds mes visiteurs entre la visite et la commande, et 3 changements prioritaires pour convertir plus. Termine par 3 autres analyses que tu peux me faire.",
+            "1": "Quels produits sont beaucoup vus mais peu réservés ({period}) ? Explique les causes probables (prix, photos, disponibilités) et que faire, puis propose-moi d'autres pistes à explorer.",
+            "2": "Compare mes visiteurs sur téléphone et sur ordinateur ({period}) : qu'est-ce que ça dit de mes clients et de ma boutique ? Recommande des améliorations, puis propose-moi d'autres analyses."
+          },
+          "ai": {
+            "0": "Explique-moi ce que les assistants IA (ChatGPT, Perplexity…) m'ont apporté ({period}). Donne-moi 3 actions pour qu'ils recommandent davantage ma boutique, puis propose-moi d'autres analyses.",
+            "1": "Que doivent savoir les assistants IA sur ma boutique pour la recommander ? Vérifie ce qui manque dans mes fiches produits et mes informations, puis propose-moi d'autres pistes à explorer.",
+            "2": "Écris 5 questions qu'un client poserait à ChatGPT pour trouver une location comme la mienne, et dis-moi si ma boutique y répond bien. Puis propose-moi d'autres analyses."
+          }
+        }
+      },
       "conversionFunnel": "Entonnoir de conversion",
       "conversionFunnelDescription": "De la visite à la commande",
       "topProducts": "Produits populaires",
@@ -4563,8 +4578,6 @@
           "llmsTxt": "{count, plural, =0 {dont aucune de votre llms.txt} one {dont # de votre llms.txt} other {dont # de votre llms.txt}}"
         },
         "trend": {
-          "title": "Visites venues des assistants IA",
-          "description": "Et leurs réservations",
           "visits": "Visites",
           "bookings": "Réservations"
         },
@@ -4572,6 +4585,9 @@
           "title": "Par assistant"
         },
         "improve": "Améliorer ce que les IA savent de vous",
+        "empty": {
+          "title": "Aucune visite venue des assistants IA sur cette période"
+        },
         "notIncluded": {
           "title": "Pas inclus dans votre offre",
           "description": "Les visites venues des assistants IA ne font pas partie de votre offre actuelle."

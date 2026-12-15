@@ -7,7 +7,17 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { RefreshCw } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { Button, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@louez/ui";
+import {
+  Button,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@louez/ui";
 import { SegmentedControl, SegmentedControlItem } from "@louez/ui/components/segmented-control";
 import { cn } from "@louez/utils";
 
@@ -118,15 +128,22 @@ export const UnifiedPeriodFilter = ({
         </SelectContent>
       </Select>
 
-      <Button
-        variant="outline"
-        size="icon"
-        onClick={handleRefresh}
-        aria-label={t("refresh")}
-        aria-busy={isRefreshing}
-      >
-        <RefreshCw className={cn(isRefreshing && "animate-spin")} />
-      </Button>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={handleRefresh}
+              aria-label={t("refresh")}
+              aria-busy={isRefreshing}
+            />
+          }
+        >
+          <RefreshCw className={cn(isRefreshing && "animate-spin")} />
+        </TooltipTrigger>
+        <TooltipContent>{t("refresh")}</TooltipContent>
+      </Tooltip>
     </div>
   );
 };

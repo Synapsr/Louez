@@ -14,10 +14,8 @@ import { ChevronDown, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
   Area,
-  AreaChart,
   CartesianGrid,
   ReferenceDot,
-  ResponsiveContainer,
   Tooltip as RechartsTooltip,
   XAxis,
   YAxis,
@@ -26,6 +24,9 @@ import {
 import { Button, Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@louez/ui";
 import { useIsMobile } from "@louez/ui/hooks/use-mobile";
 import { formatCurrency } from "@louez/utils";
+
+import { EvilAreaChart } from "@/components/evilcharts/charts/recharts-area-chart";
+import type { ChartConfig } from "@/components/evilcharts/ui/recharts-chart";
 
 import { useDurationFormat } from "./use-duration-format";
 import {
@@ -163,7 +164,7 @@ export function PricingSimulator({
             what unfolds. */}
         <MiniCurve
           values={values}
-          className="h-9 w-24 shrink-0 max-sm:h-8 max-sm:w-16 text-primary"
+          className="h-9 w-24 shrink-0 max-sm:h-8 max-sm:w-16 text-brand-outremer"
         />
         <ChevronDown className="text-muted-foreground size-4 shrink-0 transition-transform group-data-[panel-open]:rotate-180" />
       </CollapsibleTrigger>
@@ -228,7 +229,7 @@ function CurveLegend({ draft }: { draft: PricingDraft }) {
       <span className="text-foreground inline-flex items-center gap-s font-medium">
         <span
           aria-hidden
-          className="w-4 edge-t-m border-primary"
+          className="w-4 edge-t-m border-brand-outremer"
         />
         {active}
       </span>
@@ -406,7 +407,8 @@ const InteractiveCurve = memo(function InteractiveCurve({
   const [pointed, setPointed] = useState<ChartDataPoint | null>(null);
   const activeKey = isProrated ? "progressiveTotal" : "strictTotal";
   const shadowKey = isProrated ? "strictTotal" : "progressiveTotal";
-  const activeColor = "var(--primary)";
+  // Outremer, the charts' colour (Evil Charts paints the line from CHART_CONFIG).
+  const activeColor = "var(--brand-outremer)";
   const [chartRef, chartWidth] = useObservedWidth<HTMLDivElement>();
   const xTicks = fittingTicks(ticks, chartWidth - Y_AXIS_WIDTH - CHART_RIGHT_MARGIN, short);
 
@@ -458,29 +460,27 @@ const InteractiveCurve = memo(function InteractiveCurve({
       className="w-full cursor-crosshair [&_.recharts-surface]:outline-none [&_.recharts-wrapper]:outline-none"
       style={{ height }}
     >
-      <ResponsiveContainer width="100%" height="100%">
-        <AreaChart
-          data={curve}
-          margin={{ top: 18, right: CHART_RIGHT_MARGIN, left: 0, bottom: 0 }}
-          onMouseMove={(state) => {
+      <EvilAreaChart
+        // Spread into plain rows: the chart takes records, not the point interface.
+        data={curve.map((point) => ({ ...point }))}
+        config={CHART_CONFIG}
+        className="aspect-auto h-full"
+        chartProps={{
+          margin: { top: 18, right: CHART_RIGHT_MARGIN, left: 0, bottom: 0 },
+          onMouseMove: (state) => {
             if (!isMobile) setPointed(pointOf(state));
-          }}
-          onMouseLeave={() => {
+          },
+          onMouseLeave: () => {
             if (!isMobile) setPointed(null);
-          }}
+          },
           // A tap only reads on a phone (the read-out then offers to add a
           // tier); with a mouse, a click adds one where it lands, as before.
-          onClick={(state) => {
+          onClick: (state) => {
             if (isMobile) setPointed(pointOf(state));
             else handleClick(state);
-          }}
-        >
-          <defs>
-            <linearGradient id="pricing-curve-fill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor={activeColor} stopOpacity={0.22} />
-              <stop offset="95%" stopColor={activeColor} stopOpacity={0} />
-            </linearGradient>
-          </defs>
+          },
+        }}
+      >
           {/* The grid's lines placed here, at the price ticks: left to
               itself, recharts lays the axes' labels out again to find them,
               measuring each one in the DOM. */}
@@ -551,17 +551,15 @@ const InteractiveCurve = memo(function InteractiveCurve({
             activeDot={false}
             isAnimationActive={false}
           />
-          <Area
-            type={isProrated ? "linear" : "stepBefore"}
+          <EvilAreaChart.Area
+            key={activeKey}
             dataKey={activeKey}
-            stroke={activeColor}
+            curveType={isProrated ? "linear" : "stepBefore"}
+            strokeVariant="solid"
             strokeWidth={2.25}
-            fill="url(#pricing-curve-fill)"
-            fillOpacity={1}
-            dot={false}
-            activeDot={{ r: 4, fill: activeColor, stroke: "var(--background)", strokeWidth: 2 }}
-            isAnimationActive={false}
-          />
+          >
+            <EvilAreaChart.ActiveDot variant="border" />
+          </EvilAreaChart.Area>
           {curve
             .filter((point) => point.isTierAnchor)
             .map((point) => {
@@ -596,8 +594,7 @@ const InteractiveCurve = memo(function InteractiveCurve({
                 />
               );
             })}
-        </AreaChart>
-      </ResponsiveContainer>
+      </EvilAreaChart>
     </div>
       {/* A fixed read-out instead of a floating bubble: steady under the
           pointer, and readable on a phone where nothing hovers. */}
@@ -638,6 +635,13 @@ const InteractiveCurve = memo(function InteractiveCurve({
     </div>
   );
 });
+
+/** Both modes in Outremer: only the chosen one is painted, the other is a ghost. */
+const CURVE_COLOR = { light: ["var(--brand-outremer)"], dark: ["var(--brand-outremer)"] };
+const CHART_CONFIG = {
+  strictTotal: { colors: CURVE_COLOR },
+  progressiveTotal: { colors: CURVE_COLOR },
+} satisfies ChartConfig;
 
 /** 0 and round steps (1, 1.5, 2, 2.5, 3, 4, 5, 6, 8 × 10ⁿ) up to just past `max`, about 3 of them. */
 function niceTicks(max: number): number[] {

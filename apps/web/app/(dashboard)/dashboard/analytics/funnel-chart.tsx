@@ -16,8 +16,13 @@ interface FunnelChartProps {
   className?: string;
 }
 
-/** Progressively lighter primary fills — one metric, one hue. */
-const STEP_FILLS = ["bg-primary/90", "bg-primary/70", "bg-primary/50", "bg-primary/30"];
+/** Progressively lighter Outremer, the charts' colour — one metric, one hue. */
+const STEP_FILLS = [
+  "bg-brand-outremer",
+  "bg-brand-outremer/70",
+  "bg-brand-outremer/45",
+  "bg-brand-outremer/25",
+];
 
 export const FunnelChart = ({ steps, className }: FunnelChartProps) => {
   const { intl } = useFormatLocale();
@@ -52,11 +57,11 @@ export const FunnelChart = ({ steps, className }: FunnelChartProps) => {
                 </span>
               </div>
             </div>
-            <div className="bg-muted relative h-7 w-full overflow-hidden corner-m">
+            <div className="bg-muted relative h-6 w-full overflow-hidden corner-m">
               <div
                 className={cn(
                   "absolute inset-y-0 left-0 corner-m transition-all duration-500",
-                  STEP_FILLS[index] || "bg-primary/30",
+                  STEP_FILLS[index] ?? "bg-brand-outremer/25",
                 )}
                 // A later step can outnumber the first (more product views
                 // than visits): the bar stops at its track, the figure above

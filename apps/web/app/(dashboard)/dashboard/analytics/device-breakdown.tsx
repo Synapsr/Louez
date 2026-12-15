@@ -1,19 +1,16 @@
 "use client";
 
-import { Tablet } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { MobileIcon, MonitorIcon } from "@louez/ui/icons";
 import { cn } from "@louez/utils";
 
 import {
   DASHBOARD_ACCENT_FILL,
   type DashboardAccent,
 } from "@/components/dashboard/shared/dashboard-accent";
-import { DashboardEmptyState } from "@/components/dashboard/shared/dashboard-empty-state";
-
 import { useFormatLocale } from "@/hooks/use-format-locale";
 
+import { AnalyticsNothing } from "./analytics-section";
 import { createAnalyticsNumberFormat } from "./stats-grid";
 
 export interface DeviceStats {
@@ -26,12 +23,6 @@ const DEVICE_ACCENTS: Record<keyof DeviceStats, DashboardAccent> = {
   mobile: "progress",
   desktop: "success",
   tablet: "pending",
-};
-
-const DEVICE_ICONS = {
-  mobile: MobileIcon,
-  desktop: MonitorIcon,
-  tablet: Tablet,
 };
 
 interface DeviceBreakdownProps {
@@ -54,9 +45,7 @@ export const DeviceBreakdown = ({ data, className }: DeviceBreakdownProps) => {
   const total = deviceValues.reduce((sum, device) => sum + device.value, 0);
 
   if (total === 0) {
-    return (
-      <DashboardEmptyState icon={MonitorIcon} description={t("noData")} className={className} />
-    );
+    return <AnalyticsNothing>{t("noData")}</AnalyticsNothing>;
   }
 
   const devices = deviceValues
@@ -65,7 +54,6 @@ export const DeviceBreakdown = ({ data, className }: DeviceBreakdownProps) => {
       label: t(key),
       value,
       percentage: Math.round((value / total) * 100),
-      icon: DEVICE_ICONS[key],
       accent: DEVICE_ACCENTS[key],
     }))
     .sort((a, b) => b.value - a.value);
@@ -96,7 +84,6 @@ export const DeviceBreakdown = ({ data, className }: DeviceBreakdownProps) => {
                   DASHBOARD_ACCENT_FILL[device.accent],
                 )}
               />
-              <device.icon className="text-muted-foreground size-4 shrink-0" />
               <span className="truncate text-body-m">{device.label}</span>
             </div>
             <div className="flex shrink-0 items-center gap-m text-body-m">

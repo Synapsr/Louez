@@ -4463,7 +4463,6 @@
       "occupancyRate": "Geschätzte Auslastung",
       "upcomingRevenue": "Noch zu zahlen · zukünftige Buchungen",
       "avgRentalDuration": "Durchschnittliche Mietdauer",
-      "rentalActivity": "Vermietungsaktivität",
       "topProducts": {
         "title": "Meistgemietete Produkte",
         "description": "Top 10 Produkte nach Eingängen im ausgewählten Zeitraum",
@@ -4495,7 +4494,6 @@
         "check": "Scheck",
         "other": "Sonstige"
       },
-      "revenueChart": "Entwicklung der Eingänge",
       "revenueChartDescription": "Stripe-Eingänge und manuelle Zahlungen für Vermietungen — Kautionen und Rückerstattungen ausgenommen",
       "revenueAbbrev": "Eingänge",
       "reservationsCount": "{count, plural, one {# Reservierung} other {# Reservierungen}}",
@@ -4509,7 +4507,6 @@
       "upcomingRevenueCount": "{count, plural, =0 {keine zukünftigen Buchungen mit offenem Betrag} one {# zukünftige Buchung mit offenem Betrag} other {# zukünftige Buchungen mit offenem Betrag}}",
       "durationDays": "{days, plural, one {{days, number, ::.0} Tag} other {{days, number, ::.0} Tage}}",
       "durationHours": "{hours, plural, one {# Stunde} other {# Stunden}}",
-      "noData": "Nicht genügend Daten",
       "noRentalData": "Noch keine Mietdaten",
       "noRevenueData": "Noch keine Eingänge"
     },
@@ -4532,8 +4529,26 @@
         "12m": "12 Monate"
       },
       "refresh": "Aktualisieren",
-      "trafficTrend": "Traffic-Trend",
-      "trafficTrendDescription": "Besucher und Bestellungen im Zeitverlauf",
+      "explore": {
+        "label": "Mit KI erkunden",
+        "prompts": {
+          "sales": {
+            "0": "Zieh Bilanz zu meinen Verkäufen ({period}): Was lief am besten, was ist gesunken und warum? Gib mir 3 konkrete Maßnahmen für mehr Einnahmen und schlag mir dann 3 weitere Analysen vor.",
+            "1": "Welche Produkte bringen mir pro Miettag am meisten ein, und welche bleiben im Lager ({period})? Empfiehl Anpassungen bei Preisen oder Bestand und schlag mir dann weitere Ansätze vor.",
+            "2": "Wer sind meine besten Kunden ({period}) und was haben sie gemeinsam? Sag mir, wie ich sie zurückhole und ähnliche finde, und schlag mir dann weitere Analysen vor."
+          },
+          "traffic": {
+            "0": "Analysiere den Traffic meines Shops ({period}): Wo verliere ich Besucher zwischen Besuch und Bestellung, und welche 3 Änderungen bringen mehr Buchungen? Schließe mit 3 weiteren Analysen ab.",
+            "1": "Welche Produkte werden oft angesehen, aber selten gebucht ({period})? Erkläre die wahrscheinlichen Gründe (Preis, Fotos, Verfügbarkeit) und was zu tun ist, und schlag mir dann weitere Ansätze vor.",
+            "2": "Vergleiche meine Besucher auf Smartphone und Computer ({period}): Was sagt das über meine Kunden und meinen Shop? Empfiehl Verbesserungen und schlag mir dann weitere Analysen vor."
+          },
+          "ai": {
+            "0": "Erkläre mir, was mir KI-Assistenten (ChatGPT, Perplexity…) gebracht haben ({period}). Gib mir 3 Maßnahmen, damit sie meinen Shop öfter empfehlen, und schlag mir dann weitere Analysen vor.",
+            "1": "Was müssen KI-Assistenten über meinen Shop wissen, um ihn zu empfehlen? Prüfe, was in meinen Produktseiten und Angaben fehlt, und schlag mir dann weitere Ansätze vor.",
+            "2": "Schreib 5 Fragen, die ein Kunde ChatGPT stellen würde, um eine Vermietung wie meine zu finden, und sag mir, ob mein Shop sie gut beantwortet. Schlag mir dann weitere Analysen vor."
+          }
+        }
+      },
       "conversionFunnel": "Conversion-Trichter",
       "conversionFunnelDescription": "Von Besuch bis Bestellung",
       "topProducts": "Beliebte Produkte",
@@ -4563,8 +4578,6 @@
           "llmsTxt": "{count, plural, =0 {noch keiner Ihrer llms.txt} one {davon # Ihrer llms.txt} other {davon # Ihrer llms.txt}}"
         },
         "trend": {
-          "title": "Besuche über KI-Assistenten",
-          "description": "Und ihre Buchungen",
           "visits": "Besuche",
           "bookings": "Buchungen"
         },
@@ -4572,6 +4585,9 @@
           "title": "Nach Assistent"
         },
         "improve": "Verbessern, was KI-Assistenten über Sie wissen",
+        "empty": {
+          "title": "Keine Besuche über KI-Assistenten in diesem Zeitraum"
+        },
         "notIncluded": {
           "title": "Nicht in Ihrem Tarif enthalten",
           "description": "Besuche über KI-Assistenten sind nicht Teil Ihres aktuellen Tarifs."

@@ -9,6 +9,13 @@ interface ChatDockState {
   setOpen: (open: boolean) => void;
   openChat: () => void;
   toggleChat: () => void;
+  /**
+   * Opens the copilot on a new conversation that starts with this message
+   * (a page's « Explore with AI »): `ChatDock` sends it once, then clears it.
+   */
+  ask: (prompt: string) => void;
+  pendingPrompt: string | null;
+  clearPendingPrompt: () => void;
   /** An answer is on its way: the header's mascot thinks meanwhile. */
   thinking: boolean;
   setThinking: (thinking: boolean) => void;
@@ -31,10 +38,26 @@ export const ChatDockProvider = ({ children }: { children: ReactNode }) => {
   const [thinking, setThinking] = useState(false);
   const openChat = useCallback(() => setOpen(true), []);
   const toggleChat = useCallback(() => setOpen((current) => !current), []);
+  const [pendingPrompt, setPendingPrompt] = useState<string | null>(null);
+  const ask = useCallback((prompt: string) => {
+    setPendingPrompt(prompt);
+    setOpen(true);
+  }, []);
+  const clearPendingPrompt = useCallback(() => setPendingPrompt(null), []);
 
   const value = useMemo(
-    () => ({ open, setOpen, openChat, toggleChat, thinking, setThinking }),
-    [open, openChat, toggleChat, thinking],
+    () => ({
+      open,
+      setOpen,
+      openChat,
+      toggleChat,
+      ask,
+      pendingPrompt,
+      clearPendingPrompt,
+      thinking,
+      setThinking,
+    }),
+    [open, openChat, toggleChat, ask, pendingPrompt, clearPendingPrompt, thinking],
   );
 
   return <ChatDockContext.Provider value={value}>{children}</ChatDockContext.Provider>;
