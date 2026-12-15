@@ -497,7 +497,7 @@ export const HEADING_SAMPLES: readonly HeadingSampleSpec[] = [
 ];
 
 export const EXTRA_FAMILIES = [
-  { label: "font-reeent", className: "font-reeent" },
+  { label: "font-urbanist", className: "font-urbanist" },
   { label: "font-brand", className: "font-brand" },
 ] as const;
 

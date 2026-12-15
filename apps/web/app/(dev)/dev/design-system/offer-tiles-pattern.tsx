@@ -18,7 +18,7 @@ import {
 } from "@/components/dashboard/home/home-offer-vignettes";
 import { HomeOffersRow } from "@/components/dashboard/home/home-offers-row";
 import { WhatsNewHomeTile } from "@/components/dashboard/home/whats-new-home-tile";
-import { ReeentWordmark } from "@/components/shared/reeent-wordmark";
+import { reeentRichTags } from "@/components/shared/reeent-rich-tags";
 
 import { DesignSystemGroup } from "./design-system-group";
 
@@ -40,7 +40,7 @@ const actions = (primary: string, secondary?: string) => (
   </>
 );
 
-const reeent = <ReeentWordmark>reeent</ReeentWordmark>;
+const reeent = reeentRichTags.reeent();
 
 /** Shown beside the assistant card: it leaves its own "Le faire avec l'IA" out (home-next-step-card.tsx). */
 const FirstProduct = () => (
@@ -126,7 +126,7 @@ export const OfferTilesPattern = () => (
   <DesignSystemGroup
     id="motifs-offres"
     title="Cartes d'offre de l'accueil"
-    note="HomeOfferTile : une carte blanche basse, la moitié de la rangée dès 55rem (sur les colonnes des cartes du dessous), pleine largeur en dessous ; deux au plus côte à côte, de même hauteur. À gauche, une fenêtre de Ciel (Lagon, Prune, Ambre ; 4 px du bord, coin concentrique de 12 px, 184 px de large, la hauteur des mots) porte une vignette de pièces d'interface miniatures qui débordent exprès de la fenêtre ; à droite, le titre (body-xl, 500), une ligne grise (body-m) et de vrais boutons sm : en rectangle arrondi (corner-s, jamais de pilule dans la carte), le principal à l'encre, au plus un secondaire ghost. Côte à côte, une carte laisse ce que sa voisine offre (premier produit sans son option IA à côté de l'assistant). La carte elle-même ne réagit pas au pointeur. Un seul ciel bouge : celui de la première carte. Ici à 70 %, à la largeur de l'accueil. Seule, une carte a la dernière Nouveauté à côté d'elle (ciel fixe, bouton Voir) ; sans nouveauté, un emplacement vide. Une carte mise en avant (la réservation test, liste FEATURED_HOME_NEXT_STEPS) prend toute la rangée, rien à côté : fenêtre de 336 × 160 px (mêmes 4 px, même coin de 12 px) et vignette plus large (quatre réservations), mots limités à 65 caractères de la ligne grise, boutons au bout de la ligne, centrés sur la hauteur, dès 52rem de carte ; une deuxième carte attend son tour. L'attente reeent est sur Ambre aussi : la clé orange de reeent × la clé blanche de Stripe (le S en blurple #635BFF), 48 px chacune, et sous celle de Stripe une puce « Vérification en cours » au point qui pulse (fixe si le mouvement est réduit). La croix est carrée dans le coin (8 px, concentrique). Sur téléphone, la fenêtre devient une bande au-dessus des mots."
+    note="HomeOfferTile : une carte blanche basse, la moitié de la rangée dès 55rem (sur les colonnes des cartes du dessous), pleine largeur en dessous ; deux au plus côte à côte, de même hauteur. À gauche, une fenêtre de Ciel (Lagon, Prune, Ambre ; 4 px du bord, coin concentrique de 12 px, 184 px de large, la hauteur des mots) porte une vignette de pièces d'interface miniatures qui débordent exprès de la fenêtre ; à droite, le titre (body-xl, 500), une ligne grise (body-m) et de vrais boutons sm : en rectangle arrondi (corner-s, jamais de pilule dans la carte), le principal à l'encre, au plus un secondaire ghost. Côte à côte, une carte laisse ce que sa voisine offre (premier produit sans son option IA à côté de l'assistant). La carte elle-même ne réagit pas au pointeur. Un seul ciel bouge : celui de la première carte. Ici à 70 %, à la largeur de l'accueil. Seule, une carte a la dernière Nouveauté à côté d'elle (ciel fixe, bouton Voir) ; sans nouveauté, un emplacement vide. Une carte mise en avant (la réservation test, liste FEATURED_HOME_NEXT_STEPS) prend toute la rangée, rien à côté : fenêtre de 336 × 160 px (mêmes 4 px, même coin de 12 px) et vignette plus large (quatre réservations), mots limités à 65 caractères de la ligne grise, boutons au bout de la ligne, centrés sur la hauteur, dès 52rem de carte ; une deuxième carte attend son tour. L'attente reeent est sur Ambre aussi : la clé blanche de reeent (son r en Lueur) × la clé blanche de Stripe (le S en blurple #635BFF), 48 px chacune, et sous celle de Stripe une puce « Vérification en cours » au point qui pulse (fixe si le mouvement est réduit). La croix est carrée dans le coin (8 px, concentrique). Sur téléphone, la fenêtre devient une bande au-dessus des mots."
   >
     <div className="grid gap-xxl">
       <p className="text-muted-foreground text-body-s">

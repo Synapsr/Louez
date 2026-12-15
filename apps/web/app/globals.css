@@ -386,3 +386,39 @@
   border-radius: 0;
   box-shadow: none !important;
 }
+
+/* reeent's design, for the surfaces co-branded with it: the sign-in opened
+   from reeent and its card in the sales channels. Values copied from the
+   marketplace's theme so both products show the same brand. Urbanist is its
+   face, self-hosted like Inter (latin subset of the variable font, SIL OFL), so
+   the build fetches no font. Lueur is the orange of reeent's r; the neutrals
+   are its warm greys and its ink. */
+@font-face {
+  font-family: "Urbanist";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/Urbanist/web/Urbanist-latin.woff2") format("woff2");
+  unicode-range:
+    U+??, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+304, U+308, U+329, U+2000-206F,
+    U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@theme {
+  --font-urbanist: "Urbanist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --color-reeent-ink: #131110;
+  --color-reeent-ink-2: #2f2c2a;
+  --color-reeent-text-2: #666360;
+  --color-reeent-well: #f4f2f0;
+  --color-reeent-line-strong: #d6d2ce;
+  --color-lueur-50: #fef5ed;
+  --color-lueur-100: #ffe8d7;
+  --color-lueur-200: #fed2b4;
+  --color-lueur-300: #ffb481;
+  --color-lueur-400: #fa934e;
+  --color-lueur-500: #eb7007;
+  --color-lueur-600: #cc5903;
+  --color-lueur-700: #b04907;
+  --color-lueur-800: #82340d;
+  --color-lueur-900: #58230c;
+}

@@ -200,12 +200,36 @@
     "or": "ou",
     "loginTitle": "Bem-vindo de volta",
     "loginDescription": "Inicie sessão para voltar às suas reservas e à sua loja.",
-    "reeentLoginTitle": "Bem-vindo ao louez × <reeent>reeent</reeent>",
-    "reeentLoginDescription": "reeent é a vitrine, louez é a sua ferramenta: reservas, pagamentos e calendário são gerenciados aqui. Se você não tem uma conta, ela será criada automaticamente.",
+    "reeentLoginTitle": "Bem-vindo ao <logos></logos>",
+    "reeentLoginDescription": "reeent é a vitrine, Louez é a sua ferramenta: reservas, pagamentos e calendário são gerenciados aqui. Se você não tem uma conta, ela será criada automaticamente.",
     "signupTitle": "Crie a sua loja de aluguer",
     "signupDescription": "Reservas, pagamentos e contratos num só lugar. Comece com o seu email.",
     "signupLink": "Criar a minha loja",
     "lastUsed": "Último utilizado",
+    "reeentJoin": {
+      "eyebrow": "Junte-se ao <reeent>reeent</reeent>",
+      "title": "O seu equipamento, reservável online em três etapas",
+      "youAreHere": "Está aqui",
+      "steps": {
+        "account": {
+          "title": "Crie a sua conta Louez",
+          "description": "Loja online, planeamento e contratos numa só ferramenta"
+        },
+        "checklist": {
+          "title": "Complete a lista",
+          "description": "Endereço, um produto com foto e preço, Stripe, condições de aluguer"
+        },
+        "online": {
+          "title": "Online no reeent",
+          "description": "Publicação automática, as reservas chegam ao Louez"
+        }
+      },
+      "offer": {
+        "title": "de comissão reeent, para sempre",
+        "remaining": "{remaining, plural, one {Resta # lugar} other {Restam # lugares}} de {total, number}",
+        "progressLabel": "Lugares restantes"
+      }
+    },
     "linkWillBeSent": "Vai receber um código de utilização única por email. A palavra-passe continua a ser opcional.",
     "checkEmail": "Verifique seu email",
     "emailSentTo": "Um link de login foi enviado para",
@@ -8749,7 +8773,7 @@
         },
         "title": "Outros canais",
         "reeent": {
-          "title": "Publicar no reeent",
+          "title": "Publicar no <reeent>reeent</reeent>",
           "description": "O marketplace de aluguer"
         },
         "website": {

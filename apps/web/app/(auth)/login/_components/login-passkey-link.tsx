@@ -6,6 +6,8 @@ import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { usePostHog } from "posthog-js/react";
 
+import { cn } from "@louez/utils";
+
 import { isPasskeyCancellation, passkeyErrorKey } from "@/components/auth/util.passkey-errors";
 import {
   authenticationAnalyticsBaseProperties,
@@ -26,6 +28,8 @@ interface LoginPasskeyLinkProps {
   onStart: () => void;
   /** After a failed or cancelled try: the autofill takes the ceremony back. */
   onSettled: () => void;
+  /** Restyles the link, as the sign-in opened from reeent does. */
+  className?: string;
 }
 
 /**
@@ -38,6 +42,7 @@ export const LoginPasskeyLink = ({
   lastUsed,
   onStart,
   onSettled,
+  className,
 }: LoginPasskeyLinkProps) => {
   const t = useTranslations("auth.passkey");
   const posthog = usePostHog();
@@ -59,7 +64,10 @@ export const LoginPasskeyLink = ({
     <>
       <button
         type="button"
-        className="text-muted-foreground hover:text-primary inline-flex items-center gap-s underline underline-offset-4 disabled:opacity-64"
+        className={cn(
+          "text-muted-foreground hover:text-primary inline-flex items-center gap-s underline underline-offset-4 disabled:opacity-64",
+          className,
+        )}
         disabled={disabled || mutation.isPending}
         onClick={() => {
           setErrorKey(null);

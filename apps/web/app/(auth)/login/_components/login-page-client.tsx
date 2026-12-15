@@ -16,11 +16,12 @@ import {
   referralAnalyticsEvents,
 } from "@/lib/referral/analytics-events";
 import type { ReferralInviteContext } from "@/lib/referral/invite";
-import type { SignupOrigin } from "@/lib/utils/signup-origin";
+import { REEENT_SIGNUP_ORIGIN, type SignupOrigin } from "@/lib/utils/signup-origin";
 
 import { LoginForm } from "./login-form";
 import { LoginLegalNotice } from "./login-legal-notice";
 import { LOGIN_SKIES, type LoginSky } from "./login-panel";
+import { LoginReeentJoinPanel, type ReeentLaunchCohort } from "./login-reeent-join-panel";
 import { LOGIN_SKY_VEIL, LoginSocialProof } from "./login-social-proof";
 import type { SignInMethods } from "./sign-in-methods";
 import type { AuthMode } from "./util.auth-door";
@@ -36,6 +37,8 @@ interface LoginPageClientProps {
   passkeyOrigin: string | null;
   /** The visit's sky, drawn on the server. */
   sky: LoginSky;
+  /** reeent's launch cohort, read for visitors sent by reeent on an instance that bills. */
+  reeentCohort: ReeentLaunchCohort | null;
 }
 
 export const LoginPageClient = ({
@@ -46,6 +49,7 @@ export const LoginPageClient = ({
   lastMethod,
   passkeyOrigin,
   sky,
+  reeentCohort,
 }: LoginPageClientProps) => {
   const t = useTranslations("auth");
   const posthog = usePostHog();
@@ -65,6 +69,46 @@ export const LoginPageClient = ({
     });
   }, [mode, posthog, referral]);
 
+  const referralBanner = referral ? (
+    <Alert variant="warning" role="status">
+      <UserPlus aria-hidden />
+      <AlertDescription>
+        {referral.referrerName
+          ? t("referralBanner", { storeName: referral.referrerName })
+          : t("referralBannerGeneric")}
+      </AlertDescription>
+    </Alert>
+  ) : null;
+
+  const loginForm = (
+    <LoginForm
+      mode={mode}
+      methods={signInMethods}
+      lastMethod={lastMethod}
+      passkeyOrigin={passkeyOrigin}
+      signupOrigin={signupOrigin}
+    />
+  );
+
+  // Loueurs sent by reeent get reeent's look and, in place of Louez's reviews and
+  // figures, how joining reeent works; on phones the panel follows the form.
+  if (signupOrigin === REEENT_SIGNUP_ORIGIN) {
+    return (
+      <div className="bg-background grid min-h-screen lg:grid-cols-2">
+        <main className="relative flex flex-col items-center px-4 pt-11 pb-7 lg:justify-center lg:px-16 lg:pt-12 lg:pb-24">
+          <div className="w-full max-w-[420px] space-y-4">
+            {referralBanner}
+            {loginForm}
+          </div>
+
+          <LoginLegalNotice variant="reeent" />
+        </main>
+
+        <LoginReeentJoinPanel cohort={reeentCohort} />
+      </div>
+    );
+  }
+
   return (
     <div className="flex min-h-screen p-m">
       {/* --legal-line-clearance under lg: room for the legal line (absolute, up to 3 lines on a
@@ -77,25 +121,9 @@ export const LoginPageClient = ({
         <LouezLockup className="w-full" />
 
         <div className="my-auto w-full max-w-md space-y-xl py-xxl">
+          {referralBanner}
 
-          {referral ? (
-            <Alert variant="warning" role="status">
-              <UserPlus aria-hidden />
-              <AlertDescription>
-                {referral.referrerName
-                  ? t("referralBanner", { storeName: referral.referrerName })
-                  : t("referralBannerGeneric")}
-              </AlertDescription>
-            </Alert>
-          ) : null}
-
-          <LoginForm
-            mode={mode}
-            methods={signInMethods}
-            lastMethod={lastMethod}
-            passkeyOrigin={passkeyOrigin}
-            signupOrigin={signupOrigin}
-          />
+          {loginForm}
         </div>
 
         <div aria-hidden className="h-7 shrink-0" />

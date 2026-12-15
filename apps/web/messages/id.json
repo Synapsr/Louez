@@ -200,12 +200,36 @@
     "or": "atau",
     "loginTitle": "Selamat datang kembali",
     "loginDescription": "Masuk untuk kembali ke reservasi dan toko Anda.",
-    "reeentLoginTitle": "Selamat datang di louez × <reeent>reent</reeent>",
-    "reeentLoginDescription": "reent adalah etalase, louez adalah alat Anda: pemesanan, pembayaran, dan kalender ditangani di sini. Jika Anda tidak memiliki akun, akun akan dibuatkan untuk Anda.",
+    "reeentLoginTitle": "Selamat datang di <logos></logos>",
+    "reeentLoginDescription": "reeent adalah etalase, Louez adalah alat Anda: pemesanan, pembayaran, dan kalender ditangani di sini. Jika Anda tidak memiliki akun, akun akan dibuatkan untuk Anda.",
     "signupTitle": "Buat toko rental Anda",
     "signupDescription": "Reservasi, pembayaran, dan kontrak di satu tempat. Mulai dengan email Anda.",
     "signupLink": "Buat toko saya",
     "lastUsed": "Terakhir digunakan",
+    "reeentJoin": {
+      "eyebrow": "Bergabung dengan <reeent>reeent</reeent>",
+      "title": "Peralatan Anda, bisa dipesan online dalam tiga langkah",
+      "youAreHere": "Anda di sini",
+      "steps": {
+        "account": {
+          "title": "Buat akun Louez Anda",
+          "description": "Toko online, jadwal, dan kontrak dalam satu alat"
+        },
+        "checklist": {
+          "title": "Lengkapi daftar periksa",
+          "description": "Alamat, satu produk dengan foto dan harga, Stripe, persyaratan sewa"
+        },
+        "online": {
+          "title": "Tayang di reeent",
+          "description": "Terbit otomatis, pemesanan masuk ke Louez"
+        }
+      },
+      "offer": {
+        "title": "komisi reeent, seumur hidup",
+        "remaining": "{remaining, plural, other {Tersisa # tempat}} dari {total, number}",
+        "progressLabel": "Tempat tersisa"
+      }
+    },
     "linkWillBeSent": "Kode sekali pakai akan dikirim ke email Anda. Kata sandi tetap opsional.",
     "checkEmail": "Periksa email Anda",
     "emailSentTo": "Tautan login telah dikirim ke",
@@ -8749,7 +8773,7 @@
         },
         "title": "Saluran lain",
         "reeent": {
-          "title": "Terbitkan di reeent",
+          "title": "Terbitkan di <reeent>reeent</reeent>",
           "description": "Marketplace penyewaan"
         },
         "website": {

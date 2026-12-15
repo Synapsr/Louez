@@ -153,8 +153,8 @@ export const HomeOfferTile = ({
             row: 65 characters of the grey line's size at most. */}
         <div className={cn("flex min-w-0 flex-col", featured && "max-w-prose text-body-m")}>
           {eyebrow && <p className="text-muted-foreground mb-xxs text-body-s">{eyebrow}</p>}
-          {/* 21px on every screen: reeent's wordmark in a title is then large
-              text, where its brand orange passes 3:1. */}
+          {/* 21px on every screen; reeent's logo in a title (`<reeent>`) is
+              drawn at this text's x-height. */}
           <p className="text-foreground text-body-xl font-medium text-pretty">{title}</p>
           <p className="text-muted-foreground mt-xs text-body-m text-pretty">{text}</p>
           {children && <div className="mt-m">{children}</div>}

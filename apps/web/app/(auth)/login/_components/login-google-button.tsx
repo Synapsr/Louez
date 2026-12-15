@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 
 import { Button, Separator } from "@louez/ui";
+import { cn } from "@louez/utils";
 
 import { GoogleIcon } from "@/components/shared/google-icon";
 
@@ -12,10 +13,17 @@ interface LoginGoogleButtonProps {
   onClick: () => void;
   disabled: boolean;
   lastUsed: boolean;
+  /** Restyles the button, as the sign-in opened from reeent does. */
+  className?: string;
 }
 
 /** « ou », then « Continuer avec Google », under the form of an entry step. */
-export const LoginGoogleButton = ({ onClick, disabled, lastUsed }: LoginGoogleButtonProps) => {
+export const LoginGoogleButton = ({
+  onClick,
+  disabled,
+  lastUsed,
+  className,
+}: LoginGoogleButtonProps) => {
   const t = useTranslations("auth");
   return (
     <>
@@ -30,7 +38,7 @@ export const LoginGoogleButton = ({ onClick, disabled, lastUsed }: LoginGoogleBu
 
       <Button
         variant="outline"
-        className="h-12 w-full text-body-l font-medium"
+        className={cn("h-12 w-full text-body-l font-medium", className)}
         onClick={onClick}
         disabled={disabled}
       >

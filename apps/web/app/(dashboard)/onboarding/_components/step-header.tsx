@@ -11,7 +11,7 @@ export function OnboardingStepHeader({
   title,
   description,
 }: {
-  /** Rich so a step can brand a wordmark inside its title. */
+  /** Rich so a step can draw a partner's logo inside its title. */
   title: ReactNode;
   /** Optional: a title that already says it all stands alone. */
   description?: string;

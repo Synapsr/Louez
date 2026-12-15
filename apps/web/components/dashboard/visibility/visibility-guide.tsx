@@ -26,7 +26,8 @@ import { ChatGptIcon, ClaudeIcon } from "@louez/ui/icons";
 import { cn } from "@louez/utils";
 
 import { LIST_TABLE_FRAME } from "@/components/dashboard/shared/list-toolbar";
-import { ReeentMark } from "@/components/shared/reeent-mark";
+import { reeentRichTags } from "@/components/shared/reeent-rich-tags";
+import { ReeentSymbol } from "@/components/shared/reeent-symbol";
 import { apiErrorKey } from "@/lib/orpc/errors";
 import { visibilityMutations, visibilityQueries } from "@/lib/queries/visibility.queries";
 
@@ -217,8 +218,9 @@ export const VisibilityGuide = ({
             <VisibilityChannelRow
               description={t("other.reeent.description")}
               href="/dashboard/settings/marketplace"
-              leading={<ReeentMark className="size-8" />}
-              title={t("other.reeent.title")}
+              leading={<ReeentSymbol className="size-8" />}
+              // The name is reeent's logo, at the text's size and on its baseline.
+              title={t.rich("other.reeent.title", reeentRichTags)}
             />
           )}
           <VisibilityChannelRow

@@ -200,12 +200,36 @@
     "or": "或",
     "loginTitle": "欢迎回来",
     "loginDescription": "登录以继续管理您的预订和商店。",
-    "reeentLoginTitle": "欢迎来到 louez × <reeent>reeen</reeent>",
-    "reeentLoginDescription": "reeent 是店面，louez 是您的工具：预订、付款和日历都在这里处理。如果您没有帐户，我们将为您创建一个帐户。",
+    "reeentLoginTitle": "欢迎来到 <logos></logos>",
+    "reeentLoginDescription": "reeent 是店面，Louez 是您的工具：预订、付款和日历都在这里处理。如果您没有帐户，我们将为您创建一个帐户。",
     "signupTitle": "创建您的租赁商店",
     "signupDescription": "预订、付款和合同集中管理。从您的电子邮件开始。",
     "signupLink": "创建我的商店",
     "lastUsed": "上次使用",
+    "reeentJoin": {
+      "eyebrow": "加入 <reeent>reeent</reeent>",
+      "title": "三步让您的设备支持在线预订",
+      "youAreHere": "当前步骤",
+      "steps": {
+        "account": {
+          "title": "创建您的 Louez 帐户",
+          "description": "网上商店、排期和合同，尽在一个工具中"
+        },
+        "checklist": {
+          "title": "完成清单",
+          "description": "地址、一件带照片和价格的产品、Stripe、租赁条款"
+        },
+        "online": {
+          "title": "在 reeent 上线",
+          "description": "自动发布，预订直接进入 Louez"
+        }
+      },
+      "offer": {
+        "title": "reeent 佣金，终身有效",
+        "remaining": "剩余 {remaining, plural, other {#}} 个名额（共 {total, number} 个）",
+        "progressLabel": "剩余名额"
+      }
+    },
     "linkWillBeSent": "我们将向您的邮箱发送一次性验证码。密码仍为可选项。",
     "checkEmail": "检查您的电子邮件",
     "emailSentTo": "登录链接已发送至",
@@ -8749,7 +8773,7 @@
         },
         "title": "其他渠道",
         "reeent": {
-          "title": "发布到 reeent",
+          "title": "发布到 <reeent>reeent</reeent>",
           "description": "租赁市场"
         },
         "website": {

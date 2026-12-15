@@ -14,7 +14,7 @@ import { reeentBannerTags } from "./util.reeent-banner-tags";
 
 interface ReeentPaymentsBannerProps {
   state: PaymentsSetupState;
-  /** reeent's home, the wordmark's link; null when the instance has none. */
+  /** reeent's home, the logo's link; null when the instance has none. */
   reeentUrl: string | null;
 }
 

@@ -5,7 +5,7 @@ import { cn } from "@louez/utils";
 interface SalesChannelRowProps {
   /** Logo or icon tile, already sized (`size-9`). */
   icon: ReactNode;
-  /** Channel name, optionally already branded (wordmark). */
+  /** Channel name, optionally already branded (a partner's logo). */
   name: ReactNode;
   badge?: ReactNode;
   description: string;
@@ -22,7 +22,8 @@ interface SalesChannelRowProps {
  * One line of the sales-channel list. Every channel (reeent, the storefront,
  * the ones to come) shares this shape so the list reads as a single column of
  * comparable rows rather than a grid of unrelated cards. The rows sit in one
- * SettingsSection, split by its hairlines: no frame of their own.
+ * SettingsSection, split by its hairlines: no frame of their own. reeent's row
+ * carries reeent's own look inside it (`MarketplaceChannelForm`).
  */
 export const SalesChannelRow = ({
   icon,

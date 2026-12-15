@@ -23,8 +23,8 @@ import { ProductGlassIcon } from "@louez/ui/icons/glass";
 import { cn } from "@louez/utils";
 
 import { GoogleIcon } from "@/components/shared/google-icon";
-import { ReeentMark } from "@/components/shared/reeent-mark";
-import { ReeentWordmark } from "@/components/shared/reeent-wordmark";
+import { ReeentLogo } from "@/components/shared/reeent-logo";
+import { ReeentSymbol } from "@/components/shared/reeent-symbol";
 import { SocialNetworkIcon } from "@/components/shared/social-network-icon";
 import { StripeMark } from "@/components/shared/stripe-mark";
 
@@ -266,22 +266,28 @@ export const AssistantVignette = () => {
 /* -------------------------------------------------------------- reeent -- */
 
 /**
- * The launch seats: reeent's mark on its own orange key, as large as an app
- * icon, and the seats still open on a white counter chip at its corner.
+ * The launch seats: reeent's r on a white key (its icon, never on an orange
+ * square), as large as an app icon, and the seats still open on a white
+ * counter chip at its corner.
  */
 export const ReeentSeatsVignette = ({ remaining }: { remaining: number }) => {
   const format = useFormatter();
   return (
     <Stage>
-      <span className="shadow-key absolute top-1/2 left-1/2 flex -translate-1/2 corner-xl">
-        <ReeentMark className="size-16" />
+      <span
+        className={cn(
+          PIECE,
+          "absolute top-1/2 left-1/2 flex size-16 -translate-1/2 items-center justify-center corner-xl",
+        )}
+      >
+        <ReeentSymbol className="size-9" />
         <span
           className={cn(
             PIECE,
             "absolute -end-6 -bottom-3 flex h-6 items-center gap-xs corner-m px-s text-body-xs font-medium whitespace-nowrap tabular-nums",
           )}
         >
-          <Armchair className="text-reeent size-3.5 shrink-0" />
+          <Armchair className="text-lueur-600 dark:text-lueur-400 size-3.5 shrink-0" />
           {format.number(remaining)}
         </span>
       </span>
@@ -298,8 +304,7 @@ export const ReeentPaymentsVignette = () => {
   return (
     <Stage>
       <div className={cn(ROW, "top-3.5 left-4 w-48")}>
-        <ReeentMark className="size-3.5" />
-        <ReeentWordmark>reeent</ReeentWordmark>
+        <ReeentLogo className="h-2.5 w-[43.9px] shrink-0" />
         <Check className="text-success-ink size-3 shrink-0" strokeWidth={3} />
       </div>
       <div className={cn(ROW, "top-11.5 left-8 w-48")}>
@@ -317,7 +322,7 @@ export const ReeentPaymentsVignette = () => {
 };
 
 /**
- * reeent while Stripe checks the identity: reeent's orange key × Stripe's
+ * reeent while Stripe checks the identity: reeent's white key (its r) × Stripe's
  * white key, 48px each, 12px apart from the × between them, and under them a
  * white chip whose blurple dot, Stripe's colour, pulses while the check runs
  * (still when motion is reduced). The row is centred, 22px from each side of
@@ -327,8 +332,13 @@ export const ReeentWaitingVignette = () => {
   const t = useTranslations("dashboard.home.reeentBanner.verifying");
   return (
     <Stage>
-      <span className="shadow-key absolute top-4.5 left-5.5 size-12 overflow-hidden corner-l">
-        <ReeentMark className="size-12" />
+      <span
+        className={cn(
+          PIECE,
+          "absolute top-4.5 left-5.5 flex size-12 items-center justify-center corner-l",
+        )}
+      >
+        <ReeentSymbol className="size-7" />
       </span>
       <span
         className={cn(PIECE, "absolute top-8 left-20.5 flex size-5 items-center justify-center corner-full")}

@@ -200,12 +200,36 @@
     "or": "または",
     "loginTitle": "おかえりなさい",
     "loginDescription": "ログインして、予約とストアに戻りましょう。",
-    "reeentLoginTitle": "louez × <reeent>reeent</reeent> へようこそ",
-    "reeentLoginDescription": "reeent は店頭、louez はあなたのツールです。予約、支払い、カレンダーはここで処理されます。アカウントをお持ちでない場合は、アカウントが作成されます。",
+    "reeentLoginTitle": "<logos></logos>へようこそ",
+    "reeentLoginDescription": "reeent は店頭、Louez はあなたのツールです。予約、支払い、カレンダーはここで処理されます。アカウントをお持ちでない場合は、アカウントが作成されます。",
     "signupTitle": "レンタルストアを作成しましょう",
     "signupDescription": "予約、支払い、契約をひとつの場所で。メールアドレスから始めましょう。",
     "signupLink": "ストアを作成",
     "lastUsed": "前回使用",
+    "reeentJoin": {
+      "eyebrow": "<reeent>reeent</reeent> に参加",
+      "title": "3ステップで、機材をオンライン予約できるように",
+      "youAreHere": "現在のステップ",
+      "steps": {
+        "account": {
+          "title": "Louez アカウントを作成",
+          "description": "オンラインストア、スケジュール、契約書をひとつのツールで"
+        },
+        "checklist": {
+          "title": "チェックリストを完了",
+          "description": "住所、写真と価格のある商品、Stripe、レンタル規約"
+        },
+        "online": {
+          "title": "reeent に掲載",
+          "description": "自動で公開され、予約は Louez に届きます"
+        }
+      },
+      "offer": {
+        "title": "reeent 手数料、永久に",
+        "remaining": "残り {remaining, plural, other {#}} 枠（全 {total, number} 枠）",
+        "progressLabel": "残りの枠"
+      }
+    },
     "linkWillBeSent": "メールでワンタイムコードをお送りします。パスワードの設定は任意です。",
     "checkEmail": "メールを確認してください",
     "emailSentTo": "ログインリンクが送信されました",
@@ -8749,7 +8773,7 @@
         },
         "title": "その他のチャネル",
         "reeent": {
-          "title": "reeentに掲載",
+          "title": "<reeent>reeent</reeent>に掲載",
           "description": "レンタルのマーケットプレイス"
         },
         "website": {

@@ -34,14 +34,16 @@ import {
   InfoCircleIcon,
   StoreIcon,
 } from "@louez/ui/icons";
+import { cn } from "@louez/utils";
+
 import {
   MarketplaceCohortNotice,
   MarketplaceLifetimeBadge,
 } from "@/components/dashboard/marketplace-cohort-notice";
 import { SettingsSection } from "@/components/dashboard/settings-section";
 import { DashboardIconTile } from "@/components/dashboard/shared/dashboard-icon-tile";
-import { ReeentMark } from "@/components/shared/reeent-mark";
-import { ReeentWordmark } from "@/components/shared/reeent-wordmark";
+import { ReeentLogo } from "@/components/shared/reeent-logo";
+import { ReeentSymbol } from "@/components/shared/reeent-symbol";
 
 import { disableMarketplaceChannel, enableMarketplaceChannel } from "./actions";
 import { PublicationChecklistDialog } from "./publication-checklist-dialog";
@@ -61,7 +63,11 @@ type MarketplaceChannelFormProps = {
   listingUrl: string | null;
 };
 
-const MARKETPLACE_BENEFITS = ["visibility", "seo"] as const;
+/** Each benefit's measure: from `sm` the two sit side by side as balanced lines. */
+const MARKETPLACE_BENEFITS = [
+  { key: "visibility", className: "max-w-[300px]" },
+  { key: "seo", className: "max-w-[380px]" },
+] as const;
 
 const DISABLE_CONSEQUENCES = ["search", "redirect", "links"] as const;
 
@@ -145,7 +151,7 @@ export const MarketplaceChannelForm = ({
         <ul className="divide-border/70 divide-y *:py-xxl *:first:pt-zero *:last:pb-zero">
           <SalesChannelRow
             icon={
-              // The store's own favicon, full-bleed like reeent's mark beside it.
+              // The store's own favicon, framed like reeent's tile beside it.
               storeFaviconUrl && !faviconFailed ? (
                 <img
                   src={storeFaviconUrl}
@@ -178,8 +184,14 @@ export const MarketplaceChannelForm = ({
             }
           />
           <SalesChannelRow
-            icon={<ReeentMark className="size-9 corner-m" />}
-            name={<ReeentWordmark>reeent</ReeentWordmark>}
+            // reeent's r on white, as its icon tile always is (never on an orange square).
+            icon={
+              <span className="ring-border flex size-9 shrink-0 items-center justify-center corner-m bg-white ring-1">
+                <ReeentSymbol className="size-6" />
+              </span>
+            }
+            // The name is reeent's logo, never typed in a font.
+            name={<ReeentLogo className="block h-[19px] w-[83.4px] sm:h-[22px] sm:w-[96.6px]" />}
             badge={
               // A member has nothing left to be sold on: its perk replaces the pitch.
               channel?.lifetimeFeeWaiverAt ? (
@@ -188,7 +200,11 @@ export const MarketplaceChannelForm = ({
                   cohortRank={channel.cohortRank ?? null}
                 />
               ) : (
-                <Badge variant="default">{t("channels.marketplace.recommended")}</Badge>
+                // reeent's look: its Lueur accent on the pill.
+                <span className="bg-lueur-50 text-lueur-800 ring-lueur-200 dark:bg-lueur-500/15 dark:text-lueur-300 dark:ring-lueur-500/30 inline-flex h-6 items-center gap-s corner-full px-2.5 text-[12.5px] font-semibold ring-1 ring-inset">
+                  <span aria-hidden="true" className="bg-lueur-500 size-1.5 corner-full" />
+                  {t("channels.marketplace.recommended")}
+                </span>
               )
             }
             description={t("channels.marketplace.description")}
@@ -208,7 +224,8 @@ export const MarketplaceChannelForm = ({
             aside={
               <Switch
                 aria-label={t("channels.marketplace.enableLabel")}
-                className="data-checked:bg-reeent"
+                // An ink switch when on, as reeent draws it.
+                className="data-checked:bg-foreground h-6 w-10 p-[3px] [--thumb-size:20px] sm:[--thumb-size:20px]"
                 checked={isEnabled}
                 // A store hidden from search engines cannot turn the channel on: the notice below says why.
                 disabled={isPending || (!isEnabled && !checklist.searchIndexingAllowed)}
@@ -222,20 +239,16 @@ export const MarketplaceChannelForm = ({
               />
             }
           >
-            {/* The benefits are the pitch: they matter while the channel is off. */}
-            {!isEnabled && (
-              <ul className="space-y-s">
-                {MARKETPLACE_BENEFITS.map((benefit) => (
-                  <li
-                    key={benefit}
-                    className="text-muted-foreground flex items-start gap-m text-body-m"
-                  >
-                    <CheckIcon className="text-reeent mt-xxs size-4 shrink-0" />
-                    <span>{t(`channels.marketplace.benefits.${benefit}`)}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
+            {/* The benefits stay once the channel is on: they say what it keeps bringing.
+                From `sm` the two sit side by side as balanced lines. */}
+            <ul className="text-foreground/80 flex flex-col gap-m text-[13.5px] leading-[1.45] sm:flex-row sm:gap-7">
+              {MARKETPLACE_BENEFITS.map((benefit) => (
+                <li key={benefit.key} className={cn("flex gap-m", benefit.className)}>
+                  <CheckIcon className="text-lueur-600 dark:text-lueur-400 mt-xxs size-4 shrink-0" />
+                  <span>{t(`channels.marketplace.benefits.${benefit.key}`)}</span>
+                </li>
+              ))}
+            </ul>
 
             {/* A store hidden from search engines is never listed: the way back is in the editor. */}
             {!checklist.searchIndexingAllowed && (

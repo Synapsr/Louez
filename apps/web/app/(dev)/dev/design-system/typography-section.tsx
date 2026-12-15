@@ -89,7 +89,7 @@ export const TypographySection = () => (
 
     <DesignSystemGroup
       title="Autres familles"
-      note="Hors des trois rôles, chargées par @font-face : font-reeent (le logotype reeent, ReeentWordmark) et font-brand (déclarée, plus employée par aucun composant). Famille · taille · graisse, lues en direct."
+      note="Hors des trois rôles, chargées par @font-face : font-urbanist (la police de reeent, sur la connexion depuis reeent et ses chiffres ; son nom, lui, est un logo dessiné, ReeentLogo) et font-brand (déclarée, plus employée par aucun composant). Famille · taille · graisse, lues en direct."
     >
       <div className="bg-card shadow-card grid gap-l corner-l p-xl sm:grid-cols-2">
         {EXTRA_FAMILIES.map((family) => (

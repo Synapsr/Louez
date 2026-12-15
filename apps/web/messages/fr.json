@@ -200,12 +200,36 @@
     "or": "ou",
     "loginTitle": "Bon retour",
     "loginDescription": "Connectez-vous pour retrouver vos réservations et votre boutique.",
-    "reeentLoginTitle": "Bienvenue sur louez × <reeent>reeent</reeent>",
-    "reeentLoginDescription": "reeent est la vitrine, louez est votre outil : réservations, paiements et calendrier se gèrent ici. Si vous n'avez pas de compte, il sera créé automatiquement.",
+    "reeentLoginTitle": "Bienvenue sur <logos></logos>",
+    "reeentLoginDescription": "reeent est la vitrine, Louez est votre outil : réservations, paiements et calendrier se gèrent ici. Si vous n'avez pas de compte, il sera créé automatiquement.",
     "signupTitle": "Créez votre boutique de location",
     "signupDescription": "Réservations, paiements et contrats au même endroit. Commencez avec votre e-mail.",
     "signupLink": "Créer ma boutique",
     "lastUsed": "Dernière utilisée",
+    "reeentJoin": {
+      "eyebrow": "Rejoindre <reeent>reeent</reeent>",
+      "title": "Votre matériel, réservable en ligne en trois étapes",
+      "youAreHere": "Vous êtes ici",
+      "steps": {
+        "account": {
+          "title": "Créez votre compte Louez",
+          "description": "Boutique en ligne, planning et contrats dans un seul outil"
+        },
+        "checklist": {
+          "title": "Complétez la liste",
+          "description": "Adresse, un produit avec photo et prix, Stripe, conditions de location"
+        },
+        "online": {
+          "title": "En ligne sur reeent",
+          "description": "Publication automatique, les réservations arrivent dans Louez"
+        }
+      },
+      "offer": {
+        "title": "de commission reeent, à vie",
+        "remaining": "{remaining, plural, one {# place restante} other {# places restantes}} sur {total, number}",
+        "progressLabel": "Places restantes"
+      }
+    },
     "linkWillBeSent": "Un code à usage unique vous sera envoyé par e-mail. Le mot de passe reste facultatif.",
     "checkEmail": "Vérifiez votre boîte mail",
     "emailSentTo": "Un lien de connexion a été envoyé à",
@@ -8749,7 +8773,7 @@
         },
         "title": "Autres canaux",
         "reeent": {
-          "title": "Publier sur reeent",
+          "title": "Publier sur <reeent>reeent</reeent>",
           "description": "La marketplace de location"
         },
         "website": {

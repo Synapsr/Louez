@@ -21,7 +21,8 @@ export const VisibilityChannelRow = ({
   onClick,
 }: {
   href: string;
-  title: string;
+  /** Text, or text with a partner's logo in it. */
+  title: ReactNode;
   description: string;
   trailing?: ReactNode;
   onClick?: () => void;

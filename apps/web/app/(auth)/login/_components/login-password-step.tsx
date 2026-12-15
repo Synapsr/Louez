@@ -4,7 +4,6 @@ import { useTranslations } from "next-intl";
 
 import { cn } from "@louez/utils";
 
-import { reeentRichTags } from "@/components/shared/reeent-wordmark";
 import { REEENT_SIGNUP_ORIGIN, type SignupOrigin } from "@/lib/utils/signup-origin";
 
 import { LoginErrorAlert } from "./login-error-alert";
@@ -12,6 +11,7 @@ import { LoginGoogleButton } from "./login-google-button";
 import { LoginLastUsedBadge } from "./login-last-used-badge";
 import { LoginOtherMethods } from "./login-other-methods";
 import { LoginPasskeyLink } from "./login-passkey-link";
+import { LoginReeentLogos } from "./login-reeent-logos";
 import { LoginSwitchLink } from "./login-switch-link";
 import type { SignInMethods } from "./sign-in-methods";
 import { useGoogleSignIn } from "./use-google-sign-in";
@@ -70,7 +70,7 @@ export const LoginPasswordStep = ({
       <div className="space-y-m text-center">
         <h1 className="text-body-xxl font-heavy">
           {isFromReeent
-            ? t.rich("reeentLoginTitle", reeentRichTags)
+            ? t.rich("reeentLoginTitle", { logos: () => <LoginReeentLogos /> })
             : t(signIn ? "loginTitle" : "signupTitle")}
         </h1>
         <p

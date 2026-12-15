@@ -20,21 +20,6 @@
   src: url("/fonts/Inter-4.1/web/InterVariable-Italic.woff2") format("woff2");
 }
 
-/* Bricolage Grotesque, the reeent wordmark face. Same latin subset Google
-   serves to the marketplace, self-hosted here so co-branded surfaces render the
-   partner logo exactly and the build keeps no Google Fonts dependency. */
-@font-face {
-  font-family: "Bricolage Grotesque";
-  font-style: normal;
-  font-weight: 700 800;
-  font-stretch: 100%;
-  font-display: swap;
-  src: url("/fonts/BricolageGrotesque-1.0/web/BricolageGrotesque-latin.woff2") format("woff2");
-  unicode-range:
-    U+??, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+304, U+308, U+329, U+2000-206F,
-    U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-
 /* Plus Jakarta Sans 2.7, the Lagon brand face (SIL OFL 1.1, licence next to
    the files). Self-hosted like Inter, latin + latin-ext subsets. Only the
    `.theme-lagon` surfaces use it: storefronts keep the tenant's typography. */
@@ -87,7 +72,9 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-body);
-  --font-reeent: "Bricolage Grotesque", var(--font-sans);
+  /* reeent's face since #296: Urbanist, declared in apps/web/app/globals.css
+     (Bricolage Grotesque is gone). */
+  --font-reeent: "Urbanist", var(--font-sans);
   --font-brand: "Plus Jakarta Sans", var(--font-sans);
   /* Back office only (a literal under `.theme-lagon`): the pale end of the
      home header's gradient. */
@@ -120,7 +107,6 @@
   --color-warning: var(--warning);
   --color-warning-foreground: var(--warning-foreground);
   --color-reeent: var(--reeent);
-  --color-reeent-ink: var(--reeent-ink);
   --color-reservation-pending: var(--reservation-pending);
   --color-reservation-pending-soft: var(--reservation-pending-soft);
   --color-reservation-pending-text: var(--reservation-pending-text);
