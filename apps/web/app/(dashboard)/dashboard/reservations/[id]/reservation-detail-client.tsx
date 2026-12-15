@@ -185,10 +185,10 @@ export function ReservationDetailClient({
   const billing = resolveReservationBilling(reservation, reservation.customer);
 
   const startDate = toDate(reservation.startDate) || new Date();
-  const endDate = toDate(reservation.endDate) || new Date();
+  const endDate = toDate(reservation.endDate) ?? toDate(reservation.returnedAt);
   // Precise duration in days and hours
-  const diffMs = endDate.getTime() - startDate.getTime();
-  const totalHours = Math.floor(diffMs / (1000 * 60 * 60));
+  const diffMs = endDate ? endDate.getTime() - startDate.getTime() : 0;
+  const totalHours = endDate ? Math.floor(diffMs / (1000 * 60 * 60)) : 0;
   const durationDays = Math.floor(totalHours / 24);
   const durationHours = totalHours % 24;
 

@@ -79,7 +79,7 @@ interface SmartReservationActionsProps {
   reservationId: string;
   status: ReservationStatus;
   startDate: Date;
-  endDate: Date;
+  endDate: Date | null;
   // Payment info
   rentalAmount: number;
   rentalPaid: number;
@@ -556,9 +556,11 @@ export function SmartReservationActions({
                 </div>
               </div>
               <p className="text-xs text-muted-foreground">
-                {t("ongoingCard.returnOn", {
-                  date: formatStoreDate(endDate, timezone, "SHORT_DATETIME", formatLocale),
-                })}
+                {endDate
+                  ? t("ongoingCard.returnOn", {
+                      date: formatStoreDate(endDate, timezone, "SHORT_DATETIME", formatLocale),
+                    })
+                  : t("noEndDate")}
               </p>
 
               <Button

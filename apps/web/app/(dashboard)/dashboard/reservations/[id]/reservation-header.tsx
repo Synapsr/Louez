@@ -71,7 +71,7 @@ interface ReservationHeaderProps {
   status: ReservationStatus;
   createdAt: Date;
   startDate: Date;
-  endDate: Date;
+  endDate: Date | null;
   customer: Customer;
   storeSlug: string;
   // Payment data

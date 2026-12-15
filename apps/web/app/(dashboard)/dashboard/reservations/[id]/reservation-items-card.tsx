@@ -73,7 +73,7 @@ export const ReservationItemsCard = ({
   reservation: ReservationItemsDisplay;
   reservationId?: string;
   startDate: Date;
-  endDate: Date;
+  endDate: Date | null;
   storeTimezone?: string;
   durationDays: number;
   durationHours: number;
@@ -132,12 +132,18 @@ export const ReservationItemsCard = ({
           <div className="flex items-center gap-x-2 gap-y-1 flex-wrap min-w-0">
             <span>{formatStoreDate(startDate, storeTimezone, "SHORT_DATETIME", formatLocale)}</span>
             <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" />
-            <span>{formatStoreDate(endDate, storeTimezone, "SHORT_DATETIME", formatLocale)}</span>
-            <span className="text-muted-foreground">
-              ({durationDays > 0 && tCommon("days", { count: durationDays })}
-              {durationDays > 0 && durationHours > 0 && ` ${tCommon("and")} `}
-              {durationHours > 0 && tCommon("hours", { count: durationHours })})
-            </span>
+            {endDate ? (
+              <>
+                <span>{formatStoreDate(endDate, storeTimezone, "SHORT_DATETIME", formatLocale)}</span>
+                <span className="text-muted-foreground">
+                  ({durationDays > 0 && tCommon("days", { count: durationDays })}
+                  {durationDays > 0 && durationHours > 0 && ` ${tCommon("and")} `}
+                  {durationHours > 0 && tCommon("hours", { count: durationHours })})
+                </span>
+              </>
+            ) : (
+              <span className="text-muted-foreground">{t("noEndDate")}</span>
+            )}
           </div>
         </div>
 
