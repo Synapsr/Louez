@@ -3,6 +3,7 @@ import type { UIMessage } from "ai";
 import { getLocale } from "next-intl/server";
 import { z } from "zod";
 
+import { consumeRateLimit } from "@louez/api/platform/rate-limit";
 import { AI_ADVISOR_MESSAGE_MAX_LENGTH, aiAdvisorSettingsSchema } from "@louez/validations";
 
 import { checkAdvisorCredits } from "@/lib/ai/advisor/credits";
@@ -18,8 +19,11 @@ import { currentUserHasPermission, getCurrentStore } from "@/lib/store-context";
 
 // The dashboard's "try it" chat: the owner talks to the advisor with the
 // settings on screen, saved or not. Nothing is stored (no conversation in
-// « Conversations clients », no credit debit); the run is gated like the
-// storefront's (plan, credits left, rate limits) so it cannot be farmed.
+// « Conversations clients », no credit debit). The run needs what the
+// storefront's needs (plan, credits left, the per-IP window), and since it
+// leaves no assistant row for the storefront's daily store cap to count, it
+// has its own: TEST_RUNS_PER_DAY replies a store, counted in the database so
+// every app instance shares it.
 
 const MAX_BODY_BYTES = 128 * 1024;
 // A test is a few turns: keep the prompt (and the cost) small.
@@ -27,6 +31,9 @@ const HISTORY_WINDOW = 12;
 const MAX_TURNS = 20;
 // No conversation row exists: tools that write to it match nothing.
 const TEST_CONVERSATION_ID = "dashboard-test-000000";
+// Enough to try every setting several times a day; each reply is a paid model run.
+const TEST_RUNS_PER_DAY = 50;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 const advisorTestRequestSchema = z.object({
   messages: z
@@ -119,6 +126,19 @@ export async function POST(req: Request) {
   }
   if (!creditCheck.allowed) {
     return new Response(creditCheck.code ?? "credits_exhausted", { status: 402 });
+  }
+
+  // Counted only once the run is otherwise allowed, so refused requests use nothing.
+  // Fails closed, like the storefront's limits: no counter, no paid run.
+  const testRuns = await consumeRateLimit(`advisor-test:${store.id}`, {
+    windowMs: DAY_MS,
+    max: TEST_RUNS_PER_DAY,
+  }).catch(() => ({ allowed: false as const, retryAfterSeconds: 60 }));
+  if (!testRuns.allowed) {
+    return new Response("rate_limit:store", {
+      status: 429,
+      headers: { "Retry-After": String(testRuns.retryAfterSeconds) },
+    });
   }
 
   const [productGuidance, locale] = await Promise.all([
