@@ -5128,14 +5128,6 @@
           "sms": "今月のSMS",
           "unlimited": "無制限"
         },
-        "earlyBird": {
-          "badge": "-50%",
-          "title": "ローンチオファー",
-          "subtitle": "2026年3月1日まで",
-          "description": "すべてのプランが 50% オフになります。早期購読者には価格が永久に保証されます。",
-          "guaranteedForLife": "価格は生涯保証されます",
-          "endsOn": "オファーは 2026 年 3 月 1 日まで有効です"
-        },
         "pricesExcludingTax": "価格は含まれておりません。 VAT",
         "excludingTax": "除くVAT",
         "currencyNote": {
@@ -5654,9 +5646,7 @@
         "locked": {
           "title": "レビューブースターのロックを解除する",
           "description": "さらに多くのレビューを集めてストアフロントに表示します",
-          "upgrade": "プロにアップグレード",
-          "featureLocked": "機能がロックされました",
-          "upgradeToUnlock": "この機能を有効にするには、Pro にアップグレードしてください"
+          "upgrade": "プロにアップグレード"
         },
         "customizeTemplate": "メッセージをカスタマイズ",
         "templateSaved": "テンプレートが保存されました",
@@ -6969,7 +6959,6 @@
         "monthly": "毎月",
         "yearly": "毎年",
         "yearlyDiscount": "2ヶ月無料",
-        "earlyBird": "早割 -3 月 1 日まで 50%",
         "popular": "人気のある",
         "current": "現在",
         "upgrade": "このプランにアップグレードする",
@@ -8539,7 +8528,7 @@
       "upsell": {
         "didYouKnow": "知っていましたか？",
         "benefit": "{plan} なら、毎月 {count, plural, other {# AIクレジット}} が含まれます。",
-        "upgrade": "{plan} にアップグレード"
+        "upgrade": "<mark>{plan}</mark> にアップグレード"
       }
     },
     "reviewPrompt": {
@@ -11234,7 +11223,6 @@
   },
   "upgradeModal": {
     "maybeLater": "たぶん後で",
-    "unlock": "{plan}でロックを解除します",
     "unlockUnlimited": "<plan>Ultra</plan>で無制限に",
     "usage": "{current}/{limit} 使用 ({percent}%)",
     "products": {

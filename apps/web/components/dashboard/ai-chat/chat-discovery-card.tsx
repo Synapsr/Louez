@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 
 import { AdvisorLineIcon, VoiceAgentLineIcon } from "@louez/ui/icons";
 
+import { PRO_UPGRADE_HREF } from "@/app/(dashboard)/dashboard/subscription/util.plan-button";
 import { DashboardIconTile } from "@/components/dashboard/shared/dashboard-icon-tile";
 import { DashboardListRow } from "@/components/dashboard/shared/dashboard-list-row";
 
@@ -28,7 +29,7 @@ export const ChatDiscoveryCard = ({ variant, hasAccess }: ChatDiscoveryCardProps
     ? variant === "voice"
       ? "/dashboard/ai-assistant/voice"
       : "/dashboard/ai-assistant/advisor"
-    : "/dashboard/subscription";
+    : PRO_UPGRADE_HREF;
 
   return (
     <DashboardListRow

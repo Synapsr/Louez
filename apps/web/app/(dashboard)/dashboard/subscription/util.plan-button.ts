@@ -23,5 +23,12 @@ export const planButtonAction = (input: {
  */
 export const PLAN_UPGRADE_PARAM = "upgrade";
 
-/** The plan page, opened on Ultra's confirmation (the only plan without limits). */
-export const ULTRA_UPGRADE_HREF = `/dashboard/settings/subscription?${PLAN_UPGRADE_PARAM}=ultra`;
+/** The plan page, opened on that plan's confirmation (or its card, without a subscription). */
+export const planUpgradeHref = (planSlug: string) =>
+  `/dashboard/settings/subscription?${PLAN_UPGRADE_PARAM}=${planSlug}`;
+
+/** Ultra's confirmation: the way past any limit (only Pro has limits). */
+export const ULTRA_UPGRADE_HREF = planUpgradeHref("ultra");
+
+/** Pro's: the first plan with the features a store without a plan lacks (AI, review booster, team). */
+export const PRO_UPGRADE_HREF = planUpgradeHref("pro");

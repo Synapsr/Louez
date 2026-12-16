@@ -5128,14 +5128,6 @@
           "sms": "SMS bulan ini",
           "unlimited": "tanpa batas"
         },
-        "earlyBird": {
-          "badge": "-50%",
-          "title": "Peluncuran penawaran",
-          "subtitle": "Hingga 1 Maret 2026",
-          "description": "Dapatkan diskon 50% untuk semua paket. Harga dijamin seumur hidup bagi pelanggan awal.",
-          "guaranteedForLife": "Harga dijamin seumur hidup",
-          "endsOn": "Penawaran berlaku hingga 1 Maret 2026"
-        },
         "pricesExcludingTax": "Harga tidak termasuk. PPN",
         "excludingTax": "tidak termasuk. PPN",
         "currencyNote": {
@@ -5654,9 +5646,7 @@
         "locked": {
           "title": "Buka Kunci Penguat Tinjauan",
           "description": "Kumpulkan lebih banyak ulasan dan tampilkan di etalase Anda",
-          "upgrade": "Tingkatkan ke Pro",
-          "featureLocked": "Fitur terkunci",
-          "upgradeToUnlock": "Tingkatkan ke Pro untuk mengaktifkan fitur ini"
+          "upgrade": "Tingkatkan ke Pro"
         },
         "customizeTemplate": "Sesuaikan pesan",
         "templateSaved": "Templat disimpan",
@@ -6969,7 +6959,6 @@
         "monthly": "Bulanan",
         "yearly": "Tahunan",
         "yearlyDiscount": "2 bulan gratis",
-        "earlyBird": "Early Bird -50% hingga 1 Maret",
         "popular": "Populer",
         "current": "Saat ini",
         "upgrade": "Tingkatkan ke paket ini",
@@ -8539,7 +8528,7 @@
       "upsell": {
         "didYouKnow": "Tahukah kamu?",
         "benefit": "Dengan {plan}, dapatkan {count, plural, other {# kredit AI}} yang disertakan setiap bulan.",
-        "upgrade": "Tingkatkan ke {plan}"
+        "upgrade": "Tingkatkan ke <mark>{plan}</mark>"
       }
     },
     "reviewPrompt": {
@@ -11234,7 +11223,6 @@
   },
   "upgradeModal": {
     "maybeLater": "Mungkin nanti",
-    "unlock": "Buka kunci dengan {plan}",
     "unlockUnlimited": "Tanpa batas dengan <plan>Ultra</plan>",
     "usage": "{current}/{limit} terpakai ({percent}%)",
     "products": {

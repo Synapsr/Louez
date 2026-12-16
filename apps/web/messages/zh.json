@@ -5128,14 +5128,6 @@
           "sms": "本月短信",
           "unlimited": "无限"
         },
-        "earlyBird": {
-          "badge": "-50%",
-          "title": "推出优惠",
-          "subtitle": "至 2026 年 3 月 1 日",
-          "description": "所有计划均可享受 50% 折扣。早期订阅者终身享受价格保证。",
-          "guaranteedForLife": "终身保价",
-          "endsOn": "优惠有效期至 2026 年 3 月 1 日"
-        },
         "pricesExcludingTax": "价格不含税。增值税",
         "excludingTax": "不包括。增值税",
         "currencyNote": {
@@ -5654,9 +5646,7 @@
         "locked": {
           "title": "解锁评论助推器",
           "description": "收集更多评论并将其显示在您的店面上",
-          "upgrade": "升级到专业版",
-          "featureLocked": "功能已锁定",
-          "upgradeToUnlock": "升级到专业版以启用此功能"
+          "upgrade": "升级到专业版"
         },
         "customizeTemplate": "自定义消息",
         "templateSaved": "模板已保存",
@@ -6969,7 +6959,6 @@
         "monthly": "每月",
         "yearly": "每年",
         "yearlyDiscount": "2个月免费",
-        "earlyBird": "早鸟优惠 -50% 直至 3 月 1 日",
         "popular": "热门",
         "current": "当前",
         "upgrade": "升级至此计划",
@@ -8539,7 +8528,7 @@
       "upsell": {
         "didYouKnow": "你知道吗？",
         "benefit": "使用 {plan}，每月包含 {count, plural, other {# AI 积分}}。",
-        "upgrade": "升级至 {plan}"
+        "upgrade": "升级至 <mark>{plan}</mark>"
       }
     },
     "reviewPrompt": {
@@ -11234,7 +11223,6 @@
   },
   "upgradeModal": {
     "maybeLater": "也许稍后",
-    "unlock": "使用{plan}解锁",
     "unlockUnlimited": "升级 <plan>Ultra</plan>，畅享无限",
     "usage": "使用 {current}/{limit} ({percent}%)",
     "products": {

@@ -23,7 +23,6 @@ import type { LimitStatus } from '@/lib/plan-limits'
 
 interface CustomersPageContentProps {
   limits: LimitStatus
-  planSlug: string
   initialTotalCount: number
   timezone: string
 }
@@ -40,7 +39,6 @@ const toStoreDayStart = (day: string | null, timezone: string, addDays = 0): Dat
 
 export function CustomersPageContent({
   limits,
-  planSlug,
   initialTotalCount,
   timezone,
 }: CustomersPageContentProps) {
@@ -121,7 +119,6 @@ export function CustomersPageContent({
           limitType="customers"
           current={limits.current}
           limit={limits.limit!}
-          currentPlan={planSlug}
         />
       )}
 
@@ -170,7 +167,6 @@ export function CustomersPageContent({
           {/* Overlay */}
           <BlurOverlay
             limitType="customers"
-            currentPlan={planSlug}
           />
         </div>
       )}

@@ -6,6 +6,10 @@ import { useTranslations } from "next-intl";
 
 import { Alert, AlertAction, AlertDescription, Button } from "@louez/ui";
 
+import {
+  PRO_UPGRADE_HREF,
+  ULTRA_UPGRADE_HREF,
+} from "@/app/(dashboard)/dashboard/subscription/util.plan-button";
 import { AiMascot } from "@/components/dashboard/ai-mascot/ai-mascot";
 import { useInstanceConfig } from "@/components/instance-provider";
 
@@ -54,7 +58,13 @@ export const ChatErrorBanner = ({
         <AlertAction>
           <Button
             size="xs"
-            render={<Link href="/dashboard/settings/subscription" onClick={onUpgradeNavigate} />}
+            render={
+              <Link
+                // No chat on the plan: Pro opens it. A day's or an hour's cap on Pro: Ultra.
+                href={limitKind === "upgrade" ? PRO_UPGRADE_HREF : ULTRA_UPGRADE_HREF}
+                onClick={onUpgradeNavigate}
+              />
+            }
           >
             {t("limits.upgrade")}
             <ArrowRight data-slot="icon" />

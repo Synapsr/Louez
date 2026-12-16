@@ -89,7 +89,6 @@ interface ReservationsPageContentProps {
   storeHasReservations: boolean;
   storeId: string;
   limits: LimitStatus;
-  planSlug: string;
   currency?: string;
   timezone?: string;
   /** Development only: the state the list is shown in (`?devState=`), `real` otherwise. */
@@ -108,7 +107,6 @@ export function ReservationsPageContent({
   storeHasReservations,
   storeId,
   limits,
-  planSlug,
   currency,
   timezone,
   devState,
@@ -460,12 +458,7 @@ export function ReservationsPageContent({
 
       {/* Limit Banner */}
       {hasLimit && (
-        <LimitBanner
-          limitType="reservations"
-          current={limits.current}
-          limit={limits.limit!}
-          currentPlan={planSlug}
-        />
+        <LimitBanner limitType="reservations" current={limits.current} limit={limits.limit!} />
       )}
 
       {mountedTimelineViews.has("planning") && (
@@ -560,7 +553,7 @@ export function ReservationsPageContent({
                   <div className="pointer-events-none opacity-60 blur-sm select-none">
                     {renderReservations(blurredReservations)}
                   </div>
-                  <BlurOverlay limitType="reservations" currentPlan={planSlug} />
+                  <BlurOverlay limitType="reservations" />
                 </div>
               )}
 

@@ -1,14 +1,14 @@
 import Link from "next/link";
 
-import { ArrowRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@louez/ui";
+import { cn } from "@louez/utils";
 
 import type { AiCreditsOffer } from "@/components/dashboard/ai-credits/util.ai-credits-offer";
+import { planUpgradeHref } from "@/app/(dashboard)/dashboard/subscription/util.plan-button";
+import { UltraMark } from "@/components/dashboard/ultra/ultra-mark";
 import { Ciel } from "@/components/shared/ciel";
-
-const SUBSCRIPTION_PAGE = "/dashboard/settings/subscription";
 
 interface AiCreditsOfferBannerProps {
   offer: AiCreditsOffer;
@@ -44,13 +44,27 @@ export const AiCreditsOfferBanner = ({ offer }: AiCreditsOfferBannerProps) => {
           </p>
         </div>
         {/* The ink pill (Button default), flat: no tinted shadow on the sky. */}
+        {/* As the limit dialog's: the plan named by its own mark for Ultra, the
+            same 4px above, below and after it (`!`: Lagon's padding outranks). */}
         <Button
-          touch
-          className="shrink-0 @max-xl/offer:w-full"
-          render={<Link href={SUBSCRIPTION_PAGE} />}
+          className={cn(
+            "shrink-0 @max-xl/offer:w-full",
+            offer.slug === "ultra" && "gap-m !pe-[4px]",
+          )}
+          // Straight to the offered plan's confirmation on the plan page.
+          render={<Link href={planUpgradeHref(offer.slug)} />}
         >
-          {t("upgrade", { plan: offer.name })}
-          <ArrowRight aria-hidden />
+          {t.rich("upgrade", {
+            plan: offer.name,
+            mark: (chunks) =>
+              offer.slug === "ultra" ? (
+                <UltraMark className="h-7 px-m text-body-s ring-1 ring-white/25">
+                  {chunks}
+                </UltraMark>
+              ) : (
+                chunks
+              ),
+          })}
         </Button>
       </div>
     </Ciel>

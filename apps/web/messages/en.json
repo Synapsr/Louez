@@ -1193,7 +1193,7 @@
       },
       "limits": {
         "title": "Approaching limits",
-        "description": "{count, plural, one {# store is approaching} other {# stores are approaching}} its limits",
+        "description": "{count, plural, one {# store is approaching its limits} other {# stores are approaching their limits}}",
         "products": "products",
         "reservations": "reserv./month",
         "customers": "customers",
@@ -5129,14 +5129,6 @@
           "sms": "SMS this month",
           "unlimited": "unlimited"
         },
-        "earlyBird": {
-          "badge": "-50%",
-          "title": "Launch offer",
-          "subtitle": "Until March 1st, 2026",
-          "description": "Get 50% off all plans. Price guaranteed for life for early subscribers.",
-          "guaranteedForLife": "Price guaranteed for life",
-          "endsOn": "Offer valid until March 1st, 2026"
-        },
         "pricesExcludingTax": "Prices excl. VAT",
         "excludingTax": "excl. VAT",
         "currencyNote": {
@@ -5655,9 +5647,7 @@
         "locked": {
           "title": "Unlock Review Booster",
           "description": "Collect more reviews and display them on your storefront",
-          "upgrade": "Upgrade to Pro",
-          "featureLocked": "Feature locked",
-          "upgradeToUnlock": "Upgrade to Pro to enable this feature"
+          "upgrade": "Upgrade to Pro"
         },
         "customizeTemplate": "Customize the message",
         "templateSaved": "Template saved",
@@ -6970,7 +6960,6 @@
         "monthly": "Monthly",
         "yearly": "Yearly",
         "yearlyDiscount": "2 months free",
-        "earlyBird": "Early Bird -50% until March 1st",
         "popular": "Popular",
         "current": "Current",
         "upgrade": "Upgrade to this plan",
@@ -8539,7 +8528,7 @@
       "upsell": {
         "didYouKnow": "Did you know?",
         "benefit": "With {plan}, get {count, plural, one {# AI credit} other {# AI credits}} included every month.",
-        "upgrade": "Upgrade to {plan}"
+        "upgrade": "Upgrade to <mark>{plan}</mark>"
       }
     },
     "reviewPrompt": {
@@ -11234,7 +11223,6 @@
   },
   "upgradeModal": {
     "maybeLater": "Maybe later",
-    "unlock": "Unlock with {plan}",
     "unlockUnlimited": "Unlock unlimited with <plan>Ultra</plan>",
     "usage": "{current}/{limit} used ({percent}%)",
     "products": {

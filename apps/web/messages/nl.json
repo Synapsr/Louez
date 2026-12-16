@@ -4773,14 +4773,6 @@
           "sms": "SMS deze maand",
           "unlimited": "onbeperkt"
         },
-        "earlyBird": {
-          "badge": "-50%",
-          "title": "Lanceringsaanbieding",
-          "subtitle": "Tot 1 maart 2026",
-          "description": "Krijg 50% korting op alle plannen. Prijs levenslang gegarandeerd voor vroege inschrijvers.",
-          "guaranteedForLife": "Prijs levenslang gegarandeerd",
-          "endsOn": "Aanbieding geldig tot 1 maart 2026"
-        },
         "pricesExcludingTax": "Prijzen excl. BTW",
         "excludingTax": "excl. BTW",
         "currencyNote": {
@@ -5299,9 +5291,7 @@
         "locked": {
           "title": "Ontgrendel Review Booster",
           "description": "Verzamel meer reviews en toon ze in uw winkel",
-          "upgrade": "Upgrade naar Pro",
-          "featureLocked": "Functie vergrendeld",
-          "upgradeToUnlock": "Upgrade naar Pro om deze functie in te schakelen"
+          "upgrade": "Upgrade naar Pro"
         },
         "customizeTemplate": "Bericht aanpassen",
         "templateSaved": "Sjabloon opgeslagen",
@@ -6831,7 +6821,6 @@
         "monthly": "Maandelijks",
         "yearly": "Jaarlijks",
         "yearlyDiscount": "2 maanden gratis",
-        "earlyBird": "Early Bird -50% tot 1 maart",
         "popular": "Populair",
         "current": "Huidig",
         "upgrade": "Upgrade naar dit plan",
@@ -8539,7 +8528,7 @@
       "upsell": {
         "didYouKnow": "Wist u dat?",
         "benefit": "Met {plan} krijgt u elke maand {count, plural, one {# AI-credit} other {# AI-credits}} inbegrepen.",
-        "upgrade": "Upgrade naar {plan}"
+        "upgrade": "Upgrade naar <mark>{plan}</mark>"
       }
     },
     "reviewPrompt": {
@@ -11234,7 +11223,6 @@
   },
   "upgradeModal": {
     "maybeLater": "Misschien later",
-    "unlock": "Ontgrendel met {plan}",
     "unlockUnlimited": "Onbeperkt met <plan>Ultra</plan>",
     "usage": "{current}/{limit} gebruikt ({percent}%)",
     "products": {

@@ -1193,7 +1193,7 @@
       },
       "limits": {
         "title": "Limites approchées",
-        "description": "{count, plural, one {# boutique approche} other {# boutiques approchent}} de ses limites",
+        "description": "{count, plural, one {# boutique approche de ses limites} other {# boutiques approchent de leurs limites}}",
         "products": "produits",
         "reservations": "réserv./mois",
         "customers": "clients",
@@ -5129,14 +5129,6 @@
           "sms": "SMS ce mois",
           "unlimited": "illimité"
         },
-        "earlyBird": {
-          "badge": "-50%",
-          "title": "Offre de lancement",
-          "subtitle": "Jusqu'au 1er mars 2026",
-          "description": "Profitez de 50% de réduction sur tous nos plans. Prix garanti à vie pour les premiers inscrits.",
-          "guaranteedForLife": "Prix garanti à vie",
-          "endsOn": "Offre valable jusqu'au 1er mars 2026"
-        },
         "pricesExcludingTax": "Prix HT",
         "excludingTax": "HT",
         "currencyNote": {
@@ -5655,9 +5647,7 @@
         "locked": {
           "title": "Débloquez le Booster d'avis",
           "description": "Collectez plus d'avis et affichez-les sur votre boutique",
-          "upgrade": "Passer au plan Pro",
-          "featureLocked": "Fonctionnalité verrouillée",
-          "upgradeToUnlock": "Passez au plan Pro pour activer cette fonctionnalité"
+          "upgrade": "Passer au plan Pro"
         },
         "customizeTemplate": "Personnaliser le message",
         "templateSaved": "Modèle enregistré",
@@ -6970,7 +6960,6 @@
         "monthly": "Mensuel",
         "yearly": "Annuel",
         "yearlyDiscount": "2 mois offerts",
-        "earlyBird": "Early Bird -50% jusqu'au 1er mars",
         "popular": "Populaire",
         "current": "Actuel",
         "upgrade": "Passer à ce plan",
@@ -8539,7 +8528,7 @@
       "upsell": {
         "didYouKnow": "Le saviez-vous ?",
         "benefit": "Avec {plan}, profitez de {count, plural, one {# crédit IA inclus} other {# crédits IA inclus}} chaque mois.",
-        "upgrade": "Passer à {plan}"
+        "upgrade": "Passer à <mark>{plan}</mark>"
       }
     },
     "reviewPrompt": {
@@ -11234,7 +11223,6 @@
   },
   "upgradeModal": {
     "maybeLater": "Peut-être plus tard",
-    "unlock": "Débloquer avec {plan}",
     "unlockUnlimited": "Débloquer l'illimité avec <plan>Ultra</plan>",
     "usage": "{current}/{limit} utilisés ({percent}%)",
     "products": {

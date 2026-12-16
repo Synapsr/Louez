@@ -1,10 +1,11 @@
 "use client";
 
 import { useId, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation } from "@tanstack/react-query";
 import { useFormatter, useTranslations } from "next-intl";
-import { Lock, Pencil } from "lucide-react";
+import { Pencil } from "lucide-react";
 
 import {
   Button,
@@ -25,8 +26,7 @@ import {
   Switch,
   toastManager,
 } from "@louez/ui";
-import { IconTile } from "@louez/ui/components/icon-tile";
-import { ArrowRightIcon, ExternalLinkIcon, StarIcon, StoreIcon, ZapIcon } from "@louez/ui/icons";
+import { ExternalLinkIcon, StarIcon, StoreIcon } from "@louez/ui/icons";
 import type { CustomerNotificationTemplate, ReviewBoosterSettings, StoreTheme } from "@louez/types";
 import { defaultReviewBoosterSettings } from "@louez/validations";
 
@@ -34,6 +34,7 @@ import {
   NotificationTemplateSheet,
   THANK_YOU_SMS,
 } from "@/components/dashboard/notification-template-sheet";
+import { PRO_UPGRADE_HREF } from "@/app/(dashboard)/dashboard/subscription/util.plan-button";
 import { SettingsRow, SettingsSection } from "@/components/dashboard/settings-section";
 import { FeatureBanner } from "@/components/dashboard/shared/feature-intro/feature-banner";
 import type { EmailLocale } from "@/lib/email/i18n";
@@ -154,40 +155,23 @@ export function ReviewBoosterForm({
         <Card className="@container/section">
           <CardContent className="p-xxl">
             <div className="flex flex-col items-start justify-between gap-xl @lg/section:flex-row @lg/section:items-center">
-              <div className="flex min-w-0 items-start gap-xl">
-                <IconTile size="xl" shape="round">
-                  <StarIcon className="size-6" />
-                </IconTile>
-                <div className="min-w-0">
-                  <h3 className="text-body-l font-heavy">{t("locked.title")}</h3>
-                  <p className="text-muted-foreground mt-xs text-body-m">
-                    {t("locked.description")}
-                  </p>
-                </div>
+              <div className="min-w-0">
+                <h3 className="text-body-l font-heavy">{t("locked.title")}</h3>
+                <p className="text-muted-foreground mt-xs text-body-m">{t("locked.description")}</p>
               </div>
+              {/* Straight to Pro's confirmation, the first plan with the booster. */}
               <Button
-                onClick={() => router.push("/dashboard/settings/subscription")}
-                className="w-full shrink-0 gap-m @lg/section:w-auto"
+                render={<Link href={PRO_UPGRADE_HREF} />}
+                className="w-full shrink-0 @lg/section:w-auto"
               >
-                <ZapIcon className="size-4" />
                 {t("locked.upgrade")}
-                <ArrowRightIcon className="size-4" />
               </Button>
             </div>
           </CardContent>
         </Card>
 
-        {/* Preview of the settings, locked */}
+        {/* What it would set, dimmed and out of reach: the card above says why. */}
         <div className="relative overflow-hidden corner-l">
-          <div className="bg-background/80 absolute inset-0 z-10 flex items-center justify-center backdrop-blur-[2px]">
-            <div className="p-xxl text-center">
-              <Lock aria-hidden="true" className="text-muted-foreground mx-auto mb-l size-8" />
-              <p className="font-medium">{t("locked.featureLocked")}</p>
-              <p className="text-muted-foreground mt-xs text-body-m">
-                {t("locked.upgradeToUnlock")}
-              </p>
-            </div>
-          </div>
           <div inert className="pointer-events-none opacity-50">
             <SettingsSection>
               <SettingsRow

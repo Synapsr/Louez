@@ -4773,14 +4773,6 @@
           "sms": "SMS questo mese",
           "unlimited": "illimitati"
         },
-        "earlyBird": {
-          "badge": "-50%",
-          "title": "Offerta di lancio",
-          "subtitle": "Fino al 1° marzo 2026",
-          "description": "Ottieni il 50% di sconto su tutti i piani. Prezzo garantito a vita per i primi iscritti.",
-          "guaranteedForLife": "Prezzo garantito a vita",
-          "endsOn": "Offerta valida fino al 1° marzo 2026"
-        },
         "pricesExcludingTax": "Prezzi IVA esclusa",
         "excludingTax": "IVA escl.",
         "currencyNote": {
@@ -5299,9 +5291,7 @@
         "locked": {
           "title": "Sblocca Booster recensioni",
           "description": "Raccogli più recensioni e mostrali nel tuo negozio",
-          "upgrade": "Passa a Pro",
-          "featureLocked": "Funzione bloccata",
-          "upgradeToUnlock": "Passa a Pro per abilitare questa funzione"
+          "upgrade": "Passa a Pro"
         },
         "customizeTemplate": "Personalizza il messaggio",
         "templateSaved": "Modello salvato",
@@ -6831,7 +6821,6 @@
         "monthly": "Mensile",
         "yearly": "Annuale",
         "yearlyDiscount": "2 mesi gratis",
-        "earlyBird": "Early Bird -50% fino al 1 marzo",
         "popular": "Popolare",
         "current": "Attuale",
         "upgrade": "Passa a questo piano",
@@ -8539,7 +8528,7 @@
       "upsell": {
         "didYouKnow": "Lo sapevi?",
         "benefit": "Con {plan}, ottieni {count, plural, one {# credito IA incluso} other {# crediti IA inclusi}} ogni mese.",
-        "upgrade": "Passa a {plan}"
+        "upgrade": "Passa a <mark>{plan}</mark>"
       }
     },
     "reviewPrompt": {
@@ -11234,7 +11223,6 @@
   },
   "upgradeModal": {
     "maybeLater": "Forse più tardi",
-    "unlock": "Sblocca con {plan}",
     "unlockUnlimited": "Illimitato con <plan>Ultra</plan>",
     "usage": "{current}/{limit} utilizzati ({percent}%)",
     "products": {

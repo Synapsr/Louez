@@ -1,13 +1,13 @@
 "use client"
 
 import { useState } from "react"
-import { useRouter } from "next/navigation"
+import Link from "next/link"
 import { Button } from "@louez/ui"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@louez/ui"
-import { ArrowRight, ChevronDown, X } from "lucide-react"
-import { WarningIcon } from "@louez/ui/icons"
+import { ChevronDown, X } from "lucide-react"
+import { dashboardPath } from "@louez/api/platform/links"
 import { cn } from "@louez/utils"
-import { DashboardIconTile } from "@/components/dashboard/shared/dashboard-icon-tile"
+import { ULTRA_UPGRADE_HREF } from "@/app/(dashboard)/dashboard/subscription/util.plan-button"
 import type { StorePlanLimit } from "@/lib/dashboard/multi-store-metrics"
 
 interface PlanLimitsAlertProps {
@@ -31,15 +31,9 @@ const limitTypeLabels: Record<
   customers: "customers",
 }
 
-function setCurrentStoreCookie(storeId: string) {
-  document.cookie = `currentStoreId=${storeId}; path=/; max-age=31536000`
-}
-
-/** Three steps: destructive once over, the pending status amber from 90 %, warning below. */
+/** In ink, red once the limit is reached. */
 function getProgressColor(percent: number): string {
-  if (percent >= 100) return "bg-destructive"
-  if (percent >= 90) return "bg-reservation-pending"
-  return "bg-warning"
+  return percent >= 100 ? "bg-destructive" : "bg-foreground"
 }
 
 function getDisplayPercent(percent: number): number {
@@ -47,7 +41,6 @@ function getDisplayPercent(percent: number): number {
 }
 
 export function PlanLimitsAlert({ limits, translations }: PlanLimitsAlertProps) {
-  const router = useRouter()
   const [isDismissed, setIsDismissed] = useState(false)
   const [isOpen, setIsOpen] = useState(true)
 
@@ -55,20 +48,14 @@ export function PlanLimitsAlert({ limits, translations }: PlanLimitsAlertProps) 
     return null
   }
 
-  const handleUpgradeClick = (storeId: string) => {
-    setCurrentStoreCookie(storeId)
-    router.push("/dashboard/settings/subscription")
-    router.refresh()
-  }
 
   return (
     <Collapsible open={isOpen} onOpenChange={setIsOpen}>
-      {/* An amber-tinted surface (the pending status tone), no border or gradient. */}
-      <div className="bg-reservation-pending-soft/60 corner-xl">
+      {/* The dashboard's own card: the gauges say how close each store is. */}
+      <div className="bg-card edge-s corner-xl">
         {/* Header */}
         <div className="flex items-center justify-between gap-l p-xl">
           <div className="flex min-w-0 items-center gap-l">
-            <DashboardIconTile icon={WarningIcon} accent="pending" />
             <div className="min-w-0">
               <h4 className="text-foreground font-heavy">
                 {translations.title}
@@ -84,7 +71,7 @@ export function PlanLimitsAlert({ limits, translations }: PlanLimitsAlertProps) 
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="text-muted-foreground hover:text-foreground hover:bg-card/70"
+                  className="text-muted-foreground"
                 />
               }
             >
@@ -97,7 +84,7 @@ export function PlanLimitsAlert({ limits, translations }: PlanLimitsAlertProps) 
               variant="ghost"
               size="icon"
               onClick={() => setIsDismissed(true)}
-              className="text-muted-foreground hover:text-foreground hover:bg-card/70"
+              className="text-muted-foreground"
             >
               <X className="h-4 w-4" />
               <span className="sr-only">Dismiss</span>
@@ -108,16 +95,11 @@ export function PlanLimitsAlert({ limits, translations }: PlanLimitsAlertProps) 
         {/* Content */}
         <CollapsibleContent>
           <div className="px-xl pb-xl">
-            <div className="space-y-m">
+            <div className="divide-border/70 divide-y">
               {limits.map((limit, index) => (
                 <div
                   key={`${limit.storeId}-${limit.limitType}-${index}`}
-                  className={cn(
-                    "flex flex-wrap items-center gap-x-xl gap-y-l",
-                    "corner-l p-l",
-                    "bg-card",
-                    "sm:flex-nowrap",
-                  )}
+                  className="flex flex-wrap items-center gap-x-xl gap-y-l py-l first:pt-zero last:pb-zero sm:flex-nowrap"
                 >
                   <div className="min-w-0 flex-1 basis-48 space-y-m">
                     <div className="flex items-center justify-between gap-m">
@@ -136,7 +118,7 @@ export function PlanLimitsAlert({ limits, translations }: PlanLimitsAlertProps) 
                         {translations[limitTypeLabels[limit.limitType]]}
                       </span>
                     </div>
-                    <div className="bg-muted relative h-2 w-full overflow-hidden corner-full">
+                    <div className="bg-muted relative h-1.5 w-full overflow-hidden corner-full">
                       <div
                         className={cn(
                           "h-full corner-full transition-all",
@@ -148,13 +130,13 @@ export function PlanLimitsAlert({ limits, translations }: PlanLimitsAlertProps) 
                       />
                     </div>
                   </div>
+                  {/* That store, on Ultra's confirmation: `?store=` makes it the active one. */}
                   <Button
                     variant="outline"
-                    onClick={() => handleUpgradeClick(limit.storeId)}
+                    render={<Link href={dashboardPath({ id: limit.storeId }, ULTRA_UPGRADE_HREF)} />}
                     className="shrink-0 max-sm:w-full"
                   >
                     {translations.upgrade}
-                    <ArrowRight className="ml-s h-3.5 w-3.5" />
                   </Button>
                 </div>
               ))}

@@ -3,12 +3,11 @@
 import Link from "next/link";
 
 import { useTranslations } from "next-intl";
-import { ArrowRight, Lock, Zap } from "lucide-react";
 
 import { Button, Card, CardPanel } from "@louez/ui";
 
 import { AiMascot } from "@/components/dashboard/ai-mascot/ai-mascot";
-import { DashboardIconTile } from "@/components/dashboard/shared/dashboard-icon-tile";
+import { PRO_UPGRADE_HREF } from "@/app/(dashboard)/dashboard/subscription/util.plan-button";
 
 interface FeatureLockedCardProps {
   variant: "advisor" | "voice" | "assistant";
@@ -38,29 +37,22 @@ export const FeatureLockedCard = ({ variant, layout = "row" }: FeatureLockedCard
 
   const title = t("featureLocked");
   const body = variant === "assistant" ? tChat("upgradeRequired") : tHero(`${variant}.b1`);
-  const upgrade = (
-    <>
-      <Zap className="h-4 w-4" />
+  // Straight to Pro's confirmation, the first plan with the AI.
+  const upgrade = (className: string) => (
+    <Button render={<Link href={PRO_UPGRADE_HREF} />} className={className}>
       {variant === "assistant" ? tChat("upgrade") : t("upgrade")}
-      <ArrowRight className="h-4 w-4" />
-    </>
+    </Button>
   );
 
   if (layout === "stacked") {
     return (
       <div className="flex flex-col items-center gap-xl text-center">
-        {variant === "assistant" ? (
-          <AiMascot state="sleep" size={48} />
-        ) : (
-          <DashboardIconTile icon={Lock} accent="neutral" />
-        )}
+        {variant === "assistant" && <AiMascot state="sleep" size={48} />}
         <div className="space-y-xs">
           <h3 className="text-body-l font-heavy text-balance">{title}</h3>
           <p className="text-muted-foreground text-body-m text-balance">{body}</p>
         </div>
-        <Button render={<Link href="/dashboard/subscription" />} className="w-full gap-m">
-          {upgrade}
-        </Button>
+        {upgrade("w-full")}
       </div>
     );
   }
@@ -69,22 +61,13 @@ export const FeatureLockedCard = ({ variant, layout = "row" }: FeatureLockedCard
     <Card>
       <CardPanel className="flex flex-col items-start justify-between gap-xl p-xl sm:flex-row sm:items-center sm:p-xxl">
         <div className="flex min-w-0 items-start gap-l">
-          {variant === "assistant" ? (
-            <AiMascot state="sleep" size={40} className="shrink-0" />
-          ) : (
-            <DashboardIconTile icon={Lock} accent="neutral" />
-          )}
+          {variant === "assistant" && <AiMascot state="sleep" size={40} className="shrink-0" />}
           <div className="min-w-0">
             <h3 className="font-heavy">{title}</h3>
             <p className="text-muted-foreground mt-xs text-body-m text-pretty">{body}</p>
           </div>
         </div>
-        <Button
-          render={<Link href="/dashboard/subscription" />}
-          className="w-full shrink-0 gap-m sm:w-auto"
-        >
-          {upgrade}
-        </Button>
+        {upgrade("w-full shrink-0 sm:w-auto")}
       </CardPanel>
     </Card>
   );

@@ -5128,14 +5128,6 @@
           "sms": "이번달 SMS",
           "unlimited": "무제한"
         },
-        "earlyBird": {
-          "badge": "-50%",
-          "title": "출시 제안",
-          "subtitle": "2026년 3월 1일까지",
-          "description": "모든 플랜을 50% 할인 받으세요. 초기 가입자에게는 평생 가격이 보장됩니다.",
-          "guaranteedForLife": "평생 보장되는 가격",
-          "endsOn": "혜택은 2026년 3월 1일까지 유효합니다."
-        },
         "pricesExcludingTax": "가격은 제외됩니다. 부가가치세",
         "excludingTax": "제외 부가가치세",
         "currencyNote": {
@@ -5654,9 +5646,7 @@
         "locked": {
           "title": "리뷰 부스터 잠금 해제",
           "description": "더 많은 리뷰를 수집하여 매장에 표시하세요.",
-          "upgrade": "프로로 업그레이드",
-          "featureLocked": "기능이 잠겼습니다.",
-          "upgradeToUnlock": "이 기능을 활성화하려면 Pro로 업그레이드하세요."
+          "upgrade": "프로로 업그레이드"
         },
         "customizeTemplate": "메시지 사용자 정의",
         "templateSaved": "템플릿이 저장되었습니다.",
@@ -6969,7 +6959,6 @@
         "monthly": "월간",
         "yearly": "매년",
         "yearlyDiscount": "2개월 무료",
-        "earlyBird": "얼리버드 -3월 1일까지 50%",
         "popular": "인기",
         "current": "현재",
         "upgrade": "이 플랜으로 업그레이드",
@@ -8539,7 +8528,7 @@
       "upsell": {
         "didYouKnow": "알고 계셨나요?",
         "benefit": "{plan}에서는 매달 {count, plural, other {# AI 크레딧}}이 포함됩니다.",
-        "upgrade": "{plan}(으)로 업그레이드"
+        "upgrade": "<mark>{plan}</mark>(으)로 업그레이드"
       }
     },
     "reviewPrompt": {
@@ -11234,7 +11223,6 @@
   },
   "upgradeModal": {
     "maybeLater": "어쩌면 나중에",
-    "unlock": "{plan}로 잠금 해제",
     "unlockUnlimited": "<plan>Ultra</plan>로 무제한 이용",
     "usage": "{current}/{limit} 중고 ({percent}%)",
     "products": {

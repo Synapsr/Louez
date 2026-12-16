@@ -5128,14 +5128,6 @@
           "sms": "СМС в этом месяце",
           "unlimited": "без ограничений"
         },
-        "earlyBird": {
-          "badge": "-50%",
-          "title": "Запустить предложение",
-          "subtitle": "До 1 марта 2026 г.",
-          "description": "Получите скидку 50 % на все планы. Цена гарантирована пожизненно для ранних подписчиков.",
-          "guaranteedForLife": "Гарантия цены на всю жизнь",
-          "endsOn": "Предложение действительно до 1 марта 2026 г."
-        },
         "pricesExcludingTax": "Цены без учета НДС",
         "excludingTax": "искл. НДС",
         "currencyNote": {
@@ -5654,9 +5646,7 @@
         "locked": {
           "title": "Разблокировать усилитель отзывов",
           "description": "Собирайте больше отзывов и размещайте их на витрине вашего магазина.",
-          "upgrade": "Обновите до Pro",
-          "featureLocked": "Функция заблокирована",
-          "upgradeToUnlock": "Обновите версию до Pro, чтобы включить эту функцию."
+          "upgrade": "Обновите до Pro"
         },
         "customizeTemplate": "Настроить сообщение",
         "templateSaved": "Шаблон сохранен.",
@@ -6969,7 +6959,6 @@
         "monthly": "Ежемесячно",
         "yearly": "Ежегодно",
         "yearlyDiscount": "2 месяца бесплатно",
-        "earlyBird": "Раннее бронирование -50% до 1 марта.",
         "popular": "Популярный",
         "current": "Текущий",
         "upgrade": "Перейти на этот план",
@@ -8539,7 +8528,7 @@
       "upsell": {
         "didYouKnow": "Вы знали?",
         "benefit": "С {plan} вы получаете {count, plural, one {# ИИ-кредит} few {# ИИ-кредита} many {# ИИ-кредитов} other {# ИИ-кредита}} каждый месяц.",
-        "upgrade": "Перейти на {plan}"
+        "upgrade": "Перейти на <mark>{plan}</mark>"
       }
     },
     "reviewPrompt": {
@@ -11234,7 +11223,6 @@
   },
   "upgradeModal": {
     "maybeLater": "Может быть, позже",
-    "unlock": "Разблокировка с помощью {plan}",
     "unlockUnlimited": "Без ограничений с <plan>Ultra</plan>",
     "usage": "{current}/{limit} б/у ({percent}%)",
     "products": {

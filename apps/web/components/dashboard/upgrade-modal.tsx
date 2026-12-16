@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { CalendarCheck, Check, MessageSquare, Package, Users, Zap } from "lucide-react";
+import { Check } from "lucide-react";
 import {
   Dialog,
   DialogPopup,
@@ -15,10 +15,10 @@ import {
   DialogFooter,
 } from "@louez/ui";
 import { Button } from "@louez/ui";
-import { IconTile } from "@louez/ui/components/icon-tile";
 import { cn } from "@louez/utils";
 
 import { ULTRA_UPGRADE_HREF } from "@/app/(dashboard)/dashboard/subscription/util.plan-button";
+import { UltraFadeCard } from "@/components/dashboard/ultra/ultra-fade-card";
 import { UltraMark } from "@/components/dashboard/ultra/ultra-mark";
 import ultraStyles from "@/components/dashboard/ultra/ultra-look.module.css";
 
@@ -31,13 +31,6 @@ interface UpgradeModalProps {
   currentCount: number;
   limit: number;
 }
-
-const LIMIT_ICONS = {
-  products: Package,
-  reservations: CalendarCheck,
-  customers: Users,
-  sms: MessageSquare,
-};
 
 // What Ultra lifts, the limit just hit first (dashboard.settings.subscription.plans.features).
 const ULTRA_UNLIMITED: Record<LimitType, string[]> = {
@@ -129,7 +122,7 @@ export function UpgradeModal({
           <Button data-dismiss variant="ghost" onClick={() => onOpenChange(false)}>
             {t("maybeLater")}
           </Button>
-          <Button onClick={handleUpgrade} isPending={isNavigating} className="gap-m pe-[4px]">
+          <Button onClick={handleUpgrade} isPending={isNavigating} className="gap-m !pe-[4px]">
             {t.rich("unlockUnlimited", {
               plan: (chunks) => (
                 <UltraMark className="h-7 px-m text-body-s ring-1 ring-white/25">
@@ -150,38 +143,47 @@ export function UpgradeModal({
 
 interface BlurOverlayProps {
   limitType: LimitType;
-  currentPlan?: string;
   className?: string;
 }
 
-export function BlurOverlay({ limitType, currentPlan = "pro", className }: BlurOverlayProps) {
+/**
+ * Over the rows past the limit: Ultra's night card, small, centred on the blurred rows,
+ * what is hidden and the way to see it, the white button straight to Ultra's
+ * confirmation, as the limit banner and dialog.
+ */
+export function BlurOverlay({ limitType, className }: BlurOverlayProps) {
   const t = useTranslations("upgradeModal");
-  const Icon = LIMIT_ICONS[limitType];
-  const targetPlan = currentPlan === "pro" ? "Ultra" : "Pro";
 
   return (
     <div
       className={cn(
-        "absolute inset-0 z-10 flex items-center justify-center",
-        "bg-gradient-to-t from-background via-background/95 to-background/80",
-        "backdrop-blur-[2px]",
+        "absolute inset-0 z-10 flex items-center justify-center p-xl",
+        "bg-gradient-to-t from-background via-background/90 to-background/60",
         className,
       )}
     >
-      <div className="text-center px-xl py-xxl max-w-sm">
-        <div className="flex justify-center mb-xl">
-          <IconTile size="xl" shape="round">
-            <Icon className="size-6" />
-          </IconTile>
+      <div
+        className={cn(
+          "relative isolate w-full max-w-sm space-y-l overflow-hidden corner-l p-xl text-center",
+          ultraStyles.prisme,
+          ultraStyles.grain,
+        )}
+      >
+        <UltraMark />
+        <div className="space-y-xs">
+          <h3 className="text-body-l font-heavy">{t(`${limitType}.blurTitle`)}</h3>
+          <p className="text-body-m text-white/65">
+            {t(`${limitType}.blurDescription`, { plan: "Ultra" })}
+          </p>
         </div>
-        <h3 className="font-heavy text-body-l mb-m">{t(`${limitType}.blurTitle`)}</h3>
-        <p className="text-body-m text-muted-foreground mb-xl">
-          {t(`${limitType}.blurDescription`, { plan: targetPlan })}
-        </p>
-        {/* Straight to the plan's confirmation, as the limit banner. */}
-        <Button render={<Link href={ULTRA_UPGRADE_HREF} />} className="gap-m">
-          <Zap className="h-4 w-4" />
-          {t("unlock", { plan: targetPlan })}
+        <Button
+          render={<Link href={ULTRA_UPGRADE_HREF} />}
+          variant="outline"
+          className="gap-s border-transparent bg-white !pe-[4px] text-neutral-950 hover:bg-white/90"
+        >
+          {t.rich("unlockUnlimited", {
+            plan: (chunks) => <UltraMark className="h-7 px-m text-body-s">{chunks}</UltraMark>,
+          })}
         </Button>
       </div>
     </div>
@@ -196,75 +198,53 @@ interface LimitBannerProps {
   limitType: LimitType;
   current: number;
   limit: number;
-  currentPlan?: string;
   className?: string;
 }
 
-export function LimitBanner({
-  limitType,
-  current,
-  limit,
-  currentPlan: _currentPlan = "pro",
-  className,
-}: LimitBannerProps) {
+export function LimitBanner({ limitType, current, limit, className }: LimitBannerProps) {
   const t = useTranslations("upgradeModal");
   const percentUsed = Math.min(100, Math.round((current / limit) * 100));
   const isAtLimit = current >= limit;
 
   if (percentUsed < 80) return null;
 
-  // Only Pro has limits, so the way out is always Ultra. The words sit on the
-  // page's own card; the right side turns, from white to night along a curved
-  // edge (an ellipse anchored on the right, not a straight ramp), into Ultra's
-  // card of the plan page (ultra-look.module.css), its beam behind the white
-  // button.
+  // Only Pro has limits, so the way out is always Ultra: the card fades into
+  // Ultra's night behind the white button (UltraFadeCard).
   return (
-    <div
-      className={cn(
-        "relative isolate flex flex-wrap items-center gap-x-xl gap-y-l overflow-hidden corner-l edge-s border-border bg-card py-l ps-xl pe-l",
-        className,
-      )}
+    <UltraFadeCard
+      className={className}
+      action={
+        // Straight to Ultra's confirmation on the plan page (price, proration,
+        // « Confirmer »): the banner already says why. The same button as the
+        // limit dialog's and the hidden rows': the plan's mark with 4px above,
+        // below and after it (`!` because Lagon's padding outranks a plain one).
+        <Button
+          render={<Link href={ULTRA_UPGRADE_HREF} />}
+          variant="outline"
+          className="shrink-0 gap-s border-transparent bg-white !pe-[4px] text-neutral-950 hover:bg-white/90"
+        >
+          {t.rich("unlockUnlimited", {
+            plan: (chunks) => <UltraMark className="h-7 px-m text-body-s">{chunks}</UltraMark>,
+          })}
+        </Button>
+      }
     >
-      <div
-        aria-hidden
-        className={cn(
-          "absolute inset-y-0 end-0 -z-10 w-[min(70%,44rem)] isolate",
-          "[mask-image:radial-gradient(ellipse_100%_190%_at_100%_50%,#000_38%,rgb(0_0_0/0.82)_50%,rgb(0_0_0/0.5)_62%,rgb(0_0_0/0.2)_74%,rgb(0_0_0/0.05)_84%,transparent_94%)]",
-          ultraStyles.prisme,
-          ultraStyles.grain,
-        )}
-      />
-      <div className="min-w-0 flex-1 space-y-s">
+      <div className="space-y-s">
         <p className="font-heavy">
           {isAtLimit ? t(`${limitType}.bannerAtLimit`) : t(`${limitType}.bannerNearLimit`)}
         </p>
         <div className="flex items-center gap-l">
-          <div className="h-1.5 w-full max-w-60 overflow-hidden corner-full bg-muted">
+          <div className="h-1.5 w-full max-w-60 overflow-hidden corner-full bg-white/15">
             <div
-              className="h-full corner-full bg-foreground transition-all"
+              className="h-full corner-full bg-white transition-all"
               style={{ width: `${percentUsed}%` }}
             />
           </div>
-          <span className="text-muted-foreground text-body-m whitespace-nowrap tabular-nums">
+          <span className="text-body-m whitespace-nowrap text-white/55 tabular-nums">
             {t("usage", { current, limit, percent: percentUsed })}
           </span>
         </div>
       </div>
-      {/* Straight to Ultra's confirmation on the plan page (price, proration,
-          « Confirmer »): the banner already says why.
-          The plan named by its own mark, the black pill of the menu, with
-          the same 8px above, below and after it (48px button, 32px pill;
-          `!` because Lagon's padding outranks a plain one). */}
-      <Button
-        render={<Link href={ULTRA_UPGRADE_HREF} />}
-        variant="outline"
-        size="xl"
-        className="h-12 shrink-0 gap-m border-transparent bg-white !pe-[8px] text-neutral-950 hover:bg-white/90 in-[.theme-lagon]:h-12"
-      >
-        {t.rich("unlockUnlimited", {
-          plan: (chunks) => <UltraMark className="h-8 px-l text-body-m">{chunks}</UltraMark>,
-        })}
-      </Button>
-    </div>
+    </UltraFadeCard>
   );
 }

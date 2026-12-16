@@ -51,7 +51,6 @@ interface ProductsPageContentProps {
     search: string
   }
   limits: LimitStatus
-  planSlug: string
   currency?: string
   /** The member may delete products. */
   canDelete: boolean
@@ -64,7 +63,6 @@ export function ProductsPageContent({
   initialData,
   initialFilters,
   limits,
-  planSlug,
   currency,
   canDelete,
   performance,
@@ -173,7 +171,6 @@ export function ProductsPageContent({
           limitType="products"
           current={limits.current}
           limit={limits.limit!}
-          currentPlan={planSlug}
         />
       )}
 
@@ -286,7 +283,6 @@ export function ProductsPageContent({
             {/* Overlay */}
             <BlurOverlay
               limitType="products"
-              currentPlan={planSlug}
             />
           </div>
         )}

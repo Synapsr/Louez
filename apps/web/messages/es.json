@@ -4773,14 +4773,6 @@
           "sms": "SMS este mes",
           "unlimited": "ilimitado"
         },
-        "earlyBird": {
-          "badge": "-50%",
-          "title": "Oferta de lanzamiento",
-          "subtitle": "Hasta el 1 de marzo de 2026",
-          "description": "Obtén un 50% de descuento en todos los planes. Precio garantizado de por vida para los primeros suscriptores.",
-          "guaranteedForLife": "Precio garantizado de por vida",
-          "endsOn": "Oferta válida hasta el 1 de marzo de 2026"
-        },
         "pricesExcludingTax": "Precios sin IVA",
         "excludingTax": "sin IVA",
         "currencyNote": {
@@ -5299,9 +5291,7 @@
         "locked": {
           "title": "Desbloquear impulsor de reseñas",
           "description": "Recopile más reseñas y muéstrelas en su tienda",
-          "upgrade": "Actualizar a Pro",
-          "featureLocked": "Función bloqueada",
-          "upgradeToUnlock": "Actualice a Pro para habilitar esta función"
+          "upgrade": "Actualizar a Pro"
         },
         "customizeTemplate": "Personalizar el mensaje",
         "templateSaved": "Plantilla guardada",
@@ -6831,7 +6821,6 @@
         "monthly": "Mensual",
         "yearly": "Anual",
         "yearlyDiscount": "2 meses gratis",
-        "earlyBird": "Early Bird -50% hasta el 1 de marzo",
         "popular": "Popular",
         "current": "Actual",
         "upgrade": "Cambiar a este plan",
@@ -8539,7 +8528,7 @@
       "upsell": {
         "didYouKnow": "¿Sabías que?",
         "benefit": "Con {plan}, obtén {count, plural, one {# crédito de IA incluido} other {# créditos de IA incluidos}} cada mes.",
-        "upgrade": "Cambiar a {plan}"
+        "upgrade": "Cambiar a <mark>{plan}</mark>"
       }
     },
     "reviewPrompt": {
@@ -11234,7 +11223,6 @@
   },
   "upgradeModal": {
     "maybeLater": "Quizás más tarde",
-    "unlock": "Desbloquear con {plan}",
     "unlockUnlimited": "Ilimitado con <plan>Ultra</plan>",
     "usage": "{current}/{limit} usados ({percent}%)",
     "products": {

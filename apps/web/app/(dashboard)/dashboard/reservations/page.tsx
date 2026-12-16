@@ -13,7 +13,7 @@ import {
 } from "@/components/dashboard/shared/util.dev-states";
 import type { Locale } from "@/i18n/config";
 import { serverApi } from "@/lib/api/server-api";
-import { getStoreLimits, getStorePlan } from "@/lib/plan-limits";
+import { getStoreLimits } from "@/lib/plan-limits";
 import { getCurrentStore } from "@/lib/store-context";
 
 import { parseReservationView } from "./calendar/calendar-query";
@@ -108,15 +108,12 @@ export default async function ReservationsPage({ searchParams }: ReservationsPag
 
   // Fetch the shared catalog with the rest of the page data so switching to
   // calendar or planning never needs another page navigation.
-  const [limits, plan, calendarProducts, storeHasReservations, initialListPage] = await Promise.all(
-    [
-      getStoreLimits(store.id),
-      getStorePlan(store.id),
-      getCalendarProducts(store.id),
-      getStoreHasReservations(store.id),
-      initialListPromise,
-    ],
-  );
+  const [limits, calendarProducts, storeHasReservations, initialListPage] = await Promise.all([
+    getStoreLimits(store.id),
+    getCalendarProducts(store.id),
+    getStoreHasReservations(store.id),
+    initialListPromise,
+  ]);
 
   const devSample =
     devState === "sample" || devState === "limit"
@@ -140,7 +137,6 @@ export default async function ReservationsPage({ searchParams }: ReservationsPag
         }
         storeId={store.id}
         limits={devState === "limit" ? RESERVATIONS_DEV_LIMIT : limits.reservationsThisMonth}
-        planSlug={plan.slug}
         currency={currency}
         timezone={timezone}
         devState={devState}

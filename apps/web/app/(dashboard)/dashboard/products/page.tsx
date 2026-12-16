@@ -2,7 +2,7 @@ import { productPerformance } from '@louez/api/services/analytics'
 
 import { serverApi } from '@/lib/api/server-api'
 import { getCurrentStore } from '@/lib/store-context'
-import { getStoreLimits, getStorePlan } from '@/lib/plan-limits'
+import { getStoreLimits } from '@/lib/plan-limits'
 import { ProductsPageContent } from './products-page-content'
 import { productPermissions } from './util.product-permissions'
 import { PRODUCT_STATUS_FILTERS, type ProductStatusFilter } from './types'
@@ -44,10 +44,9 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
   const search = params.search?.trim() ?? ''
 
   const api = await serverApi()
-  const [initialData, limits, plan, ranking] = await Promise.all([
+  const [initialData, limits, ranking] = await Promise.all([
     api.products.list({ status, categoryIds, search }),
     getStoreLimits(store.id),
-    getStorePlan(store.id),
     // The rentals only add to the list: if they fail, the list shows without them.
     productPerformance(store, {
       period: PRODUCT_PERFORMANCE_PERIOD,
@@ -64,7 +63,6 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
       initialData={initialData}
       initialFilters={{ status, categoryIds, search }}
       limits={limits.products}
-      planSlug={plan.slug}
       currency={store.settings?.currency}
       canDelete={productPermissions(store.role).canDelete}
       performance={performance}
