@@ -1,9 +1,9 @@
 "use client";
 
-import { PenLine, Trash2 } from "lucide-react";
+import { PackagePlus, PenLine, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { Badge, Button } from "@louez/ui";
+import { Badge, Button, Tooltip, TooltipContent, TooltipTrigger } from "@louez/ui";
 import { InputQuantity } from "@louez/ui/components/input-quantity";
 import { cn, formatCurrency } from "@louez/utils";
 
@@ -25,8 +25,8 @@ interface NewReservationCustomItemRowProps {
 /**
  * A made-to-measure item, the full width of the list like a product: its
  * whole name, its rate and how many periods it is billed, then the same
- * quantity, price and remove controls as a product line. Under its price,
- * the link that opens it again, where a product line has its discount's.
+ * quantity, price and remove controls as a product line, with the small
+ * pen that opens it again where a product line has its discount.
  */
 export const NewReservationCustomItemRow = ({
   item,
@@ -45,14 +45,16 @@ export const NewReservationCustomItemRow = ({
     <li data-custom-item={item.id} className="bg-muted min-w-0 corner-l p-l">
       {/* One row, as a product with one line: name, quantity, price. */}
       <div className="flex min-w-0 flex-wrap items-center gap-x-l gap-y-m">
+        {/* The product photos' 4:3 tile, holding what the item is: one added here. */}
         <span
+          aria-hidden
           className={cn(
-            "flex size-10 shrink-0 items-center justify-center",
-            "corner-s",
+            "flex aspect-4/3 h-10 shrink-0 items-center justify-center",
+            "rounded-md",
             "bg-background text-muted-foreground",
           )}
         >
-          <PenLine className="size-4" />
+          <PackagePlus className="size-4" />
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 flex-wrap items-center gap-x-m gap-y-xs">
@@ -73,7 +75,11 @@ export const NewReservationCustomItemRow = ({
         </div>
         <div className="flex basis-full items-center sm:basis-auto">
           {/* Enter settles the typed figure; it never sends the whole form. */}
-          <div className="contents" onKeyDown={keepEnterFromSubmitting}>
+          <div
+            className="contents"
+            data-attr="reservation-line-quantity"
+            onKeyDown={keepEnterFromSubmitting}
+          >
             <InputQuantity
               variant="split"
               bare
@@ -86,16 +92,27 @@ export const NewReservationCustomItemRow = ({
               ariaLabel={tCart("quantityOf", { name: item.name })}
             />
           </div>
-          <span
-            className={cn(
-              "flex min-w-20 flex-col items-end",
-              "ml-auto pr-xs",
-              "text-body-m font-heavy tabular-nums",
-              "sm:w-24",
-            )}
-          >
+          <span className="ml-auto flex min-w-24 shrink-0 flex-col items-end pr-xs text-body-m font-heavy whitespace-nowrap tabular-nums">
             {duration > 0 ? formatCurrency(total) : null}
           </span>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  touch
+                  className="text-muted-foreground hover:text-foreground"
+                  aria-label={t("customItem.editLabel", { name: item.name })}
+                  onClick={onEdit}
+                />
+              }
+            >
+              <PenLine className="size-3.5" />
+            </TooltipTrigger>
+            <TooltipContent>{tCommon("edit")}</TooltipContent>
+          </Tooltip>
           <Button
             type="button"
             variant="ghost"
@@ -108,20 +125,6 @@ export const NewReservationCustomItemRow = ({
             <Trash2 className="size-3.5" />
           </Button>
         </div>
-      </div>
-      <div className="flex justify-end pr-[calc(var(--space-xxl)*1.75)] sm:pr-[calc(var(--space-xxl)*4/3)]">
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          touch
-          className="text-primary hover:text-primary -mr-l"
-          aria-label={t("customItem.editLabel", { name: item.name })}
-          onClick={onEdit}
-        >
-          <PenLine data-slot="icon" className="size-4" />
-          {tCommon("edit")}
-        </Button>
       </div>
     </li>
   );

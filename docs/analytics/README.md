@@ -134,6 +134,11 @@ Détails du formulaire produit : [product-form.md](product-form.md) (`product_fo
 
 ### Réservations du dashboard
 
+Détails du formulaire de nouvelle réservation : [reservation-form.md](reservation-form.md)
+(`reservation_form_viewed`, `reservation_form_quick_duration_used`, `reservation_form_customer_mode`,
+`reservation_form_section_opened`, `reservation_form_submitted`, `reservation_form_abandoned`,
+navigateur ; repères `data-attr` sur les commandes principales).
+
 Détails : [reservations.md](reservations.md).
 
 | Événement                                          | Côté                 | Quand                                                                | Où                                                                                                                   | Sur `main` | Limites connues                                                                                                                                                      |

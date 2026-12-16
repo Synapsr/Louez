@@ -86,6 +86,8 @@ export function useNewReservationDelivery({
   )
   const [outboundDistance, setOutboundDistance] = useState<number | null>(null)
   const [outboundError, setOutboundError] = useState<string | null>(null)
+  // The address is past the store's maximum distance (its error says so).
+  const [outboundTooFar, setOutboundTooFar] = useState(false)
   const [outboundIsCalculating, setOutboundIsCalculating] = useState(false)
 
   // --- Return leg state ---
@@ -98,6 +100,11 @@ export function useNewReservationDelivery({
   )
   const [returnDistance, setReturnDistance] = useState<number | null>(null)
   const [returnError, setReturnError] = useState<string | null>(null)
+  const [returnTooFar, setReturnTooFar] = useState(false)
+  // In the back office the owner may deliver past the maximum distance
+  // anyway: the delivery fee is then theirs to set, the whole of it.
+  const [beyondRangeAccepted, setBeyondRangeAccepted] = useState(false)
+  const [manualDeliveryFee, setManualDeliveryFee] = useState<number | null>(null)
   const [returnIsCalculating, setReturnIsCalculating] = useState(false)
   const outboundRequestIdRef = useRef(0)
   const returnRequestIdRef = useRef(0)
@@ -132,7 +139,20 @@ export function useNewReservationDelivery({
     returnMethod,
     subtotal,
   ])
-  const totalFee = outboundFee + returnFee
+  const isBeyondRange =
+    (outboundMethod === 'address' && outboundTooFar) ||
+    (returnMethod === 'address' && returnTooFar)
+  // Back within reach (or picked up again): the override has nothing left to cover.
+  useEffect(() => {
+    if (!isBeyondRange) {
+      setBeyondRangeAccepted(false)
+      setManualDeliveryFee(null)
+    }
+  }, [isBeyondRange])
+  const usesManualFee = isBeyondRange && beyondRangeAccepted
+  const totalFee = usesManualFee ? (manualDeliveryFee ?? 0) : outboundFee + returnFee
+  /** The fee the owner set for a delivery past the maximum distance, sent with the creation. */
+  const beyondRangeFee = usesManualFee && manualDeliveryFee !== null ? manualDeliveryFee : undefined
 
   const handleLegAddressChange = useCallback(
     async (
@@ -144,6 +164,7 @@ export function useNewReservationDelivery({
       const setAddress = leg === 'outbound' ? setOutboundAddress : setReturnAddress
       const setDistance = leg === 'outbound' ? setOutboundDistance : setReturnDistance
       const setError = leg === 'outbound' ? setOutboundError : setReturnError
+      const setTooFar = leg === 'outbound' ? setOutboundTooFar : setReturnTooFar
       const setIsCalculating =
         leg === 'outbound' ? setOutboundIsCalculating : setReturnIsCalculating
       const requestIdRef =
@@ -151,6 +172,7 @@ export function useNewReservationDelivery({
 
       setAddress((prev) => ({ ...prev, address, latitude, longitude }))
       setError(null)
+      setTooFar(false)
       const requestId = ++requestIdRef.current
 
       if (
@@ -198,6 +220,7 @@ export function useNewReservationDelivery({
         setError(
           t('deliveryTooFar', { maxKm: deliverySettings.maximumDistance ?? 0 }),
         )
+        setTooFar(validation.errorKey === 'errors.deliveryTooFar')
       }
     },
     [deliverySettings, queryClient, storeLatitude, storeLongitude, t],
@@ -231,6 +254,7 @@ export function useNewReservationDelivery({
         setOutboundAddress(DEFAULT_DELIVERY_ADDRESS)
         setOutboundDistance(null)
         setOutboundError(null)
+        setOutboundTooFar(false)
         setOutboundIsCalculating(false)
       }
     },
@@ -245,6 +269,7 @@ export function useNewReservationDelivery({
         setReturnAddress(DEFAULT_DELIVERY_ADDRESS)
         setReturnDistance(null)
         setReturnError(null)
+        setReturnTooFar(false)
         setReturnIsCalculating(false)
       }
     },
@@ -291,22 +316,25 @@ export function useNewReservationDelivery({
       ? ('pickup' as const)
       : ('delivery' as const)
 
+  // A leg past the maximum distance stops the creation until the owner
+  // accepts it; then the fee they set is what remains to give.
   const hasOutboundAddressError =
     outboundMethod === 'address' &&
     (outboundAddress.latitude === null ||
       outboundAddress.longitude === null ||
-      Boolean(outboundError))
+      (Boolean(outboundError) && !(outboundTooFar && usesManualFee)))
 
   const hasReturnAddressError =
     returnMethod === 'address' &&
     (returnAddress.latitude === null ||
       returnAddress.longitude === null ||
-      Boolean(returnError))
+      (Boolean(returnError) && !(returnTooFar && usesManualFee)))
 
   const canContinue =
     !isDeliveryBlocked &&
     !hasOutboundAddressError &&
     !hasReturnAddressError &&
+    !(usesManualFee && manualDeliveryFee === null) &&
     !outboundIsCalculating &&
     !returnIsCalculating
 
@@ -346,8 +374,23 @@ export function useNewReservationDelivery({
       canContinue,
       deliveryOption,
       remeasure,
+
+      outboundTooFar: outboundMethod === 'address' && outboundTooFar,
+      returnTooFar: returnMethod === 'address' && returnTooFar,
+      isBeyondRange,
+      beyondRangeAccepted,
+      setBeyondRangeAccepted,
+      manualDeliveryFee,
+      setManualDeliveryFee,
+      beyondRangeFee,
     }),
     [
+      outboundTooFar,
+      returnTooFar,
+      isBeyondRange,
+      beyondRangeAccepted,
+      manualDeliveryFee,
+      beyondRangeFee,
       canContinue,
       deliveryOption,
       deliveryPolicy,

@@ -12,20 +12,18 @@ export const AmountActionSlot = ({ children }: { children?: ReactNode }) => (
 
 /**
  * One line of the summary's amounts: its label on the left, the figure on the
- * right, then the action slot. A saving reads green; a figure only there for
- * reference reads muted.
+ * right, then the action slot. A saving reads like any other line, its minus
+ * says it; a figure only there for reference reads muted.
  */
 export const AmountRow = ({
   label,
   children,
-  tone,
   muted = false,
   strong = false,
   action,
 }: {
   label: ReactNode;
   children: ReactNode;
-  tone?: "saving";
   muted?: boolean;
   /** A line that closes a block (the subtotal): its label and figure in bold. */
   strong?: boolean;
@@ -35,13 +33,12 @@ export const AmountRow = ({
     className={cn(
       // One height for every row, with or without its action: an even beat.
       "flex min-h-7 items-center gap-m",
-      tone === "saving" && "text-reservation-confirmed-text",
     )}
   >
     <span
       className={cn(
         "min-w-0 flex-1",
-        strong ? "text-foreground font-heavy" : tone !== "saving" && "text-muted-foreground",
+        strong ? "text-foreground font-heavy" : "text-muted-foreground",
       )}
     >
       {label}

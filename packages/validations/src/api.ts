@@ -526,6 +526,9 @@ export const dashboardReservationCreateManualReservationInputSchema = z.object({
           latitude: z.number().min(-90).max(90).optional(),
           longitude: z.number().min(-180).max(180).optional(),
         }),
+        // Past the store's maximum distance, delivered anyway on the owner's
+        // word: the whole delivery fee they set (dashboard only).
+        beyondRangeFee: z.number().min(0).max(1_000_000).optional(),
       })
       .optional(),
     internalNotes: z.string().max(100000).optional(),

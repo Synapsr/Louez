@@ -167,7 +167,8 @@
       "noResults": "顧客が見つかりませんでした",
       "selectCustomer": "顧客を選択してください",
       "createCustomer": "顧客を作成する",
-      "createNamed": "「{query}」を作成します"
+      "createNamed": "「{query}」を作成します",
+      "moreHint": "ほかに {count} 人の顧客：入力して検索"
     },
     "pagination": {
       "showing": "{start}–{end}件 / 全{total}件",
@@ -3288,21 +3289,18 @@
         "selectCustomer": "顧客を選択してください",
         "newCustomerBadge": "新規のお客様",
         "addNewCustomer": "新規のお客様を追加",
-        "ready": "準備完了",
         "selectProducts": "製品を選択する",
         "selectPeriod": "期間を選択してください",
         "addProduct": "製品を追加する",
         "create": "予約の作成",
         "sendConfirmationEmail": "顧客に確認を送信する",
         "customer": "お客様",
-        "customerStepDescription": "既存の顧客を選択するか、新しい顧客を作成します",
         "period": "期間",
         "periodStepDescription": "レンタルの開始日と終了日を設定する",
         "startDate": "開始日",
         "endDate": "終了日",
         "pickDate": "日付を選択してください",
         "products": "商品",
-        "productsDescription": "レンタルする商品を選択してください",
         "searchProductsPlaceholder": "{count} 製品全体を検索...",
         "clearProductSearch": "製品検索をクリアする",
         "noProductsFound": "製品が見つかりませんでした",
@@ -3358,7 +3356,6 @@
         "addProductError": "少なくとも 1 つの製品を追加してください",
         "selectCustomerError": "お客様を選択してください",
         "confirmTitle": "概要",
-        "confirmDescription": "予約を作成する前に情報を確認してください",
         "confirmDrawer": {
           "title": "予約を確認する",
           "titleQuote": "見積もりを確認する",
@@ -3370,8 +3367,6 @@
           "emailQuote": "お客様は <strong>{email}</strong> 宛てにメールで見積もりを受け取り、承認または辞退できます。",
           "quoteHoldsNoStock": "見積もりは承認されるまで在庫を確保しません。"
         },
-        "adjustmentsTitle": "金額とオプション",
-        "adjustmentsDescription": "割引、デポジット、確認メールを調整します。",
         "steps": {
           "customer": "お客様",
           "customerDescription": "顧客を選択してください",
@@ -3455,12 +3450,13 @@
           "editLabel": "{name}を編集",
           "decreaseLabel": "{name}の数量を減らす",
           "increaseLabel": "{name}の数量を増やす",
-          "removeLabel": "{name}を削除"
+          "removeLabel": "{name}を削除",
+          "priceDuration": "期間ごと",
+          "priceFixed": "定額"
         },
         "priceOverride": {
           "dialogTitle": "価格を編集する",
           "dialogDescription": "この予約の単価を調整します",
-          "calculatedPrice": "計算された価格",
           "newPrice": "新価格",
           "newPricePlaceholder": "0.00",
           "totalForPeriod": "期間合計",
@@ -3474,7 +3470,6 @@
           "modeUnit": "単価",
           "modeTotal": "合計金額",
           "modePercent": "割引率",
-          "resultingUnitPrice": "結果の単価",
           "discount": "割引"
         },
         "warnings": {
@@ -3494,7 +3489,8 @@
           "productConflictDetails": "リクエスト数量: {requested}、この期間に入手可能: {available}",
           "turnoverBufferConflictDetails": "この計算には、各戻り後の {duration} 最小バッファーが含まれます。",
           "conflictCanContinue": "こちらの商品は期間中すでにご予約となっております。可用性を手動で管理する場合は続行できます。",
-          "insufficientStock": "在庫不足"
+          "insufficientStock": "在庫不足",
+          "periodTitle": "この日程で確認すべき点が {count} 件あります"
         },
         "addItemError": "少なくとも 1 つの製品またはカスタム項目を追加してください",
         "sendAsQuote": "見積書として送信",
@@ -3530,11 +3526,30 @@
           "edit": "割引を編集"
         },
         "partnerNotCredited": "予約を作成しましたが、パートナーには計上されませんでした。予約画面から追加してください。",
-        "createWithTotal": "作成 · {total}",
         "addAxisLine": "{axis}を追加",
         "depositEdit": "保証金を編集",
         "reservationCreatedEmailSent": "予約を作成しました · {email} に確認を送信しました",
-        "quoteSentTo": "お客様に見積もりを送信しました · {email}"
+        "quoteSentTo": "お客様に見積もりを送信しました · {email}",
+        "sections": {
+          "when": "いつ",
+          "what": "何を",
+          "who": "誰に"
+        },
+        "quickDuration": {
+          "half_day": "半日",
+          "one_day": "1日",
+          "two_days": "2日",
+          "one_week": "1週間"
+        },
+        "summaryEmpty": "商品を追加すると金額が表示されます。",
+        "lineDiscountTooltip": "価格と割引",
+        "beyondRange": {
+          "accept": "それでも配達する",
+          "accepted": "最大配達距離を超える配達を受け付けました。下で料金を設定してください。",
+          "undo": "元に戻す",
+          "feeLabel": "配達料",
+          "feeHint": "この予約の配達料の合計（ご自身で設定）。"
+        }
       },
       "rejectDialog": {
         "title": "リクエストを拒否する",
@@ -4298,7 +4313,6 @@
       },
       "quickCreate": {
         "title": "新規のお客様",
-        "description": "顧客は自動的に作成され、選択されます。",
         "useExisting": "この顧客を使用"
       },
       "emptyState": {

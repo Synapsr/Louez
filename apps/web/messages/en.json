@@ -167,7 +167,8 @@
       "noResults": "No customer found",
       "selectCustomer": "Select a customer",
       "createCustomer": "Create a customer",
-      "createNamed": "Create “{query}”"
+      "createNamed": "Create “{query}”",
+      "moreHint": "{count, plural, one {# more customer: type to find them} other {# more customers: type to find them}}"
     },
     "pagination": {
       "showing": "{start}–{end} of {total}",
@@ -3295,22 +3296,18 @@
         "selectCustomer": "Select a customer",
         "newCustomerBadge": "New customer",
         "addNewCustomer": "Add a new customer",
-        "ready": "Ready",
         "selectProducts": "Select products",
         "selectPeriod": "Select period",
         "addProduct": "Add a product",
         "create": "Create reservation",
-        "createWithTotal": "Create · {total}",
         "sendConfirmationEmail": "Send confirmation to customer",
         "customer": "Customer",
-        "customerStepDescription": "Select an existing customer or create a new one",
         "period": "Period",
         "periodStepDescription": "Set the start and end dates for the rental",
         "startDate": "Start date",
         "endDate": "End date",
         "pickDate": "Pick a date",
         "products": "Products",
-        "productsDescription": "Select products to rent",
         "searchProductsPlaceholder": "Search across {count} products...",
         "clearProductSearch": "Clear product search",
         "noProductsFound": "No products found",
@@ -3369,7 +3366,6 @@
         "addProductError": "Please add at least one product",
         "selectCustomerError": "Please select a customer",
         "confirmTitle": "Summary",
-        "confirmDescription": "Review the information before creating the reservation",
         "confirmDrawer": {
           "title": "Confirm reservation",
           "titleQuote": "Confirm quote",
@@ -3381,8 +3377,6 @@
           "emailQuote": "The customer will receive the quote by email at <strong>{email}</strong> and can accept or decline it.",
           "quoteHoldsNoStock": "A quote does not hold stock until it is accepted."
         },
-        "adjustmentsTitle": "Amounts and options",
-        "adjustmentsDescription": "Adjust the discount, the deposit and the confirmation email.",
         "steps": {
           "customer": "Customer",
           "customerDescription": "Select customer",
@@ -3466,12 +3460,13 @@
           "editLabel": "Edit {name}",
           "decreaseLabel": "Decrease the quantity of {name}",
           "increaseLabel": "Increase the quantity of {name}",
-          "removeLabel": "Remove {name}"
+          "removeLabel": "Remove {name}",
+          "priceDuration": "By duration",
+          "priceFixed": "Flat price"
         },
         "priceOverride": {
           "dialogTitle": "Edit price",
           "dialogDescription": "Adjust the unit price for this reservation",
-          "calculatedPrice": "Calculated price",
           "newPrice": "New price",
           "newPricePlaceholder": "0.00",
           "totalForPeriod": "Total for period",
@@ -3485,7 +3480,6 @@
           "modeUnit": "Unit price",
           "modeTotal": "Total price",
           "modePercent": "Discount %",
-          "resultingUnitPrice": "Resulting unit price",
           "discount": "Discount"
         },
         "warnings": {
@@ -3505,7 +3499,8 @@
           "productConflictDetails": "Requested quantity: {requested}, available for this period: {available}",
           "turnoverBufferConflictDetails": "This calculation includes a {duration} min buffer after each return.",
           "conflictCanContinue": "These products are already reserved during this period. You can proceed if you manage availability manually.",
-          "insufficientStock": "Insufficient stock"
+          "insufficientStock": "Insufficient stock",
+          "periodTitle": "{count} things to check on these dates"
         },
         "addItemError": "Please add at least one product or custom item",
         "sendAsQuote": "Send as quote",
@@ -3541,7 +3536,27 @@
           "remove": "Remove discount",
           "edit": "Edit discount"
         },
-        "partnerNotCredited": "Booking created, but the partner was not credited. Add them from the booking."
+        "partnerNotCredited": "Booking created, but the partner was not credited. Add them from the booking.",
+        "sections": {
+          "when": "When",
+          "what": "What",
+          "who": "For whom"
+        },
+        "quickDuration": {
+          "half_day": "Half day",
+          "one_day": "1 day",
+          "two_days": "2 days",
+          "one_week": "1 week"
+        },
+        "summaryEmpty": "Add products to see the amounts.",
+        "lineDiscountTooltip": "Price and discount",
+        "beyondRange": {
+          "accept": "Deliver anyway",
+          "accepted": "Delivery past your maximum distance, accepted. Set its fee below.",
+          "undo": "Undo",
+          "feeLabel": "Delivery fee",
+          "feeHint": "The whole delivery fee for this reservation, set by you."
+        }
       },
       "rejectDialog": {
         "title": "Reject request",
@@ -4298,7 +4313,6 @@
       },
       "quickCreate": {
         "title": "New customer",
-        "description": "The customer will be created and selected automatically.",
         "useExisting": "Use this customer"
       },
       "emptyState": {

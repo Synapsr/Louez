@@ -20,6 +20,13 @@ export const productAnalyticsEvents = {
   dashboardReservationOverbookingConfirmed: "dashboard_reservation_overbooking_confirmed",
   dashboardReservationTurnoverBufferOverridden: "dashboard_reservation_turnover_buffer_overridden",
   dashboardReservationCreationFailed: "dashboard_reservation_creation_failed",
+  // The new reservation form (docs/analytics/reservation-form.md).
+  reservationFormViewed: "reservation_form_viewed",
+  reservationFormQuickDurationUsed: "reservation_form_quick_duration_used",
+  reservationFormCustomerMode: "reservation_form_customer_mode",
+  reservationFormSectionOpened: "reservation_form_section_opened",
+  reservationFormSubmitted: "reservation_form_submitted",
+  reservationFormAbandoned: "reservation_form_abandoned",
   reservationViewed: "reservation_viewed",
   reservationActionStarted: "reservation_action_started",
   reservationActionSucceeded: "reservation_action_succeeded",

@@ -19,11 +19,11 @@ import {
   DialogPanel,
   DialogPopup,
   DialogTitle,
+  Label,
 } from "@louez/ui";
-import { NewCustomerFillIcon } from "@louez/ui/icons/fill";
 import { resolveStoreCustomerFormLayout, selectCustomerFormItems } from "@louez/validations";
 
-import { CustomerFormCompany } from "@/app/(dashboard)/dashboard/customers/customer-form-company";
+import { CustomerFormEssentials } from "@/app/(dashboard)/dashboard/customers/customer-form-essentials";
 import { CustomerFormFields } from "@/app/(dashboard)/dashboard/customers/customer-form-fields";
 import { useCustomerForm } from "@/app/(dashboard)/dashboard/customers/use-customer-form";
 import { useCustomerFormGroups } from "@/app/(dashboard)/dashboard/customers/use-customer-form-groups";
@@ -35,7 +35,6 @@ import { orpc } from "@/lib/orpc/react";
 
 import type { DashboardCustomer } from "./customer.types";
 import type { CustomerQueryPrefill } from "./util.customer-query";
-import { selectQuickCreateItems } from "./util.customer-quick-create";
 
 interface CustomerCreateDialogProps {
   open: boolean;
@@ -45,6 +44,8 @@ interface CustomerCreateDialogProps {
   onCreated: (customer: DashboardCustomer) => void;
   /** The e-mail already belongs to a customer: book them instead (by id). */
   onUseExisting: (customerId: string) => void;
+  /** Rendered, hidden, while closed: the long form then opens at once. */
+  keepMounted?: boolean;
 }
 
 /** Until the store's layout loads: the Louez fields in their default order. */
@@ -55,9 +56,11 @@ const DEFAULT_ITEMS = resolveStoreCustomerFormLayout({
 });
 
 /**
- * A new customer without leaving the reservation, in seconds: identity, contact
- * and whatever the store made required, in the customer form's order and widths.
- * Everything else is completed later on the record.
+ * A new customer without leaving the reservation, with the same fields as the
+ * new-customer page (customers/customer-form.tsx), in its order: the
+ * essentials and the company, then the store's other fields, then the
+ * internal note. A taken e-mail offers to book its owner instead. Once
+ * created, the reservation selects the customer.
  */
 export const CustomerCreateDialog = ({
   open,
@@ -65,6 +68,7 @@ export const CustomerCreateDialog = ({
   prefill,
   onCreated,
   onUseExisting,
+  keepMounted = false,
 }: CustomerCreateDialogProps) => {
   const t = useTranslations("dashboard.customers");
   const tCommon = useTranslations("common");
@@ -98,9 +102,14 @@ export const CustomerCreateDialog = ({
   const email = useStore(form.store, (state) => state.values.email);
   const existingCustomer = emailOwner?.email === email ? emailOwner : null;
 
-  // The dialog stays mounted between openings: restart from the current prefill each time.
+  // The dialog stays mounted between openings: restart from the current prefill
+  // each time, unless there is nothing to restart (an untouched form opened
+  // without a search): resetting every field is what made it slow to open.
   useEffect(() => {
     if (!open) return;
+    const hasPrefill = Object.values(prefill).some(Boolean);
+    const { isDirty, isSubmitted } = form.state;
+    if (!hasPrefill && !isDirty && !isSubmitted && !rootError) return;
 
     reset(prefill);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only re-seed when the dialog opens
@@ -108,12 +117,12 @@ export const CustomerCreateDialog = ({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogPopup className="sm:max-w-2xl">
+      <DialogPopup className="sm:max-w-2xl" keepMounted={keepMounted}>
         <form.AppForm>
           <form.Form className="flex min-h-0 flex-col" formName="customer-quick-create">
-            <DialogHeader sky="lagon" layout="hero" heroKey={<NewCustomerFillIcon />}>
+            <DialogHeader>
               <DialogTitle>{t("quickCreate.title")}</DialogTitle>
-              <DialogDescription>{t("quickCreate.description")}</DialogDescription>
+              <DialogDescription>{t("newCustomerDescription")}</DialogDescription>
             </DialogHeader>
 
             <DialogPanel className="space-y-xxl">
@@ -143,17 +152,32 @@ export const CustomerCreateDialog = ({
               ) : (
                 <RootError error={rootError} />
               )}
-              <CustomerFormFields
+              <CustomerFormEssentials
                 form={form}
-                items={selectQuickCreateItems([...essentials.flat(), ...more])}
+                groups={essentials}
+                company={company}
                 fieldIssues={fieldIssues}
               />
-              {/* A business is booked under its name: the rest of the company waits for the record. */}
-              <CustomerFormCompany
-                form={form}
-                items={company.filter((item) => item.key === "companyName")}
-                fieldIssues={fieldIssues}
-              />
+              {more.length > 0 && (
+                <CustomerFormFields form={form} items={more} fieldIssues={fieldIssues} />
+              )}
+              <form.AppField name="notes">
+                {(field) => (
+                  <div className="space-y-s">
+                    <div className="space-y-xxs">
+                      <Label htmlFor={field.name}>{t("form.internalNotes")}</Label>
+                      <p className="text-muted-foreground text-body-s">
+                        {t("form.internalNotesDescription")}
+                      </p>
+                    </div>
+                    <field.Textarea
+                      id={field.name}
+                      rows={3}
+                      placeholder={t("form.notesPlaceholder")}
+                    />
+                  </div>
+                )}
+              </form.AppField>
             </DialogPanel>
 
             <DialogFooter>
@@ -165,7 +189,9 @@ export const CustomerCreateDialog = ({
               >
                 {tCommon("cancel")}
               </Button>
-              <form.SubscribeButton>{t("form.createCustomer")}</form.SubscribeButton>
+              <form.SubscribeButton data-attr="reservation-new-customer-create">
+                {t("form.createCustomer")}
+              </form.SubscribeButton>
             </DialogFooter>
           </form.Form>
         </form.AppForm>

@@ -24,8 +24,8 @@ import {
   SelectValue,
   toastManager,
 } from "@louez/ui";
-import { EditFillIcon } from "@louez/ui/icons/fill";
-import { getCurrencySymbol } from "@louez/utils";
+import { SegmentedControl, SegmentedControlItem } from "@louez/ui/components/segmented-control";
+import { formatCurrency, getCurrencySymbol } from "@louez/utils";
 
 import { useAppForm } from "@/hooks/form/form";
 
@@ -61,8 +61,8 @@ interface NewReservationCustomItemDialogProps {
 
 /**
  * Adds a custom item to a new reservation, or edits one already added: name,
- * description, quantity, deposit, pricing period and a price typed as a total
- * or per unit. The parent keys it by opening, so each one starts from the item
+ * description, quantity, deposit, and a price as on a product, flat for the
+ * whole rental or per period. The parent keys it by opening, so each one starts from the item
  * or empty, and closing it leaves the reservation as it was.
  */
 export const NewReservationCustomItemDialog = ({
@@ -114,7 +114,17 @@ export const NewReservationCustomItemDialog = ({
 
   const pricingMode = useStore(form.store, (state) => state.values.pricingMode);
   const quantity = useStore(form.store, (state) => state.values.quantity);
+  const priceField = useStore(form.store, (state) => state.values.priceField);
+  const totalPrice = useStore(form.store, (state) => state.values.totalPrice);
+  const unitPrice = useStore(form.store, (state) => state.values.unitPrice);
   const duration = getDuration(pricingMode);
+  // The price that follows, said back: the total of a price per period, or
+  // what a flat price comes to per period.
+  const countedPrice =
+    priceField === "unit"
+      ? totalPrice && formatCurrency(Number.parseFloat(totalPrice), currency)
+      : unitPrice &&
+        `${formatCurrency(Number.parseFloat(unitPrice), currency)}/${units(pricingMode, 1)}`;
 
   // The price that follows is set without its own listener, which would follow back.
   const setFollowingPrice = (field: "unitPrice" | "totalPrice", value: string) =>
@@ -126,12 +136,45 @@ export const NewReservationCustomItemDialog = ({
     setFollowingPrice(next.field, next.value);
   };
 
+  // The period a price per period counts in; hidden with a flat price, which
+  // keeps the item's own period.
+  const pricingModeSelect = (
+    <form.AppField
+      name="pricingMode"
+      listeners={{ onChange: ({ value }) => followPrice({ pricingMode: value }) }}
+    >
+      {(field) => (
+        <Select
+          value={field.state.value}
+          onValueChange={(value) => {
+            const mode = PRICING_MODES.find((candidate) => candidate === value);
+            if (mode) field.handleChange(mode);
+          }}
+        >
+          <SelectTrigger
+            id="custom-item-pricing-mode"
+            aria-label={t("customItem.pricingPeriod")}
+            className="w-36"
+          >
+            <SelectValue>{modeLabel(field.state.value)}</SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            {PRICING_MODES.map((mode) => (
+              <SelectItem key={mode} value={mode} label={modeLabel(mode)}>
+                {modeLabel(mode)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )}
+    </form.AppField>
+  );
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup className="sm:max-w-md">
-        {/* The header stays a direct child of the popup: on a phone the sheet's
-            grab handle turns white only when the hero sky follows it. */}
-        <DialogHeader sky="lagon" layout="hero" heroKey={<EditFillIcon />}>
+        {/* A plain header: the form is the dialog's subject. */}
+        <DialogHeader>
           <DialogTitle>
             {origin ? t("customItem.editDialogTitle") : t("customItem.dialogTitle")}
           </DialogTitle>
@@ -169,116 +212,111 @@ export const NewReservationCustomItemDialog = ({
                     listeners={{ onChange: ({ value }) => followPrice({ quantity: value }) }}
                   >
                     {(field) => (
-                      <field.Input label={t("customItem.quantity")} type="number" min="1" />
+                      <field.Input label={t("customItem.quantity")} inputMode="numeric" />
                     )}
                   </form.AppField>
                   <form.AppField name="deposit">
                     {(field) => (
                       <field.Input
                         label={t("customItem.deposit")}
-                        type="number"
-                        step="0.01"
-                        min="0"
+                        inputMode="decimal"
                         placeholder="0.00"
                         suffix={currencySymbol}
                       />
                     )}
                   </form.AppField>
                 </div>
-                <form.AppField
-                  name="pricingMode"
-                  listeners={{ onChange: ({ value }) => followPrice({ pricingMode: value }) }}
-                >
-                  {(field) => (
-                    <div className="space-y-m">
-                      <Label htmlFor="custom-item-pricing-mode">
-                        {t("customItem.pricingPeriod")}
-                      </Label>
-                      <Select
-                        value={field.state.value}
-                        onValueChange={(value) => {
-                          const mode = PRICING_MODES.find((candidate) => candidate === value);
-                          if (mode) field.handleChange(mode);
-                        }}
+
+                {/* The price, as on a product: a flat price for the whole rental, or a
+                    price per period, its period beside it. The other one follows it
+                    (kept in the form, out of sight), and one quiet line says how the
+                    rental counts. */}
+                <div className="space-y-m">
+                  <div className="flex flex-wrap items-center justify-between gap-m">
+                    <Label render={<span />}>{t("customItem.pricingPeriod")}</Label>
+                    <SegmentedControl
+                      size="sm"
+                      value={priceField}
+                      onValueChange={(next) =>
+                        form.setFieldValue("priceField", next === "unit" ? "unit" : "total")
+                      }
+                    >
+                      <SegmentedControlItem value="unit">
+                        {t("customItem.priceDuration")}
+                      </SegmentedControlItem>
+                      <SegmentedControlItem value="total">
+                        {t("customItem.priceFixed")}
+                      </SegmentedControlItem>
+                    </SegmentedControl>
+                  </div>
+                  {duration > 0 ? (
+                    <>
+                      <div hidden={priceField !== "total"}>
+                        <form.AppField
+                          name="totalPrice"
+                          listeners={{
+                            onChange: ({ value }) =>
+                              setFollowingPrice(
+                                "unitPrice",
+                                unitPriceFromTotal(value, form.state.values.quantity, duration),
+                              ),
+                          }}
+                        >
+                          {(field) => (
+                            <field.Input
+                              label={`${t("customItem.totalPrice")} *`}
+                              inputMode="decimal"
+                              placeholder="0.00"
+                              suffix={currencySymbol}
+                              onFocus={() => form.setFieldValue("priceField", "total")}
+                            />
+                          )}
+                        </form.AppField>
+                      </div>
+                      <div
+                        hidden={priceField !== "unit"}
+                        className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-m"
                       >
-                        <SelectTrigger id="custom-item-pricing-mode">
-                          <SelectValue>{modeLabel(field.state.value)}</SelectValue>
-                        </SelectTrigger>
-                        <SelectContent>
-                          {PRICING_MODES.map((mode) => (
-                            <SelectItem key={mode} value={mode} label={modeLabel(mode)}>
-                              {modeLabel(mode)}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  )}
-                </form.AppField>
-                {duration > 0 ? (
-                  <div className="bg-muted space-y-l corner-m edge-s p-l">
-                    <div className="text-muted-foreground flex items-center justify-between gap-m text-body-m">
-                      <span>{t("customItem.pricingPeriod")}</span>
-                      <span className="text-foreground font-medium">
+                        <form.AppField
+                          name="unitPrice"
+                          listeners={{
+                            onChange: ({ value }) =>
+                              setFollowingPrice(
+                                "totalPrice",
+                                totalFromUnitPrice(value, form.state.values.quantity, duration),
+                              ),
+                          }}
+                        >
+                          {(field) => (
+                            <field.Input
+                              label={`${t("customItem.unitPrice")} *`}
+                              inputMode="decimal"
+                              placeholder="0.00"
+                              suffix={`${currencySymbol}/${units(pricingMode, 1)}`}
+                              // Room for the « €/jour » suffix inside the field.
+                              className="[--suffix-clearance:calc(var(--space-xxl)*10/3)] pr-(--suffix-clearance)"
+                              onFocus={() => form.setFieldValue("priceField", "unit")}
+                            />
+                          )}
+                        </form.AppField>
+                        {pricingModeSelect}
+                      </div>
+                      <p className="text-muted-foreground text-body-s tabular-nums">
                         {duration} {units(pricingMode, duration)} × {quantity || 1}{" "}
                         {t("customItem.units")}
-                      </span>
-                    </div>
-                    <div className="grid grid-cols-2 gap-l">
-                      <form.AppField
-                        name="totalPrice"
-                        listeners={{
-                          onChange: ({ value }) =>
-                            setFollowingPrice(
-                              "unitPrice",
-                              unitPriceFromTotal(value, form.state.values.quantity, duration),
-                            ),
-                        }}
-                      >
-                        {(field) => (
-                          <field.Input
-                            label={`${t("customItem.totalPrice")} *`}
-                            type="number"
-                            step="0.01"
-                            min="0"
-                            placeholder="0.00"
-                            suffix={currencySymbol}
-                            onFocus={() => form.setFieldValue("priceField", "total")}
-                          />
-                        )}
-                      </form.AppField>
-                      <form.AppField
-                        name="unitPrice"
-                        listeners={{
-                          onChange: ({ value }) =>
-                            setFollowingPrice(
-                              "totalPrice",
-                              totalFromUnitPrice(value, form.state.values.quantity, duration),
-                            ),
-                        }}
-                      >
-                        {(field) => (
-                          <field.Input
-                            label={t("customItem.unitPrice")}
-                            type="number"
-                            step="0.01"
-                            min="0"
-                            placeholder="0.00"
-                            suffix={`${currencySymbol}/${units(pricingMode, 1)}`}
-                            // Room for the « €/jour » suffix inside the field.
-                            className="[--suffix-clearance:calc(var(--space-xxl)*10/3)] pr-(--suffix-clearance)"
-                            onFocus={() => form.setFieldValue("priceField", "unit")}
-                          />
-                        )}
-                      </form.AppField>
-                    </div>
-                  </div>
-                ) : (
-                  <p className="bg-warning/10 flex items-start gap-l corner-m p-l text-body-m">
-                    <AlertTriangle className="text-warning mt-xxs h-4 w-4 shrink-0" />
-                    {t("customItem.selectPeriodFirst")}
-                  </p>
-                )}
+                        {countedPrice ? ` · ${countedPrice}` : null}
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <div hidden>{pricingModeSelect}</div>
+                      <p className="text-warning-ink flex items-start gap-m text-body-m">
+                        <AlertTriangle className="mt-xxs size-4 shrink-0" />
+                        {t("customItem.selectPeriodFirst")}
+                      </p>
+                    </>
+                  )}
+                </div>
               </div>
             </DialogPanel>
             <DialogFooter>

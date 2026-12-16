@@ -167,7 +167,8 @@
       "noResults": "Nie znaleziono klienta",
       "selectCustomer": "Wybierz klienta",
       "createCustomer": "Utwórz klienta",
-      "createNamed": "Utwórz „{query}”"
+      "createNamed": "Utwórz „{query}”",
+      "moreHint": "{count, plural, one {Jeszcze # klient: wpisz, aby znaleźć} few {Jeszcze # klientów: wpisz, aby znaleźć} many {Jeszcze # klientów: wpisz, aby znaleźć} other {Jeszcze # klienta: wpisz, aby znaleźć}}"
     },
     "pagination": {
       "showing": "{start}–{end} z {total}",
@@ -3249,21 +3250,18 @@
         "selectCustomer": "Wybierz klienta",
         "newCustomerBadge": "Nowy klient",
         "addNewCustomer": "Dodaj nowego klienta",
-        "ready": "Gotowe",
         "selectProducts": "Wybierz produkty",
         "selectPeriod": "Wybierz okres",
         "addProduct": "Dodaj produkt",
         "create": "Utwórz rezerwację",
         "sendConfirmationEmail": "Wyślij potwierdzenie do klienta",
         "customer": "Klient",
-        "customerStepDescription": "Wybierz istniejącego klienta lub utwórz nowego",
         "period": "Okres",
         "periodStepDescription": "Ustaw daty rozpoczęcia i zakończenia wynajmu",
         "startDate": "Data rozpoczęcia",
         "endDate": "Data zakończenia",
         "pickDate": "Wybierz datę",
         "products": "Produkty",
-        "productsDescription": "Wybierz produkty do wynajmu",
         "searchProductsPlaceholder": "Szukaj w {count} produktach...",
         "clearProductSearch": "Wyczyść wyszukiwanie produktów",
         "noProductsFound": "Nie znaleziono produktów",
@@ -3319,7 +3317,6 @@
         "addProductError": "Proszę dodać co najmniej jeden produkt",
         "selectCustomerError": "Proszę wybrać klienta",
         "confirmTitle": "Podsumowanie",
-        "confirmDescription": "Sprawdź informacje przed utworzeniem rezerwacji",
         "confirmDrawer": {
           "title": "Potwierdź rezerwację",
           "titleQuote": "Potwierdź wycenę",
@@ -3331,8 +3328,6 @@
           "emailQuote": "Klient otrzyma ofertę e-mailem na adres <strong>{email}</strong> i będzie mógł ją zaakceptować lub odrzucić.",
           "quoteHoldsNoStock": "Oferta nie blokuje stanu magazynowego, dopóki nie zostanie zaakceptowana."
         },
-        "adjustmentsTitle": "Kwoty i opcje",
-        "adjustmentsDescription": "Dostosuj rabat, kaucję i wysyłanie potwierdzenia.",
         "steps": {
           "customer": "Klient",
           "customerDescription": "Wybierz klienta",
@@ -3416,12 +3411,13 @@
           "editLabel": "Edytuj: {name}",
           "decreaseLabel": "Zmniejsz ilość: {name}",
           "increaseLabel": "Zwiększ ilość: {name}",
-          "removeLabel": "Usuń: {name}"
+          "removeLabel": "Usuń: {name}",
+          "priceDuration": "Za czas",
+          "priceFixed": "Cena ryczałtowa"
         },
         "priceOverride": {
           "dialogTitle": "Edytuj cenę",
           "dialogDescription": "Dostosuj cenę jednostkową dla tej rezerwacji",
-          "calculatedPrice": "Obliczona cena",
           "newPrice": "Nowa cena",
           "newPricePlaceholder": "0,00",
           "totalForPeriod": "Suma za okres",
@@ -3435,7 +3431,6 @@
           "modeUnit": "Cena jednostkowa",
           "modeTotal": "Cena łączna",
           "modePercent": "Rabat %",
-          "resultingUnitPrice": "Wynikowa cena jednostkowa",
           "discount": "Rabat"
         },
         "warnings": {
@@ -3455,7 +3450,8 @@
           "productConflictDetails": "Żądana ilość: {requested}, dostępna na ten okres: {available}",
           "turnoverBufferConflictDetails": "To obliczenie uwzględnia bufor {duration} min po każdym zwrocie.",
           "conflictCanContinue": "Te produkty są już zarezerwowane w tym okresie. Możesz kontynuować, jeśli ręcznie zarządzasz dostępnością.",
-          "insufficientStock": "Niewystarczający stan magazynowy"
+          "insufficientStock": "Niewystarczający stan magazynowy",
+          "periodTitle": "{count} rzeczy do sprawdzenia w tych datach"
         },
         "addItemError": "Proszę dodać co najmniej jeden produkt lub niestandardowy przedmiot",
         "sendAsQuote": "Wyślij jako wycenę",
@@ -3491,11 +3487,30 @@
           "edit": "Edytuj rabat"
         },
         "partnerNotCredited": "Rezerwacja utworzona, ale nie przypisano jej partnerowi. Dodaj go z poziomu rezerwacji.",
-        "createWithTotal": "Utwórz · {total}",
         "addAxisLine": "Dodaj: {axis}",
         "depositEdit": "Edytuj kaucję",
         "reservationCreatedEmailSent": "Rezerwacja utworzona · potwierdzenie wysłane na {email}",
-        "quoteSentTo": "Oferta wysłana do klienta · {email}"
+        "quoteSentTo": "Oferta wysłana do klienta · {email}",
+        "sections": {
+          "when": "Kiedy",
+          "what": "Co",
+          "who": "Dla kogo"
+        },
+        "quickDuration": {
+          "half_day": "Pół dnia",
+          "one_day": "1 dzień",
+          "two_days": "2 dni",
+          "one_week": "1 tydzień"
+        },
+        "summaryEmpty": "Dodaj produkty, aby zobaczyć kwoty.",
+        "lineDiscountTooltip": "Cena i rabat",
+        "beyondRange": {
+          "accept": "Dostarcz mimo to",
+          "accepted": "Dostawa poza maksymalną odległością zaakceptowana. Ustaw jej opłatę poniżej.",
+          "undo": "Cofnij",
+          "feeLabel": "Opłata za dostawę",
+          "feeHint": "Cała opłata za dostawę tej rezerwacji, ustalona przez Ciebie."
+        }
       },
       "rejectDialog": {
         "title": "Odrzuć żądanie",
@@ -4259,7 +4274,6 @@
       },
       "quickCreate": {
         "title": "Nowy klient",
-        "description": "Klient zostanie utworzony i automatycznie wybrany.",
         "useExisting": "Użyj tego klienta"
       },
       "emptyState": {

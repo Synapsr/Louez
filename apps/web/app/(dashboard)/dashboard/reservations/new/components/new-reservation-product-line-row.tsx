@@ -2,18 +2,20 @@
 
 import type * as React from "react";
 
-import { PenLine, Plus, Trash2 } from "lucide-react";
+import { BadgePercent, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import type { BookingAttributeAxis } from "@louez/types";
 import {
-  Badge,
   Button,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
 } from "@louez/ui";
 import { InputQuantity } from "@louez/ui/components/input-quantity";
 import { cn, formatCurrency } from "@louez/utils";
@@ -35,34 +37,45 @@ export const keepEnterFromSubmitting = (event: React.KeyboardEvent) => {
 };
 
 /**
- * A line's discount, as a link under its price: "Ajouter une remise", then
- * "Modifier la remise" once one is set. Shared by every line of the basket.
+ * A line's price and discount, as a small icon beside its delete: it opens
+ * the price dialog. Filled once the line's price was changed by hand.
+ * Shared by every line of the basket.
  */
-export const DiscountLink = ({
+export const DiscountButton = ({
   hasDiscount,
   onClick,
+  lineName,
 }: {
   hasDiscount: boolean;
   onClick: () => void;
+  lineName: string;
 }) => {
   const t = useTranslations("dashboard.reservations.manualForm");
+  const label = t("lineDiscountTooltip");
 
   return (
-    <Button
-      type="button"
-      variant="ghost"
-      size="sm"
-      touch
-      className="text-primary hover:text-primary -mr-l"
-      onClick={onClick}
-    >
-      {hasDiscount ? (
-        <PenLine data-slot="icon" className="size-4" />
-      ) : (
-        <Plus data-slot="icon" className="size-4" />
-      )}
-      {hasDiscount ? t("globalDiscount.edit") : t("globalDiscount.add")}
-    </Button>
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            touch
+            data-attr="reservation-line-discount"
+            className={cn(
+              "text-muted-foreground hover:text-foreground",
+              hasDiscount && "text-foreground",
+            )}
+            aria-label={`${label} · ${lineName}`}
+            onClick={onClick}
+          />
+        }
+      >
+        <BadgePercent className="size-3.5" />
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
   );
 };
 
@@ -143,7 +156,10 @@ export const NewReservationProductLineRow = ({
                       )
                     }
                   >
-                    <SelectTrigger aria-label={axis.label} className="min-w-0 flex-1 sm:w-36 sm:flex-none">
+                    <SelectTrigger
+                      aria-label={axis.label}
+                      className="min-w-0 flex-1 sm:w-36 sm:flex-none"
+                    >
                       <SelectValue>
                         <span className={cn(!selectedValue && "text-muted-foreground")}>
                           {selectedValue || t("bookingAttributeNone")}
@@ -180,7 +196,11 @@ export const NewReservationProductLineRow = ({
         )}
 
         {/* Enter settles the typed figure; it never sends the whole form. */}
-        <div className="flex items-center" onKeyDown={keepEnterFromSubmitting}>
+        <div
+          className="flex items-center"
+          data-attr="reservation-line-quantity"
+          onKeyDown={keepEnterFromSubmitting}
+        >
           <InputQuantity
             variant="split"
             bare
@@ -196,28 +216,24 @@ export const NewReservationProductLineRow = ({
           />
         </div>
 
-        <div className="ml-auto flex items-center">
-          {/* One price column on every line of the basket: the price it had,
-              struck, above the price it has, so nothing wraps. A lone size
-              line leaves it to the product's header: no column left empty. */}
+        <div className="ml-auto flex shrink-0 items-center">
+          {/* One price column on every line of the basket, on one baseline:
+              the saving and the price it had, muted and struck, then the
+              price it has. No colour: a saving is said, not shouted. A lone
+              size line leaves it to the product's header. */}
           {showPrice && (
-            <span className={cn(
-              "flex min-w-20 flex-col items-end",
-              "pr-xs",
-              "text-body-m tabular-nums",
-              "sm:w-24",
-            )}>
+            <span className="flex min-w-24 shrink-0 items-baseline justify-end gap-s pr-xs text-body-m whitespace-nowrap tabular-nums">
               {reference && reference.original > pricing.lineSubtotal && (
-                <span className="flex items-center gap-s">
+                <>
                   {reference.percent != null && reference.percent >= 1 && (
-                    <Badge variant="success" className="text-body-s">
-                      -{Math.floor(reference.percent)}%
-                    </Badge>
+                    <span className="text-muted-foreground text-body-s">
+                      −{Math.floor(reference.percent)} %
+                    </span>
                   )}
                   <span className="text-muted-foreground text-body-s line-through">
                     {formatCurrency(reference.original)}
                   </span>
-                </span>
+                </>
               )}
               {!reference && pricing.hasPriceOverride && (
                 <span className="text-muted-foreground text-body-s line-through">
@@ -230,14 +246,20 @@ export const NewReservationProductLineRow = ({
                 className={cn(
                   "font-heavy",
                   pricing.hasPriceOverride &&
-                    (pricing.effectivePrice < pricing.calculatedPrice
-                      ? "text-reservation-confirmed-text"
-                      : "text-warning-ink"),
+                    pricing.effectivePrice > pricing.calculatedPrice &&
+                    "text-warning-ink",
                 )}
               >
                 {formatCurrency(pricing.lineSubtotal)}
               </span>
             </span>
+          )}
+          {onDiscount && (
+            <DiscountButton
+              hasDiscount={pricing.hasPriceOverride}
+              onClick={onDiscount}
+              lineName={lineName}
+            />
           )}
           <Button
             type="button"
@@ -252,12 +274,6 @@ export const NewReservationProductLineRow = ({
           </Button>
         </div>
       </div>
-      {/* Under the price it changes, so the size picker keeps its room. */}
-      {onDiscount && (
-        <div className="flex justify-end pr-[calc(var(--space-xxl)*1.75)] sm:pr-[calc(var(--space-xxl)*4/3)]">
-          <DiscountLink hasDiscount={pricing.hasPriceOverride} onClick={onDiscount} />
-        </div>
-      )}
       {showLimitReached && (
         <p role="status" className="mt-m text-body-s text-warning-ink">
           {t("lineMaxReached")}

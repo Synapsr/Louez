@@ -1,14 +1,8 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState } from "react";
 
-import {
-  AlertTriangle,
-  Package,
-  PackageX,
-  PenLine,
-  ShoppingCart,
-} from "lucide-react";
+import { AlertTriangle, PackageX, PenLine, ShoppingCart } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import type { PricingMode } from "@louez/types";
@@ -17,11 +11,6 @@ import {
   AlertDescription,
   AlertTitle,
   Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
   Checkbox,
   Dialog,
   DialogDescription,
@@ -50,10 +39,9 @@ import type {
 import { buildProductCombinations } from "../utils/variant-lines";
 import { NewReservationCustomItemRow } from "./new-reservation-custom-item-row";
 import { NewReservationProductCard } from "./new-reservation-product-card";
+import { ReservationBlock } from "./new-reservation-section";
 
 interface NewReservationStepProductsProps {
-  /** The rental period's fields, at the top of the section. */
-  period: ReactNode;
   products: Product[];
   selectedProducts: SelectedProduct[];
   customItems: CustomItem[];
@@ -93,7 +81,6 @@ interface NewReservationStepProductsProps {
 }
 
 export function NewReservationStepProducts({
-  period,
   products,
   selectedProducts,
   customItems,
@@ -178,9 +165,7 @@ export function NewReservationStepProducts({
 
       map.set(
         product.id,
-        productCapacity === null
-          ? null
-          : Math.max(0, productCapacity - selectedQuantity),
+        productCapacity === null ? null : Math.max(0, productCapacity - selectedQuantity),
       );
     }
 
@@ -242,41 +227,47 @@ export function NewReservationStepProducts({
   // The same two actions, labelled alike, wherever they show: adding a
   // product leads (filled when it is the next thing asked, in the empty
   // basket), the custom item stays the quiet side door.
-  const renderAddActions = (emphasis: "link" | "primary") => (
+  const renderAddActions = (emphasis: "outline" | "primary") => (
     <div
       className={cn(
-        "flex items-center gap-m",
+        "flex items-center justify-center gap-m",
         // In the empty basket the product leads (first, or on top on a phone);
-        // under the items it is a blue link, from the left, closing the list.
+        // under the items two real buttons, side by side, centred under the list.
         emphasis === "primary" ? "flex-col sm:flex-row" : "flex-wrap",
       )}
     >
       {products.length > 0 && (
-        <ProductAddCombobox
-          products={products}
-          availableQuantityByProduct={availableQuantityByProduct}
-          onAddProduct={handleAddFromCombobox}
-          placeholder={t("addProduct")}
-          searchPlaceholder={tEdit("searchProductsPlaceholder", {
-            count: products.length,
-          })}
-          emptyLabel={tEdit("noProductsFound")}
-          unavailableLabel={tEdit("unavailableForPeriod")}
-          availableLabel={t("available")}
-          doneLabel={tCommon("done")}
-          selectedQuantityByProduct={selectedQuantityByProduct}
-          priceLabelByProduct={priceLabelByProduct}
-          onBeforeOpen={guardPeriodSelected}
-          emphasis={emphasis}
-          // As on the edit page: the catalogue in a dialog, room to search and add several.
-          presentation="dialog"
-          className="min-w-0"
-        />
+        <span data-attr="reservation-product-add" className="contents">
+          <ProductAddCombobox
+            products={products}
+            availableQuantityByProduct={availableQuantityByProduct}
+            onAddProduct={handleAddFromCombobox}
+            placeholder={t("addProduct")}
+            searchPlaceholder={tEdit("searchProductsPlaceholder", {
+              count: products.length,
+            })}
+            emptyLabel={tEdit("noProductsFound")}
+            unavailableLabel={tEdit("unavailableForPeriod")}
+            availableLabel={t("available")}
+            doneLabel={tCommon("done")}
+            selectedQuantityByProduct={selectedQuantityByProduct}
+            priceLabelByProduct={priceLabelByProduct}
+            onBeforeOpen={guardPeriodSelected}
+            emphasis={emphasis}
+            // As on the edit page: the catalogue in a dialog, room to search and add several.
+            presentation="dialog"
+            className="min-w-0"
+          />
+        </span>
       )}
       <Button
         type="button"
-        variant="ghost"
-        className="text-muted-foreground hover:text-foreground min-w-0 shrink"
+        variant={emphasis === "outline" ? "outline" : "ghost"}
+        data-attr="reservation-custom-item"
+        className={cn(
+          "min-w-0 shrink",
+          emphasis === "primary" && "text-muted-foreground hover:text-foreground",
+        )}
         onClick={() => {
           if (guardPeriodSelected()) {
             onAddCustomItem();
@@ -294,17 +285,8 @@ export function NewReservationStepProducts({
 
   return (
     <>
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-m">
-            <Package className="h-5 w-5" />
-            {t("products")}
-          </CardTitle>
-          <CardDescription>{t("productsDescription")}</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-xxl">
-          {/* The dates sit with the items: the prices and the stock read them. */}
-          {period}
+      <ReservationBlock id="section-products" title={t("sections.what")}>
+        <div className="space-y-xxl">
           {/* With items in the basket, how many it holds heads the list and
               the add actions close it. Empty, they are the empty state's. */}
           {hasItems && (
@@ -347,7 +329,7 @@ export function NewReservationStepProducts({
                   />
                 ))}
               </ul>
-              {renderAddActions("link")}
+              {renderAddActions("outline")}
               {!hasSelectedPeriod && (
                 <p role="status" className="text-body-m text-warning-ink">
                   {t("customItem.selectPeriodFirst")}
@@ -358,16 +340,21 @@ export function NewReservationStepProducts({
 
           {/* The empty basket asks for the next step: what to do, then the
               button that does it. */}
-          {hasSelectedPeriod && !hasItems && (
+          {!hasItems && (
             <div className="bg-muted corner-l px-xxl py-[calc(var(--space-xxl)*4/3)] text-center">
-              <span className={cn(
-                "flex size-11 items-center justify-center",
-                "mx-auto mb-l corner-full",
-                "bg-muted text-foreground",
-              )}>
+              <span
+                className={cn(
+                  "flex size-11 items-center justify-center",
+                  "mx-auto mb-l corner-full",
+                  "bg-muted text-foreground",
+                )}
+              >
                 <ShoppingCart className="size-5" />
               </span>
-              <p className="font-medium">{t("noProductsHint")}</p>
+              {/* Before the dates, the same button: it leads to the first date missing. */}
+              <p className="font-medium">
+                {hasSelectedPeriod ? t("noProductsHint") : t("customItem.selectPeriodFirst")}
+              </p>
               <div className="mt-xl flex justify-center">{renderAddActions("primary")}</div>
             </div>
           )}
@@ -456,8 +443,7 @@ export function NewReservationStepProducts({
                     <Alert variant="warning">
                       <AlertTriangle className="h-4 w-4" />
                       <AlertDescription className="ml-m text-body-s">
-                        {t("tulipInsurance.previewUnavailable")}{" "}
-                        {tulipInsuranceQuoteErrorMessage}
+                        {t("tulipInsurance.previewUnavailable")} {tulipInsuranceQuoteErrorMessage}
                       </AlertDescription>
                     </Alert>
                   )}
@@ -465,8 +451,8 @@ export function NewReservationStepProducts({
               )}
             </div>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </ReservationBlock>
 
       <Dialog
         open={confirmUnavailableProductId !== null}

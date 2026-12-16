@@ -163,8 +163,11 @@ const click = async (button: HTMLElement) => {
   act(() => button.click());
   await tick(500);
 };
+/** The open dialog: a closed one can stay rendered, hidden (the new customer's). */
 const dialog = () => {
-  const found = document.querySelector<HTMLElement>('[role="dialog"]');
+  const found = [...document.querySelectorAll<HTMLElement>('[role="dialog"]')].find(
+    (candidate) => !candidate.closest("[hidden]"),
+  );
   assert.ok(found, "the dialog");
   return found;
 };
@@ -188,12 +191,17 @@ const addCustomItem = async (name: string, total: string) => {
 
 /** The custom item cards, in order: each one's element, title, text and Edit button. */
 const cards = () =>
-  [...document.querySelectorAll<HTMLElement>("#section-products [data-custom-item]")].map((card) => ({
-    element: card,
-    title: card.querySelector("p")?.textContent,
-    text: card.textContent?.replace(/\s+/g, " ") ?? "",
-    edit: buttons(card).find((button) => button.textContent?.trim() === messages.common.edit),
-  }));
+  [...document.querySelectorAll<HTMLElement>("#section-products [data-custom-item]")].map(
+    (card) => ({
+      element: card,
+      title: card.querySelector("p")?.textContent,
+      text: card.textContent?.replace(/\s+/g, " ") ?? "",
+      // The small pen on the row, named for its item ("Edit Sound console").
+      edit: buttons(card).find((button) =>
+        button.getAttribute("aria-label")?.startsWith(`${messages.common.edit} `),
+      ),
+    }),
+  );
 
 test("a custom item edited after it was added shows what it became, and the reservation is created with it", async () => {
   const requests = await render();
@@ -270,6 +278,6 @@ test("a custom item edited after it was added shows what it became, and the rese
   ]);
   assert.equal(json.payload.expectedTotal, 210);
   await tick(500);
-  // Back to the list the reservation now sits in, ready for the next call.
-  assert.deepEqual(navigations, ["/dashboard/reservations"]);
+  // On the reservation just made, where what comes next is.
+  assert.deepEqual(navigations, ["/dashboard/reservations/res_form_1"]);
 });

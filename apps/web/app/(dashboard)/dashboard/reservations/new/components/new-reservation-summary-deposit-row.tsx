@@ -22,7 +22,9 @@ interface NewReservationSummaryDepositRowProps {
 /**
  * The deposit, changed in its own row: clicking the amount or the pencil
  * turns it into a field, Enter or leaving the row applies it, Escape leaves
- * it as it was. Once set by hand, ↺ brings back the products' deposit.
+ * it as it was. Left as it was, nothing is set by hand; typed back to the
+ * products' deposit, it follows them again. Once set by hand, ↺ brings back
+ * the products' deposit. Both states are 32px tall: nothing moves.
  */
 export const NewReservationSummaryDepositRow = ({
   deposit,
@@ -44,14 +46,18 @@ export const NewReservationSummaryDepositRow = ({
     return (
       <NewReservationInlineEdit
         onClose={() => setIsEditing(false)}
-        className="flex items-center justify-between gap-m"
+        className="flex min-h-8 items-center justify-between gap-m"
       >
         <span className="text-muted-foreground">{t("deposit")}</span>
         <InputPrice
           value={effectiveDeposit}
           autoFocus
           onValueCommitted={(value) => {
-            if (!cancelledRef.current) onDepositOverrideChange(Math.max(0, value));
+            if (cancelledRef.current) return;
+            const next = Math.max(0, value);
+            // Unchanged: no edit. The products' own deposit: follow them again.
+            if (Math.abs(next - effectiveDeposit) < 0.005) return;
+            onDepositOverrideChange(Math.abs(next - deposit) < 0.005 ? null : next);
           }}
           onCancel={() => {
             cancelledRef.current = true;
@@ -59,14 +65,14 @@ export const NewReservationSummaryDepositRow = ({
           placeholder="0.00"
           suffix="€"
           ariaLabel={t("deposit")}
-          className="h-8 w-32"
+          className="h-8 w-32 leading-8"
         />
       </NewReservationInlineEdit>
     );
   }
 
   return (
-    <div className="flex min-h-7 items-center gap-m">
+    <div className="flex min-h-8 items-center gap-m">
       <span className="text-muted-foreground min-w-0 flex-1">{t("deposit")}</span>
       {depositOverride != null && (
         <Tooltip>

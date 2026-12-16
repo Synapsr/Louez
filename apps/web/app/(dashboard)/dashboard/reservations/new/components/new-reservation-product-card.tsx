@@ -24,7 +24,7 @@ import {
   getAxisValueOptions,
   getLineQuantityConstraints,
 } from "../utils/variant-lines";
-import { DiscountLink, NewReservationProductLineRow } from "./new-reservation-product-line-row";
+import { NewReservationProductLineRow } from "./new-reservation-product-line-row";
 
 interface NewReservationProductCardProps {
   product: Product;
@@ -116,9 +116,7 @@ export const NewReservationProductCard = ({
       ? null
       : Math.max(0, product.quantity);
   const canAddLine = selectableQuantity === null || selectableQuantity - selectedQuantity > 0;
-  const axes = (product.bookingAttributeAxes || [])
-    .slice()
-    .sort((a, b) => a.position - b.position);
+  const axes = (product.bookingAttributeAxes || []).slice().sort((a, b) => a.position - b.position);
   const hasBookingAttributes = product.trackUnits && axes.length > 0;
 
   const lineStates = productLines.map((line) => ({
@@ -146,9 +144,7 @@ export const NewReservationProductCard = ({
       ...line,
       priceOverride: undefined,
     }).lineSubtotal;
-    return (
-      sum + Math.max(pricing.lineOriginalSubtotal, calculatedSubtotal, pricing.lineSubtotal)
-    );
+    return sum + Math.max(pricing.lineOriginalSubtotal, calculatedSubtotal, pricing.lineSubtotal);
   }, 0);
   const productSavings = productOriginalTotal - productTotal;
   const discountDisplay =
@@ -216,9 +212,6 @@ export const NewReservationProductCard = ({
       line.quantity,
       pricingNote.join(" · "),
     );
-  const singleLineState = isSingleLine ? lineStates[0] : undefined;
-  const canDiscountProduct =
-    singleLineState !== undefined && singleLineState.pricing.productDuration > 0;
 
   const lineRows = lineStates.map((lineState) => {
     const { line, pricing, constraints } = lineState;
@@ -236,13 +229,7 @@ export const NewReservationProductCard = ({
             ? Object.fromEntries(
                 axes.map((axis) => [
                   axis.key,
-                  getAxisValueOptions(
-                    product,
-                    axis.key,
-                    line,
-                    productLines,
-                    productCombinations,
-                  ),
+                  getAxisValueOptions(product, axis.key, line, productLines, productCombinations),
                 ]),
               )
             : {}
@@ -260,11 +247,7 @@ export const NewReservationProductCard = ({
           updateSelectedAttributes(line.lineId, axisKey, value);
         }}
         onRemove={() => removeSelectedProductLine(line.lineId)}
-        onDiscount={
-          hasBookingAttributes && pricing.productDuration > 0
-            ? () => openDiscount(lineState)
-            : undefined
-        }
+        onDiscount={pricing.productDuration > 0 ? () => openDiscount(lineState) : undefined}
         reference={
           isSingleLine ? { original: productOriginalTotal, percent: discountDisplay } : undefined
         }
@@ -274,12 +257,7 @@ export const NewReservationProductCard = ({
   });
 
   return (
-    <li
-      className={cn(
-        "bg-muted min-w-0 corner-l p-l",
-        isOutOfStock && "opacity-60",
-      )}
-    >
+    <li className={cn("bg-muted min-w-0 corner-l p-l", isOutOfStock && "opacity-60")}>
       <div className="flex min-w-0 flex-wrap items-center gap-x-l gap-y-m">
         <ProductImage
           src={product.images?.[0]}
@@ -323,18 +301,18 @@ export const NewReservationProductCard = ({
           </div>
           {/* The product's price, the price it had and its saving above it. */}
           {showProductTotal && (
-            <span className="flex shrink-0 flex-col items-end tabular-nums">
+            <span className="flex shrink-0 items-baseline gap-s tabular-nums">
               {productSavings > 0 && (
-                <span className="flex items-center gap-s">
+                <>
                   {discountDisplay != null && discountDisplay >= 1 && (
-                    <Badge variant="success" className="text-body-s">
-                      -{Math.floor(discountDisplay)}%
-                    </Badge>
+                    <span className="text-muted-foreground text-body-s">
+                      −{Math.floor(discountDisplay)} %
+                    </span>
                   )}
                   <span className="text-muted-foreground text-body-s line-through">
                     {formatCurrency(productOriginalTotal)}
                   </span>
-                </span>
+                </>
               )}
               <span className="text-body-l font-heavy">{formatCurrency(productTotal)}</span>
             </span>
@@ -342,14 +320,6 @@ export const NewReservationProductCard = ({
         </div>
         {isSingleLine && <ul className="basis-full sm:basis-auto">{lineRows}</ul>}
       </div>
-      {canDiscountProduct && singleLineState && (
-        <div className="flex justify-end pr-[calc(var(--space-xxl)*1.75)] sm:pr-[calc(var(--space-xxl)*4/3)]">
-          <DiscountLink
-            hasDiscount={singleLineState.pricing.hasPriceOverride}
-            onClick={() => openDiscount(singleLineState)}
-          />
-        </div>
-      )}
 
       {/* Several lines (sizes): one row each under the product, the sum above. */}
       {!isSingleLine && lineStates.length > 0 && (
@@ -387,9 +357,7 @@ export const NewReservationProductCard = ({
               <Info className="size-4" />
             </PopoverTrigger>
             <PopoverContent className="max-w-72 text-body-m" side="top">
-              {hasFullSelectionLine
-                ? t("quantityPerCombinationHint")
-                : t("quantityCanSplitHint")}
+              {hasFullSelectionLine ? t("quantityPerCombinationHint") : t("quantityCanSplitHint")}
             </PopoverContent>
           </Popover>
         </div>

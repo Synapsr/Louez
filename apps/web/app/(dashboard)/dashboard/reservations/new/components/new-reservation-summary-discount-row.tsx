@@ -50,7 +50,7 @@ export const NewReservationSummaryDiscountRow = ({
     return (
       <NewReservationInlineEdit
         onClose={() => setIsEditing(false)}
-        className="flex items-center justify-between gap-m"
+        className="flex min-h-8 items-center justify-between gap-m"
       >
         <span className="text-muted-foreground">{t("globalDiscount.label")}</span>
         <span className="flex items-center gap-s">
@@ -89,7 +89,8 @@ export const NewReservationSummaryDiscountRow = ({
             placeholder="0.00"
             suffix={draftMode === "amount" ? "€" : "%"}
             ariaLabel={t("globalDiscount.label")}
-            className="h-8 w-24"
+            // At 32px, its line box too: the figure (or its placeholder) sits centred.
+            className="h-8 w-24 leading-8"
           />
         </span>
       </NewReservationInlineEdit>
@@ -102,7 +103,7 @@ export const NewReservationSummaryDiscountRow = ({
         type="button"
         variant="ghost"
         touch
-        className="text-primary hover:text-primary -ml-l h-7 text-body-m"
+        className="text-primary hover:text-primary -ml-l h-8 text-body-m"
         onClick={startEditing}
       >
         <Plus data-slot="icon" className="size-4" />
@@ -112,8 +113,8 @@ export const NewReservationSummaryDiscountRow = ({
   }
 
   return (
-    <div className="flex min-h-7 items-center gap-m text-reservation-confirmed-text">
-      <span className="min-w-0 flex-1">
+    <div className="flex min-h-8 items-center gap-m">
+      <span className="text-muted-foreground min-w-0 flex-1">
         {t("globalDiscount.label")}
         {discount.mode === "percent" && ` (${formatPercent(discount.value, formatLocale)})`}
       </span>

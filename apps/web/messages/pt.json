@@ -167,7 +167,8 @@
       "noResults": "Nenhum cliente encontrado",
       "selectCustomer": "Selecionar um cliente",
       "createCustomer": "Criar um cliente",
-      "createNamed": "Criar «{query}»"
+      "createNamed": "Criar «{query}»",
+      "moreHint": "{count, plural, one {Mais # cliente: escreva para o encontrar} other {Mais # clientes: escreva para os encontrar}}"
     },
     "pagination": {
       "showing": "{start}–{end} de {total}",
@@ -3249,21 +3250,18 @@
         "selectCustomer": "Selecionar um cliente",
         "newCustomerBadge": "Novo cliente",
         "addNewCustomer": "Adicionar um novo cliente",
-        "ready": "Pronto",
         "selectProducts": "Selecionar produtos",
         "selectPeriod": "Selecionar período",
         "addProduct": "Adicionar um produto",
         "create": "Criar reserva",
         "sendConfirmationEmail": "Enviar confirmação ao cliente",
         "customer": "Cliente",
-        "customerStepDescription": "Selecione um cliente existente ou crie um novo",
         "period": "Período",
         "periodStepDescription": "Defina as datas de início e fim do aluguel",
         "startDate": "Data de início",
         "endDate": "Data de fim",
         "pickDate": "Escolher uma data",
         "products": "Produtos",
-        "productsDescription": "Selecione os produtos para alugar",
         "searchProductsPlaceholder": "Pesquisar entre {count} produtos...",
         "clearProductSearch": "Limpar pesquisa de produtos",
         "noProductsFound": "Nenhum produto encontrado",
@@ -3319,7 +3317,6 @@
         "addProductError": "Por favor, adicione pelo menos um produto",
         "selectCustomerError": "Por favor, selecione um cliente",
         "confirmTitle": "Resumo",
-        "confirmDescription": "Revise as informações antes de criar a reserva",
         "confirmDrawer": {
           "title": "Confirmar a reserva",
           "titleQuote": "Confirmar o orçamento",
@@ -3331,8 +3328,6 @@
           "emailQuote": "O cliente receberá o orçamento por e-mail em <strong>{email}</strong> e poderá aceitá-lo ou recusá-lo.",
           "quoteHoldsNoStock": "Um orçamento não bloqueia o stock enquanto não for aceite."
         },
-        "adjustmentsTitle": "Valores e opções",
-        "adjustmentsDescription": "Ajuste o desconto, a caução e o envio da confirmação.",
         "steps": {
           "customer": "Cliente",
           "customerDescription": "Selecionar cliente",
@@ -3416,12 +3411,13 @@
           "editLabel": "Editar {name}",
           "decreaseLabel": "Diminuir a quantidade de {name}",
           "increaseLabel": "Aumentar a quantidade de {name}",
-          "removeLabel": "Remover {name}"
+          "removeLabel": "Remover {name}",
+          "priceDuration": "Por duração",
+          "priceFixed": "Preço fixo"
         },
         "priceOverride": {
           "dialogTitle": "Editar preço",
           "dialogDescription": "Ajuste o preço unitário para esta reserva",
-          "calculatedPrice": "Preço calculado",
           "newPrice": "Novo preço",
           "newPricePlaceholder": "0.00",
           "totalForPeriod": "Total para o período",
@@ -3435,7 +3431,6 @@
           "modeUnit": "Preço unitário",
           "modeTotal": "Preço total",
           "modePercent": "Desconto %",
-          "resultingUnitPrice": "Preço unitário resultante",
           "discount": "Desconto"
         },
         "warnings": {
@@ -3455,7 +3450,8 @@
           "productConflictDetails": "Quantidade solicitada: {requested}, disponível para este período: {available}",
           "turnoverBufferConflictDetails": "Este cálculo inclui uma margem de {duration} min após cada devolução.",
           "conflictCanContinue": "Estes produtos já estão reservados durante este período. Pode continuar se gerir a disponibilidade manualmente.",
-          "insufficientStock": "Stock insuficiente"
+          "insufficientStock": "Stock insuficiente",
+          "periodTitle": "{count} pontos a verificar nestas datas"
         },
         "addItemError": "Por favor, adicione pelo menos um produto ou item personalizado",
         "sendAsQuote": "Enviar como orçamento",
@@ -3491,11 +3487,30 @@
           "edit": "Editar o desconto"
         },
         "partnerNotCredited": "Reserva criada, mas não foi atribuída ao parceiro. Adicione-o a partir da reserva.",
-        "createWithTotal": "Criar · {total}",
         "addAxisLine": "Adicionar {axis}",
         "depositEdit": "Editar a caução",
         "reservationCreatedEmailSent": "Reserva criada · confirmação enviada para {email}",
-        "quoteSentTo": "Orçamento enviado ao cliente · {email}"
+        "quoteSentTo": "Orçamento enviado ao cliente · {email}",
+        "sections": {
+          "when": "Quando",
+          "what": "O quê",
+          "who": "Para quem"
+        },
+        "quickDuration": {
+          "half_day": "Meio dia",
+          "one_day": "1 dia",
+          "two_days": "2 dias",
+          "one_week": "1 semana"
+        },
+        "summaryEmpty": "Adicione produtos para ver os montantes.",
+        "lineDiscountTooltip": "Preço e desconto",
+        "beyondRange": {
+          "accept": "Entregar mesmo assim",
+          "accepted": "Entrega além da sua distância máxima, aceite. Defina a taxa abaixo.",
+          "undo": "Anular",
+          "feeLabel": "Taxa de entrega",
+          "feeHint": "A taxa de entrega de toda a reserva, definida por si."
+        }
       },
       "rejectDialog": {
         "title": "Rejeitar solicitação",
@@ -4259,7 +4274,6 @@
       },
       "quickCreate": {
         "title": "Novo cliente",
-        "description": "O cliente será criado e selecionado automaticamente.",
         "useExisting": "Usar este cliente"
       },
       "emptyState": {

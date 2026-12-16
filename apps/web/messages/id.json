@@ -167,7 +167,8 @@
       "noResults": "Tidak ada pelanggan yang ditemukan",
       "selectCustomer": "Pilih pelanggan",
       "createCustomer": "Buat pelanggan",
-      "createNamed": "Buat “{query}”"
+      "createNamed": "Buat “{query}”",
+      "moreHint": "{count} pelanggan lainnya: ketik untuk mencari"
     },
     "pagination": {
       "showing": "{start}–{end} dari {total}",
@@ -3288,21 +3289,18 @@
         "selectCustomer": "Pilih pelanggan",
         "newCustomerBadge": "Pelanggan baru",
         "addNewCustomer": "Tambah pelanggan baru",
-        "ready": "Siap",
         "selectProducts": "Pilih produk",
         "selectPeriod": "Pilih periode",
         "addProduct": "Tambahkan produk",
         "create": "Buat reservasi",
         "sendConfirmationEmail": "Kirim konfirmasi ke pelanggan",
         "customer": "Pelanggan",
-        "customerStepDescription": "Pilih pelanggan yang sudah ada atau buat pelanggan baru",
         "period": "Titik",
         "periodStepDescription": "Tetapkan tanggal mulai dan berakhirnya persewaan",
         "startDate": "Tanggal mulai",
         "endDate": "Tanggal akhir",
         "pickDate": "Pilih tanggal",
         "products": "Produk",
-        "productsDescription": "Pilih produk yang akan disewa",
         "searchProductsPlaceholder": "Cari di seluruh produk {count}...",
         "clearProductSearch": "Hapus pencarian produk",
         "noProductsFound": "Tidak ada produk yang ditemukan",
@@ -3358,7 +3356,6 @@
         "addProductError": "Harap tambahkan setidaknya satu produk",
         "selectCustomerError": "Silakan pilih pelanggan",
         "confirmTitle": "Ringkasan",
-        "confirmDescription": "Tinjau informasi sebelum membuat reservasi",
         "confirmDrawer": {
           "title": "Konfirmasi reservasi",
           "titleQuote": "Konfirmasikan penawaran",
@@ -3370,8 +3367,6 @@
           "emailQuote": "Pelanggan akan menerima penawaran melalui email di <strong>{email}</strong> dan dapat menerima atau menolaknya.",
           "quoteHoldsNoStock": "Penawaran tidak menahan stok sampai diterima."
         },
-        "adjustmentsTitle": "Jumlah dan pilihan",
-        "adjustmentsDescription": "Sesuaikan diskon, deposit dan email konfirmasi.",
         "steps": {
           "customer": "Pelanggan",
           "customerDescription": "Pilih pelanggan",
@@ -3455,12 +3450,13 @@
           "editLabel": "Sunting {name}",
           "decreaseLabel": "Kurangi jumlah {name}",
           "increaseLabel": "Tambah jumlah {name}",
-          "removeLabel": "Hapus {name}"
+          "removeLabel": "Hapus {name}",
+          "priceDuration": "Per durasi",
+          "priceFixed": "Harga tetap"
         },
         "priceOverride": {
           "dialogTitle": "Sunting harga",
           "dialogDescription": "Sesuaikan harga satuan untuk pemesanan ini",
-          "calculatedPrice": "Harga yang dihitung",
           "newPrice": "Harga baru",
           "newPricePlaceholder": "0.00",
           "totalForPeriod": "Total untuk periode",
@@ -3474,7 +3470,6 @@
           "modeUnit": "Harga satuan",
           "modeTotal": "Harga keseluruhan",
           "modePercent": "Diskon%",
-          "resultingUnitPrice": "Harga satuan yang dihasilkan",
           "discount": "Diskon"
         },
         "warnings": {
@@ -3494,7 +3489,8 @@
           "productConflictDetails": "Jumlah yang diminta: {requested}, tersedia untuk periode ini: {available}",
           "turnoverBufferConflictDetails": "Perhitungan ini mencakup buffer min {duration} setelah setiap pengembalian.",
           "conflictCanContinue": "Produk-produk ini sudah dipesan selama periode ini. Anda dapat melanjutkan jika Anda mengelola ketersediaan secara manual.",
-          "insufficientStock": "Stok tidak mencukupi"
+          "insufficientStock": "Stok tidak mencukupi",
+          "periodTitle": "{count} hal yang perlu dicek pada tanggal ini"
         },
         "addItemError": "Harap tambahkan setidaknya satu produk atau item khusus",
         "sendAsQuote": "Kirim sebagai penawaran",
@@ -3530,11 +3526,30 @@
           "edit": "Ubah diskon"
         },
         "partnerNotCredited": "Pemesanan dibuat, tetapi tidak dicatat untuk mitra. Tambahkan mitra dari pemesanan.",
-        "createWithTotal": "Buat · {total}",
         "addAxisLine": "Tambah {axis}",
         "depositEdit": "Ubah deposit",
         "reservationCreatedEmailSent": "Reservasi dibuat · konfirmasi dikirim ke {email}",
-        "quoteSentTo": "Penawaran dikirim ke pelanggan · {email}"
+        "quoteSentTo": "Penawaran dikirim ke pelanggan · {email}",
+        "sections": {
+          "when": "Kapan",
+          "what": "Apa",
+          "who": "Untuk siapa"
+        },
+        "quickDuration": {
+          "half_day": "Setengah hari",
+          "one_day": "1 hari",
+          "two_days": "2 hari",
+          "one_week": "1 minggu"
+        },
+        "summaryEmpty": "Tambahkan produk untuk melihat jumlahnya.",
+        "lineDiscountTooltip": "Harga dan diskon",
+        "beyondRange": {
+          "accept": "Tetap antar",
+          "accepted": "Pengantaran melebihi jarak maksimum Anda diterima. Tetapkan biayanya di bawah.",
+          "undo": "Batalkan",
+          "feeLabel": "Biaya antar",
+          "feeHint": "Seluruh biaya antar reservasi ini, Anda yang menetapkan."
+        }
       },
       "rejectDialog": {
         "title": "Tolak permintaan",
@@ -4298,7 +4313,6 @@
       },
       "quickCreate": {
         "title": "Pelanggan baru",
-        "description": "Pelanggan akan dibuat dan dipilih secara otomatis.",
         "useExisting": "Gunakan pelanggan ini"
       },
       "emptyState": {

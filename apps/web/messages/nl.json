@@ -167,7 +167,8 @@
       "noResults": "Geen klant gevonden",
       "selectCustomer": "Selecteer een klant",
       "createCustomer": "Klant aanmaken",
-      "createNamed": "“{query}” aanmaken"
+      "createNamed": "“{query}” aanmaken",
+      "moreHint": "{count, plural, one {Nog # klant: typ om te zoeken} other {Nog # klanten: typ om te zoeken}}"
     },
     "pagination": {
       "showing": "{start}–{end} van {total}",
@@ -3249,21 +3250,18 @@
         "selectCustomer": "Selecteer een klant",
         "newCustomerBadge": "Nieuwe klant",
         "addNewCustomer": "Nieuwe klant toevoegen",
-        "ready": "Klaar",
         "selectProducts": "Selecteer producten",
         "selectPeriod": "Selecteer periode",
         "addProduct": "Product toevoegen",
         "create": "Reservering aanmaken",
         "sendConfirmationEmail": "Bevestiging naar klant verzenden",
         "customer": "Klant",
-        "customerStepDescription": "Selecteer een bestaande klant of maak een nieuwe aan",
         "period": "Periode",
         "periodStepDescription": "Stel de begin- en einddatum van de verhuur in",
         "startDate": "Startdatum",
         "endDate": "Einddatum",
         "pickDate": "Kies een datum",
         "products": "Producten",
-        "productsDescription": "Selecteer producten om te verhuren",
         "searchProductsPlaceholder": "Zoeken in {count} producten...",
         "clearProductSearch": "Productzoekopdracht wissen",
         "noProductsFound": "Geen producten gevonden",
@@ -3319,7 +3317,6 @@
         "addProductError": "Voeg minimaal één product toe",
         "selectCustomerError": "Selecteer een klant",
         "confirmTitle": "Samenvatting",
-        "confirmDescription": "Controleer de informatie voordat u de reservering aanmaakt",
         "confirmDrawer": {
           "title": "Reservering bevestigen",
           "titleQuote": "Offerte bevestigen",
@@ -3331,8 +3328,6 @@
           "emailQuote": "De klant ontvangt de offerte per e-mail op <strong>{email}</strong> en kan deze accepteren of weigeren.",
           "quoteHoldsNoStock": "Een offerte reserveert geen voorraad zolang ze niet is geaccepteerd."
         },
-        "adjustmentsTitle": "Bedragen en opties",
-        "adjustmentsDescription": "Pas de korting, de borg en het verzenden van de bevestiging aan.",
         "steps": {
           "customer": "Klant",
           "customerDescription": "Selecteer klant",
@@ -3416,12 +3411,13 @@
           "editLabel": "{name} bewerken",
           "decreaseLabel": "Aantal van {name} verlagen",
           "increaseLabel": "Aantal van {name} verhogen",
-          "removeLabel": "{name} verwijderen"
+          "removeLabel": "{name} verwijderen",
+          "priceDuration": "Per duur",
+          "priceFixed": "Vaste prijs"
         },
         "priceOverride": {
           "dialogTitle": "Prijs bewerken",
           "dialogDescription": "Pas de eenheidsprijs aan voor deze reservering",
-          "calculatedPrice": "Berekende prijs",
           "newPrice": "Nieuwe prijs",
           "newPricePlaceholder": "0,00",
           "totalForPeriod": "Totaal voor de periode",
@@ -3435,7 +3431,6 @@
           "modeUnit": "Stukprijs",
           "modeTotal": "Totaalprijs",
           "modePercent": "Korting %",
-          "resultingUnitPrice": "Resulterende stukprijs",
           "discount": "Korting"
         },
         "warnings": {
@@ -3455,7 +3450,8 @@
           "productConflictDetails": "Gevraagde hoeveelheid: {requested}, beschikbaar voor deze periode: {available}",
           "turnoverBufferConflictDetails": "Deze berekening bevat een buffer van {duration} min na elke retour.",
           "conflictCanContinue": "Deze producten zijn al gereserveerd gedurende deze periode. U kunt doorgaan als u de beschikbaarheid handmatig beheert.",
-          "insufficientStock": "Onvoldoende voorraad"
+          "insufficientStock": "Onvoldoende voorraad",
+          "periodTitle": "{count} punten om te controleren voor deze data"
         },
         "addItemError": "Voeg minimaal één product of aangepast artikel toe",
         "sendAsQuote": "Verstuur als offerte",
@@ -3491,11 +3487,30 @@
           "edit": "Korting bewerken"
         },
         "partnerNotCredited": "Reservering aangemaakt, maar niet aan de partner toegekend. Voeg hem toe vanuit de reservering.",
-        "createWithTotal": "Aanmaken · {total}",
         "addAxisLine": "{axis} toevoegen",
         "depositEdit": "Borg bewerken",
         "reservationCreatedEmailSent": "Reservering aangemaakt · bevestiging verzonden naar {email}",
-        "quoteSentTo": "Offerte verzonden naar de klant · {email}"
+        "quoteSentTo": "Offerte verzonden naar de klant · {email}",
+        "sections": {
+          "when": "Wanneer",
+          "what": "Wat",
+          "who": "Voor wie"
+        },
+        "quickDuration": {
+          "half_day": "Halve dag",
+          "one_day": "1 dag",
+          "two_days": "2 dagen",
+          "one_week": "1 week"
+        },
+        "summaryEmpty": "Voeg producten toe om de bedragen te zien.",
+        "lineDiscountTooltip": "Prijs en korting",
+        "beyondRange": {
+          "accept": "Toch bezorgen",
+          "accepted": "Bezorging voorbij je maximale afstand, geaccepteerd. Stel de kosten hieronder in.",
+          "undo": "Ongedaan maken",
+          "feeLabel": "Bezorgkosten",
+          "feeHint": "De volledige bezorgkosten van deze reservering, door jou ingesteld."
+        }
       },
       "rejectDialog": {
         "title": "Aanvraag afwijzen",
@@ -4259,7 +4274,6 @@
       },
       "quickCreate": {
         "title": "Nieuwe klant",
-        "description": "De klant wordt aangemaakt en automatisch geselecteerd.",
         "useExisting": "Deze klant gebruiken"
       },
       "emptyState": {

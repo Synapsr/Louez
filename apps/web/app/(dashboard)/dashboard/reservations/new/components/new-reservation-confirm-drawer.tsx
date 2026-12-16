@@ -229,11 +229,13 @@ export function NewReservationConfirmDrawer({
                 <li key={line.id} className="flex items-center gap-l text-body-m">
                   {/* A thumbnail, as in the basket: the product is known at a glance. */}
                   {line.isCustomItem ? (
-                    <span className={cn(
-                      "flex size-9 shrink-0 items-center justify-center",
-                      "corner-s",
-                      "bg-muted text-muted-foreground",
-                    )}>
+                    <span
+                      className={cn(
+                        "flex size-9 shrink-0 items-center justify-center",
+                        "corner-s",
+                        "bg-muted text-muted-foreground",
+                      )}
+                    >
                       <PenLine className="size-3.5" />
                     </span>
                   ) : (
@@ -310,9 +312,7 @@ export function NewReservationConfirmDrawer({
             {discountAmount > 0 && (
               <div className="flex items-baseline justify-between gap-l">
                 <span className="text-muted-foreground">{t("globalDiscount.label")}</span>
-                <span className="tabular-nums text-reservation-confirmed-text">
-                  -{formatCurrency(discountAmount)}
-                </span>
+                <span className="tabular-nums">-{formatCurrency(discountAmount)}</span>
               </div>
             )}
 

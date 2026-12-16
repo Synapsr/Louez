@@ -232,6 +232,7 @@ import { sendReservationModificationEmailForStore } from "@/lib/reservations/mod
 import { getStorefrontUrl } from "@/lib/storefront-url";
 import { creationTotals } from "./new/utils/creation-totals";
 import { typedLineSubtotal } from "./new/utils/product-line-pricing";
+import { acceptsDeliveryDistance, resolveDeliveryFee } from "./util.delivery-beyond-range";
 import { lacksChosenPlace } from "./util.delivery-leg-choice";
 import { tryGenerateInvoiceForPayment } from "@/lib/invoicing/service";
 import { trySendInitialInvoicePaymentConfirmation } from "@/lib/invoicing/delivery";
@@ -593,6 +594,8 @@ interface CreateReservationData {
       latitude?: number;
       longitude?: number;
     };
+    /** Past the maximum distance, accepted by the owner: the whole delivery fee. */
+    beyondRangeFee?: number;
   };
   internalNotes?: string;
   /** Flat commercial discount in currency units; clamped to the subtotal. */
@@ -940,6 +943,8 @@ export async function createManualReservation(data: CreateReservationData) {
 
   const outboundLeg = data.delivery?.outbound;
   const returnLeg = data.delivery?.return;
+  // A delivery past the maximum distance the owner accepted, with the fee they set.
+  const beyondRangeFee = data.delivery?.beyondRangeFee;
   const hasOutboundDelivery = outboundLeg?.method === "address";
   const hasReturnDelivery = returnLeg?.method === "address";
   const hasAnyDelivery = hasOutboundDelivery || hasReturnDelivery;
@@ -993,7 +998,7 @@ export async function createManualReservation(data: CreateReservationData) {
       deliveryDistanceKm = outboundDistance.distanceKm;
 
       const validation = validateDelivery(deliveryDistanceKm, storeDeliverySettings);
-      if (!validation.valid) {
+      if (!acceptsDeliveryDistance(validation, beyondRangeFee)) {
         return { error: validation.errorKey || "errors.deliveryTooFar" };
       }
     }
@@ -1013,7 +1018,7 @@ export async function createManualReservation(data: CreateReservationData) {
       returnDistanceKm = inboundDistance.distanceKm;
 
       const returnValidation = validateDelivery(returnDistanceKm, storeDeliverySettings);
-      if (!returnValidation.valid) {
+      if (!acceptsDeliveryDistance(returnValidation, beyondRangeFee)) {
         return { error: "errors.returnAddressTooFar" };
       }
     }
@@ -1153,16 +1158,19 @@ export async function createManualReservation(data: CreateReservationData) {
       // The delivery fee, from the routes measured above and the delivery
       // settings the store holds now.
       const lockedDelivery = availabilityRules?.settings?.delivery;
-      const deliveryFeeUnderLocks = !hasAnyDelivery
-        ? 0
-        : !lockedDelivery?.enabled || lockedDelivery.mode === "included"
-          ? 0
-          : calculateTotalDeliveryFee(
-              deliveryDistanceKm,
-              returnDistanceKm,
-              lockedDelivery,
-              lockedSubtotal,
-            ).totalFee;
+      const deliveryFeeUnderLocks = resolveDeliveryFee({
+        hasAnyDelivery,
+        beyondRangeFee,
+        computedFee: () =>
+          !lockedDelivery?.enabled || lockedDelivery.mode === "included"
+            ? 0
+            : calculateTotalDeliveryFee(
+                deliveryDistanceKm,
+                returnDistanceKm,
+                lockedDelivery,
+                lockedSubtotal,
+              ).totalFee,
+      });
 
       // The totals: the tax engine over the lines as priced here, the
       // insurance (exempt), the delivery fee and the discount, as the checkout

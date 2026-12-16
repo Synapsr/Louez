@@ -167,7 +167,8 @@
       "noResults": "Клиент не найден",
       "selectCustomer": "Выберите клиента",
       "createCustomer": "Создать клиента",
-      "createNamed": "Создайте «{query}»"
+      "createNamed": "Создайте «{query}»",
+      "moreHint": "{count, plural, one {Ещё # клиент: введите, чтобы найти} few {Ещё # клиента: введите, чтобы найти} many {Ещё # клиентов: введите, чтобы найти} other {Ещё # клиента: введите, чтобы найти}}"
     },
     "pagination": {
       "showing": "{start}–{end} из {total}",
@@ -3288,21 +3289,18 @@
         "selectCustomer": "Выберите клиента",
         "newCustomerBadge": "Новый клиент",
         "addNewCustomer": "Добавить нового клиента",
-        "ready": "Готово",
         "selectProducts": "Выберите продукты",
         "selectPeriod": "Выберите период",
         "addProduct": "Добавить продукт",
         "create": "Создать бронирование",
         "sendConfirmationEmail": "Отправить подтверждение клиенту",
         "customer": "Клиент",
-        "customerStepDescription": "Выберите существующего клиента или создайте нового",
         "period": "Период",
         "periodStepDescription": "Установите даты начала и окончания аренды.",
         "startDate": "Дата начала",
         "endDate": "Дата окончания",
         "pickDate": "Выберите дату",
         "products": "Оборудование",
-        "productsDescription": "Выберите продукты для аренды",
         "searchProductsPlaceholder": "Поиск по продуктам {count}...",
         "clearProductSearch": "Очистить поиск продуктов",
         "noProductsFound": "Товары не найдены",
@@ -3358,7 +3356,6 @@
         "addProductError": "Пожалуйста, добавьте хотя бы один товар",
         "selectCustomerError": "Пожалуйста, выберите клиента",
         "confirmTitle": "Резюме",
-        "confirmDescription": "Проверьте информацию перед созданием бронирования.",
         "confirmDrawer": {
           "title": "Подтвердить бронирование",
           "titleQuote": "Подтвердить предложение",
@@ -3370,8 +3367,6 @@
           "emailQuote": "Клиент получит смету по электронной почте на <strong>{email}</strong> и сможет принять или отклонить её.",
           "quoteHoldsNoStock": "Смета не резервирует запас, пока её не примут."
         },
-        "adjustmentsTitle": "Суммы и варианты",
-        "adjustmentsDescription": "Настройте скидку, депозит и электронное письмо с подтверждением.",
         "steps": {
           "customer": "Клиент",
           "customerDescription": "Выберите клиента",
@@ -3455,12 +3450,13 @@
           "editLabel": "Редактировать: {name}",
           "decreaseLabel": "Уменьшить количество: {name}",
           "increaseLabel": "Увеличить количество: {name}",
-          "removeLabel": "Удалить: {name}"
+          "removeLabel": "Удалить: {name}",
+          "priceDuration": "За период",
+          "priceFixed": "Фиксированная цена"
         },
         "priceOverride": {
           "dialogTitle": "Изменить цену",
           "dialogDescription": "Изменить цену за единицу для этого бронирования",
-          "calculatedPrice": "Расчетная цена",
           "newPrice": "Новая цена",
           "newPricePlaceholder": "0.00",
           "totalForPeriod": "Итого за период",
@@ -3474,7 +3470,6 @@
           "modeUnit": "Цена за единицу",
           "modeTotal": "Общая стоимость",
           "modePercent": "Скидка %",
-          "resultingUnitPrice": "Итоговая цена за единицу",
           "discount": "Скидка"
         },
         "warnings": {
@@ -3494,7 +3489,8 @@
           "productConflictDetails": "Запрошенное количество: {requested}, доступное на этот период: {available}.",
           "turnoverBufferConflictDetails": "Этот расчет включает минимальный буфер {duration} после каждого возврата.",
           "conflictCanContinue": "Эти продукты уже зарезервированы на этот период. Вы можете продолжить, если управляете доступностью вручную.",
-          "insufficientStock": "Недостаточный запас"
+          "insufficientStock": "Недостаточный запас",
+          "periodTitle": "{count} пункта для проверки по этим датам"
         },
         "addItemError": "Пожалуйста, добавьте хотя бы один продукт или индивидуальный товар.",
         "sendAsQuote": "Отправить как цитату",
@@ -3530,11 +3526,30 @@
           "edit": "Изменить скидку"
         },
         "partnerNotCredited": "Бронирование создано, но партнёру не засчитано. Добавьте его в бронировании.",
-        "createWithTotal": "Создать · {total}",
         "addAxisLine": "Добавить: {axis}",
         "depositEdit": "Изменить залог",
         "reservationCreatedEmailSent": "Бронирование создано · подтверждение отправлено на {email}",
-        "quoteSentTo": "Смета отправлена клиенту · {email}"
+        "quoteSentTo": "Смета отправлена клиенту · {email}",
+        "sections": {
+          "when": "Когда",
+          "what": "Что",
+          "who": "Для кого"
+        },
+        "quickDuration": {
+          "half_day": "Полдня",
+          "one_day": "1 день",
+          "two_days": "2 дня",
+          "one_week": "1 неделя"
+        },
+        "summaryEmpty": "Добавьте товары, чтобы увидеть суммы.",
+        "lineDiscountTooltip": "Цена и скидка",
+        "beyondRange": {
+          "accept": "Всё равно доставить",
+          "accepted": "Доставка дальше максимального расстояния принята. Укажите её стоимость ниже.",
+          "undo": "Отменить",
+          "feeLabel": "Стоимость доставки",
+          "feeHint": "Вся стоимость доставки по этому бронированию, которую задаёте вы."
+        }
       },
       "rejectDialog": {
         "title": "Отклонить запрос",
@@ -4298,7 +4313,6 @@
       },
       "quickCreate": {
         "title": "Новый клиент",
-        "description": "Клиент будет создан и выбран автоматически.",
         "useExisting": "Выбрать этого клиента"
       },
       "emptyState": {

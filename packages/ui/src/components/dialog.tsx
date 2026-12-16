@@ -15,10 +15,7 @@ import {
   useDialogMode,
   useResolvedDialogMode,
 } from "@louez/ui/hooks/use-dialog-mode";
-import {
-  MODAL_DISMISS_ATTRIBUTE,
-  MODAL_FOOTER_DISMISS_START,
-} from "@louez/ui/lib/modal-footer";
+import { MODAL_DISMISS_ATTRIBUTE, MODAL_FOOTER_DISMISS_START } from "@louez/ui/lib/modal-footer";
 
 import { Button } from "./button";
 import { IconTile, type IconTileProps } from "./icon-tile";
@@ -184,6 +181,7 @@ const DialogPopup = ({
   showCloseButton = true,
   showHandle = true,
   bottomStickOnMobile = true,
+  keepMounted = false,
   render,
   style,
   ...props
@@ -191,6 +189,11 @@ const DialogPopup = ({
   showCloseButton?: boolean;
   showHandle?: boolean;
   bottomStickOnMobile?: boolean;
+  /**
+   * Keeps the closed dialog rendered, hidden, so a heavy one opens at once
+   * (desktop dialog only; the phone's sheet still mounts on open).
+   */
+  keepMounted?: boolean;
 }) => {
   const mode = useDialogMode();
   const uiLabels = useUiLabels();
@@ -226,7 +229,7 @@ const DialogPopup = ({
   }
 
   return (
-    <DialogPortal>
+    <DialogPortal keepMounted={keepMounted}>
       <DialogBackdrop />
       <DialogViewport
         className={cn(

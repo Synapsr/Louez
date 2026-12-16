@@ -7,13 +7,11 @@ import { useTranslations } from 'next-intl'
 import type { DeliverySettings, LegMethod } from '@louez/types'
 import {
   Alert,
+  AlertAction,
   AlertDescription,
   AlertTitle,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
+  Button,
+  InputPrice,
   Separator,
   Select,
   SelectContent,
@@ -84,6 +82,15 @@ interface NewReservationStepDeliveryProps {
   ) => void
   // Totals
   totalFee: number
+  /** The folded legs opened with « Modifier » (analytics). */
+  onExpand?: () => void
+  // A delivery past the maximum distance, which the owner may accept
+  outboundTooFar: boolean
+  returnTooFar: boolean
+  beyondRangeAccepted: boolean
+  onBeyondRangeAcceptedChange: (accepted: boolean) => void
+  manualDeliveryFee: number | null
+  onManualDeliveryFeeChange: (fee: number | null) => void
 }
 
 function DeliveryLeg({
@@ -103,6 +110,9 @@ function DeliveryLeg({
   isAddressDeliveryEnabled,
   isDeliveryIncluded,
   currency,
+  tooFar,
+  beyondRangeAccepted,
+  onBeyondRangeAcceptedChange,
 }: {
   leg: 'outbound' | 'return'
   method: LegMethod
@@ -120,6 +130,10 @@ function DeliveryLeg({
   isAddressDeliveryEnabled: boolean
   isDeliveryIncluded: boolean
   currency: string
+  /** The address is past the store's maximum distance. */
+  tooFar: boolean
+  beyondRangeAccepted: boolean
+  onBeyondRangeAcceptedChange: (accepted: boolean) => void
 }) {
   const t = useTranslations('dashboard.reservations.manualForm')
   const legTitleId = useId()
@@ -175,7 +189,9 @@ function DeliveryLeg({
       )}
 
       {method === 'store' && locations.length > 1 && (
-        <div className="space-y-m">
+        // A column with a gap, not `space-y`: the select's hidden input comes
+        // first and would take the margin meant for its trigger.
+        <div className="flex flex-col gap-m">
           <label className="text-body-m font-medium">
             {leg === 'outbound' ? t('pickupLocation') : t('returnLocation')}
           </label>
@@ -183,17 +199,20 @@ function DeliveryLeg({
             value={selectedLocationId ?? 'primary'}
             onValueChange={(value) => onLocationChange(value === 'primary' ? null : value)}
           >
+            {/* The place's name and its address on one line when there is
+                room, the address under it when narrow; the chevron clear of
+                the edge. */}
             <SelectTrigger className={cn(
-              'h-auto min-h-10 w-full min-w-0 max-w-full items-start overflow-hidden',
-              'py-m',
+              'h-auto min-h-10 w-full min-w-0 max-w-full items-center overflow-hidden',
+              'py-m pe-l',
               'text-left',
             )}>
-              <SelectValue className="min-w-0">
-                <span className="block max-w-full truncate text-body-m font-medium">
+              <SelectValue className="flex min-w-0 flex-wrap items-baseline gap-x-m gap-y-xxs">
+                <span className="max-w-full truncate text-body-m font-medium">
                   {selectedLocation?.name ?? t('storeLocationFallback')}
                 </span>
                 {selectedLocationAddress && (
-                  <span className="block max-w-full truncate text-body-s text-muted-foreground">
+                  <span className="max-w-full truncate text-body-s text-muted-foreground">
                     {selectedLocationAddress}
                   </span>
                 )}
@@ -209,14 +228,16 @@ function DeliveryLeg({
 
                 return (
                   <SelectItem key={value} value={value} label={location.name}>
-                    <span className="block max-w-full truncate text-body-m font-medium">
-                      {location.name}
-                    </span>
-                    {locationAddress && (
-                      <span className="block max-w-full truncate text-body-s text-muted-foreground">
-                        {locationAddress}
+                    <span className="flex min-w-0 flex-wrap items-baseline gap-x-m gap-y-xxs">
+                      <span className="max-w-full truncate text-body-m font-medium">
+                        {location.name}
                       </span>
-                    )}
+                      {locationAddress && (
+                        <span className="max-w-full truncate text-body-s text-muted-foreground">
+                          {locationAddress}
+                        </span>
+                      )}
+                    </span>
                   </SelectItem>
                 )
               })}
@@ -280,11 +301,41 @@ function DeliveryLeg({
             </div>
           )}
 
-          {/* Error */}
-          {error && (
+          {/* Error. Past the maximum distance, the back office may deliver
+              anyway: accepted, the fee is the owner's to set, below. */}
+          {error && !(tooFar && beyondRangeAccepted) && (
             <Alert variant="error">
               <TriangleAlertIcon />
               <AlertDescription>{error}</AlertDescription>
+              {tooFar && (
+                <AlertAction>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    data-attr="reservation-delivery-beyond-range"
+                    onClick={() => onBeyondRangeAcceptedChange(true)}
+                  >
+                    {t('beyondRange.accept')}
+                  </Button>
+                </AlertAction>
+              )}
+            </Alert>
+          )}
+          {error && tooFar && beyondRangeAccepted && (
+            <Alert variant="warning">
+              <TriangleAlertIcon />
+              <AlertDescription>{t('beyondRange.accepted')}</AlertDescription>
+              <AlertAction>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => onBeyondRangeAcceptedChange(false)}
+                >
+                  {t('beyondRange.undo')}
+                </Button>
+              </AlertAction>
             </Alert>
           )}
         </div>
@@ -326,6 +377,13 @@ export function NewReservationStepDelivery({
   onReturnLocationChange,
   onReturnAddressChange,
   totalFee,
+  onExpand,
+  outboundTooFar,
+  returnTooFar,
+  beyondRangeAccepted,
+  onBeyondRangeAcceptedChange,
+  manualDeliveryFee,
+  onManualDeliveryFeeChange,
 }: NewReservationStepDeliveryProps) {
   const t = useTranslations('dashboard.reservations.manualForm')
   const tErrors = useTranslations('errors')
@@ -350,14 +408,9 @@ export function NewReservationStepDelivery({
   // cannot make: no leg is chosen until the products change.
   if (deliveryPolicy.kind === 'conflict' || deliveryPolicy.kind === 'delivery_unavailable') {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-m">
-            <Truck className="h-5 w-5" />
-            {t('deliveryTitle')}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
+      <div data-attr="reservation-delivery" className="bg-muted/60 space-y-l corner-l p-l">
+        <p className="text-body-m font-medium">{t('deliveryTitle')}</p>
+        <div>
           <Alert variant="error">
             <AlertDescription>
               {deliveryPolicy.kind === 'conflict'
@@ -372,52 +425,45 @@ export function NewReservationStepDelivery({
                   : tErrors('deliveryRequired')}
             </AlertDescription>
           </Alert>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     )
   }
 
+  // Folded at the foot of the page: where the rental is picked up and
+  // returned, in one line, its « Modifier » opening the legs here.
   if (isCollapsed) {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-m">
-            <Truck className="h-5 w-5" />
-            {t('deliveryTitle')}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-l">
-          {pickupOnlyNotice}
-          <ReservationStoreLegsSummary
-            pickupLocation={resolveStoreLegLocation({
-              locations,
-              selectedLocationId: pickupLocationId,
-              storeAddress,
-              fallbackName: t('storeLocationFallback'),
-            })}
-            returnLocation={resolveStoreLegLocation({
-              locations,
-              selectedLocationId: returnLocationId,
-              storeAddress,
-              fallbackName: t('storeLocationFallback'),
-            })}
-            onEdit={() => setIsExpanded(true)}
-          />
-        </CardContent>
-      </Card>
+      <div data-attr="reservation-delivery" className="bg-muted/60 space-y-m corner-l px-l py-m">
+        {pickupOnlyNotice}
+        <ReservationStoreLegsSummary
+          pickupLocation={resolveStoreLegLocation({
+            locations,
+            selectedLocationId: pickupLocationId,
+            storeAddress,
+            fallbackName: t('storeLocationFallback'),
+          })}
+          returnLocation={resolveStoreLegLocation({
+            locations,
+            selectedLocationId: returnLocationId,
+            storeAddress,
+            fallbackName: t('storeLocationFallback'),
+          })}
+          onEdit={() => {
+            setIsExpanded(true)
+            onExpand?.()
+          }}
+        />
+      </div>
     )
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-m">
-          <Truck className="h-5 w-5" />
-          {t('deliveryTitle')}
-        </CardTitle>
-        <CardDescription>{t('deliveryStepDescription')}</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-xxl">
+    <div data-attr="reservation-delivery" className="bg-muted/60 space-y-xxl corner-l p-l">
+      <div className="space-y-xxs">
+        <p className="text-body-m font-medium">{t('deliveryTitle')}</p>
+        <p className="text-muted-foreground text-body-s">{t('deliveryStepDescription')}</p>
+      </div>
         {pickupOnlyNotice}
 
         {hasAnyDelivery && isBelowDeliveryMinimum && (
@@ -449,6 +495,9 @@ export function NewReservationStepDelivery({
           isAddressDeliveryEnabled={isAddressDeliveryEnabled}
           isDeliveryIncluded={isDeliveryIncluded}
           currency={currency}
+          tooFar={outboundTooFar}
+          beyondRangeAccepted={beyondRangeAccepted}
+          onBeyondRangeAcceptedChange={onBeyondRangeAcceptedChange}
         />
 
         <Separator />
@@ -471,7 +520,34 @@ export function NewReservationStepDelivery({
           isAddressDeliveryEnabled={isAddressDeliveryEnabled}
           isDeliveryIncluded={isDeliveryIncluded}
           currency={currency}
+          tooFar={returnTooFar}
+          beyondRangeAccepted={beyondRangeAccepted}
+          onBeyondRangeAcceptedChange={onBeyondRangeAcceptedChange}
         />
+
+        {/* A delivery past the distance, accepted: the whole fee, set by hand. */}
+        {beyondRangeAccepted && (outboundTooFar || returnTooFar) && (
+          <>
+            <Separator />
+            <div className="flex flex-col gap-m">
+              <div className="space-y-xxs">
+                <p className="text-body-m font-medium">{t('beyondRange.feeLabel')}</p>
+                <p className="text-muted-foreground text-body-s">{t('beyondRange.feeHint')}</p>
+              </div>
+              <div className="max-w-60" data-attr="reservation-delivery-manual-fee">
+                <InputPrice
+                  value={manualDeliveryFee ?? 0}
+                  displayEmpty={manualDeliveryFee == null}
+                  onValueCommitted={(value) => onManualDeliveryFeeChange(value)}
+                  onEmptyCommitted={() => onManualDeliveryFeeChange(null)}
+                  placeholder="0.00"
+                  suffix="€"
+                  ariaLabel={t('beyondRange.feeLabel')}
+                />
+              </div>
+            </div>
+          </>
+        )}
 
         {/* Total fee */}
         {hasAnyDelivery && !isDeliveryIncluded && (
@@ -485,7 +561,6 @@ export function NewReservationStepDelivery({
             </div>
           </>
         )}
-      </CardContent>
-    </Card>
+    </div>
   )
 }

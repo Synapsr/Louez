@@ -32,6 +32,12 @@ import { customerMatchesSearch, parseCustomerSearch } from "@louez/validations";
 import type { DashboardCustomer } from "./customer.types";
 import { getCustomerDisplayName } from "./util.customer-display-name";
 
+/**
+ * How many customers the list draws at once. A store's whole file (hundreds)
+ * drawn on every opening made the list slow to open; the search finds the rest.
+ */
+const VISIBLE_CUSTOMERS = 40;
+
 /** Avatar, then the company (person second) or the person (email second). */
 export function CustomerIdentity({ customer }: { customer: DashboardCustomer }) {
   const personName = `${customer.firstName} ${customer.lastName}`.trim();
@@ -98,6 +104,11 @@ export function CustomerCombobox({
     const terms = parseCustomerSearch(searchQuery);
     return customers.filter((customer) => customerMatchesSearch(customer, terms));
   }, [customers, searchQuery]);
+  const visibleCustomers = React.useMemo(
+    () => filteredCustomers.slice(0, VISIBLE_CUSTOMERS),
+    [filteredCustomers],
+  );
+  const hiddenCount = filteredCustomers.length - visibleCustomers.length;
 
   const handleOpenChange = React.useCallback(
     (nextOpen: boolean) => {
@@ -179,7 +190,7 @@ export function CustomerCombobox({
   const command = (
     // Already filtered by the search rule: the autocomplete's own text filter
     // would call a phone or a reversed name "not found" above its results.
-    <Command open items={filteredCustomers} filter={null}>
+    <Command open items={visibleCustomers} filter={null}>
       <CommandInput
         ref={searchInputRef}
         autoFocus={false}
@@ -197,7 +208,7 @@ export function CustomerCombobox({
         )}
       >
         <CommandGroup>
-          {filteredCustomers.map((customer) => (
+          {visibleCustomers.map((customer) => (
             <CommandItem
               key={customer.id}
               value={customer.id}
@@ -223,6 +234,11 @@ export function CustomerCombobox({
             </CommandItem>
           ))}
         </CommandGroup>
+        {hiddenCount > 0 && (
+          <p className="text-muted-foreground px-l py-m text-body-s">
+            {t("moreHint", { count: hiddenCount })}
+          </p>
+        )}
       </CommandList>
       {/* On the phone the create action is a real sheet action instead of a
           row pinned under the list — see the drawer footer below. */}

@@ -116,6 +116,12 @@ const renderStep = ({
         onReturnLocationChange={state.handleReturnLocationChange}
         onReturnAddressChange={state.handleReturnAddressChange}
         totalFee={state.totalFee}
+        outboundTooFar={state.outboundTooFar}
+        returnTooFar={state.returnTooFar}
+        beyondRangeAccepted={state.beyondRangeAccepted}
+        onBeyondRangeAcceptedChange={state.setBeyondRangeAccepted}
+        manualDeliveryFee={state.manualDeliveryFee}
+        onManualDeliveryFeeChange={state.setManualDeliveryFee}
       />
     );
   };

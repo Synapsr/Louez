@@ -311,6 +311,8 @@ export interface BaseContext {
           latitude?: number;
           longitude?: number;
         };
+        /** Past the maximum distance, accepted by the owner: the whole delivery fee. */
+        beyondRangeFee?: number;
       };
       internalNotes?: string;
       discountAmount?: number;

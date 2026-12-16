@@ -167,7 +167,8 @@
       "noResults": "没有找到客户",
       "selectCustomer": "选择客户",
       "createCustomer": "创建客户",
-      "createNamed": "创建“{query}”"
+      "createNamed": "创建“{query}”",
+      "moreHint": "还有 {count} 位客户：输入以查找"
     },
     "pagination": {
       "showing": "{start}–{end}，共 {total} 条",
@@ -3288,21 +3289,18 @@
         "selectCustomer": "选择客户",
         "newCustomerBadge": "新客户",
         "addNewCustomer": "添加新客户",
-        "ready": "已就绪",
         "selectProducts": "选择产品",
         "selectPeriod": "选择期间",
         "addProduct": "添加产品",
         "create": "创建预订",
         "sendConfirmationEmail": "向客户发送确认信息",
         "customer": "客户",
-        "customerStepDescription": "选择现有客户或创建新客户",
         "period": "时期",
         "periodStepDescription": "设置租赁的开始和结束日期",
         "startDate": "开始日期",
         "endDate": "结束日期",
         "pickDate": "选择日期",
         "products": "设备",
-        "productsDescription": "选择要租赁的产品",
         "searchProductsPlaceholder": "搜索 {count} 产品...",
         "clearProductSearch": "清除产品搜索",
         "noProductsFound": "没有找到产品",
@@ -3358,7 +3356,6 @@
         "addProductError": "请添加至少一种产品",
         "selectCustomerError": "请选择一位客户",
         "confirmTitle": "总结",
-        "confirmDescription": "创建预订前查看信息",
         "confirmDrawer": {
           "title": "确认预订",
           "titleQuote": "确认报价",
@@ -3370,8 +3367,6 @@
           "emailQuote": "客户将通过邮件 <strong>{email}</strong> 收到报价，并可接受或拒绝。",
           "quoteHoldsNoStock": "报价在被接受之前不会占用库存。"
         },
-        "adjustmentsTitle": "金额和选项",
-        "adjustmentsDescription": "调整折扣、押金和确认电子邮件。",
         "steps": {
           "customer": "客户",
           "customerDescription": "选择客户",
@@ -3455,12 +3450,13 @@
           "editLabel": "编辑{name}",
           "decreaseLabel": "减少{name}的数量",
           "increaseLabel": "增加{name}的数量",
-          "removeLabel": "删除{name}"
+          "removeLabel": "删除{name}",
+          "priceDuration": "按时长",
+          "priceFixed": "固定价格"
         },
         "priceOverride": {
           "dialogTitle": "编辑价格",
           "dialogDescription": "调整本次预订的单价",
-          "calculatedPrice": "计算价格",
           "newPrice": "新价格",
           "newPricePlaceholder": "0.00",
           "totalForPeriod": "期间总计",
@@ -3474,7 +3470,6 @@
           "modeUnit": "单价",
           "modeTotal": "总价",
           "modePercent": "折扣%",
-          "resultingUnitPrice": "结果单价",
           "discount": "折扣"
         },
         "warnings": {
@@ -3494,7 +3489,8 @@
           "productConflictDetails": "请求数量：{requested}，此期间可用：{available}",
           "turnoverBufferConflictDetails": "此计算包括每次返回后的 {duration} 最小缓冲区。",
           "conflictCanContinue": "这些产品在此期间已被预订。如果您手动管理可用性，则可以继续。",
-          "insufficientStock": "库存不足"
+          "insufficientStock": "库存不足",
+          "periodTitle": "这些日期有 {count} 项需要确认"
         },
         "addItemError": "请添加至少一种产品或定制商品",
         "sendAsQuote": "作为报价发送",
@@ -3530,11 +3526,30 @@
           "edit": "编辑折扣"
         },
         "partnerNotCredited": "预订已创建，但未计入合作伙伴。请在预订中添加。",
-        "createWithTotal": "创建 · {total}",
         "addAxisLine": "添加{axis}",
         "depositEdit": "编辑押金",
         "reservationCreatedEmailSent": "预订已创建 · 确认邮件已发送至 {email}",
-        "quoteSentTo": "报价已发送给客户 · {email}"
+        "quoteSentTo": "报价已发送给客户 · {email}",
+        "sections": {
+          "when": "时间",
+          "what": "租什么",
+          "who": "为谁"
+        },
+        "quickDuration": {
+          "half_day": "半天",
+          "one_day": "1 天",
+          "two_days": "2 天",
+          "one_week": "1 周"
+        },
+        "summaryEmpty": "添加商品后即可查看金额。",
+        "lineDiscountTooltip": "价格与折扣",
+        "beyondRange": {
+          "accept": "仍然配送",
+          "accepted": "已接受超出最大配送距离的配送，请在下方设置费用。",
+          "undo": "撤销",
+          "feeLabel": "配送费",
+          "feeHint": "本次预订的全部配送费，由你设定。"
+        }
       },
       "rejectDialog": {
         "title": "拒绝请求",
@@ -4298,7 +4313,6 @@
       },
       "quickCreate": {
         "title": "新客户",
-        "description": "将自动创建并选择客户。",
         "useExisting": "使用此客户"
       },
       "emptyState": {
