@@ -44,7 +44,6 @@ export default function InstalledEditor({
       roleMap={current.roleMap}
       handoffContext={current.handoffContext}
       route={route}
-      initialPanelOpen
       {...colorMode}
     >
       {children}

@@ -8,6 +8,10 @@
   flex: none;
   overflow: hidden;
   border-radius: 50%;
+  /* WebKit lets the animated, masked light spill past a rounded
+     `overflow: hidden` (its square edge showed round the disc); a clip-path
+     cuts every layer to the circle. */
+  clip-path: circle(50%);
   line-height: 0;
   vertical-align: middle;
   isolation: isolate;
