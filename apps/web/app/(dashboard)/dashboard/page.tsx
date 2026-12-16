@@ -4,16 +4,15 @@ import { auth } from "@/lib/auth";
 import { getCurrentStore, type StoreWithFullData } from "@/lib/store-context";
 import { getMarketplaceChannelState, getMarketplaceCohortStatus } from "@louez/api/services";
 import { storeHasAgentConnection } from "@louez/api/services/agent-grants";
-import {
-  getReceiptTotals,
-  salesStore,
-  type SalesStore,
-} from "@louez/api/services/sales-analytics";
+import { getReceiptTotals, salesStore, type SalesStore } from "@louez/api/services/sales-analytics";
 import { db, excludeTestReservations, reservations, storeLocations, users } from "@louez/db";
 import type { StoreSettings } from "@louez/types";
 import { and, asc, count, eq, gte, inArray, lt, or } from "drizzle-orm";
 import { env } from "@/env";
-import { parseDismissedNotices, type DismissibleNoticeId } from "@louez/api/contracts/dismissed-notices";
+import {
+  parseDismissedNotices,
+  type DismissibleNoticeId,
+} from "@louez/api/contracts/dismissed-notices";
 import type { GetTestReservationOutput } from "@louez/api/contracts/test-reservations";
 import type { VisibilityView } from "@louez/api/contracts/visibility";
 import type { LaunchChecklistView } from "@louez/api/contracts/launch";
@@ -43,8 +42,6 @@ import {
 import { getMcpEndpoint } from "@/lib/agent-connections/mcp-endpoint";
 import { getIntendedReservationMode, isStripeChargeable } from "@/lib/reservation-mode";
 import { REEENT_SIGNUP_ORIGIN } from "@/lib/utils/signup-origin";
-import { readHomeCardPreviews, type HomeCardPreview } from "@/components/dev/home-card-preview";
-import { HomeCardPreviewCards } from "@/components/dev/home-card-preview-card";
 import {
   HomeNextStep,
   HomeView,
@@ -364,7 +361,6 @@ interface DashboardContentProps {
   /** The store and its current currency, the one its revenue is counted in. */
   sales: SalesStore;
   storeSlug: string;
-  storeName: string;
   /** Its favicon, else its logo: the mark beside its address on the home. */
   storeIconUrl: string | null;
   firstName: string;
@@ -383,8 +379,6 @@ interface DashboardContentProps {
   isStoreOwner: boolean;
   /** A demo store (lib/demo): no marketplace seat nor agent to offer. */
   isDemoStore: boolean;
-  /** Development only: the next step cards `?carte=` forces (components/dev/home-card-preview.ts). */
-  cardPreviews: HomeCardPreview[] | null;
   /** The checkout offers a choice of pickup and return places. */
   multiLocationEnabled: boolean;
   /** The store marks reservations prepared: today's departures say which are. */
@@ -400,7 +394,6 @@ async function DashboardContent({
   storeId,
   sales,
   storeSlug,
-  storeName,
   storeIconUrl,
   firstName,
   day,
@@ -414,7 +407,6 @@ async function DashboardContent({
   visibility,
   isStoreOwner,
   isDemoStore,
-  cardPreviews,
   multiLocationEnabled,
   preparationEnabled,
   stripeMigration,
@@ -534,7 +526,6 @@ async function DashboardContent({
         storeState={storeState}
         metrics={metrics}
         storeSlug={storeSlug}
-        storeName={storeName}
         storeIconUrl={storeIconUrl}
         showRequests={showRequests}
         pending={pending}
@@ -548,17 +539,7 @@ async function DashboardContent({
         firstDay={firstDay}
         paymentsSetup={paymentsSetup}
         isFromReeent={isFromReeent}
-        nextStep={
-          cardPreviews ? (
-            <HomeCardPreviewCards
-              previews={cardPreviews}
-              launchCohortRemaining={launchCohort?.remaining ?? null}
-              {...nextStepProps}
-            />
-          ) : (
-            <HomeNextStep choice={nextSteps} {...nextStepProps} />
-          )
-        }
+        nextStep={<HomeNextStep choice={nextSteps} {...nextStepProps} />}
         today={day.todayStart}
         now={day.now}
         showPlaces={showPlaces}
@@ -572,11 +553,7 @@ async function DashboardContent({
 // Main Page Component
 // =============================================================================
 
-export default async function DashboardHomePage({
-  searchParams,
-}: {
-  searchParams: Promise<{ carte?: string | string[] }>;
-}) {
+export default async function DashboardHomePage() {
   const store = await getCurrentStore();
   if (!store) return null;
 
@@ -622,7 +599,6 @@ export default async function DashboardHomePage({
       storeId={store.id}
       sales={salesStore(store)}
       storeSlug={store.slug}
-      storeName={store.name}
       storeIconUrl={store.faviconUrl || store.logoUrl || null}
       firstName={firstName}
       day={getStoreDay(new Date(), settings?.timezone)}
@@ -636,7 +612,6 @@ export default async function DashboardHomePage({
       visibility={visibility}
       isStoreOwner={store.role === "owner"}
       isDemoStore={Boolean(store.demoVertical)}
-      cardPreviews={readHomeCardPreviews((await searchParams).carte)}
       multiLocationEnabled={Boolean(settings?.delivery?.multiLocationEnabled)}
       preparationEnabled={settings?.reservationPreparationEnabled === true}
       stripeMigration={store}

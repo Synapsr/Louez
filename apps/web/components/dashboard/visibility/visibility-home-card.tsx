@@ -33,8 +33,6 @@ interface VisibilityHomeCardProps {
    * more channel to be seen on; null when the store may not see it.
    */
   launchOfferSeats: number | null;
-  /** False for the development preview: shown, never counted. */
-  countShown?: boolean;
   className?: string;
 }
 
@@ -48,7 +46,6 @@ export const VisibilityHomeCard = ({
   storeId,
   view,
   launchOfferSeats,
-  countShown = true,
   className,
 }: VisibilityHomeCardProps) => {
   const t = useTranslations("dashboard.visibility");
@@ -70,10 +67,10 @@ export const VisibilityHomeCard = ({
 
   const tracked = useRef(false);
   useEffect(() => {
-    if (tracked.current || !next || !countShown) return;
+    if (tracked.current || !next) return;
     tracked.current = true;
     analytics.viewed("home_card", visibilityCounts(view.steps));
-  }, [analytics, next, view.steps, countShown]);
+  }, [analytics, next, view.steps]);
 
   if (!next || dismissal.isSuccess) return null;
 

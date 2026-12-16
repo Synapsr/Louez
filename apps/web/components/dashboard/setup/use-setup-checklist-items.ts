@@ -16,7 +16,6 @@ export interface SetupChecklistItem {
   action?: string;
   /** Translation key under setup.descriptions — makes the step expandable */
   description?: string;
-  showStoreLink?: boolean;
 }
 
 /** The setup steps in order, with the next one to do and the overall count. */
@@ -64,7 +63,6 @@ export const useSetupChecklistItems = ({
       href: "/dashboard/reservations/new?source=onboarding",
       action: "setup.createReservation",
       description: "firstReservation",
-      showStoreLink: true,
     },
     {
       key: "firstCompleted",

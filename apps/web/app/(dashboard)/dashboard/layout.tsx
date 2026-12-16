@@ -212,6 +212,8 @@ export default async function DashboardMainLayout({ children }: { children: Reac
             storeName={store.name}
             isFromReeent={isFromReeent}
             listingUrl={marketplaceListingUrl}
+            logoUrl={store.logoUrl}
+            accentColor={store.theme?.primaryColor ?? null}
           >
           <ReservationPollingProvider interval={30000}>
             <div

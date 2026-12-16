@@ -1301,17 +1301,23 @@
       "share": {
         "copyLink": "Kopiuj link",
         "copied": "Skopiowano!",
-        "copyShort": "Kopiuj",
         "messageLabel": "Wiadomość do wysłania",
         "messageCopied": "Wiadomość skopiowana",
         "qrHint": "Do wydruku na ladę, ulotki lub witrynę.",
         "downloadPng": "Pobierz PNG",
         "messageHint": "Ten tekst trafia do WhatsApp, e-maila, SMS-a i kopii.",
-        "sendVia": "Wyślij przez",
         "nativeShareShort": "Więcej",
         "customizeMessage": "Dostosuj wiadomość",
         "posterShort": "Plakat QR",
-        "googleMapsShort": "Mapy Google"
+        "googleMapsShort": "Mapy Google",
+        "smsApp": "Otwórz Wiadomości",
+        "qrTitle": "Kod QR",
+        "qrStyleSimple": "Prosty",
+        "qrStyleBrand": "W Twoim stylu",
+        "qrLogo": "Logo na środku",
+        "back": "Wstecz",
+        "googleMapsHint": "Dodaj link do swojej wizytówki",
+        "messageDone": "Gotowe"
       },
       "month": {
         "title": "W tym miesiącu",
@@ -1402,7 +1408,8 @@
           "product": {
             "title": "Dodaj produkt",
             "text": "To właśnie rezerwują Twoi klienci. Nazwa, zdjęcie i cena wystarczą na początek.",
-            "manage": "Zarządzaj produktami"
+            "manage": "Zarządzaj produktami",
+            "doneTitle": "Produkt online"
           },
           "share": {
             "title": "Udostępnij sklep",
@@ -1416,9 +1423,11 @@
             "done": "Płatność online włączona",
             "start": "Skonfiguruj Stripe",
             "modeTitle": "Sposób płatności",
-            "switchToOnline": "Przejdź na płatność online"
+            "switchToOnline": "Przejdź na płatność online",
+            "requestTitle": "Płatność na zapytanie"
           }
-        }
+        },
+        "stepOf": "Krok {current} z {total}"
       },
       "paymentsStatus": {
         "startTitle": "Płatność online nieaktywna",
@@ -11811,13 +11820,13 @@
       }
     },
     "assistantCard": {
-      "title": "Pozwól asystentowi AI skonfigurować Twój sklep.",
-      "info": "Claude, ChatGPT, Grok lub Mistral Vibe może dodać Twoje produkty, ustawić ceny i skonfigurować sklep za Ciebie. Ty decydujesz o jego uprawnieniach i o tym, co musi z Tobą potwierdzić.",
+      "title": "Twój asystent AI może prowadzić sklep razem z Tobą.",
+      "info": "Claude, ChatGPT, Grok lub Mistral Vibe może dodać Twoje produkty, ustawić ceny, śledzić rezerwacje i klientów oraz odpowiadać na Twoje pytania o sklep. Ty decydujesz o jego uprawnieniach i o tym, co musi z Tobą potwierdzić.",
       "infoLabel": "Dowiedz się więcej",
       "action": "Połącz",
       "dismiss": "Ukryj",
-      "tileTitle": "Skonfiguruj sklep z AI",
-      "tileText": "Claude, ChatGPT lub Mistral Vibe doda Twoje produkty i ustawi ceny za Ciebie."
+      "tileTitle": "Prowadź sklep z AI",
+      "tileText": "Claude, ChatGPT lub Mistral Vibe doda Twoje produkty, śledzi rezerwacje i odpowiada na Twoje pytania."
     },
     "declaredBy": "Nazwa podana przez {origin}",
     "declaredByItself": "Nazwa podana przez aplikację (rejestracja dynamiczna)",

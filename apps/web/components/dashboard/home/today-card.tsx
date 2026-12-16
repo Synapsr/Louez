@@ -13,7 +13,6 @@ import { ArrowDownRight, ArrowUpRight, CalendarDays, Undo2 } from "lucide-react"
 import { useFormatter, useTranslations } from "next-intl";
 
 import { Badge, Button } from "@louez/ui";
-import { ReservationsGlassIcon } from "@louez/ui/icons/glass";
 import { cn } from "@louez/utils";
 
 import { DashboardSectionCard } from "@/components/dashboard/shared/dashboard-section-card";
@@ -45,7 +44,6 @@ import {
   toWeekReservations,
   WEEK_DAYS,
 } from "./util.week-reservations";
-
 
 interface TodayCardProps {
   storeState: StoreState;
@@ -208,7 +206,7 @@ export const TodayCard = ({
     if (isNew) {
       return (
         <HomeEmptyState
-          icon={ReservationsGlassIcon}
+          illustration="day"
           title={t("today.emptyTitle")}
           description={t("today.emptyText")}
         />
@@ -269,12 +267,7 @@ export const TodayCard = ({
               onClick={backToToday}
               aria-label={t("today.otherDay.backToToday")}
               title={t("today.otherDay.backToToday")}
-              className={cn(
-                "h-7",
-                "corner-full px-l",
-                "font-heavy",
-                "max-sm:w-7 max-sm:px-zero",
-              )}
+              className={cn("h-7", "corner-full px-l", "font-heavy", "max-sm:w-7 max-sm:px-zero")}
             >
               <Undo2 className="size-3.5" strokeWidth={2.5} />
               <span className="max-sm:sr-only">{t("today.otherDay.backToToday")}</span>

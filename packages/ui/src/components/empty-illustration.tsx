@@ -32,7 +32,10 @@ export type EmptyIllustrationVariant =
   | "chart"
   | "assistants"
   | "checks"
-  | "invoices";
+  | "invoices"
+  | "share"
+  | "product"
+  | "payment";
 
 const WIDTH = 360;
 const HEIGHT = 225;
@@ -902,6 +905,227 @@ const Invoices = () => {
   );
 };
 
+/**
+ * The store's link as a piece: a globe in its slot, the address, and the ink
+ * copy pill at its end, put forward.
+ */
+const LinkRow = ({ y }: { y: number }) => {
+  const { x, width, height, radius, inset } = ROW;
+  const slot = height - inset * 2;
+  const text = x + inset + slot + 12;
+  const pillW = 40;
+  const cx = x + inset + slot / 2;
+  const cy = y + height / 2;
+  return (
+    <g>
+      <rect
+        x={x - 3}
+        y={y - 3}
+        width={width + 6}
+        height={height + 6}
+        rx={radius + 3}
+        style={S.halo}
+      />
+      <Box x={x} y={y} w={width} h={height} r={radius} style={S.sheetChosen} />
+      <rect
+        x={x + inset}
+        y={y + inset}
+        width={slot}
+        height={slot}
+        rx={Math.max(radius - inset, 3)}
+        style={S.slotChosen}
+      />
+      {/* The globe: its rim, its equator and its meridian. */}
+      <g style={{ stroke: INK_CHOSEN, strokeWidth: 1, fill: "none" }}>
+        <circle cx={cx} cy={cy} r={7.5} />
+        <path d={`M${cx - 7.5} ${cy} h15 M${cx} ${cy - 7.5} c4 4 4 11 0 15 c-4 -4 -4 -11 0 -15`} />
+      </g>
+      <Bar x={text} y={y + height / 2 - 3} w={64} />
+      {/* The copy pill, in ink. */}
+      <rect
+        x={x + width - inset - pillW}
+        y={y + inset + 4}
+        width={pillW}
+        height={slot - 8}
+        rx={(slot - 8) / 2}
+        style={S.mark}
+      />
+    </g>
+  );
+};
+
+/**
+ * Sharing the store: its link put forward, the first request it brings on the
+ * thread under it, capped by the Outremer "1", and the next one still to come,
+ * dashed.
+ */
+const Share = () => {
+  const step = ROW.height + GAP;
+  const threadX = ROW.x + ROW.width / 2;
+  const second = TOP + step;
+  const third = TOP + step * 2;
+  return (
+    <g>
+      <Ground y={TOP} rows={FADE.length} />
+      <LinkRow y={TOP} />
+      <Thread x={threadX} from={TOP + ROW.height} to={second} />
+      <Row y={second} slot="avatar" amount />
+      <g opacity={FADE[2]}>
+        <Thread x={threadX} from={second + ROW.height} to={third} />
+        <Box
+          x={ROW.x}
+          y={third}
+          w={ROW.width}
+          h={ROW.height}
+          r={ROW.radius}
+          style={S.sheetDashed}
+        />
+      </g>
+      <Count cx={ROW.x + ROW.width - 3} cy={second + 3} />
+    </g>
+  );
+};
+
+/** The halo and the edge of a piece put forward, or the plain edge. */
+const Piece = ({ y, chosen, dashed }: { y: number; chosen?: boolean; dashed?: boolean }) => {
+  const { x, width, height, radius } = ROW;
+  return (
+    <g>
+      {chosen ? (
+        <rect
+          x={x - 3}
+          y={y - 3}
+          width={width + 6}
+          height={height + 6}
+          rx={radius + 3}
+          style={S.halo}
+        />
+      ) : null}
+      <Box
+        x={x}
+        y={y}
+        w={width}
+        h={height}
+        r={radius}
+        style={dashed ? S.sheetDashed : chosen ? S.sheetChosen : S.sheet}
+      />
+    </g>
+  );
+};
+
+/**
+ * The first product: put forward, its 4:3 photo (a hill and a sun in it), its
+ * name and its price in ink; the next ones still to come, dashed, each with
+ * its "+" waiting.
+ */
+const Product = () => {
+  const { x, width, height, radius, inset } = ROW;
+  const step = height + GAP;
+  const threadX = x + width / 2;
+  const slotH = height - inset * 2;
+  const slotW = (slotH * 4) / 3;
+  const px = x + inset;
+  const py = TOP + inset;
+  const text = px + slotW + 12;
+  return (
+    <g>
+      <Ground y={TOP} rows={FADE.length} />
+      <Piece y={TOP} chosen />
+      <rect
+        x={px}
+        y={py}
+        width={slotW}
+        height={slotH}
+        rx={Math.max(radius - inset, 3)}
+        style={S.slotChosen}
+      />
+      <path
+        d={`M${px + 3} ${py + slotH - 4} l9 -10 l6 6 l4 -4 l11 8`}
+        style={{ stroke: INK_CHOSEN, strokeWidth: 1, strokeLinejoin: "round", fill: "none" }}
+      />
+      <circle cx={px + slotW - 9} cy={py + 8} r={3} style={S.mark} />
+      <Bar x={text} y={TOP + 13} w={62} />
+      <rect x={text} y={TOP + 25} width={26} height={6} rx={3} style={S.mark} />
+      {[1, 2].map((index) => {
+        const y = TOP + index * step;
+        const cx = x + inset + slotW / 2;
+        const cy = y + height / 2;
+        return (
+          <g key={y} opacity={FADE[index]}>
+            <Thread x={threadX} from={y - GAP} to={y} />
+            <Piece y={y} dashed />
+            <path
+              d={`M${cx - 5} ${cy} h10 M${cx} ${cy - 5} v10`}
+              style={{ stroke: ink(30), strokeWidth: 1.25, strokeLinecap: "round" }}
+            />
+          </g>
+        );
+      })}
+    </g>
+  );
+};
+
+/**
+ * Online payment: a card payment put forward, the card in its slot (its
+ * stripe and its chip) and the amount in ink with its tick; the deposit under
+ * it, then a payout to come, dashed.
+ */
+const Payment = () => {
+  const { x, width, height, radius, inset } = ROW;
+  const step = height + GAP;
+  const threadX = x + width / 2;
+  const slotH = height - inset * 2;
+  const slotW = (slotH * 4) / 3;
+  const card = (y: number, chosen: boolean) => {
+    const cx = x + inset;
+    const cy = y + inset;
+    return (
+      <g>
+        <rect
+          x={cx + 0.5}
+          y={cy + 0.5}
+          width={slotW - 1}
+          height={slotH - 1}
+          rx={Math.max(radius - inset, 3)}
+          style={chosen ? S.cellChosen : { fill: ink(4), stroke: ink(13), strokeWidth: 1 }}
+        />
+        <rect x={cx} y={cy + 7} width={slotW} height={4} style={chosen ? S.mark : S.bar} />
+        <rect x={cx + 5} y={cy + 16} width={7} height={5} rx={1.5} style={S.bar} />
+      </g>
+    );
+  };
+  const text = x + inset + slotW + 12;
+  const amountX = x + width - inset - 26;
+  const second = TOP + step;
+  const third = TOP + step * 2;
+  return (
+    <g>
+      <Ground y={TOP} rows={FADE.length} />
+      <Piece y={TOP} chosen />
+      {card(TOP, true)}
+      <Bar x={text} y={TOP + 13} w={48} />
+      <Bar x={text} y={TOP + 25} w={32} soft />
+      <rect x={amountX} y={TOP + 13} width={26} height={6} rx={3} style={S.mark} />
+      <path
+        d={`M${amountX + 9} ${TOP + 28} l3 3 l6 -6`}
+        style={{ stroke: INK_CHOSEN, strokeWidth: 1.25, strokeLinecap: "round", fill: "none" }}
+      />
+      <g opacity={FADE[1]}>
+        <Thread x={threadX} from={TOP + height} to={second} />
+        <Piece y={second} />
+        {card(second, false)}
+        <Bar x={text} y={second + 13} w={56} />
+        <Bar x={text} y={second + 25} w={36} soft />
+        <Bar x={amountX} y={second + 13} w={26} soft />
+      </g>
+      <g opacity={FADE[2]}>
+        <Thread x={threadX} from={second + height} to={third} />
+        <Piece y={third} dashed />
+      </g>
+    </g>
+  );
+};
+
 const DRAWINGS: Record<EmptyIllustrationVariant, () => ReactNode> = {
   requests: () => <Stack slot="photo" amount />,
   day: () => <Day />,
@@ -916,6 +1140,9 @@ const DRAWINGS: Record<EmptyIllustrationVariant, () => ReactNode> = {
   assistants: () => <Assistants />,
   checks: () => <Checks />,
   invoices: () => <Invoices />,
+  share: () => <Share />,
+  product: () => <Product />,
+  payment: () => <Payment />,
 };
 
 interface EmptyIllustrationProps {

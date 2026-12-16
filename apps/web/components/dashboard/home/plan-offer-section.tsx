@@ -13,14 +13,8 @@ import { log } from "@/lib/evlog";
 import { HomeNextStepViewed } from "./home-next-step-viewed";
 import { PlanOfferCard, type PlanOfferCardProps } from "./plan-offer-card";
 
-/**
- * The card's figures written out in `locale`, shared with the development
- * preview (components/dev/home-card-preview-card.tsx).
- */
-export const planOfferCardProps = (
-  offer: PlanOfferView,
-  locale: string,
-): Omit<PlanOfferCardProps, "countShown"> => {
+/** The card's figures written out in `locale`. */
+const planOfferCardProps = (offer: PlanOfferView, locale: string): PlanOfferCardProps => {
   const money = (minor: number) => formatMinor(minor, offer.currency, locale);
   const rounded = (minor: number) =>
     new Intl.NumberFormat(locale, {

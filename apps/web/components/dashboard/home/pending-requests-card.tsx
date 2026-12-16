@@ -43,7 +43,6 @@ interface PendingRequestsCardProps {
   /** A new store's way to its first request; null once it has activity. */
   firstDay: FirstDayPathData | null;
   storeSlug: string;
-  storeName: string;
   /**
    * Another action outranks this card's (the payment banner asks to activate
    * payments first): its button steps down to secondary.
@@ -70,7 +69,6 @@ export const PendingRequestsCard = ({
   pastPendingCount,
   firstDay,
   storeSlug,
-  storeName,
   hasPriorityAction,
   paymentsSetup,
   isFromReeent,
@@ -93,7 +91,6 @@ export const PendingRequestsCard = ({
           <FirstDayPath
             path={firstDay}
             storeSlug={storeSlug}
-            storeName={storeName}
             hasPriorityAction={hasPriorityAction}
             paymentsSetup={paymentsSetup}
             isFromReeent={isFromReeent}
@@ -111,10 +108,7 @@ export const PendingRequestsCard = ({
               title={t("requestsEmpty.upToDateTitle")}
               description={t("pending.empty")}
               action={
-                <Button
-                  variant="outline"
-                  render={<Link href="/dashboard/reservations/new" />}
-                >
+                <Button variant="outline" render={<Link href="/dashboard/reservations/new" />}>
                   <Plus />
                   {tDashboard("sidebar.newReservation")}
                 </Button>
@@ -197,27 +191,27 @@ export const PendingRequestsCard = ({
         // A softer rule than the card's edge (a divider inside, not a border), and
         // the row's hover 4px under it, like its 4px from the card's sides.
         <div className="border-border/60 shrink-0 edge-t-s pt-xs">
-        {/* The hover bleeds into the card's margin by the same 8px on the
+          {/* The hover bleeds into the card's margin by the same 8px on the
             sides and at the bottom, so it sits 4px from the card's edge all
             round; its radius is the card's minus that inset (concentric). */}
-        <Link
-          href={PAST_PENDING_HREF}
-          className="group hover:bg-muted text-muted-foreground focus-visible:ring-ring -mx-m -mb-m flex items-center gap-l corner-m px-m py-m text-body-m transition-colors focus-visible:ring-2 focus-visible:outline-none"
-        >
-          <HomeRowTile tone="muted">
-            <Clock className="size-4.5" strokeWidth={1.9} />
-          </HomeRowTile>
-          <span className="min-w-0 flex-1">
-            {t.rich("pending.past", {
-              count: pastPendingCount,
-              strong: (chunks) => <b className="text-foreground font-heavy">{chunks}</b>,
-            })}
-          </span>
-          <span className="text-foreground inline-flex shrink-0 items-center gap-xxs font-heavy">
-            <span className="max-sm:sr-only">{t("viewAll")}</span>
-            <ChevronRight className="size-4 transition-transform group-hover:translate-x-0.5" />
-          </span>
-        </Link>
+          <Link
+            href={PAST_PENDING_HREF}
+            className="group hover:bg-muted text-muted-foreground focus-visible:ring-ring -mx-m -mb-m flex items-center gap-l corner-m px-m py-m text-body-m transition-colors focus-visible:ring-2 focus-visible:outline-none"
+          >
+            <HomeRowTile tone="muted">
+              <Clock className="size-4.5" strokeWidth={1.9} />
+            </HomeRowTile>
+            <span className="min-w-0 flex-1">
+              {t.rich("pending.past", {
+                count: pastPendingCount,
+                strong: (chunks) => <b className="text-foreground font-heavy">{chunks}</b>,
+              })}
+            </span>
+            <span className="text-foreground inline-flex shrink-0 items-center gap-xxs font-heavy">
+              <span className="max-sm:sr-only">{t("viewAll")}</span>
+              <ChevronRight className="size-4 transition-transform group-hover:translate-x-0.5" />
+            </span>
+          </Link>
         </div>
       )}
     </DashboardSectionCard>

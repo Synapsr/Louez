@@ -3,7 +3,7 @@
 import Link from "next/link";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, ChevronDown, ExternalLink } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@louez/ui";
@@ -20,7 +20,6 @@ interface SetupChecklistStepProps {
   item: SetupChecklistItem;
   isCurrent: boolean;
   isExpanded: boolean;
-  storeUrl: string;
   /** The store has a product to book: the first reservation is rehearsed first (test-reservation). */
   hasActiveProduct: boolean;
   /** The store is online: the guide to the first customers has a live store to share. */
@@ -34,7 +33,6 @@ export const SetupChecklistStep = ({
   item,
   isCurrent,
   isExpanded,
-  storeUrl,
   hasActiveProduct,
   isOnline,
   reducedMotion,
@@ -53,8 +51,8 @@ export const SetupChecklistStep = ({
         aria-expanded={isExpandable ? isExpanded : undefined}
         onClick={onToggle}
         className={cn(
-          "group/trigger flex w-full items-center gap-l",
-          "corner-m px-l py-l",
+          "group/trigger flex w-full items-center gap-m",
+          "corner-m px-m py-m",
           "text-left",
           isExpandable && "hover:bg-muted/50 transition-colors duration-150",
         )}
@@ -63,8 +61,7 @@ export const SetupChecklistStep = ({
         <span
           className={cn(
             "flex-1 text-body-m",
-            item.completed &&
-              "text-muted-foreground decoration-muted-foreground/40 line-through",
+            item.completed && "text-muted-foreground decoration-muted-foreground/40 line-through",
             isCurrent && "font-medium",
           )}
         >
@@ -89,40 +86,30 @@ export const SetupChecklistStep = ({
             transition={reducedMotion ? { duration: 0 } : { duration: 0.48, ease: EASE_OUT_CUBIC }}
             className="overflow-hidden"
           >
-            <div className="px-l pb-xl pl-[calc(var(--space-xxl)*1.75)]">
+            {/* Under the step's words: the row's inset, the marker (20px) and its gap. */}
+            <div className="pe-m pb-l ps-[calc(var(--space-m)*2+1.25rem)]">
               <p className="text-muted-foreground text-body-s">
                 {t(`setup.descriptions.${item.description}`)}
               </p>
-              {(item.href || item.showStoreLink) && (
-                <div className="mt-l flex flex-col items-start gap-xs">
+              {item.href && (
+                // One column of buttons of one size and one width, words only:
+                // the step's action in ink, the other white under it.
+                <div className="mt-m flex flex-col gap-s">
                   {isFirstReservation && hasActiveProduct ? (
-                    <StartTestReservationButton size="sm" className="h-7.5 text-body-s" />
+                    <StartTestReservationButton size="sm" className="w-full" />
                   ) : (
-                    item.href && (
-                      <Button className="h-7.5 text-body-s" render={<Link href={item.href} />}>
-                        {t(item.action || "setup.start")}
-                        <ArrowRight />
-                      </Button>
-                    )
+                    <Button size="sm" className="w-full" render={<Link href={item.href} />}>
+                      {t(item.action || "setup.start")}
+                    </Button>
                   )}
                   {isFirstReservation && isOnline && hasActiveProduct && (
                     <Button
+                      size="sm"
                       variant="outline"
-                      className="h-7.5 text-body-s"
+                      className="w-full"
                       render={<Link href="/dashboard/visibility" />}
                     >
                       {tVisibility("homeCard.title")}
-                      <ArrowRight />
-                    </Button>
-                  )}
-                  {item.showStoreLink && (
-                    <Button
-                      variant="ghost"
-                      className="text-muted-foreground h-7.5 text-body-s"
-                      render={<a href={storeUrl} target="_blank" rel="noreferrer" />}
-                    >
-                      {t("setup.viewStore")}
-                      <ExternalLink />
                     </Button>
                   )}
                 </div>

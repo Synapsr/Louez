@@ -1340,17 +1340,23 @@
       "share": {
         "copyLink": "Copy link",
         "copied": "Copied!",
-        "copyShort": "Copy",
         "messageLabel": "Message to send",
         "messageCopied": "Message copied",
         "qrHint": "Print it for your counter, flyers or shop window.",
         "downloadPng": "Download PNG",
         "messageHint": "This text goes with WhatsApp, e-mail, SMS and copy.",
-        "sendVia": "Send by",
         "nativeShareShort": "More",
         "customizeMessage": "Customize the message",
         "posterShort": "QR poster",
-        "googleMapsShort": "Google Maps"
+        "googleMapsShort": "Google Maps",
+        "smsApp": "Open Messages",
+        "qrTitle": "QR code",
+        "qrStyleSimple": "Simple",
+        "qrStyleBrand": "Your style",
+        "qrLogo": "Logo in the centre",
+        "back": "Back",
+        "googleMapsHint": "Add the link to your listing",
+        "messageDone": "Done"
       },
       "month": {
         "title": "This month",
@@ -1441,7 +1447,8 @@
           "product": {
             "title": "Add a product",
             "text": "It is what your customers book. A name, a photo and a price are enough to start.",
-            "manage": "Manage my products"
+            "manage": "Manage my products",
+            "doneTitle": "Product online"
           },
           "share": {
             "title": "Share your store",
@@ -1455,9 +1462,11 @@
             "done": "Online payment enabled",
             "start": "Set up Stripe",
             "modeTitle": "How you get paid",
-            "switchToOnline": "Switch to online payment"
+            "switchToOnline": "Switch to online payment",
+            "requestTitle": "Payment on request"
           }
-        }
+        },
+        "stepOf": "Step {current} of {total}"
       },
       "paymentsStatus": {
         "startTitle": "Online payment off",
@@ -11811,13 +11820,13 @@
       }
     },
     "assistantCard": {
-      "title": "Let your AI assistant set up your store.",
-      "info": "Claude, ChatGPT, Grok or Mistral Vibe can add your products, set your prices and set up your store for you. You choose its rights and what it must check with you first.",
+      "title": "Your AI assistant can run your store with you.",
+      "info": "Claude, ChatGPT, Grok or Mistral Vibe can add your products, set your prices, keep track of your bookings and customers, and answer your questions about the store. You choose its rights and what it must check with you first.",
       "infoLabel": "Learn more",
       "action": "Connect",
       "dismiss": "Hide",
-      "tileTitle": "Set up your store with AI",
-      "tileText": "Claude, ChatGPT or Mistral Vibe adds your products and sets your prices for you."
+      "tileTitle": "Run your store with AI",
+      "tileText": "Claude, ChatGPT or Mistral Vibe adds your products, keeps track of your bookings and answers your questions."
     },
     "declaredBy": "Name declared by {origin}",
     "declaredByItself": "Name declared by the app (registered dynamically)",

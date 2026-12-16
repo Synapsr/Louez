@@ -19,7 +19,6 @@ import {
 import { AgentAssistantOption } from "@/components/agent-connections/agent-assistant-option";
 import { AgentLogos } from "@/components/agent-connections/agent-logos";
 import { Ciel } from "@/components/shared/ciel";
-import { useStorefrontUrl } from "@/hooks/use-storefront-url";
 import type { McpEndpoint } from "@/lib/agent-connections/mcp-endpoint";
 import type { OnlinePaymentsStep, SetupProgressCounts } from "@/lib/dashboard/setup-progress";
 import { storesQueries } from "@/lib/queries/stores.queries";
@@ -36,7 +35,6 @@ export const OPEN_SETUP_CHECKLIST_EVENT = "louez:open-setup-checklist";
 
 interface SidebarSetupChecklistProps {
   counts: SetupProgressCounts;
-  storeSlug: string;
   onlinePaymentsStep: OnlinePaymentsStep;
   onlinePaymentsContext: OnlinePaymentsContext;
   /** Where an assistant connects, while the home still offers one; null otherwise. */
@@ -50,14 +48,12 @@ interface SidebarSetupChecklistProps {
  */
 export const SidebarSetupChecklist = ({
   counts,
-  storeSlug,
   onlinePaymentsStep,
   onlinePaymentsContext,
   assistant,
 }: SidebarSetupChecklistProps) => {
   const t = useTranslations("dashboard.home");
   const reducedMotion = useReducedMotion() ?? false;
-  const { getAbsoluteUrl } = useStorefrontUrl(storeSlug);
   const { items, completedCount, progress, nextStep } = useSetupChecklistItems({
     counts,
     onlinePaymentsStep,
@@ -99,7 +95,9 @@ export const SidebarSetupChecklist = ({
           size="lg"
           tooltip={t("setup.title")}
           // Folded, the ring is all that shows: the tooltip's words name the button.
-          aria-label={isFolded ? `${t("setup.title")} ${completedCount}/${items.length}` : undefined}
+          aria-label={
+            isFolded ? `${t("setup.title")} ${completedCount}/${items.length}` : undefined
+          }
           render={<PopoverTrigger />}
           /* A warm sky of its own (the Terre cuite Ciel, live, the stone's
              warmth) under an umber veil, edged by a line, lifted on hover and
@@ -134,8 +132,10 @@ export const SidebarSetupChecklist = ({
           )}
         </SidebarMenuButton>
         <PopoverPopup side="right" align="end" sideOffset={12} className="w-80">
-          <div className="space-y-xs p-xs">
-            <div className="px-l pt-m pb-xs">
+          {/* The popup's own 8px inset, nothing added: the rows' words line up
+              with the title, 16px from the edge. */}
+          <div className="space-y-xs">
+            <div className="px-m pt-s pb-xs">
               <p className="text-body-m font-heavy">{t("setup.title")}</p>
               <p className="text-muted-foreground text-body-s">{t("setup.description")}</p>
             </div>
@@ -148,7 +148,6 @@ export const SidebarSetupChecklist = ({
                     item={item}
                     isCurrent={item.key === nextStep.key}
                     isExpanded={isExpanded}
-                    storeUrl={getAbsoluteUrl()}
                     hasActiveProduct={hasActiveProduct}
                     isOnline={checklist?.online ?? false}
                     reducedMotion={reducedMotion}
@@ -158,11 +157,20 @@ export const SidebarSetupChecklist = ({
               })}
             </ul>
             {assistant && (
-              <div className="flex flex-col gap-m edge-t-s px-l pt-l pb-m">
-                {/* The assistants' marks on their own line, then the sentence across
-                    the panel's width and its button under it: the panel is too
-                    narrow to hold them side by side. */}
-                <AgentLogos />
+              // Set apart from the steps: an offer, not a step, on the
+              // assistants' Prune sky, live while the list is open (the
+              // button's own sky holds still meanwhile), under a veil that
+              // keeps its white words readable; its corner concentric with
+              // the popup's (16 − 8px). The marks keep their grey edge only:
+              // the page's cut-out ring would draw a second, white one here.
+              <div className="relative isolate mt-s flex flex-col gap-m overflow-hidden corner-m p-l">
+                <Ciel
+                  animated
+                  className="pointer-events-none absolute inset-0 -z-1"
+                  name="prune"
+                  veil="oklch(0.24 0.06 300 / 55%)"
+                />
+                <AgentLogos className="[&>li]:ring-0" />
                 <AgentAssistantOption {...assistant} />
               </div>
             )}

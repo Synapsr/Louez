@@ -1340,17 +1340,23 @@
       "share": {
         "copyLink": "复制链接",
         "copied": "复制了！",
-        "copyShort": "复制",
         "messageLabel": "要发送的消息",
         "messageCopied": "消息已复制",
         "qrHint": "可打印后放在柜台、传单或橱窗上。",
         "downloadPng": "下载 PNG",
         "messageHint": "此文本用于 WhatsApp、电子邮件、短信和复制。",
-        "sendVia": "发送方式",
         "nativeShareShort": "更多",
         "customizeMessage": "自定义消息",
         "posterShort": "二维码海报",
-        "googleMapsShort": "谷歌地图"
+        "googleMapsShort": "谷歌地图",
+        "smsApp": "打开信息应用",
+        "qrTitle": "二维码",
+        "qrStyleSimple": "简洁",
+        "qrStyleBrand": "专属风格",
+        "qrLogo": "中间放置标志",
+        "back": "返回",
+        "googleMapsHint": "将链接添加到你的商家资料",
+        "messageDone": "完成"
       },
       "month": {
         "title": "本月",
@@ -1441,7 +1447,8 @@
           "product": {
             "title": "添加产品",
             "text": "这是客户要预订的内容。名称、照片和价格就足以开始。",
-            "manage": "管理我的产品"
+            "manage": "管理我的产品",
+            "doneTitle": "商品已上线"
           },
           "share": {
             "title": "分享您的店铺",
@@ -1455,9 +1462,11 @@
             "done": "已启用在线支付",
             "start": "设置 Stripe",
             "modeTitle": "收款方式",
-            "switchToOnline": "改用在线支付"
+            "switchToOnline": "改用在线支付",
+            "requestTitle": "按申请付款"
           }
-        }
+        },
+        "stepOf": "第 {current} 步，共 {total} 步"
       },
       "paymentsStatus": {
         "startTitle": "在线支付未开启",
@@ -11811,13 +11820,13 @@
       }
     },
     "assistantCard": {
-      "title": "让你的 AI 助手帮你设置店铺。",
-      "info": "Claude、ChatGPT、Grok 或 Mistral Vibe 可以替你添加商品、设置价格并设置店铺。它的权限以及哪些操作需要你确认，都由你决定。",
+      "title": "你的 AI 助手可以和你一起管理店铺。",
+      "info": "Claude、ChatGPT、Grok 或 Mistral Vibe 可以替你添加商品、设置价格、跟进预订和客户，并回答你关于店铺的问题。它的权限以及哪些操作需要你确认，都由你决定。",
       "infoLabel": "了解更多",
       "action": "连接",
       "dismiss": "隐藏",
-      "tileTitle": "用 AI 配置店铺",
-      "tileText": "Claude、ChatGPT 或 Mistral Vibe 会替您添加商品并设置价格。"
+      "tileTitle": "用 AI 管理店铺",
+      "tileText": "Claude、ChatGPT 或 Mistral Vibe 会为你添加商品、跟进预订并回答你的问题。"
     },
     "declaredBy": "名称由 {origin} 声明",
     "declaredByItself": "名称由应用自行声明（动态注册）",

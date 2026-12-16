@@ -1340,17 +1340,23 @@
       "share": {
         "copyLink": "リンクをコピー",
         "copied": "コピーしました！",
-        "copyShort": "コピー",
         "messageLabel": "送信するメッセージ",
         "messageCopied": "メッセージをコピーしました",
         "qrHint": "カウンターやチラシ、ショーウィンドウ用に印刷できます。",
         "downloadPng": "PNG でダウンロード",
         "messageHint": "このテキストは WhatsApp、メール、SMS、コピーで使われます。",
-        "sendVia": "送信方法",
         "nativeShareShort": "その他",
         "customizeMessage": "メッセージをカスタマイズ",
         "posterShort": "QRポスター",
-        "googleMapsShort": "Googleマップ"
+        "googleMapsShort": "Googleマップ",
+        "smsApp": "メッセージを開く",
+        "qrTitle": "QRコード",
+        "qrStyleSimple": "シンプル",
+        "qrStyleBrand": "オリジナル",
+        "qrLogo": "中央にロゴ",
+        "back": "戻る",
+        "googleMapsHint": "ビジネス情報にリンクを追加",
+        "messageDone": "完了"
       },
       "month": {
         "title": "今月",
@@ -1441,7 +1447,8 @@
           "product": {
             "title": "商品を追加",
             "text": "お客様が予約するものです。名前、写真、価格があれば始められます。",
-            "manage": "商品を管理"
+            "manage": "商品を管理",
+            "doneTitle": "商品を公開中"
           },
           "share": {
             "title": "ストアを共有",
@@ -1455,9 +1462,11 @@
             "done": "オンライン決済が有効",
             "start": "Stripe を設定",
             "modeTitle": "支払い方法",
-            "switchToOnline": "オンライン決済に切り替える"
+            "switchToOnline": "オンライン決済に切り替える",
+            "requestTitle": "リクエスト時に支払い"
           }
-        }
+        },
+        "stepOf": "ステップ {current}/{total}"
       },
       "paymentsStatus": {
         "startTitle": "オンライン決済は未設定",
@@ -11811,13 +11820,13 @@
       }
     },
     "assistantCard": {
-      "title": "AIアシスタントにストアの設定を任せましょう。",
-      "info": "Claude、ChatGPT、Grok、Mistral Vibe が商品の追加、料金の設定、ストアの設定を代わりに行います。権限と、あなたの確認が必要な操作はあなたが決めます。",
+      "title": "AIアシスタントと一緒にストアを運営できます。",
+      "info": "Claude、ChatGPT、Grok、Mistral Vibe が商品の追加、料金の設定、予約と顧客の管理、ストアに関する質問への回答を行います。権限と、あなたの確認が必要な操作はあなたが決めます。",
       "infoLabel": "詳しく見る",
       "action": "接続",
       "dismiss": "非表示",
-      "tileTitle": "AI でストアを設定",
-      "tileText": "Claude、ChatGPT、Mistral Vibe が商品の追加や料金設定を代わりに行います。"
+      "tileTitle": "AIでストアを運営",
+      "tileText": "Claude、ChatGPT、Mistral Vibe が商品を追加し、予約を管理し、質問に答えます。"
     },
     "declaredBy": "名前の申告元：{origin}",
     "declaredByItself": "名前はアプリ自身による申告です（動的登録）",

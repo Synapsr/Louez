@@ -1340,17 +1340,23 @@
       "share": {
         "copyLink": "Link kopieren",
         "copied": "Kopiert!",
-        "copyShort": "Kopieren",
         "messageLabel": "Zu sendende Nachricht",
         "messageCopied": "Nachricht kopiert",
         "qrHint": "Zum Ausdrucken für Theke, Flyer oder Schaufenster.",
         "downloadPng": "Als PNG herunterladen",
         "messageHint": "Dieser Text wird per WhatsApp, E-Mail, SMS und beim Kopieren verwendet.",
-        "sendVia": "Senden per",
         "nativeShareShort": "Mehr",
         "customizeMessage": "Nachricht anpassen",
         "posterShort": "QR-Plakat",
-        "googleMapsShort": "Google Maps"
+        "googleMapsShort": "Google Maps",
+        "smsApp": "Nachrichten öffnen",
+        "qrTitle": "QR-Code",
+        "qrStyleSimple": "Schlicht",
+        "qrStyleBrand": "In Ihrem Stil",
+        "qrLogo": "Logo in der Mitte",
+        "back": "Zurück",
+        "googleMapsHint": "Fügen Sie den Link Ihrem Eintrag hinzu",
+        "messageDone": "Fertig"
       },
       "month": {
         "title": "Diesen Monat",
@@ -1441,7 +1447,8 @@
           "product": {
             "title": "Ein Produkt hinzufügen",
             "text": "Das buchen Ihre Kunden. Ein Name, ein Foto und ein Preis reichen für den Anfang.",
-            "manage": "Meine Produkte verwalten"
+            "manage": "Meine Produkte verwalten",
+            "doneTitle": "Produkt online"
           },
           "share": {
             "title": "Ihren Shop teilen",
@@ -1455,9 +1462,11 @@
             "done": "Online-Zahlung aktiviert",
             "start": "Stripe einrichten",
             "modeTitle": "Zahlungsweise",
-            "switchToOnline": "Zur Online-Zahlung wechseln"
+            "switchToOnline": "Zur Online-Zahlung wechseln",
+            "requestTitle": "Zahlung auf Anfrage"
           }
-        }
+        },
+        "stepOf": "Schritt {current} von {total}"
       },
       "paymentsStatus": {
         "startTitle": "Online-Zahlung inaktiv",
@@ -11811,13 +11820,13 @@
       }
     },
     "assistantCard": {
-      "title": "Lassen Sie Ihren KI-Assistenten Ihren Shop einrichten.",
-      "info": "Claude, ChatGPT, Grok oder Mistral Vibe kann Ihre Produkte anlegen, Ihre Preise festlegen und Ihren Shop für Sie einrichten. Sie legen seine Rechte fest und was er Sie bestätigen lassen muss.",
+      "title": "Ihr KI-Assistent kann Ihren Shop mit Ihnen führen.",
+      "info": "Claude, ChatGPT, Grok oder Mistral Vibe kann Ihre Produkte anlegen, Ihre Preise festlegen, Ihre Buchungen und Kunden im Blick behalten und Ihre Fragen zum Shop beantworten. Sie legen seine Rechte fest und was er Sie bestätigen lassen muss.",
       "infoLabel": "Mehr erfahren",
       "action": "Verbinden",
       "dismiss": "Ausblenden",
-      "tileTitle": "Richten Sie Ihren Shop mit KI ein",
-      "tileText": "Claude, ChatGPT oder Mistral Vibe fügt Ihre Produkte hinzu und legt Ihre Preise für Sie fest."
+      "tileTitle": "Führen Sie Ihren Shop mit KI",
+      "tileText": "Claude, ChatGPT oder Mistral Vibe legt Ihre Produkte an, behält Ihre Buchungen im Blick und beantwortet Ihre Fragen."
     },
     "declaredBy": "Name angegeben von {origin}",
     "declaredByItself": "Name von der App angegeben (dynamisch registriert)",

@@ -21,6 +21,9 @@ interface StoreShareProviderProps {
   isFromReeent: boolean;
   /** Its reeent listing, while it is published there. */
   listingUrl: string | null;
+  /** The store's logo and colour, for its QR code "à votre image". */
+  logoUrl?: string | null;
+  accentColor?: string | null;
   children: ReactNode;
 }
 
@@ -35,6 +38,8 @@ export const StoreShareProvider = ({
   storeName,
   isFromReeent,
   listingUrl,
+  logoUrl,
+  accentColor,
   children,
 }: StoreShareProviderProps) => {
   const { getAbsoluteUrl } = useStorefrontUrl(storeSlug);
@@ -46,7 +51,14 @@ export const StoreShareProvider = ({
     <StoreShareContext.Provider value={value}>
       {children}
       {url && (
-        <ShareModal open={isOpen} onOpenChange={setIsOpen} storeUrl={url} storeName={storeName} />
+        <ShareModal
+          open={isOpen}
+          onOpenChange={setIsOpen}
+          storeUrl={url}
+          storeName={storeName}
+          logoUrl={logoUrl}
+          accentColor={accentColor}
+        />
       )}
     </StoreShareContext.Provider>
   );

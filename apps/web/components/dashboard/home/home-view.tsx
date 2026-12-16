@@ -27,7 +27,6 @@ export interface HomeViewProps {
   storeState: StoreState;
   metrics: StoreMetrics;
   storeSlug: string;
-  storeName: string;
   /** The store's favicon or logo, beside its address; a globe without one. */
   storeIconUrl: string | null;
   /** Requests are the owner's work here; otherwise "Aujourd'hui" takes the width. */
@@ -76,7 +75,6 @@ export const HomeView = ({
   storeState,
   metrics,
   storeSlug,
-  storeName,
   storeIconUrl,
   showRequests,
   pending,
@@ -105,9 +103,11 @@ export const HomeView = ({
     // the page scrolls. The frame is the viewport minus its header and
     // paddings, a floor rather than a ceiling: the cards never get less than
     // 30rem, so a tall banner above them makes the page scroll instead of
-    // squeezing the cards until their content spills out.
-    <div className="@container/home">
-      <div className="flex flex-col gap-xl sm:gap-xxl @min-[55rem]/home:min-h-[max(34rem,calc(100svh-8.5rem))]">
+    // squeezing the cards until their content spills out. Under the cards,
+    // the same gutter as on their sides: the frame's own bottom padding
+    // (24px) is brought back to it (16px).
+    <div className="@container/home md:-mb-[calc(var(--space-xxl)-var(--dashboard-gutter))]">
+      <div className="flex flex-col gap-xl sm:gap-xxl @min-[55rem]/home:min-h-[max(34rem,calc(100svh-5rem-2*var(--dashboard-gutter)))]">
         {/* The greeting and its address on the left, the month's figures in
             the room on the right, centred on them; short of room, the
             figures go under the greeting. */}
@@ -141,7 +141,6 @@ export const HomeView = ({
               pendingCount={metrics.pendingReservations}
               firstDay={firstDay}
               storeSlug={storeSlug}
-              storeName={storeName}
               hasPriorityAction={isFromReeent && paymentsSetup !== null}
               paymentsSetup={paymentsSetup}
               isFromReeent={isFromReeent}

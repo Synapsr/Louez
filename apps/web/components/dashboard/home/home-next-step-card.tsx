@@ -39,22 +39,24 @@ interface HomeNextStepCardOwnProps extends HomeNextStepCardProps {
    * reeent seats card.
    */
   besides?: readonly HomeNextStep[];
-  /** False for the development preview (components/dev/home-card-preview-card.tsx): shown, never counted. */
-  countShown?: boolean;
 }
 
 /**
  * Features the card it holds when its step is featured
  * (FEATURED_HOME_NEXT_STEPS): the card then takes the offers' row alone.
  */
-export const HomeNextStepFeature = ({ step, children }: { step: HomeNextStep; children: ReactNode }) =>
-  isFeaturedHomeNextStep(step) ? <HomeOfferFeatured>{children}</HomeOfferFeatured> : children;
+export const HomeNextStepFeature = ({
+  step,
+  children,
+}: {
+  step: HomeNextStep;
+  children: ReactNode;
+}) => (isFeaturedHomeNextStep(step) ? <HomeOfferFeatured>{children}</HomeOfferFeatured> : children);
 
 /** One of the home's next step cards, counted as shown. */
 export const HomeNextStepCard = ({
   step,
   besides = [],
-  countShown = true,
   storeId,
   paymentsSetup,
   reeentUrl,
@@ -64,7 +66,7 @@ export const HomeNextStepCard = ({
   launchOfferSeats,
 }: HomeNextStepCardOwnProps) => (
   <>
-    {countShown && <HomeNextStepViewed step={step} />}
+    <HomeNextStepViewed step={step} />
     {step === "reeentStripe" && paymentsSetup && (
       <ReeentPaymentsBanner state={paymentsSetup} reeentUrl={reeentUrl} />
     )}
@@ -79,7 +81,6 @@ export const HomeNextStepCard = ({
         storeId={storeId}
         view={visibility}
         launchOfferSeats={besides.includes("cohort") ? null : launchOfferSeats}
-        countShown={countShown}
       />
     )}
     {step === "agentAssistant" && assistant && <AgentAssistantNotice {...assistant} />}

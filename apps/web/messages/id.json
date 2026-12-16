@@ -1340,17 +1340,23 @@
       "share": {
         "copyLink": "Salin tautan",
         "copied": "Disalin!",
-        "copyShort": "Salin",
         "messageLabel": "Pesan yang dikirim",
         "messageCopied": "Pesan disalin",
         "qrHint": "Cetak untuk meja kasir, brosur, atau etalase Anda.",
         "downloadPng": "Unduh PNG",
         "messageHint": "Teks ini dipakai untuk WhatsApp, e-mail, SMS, dan salin.",
-        "sendVia": "Kirim lewat",
         "nativeShareShort": "Lainnya",
         "customizeMessage": "Sesuaikan pesan",
         "posterShort": "Poster QR",
-        "googleMapsShort": "Google Maps"
+        "googleMapsShort": "Google Maps",
+        "smsApp": "Buka aplikasi Pesan",
+        "qrTitle": "Kode QR",
+        "qrStyleSimple": "Sederhana",
+        "qrStyleBrand": "Sesuai gaya Anda",
+        "qrLogo": "Logo di tengah",
+        "back": "Kembali",
+        "googleMapsHint": "Tambahkan tautan ke profil Anda",
+        "messageDone": "Selesai"
       },
       "month": {
         "title": "Bulan ini",
@@ -1441,7 +1447,8 @@
           "product": {
             "title": "Tambahkan produk",
             "text": "Inilah yang dipesan pelanggan Anda. Nama, foto, dan harga sudah cukup untuk memulai.",
-            "manage": "Kelola produk saya"
+            "manage": "Kelola produk saya",
+            "doneTitle": "Produk sudah online"
           },
           "share": {
             "title": "Bagikan toko Anda",
@@ -1455,9 +1462,11 @@
             "done": "Pembayaran online aktif",
             "start": "Atur Stripe",
             "modeTitle": "Cara menerima pembayaran",
-            "switchToOnline": "Beralih ke pembayaran online"
+            "switchToOnline": "Beralih ke pembayaran online",
+            "requestTitle": "Pembayaran atas permintaan"
           }
-        }
+        },
+        "stepOf": "Langkah {current} dari {total}"
       },
       "paymentsStatus": {
         "startTitle": "Pembayaran online nonaktif",
@@ -11811,13 +11820,13 @@
       }
     },
     "assistantCard": {
-      "title": "Biarkan asisten AI Anda menyiapkan toko.",
-      "info": "Claude, ChatGPT, Grok, atau Mistral Vibe dapat menambahkan produk, mengatur harga, dan menyiapkan toko untuk Anda. Anda memilih haknya dan apa saja yang harus ia konfirmasi kepada Anda.",
+      "title": "Asisten AI Anda bisa mengelola toko bersama Anda.",
+      "info": "Claude, ChatGPT, Grok, atau Mistral Vibe dapat menambahkan produk, mengatur harga, memantau pemesanan dan pelanggan, serta menjawab pertanyaan Anda tentang toko. Anda memilih haknya dan apa saja yang harus ia konfirmasi kepada Anda.",
       "infoLabel": "Pelajari lebih lanjut",
       "action": "Hubungkan",
       "dismiss": "Sembunyikan",
-      "tileTitle": "Siapkan toko Anda dengan AI",
-      "tileText": "Claude, ChatGPT, atau Mistral Vibe menambahkan produk dan mengatur harga untuk Anda."
+      "tileTitle": "Kelola toko Anda dengan AI",
+      "tileText": "Claude, ChatGPT, atau Mistral Vibe menambahkan produk, memantau pemesanan, dan menjawab pertanyaan Anda."
     },
     "declaredBy": "Nama dinyatakan oleh {origin}",
     "declaredByItself": "Nama dinyatakan oleh aplikasi itu sendiri (pendaftaran dinamis)",

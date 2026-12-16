@@ -1,8 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
-
-import { HomeCardPicker } from "./home-card-picker";
+import { useEffect, useState } from "react";
 
 import {
   STATUS_PALETTE_ATTRIBUTE,
@@ -88,10 +86,6 @@ export const StatusPaletteSwitcher = () => {
 
   return (
     <div className="fixed end-2 bottom-2 z-[2147483000] flex items-end gap-xxs">
-      {/* useSearchParams needs a boundary: the picker appears once the URL is read. */}
-      <Suspense fallback={null}>
-        <HomeCardPicker />
-      </Suspense>
       {active && (
         <button
           type="button"

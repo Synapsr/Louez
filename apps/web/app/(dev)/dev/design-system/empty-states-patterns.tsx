@@ -104,6 +104,23 @@ const SPECIMENS: {
       "Les factures arrivent ici dès qu'un fournisseur en adresse une à votre entreprise.",
   },
   {
+    variant: "product",
+    title: "Ajoutez un produit",
+    description:
+      "C'est ce que vos clients réservent. Un nom, une photo et un prix suffisent pour commencer.",
+  },
+  {
+    variant: "payment",
+    title: "Activez le paiement en ligne",
+    description: "Vos clients paient en réservant. Paiement sécurisé par Stripe.",
+  },
+  {
+    variant: "share",
+    title: "Partagez votre boutique",
+    description:
+      "Envoyez votre lien à vos clients, ou ajoutez-le à votre fiche Google et à vos réseaux.",
+  },
+  {
     variant: "partners",
     title: "Récompensez ceux qui vous recommandent",
     description:

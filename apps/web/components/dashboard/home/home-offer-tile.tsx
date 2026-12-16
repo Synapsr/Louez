@@ -79,9 +79,9 @@ type HomeOfferTileProps = {
   /** The muted line under the title: every card has one, a title alone reads empty. */
   text: ReactNode;
   /**
-   * The card's buttons, under the words (a featured card on a wide row: at
-   * its far end): the primary one (ink, `sm`) first, then at most one quiet
-   * secondary (ghost, `sm`).
+   * The card's buttons, pills, under the words (a featured card on a wide
+   * row: stacked at its far end): the primary one (ink, `sm`) first, then at
+   * most one quiet secondary (ghost, `sm`).
    */
   actions?: ReactNode;
   /** The close button, in the card's top corner. */
@@ -163,13 +163,11 @@ export const HomeOfferTile = ({
           <div
             className={cn(
               "mt-auto flex flex-wrap items-center gap-s pt-l",
+              // Featured on a wide row: one column at the far end, the primary
+              // over the secondary, both as wide as the wider one and a size
+              // up (40px, as `lg`), the row having the room.
               featured &&
-                "@min-[52rem]/offer:ms-auto @min-[52rem]/offer:mt-zero @min-[52rem]/offer:shrink-0 @min-[52rem]/offer:pt-zero",
-              // Never a pill inside a card (DA.md, "Rayons"): the buttons sit
-              // 16px from the card's edge, so its 16px corner leaves nothing
-              // and they take the floor, corner-s. Beats the back office's
-              // pill on specificity.
-              "[&_[data-slot=button]]:corner-s",
+                "@min-[52rem]/offer:ms-auto @min-[52rem]/offer:mt-zero @min-[52rem]/offer:min-w-48 @min-[52rem]/offer:shrink-0 @min-[52rem]/offer:flex-col @min-[52rem]/offer:items-stretch @min-[52rem]/offer:pt-zero @min-[52rem]/offer:[&_[data-slot=button]]:h-10 @min-[52rem]/offer:[&_[data-slot=button]]:px-xxl @min-[52rem]/offer:[&_[data-slot=button]]:text-body-m",
             )}
           >
             {actions}

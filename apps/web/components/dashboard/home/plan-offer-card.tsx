@@ -59,8 +59,6 @@ export interface PlanOfferCardProps {
   planPriceRounded: string;
   /** The plan's price with VAT over what the store paid (0 to 1): the vignette's short bar. */
   planShare: number;
-  /** False for the development preview (components/dev/home-card-preview.tsx): shown, never counted. */
-  countShown?: boolean;
 }
 
 /**
@@ -84,7 +82,6 @@ export const PlanOfferCard = ({
   paidRounded,
   planPriceRounded,
   planShare,
-  countShown = true,
 }: PlanOfferCardProps) => {
   const t = useTranslations("dashboard.home.planOffer");
   const tCommon = useTranslations("common");
@@ -109,7 +106,7 @@ export const PlanOfferCard = ({
   const counted = useRef(false);
   useEffect(() => {
     const node = cardRef.current;
-    if (!node || counted.current || !countShown) return;
+    if (!node || counted.current) return;
     const observer = new IntersectionObserver(
       (entries) => {
         // The first report comes at once, whatever the ratio: wait for half on screen.
@@ -123,7 +120,7 @@ export const PlanOfferCard = ({
     );
     observer.observe(node);
     return () => observer.disconnect();
-  }, [offer, markShown, countShown]);
+  }, [offer, markShown]);
 
   if (dismissal.isSuccess) return null;
 

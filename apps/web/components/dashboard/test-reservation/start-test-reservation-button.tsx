@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { ExternalLink } from "lucide-react";
 
 import { Button, toastManager } from "@louez/ui";
 
@@ -83,7 +82,6 @@ export const StartTestReservationButton = ({
   return (
     <Button size={size} className={className} isPending={action.pending} onClick={action.onClick}>
       {action.label}
-      <ExternalLink />
     </Button>
   );
 };

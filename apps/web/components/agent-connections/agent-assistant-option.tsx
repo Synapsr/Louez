@@ -7,7 +7,6 @@ import { useTranslations } from "next-intl";
 import { Button } from "@louez/ui";
 import { cn } from "@louez/utils";
 
-import { AgentAssistantInfo } from "./agent-assistant-info";
 import { ConnectAgentDialog } from "./connect-agent-dialog";
 
 interface AgentAssistantOptionProps {
@@ -17,10 +16,11 @@ interface AgentAssistantOptionProps {
 }
 
 /**
- * The AI assistant offer as a secondary option inside the setup checklist: the
- * same sentence as the strip (agent-assistant-card.tsx), quieter, with no
- * close of its own. The panel is narrow: the sentence takes the whole width,
- * its button the line under it.
+ * The AI assistant offer inside the setup checklist, on its own sky
+ * (sidebar-setup-checklist.tsx): the strip's sentence (agent-assistant-card.tsx)
+ * in white, without its "?" nor a close of its own, and a white button. The
+ * panel is narrow: the sentence takes the whole width, its button the line
+ * under it.
  */
 export const AgentAssistantOption = ({
   mcpUrl,
@@ -31,10 +31,13 @@ export const AgentAssistantOption = ({
   const [guideOpen, setGuideOpen] = useState(false);
   return (
     <div className={cn("flex flex-wrap items-center gap-x-l gap-y-m", className)}>
-      <p className="text-muted-foreground min-w-0 flex-1 basis-full text-body-m">
-        {t("title")} <AgentAssistantInfo />
-      </p>
-      <Button variant="outline" size="sm" className="ms-auto" onClick={() => setGuideOpen(true)}>
+      <p className="min-w-0 flex-1 basis-full text-body-m font-medium text-white">{t("title")}</p>
+      <Button
+        variant="outline"
+        size="sm"
+        className="w-full bg-white! text-black! shadow-none! hover:bg-white/90!"
+        onClick={() => setGuideOpen(true)}
+      >
         {t("action")}
       </Button>
       <ConnectAgentDialog

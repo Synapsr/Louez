@@ -230,8 +230,11 @@ const StoreHeader = ({
              a sibling laid over the row, not nested in the switcher button.
              Its 16px glyph sits one m (8px) before the chevron's: the 28px
              hit box is offset by its own 6px inset so the glyphs, not the
-             boxes, are spaced. */
-          className={cn(storefront && "[&>svg:last-child]:ml-[calc(var(--space-m)*2+1rem+0.375rem)]")}
+             boxes, are spaced. The button wraps its content in a span: the
+             chevron is that span's last child. */
+          className={cn(
+            storefront && "[&>span>svg:last-child]:ml-[calc(var(--space-m)*2+1rem+0.375rem)]",
+          )}
         />
         {storefront && (
           <Tooltip>
@@ -488,7 +491,6 @@ export const DashboardSidebar = ({
             {reservationsPaused && <ReservationsPausedSidebarItem />}
             <SidebarSetupChecklist
               counts={setup.counts}
-              storeSlug={storeSlug ?? ""}
               onlinePaymentsStep={setup.onlinePaymentsStep}
               onlinePaymentsContext={setup.onlinePaymentsContext}
               assistant={setup.assistant}

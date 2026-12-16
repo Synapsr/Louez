@@ -1301,17 +1301,23 @@
       "share": {
         "copyLink": "Link kopiëren",
         "copied": "Gekopieerd!",
-        "copyShort": "Kopiëren",
         "messageLabel": "Te verzenden bericht",
         "messageCopied": "Bericht gekopieerd",
         "qrHint": "Om te printen voor uw balie, flyers of etalage.",
         "downloadPng": "Downloaden als PNG",
         "messageHint": "Deze tekst gaat mee met WhatsApp, e-mail, sms en kopiëren.",
-        "sendVia": "Versturen via",
         "nativeShareShort": "Meer",
         "customizeMessage": "Bericht aanpassen",
         "posterShort": "QR-poster",
-        "googleMapsShort": "Google Maps"
+        "googleMapsShort": "Google Maps",
+        "smsApp": "Berichten openen",
+        "qrTitle": "QR-code",
+        "qrStyleSimple": "Eenvoudig",
+        "qrStyleBrand": "In jouw stijl",
+        "qrLogo": "Logo in het midden",
+        "back": "Terug",
+        "googleMapsHint": "Voeg de link toe aan je vermelding",
+        "messageDone": "Klaar"
       },
       "month": {
         "title": "Deze maand",
@@ -1402,7 +1408,8 @@
           "product": {
             "title": "Een product toevoegen",
             "text": "Dit is wat uw klanten reserveren. Een naam, een foto en een prijs zijn genoeg om te beginnen.",
-            "manage": "Mijn producten beheren"
+            "manage": "Mijn producten beheren",
+            "doneTitle": "Product online"
           },
           "share": {
             "title": "Uw winkel delen",
@@ -1416,9 +1423,11 @@
             "done": "Online betalen ingeschakeld",
             "start": "Stripe instellen",
             "modeTitle": "Betaalwijze",
-            "switchToOnline": "Overstappen op online betalen"
+            "switchToOnline": "Overstappen op online betalen",
+            "requestTitle": "Betaling op aanvraag"
           }
-        }
+        },
+        "stepOf": "Stap {current} van {total}"
       },
       "paymentsStatus": {
         "startTitle": "Online betalen niet actief",
@@ -11811,13 +11820,13 @@
       }
     },
     "assistantCard": {
-      "title": "Laat je AI-assistent je winkel inrichten.",
-      "info": "Claude, ChatGPT, Grok of Mistral Vibe kan je producten toevoegen, je prijzen instellen en je winkel voor je inrichten. Jij kiest de rechten en wat die eerst door jou moet laten bevestigen.",
+      "title": "Je AI-assistent kan je winkel samen met jou runnen.",
+      "info": "Claude, ChatGPT, Grok of Mistral Vibe kan je producten toevoegen, je prijzen instellen, je boekingen en klanten volgen en je vragen over de winkel beantwoorden. Jij kiest de rechten en wat die eerst door jou moet laten bevestigen.",
       "infoLabel": "Meer informatie",
       "action": "Koppelen",
       "dismiss": "Verbergen",
-      "tileTitle": "Richt uw winkel in met AI",
-      "tileText": "Claude, ChatGPT of Mistral Vibe voegt je producten toe en stelt je prijzen voor je in."
+      "tileTitle": "Run je winkel met AI",
+      "tileText": "Claude, ChatGPT of Mistral Vibe voegt je producten toe, volgt je boekingen en beantwoordt je vragen."
     },
     "declaredBy": "Naam opgegeven door {origin}",
     "declaredByItself": "Naam opgegeven door de app (dynamisch geregistreerd)",
