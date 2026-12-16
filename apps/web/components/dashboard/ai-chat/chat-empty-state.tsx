@@ -37,6 +37,8 @@ interface ChatEmptyStateProps {
    * the suggestions as one grouped list rather than a grid of tiles.
    */
   narrow?: boolean;
+  /** Called when the locked state's upgrade link is followed (closes the chat around it). */
+  onUpgrade?: () => void;
   /** Defaults to hidden so the modal can reuse this without the page's plan lookups. */
   advisorDiscovery?: ChatDiscovery;
   voiceDiscovery?: ChatDiscovery;
@@ -80,6 +82,7 @@ export const ChatEmptyState = ({
   onPrompt,
   locked = false,
   narrow = false,
+  onUpgrade,
   advisorDiscovery = "hidden",
   voiceDiscovery = "hidden",
 }: ChatEmptyStateProps) => {
@@ -102,7 +105,11 @@ export const ChatEmptyState = ({
     >
       {locked ? (
         <motion.div variants={itemVariants}>
-          <FeatureLockedCard variant="assistant" layout={narrow ? "stacked" : "row"} />
+          <FeatureLockedCard
+            variant="assistant"
+            layout={narrow ? "stacked" : "row"}
+            onUpgrade={onUpgrade}
+          />
         </motion.div>
       ) : (
         <motion.div

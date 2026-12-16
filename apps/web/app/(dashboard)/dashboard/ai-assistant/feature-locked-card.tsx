@@ -17,6 +17,8 @@ interface FeatureLockedCardProps {
    * the card: the panel already is the surface.
    */
   layout?: "row" | "stacked";
+  /** Called as the upgrade link is followed: the copilot closes, the plan page gets the room. */
+  onUpgrade?: () => void;
 }
 
 /**
@@ -30,7 +32,11 @@ interface FeatureLockedCardProps {
  * with the chat's own refusal (`aiChat.limits.upgradeRequired`), and its
  * mascot sleeps where the lock stands: it is off for this store.
  */
-export const FeatureLockedCard = ({ variant, layout = "row" }: FeatureLockedCardProps) => {
+export const FeatureLockedCard = ({
+  variant,
+  layout = "row",
+  onUpgrade,
+}: FeatureLockedCardProps) => {
   const t = useTranslations("dashboard.settings.aiAdvisor.locked");
   const tHero = useTranslations("dashboard.aiAssistant.hero");
   const tChat = useTranslations("dashboard.aiChat.limits");
@@ -39,7 +45,7 @@ export const FeatureLockedCard = ({ variant, layout = "row" }: FeatureLockedCard
   const body = variant === "assistant" ? tChat("upgradeRequired") : tHero(`${variant}.b1`);
   // Straight to Pro's confirmation, the first plan with the AI.
   const upgrade = (className: string) => (
-    <Button render={<Link href={PRO_UPGRADE_HREF} />} className={className}>
+    <Button render={<Link href={PRO_UPGRADE_HREF} onClick={onUpgrade} />} className={className}>
       {variant === "assistant" ? tChat("upgrade") : t("upgrade")}
     </Button>
   );

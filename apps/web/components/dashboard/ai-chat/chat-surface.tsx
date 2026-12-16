@@ -134,7 +134,9 @@ export const ChatSurface = ({ chat, access, container, titleId, onClose }: ChatS
           {/* The open conversation, by its title; a new one keeps the invitation.
               Two lines before an ellipsis: in the panel and on a phone the
               invitation was cut at « sur votre bo… ». */}
-          <p className="text-muted-foreground mt-xs line-clamp-2 text-body-s">{title ?? t("subtitle")}</p>
+          <p className="text-muted-foreground mt-xs line-clamp-2 text-body-s">
+            {title ?? t("subtitle")}
+          </p>
         </div>
 
         <div className="flex shrink-0 items-center gap-xs">
@@ -266,6 +268,8 @@ export const ChatSurface = ({ chat, access, container, titleId, onClose }: ChatS
                     onPrompt={send}
                     locked={!access.available}
                     narrow={container === "panel"}
+                    // The plan page needs the room: the chat closes as it opens.
+                    onUpgrade={onClose}
                   />
                 )}
               </div>
@@ -278,15 +282,13 @@ export const ChatSurface = ({ chat, access, container, titleId, onClose }: ChatS
               message={errorMessage}
               limitKind={limitKind}
               canUpgrade={access.canUpgrade}
-              onUpgradeNavigate={container === "dialog" ? onClose : undefined}
+              onUpgradeNavigate={onClose}
               className="mx-xl mb-m"
             />
           )}
 
           {/* Input: none on a plan without the assistant, it would only be refused. */}
-          {access.available && (
-            <ChatInput onSend={send} isLoading={isLoading} />
-          )}
+          {access.available && <ChatInput onSend={send} isLoading={isLoading} />}
         </div>
       </div>
     </>
