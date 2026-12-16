@@ -33,6 +33,8 @@ export type EmptyIllustrationVariant =
   | "assistants"
   | "checks"
   | "invoices"
+  | "reservations"
+  | "loadError"
   | "share"
   | "product"
   | "payment";
@@ -906,6 +908,131 @@ const Invoices = () => {
 };
 
 /**
+ * A reservation as the list shows it: the status tile on the left, the
+ * number and its status pill over the customer, the dates (start, arrow,
+ * end, the hour under each), and the amount at the end.
+ */
+const ReservationRow = ({ y, chosen }: { y: number; chosen?: boolean }) => {
+  const { x, width, height, radius, inset } = ROW;
+  const size = height - inset * 2;
+  const tx = x + inset;
+  const ty = y + inset;
+  const text = tx + size + 9;
+  const dates = x + 97;
+  return (
+    <g>
+      {chosen ? (
+        <rect
+          x={x - 3}
+          y={y - 3}
+          width={width + 6}
+          height={height + 6}
+          rx={radius + 3}
+          style={S.halo}
+        />
+      ) : null}
+      <Box x={x} y={y} w={width} h={height} r={radius} style={chosen ? S.sheetChosen : S.sheet} />
+      {/* The status tile, concentric with the row, its hourglass in the middle. */}
+      <rect
+        x={tx}
+        y={ty}
+        width={size}
+        height={size}
+        rx={Math.max(radius - inset, 3)}
+        style={chosen ? S.mark : S.slot}
+      />
+      <path
+        d={`M${tx + size / 2 - 4} ${ty + 8.5} h8 M${tx + size / 2 - 4} ${ty + size - 8.5} h8 M${tx + size / 2 - 3} ${ty + 8.5} l6 ${size - 17} M${tx + size / 2 + 3} ${ty + 8.5} l-6 ${size - 17}`}
+        style={{
+          stroke: chosen ? "var(--card)" : ink(30),
+          strokeWidth: 1.25,
+          strokeLinecap: "round",
+          fill: "none",
+        }}
+      />
+      {/* The number, its status pill and its dot; the customer under it. */}
+      <Bar x={text} y={y + 13} w={20} />
+      <rect x={text + 24} y={y + 12} width={18} height={8} rx={4} style={S.slot} />
+      <circle cx={text + 28} cy={y + 16} r={1.5} style={chosen ? S.mark : S.bar} />
+      <Bar x={text} y={y + 25} w={36} soft />
+      {/* The dates: start, arrow, end, the hours under them. */}
+      <Bar x={dates} y={y + 13} w={14} />
+      <path
+        d={`M${dates + 18} ${y + 16} h6 m-2 -2 l2 2 l-2 2`}
+        style={{ stroke: ink(30), strokeWidth: 1, strokeLinecap: "round", fill: "none" }}
+      />
+      <Bar x={dates + 28} y={y + 13} w={14} />
+      <Bar x={dates} y={y + 25} w={10} soft />
+      <Bar x={dates + 28} y={y + 25} w={10} soft />
+      {/* The amount. */}
+      <Bar x={x + width - inset - 16} y={y + 13} w={16} soft={!chosen} />
+    </g>
+  );
+};
+
+/** Three reservations stacked on a thread, the next one put forward. */
+const Reservations = () => {
+  const step = ROW.height + GAP;
+  const threadX = ROW.x + ROW.width / 2;
+  return (
+    <g>
+      <Ground y={TOP} rows={FADE.length} />
+      {FADE.map((opacity, index) => {
+        const y = TOP + index * step;
+        return (
+          <g key={y} opacity={opacity}>
+            {index > 0 ? <Thread x={threadX} from={y - GAP} to={y} /> : null}
+            <ReservationRow y={y} chosen={index === 0} />
+          </g>
+        );
+      })}
+    </g>
+  );
+};
+
+/**
+ * A list that could not load: the rows only dashed outlines, nothing in
+ * them, and the first one carrying the mark, an exclamation in ink.
+ */
+const LoadError = () => {
+  const { x, width, height, radius, inset } = ROW;
+  const step = height + GAP;
+  const threadX = x + width / 2;
+  const size = height - inset * 2;
+  const cx = x + inset + size / 2;
+  const cy = TOP + height / 2;
+  return (
+    <g>
+      <Ground y={TOP} rows={FADE.length} />
+      {FADE.map((opacity, index) => {
+        const y = TOP + index * step;
+        return (
+          <g key={y} opacity={opacity}>
+            {index > 0 ? <Thread x={threadX} from={y - GAP} to={y} /> : null}
+            <Box x={x} y={y} w={width} h={height} r={radius} style={S.sheetDashed} />
+            {index > 0 ? (
+              <>
+                <Bar x={x + inset + size + 12} y={y + 13} w={60} soft />
+                <Bar x={x + inset + size + 12} y={y + 25} w={36} soft />
+              </>
+            ) : null}
+          </g>
+        );
+      })}
+      {/* The mark, and where the row's words would be. */}
+      <circle cx={cx} cy={cy} r={size / 2} style={S.mark} />
+      <path
+        d={`M${cx} ${cy - 6} v6.5`}
+        style={{ stroke: "var(--card)", strokeWidth: 2, strokeLinecap: "round" }}
+      />
+      <circle cx={cx} cy={cy + 5.5} r={1.25} style={{ fill: "var(--card)" }} />
+      <Bar x={x + inset + size + 12} y={TOP + 13} w={60} />
+      <Bar x={x + inset + size + 12} y={TOP + 25} w={36} soft />
+    </g>
+  );
+};
+
+/**
  * The store's link as a piece: a globe in its slot, the address, and the ink
  * copy pill at its end, put forward.
  */
@@ -1140,13 +1267,15 @@ const DRAWINGS: Record<EmptyIllustrationVariant, () => ReactNode> = {
   assistants: () => <Assistants />,
   checks: () => <Checks />,
   invoices: () => <Invoices />,
+  reservations: () => <Reservations />,
+  loadError: () => <LoadError />,
   share: () => <Share />,
   product: () => <Product />,
   payment: () => <Payment />,
 };
 
 interface EmptyIllustrationProps {
-  /** Which piece of the app it draws: request rows, the day, the month, any list, customers, promo codes, a conversation, partners, a chart, AI assistants, items all checked, invoices. */
+  /** Which piece of the app it draws: request rows, the day, the month, any list, customers, promo codes, a conversation, partners, a chart, AI assistants, items all checked, invoices, reservations, a list that failed to load. */
   variant: EmptyIllustrationVariant;
   className?: string;
 }

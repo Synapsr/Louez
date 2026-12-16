@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -20,14 +20,13 @@ import {
   TooltipTrigger,
 } from "@louez/ui";
 import { CalendarSyncIcon } from "@louez/ui/icons";
-import { CustomersGlassIcon, ProductGlassIcon, ReservationsGlassIcon } from "@louez/ui/icons/glass";
 import { cn } from "@louez/utils";
 
 import { Pagination } from "@/components/ui/pagination";
-import { DashboardPageEmptyState } from "@/components/dashboard/shared/dashboard-page-empty-state";
+import { HomeEmptyState } from "@/components/dashboard/home/home-empty-state";
 import { FilteredEmptyState } from "@/components/dashboard/shared/filtered-empty-state";
 import { QueryErrorState } from "@/components/dashboard/shared/query-error-state";
-import { BlurOverlay, LimitBanner, UpgradeModal } from "@/components/dashboard/upgrade-modal";
+import { BlurOverlay, LimitBanner } from "@/components/dashboard/upgrade-modal";
 import { createDashboardReturnTo } from "@/lib/dashboard/util.reservation-navigation";
 import type { LimitStatus } from "@/lib/plan-limits";
 import type { ListReservationsInput } from "@louez/api/contracts/reservations";
@@ -38,6 +37,7 @@ import { ReservationsCalendarView } from "./calendar/calendar-view";
 import { PlanningTimeline } from "./calendar/planning-timeline";
 import type { Product as CalendarProduct } from "./calendar/types";
 import { ReservationConfirmDialogs, useReservationActions } from "./reservations-actions";
+import type { ReservationsDevState } from "./reservations-dev-samples";
 import { ReservationsCardView } from "./reservations-card-view";
 import { ReservationsFilters } from "./reservations-filters";
 import { hasReservationListFilters, toReservationListInput } from "./reservations-list-query";
@@ -58,6 +58,23 @@ import {
 
 const RESERVATION_PAGE_SIZES = [10, 25, 50] as const;
 
+/** The status tabs' counts, for rows the page holds itself (the dev sample). */
+const countReservations = (rows: Reservation[]): ReservationCounts => {
+  const counts: ReservationCounts = {
+    all: rows.length,
+    pending: 0,
+    confirmed: 0,
+    ongoing: 0,
+    completed: 0,
+    cancelled: 0,
+    quote: 0,
+  };
+  for (const row of rows) {
+    if (row.status && row.status in counts) counts[row.status as keyof ReservationCounts] += 1;
+  }
+  return counts;
+};
+
 interface ReservationsPageContentProps {
   view: ReservationView;
   restorePreferredView: boolean;
@@ -75,6 +92,12 @@ interface ReservationsPageContentProps {
   planSlug: string;
   currency?: string;
   timezone?: string;
+  /** Development only: the state the list is shown in (`?devState=`), `real` otherwise. */
+  devState: ReservationsDevState | "real";
+  /** The sample rows of the dev states that show a list, read by the server. */
+  devSample?: Reservation[];
+  /** The dev states' menu, in the header, in development only. */
+  devStatesMenu?: ReactNode;
 }
 
 export function ReservationsPageContent({
@@ -88,10 +111,12 @@ export function ReservationsPageContent({
   planSlug,
   currency,
   timezone,
+  devState,
+  devSample,
+  devStatesMenu,
 }: ReservationsPageContentProps) {
   const t = useTranslations("dashboard.reservations");
   const tCalendar = useTranslations("dashboard.calendar");
-  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [exportModalOpen, setExportModalOpen] = useState(false);
   const [mountedTimelineViews, setMountedTimelineViews] = useState<
     Set<Exclude<ReservationView, "list">>
@@ -213,17 +238,25 @@ export function ReservationsPageContent({
     placeholderData: keepPreviousData,
   });
 
-  const reservations = reservationsQuery.data?.items ?? [];
-  const counts: ReservationCounts = reservationsQuery.data?.counts ?? {
-    all: 0,
-    pending: 0,
-    confirmed: 0,
-    ongoing: 0,
-    completed: 0,
-    cancelled: 0,
-    quote: 0,
-  };
-  const totalCount = reservationsQuery.data?.totalCount ?? null;
+  // The dev states stand in for the query: their sample, paged here, or nothing.
+  const devEmpty = devState === "empty" || devState === "noResults";
+  const reservations = devEmpty
+    ? []
+    : devSample
+      ? devSample.slice((currentPage - 1) * currentPageSize, currentPage * currentPageSize)
+      : (reservationsQuery.data?.items ?? []);
+  const counts: ReservationCounts =
+    devState === "empty" || devState === "error"
+      ? countReservations([])
+      : devSample
+        ? countReservations(devSample)
+        : (reservationsQuery.data?.counts ?? countReservations([]));
+  const totalCount = devSample
+    ? devSample.length
+    : devEmpty
+      ? 0
+      : (reservationsQuery.data?.totalCount ?? null);
+  const isError = devState === "error" || (devState === "real" && reservationsQuery.isError);
   const hasNextPage = totalCount !== null && currentPage * currentPageSize < totalCount;
   const prefetchNextPage = () => {
     if (hasNextPage && !reservationsQuery.isPlaceholderData)
@@ -241,7 +274,9 @@ export function ReservationsPageContent({
 
   // A store without any reservation gets the first-reservation story; a
   // filter or a search that finds nothing only says so.
-  const isEmpty = reservationsQuery.data !== undefined && reservations.length === 0;
+  const isEmpty =
+    devEmpty ||
+    (devState === "real" && reservationsQuery.data !== undefined && reservations.length === 0);
   const isTodayPeriod = period === "today";
 
   // The search the list on screen answers. While the next search loads, an
@@ -275,32 +310,38 @@ export function ReservationsPageContent({
     />
   );
 
+  // The dashboard's empty state and its drawing, then, quietly, the one step
+  // that makes the first booking possible: the catalogue.
   const renderEmptyState = () => (
-    <DashboardPageEmptyState
-      illustration={{
-        main: ReservationsGlassIcon,
-        companions: [ProductGlassIcon, CustomersGlassIcon],
-      }}
-      title={t("emptyState.title")}
-      description={t("emptyState.description")}
-      actions={
+    <div className="space-y-xl">
+      <HomeEmptyState
+        illustration="reservations"
+        title={t("emptyState.title")}
+        description={t("emptyState.description")}
+        action={
+          <Button
+            render={<Link href="/dashboard/reservations/new?source=reservations_page" />}
+            touch
+          >
+            <Plus />
+            {t("createReservation")}
+          </Button>
+        }
+      />
+      <div className="mx-auto flex max-w-lg flex-wrap items-center gap-x-xl gap-y-m edge-t-s border-border/70 pt-l">
+        <p className="text-muted-foreground min-w-0 flex-1 text-pretty text-body-m">
+          {t("emptyState.tip")}
+        </p>
         <Button
-          size="lg"
-          render={<Link href="/dashboard/reservations/new?source=reservations_page" />}
+          variant="outline"
+          render={<Link href="/dashboard/products/new" />}
+          className="shrink-0"
         >
           <Plus />
-          {t("createReservation")}
+          {t("emptyState.tipLink")}
         </Button>
-      }
-      tip={
-        <p className="flex flex-wrap items-center gap-x-l gap-y-xs">
-          <span className="flex-1">{t("emptyState.tip")}</span>
-          <Link href="/dashboard/products/new" className="text-primary font-heavy hover:underline">
-            {t("emptyState.tipLink")}
-          </Link>
-        </p>
-      }
-    />
+      </div>
+    </div>
   );
 
   // Mobile always gets cards; on desktop the toggle picks cards or table.
@@ -366,6 +407,7 @@ export function ReservationsPageContent({
       <ReservationsPageHeading
         actions={
           <>
+            {devStatesMenu}
             <ReservationsViewSwitcher view={activeView} onViewChange={handleViewChange} />
             {/* Pushes the actions to the far edge once the title is gone */}
             <div className="flex-1 sm:hidden" />
@@ -423,7 +465,6 @@ export function ReservationsPageContent({
           current={limits.current}
           limit={limits.limit!}
           currentPlan={planSlug}
-          onUpgradeClick={() => setShowUpgradeModal(true)}
         />
       )}
 
@@ -479,7 +520,7 @@ export function ReservationsPageContent({
 
           {/* Reservations List — a failed load says so before any empty
               state, which would read as "nothing here". */}
-          {reservationsQuery.isError ? (
+          {isError ? (
             <QueryErrorState
               onRetry={() => void reservationsQuery.refetch()}
               isRetrying={reservationsQuery.isRefetching}
@@ -519,11 +560,7 @@ export function ReservationsPageContent({
                   <div className="pointer-events-none opacity-60 blur-sm select-none">
                     {renderReservations(blurredReservations)}
                   </div>
-                  <BlurOverlay
-                    limitType="reservations"
-                    currentPlan={planSlug}
-                    onUpgradeClick={() => setShowUpgradeModal(true)}
-                  />
+                  <BlurOverlay limitType="reservations" currentPlan={planSlug} />
                 </div>
               )}
 
@@ -557,16 +594,6 @@ export function ReservationsPageContent({
         open={exportModalOpen}
         onOpenChange={setExportModalOpen}
         storeId={storeId}
-      />
-
-      {/* Upgrade Modal */}
-      <UpgradeModal
-        open={showUpgradeModal}
-        onOpenChange={setShowUpgradeModal}
-        limitType="reservations"
-        currentCount={limits.current}
-        limit={limits.limit || 10}
-        currentPlan={planSlug}
       />
     </div>
   );

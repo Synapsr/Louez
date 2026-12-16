@@ -5,6 +5,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 
 import { PayAsYouGoPreview } from "@/app/(dashboard)/dashboard/subscription/pay-as-you-go-preview";
 import { PayAsYouGoSummary } from "@/app/(dashboard)/dashboard/subscription/pay-as-you-go-summary";
+import { getPayAsYouGoPlanOffers } from "@/app/(dashboard)/dashboard/subscription/pay-as-you-go-plans";
 import {
   SubscriptionManagement,
   type SubscriptionManagementProps,
@@ -96,12 +97,13 @@ const SettingsSubscriptionPage = async ({ searchParams }: SettingsSubscriptionPa
 
       after(() => syncStorePaymentMethodStatus(store.id, hasPaymentMethod));
 
+      const planOffers = await getPayAsYouGoPlanOffers(store.settings?.currency || "EUR");
+      const paygSubscription = await getSubscriptionWithPlan(store.id);
       return (
         <SettingsPageShell title={t("label")} description={t("description")}>
           <PayAsYouGoSummary
             billingMonth={usage.billingMonth}
             locationCount={usage.locationCount}
-            grossCents={usage.grossCents}
             collectedAtSourceCents={usage.collectedAtSourceCents}
             dueCents={usage.dueCents}
             currency={usage.currency}
@@ -111,6 +113,12 @@ const SettingsSubscriptionPage = async ({ searchParams }: SettingsSubscriptionPa
             invoices={invoices}
             freeReservationsRemaining={billing.freeReservationsRemaining}
             freeReservationsGranted={billing.freeReservationsGranted}
+            plans={planOffers.plans}
+            planCurrency={planOffers.currency}
+            aiCreditsEnabled={planOffers.aiCreditsEnabled}
+            discountPercent={store.discountPercent}
+            discountDurationMonths={store.discountDurationMonths}
+            hasLiveSubscription={hasLiveSubscription(paygSubscription)}
           />
         </SettingsPageShell>
       );

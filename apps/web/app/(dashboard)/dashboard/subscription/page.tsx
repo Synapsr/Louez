@@ -25,6 +25,7 @@ import {
 } from '@louez/ui/components/page-header'
 import { SubscriptionManagement } from './subscription-management'
 import { PayAsYouGoSummary } from './pay-as-you-go-summary'
+import { getPayAsYouGoPlanOffers } from './pay-as-you-go-plans'
 import { PayAsYouGoPreview } from './pay-as-you-go-preview'
 import {
   AiCreditsSection,
@@ -121,6 +122,8 @@ export default async function SubscriptionPage({
     // nudge pay-as-you-go owners to add a card and "lock" their offer).
     after(() => syncStorePaymentMethodStatus(store.id, hasPaymentMethod))
 
+    const planOffers = await getPayAsYouGoPlanOffers(store.settings?.currency || 'EUR')
+    const paygSubscription = await getSubscriptionWithPlan(store.id)
     return (
       <div className="space-y-[calc(var(--space-xxl)*4/3)]">
         <PageHeader>
@@ -133,7 +136,6 @@ export default async function SubscriptionPage({
         <PayAsYouGoSummary
           billingMonth={usage.billingMonth}
           locationCount={usage.locationCount}
-          grossCents={usage.grossCents}
           collectedAtSourceCents={usage.collectedAtSourceCents}
           dueCents={usage.dueCents}
           currency={usage.currency}
@@ -143,6 +145,12 @@ export default async function SubscriptionPage({
           invoices={invoices}
           freeReservationsRemaining={billing.freeReservationsRemaining}
           freeReservationsGranted={billing.freeReservationsGranted}
+          plans={planOffers.plans}
+          planCurrency={planOffers.currency}
+          aiCreditsEnabled={planOffers.aiCreditsEnabled}
+          discountPercent={store.discountPercent}
+          discountDurationMonths={store.discountDurationMonths}
+          hasLiveSubscription={hasLiveSubscription(paygSubscription)}
         />
 
         {credits && <AiCreditsSection {...credits} />}

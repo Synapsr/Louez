@@ -38,7 +38,6 @@ import { DashboardNotificationsButton } from "./dashboard-notifications-button";
 export const DashboardHeaderActions = ({
   showAIChat,
   reservationLimits,
-  planSlug,
   isPlatformAdmin = false,
   legacyBillingEnabled = false,
   billingPagesEnabled = false,
@@ -46,7 +45,6 @@ export const DashboardHeaderActions = ({
 }: {
   showAIChat: boolean;
   reservationLimits: LimitStatus;
-  planSlug: string;
   isPlatformAdmin?: boolean;
   legacyBillingEnabled?: boolean;
   billingPagesEnabled?: boolean;
@@ -208,7 +206,6 @@ export const DashboardHeaderActions = ({
         limitType="reservations"
         currentCount={reservationLimits.current}
         limit={reservationLimits.limit || 10}
-        currentPlan={planSlug}
       />
     </>
   );

@@ -1,92 +1,107 @@
-'use client'
+"use client";
 
-import { ZapSolidIcon } from '@louez/ui/icons'
-import { useState, useTransition } from 'react'
+import { useState, useTransition } from "react";
 
-import Link from 'next/link'
+import Link from "next/link";
 
-import {
-  AlertCircle,
-  CalendarClock,
-  CreditCard,
-  Gauge,
-  Gift,
-  Package,
-  Receipt,
-  Zap,
-} from 'lucide-react'
-import { useLocale, useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from "next-intl";
 
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-  Badge,
-  Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@louez/ui'
+import { Check } from "lucide-react";
 
-import { PayAsYouGoPricing } from './pay-as-you-go-pricing'
+import { Alert, AlertDescription, Badge, Button } from "@louez/ui";
+import { SegmentedControl, SegmentedControlItem } from "@louez/ui/components/segmented-control";
+import { cn } from "@louez/utils";
 
-import { openBillingPortal } from './actions'
+import { BillingCardVisual } from "@/app/(dashboard)/dashboard/settings/billing/billing-card-visual";
+import { BillingEmpty } from "@/app/(dashboard)/dashboard/settings/billing/billing-empty";
+import { BillingStatementsDrawing } from "@/app/(dashboard)/dashboard/settings/billing/billing-illustrations";
+import { SettingsRow, SettingsSection } from "@/components/dashboard/settings-section";
+import ultraStyles from "@/components/dashboard/ultra/ultra-look.module.css";
+import { UltraMark } from "@/components/dashboard/ultra/ultra-mark";
+import { readAffiliateReferral } from "@/lib/acquisition/klibon-browser";
+import { formatPlanPrice, type Currency } from "@/lib/plans.shared";
+
+import type { PayAsYouGoPlanOffer } from "./pay-as-you-go-plans";
+import { PLAN_UPGRADE_PARAM } from "./util.plan-button";
+import { planKeyLimits } from "./util.plan-key-limits";
+
+import { createCheckoutSession, openBillingPortal } from "./actions";
 
 interface BandSummary {
-  from: number
-  to: number | null
-  priceCents: number
+  from: number;
+  to: number | null;
+  priceCents: number;
 }
 
 interface InvoiceSummary {
-  billingMonth: string
-  locationCount: number
-  grossAmountCents: number
-  collectedAtSourceCents: number
-  invoicedAmountCents: number
-  currency: string
-  status: 'open' | 'paid' | 'failed' | 'void'
-  paidAt: Date | string | null
+  billingMonth: string;
+  locationCount: number;
+  grossAmountCents: number;
+  collectedAtSourceCents: number;
+  invoicedAmountCents: number;
+  currency: string;
+  status: "open" | "paid" | "failed" | "void";
+  paidAt: Date | string | null;
 }
 
 interface PayAsYouGoSummaryProps {
-  billingMonth: string
-  locationCount: number
-  grossCents: number
-  collectedAtSourceCents: number
-  dueCents: number
-  currency: string
-  flatRateCents: number | null
-  bands: BandSummary[]
-  hasPaymentMethod: boolean
-  invoices: InvoiceSummary[]
-  freeReservationsRemaining: number
-  freeReservationsGranted: number
+  billingMonth: string;
+  locationCount: number;
+  collectedAtSourceCents: number;
+  dueCents: number;
+  currency: string;
+  flatRateCents: number | null;
+  bands: BandSummary[];
+  hasPaymentMethod: boolean;
+  invoices: InvoiceSummary[];
+  freeReservationsRemaining: number;
+  freeReservationsGranted: number;
+  /** The paid plans to move to, priced in `planCurrency` (getPayAsYouGoPlanOffers). */
+  plans: PayAsYouGoPlanOffer[];
+  planCurrency: Currency;
+  /** Whether the plans list their monthly AI credits. */
+  aiCreditsEnabled: boolean;
+  /** The store's discount on plans, in percent, for `discountDurationMonths` (0: for good). */
+  discountPercent: number;
+  discountDurationMonths: number;
+  /** A live subscription changes plan on the plan page instead of a new Checkout. */
+  hasLiveSubscription: boolean;
 }
 
 const INVOICE_BADGE_VARIANT: Record<
-  InvoiceSummary['status'],
-  'success' | 'pending' | 'failed' | 'expired'
+  InvoiceSummary["status"],
+  "success" | "pending" | "failed" | "expired"
 > = {
-  paid: 'success',
-  open: 'pending',
-  failed: 'failed',
-  void: 'expired',
-}
+  paid: "success",
+  open: "pending",
+  failed: "failed",
+  void: "expired",
+};
 
-const INVOICE_STATUS_KEY: Record<InvoiceSummary['status'], string> = {
-  paid: 'statusPaid',
-  open: 'statusOpen',
-  failed: 'statusFailed',
-  void: 'statusVoid',
-}
+const INVOICE_STATUS_KEY: Record<InvoiceSummary["status"], string> = {
+  paid: "statusPaid",
+  open: "statusOpen",
+  failed: "statusFailed",
+  void: "statusVoid",
+};
 
+/** Past this many, the welcome reservations show as a bar rather than one square each. */
+const MAX_FREE_SQUARES = 30;
+
+/** The open-ended last tier gets this share of the ladder, against the closed tiers' sizes. */
+const OPEN_TIER_SHARE = 0.4;
+
+/**
+ * A pay-as-you-go store's plan page. What it pays comes first, large: the rate of its
+ * next rental this month (the graduated ladder drawn under it, filled as the month's
+ * rentals climb it) or the flat rate. Then the month's three figures, what is given
+ * (the welcome reservations, one square each) and what is missing (a card), as rows,
+ * and the two plans side by side with their own buttons, Ultra in its night card.
+ * Last, the invoices.
+ */
 export function PayAsYouGoSummary({
   billingMonth,
   locationCount,
-  grossCents,
   collectedAtSourceCents,
   dueCents,
   currency,
@@ -96,226 +111,446 @@ export function PayAsYouGoSummary({
   invoices,
   freeReservationsRemaining,
   freeReservationsGranted,
+  plans,
+  planCurrency,
+  aiCreditsEnabled,
+  discountPercent,
+  discountDurationMonths,
+  hasLiveSubscription,
 }: PayAsYouGoSummaryProps) {
-  const t = useTranslations('dashboard.settings.subscription.payAsYouGo')
-  const locale = useLocale()
-  const [isPending, startTransition] = useTransition()
-  const [portalError, setPortalError] = useState(false)
+  const t = useTranslations("dashboard.settings.subscription.payAsYouGo");
+  const tPlan = useTranslations("dashboard.settings.subscription");
+  const locale = useLocale();
+  const [isPending, startTransition] = useTransition();
+  const [portalError, setPortalError] = useState(false);
+  const tErrors = useTranslations("errors");
+  const [isYearly, setIsYearly] = useState(false);
+  const [checkoutPlan, setCheckoutPlan] = useState<string | null>(null);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
+  const hasDiscount = discountPercent > 0;
+  // As the plan grid rounds it (subscription-management).
+  const discounted = (amount: number) => Math.round(amount * (1 - discountPercent / 100));
+
+  // The plan's Stripe Checkout, straight from its card.
+  const handleCheckout = async (planSlug: string) => {
+    setCheckoutPlan(planSlug);
+    setCheckoutError(null);
+    try {
+      const result = await createCheckoutSession({
+        planSlug,
+        interval: isYearly ? "yearly" : "monthly",
+        affiliateReferral: readAffiliateReferral(),
+      });
+      if (result.url) {
+        window.location.href = result.url;
+        return;
+      }
+      const key = ("error" in result && result.error) || "errors.generic";
+      const name = key.replace(/^errors\./, "");
+      setCheckoutError(tErrors.has(name) ? tErrors(name) : tErrors("generic"));
+    } catch {
+      setCheckoutError(tErrors("generic"));
+    }
+    setCheckoutPlan(null);
+  };
 
   const money = (cents: number, code = currency) =>
     new Intl.NumberFormat(locale, {
-      style: 'currency',
+      style: "currency",
       currency: code.toUpperCase(),
-    }).format(cents / 100)
+    }).format(cents / 100);
 
   // Month boundaries are anchored at 00:00 UTC, so format in UTC to avoid showing
   // the previous day/month to viewers in negative-offset timezones.
   const monthLabel = (yyyymm: string) =>
     new Intl.DateTimeFormat(locale, {
-      month: 'long',
-      year: 'numeric',
-      timeZone: 'UTC',
-    }).format(new Date(`${yyyymm}-01T00:00:00Z`))
+      month: "long",
+      year: "numeric",
+      timeZone: "UTC",
+    }).format(new Date(`${yyyymm}-01T00:00:00Z`));
 
-  const dateLabel = (value: Date | string) =>
+  const dateLabel = (value: Date | string, withYear = true) =>
     new Intl.DateTimeFormat(locale, {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-      timeZone: 'UTC',
-    }).format(new Date(value))
+      day: "numeric",
+      month: "long",
+      ...(withYear ? { year: "numeric" } : {}),
+      timeZone: "UTC",
+    }).format(new Date(value));
 
   // First day of the month following the current billing month (the charge date).
-  const [year, month] = billingMonth.split('-').map(Number)
-  const nextBillingDate = dateLabel(new Date(Date.UTC(year, month, 1)))
+  const [year, month] = billingMonth.split("-").map(Number);
+  const nextBillingDate = new Date(Date.UTC(year, month, 1));
 
   const handleManageBilling = () => {
-    setPortalError(false)
+    setPortalError(false);
     startTransition(async () => {
       try {
-        const result = await openBillingPortal()
+        const result = await openBillingPortal();
         if (result.url) {
-          window.location.href = result.url
+          window.location.href = result.url;
         } else {
-          setPortalError(true)
+          setPortalError(true);
         }
       } catch {
-        setPortalError(true)
+        setPortalError(true);
       }
-    })
-  }
+    });
+  };
+
+  // The rate the next rental of the month pays: its tier on the ladder, or the flat rate.
+  const nextRental = locationCount + 1;
+  const currentBand =
+    bands.find((band) => nextRental >= band.from && (band.to === null || nextRental <= band.to)) ??
+    bands.at(-1);
+  const rateCents = flatRateCents ?? currentBand?.priceCents ?? null;
+
+  // Each tier's share of the ladder and how far the month's rentals have filled it.
+  const closedSpan = bands.reduce(
+    (sum, band) => sum + (band.to === null ? 0 : band.to - band.from + 1),
+    0,
+  );
+  const ladder = bands.map((band) => {
+    const size =
+      band.to === null ? Math.max(closedSpan * OPEN_TIER_SHARE, 1) : band.to - band.from + 1;
+    const done = Math.min(Math.max(locationCount - band.from + 1, 0), size);
+    return { band, size, filled: done / size };
+  });
+
+  const figures = [
+    { label: t("rentals"), value: String(locationCount) },
+    { label: t("estimatedInvoice"), value: money(dueCents) },
+    { label: t("collectedOnline"), value: money(collectedAtSourceCents) },
+  ];
+
+  const showsSquares = freeReservationsGranted > 0 && freeReservationsGranted <= MAX_FREE_SQUARES;
 
   return (
-    <div className="space-y-xxl">
-      {!hasPaymentMethod && (
-        <Alert variant="warning" className="max-w-2xl">
-          <AlertCircle className="h-4 w-4" />
-          <AlertTitle>{t('noPaymentMethodTitle')}</AlertTitle>
-          <AlertDescription>
-            <p>{t('noPaymentMethodDescription')}</p>
-            <Button
-              variant="outline"
-              size="sm"
-              className="mt-l self-start"
-              onClick={handleManageBilling}
-              isPending={isPending}
-            >
-              <CreditCard data-slot="icon" />
-              {t('addPaymentMethod')}
-            </Button>
-          </AlertDescription>
-        </Alert>
-      )}
-
+    <div className="space-y-xl sm:space-y-xxl">
       {portalError && (
         <Alert variant="error">
-          <AlertCircle className="h-4 w-4" />
-          <AlertDescription>{t('portalError')}</AlertDescription>
+          <AlertDescription>{t("portalError")}</AlertDescription>
         </Alert>
       )}
 
-      {/* Welcome allowance: free reservations remaining (commission waived). */}
-      {freeReservationsRemaining > 0 && (
-        <Alert variant="success" className="max-w-2xl">
-          <Gift className="h-4 w-4" />
-          <AlertTitle>
-            {t('freeReservationsTitle', { count: freeReservationsRemaining })}
-          </AlertTitle>
-          <AlertDescription>
-            {t('freeReservationsDescription', {
-              remaining: freeReservationsRemaining,
-              granted: freeReservationsGranted,
-            })}
-          </AlertDescription>
-        </Alert>
-      )}
-
-      <Card>
-        <CardHeader>
-          <div className="flex flex-wrap items-center justify-between gap-xl">
-            <div className="space-y-xs">
-              <CardTitle className="flex items-center gap-m">
-                <Gauge className="h-5 w-5" />
-                {t('title')}
-              </CardTitle>
-              <CardDescription>{t('description')}</CardDescription>
-            </div>
-            <div className="flex flex-wrap items-center gap-m">
-              <Badge className="gap-xs">
-                <ZapSolidIcon className="h-3.5 w-3.5" />
-                {t('badge')}
-              </Badge>
+      {/* Above the next section, so Ultra's glow falls over it instead of under it. */}
+      <SettingsSection className="relative z-10">
+        {/* What the store pays, large, and the month so far. */}
+        <div className="min-w-0 space-y-xxl">
+          {/* The rate and the ladder it comes from. */}
+          <div className="space-y-xl">
+            <div className="flex flex-col gap-l @xl/section:flex-row @xl/section:items-start @xl/section:justify-between">
+              <div className="min-w-0 space-y-xs">
+                {rateCents !== null && (
+                  <p className="flex flex-wrap items-baseline gap-x-m gap-y-xs">
+                    <span className="text-display-xs font-heavy tabular-nums">
+                      {money(rateCents)}
+                    </span>
+                    <span className="text-muted-foreground text-body-m">
+                      {flatRateCents !== null ? t("flatRateHint") : t("rateHint")}
+                    </span>
+                  </p>
+                )}
+                <p className="text-muted-foreground text-body-s">
+                  {t("rateSubline", { date: dateLabel(nextBillingDate, false) })}
+                </p>
+              </div>
               <Button
                 variant="outline"
-                size="sm"
-                render={<Link href="/dashboard/settings/subscription?plans=1" />}
-              >
-                <Package className="mr-m h-4 w-4" />
-                {t('switchToPlan')}
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
+                className="shrink-0"
                 onClick={handleManageBilling}
                 isPending={isPending}
               >
-                <CreditCard data-slot="icon" />
-                {t('managePayment')}
+                {t("managePayment")}
               </Button>
             </div>
+
+            {/* The graduated ladder: one segment per tier, filled by the month's rentals. */}
+            {flatRateCents === null && ladder.length > 1 && (
+              <div className="space-y-s">
+                <div className="flex h-2.5 gap-xxs" aria-hidden>
+                  {ladder.map(({ band, size, filled }) => (
+                    <div
+                      key={band.from}
+                      className="bg-muted relative overflow-hidden corner-xs"
+                      style={{ flexGrow: size, flexBasis: 0 }}
+                    >
+                      <div
+                        className="bg-foreground absolute inset-y-0 left-0"
+                        style={{ width: `${filled * 100}%` }}
+                      />
+                    </div>
+                  ))}
+                </div>
+                <div className="flex gap-xxs">
+                  {ladder.map(({ band, size }) => (
+                    <p
+                      key={band.from}
+                      className={cn(
+                        "text-body-s min-w-0 truncate",
+                        band === currentBand
+                          ? "text-foreground font-medium"
+                          : "text-muted-foreground",
+                      )}
+                      style={{ flexGrow: size, flexBasis: 0 }}
+                    >
+                      {band.to === null
+                        ? t("ladderBandAbove", { from: band.from, price: money(band.priceCents) })
+                        : t("ladderBand", {
+                            from: band.from,
+                            to: band.to,
+                            price: money(band.priceCents),
+                          })}
+                    </p>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
-        </CardHeader>
-        <CardContent>
-          {locationCount === 0 && (
-            <p className="text-muted-foreground mb-xl text-body-m">{t('emptyState')}</p>
-          )}
 
-          <div className="grid gap-xl sm:grid-cols-3">
-            <div className="corner-m edge-s p-xl">
-              <div className="text-muted-foreground flex items-center gap-m text-body-m">
-                <CalendarClock className="h-4 w-4" />
-                {t('locationsThisMonth')}
-              </div>
-              <p className="mt-xs text-body-xxl font-heavy">{locationCount}</p>
-              <p className="text-muted-foreground mt-xs text-body-s capitalize">
-                {monthLabel(billingMonth)}
-              </p>
-            </div>
-            <div className="corner-m edge-s p-xl">
-              <div className="text-muted-foreground flex items-center gap-m text-body-m">
-                <Receipt className="h-4 w-4" />
-                {t('estimatedInvoice')}
-              </div>
-              <p className="mt-xs text-body-xxl font-heavy">{money(dueCents)}</p>
-              <p className="text-muted-foreground mt-xs text-body-s">
-                {t('dueOn', { date: nextBillingDate })}
-              </p>
-            </div>
-            <div className="corner-m edge-s p-xl">
-              <div className="text-muted-foreground flex items-center gap-m text-body-m">
-                <Zap className="h-4 w-4" />
-                {t('collectedAtSource')}
-              </div>
-              <p className="mt-xs text-body-xxl font-heavy">{money(collectedAtSourceCents)}</p>
-              <p className="text-muted-foreground mt-xs text-body-s">{t('collectedAtSourceHint')}</p>
-            </div>
+          {/* The month so far, under its name. */}
+          <div className="space-y-m">
+            <p className="text-body-m font-heavy first-letter:uppercase">
+              {monthLabel(billingMonth)}
+            </p>
+            <dl className="flex flex-wrap gap-x-xxl gap-y-l">
+              {figures.map((figure) => (
+                <div key={figure.label} className="min-w-0 space-y-xxs">
+                  <dt className="text-muted-foreground text-body-s">{figure.label}</dt>
+                  <dd className="text-body-xl font-heavy tabular-nums">{figure.value}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
+        </div>
 
-          <p className="text-muted-foreground mt-xl text-body-m">
-            {t('billingNote', { gross: money(grossCents) })}
-          </p>
-        </CardContent>
-      </Card>
+        {freeReservationsRemaining > 0 && (
+          <SettingsRow
+            label={t("freeReservationsTitle", { count: freeReservationsRemaining })}
+            description={t("freeReservationsHint")}
+            control={
+              showsSquares ? (
+                // One square per welcome reservation, the used ones emptied.
+                <div
+                  aria-hidden
+                  className="grid w-full max-w-56 gap-xxs"
+                  style={{
+                    gridTemplateColumns: `repeat(${freeReservationsGranted}, minmax(0, 1fr))`,
+                  }}
+                >
+                  {Array.from({ length: freeReservationsGranted }, (_, index) => (
+                    <span
+                      key={index}
+                      className={cn(
+                        "h-2 corner-xs",
+                        index < freeReservationsRemaining ? "bg-foreground" : "bg-muted",
+                      )}
+                    />
+                  ))}
+                </div>
+              ) : undefined
+            }
+          />
+        )}
 
-      {/* Pricing and invoice history side by side: the tariff ladder is narrow, so
-          giving it its own column keeps the rates easy to read. Stacks on mobile. */}
-      <div className="grid items-start gap-xxl lg:grid-cols-2">
-        <PayAsYouGoPricing flatRateCents={flatRateCents} bands={bands} currency={currency} />
+        {/* The card as on the billing page: drawn on the left, its words, the action at the end. */}
+        {!hasPaymentMethod && (
+          <div className="flex flex-wrap items-center gap-x-xl gap-y-l">
+            <BillingCardVisual
+              kind="missing"
+              onAdd={handleManageBilling}
+              addLabel={t("addPaymentMethod")}
+            />
+            <div className="min-w-[12rem] flex-1 space-y-xxs">
+              <p className="text-body-m font-medium">{t("noCardTitle")}</p>
+              <p className="text-warning-ink text-body-m">{t("noCardHint")}</p>
+            </div>
+            <Button onClick={handleManageBilling} isPending={isPending}>
+              {t("addPaymentMethod")}
+            </Button>
+          </div>
+        )}
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-m">
-              <Receipt className="h-5 w-5" />
-              {t('invoiceHistoryTitle')}
-            </CardTitle>
-            <CardDescription>{t('invoiceHistoryDescription')}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {invoices.length === 0 ? (
-              <p className="text-muted-foreground text-body-m">{t('noInvoicesYet')}</p>
-            ) : (
-              <ul className="divide-y">
-                {invoices.map((invoice) => (
-                  <li
-                    key={invoice.billingMonth}
-                    className="flex flex-wrap items-center justify-between gap-m py-l"
+        {/* The plans, side by side with their own buttons; Ultra in its night card. A
+            click buys the plan from here, its discount included: no second plan page. Room
+            under the cards keeps Ultra's glow inside the section. */}
+        {plans.length > 0 && (
+          <div className="min-w-0 space-y-l pb-xl">
+            <div className="flex flex-wrap items-center justify-between gap-l">
+              <div className="space-y-xxs">
+                <p className="text-body-m font-heavy">{t("plansTitle")}</p>
+                {hasDiscount && (
+                  <p className="text-success-ink text-body-s font-medium">
+                    {discountDurationMonths === 0
+                      ? tPlan("discount.permanent", { percent: discountPercent })
+                      : tPlan("discount.limited", {
+                          percent: discountPercent,
+                          months: discountDurationMonths,
+                        })}
+                  </p>
+                )}
+              </div>
+              <SegmentedControl
+                aria-label={tPlan("billingInterval")}
+                value={isYearly ? "yearly" : "monthly"}
+                onValueChange={(value) => setIsYearly(value === "yearly")}
+              >
+                <SegmentedControlItem value="monthly">{tPlan("monthly")}</SegmentedControlItem>
+                <SegmentedControlItem value="yearly">
+                  {tPlan("yearly")}
+                  <Badge variant="success" size="sm" className="ms-s align-middle">
+                    −17 %
+                  </Badge>
+                </SegmentedControlItem>
+              </SegmentedControl>
+            </div>
+            {checkoutError && (
+              <Alert variant="error">
+                <AlertDescription>{checkoutError}</AlertDescription>
+              </Alert>
+            )}
+            <div className="grid gap-l @lg/section:grid-cols-2">
+              {plans.map((plan) => {
+                const ultra = plan.slug === "ultra";
+                const amount = isYearly ? plan.yearly : plan.monthly;
+                const label = t.rich("switchTo", {
+                  name: plan.name,
+                  plan: (chunks) =>
+                    ultra ? (
+                      <UltraMark className="h-7 px-m text-body-s">{chunks}</UltraMark>
+                    ) : (
+                      chunks
+                    ),
+                });
+                const buttonClass = cn(
+                  "w-full",
+                  ultra && "gap-s border-transparent bg-white text-neutral-950 hover:bg-white/90",
+                );
+                return (
+                  <div
+                    key={plan.slug}
+                    className={cn(
+                      "relative isolate flex flex-col gap-l overflow-hidden corner-l p-xl",
+                      ultra
+                        ? cn(
+                            ultraStyles.prisme,
+                            ultraStyles.grain,
+                            "[&_.text-muted-foreground]:text-white/65",
+                          )
+                        : "bg-card shadow-card",
+                    )}
                   >
                     <div className="min-w-0">
-                      <p className="font-medium capitalize">{monthLabel(invoice.billingMonth)}</p>
-                      <p className="text-muted-foreground text-body-s">
-                        {t('invoiceLocations', {
-                          count: invoice.locationCount,
-                        })}
-                        {invoice.paidAt
-                          ? ` · ${t('paidOn', { date: dateLabel(invoice.paidAt) })}`
-                          : ''}
-                      </p>
+                      <h3 className="text-body-l font-heavy">{plan.name}</h3>
+                      <p className="text-muted-foreground text-body-s">{plan.description}</p>
                     </div>
-                    <div className="flex items-center gap-l">
-                      <span className="font-medium">
-                        {money(invoice.invoicedAmountCents, invoice.currency)}
+                    <p className="flex flex-wrap items-baseline gap-x-m">
+                      {amount === null ? (
+                        <span className="text-display-xxs font-heavy">—</span>
+                      ) : (
+                        <>
+                          {hasDiscount && (
+                            <span className="text-muted-foreground text-body-m line-through">
+                              {formatPlanPrice(amount, planCurrency, locale)}
+                            </span>
+                          )}
+                          <span className="text-display-xxs font-heavy">
+                            {formatPlanPrice(
+                              hasDiscount ? discounted(amount) : amount,
+                              planCurrency,
+                              locale,
+                            )}
+                          </span>
+                        </>
+                      )}
+                      <span className="text-muted-foreground text-body-s">
+                        {tPlan("excludingTax")} / {isYearly ? tPlan("year") : tPlan("month")}
                       </span>
-                      <Badge variant={INVOICE_BADGE_VARIANT[invoice.status]}>
-                        {t(INVOICE_STATUS_KEY[invoice.status])}
-                      </Badge>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+                    </p>
+                    <ul className="flex-1 space-y-s text-body-m">
+                      {planKeyLimits(
+                        plan.features,
+                        (key, values) => tPlan(key, values),
+                        aiCreditsEnabled,
+                      ).map((feature) => (
+                        <li key={feature} className="flex items-start gap-m">
+                          <Check
+                            aria-hidden
+                            className={cn("mt-xxs size-4 shrink-0", ultra && "text-white/70")}
+                          />
+                          {feature}
+                        </li>
+                      ))}
+                    </ul>
+                    {hasLiveSubscription ? (
+                      // A live subscription changes plan in place, on the plan page.
+                      <Button
+                        render={
+                          <Link
+                            href={`/dashboard/settings/subscription?plans=1&${PLAN_UPGRADE_PARAM}=${plan.slug}`}
+                          />
+                        }
+                        size="lg"
+                        variant={ultra ? "outline" : "default"}
+                        className={buttonClass}
+                      >
+                        {label}
+                      </Button>
+                    ) : (
+                      <Button
+                        size="lg"
+                        variant={ultra ? "outline" : "default"}
+                        className={buttonClass}
+                        disabled={amount === null || checkoutPlan !== null}
+                        isPending={checkoutPlan === plan.slug}
+                        onClick={() => void handleCheckout(plan.slug)}
+                      >
+                        {label}
+                      </Button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </SettingsSection>
+
+      <SettingsSection
+        title={t("invoiceHistoryTitle")}
+        description={t("invoiceHistoryDescription")}
+      >
+        {invoices.length === 0 ? (
+          <BillingEmpty
+            media={<BillingStatementsDrawing />}
+            title={t("noInvoicesYet")}
+            description={t("noInvoicesHint")}
+          />
+        ) : (
+          invoices.map((invoice) => (
+            <SettingsRow
+              key={invoice.billingMonth}
+              layout="inline"
+              label={<span className="capitalize">{monthLabel(invoice.billingMonth)}</span>}
+              description={[
+                t("invoiceLocations", { count: invoice.locationCount }),
+                invoice.paidAt ? t("paidOn", { date: dateLabel(invoice.paidAt) }) : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+              control={
+                <div className="flex shrink-0 items-center gap-l">
+                  <span className="text-body-m font-medium tabular-nums">
+                    {money(invoice.invoicedAmountCents, invoice.currency)}
+                  </span>
+                  <Badge variant={INVOICE_BADGE_VARIANT[invoice.status]}>
+                    {t(INVOICE_STATUS_KEY[invoice.status])}
+                  </Badge>
+                </div>
+              }
+            />
+          ))
+        )}
+      </SettingsSection>
     </div>
-  )
+  );
 }

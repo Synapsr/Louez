@@ -174,7 +174,6 @@ export function ProductsPageContent({
           current={limits.current}
           limit={limits.limit!}
           currentPlan={planSlug}
-          onUpgradeClick={() => setShowUpgradeModal(true)}
         />
       )}
 
@@ -288,7 +287,6 @@ export function ProductsPageContent({
             <BlurOverlay
               limitType="products"
               currentPlan={planSlug}
-              onUpgradeClick={() => setShowUpgradeModal(true)}
             />
           </div>
         )}
@@ -301,7 +299,6 @@ export function ProductsPageContent({
         limitType="products"
         currentCount={limits.current}
         limit={limits.limit || 5}
-        currentPlan={planSlug}
       />
 
       {/* Category management — drawer only, there is no categories page */}

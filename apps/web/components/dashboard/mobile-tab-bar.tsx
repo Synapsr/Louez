@@ -97,10 +97,8 @@ const SLOT_INDEX = { home: 0, reservations: 1, customers: 3, menu: 4 } as const;
 
 export const MobileTabBar = ({
   reservationLimits,
-  planSlug,
 }: {
   reservationLimits: LimitStatus;
-  planSlug: string;
 }) => {
   const t = useTranslations("dashboard");
   const pathname = usePathname();
@@ -359,7 +357,6 @@ export const MobileTabBar = ({
         limitType="reservations"
         currentCount={reservationLimits.current}
         limit={reservationLimits.limit || 10}
-        currentPlan={planSlug}
       />
     </>
   );

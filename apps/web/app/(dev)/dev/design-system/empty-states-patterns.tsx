@@ -104,6 +104,12 @@ const SPECIMENS: {
       "Les factures arrivent ici dès qu'un fournisseur en adresse une à votre entreprise.",
   },
   {
+    variant: "reservations",
+    title: "Votre première réservation arrive",
+    description:
+      "En ligne ou au comptoir, chaque location arrivera ici avec son paiement et sa caution.",
+  },
+  {
     variant: "product",
     title: "Ajoutez un produit",
     description:
@@ -119,6 +125,11 @@ const SPECIMENS: {
     title: "Partagez votre boutique",
     description:
       "Envoyez votre lien à vos clients, ou ajoutez-le à votre fiche Google et à vos réseaux.",
+  },
+  {
+    variant: "loadError",
+    title: "Une erreur est survenue",
+    description: "Impossible de charger cette page. Réessayez.",
   },
   {
     variant: "partners",

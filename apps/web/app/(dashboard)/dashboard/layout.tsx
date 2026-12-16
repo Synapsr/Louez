@@ -271,7 +271,6 @@ export default async function DashboardMainLayout({ children }: { children: Reac
                       <DashboardHeaderActions
                         showAIChat={showAIChat}
                         reservationLimits={limits.reservationsThisMonth}
-                        planSlug={planSlug}
                         isPlatformAdmin={isPlatformAdmin}
                         legacyBillingEnabled={legacyBillingEnabled}
                         billingPagesEnabled={billingAccess !== null}
@@ -279,10 +278,7 @@ export default async function DashboardMainLayout({ children }: { children: Reac
                       />
                     }
                     bottomBar={
-                      <MobileTabBar
-                        reservationLimits={limits.reservationsThisMonth}
-                        planSlug={planSlug}
-                      />
+                      <MobileTabBar reservationLimits={limits.reservationsThisMonth} />
                     }
                   >
                     {/* The card gate's banner; nothing outside service mode. */}

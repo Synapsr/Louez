@@ -3,7 +3,7 @@
 import { useEffect, useId, useState } from "react";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
@@ -64,7 +64,8 @@ import {
   reactivateSubscription,
 } from "./actions";
 import { PlanChangeSummary } from "./plan-change-summary";
-import { planButtonAction } from "./util.plan-button";
+import { PLAN_UPGRADE_PARAM, planButtonAction } from "./util.plan-button";
+import { planKeyLimits } from "./util.plan-key-limits";
 
 import { canConfirmPlanChange, planChangePreviewView } from "./util.plan-change-preview";
 import { useFormatLocale } from "@/hooks/use-format-locale";
@@ -396,53 +397,45 @@ export function SubscriptionManagement({
   // on the same plan.
   const canChangePlan = (plan: Plan) => plan.price > 0 && getPrice(plan) !== null;
 
+  // Sent by a limit banner (`?upgrade=ultra`): the plans unfold and, on a live
+  // subscription, the plan's confirmation opens with Stripe's preview, in the store's
+  // current interval. Without one, Checkout waits for the owner's click on the card.
+  // Read once, then dropped from the URL so a refresh does not open it again.
+  const searchParams = useSearchParams();
+  const pathname = usePathname();
+  const upgradeSlug = searchParams.get(PLAN_UPGRADE_PARAM);
+  useEffect(() => {
+    if (!upgradeSlug) return;
+    const plan = plans.find((candidate) => candidate.slug === upgradeSlug);
+    const params = new URLSearchParams(searchParams);
+    params.delete(PLAN_UPGRADE_PARAM);
+    router.replace(params.size ? `${pathname}?${params}` : pathname, { scroll: false });
+    if (!plan) return;
+    const yearly = subscription?.billingInterval === "yearly";
+    setIsYearly(yearly);
+    setPlansOpen(true);
+    const price = getPrice(plan, yearly);
+    const action = planButtonAction({
+      isFree: plan.price === 0,
+      isAvailable: canChangePlan(plan),
+      isExactCurrentPlan: isCurrentPlan(plan),
+      hasLiveSubscription,
+    });
+    if (action === "change" && price !== null) {
+      setPendingChange({
+        plan,
+        interval: yearly ? "yearly" : "monthly",
+        currency,
+        price: hasDiscount ? applyDiscount(price, discountPercent) : price,
+      });
+    }
+    // Once, for the URL the page opened on.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [upgradeSlug]);
+
   // Get key limits to display prominently
-  const getKeyLimits = (plan: Plan): string[] => {
-    const features = plan.features;
-    const list: string[] = [];
-
-    if (features.maxProducts === null) {
-      list.push(t("plans.features.unlimitedProducts"));
-    } else {
-      list.push(t("plans.features.maxProducts", { count: features.maxProducts }));
-    }
-
-    if (features.maxReservationsPerMonth === null) {
-      list.push(t("plans.features.unlimitedReservations"));
-    } else {
-      list.push(
-        t("plans.features.maxReservations", {
-          count: features.maxReservationsPerMonth,
-        }),
-      );
-    }
-
-    if (features.maxCustomers === null) {
-      list.push(t("plans.features.unlimitedCustomers"));
-    } else {
-      list.push(t("plans.features.maxCustomers", { count: features.maxCustomers }));
-    }
-
-    if (features.maxCollaborators !== null && features.maxCollaborators > 0) {
-      list.push(t("plans.features.collaborators", { count: features.maxCollaborators }));
-    }
-
-    // Add SMS limit
-    if (features.maxSmsPerMonth !== null && features.maxSmsPerMonth > 0) {
-      list.push(t("plans.features.smsPerMonth", { count: features.maxSmsPerMonth }));
-    }
-
-    // AI credits included every month, where the platform sells credits.
-    if (aiCreditsEnabled && features.aiCreditsPerMonth) {
-      list.push(
-        t("plans.features.aiCreditsPerMonth", {
-          count: features.aiCreditsPerMonth,
-        }),
-      );
-    }
-
-    return list;
-  };
+  const getKeyLimits = (plan: Plan): string[] =>
+    planKeyLimits(plan.features, (key, values) => t(key, values), aiCreditsEnabled);
 
   // Get included extras (features that are true for this plan)
   const getIncludedExtras = (plan: Plan): string[] => {

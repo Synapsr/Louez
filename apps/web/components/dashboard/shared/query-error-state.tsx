@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Alert, AlertAction, AlertDescription, Button } from "@louez/ui";
@@ -13,7 +13,7 @@ import {
   EmptyStateMedia,
   EmptyStateTitle,
 } from "@louez/ui/components/empty-state";
-import { IconTile } from "@louez/ui/components/icon-tile";
+import { EmptyIllustration } from "@louez/ui/components/empty-illustration";
 import { cn } from "@louez/utils";
 
 interface QueryErrorStateProps {
@@ -58,20 +58,19 @@ export function QueryErrorState({
       size="page"
       role="alert"
       render={<section />}
-      className={cn("gap-xl sm:py-[calc(var(--space-xxl)*8/3)]", className)}
+      className={cn("gap-xs sm:py-xxl", className)}
     >
-      <EmptyStateMedia>
-        <IconTile variant="key" size="xl">
-          <AlertTriangle />
-        </IconTile>
+      {/* The empty states' drawing, its rows left unloaded: it carries its own air. */}
+      <EmptyStateMedia className="max-w-full">
+        <EmptyIllustration variant="loadError" className="animate-enter" />
       </EmptyStateMedia>
-      <EmptyStateContent>
+      <EmptyStateContent className="flex max-w-sm flex-col items-center gap-s space-y-zero">
         <EmptyStateTitle render={<h2 />} className="font-heavy text-balance">
           {t("generic")}
         </EmptyStateTitle>
         <EmptyStateDescription>{t("pageLoadError")}</EmptyStateDescription>
       </EmptyStateContent>
-      <EmptyStateActions>
+      <EmptyStateActions className="mt-m">
         <Button variant="outline" touch isPending={isRetrying} onClick={onRetry}>
           <RefreshCw />
           {t("tryAgain")}

@@ -55,7 +55,11 @@ const actionsUrl = stub(
 );
 const navigationUrl = stub(
   "navigation",
-  "exports.useRouter = () => ({ push() {}, replace() {}, refresh() {} });",
+  [
+    "exports.useRouter = () => ({ push() {}, replace() {}, refresh() {} });",
+    "exports.usePathname = () => '/dashboard/settings/subscription';",
+    "exports.useSearchParams = () => new URLSearchParams();",
+  ].join("\n"),
 );
 // The SMS top-up dialog buys through its own server actions: it opens on a click only.
 const topupModalUrl = stub("topup-modal", "exports.TopupModal = () => null;");

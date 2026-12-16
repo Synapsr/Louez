@@ -1,8 +1,17 @@
 import { PendingDateChangeRequests } from "@/components/reservations/pending-date-change-requests";
 import { Suspense } from "react";
 
+import { getLocale } from "next-intl/server";
+
 import { Skeleton } from "@louez/ui";
 
+import { DevStatesMenu } from "@/components/dashboard/shared/dev-states-menu";
+import {
+  DEV_STATE_PARAM,
+  DEV_STATES_ENABLED,
+  parseDevState,
+} from "@/components/dashboard/shared/util.dev-states";
+import type { Locale } from "@/i18n/config";
 import { serverApi } from "@/lib/api/server-api";
 import { getStoreLimits, getStorePlan } from "@/lib/plan-limits";
 import { getCurrentStore } from "@/lib/store-context";
@@ -14,6 +23,12 @@ import {
   loadReservationListState,
   toReservationListInput,
 } from "./reservations-list-query";
+import {
+  RESERVATIONS_DEV_LABELS,
+  RESERVATIONS_DEV_LIMIT,
+  RESERVATIONS_DEV_STATES,
+  reservationsDevSample,
+} from "./reservations-dev-samples";
 import { ReservationsPageContent } from "./reservations-page-content";
 
 // TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
@@ -61,6 +76,8 @@ export default async function ReservationsPage({ searchParams }: ReservationsPag
   const viewParam = firstParam(params.view);
   const shouldRestorePreferredView =
     !viewParam && firstParam(params.restorePreferredView) === "true";
+  // Development only: the list in each of its states (`?devState=`).
+  const devState = parseDevState(RESERVATIONS_DEV_STATES, firstParam(params[DEV_STATE_PARAM]));
 
   // A bare reservations URL starts on the calendar until the client restores
   // the store's preferred view. Home activity links can explicitly request the
@@ -68,7 +85,9 @@ export default async function ReservationsPage({ searchParams }: ReservationsPag
   // opening the list. An explicit view always wins.
   const hasListParams =
     RESERVATION_LIST_PARAM_KEYS.some((key) => Boolean(firstParam(params[key]))) ||
-    Boolean(firstParam(params.display));
+    Boolean(firstParam(params.display)) ||
+    // The dev states are the list's.
+    devState !== "real";
   const view = viewParam
     ? parseReservationView(viewParam)
     : hasListParams && !shouldRestorePreferredView
@@ -99,6 +118,11 @@ export default async function ReservationsPage({ searchParams }: ReservationsPag
     ],
   );
 
+  const devSample =
+    devState === "sample" || devState === "limit"
+      ? reservationsDevSample((await getLocale()) as Locale)
+      : undefined;
+
   return (
     <Suspense fallback={<ReservationsTableSkeleton />}>
       <PendingDateChangeRequests />
@@ -111,12 +135,21 @@ export default async function ReservationsPage({ searchParams }: ReservationsPag
             : undefined
         }
         calendarData={{ products: calendarProducts }}
-        storeHasReservations={storeHasReservations}
+        storeHasReservations={
+          devState === "empty" ? false : devState === "real" ? storeHasReservations : true
+        }
         storeId={store.id}
-        limits={limits.reservationsThisMonth}
+        limits={devState === "limit" ? RESERVATIONS_DEV_LIMIT : limits.reservationsThisMonth}
         planSlug={plan.slug}
         currency={currency}
         timezone={timezone}
+        devState={devState}
+        devSample={devSample}
+        devStatesMenu={
+          DEV_STATES_ENABLED ? (
+            <DevStatesMenu state={devState} labels={RESERVATIONS_DEV_LABELS} />
+          ) : undefined
+        }
       />
     </Suspense>
   );

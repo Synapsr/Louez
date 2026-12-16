@@ -1,6 +1,5 @@
 'use client'
 
-import { useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { fromZonedTime } from 'date-fns-tz'
@@ -17,7 +16,6 @@ import { CUSTOMER_PAGE_SIZES, CustomersPagination } from './customers-pagination
 import { CustomersTable } from './customers-table'
 import { CUSTOMER_LIST_FILTER_KEYS, hasCustomerListFilters } from './util.customer-list'
 import {
-  UpgradeModal,
   LimitBanner,
   BlurOverlay,
 } from '@/components/dashboard/upgrade-modal'
@@ -48,7 +46,6 @@ export function CustomersPageContent({
 }: CustomersPageContentProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const [showUpgradeModal, setShowUpgradeModal] = useState(false)
 
   const search = searchParams.get('search') || undefined
   const sort = searchParams.get('sort')
@@ -125,7 +122,6 @@ export function CustomersPageContent({
           current={limits.current}
           limit={limits.limit!}
           currentPlan={planSlug}
-          onUpgradeClick={() => setShowUpgradeModal(true)}
         />
       )}
 
@@ -175,7 +171,6 @@ export function CustomersPageContent({
           <BlurOverlay
             limitType="customers"
             currentPlan={planSlug}
-            onUpgradeClick={() => setShowUpgradeModal(true)}
           />
         </div>
       )}
@@ -188,16 +183,6 @@ export function CustomersPageContent({
           pageSize={pageSize}
         />
       )}
-
-      {/* Upgrade Modal */}
-      <UpgradeModal
-        open={showUpgradeModal}
-        onOpenChange={setShowUpgradeModal}
-        limitType="customers"
-        currentCount={limits.current}
-        limit={limits.limit || 50}
-        currentPlan={planSlug}
-      />
     </div>
   )
 }
