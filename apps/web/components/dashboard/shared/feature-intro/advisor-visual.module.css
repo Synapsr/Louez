@@ -1,82 +1,169 @@
-/* Online advisor — a lagoon: a visitor asks on the storefront, the advisor
-   types, answers, and shows the product available for the dates.
+/* Online advisor — on the Lagon sky (the chat channel's sky, as on the
+   conversations' tiles): a visitor asks on the storefront, the advisor types,
+   answers, and shows the product available for the dates. Louez's own ink and
+   stone for the pieces, the AI's purple for the advisor.
    Steps: 1 question · 2 typing · 3 answer · 4 availability chip. */
 
+/* The sky is the frame's (`sky sky-ciel-lagon`): no ground, no orbs here. */
 .art {
-  --orb-a: #ffffff;
-  --orb-b: #4fb8e3;
-  --orb-b-opacity: 0.45;
-  background: linear-gradient(160deg, #ecfdfd 0%, #c4f1f2 50%, #8fdde6 100%);
+  --orb-a-opacity: 0;
+  --orb-b-opacity: 0;
+  --ink: #1d1b17;
+  --stone: #f3f1ec;
+  --stone-line: #e7e3db;
+  background: none;
 }
 
-/* The storefront behind the chat, as skeleton. */
+/* The storefront behind the chat, as its own loading skeleton draws it, in the
+   theme's tokens: the page, the muted band and its bars, white cards. The bars
+   are a shade deeper than the band so the still image reads without the shimmer. */
 .site {
+  --bar: color-mix(in oklab, var(--color-muted), var(--color-foreground) 7%);
   position: absolute;
   left: 26px;
   top: 26px;
   width: 300px;
   height: 274px;
-  padding: 14px;
   overflow: hidden;
   border-radius: 14px 14px 0 0;
-  background: #ffffffc7;
-  box-shadow: 0 20px 40px -24px #0b4a5a55;
+  background: var(--color-background);
+  box-shadow: 0 20px 40px -24px #0f1f2a55;
+}
+
+.site b,
+.site i,
+.site em {
+  display: block;
+  border-radius: 4px;
+  background: var(--bar);
+}
+
+/* The hero band: the header over it, the copy at its foot, the dates block. */
+.hero {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 152px;
+  padding: 10px 12px 12px;
+  background: var(--color-muted);
 }
 
 .siteNav {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 12px;
 }
 
 .siteNav b {
+  background: none;
   font-size: 11px;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  color: #0b4a5a;
+  font-weight: 600;
+  color: var(--color-foreground);
 }
 
 .siteNav i {
+  width: 46px;
+  height: 14px;
+  border-radius: 999px;
+}
+
+.heroCopy {
   display: flex;
+  flex-direction: column;
   gap: 6px;
 }
 
-.siteNav i::before,
-.siteNav i::after {
-  content: "";
-  width: 28px;
-  height: 6px;
-  border-radius: 3px;
-  background: #d7e6ea;
+.tags {
+  display: flex;
+  gap: 5px;
 }
 
-.siteHero {
-  height: 76px;
+.tags i {
+  width: 34px;
+  height: 10px;
+  border-radius: 999px;
+}
+
+.tags i:last-child {
+  width: 22px;
+}
+
+.heroCopy b {
+  width: 128px;
+  height: 11px;
+}
+
+.heroCopy em {
+  width: 150px;
+  height: 7px;
+}
+
+.dates {
+  height: 34px;
+  margin-top: 10px;
   border-radius: 10px;
-  background: linear-gradient(135deg, #d9f3f4, #b6e6ea);
+  background: var(--bar);
 }
 
-.tiles {
+/* The products: their heading and « see all », then the grid of cards. */
+.sectionHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding: 14px 12px 8px;
+}
+
+.sectionHead b {
+  width: 64px;
+  height: 9px;
+}
+
+.sectionHead i {
+  width: 26px;
+  height: 7px;
+}
+
+.grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
-  margin-top: 10px;
+  padding: 0 12px;
 }
 
-.tiles i {
-  display: block;
-  height: 62px;
-  border-radius: 9px;
-  background: #eef6f8;
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 3px 3px 8px;
+  border-radius: 10px;
+  background: var(--color-card);
+  box-shadow: 0 1px 3px #0000001a;
+}
+
+.card i {
+  aspect-ratio: 4 / 3;
+  border-radius: 7px;
+  background: var(--color-muted);
+}
+
+.card b {
+  width: 74%;
+  height: 7px;
+  margin: 3px 5px 0;
+}
+
+.card em {
+  width: 56%;
+  height: 8px;
+  margin: 0 5px;
 }
 
 /* The chat window. */
 .widget {
   position: absolute;
-  left: 214px;
+  left: 196px;
   top: 24px;
-  width: 240px;
+  width: 258px;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -87,7 +174,11 @@
   align-items: center;
   gap: 9px;
   padding: 11px 13px;
-  border-bottom: 1px solid #eef0f5;
+  border-bottom: 1px solid var(--stone-line);
+  /* Above the messages: nothing scrolls over the header's line. */
+  position: relative;
+  z-index: 1;
+  background: #fff;
 }
 
 .avatar {
@@ -95,7 +186,8 @@
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: linear-gradient(160deg, #4fd6e3, #2846c8);
+  /* The AI's purple, as the assistant's mascot. */
+  background: radial-gradient(circle at 35% 30%, #d4b8ff 0%, #7a3ff0 45%, #24104f 100%);
 }
 
 .avatar::after {
@@ -126,9 +218,11 @@
   flex-direction: column;
   justify-content: flex-end;
   gap: 7px;
-  /* Tall enough for the question, the answer and its chip under the header. */
+  /* Tall enough for the question, the answer and its chip under the header;
+     anything taller is cut here, never drawn over the header. */
   height: 174px;
   padding: 12px;
+  overflow: hidden;
 }
 
 .bubble {
@@ -145,14 +239,14 @@
 
 .question {
   align-self: flex-end;
-  background: #3b4fe0;
+  background: var(--ink);
   color: #fff;
   border-bottom-right-radius: 4px;
 }
 
 .answer {
   align-self: flex-start;
-  background: #f1f3f8;
+  background: var(--stone);
   border-bottom-left-radius: 4px;
 }
 
@@ -176,7 +270,7 @@
   width: 5px;
   height: 5px;
   border-radius: 9px;
-  background: #8a93ab;
+  background: #9a948a;
   animation: dot 1s infinite;
 }
 
@@ -250,9 +344,9 @@
   margin: 0 10px 10px;
   padding: 8px 11px;
   border-radius: 10px;
-  background: #f1f3f8;
+  background: var(--stone);
   font-size: 11px;
-  color: #8a93ab;
+  color: #9a948a;
 }
 
 .input::after {
@@ -260,5 +354,5 @@
   width: 16px;
   height: 16px;
   border-radius: 5px;
-  background: #3b4fe0;
+  background: var(--ink);
 }

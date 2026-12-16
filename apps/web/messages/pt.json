@@ -584,11 +584,8 @@
       },
       "intro": {
         "advisor": {
-          "tagWhere": "Na sua loja",
           "title": "Um consultor que recebe cada visitante da sua loja",
           "description": "Responde às perguntas, orienta para o aluguel certo e acompanha até a reserva.",
-          "b1": "Responde aos seus clientes 24/7, diretamente na sua loja",
-          "b2": "Recomenda o produto certo e verifica a sua disponibilidade",
           "cta": "Ativar o consultor",
           "ctaHint": "Créditos IA consumidos a cada conversa",
           "steps": {
@@ -606,16 +603,26 @@
             }
           },
           "trust": {
-            "nothingVisible": "Nada aparece na sua loja antes de você salvar.",
-            "role": "Você escolhe o papel dele: simples ajuda, conselho sugerido ou validação antes de cada reserva.",
             "cost": "Pode ser desativado a qualquer momento · <link>ver meu saldo de créditos</link>"
           }
         },
         "voice": {
-          "tagWhere": "Por telefone",
           "title": "Nunca mais uma chamada sem resposta",
           "description": "O agente de voz atende na sua linha, informa os seus clientes e aceita as reservas deles, no idioma da sua escolha.",
-          "b3": "Aceita as reservas e transmite-lhe as mensagens",
+          "steps": {
+            "number": {
+              "title": "Escolha o número",
+              "description": "Um número novo, ou o reencaminhamento da sua linha atual."
+            },
+            "brief": {
+              "title": "Instrua-o como um novo funcionário",
+              "description": "Os seus horários, preços e tom."
+            },
+            "follow": {
+              "title": "Acompanhe cada chamada",
+              "description": "Resumos e reservas em {page}."
+            }
+          },
           "cta": "Ativar o agente de voz"
         }
       }

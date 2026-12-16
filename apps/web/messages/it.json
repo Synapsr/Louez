@@ -584,11 +584,8 @@
       },
       "intro": {
         "advisor": {
-          "tagWhere": "Sul tuo negozio",
           "title": "Un consulente che accoglie ogni visitatore del tuo negozio",
           "description": "Risponde alle domande, orienta verso il noleggio giusto e accompagna fino alla prenotazione.",
-          "b1": "Risponde ai tuoi clienti 24 ore su 24, direttamente sul tuo negozio",
-          "b2": "Consiglia il prodotto giusto e ne verifica la disponibilità",
           "cta": "Attiva il consulente",
           "ctaHint": "Crediti IA consumati a ogni conversazione",
           "steps": {
@@ -606,16 +603,26 @@
             }
           },
           "trust": {
-            "nothingVisible": "Sul tuo negozio non appare nulla finché non salvi.",
-            "role": "Scegli tu il suo ruolo: semplice aiuto, consiglio suggerito o convalida prima di ogni prenotazione.",
             "cost": "Disattivabile in qualsiasi momento · <link>vedi il mio saldo crediti</link>"
           }
         },
         "voice": {
-          "tagWhere": "Al telefono",
           "title": "Mai più una chiamata senza risposta",
           "description": "L'agente vocale risponde sulla tua linea, informa i tuoi clienti e prende le loro prenotazioni, nella lingua che preferisci.",
-          "b3": "Prende le prenotazioni e ti inoltra i messaggi",
+          "steps": {
+            "number": {
+              "title": "Scegli il suo numero",
+              "description": "Un nuovo numero, o l'inoltro della tua linea attuale."
+            },
+            "brief": {
+              "title": "Istruiscilo come un nuovo dipendente",
+              "description": "I tuoi orari, le tue tariffe, il tuo tono."
+            },
+            "follow": {
+              "title": "Segui ogni chiamata",
+              "description": "Riepiloghi e prenotazioni in {page}."
+            }
+          },
           "cta": "Attiva l'agente vocale"
         }
       }

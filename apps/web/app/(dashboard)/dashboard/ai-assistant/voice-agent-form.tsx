@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { isLiveVoice } from "@louez/voice/catalog";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { revalidateLogic, useStore } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
@@ -86,10 +87,7 @@ const createAiPhoneSettingsSchema = (
       ),
     transferNumber: z
       .string()
-      .refine(
-        (value) => value === "" || E164_RE.test(compactPhoneNumber(value)),
-        t("phoneFormat"),
-      ),
+      .refine((value) => value === "" || E164_RE.test(compactPhoneNumber(value)), t("phoneFormat")),
   });
 
 interface VoiceAgentFormProps {
@@ -136,7 +134,9 @@ export const VoiceAgentForm = ({
   const tCommon = useTranslations("common");
   const tErrors = useTranslations("errors");
   const tIntro = useTranslations("dashboard.aiAssistant.intro.voice");
-  const tHero = useTranslations("dashboard.aiAssistant.hero");
+  // The advisor's « Désactivable à tout moment · voir mon solde » line, shared.
+  const tAdvisorIntro = useTranslations("dashboard.aiAssistant.intro.advisor");
+  const tPages = useTranslations("dashboard.aiAssistant.pages");
 
   const schema = createAiPhoneSettingsSchema(t, tValidation);
   const current = store.aiPhoneSettings || defaultAiPhoneSettings;
@@ -528,7 +528,6 @@ export const VoiceAgentForm = ({
           )}
         </form.AppField>
       </SettingsSection>
-
     </>
   );
 
@@ -573,38 +572,49 @@ export const VoiceAgentForm = ({
               </VoiceSetupStep>
             ) : (
               <FeatureIntro
-                // Alone on the page: centred in the screen's height rather
-                // than over an empty half, its copy given more air.
-                className="justify-center @min-[40rem]/feature:min-h-[calc(100svh-14rem)] [&_[data-feature-copy]]:gap-xl"
-                tags={[{ label: tHero("eyebrow") }, { label: tIntro("tagWhere"), tone: "neutral" }]}
                 title={tIntro("title")}
                 description={tIntro("description")}
-                benefits={[tHero("voice.b1"), tHero("voice.b2"), tIntro("b3")]}
+                // As the advisor's: how it works, numbered, as the copy's one list.
+                inlineSteps={(["number", "brief", "follow"] as const).map((key) => ({
+                  title: tIntro(`steps.${key}.title`),
+                  description: tIntro(`steps.${key}.description`, {
+                    page: tPages("conversations.title"),
+                  }),
+                }))}
                 cta={
                   <Button type="button" onClick={goToSetup}>
                     {tIntro("cta")}
                   </Button>
                 }
-                ctaHint={
-                  (numberRentalCredits !== null || voiceCreditsPerMinute !== null) && (
-                    <span className="flex flex-wrap gap-s">
-                      {numberRentalCredits !== null && (
-                        <span className="bg-muted text-foreground corner-m px-l py-xs font-heavy tabular-nums">
-                          {t("setup.rentalChip", { credits: numberRentalCredits })}
-                        </span>
-                      )}
-                      {voiceCreditsPerMinute !== null && (
-                        <span className="bg-muted text-foreground corner-m px-l py-xs font-heavy tabular-nums">
-                          {t("setup.perMinuteChip", { credits: voiceCreditsPerMinute })}
-                        </span>
-                      )}
-                    </span>
-                  )
+                // As the advisor's: what it costs and that it stays reversible, in
+                // one quiet line under the action, not chips beside it.
+                note={
+                  <>
+                    {[
+                      numberRentalCredits !== null
+                        ? t("setup.rentalChip", { credits: numberRentalCredits })
+                        : null,
+                      voiceCreditsPerMinute !== null
+                        ? t("setup.perMinuteChip", { credits: voiceCreditsPerMinute })
+                        : null,
+                    ]
+                      .filter(Boolean)
+                      .map((part) => `${part} · `)}
+                    {tAdvisorIntro.rich("trust.cost", {
+                      link: (chunks) => (
+                        <Link
+                          href="/dashboard/ai-credits"
+                          className="text-foreground font-medium underline-offset-2 hover:underline"
+                        >
+                          {chunks}
+                        </Link>
+                      ),
+                    })}
+                  </>
                 }
                 visual={<VoiceVisual />}
               />
             )}
-
           </>
         ) : (
           boundNumber &&
@@ -672,9 +682,7 @@ export const VoiceAgentForm = ({
               </AlertDialogPanel>
               <AlertDialogFooter variant="stacked">
                 <AlertDialogClose
-                  render={
-                    <Button variant="ghost" size="lg" disabled={updateMutation.isPending} />
-                  }
+                  render={<Button variant="ghost" size="lg" disabled={updateMutation.isPending} />}
                 >
                   {tCommon("cancel")}
                 </AlertDialogClose>

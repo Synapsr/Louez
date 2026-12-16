@@ -584,11 +584,8 @@
       },
       "intro": {
         "advisor": {
-          "tagWhere": "On your shop",
           "title": "An advisor that welcomes every visitor to your shop",
           "description": "It answers questions, points to the right rental and guides them all the way to booking.",
-          "b1": "Answers your customers 24/7, right on your shop",
-          "b2": "Recommends the right product and checks its availability",
           "cta": "Turn on the advisor",
           "ctaHint": "AI credits used for each conversation",
           "steps": {
@@ -606,16 +603,26 @@
             }
           },
           "trust": {
-            "nothingVisible": "Nothing appears on your shop until you save.",
-            "role": "You choose its role: simple help, suggested advice or approval before each booking.",
             "cost": "Can be turned off at any time · <link>see my credit balance</link>"
           }
         },
         "voice": {
-          "tagWhere": "By phone",
           "title": "Never miss a call again",
           "description": "The voice agent answers on your line, informs your customers and takes their bookings, in the language of your choice.",
-          "b3": "Takes the bookings and passes the messages on to you",
+          "steps": {
+            "number": {
+              "title": "Pick its number",
+              "description": "A new number, or forwarding from your current line."
+            },
+            "brief": {
+              "title": "Brief it like a new employee",
+              "description": "Your hours, your prices, your tone."
+            },
+            "follow": {
+              "title": "Follow every call",
+              "description": "Summaries and bookings in {page}."
+            }
+          },
           "cta": "Turn on the voice agent"
         }
       }

@@ -584,11 +584,8 @@
       },
       "intro": {
         "advisor": {
-          "tagWhere": "In Ihrem Shop",
           "title": "Ein Berater, der jeden Besucher Ihres Shops empfängt",
           "description": "Er beantwortet Fragen, empfiehlt die passende Miete und begleitet bis zur Reservierung.",
-          "b1": "Antwortet Ihren Kunden rund um die Uhr, direkt in Ihrem Shop",
-          "b2": "Empfiehlt das passende Produkt und prüft seine Verfügbarkeit",
           "cta": "Berater aktivieren",
           "ctaHint": "KI-Guthaben wird pro Gespräch verbraucht",
           "steps": {
@@ -606,16 +603,26 @@
             }
           },
           "trust": {
-            "nothingVisible": "In Ihrem Shop erscheint nichts, bevor Sie speichern.",
-            "role": "Sie wählen seine Rolle: einfache Hilfe, empfohlene Beratung oder Freigabe vor jeder Reservierung.",
             "cost": "Jederzeit deaktivierbar · <link>mein Guthaben ansehen</link>"
           }
         },
         "voice": {
-          "tagWhere": "Per Telefon",
           "title": "Nie wieder ein unbeantworteter Anruf",
           "description": "Der Sprachagent nimmt auf Ihrer Leitung ab, informiert Ihre Kunden und nimmt ihre Reservierungen auf, in der Sprache Ihrer Wahl.",
-          "b3": "Nimmt die Reservierungen auf und übermittelt Ihnen die Nachrichten",
+          "steps": {
+            "number": {
+              "title": "Nummer wählen",
+              "description": "Eine neue Nummer oder die Weiterleitung Ihrer bisherigen Leitung."
+            },
+            "brief": {
+              "title": "Briefen Sie ihn wie einen neuen Mitarbeiter",
+              "description": "Ihre Öffnungszeiten, Ihre Preise, Ihr Ton."
+            },
+            "follow": {
+              "title": "Jeden Anruf verfolgen",
+              "description": "Zusammenfassungen und Buchungen in {page}."
+            }
+          },
           "cta": "Sprachagent aktivieren"
         }
       }

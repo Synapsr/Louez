@@ -584,11 +584,8 @@
       },
       "intro": {
         "advisor": {
-          "tagWhere": "In je winkel",
           "title": "Een adviseur die elke bezoeker van je winkel verwelkomt",
           "description": "Hij beantwoordt vragen, wijst de juiste huur aan en begeleidt tot aan de reservering.",
-          "b1": "Beantwoordt je klanten 24/7, direct in je winkel",
-          "b2": "Raadt het juiste product aan en controleert de beschikbaarheid",
           "cta": "Adviseur activeren",
           "ctaHint": "AI-tegoed verbruikt per gesprek",
           "steps": {
@@ -606,16 +603,26 @@
             }
           },
           "trust": {
-            "nothingVisible": "Er verschijnt niets in je winkel voordat je opslaat.",
-            "role": "Jij kiest zijn rol: eenvoudige hulp, voorgesteld advies of goedkeuring vóór elke reservering.",
             "cost": "Altijd uit te schakelen · <link>mijn tegoed bekijken</link>"
           }
         },
         "voice": {
-          "tagWhere": "Telefonisch",
           "title": "Nooit meer een onbeantwoorde oproep",
           "description": "De spraakagent neemt op via je lijn, informeert je klanten en neemt hun reserveringen aan, in de taal van je keuze.",
-          "b3": "Neemt de reserveringen aan en geeft de berichten aan je door",
+          "steps": {
+            "number": {
+              "title": "Kies het nummer",
+              "description": "Een nieuw nummer, of doorschakeling van uw huidige lijn."
+            },
+            "brief": {
+              "title": "Instrueer het als een nieuwe medewerker",
+              "description": "Uw openingstijden, uw prijzen, uw toon."
+            },
+            "follow": {
+              "title": "Volg elk gesprek",
+              "description": "Samenvattingen en boekingen in {page}."
+            }
+          },
           "cta": "Spraakagent activeren"
         }
       }

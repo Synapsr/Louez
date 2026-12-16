@@ -193,7 +193,7 @@ export function AiCreditsTopupModal({
                   size="sm"
                   render={<Link href="/dashboard/settings/subscription" />}
                 >
-                  {tUpsell('upgrade', { plan: upgrade.name })}
+                  {tUpsell.rich('upgrade', { plan: upgrade.name, mark: (chunks) => chunks })}
                   <ArrowRight aria-hidden />
                 </Button>
               </AlertAction>

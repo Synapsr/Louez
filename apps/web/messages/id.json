@@ -584,11 +584,8 @@
       },
       "intro": {
         "advisor": {
-          "tagWhere": "Di toko Anda",
           "title": "Penasihat yang menyambut setiap pengunjung toko Anda",
           "description": "Ia menjawab pertanyaan, mengarahkan ke sewa yang tepat, dan memandu hingga pemesanan.",
-          "b1": "Menjawab pelanggan Anda 24/7, langsung di toko Anda",
-          "b2": "Merekomendasikan produk yang tepat dan memeriksa ketersediaannya",
           "cta": "Aktifkan penasihat",
           "ctaHint": "Kredit AI terpakai di setiap percakapan",
           "steps": {
@@ -606,16 +603,26 @@
             }
           },
           "trust": {
-            "nothingVisible": "Tidak ada yang muncul di toko Anda sebelum Anda menyimpan.",
-            "role": "Anda memilih perannya: bantuan sederhana, saran yang dianjurkan, atau persetujuan sebelum setiap pemesanan.",
             "cost": "Dapat dinonaktifkan kapan saja · <link>lihat saldo kredit saya</link>"
           }
         },
         "voice": {
-          "tagWhere": "Lewat telepon",
           "title": "Tak ada lagi panggilan yang tak terjawab",
           "description": "Agen suara menjawab di saluran Anda, memberi informasi kepada pelanggan, dan menerima pemesanan mereka, dalam bahasa pilihan Anda.",
-          "b3": "Menerima pemesanan dan meneruskan pesan kepada Anda",
+          "steps": {
+            "number": {
+              "title": "Pilih nomornya",
+              "description": "Nomor baru, atau pengalihan dari saluran Anda saat ini."
+            },
+            "brief": {
+              "title": "Arahkan seperti karyawan baru",
+              "description": "Jam buka, tarif, dan gaya bicara Anda."
+            },
+            "follow": {
+              "title": "Pantau setiap panggilan",
+              "description": "Ringkasan dan pemesanan di {page}."
+            }
+          },
           "cta": "Aktifkan agen suara"
         }
       }

@@ -92,7 +92,6 @@ export const AiAdvisorForm = ({
   const tCommon = useTranslations("common");
   const tErrors = useTranslations("errors");
   const tIntro = useTranslations("dashboard.aiAssistant.intro.advisor");
-  const tHero = useTranslations("dashboard.aiAssistant.hero");
   const tPages = useTranslations("dashboard.aiAssistant.pages");
   const tNav = useTranslations("dashboard.navigation");
   const tProductForm = useTranslations("dashboard.products.form");
@@ -186,45 +185,37 @@ export const AiAdvisorForm = ({
             it on (in the form, saved with the save bar as before). */}
         {showIntro && (
           <FeatureIntro
-            tags={[{ label: tHero("eyebrow") }, { label: tIntro("tagWhere"), tone: "neutral" }]}
             title={tIntro("title")}
             description={tIntro("description")}
-            benefits={[tIntro("b1"), tIntro("b2"), tHero("advisor.b3")]}
             cta={
               <Button type="button" onClick={() => form.setFieldValue("enabled", true)}>
                 {tIntro("cta")}
               </Button>
             }
-            ctaHint={tIntro("ctaHint")}
+            // What it costs and that it stays reversible, in one quiet line.
+            note={
+              <>
+                {tIntro("ctaHint")} ·{" "}
+                {tIntro.rich("trust.cost", {
+                  link: (chunks) => (
+                    <Link
+                      href="/dashboard/ai-credits"
+                      className="text-foreground font-medium underline-offset-2 hover:underline"
+                    >
+                      {chunks}
+                    </Link>
+                  ),
+                })}
+              </>
+            }
             visual={<AdvisorVisual />}
-            steps={(["brief", "install", "follow"] as const).map((key) => ({
+            // A single block of points: how it works, between the words and the action.
+            inlineSteps={(["brief", "install", "follow"] as const).map((key) => ({
               title: tIntro(`steps.${key}.title`),
               description: tIntro(`steps.${key}.description`, {
                 page: tPages("conversations.title"),
               }),
             }))}
-            trust={[
-              { text: tIntro("trust.nothingVisible") },
-              { text: tIntro("trust.role") },
-              {
-                kind: "cost",
-                // One grid cell: the sentence and its link.
-                text: (
-                  <span>
-                    {tIntro.rich("trust.cost", {
-                      link: (chunks) => (
-                        <Link
-                          href="/dashboard/ai-credits"
-                          className="text-primary-ink font-heavy underline-offset-2 hover:underline"
-                        >
-                          {chunks}
-                        </Link>
-                      ),
-                    })}
-                  </span>
-                ),
-              },
-            ]}
           />
         )}
 

@@ -584,11 +584,8 @@
       },
       "intro": {
         "advisor": {
-          "tagWhere": "W Twoim sklepie",
           "title": "Doradca, który wita każdego odwiedzającego Twój sklep",
           "description": "Odpowiada na pytania, wskazuje właściwy wynajem i prowadzi aż do rezerwacji.",
-          "b1": "Odpowiada Twoim klientom 24/7, bezpośrednio w Twoim sklepie",
-          "b2": "Poleca właściwy produkt i sprawdza jego dostępność",
           "cta": "Włącz doradcę",
           "ctaHint": "Kredyty AI zużywane przy każdej rozmowie",
           "steps": {
@@ -606,16 +603,26 @@
             }
           },
           "trust": {
-            "nothingVisible": "Nic nie pojawi się w Twoim sklepie, dopóki nie zapiszesz.",
-            "role": "Ty wybierasz jego rolę: zwykła pomoc, sugerowana porada lub zatwierdzenie przed każdą rezerwacją.",
             "cost": "Można wyłączyć w każdej chwili · <link>zobacz moje saldo kredytów</link>"
           }
         },
         "voice": {
-          "tagWhere": "Przez telefon",
           "title": "Już nigdy nieodebrane połączenie",
           "description": "Agent głosowy odbiera na Twojej linii, informuje klientów i przyjmuje ich rezerwacje, w wybranym przez Ciebie języku.",
-          "b3": "Przyjmuje rezerwacje i przekazuje Ci wiadomości",
+          "steps": {
+            "number": {
+              "title": "Wybierz numer",
+              "description": "Nowy numer lub przekierowanie z obecnej linii."
+            },
+            "brief": {
+              "title": "Przeszkol go jak nowego pracownika",
+              "description": "Twoje godziny, ceny i ton."
+            },
+            "follow": {
+              "title": "Śledź każde połączenie",
+              "description": "Podsumowania i rezerwacje w {page}."
+            }
+          },
           "cta": "Włącz agenta głosowego"
         }
       }
