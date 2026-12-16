@@ -43,7 +43,6 @@ import {
   expandedFromCollapsed,
   orderBySection,
   sectionOf,
-  type ProductSection,
 } from './utils/util.product-sections'
 import { rentalsOf, type CatalogPerformance } from './utils/util.product-performance'
 import { PRODUCT_STATUS_BADGE_VARIANTS } from './utils/util.product-status'

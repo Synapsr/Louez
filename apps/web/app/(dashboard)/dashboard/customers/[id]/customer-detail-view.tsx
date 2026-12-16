@@ -1,7 +1,5 @@
 "use client";
 
-import { useTranslations } from "next-intl";
-
 import type { CustomerFieldValues } from "@louez/types";
 import { type CustomerFormLayoutItem, resolveStoreCustomerFormLayout } from "@louez/validations";
 
@@ -66,7 +64,6 @@ export const CustomerDetailView = ({
   onOpenReservation,
   getReservationHref,
 }: CustomerDetailViewProps) => {
-  const t = useTranslations("dashboard.customers");
   const { intl: formatLocale } = useFormatLocale();
   const record: CustomerRecord = {
     id: customer.id,

@@ -81,7 +81,7 @@ export const PickupConfirmDialog = ({
   const t = useTranslations("dashboard.reservations");
   const tCommon = useTranslations("common");
   const money = useReservationMoney(currency);
-  const { contract, rental, deposit, preparation, hasWarnings, needsAcknowledgement } = checklist;
+  const { contract, rental, deposit, preparation, needsAcknowledgement } = checklist;
 
   const recordButton = (kind: RecordKind, amount: number) => {
     const label = `${t("payment.record")} ${money(amount)}`;
