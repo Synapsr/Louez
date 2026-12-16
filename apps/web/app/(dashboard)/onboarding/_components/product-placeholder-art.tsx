@@ -1,35 +1,37 @@
-export type ProductPlaceholderShape = "circle-triangle" | "triangle-circle" | "square-circle";
+export type ProductPlaceholderShape = "hills" | "peak" | "dunes";
 
 interface ProductPlaceholderArtProps {
   shape: ProductPlaceholderShape;
-  /** The store colour; the two shapes use it at two strengths. */
-  color: string;
+  isDark: boolean;
 }
 
+/** Each placeholder its own landscape line and sun, so the three cards differ. */
+const LANDSCAPES: Record<ProductPlaceholderShape, { line: string; sun: [number, number] }> = {
+  hills: { line: "M30 64 L50 44 L62 56 L70 48 L90 64", sun: [78, 32] },
+  peak: { line: "M30 64 L44 52 L58 34 L74 54 L80 48 L90 64", sun: [40, 32] },
+  dunes: { line: "M30 64 C40 50 48 50 56 58 C64 46 76 46 90 64", sun: [72, 30] },
+};
+
 /**
- * Stands in for a product photo in the storefront preview: two flat shapes
- * that suggest an object, in the store's own colour. Deliberately plain, since
- * it represents the merchant's storefront and not the Louez back office.
+ * Stands in for a product photo in the storefront preview, drawn like the empty
+ * states' photos: a landscape line and a sun, in quiet ink on the neutral ground.
+ * Neutral on purpose: the store colour goes to the actions, never to the grounds.
  */
-export const ProductPlaceholderArt = ({ shape, color }: ProductPlaceholderArtProps) => (
-  <svg aria-hidden viewBox="0 0 120 90" className="size-full">
-    {shape === "circle-triangle" && (
-      <>
-        <circle cx="52" cy="50" r="15" fill={color} fillOpacity={0.55} />
-        <path d="M64 60l12-22 12 22z" fill={color} fillOpacity={0.85} />
-      </>
-    )}
-    {shape === "triangle-circle" && (
-      <>
-        <path d="M40 60l14-25 14 25z" fill={color} fillOpacity={0.85} />
-        <circle cx="72" cy="48" r="13" fill={color} fillOpacity={0.55} />
-      </>
-    )}
-    {shape === "square-circle" && (
-      <>
-        <rect x="40" y="36" width="22" height="22" rx="6" fill={color} fillOpacity={0.55} />
-        <circle cx="72" cy="50" r="12" fill={color} fillOpacity={0.85} />
-      </>
-    )}
-  </svg>
-);
+export const ProductPlaceholderArt = ({ shape, isDark }: ProductPlaceholderArtProps) => {
+  const { line, sun } = LANDSCAPES[shape];
+  const ink = isDark ? "rgb(255 255 255 / 0.34)" : "rgb(0 0 0 / 0.3)";
+  return (
+    <svg aria-hidden viewBox="0 0 120 90" className="size-full">
+      <path
+        d={line}
+        fill="none"
+        stroke={ink}
+        strokeWidth={1.25}
+        strokeLinejoin="round"
+        strokeLinecap="round"
+        vectorEffect="non-scaling-stroke"
+      />
+      <circle cx={sun[0]} cy={sun[1]} r={5} fill={ink} />
+    </svg>
+  );
+};

@@ -4,49 +4,56 @@ import type { Ref } from "react";
 
 import { useTranslations } from "next-intl";
 
-import { Button, DialogFooter } from "@louez/ui";
+import { Button } from "@louez/ui";
 import { IconTile } from "@louez/ui/components/icon-tile";
 import { ArrowLeftIcon, OpenInNewIcon } from "@louez/ui/icons";
 
+import { InfoCallout } from "@/components/dashboard/info-callout";
+
 import { ConnectAgentAddress } from "./connect-agent-address";
-import type { Assistant } from "./util.assistants";
+import { type Assistant, assistantPluginUrl } from "./util.assistants";
 
 interface ConnectAgentAssistantProps {
   assistant: Assistant;
   mcpUrl: string;
   onBack: () => void;
   /**
-   * `inline`: the way back above, the main action in the body (the settings
-   * page). `outside`: both live in the dialog's footer
-   * (`ConnectAgentAssistantFooter`).
+   * Where the way back lives: above the step (`inline`, the settings page), or
+   * in the dialog's hero, at its top start (`dialog`). The main action stays in
+   * the body either way.
    */
-  actions?: "inline" | "outside";
+  backButton?: "inline" | "dialog";
   /** The assistant's name takes the focus when this step opens. */
   headingRef?: Ref<HTMLHeadingElement>;
   /** `h4` under the page's own `h3`; `h3` in the dialog, under its title. */
   headingAs?: "h3" | "h4";
 }
 
-// Every assistant's steps hold three lines.
+// Every assistant's steps hold three lines; with its plugin, they are the plugin's.
 const STEPS = ["step1", "step2", "step3"] as const;
+const PLUGIN_STEPS = ["pluginStep1", "pluginStep2", "pluginStep3"] as const;
 
 /**
- * The second step, for the assistant the user chose: add Louez in a click
- * where the assistant allows it, the address to paste otherwise, then the few
- * steps that follow and who may do them, in plain words.
+ * The second step, for the assistant the user chose: its name with the button
+ * that adds Louez facing it (its plugin, or a form filled in), the address to
+ * paste where there is no button, then the few steps that follow and who may
+ * do them, in plain words.
  */
 export const ConnectAgentAssistant = ({
-  assistant: { key, name, Icon, addLink, startUrl },
+  assistant,
   mcpUrl,
   onBack,
-  actions = "inline",
+  backButton = "inline",
   headingRef,
   headingAs: Heading = "h3",
 }: ConnectAgentAssistantProps) => {
+  const { key, name, Icon, addLink, startUrl, hasNote = true } = assistant;
   const t = useTranslations("agentConnections.guide");
+  const pluginUrl = assistantPluginUrl(assistant, mcpUrl);
+  const addHref = pluginUrl ?? addLink?.(mcpUrl);
   return (
     <div className="space-y-xl" data-assistant={key}>
-      {actions === "inline" && (
+      {backButton === "inline" && (
         // Pulled back by its own padding, so the arrow lines up with the text below.
         <Button variant="ghost" size="sm" onClick={onBack} className="text-muted-foreground -ms-xl">
           <ArrowLeftIcon aria-hidden="true" />
@@ -58,40 +65,53 @@ export const ConnectAgentAssistant = ({
         <IconTile size="sm" variant="key" className="corner-s">
           <Icon aria-hidden="true" className="size-4" />
         </IconTile>
-        <Heading ref={headingRef} tabIndex={-1} className="text-body-m font-medium outline-none">
+        <Heading
+          ref={headingRef}
+          tabIndex={-1}
+          className="min-w-0 flex-1 text-body-m font-medium outline-none"
+        >
           {name}
         </Heading>
+        {addHref && <AddToAssistant name={name} href={addHref} />}
       </div>
-      {addLink ? (
-        actions === "inline" && <AddToAssistant name={name} href={addLink(mcpUrl)} />
-      ) : (
-        <ConnectAgentAddress mcpUrl={mcpUrl} />
-      )}
-      <ol className="text-muted-foreground list-decimal space-y-xs ps-xxl text-body-m marker:text-body-s">
-        {STEPS.map((step) => (
-          <li key={step}>
-            {t.rich(`assistants.${key}.${step}`, {
-              link: (chunks) => (
-                <a
-                  href={startUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-foreground font-medium underline underline-offset-4"
-                >
-                  {chunks}
-                </a>
-              ),
-            })}
+      {!addHref && <ConnectAgentAddress mcpUrl={mcpUrl} />}
+      {/* The numbers stand in one column with the note's icon below, and the
+          steps' text lines up with the note's: the list is inset like the note,
+          its 1px edge included. */}
+      <ol className="text-muted-foreground space-y-xs ps-[calc(var(--space-xl)+1px)] text-body-m">
+        {(pluginUrl ? PLUGIN_STEPS : STEPS).map((step, index) => (
+          <li key={step} className="flex gap-m">
+            <span aria-hidden="true" className="w-4 shrink-0 text-center tabular-nums">
+              {index + 1}
+            </span>
+            <span className="min-w-0">
+              {t.rich(`assistants.${key}.${step}`, {
+                link: (chunks) => (
+                  <a
+                    href={startUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-foreground font-medium underline underline-offset-4"
+                  >
+                    {chunks}
+                  </a>
+                ),
+              })}
+            </span>
           </li>
         ))}
       </ol>
-      <p className="text-muted-foreground text-body-s">{t(`assistants.${key}.note`)}</p>
-      <p className="text-muted-foreground text-body-m">{t("whatHappens")}</p>
+      {/* Who may do it, or what it can't do: information, in its callout. */}
+      {hasNote && (
+        <InfoCallout>
+          {t(pluginUrl ? `assistants.${key}.pluginNote` : `assistants.${key}.note`)}
+        </InfoCallout>
+      )}
     </div>
   );
 };
 
-/** Opens the assistant with Louez filled in, in a new tab. */
+/** Opens the assistant on Louez's plugin, or with Louez filled in, in a new tab. */
 const AddToAssistant = ({ name, href }: { name: string; href: string }) => {
   const t = useTranslations("agentConnections.guide");
   return (
@@ -99,28 +119,5 @@ const AddToAssistant = ({ name, href }: { name: string; href: string }) => {
       {t("addTo", { name })}
       <OpenInNewIcon aria-hidden="true" />
     </Button>
-  );
-};
-
-/**
- * The second step's actions in the dialog's footer: the way back to the
- * choice at the start, and, for an assistant that takes Louez from a link,
- * the button that opens it at the end. The others have no single action (the
- * address to paste and the steps are the action): the way back stands alone.
- */
-export const ConnectAgentAssistantFooter = ({
-  assistant: { name, addLink },
-  mcpUrl,
-  onBack,
-}: Pick<ConnectAgentAssistantProps, "assistant" | "mcpUrl" | "onBack">) => {
-  const t = useTranslations("agentConnections.guide");
-  return (
-    <DialogFooter>
-      {/* Alone, it still keeps to the start. */}
-      <Button data-dismiss type="button" variant="ghost" onClick={onBack} className="sm:me-auto">
-        {t("changeAssistant")}
-      </Button>
-      {addLink && <AddToAssistant name={name} href={addLink(mcpUrl)} />}
-    </DialogFooter>
   );
 };

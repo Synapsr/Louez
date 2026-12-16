@@ -4,6 +4,7 @@
     "description": "Simple and modern equipment rental platform"
   },
   "common": {
+    "colorFormat": "Color format",
     "dateRangePicker": {
       "placeholder": "Pick a period",
       "pickStart": "Pick the first day",
@@ -11007,8 +11008,21 @@
           "resumeNow": "Resume Stripe setup",
           "configureLater": "Or later from your dashboard — until then, reservations fall back to manual approval.",
           "headline": "Your customers book and pay in one go",
-          "laterTitle": "What if I do it later?",
-          "laterBody": "Your store already works: until Stripe is set up, bookings arrive as requests and you approve them yourself."
+          "mockCustomer": "Camille Martin",
+          "mockItem": "2 kayaks · Saturday, 9 am",
+          "mockPaid": "Paid",
+          "mockOnline": "Paid online",
+          "mockDeposit": "Deposit, card hold without charge",
+          "mockPayout": "Automatic payout to your account",
+          "stripeTitle": "Payments secured by Stripe",
+          "stripeBody": "Money goes straight from your customers to your bank account.",
+          "setupAccount": "Create the account",
+          "setupAccountTime": "2 min",
+          "setupIdentity": "Verify your identity",
+          "setupIdentityTime": "5 to 10 min",
+          "setupLive": "Payments live",
+          "laterShort": "Later? Meanwhile, bookings arrive as requests.",
+          "valueBody": "Paid at booking, deposits held without charging, automatic payouts. Nothing to chase, nothing to manage."
         },
         "request": {
           "howTitle": "How does it work?",
@@ -11027,7 +11041,14 @@
           "cons3": "No automatic deposits",
           "switchNote": "Switch to online payment anytime from settings.",
           "headline": "You stay in control of every booking",
-          "goodToKnow": "Good to know"
+          "goodToKnow": "Good to know",
+          "mockTitle": "New request",
+          "mockStatus": "Pending",
+          "mockDecline": "Decline",
+          "mockAccept": "Accept",
+          "mockConfirmed": "Confirmed",
+          "mockConfirmationSent": "Confirmation sent to the customer",
+          "mockCollected": "Collected at pickup"
         }
       }
     },
@@ -11605,7 +11626,7 @@
     "isOnline": "is live.",
     "online": "Live",
     "nextStep": "All that's left is to add its first products.",
-    "opening": "Opening your space…"
+    "clickToOpen": "Click to open"
   },
   "legalPages": {
     "back": "Back",
@@ -11798,20 +11819,25 @@
       "addressLabel": "Connection address",
       "copy": "Copy",
       "copied": "Copied",
-      "whatHappens": "Next, Louez will ask you to sign in, then to choose what the assistant can do.",
       "oauthUnavailable": "Assistants need a secure (HTTPS) address to connect, and this Louez doesn't have one. A developer can still link it with an API key.",
       "assistants": {
         "claude": {
           "step1": "Click “Add to Claude”: Louez is already filled in.",
           "step2": "Click Continue, then Add.",
           "step3": "Sign in to Louez when Claude asks you to.",
-          "note": "On a Claude Team or Enterprise account, only an owner can add it."
+          "pluginStep1": "Click “Add to Claude”: Louez’s plugin page opens.",
+          "pluginStep2": "Add the plugin.",
+          "pluginStep3": "Sign in to Louez when Claude asks you to."
         },
         "chatgpt": {
           "step1": "Open <link>ChatGPT's Plugins</link>, then + → Add custom MCP server.",
           "step2": "Name it Louez and paste the address into Server URL.",
           "step3": "Accept the warning, click Create as plugin, then sign in to Louez.",
-          "note": "With ChatGPT Business, Enterprise or Edu, on the website. In a team workspace, ask an admin to add it. With ChatGPT Pro, the assistant can only look things up."
+          "note": "With ChatGPT Business, Enterprise or Edu, on the website. In a team workspace, ask an admin to add it. With ChatGPT Pro, the assistant can only look things up.",
+          "pluginStep1": "Click “Add to ChatGPT”: Louez’s plugin page opens.",
+          "pluginStep2": "Add the plugin.",
+          "pluginStep3": "Sign in to Louez when ChatGPT asks you to.",
+          "pluginNote": "ChatGPT can’t create a store: create it in Louez first."
         },
         "grok": {
           "step1": "Open <link>Grok's connectors</link>, then New Connector → Custom.",
@@ -11828,12 +11854,11 @@
       },
       "developers": {
         "toggle": "For developers",
-        "server": "This is the address of Louez's MCP server (streamable HTTP). Assistants connect to it with OAuth: each person signs in to Louez, with no key to copy.",
         "serverWithoutOAuth": "This is the address of Louez's MCP server (streamable HTTP). Without HTTPS, this instance has no OAuth: use an API key.",
-        "apiKeyTitle": "Scripts, n8n and clients without OAuth",
         "apiKeyDescription": "Create an API key and send it in the Authorization: Bearer header.",
         "apiKeyLink": "Manage API keys",
-        "editorsTitle": "Code editors"
+        "docsLink": "Read the documentation",
+        "cardDescription": "MCP server, Claude Code, code editors and API keys"
       }
     },
     "assistantCard": {

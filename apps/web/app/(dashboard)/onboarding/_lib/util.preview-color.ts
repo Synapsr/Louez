@@ -15,12 +15,6 @@ function parseHexColor(hex: string): [number, number, number] | null {
   ];
 }
 
-/** The store colour at a given opacity; falls back to the default blue on a bad value. */
-export function rgba(hex: string, alpha: number): string {
-  const rgb = parseHexColor(hex) ?? [0, 102, 255];
-  return `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${alpha})`;
-}
-
 /** Black or white, whichever reads on the store colour. */
 export function readableTextColor(hex: string): string {
   const rgb = parseHexColor(hex) ?? [0, 102, 255];

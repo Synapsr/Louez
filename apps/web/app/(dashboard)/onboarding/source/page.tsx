@@ -5,6 +5,7 @@ import { eq } from "drizzle-orm";
 import { db, users } from "@louez/db";
 
 import { auth } from "@/lib/auth";
+import { isOnboardingReplay } from "@/lib/onboarding/onboarding-replay";
 
 import { SourceClientPage } from "./source-client-page";
 
@@ -22,8 +23,9 @@ export default async function OnboardingSourcePage() {
     where: eq(users.id, session.user.id),
   });
 
-  // Already answered (or set programmatically, e.g. 'invitation'): nothing to ask.
-  if (user?.acquisitionChannel) {
+  // Already answered (or set programmatically, e.g. 'invitation'): nothing to ask,
+  // unless the team replays the onboarding in development.
+  if (user?.acquisitionChannel && !(await isOnboardingReplay())) {
     redirect("/dashboard");
   }
 

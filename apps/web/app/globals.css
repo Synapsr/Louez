@@ -28,6 +28,36 @@
   }
 }
 
+/* The welcome overlay's pointer, pressing by itself: the screen opens on a click. */
+@keyframes welcome-press {
+  0%,
+  60%,
+  100% {
+    transform: scale(1);
+  }
+  70% {
+    transform: scale(0.82);
+  }
+  80% {
+    transform: scale(1);
+  }
+}
+
+/* The onboarding's Stripe lock: the shackle lifted, then dropped shut, held. */
+@keyframes lock-close {
+  0%,
+  15% {
+    transform: translateY(-2.5px);
+  }
+  30%,
+  85% {
+    transform: translateY(0);
+  }
+  100% {
+    transform: translateY(-2.5px);
+  }
+}
+
 @keyframes timeline-dot-pulse {
   0%,
   100% {

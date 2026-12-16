@@ -8,11 +8,12 @@ import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { usePostHog } from "posthog-js/react";
 
-import { Button, Logo, Progress } from "@louez/ui";
+import { Button, Progress } from "@louez/ui";
 import { ArrowLeftIcon } from "@louez/ui/icons";
 import { cn } from "@louez/utils";
 
 import { useInstanceConfig } from "@/components/instance-provider";
+import { LouezLockup } from "@/components/shared/louez-lockup";
 
 import {
   onboardingAnalyticsBaseProperties,
@@ -106,7 +107,7 @@ export function OnboardingShell({
           {/* Left: form column */}
           <div className="flex w-full flex-col lg:flex-1">
             <header className="flex items-center justify-between gap-xl px-xxl pt-[calc(var(--space-xxl)*4/3)] lg:px-[calc(var(--space-xxl)*2)]">
-              <Logo className="h-5 w-auto" />
+              <LouezLockup />
               {isPlatformAdmin && billingEnabled && (
                 <Button variant="ghost" size="sm" render={<Link href="/admin" />}>
                   <ArrowLeftIcon className="size-4" />

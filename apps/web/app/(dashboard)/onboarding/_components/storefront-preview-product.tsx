@@ -1,6 +1,6 @@
 import { cn } from "@louez/utils";
 
-import { readableTextColor, rgba } from "../_lib/util.preview-color";
+import { readableTextColor } from "../_lib/util.preview-color";
 import { ProductPlaceholderArt, type ProductPlaceholderShape } from "./product-placeholder-art";
 
 interface StorefrontPreviewProductProps {
@@ -29,11 +29,14 @@ export const StorefrontPreviewProduct = ({
         isDark ? "border-zinc-800 bg-zinc-950" : "border-zinc-200 bg-white",
       )}
     >
+      {/* The storefront's neutral photo ground: the store colour never tints it. */}
       <div
-        className="aspect-4/3 overflow-hidden corner-m transition-colors duration-500"
-        style={{ backgroundColor: rgba(primaryColor, isDark ? 0.16 : 0.08) }}
+        className={cn(
+          "aspect-4/3 overflow-hidden corner-m transition-colors duration-500",
+          isDark ? "bg-zinc-900" : "bg-zinc-100",
+        )}
       >
-        <ProductPlaceholderArt shape={shape} color={primaryColor} />
+        <ProductPlaceholderArt shape={shape} isDark={isDark} />
       </div>
       <div className="space-y-m px-xxs">
         <div className={cn("h-2.5 w-3/4 corner-full transition-colors duration-500", bar)} />

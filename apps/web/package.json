@@ -102,6 +102,7 @@
     "posthog-node": "^5.24.1",
     "qr-code-styling": "^1.9.2",
     "react": "19.2.6",
+    "react-aria-components": "1.23.0",
     "react-day-picker": "^9.13.0",
     "react-dom": "19.2.6",
     "react-email": "^5.1.1",

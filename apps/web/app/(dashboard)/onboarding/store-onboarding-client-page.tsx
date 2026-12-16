@@ -83,9 +83,10 @@ export function StoreOnboardingClientPage({
           <StoreSwitcher stores={stores} currentStoreId={currentStoreId} />
         </div>
       )}
-      <OnboardingStepHeader title={t("title")} description={t("description")} />
+      {/* The header and the assistant card read as one block, the form as the next. */}
+      <OnboardingStepHeader title={t("title")} description={t("description")} className="mb-xl" />
       {/* Never in the way: the form below works without it. */}
-      <AgentAssistantCard {...mcpEndpoint} className="mb-xxl" />
+      <AgentAssistantCard {...mcpEndpoint} className="mb-[calc(var(--space-xxl)*4/3)]" />
       <form.AppForm>
         <form.Form className="space-y-xxl">
           {/* Store Name + Slug Preview */}

@@ -3,16 +3,20 @@
 import { useTranslations } from "next-intl";
 
 import {
+  Button,
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogPanel,
   DialogTitle,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
 } from "@louez/ui";
+import { ArrowLeftIcon } from "@louez/ui/icons";
 import { AgentFillIcon } from "@louez/ui/icons/fill";
 
-import { ConnectAgentAssistantFooter } from "./connect-agent-assistant";
 import { ConnectAgentGuide, useConnectAgentSteps } from "./connect-agent-guide";
 
 interface ConnectAgentDialogProps {
@@ -28,8 +32,9 @@ interface ConnectAgentDialogProps {
  * the guide, all aligned to the start. The cross is the way out: the first
  * step has no action of its own (picking an assistant is the action), so a
  * "Later" button would only repeat it. Once an assistant is chosen, the key
- * wears its logo (the same sky, only the glyph changes) and a footer holds
- * the way back at the start and the step's main action at the end.
+ * wears its logo (the same sky, only the glyph changes) and the way back sits
+ * at the hero's top start, mirroring the cross: no footer, the step's action
+ * (Claude's link) stays in the body.
  */
 export const ConnectAgentDialog = ({
   open,
@@ -74,7 +79,8 @@ const ConnectAgentDialogSteps = ({
         }
       >
         <DialogTitle>{t("title")}</DialogTitle>
-        <DialogDescription>{t("description")}</DialogDescription>
+        {/* Said once, at the choice: the chosen assistant's step keeps to its own. */}
+        {!chosen && <DialogDescription>{t("description")}</DialogDescription>}
       </DialogHeader>
       <DialogPanel>
         <ConnectAgentGuide
@@ -84,9 +90,34 @@ const ConnectAgentDialogSteps = ({
           steps={steps}
         />
       </DialogPanel>
-      {chosen && (
-        <ConnectAgentAssistantFooter assistant={chosen} mcpUrl={mcpUrl} onBack={steps.back} />
-      )}
+      {chosen && <BackToChoice onBack={steps.back} />}
     </>
+  );
+};
+
+/**
+ * The way back to the choice, an arrow at the hero's top start: the cross's
+ * twin (same size, same rest and hover on the sky), named by its tooltip.
+ */
+const BackToChoice = ({ onBack }: { onBack: () => void }) => {
+  const t = useTranslations("agentConnections.guide");
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            aria-label={t("changeAssistant")}
+            onClick={onBack}
+            className="absolute start-(--space-l) top-(--space-l) text-white/72 hover:bg-white hover:text-pierre-950 max-sm:size-11"
+          />
+        }
+      >
+        <ArrowLeftIcon aria-hidden="true" />
+      </TooltipTrigger>
+      <TooltipContent>{t("changeAssistant")}</TooltipContent>
+    </Tooltip>
   );
 };

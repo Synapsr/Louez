@@ -13,6 +13,11 @@ interface MatiereProps {
   settings: MatiereSettings;
   /** Off draws one still frame. Either way it stays still under reduced motion (the runtime's rule). */
   animated?: boolean;
+  /**
+   * The longest side, in pixels, the runtime draws the matter at before scaling it to the
+   * element (the runtime's default: 1280). Raise it for a large hero on a retina screen.
+   */
+  workMax?: number;
   className?: string;
   children?: ReactNode;
 }
@@ -87,7 +92,13 @@ const guardCanvas = (host: HTMLElement, fallBack: () => void): (() => void) => {
  * blank or when the browser drops the canvas's context, the poster stays. A Matière the page
  * hides (display: none, as the login panel below lg) loads nothing until it gets a size.
  */
-export const Matiere = ({ settings, animated = true, className, children }: MatiereProps) => {
+export const Matiere = ({
+  settings,
+  animated = true,
+  workMax,
+  className,
+  children,
+}: MatiereProps) => {
   const ref = useRef<HTMLDivElement>(null);
   const handle = useRef<MatiereHandle | null>(null);
   const isAnimated = useEffectEvent(() => animated);
@@ -104,7 +115,10 @@ export const Matiere = ({ settings, animated = true, className, children }: Mati
       import("@/lib/matiere-lite.min.js")
         .then(({ mountMatiere }) => {
           if (cancelled) return;
-          matiere = mountMatiere(el, settings, { animated: isAnimated() });
+          matiere = mountMatiere(el, settings, {
+            animated: isAnimated(),
+            ...(workMax ? { workMax } : {}),
+          });
           handle.current = matiere;
           stopGuard = guardCanvas(el, () => {
             // The poster is this element's own background: dropping the runtime leaves it alone.
@@ -132,7 +146,7 @@ export const Matiere = ({ settings, animated = true, className, children }: Mati
       matiere?.destroy();
       handle.current = null;
     };
-  }, [settings]);
+  }, [settings, workMax]);
 
   useEffect(() => {
     handle.current?.setAnimated(animated);

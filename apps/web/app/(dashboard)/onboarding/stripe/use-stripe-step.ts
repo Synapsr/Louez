@@ -17,6 +17,7 @@ import { getNextOnboardingPath } from "../_lib/steps";
 import { useOnboardingSteps } from "../_lib/steps-context";
 import { useDraftPreview } from "../_lib/use-draft-preview";
 import { useStepNavigation } from "../_lib/use-step-navigation";
+import { requestWelcome } from "@/components/dashboard/welcome-overlay";
 
 export const useStripeStep = () => {
   const showError = useOnboardingErrorToast();
@@ -43,7 +44,7 @@ export const useStripeStep = () => {
         await completeOnboardingMutation.mutateAsync(value);
         // No toast here: the flow is not over yet, the welcome moment closes it.
         // Signal the welcome animation via sessionStorage (more reliable than URL params)
-        sessionStorage.setItem("louez-show-welcome", "1");
+        requestWelcome();
         goToNextStep();
       } catch (error) {
         showError(error);

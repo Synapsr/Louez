@@ -293,14 +293,17 @@ export default async function DashboardMainLayout({ children }: { children: Reac
               </SidebarProvider>
               </ChatDockProvider>
               {demo ? <DemoGuide storeId={store.id} steps={demo.steps} /> : null}
+              {/* A demo visitor is not welcomed as a new owner. The welcome stands
+                  outside the Suspense below: a sibling that suspends would hold it
+                  back and let the dashboard show first. */}
+              {demo ? null : (
+                <WelcomeOverlay
+                  storeName={store.name}
+                  firstName={session.user.name?.split(" ")[0] ?? ""}
+                />
+              )}
               <Suspense fallback={null}>
-                {/* A demo visitor is not welcomed as a new owner, nor asked for a passkey. */}
-                {demo ? null : (
-                  <WelcomeOverlay
-                    storeName={store.name}
-                    firstName={session.user.name?.split(" ")[0] ?? ""}
-                  />
-                )}
+                {/* Nor asked for a passkey. */}
                 {demo ? null : <PasskeyEnrollment />}
                 <SettingsSearchFocus />
                 {/* Self-hosted instances only: the cloud never asks. */}

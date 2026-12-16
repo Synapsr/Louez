@@ -10,6 +10,7 @@ import { Alert, AlertDescription } from "@louez/ui";
 
 import { useInstanceConfig } from "@/components/instance-provider";
 import { LouezLockup } from "@/components/shared/louez-lockup";
+import { INK_SKY_VEIL } from "@/components/shared/sky-veil";
 import { Matiere } from "@/components/shared/matiere";
 import {
   referralAnalyticsBaseProperties,
@@ -23,7 +24,7 @@ import { LoginForm } from "./login-form";
 import { LoginLegalNotice } from "./login-legal-notice";
 import { LOGIN_SKIES, type LoginSky } from "./login-panel";
 import { LoginReeentJoinPanel, type ReeentLaunchCohort } from "./login-reeent-join-panel";
-import { LOGIN_SKY_VEIL, LoginSocialProof } from "./login-social-proof";
+import { LoginSocialProof } from "./login-social-proof";
 import type { SignInMethods } from "./sign-in-methods";
 import type { AuthMode } from "./util.auth-door";
 import type { LastSignInMethod } from "./util.last-sign-in-method";
@@ -141,7 +142,7 @@ export const LoginPageClient = ({
         >
           {billingEnabled ? (
             <>
-              <div aria-hidden className={LOGIN_SKY_VEIL} />
+              <div aria-hidden className={INK_SKY_VEIL} />
               <LoginSocialProof />
             </>
           ) : null}

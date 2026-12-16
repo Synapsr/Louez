@@ -23,8 +23,8 @@ interface ConnectAgentGuideProps {
   variant?: "page" | "dialog";
   /**
    * The steps' state, when the parent shows part of them itself: the dialog
-   * puts the chosen assistant in its hero key and the step's actions in its
-   * footer. Without it, the guide keeps its own.
+   * puts the chosen assistant in its hero key and the way back at the hero's
+   * top start. Without it, the guide keeps its own.
    */
   steps?: ConnectAgentSteps;
 }
@@ -60,8 +60,8 @@ export const useConnectAgentSteps = (): ConnectAgentSteps => {
 
 /**
  * How to connect an AI assistant, for anyone, in two steps: pick the assistant
- * you use, then follow its steps alone. The technical details stay folded
- * away for developers under the first step.
+ * you use, then follow its steps alone. Developers get a line under the
+ * first step that leads to the documentation.
  */
 export const ConnectAgentGuide = ({
   mcpUrl,
@@ -89,21 +89,21 @@ export const ConnectAgentGuide = ({
             <AlertDescription>{t("oauthUnavailable")}</AlertDescription>
           </Alert>
           <ConnectAgentAddress mcpUrl={mcpUrl} />
-          <ConnectAgentDevelopers mcpUrl={mcpUrl} oauthAvailable={false} defaultOpen />
+          <ConnectAgentDevelopers oauthAvailable={false} />
         </>
       ) : chosen ? (
         <ConnectAgentAssistant
           assistant={chosen}
           mcpUrl={mcpUrl}
           onBack={back}
-          actions={steps ? "outside" : "inline"}
+          backButton={steps ? "dialog" : "inline"}
           headingRef={headingRef}
           headingAs={variant === "page" ? "h4" : "h3"}
         />
       ) : (
         <>
           <ConnectAgentPicker onChoose={choose} />
-          <ConnectAgentDevelopers mcpUrl={mcpUrl} oauthAvailable divider={variant === "page"} />
+          <ConnectAgentDevelopers oauthAvailable />
         </>
       )}
     </section>

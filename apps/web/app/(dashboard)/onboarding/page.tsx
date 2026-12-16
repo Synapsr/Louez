@@ -7,6 +7,7 @@ import { db, users } from "@louez/db";
 
 import { auth } from "@/lib/auth";
 import { getMcpEndpoint } from "@/lib/agent-connections/mcp-endpoint";
+import { isOnboardingReplay } from "@/lib/onboarding/onboarding-replay";
 import { isCurrentUserPlatformAdmin } from "@/lib/platform-admin";
 import { getCurrentStore, getUserStores } from "@/lib/store-context";
 import { getCountryByCode } from "@louez/utils/countries";
@@ -32,18 +33,19 @@ export default async function OnboardingStorePage({
   const { new: newStore } = await searchParams;
   const isCreatingNewStore = newStore === "true";
 
-  const [user, currentStore, isPlatformAdmin, requestHeaders] = await Promise.all([
+  const [user, currentStore, isPlatformAdmin, requestHeaders, replay] = await Promise.all([
     db.query.users.findFirst({
       where: eq(users.id, session.user.id),
     }),
     getCurrentStore(),
     isCurrentUserPlatformAdmin(),
     headers(),
+    isOnboardingReplay(),
   ]);
 
   // A completed active store is not an onboarding draft. This also closes the
   // profile -> /onboarding loop for legacy users whose store was already ready.
-  if (!isCreatingNewStore && currentStore?.onboardingCompleted) {
+  if (!isCreatingNewStore && !replay && currentStore?.onboardingCompleted) {
     redirect("/dashboard");
   }
 

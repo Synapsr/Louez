@@ -4,6 +4,7 @@
     "description": "Platform persewaan peralatan sederhana dan modern"
   },
   "common": {
+    "colorFormat": "Format warna",
     "dateRangePicker": {
       "placeholder": "Pilih periode",
       "pickStart": "Pilih hari pertama",
@@ -11007,8 +11008,21 @@
           "resumeNow": "Lanjutkan pengaturan Stripe",
           "configureLater": "Atau nanti dari dasbor Anda — hingga saat itu, reservasi kembali ke persetujuan manual.",
           "headline": "Pelanggan memesan dan membayar sekaligus",
-          "laterTitle": "Bagaimana jika saya lakukan nanti?",
-          "laterBody": "Toko Anda sudah berjalan: sampai Stripe diatur, pemesanan masuk sebagai permintaan dan Anda menyetujuinya sendiri."
+          "mockCustomer": "Camille Martin",
+          "mockItem": "2 kayak · Sabtu, 09.00",
+          "mockPaid": "Lunas",
+          "mockOnline": "Dibayar online",
+          "mockDeposit": "Deposit, penahanan dana tanpa tagihan",
+          "mockPayout": "Pencairan otomatis ke rekening Anda",
+          "stripeTitle": "Pembayaran diamankan oleh Stripe",
+          "stripeBody": "Uang langsung dari pelanggan ke rekening bank Anda.",
+          "setupAccount": "Buat akun",
+          "setupAccountTime": "2 mnt",
+          "setupIdentity": "Verifikasi identitas",
+          "setupIdentityTime": "5 sampai 10 mnt",
+          "setupLive": "Pembayaran aktif",
+          "laterShort": "Nanti saja? Sementara itu, pemesanan masuk sebagai permintaan.",
+          "valueBody": "Dibayar saat memesan, deposit tanpa tagihan, pencairan otomatis. Tidak perlu menagih, tidak perlu mengelola."
         },
         "request": {
           "howTitle": "Bagaimana cara kerjanya?",
@@ -11027,7 +11041,14 @@
           "cons3": "Tidak ada setoran otomatis",
           "switchNote": "Beralih ke pembayaran online kapan saja dari pengaturan.",
           "headline": "Anda tetap memegang kendali setiap pemesanan",
-          "goodToKnow": "Perlu diketahui"
+          "goodToKnow": "Perlu diketahui",
+          "mockTitle": "Permintaan baru",
+          "mockStatus": "Menunggu",
+          "mockDecline": "Tolak",
+          "mockAccept": "Terima",
+          "mockConfirmed": "Dikonfirmasi",
+          "mockConfirmationSent": "Konfirmasi terkirim ke pelanggan",
+          "mockCollected": "Dibayar saat pengambilan"
         }
       }
     },
@@ -11605,7 +11626,7 @@
     "isOnline": "sudah online.",
     "online": "Online",
     "nextStep": "Tinggal menambahkan produk pertamanya.",
-    "opening": "Membuka ruang Anda…"
+    "clickToOpen": "Klik untuk membuka"
   },
   "legalPages": {
     "back": "Kembali",
@@ -11798,20 +11819,25 @@
       "addressLabel": "Alamat koneksi",
       "copy": "Salin",
       "copied": "Disalin",
-      "whatHappens": "Setelah itu, Louez akan meminta Anda masuk, lalu memilih apa yang boleh dilakukan asisten.",
       "oauthUnavailable": "Asisten membutuhkan alamat aman (HTTPS) untuk terhubung, dan Louez ini tidak memilikinya. Developer tetap bisa menghubungkannya dengan kunci API.",
       "assistants": {
         "claude": {
           "step1": "Klik “Tambahkan ke Claude”: Louez sudah terisi.",
           "step2": "Klik Lanjutkan, lalu Tambahkan.",
           "step3": "Masuk ke Louez saat Claude memintanya.",
-          "note": "Di akun Claude Team atau Enterprise, hanya pemilik yang bisa menambahkannya."
+          "pluginStep1": "Klik “Tambahkan ke Claude”: halaman plugin Louez terbuka.",
+          "pluginStep2": "Tambahkan plugin.",
+          "pluginStep3": "Masuk ke Louez saat Claude memintanya."
         },
         "chatgpt": {
           "step1": "Buka <link>Plugin ChatGPT</link>, lalu + → Tambahkan server MCP kustom.",
           "step2": "Beri nama Louez dan tempel alamatnya di URL server.",
           "step3": "Terima peringatannya, klik Buat sebagai plugin, lalu masuk ke Louez.",
-          "note": "Dengan ChatGPT Business, Enterprise, atau Edu, di situs web. Di ruang kerja tim, minta admin untuk menambahkannya. Dengan ChatGPT Pro, asisten hanya bisa melihat."
+          "note": "Dengan ChatGPT Business, Enterprise, atau Edu, di situs web. Di ruang kerja tim, minta admin untuk menambahkannya. Dengan ChatGPT Pro, asisten hanya bisa melihat.",
+          "pluginStep1": "Klik “Tambahkan ke ChatGPT”: halaman plugin Louez terbuka.",
+          "pluginStep2": "Tambahkan plugin.",
+          "pluginStep3": "Masuk ke Louez saat ChatGPT memintanya.",
+          "pluginNote": "ChatGPT tidak dapat membuat toko: buat dulu di Louez."
         },
         "grok": {
           "step1": "Buka <link>konektor Grok</link>, lalu Konektor Baru → Kustom.",
@@ -11828,12 +11854,11 @@
       },
       "developers": {
         "toggle": "Untuk developer",
-        "server": "Ini alamat server MCP Louez (streamable HTTP). Asisten terhubung lewat OAuth: setiap orang masuk ke Louez, tanpa kunci yang perlu disalin.",
         "serverWithoutOAuth": "Ini alamat server MCP Louez (streamable HTTP). Tanpa HTTPS, instance ini tidak menyediakan OAuth: gunakan kunci API.",
-        "apiKeyTitle": "Skrip, n8n, dan klien tanpa OAuth",
         "apiKeyDescription": "Buat kunci API dan kirim di header Authorization: Bearer.",
         "apiKeyLink": "Kelola kunci API",
-        "editorsTitle": "Editor kode"
+        "docsLink": "Lihat dokumentasi",
+        "cardDescription": "Server MCP, Claude Code, editor kode, dan kunci API"
       }
     },
     "assistantCard": {

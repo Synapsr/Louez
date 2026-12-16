@@ -5,19 +5,23 @@ import { useState } from "react";
 import { Check } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { Popover, PopoverContent, PopoverTrigger } from "@louez/ui";
 import { cn } from "@louez/utils";
 
-import { toFullHexColor } from "../_lib/util.hex-color";
+import { ColorAreaPicker, parseHexColor } from "@/components/shared/color-area-picker";
 
+import { ONBOARDING_DEFAULT_COLOR } from "../_lib/brand-colors";
+
+/** The sober default first, then seven colours. */
 const PRESET_COLORS = [
-  "#0066FF",
+  ONBOARDING_DEFAULT_COLOR,
+  "#2563EB",
   "#10B981",
   "#F59E0B",
   "#EF4444",
   "#8B5CF6",
   "#EC4899",
   "#06B6D4",
-  "#84CC16",
 ] as const;
 
 interface BrandColorFieldProps {
@@ -28,7 +32,7 @@ interface BrandColorFieldProps {
 
 /**
  * The store colour: eight presets, then a hex field to type a code quickly
- * and a picker for any other colour. The hex field keeps its own draft so a
+ * and a picker (saturation area and hue) for any other colour. The hex field keeps its own draft so a
  * half-typed code never reaches the form; it applies as soon as it is valid.
  */
 export const BrandColorField = ({ value, onChange, onBlur }: BrandColorFieldProps) => {
@@ -36,13 +40,13 @@ export const BrandColorField = ({ value, onChange, onBlur }: BrandColorFieldProp
   // The code being typed; null while it simply mirrors the field.
   const [draft, setDraft] = useState<string | null>(null);
   const shownCode = draft ?? value.replace("#", "").toUpperCase();
-  const isInvalid = draft !== null && draft.length > 0 && toFullHexColor(draft) === null;
+  const isInvalid = draft !== null && draft.length > 0 && parseHexColor(draft) === null;
   const isCustom = !PRESET_COLORS.some((preset) => preset.toLowerCase() === value.toLowerCase());
 
   const handleCodeChange = (raw: string) => {
     const code = raw.replace(/[^0-9a-fA-F]/g, "").slice(0, 6).toUpperCase();
     setDraft(code);
-    const color = toFullHexColor(code);
+    const color = parseHexColor(code);
     if (color) onChange(color);
   };
 
@@ -91,22 +95,15 @@ export const BrandColorField = ({ value, onChange, onBlur }: BrandColorFieldProp
           isInvalid && "shadow-[inset_0_0_0_1.5px_var(--color-destructive)]",
         )}
       >
-        <label className={cn(
-          "relative size-8 shrink-0 overflow-hidden",
-          "corner-s",
-          "cursor-pointer shadow-[inset_0_0_0_1px_rgb(0_0_0/0.12)] transition-colors duration-300",
-        )} style={{ backgroundColor: value }}>
-          <span className="sr-only">{t("customColor")}</span>
-          <input
-            type="color"
-            value={value}
-            onChange={(event) => {
-              setDraft(null);
-              onChange(event.target.value);
-            }}
-            className="absolute inset-0 size-full cursor-pointer opacity-0"
-          />
-        </label>
+        <span
+          aria-hidden
+          className={cn(
+            "size-8 shrink-0",
+            "corner-s",
+            "shadow-[inset_0_0_0_1px_rgb(0_0_0/0.12)] transition-colors duration-300",
+          )}
+          style={{ backgroundColor: value }}
+        />
         <span className="text-muted-foreground ms-m font-data text-body-m">#</span>
         <input
           value={shownCode}
@@ -126,31 +123,38 @@ export const BrandColorField = ({ value, onChange, onBlur }: BrandColorFieldProp
             "bg-transparent outline-none",
           )}
         />
-        <label
-          className={cn(
-            "relative inline-flex h-8 shrink-0 items-center gap-m",
-            "corner-s px-l",
-            "text-body-s font-heavy",
-            "bg-muted cursor-pointer",
-            isCustom && "shadow-[inset_0_0_0_1.5px_var(--color-foreground)]",
-          )}
-        >
-          <span
-            aria-hidden
-            className="size-3.5 corner-full bg-[conic-gradient(#ef4444,#f59e0b,#84cc16,#10b981,#06b6d4,#0066ff,#8b5cf6,#ec4899,#ef4444)]"
-          />
-          {t("customColor")}
-          <input
-            type="color"
-            value={value}
-            tabIndex={-1}
-            onChange={(event) => {
-              setDraft(null);
-              onChange(event.target.value);
-            }}
-            className="absolute inset-0 size-full cursor-pointer opacity-0"
-          />
-        </label>
+        <Popover>
+          <PopoverTrigger
+            render={
+              <button
+                type="button"
+                className={cn(
+                  "inline-flex h-8 shrink-0 items-center gap-m",
+                  "corner-s px-l",
+                  "text-body-s font-heavy",
+                  "bg-muted hover:bg-well-hover cursor-pointer transition-colors",
+                  "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                  isCustom && "shadow-[inset_0_0_0_1.5px_var(--color-foreground)]",
+                )}
+              />
+            }
+          >
+            <span
+              aria-hidden
+              className="size-3.5 corner-full bg-[conic-gradient(#ef4444,#f59e0b,#84cc16,#10b981,#06b6d4,#2563eb,#8b5cf6,#ec4899,#ef4444)]"
+            />
+            {t("customColor")}
+          </PopoverTrigger>
+          <PopoverContent side="bottom" align="end" sideOffset={8} className="w-72 *:p-l!">
+            <ColorAreaPicker
+              value={value}
+              onChange={(color) => {
+                setDraft(null);
+                onChange(color);
+              }}
+            />
+          </PopoverContent>
+        </Popover>
       </div>
     </div>
   );

@@ -4,6 +4,7 @@
     "description": "Einfache und moderne Plattform für Gerätevermietung"
   },
   "common": {
+    "colorFormat": "Farbformat",
     "dateRangePicker": {
       "placeholder": "Zeitraum wählen",
       "pickStart": "Wählen Sie den ersten Tag",
@@ -11007,8 +11008,21 @@
           "resumeNow": "Stripe-Einrichtung fortsetzen",
           "configureLater": "Oder später über Ihr Dashboard — bis dahin laufen Reservierungen über die manuelle Bestätigung.",
           "headline": "Ihre Kunden buchen und bezahlen in einem Schritt",
-          "laterTitle": "Und wenn ich es später mache?",
-          "laterBody": "Ihr Shop funktioniert bereits: Bis Stripe eingerichtet ist, kommen Buchungen als Anfragen an und Sie bestätigen sie selbst."
+          "mockCustomer": "Camille Martin",
+          "mockItem": "2 Kajaks · Samstag, 9 Uhr",
+          "mockPaid": "Bezahlt",
+          "mockOnline": "Online bezahlt",
+          "mockDeposit": "Kaution, Vormerkung ohne Abbuchung",
+          "mockPayout": "Automatische Auszahlung auf Ihr Konto",
+          "stripeTitle": "Zahlungen gesichert durch Stripe",
+          "stripeBody": "Das Geld geht direkt von Ihren Kunden auf Ihr Bankkonto.",
+          "setupAccount": "Konto erstellen",
+          "setupAccountTime": "2 Min.",
+          "setupIdentity": "Identität bestätigen",
+          "setupIdentityTime": "5 bis 10 Min.",
+          "setupLive": "Zahlung aktiv",
+          "laterShort": "Später? Bis dahin kommen Buchungen als Anfragen.",
+          "valueBody": "Bezahlung bei der Buchung, Kaution ohne Abbuchung, automatische Auszahlungen. Nichts nachzufassen, nichts zu verwalten."
         },
         "request": {
           "howTitle": "Wie funktioniert es?",
@@ -11027,7 +11041,14 @@
           "cons3": "Keine automatische Kaution",
           "switchNote": "Wechseln Sie jederzeit in den Einstellungen zur Online-Zahlung.",
           "headline": "Sie behalten jede Buchung im Griff",
-          "goodToKnow": "Gut zu wissen"
+          "goodToKnow": "Gut zu wissen",
+          "mockTitle": "Neue Anfrage",
+          "mockStatus": "Ausstehend",
+          "mockDecline": "Ablehnen",
+          "mockAccept": "Annehmen",
+          "mockConfirmed": "Bestätigt",
+          "mockConfirmationSent": "Bestätigung an den Kunden gesendet",
+          "mockCollected": "Bei Abholung kassiert"
         }
       }
     },
@@ -11605,7 +11626,7 @@
     "isOnline": "ist online.",
     "online": "Online",
     "nextStep": "Jetzt fehlen nur noch die ersten Produkte.",
-    "opening": "Ihr Bereich wird geöffnet…"
+    "clickToOpen": "Zum Öffnen klicken"
   },
   "legalPages": {
     "back": "Zurück",
@@ -11798,20 +11819,25 @@
       "addressLabel": "Verbindungsadresse",
       "copy": "Kopieren",
       "copied": "Kopiert",
-      "whatHappens": "Danach bittet Louez Sie, sich anzumelden und festzulegen, was der Assistent tun darf.",
       "oauthUnavailable": "Assistenten brauchen eine sichere Adresse (HTTPS), und dieses Louez hat keine. Ein Entwickler kann es trotzdem mit einem API-Schlüssel verbinden.",
       "assistants": {
         "claude": {
           "step1": "Klicken Sie auf „Zu Claude hinzufügen“: Louez ist schon eingetragen.",
           "step2": "Klicken Sie auf Weiter, dann auf Hinzufügen.",
           "step3": "Melden Sie sich bei Louez an, wenn Claude Sie dazu auffordert.",
-          "note": "Bei einem Claude-Team- oder Enterprise-Konto kann nur ein Inhaber es hinzufügen."
+          "pluginStep1": "Klicken Sie auf „Zu Claude hinzufügen“: Die Seite des Louez-Plugins öffnet sich.",
+          "pluginStep2": "Fügen Sie das Plugin hinzu.",
+          "pluginStep3": "Melden Sie sich bei Louez an, wenn Claude Sie darum bittet."
         },
         "chatgpt": {
           "step1": "Öffnen Sie die <link>Plugins von ChatGPT</link>, dann + → Eigenen MCP-Server hinzufügen.",
           "step2": "Nennen Sie ihn Louez und fügen Sie die Adresse unter Server-URL ein.",
           "step3": "Akzeptieren Sie den Hinweis, klicken Sie auf Als Plugin erstellen und melden Sie sich bei Louez an.",
-          "note": "Mit ChatGPT Business, Enterprise oder Edu, auf der Website. In einem Team-Arbeitsbereich bitten Sie einen Administrator, ihn hinzuzufügen. Mit ChatGPT Pro kann der Assistent nur nachsehen."
+          "note": "Mit ChatGPT Business, Enterprise oder Edu, auf der Website. In einem Team-Arbeitsbereich bitten Sie einen Administrator, ihn hinzuzufügen. Mit ChatGPT Pro kann der Assistent nur nachsehen.",
+          "pluginStep1": "Klicken Sie auf „Zu ChatGPT hinzufügen“: Die Seite des Louez-Plugins öffnet sich.",
+          "pluginStep2": "Fügen Sie das Plugin hinzu.",
+          "pluginStep3": "Melden Sie sich bei Louez an, wenn ChatGPT Sie darum bittet.",
+          "pluginNote": "ChatGPT kann keinen Shop erstellen: Legen Sie ihn zuerst in Louez an."
         },
         "grok": {
           "step1": "Öffnen Sie die <link>Konnektoren von Grok</link>, dann Neuer Konnektor → Benutzerdefiniert.",
@@ -11828,12 +11854,11 @@
       },
       "developers": {
         "toggle": "Für Entwickler",
-        "server": "Dies ist die Adresse des MCP-Servers von Louez (Streamable HTTP). Assistenten verbinden sich per OAuth: Jeder meldet sich bei Louez an, ohne Schlüssel zu kopieren.",
         "serverWithoutOAuth": "Dies ist die Adresse des MCP-Servers von Louez (Streamable HTTP). Ohne HTTPS bietet diese Instanz kein OAuth: Verwenden Sie einen API-Schlüssel.",
-        "apiKeyTitle": "Skripte, n8n und Clients ohne OAuth",
         "apiKeyDescription": "Erstellen Sie einen API-Schlüssel und senden Sie ihn im Header Authorization: Bearer.",
         "apiKeyLink": "API-Schlüssel verwalten",
-        "editorsTitle": "Code-Editoren"
+        "docsLink": "Dokumentation ansehen",
+        "cardDescription": "MCP-Server, Claude Code, Code-Editoren und API-Schlüssel"
       }
     },
     "assistantCard": {

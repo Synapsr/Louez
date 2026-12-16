@@ -8,11 +8,11 @@ import { cn } from "@louez/utils";
 import { usePublicEnv } from "@/components/shared/public-env-provider";
 
 import { useOnboardingPreview } from "../_lib/preview-context";
-import { rgba } from "../_lib/util.preview-color";
+import { readableTextColor } from "../_lib/util.preview-color";
 import { StorefrontPreviewProduct } from "./storefront-preview-product";
 
 const SAMPLE_PRICES = [18, 32, 45] as const;
-const PLACEHOLDER_SHAPES = ["circle-triangle", "triangle-circle", "square-circle"] as const;
+const PLACEHOLDER_SHAPES = ["hills", "peak", "dunes"] as const;
 
 export function StorefrontPreview() {
   const t = useTranslations("onboarding.preview");
@@ -40,31 +40,34 @@ export function StorefrontPreview() {
     // An illustration of the storefront-to-be (sample prices, fake buttons):
     // screen readers skip it, the form beside it carries the real content.
     <div aria-hidden className="bg-card shadow-overlay overflow-hidden corner-xl">
-      {/* Browser chrome — follows the theme picked during onboarding */}
+      {/* Browser chrome: a slim bar on the page's own ground, so the storefront
+          leads. Follows the theme picked during onboarding. */}
       <div
         className={cn(
-          "grid grid-cols-[1fr_auto_1fr] items-center gap-xl",
-          "edge-b-s px-xl py-l",
+          // The address follows the dots: the preview bleeds off the right edge,
+          // so a centred field would sit half out of view.
+          "flex items-center gap-l",
+          "edge-b-s px-l py-m",
           "transition-colors duration-500",
-          isDark ? "border-zinc-800 bg-zinc-900" : "border-zinc-200 bg-zinc-100/80",
+          isDark ? "border-zinc-900 bg-zinc-950" : "border-zinc-100 bg-white",
         )}
       >
-        <div className="flex gap-s">
-          <span className="size-2.5 corner-full bg-[#ff5f57]" />
-          <span className="size-2.5 corner-full bg-[#febc2e]" />
-          <span className="size-2.5 corner-full bg-[#28c840]" />
+        <div className="flex gap-xs">
+          <span className="size-2 corner-full bg-[#ff5f57]" />
+          <span className="size-2 corner-full bg-[#febc2e]" />
+          <span className="size-2 corner-full bg-[#28c840]" />
         </div>
 
         <div
           className={cn(
-            "flex h-6 min-w-0 items-center gap-s",
-            "corner-full px-l",
-            "text-body-s",
+            "flex h-5 min-w-0 items-center gap-xs",
+            "corner-full px-m",
+            "text-body-xxs",
             "transition-colors duration-500",
-            isDark ? "bg-zinc-800 text-zinc-400" : "edge-s border-zinc-200 bg-white text-zinc-500",
+            isDark ? "bg-zinc-900 text-zinc-500" : "bg-zinc-100 text-zinc-500",
           )}
         >
-          <Lock className="size-2.5 shrink-0 opacity-60" />
+          <Lock className="size-2 shrink-0 opacity-60" />
           <span className="truncate">
             {slug}.{appDomain}
           </span>
@@ -117,8 +120,8 @@ export function StorefrontPreview() {
                   "transition-colors duration-500",
                 )}
                 style={{
-                  backgroundColor: rgba(preview.primaryColor, 0.15),
-                  color: preview.primaryColor,
+                  backgroundColor: preview.primaryColor,
+                  color: readableTextColor(preview.primaryColor),
                 }}
               >
                 {initial}
@@ -142,7 +145,7 @@ export function StorefrontPreview() {
             <span className={cn("h-2 w-8 corner-full transition-colors duration-500", bar)} />
             <span
               className="h-7 w-16 corner-m transition-colors duration-500"
-              style={{ backgroundColor: rgba(preview.primaryColor, 0.9) }}
+              style={{ backgroundColor: preview.primaryColor }}
             />
           </div>
         </div>

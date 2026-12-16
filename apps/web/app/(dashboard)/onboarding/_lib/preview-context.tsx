@@ -12,6 +12,8 @@ import {
 
 import { useTheme } from "next-themes";
 
+import { ONBOARDING_DEFAULT_COLOR } from "./brand-colors";
+
 export interface OnboardingPreviewState {
   storeName: string;
   slug: string;
@@ -30,7 +32,7 @@ const DEFAULT_PREVIEW: OnboardingPreviewState = {
   storeName: "",
   slug: "",
   logoUrl: null,
-  primaryColor: "#0066FF",
+  primaryColor: ONBOARDING_DEFAULT_COLOR,
   theme: "light",
   reservationMode: "payment",
   currency: "EUR",

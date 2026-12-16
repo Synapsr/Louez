@@ -21,6 +21,7 @@ import { detectCountryFromBrowser } from "@/lib/utils/util.browser-country-detec
 
 import { useAppForm } from "@/hooks/form/form";
 
+import { resolveDraftColor } from "./_lib/brand-colors";
 import { useOnboardingErrorToast } from "./_lib/onboarding-error-toast";
 import { useOnboardingPreview } from "./_lib/preview-context";
 import { useOnboardingDraft } from "./_lib/use-onboarding-draft";
@@ -147,7 +148,7 @@ export const useStoreStep = ({
     updatePreview({
       logoUrl:
         branding.logoUrl && isValidImageUrlClient(branding.logoUrl) ? branding.logoUrl : null,
-      primaryColor: branding.primaryColor || "#0066FF",
+      primaryColor: resolveDraftColor(branding.primaryColor),
       theme: branding.theme === "dark" ? "dark" : "light",
     });
 

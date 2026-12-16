@@ -4,6 +4,7 @@
     "description": "Eenvoudig en modern materiaalverhuurplatform"
   },
   "common": {
+    "colorFormat": "Kleurformaat",
     "dateRangePicker": {
       "placeholder": "Kies een periode",
       "pickStart": "Kies de eerste dag",
@@ -11007,8 +11008,21 @@
           "resumeNow": "Stripe-configuratie hervatten",
           "configureLater": "Of later via je dashboard — tot die tijd vallen reserveringen terug op handmatige goedkeuring.",
           "headline": "Je klanten reserveren en betalen in één keer",
-          "laterTitle": "En als ik het later doe?",
-          "laterBody": "Je winkel werkt al: zolang Stripe niet is ingesteld, komen reserveringen binnen als aanvragen en keur je ze zelf goed."
+          "mockCustomer": "Camille Martin",
+          "mockItem": "2 kajaks · zaterdag, 9 uur",
+          "mockPaid": "Betaald",
+          "mockOnline": "Online betaald",
+          "mockDeposit": "Borg, reservering zonder afschrijving",
+          "mockPayout": "Automatische uitbetaling op je rekening",
+          "stripeTitle": "Betalingen beveiligd door Stripe",
+          "stripeBody": "Het geld gaat rechtstreeks van je klanten naar je bankrekening.",
+          "setupAccount": "Account aanmaken",
+          "setupAccountTime": "2 min",
+          "setupIdentity": "Identiteit verifiëren",
+          "setupIdentityTime": "5 tot 10 min",
+          "setupLive": "Betalen actief",
+          "laterShort": "Later? Tot dan komen boekingen binnen als aanvragen.",
+          "valueBody": "Betaald bij het boeken, borg zonder afschrijving, automatische uitbetalingen. Niets na te jagen, niets te beheren."
         },
         "request": {
           "howTitle": "Hoe werkt het?",
@@ -11027,7 +11041,14 @@
           "cons3": "Geen automatische borg",
           "switchNote": "Stap via de instellingen altijd over op online betaling.",
           "headline": "Jij houdt de regie over elke reservering",
-          "goodToKnow": "Goed om te weten"
+          "goodToKnow": "Goed om te weten",
+          "mockTitle": "Nieuwe aanvraag",
+          "mockStatus": "In afwachting",
+          "mockDecline": "Weigeren",
+          "mockAccept": "Accepteren",
+          "mockConfirmed": "Bevestigd",
+          "mockConfirmationSent": "Bevestiging naar de klant gestuurd",
+          "mockCollected": "Geïnd bij ophalen"
         }
       }
     },
@@ -11605,7 +11626,7 @@
     "isOnline": "is online.",
     "online": "Online",
     "nextStep": "Je hoeft alleen nog de eerste producten toe te voegen.",
-    "opening": "Je omgeving wordt geopend…"
+    "clickToOpen": "Klik om te openen"
   },
   "legalPages": {
     "back": "Terug",
@@ -11798,20 +11819,25 @@
       "addressLabel": "Verbindingsadres",
       "copy": "Kopiëren",
       "copied": "Gekopieerd",
-      "whatHappens": "Daarna vraagt Louez je om in te loggen en te kiezen wat de assistent mag doen.",
       "oauthUnavailable": "Assistenten hebben een beveiligd adres (HTTPS) nodig om te verbinden, en deze Louez heeft er geen. Een ontwikkelaar kan hem wel koppelen met een API-sleutel.",
       "assistants": {
         "claude": {
           "step1": "Klik op ‘Toevoegen aan Claude’: Louez is al ingevuld.",
           "step2": "Klik op Doorgaan en daarna op Toevoegen.",
           "step3": "Log in bij Louez als Claude daarom vraagt.",
-          "note": "Bij een Claude Team- of Enterprise-account kan alleen een eigenaar hem toevoegen."
+          "pluginStep1": "Klik op ‘Toevoegen aan Claude’: de pagina van de Louez-plugin opent.",
+          "pluginStep2": "Voeg de plugin toe.",
+          "pluginStep3": "Log in bij Louez wanneer Claude erom vraagt."
         },
         "chatgpt": {
           "step1": "Open de <link>Plug-ins van ChatGPT</link>, dan + → Aangepaste MCP-server toevoegen.",
           "step2": "Noem hem Louez en plak het adres bij Server-URL.",
           "step3": "Accepteer de waarschuwing, klik op Maken als plug-in en log in bij Louez.",
-          "note": "Met ChatGPT Business, Enterprise of Edu, op de website. In een teamwerkruimte vraagt u een beheerder om hem toe te voegen. Met ChatGPT Pro kan de assistent alleen meekijken."
+          "note": "Met ChatGPT Business, Enterprise of Edu, op de website. In een teamwerkruimte vraagt u een beheerder om hem toe te voegen. Met ChatGPT Pro kan de assistent alleen meekijken.",
+          "pluginStep1": "Klik op ‘Toevoegen aan ChatGPT’: de pagina van de Louez-plugin opent.",
+          "pluginStep2": "Voeg de plugin toe.",
+          "pluginStep3": "Log in bij Louez wanneer ChatGPT erom vraagt.",
+          "pluginNote": "ChatGPT kan geen winkel aanmaken: maak die eerst aan in Louez."
         },
         "grok": {
           "step1": "Open de <link>connectors van Grok</link>, dan Nieuwe connector → Aangepast.",
@@ -11828,12 +11854,11 @@
       },
       "developers": {
         "toggle": "Voor ontwikkelaars",
-        "server": "Dit is het adres van de MCP-server van Louez (streamable HTTP). Assistenten verbinden via OAuth: iedereen logt in bij Louez, zonder sleutel om te kopiëren.",
         "serverWithoutOAuth": "Dit is het adres van de MCP-server van Louez (streamable HTTP). Zonder HTTPS biedt deze instantie geen OAuth: gebruik een API-sleutel.",
-        "apiKeyTitle": "Scripts, n8n en clients zonder OAuth",
         "apiKeyDescription": "Maak een API-sleutel en stuur hem mee in de header Authorization: Bearer.",
         "apiKeyLink": "API-sleutels beheren",
-        "editorsTitle": "Code-editors"
+        "docsLink": "Bekijk de documentatie",
+        "cardDescription": "MCP-server, Claude Code, code-editors en API-sleutels"
       }
     },
     "assistantCard": {

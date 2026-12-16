@@ -1,13 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { motion, useReducedMotion } from "framer-motion";
+import { MousePointerClick } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Badge } from "@louez/ui";
+import { Kbd } from "@louez/ui/components/kbd";
 
 import { Ciel } from "@/components/shared/ciel";
+import { INK_SKY_VEIL } from "@/components/shared/sky-veil";
+import { cn } from "@louez/utils";
 
 const STORAGE_KEY = "louez-show-welcome";
 
@@ -18,33 +22,62 @@ const EASE = [0.19, 1, 0.22, 1] as const;
 const HELLO_AT = 0.5;
 const WORDS_AT = 0.65;
 const WORD_STAGGER = 0.11;
-/** How long the finished message holds before the space opens, in seconds. */
-const HOLD_S = 2.8;
-const EXIT_S = 0.7;
-const SKIP_EXIT_S = 0.38;
+/**
+ * How long the finished message holds before the space opens by itself, in seconds: about
+ * ten seconds in all, with the hint that a click (or Enter) opens it sooner.
+ */
+const HOLD_S = 7;
+/** The way out, in seconds: the words lift away, then the sky opens onto the space. */
+const EXIT_S = 1.1;
+const SKIP_EXIT_S = 0.7;
+/** How far the sky grows as it opens, as if the screen moved through it. */
+const OPEN_SCALE = 1.15;
+
+/** Asks for the welcome on the next mount: the onboarding's last step, and the dev bench. */
+export function requestWelcome() {
+  try {
+    sessionStorage.setItem(STORAGE_KEY, "1");
+  } catch {
+    // Storage blocked: the welcome is skipped, the space opens directly.
+  }
+}
 
 /**
  * Whether the onboarding just ended: the last step sets a sessionStorage flag;
- * `?welcome=1` replays it for direct access.
+ * `?welcome=1` replays it for direct access. Read, never consumed here: a
+ * dashboard mounted and dropped while the route settles would otherwise use it
+ * up, and the one that stays would show nothing (`clearWelcome` runs on the
+ * way out instead).
  */
-function shouldShowWelcome(): boolean {
-  if (typeof window === "undefined") return false;
-
-  if (sessionStorage.getItem(STORAGE_KEY) === "1") {
-    sessionStorage.removeItem(STORAGE_KEY);
-    return true;
+function isWelcomeDue(): boolean {
+  try {
+    return (
+      sessionStorage.getItem(STORAGE_KEY) === "1" ||
+      new URLSearchParams(window.location.search).get("welcome") === "1"
+    );
+  } catch {
+    return false;
   }
+}
 
-  const params = new URLSearchParams(window.location.search);
-  if (params.get("welcome") === "1") {
-    const url = new URL(window.location.href);
+/** The welcome was seen: its request goes, the flag and the `?welcome=1` alike. */
+function clearWelcome() {
+  try {
+    sessionStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Storage blocked: nothing was stored.
+  }
+  const url = new URL(window.location.href);
+  if (url.searchParams.has("welcome")) {
     url.searchParams.delete("welcome");
     window.history.replaceState(null, "", url.pathname + url.search);
-    return true;
   }
-
-  return false;
 }
+
+const subscribeNever = () => () => {};
+
+/** White words on the sky, a soft shadow under them (the login panel's look). */
+const ON_SKY_TEXT = "text-white [text-shadow:0_1px_2px_rgb(16_14_11/0.35)]";
 
 interface WelcomeOverlayProps {
   storeName: string;
@@ -58,13 +91,17 @@ type Phase = "hidden" | "playing" | "exiting" | "complete";
  * ("Maison Pointure est en ligne."), the person is greeted above it, and a thin
  * bar shows the space is opening. Words land one by one over the Aube, drifting
  * under a pale veil so every line stays readable on it (measured at its worst
- * pixel); a click, Enter, Space or Escape shortens it. With reduced motion the
- * message shows still, then fades.
+ * pixel); a click, Enter, Space or Escape shortens it, and the foot says so. With
+ * reduced motion the message shows still, then fades.
  */
 export const WelcomeOverlay = ({ storeName, firstName }: WelcomeOverlayProps) => {
   const t = useTranslations("welcome");
   const reducedMotion = useReducedMotion() ?? false;
   const [phase, setPhase] = useState<Phase>("hidden");
+  // Read on the very first render: the onboarding hands over to the dashboard
+  // in the browser, so the sky covers it from its first frame instead of
+  // letting it show until the effect below runs. (The server never knows.)
+  const due = useSyncExternalStore(subscribeNever, isWelcomeDue, () => false);
   const [exitDuration, setExitDuration] = useState(EXIT_S);
   const timersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -84,6 +121,7 @@ export const WelcomeOverlay = ({ storeName, firstName }: WelcomeOverlayProps) =>
   const exit = useCallback(
     (duration: number) => {
       clearTimers();
+      clearWelcome();
       setExitDuration(duration);
       setPhase((current) => (current === "playing" ? "exiting" : current));
       timersRef.current.push(setTimeout(() => setPhase("complete"), duration * 1000 + 150));
@@ -105,15 +143,23 @@ export const WelcomeOverlay = ({ storeName, firstName }: WelcomeOverlayProps) =>
   useEffect(() => {
     if (hasCheckedTriggerRef.current) return;
     hasCheckedTriggerRef.current = true;
-    if (!shouldShowWelcome()) return;
+    if (!isWelcomeDue()) return;
 
     setPhase("playing");
     audioRef.current?.play().catch(() => {
       // Autoplay may be blocked by the browser.
     });
+  }, []);
+
+  // Scheduled from the phase, not from the trigger: the trigger runs once, and a
+  // development remount (Strict Mode) clears the timers it would have set, which
+  // left the overlay up for good.
+  useEffect(() => {
+    if (phase !== "playing") return;
     const holdUntil = reducedMotion ? 3 : footAt + HOLD_S;
-    timersRef.current.push(setTimeout(() => exit(reducedMotion ? 0.3 : EXIT_S), holdUntil * 1000));
-  }, [exit, footAt, reducedMotion]);
+    const timer = setTimeout(() => exit(reducedMotion ? 0.3 : EXIT_S), holdUntil * 1000);
+    return () => clearTimeout(timer);
+  }, [exit, footAt, phase, reducedMotion]);
 
   useEffect(() => () => clearTimers(), [clearTimers]);
 
@@ -133,7 +179,7 @@ export const WelcomeOverlay = ({ storeName, firstName }: WelcomeOverlayProps) =>
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [exit, phase]);
 
-  if (phase === "hidden" || phase === "complete") return null;
+  if (phase === "complete" || (phase === "hidden" && !due)) return null;
 
   const isExiting = phase === "exiting";
   const enter = (delay: number, y = 10) =>
@@ -151,26 +197,29 @@ export const WelcomeOverlay = ({ storeName, firstName }: WelcomeOverlayProps) =>
       aria-modal="true"
       aria-label={firstName ? t("hello", { name: firstName }) : t("helloAnonymous")}
       onClick={() => exit(SKIP_EXIT_S)}
-      initial={reducedMotion ? false : { opacity: 0 }}
-      animate={{ opacity: isExiting ? 0 : 1 }}
+      // Opaque from its first frame: fading in would let the dashboard show through.
+      initial={false}
+      // The sky opens: it grows and fades at once, the space appearing through it.
+      // The words leave first (below), so the scale reads as a way through, not a zoom.
+      animate={
+        isExiting
+          ? { opacity: 0, scale: reducedMotion ? 1 : OPEN_SCALE }
+          : { opacity: 1, scale: 1 }
+      }
       transition={{
-        duration: isExiting ? exitDuration : 0.7,
-        delay: isExiting ? exitDuration * 0.45 : 0,
-        ease: EASE,
+        // Eased in: the sky holds while it grows, then gives way at the end.
+        opacity: { duration: exitDuration * 0.75, delay: exitDuration * 0.25, ease: "easeIn" },
+        // Steady to the end, so the sky keeps opening while it fades.
+        scale: { duration: exitDuration, ease: [0.4, 0, 0.2, 1] },
       }}
       className="theme-lagon bg-background fixed inset-0 z-100 flex cursor-pointer items-center justify-center overflow-hidden"
     >
-      {/* The screen's one sky, the Lagon Ciel, live and full bleed, under a
-          veil. Every line is ink on it (muted grey would fall short), so the
-          veil is deep enough for ink at the sky's darkest pixel; by night the
-          light text sits under a dark veil, the name in light too. */}
+      {/* The screen's one sky, the Lagon Ciel, live and full bleed, breathing
+          slowly (a long loop), under the login panel's ink veil: deepest under
+          the white words, gone by the edges, so the sky keeps its colour. */}
       <div aria-hidden className="pointer-events-none absolute inset-0">
-        <Ciel
-          animated
-          className="absolute inset-0 [--welcome-veil:oklch(1_0_0/62%)] dark:[--welcome-veil:oklch(0.16_0.01_75/74%)]"
-          name="lagon"
-          veil="var(--welcome-veil)"
-        />
+        <Ciel animated loop={60} className="absolute inset-0" name="lagon" />
+        <div className={INK_SKY_VEIL} />
       </div>
 
       <motion.div
@@ -179,20 +228,21 @@ export const WelcomeOverlay = ({ storeName, firstName }: WelcomeOverlayProps) =>
             ? { opacity: 0, scale: 0.97, y: -10, filter: "blur(8px)" }
             : { opacity: 1, scale: 1, y: 0, filter: "blur(0px)" }
         }
-        transition={{ duration: isExiting ? exitDuration : 0, ease: EASE }}
+        // The words go in the first half of the way out, before the sky opens.
+        transition={{ duration: isExiting ? exitDuration * 0.5 : 0, ease: EASE }}
         className="relative flex w-full max-w-2xl flex-col items-center gap-xxl px-xxl text-center"
       >
-        <motion.p {...enter(HELLO_AT, 8)} className="text-foreground text-body-l font-heavy">
+        <motion.p {...enter(HELLO_AT, 8)} className={cn(ON_SKY_TEXT, "text-body-l font-heavy")}>
           {firstName ? t("hello", { name: firstName }) : t("helloAnonymous")}
         </motion.p>
 
-        <h1 className="text-display-s font-heavy tracking-[-0.04em] text-balance sm:text-display-xl">
+        <h1 className={cn(ON_SKY_TEXT, "text-display-s font-heavy tracking-[-0.04em] text-balance sm:text-display-xl")}>
           <span className="block">
             {storeWords.map((word, index) => (
               <motion.span
                 key={`store-${index}-${word}`}
                 {...enter(WORDS_AT + index * WORD_STAGGER, 18)}
-                className="text-primary-ink dark:text-foreground inline-block pb-[0.08em]"
+                className="inline-block pb-[0.08em]"
               >
                 {word}&nbsp;
               </motion.span>
@@ -213,7 +263,7 @@ export const WelcomeOverlay = ({ storeName, firstName }: WelcomeOverlayProps) =>
 
         <motion.p
           {...enter(subAt)}
-          className="text-foreground flex flex-wrap items-center justify-center gap-l text-body-l"
+          className={cn(ON_SKY_TEXT, "flex flex-wrap items-center justify-center gap-l text-body-l")}
         >
           <Badge variant="success">{t("online")}</Badge>
           {t("nextStep")}
@@ -230,13 +280,18 @@ export const WelcomeOverlay = ({ storeName, firstName }: WelcomeOverlayProps) =>
             })}
         className="text-foreground absolute inset-x-0 bottom-8 flex flex-col items-center gap-l text-body-m"
       >
-        <span>{t("opening")}</span>
-        <span className="bg-foreground/15 h-[3px] w-36 overflow-hidden corner-full">
+        {/* The way out, said: a click anywhere, or Enter, opens the space sooner. */}
+        <span className="bg-card/80 shadow-hairline flex items-center gap-m corner-full py-s ps-l pe-s backdrop-blur-sm">
+          <MousePointerClick className="size-4 shrink-0 motion-safe:animate-[welcome-press_1.6s_ease-in-out_infinite]" />
+          {t("clickToOpen")}
+          <Kbd>↵</Kbd>
+        </span>
+        <span className="h-[3px] w-36 overflow-hidden corner-full bg-white/30">
           <motion.span
             initial={reducedMotion ? false : { scaleX: 0 }}
             animate={{ scaleX: 1 }}
             transition={{ duration: HOLD_S, delay: footAt, ease: "linear" }}
-            className="bg-foreground block h-full origin-left"
+            className="block h-full origin-left bg-white"
           />
         </span>
       </motion.div>

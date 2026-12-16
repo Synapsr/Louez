@@ -2,7 +2,6 @@
 
 import { useRouter } from "next/navigation";
 
-import { CreditCard, Inbox } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@louez/ui";
@@ -16,11 +15,12 @@ import {
 } from "@louez/ui/components/radio-card";
 
 import { InfoCallout } from "@/components/dashboard/info-callout";
-import { DashboardIconTile } from "@/components/dashboard/shared/dashboard-icon-tile";
 
 import { OnboardingStepHeader } from "../_components/step-header";
 import { useStripeConnectStart } from "../_lib/use-stripe-connect-start";
 import { useStripeStep } from "./use-stripe-step";
+
+const RADIO_AT_END = "[&>[data-slot=radio-card-indicator]]:order-last";
 
 export function OnboardingStripeClientPage() {
   const router = useRouter();
@@ -41,12 +41,12 @@ export function OnboardingStripeClientPage() {
           <form.Field name="reservationMode">
             {(field) => (
               <div className="space-y-m">
+                {/* The radio ends each card, centred on its height. */}
                 <RadioCardGroup
                   value={field.state.value}
                   onValueChange={(value) => field.handleChange(value as "request" | "payment")}
                 >
-                  <RadioCard value="payment">
-                    <DashboardIconTile icon={CreditCard} />
+                  <RadioCard value="payment" className={RADIO_AT_END}>
                     <RadioCardContent>
                       <div className="flex items-center gap-m">
                         <RadioCardTitle className="font-medium">{t("paymentMode")}</RadioCardTitle>
@@ -57,8 +57,7 @@ export function OnboardingStripeClientPage() {
                       <RadioCardDescription>{t("paymentModeDescription")}</RadioCardDescription>
                     </RadioCardContent>
                   </RadioCard>
-                  <RadioCard value="request">
-                    <DashboardIconTile icon={Inbox} />
+                  <RadioCard value="request" className={RADIO_AT_END}>
                     <RadioCardContent>
                       <RadioCardTitle className="font-medium">{t("requestMode")}</RadioCardTitle>
                       <RadioCardDescription>{t("requestModeDescription")}</RadioCardDescription>

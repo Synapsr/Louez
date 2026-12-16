@@ -81,7 +81,7 @@ const GLASS: ProofLook = {
 /**
  * On the matter beside the glass card: no vertical padding (the column's gap spaces the blocks),
  * inset by the rim and the card's padding so its text lines up with the card's, and a soft shadow
- * under the white letters (as the carousel's dots). The panel's veil (LOGIN_SKY_VEIL) darkens
+ * under the white letters (as the carousel's dots). The panel's veil (INK_SKY_VEIL) darkens
  * the sky behind it.
  */
 const ON_SKY: ProofLook = {
@@ -178,16 +178,6 @@ const ProofSurface = ({
     </div>
   );
 };
-
-/**
- * A veil of ink under the proof, deepest in the middle of the panel where the text sits and gone
- * by its edges, so the sky keeps its light around it: white straight on a light sky measured 1.6
- * to 1.8:1 at worst (Ambre, Lagon, Corail, 10 dec. 2026).
- */
-export const LOGIN_SKY_VEIL = cn(
-  "pointer-events-none absolute inset-0",
-  "bg-[radial-gradient(ellipse_65%_60%_at_50%_50%,rgb(16_14_11/0.42),rgb(16_14_11/0.3)_55%,transparent)]",
-);
 
 /**
  * Louez Cloud's proof on /login and /signup: the rating, three loueurs' words, and the plan's

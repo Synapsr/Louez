@@ -100,6 +100,10 @@ interface CielProps {
    * here replaces that one, so give its night value too (a `var()` set by a `dark:` class).
    */
   veil?: string;
+  /** Seconds of one breath of a live sky (the look's own: 36). Shorter moves more. */
+  loop?: number;
+  /** A live sky's drawing resolution cap (Matiere's `workMax`), for a large hero. */
+  workMax?: number;
   className?: string;
   children?: ReactNode;
 }
@@ -118,7 +122,15 @@ interface CielProps {
  * Words on a ciel need a measured veil or white words checked at the sky's lightest pixel
  * (4.5:1 at least).
  */
-export const Ciel = ({ name, animated = false, veil, className, children }: CielProps) => {
+export const Ciel = ({
+  name,
+  animated = false,
+  veil,
+  loop,
+  workMax,
+  className,
+  children,
+}: CielProps) => {
   // Server snapshot: no match, so the server (and the first paint) render the still only.
   const motionAllowed = useMediaQuery("(prefers-reduced-motion: no-preference)");
   const live = animated && motionAllowed;
@@ -128,13 +140,13 @@ export const Ciel = ({ name, animated = false, veil, className, children }: Ciel
   // settings object would mount the runtime again.
   const settings = useMemo(
     () => ({
-      ...cielMatter(name),
+      ...cielMatter(name, loop ? { loop } : {}),
       // The grain is the still's own (`.sky::after`), laid over the canvas: the runtime's finer,
       // flickering grain would double it and read as noise.
       grain: 0,
       poster:`/images/textures/ciels/${CIEL_SKY_CLASS[name].replace("sky-ciel-", "")}.webp`,
     }),
-    [name],
+    [loop, name],
   );
 
   return (
@@ -147,7 +159,12 @@ export const Ciel = ({ name, animated = false, veil, className, children }: Ciel
     >
       {/* Under the sky's veil and grain (both z-index -1): -2. */}
       {live ? (
-        <Matiere settings={settings} animated={moving} className="absolute inset-0 -z-2" />
+        <Matiere
+          settings={settings}
+          animated={moving}
+          workMax={workMax}
+          className="absolute inset-0 -z-2"
+        />
       ) : null}
       {children}
     </div>

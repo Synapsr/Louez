@@ -2,98 +2,62 @@
 
 import Link from "next/link";
 
-import { ChevronDown } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
-import { Button, Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@louez/ui";
+import { IconTile } from "@louez/ui/components/icon-tile";
+import { CodeIcon, OpenInNewIcon } from "@louez/ui/icons";
 
-import { CopyButton } from "@/components/ui/copy-button";
-
-import { claudeCodeCommand, cursorInstallLink, vscodeInstallLink } from "./util.assistant-links";
+import { assistantsHelpUrl } from "./util.assistant-links";
 
 interface ConnectAgentDevelopersProps {
-  mcpUrl: string;
+  /** False on an instance without HTTPS: API keys are the only way in, said in full. */
   oauthAvailable: boolean;
-  /** Opens the panel at first: on an instance without OAuth, it is the only way in. */
-  defaultOpen?: boolean;
-  /** A hairline above, on the settings page. The dialog leaves it out: the link sits quietly under the choices. */
-  divider?: boolean;
 }
 
 /**
- * The technical side of connecting, folded away: what the address is, how it
- * signs in, API keys for scripts, and one-click installs for code tools.
+ * The technical side of connecting, as one quiet card: the whole card opens
+ * the documentation on louez.io (the MCP server, Claude Code, code editors,
+ * API keys). Without OAuth, the card first says why a key is needed and links
+ * to the API keys page.
  */
-export const ConnectAgentDevelopers = ({
-  mcpUrl,
-  oauthAvailable,
-  defaultOpen = false,
-  divider = true,
-}: ConnectAgentDevelopersProps) => {
+export const ConnectAgentDevelopers = ({ oauthAvailable }: ConnectAgentDevelopersProps) => {
   const t = useTranslations("agentConnections.guide");
-  const command = claudeCodeCommand(mcpUrl);
+  const locale = useLocale();
   return (
-    <Collapsible defaultOpen={defaultOpen} className={divider ? "edge-t-s pt-l" : undefined}>
-      <CollapsibleTrigger className="group text-muted-foreground hover:text-foreground focus-visible:ring-ring flex items-center gap-s corner-s text-body-m font-medium outline-none focus-visible:ring-2">
-        {t("developers.toggle")}
-        <ChevronDown
+    <div className="space-y-m">
+      {!oauthAvailable && (
+        <p className="text-muted-foreground text-body-m">
+          {t("developers.serverWithoutOAuth")} {t("developers.apiKeyDescription")}{" "}
+          <Link
+            href="/dashboard/settings/integrations/mcp#api-keys"
+            className="text-foreground font-medium underline underline-offset-4"
+          >
+            {t("developers.apiKeyLink")}
+          </Link>
+        </p>
+      )}
+      <a
+        href={assistantsHelpUrl(locale)}
+        target="_blank"
+        rel="noopener noreferrer"
+        // The assistants' tile, a row wide: same edge, same hover. The trailing icon's
+        // glyph is airy: a wider end inset, so it sits optically as far in as the key.
+        className="group/dev bg-card shadow-hairline hover:shadow-hairline-hover focus-visible:ring-ring focus-visible:ring-offset-card flex items-center gap-l corner-s p-m pe-l outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-offset-2 active:bg-muted"
+      >
+        <IconTile size="sm" variant="key" className="corner-s">
+          <CodeIcon aria-hidden="true" className="size-4" />
+        </IconTile>
+        <span className="min-w-0 flex-1">
+          <span className="block text-body-m font-medium">{t("developers.toggle")}</span>
+          <span className="text-muted-foreground block truncate text-body-s">
+            {t("developers.cardDescription")}
+          </span>
+        </span>
+        <OpenInNewIcon
           aria-hidden="true"
-          className="size-4 -rotate-90 transition-transform duration-200 group-data-panel-open:rotate-0 motion-reduce:transition-none"
+          className="text-muted-foreground group-hover/dev:text-foreground size-4 shrink-0"
         />
-      </CollapsibleTrigger>
-      <CollapsiblePanel className="motion-reduce:transition-none">
-        <div className="text-muted-foreground space-y-xl pt-l text-body-m">
-          <p>{t(oauthAvailable ? "developers.server" : "developers.serverWithoutOAuth")}</p>
-          <div className="space-y-xs">
-            <p className="text-foreground font-medium">{t("developers.apiKeyTitle")}</p>
-            <p>{t("developers.apiKeyDescription")}</p>
-            <Link
-              href="/dashboard/settings/integrations/mcp#api-keys"
-              className="text-foreground font-medium underline underline-offset-4"
-            >
-              {t("developers.apiKeyLink")}
-            </Link>
-          </div>
-          {/* Code tools sign in through OAuth too: without it, only API keys work. */}
-          {oauthAvailable && (
-            <>
-              <div className="space-y-xs">
-                <p className="text-foreground font-medium">Claude Code</p>
-                <div className="bg-muted flex items-center gap-m corner-m edge-s p-xs ps-l">
-                  <code className="min-w-0 flex-1 truncate font-data text-body-s">{command}</code>
-                  <CopyButton
-                    value={command}
-                    label={t("copy")}
-                    copiedLabel={t("copied")}
-                    variant="ghost"
-                    size="sm"
-                    className="shrink-0"
-                  />
-                </div>
-              </div>
-              <div className="space-y-m">
-                <p className="text-foreground font-medium">{t("developers.editorsTitle")}</p>
-                <div className="flex flex-wrap gap-m">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    render={<a href={cursorInstallLink(mcpUrl)} />}
-                  >
-                    {t("addTo", { name: "Cursor" })}
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    render={<a href={vscodeInstallLink(mcpUrl)} />}
-                  >
-                    {t("addTo", { name: "VS Code" })}
-                  </Button>
-                </div>
-              </div>
-            </>
-          )}
-        </div>
-      </CollapsiblePanel>
-    </Collapsible>
+      </a>
+    </div>
   );
 };

@@ -4,6 +4,7 @@
     "description": "シンプルかつモダンな機器レンタルプラットフォーム"
   },
   "common": {
+    "colorFormat": "カラー形式",
     "dateRangePicker": {
       "placeholder": "期間を選択",
       "pickStart": "最初の日を選択",
@@ -11007,8 +11008,21 @@
           "resumeNow": "Stripe セットアップを再開します",
           "configureLater": "または後でダッシュボードから — それまでは、予約は手動承認に戻ります。",
           "headline": "お客様は予約と支払いを一度に済ませられます",
-          "laterTitle": "後で設定してもいいですか？",
-          "laterBody": "ショップはすでに使えます。Stripe を設定するまでは、予約はリクエストとして届き、ご自身で承認します。"
+          "mockCustomer": "Camille Martin",
+          "mockItem": "カヤック2艇・土曜 9時",
+          "mockPaid": "支払い済み",
+          "mockOnline": "オンライン決済",
+          "mockDeposit": "デポジット(引き落としなしの仮押さえ)",
+          "mockPayout": "口座へ自動で振り込み",
+          "stripeTitle": "Stripe による安全な決済",
+          "stripeBody": "代金はお客様からあなたの銀行口座へ直接届きます。",
+          "setupAccount": "アカウント作成",
+          "setupAccountTime": "2分",
+          "setupIdentity": "本人確認",
+          "setupIdentityTime": "5〜10分",
+          "setupLive": "決済が有効に",
+          "laterShort": "後で設定?それまで予約はリクエストとして届きます。",
+          "valueBody": "予約時に決済、引き落としなしのデポジット、自動振込。催促も管理も不要です。"
         },
         "request": {
           "howTitle": "どのように機能するのでしょうか?",
@@ -11027,7 +11041,14 @@
           "cons3": "自動入金なし",
           "switchNote": "設定からいつでもオンライン支払いに切り替えることができます。",
           "headline": "すべての予約をご自身で判断できます",
-          "goodToKnow": "知っておきたいこと"
+          "goodToKnow": "知っておきたいこと",
+          "mockTitle": "新しいリクエスト",
+          "mockStatus": "保留中",
+          "mockDecline": "断る",
+          "mockAccept": "承認する",
+          "mockConfirmed": "確定",
+          "mockConfirmationSent": "お客様に確認を送信しました",
+          "mockCollected": "受け取り時に精算"
         }
       }
     },
@@ -11605,7 +11626,7 @@
     "isOnline": "が公開されました。",
     "online": "公開中",
     "nextStep": "あとは最初の商品を追加するだけです。",
-    "opening": "スペースを開いています…"
+    "clickToOpen": "クリックして開く"
   },
   "legalPages": {
     "back": "戻る",
@@ -11798,20 +11819,25 @@
       "addressLabel": "接続アドレス",
       "copy": "コピー",
       "copied": "コピーしました",
-      "whatHappens": "このあと Louez へのログインを求められ、アシスタントに許可する操作を選びます。",
       "oauthUnavailable": "アシスタントの接続には安全なアドレス（HTTPS）が必要ですが、この Louez にはありません。開発者なら API キーで接続できます。",
       "assistants": {
         "claude": {
           "step1": "「Claude に追加」をクリックします。Louez はすでに入力されています。",
           "step2": "「続行」をクリックし、「追加」をクリックします。",
           "step3": "Claude に求められたら Louez にログインします。",
-          "note": "Claude の Team または Enterprise アカウントでは、追加できるのはオーナーだけです。"
+          "pluginStep1": "「Claudeに追加」をクリックすると、Louezプラグインのページが開きます。",
+          "pluginStep2": "プラグインを追加します。",
+          "pluginStep3": "Claudeに求められたらLouezにサインインします。"
         },
         "chatgpt": {
           "step1": "<link>ChatGPT のプラグイン</link>を開き、＋ →「カスタム MCP サーバーを追加」を選びます。",
           "step2": "名前を Louez にして、「サーバー URL」にアドレスを貼り付けます。",
           "step3": "警告を承認し、「プラグインとして作成」をクリックして、Louez にログインします。",
-          "note": "ChatGPT Business、Enterprise、Edu のウェブサイトで利用できます。チームのワークスペースでは、管理者に追加を依頼してください。ChatGPT Pro では閲覧のみです。"
+          "note": "ChatGPT Business、Enterprise、Edu のウェブサイトで利用できます。チームのワークスペースでは、管理者に追加を依頼してください。ChatGPT Pro では閲覧のみです。",
+          "pluginStep1": "「ChatGPTに追加」をクリックすると、Louezプラグインのページが開きます。",
+          "pluginStep2": "プラグインを追加します。",
+          "pluginStep3": "ChatGPTに求められたらLouezにサインインします。",
+          "pluginNote": "ChatGPTはストアを作成できません。先にLouezで作成してください。"
         },
         "grok": {
           "step1": "<link>Grok のコネクタ</link>を開き、「新しいコネクタ」→「カスタム」を選びます。",
@@ -11828,12 +11854,11 @@
       },
       "developers": {
         "toggle": "開発者向け",
-        "server": "このアドレスは Louez の MCP サーバー（Streamable HTTP）です。アシスタントは OAuth で接続し、各自が Louez にログインするため、キーをコピーする必要はありません。",
         "serverWithoutOAuth": "このアドレスは Louez の MCP サーバー（Streamable HTTP）です。HTTPS がないため、このインスタンスでは OAuth を使えません。API キーを使ってください。",
-        "apiKeyTitle": "スクリプト、n8n、OAuth 非対応のクライアント",
         "apiKeyDescription": "API キーを作成し、Authorization: Bearer ヘッダーで送信します。",
         "apiKeyLink": "API キーを管理",
-        "editorsTitle": "コードエディタ"
+        "docsLink": "ドキュメントを見る",
+        "cardDescription": "MCPサーバー、Claude Code、コードエディタ、APIキー"
       }
     },
     "assistantCard": {

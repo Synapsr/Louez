@@ -5,7 +5,7 @@ import { useMemo, useState, useTransition } from "react";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 
-import { Share2 } from "lucide-react";
+import { RotateCcw, Share2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import {
@@ -55,14 +55,17 @@ function StoreLogo({
   // A logo that fails to load (a deleted file, a dead host) falls back to the
   // initial: the row never shows a broken image and its alt text.
   const [failed, setFailed] = useState(false);
+  // A square-ish logo (a photo, a round badge) fills its tile edge to edge, cut
+  // at the corners like any picture; a wide wordmark stays whole, centred on white.
+  const [fillsTile, setFillsTile] = useState(false);
   // md is exactly the two text lines beside it (name line-m + meta line-s), so
   // a row pads the same above the tile as to its left, and follows the editor.
   const dimensions =
     size === "sm" ? "size-6 corner-s" : "size-[calc(var(--line-m)+var(--line-s))] corner-m";
 
   if (logoUrl && !failed) {
-    // Every logo sits in the same white tile, centred: wide marks and square
-    // ones line up as one column instead of spilling to the left.
+    // Every logo sits in the same tile: wide marks centred on white, square
+    // ones filling it, so both line up as one column.
     return (
       <div
         className={cn(
@@ -76,8 +79,13 @@ function StoreLogo({
           unoptimized={!canOptimizeImage(logoUrl)}
           alt=""
           fill
-          className="object-contain p-xxs"
+          className={fillsTile ? "object-cover" : "object-contain p-xxs"}
           sizes={size === "sm" ? "40px" : "48px"}
+          onLoad={(event) => {
+            const { naturalWidth: width, naturalHeight: height } = event.currentTarget;
+            const ratio = height > 0 ? width / height : 0;
+            setFillsTile(ratio >= 0.8 && ratio <= 1.25);
+          }}
           onError={() => setFailed(true)}
         />
       </div>
@@ -270,6 +278,8 @@ export function StoreSwitcher({
   const { standalone } = useInstanceConfig();
   const showMultiStore = !standalone && stores.length >= 2;
   const showCreateStore = !standalone;
+  // Development only: walk the onboarding again on this store (see /dev/onboarding-replay).
+  const showReplayOnboarding = process.env.NODE_ENV === "development" && Boolean(currentStoreId);
 
   return (
     <Popover
@@ -477,7 +487,7 @@ export function StoreSwitcher({
             </CommandGroup>
           </CommandList>
         </Command>
-        {(showMultiStore || showCreateStore) && (
+        {(showMultiStore || showCreateStore || showReplayOnboarding) && (
           /* Out of the scrolling list: the way to another view or a new
              store stays in sight however long the list is. */
           <div className="border-border/70 flex flex-col gap-xxs edge-t-s p-xs">
@@ -492,6 +502,17 @@ export function StoreSwitcher({
                 <PlusIcon className="text-muted-foreground size-4 shrink-0" aria-hidden />
                 <span className="truncate">{t("createNewStore")}</span>
               </button>
+            )}
+            {showReplayOnboarding && (
+              // A development tool, never shipped: its label stays unlocalised.
+              <a
+                href={`/dev/onboarding-replay?store=${currentStoreId}`}
+                onClick={() => setOpen(false)}
+                className={MENU_ACTION}
+              >
+                <RotateCcw className="text-muted-foreground size-4 shrink-0" aria-hidden />
+                <span className="truncate">Rejouer l'onboarding (dev)</span>
+              </a>
             )}
           </div>
         )}

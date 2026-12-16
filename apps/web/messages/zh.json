@@ -4,6 +4,7 @@
     "description": "简洁现代的设备租赁平台"
   },
   "common": {
+    "colorFormat": "颜色格式",
     "dateRangePicker": {
       "placeholder": "选择时间段",
       "pickStart": "选择第一天",
@@ -11007,8 +11008,21 @@
           "resumeNow": "恢复 Stripe 设置",
           "configureLater": "或者稍后通过您的仪表板 - 在此之前，预订将退回到手动批准。",
           "headline": "客户一次完成预订和付款",
-          "laterTitle": "如果我稍后再做呢？",
-          "laterBody": "您的店铺已经可以使用：在设置 Stripe 之前，预订会以请求的形式到达，由您亲自确认。"
+          "mockCustomer": "Camille Martin",
+          "mockItem": "2 艘皮划艇 · 周六上午 9 点",
+          "mockPaid": "已支付",
+          "mockOnline": "在线支付",
+          "mockDeposit": "押金:预授权,不扣款",
+          "mockPayout": "自动转账到您的账户",
+          "stripeTitle": "Stripe 保障支付安全",
+          "stripeBody": "款项直接从客户进入您的银行账户。",
+          "setupAccount": "创建账户",
+          "setupAccountTime": "2 分钟",
+          "setupIdentity": "验证身份",
+          "setupIdentityTime": "5 至 10 分钟",
+          "setupLive": "支付已启用",
+          "laterShort": "稍后设置?在此之前,预订会以申请的形式到达。",
+          "valueBody": "预订即收款,押金只预授权不扣款,自动转账。无需催款,无需管理。"
         },
         "request": {
           "howTitle": "它是如何运作的？",
@@ -11027,7 +11041,14 @@
           "cons3": "没有自动存款",
           "switchNote": "随时从设置切换到在线支付。",
           "headline": "每笔预订都由您掌控",
-          "goodToKnow": "须知"
+          "goodToKnow": "须知",
+          "mockTitle": "新申请",
+          "mockStatus": "待处理",
+          "mockDecline": "拒绝",
+          "mockAccept": "接受",
+          "mockConfirmed": "已确认",
+          "mockConfirmationSent": "已向客户发送确认",
+          "mockCollected": "取货时收款"
         }
       }
     },
@@ -11605,7 +11626,7 @@
     "isOnline": "已上线。",
     "online": "已上线",
     "nextStep": "只需添加第一批商品。",
-    "opening": "正在打开您的空间…"
+    "clickToOpen": "点击打开"
   },
   "legalPages": {
     "back": "返回",
@@ -11798,20 +11819,25 @@
       "addressLabel": "连接地址",
       "copy": "复制",
       "copied": "已复制",
-      "whatHappens": "接下来，Louez 会请你登录，然后选择助手可以做什么。",
       "oauthUnavailable": "助手需要安全地址（HTTPS）才能连接，而这个 Louez 没有。开发者仍可用 API 密钥连接。",
       "assistants": {
         "claude": {
           "step1": "点击“添加到 Claude”：Louez 已经填好。",
           "step2": "点击“继续”，然后点击“添加”。",
           "step3": "Claude 提示时登录 Louez。",
-          "note": "在 Claude Team 或 Enterprise 账号中，只有所有者可以添加。"
+          "pluginStep1": "点击“添加到 Claude”:Louez 插件页面将打开。",
+          "pluginStep2": "添加插件。",
+          "pluginStep3": "Claude 提示时登录 Louez。"
         },
         "chatgpt": {
           "step1": "打开 <link>ChatGPT 插件</link>，然后点 + →“添加自定义 MCP 服务器”。",
           "step2": "命名为 Louez，并将地址粘贴到“服务器 URL”中。",
           "step3": "接受警告，点击“作为插件创建”，然后登录 Louez。",
-          "note": "适用于 ChatGPT Business、Enterprise 或 Edu 的网页版。在团队工作区中，请让管理员添加。ChatGPT Pro 中助手只能查看。"
+          "note": "适用于 ChatGPT Business、Enterprise 或 Edu 的网页版。在团队工作区中，请让管理员添加。ChatGPT Pro 中助手只能查看。",
+          "pluginStep1": "点击“添加到 ChatGPT”:Louez 插件页面将打开。",
+          "pluginStep2": "添加插件。",
+          "pluginStep3": "ChatGPT 提示时登录 Louez。",
+          "pluginNote": "ChatGPT 无法创建店铺:请先在 Louez 中创建。"
         },
         "grok": {
           "step1": "打开 <link>Grok 连接器</link>，然后点“新建连接器”→“自定义”。",
@@ -11828,12 +11854,11 @@
       },
       "developers": {
         "toggle": "开发者选项",
-        "server": "这是 Louez 的 MCP 服务器地址（Streamable HTTP）。助手通过 OAuth 连接：每个人登录 Louez 即可，无需复制密钥。",
         "serverWithoutOAuth": "这是 Louez 的 MCP 服务器地址（Streamable HTTP）。没有 HTTPS，此实例不提供 OAuth：请使用 API 密钥。",
-        "apiKeyTitle": "脚本、n8n 和不支持 OAuth 的客户端",
         "apiKeyDescription": "创建 API 密钥，并在 Authorization: Bearer 请求头中发送。",
         "apiKeyLink": "管理 API 密钥",
-        "editorsTitle": "代码编辑器"
+        "docsLink": "查看文档",
+        "cardDescription": "MCP 服务器、Claude Code、代码编辑器和 API 密钥"
       }
     },
     "assistantCard": {

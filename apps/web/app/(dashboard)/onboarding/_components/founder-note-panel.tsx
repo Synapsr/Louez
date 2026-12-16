@@ -27,22 +27,22 @@ export function FounderNotePanel() {
         <h2 className="text-muted-foreground text-body-s font-medium tracking-wider uppercase">
           {t("title")}
         </h2>
-        <p className="text-body-m">{t("p1")}</p>
-        <p className="text-body-m">{t("p2")}</p>
+        <p className="text-body-xl text-pretty">{t("p1")}</p>
+        <p className="text-body-xl text-pretty">{t("p2")}</p>
       </div>
 
-      <div className="flex items-center gap-s">
-        <div className="flex -space-x-m">
+      <div className="flex items-center gap-l">
+        <div className="flex -space-x-l">
           {FOUNDERS.map((founder) => (
-            <Avatar key={founder.name} className="border-background size-7 edge-m">
+            <Avatar key={founder.name} className="border-background size-11 edge-m">
               <AvatarImage src={founder.image} alt={founder.name} />
-              <AvatarFallback className="text-body-xxs font-heavy">
+              <AvatarFallback className="text-body-s font-heavy">
                 {founder.name.charAt(0)}
               </AvatarFallback>
             </Avatar>
           ))}
         </div>
-        <p className="text-muted-foreground text-body-m">{t("signature")}</p>
+        <p className="text-body-l font-medium">{t("signature")}</p>
       </div>
     </div>
   );

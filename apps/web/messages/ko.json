@@ -4,6 +4,7 @@
     "description": "심플하고 현대적인 장비 대여 플랫폼"
   },
   "common": {
+    "colorFormat": "색상 형식",
     "dateRangePicker": {
       "placeholder": "기간 선택",
       "pickStart": "첫째 날을 선택하세요",
@@ -11007,8 +11008,21 @@
           "resumeNow": "Stripe 설정 재개",
           "configureLater": "또는 나중에 대시보드에서 — 그때까지 예약은 수동 승인으로 돌아갑니다.",
           "headline": "고객이 한 번에 예약하고 결제합니다",
-          "laterTitle": "나중에 해도 될까요?",
-          "laterBody": "매장은 이미 운영 중입니다. Stripe를 설정하기 전까지는 예약이 요청으로 들어오고 직접 승인합니다."
+          "mockCustomer": "Camille Martin",
+          "mockItem": "카약 2대 · 토요일 오전 9시",
+          "mockPaid": "결제 완료",
+          "mockOnline": "온라인 결제",
+          "mockDeposit": "보증금, 청구 없는 승인 보류",
+          "mockPayout": "계좌로 자동 정산",
+          "stripeTitle": "Stripe로 보호되는 결제",
+          "stripeBody": "대금은 고객에게서 회원님의 은행 계좌로 바로 들어갑니다.",
+          "setupAccount": "계정 만들기",
+          "setupAccountTime": "2분",
+          "setupIdentity": "본인 확인",
+          "setupIdentityTime": "5~10분",
+          "setupLive": "결제 활성화",
+          "laterShort": "나중에 하시겠어요? 그동안 예약은 요청으로 들어옵니다.",
+          "valueBody": "예약 시 결제, 청구 없는 보증금, 자동 정산. 독촉할 일도, 관리할 일도 없습니다."
         },
         "request": {
           "howTitle": "어떻게 작동하나요?",
@@ -11027,7 +11041,14 @@
           "cons3": "자동입금 없음",
           "switchNote": "언제든지 설정에서 온라인 결제로 전환하세요.",
           "headline": "모든 예약을 직접 관리합니다",
-          "goodToKnow": "알아 두세요"
+          "goodToKnow": "알아 두세요",
+          "mockTitle": "새 요청",
+          "mockStatus": "대기 중",
+          "mockDecline": "거절",
+          "mockAccept": "수락",
+          "mockConfirmed": "확정됨",
+          "mockConfirmationSent": "고객에게 확인을 보냈습니다",
+          "mockCollected": "수령 시 결제 완료"
         }
       }
     },
@@ -11605,7 +11626,7 @@
     "isOnline": "오픈했습니다.",
     "online": "온라인",
     "nextStep": "이제 첫 상품만 추가하면 됩니다.",
-    "opening": "공간을 여는 중…"
+    "clickToOpen": "클릭하여 열기"
   },
   "legalPages": {
     "back": "뒤로",
@@ -11798,20 +11819,25 @@
       "addressLabel": "연결 주소",
       "copy": "복사",
       "copied": "복사됨",
-      "whatHappens": "그다음 Louez가 로그인을 요청하고, 어시스턴트가 할 수 있는 일을 고르게 합니다.",
       "oauthUnavailable": "어시스턴트를 연결하려면 보안 주소(HTTPS)가 필요하지만 이 Louez에는 없습니다. 개발자는 API 키로 연결할 수 있습니다.",
       "assistants": {
         "claude": {
           "step1": "‘Claude에 추가’를 클릭하세요. Louez가 이미 입력되어 있습니다.",
           "step2": "‘계속’을 클릭한 뒤 ‘추가’를 클릭하세요.",
           "step3": "Claude가 요청하면 Louez에 로그인하세요.",
-          "note": "Claude Team 또는 Enterprise 계정에서는 소유자만 추가할 수 있습니다."
+          "pluginStep1": "‘Claude에 추가’를 클릭하면 Louez 플러그인 페이지가 열립니다.",
+          "pluginStep2": "플러그인을 추가합니다.",
+          "pluginStep3": "Claude가 요청하면 Louez에 로그인합니다."
         },
         "chatgpt": {
           "step1": "<link>ChatGPT 플러그인</link>을 열고 + → ‘사용자 지정 MCP 서버 추가’를 선택하세요.",
           "step2": "이름을 Louez로 하고 ‘서버 URL’에 주소를 붙여 넣으세요.",
           "step3": "경고를 수락하고 ‘플러그인으로 만들기’를 클릭한 뒤 Louez에 로그인하세요.",
-          "note": "ChatGPT Business, Enterprise 또는 Edu의 웹사이트에서 가능합니다. 팀 워크스페이스에서는 관리자에게 추가를 요청하세요. ChatGPT Pro에서는 조회만 할 수 있습니다."
+          "note": "ChatGPT Business, Enterprise 또는 Edu의 웹사이트에서 가능합니다. 팀 워크스페이스에서는 관리자에게 추가를 요청하세요. ChatGPT Pro에서는 조회만 할 수 있습니다.",
+          "pluginStep1": "‘ChatGPT에 추가’를 클릭하면 Louez 플러그인 페이지가 열립니다.",
+          "pluginStep2": "플러그인을 추가합니다.",
+          "pluginStep3": "ChatGPT가 요청하면 Louez에 로그인합니다.",
+          "pluginNote": "ChatGPT는 스토어를 만들 수 없습니다. 먼저 Louez에서 만드세요."
         },
         "grok": {
           "step1": "<link>Grok 커넥터</link>를 열고 ‘새 커넥터’ → ‘사용자 지정’을 선택하세요.",
@@ -11828,12 +11854,11 @@
       },
       "developers": {
         "toggle": "개발자용",
-        "server": "이 주소는 Louez의 MCP 서버(Streamable HTTP)입니다. 어시스턴트는 OAuth로 연결하며, 각자 Louez에 로그인하므로 키를 복사할 필요가 없습니다.",
         "serverWithoutOAuth": "이 주소는 Louez의 MCP 서버(Streamable HTTP)입니다. HTTPS가 없어 이 인스턴스에서는 OAuth를 쓸 수 없으니 API 키를 사용하세요.",
-        "apiKeyTitle": "스크립트, n8n, OAuth 미지원 클라이언트",
         "apiKeyDescription": "API 키를 만들어 Authorization: Bearer 헤더로 보내세요.",
         "apiKeyLink": "API 키 관리",
-        "editorsTitle": "코드 에디터"
+        "docsLink": "문서 보기",
+        "cardDescription": "MCP 서버, Claude Code, 코드 편집기, API 키"
       }
     },
     "assistantCard": {
