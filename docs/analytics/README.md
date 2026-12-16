@@ -122,6 +122,12 @@ Détails : [lifecycle.md](lifecycle.md). Tous serveur, par l'outbox, envoyés pa
 
 ### Catalogue
 
+Détails du formulaire produit : [product-form.md](product-form.md) (`product_form_viewed`,
+`product_form_templates_opened`, `product_form_template_applied`, `product_form_section_opened`,
+`product_form_pricing_kind_changed`, `product_form_stock_kind_changed`, `product_form_submitted`,
+`product_form_abandoned`, navigateur ; `product_created` gagne `pricing_kind`, `stock_kind`,
+`has_description`, `accessory_count`, `has_promotion`).
+
 | Événement         | Côté    | Quand               | Où                                 | Sur `main` | Limites connues                                                                                                                                                                                                                                                     |
 | ----------------- | ------- | ------------------- | ---------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `product_created` | serveur | Un produit est créé | `apps/web/lib/api/after-commit.ts` | 2026-06-26 | Pas envoyé pour les produits créés par l'assistant de l'app et par le MCP avant le 2026-11-09 (PR #95). `created_from` vaut `dashboard` aussi pour l'assistant de l'app (il passe par les mêmes procédures), `openapi` ou `mcp` pour un client de l'API ou un agent |

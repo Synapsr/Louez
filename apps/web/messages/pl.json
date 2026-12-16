@@ -1969,8 +1969,6 @@
           "createVariantValue": "Utwórz „{value}” ({axis})",
           "chooseColor": "Wybierz kolor",
           "colorPickerDescription": "Dostosuj kolor lub wpisz wartość szesnastkową.",
-          "colorHue": "Odcień",
-          "hexColor": "Kolor szesnastkowy",
           "presetSuggestions": "Sugestie",
           "valuesCount": "{count, plural, one {# wartość} few {# wartości} many {# wartości} other {# wartości}}",
           "presets": {
@@ -2248,6 +2246,56 @@
           "needsAddress": "Wymaga adresu Twojego sklepu na mapie: od niego liczone są dostawy.",
           "addressLink": "Podaj adres",
           "unavailableWarning": "Klienci nie mogą zarezerwować tego produktu: musi zostać dostarczony, a Twój sklep nie może realizować dostaw, dopóki jego adresu nie ma na mapie. Podaj adres lub wybierz inny tryb."
+        },
+        "create": {
+          "priceTitle": "Cena",
+          "copiesTitle": "Egzemplarze",
+          "depositHint": "Pobierana przy rezerwacji, zwracana po oddaniu.",
+          "promotionTitle": "Promocja",
+          "descriptionPlaceholder": "Opisz produkt: stan, co jest w zestawie, warunki użytkowania…",
+          "aiContextPlaceholder": "Np. wymagane prawo jazdy kat. B, nie dla dzieci poniżej 12 lat…",
+          "help": {
+            "title": "Warto wiedzieć",
+            "productName": "Dokładna nazwa i ostre zdjęcie pomagają klientom wybrać właściwy produkt.",
+            "productDescription": "W opisie: stan, co jest w zestawie, warunki użytkowania.",
+            "topic": {
+              "product": "Karta, która zachęca",
+              "price": "Ile płacą Twoi klienci",
+              "stock": "Twoje egzemplarze"
+            },
+            "perRental": "za wypożyczenie, niezależnie od czasu",
+            "depositAmount": "Kaucja {amount}, zwracana po oddaniu.",
+            "itemsCount": "{count, plural, one {# egzemplarz} few {# egzemplarze} many {# egzemplarzy} other {# egzemplarza}}"
+          }
+        },
+        "templates": {
+          "button": "Szablony",
+          "title": "Zacznij od szablonu",
+          "description": "Wybierz najbliższy: cena i stan magazynu zostaną ustawione, potem je dostosujesz.",
+          "items": {
+            "identical_items": {
+              "title": "Rowery, kajaki, narty",
+              "description": "Kilka identycznych egzemplarzy, cena za dzień"
+            },
+            "numbered_items": {
+              "title": "Numerowane rowery, pianki według rozmiaru",
+              "description": "Każdy egzemplarz ma swój numer"
+            },
+            "flat_rate": {
+              "title": "Dmuchany zamek, fotobudka, nagłośnienie",
+              "description": "Jedna stała cena za wynajem"
+            },
+            "service": {
+              "title": "Lekcje, wycieczki z przewodnikiem, dostawa",
+              "description": "Terminy do rezerwacji, bez stanu magazynowego"
+            },
+            "consumable": {
+              "title": "Krem z filtrem, gaz, wkłady",
+              "description": "Zostaje u klienta"
+            }
+          },
+          "blankTitle": "Zacznij od zera",
+          "blankDescription": "Ustawię wszystko sam"
         }
       },
       "deleteConfirm": {

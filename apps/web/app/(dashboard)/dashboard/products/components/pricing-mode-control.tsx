@@ -50,6 +50,7 @@ export function PricingModeControl({
   trailing,
   readOnly = false,
   stacked = false,
+  compact = false,
 }: {
   draft: PricingDraft;
   currency: string;
@@ -63,6 +64,9 @@ export function PricingModeControl({
   readOnly?: boolean;
   /** One answer per line: in a narrow column. */
   stacked?: boolean;
+  /** A new product's form: no priced example (the simulator shows it), the
+   *  radio at the end of each answer, after its words. */
+  compact?: boolean;
 }) {
   const t = useTranslations("dashboard.products.form");
   const { short, long } = useDurationFormat();
@@ -131,19 +135,26 @@ export function PricingModeControl({
       >
         {options.map((option) => (
           // Both options look alike, as two answers to one question.
-          <RadioCard data-pricing-mode={option.glyph} key={option.key} value={option.prorated}>
+          <RadioCard
+            data-pricing-mode={option.glyph}
+            key={option.key}
+            value={option.prorated}
+            className={cn(compact && "[&>[data-slot=radio-card-indicator]]:order-last")}
+          >
             <RadioCardContent className="gap-xxs">
               <RadioCardTitle>{t(option.key)}</RadioCardTitle>
               <RadioCardDescription className="text-body-s">
                 {t(hasTiers ? option.tiersDescription : option.description)}
               </RadioCardDescription>
-              <span className="text-muted-foreground text-body-s tabular-nums">
-                {t.rich("calculationMode.exampleLine", {
-                  duration: exampleDuration,
-                  price: formatCurrency(draft.priceInMode(minutes, option.prorated), currency),
-                  b: (chunks) => <span className="text-foreground font-heavy">{chunks}</span>,
-                })}
-              </span>
+              {compact ? null : (
+                <span className="text-muted-foreground text-body-s tabular-nums">
+                  {t.rich("calculationMode.exampleLine", {
+                    duration: exampleDuration,
+                    price: formatCurrency(draft.priceInMode(minutes, option.prorated), currency),
+                    b: (chunks) => <span className="text-foreground font-heavy">{chunks}</span>,
+                  })}
+                </span>
+              )}
             </RadioCardContent>
           </RadioCard>
         ))}

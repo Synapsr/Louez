@@ -37,6 +37,14 @@ import {
   createProductSchema,
 } from "@louez/validations";
 
+import {
+  PageHeader,
+  PageHeaderActions,
+  PageHeaderContent,
+  PageHeaderDescription,
+  PageHeaderTitle,
+} from "@louez/ui/components/page-header";
+
 import { FloatingSaveBar } from "@/components/dashboard/floating-save-bar";
 import { SplitButton } from "@/components/shared/split-button";
 
@@ -48,6 +56,11 @@ import { categoriesQueries } from "@/lib/queries/categories.queries";
 import { productsQueries } from "@/lib/queries/products.queries";
 
 import { ProductAssuranceSection } from "./components/product-assurance-section";
+import { ProductFormCreateCard } from "./components/product-form-create-card";
+import {
+  ProductFormHelpPanel,
+  type ProductFormHelpTopic,
+} from "./components/product-form-help-panel";
 import { ProductFormEditToc } from "./components/product-form-edit-toc";
 import { ProductFormPublicationCard } from "./components/product-form-publication-card";
 import { ProductFormSectionAccessories } from "./components/product-form-section-accessories";
@@ -62,9 +75,16 @@ import {
 import { ProductImageCropDialog } from "./components/product-image-crop-dialog";
 import { ProductImageEnhanceDialog } from "./components/product-image-enhance-dialog";
 import { ProductImageEnhancePromoDialog } from "./components/product-image-enhance-promo-dialog";
+import { ProductFormTemplatesDialog } from "./components/product-form-templates-dialog";
+import {
+  type ProductFormSectionId,
+  useProductFormAnalytics,
+} from "./hooks/use-product-form-analytics";
 import { useProductFormMedia } from "./hooks/use-product-form-media";
 import { useProductFormMutations } from "./hooks/use-product-form-mutations";
 import { useProductStorefrontUrl } from "./hooks/use-product-storefront-url";
+import { getStockOption } from "./utils/util.product-kind-choices";
+import { PRODUCT_TEMPLATES, type ProductTemplateId } from "./utils/util.product-templates";
 import { toProductSaveInput } from "./utils/util.product-save-input";
 import type {
   ProductFormSectionKey,
@@ -167,6 +187,7 @@ export function ProductForm({
   stockDialog,
   isFirstProduct = false,
   storeDelivery,
+  pageHeader,
 }: ProductFormProps) {
   const router = useRouter();
   const t = useTranslations("dashboard.products.form");
@@ -186,6 +207,8 @@ export function ProductForm({
   // window, so it never needs a scrollbar of its own.
   const asideRef = useRef<HTMLElement>(null);
   const [asideTop, setAsideTop] = useState(16);
+  // A new product's help column speaks to the part being filled.
+  const [helpTopic, setHelpTopic] = useState<ProductFormHelpTopic>("product");
   useEffect(() => {
     const aside = asideRef.current;
     if (!aside) return;
@@ -486,6 +509,7 @@ export function ProductForm({
 
       try {
         const saved = await submitProduct(toProductSaveInput(value, showsDeliveryMode));
+        analyticsRef.current?.submitted(meta.intent);
         markMediaUploadsPersistedRef.current();
         setDuplicateRateTierIndexes([]);
         setPendingDuplicateRateTierIndexes(null);
@@ -577,6 +601,63 @@ export function ProductForm({
   // Unsaved changes, on the product page as in creation: closing the tab,
   // a link out of the page (back arrow, sidebar) and « Annuler » ask first.
   const leaveGuard = useLeaveGuard(isDirty);
+
+  // The form's events (docs/analytics/product-form.md): codes and seconds only.
+  const analytics = useProductFormAnalytics({
+    mode: isEditMode ? (isInPlace ? "product_page" : "edit") : "create",
+    isDirty: () => form.state.isDirty,
+  });
+  const { pricingKindChanged, stockKindChanged } = analytics;
+  const analyticsRef = useRef(analytics);
+  analyticsRef.current = analytics;
+  // A change the person made, not one a template or a restored copy made.
+  const silentChangeRef = useRef(false);
+  const stockOption = getStockOption(watchedValues);
+  const trackedKindsRef = useRef({ pricingKind: watchedValues.pricingKind, stockOption });
+  useEffect(() => {
+    const previous = trackedKindsRef.current;
+    trackedKindsRef.current = { pricingKind: watchedValues.pricingKind, stockOption };
+    if (silentChangeRef.current) {
+      silentChangeRef.current = false;
+      return;
+    }
+    if (watchedValues.pricingKind && watchedValues.pricingKind !== previous.pricingKind) {
+      pricingKindChanged(watchedValues.pricingKind);
+    }
+    if (stockOption !== previous.stockOption) stockKindChanged(stockOption);
+  }, [pricingKindChanged, stockKindChanged, stockOption, watchedValues.pricingKind]);
+
+  const handleTemplateApplied = useCallback(
+    (id: ProductTemplateId) => {
+      const template = PRODUCT_TEMPLATES.find((candidate) => candidate.id === id);
+      // The template's own event says what it set: no kind change on top.
+      if (
+        template &&
+        (template.pricingKind !== (watchedValues.pricingKind ?? "duration") ||
+          template.stock !== stockOption)
+      ) {
+        silentChangeRef.current = true;
+      }
+      analytics.templateApplied(id);
+    },
+    [analytics, stockOption, watchedValues.pricingKind],
+  );
+
+  // A new product's folded sections holding a field the last submit refused.
+  const sectionErrorKey = useStore(form.store, (s) => {
+    const hasError = (name: string) =>
+      ((s.fieldMeta as Record<string, { errors?: unknown[] } | undefined>)[name]?.errors?.length ??
+        0) > 0;
+    const sections: ProductFormSectionId[] = [];
+    if (hasError("promotion")) sections.push("promotion");
+    if (hasError("accessories")) sections.push("accessories");
+    if (hasError("deliveryMode")) sections.push("delivery");
+    return sections.join(",");
+  });
+  const sectionsWithErrors = useMemo(
+    () => (sectionErrorKey ? (sectionErrorKey.split(",") as ProductFormSectionId[]) : []),
+    [sectionErrorKey],
+  );
   const imagesPreviews = useStore(form.store, (s) => s.values.images ?? []);
   const imageHistory = useStore(form.store, (s) => s.values.imageHistory ?? []);
   const media = useProductFormMedia({
@@ -607,6 +688,7 @@ export function ProductForm({
         return;
       }
 
+      silentChangeRef.current = true;
       form.reset(validationResult.data, { keepDefaultValues: true });
       markImagesPersisted(validationResult.data.images, validationResult.data.imageHistory);
       markMediaUploadsPersistedRef.current();
@@ -889,11 +971,7 @@ export function ProductForm({
                     stockKindLocked={stockKindChangeBlockers.length > 0}
                     storeTaxSettings={storeTaxSettings}
                     storeTimezone={storeTimezone}
-                    availableAccessories={availableAccessories}
-                    showAccessories={false}
-                    showStock={false}
                     showValidationErrors={submissionAttempts > 0}
-                    showUnitValidationErrors={hasUnitsSubmitError || submissionAttempts > 0}
                     productId={product?.id}
                     seasonalPricings={seasonalPricings}
                     selectedSeasonalPeriodId={selectedSeasonalPeriodId}
@@ -943,7 +1021,9 @@ export function ProductForm({
             {stockDialog ? (
               <Dialog
                 open={stockDialog.open}
-                onOpenChange={(open) => (open ? stockDialog.onOpenChange(true) : cancelStockDialog())}
+                onOpenChange={(open) =>
+                  open ? stockDialog.onOpenChange(true) : cancelStockDialog()
+                }
               >
                 <DialogPopup className="sm:max-w-4xl">
                   {/* A dense data dialog (the stock mode, every unit, the
@@ -955,9 +1035,7 @@ export function ProductForm({
                   {/* The stock section as the dialog's content: no card nor
                       frame of its own, no title repeating the dialog's. */}
                   <DialogPanel>
-                    <div id="section-stock">
-                      {stockSection}
-                    </div>
+                    <div id="section-stock">{stockSection}</div>
                   </DialogPanel>
                   <DialogFooter>
                     <Button
@@ -1031,64 +1109,76 @@ export function ProductForm({
   // Create mode: single page with form sections + sticky summary panel
   return (
     <>
+      {pageHeader ? (
+        <PageHeader>
+          <PageHeaderContent>
+            <PageHeaderTitle>{pageHeader.title}</PageHeaderTitle>
+            {/* From sm up the products page's size, near the body size it had. */}
+            <PageHeaderDescription className="sm:text-body-l">
+              {pageHeader.description}
+            </PageHeaderDescription>
+          </PageHeaderContent>
+          {/* Starting from what the product is like: the pricing and the stock set. */}
+          <PageHeaderActions>
+            <ProductFormTemplatesDialog
+              form={form as unknown as ProductFormComponentApi}
+              watchedValues={watchedValues}
+              disabled={isSaving}
+              onOpened={analytics.templatesOpened}
+              onApplied={handleTemplateApplied}
+            />
+          </PageHeaderActions>
+        </PageHeader>
+      ) : null}
       <form.AppForm>
         <form.Form className="space-y-xxl">
           <div className="flex flex-col gap-xxl lg:flex-row lg:items-start">
-            <div className="min-w-0 flex-1 space-y-xxl">
-              <div id="section-product" className="scroll-mt-8">
-                <ProductFormSectionProduct
-                  form={form as unknown as ProductFormComponentApi}
-                  showAiContext={showAiContext}
-                  categories={allCategories}
-                  onCreateCategory={handleCreateCategory}
-                  isCreatingCategory={isCreatingCategory}
-                  onNameInputChange={(event, handleChange) => {
-                    form.setFieldMeta("name", (prev) => ({
-                      ...prev,
-                      errorMap: { ...prev?.errorMap, onSubmit: undefined },
-                    }));
-                    handleChange(event.target.value);
-                  }}
-                  imagesPreviews={imagesPreviews}
-                  isDragging={media.isDragging}
-                  isUploadingImages={media.isUploadingImages}
-                  handleImageUpload={media.handleImageUpload}
-                  handleDragOver={media.handleDragOver}
-                  handleDragEnter={media.handleDragEnter}
-                  handleDragLeave={media.handleDragLeave}
-                  handleDrop={media.handleDrop}
-                  removeImage={media.removeImage}
-                  reorderImages={media.reorderImages}
-                  recropImage={media.recropImage}
-                  canRecrop={false}
-                  imageEnhance={media.imageEnhance}
-                  imageHistory={imageHistory}
-                  selectImageVersion={media.selectImageVersion}
-                  deleteImageVersion={media.deleteImageVersion}
-                />
-              </div>
-
-              <div id="section-pricing" className="scroll-mt-8">
-                <ProductFormStepPricing
-                  form={form as unknown as ProductFormComponentApi}
-                  watchedValues={watchedValues}
-                  currency={currency}
-                  currencySymbol={currencySymbol}
-                  isSaving={isSaving}
-                  duplicateRateTierIndexes={effectiveDuplicateRateTierIndexes}
-                  onRateTiersEdit={clearDuplicateRateTierErrors}
-                  storeTaxSettings={storeTaxSettings}
-                  storeTimezone={storeTimezone}
-                  availableAccessories={availableAccessories}
-                  showAccessories={false}
-                  showValidationErrors={submissionAttempts > 0}
-                  showUnitValidationErrors={hasUnitsSubmitError || submissionAttempts > 0}
-                />
-              </div>
-
-              {deliverySection}
-
-              {accessoriesSection}
+            <div className="min-w-0 flex-1">
+              <ProductFormCreateCard
+                form={form as unknown as ProductFormComponentApi}
+                watchedValues={watchedValues}
+                currency={currency}
+                currencySymbol={currencySymbol}
+                isSaving={isSaving}
+                storeTaxSettings={storeTaxSettings}
+                storeTimezone={storeTimezone}
+                availableAccessories={availableAccessories}
+                storeDelivery={showsDeliveryMode ? storeDelivery : null}
+                showValidationErrors={submissionAttempts > 0}
+                showUnitValidationErrors={hasUnitsSubmitError || submissionAttempts > 0}
+                duplicateRateTierIndexes={effectiveDuplicateRateTierIndexes}
+                onRateTiersEdit={clearDuplicateRateTierErrors}
+                sectionsWithErrors={sectionsWithErrors}
+                onSectionOpened={analytics.sectionOpened}
+                onHelpTopicChange={setHelpTopic}
+                showAiContext={showAiContext}
+                categories={allCategories}
+                onCreateCategory={handleCreateCategory}
+                isCreatingCategory={isCreatingCategory}
+                onNameInputChange={(event, handleChange) => {
+                  form.setFieldMeta("name", (prev) => ({
+                    ...prev,
+                    errorMap: { ...prev?.errorMap, onSubmit: undefined },
+                  }));
+                  handleChange(event.target.value);
+                }}
+                imagesPreviews={imagesPreviews}
+                isDragging={media.isDragging}
+                isUploadingImages={media.isUploadingImages}
+                handleImageUpload={media.handleImageUpload}
+                handleDragOver={media.handleDragOver}
+                handleDragEnter={media.handleDragEnter}
+                handleDragLeave={media.handleDragLeave}
+                handleDrop={media.handleDrop}
+                removeImage={media.removeImage}
+                reorderImages={media.reorderImages}
+                recropImage={media.recropImage}
+                canRecrop={false}
+                imageEnhance={media.imageEnhance}
+                imageHistory={imageHistory}
+                selectImageVersion={media.selectImageVersion}
+                deleteImageVersion={media.deleteImageVersion}
+              />
             </div>
 
             {/* Publication first, then the product as the catalog shows it. On a
@@ -1108,12 +1198,23 @@ export function ProductForm({
                 selectedCategories={selectedCategories}
                 priceLabel={priceLabel}
                 currency={currency}
+                help={
+                  <ProductFormHelpPanel
+                    topic={helpTopic}
+                    form={form as unknown as ProductFormComponentApi}
+                    watchedValues={watchedValues}
+                    currency={currency}
+                    showAiContext={showAiContext}
+                  />
+                }
               />
             </aside>
           </div>
 
-          {/* Actions */}
-          <StepActions>
+          {/* Actions. The bar reaches the frame's edges: it bleeds by the
+              dashboard's own gutter (16px), not the stepper's default 32px,
+              which overflowed the page sideways. */}
+          <StepActions className="-mx-(--dashboard-gutter) sm:-mx-(--dashboard-gutter) sm:px-(--dashboard-gutter) lg:-mx-(--dashboard-gutter) lg:px-(--dashboard-gutter)">
             <div>
               <Button
                 type="button"

@@ -97,6 +97,10 @@ export const RichTextEditor = ({
   const inline = variant === "inline";
 
   const actualPlaceholder = placeholder || t("placeholder");
+  // Read through a ref: the editor is created once, and a placeholder that
+  // changes later (a locale's messages arriving, another mode) must still show.
+  const placeholderRef = useRef(actualPlaceholder);
+  placeholderRef.current = actualPlaceholder;
   const containerClassName = cn(
     "relative w-full min-w-0 max-w-full overflow-x-clip",
     "corner-m edge-s",
@@ -133,7 +137,7 @@ export const RichTextEditor = ({
         },
       }),
       Placeholder.configure({
-        placeholder: actualPlaceholder,
+        placeholder: () => placeholderRef.current,
         emptyEditorClass: "is-editor-empty",
       }),
     ],
@@ -197,6 +201,12 @@ export const RichTextEditor = ({
       },
     },
   });
+
+  // A new placeholder redraws the empty editor's decoration (it is only
+  // recomputed on a transaction).
+  useEffect(() => {
+    if (editor && !editor.isDestroyed) editor.view.dispatch(editor.state.tr);
+  }, [editor, actualPlaceholder]);
 
   // Sync external value changes, silently: a sync is not an edit, so it must
   // not call onChange (the server writes `<br />` where Tiptap writes `<br>`,
@@ -283,11 +293,13 @@ export const RichTextEditor = ({
                 ))}
               </div>
             ))}
-            <div className={cn(
-              "flex shrink-0 items-center gap-xs",
-              "ml-auto edge-l-s pl-m",
-              "border-border",
-            )}>
+            <div
+              className={cn(
+                "flex shrink-0 items-center gap-xs",
+                "ml-auto edge-l-s pl-m",
+                "border-border",
+              )}
+            >
               <div className="bg-muted size-9 corner-m sm:size-8" />
               <div className="bg-muted size-9 corner-m sm:size-8" />
             </div>
@@ -313,10 +325,7 @@ export const RichTextEditor = ({
       {/* Toolbar: it wraps whenever the column is too narrow (a phone, the
           online store panel), so no tool hides past the edge or scrolls. */}
       <ScrollArea scrollFade className="h-auto w-full min-w-0 edge-b-s">
-        <div
-          className="flex w-full flex-wrap items-center gap-xs p-xs"
-          role="toolbar"
-        >
+        <div className="flex w-full flex-wrap items-center gap-xs p-xs" role="toolbar">
           {inline ? null : (
             <div className="border-border flex shrink-0 items-center edge-r-s pr-m">
               <DropdownMenu>
@@ -469,11 +478,13 @@ export const RichTextEditor = ({
             </Popover>
           </div>
 
-          <div className={cn(
-            "flex shrink-0 items-center gap-xs",
-            "ml-auto edge-l-s pl-m",
-            "border-border",
-          )}>
+          <div
+            className={cn(
+              "flex shrink-0 items-center gap-xs",
+              "ml-auto edge-l-s pl-m",
+              "border-border",
+            )}
+          >
             <Button
               type="button"
               variant="ghost"

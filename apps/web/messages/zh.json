@@ -2008,8 +2008,6 @@
           "createVariantValue": "创建“{value}”（{axis}）",
           "chooseColor": "选择颜色",
           "colorPickerDescription": "调整颜色或输入十六进制值。",
-          "colorHue": "色调",
-          "hexColor": "十六进制颜色",
           "presetSuggestions": "建议",
           "valuesCount": "{count,plural,one{# 值} other{# 价值观}}",
           "presets": {
@@ -2287,6 +2285,56 @@
           "needsAddress": "需要在地图上设置您店铺的地址：配送距离从该地址计算。",
           "addressLink": "输入地址",
           "unavailableWarning": "客户无法预订此商品：它必须配送，而在店铺地址设置到地图上之前，您的店铺无法配送。请输入地址，或选择其他方式。"
+        },
+        "create": {
+          "priceTitle": "价格",
+          "copiesTitle": "件数",
+          "depositHint": "预订时收取，归还后退还。",
+          "promotionTitle": "促销",
+          "descriptionPlaceholder": "描述商品：状况、包含的物品、使用条件…",
+          "aiContextPlaceholder": "例如：需 B 类驾照，12 岁以下不可…",
+          "help": {
+            "title": "须知",
+            "productName": "准确的名称和清晰的照片能帮助客户选对商品。",
+            "productDescription": "在描述中写明：状况、包含的物品、使用条件。",
+            "topic": {
+              "product": "吸引人的商品页面",
+              "price": "客户需要支付的金额",
+              "stock": "你的库存"
+            },
+            "perRental": "每次租赁，无论时长",
+            "depositAmount": "押金 {amount}，归还后退还。",
+            "itemsCount": "{count} 件"
+          }
+        },
+        "templates": {
+          "button": "模板",
+          "title": "从模板开始",
+          "description": "选择最接近的一项：价格和库存会自动设置，之后再调整。",
+          "items": {
+            "identical_items": {
+              "title": "自行车、皮划艇、滑雪板",
+              "description": "多件相同物品，按天计价"
+            },
+            "numbered_items": {
+              "title": "编号自行车、按尺码的潜水服",
+              "description": "每件物品都有自己的编号"
+            },
+            "flat_rate": {
+              "title": "充气城堡、拍照亭、音响",
+              "description": "每次租赁一个固定价格"
+            },
+            "service": {
+              "title": "课程、导览、配送",
+              "description": "按日期预订，无需跟踪库存"
+            },
+            "consumable": {
+              "title": "防晒霜、燃气、补充装",
+              "description": "随客户带走"
+            }
+          },
+          "blankTitle": "从零开始",
+          "blankDescription": "全部自己设置"
         }
       },
       "deleteConfirm": {

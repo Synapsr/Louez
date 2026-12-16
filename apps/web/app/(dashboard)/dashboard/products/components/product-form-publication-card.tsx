@@ -2,7 +2,6 @@
 
 import { useTranslations } from "next-intl";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@louez/ui";
 import { cn } from "@louez/utils";
 
 import { SegmentedControl, SegmentedControlItem } from "@louez/ui/components/segmented-control";
@@ -22,11 +21,10 @@ export const ProductFormPublicationCard = ({ form }: ProductFormPublicationCardP
   const t = useTranslations("dashboard.products.form");
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t("publication")}</CardTitle>
-      </CardHeader>
-      <CardContent>
+    // Flat on the page, as the form beside it.
+    <section className="space-y-l">
+      <h2 className="text-body-l font-heavy">{t("publication")}</h2>
+      <div>
         <form.Field name="status">
           {(field) => {
             const isActive = field.state.value !== "draft";
@@ -55,7 +53,7 @@ export const ProductFormPublicationCard = ({ form }: ProductFormPublicationCardP
             );
           }}
         </form.Field>
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 };

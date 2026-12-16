@@ -1,11 +1,11 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 import { useTranslations } from "next-intl";
 
-import { Badge, Card, CardContent, CardDescription, CardHeader, CardTitle, Label } from "@louez/ui";
-import { CheckIcon, CircleIcon, EyeIcon } from "@louez/ui/icons";
+import { Badge, Label } from "@louez/ui";
+import { CheckIcon, CircleIcon } from "@louez/ui/icons";
 import { cn, priceDurationToMinutes } from "@louez/utils";
 
 import { ProductImage } from "@/components/product/product-image";
@@ -29,6 +29,8 @@ interface ProductFormSummaryPanelProps {
   currency?: string;
   /** The store's colour and mode, so the card reads as on the storefront. */
   storeTheme?: StoreThemeInput | null;
+  /** What to know about the part being filled, between the card and the progress. */
+  help?: ReactNode;
 }
 
 interface ChecklistItem {
@@ -135,6 +137,7 @@ export function ProductFormSummaryPanel({
   watchedValues,
   imagesPreviews,
   storeTheme,
+  help,
 }: ProductFormSummaryPanelProps) {
   const t = useTranslations("dashboard.products.form");
 
@@ -205,15 +208,13 @@ export function ProductFormSummaryPanel({
   const doneCount = checklist.filter((item) => item.done).length;
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-m">
-          <EyeIcon className="h-5 w-5 shrink-0" />
-          {t("previewTitle")}
-        </CardTitle>
-        <CardDescription>{t("previewDescription")}</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-xxl">
+    // Flat on the page, as the form beside it: a title, a line, then the card.
+    <section className="space-y-xl">
+      <div className="space-y-xxs">
+        <h2 className="text-body-l font-heavy">{t("previewTitle")}</h2>
+        <p className="text-muted-foreground text-body-m">{t("previewDescription")}</p>
+      </div>
+      <div className="space-y-xxl">
         {/* The card alone, in the store's palette (`.dark` or `.light`
             re-declares it on this subtree): no frame of its own around it. */}
         <div
@@ -226,6 +227,8 @@ export function ProductFormSummaryPanel({
             hasPrice={isValidPrice(basePrice)}
           />
         </div>
+
+        {help}
 
         {/* Completeness, as one line of pills: the column fits the screen. */}
         <div className="space-y-m">
@@ -263,7 +266,7 @@ export function ProductFormSummaryPanel({
             ))}
           </ul>
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }

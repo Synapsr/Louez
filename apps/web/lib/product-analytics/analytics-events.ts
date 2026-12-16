@@ -4,6 +4,15 @@ export const productAnalyticsEvents = {
   authMethodSelected: "auth_method_selected",
   authPasskeyAutofillResult: "auth_passkey_autofill_result",
   productCreated: "product_created",
+  // The product form, new and existing products (docs/analytics/product-form.md).
+  productFormViewed: "product_form_viewed",
+  productFormTemplatesOpened: "product_form_templates_opened",
+  productFormTemplateApplied: "product_form_template_applied",
+  productFormSectionOpened: "product_form_section_opened",
+  productFormPricingKindChanged: "product_form_pricing_kind_changed",
+  productFormStockKindChanged: "product_form_stock_kind_changed",
+  productFormSubmitted: "product_form_submitted",
+  productFormAbandoned: "product_form_abandoned",
   dashboardReservationCreated: "dashboard_reservation_created",
   dashboardReservationCreationStarted: "dashboard_reservation_creation_started",
   dashboardReservationStepValidationFailed: "dashboard_reservation_step_validation_failed",
@@ -182,6 +191,13 @@ export const visibilityAnalyticsBaseProperties = {
 export const partnersAnalyticsBaseProperties = {
   ...productAnalyticsBaseProperties,
   feature: "partners",
+  surface: "dashboard",
+} as const;
+
+/** Shared by the product form's events (docs/analytics/product-form.md), as `product_created`. */
+export const productFormAnalyticsBaseProperties = {
+  ...productAnalyticsBaseProperties,
+  feature: "product_catalog",
   surface: "dashboard",
 } as const;
 

@@ -2008,8 +2008,6 @@
           "createVariantValue": "「{value}」({axis})を作成します",
           "chooseColor": "色を選択してください",
           "colorPickerDescription": "色を調整するか、16 進数値を入力します。",
-          "colorHue": "色相",
-          "hexColor": "16進数の色",
           "presetSuggestions": "提案",
           "valuesCount": "{count,plural,one{# 値} other{# 価値観}}",
           "presets": {
@@ -2287,6 +2285,56 @@
           "needsAddress": "ストアの住所を地図上に設定する必要があります。配送距離はそこから計算されます。",
           "addressLink": "住所を入力",
           "unavailableWarning": "お客様はこの商品を予約できません：配送が必要ですが、ストアの住所が地図上に設定されるまで配送できません。住所を入力するか、別のモードを選択してください。"
+        },
+        "create": {
+          "priceTitle": "料金",
+          "copiesTitle": "在庫数",
+          "depositHint": "予約時にお預かりし、返却後にお返しします。",
+          "promotionTitle": "プロモーション",
+          "descriptionPlaceholder": "商品の説明：状態、付属品、利用条件など…",
+          "aiContextPlaceholder": "例：普通免許が必要、12歳未満は不可…",
+          "help": {
+            "title": "ポイント",
+            "productName": "正確な名前と鮮明な写真があると、お客様が適切な商品を選びやすくなります。",
+            "productDescription": "説明には、状態、付属品、利用条件を書きましょう。",
+            "topic": {
+              "product": "魅力的な商品ページ",
+              "price": "お客様の支払い額",
+              "stock": "在庫"
+            },
+            "perRental": "1回のレンタルごと、期間に関係なく",
+            "depositAmount": "保証金 {amount}、返却後に返金されます。",
+            "itemsCount": "{count} 点"
+          }
+        },
+        "templates": {
+          "button": "テンプレート",
+          "title": "テンプレートから始める",
+          "description": "近いものを選ぶと料金と在庫が設定されます。あとから調整できます。",
+          "items": {
+            "identical_items": {
+              "title": "自転車、カヤック、スキー",
+              "description": "同じ品物が複数、1日単位の料金"
+            },
+            "numbered_items": {
+              "title": "番号付きの自転車、サイズ別のウェットスーツ",
+              "description": "1点ごとに管理番号があります"
+            },
+            "flat_rate": {
+              "title": "エアー遊具、フォトブース、音響機材",
+              "description": "レンタル1回につき固定料金"
+            },
+            "service": {
+              "title": "レッスン、ガイドツアー、配達",
+              "description": "日時を予約、在庫の管理なし"
+            },
+            "consumable": {
+              "title": "日焼け止め、ガス、詰め替え",
+              "description": "お客様が持ち帰ります"
+            }
+          },
+          "blankTitle": "ゼロから始める",
+          "blankDescription": "すべて自分で設定する"
         }
       },
       "deleteConfirm": {

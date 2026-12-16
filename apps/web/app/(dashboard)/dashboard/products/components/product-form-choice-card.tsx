@@ -2,7 +2,6 @@
 
 import { type ReactNode, useId } from "react";
 
-import { Badge } from "@louez/ui";
 import { InfoCircleIcon } from "@louez/ui/icons";
 import { cn } from "@louez/utils";
 
@@ -12,8 +11,7 @@ interface ProductFormChoiceCardProps {
   title: string;
   /** One line: the card stays short enough for a row of options to scan. */
   description: string;
-  badge?: string;
-  /** A small control right after the title and badge, such as an info popover. */
+  /** A small control right after the title, such as an info popover. */
   titleInfo?: ReactNode;
   /** A link under the description (e.g. « En savoir plus »), above the card's
    *  click target so it stays its own control. */
@@ -40,7 +38,6 @@ export const ProductFormChoiceCard = ({
   icon,
   title,
   description,
-  badge,
   titleInfo,
   link,
   note,
@@ -99,11 +96,6 @@ export const ProductFormChoiceCard = ({
           <p id={titleId} className={cn("text-body-m font-heavy", disabled && "opacity-50")}>
             {title}
           </p>
-          {badge ? (
-            <Badge variant="secondary" size="sm" className={cn(disabled && "opacity-50")}>
-              {badge}
-            </Badge>
-          ) : null}
           {titleInfo ? <div className="relative z-10 flex">{titleInfo}</div> : null}
           {action ? <div className="relative z-10 flex">{action}</div> : null}
         </div>
@@ -136,7 +128,6 @@ export const ProductFormChoiceCard = ({
       >
         {isCurrent ? <span className="bg-primary size-2 corner-full" /> : null}
       </span>
-
     </div>
   );
 };

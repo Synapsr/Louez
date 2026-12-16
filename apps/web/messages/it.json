@@ -1969,8 +1969,6 @@
           "createVariantValue": "Crea «{value}» ({axis})",
           "chooseColor": "Scegli un colore",
           "colorPickerDescription": "Regola il colore o inserisci un valore esadecimale.",
-          "colorHue": "Tonalità",
-          "hexColor": "Colore esadecimale",
           "presetSuggestions": "Suggerimenti",
           "valuesCount": "{count, plural, one {# valore} other {# valori}}",
           "presets": {
@@ -2248,6 +2246,56 @@
           "needsAddress": "Richiede l'indirizzo del tuo negozio sulla mappa: le consegne vengono calcolate da lì.",
           "addressLink": "Inserire l'indirizzo",
           "unavailableWarning": "I clienti non possono prenotare questo prodotto: deve essere consegnato e il tuo negozio non può effettuare consegne finché il suo indirizzo non è sulla mappa. Inserisci l'indirizzo o scegli un'altra modalità."
+        },
+        "create": {
+          "priceTitle": "Prezzo",
+          "copiesTitle": "Esemplari",
+          "depositHint": "Richiesta alla prenotazione, restituita dopo la riconsegna.",
+          "promotionTitle": "Promozione",
+          "descriptionPlaceholder": "Descrivi il prodotto: lo stato, cosa è incluso, le condizioni d'uso…",
+          "aiContextPlaceholder": "Es. patente B richiesta, non prima dei 12 anni…",
+          "help": {
+            "title": "Da sapere",
+            "productName": "Un nome preciso e una foto nitida aiutano i clienti a scegliere il prodotto giusto.",
+            "productDescription": "Nella descrizione: lo stato, cosa è incluso, le condizioni d'uso.",
+            "topic": {
+              "product": "Una scheda che invoglia",
+              "price": "Quanto pagano i tuoi clienti",
+              "stock": "I tuoi esemplari"
+            },
+            "perRental": "a noleggio, qualunque sia la durata",
+            "depositAmount": "Una cauzione di {amount}, restituita dopo la riconsegna.",
+            "itemsCount": "{count, plural, one {# esemplare} other {# esemplari}}"
+          }
+        },
+        "templates": {
+          "button": "Modelli",
+          "title": "Parti da un modello",
+          "description": "Scegli il più simile: prezzo e stock si impostano, poi li regoli.",
+          "items": {
+            "identical_items": {
+              "title": "Bici, kayak, sci",
+              "description": "Più esemplari identici, prezzo al giorno"
+            },
+            "numbered_items": {
+              "title": "Bici numerate, mute per taglia",
+              "description": "Ogni esemplare ha il suo riferimento"
+            },
+            "flat_rate": {
+              "title": "Castello gonfiabile, photobooth, impianto audio",
+              "description": "Un prezzo fisso a noleggio"
+            },
+            "service": {
+              "title": "Lezioni, visite guidate, consegna",
+              "description": "Date da prenotare, nessuno stock da seguire"
+            },
+            "consumable": {
+              "title": "Crema solare, gas, ricariche",
+              "description": "Va via con il cliente"
+            }
+          },
+          "blankTitle": "Parti da zero",
+          "blankDescription": "Imposto tutto io"
         }
       },
       "deleteConfirm": {

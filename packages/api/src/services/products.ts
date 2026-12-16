@@ -965,6 +965,12 @@ export async function createProduct(actor: ProductActor, input: CreateProductInp
       base_period_minutes: pricing.basePeriodMinutes,
       pricing_mode: pricing.legacyPricingMode,
       booking_attribute_axis_count: axes.length,
+      pricing_kind: pricing.pricingKind,
+      stock_kind: pricing.stockKind,
+      // Rich text: an empty editor still sends its markup.
+      has_description: Boolean(data.description?.replace(/<[^>]*>/g, "").trim()),
+      accessory_count: data.accessories?.length ?? 0,
+      has_promotion: Boolean(data.promotion),
     },
   });
 

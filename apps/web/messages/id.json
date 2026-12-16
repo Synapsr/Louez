@@ -2008,8 +2008,6 @@
           "createVariantValue": "Buat \"{value}\" ({axis})",
           "chooseColor": "Pilih warna",
           "colorPickerDescription": "Sesuaikan warnanya atau masukkan nilai heksadesimal.",
-          "colorHue": "Warna",
-          "hexColor": "Warna hex",
           "presetSuggestions": "Saran",
           "valuesCount": "{count,plural,one{# nilai} other{# nilai-nilai}}",
           "presets": {
@@ -2287,6 +2285,56 @@
           "needsAddress": "Memerlukan alamat toko Anda di peta: pengiriman dihitung dari sana.",
           "addressLink": "Masukkan alamatnya",
           "unavailableWarning": "Pelanggan tidak dapat memesan produk ini: produk harus diantar, dan toko Anda tidak dapat mengantar selama alamatnya belum ada di peta. Masukkan alamatnya, atau pilih mode lain."
+        },
+        "create": {
+          "priceTitle": "Harga",
+          "copiesTitle": "Unit",
+          "depositHint": "Diminta saat pemesanan, dikembalikan setelah barang kembali.",
+          "promotionTitle": "Promosi",
+          "descriptionPlaceholder": "Jelaskan produk: kondisinya, apa saja yang termasuk, syarat penggunaan…",
+          "aiContextPlaceholder": "Mis. wajib SIM B, tidak untuk usia di bawah 12 tahun…",
+          "help": {
+            "title": "Perlu diketahui",
+            "productName": "Nama yang jelas dan foto yang tajam membantu pelanggan memilih produk yang tepat.",
+            "productDescription": "Di deskripsi: kondisi, apa saja yang termasuk, syarat penggunaan.",
+            "topic": {
+              "product": "Halaman yang menarik",
+              "price": "Yang dibayar pelanggan Anda",
+              "stock": "Unit Anda"
+            },
+            "perRental": "per sewa, berapa pun durasinya",
+            "depositAmount": "Deposit {amount}, dikembalikan setelah barang kembali.",
+            "itemsCount": "{count} unit"
+          }
+        },
+        "templates": {
+          "button": "Template",
+          "title": "Mulai dari template",
+          "description": "Pilih yang paling mirip: harga dan stok langsung diatur, lalu Anda sesuaikan.",
+          "items": {
+            "identical_items": {
+              "title": "Sepeda, kayak, ski",
+              "description": "Beberapa unit identik, harga per hari"
+            },
+            "numbered_items": {
+              "title": "Sepeda bernomor, baju selam per ukuran",
+              "description": "Setiap unit punya referensinya sendiri"
+            },
+            "flat_rate": {
+              "title": "Istana balon, photobooth, sound system",
+              "description": "Satu harga tetap per sewa"
+            },
+            "service": {
+              "title": "Kursus, tur berpemandu, pengantaran",
+              "description": "Tanggal untuk dipesan, tanpa stok yang dilacak"
+            },
+            "consumable": {
+              "title": "Tabir surya, gas, isi ulang",
+              "description": "Dibawa pelanggan"
+            }
+          },
+          "blankTitle": "Mulai dari nol",
+          "blankDescription": "Atur semuanya sendiri"
         }
       },
       "deleteConfirm": {

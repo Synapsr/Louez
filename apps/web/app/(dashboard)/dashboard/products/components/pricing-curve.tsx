@@ -1,14 +1,6 @@
 "use client";
 
-import {
-  memo,
-  useCallback,
-  useDeferredValue,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 
 import { ChevronDown, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -227,10 +219,7 @@ function CurveLegend({ draft }: { draft: PricingDraft }) {
   return (
     <div className="text-muted-foreground flex flex-wrap items-center gap-x-l gap-y-xs text-body-s">
       <span className="text-foreground inline-flex items-center gap-s font-medium">
-        <span
-          aria-hidden
-          className="w-4 edge-t-m border-brand-outremer"
-        />
+        <span aria-hidden className="w-4 edge-t-m border-brand-outremer" />
         {active}
       </span>
       <span className="inline-flex items-center gap-s">
@@ -454,33 +443,33 @@ const InteractiveCurve = memo(function InteractiveCurve({
 
   return (
     <div className="space-y-s">
-    {/* No focus box on the chart after a tap: the guide line and the read-out show the point. */}
-    <div
-      ref={chartRef}
-      className="w-full cursor-crosshair [&_.recharts-surface]:outline-none [&_.recharts-wrapper]:outline-none"
-      style={{ height }}
-    >
-      <EvilAreaChart
-        // Spread into plain rows: the chart takes records, not the point interface.
-        data={curve.map((point) => ({ ...point }))}
-        config={CHART_CONFIG}
-        className="aspect-auto h-full"
-        chartProps={{
-          margin: { top: 18, right: CHART_RIGHT_MARGIN, left: 0, bottom: 0 },
-          onMouseMove: (state) => {
-            if (!isMobile) setPointed(pointOf(state));
-          },
-          onMouseLeave: () => {
-            if (!isMobile) setPointed(null);
-          },
-          // A tap only reads on a phone (the read-out then offers to add a
-          // tier); with a mouse, a click adds one where it lands, as before.
-          onClick: (state) => {
-            if (isMobile) setPointed(pointOf(state));
-            else handleClick(state);
-          },
-        }}
+      {/* No focus box on the chart after a tap: the guide line and the read-out show the point. */}
+      <div
+        ref={chartRef}
+        className="w-full cursor-crosshair [&_.recharts-surface]:outline-none [&_.recharts-wrapper]:outline-none"
+        style={{ height }}
       >
+        <EvilAreaChart
+          // Spread into plain rows: the chart takes records, not the point interface.
+          data={curve.map((point) => ({ ...point }))}
+          config={CHART_CONFIG}
+          className="aspect-auto h-full"
+          chartProps={{
+            margin: { top: 18, right: CHART_RIGHT_MARGIN, left: 0, bottom: 0 },
+            onMouseMove: (state) => {
+              if (!isMobile) setPointed(pointOf(state));
+            },
+            onMouseLeave: () => {
+              if (!isMobile) setPointed(null);
+            },
+            // A tap only reads on a phone (the read-out then offers to add a
+            // tier); with a mouse, a click adds one where it lands, as before.
+            onClick: (state) => {
+              if (isMobile) setPointed(pointOf(state));
+              else handleClick(state);
+            },
+          }}
+        >
           {/* The grid's lines placed here, at the price ticks: left to
               itself, recharts lays the axes' labels out again to find them,
               measuring each one in the DOM. */}
@@ -594,11 +583,14 @@ const InteractiveCurve = memo(function InteractiveCurve({
                 />
               );
             })}
-      </EvilAreaChart>
-    </div>
+        </EvilAreaChart>
+      </div>
       {/* A fixed read-out instead of a floating bubble: steady under the
           pointer, and readable on a phone where nothing hovers. */}
-      <div aria-live="polite" className="flex min-h-8 flex-wrap items-center gap-x-m gap-y-xs text-body-s">
+      <div
+        aria-live="polite"
+        className="flex min-h-8 flex-wrap items-center gap-x-m gap-y-xs text-body-s"
+      >
         {pointed ? (
           <>
             <span className="tabular-nums">
@@ -649,8 +641,9 @@ function niceTicks(max: number): number[] {
   const raw = max / 3;
   const magnitude = 10 ** Math.floor(Math.log10(raw));
   const step =
-    [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].map((factor) => factor * magnitude).find((value) => value >= raw) ??
-    10 * magnitude;
+    [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]
+      .map((factor) => factor * magnitude)
+      .find((value) => value >= raw) ?? 10 * magnitude;
   const ticks = [0];
   while (ticks[ticks.length - 1] < max) ticks.push(ticks[ticks.length - 1] + step);
   return ticks;

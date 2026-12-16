@@ -1881,7 +1881,7 @@
         "pricingKindDurationBlocked": "Verrouillé par des réservations en cours.",
         "pricingKindFixed": "Forfait",
         "pricingKindFixedDescription": "Un prix unique par exemplaire, quelle que soit la durée.",
-        "fixedPrice": "Prix forfaitaire",
+        "fixedPrice": "Prix au forfait",
         "fixedPriceDescription": "Facturé une fois par article, quelle que soit la durée de location.",
         "fixedPriceLabel": "Forfait",
         "baseRate": "Tarif de base",
@@ -2008,8 +2008,6 @@
           "createVariantValue": "Créer « {value} » ({axis})",
           "chooseColor": "Choisir une couleur",
           "colorPickerDescription": "Ajustez la couleur ou saisissez une valeur hexadécimale.",
-          "colorHue": "Teinte",
-          "hexColor": "Couleur hexadécimale",
           "presetSuggestions": "Suggestions",
           "valuesCount": "{count, plural, one {# valeur} other {# valeurs}}",
           "presets": {
@@ -2287,6 +2285,56 @@
           "needsAddress": "Nécessite l'adresse de votre boutique sur la carte : les livraisons sont calculées depuis celle-ci.",
           "addressLink": "Renseigner l'adresse",
           "unavailableWarning": "Vos clients ne peuvent pas réserver ce produit : il doit être livré, et votre boutique ne peut pas livrer tant que son adresse n'est pas sur la carte. Renseignez l'adresse, ou choisissez un autre mode."
+        },
+        "create": {
+          "priceTitle": "Prix",
+          "copiesTitle": "Exemplaires",
+          "depositHint": "Demandée à la réservation, rendue après le retour.",
+          "promotionTitle": "Promotion",
+          "descriptionPlaceholder": "Décrivez le produit : son état, ce qui est inclus, les conditions d'utilisation…",
+          "aiContextPlaceholder": "Ex. permis B requis, pas avant 12 ans…",
+          "help": {
+            "title": "À savoir",
+            "productName": "Un nom précis et une photo nette aident vos clients à choisir le bon produit.",
+            "productDescription": "Dans la description : l'état, ce qui est inclus, les conditions d'utilisation.",
+            "topic": {
+              "product": "Une fiche qui donne envie",
+              "price": "Ce que paient vos clients",
+              "stock": "Vos exemplaires"
+            },
+            "perRental": "par location, quelle que soit la durée",
+            "depositAmount": "Une caution de {amount}, rendue après le retour.",
+            "itemsCount": "{count, plural, one {# exemplaire} other {# exemplaires}}"
+          }
+        },
+        "templates": {
+          "button": "Modèles",
+          "title": "Partir d'un modèle",
+          "description": "Choisissez le plus proche : le prix et le stock se règlent, vous ajustez ensuite.",
+          "items": {
+            "identical_items": {
+              "title": "Vélos, kayaks, skis",
+              "description": "Plusieurs exemplaires identiques, un prix à la journée"
+            },
+            "numbered_items": {
+              "title": "Vélos numérotés, combinaisons par taille",
+              "description": "Chaque exemplaire a sa référence"
+            },
+            "flat_rate": {
+              "title": "Château gonflable, photobooth, sono",
+              "description": "Un prix fixe par location"
+            },
+            "service": {
+              "title": "Cours, visite guidée, livraison",
+              "description": "Des dates à réserver, pas de stock à suivre"
+            },
+            "consumable": {
+              "title": "Crème solaire, gaz, recharge",
+              "description": "Part avec le client"
+            }
+          },
+          "blankTitle": "Partir de zéro",
+          "blankDescription": "Tout régler moi-même"
         }
       },
       "deleteConfirm": {

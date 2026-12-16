@@ -180,6 +180,8 @@ export interface ProductFormProps {
    * delivery mode is shown only while the store lets products set their own.
    */
   storeDelivery: DeliveryAvailability;
+  /** A new product's page title and line: the form adds « Modèles » beside them. */
+  pageHeader?: { title: string; description: string };
 }
 
 export type ProductFormSectionKey = "product" | "pricing" | "stock" | "accessories";

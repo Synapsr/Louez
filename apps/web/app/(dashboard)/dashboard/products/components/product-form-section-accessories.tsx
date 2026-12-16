@@ -1,31 +1,24 @@
-'use client';
+"use client";
 
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useState } from "react";
 
-import { useTranslations } from 'next-intl';
+import { useTranslations } from "next-intl";
 
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@louez/ui';
-import { FieldError } from '@louez/ui/components/field';
-import { PuzzleIcon } from '@louez/ui/icons';
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@louez/ui";
+import { FieldError } from "@louez/ui/components/field";
+import { PuzzleIcon } from "@louez/ui/icons";
 
 import {
   AccessoriesAddButton,
   AccessoriesEmptyIntro,
   AccessoriesSelector,
-} from '@/components/dashboard/accessories-selector';
-import { getFieldError } from '@/hooks/form/form-context';
+} from "@/components/dashboard/accessories-selector";
+import { getFieldError } from "@/hooks/form/form-context";
 
-import type { ProductAccessoryLinkInput } from '@louez/validations';
+import type { ProductAccessoryLinkInput } from "@louez/validations";
 
-import type { AvailableAccessory, ProductFormComponentApi } from '../types';
-import { ProductFormCardNumber } from './product-form-card-number';
+import type { AvailableAccessory, ProductFormComponentApi } from "../types";
+import { ProductFormCardNumber } from "./product-form-card-number";
 
 interface ProductFormSectionAccessoriesProps {
   form: ProductFormComponentApi;
@@ -38,6 +31,11 @@ interface ProductFormSectionAccessoriesProps {
    * description above it is left out.
    */
   asTab?: boolean;
+  /**
+   * Inside a new product's folded « Accessoires » section: no card nor title
+   * (the section's names it), the sentence and the list alone.
+   */
+  bare?: boolean;
 }
 
 export function ProductFormSectionAccessories({
@@ -46,40 +44,49 @@ export function ProductFormSectionAccessories({
   currency,
   disabled,
   asTab = false,
+  bare = false,
 }: ProductFormSectionAccessoriesProps) {
-  const t = useTranslations('dashboard.products.form');
+  const t = useTranslations("dashboard.products.form");
   const [pickerOpen, setPickerOpen] = useState(false);
 
   const header = (showDescription: boolean, action?: ReactNode) => (
     <CardHeader>
       <CardTitle className="flex items-center gap-m">
         <ProductFormCardNumber value={4} />
-        {t('accessories')}
+        {t("accessories")}
       </CardTitle>
       {/* What they are and when the customer sees them, in one sentence. */}
-      {showDescription ? <CardDescription>{t('accessoriesDescription')}</CardDescription> : null}
+      {showDescription ? <CardDescription>{t("accessoriesDescription")}</CardDescription> : null}
       {action ? <CardAction>{action}</CardAction> : null}
     </CardHeader>
   );
 
   if (availableAccessories.length === 0) {
+    if (bare) {
+      return (
+        <div className="space-y-xxs">
+          <p className="text-body-m font-medium">{t("noAccessoriesAvailable")}</p>
+          <p className="text-muted-foreground text-body-m">{t("noAccessoriesHint")}</p>
+        </div>
+      );
+    }
     return (
       <Card>
         {header(!asTab)}
         <CardContent>
           {asTab ? (
             <AccessoriesEmptyIntro
-              title={t('noAccessoriesAvailable')}
-              description={t('noAccessoriesHint')}
+              title={t("noAccessoriesAvailable")}
+              description={t("noAccessoriesHint")}
             />
           ) : (
             <div className="flex flex-col items-center justify-center py-[calc(var(--space-xxl)*4/3)] text-center">
               <div className="bg-muted mb-l corner-full p-l">
                 <PuzzleIcon className="text-muted-foreground h-6 w-6" />
               </div>
-              <p className="text-body-m font-medium">{t('noAccessoriesAvailable')}</p>
+              <p className="text-body-m font-medium">{t("noAccessoriesAvailable")}</p>
               <p className="text-muted-foreground mt-xs max-w-[260px] text-body-m">
-                {t('noAccessoriesHint')}
+                {t("noAccessoriesHint")}
               </p>
             </div>
           )}
@@ -103,12 +110,46 @@ export function ProductFormSectionAccessories({
             <AccessoriesAddButton onClick={() => setPickerOpen(true)} disabled={disabled} />
           ) : null;
 
+        const content = (
+          <>
+            <AccessoriesSelector
+              availableProducts={availableAccessories}
+              value={links}
+              onChange={field.handleChange}
+              currency={currency}
+              disabled={disabled}
+              emptyPresentation={asTab ? "page" : "line"}
+              pickerOpen={pickerOpen}
+              onPickerOpenChange={setPickerOpen}
+            />
+            {field.state.meta.errors.length > 0 && (
+              <FieldError className="font-medium">
+                {getFieldError(field.state.meta.errors[0])}
+              </FieldError>
+            )}
+          </>
+        );
+
+        if (bare) {
+          return (
+            <div className="space-y-l">
+              <div className="flex flex-wrap items-center justify-between gap-m">
+                <p className="text-muted-foreground min-w-0 flex-1 text-body-m">
+                  {t("accessoriesDescription")}
+                </p>
+                {addButton}
+              </div>
+              {content}
+            </div>
+          );
+        }
+
         return (
           <Card>
             {/* As a tab, the card's title is hidden: the button goes in the
                 small heading below instead of the card's action slot. */}
             {header(!asTab, asTab ? null : addButton)}
-            <CardContent className={asTab ? 'space-y-xl' : undefined}>
+            <CardContent className={asTab ? "space-y-xl" : undefined}>
               {/* As a tab, the card's own title is hidden (it repeats the
                   tab's name): a small heading as the other tabs' sections
                   (« Photos 3/5 »), with how many are offered, then the
@@ -116,30 +157,16 @@ export function ProductFormSectionAccessories({
               {asTab && shownCount > 0 ? (
                 <div className="space-y-xs">
                   <div className="flex items-center gap-m">
-                    <h3 className="text-body-l sm:text-body-m font-medium">{t('accessories')}</h3>
+                    <h3 className="text-body-l sm:text-body-m font-medium">{t("accessories")}</h3>
                     <span className="text-muted-foreground text-body-s tabular-nums">
                       {shownCount}
                     </span>
                     <div className="ms-auto">{addButton}</div>
                   </div>
-                  <p className="text-muted-foreground text-body-m">{t('accessoriesDescription')}</p>
+                  <p className="text-muted-foreground text-body-m">{t("accessoriesDescription")}</p>
                 </div>
               ) : null}
-              <AccessoriesSelector
-                availableProducts={availableAccessories}
-                value={links}
-                onChange={field.handleChange}
-                currency={currency}
-                disabled={disabled}
-                emptyPresentation={asTab ? 'page' : 'line'}
-                pickerOpen={pickerOpen}
-                onPickerOpenChange={setPickerOpen}
-              />
-              {field.state.meta.errors.length > 0 && (
-                <FieldError className="font-medium">
-                  {getFieldError(field.state.meta.errors[0])}
-                </FieldError>
-              )}
+              {content}
             </CardContent>
           </Card>
         );

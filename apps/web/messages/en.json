@@ -2008,8 +2008,6 @@
           "createVariantValue": "Create \"{value}\" ({axis})",
           "chooseColor": "Choose a color",
           "colorPickerDescription": "Adjust the color or enter a hexadecimal value.",
-          "colorHue": "Hue",
-          "hexColor": "Hex color",
           "presetSuggestions": "Suggestions",
           "valuesCount": "{count, plural, one {# value} other {# values}}",
           "presets": {
@@ -2287,6 +2285,56 @@
           "needsAddress": "Needs your store's address on the map: deliveries are measured from it.",
           "addressLink": "Enter the address",
           "unavailableWarning": "Customers cannot book this product: it must be delivered, and your store cannot deliver until its address is on the map. Enter the address, or choose another mode."
+        },
+        "create": {
+          "priceTitle": "Price",
+          "copiesTitle": "Items",
+          "depositHint": "Asked at booking, given back after the return.",
+          "promotionTitle": "Promotion",
+          "descriptionPlaceholder": "Describe the product: its condition, what's included, terms of use…",
+          "aiContextPlaceholder": "E.g. B licence required, not before age 12…",
+          "help": {
+            "title": "Good to know",
+            "productName": "A precise name and a sharp photo help customers pick the right product.",
+            "productDescription": "In the description: the condition, what's included, the terms of use.",
+            "topic": {
+              "product": "A page that makes people want it",
+              "price": "What your customers pay",
+              "stock": "Your items"
+            },
+            "perRental": "per rental, whatever the duration",
+            "depositAmount": "A {amount} deposit, given back after the return.",
+            "itemsCount": "{count, plural, one {# item} other {# items}}"
+          }
+        },
+        "templates": {
+          "button": "Templates",
+          "title": "Start from a template",
+          "description": "Pick the closest one: pricing and stock are set, you adjust them after.",
+          "items": {
+            "identical_items": {
+              "title": "Bikes, kayaks, skis",
+              "description": "Several identical items, priced by the day"
+            },
+            "numbered_items": {
+              "title": "Bikes with a number, suits by size",
+              "description": "Each item has its own reference"
+            },
+            "flat_rate": {
+              "title": "Bouncy castle, photo booth, sound system",
+              "description": "One fixed price per rental"
+            },
+            "service": {
+              "title": "Lessons, guided tours, delivery",
+              "description": "Dates to book, no stock to follow"
+            },
+            "consumable": {
+              "title": "Sunscreen, gas, refills",
+              "description": "Leaves with the customer"
+            }
+          },
+          "blankTitle": "Start from scratch",
+          "blankDescription": "Set everything myself"
         }
       },
       "deleteConfirm": {

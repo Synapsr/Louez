@@ -2,7 +2,6 @@
 
 import { useMemo, useRef, useState, type CSSProperties, type Ref } from "react";
 
-
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertCircle,
@@ -606,7 +605,11 @@ function UnitRow({
           </Field>
 
           {variantsRegistry.length > 0 ? (
-            <div className={cn(stackOnPhone && "col-span-2 row-start-2 sm:col-span-1 sm:row-start-auto")}>
+            <div
+              className={cn(
+                stackOnPhone && "col-span-2 row-start-2 sm:col-span-1 sm:row-start-auto",
+              )}
+            >
               <UnitVariantsField
                 registry={variantsRegistry}
                 attributes={unit.attributes}
@@ -708,22 +711,22 @@ function UnitRow({
                       <Label render={<span />}>{t("purchasePrice")}</Label>
                       {/* As wide as the date beside it (the field is narrow by default). */}
                       <div className="*:w-full">
-                      <InputPrice
-                        className="w-full"
-                        value={
-                          typeof unit.purchasePrice === "string"
-                            ? parseFloat(unit.purchasePrice.replace(",", ".")) || 0
-                            : 0
-                        }
-                        onValueCommitted={(price) =>
-                          onUpdate(index, {
-                            purchasePrice: price > 0 ? String(price) : "",
-                          })
-                        }
-                        suffix={getCurrencySymbol(currency)}
-                        ariaLabel={t("purchasePrice")}
-                        disabled={disabled}
-                      />
+                        <InputPrice
+                          className="w-full"
+                          value={
+                            typeof unit.purchasePrice === "string"
+                              ? parseFloat(unit.purchasePrice.replace(",", ".")) || 0
+                              : 0
+                          }
+                          onValueCommitted={(price) =>
+                            onUpdate(index, {
+                              purchasePrice: price > 0 ? String(price) : "",
+                            })
+                          }
+                          suffix={getCurrencySymbol(currency)}
+                          ariaLabel={t("purchasePrice")}
+                          disabled={disabled}
+                        />
                       </div>
                     </div>
                     <div className="flex min-w-0 flex-col gap-m">
@@ -845,6 +848,12 @@ interface UnitTrackingEditorProps {
   productId?: string;
   /** Deleting a catalog variant or value needs the member's delete permission. */
   canDelete?: boolean;
+  /**
+   * A new product's form: the actions (a series, the variants) on the title's
+   * line, the add line right under it, and one quiet line when there is no
+   * unit yet, instead of the empty state and the button under the table.
+   */
+  compact?: boolean;
 }
 
 const MAX_GENERATED_UNITS = 100;
@@ -876,6 +885,7 @@ export function UnitTrackingEditor({
   showValidationErrors = false,
   productId,
   canDelete = false,
+  compact = false,
 }: UnitTrackingEditorProps) {
   const t = useTranslations("dashboard.products.form.unitTracking");
   const tCommon = useTranslations("common");
@@ -1025,10 +1035,7 @@ export function UnitTrackingEditor({
   const productVariantEntries = bookingAttributeAxes
     .map((axis) => registryByKey.get(axis.key))
     .filter((entry): entry is VariantRegistryEntry => Boolean(entry));
-  const variantsListed = [
-    ...productVariantEntries,
-    ...(canAddVariant ? unusedVariantEntries : []),
-  ];
+  const variantsListed = [...productVariantEntries, ...(canAddVariant ? unusedVariantEntries : [])];
   const axisCount = bookingAttributeAxes.length;
   const hasVariantsColumn = variantsListed.length > 0;
   // One variant fits beside the identifier on a phone; none (a long
@@ -1325,11 +1332,34 @@ export function UnitTrackingEditor({
             <Badge variant="secondary" className="edge-s">
               {trackedUnitsCount}
             </Badge>
+            {compact ? (
+              <Button
+                type="button"
+                variant="ghost"
+                touch
+                aria-expanded={generatorOpen}
+                className="text-primary hover:text-primary ms-auto h-7 text-body-m"
+                onClick={() => setGeneratorOpen((open) => !open)}
+                disabled={disabled || unitsFull}
+              >
+                {t("generateSeries")}
+                <ChevronDown
+                  data-slot="icon"
+                  className={cn(
+                    "transition-transform duration-200 ease-out",
+                    generatorOpen && "rotate-180",
+                  )}
+                />
+              </Button>
+            ) : null}
             <Button
               type="button"
               variant="ghost"
               touch
-              className="text-primary hover:text-primary -me-l ms-auto h-7 text-body-m"
+              className={cn(
+                "text-primary hover:text-primary -me-l h-7 text-body-m",
+                !compact && "ms-auto",
+              )}
               onClick={openVariantManager}
               disabled={disabled}
             >
@@ -1339,14 +1369,16 @@ export function UnitTrackingEditor({
           </div>
 
           <Collapsible open={generatorOpen} onOpenChange={setGeneratorOpen} className="space-y-l">
-            {units.length === 0 ? (
+            {units.length === 0 && compact ? null : units.length === 0 ? (
               // Nothing registered yet: what the list is for, and the usual
               // way to fill it — a series — as the main action.
-              <div className={cn(
-                "flex flex-col items-center gap-m",
-                "corner-l edge-s border-dashed px-xl py-xxl",
-                "text-center",
-              )}>
+              <div
+                className={cn(
+                  "flex flex-col items-center gap-m",
+                  "corner-l edge-s border-dashed px-xl py-xxl",
+                  "text-center",
+                )}
+              >
                 <span
                   aria-hidden
                   className={cn(
@@ -1362,7 +1394,9 @@ export function UnitTrackingEditor({
                   {t("noUnitsHint")}
                 </p>
                 <CollapsibleTrigger
-                  render={<Button type="button" className="mt-m" disabled={disabled || unitsFull} />}
+                  render={
+                    <Button type="button" className="mt-m" disabled={disabled || unitsFull} />
+                  }
                 >
                   {t("generateSeries")}
                   <ChevronDown
@@ -1477,15 +1511,10 @@ export function UnitTrackingEditor({
 
             {/* A button of its own under the table, its edge on the table's:
                 no text hanging off the left edge, no focus ring past it. */}
-            {units.length > 0 ? (
+            {units.length > 0 && !compact ? (
               <CollapsibleTrigger
                 render={
-                  <Button
-                    type="button"
-                    variant="outline"
-                    touch
-                    disabled={disabled || unitsFull}
-                  />
+                  <Button type="button" variant="outline" touch disabled={disabled || unitsFull} />
                 }
               >
                 {t("generateSeries")}
@@ -1515,7 +1544,9 @@ export function UnitTrackingEditor({
                     />
                   </div>
                   <div>
-                    <Label className="text-muted-foreground text-body-s">{t("generatorCount")}</Label>
+                    <Label className="text-muted-foreground text-body-s">
+                      {t("generatorCount")}
+                    </Label>
                     <InputQuantity
                       variant="field"
                       value={parseInt(genCount, 10) || 1}
@@ -1530,7 +1561,9 @@ export function UnitTrackingEditor({
                 {/* Values shared by the whole series, as a size run of one colour. */}
                 {variantRegistry.length > 0 ? (
                   <div className="mt-m">
-                    <Label className="text-muted-foreground text-body-s">{t("variantsTitle")}</Label>
+                    <Label className="text-muted-foreground text-body-s">
+                      {t("variantsTitle")}
+                    </Label>
                     <UnitVariantsField
                       registry={variantsListed}
                       attributes={genAttributes}
@@ -1563,8 +1596,12 @@ export function UnitTrackingEditor({
               </div>
             </CollapsibleContent>
 
-            {/* No unit yet: one by one, under the series. */}
+            {/* No unit yet: one by one, under the series; compact, with one
+                quiet line saying what the list is for. */}
             {units.length === 0 ? addLine : null}
+            {units.length === 0 && compact ? (
+              <p className="text-muted-foreground text-body-s">{t("noUnitsHint")}</p>
+            ) : null}
           </Collapsible>
 
           {/* Warnings */}

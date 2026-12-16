@@ -2008,8 +2008,6 @@
           "createVariantValue": "„{value}“ erstellen ({axis})",
           "chooseColor": "Farbe auswählen",
           "colorPickerDescription": "Passen Sie die Farbe an oder geben Sie einen Hexadezimalwert ein.",
-          "colorHue": "Farbton",
-          "hexColor": "Hex-Farbe",
           "presetSuggestions": "Vorschläge",
           "valuesCount": "{count, plural, one {# Wert} other {# Werte}}",
           "presets": {
@@ -2287,6 +2285,56 @@
           "needsAddress": "Erfordert die Adresse Ihres Shops auf der Karte: Lieferungen werden von dort aus berechnet.",
           "addressLink": "Adresse eingeben",
           "unavailableWarning": "Kunden können dieses Produkt nicht buchen: Es muss geliefert werden, und Ihr Shop kann nicht liefern, solange seine Adresse nicht auf der Karte ist. Geben Sie die Adresse ein oder wählen Sie einen anderen Modus."
+        },
+        "create": {
+          "priceTitle": "Preis",
+          "copiesTitle": "Exemplare",
+          "depositHint": "Bei der Buchung verlangt, nach der Rückgabe erstattet.",
+          "promotionTitle": "Aktion",
+          "descriptionPlaceholder": "Beschreiben Sie das Produkt: Zustand, Lieferumfang, Nutzungsbedingungen…",
+          "aiContextPlaceholder": "Z. B. Führerschein Klasse B nötig, nicht unter 12 Jahren…",
+          "help": {
+            "title": "Gut zu wissen",
+            "productName": "Ein genauer Name und ein scharfes Foto helfen Ihren Kunden, das richtige Produkt zu wählen.",
+            "productDescription": "In der Beschreibung: Zustand, Lieferumfang, Nutzungsbedingungen.",
+            "topic": {
+              "product": "Eine Seite, die Lust macht",
+              "price": "Was Ihre Kunden zahlen",
+              "stock": "Ihre Exemplare"
+            },
+            "perRental": "pro Miete, egal wie lange",
+            "depositAmount": "Eine Kaution von {amount}, nach der Rückgabe erstattet.",
+            "itemsCount": "{count, plural, one {# Exemplar} other {# Exemplare}}"
+          }
+        },
+        "templates": {
+          "button": "Vorlagen",
+          "title": "Mit einer Vorlage beginnen",
+          "description": "Wählen Sie die passendste: Preis und Bestand werden eingestellt, danach passen Sie sie an.",
+          "items": {
+            "identical_items": {
+              "title": "Fahrräder, Kajaks, Ski",
+              "description": "Mehrere identische Exemplare, Preis pro Tag"
+            },
+            "numbered_items": {
+              "title": "Nummerierte Fahrräder, Anzüge nach Größe",
+              "description": "Jedes Exemplar hat seine Referenz"
+            },
+            "flat_rate": {
+              "title": "Hüpfburg, Fotobox, Musikanlage",
+              "description": "Ein fester Preis pro Miete"
+            },
+            "service": {
+              "title": "Kurse, Führungen, Lieferung",
+              "description": "Termine buchen, kein Bestand zu verfolgen"
+            },
+            "consumable": {
+              "title": "Sonnencreme, Gas, Nachfüllungen",
+              "description": "Geht mit dem Kunden"
+            }
+          },
+          "blankTitle": "Bei null beginnen",
+          "blankDescription": "Alles selbst einstellen"
         }
       },
       "deleteConfirm": {

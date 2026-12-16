@@ -2008,8 +2008,6 @@
           "createVariantValue": "\"{value}\"({axis}) 생성",
           "chooseColor": "색상을 선택하세요",
           "colorPickerDescription": "색상을 조정하거나 16진수 값을 입력하세요.",
-          "colorHue": "색조",
-          "hexColor": "16진수 색상",
           "presetSuggestions": "제안",
           "valuesCount": "{count,plural,one{# 가치} other{# 가치}}",
           "presets": {
@@ -2287,6 +2285,56 @@
           "needsAddress": "지도에 매장 주소가 있어야 합니다. 배송 거리는 그곳에서 계산됩니다.",
           "addressLink": "주소 입력",
           "unavailableWarning": "고객이 이 상품을 예약할 수 없습니다: 배송이 필요하지만 매장 주소가 지도에 설정되기 전에는 배송할 수 없습니다. 주소를 입력하거나 다른 방식을 선택하세요."
+        },
+        "create": {
+          "priceTitle": "가격",
+          "copiesTitle": "수량",
+          "depositHint": "예약 시 받고, 반납 후 돌려드립니다.",
+          "promotionTitle": "프로모션",
+          "descriptionPlaceholder": "상품을 설명하세요: 상태, 포함 품목, 이용 조건…",
+          "aiContextPlaceholder": "예: B 면허 필수, 12세 미만 불가…",
+          "help": {
+            "title": "알아두기",
+            "productName": "정확한 이름과 선명한 사진은 고객이 알맞은 상품을 고르는 데 도움이 됩니다.",
+            "productDescription": "설명에는 상태, 포함 품목, 이용 조건을 적어 주세요.",
+            "topic": {
+              "product": "눈길을 끄는 상품 페이지",
+              "price": "고객이 지불하는 금액",
+              "stock": "보유 수량"
+            },
+            "perRental": "대여 1회당, 기간과 무관",
+            "depositAmount": "보증금 {amount}, 반납 후 돌려드려요.",
+            "itemsCount": "{count}개"
+          }
+        },
+        "templates": {
+          "button": "템플릿",
+          "title": "템플릿으로 시작",
+          "description": "가장 비슷한 것을 고르면 가격과 재고가 설정되고, 이후에 조정할 수 있어요.",
+          "items": {
+            "identical_items": {
+              "title": "자전거, 카약, 스키",
+              "description": "동일한 물품 여러 개, 1일 단위 요금"
+            },
+            "numbered_items": {
+              "title": "번호가 매겨진 자전거, 사이즈별 슈트",
+              "description": "물품마다 고유 번호가 있어요"
+            },
+            "flat_rate": {
+              "title": "에어바운스, 포토부스, 음향 장비",
+              "description": "대여 1회당 고정 가격"
+            },
+            "service": {
+              "title": "강습, 가이드 투어, 배달",
+              "description": "예약할 날짜만, 재고 관리 없음"
+            },
+            "consumable": {
+              "title": "선크림, 가스, 리필",
+              "description": "고객이 가져가요"
+            }
+          },
+          "blankTitle": "처음부터 시작",
+          "blankDescription": "모두 직접 설정"
         }
       },
       "deleteConfirm": {

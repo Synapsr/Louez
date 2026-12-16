@@ -1969,8 +1969,6 @@
           "createVariantValue": "\"{value}\" aanmaken ({axis})",
           "chooseColor": "Kies een kleur",
           "colorPickerDescription": "Pas de kleur aan of voer een hexadecimale waarde in.",
-          "colorHue": "Tint",
-          "hexColor": "Hexkleur",
           "presetSuggestions": "Suggesties",
           "valuesCount": "{count, plural, one {# waarde} other {# waarden}}",
           "presets": {
@@ -2248,6 +2246,56 @@
           "needsAddress": "Vereist het adres van je winkel op de kaart: bezorgingen worden vanaf daar berekend.",
           "addressLink": "Adres invullen",
           "unavailableWarning": "Klanten kunnen dit product niet reserveren: het moet worden bezorgd en je winkel kan niet bezorgen zolang het adres niet op de kaart staat. Vul het adres in of kies een andere modus."
+        },
+        "create": {
+          "priceTitle": "Prijs",
+          "copiesTitle": "Exemplaren",
+          "depositHint": "Gevraagd bij de boeking, terugbetaald na de terugbrenging.",
+          "promotionTitle": "Actie",
+          "descriptionPlaceholder": "Beschrijf het product: de staat, wat erbij zit, de gebruiksvoorwaarden…",
+          "aiContextPlaceholder": "Bijv. rijbewijs B vereist, niet onder de 12 jaar…",
+          "help": {
+            "title": "Goed om te weten",
+            "productName": "Een precieze naam en een scherpe foto helpen je klanten het juiste product te kiezen.",
+            "productDescription": "In de beschrijving: de staat, wat erbij zit, de gebruiksvoorwaarden.",
+            "topic": {
+              "product": "Een pagina die zin geeft",
+              "price": "Wat je klanten betalen",
+              "stock": "Je exemplaren"
+            },
+            "perRental": "per verhuur, ongeacht de duur",
+            "depositAmount": "Een borg van {amount}, terug na het inleveren.",
+            "itemsCount": "{count, plural, one {# exemplaar} other {# exemplaren}}"
+          }
+        },
+        "templates": {
+          "button": "Sjablonen",
+          "title": "Beginnen met een sjabloon",
+          "description": "Kies het dichtstbijzijnde: prijs en voorraad worden ingesteld, daarna pas je ze aan.",
+          "items": {
+            "identical_items": {
+              "title": "Fietsen, kajaks, ski's",
+              "description": "Meerdere identieke exemplaren, prijs per dag"
+            },
+            "numbered_items": {
+              "title": "Genummerde fietsen, pakken per maat",
+              "description": "Elk exemplaar heeft zijn referentie"
+            },
+            "flat_rate": {
+              "title": "Springkasteel, fotobooth, geluidsinstallatie",
+              "description": "Eén vaste prijs per verhuur"
+            },
+            "service": {
+              "title": "Lessen, rondleidingen, levering",
+              "description": "Data om te boeken, geen voorraad om te volgen"
+            },
+            "consumable": {
+              "title": "Zonnebrand, gas, navullingen",
+              "description": "Gaat mee met de klant"
+            }
+          },
+          "blankTitle": "Vanaf nul beginnen",
+          "blankDescription": "Alles zelf instellen"
         }
       },
       "deleteConfirm": {

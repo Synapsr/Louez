@@ -2008,8 +2008,6 @@
           "createVariantValue": "Crear «{value}» ({axis})",
           "chooseColor": "Elegir un color",
           "colorPickerDescription": "Ajusta el color o introduce un valor hexadecimal.",
-          "colorHue": "Tono",
-          "hexColor": "Color hexadecimal",
           "presetSuggestions": "Sugerencias",
           "valuesCount": "{count, plural, one {# valor} other {# valores}}",
           "presets": {
@@ -2287,6 +2285,56 @@
           "needsAddress": "Requiere la dirección de tu tienda en el mapa: las entregas se calculan desde ella.",
           "addressLink": "Indicar la dirección",
           "unavailableWarning": "Tus clientes no pueden reservar este producto: debe entregarse y tu tienda no puede hacer entregas mientras su dirección no esté en el mapa. Indica la dirección o elige otro modo."
+        },
+        "create": {
+          "priceTitle": "Precio",
+          "copiesTitle": "Unidades",
+          "depositHint": "Se pide al reservar y se devuelve tras la devolución.",
+          "promotionTitle": "Promoción",
+          "descriptionPlaceholder": "Describe el producto: su estado, lo que incluye, las condiciones de uso…",
+          "aiContextPlaceholder": "Ej. carné B obligatorio, no antes de los 12 años…",
+          "help": {
+            "title": "A tener en cuenta",
+            "productName": "Un nombre preciso y una foto nítida ayudan a tus clientes a elegir el producto adecuado.",
+            "productDescription": "En la descripción: el estado, lo que incluye, las condiciones de uso.",
+            "topic": {
+              "product": "Una ficha que da ganas",
+              "price": "Lo que pagan tus clientes",
+              "stock": "Tus unidades"
+            },
+            "perRental": "por alquiler, sea cual sea la duración",
+            "depositAmount": "Una fianza de {amount}, devuelta tras la devolución.",
+            "itemsCount": "{count, plural, one {# unidad} other {# unidades}}"
+          }
+        },
+        "templates": {
+          "button": "Plantillas",
+          "title": "Empezar con una plantilla",
+          "description": "Elige la más parecida: el precio y el stock se configuran y luego los ajustas.",
+          "items": {
+            "identical_items": {
+              "title": "Bicis, kayaks, esquís",
+              "description": "Varios ejemplares idénticos, precio por día"
+            },
+            "numbered_items": {
+              "title": "Bicis numeradas, trajes por talla",
+              "description": "Cada ejemplar tiene su referencia"
+            },
+            "flat_rate": {
+              "title": "Castillo hinchable, fotomatón, equipo de sonido",
+              "description": "Un precio fijo por alquiler"
+            },
+            "service": {
+              "title": "Clases, visitas guiadas, entrega",
+              "description": "Fechas que reservar, sin stock que seguir"
+            },
+            "consumable": {
+              "title": "Crema solar, gas, recargas",
+              "description": "Se va con el cliente"
+            }
+          },
+          "blankTitle": "Empezar desde cero",
+          "blankDescription": "Configurarlo todo yo"
         }
       },
       "deleteConfirm": {

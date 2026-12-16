@@ -7,13 +7,6 @@ import { getCurrentStore } from "@/lib/store-context";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
-import {
-  PageHeader,
-  PageHeaderContent,
-  PageHeaderDescription,
-  PageHeaderTitle,
-} from "@louez/ui/components/page-header";
-
 import { isImageBackgroundRemovalEnabled } from "@/lib/ai/image/background-removal";
 import { isAiImageEnhanceEnabled } from "@/lib/ai/image/credits";
 
@@ -49,16 +42,6 @@ export default async function NewProductPage() {
 
   return (
     <div className="space-y-xxl">
-      <PageHeader>
-        <PageHeaderContent>
-          <PageHeaderTitle>{t("newProduct")}</PageHeaderTitle>
-          {/* From sm up the products page's size, near the body size it had. */}
-          <PageHeaderDescription className="sm:text-body-l">
-            {t("newProductDescription")}
-          </PageHeaderDescription>
-        </PageHeaderContent>
-      </PageHeader>
-
       <ProductForm
         key="new-product"
         categories={categoriesPage.items}
@@ -66,13 +49,17 @@ export default async function NewProductPage() {
         storeTaxSettings={store.settings?.tax}
         currency={store.settings?.currency ?? "EUR"}
         storeTimezone={store.settings?.timezone}
-        storeTheme={store.theme ? { mode: store.theme.mode, primaryColor: store.theme.primaryColor } : null}
+        storeTheme={
+          store.theme ? { mode: store.theme.mode, primaryColor: store.theme.primaryColor } : null
+        }
         storeDelivery={getDeliveryAvailability(store.settings?.delivery, store)}
         showAiContext={showAiContext}
         imageEnhanceEnabled={isAiImageEnhanceEnabled()}
         imageBackgroundRemovalEnabled={isImageBackgroundRemovalEnabled()}
         canDelete={productPermissions(store.role).canDelete}
         isFirstProduct={!activeProduct}
+        // The title and its line, with « Modèles » beside them (product-form.tsx).
+        pageHeader={{ title: t("newProduct"), description: t("newProductDescription") }}
       />
     </div>
   );
