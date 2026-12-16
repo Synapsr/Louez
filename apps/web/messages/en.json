@@ -336,7 +336,6 @@
       "settings": {
         "title": "Passkeys",
         "description": "Sign in quickly and securely, without typing a password.",
-        "empty": "No passkeys registered yet.",
         "add": "Add a passkey",
         "defaultName": "Passkey",
         "created": "Added on {date, date, medium}",
@@ -7071,8 +7070,6 @@
       "accountSettings": {
         "title": "My account",
         "description": "Manage your account and preferences",
-        "accountInfo": "Account information",
-        "personalInfo": "Your personal information",
         "name": "Name",
         "email": "Email",
         "emailVerified": "Verified",
@@ -7087,8 +7084,6 @@
         "activeSessionsDescription": "Manage your login sessions",
         "sessionCount": "{count, plural, one {# device signed in} other {# devices signed in}}",
         "changePassword": "Change password",
-        "dangerZone": "Danger zone",
-        "dangerZoneDescription": "Irreversible actions on your account",
         "deleteAccount": "Delete account",
         "deleteAccountDescription": "Delete your account, your stores and their active data",
         "deleteAccountWarning": "This action is irreversible. Only records required by law may remain in a separate archive.",
@@ -7137,6 +7132,14 @@
           "backHome": "Back to home"
         },
         "signOut": "Sign out",
+        "signOutDescription": "On this device",
+        "customize": "Customize",
+        "sections": {
+          "profile": "Profile",
+          "signInSecurity": "Sign-in and security",
+          "preferences": "Preferences",
+          "account": "Account"
+        },
         "comingSoon": "Coming soon",
         "administration": "Administration",
         "keyboardShortcuts": {

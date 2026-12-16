@@ -336,7 +336,6 @@
       "settings": {
         "title": "Passkeys",
         "description": "Melden Sie sich schnell und sicher an, ohne ein Passwort einzugeben.",
-        "empty": "Noch keine Passkeys registriert.",
         "add": "Passkey hinzufügen",
         "defaultName": "Passkey",
         "created": "Hinzugefügt am {date, date, medium}",
@@ -6932,8 +6931,6 @@
       "accountSettings": {
         "title": "Mein Konto",
         "description": "Verwalten Sie Ihr Konto und Ihre Einstellungen",
-        "accountInfo": "Kontoinformationen",
-        "personalInfo": "Ihre persönlichen Informationen",
         "name": "Name",
         "email": "E-Mail",
         "emailVerified": "Verifiziert",
@@ -6948,8 +6945,6 @@
         "activeSessionsDescription": "Verwalten Sie Ihre Anmeldesitzungen",
         "sessionCount": "{count, plural, one {# angemeldetes Gerät} other {# angemeldete Geräte}}",
         "changePassword": "Passwort ändern",
-        "dangerZone": "Gefahrenzone",
-        "dangerZoneDescription": "Unwiderrufliche Aktionen auf Ihrem Konto",
         "deleteAccount": "Konto löschen",
         "deleteAccountDescription": "Löscht Ihr Konto, Ihre Shops und deren aktive Daten",
         "deleteAccountWarning": "Diese Aktion ist unwiderruflich. Nur gesetzlich vorgeschriebene Unterlagen dürfen in einem getrennten Archiv verbleiben.",
@@ -6998,6 +6993,14 @@
           "backHome": "Zur Startseite"
         },
         "signOut": "Abmelden",
+        "signOutDescription": "Auf diesem Gerät",
+        "customize": "Anpassen",
+        "sections": {
+          "profile": "Profil",
+          "signInSecurity": "Anmeldung und Sicherheit",
+          "preferences": "Einstellungen",
+          "account": "Konto"
+        },
         "comingSoon": "Demnächst",
         "administration": "Verwaltung",
         "keyboardShortcuts": {

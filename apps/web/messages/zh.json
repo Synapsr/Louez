@@ -336,7 +336,6 @@
       "settings": {
         "title": "通行密钥",
         "description": "无需输入密码，即可快速、安全地登录。",
-        "empty": "尚未注册通行密钥。",
         "add": "添加通行密钥",
         "defaultName": "通行密钥",
         "created": "添加于 {date, date, medium}",
@@ -7070,8 +7069,6 @@
       "accountSettings": {
         "title": "我的帐户",
         "description": "管理您的帐户和偏好设置",
-        "accountInfo": "账户信息",
-        "personalInfo": "您的个人信息",
         "name": "名称",
         "email": "电子邮件",
         "emailVerified": "已验证",
@@ -7086,8 +7083,6 @@
         "activeSessionsDescription": "管理您的登录会话",
         "sessionCount": "{count, plural, other {# 台设备已登录}}",
         "changePassword": "更改密码",
-        "dangerZone": "危险区域",
-        "dangerZoneDescription": "对您的帐户进行不可逆转的操作",
         "deleteAccount": "删除帐户",
         "deleteAccountDescription": "删除您的帐户、商店及其活动数据",
         "deleteAccountWarning": "此操作是不可逆转的。只有法律要求的记录才可以保留在单独的档案中。",
@@ -7136,6 +7131,14 @@
           "backHome": "回到家"
         },
         "signOut": "退出",
+        "signOutDescription": "在此设备上",
+        "customize": "自定义",
+        "sections": {
+          "profile": "个人资料",
+          "signInSecurity": "登录与安全",
+          "preferences": "偏好设置",
+          "account": "账户"
+        },
         "comingSoon": "即将推出",
         "administration": "行政管理",
         "keyboardShortcuts": {

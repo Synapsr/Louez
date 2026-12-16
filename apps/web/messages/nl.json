@@ -336,7 +336,6 @@
       "settings": {
         "title": "Passkeys",
         "description": "Meld je snel en veilig aan zonder een wachtwoord te typen.",
-        "empty": "Er zijn nog geen passkeys geregistreerd.",
         "add": "Passkey toevoegen",
         "defaultName": "Passkey",
         "created": "Toegevoegd op {date, date, medium}",
@@ -6932,8 +6931,6 @@
       "accountSettings": {
         "title": "Mijn account",
         "description": "Beheer uw account en voorkeuren",
-        "accountInfo": "Accountinformatie",
-        "personalInfo": "Uw persoonlijke gegevens",
         "name": "Naam",
         "email": "E-mail",
         "emailVerified": "Geverifieerd",
@@ -6948,8 +6945,6 @@
         "activeSessionsDescription": "Beheer uw inlogsessies",
         "sessionCount": "{count, plural, one {# ingelogd apparaat} other {# ingelogde apparaten}}",
         "changePassword": "Wachtwoord wijzigen",
-        "dangerZone": "Gevarenzone",
-        "dangerZoneDescription": "Onomkeerbare acties op uw account",
         "deleteAccount": "Account verwijderen",
         "deleteAccountDescription": "Verwijder uw account, uw winkels en hun actieve gegevens",
         "deleteAccountWarning": "Deze actie is onomkeerbaar. Alleen wettelijk verplichte documenten mogen in een afzonderlijk archief blijven.",
@@ -6998,6 +6993,14 @@
           "backHome": "Terug naar home"
         },
         "signOut": "Uitloggen",
+        "signOutDescription": "Op dit apparaat",
+        "customize": "Aanpassen",
+        "sections": {
+          "profile": "Profiel",
+          "signInSecurity": "Inloggen en beveiliging",
+          "preferences": "Voorkeuren",
+          "account": "Account"
+        },
         "comingSoon": "Binnenkort",
         "administration": "Beheer",
         "keyboardShortcuts": {

@@ -336,7 +336,6 @@
       "settings": {
         "title": "Klucze dostępu",
         "description": "Loguj się szybko i bezpiecznie, bez wpisywania hasła.",
-        "empty": "Nie zarejestrowano jeszcze żadnych kluczy dostępu.",
         "add": "Dodaj klucz dostępu",
         "defaultName": "Klucz dostępu",
         "created": "Dodano {date, date, medium}",
@@ -6932,8 +6931,6 @@
       "accountSettings": {
         "title": "Moje konto",
         "description": "Zarządzaj kontem i preferencjami",
-        "accountInfo": "Informacje o koncie",
-        "personalInfo": "Twoje dane osobowe",
         "name": "Imię i nazwisko",
         "email": "Email",
         "emailVerified": "Zweryfikowany",
@@ -6948,8 +6945,6 @@
         "activeSessionsDescription": "Zarządzaj sesjami logowania",
         "sessionCount": "{count, plural, one {# zalogowane urządzenie} few {# zalogowane urządzenia} many {# zalogowanych urządzeń} other {# zalogowanego urządzenia}}",
         "changePassword": "Zmień hasło",
-        "dangerZone": "Strefa zagrożenia",
-        "dangerZoneDescription": "Nieodwracalne akcje na Twoim koncie",
         "deleteAccount": "Usuń konto",
         "deleteAccountDescription": "Usuń konto, sklepy i ich aktywne dane",
         "deleteAccountWarning": "Ta operacja jest nieodwracalna. Tylko dokumenty wymagane prawem mogą pozostać w oddzielnym archiwum.",
@@ -6998,6 +6993,14 @@
           "backHome": "Wróć na stronę główną"
         },
         "signOut": "Wyloguj się",
+        "signOutDescription": "Na tym urządzeniu",
+        "customize": "Dostosuj",
+        "sections": {
+          "profile": "Profil",
+          "signInSecurity": "Logowanie i bezpieczeństwo",
+          "preferences": "Preferencje",
+          "account": "Konto"
+        },
         "comingSoon": "Wkrótce",
         "administration": "Administracja",
         "keyboardShortcuts": {

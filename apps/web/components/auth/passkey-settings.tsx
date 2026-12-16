@@ -1,6 +1,6 @@
 import { desc, eq } from "drizzle-orm";
 import { db, passkeyTable } from "@louez/db";
-import { PasskeySettingsCard } from "./passkey-settings-card";
+import { PasskeySettingsRow } from "./passkey-settings-row";
 
 export const PasskeySettings = async ({ userId, email }: { userId: string; email: string }) => {
   const passkeys = await db
@@ -13,5 +13,5 @@ export const PasskeySettings = async ({ userId, email }: { userId: string; email
     .where(eq(passkeyTable.userId, userId))
     .orderBy(desc(passkeyTable.createdAt));
 
-  return <PasskeySettingsCard passkeys={passkeys} email={email} userId={userId} />;
+  return <PasskeySettingsRow passkeys={passkeys} email={email} />;
 };

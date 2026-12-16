@@ -95,7 +95,6 @@ import {
 
 import { formatStoreDate } from "@/lib/utils/store-date";
 import { useStoreTimezone } from "@/contexts/store-context";
-import { ReferralNudge } from "@/components/dashboard/referral-nudge";
 import { orpc } from "@/lib/orpc/react";
 import { invalidateReservationAll } from "@/lib/orpc/invalidation";
 import { paymentRefusalKey } from "@/lib/reservations/util.payment-refusal";
@@ -1095,9 +1094,6 @@ export function UnifiedPaymentSection({
 
   const getTypeLabel = (type: string) => t(`payment.types.${paymentTypeKey(type)}`);
 
-  // Global payment status
-  const isFullyPaid = isRentalFullyPaid && (deposit === 0 || isDepositFullyCollected);
-  const hasDepositToReturn = deposit > 0 && depositToReturn > 0;
 
   const sheet = presentation === "sheet";
 
@@ -1957,10 +1953,6 @@ export function UnifiedPaymentSection({
       </Card>
   );
 
-  // Niveau-B referral nudge at the satisfaction moment (reservation fully paid).
-  const nudge =
-    !readOnly && isFullyPaid && !hasDepositToReturn ? <ReferralNudge className="mt-xl" /> : null;
-
   return (
     <TooltipProvider>
       {sheet ? (
@@ -1987,7 +1979,6 @@ export function UnifiedPaymentSection({
             <SheetPanel className="space-y-xxl">
               {ledgerTop}
               {card}
-              {nudge}
             </SheetPanel>
             <SheetFooter>
               <SheetClose render={<Button variant="ghost" />}>{tCommon("close")}</SheetClose>
@@ -2012,7 +2003,6 @@ export function UnifiedPaymentSection({
       ) : (
         <>
           {card}
-          {nudge}
         </>
       )}
 

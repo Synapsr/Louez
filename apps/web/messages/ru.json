@@ -336,7 +336,6 @@
       "settings": {
         "title": "Ключи доступа",
         "description": "Быстрый и безопасный вход без ввода пароля.",
-        "empty": "Ключи доступа ещё не зарегистрированы.",
         "add": "Добавить ключ доступа",
         "defaultName": "Ключ доступа",
         "created": "Добавлен {date, date, medium}",
@@ -7070,8 +7069,6 @@
       "accountSettings": {
         "title": "Мой аккаунт",
         "description": "Управляйте своей учетной записью и настройками",
-        "accountInfo": "Информация об аккаунте",
-        "personalInfo": "Ваша личная информация",
         "name": "Имя",
         "email": "электронная почта",
         "emailVerified": "Проверено",
@@ -7086,8 +7083,6 @@
         "activeSessionsDescription": "Управляйте сеансами входа в систему",
         "sessionCount": "{count, plural, one {Вход выполнен на # устройстве} few {Вход выполнен на # устройствах} many {Вход выполнен на # устройствах} other {Вход выполнен на # устройствах}}",
         "changePassword": "Изменить пароль",
-        "dangerZone": "Опасная зона",
-        "dangerZoneDescription": "Необратимые действия на вашем аккаунте",
         "deleteAccount": "Удалить аккаунт",
         "deleteAccountDescription": "Удалите свою учетную запись, свои магазины и их активные данные.",
         "deleteAccountWarning": "Это действие необратимо. В отдельном архиве могут оставаться только записи, необходимые по закону.",
@@ -7136,6 +7131,14 @@
           "backHome": "Вернуться домой"
         },
         "signOut": "Выйти",
+        "signOutDescription": "На этом устройстве",
+        "customize": "Настроить",
+        "sections": {
+          "profile": "Профиль",
+          "signInSecurity": "Вход и безопасность",
+          "preferences": "Настройки",
+          "account": "Аккаунт"
+        },
         "comingSoon": "Скоро",
         "administration": "Администрация",
         "keyboardShortcuts": {

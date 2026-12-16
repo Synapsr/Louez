@@ -336,7 +336,6 @@
       "settings": {
         "title": "Chaves de acesso",
         "description": "Entre de forma rápida e segura, sem escrever uma palavra-passe.",
-        "empty": "Ainda não há chaves de acesso registadas.",
         "add": "Adicionar uma chave de acesso",
         "defaultName": "Chave de acesso",
         "created": "Adicionada em {date, date, medium}",
@@ -6932,8 +6931,6 @@
       "accountSettings": {
         "title": "Minha conta",
         "description": "Gerencie sua conta e preferências",
-        "accountInfo": "Informações da conta",
-        "personalInfo": "Suas informações pessoais",
         "name": "Nome",
         "email": "Email",
         "emailVerified": "Verificado",
@@ -6948,8 +6945,6 @@
         "activeSessionsDescription": "Gerencie suas sessões de login",
         "sessionCount": "{count, plural, one {# dispositivo ligado} other {# dispositivos ligados}}",
         "changePassword": "Alterar a palavra-passe",
-        "dangerZone": "Zona de perigo",
-        "dangerZoneDescription": "Ações irreversíveis na sua conta",
         "deleteAccount": "Excluir conta",
         "deleteAccountDescription": "Elimina a sua conta, as suas lojas e os respetivos dados ativos",
         "deleteAccountWarning": "Esta ação é irreversível. Apenas os documentos exigidos por lei podem permanecer num arquivo separado.",
@@ -6998,6 +6993,14 @@
           "backHome": "Voltar ao início"
         },
         "signOut": "Sair",
+        "signOutDescription": "Neste dispositivo",
+        "customize": "Personalizar",
+        "sections": {
+          "profile": "Perfil",
+          "signInSecurity": "Início de sessão e segurança",
+          "preferences": "Preferências",
+          "account": "Conta"
+        },
         "comingSoon": "Em breve",
         "administration": "Administração",
         "keyboardShortcuts": {

@@ -1,5 +1,4 @@
 import { DashboardContentFrame } from "@/components/dashboard/dashboard-content-frame";
-import { PasskeyEnrollment } from "@/components/auth/passkey-enrollment";
 import { Suspense } from "react";
 
 import { eq } from "drizzle-orm";
@@ -303,8 +302,6 @@ export default async function DashboardMainLayout({ children }: { children: Reac
                 />
               )}
               <Suspense fallback={null}>
-                {/* Nor asked for a passkey. */}
-                {demo ? null : <PasskeyEnrollment />}
                 <SettingsSearchFocus />
                 {/* Self-hosted instances only: the cloud never asks. */}
                 {isSelfHosted() && <ReviewPrompt />}

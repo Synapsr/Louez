@@ -336,7 +336,6 @@
       "settings": {
         "title": "Kunci sandi",
         "description": "Login dengan cepat dan aman, tanpa mengetik kata sandi.",
-        "empty": "Belum ada kunci sandi yang terdaftar.",
         "add": "Tambahkan kunci sandi",
         "defaultName": "Kunci sandi",
         "created": "Ditambahkan pada {date, date, medium}",
@@ -7070,8 +7069,6 @@
       "accountSettings": {
         "title": "akun saya",
         "description": "Kelola akun dan preferensi Anda",
-        "accountInfo": "Informasi akun",
-        "personalInfo": "Informasi pribadi Anda",
         "name": "Nama",
         "email": "Surel",
         "emailVerified": "Terverifikasi",
@@ -7086,8 +7083,6 @@
         "activeSessionsDescription": "Kelola sesi login Anda",
         "sessionCount": "{count, plural, other {# perangkat sedang masuk}}",
         "changePassword": "Ubah kata sandi",
-        "dangerZone": "Zona bahaya",
-        "dangerZoneDescription": "Tindakan yang tidak dapat diubah pada akun Anda",
         "deleteAccount": "Hapus akun",
         "deleteAccountDescription": "Hapus akun Anda, toko Anda dan data aktifnya",
         "deleteAccountWarning": "Tindakan ini tidak dapat diubah. Hanya catatan yang diwajibkan oleh hukum yang boleh disimpan dalam arsip terpisah.",
@@ -7136,6 +7131,14 @@
           "backHome": "Kembali ke rumah"
         },
         "signOut": "Keluar",
+        "signOutDescription": "Di perangkat ini",
+        "customize": "Sesuaikan",
+        "sections": {
+          "profile": "Profil",
+          "signInSecurity": "Masuk dan keamanan",
+          "preferences": "Preferensi",
+          "account": "Akun"
+        },
         "comingSoon": "Segera hadir",
         "administration": "Administrasi",
         "keyboardShortcuts": {

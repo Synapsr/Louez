@@ -29,6 +29,10 @@ interface ReferralNudgeProps {
 const REFERRAL_NUDGE_DISMISSED_KEY = 'louez:referral-nudge-dismissed';
 
 /**
+ * On hold since 16 Dec 2026: mounted nowhere. It sat under a fully paid
+ * reservation's payments (unified-payment-section, `!readOnly && isFullyPaid &&
+ * !hasDepositToReturn`); put it back there to bring it back.
+ *
  * A discreet, dismissible referral nudge surfaced at a satisfaction moment (e.g. once a
  * reservation is fully paid). Links to the referral hub. Niveau B — contextual, not a
  * permanent banner.

@@ -14,12 +14,21 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { usePostHog } from "posthog-js/react";
 
-import { Button, toastManager } from "@louez/ui";
+import {
+  Button,
+  Drawer,
+  DrawerDescription,
+  DrawerHeader,
+  DrawerPanel,
+  DrawerPopup,
+  DrawerTitle,
+  toastManager,
+} from "@louez/ui";
+import { useIsMobile } from "@louez/ui/hooks/use-mobile";
 import { Kbd, KbdGroup } from "@louez/ui/components/kbd";
-import { KeyboardIcon } from "@louez/ui/icons";
 import { cn } from "@louez/utils";
 
-import { DashboardSectionCard } from "@/components/dashboard/shared/dashboard-section-card";
+import { SettingsRow } from "@/components/dashboard/settings-section";
 
 import {
   findKeyboardShortcutConflict,
@@ -73,6 +82,9 @@ export const KeyboardShortcutsSettings = ({
   const router = useRouter();
   const posthog = usePostHog();
   const t = useTranslations("dashboard.settings.accountSettings.keyboardShortcuts");
+  const tAccount = useTranslations("dashboard.settings.accountSettings");
+  const isMobile = useIsMobile();
+  const [open, setOpen] = useState(false);
   const tActions = useTranslations("dashboard.shortcuts.actions");
   const tCommon = useTranslations("common");
   const tErrors = useTranslations("errors");
@@ -186,110 +198,136 @@ export const KeyboardShortcutsSettings = ({
       ),
   );
 
+  // A row of « Preferences »: the list, long, opens in a drawer from its button.
   return (
-    <DashboardSectionCard
-      title={t("title")}
+    <SettingsRow
+      layout="inline"
+      label={t("title")}
       description={t("description")}
-      icon={KeyboardIcon}
+      control={
+        <Button variant="outline" onClick={() => setOpen(true)}>
+          {tAccount("customize")}
+        </Button>
+      }
     >
-      <div className="space-y-xxl">
-        {/* Rows split by hairlines, no box inside the card. */}
-        <div className="divide-border/70 divide-y">
-          {keyboardShortcutIds.map((shortcutId) => {
-            const definition = keyboardShortcutDefinitions[shortcutId];
-            const isEditing =
-              editingShortcutId === shortcutId &&
-              (definition.kind === "hotkey"
-                ? hotkeyRecorder.isRecording
-                : sequenceRecorder.isRecording);
-            const isCustom = !keyboardShortcutBindingsEqual(
-              shortcuts[shortcutId],
-              definition.defaultBinding,
-            );
-            const recordingBinding =
-              definition.kind === "sequence" && sequenceRecorder.steps.length > 0
-                ? sequenceRecorder.steps
-                : null;
+      <Drawer position={isMobile ? "bottom" : "right"} open={open} onOpenChange={setOpen}>
+        <DrawerPopup
+          className={isMobile ? "max-h-[85dvh]" : "max-w-lg"}
+          showCloseButton
+          variant={isMobile ? "default" : "inset"}
+        >
+          <DrawerHeader>
+            <DrawerTitle>{t("title")}</DrawerTitle>
+            <DrawerDescription>{t("description")}</DrawerDescription>
+          </DrawerHeader>
+          <DrawerPanel>
+            <div className="space-y-xxl">
+              {/* Rows split by hairlines, no box inside the card. */}
+              <div className="divide-border/70 divide-y">
+                {keyboardShortcutIds.map((shortcutId) => {
+                  const definition = keyboardShortcutDefinitions[shortcutId];
+                  const isEditing =
+                    editingShortcutId === shortcutId &&
+                    (definition.kind === "hotkey"
+                      ? hotkeyRecorder.isRecording
+                      : sequenceRecorder.isRecording);
+                  const isCustom = !keyboardShortcutBindingsEqual(
+                    shortcuts[shortcutId],
+                    definition.defaultBinding,
+                  );
+                  const recordingBinding =
+                    definition.kind === "sequence" && sequenceRecorder.steps.length > 0
+                      ? sequenceRecorder.steps
+                      : null;
 
-            return (
-              <div
-                key={shortcutId}
-                className="flex items-center justify-between gap-l py-l first:pt-zero last:pb-zero"
-              >
-                <span className="min-w-0 text-body-m font-medium">{tActions(shortcutId)}</span>
-                <div className="flex shrink-0 items-center gap-xs">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className={cn(
-                      "min-w-28 justify-center",
-                      isEditing && "border-primary text-primary ring-primary/20 ring-3",
-                    )}
-                    disabled={mutation.isPending}
-                    onBlur={() => {
-                      if (isEditing) {
-                        cancelActiveRecording();
-                      }
-                    }}
-                    onClick={() => {
-                      cancelActiveRecording();
-                      setEditingShortcutId(shortcutId);
-                      if (definition.kind === "hotkey") {
-                        hotkeyRecorder.startRecording();
-                      } else {
-                        sequenceRecorder.startRecording();
-                      }
-                    }}
-                  >
-                    {isEditing ? (
-                      recordingBinding ? (
-                        <ShortcutKeys binding={recordingBinding} platform={platform} />
-                      ) : (
-                        <span className="text-body-s">
-                          {t(definition.kind === "sequence" ? "recordingSequence" : "recording")}
-                        </span>
-                      )
-                    ) : (
-                      <ShortcutKeys binding={shortcuts[shortcutId]} platform={platform} />
-                    )}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    className="text-muted-foreground"
-                    disabled={!isCustom || mutation.isPending}
-                    aria-label={t("resetAction", {
-                      action: tActions(shortcutId),
-                    })}
-                    onClick={() => resetShortcut(shortcutId)}
-                  >
-                    <RotateCcw className="h-4 w-4" />
-                  </Button>
-                </div>
+                  return (
+                    <div
+                      key={shortcutId}
+                      className="flex items-center justify-between gap-l py-l first:pt-zero last:pb-zero"
+                    >
+                      <span className="min-w-0 text-body-m font-medium">
+                        {tActions(shortcutId)}
+                      </span>
+                      <div className="flex shrink-0 items-center gap-xs">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className={cn(
+                            "min-w-28 justify-center",
+                            isEditing && "border-primary text-primary ring-primary/20 ring-3",
+                          )}
+                          disabled={mutation.isPending}
+                          onBlur={() => {
+                            if (isEditing) {
+                              cancelActiveRecording();
+                            }
+                          }}
+                          onClick={() => {
+                            cancelActiveRecording();
+                            setEditingShortcutId(shortcutId);
+                            if (definition.kind === "hotkey") {
+                              hotkeyRecorder.startRecording();
+                            } else {
+                              sequenceRecorder.startRecording();
+                            }
+                          }}
+                        >
+                          {isEditing ? (
+                            recordingBinding ? (
+                              <ShortcutKeys binding={recordingBinding} platform={platform} />
+                            ) : (
+                              <span className="text-body-s">
+                                {t(
+                                  definition.kind === "sequence"
+                                    ? "recordingSequence"
+                                    : "recording",
+                                )}
+                              </span>
+                            )
+                          ) : (
+                            <ShortcutKeys binding={shortcuts[shortcutId]} platform={platform} />
+                          )}
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          className="text-muted-foreground"
+                          disabled={!isCustom || mutation.isPending}
+                          aria-label={t("resetAction", {
+                            action: tActions(shortcutId),
+                          })}
+                          onClick={() => resetShortcut(shortcutId)}
+                        >
+                          <RotateCcw className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
-            );
-          })}
-        </div>
 
-        {/* Below the list, not in the header: there it would cut the description
+              {/* Below the list, not in the header: there it would cut the description
             short on a phone. */}
-        <div className="flex flex-col gap-l sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-muted-foreground text-body-s">{t("hint")}</p>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="self-start sm:self-auto"
-            disabled={!hasCustomShortcuts || mutation.isPending}
-            onClick={() => mutation.mutate({})}
-          >
-            <RotateCcw aria-hidden />
-            {tCommon("reset")}
-          </Button>
-        </div>
-      </div>
-    </DashboardSectionCard>
+              <div className="flex flex-col gap-l sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-muted-foreground text-body-s">{t("hint")}</p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="self-start sm:self-auto"
+                  disabled={!hasCustomShortcuts || mutation.isPending}
+                  onClick={() => mutation.mutate({})}
+                >
+                  <RotateCcw aria-hidden />
+                  {tCommon("reset")}
+                </Button>
+              </div>
+            </div>
+          </DrawerPanel>
+        </DrawerPopup>
+      </Drawer>
+    </SettingsRow>
   );
 };

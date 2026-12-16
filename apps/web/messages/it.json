@@ -336,7 +336,6 @@
       "settings": {
         "title": "Passkey",
         "description": "Accedi in modo rapido e sicuro, senza digitare una password.",
-        "empty": "Nessuna passkey ancora registrata.",
         "add": "Aggiungi una passkey",
         "defaultName": "Passkey",
         "created": "Aggiunta il {date, date, medium}",
@@ -6932,8 +6931,6 @@
       "accountSettings": {
         "title": "Il mio account",
         "description": "Gestisci il tuo account e le preferenze",
-        "accountInfo": "Informazioni account",
-        "personalInfo": "Le tue informazioni personali",
         "name": "Nome",
         "email": "Email",
         "emailVerified": "Verificato",
@@ -6948,8 +6945,6 @@
         "activeSessionsDescription": "Gestisci le tue sessioni di accesso",
         "sessionCount": "{count, plural, one {# dispositivo connesso} other {# dispositivi connessi}}",
         "changePassword": "Cambia password",
-        "dangerZone": "Zona pericolosa",
-        "dangerZoneDescription": "Azioni irreversibili sul tuo account",
         "deleteAccount": "Elimina account",
         "deleteAccountDescription": "Elimina il tuo account, i tuoi negozi e i relativi dati attivi",
         "deleteAccountWarning": "Questa azione è irreversibile. Solo i documenti richiesti dalla legge possono restare in un archivio separato.",
@@ -6998,6 +6993,14 @@
           "backHome": "Torna alla home"
         },
         "signOut": "Esci",
+        "signOutDescription": "Su questo dispositivo",
+        "customize": "Personalizza",
+        "sections": {
+          "profile": "Profilo",
+          "signInSecurity": "Accesso e sicurezza",
+          "preferences": "Preferenze",
+          "account": "Account"
+        },
         "comingSoon": "Prossimamente",
         "administration": "Amministrazione",
         "keyboardShortcuts": {

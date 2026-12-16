@@ -336,7 +336,6 @@
       "settings": {
         "title": "Clés d’accès",
         "description": "Connectez-vous rapidement et en toute sécurité, sans saisir de mot de passe.",
-        "empty": "Aucune clé d’accès enregistrée pour le moment.",
         "add": "Ajouter une clé d’accès",
         "defaultName": "Clé d’accès",
         "created": "Ajoutée le {date, date, medium}",
@@ -7071,8 +7070,6 @@
       "accountSettings": {
         "title": "Mon compte",
         "description": "Gérez votre compte et vos préférences",
-        "accountInfo": "Informations du compte",
-        "personalInfo": "Vos informations personnelles",
         "name": "Nom",
         "email": "Email",
         "emailVerified": "Vérifié",
@@ -7087,8 +7084,6 @@
         "activeSessionsDescription": "Gérez vos sessions de connexion",
         "sessionCount": "{count, plural, one {# appareil connecté} other {# appareils connectés}}",
         "changePassword": "Changer de mot de passe",
-        "dangerZone": "Zone de danger",
-        "dangerZoneDescription": "Actions irréversibles sur votre compte",
         "deleteAccount": "Supprimer le compte",
         "deleteAccountDescription": "Supprime votre compte, vos boutiques et leurs données actives",
         "deleteAccountWarning": "Cette action est irréversible. Seules les pièces exigées par la loi peuvent rester dans une archive séparée.",
@@ -7137,6 +7132,14 @@
           "backHome": "Retour à l’accueil"
         },
         "signOut": "Se déconnecter",
+        "signOutDescription": "Sur cet appareil",
+        "customize": "Personnaliser",
+        "sections": {
+          "profile": "Profil",
+          "signInSecurity": "Connexion et sécurité",
+          "preferences": "Préférences",
+          "account": "Compte"
+        },
         "comingSoon": "Bientôt",
         "administration": "Administration",
         "keyboardShortcuts": {

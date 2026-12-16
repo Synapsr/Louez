@@ -76,7 +76,7 @@ export const ReviewPrompt = () => {
     if (readStorage(sessionStorage, WELCOME_KEY)) return;
 
     const timer = setTimeout(() => {
-      if (document.querySelector('[role="dialog"], [role="alertdialog"], [data-passkey-prompt]'))
+      if (document.querySelector('[role="dialog"], [role="alertdialog"]'))
         return;
       writeStorage(sessionStorage, SEEN_KEY, "1");
       setOpen(true);

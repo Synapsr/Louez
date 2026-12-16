@@ -336,7 +336,6 @@
       "settings": {
         "title": "パスキー",
         "description": "パスワードを入力せずに、すばやく安全にログインできます。",
-        "empty": "パスキーはまだ登録されていません。",
         "add": "パスキーを追加",
         "defaultName": "パスキー",
         "created": "追加日：{date, date, medium}",
@@ -7070,8 +7069,6 @@
       "accountSettings": {
         "title": "私のアカウント",
         "description": "アカウントと設定を管理する",
-        "accountInfo": "アカウント情報",
-        "personalInfo": "あなたの個人情報",
         "name": "名前",
         "email": "電子メール",
         "emailVerified": "確認済み",
@@ -7086,8 +7083,6 @@
         "activeSessionsDescription": "ログインセッションを管理する",
         "sessionCount": "{count, plural, other {# 台のデバイスでログイン中}}",
         "changePassword": "パスワードを変更する",
-        "dangerZone": "危険地帯",
-        "dangerZoneDescription": "アカウントに対する取り消しできないアクション",
         "deleteAccount": "アカウントを削除する",
         "deleteAccountDescription": "アカウント、ストア、およびそれらのアクティブなデータを削除します",
         "deleteAccountWarning": "この操作は元に戻せません。法律で義務付けられている記録のみを別のアーカイブに保存できます。",
@@ -7136,6 +7131,14 @@
           "backHome": "家に戻る"
         },
         "signOut": "サインアウト",
+        "signOutDescription": "このデバイスで",
+        "customize": "カスタマイズ",
+        "sections": {
+          "profile": "プロフィール",
+          "signInSecurity": "ログインとセキュリティ",
+          "preferences": "設定",
+          "account": "アカウント"
+        },
         "comingSoon": "近日公開予定",
         "administration": "管理",
         "keyboardShortcuts": {
