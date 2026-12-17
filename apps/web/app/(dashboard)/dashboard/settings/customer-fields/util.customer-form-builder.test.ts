@@ -9,7 +9,7 @@ import {
   joinCustomerFormItems,
   moveShownItem,
   profileFieldAllowsRequired,
-  splitBusinessItems,
+  selectPreviewItems,
   toPreviewCheckoutInput,
 } from "./util.customer-form-builder";
 
@@ -126,27 +126,39 @@ describe("joinCustomerFormItems", () => {
   });
 });
 
-describe("splitBusinessItems", () => {
+describe("selectPreviewItems", () => {
   const items = joinCustomerFormItems({ scope: "customer", layout, definitions, profileSettings });
 
-  test("the company's fields go to their own part, the rest stays for anyone", () => {
-    const { everyone, business } = splitBusinessItems(items);
-    assert.equal(keys(everyone).includes("companyName"), false);
-    assert.equal(keys(everyone).includes("accounting"), false);
-    assert.equal(keys(everyone).includes("firstName"), true);
-    assert.equal(keys(business).includes("companyName"), true);
-    assert.equal(keys(business).includes("accounting"), true);
+  test("every field in one list, business ones among the others where they sit", () => {
+    assert.deepEqual(keys(selectPreviewItems(items, "all")), keys(items));
+  });
+
+  test("« Particulier » reads the form without the company's fields", () => {
+    const person = keys(selectPreviewItems(items, "individual"));
+    assert.equal(person.includes("companyName"), false);
+    assert.equal(person.includes("accounting"), false);
+    assert.equal(person.includes("firstName"), true);
+  });
+
+  test("« Professionnel » adds them, in their places", () => {
+    const business = keys(selectPreviewItems(items, "business"));
+    assert.equal(business.includes("companyName"), true);
+    assert.equal(business.includes("accounting"), true);
+    assert.deepEqual(
+      business,
+      keys(items).filter((key) => business.includes(key)),
+    );
   });
 
   test("hidden items stay, greyed in place", () => {
     const hidden = items.map((item) => (item.key === "cpf" ? { ...item, hidden: true } : item));
-    assert.equal(keys(splitBusinessItems(hidden).everyone).includes("cpf"), true);
+    assert.equal(keys(selectPreviewItems(hidden, "individual")).includes("cpf"), true);
   });
 });
 
 describe("moveShownItem", () => {
   const items = joinCustomerFormItems({ scope: "customer", layout, definitions, profileSettings });
-  const shown = splitBusinessItems(items).everyone;
+  const shown = selectPreviewItems(items, "individual");
 
   test("a field dropped between first name and e-mail lands there", () => {
     const from = shown.findIndex((item) => item.key === "cpf");

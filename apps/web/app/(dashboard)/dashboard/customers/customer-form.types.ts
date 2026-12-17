@@ -32,10 +32,13 @@ export interface CustomerFormCustomer {
 }
 
 /**
- * What the customer form holds: strings, blank when empty. No customer type:
- * it follows the company name (`getCustomerType`).
+ * What the customer form holds: strings, blank when empty, and the customer
+ * type as stored. The type only changes when the owner ticks or unticks
+ * « Ajouter une entreprise »: a person with a company name on file stays a
+ * person.
  */
 export interface CustomerFormValues {
+  customerType: "individual" | "business";
   email: string;
   firstName: string;
   lastName: string;
@@ -56,8 +59,9 @@ export interface CustomerFormValues {
 }
 
 /**
- * Where the form saves. The new-customer page and dialog create; the
- * record's "Modifier le client" Sheet writes the whole record but its notes.
+ * Where the form saves. The new-customer page and dialog create; the record,
+ * which is its own form, writes everything but its notes (they save on their
+ * own, `updateCustomerNotes`).
  */
 export type CustomerFormSave = { kind: "create" } | { kind: "update"; customerId: string };
 

@@ -45,8 +45,8 @@ interface UseCustomerFormParams {
 
 /**
  * One form for every place a customer is typed in: the new-customer page,
- * the quick-create dialog and the record's "Modifier le client" Sheet. Only
- * where it saves and what happens next differ.
+ * the quick-create dialog and the record, which is its own form. Only where
+ * it saves and what happens next differ.
  */
 export const useCustomerForm = ({
   customer,
@@ -68,6 +68,7 @@ export const useCustomerForm = ({
   // The form holds strings, blank when empty; the server schema takes it from there.
   const schema = z
     .object({
+      customerType: z.enum(["individual", "business"]),
       // Left blank, it is missing rather than invalid.
       email: z
         .string()
@@ -99,7 +100,9 @@ export const useCustomerForm = ({
       // A company number or VAT number belongs to a company: it needs its name.
       const hasCompanyIdentifier =
         values.companyNumber.trim() !== "" || values.vatNumber.trim() !== "";
-      if (hasCompanyIdentifier && values.companyName.trim() === "") {
+      // « Ajouter une entreprise » ticked: the company needs its name.
+      const needsCompanyName = hasCompanyIdentifier || values.customerType === "business";
+      if (needsCompanyName && values.companyName.trim() === "") {
         ctx.addIssue({
           code: "custom",
           message: tValidation("companyNameRequired"),

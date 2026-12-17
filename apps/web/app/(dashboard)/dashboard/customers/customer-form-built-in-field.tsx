@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+
 import { useStore } from "@tanstack/react-form";
 import { useTranslations } from "next-intl";
 
@@ -16,7 +18,7 @@ import { CustomerFormAddress } from "./customer-form-address";
 import { CustomerFormEmailOwner } from "./customer-form-email-owner";
 import type { CustomerEmailOwner } from "./customer-form.types";
 import type { CustomerFormApi } from "./use-customer-form";
-import { getCompanyNumberLabelKey } from "./util.customer-form";
+import { formatCompanyNumber, getCompanyNumberLabelKey } from "./util.customer-form";
 
 interface CustomerFormBuiltInFieldProps {
   form: CustomerFormApi;
@@ -39,6 +41,8 @@ export const CustomerFormBuiltInField = ({
   const t = useTranslations("dashboard.customers.form");
   const country = useStore(form.store, (state) => state.values.country);
   const storeCountry = useStoreCountry();
+  // Out of its field, a company number reads grouped (« 123 456 789 »); typed as it comes.
+  const [isEditingCompanyNumber, setIsEditingCompanyNumber] = useState(false);
 
   switch (item.key) {
     case "firstName":
@@ -121,6 +125,16 @@ export const CustomerFormBuiltInField = ({
               label={t(getCompanyNumberLabelKey(country))}
               placeholder={t("companyNumberPlaceholder")}
               description={t("companyNumberHelp")}
+              value={
+                isEditingCompanyNumber
+                  ? field.state.value
+                  : formatCompanyNumber(country, field.state.value)
+              }
+              onFocus={() => setIsEditingCompanyNumber(true)}
+              onBlur={() => {
+                setIsEditingCompanyNumber(false);
+                field.handleBlur();
+              }}
             />
           )}
         </form.AppField>

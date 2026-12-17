@@ -29,9 +29,6 @@ interface CustomerFieldSettingsBodyProps {
   values: CustomerFieldSettingsValues;
   /** "Afficher sur la fiche" of a saved field; null for a field being created (it is shown). */
   shown: boolean | null;
-  /** `live` for a field being created, `commit` (blur or Enter) for a saved one. */
-  textMode: "live" | "commit";
-  autoFocusLabel?: boolean;
   /** "Mise en page", at the end of « Général ». */
   layout: ReactNode;
   /** Returns false when a text is refused, so the saved one comes back. */
@@ -43,8 +40,7 @@ interface CustomerFieldSettingsBodyProps {
  * Every setting of a saved store field, in three tabs: « Général » (what it
  * is, whether the team meets it and must fill it, its width), « Réservation en
  * ligne » (what the checkout asks and for which bookings) and the rare
- * switches. The same body for
- * a field being created and a saved one; only how changes travel differs.
+ * switches. Each change saves as it is made (text on blur or Enter).
  */
 export const CustomerFieldSettingsBody = ({
   idPrefix,
@@ -52,8 +48,6 @@ export const CustomerFieldSettingsBody = ({
   type,
   values,
   shown,
-  textMode,
-  autoFocusLabel = false,
   layout,
   onChange,
   errorFor,
@@ -94,8 +88,6 @@ export const CustomerFieldSettingsBody = ({
           scope={scope}
           type={type}
           values={values}
-          textMode={textMode}
-          autoFocusLabel={autoFocusLabel}
           onChange={onChange}
           errorFor={errorFor}
         />

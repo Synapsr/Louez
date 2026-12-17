@@ -1,9 +1,10 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { EyeOff, Globe, Lock, Package, TriangleAlert } from "lucide-react";
+import { Building2, EyeOff, Globe, Lock, Package, TriangleAlert, User } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import type { CustomerFieldAppliesTo } from "@louez/types";
 import { Badge } from "@louez/ui";
 
 import { customerFieldTargetOptions } from "./customer-fields.queries";
@@ -26,19 +27,34 @@ const useTargetSummary = (targets: CustomerFormItemFlags["targets"]): string | n
 
 interface CustomerFieldBadgesProps {
   flags: CustomerFormItemFlags | null;
+  /** Who gets it, on « Fiche client »: « Pro » or « Particulier » when not everyone. */
+  appliesTo?: CustomerFieldAppliesTo;
 }
 
 /**
- * Under an item, only what changes how it behaves: hidden, required by the
- * team, sensitive, asked online, the products it is limited to, or limited to
- * no product at all. Nothing for a plain field.
+ * Under an item, only what changes how it behaves: for businesses or people
+ * only, hidden, required by the team, sensitive, asked online, the products
+ * it is limited to, or limited to no product at all. Nothing for a plain field.
  */
-export const CustomerFieldBadges = ({ flags }: CustomerFieldBadgesProps) => {
+export const CustomerFieldBadges = ({ flags, appliesTo = "all" }: CustomerFieldBadgesProps) => {
   const t = useTranslations("dashboard.settings.customerFields.badges");
   const targetSummary = useTargetSummary(flags?.targets ?? []);
-  if (!flags) return null;
+  // A hidden item only says so: nothing else applies to it.
+  const audience = flags?.hidden || appliesTo === "all" ? null : appliesTo;
+  const audienceBadge = audience && (
+    <Badge variant="secondary">
+      {audience === "business" ? <Building2 aria-hidden /> : <User aria-hidden />}
+      {t(audience)}
+    </Badge>
+  );
+  if (!flags) {
+    return audienceBadge ? (
+      <div className="flex min-w-0 flex-wrap items-center gap-xs">{audienceBadge}</div>
+    ) : null;
+  }
   const { hidden, required, sensitive, collectMode, noTarget } = flags;
   if (
+    !audience &&
     !hidden &&
     !required &&
     !sensitive &&
@@ -51,6 +67,7 @@ export const CustomerFieldBadges = ({ flags }: CustomerFieldBadgesProps) => {
 
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-xs">
+      {audienceBadge}
       {hidden && (
         <Badge variant="secondary">
           <EyeOff aria-hidden />

@@ -1264,6 +1264,12 @@ export const capabilities = [
     plan: { lot: "4" },
   },
   {
+    id: "customers.updateNotes",
+    sources: [action(SA.customers, "updateCustomerNotes")],
+    kind: "write",
+    plan: { lot: "4" },
+  },
+  {
     id: "customers.delete",
     sources: [action(SA.customers, "deleteCustomer")],
     kind: "write",

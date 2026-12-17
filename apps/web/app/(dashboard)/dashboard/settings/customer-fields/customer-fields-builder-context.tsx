@@ -27,7 +27,7 @@ import {
 } from "./use-customer-fields-actions";
 import { DEFAULT_ONLINE_SETTINGS } from "./util.customer-field-online";
 import { type CustomerFieldWithUsage, buildDraftValues } from "./util.customer-fields-builder";
-import { joinCustomerFormItems } from "./util.customer-form-builder";
+import { type CustomerFormPreview, joinCustomerFormItems } from "./util.customer-form-builder";
 
 export type BuilderItem = CustomerFormLayoutItem<CustomerFieldWithUsage>;
 
@@ -67,6 +67,9 @@ interface CustomerFieldsBuilderContextValue {
   items: Record<CustomerFieldScope, BuilderItem[]>;
   tab: CustomerFieldScope;
   setTab: (tab: CustomerFieldScope) => void;
+  /** How « Fiche client » reads: every field, or as a person or a business gets it. */
+  preview: CustomerFormPreview;
+  setPreview: (preview: CustomerFormPreview) => void;
   selection: BuilderSelection;
   selectItem: (scope: CustomerFieldScope, key: string) => void;
   /** Closes the drawer. */
@@ -134,6 +137,7 @@ export const CustomerFieldsBuilderProvider = ({
   };
 
   const [tab, setTab] = useState<CustomerFieldScope>("customer");
+  const [preview, setPreview] = useState<CustomerFormPreview>("all");
   const [selection, setSelection] = useState<BuilderSelection>(null);
   const [draft, setDraft] = useState<BuilderDraft | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -149,10 +153,15 @@ export const CustomerFieldsBuilderProvider = ({
   const actions = useCustomerFieldsActions({
     fields,
     items,
-    // Created: "Ajouter un champ" closes, the field sits at the end of its tab.
-    onCreated: () => {
+    // Created: "Ajouter un champ" closes, the field sits at the end of its tab
+    // and its drawer opens on every other setting (required, sensitive, …).
+    onCreated: (created) => {
       setDraft(null);
       setPickerOpen(false);
+      if (created) {
+        setTab(created.scope);
+        setSelection({ kind: "item", scope: created.scope, key: created.id });
+      }
     },
     onItemTemplateAdopted: ({ name, fieldIds }) => {
       setGalleryOpen(false);
@@ -194,6 +203,8 @@ export const CustomerFieldsBuilderProvider = ({
     items,
     tab,
     setTab,
+    preview,
+    setPreview,
     selection,
     selectItem: (scope, key) => setSelection({ kind: "item", scope, key }),
     closeSheet,

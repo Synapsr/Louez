@@ -1,58 +1,55 @@
 "use client";
 
-import { Building2, ChevronDown } from "lucide-react";
+import { Building2, LayoutList, User } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@louez/ui";
+import { DisabledControlsProvider } from "@louez/ui";
+import { SegmentedControl, SegmentedControlItem } from "@louez/ui/components/segmented-control";
 
 import { useCustomerFieldsBuilder } from "./customer-fields-builder-context";
 import { CustomerFormItemGrid } from "./customer-form-item-grid";
-import { splitBusinessItems } from "./util.customer-form-builder";
+import { type CustomerFormPreview, selectPreviewItems } from "./util.customer-form-builder";
+
+const PREVIEWS: { value: CustomerFormPreview; icon: typeof User }[] = [
+  { value: "all", icon: LayoutList },
+  { value: "individual", icon: User },
+  { value: "business", icon: Building2 },
+];
 
 /**
- * "Fiche client": the customer form as the checkout asks it. Every field for
- * anyone first; then, folded at the end like "Je réserve pour une entreprise"
- * on the store, the company's fields. Each part is reordered within itself.
+ * "Fiche client": the customer form as one list, in the order the forms use,
+ * a business field placed among the others where the owner wants it (« Pro »
+ * marks it, « Particulier » a field only people get). On top, as in prod,
+ * the form as a person or a business reads it; it changes nothing, so
+ * read-only members may switch it too.
  */
 export const CustomerFormCustomerPanel = () => {
-  const t = useTranslations("dashboard.settings.customerFields.builder.businessGroup");
-  const tCustomers = useTranslations("dashboard.customers");
-  const { items } = useCustomerFieldsBuilder();
-  const { everyone, business } = splitBusinessItems(items.customer);
+  const t = useTranslations("dashboard.settings.customerFields.builder.readAs");
+  const { items, preview, setPreview } = useCustomerFieldsBuilder();
 
   return (
     <div className="flex flex-col gap-l">
-      <CustomerFormItemGrid scope="customer" items={everyone} showAdd />
-      {business.length > 0 && (
-        <Collapsible className="edge-t-s pt-l">
-          <CollapsibleTrigger className="group focus-visible:ring-ring flex w-full items-center justify-between gap-l corner-m py-xs text-left outline-none focus-visible:ring-2">
-            <span className="flex min-w-0 items-center gap-m">
-              <Building2 aria-hidden className="text-muted-foreground size-4 shrink-0" />
-              <span className="min-w-0">
-                <span className="block text-body-m font-heavy">
-                  {tCustomers("customerType.business")}
-                  <span className="text-muted-foreground font-regular"> · {business.length}</span>
-                </span>
-                <span className="text-muted-foreground block text-body-s">{t("hint")}</span>
-              </span>
-            </span>
-            <ChevronDown
-              aria-hidden
-              className="text-muted-foreground group-hover:text-foreground size-4 shrink-0 transition-transform duration-200 group-data-panel-open:rotate-180 motion-reduce:transition-none"
-            />
-          </CollapsibleTrigger>
-          <CollapsiblePanel keepMounted>
-            <div className="pt-l">
-              <CustomerFormItemGrid
-                scope="customer"
-                items={business}
-                showAdd={false}
-                showDraft={false}
-              />
-            </div>
-          </CollapsiblePanel>
-        </Collapsible>
-      )}
+      <DisabledControlsProvider disabled={false}>
+        <SegmentedControl<CustomerFormPreview>
+          size="sm"
+          aria-label={t("label")}
+          value={preview}
+          onValueChange={setPreview}
+          className="self-start"
+        >
+          {PREVIEWS.map(({ value, icon: Icon }) => (
+            <SegmentedControlItem key={value} value={value}>
+              <Icon aria-hidden />
+              {t(value)}
+            </SegmentedControlItem>
+          ))}
+        </SegmentedControl>
+      </DisabledControlsProvider>
+      <CustomerFormItemGrid
+        scope="customer"
+        items={selectPreviewItems(items.customer, preview)}
+        showAdd
+      />
     </div>
   );
 };

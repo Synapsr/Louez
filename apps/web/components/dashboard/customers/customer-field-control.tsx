@@ -1,5 +1,7 @@
 "use client";
 
+import type { ReactNode } from "react";
+
 import { TriangleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -52,6 +54,10 @@ interface CustomerFieldControlProps {
   preview?: boolean;
   /** Needed when the same field is rendered several times on one page (one block per rented unit). */
   inputId?: string;
+  /** Shown at the end of the label row: the record's quick actions (open, call, write). */
+  labelAside?: ReactNode;
+  /** Focuses the input on mount: a sensitive value just unlocked for editing. */
+  autoFocus?: boolean;
 }
 
 const getInputType = (type: ControlDefinition["type"]) =>
@@ -79,6 +85,8 @@ export const CustomerFieldControl = ({
   customerId,
   preview = false,
   inputId,
+  labelAside,
+  autoFocus,
 }: CustomerFieldControlProps) => {
   const t = useTranslations("dashboard.customers.fields");
   const tPicker = useTranslations("common.dateTimePicker");
@@ -116,6 +124,7 @@ export const CustomerFieldControl = ({
             aria-invalid={Boolean(error)}
             onChange={(event) => onChange(event.target.value)}
             onBlur={onBlur}
+            autoFocus={autoFocus}
             {...sensitive}
           />
         );
@@ -180,6 +189,7 @@ export const CustomerFieldControl = ({
               className={definition.unit ? "pr-[calc(var(--space-xxl)*2)]" : undefined}
               onChange={(event) => onChange(event.target.value)}
               onBlur={onBlur}
+              autoFocus={autoFocus}
               {...sensitive}
             />
             {definition.unit && (
@@ -194,9 +204,18 @@ export const CustomerFieldControl = ({
 
   return (
     <div className="flex min-w-0 flex-col gap-m">
-      <Label id={`${id}-label`} htmlFor={id} data-error={Boolean(error)}>
-        {label}
-      </Label>
+      {labelAside ? (
+        <div className="flex min-w-0 items-center justify-between gap-s">
+          <Label id={`${id}-label`} htmlFor={id} data-error={Boolean(error)}>
+            {label}
+          </Label>
+          <div className="-my-xs flex shrink-0 items-center gap-xxs">{labelAside}</div>
+        </div>
+      ) : (
+        <Label id={`${id}-label`} htmlFor={id} data-error={Boolean(error)}>
+          {label}
+        </Label>
+      )}
       {renderInput()}
       {definition.helpText && !error && (
         <p className="text-muted-foreground text-body-m">{definition.helpText}</p>

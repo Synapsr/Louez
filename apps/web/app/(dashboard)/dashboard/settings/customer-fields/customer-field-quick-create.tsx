@@ -19,9 +19,10 @@ import { showsTargetChoice } from "./util.customer-field-online";
 
 /**
  * The second step of "Ajouter un champ", once a type is picked: only what a
- * field cannot do without (its name, its choices or its unit), which bookings
- * it is for, and whether the customer is asked when booking. Every
- * other setting waits in the field's drawer, once it exists.
+ * field cannot do without (its name, its choices or its unit), whether the
+ * customer is asked when booking (off to start with) and, if so, for which
+ * bookings. « Créer » then opens the field's drawer on every other setting,
+ * as prod let the owner configure it all before it went live.
  */
 export const CustomerFieldQuickCreate = () => {
   const t = useTranslations("dashboard.settings.customerFields");
@@ -116,9 +117,31 @@ export const CustomerFieldQuickCreate = () => {
             }
           </form.Subscribe>
 
-          {/* Which bookings it is for, right away: all of them, or the products
-              picked (by category or one by one). Per rented item it always
-              matters; for the customer, once the checkout asks it. */}
+          {/* The one question that changes the booking: asked online or not.
+              Required and the rest are set later, in the field's drawer. */}
+          <form.Field name="collectMode">
+            {(field) => (
+              <div className="flex items-start justify-between gap-xl edge-t-s pt-xl">
+                <div className="min-w-0 space-y-xxs">
+                  <Label htmlFor={`${DRAFT_FIELD_ID_PREFIX}-ask`}>
+                    {t("builder.quickCreate.ask")}
+                  </Label>
+                  <p className="text-muted-foreground text-body-s">
+                    {t("builder.quickCreate.askHint")}
+                  </p>
+                </div>
+                <Switch
+                  id={`${DRAFT_FIELD_ID_PREFIX}-ask`}
+                  checked={field.state.value !== "never"}
+                  onCheckedChange={(checked) => field.handleChange(checked ? "optional" : "never")}
+                />
+              </div>
+            )}
+          </form.Field>
+          {/* Which bookings it is for: all of them, or the products picked (by
+              category or one by one). Per rented item it always matters; for
+              the customer, once the checkout asks it. Under the switch, so
+              turning it on unfolds below it instead of pushing it down. */}
           <form.Subscribe
             selector={(state) => ({
               scope: state.values.scope,
@@ -163,27 +186,6 @@ export const CustomerFieldQuickCreate = () => {
             }
           </form.Subscribe>
 
-          {/* The one question that changes the booking: asked online or not.
-              Required and the rest are set later, in the field's drawer. */}
-          <form.Field name="collectMode">
-            {(field) => (
-              <div className="flex items-start justify-between gap-xl edge-t-s pt-xl">
-                <div className="min-w-0 space-y-xxs">
-                  <Label htmlFor={`${DRAFT_FIELD_ID_PREFIX}-ask`}>
-                    {t("builder.quickCreate.ask")}
-                  </Label>
-                  <p className="text-muted-foreground text-body-s">
-                    {t("builder.quickCreate.askHint")}
-                  </p>
-                </div>
-                <Switch
-                  id={`${DRAFT_FIELD_ID_PREFIX}-ask`}
-                  checked={field.state.value !== "never"}
-                  onCheckedChange={(checked) => field.handleChange(checked ? "optional" : "never")}
-                />
-              </div>
-            )}
-          </form.Field>
         </DialogPanel>
         <DialogFooter>
           <Button type="button" variant="ghost" onClick={() => setPickerOpen(false)}>

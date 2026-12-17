@@ -247,6 +247,7 @@ export const CustomersFilters = ({
             autoFocus={false}
             enableShortcut={!readOnly}
             placeholder={t('searchCustomers')}
+            maxLength={100}
             groupClassName={cn('w-full', LIST_CONTROL)}
             value={localFilters ? currentSearch : searchQuery}
             onChange={(event) => updateSearchQuery(event.target.value)}

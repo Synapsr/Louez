@@ -68,7 +68,12 @@ export const CustomerFormItemRow = ({ scope, item, index }: CustomerFormItemRowP
       }
       dragging={isDragging}
       preview={<CustomerFormItemPreview field={item} />}
-      badges={<CustomerFieldBadges flags={customerFormItemFlags(item, profileSettings)} />}
+      badges={
+        <CustomerFieldBadges
+          flags={customerFormItemFlags(item, profileSettings)}
+          appliesTo={scope === "customer" ? item.appliesTo : "all"}
+        />
+      }
       action={{
         label: t("builder.field.select", { label }),
         onClick: () => selectItem(scope, item.key),

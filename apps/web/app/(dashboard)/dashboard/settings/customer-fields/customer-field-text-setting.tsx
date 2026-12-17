@@ -11,21 +11,15 @@ interface CustomerFieldTextSettingProps {
   value: string;
   placeholder?: string;
   maxLength: number;
-  /**
-   * `live` sends every keystroke (a field being created: its row follows);
-   * `commit` sends on blur or Enter (a saved field: one save per edit).
-   */
-  mode: "live" | "commit";
-  autoFocus?: boolean;
   error?: string;
   /** Returns false when the value is refused: the saved one comes back. */
   onChange: (value: string) => boolean | void;
 }
 
 /**
- * A text setting of the Sheet. Escape puts a saved field's edited text back
- * as it was, without closing the Sheet; with nothing to undo (or on a field
- * being created) it leaves the key to the Sheet, which closes.
+ * A text setting of the Sheet, sent on blur or Enter (one save per edit).
+ * Escape puts the edited text back as it was, without closing the Sheet;
+ * with nothing to undo it leaves the key to the Sheet, which closes.
  */
 export const CustomerFieldTextSetting = ({
   id,
@@ -33,8 +27,6 @@ export const CustomerFieldTextSetting = ({
   value,
   placeholder,
   maxLength,
-  mode,
-  autoFocus,
   error,
   onChange,
 }: CustomerFieldTextSettingProps) => {
@@ -61,17 +53,12 @@ export const CustomerFieldTextSetting = ({
         value={text}
         placeholder={placeholder}
         maxLength={maxLength}
-        autoFocus={autoFocus}
         autoComplete="off"
         aria-invalid={Boolean(error)}
         aria-describedby={error ? `${id}-error` : undefined}
-        onChange={(event) => {
-          setText(event.target.value);
-          if (mode === "live") onChange(event.target.value);
-        }}
-        onBlur={mode === "commit" ? commit : undefined}
+        onChange={(event) => setText(event.target.value)}
+        onBlur={commit}
         onKeyDown={(event) => {
-          if (mode !== "commit") return;
           if (event.key === "Enter") {
             event.preventDefault();
             commit();

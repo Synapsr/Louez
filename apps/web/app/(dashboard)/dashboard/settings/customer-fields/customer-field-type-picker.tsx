@@ -27,7 +27,6 @@ const MAX_TEMPLATE_RESULTS = 3;
  */
 export const CustomerFieldTypePicker = () => {
   const t = useTranslations("dashboard.settings.customerFields");
-  const tCommon = useTranslations("common");
   const { tab, startDraft, setGalleryOpen, setPickerOpen, actions } = useCustomerFieldsBuilder();
   const { templates, suggestions, isAdopted } = useCustomerFieldTemplates(tab);
   const [query, setQuery] = useState("");
@@ -59,7 +58,7 @@ export const CustomerFieldTypePicker = () => {
         autoFocus
         value={query}
         placeholder={t("builder.picker.searchPlaceholder")}
-        clearLabel={tCommon("search")}
+        clearLabel={t("builder.picker.clearSearch")}
         onChange={(event) => setQuery(event.target.value)}
         onClear={() => setQuery("")}
       />

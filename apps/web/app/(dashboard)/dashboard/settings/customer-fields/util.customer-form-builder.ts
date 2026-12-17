@@ -13,6 +13,7 @@ import {
   type CustomerFormLayoutItem,
   isCustomerProfileFieldKey,
   moveCustomerFormLayoutItem,
+  selectCustomerFormItems,
 } from "@louez/validations";
 
 import { describeTargeting } from "./util.customer-field-online";
@@ -85,23 +86,29 @@ export const joinCustomerFormItems = <TDefinition extends CustomerFieldDefinitio
   return [...items, ...created];
 };
 
+/** What « Fiche client » reads as: every field, or the form one customer type gets. */
+export type CustomerFormPreview = "all" | "individual" | "business";
+
 /**
- * The customer form as the builder shows it, the way the checkout asks it:
- * every field for anyone first, then the company's fields, which the checkout
- * only asks once "Je réserve pour une entreprise" is ticked. Hidden items stay,
- * greyed in place. Each part is reordered within itself.
+ * The customer form as the builder shows it: one list in the forms' order,
+ * business fields among the others where the owner put them (as in prod).
+ * « Particulier » / « Professionnel » read it as that customer gets it;
+ * hidden items stay, greyed in place.
  */
-export const splitBusinessItems = <TItem extends Pick<CustomerFormLayoutItem, "appliesTo">>(
+export const selectPreviewItems = <
+  TItem extends Pick<CustomerFormLayoutItem, "appliesTo" | "hidden">,
+>(
   items: readonly TItem[],
-): { everyone: TItem[]; business: TItem[] } => ({
-  everyone: items.filter((item) => item.appliesTo !== "business"),
-  business: items.filter((item) => item.appliesTo === "business"),
-});
+  preview: CustomerFormPreview,
+): TItem[] =>
+  preview === "all"
+    ? [...items]
+    : selectCustomerFormItems(items, { customerType: preview, includeHidden: true });
 
 /**
  * The full list once a shown item was dropped from `from` to `to` (indexes in
  * `shown`): it takes the place of the item it was dropped on, and the items
- * not shown (the other part of the form) keep theirs. Null when nothing moved.
+ * not shown (the other customer type's) keep theirs. Null when nothing moved.
  */
 export const moveShownItem = <TItem extends { key: string }>(
   items: readonly TItem[],

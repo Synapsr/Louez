@@ -26,7 +26,11 @@ import { customerSearchCondition } from "../../services/customer-search";
 const DEFAULT_PAGE_SIZE = 25;
 
 const listInputSchema = z.object({
-  search: z.string().max(100).optional(),
+  // A longer query (a pasted paragraph) is cut, not refused: « no results » rather than an error.
+  search: z
+    .string()
+    .transform((value) => value.slice(0, 100))
+    .optional(),
   sort: z.enum(["recent", "name", "reservations", "spent"]).optional(),
   type: z.enum(["all", "individual", "business"]).optional(),
   source: z.enum(CUSTOMER_ACQUISITION_SOURCES).optional(),

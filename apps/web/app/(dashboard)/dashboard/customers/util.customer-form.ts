@@ -29,23 +29,9 @@ const COMPANY_KEYS: readonly CustomerFormBuiltInKey[] = [
   "vatNumber",
 ];
 
-/** True for the company's fields, which the form shows in their own block. */
+/** True for the company's fields, which « Ajouter une entreprise » unfolds. */
 export const isCustomerCompanyItem = (item: CustomerFormLayoutItem<unknown>): boolean =>
   item.kind === "builtin" && COMPANY_KEYS.includes(item.key);
-
-/**
- * A customer is a person; one with a company name is also a business. The
- * type is never asked: it follows the name, and each reservation then bills
- * the company or the person.
- */
-export const getCustomerType = (companyName: string): CustomerType =>
-  companyName.trim() === "" ? "individual" : "business";
-
-/** True when the form holds any of the company's fields: its block then starts open. */
-export const hasCustomerCompanyValues = (
-  values: Pick<CustomerFormValues, "companyName" | "companyNumber" | "vatNumber">,
-): boolean =>
-  [values.companyName, values.companyNumber, values.vatNumber].some((value) => value.trim() !== "");
 
 /** The form's starting values: the customer's, or blanks (with what a search already typed). */
 export const getCustomerFormDefaults = (
@@ -53,6 +39,7 @@ export const getCustomerFormDefaults = (
   customFields: CustomerFieldValues,
   prefill: CustomerFormPrefill = {},
 ): CustomerFormValues => ({
+  customerType: customer?.customerType ?? "individual",
   email: customer?.email ?? prefill.email ?? "",
   firstName: customer?.firstName ?? prefill.firstName ?? "",
   lastName: customer?.lastName ?? prefill.lastName ?? "",
@@ -79,7 +66,8 @@ const blankToUndefined = (value: string) => (value.trim() === "" ? undefined : v
 /** What the create and update actions expect: blanks dropped rather than sent as empty strings. */
 export const toCustomerInput = (values: CustomerFormValues): CustomerInput => ({
   ...values,
-  customerType: getCustomerType(values.companyName),
+  // The stored type: only « Ajouter une entreprise » changes it, never a name on file.
+  customerType: values.customerType,
   companyName: blankToUndefined(values.companyName),
   companyNumber: blankToUndefined(values.companyNumber),
   vatNumber: blankToUndefined(values.vatNumber),
@@ -100,36 +88,39 @@ export const listCustomerRecordItems = <TItem extends LayoutItem>(
 ): TItem[] =>
   items.filter((item) => item.kind === "custom" || !RECORD_TITLE_KEYS.includes(item.key));
 
-/** What is asked first at the counter, group by group: who the customer is, how to reach them. */
-const ESSENTIAL_GROUPS: readonly (readonly CustomerFormBuiltInKey[])[] = [
-  ["firstName", "lastName"],
-  ["email", "phone"],
-];
-
-const essentialGroupOf = (item: LayoutItem) =>
-  item.kind === "builtin" ? ESSENTIAL_GROUPS.findIndex((group) => group.includes(item.key)) : -1;
+/** One place in the form: a field, or « Ajouter une entreprise » where the company sits. */
+export type CustomerFormEntry<TItem> = { kind: "item"; item: TItem } | { kind: "companyToggle" };
 
 /**
- * The form's items in the counter's order: the essential groups (empty ones
- * left out), the company's fields, then everything else, narrowed to the
- * customer type the company name gives (a field for businesses shows once a
- * company is named). Inside each part, the owner's layout order.
+ * The form in the owner's layout order (Settings → Fiche client), narrowed to
+ * the customer type, as in prod. « Ajouter une entreprise » stands where the
+ * layout puts the company's first field; the company's fields follow their
+ * own places in the layout once it is ticked (the customer is a business).
  */
-export const groupCustomerFormItems = <TItem extends LayoutItem>(
+export const layoutCustomerFormItems = <TItem extends LayoutItem>(
   items: readonly TItem[],
   customerType: CustomerType,
-): { essentials: TItem[][]; company: TItem[]; more: TItem[] } => {
-  const others = selectCustomerFormItems(
-    items.filter((item) => !isCustomerCompanyItem(item)),
-    { customerType },
+): CustomerFormEntry<TItem>[] => {
+  const shown = new Set<TItem>(
+    selectCustomerFormItems(
+      items.filter((item) => !isCustomerCompanyItem(item)),
+      { customerType },
+    ),
   );
-  return {
-    essentials: ESSENTIAL_GROUPS.map((_, index) =>
-      others.filter((item) => essentialGroupOf(item) === index),
-    ).filter((group) => group.length > 0),
-    company: items.filter(isCustomerCompanyItem),
-    more: others.filter((item) => essentialGroupOf(item) === -1),
-  };
+  const entries: CustomerFormEntry<TItem>[] = [];
+  let hasToggle = false;
+  for (const item of items) {
+    if (isCustomerCompanyItem(item)) {
+      if (!hasToggle) {
+        entries.push({ kind: "companyToggle" });
+        hasToggle = true;
+      }
+      if (customerType === "business") entries.push({ kind: "item", item });
+    } else if (shown.has(item)) {
+      entries.push({ kind: "item", item });
+    }
+  }
+  return entries;
 };
 
 const hasText = (value: string | null | undefined) => Boolean(value?.trim());
@@ -158,3 +149,19 @@ export const getCompanyNumberLabelKey = (
   country: string | null | undefined,
 ): "companyNumberSiren" | "companyNumberBce" | "companyNumber" =>
   country === "FR" ? "companyNumberSiren" : country === "BE" ? "companyNumberBce" : "companyNumber";
+
+/**
+ * A company number as it is read, out of its field: « 123 456 789 » for a
+ * SIREN, « 0123.456.789 » for a BCE number. Anything else stays as typed.
+ */
+export const formatCompanyNumber = (country: string | null | undefined, value: string): string => {
+  if (!/^[\d\s.]+$/.test(value)) return value;
+  const digits = value.replace(/\D/g, "");
+  if (country === "FR" && digits.length === 9) {
+    return digits.replace(/(\d{3})(\d{3})(\d{3})/, "$1 $2 $3");
+  }
+  if (country === "BE" && digits.length === 10) {
+    return digits.replace(/(\d{4})(\d{3})(\d{3})/, "$1.$2.$3");
+  }
+  return value;
+};

@@ -44,7 +44,6 @@ export const CustomerFieldSheetCustom = ({ scope, item }: CustomerFieldSheetCust
           type={field.type}
           values={toSettingsValues(field)}
           shown={field.isActive}
-          textMode="commit"
           layout={
             <CustomerFieldLayoutGroup
               width={item.width}

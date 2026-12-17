@@ -23,11 +23,9 @@ import {
 } from "@louez/ui";
 import { resolveStoreCustomerFormLayout, selectCustomerFormItems } from "@louez/validations";
 
-import { CustomerFormEssentials } from "@/app/(dashboard)/dashboard/customers/customer-form-essentials";
 import { CustomerFormFields } from "@/app/(dashboard)/dashboard/customers/customer-form-fields";
 import { useCustomerForm } from "@/app/(dashboard)/dashboard/customers/use-customer-form";
-import { useCustomerFormGroups } from "@/app/(dashboard)/dashboard/customers/use-customer-form-groups";
-import { getCustomerType } from "@/app/(dashboard)/dashboard/customers/util.customer-form";
+import { useCustomerFormEntries } from "@/app/(dashboard)/dashboard/customers/use-customer-form-entries";
 
 import { RootError } from "@/components/form/root-error";
 
@@ -57,9 +55,8 @@ const DEFAULT_ITEMS = resolveStoreCustomerFormLayout({
 
 /**
  * A new customer without leaving the reservation, with the same fields as the
- * new-customer page (customers/customer-form.tsx), in its order: the
- * essentials and the company, then the store's other fields, then the
- * internal note. A taken e-mail offers to book its owner instead. Once
+ * new-customer page (customers/customer-form.tsx), in the owner's layout
+ * order, then the internal note. A taken e-mail offers to book its owner instead. Once
  * created, the reservation selects the customer.
  */
 export const CustomerCreateDialog = ({
@@ -91,13 +88,13 @@ export const CustomerCreateDialog = ({
         firstName: values.firstName.trim(),
         lastName: values.lastName.trim(),
         phone: values.phone.trim() || null,
-        customerType: getCustomerType(values.companyName),
+        customerType: values.customerType,
         companyName: values.companyName.trim() || null,
       });
       onOpenChange(false);
     },
   });
-  const { essentials, company, more } = useCustomerFormGroups(form, items);
+  const entries = useCustomerFormEntries(form, items);
   // The e-mail as refused: once changed, the existing customer is no longer the point.
   const email = useStore(form.store, (state) => state.values.email);
   const existingCustomer = emailOwner?.email === email ? emailOwner : null;
@@ -152,15 +149,7 @@ export const CustomerCreateDialog = ({
               ) : (
                 <RootError error={rootError} />
               )}
-              <CustomerFormEssentials
-                form={form}
-                groups={essentials}
-                company={company}
-                fieldIssues={fieldIssues}
-              />
-              {more.length > 0 && (
-                <CustomerFormFields form={form} items={more} fieldIssues={fieldIssues} />
-              )}
+              <CustomerFormFields form={form} entries={entries} fieldIssues={fieldIssues} />
               <form.AppField name="notes">
                 {(field) => (
                   <div className="space-y-s">

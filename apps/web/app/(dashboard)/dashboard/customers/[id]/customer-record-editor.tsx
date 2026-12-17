@@ -17,10 +17,10 @@ import { useStoreHasPermission } from "@/contexts/store-context";
 
 import { ReadingSection } from "../../reservations/[id]/reservation-reading-sections";
 import { CustomerCustomFieldsHint } from "../customer-custom-fields-hint";
-import { CustomerFormEssentials } from "../customer-form-essentials";
 import { CustomerFormFields } from "../customer-form-fields";
 import { useCustomerForm } from "../use-customer-form";
-import { useCustomerFormGroups } from "../use-customer-form-groups";
+import { useCustomerFormEntries } from "../use-customer-form-entries";
+import { CustomerNotes } from "./customer-notes";
 import type { CustomerRecord } from "./customer-record.types";
 
 interface CustomerRecordEditorProps {
@@ -35,11 +35,12 @@ interface CustomerRecordEditorProps {
 /**
  * The record is its own form: a customer is opened to fill in or correct
  * what is known of them, so every field is there to type in, no « Modifier »
- * first. « Informations » (names, contact, the company if any, then the rest in the
- * owner's layout, and the way to add the store's own fields) in the main
+ * first. « Informations » (every field in the owner's layout order, as in
+ * prod, and the way to add the store's own fields) in the main
  * column; the notes on top of the side one, over `aside` (the history), as
- * they matter before anything else. A change brings up the save bar (Cancel, Save, ⌘S); leaving with
- * one unsaved asks first.
+ * they matter before anything else. The notes save on their own
+ * (`CustomerNotes`); any other change brings up the save bar (Cancel, Save,
+ * ⌘S), and leaving with one unsaved asks first.
  */
 export const CustomerRecordEditor = ({
   customer,
@@ -62,7 +63,7 @@ export const CustomerRecordEditor = ({
       router.refresh();
     },
   });
-  const { essentials, company, more } = useCustomerFormGroups(form, items);
+  const entries = useCustomerFormEntries(form, items);
   const isDirty = useStore(form.store, (state) => !state.isDefaultValue);
   const isSubmitting = useStore(form.store, (state) => state.isSubmitting);
 
@@ -76,19 +77,12 @@ export const CustomerRecordEditor = ({
           <div className="space-y-xxl">
             {/* A taken e-mail is told under its field. */}
             <RootError error={emailOwner ? null : rootError} />
-            <CustomerFormEssentials
+            <CustomerFormFields
               form={form}
-              groups={essentials}
-              company={company}
+              entries={entries}
               fieldIssues={fieldIssues}
               customerId={customer.id}
               emailOwner={emailOwner}
-            />
-            <CustomerFormFields
-              form={form}
-              items={more}
-              fieldIssues={fieldIssues}
-              customerId={customer.id}
             />
             {/* The store's own fields: where to add them, in the form itself. */}
             {canCustomize && <CustomerCustomFieldsHint />}
@@ -96,11 +90,8 @@ export const CustomerRecordEditor = ({
         </ReadingSection>
 
         <div className="flex min-w-0 flex-col gap-xxl">
-          <ReadingSection id="customer-note" title={t("notes.title")}>
-            <form.AppField name="notes">
-              {(field) => <field.Textarea rows={3} placeholder={t("notes.placeholder")} />}
-            </form.AppField>
-          </ReadingSection>
+          {/* Saved on their own, whatever the rest of the record lacks. */}
+          <CustomerNotes notes={customer.notes ?? ""} customerId={customer.id} />
           {aside}
         </div>
 

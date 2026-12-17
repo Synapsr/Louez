@@ -18,12 +18,10 @@ import { openReplayEvents } from "@/lib/openreplay/events";
 
 import { ReadingSection } from "../reservations/[id]/reservation-reading-sections";
 import { CustomerCustomFieldsHint } from "./customer-custom-fields-hint";
-
-import { CustomerFormEssentials } from "./customer-form-essentials";
 import { CustomerFormFields } from "./customer-form-fields";
 import type { CustomerFormOpenReplaySource } from "./customer-form.types";
 import { useCustomerForm } from "./use-customer-form";
-import { useCustomerFormGroups } from "./use-customer-form-groups";
+import { useCustomerFormEntries } from "./use-customer-form-entries";
 
 interface CustomerFormProps {
   /** The customer form's layout, hidden items left out, both customer types. */
@@ -34,9 +32,9 @@ interface CustomerFormProps {
 }
 
 /**
- * The new-customer page, in the counter's order: one readable column, the
- * essentials first, then everything else, all in view; on a phone its actions
- * stay at hand at the bottom.
+ * The new-customer page: one readable column, the fields in the owner's
+ * layout order (Settings → Fiche client), all in view; on a phone its
+ * actions stay at hand at the bottom.
  */
 export const CustomerForm = ({
   items,
@@ -63,7 +61,7 @@ export const CustomerForm = ({
       startRedirect(() => router.push(`/dashboard/customers/${customerId}`));
     },
   });
-  const { essentials, company, more } = useCustomerFormGroups(form, items);
+  const entries = useCustomerFormEntries(form, items);
   // Saved, the typed values are on their way to the record: nothing to ask.
   const isDirty = useStore(form.store, (state) => !state.isDefaultValue);
   const { guard, dialog: leaveDialog } = useLeaveGuard(isDirty && !isRedirecting);
@@ -85,16 +83,12 @@ export const CustomerForm = ({
 
         <ReadingSection id="customer-info" title={t("form.fieldsTitle")}>
           <div className="space-y-xxl">
-            <CustomerFormEssentials
+            <CustomerFormFields
               form={form}
-              groups={essentials}
-              company={company}
+              entries={entries}
               fieldIssues={fieldIssues}
               emailOwner={emailOwner}
             />
-            {more.length > 0 && (
-              <CustomerFormFields form={form} items={more} fieldIssues={fieldIssues} />
-            )}
             {/* The store's own fields: where to add them, in the form itself. */}
             {canCustomize && <CustomerCustomFieldsHint />}
           </div>

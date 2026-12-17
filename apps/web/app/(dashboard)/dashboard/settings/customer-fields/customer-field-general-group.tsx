@@ -6,8 +6,6 @@ import type { CustomerFieldScope, CustomerFieldType } from "@louez/types";
 import { Label } from "@louez/ui";
 import { FieldError } from "@louez/ui/components/field";
 
-import { PanelGroup } from "@/components/online-store/panel/panel-group";
-
 import { CustomerFieldFormatSelect } from "./customer-field-format-select";
 import { CustomerFieldOptionsInput } from "./customer-field-options-input";
 import { CustomerFieldTextSetting } from "./customer-field-text-setting";
@@ -22,29 +20,27 @@ interface CustomerFieldGeneralGroupProps {
   scope: CustomerFieldScope;
   type: CustomerFieldType;
   values: Pick<CustomerFieldSettingsValues, "label" | "helpText" | "options" | "unit" | "format">;
-  /** `live` for a field being created, `commit` (blur or Enter) for a saved one. */
-  textMode: "live" | "commit";
-  autoFocusLabel: boolean;
   /** Returns false when a text is refused, so the saved one comes back. */
   onChange: (key: CustomerFieldSettingKey, changes: CustomerFieldSettingsChanges) => boolean | void;
   errorFor: (key: CustomerFieldSettingKey) => string | undefined;
 }
 
-/** "Général" of a store field: its name, its help line, and what its type needs. */
+/**
+ * What a store field is: its name, its help line, and what its type needs.
+ * First in the « Général » tab, which already names it: no heading of its own.
+ */
 export const CustomerFieldGeneralGroup = ({
   idPrefix,
   scope,
   type,
   values,
-  textMode,
-  autoFocusLabel,
   onChange,
   errorFor,
 }: CustomerFieldGeneralGroupProps) => {
   const t = useTranslations("dashboard.settings.customerFields");
 
   return (
-    <PanelGroup title={t("builder.inspector.general")}>
+    <section className="flex flex-col gap-xl py-xxl first:pt-zero last:pb-zero">
       <CustomerFieldTextSetting
         id={`${idPrefix}-label`}
         label={t("dialog.label")}
@@ -53,8 +49,6 @@ export const CustomerFieldGeneralGroup = ({
           scope === "customer" ? "dialog.labelPlaceholder" : "dialog.labelPlaceholderItem",
         )}
         maxLength={100}
-        mode={textMode}
-        autoFocus={autoFocusLabel}
         error={errorFor("label")}
         onChange={(label) => onChange("label", { label })}
       />
@@ -64,7 +58,6 @@ export const CustomerFieldGeneralGroup = ({
         value={values.helpText}
         placeholder={t("dialog.helpTextPlaceholder")}
         maxLength={255}
-        mode={textMode}
         error={errorFor("helpText")}
         onChange={(helpText) => onChange("helpText", { helpText })}
       />
@@ -88,8 +81,7 @@ export const CustomerFieldGeneralGroup = ({
           value={values.unit}
           placeholder={t("dialog.unitPlaceholder")}
           maxLength={32}
-          mode={textMode}
-          error={errorFor("unit")}
+            error={errorFor("unit")}
           onChange={(unit) => onChange("unit", { unit })}
         />
       )}
@@ -100,6 +92,6 @@ export const CustomerFieldGeneralGroup = ({
           onChange={(format) => onChange("format", { format })}
         />
       )}
-    </PanelGroup>
+    </section>
   );
 };
