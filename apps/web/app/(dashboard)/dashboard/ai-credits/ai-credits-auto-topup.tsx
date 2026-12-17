@@ -22,13 +22,19 @@ const SAVED_MS = 2500;
 
 interface AiCreditsAutoTopupProps {
   enabled: boolean;
-  thresholdCredits: number;
+  /** The saved threshold; null when none was ever saved (the "Low" one is then proposed). */
+  thresholdCredits: number | null;
   /**
    * Index into `packages`; null when nothing was ever saved (the popular pack
    * is then preselected), -1 when the saved pack no longer exists.
    */
   packIndex: number | null;
   packages: AiCreditPackage[];
+  /**
+   * What was saved when its pack no longer exists (`packIndex` -1): the server
+   * still charges these credits and this price, so the sentence says them.
+   */
+  savedPack: AiCreditPackage | null;
   /**
    * The store already has a billing customer (read from the database, never
    * from Stripe). Without one, the first recharge's card is the one charged.
@@ -50,16 +56,18 @@ export const AiCreditsAutoTopup = ({
   thresholdCredits,
   packIndex,
   packages,
+  savedPack,
   hasBillingCustomer,
 }: AiCreditsAutoTopupProps) => {
   const t = useTranslations("dashboard.aiCredits");
   const tCommon = useTranslations("common");
 
-  // The saved settings; an unset threshold starts at the "Low" one, a
-  // configuration never saved on the popular pack.
+  // The saved settings, as saved (a threshold of 0 stays 0); an unset
+  // threshold starts at the "Low" one, a configuration never saved on the
+  // popular pack.
   const [saved, setSaved] = useState<AutoTopupSettings>(() => ({
     enabled,
-    threshold: thresholdCredits || LOW_BALANCE_CREDITS,
+    threshold: thresholdCredits ?? LOW_BALANCE_CREDITS,
     pack:
       packages.length === 0
         ? -1
@@ -67,6 +75,8 @@ export const AiCreditsAutoTopup = ({
           ? popularPackIndex(packages.length)
           : Math.max(0, packIndex),
   }));
+  // The saved pack that left the catalogue, until the owner saves another.
+  const [stalePack, setStalePack] = useState(packIndex === -1 ? savedPack : null);
   const [dialogOpen, setDialogOpen] = useState(false);
   // A new key per opening: the dialog starts over on its first step.
   const [dialogKey, setDialogKey] = useState(0);
@@ -88,6 +98,7 @@ export const AiCreditsAutoTopup = ({
     });
     if (!result.success) return false;
     setSaved(next);
+    setStalePack(null);
     setJustSaved(true);
     return true;
   };
@@ -119,7 +130,8 @@ export const AiCreditsAutoTopup = ({
     else void turnOff();
   };
 
-  const pack = packages[saved.pack];
+  // What the server charges: the saved pack, even when it left the catalogue.
+  const pack = stalePack ?? packages[saved.pack];
 
   return (
     // A row of the balance's frame: the frame draws the hairline above.

@@ -60,7 +60,7 @@ const PURCHASE_HISTORY_LIMIT = 30;
 export default async function AiCreditsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string; history?: string; topup?: string }>;
+  searchParams: Promise<{ page?: string; history?: string; tab?: string; topup?: string }>;
 }) {
   await connection();
 
@@ -73,16 +73,18 @@ export default async function AiCreditsPage({
     redirect("/onboarding");
   }
 
-  const [{ page: pageParam, history: historyParam, topup }, t] = await Promise.all([
+  const [{ page: pageParam, history: historyParam, tab: legacyTabParam, topup }, t] = await Promise.all([
     searchParams,
     getTranslations("dashboard.aiCredits"),
   ]);
 
   const parsedPage = Number(pageParam);
   const page = Number.isFinite(parsedPage) && parsedPage > 1 ? Math.trunc(parsedPage) : 1;
-  // The history's drawer: open on one ledger, or closed.
+  // The history's drawer: open on one ledger, or closed. Older links said
+  // `?tab=purchases|usage` (before the drawer): they open the same ledger.
+  const historyChoice = historyParam ?? legacyTabParam;
   const history: AiCreditsHistoryTab | null =
-    historyParam === "purchases" || historyParam === "usage" ? historyParam : null;
+    historyChoice === "purchases" || historyChoice === "usage" ? historyChoice : null;
 
   const packages = getAiCreditPackages();
   const canTopup = packages.length > 0;
@@ -179,12 +181,16 @@ export default async function AiCreditsPage({
                   spentThisMonth={spentThisMonth}
                 />
               </div>
-              {/* An unlimited month never runs out: nothing to refill. */}
-              {canTopup && monthlyIncludedCredits !== null ? (
+              {/* Whatever the plan: the recharge charges the card off-session as soon
+                  as prepaid credits drop under the threshold, so it must always be
+                  seen and switchable here, the only screen that controls it. */}
+              {canTopup ? (
                 <AiCreditsAutoTopup
                   enabled={info.autoTopupEnabled}
                   thresholdCredits={
-                    info.autoTopupThresholdMicro ? microToCredits(info.autoTopupThresholdMicro) : 0
+                    info.autoTopupThresholdMicro === null
+                      ? null
+                      : microToCredits(info.autoTopupThresholdMicro)
                   }
                   packIndex={
                     info.autoTopupCredits === null
@@ -196,6 +202,11 @@ export default async function AiCreditsPage({
                         )
                   }
                   packages={packages}
+                  savedPack={
+                    info.autoTopupCredits !== null && info.autoTopupPriceCents !== null
+                      ? { credits: info.autoTopupCredits, priceCents: info.autoTopupPriceCents }
+                      : null
+                  }
                   hasBillingCustomer={hasBillingCustomer}
                 />
               ) : null}

@@ -22,6 +22,3 @@ export const AI_WASH = "bg-muted";
 
 /** A solid Outremer marker (a position dot). */
 export const AI_DOT = "bg-primary";
-
-/** The skeleton keeps its stone ground. */
-export const AI_SKELETON = "";

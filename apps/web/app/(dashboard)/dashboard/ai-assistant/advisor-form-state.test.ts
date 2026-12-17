@@ -11,7 +11,8 @@ describe("toAdvisorFormValues", () => {
       storeContext: "",
       welcomeMessage: "",
       displayName: "",
-      launcherStyle: "label",
+      // Prod's round icon until the owner picks the pill.
+      launcherStyle: "icon",
     });
   });
 
@@ -22,9 +23,9 @@ describe("toAdvisorFormValues", () => {
       storeContext: "Rules",
       welcomeMessage: "Hi",
       displayName: "Léo",
-      launcherStyle: "icon",
+      launcherStyle: "label",
     });
-    assert.equal(values.launcherStyle, "icon");
+    assert.equal(values.launcherStyle, "label");
     assert.equal(values.displayName, "Léo");
   });
 });

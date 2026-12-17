@@ -79,8 +79,11 @@ const ConnectAgentDialogSteps = ({
         }
       >
         <DialogTitle>{t("title")}</DialogTitle>
-        {/* Said once, at the choice: the chosen assistant's step keeps to its own. */}
-        {!chosen && <DialogDescription>{t("description")}</DialogDescription>}
+        {/* Shown once, at the choice: the chosen assistant's step keeps to its
+            own. Still read to screen readers there, so the dialog keeps its description. */}
+        <DialogDescription className={chosen ? "sr-only" : undefined}>
+          {t("description")}
+        </DialogDescription>
       </DialogHeader>
       <DialogPanel>
         <ConnectAgentGuide

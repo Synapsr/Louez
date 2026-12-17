@@ -28,14 +28,13 @@ export interface Assistant {
 export const PRODUCTION_MCP_URL = "https://app.louez.io/api/mcp";
 
 /**
- * The plugin to install, when the assistant has one for this instance's server.
- * In development it shows too, so the flow can be reviewed: the plugin then
- * reaches Louez's production server, not the local one.
+ * The plugin to install, when the assistant has one for this instance's
+ * server: only Louez's own. Anywhere else (another instance, local
+ * development) the plugin would reach the production server, so the manual
+ * steps with this instance's address are the way.
  */
 export const assistantPluginUrl = (assistant: Assistant, mcpUrl: string) =>
-  mcpUrl === PRODUCTION_MCP_URL || process.env.NODE_ENV === "development"
-    ? assistant.pluginUrl
-    : undefined;
+  mcpUrl === PRODUCTION_MCP_URL ? assistant.pluginUrl : undefined;
 
 /** The assistants that can connect to Louez, in the order they are offered. */
 export const ASSISTANTS: readonly Assistant[] = [

@@ -20,7 +20,7 @@ const RATE_LIMIT_CODES = new Set(["rate_limit:minute", "rate_limit:hour", "rate_
 export type ChatLimitKind = "upgrade" | "minute" | "hour" | "day";
 
 /**
- * The dashboard copilot's client wiring, shared by the Cmd+J modal and
+ * The dashboard copilot's client wiring, shared by the ⌘J modal and
  * the full-page chat: one `useChat` whose transport sends the current
  * conversation id, intercepts the `X-Chat-Id` the API mints for brand-new
  * conversations, loads stored conversations back into UI messages, and maps
@@ -137,6 +137,9 @@ export const useDashboardChat = () => {
   const continuedRef = useRef(new Set<string>());
   // The same, for the cards: "Continue" stays hidden once the follow-up left.
   const [continuedIds, setContinuedIds] = useState<ReadonlySet<string>>(() => new Set());
+  // The approval whose follow-up turn left last: if that turn fails, its card
+  // offers "Continue" again (the automatic one never fires twice).
+  const [lastFollowUpOf, setLastFollowUpOf] = useState<string | null>(null);
   // The follow-up turns this chat sent, by the id it gave them: only these
   // read as "Approved, continuing", whatever any other message says.
   const [followUpIds, setFollowUpIds] = useState<ReadonlySet<string>>(() => new Set());
@@ -154,6 +157,7 @@ export const useDashboardChat = () => {
       if (!options.manual && continuedRef.current.has(card.approvalId)) return;
       continuedRef.current.add(card.approvalId);
       setContinuedIds(new Set(continuedRef.current));
+      setLastFollowUpOf(card.approvalId);
       clearError();
       const id = crypto.randomUUID();
       setFollowUpIds((sent) => new Set(sent).add(id));
@@ -162,19 +166,22 @@ export const useDashboardChat = () => {
     [isLoading, clearError, sendMessage],
   );
 
+  const visibleContinuedIds = useMemo(() => {
+    if (!error || !lastFollowUpOf || !continuedIds.has(lastFollowUpOf)) return continuedIds;
+    const ids = new Set(continuedIds);
+    ids.delete(lastFollowUpOf);
+    return ids;
+  }, [error, lastFollowUpOf, continuedIds]);
+
   return {
     messages,
     isLoading,
-    /** `submitted` until the answer's first chunk, `streaming` while it arrives. */
-    status,
     chatId,
     /** The open conversation's title, as the server stores it, or null for a new one. */
     title: conversationTitleOf(messages),
     /** Attach to the ChatHistory that must refresh when a chat is created. */
     historyRef,
     errorMessage,
-    /** Limit-shaped errors (rate limit / plan gate): softer banner + upgrade CTA. */
-    isLimitError: isUpgradeRequired || isRateLimited,
     limitKind,
     startNewChat,
     selectChat,
@@ -182,7 +189,7 @@ export const useDashboardChat = () => {
     retry,
     continueApproval,
     followUpIds,
-    /** The approvals whose follow-up turn this chat sent. */
-    continuedIds,
+    /** The approvals whose follow-up turn this chat sent (not one whose turn just failed). */
+    continuedIds: visibleContinuedIds,
   };
 };

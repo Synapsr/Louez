@@ -73,18 +73,22 @@ export async function listAdvisorConversations(params: {
   const sortExpression: Record<AdvisorConversationSort, SQL | typeof aiAdvisorConversations.createdAt> = {
     date: aiAdvisorConversations.createdAt,
     channel: sql`${aiAdvisorConversations.channel}`,
-    // Messages for every channel: a call's length and a chat's count do not compare.
-    exchange: messageCount,
+    // What the column shows: a call's length, a chat's messages. The two don't
+    // compare, so chats and calls stay apart (`exchangeGroup`), each in order.
+    exchange: sql`CASE WHEN ${aiAdvisorConversations.channel} = 'phone' THEN COALESCE(${aiAdvisorConversations.durationSeconds}, 0) ELSE ${messageCount} END`,
     credits: sql`${aiAdvisorConversations.accruedCreditsMicro}`,
     // Converted, then validated by the advisor, then neither.
     status: sql`CASE WHEN ${aiAdvisorConversations.reservationId} IS NOT NULL THEN 2 WHEN ${aiAdvisorConversations.validatedAt} IS NOT NULL THEN 1 ELSE 0 END`,
   }
   const sortBy = sortExpression[params.sort ?? 'date']
   const direction = (params.desc ?? true) ? desc : asc
+  const exchangeGroup = sql`CASE WHEN ${aiAdvisorConversations.channel} = 'phone' THEN 1 ELSE 0 END`
   const orderBy =
-    params.sort && params.sort !== 'date'
-      ? [direction(sortBy), desc(aiAdvisorConversations.createdAt)]
-      : [direction(aiAdvisorConversations.createdAt)]
+    params.sort === 'exchange'
+      ? [asc(exchangeGroup), direction(sortBy), desc(aiAdvisorConversations.createdAt)]
+      : params.sort && params.sort !== 'date'
+        ? [direction(sortBy), desc(aiAdvisorConversations.createdAt)]
+        : [direction(aiAdvisorConversations.createdAt)]
 
   const [rows, totalResult] = await Promise.all([
     db

@@ -39,8 +39,8 @@ import { AutoTopupSummary } from "./ai-credits-auto-topup-summary";
 const THRESHOLD_ID = "ai-credits-auto-threshold";
 const THRESHOLD_ERROR_ID = "ai-credits-auto-threshold-error";
 const THRESHOLD_HINT_ID = "ai-credits-auto-threshold-hint";
-/** The input's own `min`: a threshold of 0 would never trigger a recharge. */
-export const MIN_AUTO_TOPUP_THRESHOLD = 1;
+/** The input's own `min`, as in prod: 0 is accepted (the recharge then waits for an empty balance). */
+export const MIN_AUTO_TOPUP_THRESHOLD = 0;
 
 /*
  * The controls' resting strokes, a shade firmer than their defaults, so the

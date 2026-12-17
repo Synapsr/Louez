@@ -59,7 +59,7 @@ const writeAsked = (page: AnalyticsPage, count: number) => {
 export const ExploreWithAi = () => {
   const t = useTranslations("dashboard.analytics.explore");
   const tStatistics = useTranslations("dashboard.statistics");
-  const { ask } = useChatDock();
+  const { ask, available } = useChatDock();
   const pathname = usePathname();
   const period = parsePeriod(useSearchParams().get("period") ?? undefined);
   const page: AnalyticsPage = pathname.includes("/analytics/traffic")
@@ -78,6 +78,9 @@ export const ExploreWithAi = () => {
       }),
     );
   };
+
+  // No copilot on this dashboard (AI not configured, a demo store): nothing to open.
+  if (!available) return null;
 
   return (
     <Button variant="outline" onClick={handleClick} className="shrink-0">

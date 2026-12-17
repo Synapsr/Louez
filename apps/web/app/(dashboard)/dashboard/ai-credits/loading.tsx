@@ -2,7 +2,6 @@ import { Skeleton } from "@louez/ui";
 import { PageHeaderSkeleton } from "@louez/ui/components/page-header";
 import { cn } from "@louez/utils";
 
-import { AI_SKELETON } from "@/components/dashboard/ai-credits/ai-tone";
 import { LIST_TABLE_FRAME } from "@/components/dashboard/shared/list-toolbar";
 
 /**
@@ -21,7 +20,7 @@ const AiCreditsLoading = () => (
           <div className="space-y-m p-xl">
             <Skeleton className="h-4 w-32" />
             <Skeleton className="h-7 w-36" />
-            <Skeleton className={cn("h-2.5 w-full corner-full", AI_SKELETON)} />
+            <Skeleton className="h-2.5 w-full corner-full" />
             <Skeleton className="h-3 w-40" />
           </div>
           <div className="space-y-m p-xl">
@@ -48,7 +47,7 @@ const AiCreditsLoading = () => (
         <div className="grid gap-xxl sm:grid-cols-3 sm:gap-xl">
           {["perk-1", "perk-2", "perk-3"].map((perk) => (
             <div key={perk} className="space-y-l">
-              <Skeleton className={cn("aspect-[4/3] w-full corner-l", AI_SKELETON)} />
+              <Skeleton className="aspect-[4/3] w-full corner-l" />
               <Skeleton className="h-5 w-40 max-w-full" />
               <Skeleton className="h-4 w-full" />
               <Skeleton className="h-4 w-3/4" />

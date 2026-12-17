@@ -35,7 +35,7 @@ test("the strip names each assistant by its mark", () => {
 
 test('the strip holds one line, its "?" and the connect button', () => {
   const html = render();
-  assert.match(html, /Laissez votre assistant IA configurer votre boutique\./);
+  assert.match(html, /Votre assistant IA peut gérer votre boutique avec vous\./);
   assert.match(html, /aria-label="En savoir plus"/);
   assert.match(html, />Connecter</);
   // The explanation waits in the popover until the "?" is opened.

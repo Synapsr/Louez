@@ -4,7 +4,6 @@ import {
   useCallback,
   useEffect,
   useImperativeHandle,
-  useRef,
   useState,
   useTransition,
 } from "react";
@@ -30,8 +29,6 @@ interface ChatHistoryProps {
   onSelectChat: (chatId: string) => void;
   onNewChat: () => void;
   open: boolean;
-  /** Called with the conversations each time they are read (the modal opens its panel when there are some). */
-  onLoaded?: (chats: ChatSummary[]) => void;
   /**
    * 'modal' (default) is the collapsible sidebar inside the chat modal, whose
    * width animates with `open`. 'page' is the always-open rail of the
@@ -82,7 +79,6 @@ export const ChatHistory = ({
   onSelectChat,
   onNewChat,
   open,
-  onLoaded,
   variant = "modal",
   className,
 }: ChatHistoryProps) => {
@@ -90,15 +86,12 @@ export const ChatHistory = ({
   const format = useFormatter();
   const [chats, setChats] = useState<ChatSummary[]>([]);
   const [isPending, startTransition] = useTransition();
-  const onLoadedRef = useRef(onLoaded);
-  onLoadedRef.current = onLoaded;
 
   const fetchChats = useCallback(() => {
     startTransition(async () => {
       const result = await listChats();
       if (result.chats) {
         setChats(result.chats);
-        onLoadedRef.current?.(result.chats);
       }
     });
   }, []);
@@ -106,10 +99,9 @@ export const ChatHistory = ({
   // Expose refresh to parent
   useImperativeHandle(ref, () => ({ refresh: fetchChats }), [fetchChats]);
 
-  // Read once on arrival (the modal decides from it whether to show the
-  // panel), then again each time the panel opens.
+  // Read each time the panel opens.
   useEffect(() => {
-    if (open || onLoadedRef.current) fetchChats();
+    if (open) fetchChats();
   }, [open, fetchChats]);
 
   const now = new Date();

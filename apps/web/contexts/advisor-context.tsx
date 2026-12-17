@@ -131,7 +131,8 @@ export const AdvisorProvider = ({
   enabled,
   displayName,
   welcomeMessage,
-  launcherStyle = "label",
+  // Prod showed the round icon; the « Demander conseil » pill is the owner's choice.
+  launcherStyle = "icon",
 }: AdvisorProviderProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const [intent, setIntent] = useState<AdvisorIntent>(null);

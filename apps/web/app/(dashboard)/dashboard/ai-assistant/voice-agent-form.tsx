@@ -213,16 +213,14 @@ export const VoiceAgentForm = ({
     setRootError(await save(value));
   };
 
-  // Disabling takes effect at once: the saved settings with the agent off (the
-  // number is detached server-side). Edits still pending are left out — the
-  // dialog promises the agent stops, not that everything else is saved.
+  // Disabling takes effect at once, saved together with the edits still
+  // pending (as in prod): nothing typed on the page is lost by switching off.
+  // The number is detached server-side.
   const disableNow = async () => {
-    const saved = form.options.defaultValues;
-    if (!saved) return;
     setDisableError(null);
     let error: string | null;
     try {
-      error = await save({ ...saved, enabled: false });
+      error = await save({ ...form.state.values, enabled: false });
     } catch {
       error = tErrors("generic");
     }
@@ -260,14 +258,9 @@ export const VoiceAgentForm = ({
       ? t("setup.perMinuteChip", { credits: voiceCreditsPerMinute })
       : null;
 
-  // A number bound but the agent never saved on: the switch starts on in the
-  // form, so "Save" puts it online. Saving it off would hand the number back
-  // (updateAiPhoneSettings), which only the disable dialog may do. Right after
-  // provisioning or linking, and on coming back to such a number later.
-  const pendingFirstSwitchOn = Boolean(boundNumber) && !current.enabled;
-  useEffect(() => {
-    if (pendingFirstSwitchOn) form.setFieldValue("enabled", true);
-  }, [pendingFirstSwitchOn, form]);
+  // Right after provisioning or linking a number, the switch turns on in the
+  // form (`handleBound`), so "Save" puts the agent online. An agent saved off
+  // keeps its switch off on later visits: the page shows what is saved.
   // Once a number is bound the page turns into the agent's page: it opens on
   // its top (the status block), not where step 1's list was scrolled to.
   const openAgentPageOnTop = useRef(false);

@@ -1,5 +1,6 @@
 "use client";
 
+import { RESERVATIONS_NAV_HREF } from "@/components/dashboard/util.navigation-active";
 import { Fragment, useMemo, useState, useSyncExternalStore } from "react";
 import type { ComponentType } from "react";
 
@@ -113,7 +114,7 @@ type DashboardCommandPaletteProps = {
   onCreateReservation: () => void;
   /** Opens the copilot beside the page (`ChatDock`). */
   onOpenAIChat: () => void;
-  /** Cmd+J: opens it, or closes it when it is open, like the mascot. */
+  /** ⌘J: opens it, or closes it when it is open, like the mascot. */
   onToggleAIChat: () => void;
   showAIChat: boolean;
 };
@@ -175,8 +176,8 @@ export const DashboardCommandPalette = ({
     "goToReservations",
     () => {
       setOpen(false);
-      // Like the nav (TDB F4): always the List, where the search is.
-      router.push("/dashboard/reservations?view=list");
+      // Like the nav: the last view used (RESERVATIONS_NAV_HREF).
+      router.push(RESERVATIONS_NAV_HREF);
     },
     {
       meta: {
@@ -418,7 +419,7 @@ export const DashboardCommandPalette = ({
           keywords: "reservations bookings locations commandes rentals",
           icon: CalendarIcon,
           kind: "navigate",
-          href: "/dashboard/reservations?view=list",
+          href: RESERVATIONS_NAV_HREF,
           shortcut: goToReservationsShortcut.label,
         },
         {

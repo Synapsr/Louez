@@ -169,6 +169,14 @@ export const AdvisorConversationsSection = ({
   const sortColumn = (id: string) => table.getColumn(id)!;
   const totalCount = conversationsQuery.data?.totalCount ?? 0;
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
+  // A page past the last one (an old link, a list that shrank): back to the
+  // last page that exists, so its conversations and the pagination show.
+  const loadedTotal = conversationsQuery.isPlaceholderData ? undefined : conversationsQuery.data?.totalCount;
+  useEffect(() => {
+    if (loadedTotal === undefined) return;
+    const lastPage = Math.max(1, Math.ceil(loadedTotal / PAGE_SIZE));
+    if (page > lastPage) void setListState({ page: lastPage === 1 ? null : lastPage });
+  }, [loadedTotal, page, setListState]);
   // A list that failed to load is not an empty one: the error is checked first.
   const isError = conversationsQuery.isError;
   // No conversation at all: explain what feeds the page instead of showing filters.

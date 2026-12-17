@@ -63,13 +63,14 @@ test("the first step keeps the logos out of the buttons' names", () => {
   for (const tile of tiles) assert.match(tile, /<svg [^>]*aria-hidden="true"/);
 });
 
-test("the plain copy holds no jargon: developers get their own card to the documentation", () => {
+test("the plain copy holds no jargon: developers get their own folded panel", () => {
   const html = renderGuide();
-  const card = /<a [^>]*href="https:\/\/louez\.io\/fr\/aide\/assistants-ia#other-tools-title".*?<\/a>/.exec(html)?.[0];
-  assert.ok(card, "no developer card");
-  assert.match(card, />Pour les développeurs</);
-  // The jargon stays on the developers' card.
-  assert.doesNotMatch(html.replace(card, ""), /MCP|OAuth|Bearer|claude mcp add/);
+  const start = html.indexOf("data-agent-developers");
+  const panel = start === -1 ? undefined : html.slice(html.lastIndexOf("<div", start));
+  assert.ok(panel, "no developers' panel");
+  assert.match(panel, />Pour les développeurs</);
+  // The jargon stays in the developers' panel.
+  assert.doesNotMatch(html.replace(panel, ""), /MCP|OAuth|Bearer|claude mcp add/);
 });
 
 test("choosing Claude shows the button that opens Claude with Louez filled in, in a new tab", () => {
@@ -118,10 +119,19 @@ test("without OAuth, the guide says so, skips the choice and explains API keys",
   assert.match(html, /href="\/dashboard\/settings\/integrations\/mcp#api-keys"/);
 });
 
-test("the developer card leads to the documentation, in a new tab", () => {
-  const html = withIntl(<ConnectAgentDevelopers oauthAvailable />);
-  assert.match(html, /href="https:\/\/louez\.io\/fr\/aide\/assistants-ia#other-tools-title"[^>]*target="_blank"/);
+test("the developers' panel holds this instance's tools, then the documentation in a new tab", () => {
+  const html = withIntl(<ConnectAgentDevelopers mcpUrl={MCP_URL} oauthAvailable defaultOpen />);
   assert.match(html, />Pour les développeurs</);
+  assert.match(html, new RegExp(`value="claude mcp add --transport http louez ${MCP_URL}"`));
+  assert.match(html, /href="cursor:\/\/anysphere\.cursor-deeplink\/mcp\/install\?/);
+  assert.match(html, /href="vscode:mcp\/install\?/);
+  assert.match(html, /href="\/dashboard\/settings\/integrations\/mcp#api-keys"/);
+  assert.match(html, /href="https:\/\/louez\.io\/fr\/aide\/assistants-ia#other-tools-title"[^>]*target="_blank"/);
+});
+
+test("without OAuth, the developers' panel keeps to API keys: no command, no install link", () => {
+  const html = withIntl(<ConnectAgentDevelopers mcpUrl={MCP_URL} oauthAvailable={false} defaultOpen />);
+  assert.match(html, /Authorization: Bearer/);
   assert.doesNotMatch(html, /claude mcp add|cursor:|vscode:/);
 });
 
@@ -133,7 +143,18 @@ test("on Louez's own server, Claude and ChatGPT add Louez through their plugin",
     const html = renderStep(key, PRODUCTION_MCP_URL);
     assert.match(html, new RegExp(`<a [^>]*href="${href}"[^>]*target="_blank"`));
     assert.match(html, /la fiche du plugin Louez/);
-    // The plugin carries the address: no field to copy it from.
-    assert.doesNotMatch(html, /value="https:/);
+    // The way without the plugin follows, under its own title.
+    assert.match(html, /data-assistant-manual/);
+    assert.match(html, />Sans le plugin</);
   }
+  // Without the plugin: Claude's form filled in, ChatGPT's address to paste.
+  assert.match(renderStep("claude", PRODUCTION_MCP_URL), /href="https:\/\/claude\.ai\/customize\/connectors\?/);
+  assert.match(renderStep("chatgpt", PRODUCTION_MCP_URL), new RegExp(`value="${PRODUCTION_MCP_URL}"`));
+});
+
+test("on another server, the steps are the manual ones alone, with no plugin", () => {
+  const html = renderStep("chatgpt");
+  assert.doesNotMatch(html, /plugin_asdk/);
+  assert.doesNotMatch(html, /data-assistant-manual/);
+  assert.match(html, new RegExp(`value="${MCP_URL}"`));
 });

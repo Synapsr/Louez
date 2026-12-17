@@ -36,7 +36,7 @@ const focusTrigger = () => {
 };
 
 /**
- * Where the copilot shows, opened by the header's mascot, Cmd+J and the
+ * Where the copilot shows, opened by the header's mascot, ⌘J and the
  * palette (`ChatDockProvider`). It holds the conversation, so it outlives
  * a change of page, and of layout.
  *

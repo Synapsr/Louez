@@ -16,7 +16,7 @@ export const toAdvisorFormValues = (settings: AiAdvisorSettings): AdvisorFormVal
   storeContext: settings.storeContext,
   welcomeMessage: settings.welcomeMessage || "",
   displayName: settings.displayName || "",
-  launcherStyle: settings.launcherStyle ?? "label",
+  launcherStyle: settings.launcherStyle ?? "icon",
 });
 
 /**

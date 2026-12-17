@@ -19,7 +19,7 @@ interface ChatErrorBannerProps {
   message: string;
   /** Rate-limit / plan-gate errors get the softer tone; null for a real failure. */
   limitKind: ChatLimitKind | null;
-  /** A plan above this one exists (`chatAccessOf`): only then is one offered. */
+  /** A plan above this one exists (`chatAccessOf`): the button then leads straight to it. */
   canUpgrade: boolean;
   /** Called when the upgrade link is followed (e.g. to close the modal). */
   onUpgradeNavigate?: () => void;
@@ -30,9 +30,9 @@ interface ChatErrorBannerProps {
  * The chat's error strip, shared by the modal and the full-page chat so both
  * surfaces answer a failed request with exactly the same voice: an error
  * alert for real failures, a neutral one when the merchant hit a limit.
- * The upgrade button only answers a plan's limit, and only when a plan above
- * exists: sending too fast is not a reason to buy one. The mascot carries the
- * mood (`oops`, `tired`), with no word of its own.
+ * Every limit offers the way to the plans, as in prod: straight to the plan
+ * that lifts it when one exists, else to the subscription page. The mascot
+ * carries the mood (`oops`, `tired`), with no word of its own.
  */
 export const ChatErrorBanner = ({
   message,
@@ -45,7 +45,15 @@ export const ChatErrorBanner = ({
   // No plan to upgrade to on an instance that does not bill its stores.
   const { billingEnabled } = useInstanceConfig();
   const isLimit = limitKind !== null;
-  const offersUpgrade = isLimit && limitKind !== "minute" && canUpgrade && billingEnabled;
+  const offersUpgrade = isLimit && billingEnabled;
+  // No chat on the plan: Pro opens it. A cap with a plan above: Ultra. Otherwise
+  // (the minute's pace, or already on the top plan): the subscription page.
+  const upgradeHref =
+    limitKind === "upgrade"
+      ? PRO_UPGRADE_HREF
+      : canUpgrade && limitKind !== "minute"
+        ? ULTRA_UPGRADE_HREF
+        : "/dashboard/settings/subscription";
 
   return (
     <Alert variant={isLimit ? "default" : "error"} className={className}>
@@ -59,11 +67,7 @@ export const ChatErrorBanner = ({
           <Button
             size="xs"
             render={
-              <Link
-                // No chat on the plan: Pro opens it. A day's or an hour's cap on Pro: Ultra.
-                href={limitKind === "upgrade" ? PRO_UPGRADE_HREF : ULTRA_UPGRADE_HREF}
-                onClick={onUpgradeNavigate}
-              />
+              <Link href={upgradeHref} onClick={onUpgradeNavigate} />
             }
           >
             {t("limits.upgrade")}

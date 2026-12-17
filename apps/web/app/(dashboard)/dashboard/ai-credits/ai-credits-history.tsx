@@ -169,7 +169,11 @@ export const AiCreditsHistory = ({
   };
 
   const totalPages = Math.max(1, Math.ceil(usageTotal / pageSize));
-  const lastPurchase = purchases[0];
+  // The last credits actually bought (a top-up, by hand or automatic, that went
+  // through): not a pending or failed attempt, nor a grant or an adjustment.
+  const lastPurchase = purchases.find(
+    (row) => row.status === "completed" && (row.type === "topup" || row.type === "auto_topup"),
+  );
 
   /** One line of the history on the page: its name, one fact, the way in. */
   const entry = (ledger: AiCreditsHistoryTab, label: string, hint: string) => (

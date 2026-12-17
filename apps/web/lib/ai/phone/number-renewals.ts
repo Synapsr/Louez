@@ -9,7 +9,10 @@ import {
   hasNumberRentalFunds,
   isNumberRentalEnabled,
 } from '@/lib/ai/phone/number-billing'
-import { releaseNumberBinding } from '@/lib/ai/phone/number-release'
+import {
+  releaseNumberBinding,
+  switchVoiceAgentOffWithoutNumber,
+} from '@/lib/ai/phone/number-release'
 import { maybeTriggerAutoTopup } from '@/lib/ai/advisor/auto-topup'
 import { getNumberRentalCredits } from '@/lib/ai/pricing'
 import { sendVoiceNumberBillingEmail } from '@/lib/email/send'
@@ -265,6 +268,8 @@ export async function processVoiceNumberRenewals(
         const released = await releaseNumberBinding(binding)
         if (released.ok) {
           stats.released += 1
+          // The rental lapsed: the agent has no number left, so it is off.
+          await switchVoiceAgentOffWithoutNumber(store.id)
           if (ownerEmail) {
             await sendVoiceNumberBillingEmail({
               variant: 'released',

@@ -60,8 +60,8 @@ export const useConnectAgentSteps = (): ConnectAgentSteps => {
 
 /**
  * How to connect an AI assistant, for anyone, in two steps: pick the assistant
- * you use, then follow its steps alone. Developers get a line under the
- * first step that leads to the documentation.
+ * you use, then follow its steps alone. Developers get a folded panel under
+ * the first step: the MCP address, API keys, Claude Code and code editors.
  */
 export const ConnectAgentGuide = ({
   mcpUrl,
@@ -89,7 +89,7 @@ export const ConnectAgentGuide = ({
             <AlertDescription>{t("oauthUnavailable")}</AlertDescription>
           </Alert>
           <ConnectAgentAddress mcpUrl={mcpUrl} />
-          <ConnectAgentDevelopers oauthAvailable={false} />
+          <ConnectAgentDevelopers mcpUrl={mcpUrl} oauthAvailable={false} defaultOpen />
         </>
       ) : chosen ? (
         <ConnectAgentAssistant
@@ -103,7 +103,7 @@ export const ConnectAgentGuide = ({
       ) : (
         <>
           <ConnectAgentPicker onChoose={choose} />
-          <ConnectAgentDevelopers oauthAvailable />
+          <ConnectAgentDevelopers mcpUrl={mcpUrl} oauthAvailable />
         </>
       )}
     </section>

@@ -1,7 +1,7 @@
 import type { AiPhoneAnswerMode, BusinessHours } from "@louez/types";
 import { normalizeDaySchedule } from "@louez/utils";
 
-import { getClosureTimeMode, getUpcomingClosures } from "@louez/utils";
+import { getClosureTimeMode, getUpcomingClosures, isLegacyTimedClosure } from "@louez/utils";
 import { localeNames, type Locale } from "@/i18n/config";
 
 export type PhonePromptParams = {
@@ -101,7 +101,12 @@ function formatClosures(businessHours: BusinessHours | null, today: string): str
         period.startDate === period.endDate
           ? period.startDate
           : `${period.startDate} to ${period.endDate}`;
-      const time = mode === "daily" ? ` (every day ${period.startTime}-${period.endTime})` : "";
+      // A closure saved before the modes existed reads as prod said it.
+      const time = isLegacyTimedClosure(period)
+        ? ` (${period.startTime}-${period.endTime})`
+        : mode === "daily"
+          ? ` (every day ${period.startTime}-${period.endTime})`
+          : "";
       return `${range}${time}`;
     })
     .join("; ");

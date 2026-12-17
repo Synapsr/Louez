@@ -1,9 +1,12 @@
 import { eq } from 'drizzle-orm'
 
-import { db, storePhoneNumbers } from '@louez/db'
+import { db, storePhoneNumbers, stores } from '@louez/db'
+import type { AiPhoneSettings } from '@louez/types'
 
 import { log } from '@/lib/evlog'
 import { getVoiceProvider } from '@/lib/voice/client'
+
+import { agentSettingsWithoutNumber } from './util.agent-off'
 
 /**
  * Release a store's number binding: hand a provisioned number back to the
@@ -55,4 +58,22 @@ export async function releaseNumberBinding(binding: {
     .where(eq(storePhoneNumbers.id, binding.id))
 
   return { ok: true }
+}
+
+/**
+ * Switches the store's voice agent off once its number is gone, so the
+ * dashboard (perks, conversations, the AI page) no longer calls it active and
+ * the owner can switch it on again with a new number.
+ */
+export async function switchVoiceAgentOffWithoutNumber(storeId: string): Promise<void> {
+  const store = await db.query.stores.findFirst({
+    where: eq(stores.id, storeId),
+    columns: { aiPhoneSettings: true },
+  })
+  const next = agentSettingsWithoutNumber(store?.aiPhoneSettings as AiPhoneSettings | null)
+  if (!next) return
+  await db
+    .update(stores)
+    .set({ aiPhoneSettings: next, updatedAt: new Date() })
+    .where(eq(stores.id, storeId))
 }

@@ -39,7 +39,7 @@ export const AdvisorConversationOutcome = ({
               onClick={(event) => event.stopPropagation()}
               className="text-primary focus-visible:ring-ring relative z-10 corner-s text-body-m font-medium hover:underline focus-visible:ring-2 focus-visible:outline-none"
             >
-              {reservationNumber ?? t('viewReservation')}
+              {reservationNumber || t('viewReservation')}
             </Link>
           )}
         </>

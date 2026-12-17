@@ -39,7 +39,7 @@ const subscribeToNothing = () => () => undefined;
 
 /**
  * The merchant copilot as a full page — the ChatGPT-shaped sibling of the
- * Cmd+J modal, sharing its wiring (useDashboardChat) and thus its
+ * ⌘J modal, sharing its wiring (useDashboardChat) and thus its
  * history. Desktop shows a history rail the person may fold away (the
  * choice is remembered, the fold animated so the whole column moves with
  * the orb); below `lg` the rail becomes a left sheet. No bar of its own:
@@ -266,6 +266,10 @@ export const ChatPage = ({ access, advisorDiscovery, voiceDiscovery }: ChatPageP
         {access.available && (
           <div className="mx-auto w-full max-w-3xl shrink-0 px-xs sm:px-l">
             <ChatInput onSend={send} isLoading={isLoading} />
+            {/* The assistant can be wrong: said under its input, as in prod. */}
+            <p className="text-muted-foreground pt-xs pb-m text-center text-body-xs">
+              {t("disclaimer")}
+            </p>
           </div>
         )}
       </div>
