@@ -357,6 +357,8 @@ export async function getDashboardReservationEditContext(params: {
         taxRate: item.taxRate,
         isCustomItem: item.isCustomItem,
         pricingBreakdown: item.pricingBreakdown,
+        // Covered by the Tulip contract; null for a line saved before the choice was recorded.
+        tulipInsured: item.tulipInsured,
         productSnapshot: item.productSnapshot,
         product: item.product ? mapProduct(withEffectiveQuantity(item.product)) : null,
       })),

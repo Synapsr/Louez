@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 
-import { AlertTriangle, PackageX, PenLine, ShoppingCart } from "lucide-react";
+import { AlertTriangle, PackageX, ShoppingCart } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import type { PricingMode } from "@louez/types";
@@ -11,20 +11,17 @@ import {
   AlertDescription,
   AlertTitle,
   Button,
-  Checkbox,
   Dialog,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogPopup,
   DialogTitle,
-  Spinner,
 } from "@louez/ui";
 import { WarningFillIcon } from "@louez/ui/icons/fill";
 import type { StockQuantityLimit } from "@louez/utils";
 import { cn, formatCurrency } from "@louez/utils";
 
-import { ProductAddCombobox } from "@/components/dashboard/product-add-combobox";
 import { getDetailedDuration } from "@/lib/utils/duration";
 
 import type { PeriodAvailability } from "../hooks/use-new-reservation-warnings";
@@ -37,19 +34,21 @@ import type {
   SelectedProduct,
 } from "../types";
 import { buildProductCombinations } from "../utils/variant-lines";
+import { ReservationAddActions } from "./new-reservation-add-actions";
 import { NewReservationCustomItemRow } from "./new-reservation-custom-item-row";
+import { ReservationLineList } from "./new-reservation-line-card";
 import { NewReservationProductCard } from "./new-reservation-product-card";
+import {
+  type NewReservationTulipInsurance,
+} from "./new-reservation-tulip-insurance";
 import { ReservationBlock } from "./new-reservation-section";
 
 interface NewReservationStepProductsProps {
   products: Product[];
   selectedProducts: SelectedProduct[];
   customItems: CustomItem[];
-  tulipInsuranceMode: "required" | "optional" | "no_public";
-  tulipInsuranceOptIn: boolean;
-  tulipInsuranceAmount: number;
-  isTulipInsuranceQuoteLoading: boolean;
-  tulipInsuranceQuoteErrorMessage: string | null;
+  /** Tulip insurance, product by product (null-free: no insurable product shows nothing). */
+  tulipInsurance: NewReservationTulipInsurance;
   startDate: Date | undefined;
   endDate: Date | undefined;
   availabilityWarnings: AvailabilityWarning[];
@@ -64,7 +63,6 @@ interface NewReservationStepProductsProps {
   onEditCustomItem: (item: CustomItem) => void;
   updateCustomItemQuantity: (id: string, delta: number) => void;
   removeCustomItem: (id: string) => void;
-  onTulipInsuranceOptInChange: (value: boolean) => void;
   openPriceOverrideDialog: (
     lines: Array<{ lineId: string; calculatedPrice: number }>,
     pricingMode: PricingMode,
@@ -84,11 +82,7 @@ export function NewReservationStepProducts({
   products,
   selectedProducts,
   customItems,
-  tulipInsuranceMode,
-  tulipInsuranceOptIn,
-  tulipInsuranceAmount,
-  isTulipInsuranceQuoteLoading,
-  tulipInsuranceQuoteErrorMessage,
+  tulipInsurance,
   startDate,
   endDate,
   availabilityWarnings,
@@ -103,7 +97,6 @@ export function NewReservationStepProducts({
   onEditCustomItem,
   updateCustomItemQuantity,
   removeCustomItem,
-  onTulipInsuranceOptInChange,
   openPriceOverrideDialog,
   calculateDurationForMode,
   getProductPricingDetails,
@@ -111,7 +104,6 @@ export function NewReservationStepProducts({
 }: NewReservationStepProductsProps) {
   const t = useTranslations("dashboard.reservations.manualForm");
   const tCommon = useTranslations("common");
-  const tEdit = useTranslations("dashboard.reservations.edit");
   const tReservations = useTranslations("dashboard.reservations");
   const [confirmUnavailableProductId, setConfirmUnavailableProductId] = useState<string | null>(
     null,
@@ -119,11 +111,6 @@ export function NewReservationStepProducts({
   const confirmUnavailableProduct = confirmUnavailableProductId
     ? products.find((product) => product.id === confirmUnavailableProductId)
     : undefined;
-  const isTulipInsuranceEnabledForReservation =
-    tulipInsuranceMode === "required" || (tulipInsuranceMode === "optional" && tulipInsuranceOptIn);
-  const visibleTulipInsuranceAmount = isTulipInsuranceEnabledForReservation
-    ? tulipInsuranceAmount
-    : 0;
   const durationLabel = useReservationDurationLabel(
     startDate && endDate && endDate > startDate ? getDetailedDuration(startDate, endDate) : null,
     0,
@@ -224,60 +211,20 @@ export function NewReservationStepProducts({
     return false;
   };
 
-  // The same two actions, labelled alike, wherever they show: adding a
-  // product leads (filled when it is the next thing asked, in the empty
-  // basket), the custom item stays the quiet side door.
+  // The same two actions as on the edit page: adding a product leads (filled
+  // when it is the next thing asked, in the empty basket), the custom item
+  // stays the quiet side door.
   const renderAddActions = (emphasis: "outline" | "primary") => (
-    <div
-      className={cn(
-        "flex items-center justify-center gap-m",
-        // In the empty basket the product leads (first, or on top on a phone);
-        // under the items two real buttons, side by side, centred under the list.
-        emphasis === "primary" ? "flex-col sm:flex-row" : "flex-wrap",
-      )}
-    >
-      {products.length > 0 && (
-        <span data-attr="reservation-product-add" className="contents">
-          <ProductAddCombobox
-            products={products}
-            availableQuantityByProduct={availableQuantityByProduct}
-            onAddProduct={handleAddFromCombobox}
-            placeholder={t("addProduct")}
-            searchPlaceholder={tEdit("searchProductsPlaceholder", {
-              count: products.length,
-            })}
-            emptyLabel={tEdit("noProductsFound")}
-            unavailableLabel={tEdit("unavailableForPeriod")}
-            availableLabel={t("available")}
-            doneLabel={tCommon("done")}
-            selectedQuantityByProduct={selectedQuantityByProduct}
-            priceLabelByProduct={priceLabelByProduct}
-            onBeforeOpen={guardPeriodSelected}
-            emphasis={emphasis}
-            // As on the edit page: the catalogue in a dialog, room to search and add several.
-            presentation="dialog"
-            className="min-w-0"
-          />
-        </span>
-      )}
-      <Button
-        type="button"
-        variant={emphasis === "outline" ? "outline" : "ghost"}
-        data-attr="reservation-custom-item"
-        className={cn(
-          "min-w-0 shrink",
-          emphasis === "primary" && "text-muted-foreground hover:text-foreground",
-        )}
-        onClick={() => {
-          if (guardPeriodSelected()) {
-            onAddCustomItem();
-          }
-        }}
-      >
-        <PenLine data-slot="icon" className="size-4" />
-        <span className="truncate">{t("customItem.button")}</span>
-      </Button>
-    </div>
+    <ReservationAddActions
+      products={products}
+      availableQuantityByProduct={availableQuantityByProduct}
+      onAddProduct={handleAddFromCombobox}
+      onAddCustomItem={onAddCustomItem}
+      selectedQuantityByProduct={selectedQuantityByProduct}
+      priceLabelByProduct={priceLabelByProduct}
+      onBeforeOpen={guardPeriodSelected}
+      emphasis={emphasis}
+    />
   );
   const itemCount =
     selectedProducts.reduce((sum, line) => sum + line.quantity, 0) +
@@ -294,7 +241,7 @@ export function NewReservationStepProducts({
               <p className="text-body-m font-medium tabular-nums">
                 {tReservations("itemsCount", { count: itemCount })}
               </p>
-              <ul className="min-w-0 space-y-l">
+              <ReservationLineList>
                 {selectedProductCards.map((product) => (
                   <NewReservationProductCard
                     key={product.id}
@@ -311,6 +258,15 @@ export function NewReservationStepProducts({
                     removeSelectedProductLine={removeSelectedProductLine}
                     openPriceOverrideDialog={openPriceOverrideDialog}
                     getProductPricingDetails={getProductPricingDetails}
+                    insurance={
+                      product.tulipInsurable
+                        ? {
+                            insured: tulipInsurance.isInsured(product.id),
+                            locked: !tulipInsurance.canChoose,
+                            onToggle: () => tulipInsurance.onToggle(product.id),
+                          }
+                        : undefined
+                    }
                   />
                 ))}
                 {customItems.map((item) => (
@@ -328,7 +284,7 @@ export function NewReservationStepProducts({
                     onRemove={() => removeCustomItem(item.id)}
                   />
                 ))}
-              </ul>
+              </ReservationLineList>
               {renderAddActions("outline")}
               {!hasSelectedPeriod && (
                 <p role="status" className="text-body-m text-warning-ink">
@@ -395,62 +351,6 @@ export function NewReservationStepProducts({
             </div>
           )}
 
-          {/* The amounts live in the summary only: one subtotal, one deposit,
-              one total on the page. The insurance choice stays with the items. */}
-          {hasItems && tulipInsuranceMode !== "no_public" && (
-            <div className="bg-muted corner-l p-xl">
-              <p className="text-body-m font-medium">{t("tulipInsurance.title")}</p>
-              <p className="text-muted-foreground mt-xs text-body-s">
-                {t("tulipInsurance.appliesMappedProducts")}
-              </p>
-
-              {tulipInsuranceMode === "required" ? (
-                <p className="mt-l text-body-m font-medium text-success">
-                  {t("tulipInsurance.required")}
-                </p>
-              ) : (
-                <div className="mt-l flex items-center space-x-m">
-                  <Checkbox
-                    id="manual-form-tulip-insurance-opt-in"
-                    checked={tulipInsuranceOptIn}
-                    onCheckedChange={(checked) => onTulipInsuranceOptInChange(checked === true)}
-                  />
-                  <label
-                    htmlFor="manual-form-tulip-insurance-opt-in"
-                    className="cursor-pointer text-body-m"
-                  >
-                    {t("tulipInsurance.optionalLabel")}
-                  </label>
-                </div>
-              )}
-
-              {isTulipInsuranceEnabledForReservation && (
-                <div className="mt-l space-y-m">
-                  {isTulipInsuranceQuoteLoading ? (
-                    <div className="text-muted-foreground flex items-center gap-m text-body-s">
-                      <Spinner className="h-3 w-3" />
-                      <span>{t("tulipInsurance.calculating")}</span>
-                    </div>
-                  ) : visibleTulipInsuranceAmount > 0 ? (
-                    <p className="text-muted-foreground text-body-s font-medium">
-                      {t("tulipInsurance.estimatedAmount", {
-                        amount: formatCurrency(visibleTulipInsuranceAmount),
-                      })}
-                    </p>
-                  ) : null}
-
-                  {tulipInsuranceQuoteErrorMessage && (
-                    <Alert variant="warning">
-                      <AlertTriangle className="h-4 w-4" />
-                      <AlertDescription className="ml-m text-body-s">
-                        {t("tulipInsurance.previewUnavailable")} {tulipInsuranceQuoteErrorMessage}
-                      </AlertDescription>
-                    </Alert>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
         </div>
       </ReservationBlock>
 

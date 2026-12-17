@@ -25,6 +25,8 @@ import { formatStoreDate } from "@/lib/utils/store-date";
 
 import type { AvailabilityWarning, Customer, PeriodWarning } from "../types";
 import type { ReservationRecapDeliveryLeg, ReservationRecapItemLine } from "../utils/recap-lines";
+import type { TulipInsuranceDisplay } from "../utils/tulip-line-insurance";
+import { useTulipInsuranceSummaryRow } from "./new-reservation-tulip-insurance";
 
 interface NewReservationConfirmDrawerProps {
   open: boolean;
@@ -50,7 +52,8 @@ interface NewReservationConfirmDrawerProps {
   returnLeg: ReservationRecapDeliveryLeg | null;
 
   subtotal: number;
-  tulipInsuranceAmount: number;
+  /** How the insurance reads (utils/tulip-line-insurance.ts). */
+  tulipInsurance: TulipInsuranceDisplay;
   deliveryFee: number;
   discountAmount: number;
   /** Deposit after any manual override, i.e. what will actually be held. */
@@ -90,7 +93,7 @@ export function NewReservationConfirmDrawer({
   outboundLeg,
   returnLeg,
   subtotal,
-  tulipInsuranceAmount,
+  tulipInsurance,
   deliveryFee,
   discountAmount,
   deposit,
@@ -101,6 +104,7 @@ export function NewReservationConfirmDrawer({
   availabilityWarnings,
 }: NewReservationConfirmDrawerProps) {
   const t = useTranslations("dashboard.reservations.manualForm");
+  const insuranceRow = useTulipInsuranceSummaryRow(tulipInsurance);
   const tCheckout = useTranslations("storefront.checkout");
   const tCommon = useTranslations("common");
   const { intl: formatLocale } = useFormatLocale();
@@ -297,22 +301,24 @@ export function NewReservationConfirmDrawer({
               <span className="text-muted-foreground">{t("subtotal")}</span>
               <span className="tabular-nums">{formatCurrency(subtotal)}</span>
             </div>
-            {tulipInsuranceAmount > 0 && (
+            {insuranceRow && (
               <div className="flex items-baseline justify-between gap-l">
-                <span className="text-muted-foreground">{t("tulipInsurance.title")}</span>
-                <span className="tabular-nums">{formatCurrency(tulipInsuranceAmount)}</span>
-              </div>
-            )}
-            {deliveryFee > 0 && (
-              <div className="flex items-baseline justify-between gap-l">
-                <span className="text-muted-foreground">{t("totalDeliveryFee")}</span>
-                <span className="tabular-nums">{formatCurrency(deliveryFee)}</span>
+                <span className="text-muted-foreground">{insuranceRow.label}</span>
+                <span className={insuranceRow.muted ? "text-muted-foreground" : "tabular-nums"}>
+                  {insuranceRow.value}
+                </span>
               </div>
             )}
             {discountAmount > 0 && (
               <div className="flex items-baseline justify-between gap-l">
                 <span className="text-muted-foreground">{t("globalDiscount.label")}</span>
                 <span className="tabular-nums">-{formatCurrency(discountAmount)}</span>
+              </div>
+            )}
+            {deliveryFee > 0 && (
+              <div className="flex items-baseline justify-between gap-l">
+                <span className="text-muted-foreground">{t("totalDeliveryFee")}</span>
+                <span className="tabular-nums">{formatCurrency(deliveryFee)}</span>
               </div>
             )}
 

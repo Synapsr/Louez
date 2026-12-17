@@ -28,6 +28,12 @@ import { cn, formatCurrency } from "@louez/utils";
 import { ProductImage } from "@/components/product/product-image";
 import { useFormatLocale } from "@/hooks/use-format-locale";
 
+import {
+  ReservationCustomItemTile,
+  ReservationLineCard,
+} from "../../../new/components/new-reservation-line-card";
+import { PriceStack } from "../../../new/components/new-reservation-product-line-row";
+import { TulipInsuranceChip } from "../../../new/components/new-reservation-tulip-insurance";
 import type { AvailabilityWarning, CalculatedEditableItem } from "../types";
 
 interface EditReservationItemCardProps {
@@ -64,6 +70,8 @@ interface EditReservationItemCardProps {
     pricingMode?: PricingMode,
   ) => void;
   onRemoveItem: (itemId: string) => void;
+  /** Tulip insurance of the line's product (all its lines), when it is insurable. */
+  insurance?: { insured: boolean; locked: boolean; lockedHint?: string; onToggle: () => void };
 }
 
 /**
@@ -85,6 +93,7 @@ export function EditReservationItemCard({
   onDepositChange,
   onToggleManualPrice,
   onRemoveItem,
+  insurance,
 }: EditReservationItemCardProps) {
   const t = useTranslations("dashboard.reservations");
   const tForm = useTranslations("dashboard.reservations.manualForm");
@@ -153,22 +162,19 @@ export function EditReservationItemCard({
   const priceFieldLabel = (label: string) => `${label}, ${item.productSnapshot.name}`;
 
   return (
-    <li
+    <ReservationLineCard
       id={item.productId ? `edit-item-product-${item.productId}` : undefined}
       className={cn(
-        "flex min-w-0 flex-wrap items-center gap-x-l gap-y-m py-l",
-        "edge-t-s border-border first:edge-t-none first:pt-zero",
+        // The same muted card as a line at creation.
+        "flex flex-wrap items-center gap-x-l gap-y-m",
         // Lit for a moment when the summary's "View" brings you here.
-        // (a tint past its edges, so its hairline keeps the section's width).
-        "relative before:pointer-events-none before:absolute before:inset-y-0 before:inset-x-[calc(var(--space-m)*-1)] before:corner-m before:bg-warning/12 before:opacity-0 before:transition-opacity before:duration-500 data-flash:before:opacity-100",
+        "relative before:pointer-events-none before:absolute before:inset-0 before:corner-l before:bg-warning/12 before:opacity-0 before:transition-opacity before:duration-500 data-flash:before:opacity-100",
       )}
     >
       {/* What it is: picture, name, rate and options. */}
       <div className="flex min-w-[min(100%,14rem)] flex-1 items-center gap-l">
         {isCustomItem ? (
-          <span className="flex aspect-4/3 h-10 shrink-0 items-center justify-center corner-s bg-muted text-muted-foreground">
-            <PenLine className="size-4" />
-          </span>
+          <ReservationCustomItemTile />
         ) : (
           <ProductImage
             src={item.product?.images?.[0] ?? item.productSnapshot.images?.[0]}
@@ -198,7 +204,24 @@ export function EditReservationItemCard({
               </Badge>
             )}
           </div>
-          <div className="mt-xxs flex min-w-0 flex-wrap items-center gap-x-s gap-y-xxs text-body-s text-muted-foreground tabular-nums">
+          {/* The insurance chip opens the note under the name, as at creation:
+              the same place on every line, whatever the name's length. */}
+          <div className="mt-xs flex min-w-0 flex-wrap items-center gap-x-m gap-y-xs text-body-s text-muted-foreground tabular-nums">
+            {insurance && (
+              <TulipInsuranceChip
+                insured={insurance.insured}
+                locked={insurance.locked}
+                lockedHint={insurance.lockedHint}
+                onToggle={insurance.onToggle}
+              />
+            )}
+            {/* A price set by hand is said on the line, as in production: no
+                need to open each price to find them. */}
+            {item.isManualPrice && item.product && (
+              <Badge variant="tertiary" size="xs" className="shrink-0 font-body">
+                {tForm("priceOverride.modified")}
+              </Badge>
+            )}
             {/* A conflict is a "to do" badge on the line it already has, centred on its text. */}
             {warning && (
               <Tooltip>
@@ -249,29 +272,27 @@ export function EditReservationItemCard({
               <button
                 type="button"
                 aria-label={priceFieldLabel(tForm("priceOverride.dialogTitle"))}
-                className="group/price -my-xs flex min-w-28 flex-col items-end corner-m px-m py-xs text-end tabular-nums outline-none transition-colors hover:bg-accent focus-visible:ring-1 focus-visible:ring-ring/50 data-popup-open:bg-accent"
+                className="group/price -my-xs flex flex-col items-end corner-m py-xs ps-s text-end outline-none transition-colors hover:bg-accent focus-visible:ring-1 focus-visible:ring-ring/50 data-popup-open:bg-accent"
               />
             }
           >
-            {originalTotal !== null && (
-              <span className="flex items-center gap-s text-body-s">
-                {savedPercent !== null && savedPercent >= 1 && (
-                  <span className="text-success-ink">-{savedPercent}%</span>
-                )}
-                <span className="text-muted-foreground line-through">
-                  {formatCurrency(originalTotal, currency, formatLocale)}
+            {/* As at creation: the price on top, its saving and the price it
+                had under it, one column wide on every line. */}
+            <PriceStack
+              price={
+                <span className="flex items-center gap-s">
+                  <PenLine
+                    aria-hidden
+                    className="size-3.5 text-muted-foreground opacity-60 transition-opacity group-hover/price:opacity-100"
+                  />
+                  {formatCurrency(item.totalPrice, currency, formatLocale)}
                 </span>
-              </span>
-            )}
-            <span className="flex items-center gap-s">
-              <PenLine
-                aria-hidden
-                className="size-3.5 text-muted-foreground opacity-60 transition-opacity group-hover/price:opacity-100"
-              />
-              <span className="text-body-m font-medium">
-                {formatCurrency(item.totalPrice, currency, formatLocale)}
-              </span>
-            </span>
+              }
+              percent={savedPercent}
+              original={
+                originalTotal !== null ? formatCurrency(originalTotal, currency, formatLocale) : null
+              }
+            />
           </PopoverTrigger>
           <PopoverPopup align="end" className="w-[22rem]">
             <div className="flex flex-col gap-l p-s">
@@ -369,26 +390,21 @@ export function EditReservationItemCard({
                 )}
               </div>
 
-              {/* The line's whole deposit, as the customer pays it: typed once,
-                  shared out over its units. */}
+              {/* The deposit per unit, as it is stored and as production typed
+                  it: what the line holds in all is said beside it. */}
               <div className="space-y-xs">
                 <Label className="flex items-baseline justify-between gap-m text-body-s text-muted-foreground">
                   {t("edit.deposit")}
                   {item.quantity > 1 && (
                     <span className="tabular-nums">
-                      {item.quantity} × {formatCurrency(item.depositPerUnit, currency, formatLocale)}
+                      × {item.quantity} ={" "}
+                      {formatCurrency(item.depositPerUnit * item.quantity, currency, formatLocale)}
                     </span>
                   )}
                 </Label>
                 <InputPrice
-                  value={item.depositPerUnit * item.quantity}
-                  onValueCommitted={(total) =>
-                    // Per unit to the cent, as it is stored: 1000 over 3 units is 333.33 each.
-                    onDepositChange(
-                      item.id,
-                      item.quantity > 0 ? Math.round((total / item.quantity) * 100) / 100 : total,
-                    )
-                  }
+                  value={item.depositPerUnit}
+                  onValueCommitted={(depositPerUnit) => onDepositChange(item.id, depositPerUnit)}
                   suffix={currencySymbol}
                   ariaLabel={priceFieldLabel(t("edit.deposit"))}
                   className="w-full"
@@ -449,6 +465,6 @@ export function EditReservationItemCard({
           </TooltipContent>
         </Tooltip>
       </div>
-    </li>
+    </ReservationLineCard>
   );
 }

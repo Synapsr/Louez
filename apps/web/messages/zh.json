@@ -168,7 +168,7 @@
       "selectCustomer": "选择客户",
       "createCustomer": "创建客户",
       "createNamed": "创建“{query}”",
-      "moreHint": "还有 {count} 位客户：输入以查找"
+      "moreHint": "{count, plural, other {还有 # 位客户：输入以查找}}"
     },
     "pagination": {
       "showing": "{start}–{end}，共 {total} 条",
@@ -558,15 +558,11 @@
         "upgrade": "升级计划",
         "advisor": {
           "title": "在线顾问",
-          "b1": "24/7 全天候回答客户关于您商店的问题",
-          "b2": "推荐合适的产品并检查可用性",
-          "b3": "将访客转化为合格的预订"
+          "b1": "24/7 全天候回答客户关于您商店的问题"
         },
         "voice": {
           "title": "语音代理",
-          "b1": "随时接听每个电话",
-          "b2": "大声分享营业时间、价格和可用性",
-          "b3": "接受预订并传递消息"
+          "b1": "随时接听每个电话"
         }
       },
       "pages": {
@@ -822,7 +818,9 @@
         "qualified": "合格的推荐人",
         "freeReservationsEarned": "已获预订",
         "remainingTitle": "您的免费预订",
-        "earnedCredit": "已获抵扣额"
+        "earnedCredit": "已获抵扣额",
+        "valueEarned": "≈ {value} 已保存",
+        "valueRemaining": "欢迎+推荐 · 储蓄中 ≈ {value}"
       },
       "link": {
         "copyLink": "复制链接",
@@ -862,13 +860,6 @@
           "rewarded": "授予",
           "pending": "待定"
         }
-      },
-      "nudge": {
-        "title": "喜欢 Louez 吗？",
-        "description": "推荐租赁商户：对方完成首笔在线销售后，您可获得 {count} 次免费预订（≈ {rewardValue}）。",
-        "descriptionInvoiceCredit": "推荐租赁商户：对方完成首笔在线销售后，您可获得 {rewardValue} 抵扣额。",
-        "cta": "参考",
-        "dismiss": "解雇"
       },
       "widget": {
         "title": "免费预约",
@@ -1235,12 +1226,12 @@
         "cta": {
           "addFirstProduct": "添加我的第一个产品",
           "handleRequests": "处理请求 ({count})",
-          "addReservation": "新预订",
-          "openSetup": "查看入门步骤"
+          "addReservation": "新预订"
         }
       },
       "reeentStripe": {
-        "paymentSettings": "付款设置"
+        "paymentSettings": "付款设置",
+        "continueSetup": "继续 Stripe 设置"
       },
       "setup": {
         "title": "开始使用",
@@ -1500,8 +1491,7 @@
         "verifying": {
           "title": "Stripe 正在验证您的身份",
           "text": "之后您的店铺将自动出现在 <reeent>reeent</reeent> 上。",
-          "chip": "验证中",
-          "idle": "无需操作"
+          "chip": "验证中"
         },
         "seats": {
           "title": "在租赁市场 <reeent>reeent</reeent> 上被更多人看到",
@@ -2305,7 +2295,7 @@
             },
             "perRental": "每次租赁，无论时长",
             "depositAmount": "押金 {amount}，归还后退还。",
-            "itemsCount": "{count} 件"
+            "itemsCount": "{count, plural, other {# 件}}"
           }
         },
         "templates": {
@@ -2358,7 +2348,9 @@
       "grouping": {
         "toggle": "按分类分组",
         "uncategorized": "未分类",
-        "otherCategories": "也在：{names}"
+        "otherCategories": "也在：{names}",
+        "reorderGrouped": "已按分类分组：返回目录顺序以重新排序",
+        "orderRestored": "已恢复目录顺序：拖动商品即可重新排序"
       },
       "detail": {
         "viewOnStorefront": "在店面查看",
@@ -2427,8 +2419,7 @@
           "noAccessories": "没有链接配件",
           "gallery": "照片",
           "galleryImageAlt": "照片 {index}",
-          "noImages": "没有添加照片",
-          "editPricing": "编辑价格"
+          "noImages": "没有添加照片"
         },
         "quickFacts": {
           "title": "速览",
@@ -2823,10 +2814,10 @@
           "review": "审核",
           "seePlanning": "查看排期",
           "start": "开始",
-          "view": "查看"
+          "view": "查看",
+          "resume": "继续"
         },
         "disabled": {
-          "acceptFirst": "请先接受请求",
           "alreadySigned": "已签署",
           "bookingClosed": "预订已结束",
           "connectStripe": "请先连接 Stripe",
@@ -2909,7 +2900,8 @@
           "inspectionNotDue": "暂不需要",
           "compare": "对比",
           "preparationSheetDetail": "物品、单件和客户信息，供打印",
-          "editNotes": "编辑内部备注"
+          "editNotes": "编辑内部备注",
+          "inspectionPhotos": "{count, plural, other {# 张照片}}"
         },
         "menu": {
           "markPickedUpNow": "立即标记为已取件",
@@ -3181,8 +3173,6 @@
         "button": "编辑",
         "title": "编辑预订",
         "dates": "枣子",
-        "startDate": "开始日期",
-        "endDate": "结束日期",
         "items": "项目",
         "product": "产品展示",
         "qty": "数量",
@@ -3333,18 +3323,24 @@
         "total": "总计",
         "taxLine": "税费",
         "tulipInsurance": {
-          "title": "Tulip 保险",
-          "appliesMappedProducts": "仅适用于映射到 Tulip 的产品。",
-          "required": "此预订包含破损/盗窃保险，并将自动适用。",
-          "optionalLabel": "通过 Tulip 保护此预订",
-          "optionalHelp": "使用 Tulip 覆盖保护设备免遭破损和盗窃。",
           "insurableProduct": "可投保",
           "assuredProduct": "受保人",
-          "pastStartWarning": "这个时期从过去开始。 Tulip 无法在这些日期创建或更新保险，因此此更改将取消保护。",
-          "disabledPastStart": "该时段已过去，Tulip 保障已停用。",
-          "calculating": "正在计算覆盖范围...",
-          "estimatedAmount": "预计覆盖范围：{amount}",
-          "previewUnavailable": "无法重新计算 Tulip 保险金额。"
+          "insureAll": "全部投保",
+          "removeAll": "全部取消",
+          "lockedHint": "自动投保：店铺将保险设为必选。",
+          "summaryLabel": "保险（{count}）",
+          "summaryIncluded": "已包含",
+          "summaryAwaitingCustomer": "请选择客户",
+          "summaryLabelEstimated": "保险（{count}）· 预估",
+          "controlInsurable": "{count, plural, other {# 件商品可投保}}",
+          "controlSome": "{count} 件中 {insured, plural, other {# 件}}已投保",
+          "controlAll": "{count, plural, other {# 件商品已投保}}",
+          "controlRequired": "商品自动投保",
+          "chipInsureHint": "为此商品投保",
+          "chipRemoveHint": "取消投保",
+          "pastStartLocked": "租期已开始：保险不再适用",
+          "recalcFailed": "无法重新计算保险金额。",
+          "pastStartRemoves": "此时段已经开始：这些日期无法再创建或修改保险，因此保存此更改将移除保险。"
         },
         "duration": "持续时间",
         "exact": "准确的",
@@ -3395,7 +3391,6 @@
         "totalDeliveryFee": "总运费",
         "deliveryAddress": "送货地址",
         "deliveryAddressPlaceholder": "输入送货地址...",
-        "deliveryDistance": "距离",
         "deliveryFee": "送货费",
         "deliveryOptionLabel": "发货",
         "deliveryTooFar": "地址超出最大配送距离（{maxKm} 公里）",
@@ -3523,7 +3518,8 @@
           "label": "折扣",
           "add": "添加折扣",
           "remove": "删除折扣",
-          "edit": "编辑折扣"
+          "edit": "编辑折扣",
+          "capped": "{amount} 的折扣被限制为 {base}：折扣只适用于商品，不适用于配送。"
         },
         "partnerNotCredited": "预订已创建，但未计入合作伙伴。请在预订中添加。",
         "addAxisLine": "添加{axis}",
@@ -3545,11 +3541,14 @@
         "lineDiscountTooltip": "价格与折扣",
         "beyondRange": {
           "accept": "仍然配送",
-          "accepted": "已接受超出最大配送距离的配送，请在下方设置费用。",
+          "accepted": "已接受超出最大配送距离的配送。",
           "undo": "撤销",
           "feeLabel": "配送费",
-          "feeHint": "本次预订的全部配送费，由你设定。"
-        }
+          "tariff": "你的费率：{distance} 公里 {amount}",
+          "applyTariff": "应用",
+          "offer": "免费赠送"
+        },
+        "deliveryMinimumBadge": "最低 {amount}"
       },
       "rejectDialog": {
         "title": "拒绝请求",
@@ -3976,7 +3975,8 @@
             "questionNoName": "已于 {time} 退款 {amount}。要再次退款相同金额吗？",
             "confirm": "再次退款 {amount}"
           }
-        }
+        },
+        "unpaidWarning": "此预订仍有 {formattedAmount} 可供领取"
       },
       "requestPaymentModal": {
         "title": "请求付款",
@@ -4367,7 +4367,8 @@
           "invalidEmail": "电子邮件地址无效。",
           "invalidPhone": "电话号码无效。",
           "invalidUrl": "链接无效。"
-        }
+        },
+        "openLink": "打开链接"
       },
       "detail": {
         "newReservation": "新预订",
@@ -5733,8 +5734,11 @@
         },
         "changeDialog": {
           "title": "更换商家",
-          "unlink": "取消关联"
-        }
+          "unlink": "取消关联",
+          "unlinkConfirmTitle": "要取消关联 Google 商家资料吗？",
+          "unlinkConfirmDescription": "自动评价请求将停止，评价也会从您的网店和客户门户中移除。"
+        },
+        "searchFailed": "搜索未成功，请稍后再试。"
       },
       "notifications": {
         "tabs": {
@@ -5772,7 +5776,8 @@
             "instant": "预订到达时立即收到提醒",
             "closed": "在应用程序关闭的情况下工作",
             "device": "仅此设备"
-          }
+          },
+          "denied": "通知被阻止。允许它们在您的浏览器设置中启用。"
         },
         "title": "通知",
         "description": "配置您接收商店事件通知的方式",
@@ -5936,24 +5941,7 @@
           "digestTimeDescription": "发送摘要的时间（您商店的时区）。"
         },
         "customerTemplates": {
-          "title": "自定义模板",
-          "emailSection": "电子邮件",
-          "smsSection": "短信",
-          "subject": "电子邮件主题",
-          "subjectHint": "留空以使用默认主题",
-          "additionalMessage": "自定义消息",
-          "additionalMessagePlaceholder": "添加将出现在电子邮件中的消息",
-          "additionalMessageHint": "此消息将添加到默认内容中",
-          "smsMessage": "短信",
-          "smsVariables": "变量：{storeName}、{number}、{startDate}、{endDate}",
-          "reset": "重置",
-          "cancel": "取消",
-          "save": "保存",
-          "customized": "定制",
-          "default": "默认",
-          "resetToDefault": "重置为默认值",
-          "clearMessage": "清除消息",
-          "resetAll": "全部重置"
+          "title": "自定义模板"
         },
         "templateSheet": {
           "insertVariable": "插入：",
@@ -5961,7 +5949,8 @@
             "storeName": "店铺名称",
             "number": "预订编号",
             "startDate": "开始日期",
-            "endDate": "结束日期"
+            "endDate": "结束日期",
+            "reviewUrl": "评价链接"
           },
           "smsSegments": "{count, plural, other {# 条短信}}",
           "smsCharacters": "{count, plural, other {# 个字符}}",
@@ -6042,7 +6031,9 @@
           "used": "已使用",
           "valid": "有效期",
           "status": "状态"
-        }
+        },
+        "activeToggle": "活动代码",
+        "activeToggleDescription": "禁用代码无法使用"
       },
       "export": {
         "title": "数据导出",
@@ -6810,7 +6801,11 @@
             "submit": "创建修复停机时间",
             "done": "完成"
           },
-          "close": "关闭"
+          "close": "关闭",
+          "itemsWithIssues": "有问题的项目",
+          "summaryItems": "{count,plural,one{# 检查项目} other{# 检查项目}}",
+          "allGood": "一切都井井有条",
+          "photos": "照片"
         },
         "conditions": {
           "excellent": "优秀",
@@ -6871,7 +6866,8 @@
           "return": "归还",
           "noDepartureInspection": "无需出境检查",
           "noReturnInspection": "无退货检验",
-          "noPhotos": "没有照片"
+          "noPhotos": "没有照片",
+          "changes": "检测到的变化"
         },
         "damage": {
           "title": "检测到损坏",
@@ -7364,7 +7360,6 @@
           "count": "{count, plural, other {# 个对话}}",
           "columnDate": "日期",
           "columnFirstMessage": "第一条消息",
-          "columnMessages": "留言",
           "columnStatus": "状态",
           "statusConverted": "已转换",
           "statusValidated": "已验证",
@@ -7415,11 +7410,8 @@
       },
       "aiVoiceAgent": {
         "voiceModal": {
-          "change": "改变",
           "done": "完成",
           "resetToRecommended": "返回推荐语音",
-          "defaultBadge": "推荐",
-          "defaultVoice": "推荐声音",
           "title": "选择您的代理声音",
           "description": "聆听声音并选择在电话中代表您的商店的声音。",
           "languageVoices": "适用于此语言",
@@ -7427,15 +7419,12 @@
         },
         "setup": {
           "step1": "选择您的号码",
-          "step2": "定制代理",
-          "title": "您的代理人需要一条线路",
           "why": "选择一个专用号码：直接将其提供给您的客户，或从您常用的号码转接电话 - 座席会为您接听。",
           "rentalChip": "{credits} AI 积分/月",
           "perMinuteChip": "{credits} 积分/通话分钟",
           "insufficientTitle": "余额不足",
           "insufficientBody": "激活号码需要{credits} AI积分，每月自动计费。充值才能继续。",
           "insufficientCta": "充值我的积分",
-          "step2Hint": "下一步：选择号码后，自定义客服人员的声音、语言和行为。",
           "boundRental": "{credits} AI积分/月，自动计费"
         },
         "disableConfirm": {
@@ -7448,7 +7437,6 @@
         "enabledDescription": "AI 接听您号码的来电",
         "number": {
           "title": "电话号码",
-          "description": "为您的语音代理提供一个号码，或连接您已有的号码。",
           "active": "已启用",
           "activeHint": "客户通过此号码联系您的语音代理。",
           "release": "发布号",
@@ -7596,7 +7584,8 @@
             "disabledByOwner": "您关闭了该频道。",
             "searchIndexingDisabled": "已关闭，因为您的商店已对搜索引擎隐藏。",
             "missing": "一些清单项目仍需要完成。"
-          }
+          },
+          "publishedAt": "发表于 {date}"
         },
         "checklist": {
           "openAction": "出版清单",
@@ -7723,7 +7712,9 @@
           },
           "noTarget": "未选择产品",
           "hidden": "已隐藏",
-          "louez": "Louez 字段"
+          "louez": "Louez 字段",
+          "business": "企业",
+          "individual": "个人"
         },
         "dialog": {
           "label": "名称",
@@ -8044,9 +8035,6 @@
           "later": "稍后"
         },
         "builder": {
-          "businessGroup": {
-            "hint": "仅在客户以公司名义预订时询问。"
-          },
           "quickCreate": {
             "ask": "预订时询问客户",
             "askHint": "否则仅由您的团队填写。之后可以设为必填并选择产品。",
@@ -8129,7 +8117,8 @@
                 "email": "使用者电子邮件",
                 "url": "路线链接"
               }
-            }
+            },
+            "clearSearch": "清除搜索"
           },
           "native": {
             "fixed": "Louez 字段：名称和类型固定不变。"
@@ -8174,6 +8163,12 @@
           },
           "toasts": {
             "applied": "设置已应用"
+          },
+          "readAs": {
+            "label": "按以下身份查看表单",
+            "all": "全部字段",
+            "individual": "个人",
+            "business": "企业"
           }
         }
       },
@@ -8307,7 +8302,8 @@
           "paymentDeleted": "已删除 #{number} 的付款",
           "depositReturned": "已退还 #{number} 的押金"
         }
-      }
+      },
+      "disclaimer": "人工智能助手可能会犯错误。检查重要信息。"
     },
     "breadcrumbs": {
       "purchaseInvoices": "供应商发票",
@@ -8406,6 +8402,10 @@
         "fix": "固定"
       },
       "announcements": {
+        "a-calmer-dashboard": {
+          "title": "更清爽的控制台",
+          "description": "Louez 的所有页面都换了新面貌：更少的颜色、更轻盈的页面，处处一致的标识。这里介绍哪些内容换了位置、新增了什么，以及原因。"
+        },
         "storefront-redesign": {
           "title": "新的在线商店和新的编辑器",
           "description": "重新设计的客户旅程，从浏览到预订。在专用编辑器中自定义您的商店，并根据您对桌面和手机格式的更改进行预览。"
@@ -8533,14 +8533,10 @@
       "page": {
         "title": "AI 额度",
         "subtitle": "商店中所有人工智能功能背后的钱包",
-        "totalTitle": "总余额",
-        "totalUnlimitedHint": "您的计划不限制使用量",
         "monthlyTitle": "包括本月",
         "monthlyUsedHint": "使用{included}的{used}",
         "monthlyUnlimitedHint": "您的计划不受限制",
-        "monthlyNoneHint": "您的计划不包含积分",
         "prepaidTitle": "预付积分",
-        "prepaidHint": "它们永不过期",
         "pitchTitle": "您的积分可以解锁什么",
         "perkAdvisorTitle": "全天候顾问",
         "perkAdvisorDescription": "客户询问您的目录并立即得到答复，即使是在晚上也是如此。",
@@ -8548,16 +8544,12 @@
         "perkVoiceDescription": "未接来电会转化为合格的查询，如果您需要的话，可以使用专用号码。",
         "perkImagesTitle": "更清晰的产品照片",
         "perkImagesDescription": "直接从产品页面一键删除背景并润色您的照片。",
-        "pitchSecondaryCta": "探索AI助手",
-        "pitchFootnote": "您只需为使用的内容付费，并且积分永不过期。",
         "recapTitle": "您本月的积分",
         "recapDescription": "自本月初以来您的积分为商店做了什么。",
-        "recapConverted": "{count, plural, other {通过顾问获得 <value>#</value> 个预订}}",
         "recapConversations": "对话",
         "recapCalls": "已接听电话",
         "recapImages": "图像增强",
         "recapCredits": "花费的积分",
-        "recapCallTime": "总共是 {minutes} 分钟的呼叫次数。",
         "historyTitle": "历史",
         "historyDescription": "你用过的一切和你买过的一切。",
         "tabUsage": "已用积分",
@@ -8591,7 +8583,6 @@
         "recapRunwayMonths": "按此速度，您的余额大约可用 {count, plural, other {# 个月}}。",
         "recapRunwayLessThanDay": "按此速度，您的余额可用不到一天。",
         "recapRunwayOverYear": "按此速度，您的余额可用一年以上。",
-        "recapSuggestAutoTopup": "开启自动回充",
         "monthlyRenewal": "每月1日重置",
         "monthlyUsedValue": "使用{included}的<value>{used}</value>"
       },
@@ -8954,7 +8945,6 @@
       "title": "合作伙伴",
       "description": "露营地、酒店、游客中心：给他们一个链接。客户通过这个链接预订后，你需要按设定的佣金付给对方，由你自己支付。",
       "add": "添加合作伙伴",
-      "toPay": "待支付：",
       "archived": "已存档",
       "bookings": "{count, plural, =0 {暂无预订} other {# 个预订}}",
       "dueAmount": "待支付 {amount}",
@@ -9103,8 +9093,6 @@
         "archive": "存档",
         "restore": "恢复"
       },
-      "window": "{count, plural, other {合作伙伴链接从点击到预订的有效期为 # 天。}}",
-      "changeWindow": "修改",
       "perkLine": "客户优惠：{code}",
       "notified": {
         "yes": "每次预订和付款时，对方都会收到邮件。",
@@ -10039,7 +10027,6 @@
       "stepPayment2": "在开始日期进行自我介绍并进行确认",
       "stepPayment3": "在结束日期归还状态良好的设备",
       "backToStore": "回到家",
-      "viewMyReservations": "查看我的出租",
       "viewReservation": "查看我的预订",
       "outboundLegLabel": "接收设备",
       "returnLegLabel": "返回设备",
@@ -10051,7 +10038,9 @@
       "deliveryFeeLabel": "送货费",
       "free": "免费",
       "returnAddressLabel": "退货地址",
-      "discountLabel": "促销折扣"
+      "discountLabel": "促销折扣",
+      "stepRequest3Delivery": "如获接受，设备将在预定日期送达",
+      "stepPayment2Delivery": "设备将在开始日期送达"
     },
     "pay": {
       "subtitle": "预订#{number}",
@@ -11875,8 +11864,12 @@
         "apiKeyDescription": "创建 API 密钥，并在 Authorization: Bearer 请求头中发送。",
         "apiKeyLink": "管理 API 密钥",
         "docsLink": "查看文档",
-        "cardDescription": "MCP 服务器、Claude Code、代码编辑器和 API 密钥"
-      }
+        "cardDescription": "MCP 服务器、Claude Code、代码编辑器和 API 密钥",
+        "server": "这是 Louez 的 MCP 服务器地址（Streamable HTTP）。助手通过 OAuth 连接：每个人登录 Louez 即可，无需复制密钥。",
+        "apiKeyTitle": "脚本、n8n 和不支持 OAuth 的客户端",
+        "editorsTitle": "代码编辑器"
+      },
+      "manualTitle": "不使用插件"
     },
     "assistantCard": {
       "title": "你的 AI 助手可以和你一起管理店铺。",

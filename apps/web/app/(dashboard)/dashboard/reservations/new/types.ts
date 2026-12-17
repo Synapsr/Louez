@@ -80,6 +80,8 @@ export interface CustomItem {
   deposit: number;
   quantity: number;
   pricingMode: PricingMode;
+  /** Per period of `pricingMode`, or one amount per unit whatever the length ("fixed"). */
+  pricingKind: PricingKind;
   basePeriodMinutes: number;
 }
 
@@ -141,6 +143,15 @@ export interface NewReservationFormProps {
   customers: Customer[];
   products: Product[];
   tulipInsuranceMode: TulipPublicMode;
+  /**
+   * Development only (components/dev/new-reservation-scenarios.ts): a
+   * simulated Tulip quote in place of the server's, for a store not
+   * connected to Tulip. Never passed in production.
+   */
+  devTulipQuote?: (items: Array<{ productId: string; quantity: number }>) => {
+    amount: number;
+    inclusionEnabled: boolean;
+  };
   businessHours?: BusinessHours;
   advanceNoticeMinutes?: number;
   pendingBlocksAvailability?: boolean;

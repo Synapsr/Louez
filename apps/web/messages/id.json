@@ -168,7 +168,7 @@
       "selectCustomer": "Pilih pelanggan",
       "createCustomer": "Buat pelanggan",
       "createNamed": "Buat “{query}”",
-      "moreHint": "{count} pelanggan lainnya: ketik untuk mencari"
+      "moreHint": "{count, plural, other {# pelanggan lainnya: ketik untuk mencari}}"
     },
     "pagination": {
       "showing": "{start}–{end} dari {total}",
@@ -558,15 +558,11 @@
         "upgrade": "Paket peningkatan",
         "advisor": {
           "title": "Penasihat daring",
-          "b1": "Jawab pertanyaan pelanggan Anda tentang toko Anda 24/7",
-          "b2": "Merekomendasikan produk yang tepat dan memeriksa ketersediaan",
-          "b3": "Mengubah pengunjung menjadi pemesanan yang memenuhi syarat"
+          "b1": "Jawab pertanyaan pelanggan Anda tentang toko Anda 24/7"
         },
         "voice": {
           "title": "Agen suara",
-          "b1": "Menerima setiap panggilan, kapan saja",
-          "b2": "Membagikan jam buka, harga, dan ketersediaan dengan lantang",
-          "b3": "Menerima pemesanan dan meneruskan pesan"
+          "b1": "Menerima setiap panggilan, kapan saja"
         }
       },
       "pages": {
@@ -822,7 +818,9 @@
         "qualified": "Referensi yang berkualitas",
         "freeReservationsEarned": "Reservasi diperoleh",
         "remainingTitle": "Reservasi gratis Anda",
-        "earnedCredit": "Kredit diperoleh"
+        "earnedCredit": "Kredit diperoleh",
+        "valueEarned": "≈ {value} disimpan",
+        "valueRemaining": "selamat datang + referensi · ≈ {value} dalam tabungan"
       },
       "link": {
         "copyLink": "Salin tautan",
@@ -862,13 +860,6 @@
           "rewarded": "Memang benar",
           "pending": "Tertunda"
         }
-      },
-      "nudge": {
-        "title": "Menikmati Louez?",
-        "description": "Referensikan bisnis persewaan — Anda mendapatkan {count} reservasi gratis (≈ {rewardValue}) setelah penjualan online pertamanya.",
-        "descriptionInvoiceCredit": "Referensikan bisnis persewaan — Anda mendapatkan kredit {rewardValue} setelah penjualan online pertamanya.",
-        "cta": "Rujuk",
-        "dismiss": "Singkirkan"
       },
       "widget": {
         "title": "Reservasi gratis",
@@ -1235,12 +1226,12 @@
         "cta": {
           "addFirstProduct": "Tambahkan produk pertama saya",
           "handleRequests": "Menangani permintaan ({count})",
-          "addReservation": "Reservasi baru",
-          "openSetup": "Lihat langkah awal"
+          "addReservation": "Reservasi baru"
         }
       },
       "reeentStripe": {
-        "paymentSettings": "Pengaturan pembayaran"
+        "paymentSettings": "Pengaturan pembayaran",
+        "continueSetup": "Lanjutkan pengaturan Stripe"
       },
       "setup": {
         "title": "Memulai",
@@ -1500,8 +1491,7 @@
         "verifying": {
           "title": "Stripe sedang memverifikasi identitas Anda",
           "text": "Lalu toko Anda otomatis tampil di <reeent>reeent</reeent>.",
-          "chip": "Verifikasi berlangsung",
-          "idle": "Tidak perlu apa-apa"
+          "chip": "Verifikasi berlangsung"
         },
         "seats": {
           "title": "Tampil di <reeent>reeent</reeent>, marketplace penyewaan",
@@ -2305,7 +2295,7 @@
             },
             "perRental": "per sewa, berapa pun durasinya",
             "depositAmount": "Deposit {amount}, dikembalikan setelah barang kembali.",
-            "itemsCount": "{count} unit"
+            "itemsCount": "{count, plural, other {# unit}}"
           }
         },
         "templates": {
@@ -2358,7 +2348,9 @@
       "grouping": {
         "toggle": "Kelompokkan per kategori",
         "uncategorized": "Tanpa kategori",
-        "otherCategories": "Juga di: {names}"
+        "otherCategories": "Juga di: {names}",
+        "reorderGrouped": "Dikelompokkan per kategori: kembali ke urutan katalog untuk mengatur ulang",
+        "orderRestored": "Urutan katalog dipulihkan: seret produk untuk mengatur ulang"
       },
       "detail": {
         "viewOnStorefront": "Lihat di etalase",
@@ -2427,8 +2419,7 @@
           "noAccessories": "Tidak ada aksesori yang ditautkan",
           "gallery": "Foto",
           "galleryImageAlt": "Foto {index}",
-          "noImages": "Tidak ada foto yang ditambahkan",
-          "editPricing": "Ubah tarif"
+          "noImages": "Tidak ada foto yang ditambahkan"
         },
         "quickFacts": {
           "title": "Fakta singkat",
@@ -2823,10 +2814,10 @@
           "review": "Tinjau",
           "seePlanning": "Lihat perencanaan",
           "start": "Mulai",
-          "view": "Lihat"
+          "view": "Lihat",
+          "resume": "Lanjutkan"
         },
         "disabled": {
-          "acceptFirst": "Terima permintaan terlebih dahulu",
           "alreadySigned": "Sudah ditandatangani",
           "bookingClosed": "Reservasi ditutup",
           "connectStripe": "Hubungkan Stripe terlebih dahulu",
@@ -2909,7 +2900,8 @@
           "inspectionNotDue": "belum perlu",
           "compare": "Bandingkan",
           "preparationSheetDetail": "Barang, unit, dan detail pelanggan, untuk dicetak",
-          "editNotes": "Edit catatan internal"
+          "editNotes": "Edit catatan internal",
+          "inspectionPhotos": "{count, plural, other {# foto}}"
         },
         "menu": {
           "markPickedUpNow": "Tandai sudah diambil sekarang",
@@ -3181,8 +3173,6 @@
         "button": "Sunting",
         "title": "Edit reservasi",
         "dates": "Tanggal",
-        "startDate": "Tanggal mulai",
-        "endDate": "Tanggal akhir",
         "items": "Barang",
         "product": "Produk",
         "qty": "Jumlah",
@@ -3333,18 +3323,24 @@
         "total": "Jumlah",
         "taxLine": "Pajak",
         "tulipInsurance": {
-          "title": "asuransi bunga tulip",
-          "appliesMappedProducts": "Hanya berlaku untuk produk yang dipetakan ke Tulip.",
-          "required": "Cakupan kerusakan/pencurian termasuk dalam reservasi ini dan akan diterapkan secara otomatis.",
-          "optionalLabel": "Lindungi reservasi ini dengan Tulip",
-          "optionalHelp": "Lindungi peralatan dari kerusakan dan pencurian dengan cakupan Tulip.",
           "insurableProduct": "Dapat diasuransikan",
           "assuredProduct": "Diasuransikan",
-          "pastStartWarning": "Periode ini dimulai di masa lalu. Tulip tidak dapat membuat atau memperbarui asuransi pada tanggal-tanggal tersebut, sehingga perlindungan dihapuskan dari perubahan ini.",
-          "disabledPastStart": "Perlindungan tulip dinonaktifkan selama periode terakhir ini.",
-          "calculating": "Menghitung cakupan...",
-          "estimatedAmount": "Perkiraan cakupan: {amount}",
-          "previewUnavailable": "Jumlah tulip tidak dapat dihitung ulang."
+          "insureAll": "Asuransikan semua",
+          "removeAll": "Hapus semua",
+          "lockedHint": "Otomatis diasuransikan: toko mewajibkan asuransi.",
+          "summaryLabel": "Asuransi ({count})",
+          "summaryIncluded": "Termasuk",
+          "summaryAwaitingCustomer": "pilih pelanggan",
+          "summaryLabelEstimated": "Asuransi ({count}) · perkiraan",
+          "controlInsurable": "{count, plural, other {# produk dapat diasuransikan}}",
+          "controlSome": "{insured, plural, other {# produk diasuransikan}} dari {count}",
+          "controlAll": "{count, plural, other {# produk diasuransikan}}",
+          "controlRequired": "Produk diasuransikan otomatis",
+          "chipInsureHint": "Asuransikan produk ini",
+          "chipRemoveHint": "Hapus asuransi",
+          "pastStartLocked": "Periode sudah dimulai: asuransi tidak berlaku lagi",
+          "recalcFailed": "Jumlah asuransi tidak dapat dihitung ulang.",
+          "pastStartRemoves": "Periode ini sudah dimulai: asuransi tidak dapat lagi dibuat atau diubah pada tanggal ini, sehingga akan dihapus saat perubahan ini disimpan."
         },
         "duration": "Durasi",
         "exact": "tepat",
@@ -3395,7 +3391,6 @@
         "totalDeliveryFee": "Total biaya pengiriman",
         "deliveryAddress": "Alamat pengiriman",
         "deliveryAddressPlaceholder": "Masukkan alamat pengiriman...",
-        "deliveryDistance": "Jarak",
         "deliveryFee": "Biaya pengiriman",
         "deliveryOptionLabel": "Pengiriman",
         "deliveryTooFar": "Alamat melampaui jarak pengiriman maksimum ({maxKm} km)",
@@ -3523,7 +3518,8 @@
           "label": "Diskon",
           "add": "Tambahkan diskon",
           "remove": "Hapus diskon",
-          "edit": "Ubah diskon"
+          "edit": "Ubah diskon",
+          "capped": "Diskon {amount} dibatasi menjadi {base}: berlaku untuk produk, bukan pengantaran."
         },
         "partnerNotCredited": "Pemesanan dibuat, tetapi tidak dicatat untuk mitra. Tambahkan mitra dari pemesanan.",
         "addAxisLine": "Tambah {axis}",
@@ -3545,11 +3541,14 @@
         "lineDiscountTooltip": "Harga dan diskon",
         "beyondRange": {
           "accept": "Tetap antar",
-          "accepted": "Pengantaran melebihi jarak maksimum Anda diterima. Tetapkan biayanya di bawah.",
+          "accepted": "Pengantaran melebihi jarak maksimum Anda diterima.",
           "undo": "Batalkan",
           "feeLabel": "Biaya antar",
-          "feeHint": "Seluruh biaya antar reservasi ini, Anda yang menetapkan."
-        }
+          "tariff": "Tarif Anda: {amount} untuk {distance} km",
+          "applyTariff": "Terapkan",
+          "offer": "Gratiskan"
+        },
+        "deliveryMinimumBadge": "Min. {amount}"
       },
       "rejectDialog": {
         "title": "Tolak permintaan",
@@ -3976,7 +3975,8 @@
             "questionNoName": "Pengembalian dana {amount} dilakukan pada {time}. Kembalikan jumlah yang sama lagi?",
             "confirm": "Kembalikan {amount} lagi"
           }
-        }
+        },
+        "unpaidWarning": "Masih ada {formattedAmount} yang harus dikumpulkan pada reservasi ini"
       },
       "requestPaymentModal": {
         "title": "Minta pembayaran",
@@ -4367,7 +4367,8 @@
           "invalidEmail": "Alamat email tidak valid.",
           "invalidPhone": "Nomor telepon tidak valid.",
           "invalidUrl": "Tautan tidak valid."
-        }
+        },
+        "openLink": "Buka tautan"
       },
       "detail": {
         "newReservation": "Reservasi baru",
@@ -5733,8 +5734,11 @@
         },
         "changeDialog": {
           "title": "Ganti bisnis",
-          "unlink": "Putuskan tautan"
-        }
+          "unlink": "Putuskan tautan",
+          "unlinkConfirmTitle": "Lepaskan tautan profil Google?",
+          "unlinkConfirmDescription": "Permintaan ulasan otomatis berhenti, dan ulasan hilang dari toko online serta portal pelanggan Anda."
+        },
+        "searchFailed": "Pencarian gagal. Coba lagi sebentar lagi."
       },
       "notifications": {
         "tabs": {
@@ -5772,7 +5776,8 @@
             "instant": "Diperingatkan saat pemesanan tiba",
             "closed": "Bekerja dengan aplikasi ditutup",
             "device": "Hanya perangkat ini"
-          }
+          },
+          "denied": "Notifikasi diblokir. Izinkan mereka di pengaturan browser Anda untuk mengaktifkan."
         },
         "title": "Pemberitahuan",
         "description": "Konfigurasikan cara Anda menerima notifikasi acara toko",
@@ -5936,24 +5941,7 @@
           "digestTimeDescription": "Waktu (zona waktu toko Anda) untuk mengirimkan intisari."
         },
         "customerTemplates": {
-          "title": "Sesuaikan templat",
-          "emailSection": "Surel",
-          "smsSection": "SMS",
-          "subject": "Subjek email",
-          "subjectHint": "Biarkan kosong untuk menggunakan subjek default",
-          "additionalMessage": "Pesan khusus",
-          "additionalMessagePlaceholder": "Tambahkan pesan yang akan muncul di email",
-          "additionalMessageHint": "Pesan ini akan ditambahkan ke konten default",
-          "smsMessage": "pesan SMS",
-          "smsVariables": "Variabel: {storeName}, {number}, {startDate}, {endDate}",
-          "reset": "Setel ulang",
-          "cancel": "Batalkan",
-          "save": "Simpan",
-          "customized": "Disesuaikan",
-          "default": "Bawaan",
-          "resetToDefault": "Atur ulang ke default",
-          "clearMessage": "Pesan yang jelas",
-          "resetAll": "Setel ulang semua"
+          "title": "Sesuaikan templat"
         },
         "templateSheet": {
           "insertVariable": "Sisipkan:",
@@ -5961,7 +5949,8 @@
             "storeName": "Nama toko",
             "number": "No. reservasi",
             "startDate": "Tanggal mulai",
-            "endDate": "Tanggal selesai"
+            "endDate": "Tanggal selesai",
+            "reviewUrl": "Tautan ulasan"
           },
           "smsSegments": "{count, plural, other {# SMS}}",
           "smsCharacters": "{count, plural, other {# karakter}}",
@@ -6042,7 +6031,9 @@
           "used": "Dipakai",
           "valid": "Berlaku",
           "status": "Status"
-        }
+        },
+        "activeToggle": "Kode aktif",
+        "activeToggleDescription": "Kode yang dinonaktifkan tidak dapat digunakan"
       },
       "export": {
         "title": "Ekspor data",
@@ -6810,7 +6801,11 @@
             "submit": "Buat waktu henti perbaikan",
             "done": "Selesai"
           },
-          "close": "Tutup"
+          "close": "Tutup",
+          "itemsWithIssues": "Item yang bermasalah",
+          "summaryItems": "{count,plural,one{# barang diperiksa} other{# barang diperiksa}}",
+          "allGood": "Semuanya beres",
+          "photos": "Foto"
         },
         "conditions": {
           "excellent": "Luar biasa",
@@ -6871,7 +6866,8 @@
           "return": "Pengembalian",
           "noDepartureInspection": "Tidak ada pemeriksaan keberangkatan",
           "noReturnInspection": "Tidak ada pemeriksaan pengembalian",
-          "noPhotos": "Tidak ada foto"
+          "noPhotos": "Tidak ada foto",
+          "changes": "Perubahan terdeteksi"
         },
         "damage": {
           "title": "Kerusakan Terdeteksi",
@@ -7364,7 +7360,6 @@
           "count": "{count, plural, other {# percakapan}}",
           "columnDate": "Tanggal",
           "columnFirstMessage": "Pesan pertama",
-          "columnMessages": "Pesan",
           "columnStatus": "Status",
           "statusConverted": "Berkonversi",
           "statusValidated": "Divalidasi",
@@ -7415,11 +7410,8 @@
       },
       "aiVoiceAgent": {
         "voiceModal": {
-          "change": "Perubahan",
           "done": "Selesai",
           "resetToRecommended": "Kembali ke suara yang direkomendasikan",
-          "defaultBadge": "Direkomendasikan",
-          "defaultVoice": "Suara yang direkomendasikan",
           "title": "Pilih suara agen Anda",
           "description": "Dengarkan suaranya dan pilih salah satu yang mewakili toko Anda di telepon.",
           "languageVoices": "Untuk bahasa ini",
@@ -7427,15 +7419,12 @@
         },
         "setup": {
           "step1": "Pilih nomor Anda",
-          "step2": "Sesuaikan agen",
-          "title": "Agen Anda memerlukan antrean",
           "why": "Pilih nomor khusus: berikan langsung ke pelanggan Anda, atau teruskan panggilan dari nomor biasa — agen akan menjawabnya untuk Anda.",
           "rentalChip": "Kredit AI {credits} / bulan",
           "perMinuteChip": "Pulsa / menit panggilan {credits}",
           "insufficientTitle": "Saldo tidak mencukupi",
           "insufficientBody": "Mengaktifkan nomor tersebut memerlukan kredit AI {credits}, yang ditagih secara otomatis setiap bulan. Isi ulang untuk melanjutkan.",
           "insufficientCta": "Isi ulang kredit saya",
-          "step2Hint": "Langkah selanjutnya: setelah nomor dipilih, sesuaikan suara, bahasa, dan perilaku agen Anda.",
           "boundRental": "Kredit AI {credits} / bulan, ditagih secara otomatis"
         },
         "disableConfirm": {
@@ -7448,7 +7437,6 @@
         "enabledDescription": "AI menjawab panggilan masuk ke nomor Anda",
         "number": {
           "title": "Nomor telepon",
-          "description": "Sediakan nomor untuk agen suara Anda, atau sambungkan nomor yang sudah Anda miliki.",
           "active": "Aktif",
           "activeHint": "Pelanggan menghubungi agen suara Anda di nomor ini.",
           "release": "Nomor rilis",
@@ -7596,7 +7584,8 @@
             "disabledByOwner": "Anda menonaktifkan saluran ini.",
             "searchIndexingDisabled": "Dinonaktifkan karena toko Anda disembunyikan dari mesin pencari.",
             "missing": "Beberapa item daftar periksa masih perlu dilengkapi."
-          }
+          },
+          "publishedAt": "Diterbitkan di {date}"
         },
         "checklist": {
           "openAction": "Daftar periksa publikasi",
@@ -7723,7 +7712,9 @@
           },
           "noTarget": "Belum ada produk yang dipilih",
           "hidden": "Disembunyikan",
-          "louez": "Bidang Louez"
+          "louez": "Bidang Louez",
+          "business": "Bisnis",
+          "individual": "Perorangan"
         },
         "dialog": {
           "label": "Label",
@@ -8044,9 +8035,6 @@
           "later": "Nanti"
         },
         "builder": {
-          "businessGroup": {
-            "hint": "Hanya ditanyakan saat pelanggan memesan untuk perusahaan."
-          },
           "quickCreate": {
             "ask": "Tanyakan ke pelanggan saat memesan",
             "askHint": "Jika tidak, hanya tim Anda yang mengisinya. Anda dapat mewajibkannya dan memilih produk nanti.",
@@ -8129,7 +8117,8 @@
                 "email": "Email peserta",
                 "url": "Tautan ke rute"
               }
-            }
+            },
+            "clearSearch": "Hapus pencarian"
           },
           "native": {
             "fixed": "Bidang Louez: nama dan tipenya tidak dapat diubah."
@@ -8174,6 +8163,12 @@
           },
           "toasts": {
             "applied": "Pengaturan diterapkan"
+          },
+          "readAs": {
+            "label": "Baca formulir sebagai",
+            "all": "Semua kolom",
+            "individual": "Perorangan",
+            "business": "Bisnis"
           }
         }
       },
@@ -8307,7 +8302,8 @@
           "paymentDeleted": "pembayaran dihapus pada #{number}",
           "depositReturned": "uang jaminan dikembalikan pada #{number}"
         }
-      }
+      },
+      "disclaimer": "Asisten AI bisa membuat kesalahan. Periksa informasi penting."
     },
     "breadcrumbs": {
       "purchaseInvoices": "Faktur pemasok",
@@ -8406,6 +8402,10 @@
         "fix": "Memperbaiki"
       },
       "announcements": {
+        "a-calmer-dashboard": {
+          "title": "Dasbor yang lebih tenang",
+          "description": "Semua halaman Louez tampil baru: lebih sedikit warna, halaman lebih ringan, dan penanda yang sama di mana-mana. Berikut apa yang dipindahkan, apa yang baru, dan alasannya."
+        },
         "storefront-redesign": {
           "title": "Toko online baru dan editor baru",
           "description": "Perjalanan pelanggan yang didesain ulang, mulai dari penelusuran hingga pemesanan. Sesuaikan toko Anda dalam editor khusus, dengan pratinjau yang mengikuti perubahan Anda dalam format desktop dan ponsel."
@@ -8533,14 +8533,10 @@
       "page": {
         "title": "Kredit AI",
         "subtitle": "Dompet di balik setiap fitur AI di toko Anda",
-        "totalTitle": "Saldo keseluruhan",
-        "totalUnlimitedHint": "Paket Anda tidak membatasi penggunaan",
         "monthlyTitle": "Termasuk bulan ini",
         "monthlyUsedHint": "{used} dari {included} digunakan",
         "monthlyUnlimitedHint": "Tidak terbatas pada paket Anda",
-        "monthlyNoneHint": "Paket Anda tidak termasuk kredit",
         "prepaidTitle": "Kredit prabayar",
-        "prepaidHint": "Mereka tidak pernah kedaluwarsa",
         "pitchTitle": "Apa yang dibuka kredit Anda",
         "perkAdvisorTitle": "Seorang penasihat sepanjang waktu",
         "perkAdvisorDescription": "Pelanggan bertanya tentang katalog Anda dan langsung mendapatkan jawabannya, bahkan di malam hari.",
@@ -8548,16 +8544,12 @@
         "perkVoiceDescription": "Panggilan tak terjawab berubah menjadi pertanyaan yang memenuhi syarat, dengan nomor khusus jika Anda menginginkannya.",
         "perkImagesTitle": "Foto produk lebih tajam",
         "perkImagesDescription": "Hapus latar belakang dan sempurnakan foto Anda dalam satu klik, langsung dari halaman produk.",
-        "pitchSecondaryCta": "Jelajahi asisten AI",
-        "pitchFootnote": "Anda hanya membayar untuk apa yang Anda gunakan, dan kredit tidak pernah kedaluwarsa.",
         "recapTitle": "Kredit Anda bulan ini",
         "recapDescription": "Apa yang telah dilakukan kredit Anda untuk toko sejak awal bulan.",
-        "recapConverted": "{count, plural, other {<value>#</value> reservasi berkat penasihat}}",
         "recapConversations": "Percakapan",
         "recapCalls": "Panggilan dijawab",
         "recapImages": "Gambar ditingkatkan",
         "recapCredits": "Kredit yang dihabiskan",
-        "recapCallTime": "Itu adalah total panggilan {minutes} min.",
         "historyTitle": "Sejarah",
         "historyDescription": "Segala sesuatu yang telah Anda gunakan dan segala sesuatu yang telah Anda beli.",
         "tabUsage": "Kredit terpakai",
@@ -8591,7 +8583,6 @@
         "recapRunwayMonths": "Dengan laju ini, saldo Anda cukup untuk sekitar {count, plural, other {# bulan}}.",
         "recapRunwayLessThanDay": "Dengan laju ini, saldo Anda cukup untuk kurang dari sehari.",
         "recapRunwayOverYear": "Dengan laju ini, saldo Anda cukup untuk lebih dari setahun.",
-        "recapSuggestAutoTopup": "Aktifkan isi ulang otomatis",
         "monthlyRenewal": "Diperbarui setiap tanggal 1",
         "monthlyUsedValue": "<value>{used}</value> dari {included} digunakan"
       },
@@ -8954,7 +8945,6 @@
       "title": "Mitra",
       "description": "Bumi perkemahan, hotel, pusat informasi wisata: beri mereka tautan. Saat pelanggan memesan lewat tautan itu, Anda berutang komisi yang Anda tentukan kepada mereka, dan Anda membayarnya sendiri.",
       "add": "Tambah mitra",
-      "toPay": "Sisa yang harus dibayar:",
       "archived": "Diarsipkan",
       "bookings": "{count, plural, =0 {Belum ada pemesanan} other {# pemesanan}}",
       "dueAmount": "{amount} harus dibayar",
@@ -9103,8 +9093,6 @@
         "archive": "Arsipkan",
         "restore": "Pulihkan"
       },
-      "window": "{count, plural, other {Tautan mitra berlaku # hari, dari klik hingga pemesanan.}}",
-      "changeWindow": "Ubah",
       "perkLine": "keuntungan pelanggan: {code}",
       "notified": {
         "yes": "Mitra menerima email untuk setiap pemesanan dan setiap pembayaran.",
@@ -10039,7 +10027,6 @@
       "stepPayment2": "Tunjukkan diri Anda pada tanggal mulai dengan konfirmasi Anda",
       "stepPayment3": "Mengembalikan peralatan dalam kondisi baik pada tanggal akhir",
       "backToStore": "Kembali ke rumah",
-      "viewMyReservations": "Lihat persewaan saya",
       "viewReservation": "Lihat reservasi saya",
       "outboundLegLabel": "Menerima peralatan",
       "returnLegLabel": "Kembalikan peralatan",
@@ -10051,7 +10038,9 @@
       "deliveryFeeLabel": "Biaya pengiriman",
       "free": "Gratis",
       "returnAddressLabel": "Alamat pengirim",
-      "discountLabel": "Diskon promo"
+      "discountLabel": "Diskon promo",
+      "stepRequest3Delivery": "Jika diterima, peralatan akan diantar kepada Anda pada tanggal yang dijadwalkan",
+      "stepPayment2Delivery": "Peralatan akan diantar kepada Anda pada tanggal mulai"
     },
     "pay": {
       "subtitle": "Reservasi #{number}",
@@ -11875,8 +11864,12 @@
         "apiKeyDescription": "Buat kunci API dan kirim di header Authorization: Bearer.",
         "apiKeyLink": "Kelola kunci API",
         "docsLink": "Lihat dokumentasi",
-        "cardDescription": "Server MCP, Claude Code, editor kode, dan kunci API"
-      }
+        "cardDescription": "Server MCP, Claude Code, editor kode, dan kunci API",
+        "server": "Ini alamat server MCP Louez (streamable HTTP). Asisten terhubung lewat OAuth: setiap orang masuk ke Louez, tanpa kunci yang perlu disalin.",
+        "apiKeyTitle": "Skrip, n8n, dan klien tanpa OAuth",
+        "editorsTitle": "Editor kode"
+      },
+      "manualTitle": "Tanpa plugin"
     },
     "assistantCard": {
       "title": "Asisten AI Anda bisa mengelola toko bersama Anda.",

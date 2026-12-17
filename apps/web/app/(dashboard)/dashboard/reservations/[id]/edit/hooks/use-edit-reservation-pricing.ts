@@ -368,6 +368,8 @@ export interface EditSummaryFigures {
   discount: number;
   /** With prices before tax: the subtotal and the tax of `after`; else null. */
   taxLines: { subtotal: number; tax: number } | null;
+  /** Prices are entered before tax: the summary's « Sous-total » says « HT », as in production. */
+  subtotalExclTax: boolean;
   /**
    * What `after` leaves between the store and the customer, from what settles the
    * rental now (`getRentalPaid`): `refund`, what was paid beyond it; `due`, what is
@@ -402,7 +404,20 @@ export const editSummaryFigures = (input: {
   taxLines: input.preview.taxOnTop
     ? { subtotal: input.preview.subtotal, tax: input.preview.taxAmount ?? 0 }
     : null,
+  subtotalExclTax: input.preview.taxOnTop,
   balance: balanceAfter(input.preview.total, input.rentalPaid, input.currency),
+});
+
+/**
+ * The edit's two subtotals: the lines alone, as the summary shows them under
+ * « Sous-total », and with the fixed charges (the insurance), as the
+ * reservation stores its subtotal.
+ */
+export const editSubtotals = (linesSubtotal: number, fixedChargesTotal: number) => ({
+  linesSubtotal: roundCurrency(linesSubtotal),
+  subtotal: roundCurrency(
+    linesSubtotal + (Number.isFinite(fixedChargesTotal) ? fixedChargesTotal : 0),
+  ),
 });
 
 interface UseEditReservationPricingParams {
@@ -458,6 +473,7 @@ export function useEditReservationPricing({
           tax: TAX_OF_TODAY,
         })),
         subtotal: 0,
+        linesSubtotal: 0,
         deposit: 0,
         totalSavings: 0,
       };
@@ -503,12 +519,9 @@ export function useEditReservationPricing({
       totalSavings = roundCurrency(totalSavings + priceResult.savings);
     }
 
-    const normalizedFixedCharges = Number.isFinite(fixedChargesTotal) ? fixedChargesTotal : 0;
-    const subtotalWithFixedCharges = roundCurrency(subtotal + normalizedFixedCharges);
-
     return {
       items: calculatedItems,
-      subtotal: subtotalWithFixedCharges,
+      ...editSubtotals(subtotal, fixedChargesTotal),
       deposit,
       totalSavings,
     };

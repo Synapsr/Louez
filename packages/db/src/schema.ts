@@ -2345,6 +2345,12 @@ export const reservationItems = mysqlTable(
     // product line is not. Null: not recorded (a line written before 0107).
     taxExempt: boolean("tax_exempt"),
 
+    // Covered by the reservation's Tulip contract, line by line (a manual
+    // reservation insures the lines its team chose). Null: not recorded (a
+    // line written before 0129, or from the storefront), which follows the
+    // reservation's opt-in: every insurable line, as before.
+    tulipInsured: boolean("tulip_insured"),
+
     // Pricing breakdown for audit trail (tiered pricing details)
     pricingBreakdown: json("pricing_breakdown").$type<PricingBreakdown>(),
 

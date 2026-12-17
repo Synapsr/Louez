@@ -42,10 +42,16 @@ mock.module("next/navigation", {
     useSearchParams: () => new URLSearchParams({ startDate: START, endDate: END }),
   },
 });
-// Analytics are not sent: posthog's React entry is a directory the loader resolves
-// through CommonJS, so it is mocked at the file it resolves to.
+// Analytics are not sent, only kept: posthog's React entry is a directory the loader
+// resolves through CommonJS, so it is mocked at the file it resolves to.
+const captured: Array<{ event: string; properties: Record<string, unknown> }> = [];
+const posthog = {
+  capture: (event: string, properties: Record<string, unknown>) => {
+    captured.push({ event, properties });
+  },
+};
 mock.module(pathToFileURL(createRequire(import.meta.url).resolve("posthog-js/react")).href, {
-  namedExports: { usePostHog: () => ({ capture: () => {} }) },
+  namedExports: { usePostHog: () => posthog },
 });
 // Server actions, which a test does not reach: the stock of the period, and what the
 // customer picker's quick creation and the "new" badges would write.
@@ -61,7 +67,7 @@ mock.module("@/app/(dashboard)/dashboard/customers/actions", {
   namedExports: {
     createCustomer: async () => ({}),
     updateCustomer: async () => ({}),
-    updateCustomerSection: async () => ({}),
+    updateCustomerNotes: async () => ({}),
   },
 });
 mock.module("@/app/(dashboard)/dashboard/whats-new/actions", {
@@ -92,6 +98,7 @@ let unmount: (() => void) | null = null;
 beforeEach(() => {
   enableMockTimers();
   navigations.length = 0;
+  captured.length = 0;
   mock.method(toastManager, "add", () => "toast");
 });
 afterEach(() => {
@@ -273,11 +280,59 @@ test("a custom item edited after it was added shows what it became, and the rese
       deposit: 0,
       quantity: 2,
       pricingMode: "day",
+      pricingKind: "duration",
     },
-    { name: "Stage", description: "", unitPrice: 20, deposit: 0, quantity: 1, pricingMode: "day" },
+    {
+      name: "Stage",
+      description: "",
+      unitPrice: 20,
+      deposit: 0,
+      quantity: 1,
+      pricingMode: "day",
+      pricingKind: "duration",
+    },
   ]);
   assert.equal(json.payload.expectedTotal, 210);
   await tick(500);
   // On the reservation just made, where what comes next is.
   assert.deepEqual(navigations, ["/dashboard/reservations/res_form_1"]);
+});
+
+test("pressed before the reservation is complete, Create says what is missing, leads to it and reports it, as in production", async () => {
+  const requests = await render();
+  const toast = toastManager.add as unknown as { mock: { calls: Array<{ arguments: unknown[] }> } };
+  const before = toast.mock.calls.length;
+
+  // No customer and no item yet: the button is usable all the same.
+  const create = buttons().find((button) => button.textContent?.trim().startsWith(words.create));
+  assert.ok(create, `the ${words.create} button`);
+  assert.equal(create.disabled, false);
+  await click(create);
+  await settle();
+
+  assert.equal(
+    requests.some((request) => request.endpoint === "createManualReservation"),
+    false,
+    "nothing is created",
+  );
+  // The first missing piece, in the section order, is said in a toast.
+  const titles = toast.mock.calls
+    .slice(before)
+    .map((call) => (call.arguments[0] as { title?: string }).title);
+  assert.deepEqual(titles, [words.selectCustomerError]);
+  // Each missing section is reported, with the fields it lacks.
+  assert.deepEqual(
+    captured
+      .filter((entry) => entry.event === "dashboard_reservation_step_validation_failed")
+      .map((entry) => [entry.properties.step, entry.properties.failed_fields]),
+    [
+      ["customer", ["customerId"]],
+      ["products", ["items"]],
+    ],
+  );
+  // The customer section takes the focus.
+  assert.ok(
+    document.activeElement && document.getElementById("section-customer")?.contains(document.activeElement),
+    "the focus is in the customer section",
+  );
 });

@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 import { useTranslations } from "next-intl";
 
-import { Checkbox, Separator, Spinner } from "@louez/ui";
+import { Checkbox, Separator } from "@louez/ui";
 import { formatCurrency } from "@louez/utils";
 
 import type { ReservationStepId } from "../types";
@@ -12,6 +12,11 @@ import type { ReservationRecapItemLine } from "../utils/recap-lines";
 import { AmountActionSlot, AmountRow } from "./new-reservation-summary-amount-row";
 import { NewReservationSummaryDepositRow } from "./new-reservation-summary-deposit-row";
 import { NewReservationSummaryDiscountRow } from "./new-reservation-summary-discount-row";
+import {
+  NewReservationInsuranceControl,
+  type NewReservationTulipInsurance,
+  useTulipInsuranceSummaryRow,
+} from "./new-reservation-tulip-insurance";
 
 export type ReservationSectionId = Exclude<ReservationStepId, "confirm">;
 
@@ -27,8 +32,10 @@ interface NewReservationSummaryPanelProps {
   /** Before tiered rates and packages; equal to the subtotal when nothing was saved. */
   originalSubtotal: number;
   totalSavings: number;
+  /** The premium the customer pays (0 when included or not priced yet): part of the discount's base. */
   tulipInsuranceAmount: number;
-  isTulipInsuranceQuoteLoading: boolean;
+  /** The insurance: its amount row, and its control above the confirmation e-mail. */
+  tulipInsurance: NewReservationTulipInsurance;
   deliveryFee: number;
   /** The total the creation writes, tax included: the tax engine's. */
   total: number;
@@ -60,7 +67,7 @@ export function NewReservationSummaryPanel({
   originalSubtotal,
   totalSavings,
   tulipInsuranceAmount,
-  isTulipInsuranceQuoteLoading,
+  tulipInsurance,
   deliveryFee,
   total,
   taxDisplay,
@@ -76,6 +83,7 @@ export function NewReservationSummaryPanel({
 }: NewReservationSummaryPanelProps) {
   const t = useTranslations("dashboard.reservations.manualForm");
   const tCheckout = useTranslations("storefront.checkout");
+  const insuranceRow = useTulipInsuranceSummaryRow(tulipInsurance.display);
 
   return (
     <section aria-labelledby="new-reservation-summary-title" className="space-y-xl">
@@ -128,24 +136,22 @@ export function NewReservationSummaryPanel({
           {/* What follows is added to the subtotal or taken from it, down
               to the total. */}
           <div className="h-2" />
-          {(tulipInsuranceAmount > 0 || isTulipInsuranceQuoteLoading) && (
-            <AmountRow label={t("tulipInsurance.title")}>
-              {isTulipInsuranceQuoteLoading ? (
-                <Spinner className="text-muted-foreground h-4 w-4" />
-              ) : (
-                formatCurrency(tulipInsuranceAmount)
-              )}
+          {insuranceRow && (
+            <AmountRow label={insuranceRow.label} muted={insuranceRow.muted}>
+              {insuranceRow.value}
             </AmountRow>
           )}
-          {deliveryFee > 0 && (
-            <AmountRow label={t("totalDeliveryFee")}>{formatCurrency(deliveryFee)}</AmountRow>
-          )}
-
+          {/* The discount right under what it applies to (the items and the
+              insurance), before the delivery it leaves untouched. */}
           <NewReservationSummaryDiscountRow
             discount={discount}
             discountAmount={discountAmount}
+            discountBase={subtotal + tulipInsuranceAmount}
             onDiscountChange={onDiscountChange}
           />
+          {deliveryFee > 0 && (
+            <AmountRow label={t("totalDeliveryFee")}>{formatCurrency(deliveryFee)}</AmountRow>
+          )}
 
           {taxDisplay?.mode === "exclusive" && (
             <AmountRow label={t("taxLine")}>{formatCurrency(taxDisplay.taxOnTop)}</AmountRow>
@@ -175,6 +181,10 @@ export function NewReservationSummaryPanel({
         </div>
 
         <Separator />
+
+        {/* What the reservation insures, chosen per product on its chip or
+            all at once here, beside the other choices before sending. */}
+        <NewReservationInsuranceControl insurance={tulipInsurance} />
 
         <div className="flex items-center space-x-m" data-attr="reservation-send-confirmation">
           <Checkbox

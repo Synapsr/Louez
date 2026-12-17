@@ -25,7 +25,7 @@ import {
   toastManager,
 } from "@louez/ui";
 import { SegmentedControl, SegmentedControlItem } from "@louez/ui/components/segmented-control";
-import { formatCurrency, getCurrencySymbol } from "@louez/utils";
+import { cn, getCurrencySymbol } from "@louez/utils";
 
 import { useAppForm } from "@/hooks/form/form";
 
@@ -38,6 +38,7 @@ import {
   type CustomItemFormOrigin,
   type CustomItemFormValues,
   type CustomItemValues,
+  customItemPeriods,
   emptyCustomItemForm,
   followingPrice,
   resolveCustomItemForm,
@@ -60,10 +61,11 @@ interface NewReservationCustomItemDialogProps {
 }
 
 /**
- * Adds a custom item to a new reservation, or edits one already added: name,
- * description, quantity, deposit, and a price as on a product, flat for the
- * whole rental or per period. The parent keys it by opening, so each one starts from the item
- * or empty, and closing it leaves the reservation as it was.
+ * Adds a custom item to a reservation, new or being edited (the same dialog on
+ * both pages), or edits one already added: name, description, quantity,
+ * deposit, and a price as on a product, per period or one amount whatever the
+ * length. The parent keys it by opening, so each one starts from the item or
+ * empty, and closing it leaves the reservation as it was.
  */
 export const NewReservationCustomItemDialog = ({
   open,
@@ -77,6 +79,7 @@ export const NewReservationCustomItemDialog = ({
 }: NewReservationCustomItemDialogProps) => {
   const t = useTranslations("dashboard.reservations.manualForm");
   const tCommon = useTranslations("common");
+  const tProduct = useTranslations("dashboard.products.form");
   const tPricing = useTranslations("dashboard.settings.reservationSettings");
   const { units } = usePricingModeLabels();
   // Pricing units in full words, as the store's settings name them ("Par jour", "€/jour").
@@ -113,18 +116,11 @@ export const NewReservationCustomItemDialog = ({
   });
 
   const pricingMode = useStore(form.store, (state) => state.values.pricingMode);
+  const pricingKind = useStore(form.store, (state) => state.values.pricingKind);
   const quantity = useStore(form.store, (state) => state.values.quantity);
-  const priceField = useStore(form.store, (state) => state.values.priceField);
-  const totalPrice = useStore(form.store, (state) => state.values.totalPrice);
-  const unitPrice = useStore(form.store, (state) => state.values.unitPrice);
-  const duration = getDuration(pricingMode);
-  // The price that follows, said back: the total of a price per period, or
-  // what a flat price comes to per period.
-  const countedPrice =
-    priceField === "unit"
-      ? totalPrice && formatCurrency(Number.parseFloat(totalPrice), currency)
-      : unitPrice &&
-        `${formatCurrency(Number.parseFloat(unitPrice), currency)}/${units(pricingMode, 1)}`;
+  const isFixed = pricingKind === "fixed";
+  // The periods the price counts: the rental's length, or once for a flat price.
+  const periods = customItemPeriods(pricingKind, getDuration(pricingMode));
 
   // The price that follows is set without its own listener, which would follow back.
   const setFollowingPrice = (field: "unitPrice" | "totalPrice", value: string) =>
@@ -136,8 +132,10 @@ export const NewReservationCustomItemDialog = ({
     setFollowingPrice(next.field, next.value);
   };
 
-  // The period a price per period counts in; hidden with a flat price, which
-  // keeps the item's own period.
+  const currentPeriods = () =>
+    customItemPeriods(form.state.values.pricingKind, getDuration(form.state.values.pricingMode));
+
+  // The unit a price per period counts in; hidden with a flat price.
   const pricingModeSelect = (
     <form.AppField
       name="pricingMode"
@@ -151,11 +149,7 @@ export const NewReservationCustomItemDialog = ({
             if (mode) field.handleChange(mode);
           }}
         >
-          <SelectTrigger
-            id="custom-item-pricing-mode"
-            aria-label={t("customItem.pricingPeriod")}
-            className="w-36"
-          >
+          <SelectTrigger id="custom-item-pricing-mode" className="w-36">
             <SelectValue>{modeLabel(field.state.value)}</SelectValue>
           </SelectTrigger>
           <SelectContent>
@@ -227,38 +221,73 @@ export const NewReservationCustomItemDialog = ({
                   </form.AppField>
                 </div>
 
-                {/* The price, as on a product: a flat price for the whole rental, or a
-                    price per period, its period beside it. The other one follows it
-                    (kept in the form, out of sight), and one quiet line says how the
-                    rental counts. */}
-                <div className="space-y-m">
+                {/* The price, as on a product: per period (its unit beside it) or
+                    one amount per unit whatever the length. The unit price and the
+                    total each follow the other; one quiet line says how it counts. */}
+                <div className="space-y-l">
                   <div className="flex flex-wrap items-center justify-between gap-m">
                     <Label render={<span />}>{t("customItem.pricingPeriod")}</Label>
                     <SegmentedControl
                       size="sm"
-                      value={priceField}
-                      onValueChange={(next) =>
-                        form.setFieldValue("priceField", next === "unit" ? "unit" : "total")
-                      }
+                      value={pricingKind}
+                      onValueChange={(next) => {
+                        const kind = next === "fixed" ? "fixed" : "duration";
+                        form.setFieldValue("pricingKind", kind);
+                        followPrice({ pricingKind: kind });
+                      }}
                     >
-                      <SegmentedControlItem value="unit">
+                      <SegmentedControlItem value="duration">
                         {t("customItem.priceDuration")}
                       </SegmentedControlItem>
-                      <SegmentedControlItem value="total">
+                      <SegmentedControlItem value="fixed">
                         {t("customItem.priceFixed")}
                       </SegmentedControlItem>
                     </SegmentedControl>
                   </div>
-                  {duration > 0 ? (
+                  <div
+                    hidden={isFixed}
+                    className="flex flex-wrap items-center justify-between gap-m"
+                  >
+                    <Label htmlFor="custom-item-pricing-mode">{t("pricingMode")}</Label>
+                    {pricingModeSelect}
+                  </div>
+                  {periods > 0 ? (
                     <>
-                      <div hidden={priceField !== "total"}>
+                      <div className="grid grid-cols-2 gap-xl">
+                        <form.AppField
+                          name="unitPrice"
+                          listeners={{
+                            onChange: ({ value }) =>
+                              setFollowingPrice(
+                                "totalPrice",
+                                totalFromUnitPrice(value, form.state.values.quantity, currentPeriods()),
+                              ),
+                          }}
+                        >
+                          {(field) => (
+                            <field.Input
+                              label={isFixed ? tProduct("fixedPrice") : t("customItem.unitPrice")}
+                              inputMode="decimal"
+                              placeholder="0.00"
+                              suffix={
+                                isFixed ? currencySymbol : `${currencySymbol}/${units(pricingMode, 1)}`
+                              }
+                              // Room for the « €/jour » suffix inside the field.
+                              className={cn(
+                                !isFixed &&
+                                  "[--suffix-clearance:calc(var(--space-xxl)*10/3)] pr-(--suffix-clearance)",
+                              )}
+                              onFocus={() => form.setFieldValue("priceField", "unit")}
+                            />
+                          )}
+                        </form.AppField>
                         <form.AppField
                           name="totalPrice"
                           listeners={{
                             onChange: ({ value }) =>
                               setFollowingPrice(
                                 "unitPrice",
-                                unitPriceFromTotal(value, form.state.values.quantity, duration),
+                                unitPriceFromTotal(value, form.state.values.quantity, currentPeriods()),
                               ),
                           }}
                         >
@@ -273,48 +302,17 @@ export const NewReservationCustomItemDialog = ({
                           )}
                         </form.AppField>
                       </div>
-                      <div
-                        hidden={priceField !== "unit"}
-                        className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-m"
-                      >
-                        <form.AppField
-                          name="unitPrice"
-                          listeners={{
-                            onChange: ({ value }) =>
-                              setFollowingPrice(
-                                "totalPrice",
-                                totalFromUnitPrice(value, form.state.values.quantity, duration),
-                              ),
-                          }}
-                        >
-                          {(field) => (
-                            <field.Input
-                              label={`${t("customItem.unitPrice")} *`}
-                              inputMode="decimal"
-                              placeholder="0.00"
-                              suffix={`${currencySymbol}/${units(pricingMode, 1)}`}
-                              // Room for the « €/jour » suffix inside the field.
-                              className="[--suffix-clearance:calc(var(--space-xxl)*10/3)] pr-(--suffix-clearance)"
-                              onFocus={() => form.setFieldValue("priceField", "unit")}
-                            />
-                          )}
-                        </form.AppField>
-                        {pricingModeSelect}
-                      </div>
                       <p className="text-muted-foreground text-body-s tabular-nums">
-                        {duration} {units(pricingMode, duration)} × {quantity || 1}{" "}
-                        {t("customItem.units")}
-                        {countedPrice ? ` · ${countedPrice}` : null}
+                        {isFixed
+                          ? tProduct("pricingKindFixedDescription")
+                          : `${periods} ${units(pricingMode, periods)} × ${quantity || 1} ${t("customItem.units")}`}
                       </p>
                     </>
                   ) : (
-                    <>
-                      <div hidden>{pricingModeSelect}</div>
-                      <p className="text-warning-ink flex items-start gap-m text-body-m">
-                        <AlertTriangle className="mt-xxs size-4 shrink-0" />
-                        {t("customItem.selectPeriodFirst")}
-                      </p>
-                    </>
+                    <p className="text-warning-ink flex items-start gap-m text-body-m">
+                      <AlertTriangle className="mt-xxs size-4 shrink-0" />
+                      {t("customItem.selectPeriodFirst")}
+                    </p>
                   )}
                 </div>
               </div>

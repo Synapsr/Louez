@@ -117,6 +117,25 @@ export const useReservationFormAnalytics = ({
       },
       [capture],
     ),
+    /**
+     * The Tulip insurance changed: one product (`product_on`, `product_off`)
+     * or all of them (`all_on`, `all_off`); `insured` and `insurable` count
+     * the products after the change.
+     */
+    insuranceChanged: useCallback(
+      (
+        action: "product_on" | "product_off" | "all_on" | "all_off",
+        insured: number,
+        insurable: number,
+      ) => {
+        capture(productAnalyticsEvents.reservationFormInsuranceChanged, {
+          action,
+          insured,
+          insurable,
+        });
+      },
+      [capture],
+    ),
     /** A line's quantity changed: ±1 reads as stepped, any other jump as typed. */
     quantityChanged: useCallback((delta: number) => {
       if (delta === 0) return;

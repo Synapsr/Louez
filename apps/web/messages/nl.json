@@ -558,15 +558,11 @@
         "upgrade": "Plan upgraden",
         "advisor": {
           "title": "Online adviseur",
-          "b1": "Beantwoordt 24/7 vragen van je klanten over je winkel",
-          "b2": "Beveelt de juiste producten aan en controleert de beschikbaarheid",
-          "b3": "Zet bezoekers om in gekwalificeerde reserveringen"
+          "b1": "Beantwoordt 24/7 vragen van je klanten over je winkel"
         },
         "voice": {
           "title": "Spraakagent",
-          "b1": "Neemt elke oproep aan, op elk uur",
-          "b2": "Deelt openingstijden, tarieven en beschikbaarheid mondeling",
-          "b3": "Neemt reserveringen aan en geeft berichten aan je door"
+          "b1": "Neemt elke oproep aan, op elk uur"
         }
       },
       "pages": {
@@ -822,7 +818,9 @@
         "qualified": "Gekwalificeerde referrals",
         "freeReservationsEarned": "Verdiende reserveringen",
         "remainingTitle": "Je gratis reserveringen",
-        "earnedCredit": "Verdiend tegoed"
+        "earnedCredit": "Verdiend tegoed",
+        "valueEarned": "≈ {value} bespaard",
+        "valueRemaining": "welkom + referrals · ≈ {value} aan besparingen"
       },
       "link": {
         "copyLink": "Link kopiëren",
@@ -862,13 +860,6 @@
           "rewarded": "Toegekend",
           "pending": "In afwachting"
         }
-      },
-      "nudge": {
-        "title": "Tevreden over Louez?",
-        "description": "Verwijs een verhuurder — je verdient {count} gratis reserveringen (≈ {rewardValue}) zodra hij zijn eerste online verkoop doet.",
-        "descriptionInvoiceCredit": "Verwijs een verhuurder — je verdient {rewardValue} krediet zodra hij zijn eerste online verkoop doet.",
-        "cta": "Verwijzen",
-        "dismiss": "Sluiten"
       },
       "widget": {
         "title": "Gratis reserveringen",
@@ -1196,12 +1187,12 @@
         "cta": {
           "addFirstProduct": "Mijn eerste product toevoegen",
           "handleRequests": "Aanvragen afhandelen ({count})",
-          "addReservation": "Nieuwe reservering",
-          "openSetup": "Opstartstappen bekijken"
+          "addReservation": "Nieuwe reservering"
         }
       },
       "reeentStripe": {
-        "paymentSettings": "Betalingsinstellingen"
+        "paymentSettings": "Betalingsinstellingen",
+        "continueSetup": "Stripe-configuratie voortzetten"
       },
       "setup": {
         "title": "Aan de slag",
@@ -1461,8 +1452,7 @@
         "verifying": {
           "title": "Stripe controleert uw identiteit",
           "text": "Daarna verschijnt uw winkel automatisch op <reeent>reeent</reeent>.",
-          "chip": "Controle bezig",
-          "idle": "Niets te doen"
+          "chip": "Controle bezig"
         },
         "seats": {
           "title": "Word zichtbaar op <reeent>reeent</reeent>, de marktplaats voor verhuur",
@@ -2319,7 +2309,9 @@
       "grouping": {
         "toggle": "Groeperen op categorie",
         "uncategorized": "Zonder categorie",
-        "otherCategories": "Ook in: {names}"
+        "otherCategories": "Ook in: {names}",
+        "reorderGrouped": "Gegroepeerd op categorie: ga terug naar de catalogusvolgorde om te herschikken",
+        "orderRestored": "Catalogusvolgorde hersteld: sleep de producten om ze te herschikken"
       },
       "detail": {
         "viewOnStorefront": "Bekijken in de winkel",
@@ -2388,8 +2380,7 @@
           "noAccessories": "Geen accessoires gekoppeld",
           "gallery": "Foto's",
           "galleryImageAlt": "Foto {index}",
-          "noImages": "Geen foto's toegevoegd",
-          "editPricing": "Tarieven bewerken"
+          "noImages": "Geen foto's toegevoegd"
         },
         "quickFacts": {
           "title": "Kerngegevens",
@@ -2784,10 +2775,10 @@
           "review": "Bekijken",
           "seePlanning": "Planning bekijken",
           "start": "Starten",
-          "view": "Bekijken"
+          "view": "Bekijken",
+          "resume": "Hervatten"
         },
         "disabled": {
-          "acceptFirst": "Accepteer eerst de aanvraag",
           "alreadySigned": "Al getekend",
           "bookingClosed": "Reservering afgesloten",
           "connectStripe": "Koppel eerst Stripe",
@@ -2870,7 +2861,8 @@
           "inspectionNotDue": "nog niet",
           "compare": "Vergelijken",
           "preparationSheetDetail": "Artikelen, eenheden en klantgegevens, om af te drukken",
-          "editNotes": "Interne notities bewerken"
+          "editNotes": "Interne notities bewerken",
+          "inspectionPhotos": "{count, plural, one {# foto} other {# foto's}}"
         },
         "menu": {
           "markPickedUpNow": "Nu markeren als opgehaald",
@@ -3142,8 +3134,6 @@
         "button": "Bewerken",
         "title": "Reservering bewerken",
         "dates": "Datums",
-        "startDate": "Startdatum",
-        "endDate": "Einddatum",
         "items": "Artikelen",
         "product": "Product",
         "qty": "Aantal",
@@ -3294,18 +3284,24 @@
         "total": "Totaal",
         "taxLine": "Belasting",
         "tulipInsurance": {
-          "title": "Tulip verzekering",
-          "appliesMappedProducts": "Geldt alleen voor producten die aan Tulip zijn gekoppeld.",
-          "required": "Dekking is vereist voor deze reservering.",
-          "optionalLabel": "Dekking inschakelen voor deze reservering",
-          "optionalHelp": "Bescherm het materiaal tegen breuk en diefstal met de Tulip dekking.",
           "insurableProduct": "Verzekerbaar",
           "assuredProduct": "Verzekerd",
-          "pastStartWarning": "Deze periode begint in het verleden. Tulip kan op deze datums geen verzekering aanmaken of wijzigen, dus de bescherming wordt uit deze wijziging verwijderd.",
-          "disabledPastStart": "Tulip bescherming uitgeschakeld voor deze periode in het verleden.",
-          "calculating": "Dekking berekenen...",
-          "estimatedAmount": "Geschatte dekking: {amount}",
-          "previewUnavailable": "Het Tulip bedrag kon niet opnieuw worden berekend."
+          "insureAll": "Alles verzekeren",
+          "removeAll": "Alles verwijderen",
+          "lockedHint": "Automatisch verzekerd: de winkel maakt de verzekering verplicht.",
+          "summaryLabel": "Verzekering ({count})",
+          "summaryIncluded": "Inbegrepen",
+          "summaryAwaitingCustomer": "kies een klant",
+          "summaryLabelEstimated": "Verzekering ({count}) · geschat",
+          "controlInsurable": "{count, plural, one {# verzekerbaar product} other {# verzekerbare producten}}",
+          "controlSome": "{insured, plural, one {# verzekerd product} other {# verzekerde producten}} van {count}",
+          "controlAll": "{count, plural, one {# verzekerd product} other {# verzekerde producten}}",
+          "controlRequired": "Producten automatisch verzekerd",
+          "chipInsureHint": "Dit product verzekeren",
+          "chipRemoveHint": "Verzekering weghalen",
+          "pastStartLocked": "Periode al begonnen: verzekering geldt niet meer",
+          "recalcFailed": "Het verzekeringsbedrag kon niet opnieuw worden berekend.",
+          "pastStartRemoves": "Deze periode is al begonnen: op deze datums kan geen verzekering meer worden aangemaakt of gewijzigd, dus bij het opslaan van deze wijziging wordt ze verwijderd."
         },
         "duration": "Duur",
         "exact": "exact",
@@ -3356,7 +3352,6 @@
         "totalDeliveryFee": "Totale bezorgkosten",
         "deliveryAddress": "Bezorgadres",
         "deliveryAddressPlaceholder": "Voer het bezorgadres in...",
-        "deliveryDistance": "Afstand",
         "deliveryFee": "Bezorgkosten",
         "deliveryOptionLabel": "Bezorging",
         "deliveryTooFar": "Het adres ligt buiten de maximale bezorgafstand ({maxKm} km)",
@@ -3484,7 +3479,8 @@
           "label": "Korting",
           "add": "Korting toevoegen",
           "remove": "Korting verwijderen",
-          "edit": "Korting bewerken"
+          "edit": "Korting bewerken",
+          "capped": "Korting van {amount} beperkt tot {base}: ze geldt voor de producten, niet voor de bezorging."
         },
         "partnerNotCredited": "Reservering aangemaakt, maar niet aan de partner toegekend. Voeg hem toe vanuit de reservering.",
         "addAxisLine": "{axis} toevoegen",
@@ -3506,11 +3502,14 @@
         "lineDiscountTooltip": "Prijs en korting",
         "beyondRange": {
           "accept": "Toch bezorgen",
-          "accepted": "Bezorging voorbij je maximale afstand, geaccepteerd. Stel de kosten hieronder in.",
+          "accepted": "Bezorging voorbij je maximale afstand, geaccepteerd.",
           "undo": "Ongedaan maken",
           "feeLabel": "Bezorgkosten",
-          "feeHint": "De volledige bezorgkosten van deze reservering, door jou ingesteld."
-        }
+          "tariff": "Je tarief: {amount} voor {distance} km",
+          "applyTariff": "Toepassen",
+          "offer": "Aanbieden"
+        },
+        "deliveryMinimumBadge": "Min. {amount}"
       },
       "rejectDialog": {
         "title": "Aanvraag afwijzen",
@@ -3937,7 +3936,8 @@
             "questionNoName": "Er is om {time} een terugbetaling van {amount} gedaan. Hetzelfde bedrag opnieuw terugbetalen?",
             "confirm": "{amount} opnieuw terugbetalen"
           }
-        }
+        },
+        "unpaidWarning": "Er moet nog {formattedAmount} worden geïnd voor deze reservering"
       },
       "requestPaymentModal": {
         "title": "Betaling aanvragen",
@@ -4328,7 +4328,8 @@
           "invalidEmail": "Ongeldig e-mailadres.",
           "invalidPhone": "Ongeldig telefoonnummer.",
           "invalidUrl": "Ongeldige link."
-        }
+        },
+        "openLink": "Link openen"
       },
       "detail": {
         "newReservation": "Nieuwe reservering",
@@ -5378,8 +5379,11 @@
         },
         "changeDialog": {
           "title": "Bedrijf wijzigen",
-          "unlink": "Ontkoppelen"
-        }
+          "unlink": "Ontkoppelen",
+          "unlinkConfirmTitle": "Google-vermelding ontkoppelen?",
+          "unlinkConfirmDescription": "Automatische reviewverzoeken stoppen en de reviews verdwijnen uit uw webwinkel en het klantenportaal."
+        },
+        "searchFailed": "Het zoeken is mislukt. Probeer het zo opnieuw."
       },
       "notifications": {
         "tabs": {
@@ -5417,7 +5421,8 @@
             "instant": "Melding zodra er een reservering binnenkomt",
             "closed": "Werkt ook als de app gesloten is",
             "device": "Alleen op dit apparaat"
-          }
+          },
+          "denied": "Meldingen zijn geblokkeerd. Sta ze toe in je browserinstellingen."
         },
         "title": "Meldingen",
         "description": "Configureer hoe u meldingen over winkelgebeurtenissen ontvangt",
@@ -5581,24 +5586,7 @@
           "digestTimeDescription": "Tijdstip van de dag (tijdzone van uw winkel) om de samenvatting te versturen."
         },
         "customerTemplates": {
-          "title": "Sjabloon aanpassen",
-          "emailSection": "E-mail",
-          "smsSection": "SMS",
-          "subject": "E-mail onderwerp",
-          "subjectHint": "Laat leeg voor standaard onderwerp",
-          "additionalMessage": "Aangepast bericht",
-          "additionalMessagePlaceholder": "Voeg een bericht toe dat in de e-mail verschijnt",
-          "additionalMessageHint": "Dit bericht wordt toegevoegd aan de standaardinhoud",
-          "smsMessage": "SMS-bericht",
-          "smsVariables": "Variabelen: {storeName}, {number}, {startDate}, {endDate}",
-          "reset": "Resetten",
-          "cancel": "Annuleren",
-          "save": "Opslaan",
-          "customized": "Aangepast",
-          "default": "Standaard",
-          "resetToDefault": "Standaard herstellen",
-          "clearMessage": "Bericht wissen",
-          "resetAll": "Alles resetten"
+          "title": "Sjabloon aanpassen"
         },
         "templateSheet": {
           "insertVariable": "Invoegen:",
@@ -5606,7 +5594,8 @@
             "storeName": "Winkelnaam",
             "number": "Reserveringsnr.",
             "startDate": "Startdatum",
-            "endDate": "Einddatum"
+            "endDate": "Einddatum",
+            "reviewUrl": "Reviewlink"
           },
           "smsSegments": "{count, plural, =1 {1 sms} other {# sms'en}}",
           "smsCharacters": "{count, plural, =1 {1 teken} other {# tekens}}",
@@ -5687,7 +5676,9 @@
           "used": "Gebruikt",
           "valid": "Geldig",
           "status": "Status"
-        }
+        },
+        "activeToggle": "Actieve code",
+        "activeToggleDescription": "Gedeactiveerde codes kunnen niet worden gebruikt"
       },
       "integrationsHub": {
         "recommended": "Aanbevolen",
@@ -6672,7 +6663,11 @@
             "submit": "Reparatie-buitengebruikstelling maken",
             "done": "Klaar"
           },
-          "close": "Sluiten"
+          "close": "Sluiten",
+          "itemsWithIssues": "Artikelen met opmerkingen",
+          "summaryItems": "{count, plural, one {# artikel geïnspecteerd} other {# artikelen geïnspecteerd}}",
+          "allGood": "Alles in orde",
+          "photos": "Foto's"
         },
         "conditions": {
           "excellent": "Uitstekend",
@@ -6733,7 +6728,8 @@
           "return": "Terugbrengen",
           "noDepartureInspection": "Geen ophaverslag",
           "noReturnInspection": "Geen terugbrengverslag",
-          "noPhotos": "Geen foto's"
+          "noPhotos": "Geen foto's",
+          "changes": "Wijzigingen gedetecteerd"
         },
         "damage": {
           "title": "Schade gedetecteerd",
@@ -7365,7 +7361,6 @@
           "count": "{count, plural, one {# gesprek} other {# gesprekken}}",
           "columnDate": "Datum",
           "columnFirstMessage": "Eerste bericht",
-          "columnMessages": "Berichten",
           "columnStatus": "Status",
           "statusConverted": "Geconverteerd",
           "statusValidated": "Gevalideerd",
@@ -7416,11 +7411,8 @@
       },
       "aiVoiceAgent": {
         "voiceModal": {
-          "change": "Wijzigen",
           "done": "Klaar",
           "resetToRecommended": "Terug naar de aanbevolen stem",
-          "defaultBadge": "Aanbevolen",
-          "defaultVoice": "Aanbevolen stem",
           "title": "Kies de stem van je agent",
           "description": "Beluister de stemmen en kies degene die je winkel aan de telefoon vertegenwoordigt.",
           "languageVoices": "Voor deze taal",
@@ -7428,15 +7420,12 @@
         },
         "setup": {
           "step1": "Kies je nummer",
-          "step2": "Agent personaliseren",
-          "title": "Je agent heeft een lijn nodig",
           "why": "Kies een toegewijd nummer: geef het rechtstreeks aan je klanten, of stel doorschakeling in vanaf je gebruikelijke nummer — de agent neemt voor je op.",
           "rentalChip": "{credits} AI-credits / maand",
           "perMinuteChip": "{credits} credits / belminuut",
           "insufficientTitle": "Onvoldoende saldo",
           "insufficientBody": "Het activeren van het nummer vereist {credits} AI-credits, elke maand automatisch afgeschreven. Waardeer op om door te gaan.",
           "insufficientCta": "Mijn credits opwaarderen",
-          "step2Hint": "Volgende stap: personaliseer na het kiezen van het nummer de stem, taal en het gedrag van je agent.",
           "boundRental": "{credits} AI-credits / maand, automatisch afgeschreven"
         },
         "disableConfirm": {
@@ -7449,7 +7438,6 @@
         "enabledDescription": "De AI beantwoordt inkomende oproepen op uw nummer",
         "number": {
           "title": "Telefoonnummer",
-          "description": "Voorzie een nummer voor je spraakagent of koppel er een die je al hebt.",
           "active": "Actief",
           "activeHint": "Klanten bereiken je spraakagent op dit nummer.",
           "release": "Nummer vrijgeven",
@@ -7597,7 +7585,8 @@
             "disabledByOwner": "Je hebt dit kanaal uitgeschakeld.",
             "searchIndexingDisabled": "Uitgeschakeld omdat je winkel verborgen is voor zoekmachines.",
             "missing": "Er staan nog punten van de checklist open."
-          }
+          },
+          "publishedAt": "Gepubliceerd op {date}"
         },
         "checklist": {
           "openAction": "Publicatiechecklist",
@@ -7723,7 +7712,9 @@
           },
           "noTarget": "Geen product gekozen",
           "hidden": "Verborgen",
-          "louez": "Louez-veld"
+          "louez": "Louez-veld",
+          "business": "Zakelijk",
+          "individual": "Particulier"
         },
         "dialog": {
           "label": "Label",
@@ -8044,9 +8035,6 @@
           "later": "Later"
         },
         "builder": {
-          "businessGroup": {
-            "hint": "Alleen gevraagd als de klant voor een bedrijf boekt."
-          },
           "quickCreate": {
             "ask": "Vragen aan de klant bij het boeken",
             "askHint": "Anders vult alleen je team het in. Daarna kun je het verplicht maken en de producten kiezen.",
@@ -8129,7 +8117,8 @@
                 "email": "E-mail van de deelnemer",
                 "url": "Link naar de route"
               }
-            }
+            },
+            "clearSearch": "Zoekopdracht wissen"
           },
           "native": {
             "fixed": "Louez-veld: de naam en het type liggen vast."
@@ -8174,6 +8163,12 @@
           },
           "toasts": {
             "applied": "Instellingen toegepast"
+          },
+          "readAs": {
+            "label": "Formulier lezen als",
+            "all": "Alle velden",
+            "individual": "Particulier",
+            "business": "Zakelijk"
           }
         }
       },
@@ -8307,7 +8302,8 @@
           "paymentDeleted": "betaling verwijderd op #{number}",
           "depositReturned": "borg terugbetaald op #{number}"
         }
-      }
+      },
+      "disclaimer": "De AI-assistent kan fouten maken. Controleer belangrijke informatie."
     },
     "breadcrumbs": {
       "purchaseInvoices": "Leveranciersfacturen",
@@ -8406,6 +8402,10 @@
         "fix": "Opgelost"
       },
       "announcements": {
+        "a-calmer-dashboard": {
+          "title": "Een rustiger dashboard",
+          "description": "Alle pagina's van Louez krijgen een nieuw uiterlijk: minder kleur, lichtere pagina's en overal dezelfde herkenningspunten. Hier lees je wat verplaatst is, wat er nieuw is en waarom."
+        },
         "storefront-redesign": {
           "title": "Een nieuwe online winkel en een nieuwe editor",
           "description": "Een vernieuwd traject voor uw klanten, van catalogus tot reservering. Pas uw winkel aan in een eigen editor, met een voorbeeld dat uw wijzigingen op computer- en telefoonformaat toont."
@@ -8533,14 +8533,10 @@
       "page": {
         "title": "AI-tegoed",
         "subtitle": "Het tegoed achter alle AI-functies van je winkel",
-        "totalTitle": "Totaalsaldo",
-        "totalUnlimitedHint": "Je abonnement kent geen gebruikslimiet",
         "monthlyTitle": "Inbegrepen deze maand",
         "monthlyUsedHint": "{used} van {included} gebruikt",
         "monthlyUnlimitedHint": "Onbeperkt met je abonnement",
-        "monthlyNoneHint": "Je abonnement bevat geen tegoed",
         "prepaidTitle": "Vooruitbetaald tegoed",
-        "prepaidHint": "Verloopt nooit",
         "pitchTitle": "Wat je tegoed mogelijk maakt",
         "perkAdvisorTitle": "Een adviseur die nooit slaapt",
         "perkAdvisorDescription": "Klanten stellen vragen over je aanbod en krijgen meteen antwoord, ook 's nachts.",
@@ -8548,16 +8544,12 @@
         "perkVoiceDescription": "Gemiste oproepen worden concrete aanvragen, met een eigen nummer als je dat wilt.",
         "perkImagesTitle": "Strakke productfoto's",
         "perkImagesDescription": "Verwijder de achtergrond en verbeter je foto's met één klik, direct vanaf het product.",
-        "pitchSecondaryCta": "Ontdek de AI-assistent",
-        "pitchFootnote": "Je betaalt alleen wat je verbruikt en tegoed verloopt niet.",
         "recapTitle": "Je tegoed deze maand",
         "recapDescription": "Wat je tegoed sinds het begin van de maand voor je winkel heeft gedaan.",
-        "recapConverted": "{count, plural, one {<value>#</value> reservering dankzij de adviseur} other {<value>#</value> reserveringen dankzij de adviseur}}",
         "recapConversations": "Gesprekken",
         "recapCalls": "Beantwoorde oproepen",
         "recapImages": "Verbeterde afbeeldingen",
         "recapCredits": "Verbruikt tegoed",
-        "recapCallTime": "Samen {minutes} min beltijd.",
         "historyTitle": "Geschiedenis",
         "historyDescription": "Alles wat je hebt verbruikt en gekocht.",
         "tabUsage": "Gebruikte credits",
@@ -8591,7 +8583,6 @@
         "recapRunwayMonths": "In dit tempo is uw saldo voldoende voor ongeveer {count, plural, one {# maand} other {# maanden}}.",
         "recapRunwayLessThanDay": "In dit tempo is uw saldo voldoende voor minder dan een dag.",
         "recapRunwayOverYear": "In dit tempo is uw saldo voldoende voor meer dan een jaar.",
-        "recapSuggestAutoTopup": "Automatisch opwaarderen inschakelen",
         "monthlyRenewal": "Vernieuwd op de 1e van elke maand",
         "monthlyUsedValue": "<value>{used}</value> van {included} gebruikt"
       },
@@ -8954,7 +8945,6 @@
       "title": "Partners",
       "description": "Campings, hotels, VVV-kantoren: geef ze een link. Boekt een klant via die link, dan ben je ze de commissie verschuldigd die je hebt gekozen, en betaal je ze zelf.",
       "add": "Partner toevoegen",
-      "toPay": "Nog te betalen:",
       "archived": "Gearchiveerd",
       "bookings": "{count, plural, =0 {Geen reserveringen} one {# reservering} other {# reserveringen}}",
       "dueAmount": "{amount} te betalen",
@@ -9103,8 +9093,6 @@
         "archive": "Archiveren",
         "restore": "Herstellen"
       },
-      "window": "{count, plural, one {Een partnerlink geldt # dag, van klik tot reservering.} other {Een partnerlink geldt # dagen, van klik tot reservering.}}",
-      "changeWindow": "Wijzigen",
       "perkLine": "klantvoordeel: {code}",
       "notified": {
         "yes": "Hij krijgt een e-mail bij elke reservering en elke betaling.",
@@ -10039,7 +10027,6 @@
       "stepPayment2": "Meld u op de startdatum met uw bevestiging",
       "stepPayment3": "Breng het materiaal in goede staat terug op de einddatum",
       "backToStore": "Terug naar home",
-      "viewMyReservations": "Mijn verhuur bekijken",
       "viewReservation": "Mijn reservering bekijken",
       "outboundLegLabel": "Materiaal ontvangen",
       "returnLegLabel": "Materiaal retourneren",
@@ -10051,7 +10038,9 @@
       "deliveryFeeLabel": "Bezorgkosten",
       "free": "Gratis",
       "returnAddressLabel": "Retouradres",
-      "discountLabel": "Actiekorting"
+      "discountLabel": "Actiekorting",
+      "stepRequest3Delivery": "Als de aanvraag wordt geaccepteerd, wordt het materiaal op de geplande datum bij u bezorgd",
+      "stepPayment2Delivery": "Het materiaal wordt op de startdatum bij u bezorgd"
     },
     "pay": {
       "subtitle": "Reservering #{number}",
@@ -11875,8 +11864,12 @@
         "apiKeyDescription": "Maak een API-sleutel en stuur hem mee in de header Authorization: Bearer.",
         "apiKeyLink": "API-sleutels beheren",
         "docsLink": "Bekijk de documentatie",
-        "cardDescription": "MCP-server, Claude Code, code-editors en API-sleutels"
-      }
+        "cardDescription": "MCP-server, Claude Code, code-editors en API-sleutels",
+        "server": "Dit is het adres van de MCP-server van Louez (streamable HTTP). Assistenten verbinden via OAuth: iedereen logt in bij Louez, zonder sleutel om te kopiëren.",
+        "apiKeyTitle": "Scripts, n8n en clients zonder OAuth",
+        "editorsTitle": "Code-editors"
+      },
+      "manualTitle": "Zonder de plug-in"
     },
     "assistantCard": {
       "title": "Je AI-assistent kan je winkel samen met jou runnen.",

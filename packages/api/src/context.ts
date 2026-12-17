@@ -178,6 +178,7 @@ export interface BaseContext {
           isManualPrice?: boolean;
           pricingMode?: "hour" | "day" | "week";
           pricingKind?: "duration" | "fixed";
+          tulipInsured?: boolean;
           productSnapshot: {
             name: string;
             description?: string | null;
@@ -283,6 +284,8 @@ export interface BaseContext {
         quantity: number;
         selectedAttributes?: Record<string, string>;
         priceOverride?: { unitPrice: number };
+        /** Covered by the Tulip contract, chosen line by line. */
+        tulipInsured?: boolean;
       }>;
       customItems?: Array<{
         name: string;
@@ -291,6 +294,8 @@ export interface BaseContext {
         deposit: number;
         quantity: number;
         pricingMode: "hour" | "day" | "week";
+        /** One amount per unit whatever the length ("fixed"), or per period. */
+        pricingKind?: "duration" | "fixed";
       }>;
       delivery?: {
         outbound: {

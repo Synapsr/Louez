@@ -17,7 +17,10 @@ import {
 } from "./client";
 import { getTulipCoverageSummary, resolveTulipCoverage } from "./contracts-coverage";
 import { summarizeContractPayloadForLogs, toTulipContractError } from "./contracts-errors";
-import { getReservationInsuranceSelection } from "./contracts-insurance";
+import {
+  getReservationInsuranceSelection,
+  isTulipInsuranceCandidateItem,
+} from "./contracts-insurance";
 import { tulipCreateContractWithOptionsFallback } from "./contracts-options";
 import { buildContractPayload, resolveTulipContractTypeFromDates } from "./contracts-payload";
 import { assertTulipContractTypeEnabled } from "./contracts-renter";
@@ -51,6 +54,8 @@ type ReservationItemLike = {
   productId: string | null;
   isCustomItem: boolean;
   quantity: number;
+  /** Chosen line by line on a manual reservation; null follows the reservation (every line). */
+  tulipInsured?: boolean | null;
   assignedUnits?: Array<{
     identifierSnapshot: string;
   }>;
@@ -266,7 +271,7 @@ function toTulipCustomerInput(customer: ReservationCustomerLike): TulipCustomerI
 
 function toInsuranceCandidateItems(items: ReservationItemLike[]): TulipItemInput[] {
   return items
-    .filter((item) => item.productId && !item.isCustomItem)
+    .filter(isTulipInsuranceCandidateItem)
     .map((item) => ({
       productId: item.productId!,
       quantity: item.quantity,
@@ -282,9 +287,9 @@ function applyReservationUnitIdentifiersToCoverage(
   }
 
   const candidateItems = reservationItems
-    .filter((item): item is ReservationItemLike & { productId: string } => {
-      return Boolean(item.productId) && !item.isCustomItem;
-    })
+    .filter((item): item is ReservationItemLike & { productId: string } =>
+      isTulipInsuranceCandidateItem(item),
+    )
     .map((item) => ({
       productId: item.productId,
       quantity: item.quantity,

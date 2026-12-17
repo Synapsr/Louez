@@ -25,6 +25,7 @@ export const productAnalyticsEvents = {
   reservationFormQuickDurationUsed: "reservation_form_quick_duration_used",
   reservationFormCustomerMode: "reservation_form_customer_mode",
   reservationFormSectionOpened: "reservation_form_section_opened",
+  reservationFormInsuranceChanged: "reservation_form_insurance_changed",
   reservationFormSubmitted: "reservation_form_submitted",
   reservationFormAbandoned: "reservation_form_abandoned",
   reservationViewed: "reservation_viewed",

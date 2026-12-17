@@ -168,7 +168,7 @@
       "selectCustomer": "顧客を選択してください",
       "createCustomer": "顧客を作成する",
       "createNamed": "「{query}」を作成します",
-      "moreHint": "ほかに {count} 人の顧客：入力して検索"
+      "moreHint": "{count, plural, other {ほかに # 人の顧客：入力して検索}}"
     },
     "pagination": {
       "showing": "{start}–{end}件 / 全{total}件",
@@ -558,15 +558,11 @@
         "upgrade": "アップグレードプラン",
         "advisor": {
           "title": "オンラインアドバイザー",
-          "b1": "ストアに関する顧客の質問に 24 時間年中無休で回答します",
-          "b2": "適切な製品を推奨し、在庫状況を確認します",
-          "b3": "訪問者を適格な予約に変える"
+          "b1": "ストアに関する顧客の質問に 24 時間年中無休で回答します"
         },
         "voice": {
           "title": "音声エージェント",
-          "b1": "いつでもすべての電話に出ます",
-          "b2": "営業時間、料金、空き状況を大声で共有します",
-          "b3": "予約を受け付け、メッセージを伝えます"
+          "b1": "いつでもすべての電話に出ます"
         }
       },
       "pages": {
@@ -822,7 +818,9 @@
         "qualified": "適格な紹介",
         "freeReservationsEarned": "獲得した予約",
         "remainingTitle": "無料のご予約",
-        "earnedCredit": "獲得したクレジット"
+        "earnedCredit": "獲得したクレジット",
+        "valueEarned": "≈ {value} が保存されました",
+        "valueRemaining": "歓迎 + 紹介 · ≈ {value} の節約"
       },
       "link": {
         "copyLink": "リンクをコピー",
@@ -862,13 +860,6 @@
           "rewarded": "確かに",
           "pending": "保留中"
         }
-      },
-      "nudge": {
-        "title": "Louez をお楽しみですか?",
-        "description": "レンタル事業者を紹介しましょう。初めてのオンライン販売が行われると、無料予約 {count} 件（≈ {rewardValue}）を獲得できます。",
-        "descriptionInvoiceCredit": "レンタル事業者を紹介しましょう。初めてのオンライン販売が行われると、{rewardValue} のクレジットを獲得できます。",
-        "cta": "参照",
-        "dismiss": "解雇する"
       },
       "widget": {
         "title": "無料予約",
@@ -1235,12 +1226,12 @@
         "cta": {
           "addFirstProduct": "最初の製品を追加する",
           "handleRequests": "リクエストの処理 ({count})",
-          "addReservation": "新規予約",
-          "openSetup": "セットアップを見る"
+          "addReservation": "新規予約"
         }
       },
       "reeentStripe": {
-        "paymentSettings": "支払い設定"
+        "paymentSettings": "支払い設定",
+        "continueSetup": "Stripe セットアップを続行します"
       },
       "setup": {
         "title": "はじめに",
@@ -1500,8 +1491,7 @@
         "verifying": {
           "title": "Stripe が本人確認を行っています",
           "text": "完了すると、ストアは自動で <reeent>reeent</reeent> に掲載されます。",
-          "chip": "確認中",
-          "idle": "対応不要"
+          "chip": "確認中"
         },
         "seats": {
           "title": "レンタルのマーケットプレイス <reeent>reeent</reeent> で見つけてもらいましょう",
@@ -2305,7 +2295,7 @@
             },
             "perRental": "1回のレンタルごと、期間に関係なく",
             "depositAmount": "保証金 {amount}、返却後に返金されます。",
-            "itemsCount": "{count} 点"
+            "itemsCount": "{count, plural, other {# 点}}"
           }
         },
         "templates": {
@@ -2358,7 +2348,9 @@
       "grouping": {
         "toggle": "カテゴリ別にグループ化",
         "uncategorized": "カテゴリなし",
-        "otherCategories": "ほかのカテゴリ: {names}"
+        "otherCategories": "ほかのカテゴリ: {names}",
+        "reorderGrouped": "カテゴリ別にグループ化中：並べ替えるにはカタログ順に戻してください",
+        "orderRestored": "カタログ順に戻しました：商品をドラッグして並べ替えてください"
       },
       "detail": {
         "viewOnStorefront": "店頭で見る",
@@ -2427,8 +2419,7 @@
           "noAccessories": "アクセサリがリンクされていません",
           "gallery": "写真",
           "galleryImageAlt": "写真{index}",
-          "noImages": "写真は追加されていません",
-          "editPricing": "料金を編集"
+          "noImages": "写真は追加されていません"
         },
         "quickFacts": {
           "title": "簡単な事実",
@@ -2823,10 +2814,10 @@
           "review": "確認",
           "seePlanning": "プランニングを見る",
           "start": "開始",
-          "view": "表示"
+          "view": "表示",
+          "resume": "再開"
         },
         "disabled": {
-          "acceptFirst": "先にリクエストを受け入れてください",
           "alreadySigned": "署名済み",
           "bookingClosed": "予約は終了しています",
           "connectStripe": "先にStripeを接続してください",
@@ -2909,7 +2900,8 @@
           "inspectionNotDue": "まだ不要",
           "compare": "比較",
           "preparationSheetDetail": "アイテム、ユニット、顧客情報を印刷",
-          "editNotes": "社内メモを編集"
+          "editNotes": "社内メモを編集",
+          "inspectionPhotos": "{count, plural, other {写真 # 枚}}"
         },
         "menu": {
           "markPickedUpNow": "今すぐ受け取り済みにする",
@@ -3181,8 +3173,6 @@
         "button": "編集",
         "title": "予約の編集",
         "dates": "日付",
-        "startDate": "開始日",
-        "endDate": "終了日",
         "items": "アイテム",
         "product": "製品",
         "qty": "数量",
@@ -3333,18 +3323,24 @@
         "total": "合計",
         "taxLine": "税金",
         "tulipInsurance": {
-          "title": "Tulip 保険",
-          "appliesMappedProducts": "Tulip にマッピングされた製品にのみ適用されます。",
-          "required": "破損/盗難補償はこの予約に含まれており、自動的に適用されます。",
-          "optionalLabel": "Tulip でこの予約を保護してください",
-          "optionalHelp": "Tulip のカバーで機器を破損や盗難から守ります。",
           "insurableProduct": "保険対象",
           "assuredProduct": "保険加入済み",
-          "pastStartWarning": "この期間は過去に始まります。Tulipはこれらの日付に保険を作成または更新できないため、この変更から保護が削除されます。",
-          "disabledPastStart": "過去の期間のため、Tulip の補償は無効になりました。",
-          "calculating": "カバレッジを計算しています...",
-          "estimatedAmount": "推定カバー範囲: {amount}",
-          "previewUnavailable": "Tulip の金額を再計算できませんでした。"
+          "insureAll": "すべてに適用",
+          "removeAll": "すべて解除",
+          "lockedHint": "自動で適用：ストアが保険を必須にしています。",
+          "summaryLabel": "保険（{count}）",
+          "summaryIncluded": "込み",
+          "summaryAwaitingCustomer": "顧客を選択",
+          "summaryLabelEstimated": "保険（{count}）・見積もり",
+          "controlInsurable": "{count, plural, other {保険対象にできる商品 # 点}}",
+          "controlSome": "{count} 点中 {insured, plural, other {# 点}}に保険",
+          "controlAll": "{count, plural, other {# 点に保険}}",
+          "controlRequired": "商品は自動で保険対象",
+          "chipInsureHint": "この商品に保険をかける",
+          "chipRemoveHint": "保険を外す",
+          "pastStartLocked": "期間がすでに始まっています：保険は適用されません",
+          "recalcFailed": "保険の金額を再計算できませんでした。",
+          "pastStartRemoves": "この期間はすでに始まっています。これらの日付では保険を作成・変更できないため、この変更を保存すると保険は外れます。"
         },
         "duration": "期間",
         "exact": "正確な",
@@ -3395,7 +3391,6 @@
         "totalDeliveryFee": "配送料の合計",
         "deliveryAddress": "配送先住所",
         "deliveryAddressPlaceholder": "配送先住所を入力して…",
-        "deliveryDistance": "距離",
         "deliveryFee": "配送料",
         "deliveryOptionLabel": "配送",
         "deliveryTooFar": "住所が最大配達距離 ({maxKm} km) を超えています",
@@ -3523,7 +3518,8 @@
           "label": "割引",
           "add": "割引を追加する",
           "remove": "割引を削除する",
-          "edit": "割引を編集"
+          "edit": "割引を編集",
+          "capped": "{amount} の割引は {base} までに抑えられます。割引は商品に適用され、配達料には適用されません。"
         },
         "partnerNotCredited": "予約を作成しましたが、パートナーには計上されませんでした。予約画面から追加してください。",
         "addAxisLine": "{axis}を追加",
@@ -3545,11 +3541,14 @@
         "lineDiscountTooltip": "価格と割引",
         "beyondRange": {
           "accept": "それでも配達する",
-          "accepted": "最大配達距離を超える配達を受け付けました。下で料金を設定してください。",
+          "accepted": "最大配達距離を超える配達を受け付けました。",
           "undo": "元に戻す",
           "feeLabel": "配達料",
-          "feeHint": "この予約の配達料の合計（ご自身で設定）。"
-        }
+          "tariff": "料金表：{distance} km で {amount}",
+          "applyTariff": "適用",
+          "offer": "無料にする"
+        },
+        "deliveryMinimumBadge": "最低 {amount}"
       },
       "rejectDialog": {
         "title": "リクエストを拒否する",
@@ -3976,7 +3975,8 @@
             "questionNoName": "{time} に {amount} の返金が行われました。同じ金額をもう一度返金しますか？",
             "confirm": "{amount} をもう一度返金"
           }
-        }
+        },
+        "unpaidWarning": "この予約ではまだ {formattedAmount} を集める必要があります"
       },
       "requestPaymentModal": {
         "title": "支払いを要求する",
@@ -4367,7 +4367,8 @@
           "invalidEmail": "メールアドレスが無効です。",
           "invalidPhone": "電話番号が無効です。",
           "invalidUrl": "リンクが無効です。"
-        }
+        },
+        "openLink": "リンクを開く"
       },
       "detail": {
         "newReservation": "新規予約",
@@ -5733,8 +5734,11 @@
         },
         "changeDialog": {
           "title": "ビジネスを変更",
-          "unlink": "連携を解除"
-        }
+          "unlink": "連携を解除",
+          "unlinkConfirmTitle": "Googleビジネスプロフィールとのリンクを解除しますか？",
+          "unlinkConfirmDescription": "レビューの自動依頼が停止し、オンラインストアと顧客ポータルからレビューが表示されなくなります。"
+        },
+        "searchFailed": "検索できませんでした。しばらくしてからもう一度お試しください。"
       },
       "notifications": {
         "tabs": {
@@ -5772,7 +5776,8 @@
             "instant": "予約が到着した瞬間に通知される",
             "closed": "アプリを閉じた状態でも動作します",
             "device": "この端末のみ"
-          }
+          },
+          "denied": "通知はブロックされています。ブラウザの設定で有効化を許可してください。"
         },
         "title": "通知",
         "description": "ストアイベント通知の受信方法を構成する",
@@ -5936,24 +5941,7 @@
           "digestTimeDescription": "ダイジェストを送信する時刻 (ストアのタイムゾーン)。"
         },
         "customerTemplates": {
-          "title": "テンプレートのカスタマイズ",
-          "emailSection": "電子メール",
-          "smsSection": "SMS",
-          "subject": "メールの件名",
-          "subjectHint": "デフォルトの件名を使用するには空のままにしてください",
-          "additionalMessage": "カスタムメッセージ",
-          "additionalMessagePlaceholder": "メールに表示されるメッセージを追加します",
-          "additionalMessageHint": "このメッセージはデフォルトのコンテンツに追加されます",
-          "smsMessage": "SMSメッセージ",
-          "smsVariables": "変数: {storeName}、{number}、{startDate}、{endDate}",
-          "reset": "リセット",
-          "cancel": "キャンセル",
-          "save": "保存",
-          "customized": "カスタマイズされた",
-          "default": "デフォルト",
-          "resetToDefault": "デフォルトにリセットする",
-          "clearMessage": "明確なメッセージ",
-          "resetAll": "すべてリセット"
+          "title": "テンプレートのカスタマイズ"
         },
         "templateSheet": {
           "insertVariable": "挿入：",
@@ -5961,7 +5949,8 @@
             "storeName": "ストア名",
             "number": "予約番号",
             "startDate": "開始日",
-            "endDate": "終了日"
+            "endDate": "終了日",
+            "reviewUrl": "レビューリンク"
           },
           "smsSegments": "SMS {count, plural, other {# 通}}",
           "smsCharacters": "{count, plural, other {# 文字}}",
@@ -6042,7 +6031,9 @@
           "used": "利用数",
           "valid": "有効期間",
           "status": "ステータス"
-        }
+        },
+        "activeToggle": "アクティブなコード",
+        "activeToggleDescription": "無効なコードは使用できません"
       },
       "export": {
         "title": "データのエクスポート",
@@ -6810,7 +6801,11 @@
             "submit": "修理のダウンタイムを作成する",
             "done": "完了"
           },
-          "close": "閉じる"
+          "close": "閉じる",
+          "itemsWithIssues": "問題のあるアイテム",
+          "summaryItems": "{count,plural,one{# 検査された品目} other{# 検査項目}}",
+          "allGood": "すべてが順調です",
+          "photos": "写真"
         },
         "conditions": {
           "excellent": "素晴らしい",
@@ -6871,7 +6866,8 @@
           "return": "返却",
           "noDepartureInspection": "出国検査なし",
           "noReturnInspection": "返品検査なし",
-          "noPhotos": "写真はありません"
+          "noPhotos": "写真はありません",
+          "changes": "検出された変更"
         },
         "damage": {
           "title": "損傷が検出されました",
@@ -7364,7 +7360,6 @@
           "count": "{count, plural, other {#件の会話}}",
           "columnDate": "日付",
           "columnFirstMessage": "最初のメッセージ",
-          "columnMessages": "メッセージ",
           "columnStatus": "ステータス",
           "statusConverted": "変換されました",
           "statusValidated": "検証済み",
@@ -7415,11 +7410,8 @@
       },
       "aiVoiceAgent": {
         "voiceModal": {
-          "change": "変更",
           "done": "完了",
           "resetToRecommended": "おすすめボイスに戻る",
-          "defaultBadge": "おすすめ",
-          "defaultVoice": "おすすめボイス",
           "title": "エージェントの声を選択してください",
           "description": "声を聞いて、電話であなたの店舗を代表する声を選択してください。",
           "languageVoices": "この言語向け",
@@ -7427,15 +7419,12 @@
         },
         "setup": {
           "step1": "番号を選択してください",
-          "step2": "エージェントをカスタマイズする",
-          "title": "エージェントには回線が必要です",
           "why": "専用の番号を選択します。顧客に直接番号を伝えるか、通常の番号からの電話を転送します。エージェントが代わりに応答します。",
           "rentalChip": "{credits} AI クレジット / 月",
           "perMinuteChip": "{credits} クレジット / 通話分",
           "insufficientTitle": "残高不足",
           "insufficientBody": "この番号をアクティブにするには、毎月自動的に請求される {credits} AI クレジットが必要です。続行するには充電してください。",
           "insufficientCta": "クレジットをリチャージする",
-          "step2Hint": "次のステップ: 番号を選択したら、エージェントの音声、言語、動作をカスタマイズします。",
           "boundRental": "{credits} AI クレジット/月、自動的に請求されます"
         },
         "disableConfirm": {
@@ -7448,7 +7437,6 @@
         "enabledDescription": "AI があなたの番号への着信に応答します",
         "number": {
           "title": "電話番号",
-          "description": "音声エージェントの番号をプロビジョニングするか、すでに所有している番号を接続します。",
           "active": "アクティブ",
           "activeHint": "顧客はこの番号で音声エージェントに連絡します。",
           "release": "リリース番号",
@@ -7596,7 +7584,8 @@
             "disabledByOwner": "このチャンネルをオフにしました。",
             "searchIndexingDisabled": "ストアが検索エンジンで非表示になっているため、オフになりました。",
             "missing": "チェックリストの一部の項目はまだ完了する必要があります。"
-          }
+          },
+          "publishedAt": "{date} で公開"
         },
         "checklist": {
           "openAction": "出版物チェックリスト",
@@ -7723,7 +7712,9 @@
           },
           "noTarget": "商品が未選択",
           "hidden": "非表示",
-          "louez": "Louez 標準フィールド"
+          "louez": "Louez 標準フィールド",
+          "business": "法人",
+          "individual": "個人"
         },
         "dialog": {
           "label": "ラベル",
@@ -8044,9 +8035,6 @@
           "later": "後で"
         },
         "builder": {
-          "businessGroup": {
-            "hint": "お客様が法人として予約する場合のみ質問されます。"
-          },
           "quickCreate": {
             "ask": "予約時にお客様に質問する",
             "askHint": "オフの場合はチームのみが入力します。必須設定や対象商品は後で選べます。",
@@ -8129,7 +8117,8 @@
                 "email": "利用者のメールアドレス",
                 "url": "ルートへのリンク"
               }
-            }
+            },
+            "clearSearch": "検索をクリア"
           },
           "native": {
             "fixed": "Louez 標準フィールド：名前とタイプは変更できません。"
@@ -8174,6 +8163,12 @@
           },
           "toasts": {
             "applied": "設定を適用しました"
+          },
+          "readAs": {
+            "label": "表示する顧客の種類",
+            "all": "すべての項目",
+            "individual": "個人",
+            "business": "法人"
           }
         }
       },
@@ -8307,7 +8302,8 @@
           "paymentDeleted": "#{number} の支払いを削除",
           "depositReturned": "#{number} の保証金を返却"
         }
-      }
+      },
+      "disclaimer": "AI アシスタントは間違いを犯す可能性があります。重要な情報を確認してください。"
     },
     "breadcrumbs": {
       "purchaseInvoices": "サプライヤーの請求書",
@@ -8406,6 +8402,10 @@
         "fix": "修正済み"
       },
       "announcements": {
+        "a-calmer-dashboard": {
+          "title": "より落ち着いたダッシュボード",
+          "description": "Louez のすべてのページが新しくなりました。色を抑え、ページを軽くし、どこでも同じ目印を使っています。移動したもの、新しく加わったもの、そしてその理由をまとめました。"
+        },
         "storefront-redesign": {
           "title": "新しいオンラインストアと新しいエディター",
           "description": "閲覧から予約までのカスタマー ジャーニーを再設計しました。デスクトップおよび電話形式での変更を追跡するプレビューを使用して、専用のエディターでストアをカスタマイズします。"
@@ -8533,14 +8533,10 @@
       "page": {
         "title": "AIクレジット",
         "subtitle": "ショップのあらゆる AI 機能の背後にあるウォレット",
-        "totalTitle": "合計残高",
-        "totalUnlimitedHint": "プランに使用量の制限はありません",
         "monthlyTitle": "今月も収録",
         "monthlyUsedHint": "{included}の{used}を使用",
         "monthlyUnlimitedHint": "プランでは無制限",
-        "monthlyNoneHint": "プランにはクレジットが含まれていません",
         "prepaidTitle": "プリペイドクレジット",
-        "prepaidHint": "有効期限が切れることはありません",
         "pitchTitle": "クレジットでロックが解除されるもの",
         "perkAdvisorTitle": "アドバイザーが24時間体制で対応",
         "perkAdvisorDescription": "顧客はカタログについて質問すると、夜間であってもすぐに答えが得られます。",
@@ -8548,16 +8544,12 @@
         "perkVoiceDescription": "不在着信は適切な問い合わせに変わり、ご希望の場合は専用の番号をご利用いただけます。",
         "perkImagesTitle": "鮮明な商品写真",
         "perkImagesDescription": "製品ページから直接、ワンクリックで背景を削除し、ショットに磨きをかけます。",
-        "pitchSecondaryCta": "AI アシスタントを詳しく見る",
-        "pitchFootnote": "使用した分だけお支払いいただき、クレジットの有効期限はありません。",
         "recapTitle": "今月のクレジット",
         "recapDescription": "月初め以降、あなたのクレジットがショップにもたらしたこと。",
-        "recapConverted": "{count, plural, other {アドバイザー経由の予約 <value>#</value> 件}}",
         "recapConversations": "会話",
         "recapCalls": "電話に出ました",
         "recapImages": "強化された画像",
         "recapCredits": "消費したクレジット",
-        "recapCallTime": "これは合計 {minutes} 分の通話数です。",
         "historyTitle": "歴史",
         "historyDescription": "あなたが使ったもの、買ったものすべて。",
         "tabUsage": "使用したクレジット",
@@ -8591,7 +8583,6 @@
         "recapRunwayMonths": "このペースでは、残高は約 {count, plural, other {# か月}} もちます。",
         "recapRunwayLessThanDay": "このペースでは、残高は 1 日ももちません。",
         "recapRunwayOverYear": "このペースでは、残高は 1 年以上もちます。",
-        "recapSuggestAutoTopup": "自動リチャージを有効にする",
         "monthlyRenewal": "毎月1日に更新",
         "monthlyUsedValue": "{included}の<value>{used}</value>を使用"
       },
@@ -8954,7 +8945,6 @@
       "title": "パートナー",
       "description": "キャンプ場、ホテル、観光案内所にリンクを渡しましょう。お客様がそのリンクから予約すると、設定した紹介料をパートナーに支払います。支払いはご自身で行います。",
       "add": "パートナーを追加",
-      "toPay": "未払い：",
       "archived": "アーカイブ済み",
       "bookings": "{count, plural, =0 {予約なし} other {# 件の予約}}",
       "dueAmount": "{amount} 支払い予定",
@@ -9103,8 +9093,6 @@
         "archive": "アーカイブ",
         "restore": "元に戻す"
       },
-      "window": "{count, plural, other {パートナーリンクはクリックから予約まで#日間有効です。}}",
-      "changeWindow": "変更",
       "perkLine": "お客様特典：{code}",
       "notified": {
         "yes": "予約や支払いのたびにメールが届きます。",
@@ -10039,7 +10027,6 @@
       "stepPayment2": "開始日に確認書を添えて自分自身を提示します",
       "stepPayment3": "終了日に機器を良好な状態で返却してください",
       "backToStore": "家に戻る",
-      "viewMyReservations": "私のレンタル品を見る",
       "viewReservation": "予約を見る",
       "outboundLegLabel": "受信機器",
       "returnLegLabel": "返却機器",
@@ -10051,7 +10038,9 @@
       "deliveryFeeLabel": "配送料",
       "free": "無料",
       "returnAddressLabel": "返送先住所",
-      "discountLabel": "プロモーション割引"
+      "discountLabel": "プロモーション割引",
+      "stepRequest3Delivery": "承認された場合、機材は予定日にお届けします",
+      "stepPayment2Delivery": "機材は開始日にお届けします"
     },
     "pay": {
       "subtitle": "予約番号 #{number}",
@@ -11875,8 +11864,12 @@
         "apiKeyDescription": "API キーを作成し、Authorization: Bearer ヘッダーで送信します。",
         "apiKeyLink": "API キーを管理",
         "docsLink": "ドキュメントを見る",
-        "cardDescription": "MCPサーバー、Claude Code、コードエディタ、APIキー"
-      }
+        "cardDescription": "MCPサーバー、Claude Code、コードエディタ、APIキー",
+        "server": "このアドレスは Louez の MCP サーバー（Streamable HTTP）です。アシスタントは OAuth で接続し、各自が Louez にログインするため、キーをコピーする必要はありません。",
+        "apiKeyTitle": "スクリプト、n8n、OAuth 非対応のクライアント",
+        "editorsTitle": "コードエディタ"
+      },
+      "manualTitle": "プラグインを使わない場合"
     },
     "assistantCard": {
       "title": "AIアシスタントと一緒にストアを運営できます。",

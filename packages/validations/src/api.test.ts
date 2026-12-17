@@ -94,3 +94,30 @@ test('an in-store signature must be a real PNG of a sensible size', async () => 
   assert.equal(sign(pngDataUrl(20_000, 300)), false);
   assert.equal(sign(`${pngDataUrl(900, 300)}<script>`), false);
 });
+
+test('a manual reservation custom item may be flat (one amount whatever the length)', async () => {
+  const { dashboardReservationCreateManualReservationInputSchema } =
+    await apiSchemas;
+  const customItem = {
+    name: 'Delivery',
+    description: '',
+    unitPrice: 30,
+    deposit: 0,
+    quantity: 2,
+    pricingMode: 'day' as const,
+  };
+  const parse = (pricingKind?: string) =>
+    dashboardReservationCreateManualReservationInputSchema.parse({
+      payload: {
+        customerId: 'qdO2S5tJdj9ZbfSMcp61c',
+        startDate: '2026-07-02T07:00:00.000Z',
+        endDate: '2026-07-04T17:00:00.000Z',
+        items: [{ productId, quantity: 1 }],
+        customItems: [{ ...customItem, ...(pricingKind ? { pricingKind } : {}) }],
+      },
+    });
+
+  assert.equal(parse('fixed').payload.customItems?.[0]?.pricingKind, 'fixed');
+  assert.equal(parse().payload.customItems?.[0]?.pricingKind, undefined);
+  assert.throws(() => parse('weekly'));
+});

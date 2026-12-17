@@ -6,6 +6,7 @@ import { calculateDuration } from "@louez/utils";
 import { getDetailedDuration } from "@/lib/utils/duration";
 
 import type { CustomItem, Product, ProductPricingDetails, SelectedProduct } from "../types";
+import { customItemPeriods } from "../utils/custom-item-form";
 import { productLinePricing } from "../utils/product-line-pricing";
 
 interface UseNewReservationPricingParams {
@@ -62,7 +63,10 @@ export function useNewReservationPricing({
       return (
         item.unitPrice *
         item.quantity *
-        calculateDurationForMode(startDate, endDate, item.pricingMode)
+        customItemPeriods(
+          item.pricingKind,
+          calculateDurationForMode(startDate, endDate, item.pricingMode),
+        )
       );
     },
     [calculateDurationForMode, endDate, startDate],

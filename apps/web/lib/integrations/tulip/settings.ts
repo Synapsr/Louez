@@ -48,22 +48,3 @@ export function getDashboardTulipInsuranceModeFromSettings(
 
   return 'optional';
 }
-
-export function getDashboardTulipInsuranceDefaultOptInFromSettings(
-  settings: Pick<TulipResolvedSettings, 'enabled' | 'publicMode'>,
-): boolean {
-  if (!settings.enabled) {
-    return false;
-  }
-
-  if (settings.publicMode === 'required') {
-    return true;
-  }
-
-  // Option A: hidden publicly, but opt-in stays a landlord decision.
-  if (settings.publicMode === 'no_public') {
-    return false;
-  }
-
-  return true;
-}

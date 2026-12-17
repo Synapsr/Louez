@@ -1,20 +1,25 @@
 "use client";
 
-import { type ReactNode, useMemo } from "react";
+import { type ComponentProps, type ReactNode, useMemo } from "react";
 
-import { PenLine } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import type { PricingMode } from "@louez/types";
-import { Button } from "@louez/ui";
 import type { StockQuantityLimit } from "@louez/utils";
 
-import { ProductAddCombobox } from "@/components/dashboard/product-add-combobox";
-
+import { ReservationAddActions } from "../../../new/components/new-reservation-add-actions";
+import { ReservationLineList } from "../../../new/components/new-reservation-line-card";
 import { ReadingSection } from "../../reservation-reading-sections";
-import type { AvailabilityWarning, Product, ReservationCalculations } from "../types";
+import type {
+  AvailabilityWarning,
+  CalculatedEditableItem,
+  Product,
+  ReservationCalculations,
+} from "../types";
 
 import { EditReservationItemCard } from "./edit-reservation-item-card";
+
+type LineInsurance = ComponentProps<typeof EditReservationItemCard>["insurance"];
 
 interface EditReservationItemsSectionProps {
   /** The dates, first in the card: the prices and the stock read them. */
@@ -25,6 +30,8 @@ interface EditReservationItemsSectionProps {
   availabilityWarnings: AvailabilityWarning[];
   availableToAdd: Product[];
   availableQuantityByProduct: Map<string, StockQuantityLimit>;
+  /** What one unit of each product costs for the dates, shown in the catalogue. */
+  priceLabelByProduct: Map<string, string>;
   itemsCount: number;
   currencySymbol: string;
   /** The reservation's currency, the amounts shown in it. */
@@ -53,6 +60,8 @@ interface EditReservationItemsSectionProps {
     pricingMode?: PricingMode,
   ) => void;
   onRemoveItem: (itemId: string) => void;
+  /** The Tulip insurance chip of a line, when its product is insurable. */
+  getLineInsurance?: (item: CalculatedEditableItem) => LineInsurance;
 }
 
 /**
@@ -66,6 +75,7 @@ export function EditReservationItemsSection({
   availabilityWarnings,
   availableToAdd,
   availableQuantityByProduct,
+  priceLabelByProduct,
   itemsCount,
   currencySymbol,
   currency,
@@ -78,10 +88,10 @@ export function EditReservationItemsSection({
   onDepositChange,
   onToggleManualPrice,
   onRemoveItem,
+  getLineInsurance,
 }: EditReservationItemsSectionProps) {
   const t = useTranslations("dashboard.reservations");
   const tForm = useTranslations("dashboard.reservations.manualForm");
-  const tCommon = useTranslations("common");
 
   // What the add sheet echoes back per row, so a tap has a visible answer even
   // though the item cards it updates sit behind the sheet on mobile.
@@ -108,7 +118,7 @@ export function EditReservationItemsSection({
           <p className="text-body-m font-medium tabular-nums">
             {t("itemsCount", { count: unitCount })}
           </p>
-          <ul className="min-w-0">
+          <ReservationLineList>
             {calculations.items.map((item) => (
               <EditReservationItemCard
                 key={item.id}
@@ -127,44 +137,21 @@ export function EditReservationItemsSection({
                 onDepositChange={onDepositChange}
                 onToggleManualPrice={onToggleManualPrice}
                 onRemoveItem={onRemoveItem}
+                insurance={getLineInsurance?.(item)}
               />
             ))}
-          </ul>
+          </ReservationLineList>
 
-          {/* The ways to add, closing the list as they do at creation: a
-              product first, the custom item the quiet side door. */}
-          <div className="flex flex-wrap items-center gap-m">
-            {availableToAdd.length > 0 && (
-              <ProductAddCombobox
-                products={availableToAdd}
-                availableQuantityByProduct={availableQuantityByProduct}
-                onAddProduct={onAddProduct}
-                placeholder={tForm("addProduct")}
-                searchPlaceholder={t("edit.searchProductsPlaceholder", {
-                  count: availableToAdd.length,
-                })}
-                emptyLabel={t("edit.noProductsFound")}
-                unavailableLabel={t("edit.unavailableForPeriod")}
-                availableLabel={tForm("available")}
-                doneLabel={tCommon("done")}
-                selectedQuantityByProduct={selectedQuantityByProduct}
-                emphasis="outline"
-                presentation="dialog"
-                // Its trigger is a Button without the touch prop: the same 44px target.
-                className="min-w-0 pointer-coarse:h-11"
-              />
-            )}
-            <Button
-              type="button"
-              variant="outline"
-              touch
-              className="min-w-0 shrink"
-              onClick={onOpenCustomItemDialog}
-            >
-              <PenLine data-slot="icon" className="size-4" />
-              <span className="truncate">{tForm("customItem.button")}</span>
-            </Button>
-          </div>
+          {/* The ways to add, closing the list: the same actions as at creation. */}
+          <ReservationAddActions
+            products={availableToAdd}
+            availableQuantityByProduct={availableQuantityByProduct}
+            onAddProduct={onAddProduct}
+            onAddCustomItem={onOpenCustomItemDialog}
+            selectedQuantityByProduct={selectedQuantityByProduct}
+            priceLabelByProduct={priceLabelByProduct}
+            emphasis="outline"
+          />
         </div>
       </div>
     </ReadingSection>

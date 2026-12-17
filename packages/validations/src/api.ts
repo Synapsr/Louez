@@ -414,6 +414,8 @@ export const dashboardReservationUpdateReservationInputSchema = z.object({
           pricingMode: z.enum(["hour", "day", "week"]).optional(),
           /** A custom line's kind: one amount ("fixed") or a price per period. */
           pricingKind: z.enum(["duration", "fixed"]).optional(),
+          // Covered by the Tulip contract, chosen line by line; absent: the line keeps its choice.
+          tulipInsured: z.boolean().optional(),
           productSnapshot: z.object({
             name: z.string().trim().min(1).max(500),
             description: z.string().max(100000).nullable().optional(),
@@ -490,6 +492,8 @@ export const dashboardReservationCreateManualReservationInputSchema = z.object({
             unitPrice: z.number().min(0),
           })
           .optional(),
+        // Covered by the Tulip contract, chosen line by line (dashboard).
+        tulipInsured: z.boolean().optional(),
       }),
     ),
     customItems: z
@@ -501,6 +505,8 @@ export const dashboardReservationCreateManualReservationInputSchema = z.object({
           deposit: z.number().min(0),
           quantity: z.number().int().min(1),
           pricingMode: z.enum(["hour", "day", "week"]),
+          /** One amount per unit whatever the length ("fixed"), or per period. */
+          pricingKind: z.enum(["duration", "fixed"]).optional(),
         }),
       )
       .optional(),

@@ -13,20 +13,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
   ArrowRight,
-  Plus,
   AlertTriangle,
   Check,
   Mail,
 } from "lucide-react";
 
-import { Button, Spinner } from "@louez/ui";
-import { Card, CardContent, CardTitle } from "@louez/ui";
-import { Input } from "@louez/ui";
-import { Label } from "@louez/ui";
-import { Textarea } from "@louez/ui";
-import { Checkbox } from "@louez/ui";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@louez/ui";
-import { SegmentedControl, SegmentedControlItem } from "@louez/ui/components/segmented-control";
+import { Button } from "@louez/ui";
 import {
   Dialog,
   DialogPopup,
@@ -47,15 +39,15 @@ import {
   AlertDialogTitle,
 } from "@louez/ui";
 import { DashboardBreadcrumbLabel } from "@/components/dashboard/dashboard-breadcrumbs-context";
-import { RentalPeriodTimeline } from "@/components/dashboard/rental-period-timeline";
 import { ReservationOverbookingDialog } from "@/components/dashboard/reservation-overbooking-dialog";
 import { ReservationDatePickerControl } from "@/components/form/form-reservation-date-picker";
-import { cn, formatCurrency, getCurrencySymbol } from "@louez/utils";
+import { calculateDuration, formatCurrency, getCurrencySymbol } from "@louez/utils";
 import { useFormatLocale } from "@/hooks/use-format-locale";
 import { useBackTo } from "@/hooks/use-back-to";
 import { useLeaveGuard } from "@/hooks/use-leave-guard";
 import { useStoreTimezone } from "@/contexts/store-context";
 import { evaluateReservationRules, type ReservationValidationWarning } from "@louez/utils";
+import { getDetailedDuration } from "@/lib/utils/duration";
 import { formatStoreDate } from "@/lib/utils/store-date";
 import { isLegacyTulipInsuranceItem } from "@/lib/integrations/tulip/contracts-insurance";
 import type { CustomerNoticePreview } from "@/lib/email/util.customer-notice-preview";
@@ -77,6 +69,18 @@ import type { PricingMode } from "@louez/types";
 import { CustomerEmailPreview } from "../customer-email-preview";
 import { CustomerRow, ReadingSection } from "../reservation-reading-sections";
 import { getLineOriginalTotal } from "../util.line-savings";
+import { NewReservationCustomItemDialog } from "../../new/components/new-reservation-custom-item-dialog";
+import {
+  firstBookableHalfHour,
+  quickDurationEnd,
+  ReservationPeriodFields,
+} from "../../new/components/new-reservation-period-fields";
+import type { NewReservationTulipInsurance } from "../../new/components/new-reservation-tulip-insurance";
+import type { ReservationQuickDuration } from "../../new/hooks/use-reservation-form-analytics";
+import { useReservationDurationLabel } from "../../new/hooks/use-reservation-duration-label";
+import { useTulipLineInsurance } from "../../new/hooks/use-tulip-line-insurance";
+import { insuredQuoteItems, tulipInsuranceDisplay } from "../../new/utils/tulip-line-insurance";
+import type { CustomItemValues } from "../../new/utils/custom-item-form";
 import { EditReservationItemsSection } from "./components/edit-reservation-items-section";
 import { EditReservationSummarySection } from "./components/edit-reservation-summary-section";
 import { EditReservationDeliveryPolicyAlert } from "./components/edit-reservation-delivery-policy-alert";
@@ -85,12 +89,13 @@ import { useEditReservationAvailability } from "./hooks/use-edit-reservation-ava
 import {
   editSummaryFigures,
   previewEditTotals,
+  calculateEditableItemPrice,
   useEditReservationPricing,
 } from "./hooks/use-edit-reservation-pricing";
 import { useEditReservationDelivery } from "./hooks/use-edit-reservation-delivery";
 import { isDeliveryOrderAmountEligible } from "@/lib/utils/geo";
 import { readEditDeliveryPolicy } from "./utils/util.edit-delivery-policy";
-import type { EditReservationFormProps, EditableItem } from "./types";
+import type { EditReservationFormProps, EditableItem, Product } from "./types";
 import {
   toEditableItem,
   toReservationItemPayload,
@@ -192,6 +197,30 @@ function buildItemsChangeSignature(items: EditableItem[]): string {
   return JSON.stringify(comparableItems);
 }
 
+/** A line the edit adds for a product: one unit, priced from its catalogue. */
+function draftItemFromProduct(product: Product, id: string): EditableItem {
+  return {
+    id,
+    productId: product.id,
+    quantity: 1,
+    consumedQuantity: 0,
+    unitPrice: parseFloat(product.price),
+    depositPerUnit: parseFloat(product.deposit),
+    isManualPrice: false,
+    productSnapshot: {
+      name: product.name,
+      description: null,
+      images: [],
+    },
+    product,
+    pricingMode: (product.pricingMode ?? "day") as PricingMode,
+    pricingKind: linePricingKind({ product }),
+    basePeriodMinutes: product.basePeriodMinutes ?? null,
+    enforceStrictTiers: product.enforceStrictTiers ?? false,
+    stored: null,
+  };
+}
+
 export function EditReservationForm({
   reservation,
   availableProducts,
@@ -202,6 +231,7 @@ export function EditReservationForm({
   storeDelivery,
   dateChangeRequest,
   pricedAt,
+  devTulipQuote,
 }: EditReservationFormProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -209,8 +239,6 @@ export function EditReservationForm({
   const tBreadcrumbs = useTranslations("dashboard.breadcrumbs");
   const tForm = useTranslations("dashboard.reservations.manualForm");
   const tCommon = useTranslations("common");
-  const tPricing = useTranslations("dashboard.settings.reservationSettings");
-  const tProductForm = useTranslations("dashboard.products.form");
   const tErrors = useTranslations("errors");
   const posthog = usePostHog();
   const { intl: formatLocale } = useFormatLocale();
@@ -315,36 +343,83 @@ export function EditReservationForm({
   }>({ isOpen: false, shortfalls: [], overrideTurnoverBuffer: false });
   const [notifyCustomerByEmail, setNotifyCustomerByEmail] = useState(false);
   const [emailRetryWarning, setEmailRetryWarning] = useState<string | null>(null);
-  const initialTulipInsuranceOptIn =
-    tulipInsuranceMode === "required"
-      ? true
-      : tulipInsuranceMode === "optional"
-        ? reservation.tulipInsuranceOptIn === true
-        : false;
-  const [tulipInsuranceOptIn, setTulipInsuranceOptIn] = useState(initialTulipInsuranceOptIn);
+  // The insurance, product by product as at creation: each insurable
+  // product starts as the stored lines say (a line saved before the choice
+  // was recorded follows the reservation), a product added takes the
+  // reservation's choice.
+  const reservationInsured = reservation.tulipInsuranceOptIn === true;
+  const insuranceProducts = useMemo(() => {
+    const byId = new Map<string, { id: string; tulipInsurable?: boolean }>();
+    for (const product of availableProducts) byId.set(product.id, product);
+    for (const item of reservation.items) {
+      if (item.product) byId.set(item.product.id, item.product);
+    }
+    return [...byId.values()];
+  }, [availableProducts, reservation.items]);
+  const initialInsuranceChoices = useMemo(() => {
+    const choices: Record<string, boolean> = {};
+    for (const item of editableReservationItems) {
+      if (!item.productId) continue;
+      const insured = item.tulipInsured ?? reservationInsured;
+      // A product on several lines is insured when one of them is.
+      choices[item.productId] = (choices[item.productId] ?? false) || insured;
+    }
+    return choices;
+  }, [editableReservationItems, reservationInsured]);
+  const lineInsurance = useTulipLineInsurance({
+    mode: tulipInsuranceMode,
+    defaultOptIn: tulipInsuranceMode === "required" || reservationInsured,
+    products: insuranceProducts,
+    selectedProducts: items,
+    initialChoices: initialInsuranceChoices,
+  });
+  // A period already started: the insurer accepts no change, and the save
+  // takes the insurance off (`errors.tulipInsuranceDisabledPastDate`).
   const isTulipInsurancePastDateBlocked =
     tulipInsuranceMode !== "no_public" &&
     startDate !== undefined &&
     startDate.getTime() < Date.now();
+  const isProductInsured = useCallback(
+    (productId: string) => !isTulipInsurancePastDateBlocked && lineInsurance.isInsured(productId),
+    [isTulipInsurancePastDateBlocked, lineInsurance.isInsured],
+  );
+  const insuredProductIds = isTulipInsurancePastDateBlocked ? [] : lineInsurance.insuredProductIds;
+  // A stored line whose product is no longer mapped to Tulip has no chip: it
+  // keeps what it holds (no choice is sent for it), and an insured one keeps
+  // the reservation insured — never dropped because a mapping changed.
+  const isChoosableProduct = useCallback(
+    (productId: string) => lineInsurance.insurableProductIds.includes(productId),
+    [lineInsurance.insurableProductIds],
+  );
+  const keepsStoredInsurance =
+    tulipInsuranceMode !== "no_public" &&
+    editableReservationItems.some(
+      (item) =>
+        item.productId !== null &&
+        !isChoosableProduct(item.productId) &&
+        items.some((line) => line.productId === item.productId && line.quantity > 0) &&
+        (item.tulipInsured ?? reservationInsured),
+    );
   const effectiveTulipInsuranceOptIn =
     !isTulipInsurancePastDateBlocked &&
-    (tulipInsuranceMode === "required"
-      ? true
-      : tulipInsuranceMode === "optional"
-        ? tulipInsuranceOptIn
-        : false);
+    (tulipInsuranceMode === "required" ||
+      (tulipInsuranceMode === "optional" &&
+        (insuredProductIds.length > 0 || keepsStoredInsurance)));
+  // What the form loaded, to tell an insurance changed from one left as it was.
+  const insuranceSignature = [...insuredProductIds].sort().join("|");
+  const [initialInsurance] = useState(() => ({
+    optIn: effectiveTulipInsuranceOptIn,
+    signature: insuranceSignature,
+  }));
   const tulipInsuranceQuoteItems = useMemo(
     () =>
-      items
-        .filter(
-          (item): item is EditableItem & { productId: string } =>
-            typeof item.productId === "string" && item.productId.length > 0 && item.quantity > 0,
-        )
-        .map((item) => ({
-          productId: item.productId,
-          quantity: item.quantity,
-        })),
-    [items],
+      insuredQuoteItems(
+        items.flatMap((item) =>
+          item.productId ? [{ productId: item.productId, quantity: item.quantity }] : [],
+        ),
+        isProductInsured,
+      ),
+    [isProductInsured, items],
   );
   const tulipInsuranceQuoteRequest = useMemo(() => {
     if (
@@ -386,16 +461,27 @@ export function EditReservationForm({
     ...orpc.dashboard.reservations.previewTulipQuote.queryOptions({
       input: tulipInsuranceQuoteInput,
     }),
-    enabled: tulipInsuranceQuoteRequest !== null,
+    enabled: tulipInsuranceQuoteRequest !== null && !devTulipQuote,
     staleTime: Infinity,
     gcTime: 30 * 60 * 1000,
     refetchOnWindowFocus: false,
   });
   const isTulipInsuranceQuoteLoading =
+    !devTulipQuote &&
     tulipInsuranceQuoteRequest !== null &&
     (tulipInsuranceQuoteQuery.isLoading ||
       (tulipInsuranceQuoteQuery.isFetching && !tulipInsuranceQuoteQuery.data));
-  const tulipInsuranceQuotePreview = tulipInsuranceQuoteQuery.data;
+  // Development only: a quote simulated for a store not connected to Tulip.
+  const simulatedTulipQuote =
+    devTulipQuote && tulipInsuranceQuoteRequest ? devTulipQuote(tulipInsuranceQuoteItems) : null;
+  const tulipInsuranceQuotePreview = simulatedTulipQuote
+    ? {
+        ...simulatedTulipQuote,
+        appliedOptIn: true,
+        quoteUnavailable: false,
+        quoteError: null as string | null,
+      }
+    : tulipInsuranceQuoteQuery.data;
   const quotedTulipInsuranceAmount =
     tulipInsuranceQuotePreview?.appliedOptIn && tulipInsuranceQuotePreview.amount > 0
       ? tulipInsuranceQuotePreview.amount
@@ -425,41 +511,64 @@ export function EditReservationForm({
   const tulipInsuranceQuoteErrorMessage = tulipInsuranceQuoteErrorKey
     ? tErrors(tulipInsuranceQuoteErrorKey.replace("errors.", ""))
     : null;
-
-  // Custom item dialog state
-  const [showCustomItemDialog, setShowCustomItemDialog] = useState(false);
-  const [customItemForm, setCustomItemForm] = useState({
-    name: "",
-    description: "",
-    unitPrice: "",
-    totalPrice: "",
-    deposit: "",
-    quantity: "1",
-    pricingMode: "day" as PricingMode,
-    pricingKind: "duration" as "duration" | "fixed",
+  const tulipInsuranceState = tulipInsuranceDisplay({
+    insuredCount: insuredProductIds.length,
+    // The reservation has its customer: the quote is never an estimate.
+    hasCustomer: true,
+    isLoading: isTulipInsuranceQuoteLoading,
+    inclusionEnabled:
+      effectiveTulipInsuranceOptIn && tulipInsuranceQuotePreview?.inclusionEnabled === true,
+    amount: fixedTulipInsuranceAmount,
   });
+  const tulipInsuranceSummary: NewReservationTulipInsurance | undefined =
+    tulipInsuranceMode === "no_public"
+      ? undefined
+      : {
+          canChoose: lineInsurance.canChoose && !isTulipInsurancePastDateBlocked,
+          insurableCount: lineInsurance.insurableProductIds.length,
+          isInsured: isProductInsured,
+          onToggle: (productId) => lineInsurance.toggle(productId),
+          onSetAll: (insured) => lineInsurance.setAll(insured),
+          display: tulipInsuranceState,
+          quoteErrorMessage: tulipInsuranceQuoteErrorMessage,
+        };
+  const insuranceLockedLabel = isTulipInsurancePastDateBlocked
+    ? tForm("tulipInsurance.pastStartLocked")
+    : undefined;
+  // An insured reservation whose period has started: saving takes the
+  // insurance off (the insurer accepts no change any more), said plainly as
+  // production did, whether or not a product is still mapped.
+  const insurancePastStartWarning =
+    isTulipInsurancePastDateBlocked && (reservationInsured || initialTulipInsuranceAmount > 0)
+      ? tForm("tulipInsurance.pastStartRemoves")
+      : undefined;
+
+  // The custom item dialog, the one creation opens: keyed by each opening.
+  const [customItemDialog, setCustomItemDialog] = useState({ open: false, session: 0 });
 
   // Original values for comparison
   const originalSubtotal = parseFloat(reservation.subtotalAmount);
   const originalDeposit = parseFloat(reservation.depositAmount);
   const originalDeliveryFee = parseFloat(reservation.deliveryFee ?? "0");
-  // The detail's wording ("2 jours et 19 heures"), not the billed day count.
-  const formatDuration = (start: Date, end: Date) => {
-    const totalHours = Math.floor((end.getTime() - start.getTime()) / 3_600_000);
-    const days = Math.floor(totalHours / 24);
-    const hours = totalHours % 24;
-    return [
-      days > 0 && tCommon("days", { count: days }),
-      hours > 0 && tCommon("hours", { count: hours }),
-    ]
-      .filter(Boolean)
-      .join(` ${tCommon("and")} `);
-  };
-  const originalDurationLabel = formatDuration(
-    new Date(reservation.startDate),
-    new Date(reservation.endDate),
+  // The rental's length as creation says it ("2 jours, 5 heures"), the one it
+  // had struck before it once the dates change it.
+  const originalStart = new Date(reservation.startDate);
+  const originalEnd = new Date(reservation.endDate);
+  const originalDurationLabel = useReservationDurationLabel(
+    getDetailedDuration(originalStart, originalEnd),
+    calculateDuration(originalStart, originalEnd, "day"),
   );
-  const newDurationLabel = startDate && endDate ? formatDuration(startDate, endDate) : "";
+  const newDurationLabel = useReservationDurationLabel(
+    startDate && endDate ? getDetailedDuration(startDate, endDate) : null,
+    startDate && endDate ? calculateDuration(startDate, endDate, "day") : 0,
+  );
+  const hasPeriod = Boolean(startDate && endDate && endDate > startDate);
+  // A length in one click, as at creation: from the start, the end follows.
+  const applyQuickDuration = (id: ReservationQuickDuration) => {
+    const start = startDate ?? firstBookableHalfHour(0);
+    if (!startDate) setStartDate(start);
+    handleEndDateChange(quickDurationEnd(start, id));
+  };
   const { getDurationForMode, getDurationUnit, calculations } =
     useEditReservationPricing({
       startDate,
@@ -580,122 +689,33 @@ export function EditReservationForm({
       return;
     }
 
-    const newItem: EditableItem = {
-      id: `new-${Date.now()}`,
-      productId: product.id,
-      quantity: 1,
-      consumedQuantity: 0,
-      unitPrice: parseFloat(product.price),
-      depositPerUnit: parseFloat(product.deposit),
-      isManualPrice: false,
-      productSnapshot: {
-        name: product.name,
-        description: null,
-        images: [],
-      },
-      product,
-      pricingMode: (product.pricingMode ?? "day") as PricingMode,
-      pricingKind: linePricingKind({ product }),
-      basePeriodMinutes: product.basePeriodMinutes ?? null,
-      enforceStrictTiers: product.enforceStrictTiers ?? false,
-      stored: null,
-    };
-
-    setItems((prev) => [...prev, newItem]);
+    setItems((prev) => [...prev, draftItemFromProduct(product, `new-${Date.now()}`)]);
   };
 
-  // Custom item handlers
-  const resetCustomItemForm = () => {
-    setCustomItemForm({
-      name: "",
-      description: "",
-      unitPrice: "",
-      totalPrice: "",
-      deposit: "",
-      quantity: "1",
-      pricingMode: "day",
-      pricingKind: "duration",
-    });
-  };
-
-  // A custom line's price multiplies by its periods, or once for a flat fee.
-  const customItemPeriods = (form: typeof customItemForm) =>
-    form.pricingKind === "fixed" ? 1 : getDurationForMode(form.pricingMode);
-
-  const withCustomTotal = (form: typeof customItemForm): typeof customItemForm => {
-    const unit = parseFloat(form.unitPrice) || 0;
-    const qty = parseInt(form.quantity) || 1;
-    const total = unit * customItemPeriods(form) * qty;
-    return { ...form, totalPrice: unit > 0 && total > 0 ? total.toFixed(2) : "" };
-  };
-
-  const handleTotalPriceChange = (value: string) => {
-    const total = parseFloat(value) || 0;
-    const qty = parseInt(customItemForm.quantity) || 1;
-    const periods = customItemPeriods(customItemForm);
-    const unit = periods > 0 && qty > 0 ? total / (periods * qty) : 0;
-    setCustomItemForm((prev) => ({
-      ...prev,
-      totalPrice: value,
-      unitPrice: unit > 0 ? unit.toFixed(2) : "",
-    }));
-  };
-
-  const handleUnitPriceChange = (value: string) => {
-    setCustomItemForm((prev) => withCustomTotal({ ...prev, unitPrice: value }));
-  };
-
-  const handleCustomItemQuantityChange = (value: string) => {
-    setCustomItemForm((prev) => withCustomTotal({ ...prev, quantity: value }));
-  };
-
-  const handleAddCustomItem = () => {
-    const name = customItemForm.name.trim();
-    if (!name) {
-      toastManager.add({ title: tForm("customItem.nameRequired"), type: "error" });
-      return;
-    }
-
-    const totalPrice = parseFloat(customItemForm.totalPrice) || 0;
-    const unitPrice = parseFloat(customItemForm.unitPrice) || 0;
-    const quantity = parseInt(customItemForm.quantity) || 1;
-    const deposit = parseFloat(customItemForm.deposit) || 0;
-
-    if (totalPrice <= 0 && unitPrice <= 0) {
-      toastManager.add({ title: tForm("customItem.priceRequired"), type: "error" });
-      return;
-    }
-
-    const periods = customItemPeriods(customItemForm);
-    if (periods <= 0) {
-      toastManager.add({ title: tForm("customItem.selectPeriodFirst"), type: "error" });
-      return;
-    }
-
-    const effectiveUnitPrice = unitPrice > 0 ? unitPrice : totalPrice / (periods * quantity);
-
+  // A custom item from the dialog creation uses: a line priced by hand, per
+  // period or one amount whatever the length.
+  const handleAddCustomItem = (values: CustomItemValues) => {
     const newItem: EditableItem = {
       id: `custom-${Date.now()}`,
       productId: null,
-      quantity,
+      quantity: values.quantity,
       consumedQuantity: 0,
-      unitPrice: effectiveUnitPrice,
-      depositPerUnit: deposit,
+      unitPrice: values.unitPrice,
+      depositPerUnit: values.deposit,
       isManualPrice: true,
       productSnapshot: {
-        name,
-        description: customItemForm.description || null,
+        name: values.name,
+        description: values.description || null,
         images: [],
       },
       product: null,
-      pricingMode: customItemForm.pricingMode,
-      pricingKind: customItemForm.pricingKind,
+      pricingMode: values.pricingMode,
+      pricingKind: values.pricingKind,
       stored: null,
     };
 
     setItems((prev) => [...prev, newItem]);
-    resetCustomItemForm();
-    setShowCustomItemDialog(false);
+    setCustomItemDialog((current) => ({ ...current, open: false }));
     toastManager.add({ title: tForm("customItem.added"), type: "success" });
   };
 
@@ -787,7 +807,16 @@ export function EditReservationForm({
           overrideTurnoverBuffer,
           allowOverbooking,
           delivery: deliveryPayload,
-          items: items.map(toReservationItemPayload),
+          items: items.map((item) => ({
+            ...toReservationItemPayload(item),
+            // Chosen product by product; the server checks it against Tulip.
+            // A product no longer mapped sends no choice: its line keeps its own.
+            ...(tulipInsuranceMode !== "no_public" &&
+            item.productId &&
+            isChoosableProduct(item.productId)
+              ? { tulipInsured: isProductInsured(item.productId) }
+              : {}),
+          })),
           expectedTotal: shownTotal,
           loadedEditToken: reservation.editToken,
         },
@@ -1106,7 +1135,8 @@ export function EditReservationForm({
     (startDate?.getTime() ?? 0) !== new Date(reservation.startDate).getTime() ||
     (endDate?.getTime() ?? 0) !== new Date(reservation.endDate).getTime() ||
     calculations.subtotal !== originalSubtotal ||
-    effectiveTulipInsuranceOptIn !== initialTulipInsuranceOptIn ||
+    effectiveTulipInsuranceOptIn !== initialInsurance.optIn ||
+    insuranceSignature !== initialInsurance.signature ||
     hasItemChanges ||
     delivery.totalFee !== originalDeliveryFee ||
     delivery.outbound.method !== reservation.delivery.outboundMethod ||
@@ -1147,6 +1177,24 @@ export function EditReservationForm({
 
   // The add handler increments quantity when the product is already present.
   const availableToAdd = availableProducts;
+  // What one unit costs for the dates, so the catalogue answers "how much?" as at creation.
+  const priceLabelByProduct = useMemo(() => {
+    const map = new Map<string, string>();
+    if (!startDate || !endDate || endDate <= startDate) return map;
+    for (const product of availableToAdd) {
+      const { totalPrice } = calculateEditableItemPrice(
+        draftItemFromProduct(product, `price-${product.id}`),
+        startDate,
+        endDate,
+        timezone,
+        true,
+        currency,
+        pricedAt,
+      );
+      map.set(product.id, formatCurrency(totalPrice, currency));
+    }
+    return map;
+  }, [availableToAdd, currency, endDate, pricedAt, startDate, timezone]);
 
   // What each line had before its savings, struck above its price as at
   // creation: the rate's saving the pricing gives, or, while the dates are
@@ -1312,73 +1360,73 @@ export function EditReservationForm({
               {/* The products, the dates first in the card, as at creation. */}
               <EditReservationItemsSection
                 period={
-                  <div className="space-y-l">
-                    <div className="grid gap-xl sm:grid-cols-2">
-                      <div className="space-y-m">
-                        <Label className="text-body-s">{t("edit.startDate")}</Label>
-                        <ReservationDatePickerControl
-                          id="edit-reservation-start-date"
-                          value={startDate}
-                          onChange={setStartDate}
-                          minTime="00:00"
-                          maxTime="23:59"
-                          timeStep={30}
-                          timezone={timezone}
-                          range={{
-                            role: "start",
-                            otherValue: endDate,
-                            onOtherChange: handleEndDateChange,
-                          }}
-                        />
-                      </div>
-                      <div className="space-y-m">
-                        <Label className="text-body-s">{t("edit.endDate")}</Label>
-                        <ReservationDatePickerControl
-                          id="edit-reservation-end-date"
-                          value={endDate}
-                          onChange={handleEndDateChange}
-                          minTime={endMinTime}
-                          maxTime="23:59"
-                          timeStep={30}
-                          referenceDate={startDate}
-                          timezone={timezone}
-                          range={{
-                            role: "end",
-                            otherValue: startDate,
-                            onOtherChange: setStartDate,
-                          }}
-                        />
-                      </div>
-                    </div>
-                    {startDate && endDate && endDate > startDate && (
-                      <RentalPeriodTimeline
-                        startDate={startDate}
-                        endDate={endDate}
+                  <ReservationPeriodFields
+                    start={
+                      <ReservationDatePickerControl
+                        id="edit-reservation-start-date"
+                        label={tForm("startDate")}
+                        value={startDate}
+                        onChange={setStartDate}
+                        minTime="00:00"
+                        maxTime="23:59"
+                        timeStep={30}
                         timezone={timezone}
+                        range={{
+                          role: "start",
+                          otherValue: endDate,
+                          onOtherChange: handleEndDateChange,
+                        }}
                       />
-                    )}
-                    {/* The length it had, struck, once the dates change it. */}
-                    {newDurationLabel && newDurationLabel !== originalDurationLabel && (
-                      <p className="flex flex-wrap items-center gap-x-m gap-y-xs text-body-m">
-                        <span className="text-muted-foreground line-through">
-                          {originalDurationLabel}
-                        </span>
-                        <ArrowRight className="text-muted-foreground h-3.5 w-3.5" />
-                        <span className="font-medium">{newDurationLabel}</span>
-                      </p>
-                    )}
-                  </div>
+                    }
+                    end={
+                      <ReservationDatePickerControl
+                        id="edit-reservation-end-date"
+                        label={tForm("endDate")}
+                        value={endDate}
+                        onChange={handleEndDateChange}
+                        minTime={endMinTime}
+                        maxTime="23:59"
+                        timeStep={30}
+                        referenceDate={startDate}
+                        timezone={timezone}
+                        range={{
+                          role: "end",
+                          otherValue: startDate,
+                          onOtherChange: setStartDate,
+                        }}
+                      />
+                    }
+                    startDate={startDate}
+                    endDate={endDate}
+                    onQuickDuration={applyQuickDuration}
+                    duration={
+                      hasPeriod ? (
+                        newDurationLabel !== originalDurationLabel ? (
+                          <>
+                            <span className="line-through">{originalDurationLabel}</span>
+                            <ArrowRight aria-hidden className="size-3.5" />
+                            <span className="text-foreground font-medium">{newDurationLabel}</span>
+                          </>
+                        ) : (
+                          newDurationLabel
+                        )
+                      ) : null
+                    }
+                  />
                 }
                 calculations={calculations}
                 originalTotals={lineOriginalTotals}
                 availabilityWarnings={availabilityWarnings}
                 availableToAdd={availableToAdd}
                 availableQuantityByProduct={availableQuantityByProduct}
+                priceLabelByProduct={priceLabelByProduct}
                 itemsCount={items.length}
                 currencySymbol={currencySymbol}
                 currency={currency}
                 getDurationUnit={getDurationUnit}
-                onOpenCustomItemDialog={() => setShowCustomItemDialog(true)}
+                onOpenCustomItemDialog={() =>
+                  setCustomItemDialog((current) => ({ open: true, session: current.session + 1 }))
+                }
                 onAddProduct={handleAddProduct}
                 onQuantityChange={handleQuantityChange}
                 onPriceChange={handlePriceChange}
@@ -1386,6 +1434,19 @@ export function EditReservationForm({
                 onDepositChange={handleDepositChange}
                 onToggleManualPrice={handleToggleManualPrice}
                 onRemoveItem={handleRemoveItem}
+                getLineInsurance={(item) =>
+                  tulipInsuranceSummary &&
+                  item.productId &&
+                  lineInsurance.insurableProductIds.includes(item.productId)
+                    ? {
+                        insured: isProductInsured(item.productId),
+                        locked:
+                          tulipInsuranceMode === "required" || isTulipInsurancePastDateBlocked,
+                        lockedHint: insuranceLockedLabel,
+                        onToggle: () => item.productId && lineInsurance.toggle(item.productId),
+                      }
+                    : undefined
+                }
               />
 
               {/* Delivery Card */}
@@ -1417,93 +1478,6 @@ export function EditReservationForm({
 
             {/* Sidebar */}
             <div className="space-y-xl sm:space-y-xxl min-w-0 @min-[56rem]/detail:sticky @min-[56rem]/detail:top-24">
-              {tulipInsuranceMode !== "no_public" && (
-                <Card>
-                  <CardContent className="p-xl sm:p-xxl space-y-l">
-                    <CardTitle render={<h2 />} className="text-body-l">
-                      {tForm("tulipInsurance.title")}
-                    </CardTitle>
-                    <p className="text-body-s text-muted-foreground">
-                      {tForm("tulipInsurance.appliesMappedProducts")}
-                    </p>
-
-                    {isTulipInsurancePastDateBlocked && (
-                      <Alert variant="warning">
-                        <AlertTriangle className="h-4 w-4" />
-                        <AlertDescription className="ml-m text-body-s">
-                          {tForm("tulipInsurance.pastStartWarning")}
-                        </AlertDescription>
-                      </Alert>
-                    )}
-
-                    {tulipInsuranceMode === "required" ? (
-                      <p
-                        className={cn(
-                          "text-body-m font-medium",
-                          isTulipInsurancePastDateBlocked
-                            ? "text-warning-ink"
-                            : "text-success",
-                        )}
-                      >
-                        {isTulipInsurancePastDateBlocked
-                          ? tForm("tulipInsurance.disabledPastStart")
-                          : tForm("tulipInsurance.required")}
-                      </p>
-                    ) : (
-                      <div className="flex items-center space-x-m">
-                        <Checkbox
-                          id="edit-form-tulip-insurance-opt-in"
-                          checked={effectiveTulipInsuranceOptIn}
-                          disabled={isTulipInsurancePastDateBlocked}
-                          onCheckedChange={(checked) => {
-                            if (isTulipInsurancePastDateBlocked) return;
-                            setTulipInsuranceOptIn(checked === true);
-                          }}
-                        />
-                        <label
-                          htmlFor="edit-form-tulip-insurance-opt-in"
-                          className={cn(
-                            "text-body-m",
-                            isTulipInsurancePastDateBlocked
-                              ? "cursor-not-allowed text-muted-foreground"
-                              : "cursor-pointer",
-                          )}
-                        >
-                          {tForm("tulipInsurance.optionalLabel")}
-                        </label>
-                      </div>
-                    )}
-
-                    {effectiveTulipInsuranceOptIn && !isTulipInsurancePastDateBlocked && (
-                      <div className="space-y-m">
-                        {isTulipInsuranceQuoteLoading ? (
-                          <div className="flex items-center gap-m text-body-s text-muted-foreground">
-                            <Spinner className="h-3 w-3" />
-                            <span>{tForm("tulipInsurance.calculating")}</span>
-                          </div>
-                        ) : fixedTulipInsuranceAmount > 0 ? (
-                          <p className="text-body-s font-medium text-muted-foreground">
-                            {tForm("tulipInsurance.estimatedAmount", {
-                              amount: formatCurrency(fixedTulipInsuranceAmount, currency),
-                            })}
-                          </p>
-                        ) : null}
-
-                        {tulipInsuranceQuoteErrorMessage && (
-                          <Alert variant="warning">
-                            <AlertTriangle className="h-4 w-4" />
-                            <AlertDescription className="ml-m text-body-s">
-                              {tForm("tulipInsurance.previewUnavailable")}{" "}
-                              {tulipInsuranceQuoteErrorMessage}
-                            </AlertDescription>
-                          </Alert>
-                        )}
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-              )}
-
               {/* Summary Card */}
               <EditReservationSummarySection
                 startDate={startDate}
@@ -1511,7 +1485,10 @@ export function EditReservationForm({
                 timezone={timezone}
                 itemCount={unitCount}
                 lineSavings={lineSavings}
-                insuranceAmount={fixedTulipInsuranceAmount}
+                insuranceDisplay={tulipInsuranceState}
+                insurance={tulipInsuranceSummary}
+                insuranceLockedLabel={insuranceLockedLabel}
+                insuranceWarning={insurancePastStartWarning}
                 availabilityWarnings={availabilityWarnings}
                 figures={summaryFigures}
                 originalDeposit={originalDeposit}
@@ -1540,216 +1517,17 @@ export function EditReservationForm({
         </div>
       </div>
 
-      {/* Custom Item Dialog */}
-      <Dialog open={showCustomItemDialog} onOpenChange={setShowCustomItemDialog}>
-        <DialogPopup className="sm:max-w-3xl">
-          <DialogHeader>
-            <DialogTitle>{tForm("customItem.dialogTitle")}</DialogTitle>
-            <DialogDescription>{tForm("customItem.dialogDescription")}</DialogDescription>
-          </DialogHeader>
-
-          <DialogPanel>
-            {/* Two columns on a wide screen: what the item is, then its price. */}
-            <div className="grid gap-xxl md:grid-cols-2">
-            <div className="space-y-xl">
-              <div className="space-y-m">
-                <Label htmlFor="custom-name">{tForm("customItem.name")} *</Label>
-                <Input
-                  id="custom-name"
-                  placeholder={tForm("customItem.namePlaceholder")}
-                  value={customItemForm.name}
-                  onChange={(e) => setCustomItemForm({ ...customItemForm, name: e.target.value })}
-                />
-              </div>
-
-              <div className="space-y-m">
-                <Label htmlFor="custom-description">{tForm("customItem.description")}</Label>
-                <Textarea
-                  id="custom-description"
-                  placeholder={tForm("customItem.descriptionPlaceholder")}
-                  value={customItemForm.description}
-                  onChange={(e) =>
-                    setCustomItemForm({ ...customItemForm, description: e.target.value })
-                  }
-                  className="resize-none"
-                  rows={6}
-                />
-              </div>
-
-            </div>
-
-            <div className="space-y-xl">
-              {/* How it is priced, as a product is: one amount, or by the period. */}
-              <div className="space-y-m">
-                <Label>{tProductForm("pricingKindQuestion")}</Label>
-                <SegmentedControl
-                  fullWidth
-                  aria-label={tProductForm("pricingKindQuestion")}
-                  value={customItemForm.pricingKind}
-                  onValueChange={(value) => {
-                    const pricingKind = value as "duration" | "fixed";
-                    setCustomItemForm((prev) => withCustomTotal({ ...prev, pricingKind }));
-                  }}
-                >
-                  <SegmentedControlItem value="duration">
-                    {tProductForm("pricingKindDuration")}
-                  </SegmentedControlItem>
-                  <SegmentedControlItem value="fixed">
-                    {tProductForm("pricingKindFixed")}
-                  </SegmentedControlItem>
-                </SegmentedControl>
-                <p className="text-body-s text-muted-foreground">
-                  {customItemForm.pricingKind === "fixed"
-                    ? tProductForm("pricingKindFixedDescription")
-                    : `${getDurationForMode(customItemForm.pricingMode)} ${getDurationUnit(customItemForm.pricingMode)} × ${customItemForm.quantity || 1} ${tForm("customItem.units")}`}
-                </p>
-              </div>
-
-              {customItemPeriods(customItemForm) > 0 ? (
-                <div className="grid grid-cols-2 gap-xl">
-                  {customItemForm.pricingKind === "duration" && (
-                    <div className="col-span-2 space-y-m">
-                      <Label htmlFor="custom-pricing-mode">{tForm("pricingMode")}</Label>
-                      <Select
-                        value={customItemForm.pricingMode}
-                        onValueChange={(value) => {
-                          if (value === null) return;
-                          const pricingMode = value as PricingMode;
-                          setCustomItemForm((prev) => withCustomTotal({ ...prev, pricingMode }));
-                        }}
-                      >
-                        <SelectTrigger id="custom-pricing-mode">
-                          <SelectValue>
-                            {customItemForm.pricingMode === "hour"
-                              ? tPricing("pricingHour")
-                              : customItemForm.pricingMode === "day"
-                                ? tPricing("pricingDay")
-                                : tPricing("pricingWeek")}
-                          </SelectValue>
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="hour" label={tPricing("pricingHour")}>
-                            {tPricing("pricingHour")}
-                          </SelectItem>
-                          <SelectItem value="day" label={tPricing("pricingDay")}>
-                            {tPricing("pricingDay")}
-                          </SelectItem>
-                          <SelectItem value="week" label={tPricing("pricingWeek")}>
-                            {tPricing("pricingWeek")}
-                          </SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  )}
-
-                  <div className="space-y-m">
-                    <Label htmlFor="custom-unit">
-                      {customItemForm.pricingKind === "fixed"
-                        ? tProductForm("fixedPrice")
-                        : tForm("customItem.unitPrice")}
-                    </Label>
-                    <div className="relative">
-                      <Input
-                        id="custom-unit"
-                        type="number"
-                        step="0.01"
-                        min="0"
-                        placeholder="0.00"
-                        value={customItemForm.unitPrice}
-                        onChange={(e) => handleUnitPriceChange(e.target.value)}
-                        className="pr-[calc(var(--space-xxl)*2)] tabular-nums"
-                      />
-                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-body-m text-muted-foreground">
-                        {customItemForm.pricingKind === "fixed"
-                          ? currencySymbol
-                          : `${currencySymbol}/${getDurationUnit(customItemForm.pricingMode)}`}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="space-y-m">
-                    <Label htmlFor="custom-total">{tForm("customItem.totalPrice")} *</Label>
-                    <div className="relative">
-                      <Input
-                        id="custom-total"
-                        type="number"
-                        step="0.01"
-                        min="0"
-                        placeholder="0.00"
-                        value={customItemForm.totalPrice}
-                        onChange={(e) => handleTotalPriceChange(e.target.value)}
-                        className="pr-[calc(var(--space-xxl)*4/3)] tabular-nums"
-                      />
-                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-body-m text-muted-foreground">
-                        {currencySymbol}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="space-y-m">
-                    <Label htmlFor="custom-quantity">{tForm("customItem.quantity")}</Label>
-                    <Input
-                      id="custom-quantity"
-                      type="number"
-                      min="1"
-                      value={customItemForm.quantity}
-                      onChange={(e) => handleCustomItemQuantityChange(e.target.value)}
-                      className="tabular-nums"
-                    />
-                  </div>
-                  <div className="space-y-m">
-                    <Label htmlFor="custom-deposit">{tForm("customItem.deposit")}</Label>
-                    <div className="relative">
-                      <Input
-                        id="custom-deposit"
-                        type="number"
-                        step="0.01"
-                        min="0"
-                        placeholder="0.00"
-                        value={customItemForm.deposit}
-                        onChange={(e) =>
-                          setCustomItemForm({ ...customItemForm, deposit: e.target.value })
-                        }
-                        className="pr-[calc(var(--space-xxl)*4/3)] tabular-nums"
-                      />
-                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-body-m text-muted-foreground">
-                        {currencySymbol}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <Alert>
-                  <AlertTriangle className="h-4 w-4" />
-                  <AlertDescription>{tForm("customItem.selectPeriodFirst")}</AlertDescription>
-                </Alert>
-              )}
-            </div>
-            </div>
-          </DialogPanel>
-
-          <DialogFooter>
-            <Button
-              data-dismiss
-              type="button"
-              variant="ghost"
-              onClick={() => {
-                resetCustomItemForm();
-                setShowCustomItemDialog(false);
-              }}
-            >
-              {tCommon("cancel")}
-            </Button>
-            <Button
-              type="button"
-              onClick={handleAddCustomItem}
-              disabled={customItemPeriods(customItemForm) === 0}
-            >
-              <Plus className="h-4 w-4 mr-m" />
-              {tForm("customItem.addButton")}
-            </Button>
-          </DialogFooter>
-        </DialogPopup>
-      </Dialog>
+      <NewReservationCustomItemDialog
+        key={customItemDialog.session}
+        open={customItemDialog.open}
+        onOpenChange={(open) => setCustomItemDialog((current) => ({ ...current, open }))}
+        item={null}
+        startDate={startDate}
+        endDate={endDate}
+        calculateDurationForMode={calculateDuration}
+        currency={currency}
+        onSave={handleAddCustomItem}
+      />
 
       <Dialog open={showValidationConfirmDialog} onOpenChange={setShowValidationConfirmDialog}>
         <DialogPopup className="sm:max-w-lg">

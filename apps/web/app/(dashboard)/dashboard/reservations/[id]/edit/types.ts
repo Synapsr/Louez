@@ -62,6 +62,8 @@ export interface ReservationItem {
   taxRate: string | null;
   isCustomItem: boolean;
   pricingBreakdown: PricingBreakdown | null;
+  /** Covered by the Tulip contract; null for a line saved before the choice was recorded. */
+  tulipInsured?: boolean | null;
   productSnapshot: ProductSnapshot;
   product: Product | null;
 }
@@ -188,6 +190,14 @@ export interface EditReservationFormProps {
   storeDelivery: StoreDeliveryInfo | null;
   /** The server's instant when it read the reservation: a line the edit adds takes the promotion in force at it. */
   pricedAt: Date;
+  /**
+   * Development only (components/dev/new-reservation-scenarios.ts): the
+   * Tulip quote simulated for a store not connected to Tulip.
+   */
+  devTulipQuote?: (items: Array<{ productId: string; quantity: number }>) => {
+    inclusionEnabled: boolean;
+    amount: number;
+  };
 }
 
 export interface CalculatedEditableItem extends EditableItem {
@@ -208,7 +218,10 @@ export interface CalculatedEditableItem extends EditableItem {
 
 export interface ReservationCalculations {
   items: CalculatedEditableItem[];
+  /** The lines plus the insurance, as the reservation stores its subtotal. */
   subtotal: number;
+  /** The lines alone: the summary's « Sous-total », the insurance on a row of its own. */
+  linesSubtotal: number;
   deposit: number;
   totalSavings: number;
 }

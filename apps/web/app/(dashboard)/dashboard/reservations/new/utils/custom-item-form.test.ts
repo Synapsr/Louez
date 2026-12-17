@@ -32,6 +32,7 @@ const sound: CustomItem = {
   deposit: 150,
   quantity: 1,
   pricingMode: "day",
+  pricingKind: "duration",
   basePeriodMinutes: 1440,
 };
 
@@ -115,6 +116,7 @@ test("an item opens with its values, its total from its exact unit price", () =>
     deposit: "150",
     quantity: "1",
     pricingMode: "day",
+    pricingKind: "duration",
     priceField: "total",
   });
   assert.equal(customItemFormFromItem(sound, 0).totalPrice, "");
@@ -153,4 +155,28 @@ test("editing requires a period even when the pricing fields are unchanged", () 
     resolveCustomItemForm({ ...opened, unitPrice: "12.5", priceField: "unit" }, 0, origin),
     missingPeriod,
   );
+});
+
+test("a flat price is per unit for the whole rental, and needs no period", () => {
+  const flat = resolveCustomItemForm(
+    form({ pricingKind: "fixed", totalPrice: "90", quantity: "3", priceField: "total" }),
+    0,
+  );
+  assert.ok(flat.ok);
+  assert.equal(flat.values.unitPrice, 30);
+  assert.equal(flat.values.pricingKind, "fixed");
+
+  // Switching to a flat price, the total stays and its unit price ignores the length.
+  assert.deepEqual(
+    followingPrice(form({ pricingKind: "fixed", totalPrice: "90", quantity: "3" }), THREE_DAYS),
+    { field: "unitPrice", value: "30.00" },
+  );
+});
+
+test("a flat item opens on its total for all its units, whatever the length", () => {
+  const flat: CustomItem = { ...sound, pricingKind: "fixed", unitPrice: 40, quantity: 2 };
+  const opened = customItemFormFromItem(flat, THREE_DAYS);
+  assert.equal(opened.totalPrice, "80.00");
+  assert.equal(opened.pricingKind, "fixed");
+  assert.equal(customItemFormFromItem(flat, 0).totalPrice, "80.00");
 });

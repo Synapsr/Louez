@@ -79,6 +79,47 @@ export const DiscountButton = ({
   );
 };
 
+/**
+ * A price in the basket's one price column: the price on top, and under it,
+ * muted, the saving and the price it had, struck. Two lines at most, never
+ * three figures in a row; a fixed width, so every card's prices align.
+ */
+export const PriceStack = ({
+  price,
+  percent,
+  original,
+  strong,
+  raised,
+}: {
+  price: React.ReactNode;
+  /** The saving in percent; shown from 1 %. */
+  percent?: number | null;
+  /** The price before the saving, struck. */
+  original?: string | null;
+  /** The product's own total (header): a step larger. */
+  strong?: boolean;
+  /** A price set above the calculated one: said in warning ink. */
+  raised?: boolean;
+}) => (
+  <span className="flex w-28 shrink-0 flex-col items-end pr-xs whitespace-nowrap tabular-nums">
+    <span
+      className={cn(
+        "font-heavy",
+        strong ? "text-body-l" : "text-body-m",
+        raised && "text-warning-ink",
+      )}
+    >
+      {price}
+    </span>
+    {original && (
+      <span className="text-muted-foreground flex items-baseline gap-xs text-body-s">
+        {percent != null && percent >= 1 && <span>−{Math.floor(percent)} %</span>}
+        <span className="line-through">{original}</span>
+      </span>
+    )}
+  </span>
+);
+
 interface NewReservationProductLineRowProps {
   productName: string;
   line: SelectedProduct;
@@ -217,42 +258,31 @@ export const NewReservationProductLineRow = ({
         </div>
 
         <div className="ml-auto flex shrink-0 items-center">
-          {/* One price column on every line of the basket, on one baseline:
-              the saving and the price it had, muted and struck, then the
-              price it has. No colour: a saving is said, not shouted. A lone
-              size line leaves it to the product's header. */}
+          {/* One price column on every line of the basket: the price, and
+              under it the saving and the price it had, muted and struck. No
+              colour: a saving is said, not shouted. A lone size line leaves
+              it to the product's header. */}
           {showPrice && (
-            <span className="flex min-w-24 shrink-0 items-baseline justify-end gap-s pr-xs text-body-m whitespace-nowrap tabular-nums">
-              {reference && reference.original > pricing.lineSubtotal && (
-                <>
-                  {reference.percent != null && reference.percent >= 1 && (
-                    <span className="text-muted-foreground text-body-s">
-                      −{Math.floor(reference.percent)} %
-                    </span>
-                  )}
-                  <span className="text-muted-foreground text-body-s line-through">
-                    {formatCurrency(reference.original)}
-                  </span>
-                </>
-              )}
-              {!reference && pricing.hasPriceOverride && (
-                <span className="text-muted-foreground text-body-s line-through">
-                  {formatCurrency(
-                    pricing.calculatedPrice * line.quantity * pricing.productDuration,
-                  )}
-                </span>
-              )}
-              <span
-                className={cn(
-                  "font-heavy",
-                  pricing.hasPriceOverride &&
-                    pricing.effectivePrice > pricing.calculatedPrice &&
-                    "text-warning-ink",
-                )}
-              >
-                {formatCurrency(pricing.lineSubtotal)}
-              </span>
-            </span>
+            <PriceStack
+              price={formatCurrency(pricing.lineSubtotal)}
+              percent={
+                reference && reference.original > pricing.lineSubtotal ? reference.percent : null
+              }
+              original={
+                reference
+                  ? reference.original > pricing.lineSubtotal
+                    ? formatCurrency(reference.original)
+                    : null
+                  : pricing.hasPriceOverride
+                    ? formatCurrency(
+                        pricing.calculatedPrice * line.quantity * pricing.productDuration,
+                      )
+                    : null
+              }
+              raised={
+                pricing.hasPriceOverride && pricing.effectivePrice > pricing.calculatedPrice
+              }
+            />
           )}
           {onDiscount && (
             <DiscountButton

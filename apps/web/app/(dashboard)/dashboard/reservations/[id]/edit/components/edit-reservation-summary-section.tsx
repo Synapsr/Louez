@@ -5,14 +5,28 @@ import type { ReactNode } from "react";
 import { AlertTriangle, ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { Button, Card, CardContent, CardHeader, CardTitle, Checkbox, Separator } from "@louez/ui";
+import {
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  Checkbox,
+  Separator,
+  Spinner,
+} from "@louez/ui";
 import { cn, formatCurrency } from "@louez/utils";
 
 import { useFormatLocale } from "@/hooks/use-format-locale";
 import { getDetailedDuration } from "@/lib/utils/duration";
 import { formatStoreDate } from "@/lib/utils/store-date";
 
+import {
+  NewReservationInsuranceControl,
+  type NewReservationTulipInsurance,
+} from "../../../new/components/new-reservation-tulip-insurance";
 import { useReservationDurationLabel } from "../../../new/hooks/use-reservation-duration-label";
+import type { TulipInsuranceDisplay } from "../../../new/utils/tulip-line-insurance";
 import type { EditSummaryFigures } from "../hooks/use-edit-reservation-pricing";
 import type { AvailabilityWarning, ReservationCalculations } from "../types";
 
@@ -24,7 +38,14 @@ interface EditReservationSummarySectionProps {
   itemCount: number;
   /** The lines' savings, as their struck prices show them (rates, discounts set on a line). */
   lineSavings: number;
-  insuranceAmount: number;
+  /** The insurance's row in the amounts: « Assurance (N) » and its price. */
+  insuranceDisplay: TulipInsuranceDisplay;
+  /** The products' insurance, above the e-mail notice, as at creation; none without Tulip. */
+  insurance?: NewReservationTulipInsurance;
+  /** What the insurance says when it cannot be changed (a period already started). */
+  insuranceLockedLabel?: string;
+  /** What saving does to the insurance (a started period takes it off). */
+  insuranceWarning?: string;
   availabilityWarnings: AvailabilityWarning[];
   /** Totals tax included, stored now and about to be written (`editSummaryFigures`). */
   figures: EditSummaryFigures;
@@ -94,7 +115,10 @@ export const EditReservationSummarySection = ({
   timezone,
   itemCount,
   lineSavings,
-  insuranceAmount,
+  insuranceDisplay,
+  insurance,
+  insuranceLockedLabel,
+  insuranceWarning,
   availabilityWarnings,
   figures,
   originalDeposit,
@@ -113,6 +137,7 @@ export const EditReservationSummarySection = ({
 }: EditReservationSummarySectionProps) => {
   const t = useTranslations("dashboard.reservations");
   const tForm = useTranslations("dashboard.reservations.manualForm");
+  const tInsurance = useTranslations("dashboard.reservations.manualForm.tulipInsurance");
   const { intl: formatLocale } = useFormatLocale();
   const money = (amount: number) => formatCurrency(amount, currency, formatLocale);
   const { difference, balance } = figures;
@@ -179,7 +204,7 @@ export const EditReservationSummarySection = ({
         <div className="text-body-m">
           {lineSavings > 0 && (
             <Row label={tForm("originalPrice")} tone="muted">
-              {money(calculations.subtotal + lineSavings)}
+              {money(calculations.linesSubtotal + lineSavings)}
             </Row>
           )}
           {lineSavings > 0 && (
@@ -187,12 +212,37 @@ export const EditReservationSummarySection = ({
               -{money(lineSavings)}
             </Row>
           )}
-          <Row label={tForm("subtotal")} strong>
-            {money(calculations.subtotal)}
+          {/* The products alone: the insurance has its own row under it.
+              Prices before tax: « Sous-total HT ». */}
+          <Row label={figures.subtotalExclTax ? t("subtotalExclTax") : tForm("subtotal")} strong>
+            {money(calculations.linesSubtotal)}
           </Row>
           <div className="h-2" />
-          {insuranceAmount > 0 && (
-            <Row label={tForm("tulipInsurance.title")}>{money(insuranceAmount)}</Row>
+          {insuranceDisplay.state !== "none" && (
+            <Row
+              label={
+                insuranceDisplay.state === "amount" && insuranceDisplay.estimated
+                  ? tInsurance("summaryLabelEstimated", { count: insuranceDisplay.insuredCount })
+                  : tInsurance("summaryLabel", { count: insuranceDisplay.insuredCount })
+              }
+              tone={
+                insuranceDisplay.state === "amount" || insuranceDisplay.state === "included"
+                  ? undefined
+                  : "muted"
+              }
+            >
+              {insuranceDisplay.state === "amount" ? (
+                money(insuranceDisplay.amount)
+              ) : insuranceDisplay.state === "included" ? (
+                tInsurance("summaryIncluded")
+              ) : insuranceDisplay.state === "loading" ? (
+                <Spinner className="text-muted-foreground size-4" />
+              ) : insuranceDisplay.state === "awaitingCustomer" ? (
+                tInsurance("summaryAwaitingCustomer")
+              ) : (
+                "—"
+              )}
+            </Row>
           )}
           {(deliveryFee > 0 || originalDeliveryFee > 0) && (
             <Row label={t("edit.delivery.deliveryFee")}>
@@ -281,6 +331,15 @@ export const EditReservationSummarySection = ({
         </div>
 
         <Separator />
+
+        {/* The products' insurance, above the e-mail notice, as at creation. */}
+        {insurance && (
+          <NewReservationInsuranceControl
+            insurance={insurance}
+            lockedLabel={insuranceLockedLabel}
+            warning={insuranceWarning}
+          />
+        )}
 
         {/* A tinted surface, no frame inside the card; the e-mail's preview beside it. */}
         <div

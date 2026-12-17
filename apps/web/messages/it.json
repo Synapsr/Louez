@@ -558,15 +558,11 @@
         "upgrade": "Passa a un piano superiore",
         "advisor": {
           "title": "Consulente online",
-          "b1": "Risponde alle domande dei clienti sul tuo negozio 24 ore su 24",
-          "b2": "Consiglia i prodotti giusti e verifica le disponibilità",
-          "b3": "Trasforma i visitatori in prenotazioni qualificate"
+          "b1": "Risponde alle domande dei clienti sul tuo negozio 24 ore su 24"
         },
         "voice": {
           "title": "Agente vocale",
-          "b1": "Risponde a tutte le chiamate, a qualsiasi ora",
-          "b2": "Comunica orari, tariffe e disponibilità a voce",
-          "b3": "Prende prenotazioni e ti inoltra i messaggi"
+          "b1": "Risponde a tutte le chiamate, a qualsiasi ora"
         }
       },
       "pages": {
@@ -822,7 +818,9 @@
         "qualified": "Referral qualificati",
         "freeReservationsEarned": "Prenotazioni guadagnate",
         "remainingTitle": "Le tue prenotazioni gratuite",
-        "earnedCredit": "Credito guadagnato"
+        "earnedCredit": "Credito guadagnato",
+        "valueEarned": "≈ {value} risparmiati",
+        "valueRemaining": "benvenuto + referral · ≈ {value} di risparmi"
       },
       "link": {
         "copyLink": "Copia link",
@@ -862,13 +860,6 @@
           "rewarded": "Erogato",
           "pending": "In attesa"
         }
-      },
-      "nudge": {
-        "title": "Ti piace Louez?",
-        "description": "Invita un noleggiatore: guadagni {count} prenotazioni gratuite (≈ {rewardValue}) appena effettua la sua prima vendita online.",
-        "descriptionInvoiceCredit": "Invita un noleggiatore: guadagni {rewardValue} di credito appena effettua la sua prima vendita online.",
-        "cta": "Invita",
-        "dismiss": "Chiudi"
       },
       "widget": {
         "title": "Prenotazioni gratuite",
@@ -1196,12 +1187,12 @@
         "cta": {
           "addFirstProduct": "Aggiungi il mio primo prodotto",
           "handleRequests": "Gestisci richieste ({count})",
-          "addReservation": "Nuova prenotazione",
-          "openSetup": "Vedi l'avvio"
+          "addReservation": "Nuova prenotazione"
         }
       },
       "reeentStripe": {
-        "paymentSettings": "Impostazioni di pagamento"
+        "paymentSettings": "Impostazioni di pagamento",
+        "continueSetup": "Continua la configurazione di Stripe"
       },
       "setup": {
         "title": "Primi passi",
@@ -1461,8 +1452,7 @@
         "verifying": {
           "title": "Stripe sta verificando la tua identità",
           "text": "Poi il negozio comparirà automaticamente su <reeent>reeent</reeent>.",
-          "chip": "Verifica in corso",
-          "idle": "Niente da fare"
+          "chip": "Verifica in corso"
         },
         "seats": {
           "title": "Fatti trovare su <reeent>reeent</reeent>, il marketplace del noleggio",
@@ -2319,7 +2309,9 @@
       "grouping": {
         "toggle": "Raggruppa per categoria",
         "uncategorized": "Senza categoria",
-        "otherCategories": "Anche in: {names}"
+        "otherCategories": "Anche in: {names}",
+        "reorderGrouped": "Raggruppati per categoria: torna all’ordine del catalogo per riordinare",
+        "orderRestored": "Ordine del catalogo ripristinato: trascina i prodotti per riordinarli"
       },
       "detail": {
         "viewOnStorefront": "Vedi nel negozio",
@@ -2388,8 +2380,7 @@
           "noAccessories": "Nessun accessorio associato",
           "gallery": "Foto",
           "galleryImageAlt": "Foto {index}",
-          "noImages": "Nessuna foto aggiunta",
-          "editPricing": "Modifica tariffe"
+          "noImages": "Nessuna foto aggiunta"
         },
         "quickFacts": {
           "title": "Informazioni chiave",
@@ -2784,10 +2775,10 @@
           "review": "Esamina",
           "seePlanning": "Vedi pianificazione",
           "start": "Inizia",
-          "view": "Vedi"
+          "view": "Vedi",
+          "resume": "Riprendi"
         },
         "disabled": {
-          "acceptFirst": "Accetta prima la richiesta",
           "alreadySigned": "Già firmato",
           "bookingClosed": "Prenotazione chiusa",
           "connectStripe": "Collega prima Stripe",
@@ -2870,7 +2861,8 @@
           "inspectionNotDue": "non ancora",
           "compare": "Confronta",
           "preparationSheetDetail": "Articoli, unità e dati del cliente, da stampare",
-          "editNotes": "Modifica note interne"
+          "editNotes": "Modifica note interne",
+          "inspectionPhotos": "{count, plural, one {# foto} other {# foto}}"
         },
         "menu": {
           "markPickedUpNow": "Segna ritirato ora",
@@ -3142,8 +3134,6 @@
         "button": "Modifica",
         "title": "Modifica prenotazione",
         "dates": "Date",
-        "startDate": "Data di inizio",
-        "endDate": "Data di fine",
         "items": "Articoli",
         "product": "Prodotto",
         "qty": "Qtà",
@@ -3294,18 +3284,24 @@
         "total": "Totale",
         "taxLine": "Imposta",
         "tulipInsurance": {
-          "title": "Assicurazione Tulip",
-          "appliesMappedProducts": "Si applica solo ai prodotti associati a Tulip.",
-          "required": "La copertura è obbligatoria per questa prenotazione.",
-          "optionalLabel": "Attiva la copertura per questa prenotazione",
-          "optionalHelp": "Proteggi l'attrezzatura contro rottura e furto con la garanzia Tulip.",
           "insurableProduct": "Assicurabile",
           "assuredProduct": "Assicurato",
-          "pastStartWarning": "Questo periodo inizia nel passato. Tulip non consente di creare o modificare un'assicurazione per queste date, quindi la protezione viene rimossa da questa modifica.",
-          "disabledPastStart": "Protezione Tulip disattivata per questo periodo passato.",
-          "calculating": "Calcolo della garanzia...",
-          "estimatedAmount": "Garanzia stimata: {amount}",
-          "previewUnavailable": "Impossibile ricalcolare l'importo Tulip."
+          "insureAll": "Assicura tutto",
+          "removeAll": "Rimuovi tutto",
+          "lockedHint": "Assicurato d'ufficio: il negozio rende obbligatoria l'assicurazione.",
+          "summaryLabel": "Assicurazione ({count})",
+          "summaryIncluded": "Inclusa",
+          "summaryAwaitingCustomer": "scegli un cliente",
+          "summaryLabelEstimated": "Assicurazione ({count}) · stimata",
+          "controlInsurable": "{count, plural, one {# prodotto assicurabile} other {# prodotti assicurabili}}",
+          "controlSome": "{insured, plural, one {# prodotto assicurato} other {# prodotti assicurati}} su {count}",
+          "controlAll": "{count, plural, one {# prodotto assicurato} other {# prodotti assicurati}}",
+          "controlRequired": "Prodotti assicurati d'ufficio",
+          "chipInsureHint": "Assicura questo prodotto",
+          "chipRemoveHint": "Togli l'assicurazione",
+          "pastStartLocked": "Periodo già iniziato: l'assicurazione non si applica più",
+          "recalcFailed": "Impossibile ricalcolare l'importo dell'assicurazione.",
+          "pastStartRemoves": "Questo periodo è già iniziato: non è più possibile creare o modificare un'assicurazione per queste date, quindi verrà rimossa salvando questa modifica."
         },
         "duration": "Durata",
         "exact": "esatto",
@@ -3356,7 +3352,6 @@
         "totalDeliveryFee": "Tariffa di consegna totale",
         "deliveryAddress": "Indirizzo di consegna",
         "deliveryAddressPlaceholder": "Inserisci l'indirizzo di consegna...",
-        "deliveryDistance": "Distanza",
         "deliveryFee": "Spese di consegna",
         "deliveryOptionLabel": "Consegna",
         "deliveryTooFar": "L'indirizzo è oltre la distanza massima di consegna ({maxKm} km)",
@@ -3484,7 +3479,8 @@
           "label": "Sconto",
           "add": "Aggiungi uno sconto",
           "remove": "Rimuovi lo sconto",
-          "edit": "Modifica lo sconto"
+          "edit": "Modifica lo sconto",
+          "capped": "Sconto di {amount} ridotto a {base}: si applica ai prodotti, non alla consegna."
         },
         "partnerNotCredited": "Prenotazione creata, ma non è stata attribuita al partner. Aggiungilo dalla prenotazione.",
         "addAxisLine": "Aggiungi {axis}",
@@ -3506,11 +3502,14 @@
         "lineDiscountTooltip": "Prezzo e sconto",
         "beyondRange": {
           "accept": "Consegna comunque",
-          "accepted": "Consegna oltre la tua distanza massima, accettata. Imposta le spese qui sotto.",
+          "accepted": "Consegna oltre la tua distanza massima, accettata.",
           "undo": "Annulla",
           "feeLabel": "Spese di consegna",
-          "feeHint": "Le spese di consegna dell'intera prenotazione, decise da te."
-        }
+          "tariff": "La tua tariffa: {amount} per {distance} km",
+          "applyTariff": "Applica",
+          "offer": "Offri"
+        },
+        "deliveryMinimumBadge": "Min. {amount}"
       },
       "rejectDialog": {
         "title": "Rifiuta richiesta",
@@ -3937,7 +3936,8 @@
             "questionNoName": "Un rimborso di {amount} è stato fatto alle {time}. Rimborsare di nuovo lo stesso importo?",
             "confirm": "Rimborsa di nuovo {amount}"
           }
-        }
+        },
+        "unpaidWarning": "C'è ancora {formattedAmount} da riscuotere su questa prenotazione"
       },
       "requestPaymentModal": {
         "title": "Richiedi pagamento",
@@ -4328,7 +4328,8 @@
           "invalidEmail": "Indirizzo email non valido.",
           "invalidPhone": "Numero di telefono non valido.",
           "invalidUrl": "Link non valido."
-        }
+        },
+        "openLink": "Apri il link"
       },
       "detail": {
         "newReservation": "Nuova prenotazione",
@@ -5378,8 +5379,11 @@
         },
         "changeDialog": {
           "title": "Cambia attività",
-          "unlink": "Scollega"
-        }
+          "unlink": "Scollega",
+          "unlinkConfirmTitle": "Scollegare la scheda Google?",
+          "unlinkConfirmDescription": "Le richieste automatiche di recensione si interrompono e le recensioni spariscono dal tuo negozio online e dall'area clienti."
+        },
+        "searchFailed": "La ricerca non è andata a buon fine. Riprova tra un attimo."
       },
       "notifications": {
         "tabs": {
@@ -5417,7 +5421,8 @@
             "instant": "Avviso appena arriva una prenotazione",
             "closed": "Funziona anche ad app chiusa",
             "device": "Solo su questo dispositivo"
-          }
+          },
+          "denied": "Le notifiche sono bloccate. Abilitale nelle impostazioni del browser."
         },
         "title": "Notifiche",
         "description": "Configura come ricevi le notifiche degli eventi del negozio",
@@ -5581,24 +5586,7 @@
           "digestTimeDescription": "Ora del giorno (fuso orario del tuo negozio) in cui inviare il riepilogo."
         },
         "customerTemplates": {
-          "title": "Personalizza modello",
-          "emailSection": "Email",
-          "smsSection": "SMS",
-          "subject": "Oggetto dell'email",
-          "subjectHint": "Lascia vuoto per l'oggetto predefinito",
-          "additionalMessage": "Messaggio personalizzato",
-          "additionalMessagePlaceholder": "Aggiungi un messaggio che apparirà nell'email",
-          "additionalMessageHint": "Questo messaggio sarà aggiunto al contenuto predefinito",
-          "smsMessage": "Messaggio SMS",
-          "smsVariables": "Variabili: {storeName}, {number}, {startDate}, {endDate}",
-          "reset": "Ripristina",
-          "cancel": "Annulla",
-          "save": "Salva",
-          "customized": "Personalizzato",
-          "default": "Predefinito",
-          "resetToDefault": "Ripristina predefinito",
-          "clearMessage": "Cancella messaggio",
-          "resetAll": "Ripristina tutto"
+          "title": "Personalizza modello"
         },
         "templateSheet": {
           "insertVariable": "Inserisci:",
@@ -5606,7 +5594,8 @@
             "storeName": "Nome del negozio",
             "number": "N. prenotazione",
             "startDate": "Data di inizio",
-            "endDate": "Data di fine"
+            "endDate": "Data di fine",
+            "reviewUrl": "Link recensione"
           },
           "smsSegments": "{count, plural, =1 {1 SMS} other {# SMS}}",
           "smsCharacters": "{count, plural, =1 {1 carattere} other {# caratteri}}",
@@ -5687,7 +5676,9 @@
           "used": "Usato",
           "valid": "Validità",
           "status": "Stato"
-        }
+        },
+        "activeToggle": "Codice attivo",
+        "activeToggleDescription": "I codici disattivati non possono essere utilizzati"
       },
       "integrationsHub": {
         "recommended": "Consigliato",
@@ -6672,7 +6663,11 @@
             "submit": "Crea indisponibilità per riparazione",
             "done": "Fine"
           },
-          "close": "Chiudi"
+          "close": "Chiudi",
+          "itemsWithIssues": "Articoli con osservazioni",
+          "summaryItems": "{count, plural, one {# articolo ispezionato} other {# articoli ispezionati}}",
+          "allGood": "Tutto in ordine",
+          "photos": "Foto"
         },
         "conditions": {
           "excellent": "Eccellente",
@@ -6733,7 +6728,8 @@
           "return": "Riconsegna",
           "noDepartureInspection": "Nessun verbale di ritiro",
           "noReturnInspection": "Nessun verbale di riconsegna",
-          "noPhotos": "Nessuna foto"
+          "noPhotos": "Nessuna foto",
+          "changes": "Modifiche rilevate"
         },
         "damage": {
           "title": "Danno rilevato",
@@ -7365,7 +7361,6 @@
           "count": "{count, plural, one {# conversazione} other {# conversazioni}}",
           "columnDate": "Data",
           "columnFirstMessage": "Primo messaggio",
-          "columnMessages": "Messaggi",
           "columnStatus": "Stato",
           "statusConverted": "Convertita",
           "statusValidated": "Convalidata",
@@ -7416,11 +7411,8 @@
       },
       "aiVoiceAgent": {
         "voiceModal": {
-          "change": "Cambia",
           "done": "Fatto",
           "resetToRecommended": "Torna alla voce consigliata",
-          "defaultBadge": "Consigliata",
-          "defaultVoice": "Voce consigliata",
           "title": "Scegli la voce del tuo agente",
           "description": "Ascolta le voci e scegli quella che rappresenterà il tuo negozio al telefono.",
           "languageVoices": "Per questa lingua",
@@ -7428,15 +7420,12 @@
         },
         "setup": {
           "step1": "Scegli il tuo numero",
-          "step2": "Personalizza l'agente",
-          "title": "Il tuo agente ha bisogno di una linea",
           "why": "Scegli un numero dedicato: comunicalo direttamente ai tuoi clienti oppure configura l'inoltro di chiamata dal tuo numero abituale — l'agente risponde per te.",
           "rentalChip": "{credits} crediti IA / mese",
           "perMinuteChip": "{credits} crediti / minuto di chiamata",
           "insufficientTitle": "Saldo insufficiente",
           "insufficientBody": "L'attivazione del numero richiede {credits} crediti IA, addebitati automaticamente ogni mese. Ricarica per continuare.",
           "insufficientCta": "Ricarica i miei crediti",
-          "step2Hint": "Prossimo passo: una volta scelto il numero, personalizza voce, lingua e comportamento del tuo agente.",
           "boundRental": "{credits} crediti IA / mese, addebitati automaticamente"
         },
         "disableConfirm": {
@@ -7449,7 +7438,6 @@
         "enabledDescription": "L'IA risponde alle chiamate in arrivo sul tuo numero",
         "number": {
           "title": "Numero di telefono",
-          "description": "Attiva un numero per il tuo agente vocale o collegane uno che possiedi già.",
           "active": "Attivo",
           "activeHint": "I clienti raggiungono il tuo agente vocale a questo numero.",
           "release": "Rilascia numero",
@@ -7597,7 +7585,8 @@
             "disabledByOwner": "Hai disattivato questo canale.",
             "searchIndexingDisabled": "Disattivato perché il tuo negozio è nascosto dai motori di ricerca.",
             "missing": "Alcuni punti della checklist sono ancora da completare."
-          }
+          },
+          "publishedAt": "Pubblicato il {date}"
         },
         "checklist": {
           "openAction": "Checklist di pubblicazione",
@@ -7723,7 +7712,9 @@
           },
           "noTarget": "Nessun prodotto selezionato",
           "hidden": "Nascosto",
-          "louez": "Campo Louez"
+          "louez": "Campo Louez",
+          "business": "Azienda",
+          "individual": "Privato"
         },
         "dialog": {
           "label": "Etichetta",
@@ -8044,9 +8035,6 @@
           "later": "Più tardi"
         },
         "builder": {
-          "businessGroup": {
-            "hint": "Richiesti solo quando il cliente prenota per un'azienda."
-          },
           "quickCreate": {
             "ask": "Chiedere al cliente alla prenotazione",
             "askHint": "Altrimenti lo compila solo il tuo team. Potrai renderlo obbligatorio e scegliere i prodotti dopo.",
@@ -8129,7 +8117,8 @@
                 "email": "Email del partecipante",
                 "url": "Link al percorso"
               }
-            }
+            },
+            "clearSearch": "Cancella la ricerca"
           },
           "native": {
             "fixed": "Campo Louez: il nome e il tipo sono fissi."
@@ -8174,6 +8163,12 @@
           },
           "toasts": {
             "applied": "Impostazioni applicate"
+          },
+          "readAs": {
+            "label": "Leggi la scheda come",
+            "all": "Tutti i campi",
+            "individual": "Privato",
+            "business": "Azienda"
           }
         }
       },
@@ -8307,7 +8302,8 @@
           "paymentDeleted": "pagamento eliminato su #{number}",
           "depositReturned": "deposito restituito su #{number}"
         }
-      }
+      },
+      "disclaimer": "L'assistente IA può commettere errori. Verifica le informazioni importanti."
     },
     "breadcrumbs": {
       "purchaseInvoices": "Fatture fornitori",
@@ -8406,6 +8402,10 @@
         "fix": "Correzione"
       },
       "announcements": {
+        "a-calmer-dashboard": {
+          "title": "Una dashboard più calma",
+          "description": "Tutte le pagine di Louez cambiano aspetto: meno colore, pagine più leggere e gli stessi punti di riferimento ovunque. Ecco cosa si è spostato, cosa c'è di nuovo e perché."
+        },
         "storefront-redesign": {
           "title": "Un nuovo negozio online e un nuovo editor",
           "description": "Un percorso rinnovato per i tuoi clienti, dal catalogo alla prenotazione. Personalizza il tuo negozio in un editor dedicato, con un’anteprima che segue le modifiche nei formati desktop e telefono."
@@ -8533,14 +8533,10 @@
       "page": {
         "title": "Crediti IA",
         "subtitle": "Il portafoglio che alimenta tutte le funzioni IA del tuo negozio",
-        "totalTitle": "Saldo totale",
-        "totalUnlimitedHint": "Il tuo piano non pone limiti d'uso",
         "monthlyTitle": "Inclusi questo mese",
         "monthlyUsedHint": "{used} di {included} usati",
         "monthlyUnlimitedHint": "Illimitati con il tuo piano",
-        "monthlyNoneHint": "Il tuo piano non include crediti",
         "prepaidTitle": "Crediti prepagati",
-        "prepaidHint": "Non scadono mai",
         "pitchTitle": "Cosa sbloccano i tuoi crediti",
         "perkAdvisorTitle": "Un consulente 24 ore su 24",
         "perkAdvisorDescription": "I clienti chiedono del catalogo e ricevono subito una risposta, anche di notte.",
@@ -8548,16 +8544,12 @@
         "perkVoiceDescription": "Le chiamate perse diventano richieste qualificate, con un numero dedicato se vuoi.",
         "perkImagesTitle": "Foto prodotto impeccabili",
         "perkImagesDescription": "Scontorna lo sfondo e migliora le immagini con un clic, dalla scheda prodotto.",
-        "pitchSecondaryCta": "Scopri l'assistente IA",
-        "pitchFootnote": "Paghi solo ciò che consumi e i crediti non scadono.",
         "recapTitle": "I tuoi crediti questo mese",
         "recapDescription": "Cosa hanno fatto i tuoi crediti per il negozio dall'inizio del mese.",
-        "recapConverted": "{count, plural, one {<value>#</value> prenotazione ottenuta grazie al consulente} other {<value>#</value> prenotazioni ottenute grazie al consulente}}",
         "recapConversations": "Conversazioni",
         "recapCalls": "Chiamate gestite",
         "recapImages": "Immagini migliorate",
         "recapCredits": "Crediti spesi",
-        "recapCallTime": "In totale {minutes} min di chiamate.",
         "historyTitle": "Cronologia",
         "historyDescription": "Il dettaglio di ciò che hai consumato e acquistato.",
         "tabUsage": "Crediti utilizzati",
@@ -8591,7 +8583,6 @@
         "recapRunwayMonths": "A questo ritmo, il tuo saldo dura circa {count, plural, one {# mese} other {# mesi}}.",
         "recapRunwayLessThanDay": "A questo ritmo, il tuo saldo dura meno di un giorno.",
         "recapRunwayOverYear": "A questo ritmo, il tuo saldo dura più di un anno.",
-        "recapSuggestAutoTopup": "Attiva la ricarica automatica",
         "monthlyRenewal": "Rinnovati il 1° di ogni mese",
         "monthlyUsedValue": "<value>{used}</value> di {included} usati"
       },
@@ -8954,7 +8945,6 @@
       "title": "Partner",
       "description": "Campeggi, hotel, uffici turistici: dai loro un link. Quando un cliente prenota tramite quel link, devi loro la commissione che hai scelto e li paghi tu direttamente.",
       "add": "Aggiungi un partner",
-      "toPay": "Da pagare:",
       "archived": "Archiviato",
       "bookings": "{count, plural, =0 {Nessuna prenotazione} one {# prenotazione} other {# prenotazioni}}",
       "dueAmount": "{amount} da pagare",
@@ -9103,8 +9093,6 @@
         "archive": "Archivia",
         "restore": "Ripristina"
       },
-      "window": "{count, plural, one {Un link partner vale # giorno, dal clic alla prenotazione.} other {Un link partner vale # giorni, dal clic alla prenotazione.}}",
-      "changeWindow": "Modifica",
       "perkLine": "vantaggio cliente: {code}",
       "notified": {
         "yes": "Riceve un'email per ogni prenotazione e ogni pagamento.",
@@ -10039,7 +10027,6 @@
       "stepPayment2": "Presentati alla data di inizio con la tua conferma",
       "stepPayment3": "Restituisci l'attrezzatura in buone condizioni alla data di fine",
       "backToStore": "Torna alla home",
-      "viewMyReservations": "Vedi i miei noleggi",
       "viewReservation": "Vedi la mia prenotazione",
       "outboundLegLabel": "Ricezione attrezzatura",
       "returnLegLabel": "Restituzione attrezzatura",
@@ -10051,7 +10038,9 @@
       "deliveryFeeLabel": "Spese di consegna",
       "free": "Gratuito",
       "returnAddressLabel": "Indirizzo di reso",
-      "discountLabel": "Sconto promozionale"
+      "discountLabel": "Sconto promozionale",
+      "stepRequest3Delivery": "Se accettata, l'attrezzatura ti verrà consegnata alla data prevista",
+      "stepPayment2Delivery": "L'attrezzatura ti verrà consegnata alla data di inizio"
     },
     "pay": {
       "subtitle": "Prenotazione #{number}",
@@ -11875,8 +11864,12 @@
         "apiKeyDescription": "Crea una chiave API e inviala nell'intestazione Authorization: Bearer.",
         "apiKeyLink": "Gestisci le chiavi API",
         "docsLink": "Vedi la documentazione",
-        "cardDescription": "Server MCP, Claude Code, editor di codice e chiavi API"
-      }
+        "cardDescription": "Server MCP, Claude Code, editor di codice e chiavi API",
+        "server": "Questo è l'indirizzo del server MCP di Louez (HTTP streamable). Gli assistenti si collegano con OAuth: ognuno accede a Louez, senza chiavi da copiare.",
+        "apiKeyTitle": "Script, n8n e client senza OAuth",
+        "editorsTitle": "Editor di codice"
+      },
+      "manualTitle": "Senza il plugin"
     },
     "assistantCard": {
       "title": "Il tuo assistente IA può gestire il negozio insieme a te.",

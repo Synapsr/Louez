@@ -18,6 +18,8 @@ interface NewReservationSummaryDiscountRowProps {
   discount: ReservationDiscount;
   /** Discount resolved in currency units, already clamped to the subtotal. */
   discountAmount: number;
+  /** What the discount applies to: the products, custom items and insurance, not the delivery. */
+  discountBase: number;
   onDiscountChange: (discount: ReservationDiscount) => void;
 }
 
@@ -30,6 +32,7 @@ interface NewReservationSummaryDiscountRowProps {
 export const NewReservationSummaryDiscountRow = ({
   discount,
   discountAmount,
+  discountBase,
   onDiscountChange,
 }: NewReservationSummaryDiscountRowProps) => {
   const t = useTranslations("dashboard.reservations.manualForm");
@@ -89,8 +92,9 @@ export const NewReservationSummaryDiscountRow = ({
             placeholder="0.00"
             suffix={draftMode === "amount" ? "€" : "%"}
             ariaLabel={t("globalDiscount.label")}
-            // At 32px, its line box too: the figure (or its placeholder) sits centred.
-            className="h-8 w-24 leading-8"
+            // At 32px, the field inside too: the figure (or its placeholder)
+            // sits centred, and the box has room for a few figures.
+            className="h-8 w-28 leading-8 *:h-8 *:leading-8"
           />
         </span>
       </NewReservationInlineEdit>
@@ -98,6 +102,8 @@ export const NewReservationSummaryDiscountRow = ({
   }
 
   if (discount.value == null) {
+    // Nothing to discount yet (no product): the delivery is not discounted.
+    if (discountBase <= 0) return null;
     return (
       <Button
         type="button"
@@ -112,33 +118,46 @@ export const NewReservationSummaryDiscountRow = ({
     );
   }
 
+  // An amount above what it applies to is capped: said, not silently zeroed.
+  const isCapped = discount.mode === "amount" && discount.value > discountBase;
+
   return (
-    <div className="flex min-h-8 items-center gap-m">
-      <span className="text-muted-foreground min-w-0 flex-1">
-        {t("globalDiscount.label")}
-        {discount.mode === "percent" && ` (${formatPercent(discount.value, formatLocale)})`}
-      </span>
-      <button
-        type="button"
-        onClick={startEditing}
-        aria-label={t("globalDiscount.edit")}
-        className="corner-s tabular-nums underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none pointer-coarse:min-h-11"
-      >
-        -{formatCurrency(discountAmount)}
-      </button>
-      <AmountActionSlot>
-        <Button
+    <div className="space-y-xxs">
+      <div className="flex min-h-8 items-center gap-m">
+        <span className="text-muted-foreground min-w-0 flex-1">
+          {t("globalDiscount.label")}
+          {discount.mode === "percent" && ` (${formatPercent(discount.value, formatLocale)})`}
+        </span>
+        <button
           type="button"
-          variant="ghost"
-          size="icon-xs"
-          touch
-          className="text-muted-foreground hover:text-destructive"
-          aria-label={t("globalDiscount.remove")}
-          onClick={() => onDiscountChange({ mode: discount.mode, value: null })}
+          onClick={startEditing}
+          aria-label={t("globalDiscount.edit")}
+          className="corner-s tabular-nums underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none pointer-coarse:min-h-11"
         >
-          <X className="size-3.5" />
-        </Button>
-      </AmountActionSlot>
+          -{formatCurrency(discountAmount)}
+        </button>
+        <AmountActionSlot>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            touch
+            className="text-muted-foreground hover:text-destructive"
+            aria-label={t("globalDiscount.remove")}
+            onClick={() => onDiscountChange({ mode: discount.mode, value: null })}
+          >
+            <X className="size-3.5" />
+          </Button>
+        </AmountActionSlot>
+      </div>
+      {isCapped && (
+        <p className="text-muted-foreground text-body-s">
+          {t("globalDiscount.capped", {
+            amount: formatCurrency(discount.value),
+            base: formatCurrency(discountBase),
+          })}
+        </p>
+      )}
     </div>
   );
 };

@@ -879,6 +879,7 @@ export const SCHEMA_NAMES = {
     "tulip_contract_status",
     "tulip_insurance_amount",
     "tulip_insurance_opt_in",
+    "tulip_insured",
     "tulip_product_id",
     "type",
     "unique_visitors",

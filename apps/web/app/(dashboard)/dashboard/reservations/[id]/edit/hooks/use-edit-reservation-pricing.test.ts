@@ -9,6 +9,7 @@ import type { EditableItem } from '../types'
 import {
   calculateEditableItemPrice,
   calculateUnitPriceFromTotal,
+  editSubtotals,
   editSummaryFigures,
   previewEditTotals,
 } from './use-edit-reservation-pricing'
@@ -330,6 +331,8 @@ test('the summary, prices before tax: after is the total tax included, with its 
   assert.equal(figures.after, 180)
   assert.equal(figures.difference, 60)
   assert.deepEqual(figures.taxLines, { subtotal: 150, tax: 30 })
+  // The subtotal row says it is before tax (« Sous-total HT »), as in production.
+  assert.equal(figures.subtotalExclTax, true)
 })
 
 test('the summary, prices with tax: no tax line, the totals as written', () => {
@@ -337,6 +340,7 @@ test('the summary, prices with tax: no tax line, the totals as written', () => {
   assert.equal(figures.after, 150)
   assert.equal(figures.difference, 30)
   assert.equal(figures.taxLines, null)
+  assert.equal(figures.subtotalExclTax, false)
 })
 
 test('the summary, taxes off: no tax line', () => {
@@ -423,4 +427,13 @@ test("the balance reads what was paid by the payment section's rule: refunds off
 
 test('the balance in yen: whole yen', () => {
   assert.deepEqual(editedTo(5600, 7200, 7200, 'JPY').balance, { kind: 'refund', amount: 1600 })
+})
+
+// The summary's « Sous-total » is the lines alone: two bikes at 160 and 200
+// with 24 of insurance read 360, the insurance on its own row, and the
+// stored subtotal (lines and insurance) stays 384.
+test('the summary subtotal leaves the insurance out; the stored one keeps it', () => {
+  assert.deepEqual(editSubtotals(360, 24), { linesSubtotal: 360, subtotal: 384 })
+  assert.deepEqual(editSubtotals(360, 0), { linesSubtotal: 360, subtotal: 360 })
+  assert.deepEqual(editSubtotals(0.1 + 0.2, Number.NaN), { linesSubtotal: 0.3, subtotal: 0.3 })
 })

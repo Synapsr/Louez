@@ -1,7 +1,5 @@
 "use client";
 
-import { ShieldSolidIcon } from "@louez/ui/icons";
-
 import { useState } from "react";
 
 import { Info, Plus } from "lucide-react";
@@ -24,7 +22,9 @@ import {
   getAxisValueOptions,
   getLineQuantityConstraints,
 } from "../utils/variant-lines";
-import { NewReservationProductLineRow } from "./new-reservation-product-line-row";
+import { ReservationLineCard } from "./new-reservation-line-card";
+import { NewReservationProductLineRow, PriceStack } from "./new-reservation-product-line-row";
+import { TulipInsuranceChip } from "./new-reservation-tulip-insurance";
 
 interface NewReservationProductCardProps {
   product: Product;
@@ -50,6 +50,8 @@ interface NewReservationProductCardProps {
     product: Product,
     selectedItem?: SelectedProduct,
   ) => ProductPricingDetails;
+  /** Tulip insurance of this product (all its lines), when it is insurable. */
+  insurance?: { insured: boolean; locked: boolean; onToggle: () => void };
 }
 
 // "Pointure" reads "pointure" inside a sentence; an acronym ("EU") stays as is.
@@ -76,13 +78,14 @@ export const NewReservationProductCard = ({
   removeSelectedProductLine,
   openPriceOverrideDialog,
   getProductPricingDetails,
+  insurance,
 }: NewReservationProductCardProps) => {
   const t = useTranslations("dashboard.reservations.manualForm");
   const tCommon = useTranslations("common");
   const tProductForm = useTranslations("dashboard.products.form");
   const timezone = useStoreTimezone();
   const formatBillingNote = useBillingNoteLabel();
-  // The line whose + was pressed past its stock: the limit is said there, once.
+  // The line whose quantity was typed past its stock: the limit is said there.
   const [limitLineId, setLimitLineId] = useState<string | null>(null);
 
   const selectedQuantity = productLines.reduce((sum, line) => sum + line.quantity, 0);
@@ -217,6 +220,9 @@ export const NewReservationProductCard = ({
     const { line, pricing, constraints } = lineState;
     const lineMaxQuantity = constraints.lineMaxQuantity;
     const canIncrease = lineMaxQuantity === null || line.quantity < lineMaxQuantity;
+    // A line at its stock says so as soon as it gets there (with + or typed).
+    const reachedMax =
+      lineMaxQuantity !== null && lineMaxQuantity > 0 && line.quantity >= lineMaxQuantity;
 
     return (
       <NewReservationProductLineRow
@@ -235,7 +241,7 @@ export const NewReservationProductCard = ({
             : {}
         }
         pricing={pricing}
-        showLimitReached={limitLineId === line.lineId && !canIncrease}
+        showLimitReached={reachedMax || (limitLineId === line.lineId && !canIncrease)}
         maxQuantity={lineMaxQuantity}
         onQuantityChange={(quantity) => {
           setLimitLineId(null);
@@ -257,7 +263,7 @@ export const NewReservationProductCard = ({
   });
 
   return (
-    <li className={cn("bg-muted min-w-0 corner-l p-l", isOutOfStock && "opacity-60")}>
+    <ReservationLineCard className={cn(isOutOfStock && "opacity-60")}>
       <div className="flex min-w-0 flex-wrap items-center gap-x-l gap-y-m">
         <ProductImage
           src={product.images?.[0]}
@@ -269,53 +275,57 @@ export const NewReservationProductCard = ({
             right: no blank under the name while the price takes two lines. */}
         <div className="flex min-w-0 flex-1 items-start justify-between gap-l">
           <div className="min-w-0 flex-1">
-            <div className="flex min-w-0 flex-wrap items-center gap-x-m gap-y-xs">
-              <p className="text-body-m font-medium sm:text-body-l">{product.name}</p>
-              {product.tulipInsurable && (
-                <Badge variant="success" className="shrink-0">
-                  <ShieldSolidIcon className="mr-xs h-3 w-3" />
-                  {t("tulipInsurance.insurableProduct")}
-                </Badge>
-              )}
-            </div>
-            <p className="text-muted-foreground mt-xxs text-body-s wrap-break-word">
-              {[
-                ...pricingNote,
-                isOutOfStock
-                  ? null
-                  : remainingStock === null
-                    ? t("available")
-                    : `${remainingStock} ${t("available")}`,
-                summaryPricing.hasTieredPricing && !summaryPricing.hasDiscount
-                  ? t("tieredPricing")
-                  : null,
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-              {isOutOfStock && (
-                <Badge variant="failed" className="ml-m text-body-s">
-                  {t("outOfStock")}
-                </Badge>
-              )}
+            <p className="text-body-m font-medium wrap-break-word sm:text-body-l">
+              {product.name}
             </p>
-          </div>
-          {/* The product's price, the price it had and its saving above it. */}
-          {showProductTotal && (
-            <span className="flex shrink-0 items-baseline gap-s tabular-nums">
-              {productSavings > 0 && (
-                <>
-                  {discountDisplay != null && discountDisplay >= 1 && (
-                    <span className="text-muted-foreground text-body-s">
-                      −{Math.floor(discountDisplay)} %
-                    </span>
-                  )}
-                  <span className="text-muted-foreground text-body-s line-through">
-                    {formatCurrency(productOriginalTotal)}
-                  </span>
-                </>
+            {/* The insurance chip opens the note under the name: the same
+                place on every card, whatever the name's length. */}
+            <div className="mt-xs flex min-w-0 flex-wrap items-center gap-x-m gap-y-xs">
+              {insurance && (
+                <TulipInsuranceChip
+                  insured={insurance.insured}
+                  locked={insurance.locked}
+                  onToggle={insurance.onToggle}
+                />
               )}
-              <span className="text-body-l font-heavy">{formatCurrency(productTotal)}</span>
-            </span>
+              <p className="text-muted-foreground min-w-0 text-body-s wrap-break-word">
+                {[
+                  ...pricingNote,
+                  isOutOfStock ? null : (
+                    // Two left or fewer: the stock is said in the warning tone.
+                    <span
+                      key="stock"
+                      className={cn(
+                        remainingStock !== null && remainingStock <= 2 && "text-warning-ink",
+                      )}
+                    >
+                      {remainingStock === null
+                        ? t("available")
+                        : `${remainingStock} ${t("available")}`}
+                    </span>
+                  ),
+                  summaryPricing.hasTieredPricing && !summaryPricing.hasDiscount
+                    ? t("tieredPricing")
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .flatMap((part, index) => (index === 0 ? [part] : [" · ", part]))}
+                {isOutOfStock && (
+                  <Badge variant="failed" className="ml-m text-body-s">
+                    {t("outOfStock")}
+                  </Badge>
+                )}
+              </p>
+            </div>
+          </div>
+          {/* The product's price, and under it its saving and the price it had. */}
+          {showProductTotal && (
+            <PriceStack
+              price={formatCurrency(productTotal)}
+              percent={productSavings > 0 ? discountDisplay : null}
+              original={productSavings > 0 ? formatCurrency(productOriginalTotal) : null}
+              strong
+            />
           )}
         </div>
         {isSingleLine && <ul className="basis-full sm:basis-auto">{lineRows}</ul>}
@@ -362,6 +372,6 @@ export const NewReservationProductCard = ({
           </Popover>
         </div>
       )}
-    </li>
+    </ReservationLineCard>
   );
 };

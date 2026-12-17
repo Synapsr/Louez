@@ -50,7 +50,7 @@ const renderDrawer = async (asQuote: boolean) => {
           outboundLeg={null}
           returnLeg={null}
           subtotal={0}
-          tulipInsuranceAmount={0}
+          tulipInsurance={{ state: "none" }}
           deliveryFee={0}
           discountAmount={0}
           deposit={0}

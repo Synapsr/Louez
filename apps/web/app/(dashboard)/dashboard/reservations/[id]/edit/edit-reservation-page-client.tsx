@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 
 import { useQuery } from "@tanstack/react-query";
@@ -13,7 +14,19 @@ import { getDateChangeRequests } from "@louez/validations";
 import { orpc } from "@/lib/orpc/react";
 
 import { EditReservationForm } from "./edit-reservation-form";
-import type { StoreDeliveryInfo } from "./types";
+import type { EditReservationFormProps, StoreDeliveryInfo } from "./types";
+
+// Development only: the insurance picked in « Nouvelle réservation »'s header
+// (components/dev/new-reservation-scenario-picker.tsx) laid over the props.
+// The condition is folded at build time, so none of it reaches production.
+const EditReservationScenarioHost =
+  process.env.NODE_ENV === "development"
+    ? dynamic(() =>
+        import("@/components/dev/edit-reservation-scenario-host").then(
+          (loaded) => loaded.EditReservationScenarioHost,
+        ),
+      )
+    : null;
 
 interface EditReservationPageClientProps {
   reservationId: string;
@@ -63,21 +76,27 @@ export const EditReservationPageClient = ({
     ...reservation.items.map((item) => `${item.id}:${item.quantity}`),
   ].join("|");
 
-  return (
-    <EditReservationForm
-      key={formKey}
-      dateChangeRequest={
-        getDateChangeRequests(context.activity).find((request) => request.status === "pending") ??
-        null
-      }
-      reservation={reservation}
-      availableProducts={context.availableProducts}
-      existingReservations={context.existingReservations}
-      currency={currency}
-      tulipInsuranceMode={tulipInsuranceMode}
-      storeSettings={storeSettings}
-      storeDelivery={storeDelivery}
-      pricedAt={new Date(context.pricedAt)}
-    />
+  const formProps: EditReservationFormProps = {
+    dateChangeRequest:
+      getDateChangeRequests(context.activity).find((request) => request.status === "pending") ??
+      null,
+    reservation,
+    availableProducts: context.availableProducts,
+    existingReservations: context.existingReservations,
+    currency,
+    tulipInsuranceMode,
+    storeSettings,
+    storeDelivery,
+    pricedAt: new Date(context.pricedAt),
+  };
+  const renderForm = (props: EditReservationFormProps, scenarioKey = "") => (
+    <EditReservationForm key={`${formKey}|${scenarioKey}`} {...props} />
   );
+
+  if (EditReservationScenarioHost) {
+    return (
+      <EditReservationScenarioHost props={formProps}>{renderForm}</EditReservationScenarioHost>
+    );
+  }
+  return renderForm(formProps);
 };

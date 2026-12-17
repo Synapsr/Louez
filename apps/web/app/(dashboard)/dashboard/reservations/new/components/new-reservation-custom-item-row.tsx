@@ -1,15 +1,16 @@
 "use client";
 
-import { PackagePlus, PenLine, Trash2 } from "lucide-react";
+import { PenLine, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Badge, Button, Tooltip, TooltipContent, TooltipTrigger } from "@louez/ui";
 import { InputQuantity } from "@louez/ui/components/input-quantity";
-import { cn, formatCurrency } from "@louez/utils";
+import { formatCurrency } from "@louez/utils";
 
 import type { CustomItem } from "../types";
 
-import { keepEnterFromSubmitting } from "./new-reservation-product-line-row";
+import { ReservationCustomItemTile, ReservationLineCard } from "./new-reservation-line-card";
+import { keepEnterFromSubmitting, PriceStack } from "./new-reservation-product-line-row";
 
 interface NewReservationCustomItemRowProps {
   item: CustomItem;
@@ -42,20 +43,10 @@ export const NewReservationCustomItemRow = ({
   const unitLabel = (count: number) => tCommon(`${item.pricingMode}Unit`, { count });
 
   return (
-    <li data-custom-item={item.id} className="bg-muted min-w-0 corner-l p-l">
+    <ReservationLineCard data-custom-item={item.id}>
       {/* One row, as a product with one line: name, quantity, price. */}
       <div className="flex min-w-0 flex-wrap items-center gap-x-l gap-y-m">
-        {/* The product photos' 4:3 tile, holding what the item is: one added here. */}
-        <span
-          aria-hidden
-          className={cn(
-            "flex aspect-4/3 h-10 shrink-0 items-center justify-center",
-            "rounded-md",
-            "bg-background text-muted-foreground",
-          )}
-        >
-          <PackagePlus className="size-4" />
-        </span>
+        <ReservationCustomItemTile />
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 flex-wrap items-center gap-x-m gap-y-xs">
             <p className="text-body-m font-medium wrap-break-word sm:text-body-l">{item.name}</p>
@@ -69,8 +60,14 @@ export const NewReservationCustomItemRow = ({
             </p>
           )}
           <p className="text-muted-foreground mt-xxs text-body-s tabular-nums">
-            {formatCurrency(item.unitPrice)}/{unitLabel(1)}
-            {duration > 0 && ` · ${item.quantity} × ${duration} ${unitLabel(duration)}`}
+            {item.pricingKind === "fixed" ? (
+              `${t("customItem.priceFixed")} · ${formatCurrency(item.unitPrice)}`
+            ) : (
+              <>
+                {formatCurrency(item.unitPrice)}/{unitLabel(1)}
+                {duration > 0 && ` · ${item.quantity} × ${duration} ${unitLabel(duration)}`}
+              </>
+            )}
           </p>
         </div>
         <div className="flex basis-full items-center sm:basis-auto">
@@ -92,8 +89,8 @@ export const NewReservationCustomItemRow = ({
               ariaLabel={tCart("quantityOf", { name: item.name })}
             />
           </div>
-          <span className="ml-auto flex min-w-24 shrink-0 flex-col items-end pr-xs text-body-m font-heavy whitespace-nowrap tabular-nums">
-            {duration > 0 ? formatCurrency(total) : null}
+          <span className="ml-auto">
+            <PriceStack price={duration > 0 ? formatCurrency(total) : null} />
           </span>
           <Tooltip>
             <TooltipTrigger
@@ -126,6 +123,6 @@ export const NewReservationCustomItemRow = ({
           </Button>
         </div>
       </div>
-    </li>
+    </ReservationLineCard>
   );
 };

@@ -1,3 +1,4 @@
+import dynamic from 'next/dynamic';
 import { redirect } from 'next/navigation';
 
 import { subDays } from 'date-fns';
@@ -31,12 +32,25 @@ import { getCurrentDowntimeUnitIds } from '@/lib/utils/unit-current-downtime';
 
 import {
   PageHeader,
+  PageHeaderActions,
   PageHeaderContent,
   PageHeaderDescription,
   PageHeaderTitle,
 } from '@louez/ui/components/page-header';
 
 import { NewReservationFormBoundary } from './new-reservation-form-boundary';
+
+// Development only: the page's states, forced from its header
+// (components/dev/new-reservation-scenario-picker.tsx). The condition is
+// folded at build time, so the picker never reaches production.
+const NewReservationScenarioPicker =
+  process.env.NODE_ENV === 'development'
+    ? dynamic(() =>
+        import('@/components/dev/new-reservation-scenario-picker').then(
+          (loaded) => loaded.NewReservationScenarioPicker,
+        ),
+      )
+    : null;
 
 // TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
 // See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
@@ -238,6 +252,11 @@ export default async function NewReservationPage({
           <PageHeaderTitle>{t('addReservation')}</PageHeaderTitle>
           <PageHeaderDescription>{t('createManually')}</PageHeaderDescription>
         </PageHeaderContent>
+        {NewReservationScenarioPicker && (
+          <PageHeaderActions>
+            <NewReservationScenarioPicker />
+          </PageHeaderActions>
+        )}
       </PageHeader>
 
       <NewReservationFormBoundary
