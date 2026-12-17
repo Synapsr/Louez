@@ -112,6 +112,16 @@ export const parseWhatsNewDate = (date: string) => {
  */
 export const WHATS_NEW_ANNOUNCEMENTS: WhatsNewAnnouncement[] = [
   {
+    // The redesign as a whole. Set its date to the production release day.
+    id: "a-calmer-dashboard",
+    category: "improvement",
+    date: "2026-12-17",
+    titleKey: "announcements.a-calmer-dashboard.title",
+    descriptionKey: "announcements.a-calmer-dashboard.description",
+    href: "/dashboard",
+    icon: LayoutIcon,
+  },
+  {
     id: "customer-custom-fields",
     category: "feature",
     date: "2026-09-30",
@@ -223,7 +233,8 @@ export const WHATS_NEW_ANNOUNCEMENTS: WhatsNewAnnouncement[] = [
     titleKey: "announcements.navigation-refresh.title",
     descriptionKey: "announcements.navigation-refresh.description",
     featureId: "navigation-refresh",
-    href: "/dashboard/settings",
+    // The form itself: on a phone the settings root is now a menu.
+    href: "/dashboard/settings/company",
     media: {
       type: "video",
       src: "/videos/whats-new/navigation-refresh.mp4",
