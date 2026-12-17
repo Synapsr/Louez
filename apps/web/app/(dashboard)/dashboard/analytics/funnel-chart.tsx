@@ -4,7 +4,7 @@ import { cn } from "@louez/utils";
 
 import { useFormatLocale } from "@/hooks/use-format-locale";
 
-import { createAnalyticsNumberFormat } from "./stats-grid";
+import { createAnalyticsNumberFormat } from "./analytics-number-format";
 
 export interface FunnelStep {
   label: string;

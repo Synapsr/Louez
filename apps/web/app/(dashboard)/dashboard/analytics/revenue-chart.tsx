@@ -13,7 +13,7 @@ import { useFormatLocale } from "@/hooks/use-format-locale";
 
 import { AnalyticsEmpty } from "./analytics-empty";
 import { useMetricSelection } from "./metric-selection";
-import { createAnalyticsNumberFormat } from "./stats-grid";
+import { createAnalyticsNumberFormat } from "./analytics-number-format";
 
 type RevenueData = {
   /** Pre-formatted bucket name — a day for the short periods, a month otherwise. */

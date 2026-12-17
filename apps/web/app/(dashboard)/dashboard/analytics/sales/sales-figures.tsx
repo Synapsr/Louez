@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 
+import type { SalesWindow } from "@louez/api/services/sales-window";
 import type {
   AverageRentalDurationStats,
   getSalesPaymentStats,
@@ -57,10 +58,25 @@ const useSalesFigureFormats = ({ figures, currency, formatLocale }: SalesFigures
 
 /**
  * The strip above the curve: the receipts and the payments are the curve's
- * tabs, bookings and duration follow. Occupancy sits beside the curve.
+ * tabs, bookings and duration follow. Occupancy sits beside the curve. Under
+ * it, as prod wrote under the revenue, the period's exact bounds in the
+ * store's time zone: the preset's name alone never says which days count.
  */
-export const SalesMetricStrip = (props: SalesFiguresProps) => {
+export const SalesMetricStrip = (
+  props: SalesFiguresProps & {
+    /** The period counted; absent in the landing demo, whose dates are made up. */
+    window?: Pick<SalesWindow, "start" | "end" | "timezone">;
+  },
+) => {
   const { t, money, duration } = useSalesFigureFormats(props);
+  const { window } = props;
+  const periodFormat = window
+    ? new Intl.DateTimeFormat(props.formatLocale, {
+        dateStyle: "medium",
+        timeStyle: "short",
+        timeZone: window.timezone,
+      })
+    : null;
   const { payments, reservationStats, duration: durationStats } = props.figures;
 
   const metrics: Metric[] = [
@@ -94,7 +110,16 @@ export const SalesMetricStrip = (props: SalesFiguresProps) => {
     },
   ];
 
-  return <MetricStrip metrics={metrics} />;
+  return (
+    <div className="flex flex-col gap-s">
+      <MetricStrip metrics={metrics} />
+      {window && periodFormat && (
+        <p className="text-muted-foreground text-body-s" data-sales-period-bounds>
+          {periodFormat.format(window.start)} – {periodFormat.format(window.end)} ({window.timezone})
+        </p>
+      )}
+    </div>
+  );
 };
 
 /** The figures beside the curve, under the payment methods: the fleet, and what is still to come in. */

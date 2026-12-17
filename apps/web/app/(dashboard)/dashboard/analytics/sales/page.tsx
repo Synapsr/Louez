@@ -64,7 +64,12 @@ async function SalesMetrics({ store, window }: { store: SalesStore; window: Sale
     getSalesFigures(store, window),
   ]);
   return (
-    <SalesMetricStrip figures={figures} currency={store.currency} formatLocale={formatLocale} />
+    <SalesMetricStrip
+      figures={figures}
+      currency={store.currency}
+      formatLocale={formatLocale}
+      window={window}
+    />
   );
 }
 

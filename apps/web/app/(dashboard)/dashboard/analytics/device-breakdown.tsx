@@ -11,7 +11,7 @@ import {
 import { useFormatLocale } from "@/hooks/use-format-locale";
 
 import { AnalyticsNothing } from "./analytics-section";
-import { createAnalyticsNumberFormat } from "./stats-grid";
+import { createAnalyticsNumberFormat } from "./analytics-number-format";
 
 export interface DeviceStats {
   mobile: number;

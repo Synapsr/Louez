@@ -11,7 +11,7 @@ import { useFormatLocale } from "@/hooks/use-format-locale";
 
 import { AnalyticsEmpty } from "./analytics-empty";
 import { useMetricSelection } from "./metric-selection";
-import { createAnalyticsNumberFormat } from "./stats-grid";
+import { createAnalyticsNumberFormat } from "./analytics-number-format";
 
 export interface TrendDataPoint {
   date: string;

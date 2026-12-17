@@ -9,7 +9,7 @@ import { Badge, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } 
 import { useFormatLocale } from "@/hooks/use-format-locale";
 
 import { AnalyticsNothing } from "./analytics-section";
-import { createAnalyticsNumberFormat } from "./stats-grid";
+import { createAnalyticsNumberFormat } from "./analytics-number-format";
 
 export interface TopProductData {
   productId: string;

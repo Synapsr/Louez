@@ -15,7 +15,7 @@ import { FunnelChart, type FunnelStep } from "../funnel-chart";
 import { MetricSelectionProvider } from "../metric-selection";
 import { MetricStrip, MetricStripSkeleton } from "../metric-strip";
 import { parsePeriod, type Period } from "../period";
-import { createAnalyticsNumberFormat } from "../stats-grid";
+import { createAnalyticsNumberFormat } from "../analytics-number-format";
 import { TopProductsAnalytics } from "../top-products-analytics";
 import { TrendChart } from "../trend-chart";
 import { getRawEventStats, getTopProductsByViews, getTrafficStats, getTrendData } from "./queries";
