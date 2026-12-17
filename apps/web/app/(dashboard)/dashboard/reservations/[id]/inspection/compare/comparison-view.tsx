@@ -4,13 +4,14 @@ import { useCallback, useRef, useState, type ReactNode } from "react";
 
 import Link from "next/link";
 
-import { ArrowRight, CircleCheck } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, CircleCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { Badge, Button, MediaLightbox } from "@louez/ui";
+import { Alert, AlertDescription, AlertTitle, Badge, Button, MediaLightbox } from "@louez/ui";
 import {
   PageHeader,
   PageHeaderActions,
+  PageHeaderBack,
   PageHeaderContent,
   PageHeaderDescription,
   PageHeaderTitle,
@@ -306,8 +307,24 @@ export function ComparisonView({
     Boolean(inspection?.hasSignature),
   );
 
+  // Everything that needs a look, listed at once (prod's summary): each opens its item.
+  const flaggedRows = bothDone ? rows.filter(needsALook) : [];
+  const showsChanges = flaggedRows.length > 0 || Boolean(return_?.hasDamage);
+  const reservationHref = `/dashboard/reservations/${reservationId}`;
+
   return (
     <div className="space-y-xxl">
+      {/* The way back to the reservation, above the title (prod's arrow). */}
+      {!readOnly && (
+        <PageHeaderBack
+          data-attr="inspection-compare.back"
+          className="-mb-l"
+          render={<Link href={reservationHref} />}
+        >
+          <ArrowLeft aria-hidden className="size-4" />
+          {t("wizard.reservation")} #{reservationNumber}
+        </PageHeaderBack>
+      )}
       <PageHeader>
         <PageHeaderContent>
           <PageHeaderTitle>{t("comparison.title")}</PageHeaderTitle>
@@ -322,6 +339,41 @@ export function ComparisonView({
         {sideMeta(departure, "departure")}
         {sideMeta(return_, "return")}
       </div>
+
+      {showsChanges && (
+        <Alert variant="warning" data-attr="inspection-compare.changes">
+          <AlertTriangle />
+          <AlertTitle>{t("comparison.changes")}</AlertTitle>
+          <AlertDescription>
+            {flaggedRows.length > 0 && (
+              <ul className="space-y-xxs">
+                {flaggedRows.map((row) => {
+                  const item = row.return!;
+                  return (
+                    <li key={row.key}>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedKey(row.key)}
+                        className="text-start underline-offset-2 hover:underline focus-visible:underline focus-visible:outline-none"
+                      >
+                        {nameOf(item)}
+                        {item.unitIdentifier ? ` ${item.unitIdentifier}` : ""}
+                        {" · "}
+                        {row.departure && row.departure.condition !== item.condition
+                          ? `${conditionOf(row.departure)} → ${conditionOf(item)}`
+                          : conditionOf(item)}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            {return_?.hasDamage && flaggedRows.length === 0 && (
+              <p>{t("wizard.damageDetected")}</p>
+            )}
+          </AlertDescription>
+        </Alert>
+      )}
 
       <div
         data-demo-target="inspection-comparison-desktop"

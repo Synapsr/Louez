@@ -118,12 +118,6 @@ export interface ReservationTransitionsInput {
   ) => void;
 }
 
-/** What the counter goes past when it accepts anyway: the lines the read-ahead found short. */
-export interface AcceptAnywayShortfalls {
-  capacity: number;
-  buffer: number;
-}
-
 /**
  * Every status change of the reservation page, with the dialogs they open:
  * accept (and its refusals: billing gate, contract, inspection, stock, units),
@@ -359,27 +353,8 @@ export const useReservationTransitions = (input: ReservationTransitionsInput) =>
   const accept = () => changeStatus("confirmed");
 
   /**
-   * "Accept anyway": the button already said what it books over (the stock
-   * read ahead), so it sends the overrides at once; the server records the
-   * shortfalls in the history. A refusal for what changed since still opens
-   * the overbooking dialog.
-   */
-  const acceptAnyway = (shortfalls: AcceptAnywayShortfalls) => {
-    const overrides: StatusStockOverrides = {};
-    if (shortfalls.capacity > 0) {
-      captureConfirmedAnyway("capacity", shortfalls.capacity);
-      overrides.allowOverbooking = true;
-    }
-    if (shortfalls.buffer > 0) {
-      captureConfirmedAnyway("buffer", shortfalls.buffer);
-      overrides.overrideTurnoverBuffer = true;
-    }
-    return changeStatus("confirmed", undefined, overrides);
-  };
-
-  /**
-   * The stock read again before "Accept anyway" names other lines than the
-   * button did: the overbooking dialog asks on the live ones, as a refusal would.
+   * "Accept anyway": the overbooking dialog asks on the lines the stock read
+   * again names; booking over the stock is confirmed there (prod).
    */
   const reviewStockShortfalls = (refusal: StatusStockRefusal) =>
     setStockRefusal({ refusal, sent: {} });
@@ -756,7 +731,6 @@ export const useReservationTransitions = (input: ReservationTransitionsInput) =>
     isPreparing: setPreparedMutation.isPending,
     isSendingSignature: sendSignatureLinkMutation.isPending,
     accept,
-    acceptAnyway,
     reviewStockShortfalls,
     openReject: () => setRejectDialogOpen(true),
     openCancel: () => setCancelDialogOpen(true),

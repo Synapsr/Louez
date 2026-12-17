@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useCallback } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Camera, Plus, ImageIcon, Trash2 } from "lucide-react";
@@ -31,6 +31,13 @@ interface PhotoCaptureProps {
   readOnly?: boolean;
   /** Smaller tiles, for photos inside an item's row. */
   compact?: boolean;
+  /**
+   * Set by the parent to open the camera or file picker from its own button, in
+   * that button's click (the browser only opens a picker on a user gesture).
+   */
+  pickerRef?: { current: (() => void) | null };
+  /** Opens the picker as soon as it shows (the row's camera opened it). */
+  openOnMount?: boolean;
 }
 
 /**
@@ -99,6 +106,8 @@ export function PhotoCapture({
   disabled = false,
   readOnly = false,
   compact = false,
+  pickerRef,
+  openOnMount = false,
 }: PhotoCaptureProps) {
   const t = useTranslations("dashboard.settings.inspection");
   const tCommon = useTranslations("common");
@@ -186,6 +195,22 @@ export function PhotoCapture({
   const handleTriggerCapture = useCallback(() => {
     if (!readOnly) fileInputRef.current?.click();
   }, [readOnly]);
+
+  useEffect(() => {
+    if (!pickerRef) return;
+    pickerRef.current = handleTriggerCapture;
+    return () => {
+      pickerRef.current = null;
+    };
+  }, [pickerRef, handleTriggerCapture]);
+
+  // Shown by the row's camera: the picker opens with it, in the click's activation.
+  const openedOnMount = useRef(false);
+  useEffect(() => {
+    if (!openOnMount || openedOnMount.current) return;
+    openedOnMount.current = true;
+    handleTriggerCapture();
+  }, [openOnMount, handleTriggerCapture]);
 
   const resolveViewerSource = useCallback(
     (_index: number, photo: CapturedPhoto) => thumbnailsRef.current.get(photo.id) ?? null,

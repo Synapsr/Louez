@@ -55,7 +55,6 @@ import {
   type ActivityIconTone,
   getActivityIconTone,
   getPaymentActivityDisplay,
-  isHiddenActivity,
   type PaymentActivityTone,
   withoutRepeatedPayments,
 } from './util.activity-timeline'
@@ -321,10 +320,10 @@ export function ActivityTimelineV2({
   const [openDays, setOpenDays] = useState<Record<string, boolean>>({})
   const [expandedTechnicalDetails, setExpandedTechnicalDetails] = useState<Record<string, boolean>>({})
 
-  // Sort activities by date (most recent first), without the ones the history leaves out
-  const sortedActivities = activities
-    .filter((activity) => !isHiddenActivity(activity.activityType, activity.metadata))
-    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+  // Sort activities by date (most recent first)
+  const sortedActivities = [...activities].sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+  )
 
   // An online payment reported twice is one payment: told once.
   const dedupedActivities = withoutRepeatedPayments(sortedActivities)
@@ -594,9 +593,12 @@ export function ActivityTimelineV2({
       extras.push({ text: 'Stripe' })
     if (paymentTypeLabel) extras.push({ text: paymentTypeLabel })
 
-    // Who: the member, the signer in store, the customer, or Louez.
+    // Who: the member, the signer in store (with the member who took the signature,
+    // as prod showed both), the customer, or Louez.
     const actor = contractSignerName
-      ? contractSignerName
+      ? signedBy
+        ? `${contractSignerName} · ${shortPersonName(signedBy.name, signedBy.email)}`
+        : contractSignerName
       : signedBy
         ? shortPersonName(signedBy.name, signedBy.email)
         : refundApprover

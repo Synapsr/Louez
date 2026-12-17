@@ -147,11 +147,15 @@ Actions `menu-<id>` (`menu-record-payment`, `menu-send-email`, `menu-archive`…
 la parcourent), `view-customer`, `assign-units`, `item-details-edit`,
 `preparation-undo` (et `preparation-mark-ready`, seulement quand le comptoir large replie son propre « Marquer prêt » sous « +N »), `toggle-price-breakdown`, les documents `documents-download-contract`,
 `invoice-generate`, `invoices-toggle`, `invoice-download`, `inspection-start`,
-`inspection-compare`, `inspection-view` (et sous leur chevron `inspection-report-departure`,
-`inspection-report-return`), `documents-print-preparation-sheet`, `notes-edit`,
-`notes-save`, `tulip-contract`, `advisor-conversation`, le panneau des paiements
-`ledger-record-payment`, et la barre du téléphone `quick-record-payment`,
-`quick-partial-return`.
+`inspection-compare`, `inspection-view`, `inspection-resume` (un brouillon à reprendre ; et sous
+leur chevron `inspection-view-departure`, `inspection-view-return`,
+`inspection-report-departure`, `inspection-report-return`),
+`documents-print-preparation-sheet`, `notes-edit`, `notes-save`, `tulip-contract`,
+`advisor-conversation`, le panneau des paiements `ledger-record-payment`,
+`payment-request-payment` et `payment-request-deposit` (les liens de paiement et de caution, dans
+tous les statuts depuis le 17 déc. 2026, comme en prod), et la barre du téléphone
+`quick-record-payment`, `quick-partial-return`. La comparaison des états des lieux porte
+`inspection-compare.back` et `inspection-compare.changes` (la liste des changements).
 
 Le lieu de chaque trajet, souligné dans la phrase sous le numéro (12 déc. 2026), ouvre ses cartes :
 `place-pickup`, et `place-return` seulement quand le retour se fait ailleurs que le départ (au même

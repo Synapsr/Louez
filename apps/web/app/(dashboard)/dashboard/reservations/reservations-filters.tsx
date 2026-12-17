@@ -258,6 +258,11 @@ export const ReservationsFilters = ({ counts, endSlot }: ReservationsFiltersProp
   // The phone sheet's badge: the filters it holds that are not the default.
   const sheetActiveCount =
     (currentPeriod !== "all" ? 1 : 0) + (currentPaymentMethod !== "all" ? 1 : 0);
+  // The sheet's own reset: only what it holds (period, payment method); the
+  // status tabs and the search above it stay as they are.
+  const resetSheetFilters = () => {
+    void setListState({ period: null, paymentMethod: null, page: null });
+  };
 
   return (
     <div className="space-y-xl">
@@ -336,8 +341,8 @@ export const ReservationsFilters = ({ counts, endSlot }: ReservationsFiltersProp
           <ListFiltersDrawer
             label={tTimeline("filters")}
             activeCount={sheetActiveCount}
-            canReset={isNarrowed}
-            onReset={resetFilters}
+            canReset={sheetActiveCount > 0}
+            onReset={resetSheetFilters}
             resetLabel={tTimeline("resetFilters")}
             applyLabel={tTimeline("applyFilters")}
           >

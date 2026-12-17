@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { toastManager } from "@louez/ui";
@@ -23,6 +23,8 @@ export const useReservationAccessLink = (reservationId: string, status: string) 
   const t = useTranslations("dashboard.reservations");
   const { copy, copied } = useCopyToClipboard();
   const [isGeneratingLink, setIsGeneratingLink] = useState(false);
+  // One link at a time: a second click while one is made asks for nothing more.
+  const inFlight = useRef(false);
 
   const generate = async (
     action:
@@ -30,6 +32,7 @@ export const useReservationAccessLink = (reservationId: string, status: string) 
       | typeof reservationAnalyticsActions.viewAsCustomer,
     startedAt: number,
   ) => {
+    inFlight.current = true;
     setIsGeneratingLink(true);
     try {
       const result = await generateAccessUrl(reservationId);
@@ -56,11 +59,13 @@ export const useReservationAccessLink = (reservationId: string, status: string) 
       toastManager.add({ title: t("accessLink.sendError"), type: "error" });
       return null;
     } finally {
+      inFlight.current = false;
       setIsGeneratingLink(false);
     }
   };
 
   const viewAsCustomer = async () => {
+    if (inFlight.current) return;
     const action = reservationAnalyticsActions.viewAsCustomer;
     const startedAt = captureReservationActionStarted({
       reservationId,
@@ -121,6 +126,7 @@ export const useReservationAccessLink = (reservationId: string, status: string) 
   };
 
   const copyLink = async () => {
+    if (inFlight.current) return;
     const action = reservationAnalyticsActions.copyAccessLink;
     const startedAt = captureReservationActionStarted({
       reservationId,

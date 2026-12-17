@@ -145,7 +145,11 @@ export function useTimelineFilters(
   const hasCustomStatuses = hasCustomStatusSelection(state.statuses);
   // A locked product is not a filter the user set, and has no operation.
   const hasProductFilter = !lockedProductId && selectedProductIds.size > 0;
-  const todayOperation = lockedProductId ? null : state.operation;
+  // The list's own filters share the URL (`period=overdue&operation=departure` from
+  // the home's late links): an operation paired with a list-only period is the
+  // list's, never the timeline's « départs du jour ».
+  const listOnlyPeriod = state.period !== null && state.period !== "today";
+  const todayOperation = lockedProductId || listOnlyPeriod ? null : state.operation;
   const hasActiveFilters = hasProductFilter || todayOperation !== null || hasCustomStatuses;
   const activeFilterCount =
     (hasProductFilter ? 1 : 0) + (todayOperation !== null ? 1 : 0) + (hasCustomStatuses ? 1 : 0);
@@ -209,7 +213,7 @@ export function useTimelineFilters(
       range: state.range,
       productIds: Array.from(selectedProductIds),
       statuses: state.statuses,
-      operation: state.operation,
+      operation: todayOperation,
     } satisfies z.infer<typeof timelineFiltersStorageSchema>;
 
     try {
@@ -221,7 +225,7 @@ export function useTimelineFilters(
     persist,
     hasRestoredFilters,
     selectedProductIds,
-    state.operation,
+    todayOperation,
     state.range,
     state.statuses,
     storageKey,

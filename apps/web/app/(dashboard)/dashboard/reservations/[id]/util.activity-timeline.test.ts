@@ -4,7 +4,6 @@ import test from "node:test";
 import {
   getActivityIconTone,
   getPaymentActivityDisplay,
-  isHiddenActivity,
   withoutRepeatedPayments,
 } from "./util.activity-timeline";
 
@@ -57,12 +56,6 @@ test("a payment request and a deleted payment never read as money in", () => {
   assert.deepEqual([deleted.title, deleted.sign, deleted.tone], ["deleted", "", "neutral"]);
 });
 
-test("only the automatic contract validation is left out of the history", () => {
-  assert.equal(isHiddenActivity("modified", { kind: "automatic_contract_validation" }), true);
-  assert.equal(isHiddenActivity("modified", { difference: 12 }), false);
-  assert.equal(isHiddenActivity("created", { kind: "automatic_contract_validation" }), false);
-});
-
 test("one online payment reported twice is told once, the Stripe report kept", () => {
   const at = new Date("2026-12-02T10:00:00Z");
   const kept = withoutRepeatedPayments([
@@ -82,6 +75,33 @@ test("one online payment reported twice is told once, the Stripe report kept", (
   assert.equal(kept.length, 3);
   assert.equal(kept[0].metadata?.method, "stripe");
   assert.equal(kept[1].activityType, "created");
+});
+
+test("two online payments of the same amount, each with its own intent, are both told", () => {
+  const at = new Date("2026-12-02T10:00:00Z");
+  const kept = withoutRepeatedPayments([
+    {
+      activityType: "payment_received",
+      metadata: { amount: 50, method: "stripe", paymentIntentId: "pi_1" },
+      createdAt: at,
+    },
+    {
+      activityType: "payment_received",
+      metadata: { amount: 50, method: "stripe", paymentIntentId: "pi_2" },
+      createdAt: new Date(at.getTime() + 30_000),
+    },
+    // The same intent reported again: told once.
+    {
+      activityType: "payment_received",
+      metadata: { amount: 50, method: "stripe", paymentIntentId: "pi_2" },
+      createdAt: new Date(at.getTime() + 60_000),
+    },
+  ]);
+  assert.equal(kept.length, 2);
+  assert.deepEqual(
+    kept.map((activity) => activity.metadata?.paymentIntentId),
+    ["pi_1", "pi_2"],
+  );
 });
 
 test("an event's icon is tinted by what it means", () => {

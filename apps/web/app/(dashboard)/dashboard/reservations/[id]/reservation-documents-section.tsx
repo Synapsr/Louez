@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -19,7 +18,7 @@ import {
   Shield,
 } from "lucide-react";
 
-import { Button, Collapsible, CollapsiblePanel } from "@louez/ui";
+import { Badge, Button, Collapsible, CollapsiblePanel } from "@louez/ui";
 import { Kbd } from "@louez/ui/components/kbd";
 import { cn } from "@louez/utils";
 
@@ -39,6 +38,8 @@ interface InspectionSummary {
   id: string;
   status: "draft" | "completed" | "signed";
   hasDamage: boolean;
+  /** The photos taken, shown beside its state (prod's inspection card). */
+  photoCount?: number;
 }
 
 /**
@@ -106,6 +107,7 @@ export const ReservationDocumentsSection = ({
   departureInspection,
   returnInspection,
   inspectable,
+  inspectionMode = "optional",
   onDownloadContract,
   onOpenPreparationSheet,
   onEditNotes,
@@ -120,6 +122,8 @@ export const ReservationDocumentsSection = ({
   returnInspection: InspectionSummary | null;
   /** Inspections are on and the reservation has lines that can be inspected. */
   inspectable: boolean;
+  /** The store's setting: required or recommended reads beside the row's name. */
+  inspectionMode?: "optional" | "recommended" | "required";
   onDownloadContract: () => void;
   onOpenPreparationSheet: () => void;
   onEditNotes: () => void;
@@ -152,11 +156,15 @@ export const ReservationDocumentsSection = ({
   const inspectionWords = (kind: "departure" | "return") => {
     const inspection = kind === "departure" ? departureInspection : returnInspection;
     if (inspection) {
-      return inspection.status === "draft"
-        ? t("counter.documents.inspectionStarted")
-        : inspection.hasDamage
-          ? t("counter.documents.inspectionDamage")
-          : t("counter.documents.inspectionDone");
+      const state =
+        inspection.status === "draft"
+          ? t("counter.documents.inspectionStarted")
+          : inspection.hasDamage
+            ? t("counter.documents.inspectionDamage")
+            : t("counter.documents.inspectionDone");
+      return inspection.photoCount
+        ? `${state}, ${t("counter.documents.inspectionPhotos", { count: inspection.photoCount })}`
+        : state;
     }
     if (kind === "return" && status !== "ongoing" && status !== "completed")
       return t("counter.documents.inspectionNotDue");
@@ -189,6 +197,48 @@ export const ReservationDocumentsSection = ({
             id: `inspection-report-${kind}`,
             label: t("counter.documents.inspectionReport", { inspection: name }),
             onSelect: () => window.open(`/api/inspections/${inspection.id}/report`, "_blank"),
+          },
+        ]
+      : [],
+  );
+
+  const startsInspection = inspectionToStart !== null && writes;
+  // The row's main action: a draft to resume (when the member may write), the
+  // comparison once both are finished, else the one inspection there is (prod).
+  const isRecorded = (inspection: InspectionSummary | null) =>
+    Boolean(inspection && inspection.status !== "draft");
+  const draftKind =
+    writes && returnInspection?.status === "draft"
+      ? ("return" as const)
+      : writes && departureInspection?.status === "draft"
+        ? ("departure" as const)
+        : null;
+  const inspectionMain =
+    draftKind ??
+    (isRecorded(departureInspection) && isRecorded(returnInspection)
+      ? ("compare" as const)
+      : returnInspection
+        ? ("return" as const)
+        : ("departure" as const));
+  const inspectionMainIsDraft = draftKind !== null;
+  const inspectionMainLabel = inspectionMainIsDraft
+    ? t("counter.action.resume")
+    : inspectionMain === "compare"
+      ? t("counter.documents.compare")
+      : t("counter.action.view");
+  // Each inspection there is, to open on its own, when it is not the main action.
+  const viewChoices: SplitActionChoice[] = (
+    [
+      ["departure", departureInspection, tInspection("wizard.departureInspection")],
+      ["return", returnInspection, tInspection("wizard.returnInspection")],
+    ] as const
+  ).flatMap(([kind, inspection, name]) =>
+    inspection && !(inspectionMain === kind && !startsInspection)
+      ? [
+          {
+            id: `inspection-view-${kind}`,
+            label: name,
+            onSelect: () => router.push(inspectionHref(kind)),
           },
         ]
       : [],
@@ -247,27 +297,33 @@ export const ReservationDocumentsSection = ({
                 : t("invoiceDocuments.empty")
           }
           action={
-            canGenerateInvoice && !generateInCounter ? (
-              <Button
-                {...rowButton("invoice-generate")}
-                disabled={!writes}
-                isPending={isGeneratingInvoice}
-                onClick={onGenerateInvoice}
-              >
-                {t("counter.action.generate")}
-              </Button>
-            ) : invoices.length > 0 ? (
-              <Button
-                {...rowButton("invoices-toggle")}
-                aria-expanded={invoicesOpen}
-                onClick={() => setInvoicesOpen((open) => !open)}
-              >
-                {t("counter.documents.open")}
-                <ChevronRight
-                  data-slot="icon"
-                  className={cn("transition-transform", invoicesOpen && "rotate-90")}
-                />
-              </Button>
+            // Generate and the existing documents side by side: generating never hides them.
+            (canGenerateInvoice && !generateInCounter) || invoices.length > 0 ? (
+              <span className="flex flex-wrap justify-end gap-s">
+                {canGenerateInvoice && !generateInCounter ? (
+                  <Button
+                    {...rowButton("invoice-generate")}
+                    disabled={!writes}
+                    isPending={isGeneratingInvoice}
+                    onClick={onGenerateInvoice}
+                  >
+                    {t("counter.action.generate")}
+                  </Button>
+                ) : null}
+                {invoices.length > 0 ? (
+                  <Button
+                    {...rowButton("invoices-toggle")}
+                    aria-expanded={invoicesOpen}
+                    onClick={() => setInvoicesOpen((open) => !open)}
+                  >
+                    {t("counter.documents.open")}
+                    <ChevronRight
+                      data-slot="icon"
+                      className={cn("transition-transform", invoicesOpen && "rotate-90")}
+                    />
+                  </Button>
+                ) : null}
+              </span>
             ) : null
           }
         >
@@ -293,51 +349,56 @@ export const ReservationDocumentsSection = ({
         {showsInspection ? (
           <DocRow
             icon={<ClipboardCheck />}
-            label={t("counter.documents.inspection")}
+            label={
+              inspectionMode === "optional" ? (
+                t("counter.documents.inspection")
+              ) : (
+                <span className="inline-flex flex-wrap items-center gap-s">
+                  {t("counter.documents.inspection")}
+                  <Badge variant="tertiary" size="xs">
+                    {inspectionMode === "required"
+                      ? tInspection("modeRequired")
+                      : tInspection("modeRecommended")}
+                  </Badge>
+                </span>
+              )
+            }
             detail={t("counter.documents.inspectionDetail", {
               departure: inspectionWords("departure"),
               return: inspectionWords("return"),
             })}
             action={
-              inspectionToStart && writes ? (
-                <Button
-                  {...rowButton("inspection-start")}
-                  render={<Link href={inspectionHref(inspectionToStart)} />}
+              startsInspection && inspectionToStart ? (
+                // Start the one due; the inspection already recorded (the departure,
+                // during the rental) and its report stay under the chevron.
+                <SplitAction
+                  dataAttr="inspection-start"
+                  variant="outline"
+                  size="sm"
+                  onMain={() => router.push(inspectionHref(inspectionToStart))}
+                  more={readOnly ? [] : [...viewChoices, ...reportChoices]}
+                  moreLabel={t("counter.primary.moreFor", { action: t("counter.action.start") })}
                 >
                   {t("counter.action.start")}
-                </Button>
+                </SplitAction>
               ) : departureInspection || returnInspection ? (
-                // Compare (both done) or view; the reports under the chevron.
+                // Resume a draft, compare (both finished) or view; the others and the
+                // reports under the chevron.
                 <SplitAction
                   dataAttr={
-                    departureInspection && returnInspection
+                    inspectionMain === "compare"
                       ? "inspection-compare"
-                      : "inspection-view"
+                      : inspectionMainIsDraft
+                        ? "inspection-resume"
+                        : "inspection-view"
                   }
                   variant="outline"
                   size="sm"
-                  onMain={() =>
-                    router.push(
-                      inspectionHref(
-                        departureInspection && returnInspection
-                          ? "compare"
-                          : returnInspection
-                            ? "return"
-                            : "departure",
-                      ),
-                    )
-                  }
-                  more={readOnly ? [] : reportChoices}
-                  moreLabel={t("counter.primary.moreFor", {
-                    action:
-                      departureInspection && returnInspection
-                        ? t("counter.documents.compare")
-                        : t("counter.action.view"),
-                  })}
+                  onMain={() => router.push(inspectionHref(inspectionMain))}
+                  more={readOnly ? [] : [...viewChoices, ...reportChoices]}
+                  moreLabel={t("counter.primary.moreFor", { action: inspectionMainLabel })}
                 >
-                  {departureInspection && returnInspection
-                    ? t("counter.documents.compare")
-                    : t("counter.action.view")}
+                  {inspectionMainLabel}
                 </SplitAction>
               ) : null
             }

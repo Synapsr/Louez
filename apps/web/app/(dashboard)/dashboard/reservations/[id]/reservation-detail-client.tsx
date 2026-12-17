@@ -31,7 +31,7 @@ import {
   XCircle,
 } from "lucide-react";
 
-import { describeShortfallLine, type CapacityShortfall } from "@louez/api/contracts/reservations";
+import { describeShortfallLine } from "@louez/api/contracts/reservations";
 import { isArchivableReservationStatus } from "@louez/api/contracts/reservation-archive";
 import type { ReservationItemDetailsView } from "@louez/api/services/customer-fields-online";
 import type { ConfirmationStockPreview } from "@louez/api/services/reservation-inventory";
@@ -109,7 +109,11 @@ import { ReservationItemDetailsSheet } from "./reservation-item-details-sheet";
 import { OPEN_PRICE_BREAKDOWN_EVENT, ReservationItemsCard } from "./reservation-items-card";
 import { ReservationLineReturns } from "./reservation-line-returns";
 import { ReservationNotesDialog } from "./reservation-notes-dialog";
-import { ReservationPageProvider, type CounterRefundState } from "./reservation-page-context";
+import {
+  ReservationPageProvider,
+  useReservationPage,
+  type CounterRefundState,
+} from "./reservation-page-context";
 import { CustomerSection, ReadingSection, WhenSentence } from "./reservation-reading-sections";
 import { SendEmailModal } from "./send-email-modal";
 import { IN_CARD_BUTTON } from "./split-action";
@@ -123,7 +127,8 @@ import { useFitsScrollport } from "./use-fits-scrollport";
 import { useReservationAccessLink } from "./use-reservation-access-link";
 import { useReservationShortcuts } from "./use-reservation-shortcuts";
 import { useReservationTransitions } from "./use-reservation-transitions";
-import { isHiddenActivity, withoutRepeatedPayments } from "./util.activity-timeline";
+import { acceptStockDecision } from "./util.accept-stock";
+import { withoutRepeatedPayments } from "./util.activity-timeline";
 import { hasInspectableLines } from "./util.inspectable-lines";
 import { getMobileReservationQuickActions } from "./util.mobile-reservation-quick-actions";
 import { canReturnInPart, lineName } from "./util.partial-returns";
@@ -444,6 +449,8 @@ function ReservationDetailView({
       }
     : null;
   const returnsInPart = canReturnInPart(status, items);
+  // Money owed now (confirmed, ongoing, completed); recording and asking stay open in
+  // every status, as in prod: this only decides where a damage can be declared.
   const collectsMoney = isMoneyCollectedInStatus(status);
   // The contract is offered once the booking is on (not a request, a quote, one called off).
   const showContract = !["pending", "quote", "cancelled", "rejected", "declined"].includes(status);
@@ -537,6 +544,17 @@ function ReservationDetailView({
   const backHref = returnTo
     ? getDashboardReservationBackHref(returnTo)
     : `/dashboard/reservations?status=${listStatus}`;
+  // Back goes where the owner came from (home, inbox, a customer, a product…), as
+  // in prod; the list is only the fallback when the page opened on its own. J / K
+  // replace the entry, so Back never walks through the reservations in between.
+  const goBack =
+    onBack ??
+    (readOnly
+      ? undefined
+      : () => {
+          if (!returnTo && window.history.length > 1) router.back();
+          else router.push(backHref);
+        });
 
   // ── Transitions and links ────────────────────────────────────────────────
   const transitions = useReservationTransitions({
@@ -693,43 +711,20 @@ function ReservationDetailView({
     });
 
   /**
-   * Accept, or "Accept anyway": the stock is read again first. The overrides
-   * go with the request only for the very lines the button named; a shortfall
-   * that changed since opens the overbooking dialog on the live lines, and a
-   * stock that freed up accepts plainly.
+   * Accept, or "Accept anyway": the stock is read again first. A shortfall
+   * (stock or turnover buffer) always goes through the overbooking dialog, as in
+   * prod: booking over the stock is confirmed there, never in one click or by a
+   * shortcut. A stock that freed up accepts plainly.
    */
   const acceptOrConfirm = async () => {
     if (stock?.state !== "short" && stock?.state !== "buffer") {
       await transitions.accept();
       return;
     }
-    const seen = stockPreview;
     const fresh = (await stockQuery.refetch()).data as ConfirmationStockPreview | undefined;
-    // No fresh reading, or held units: the server's own check answers (and refuses with its lines).
-    if (!fresh || !seen || fresh.unitConflicts.length > 0) {
-      await transitions.accept();
-      return;
-    }
-    if (fresh.capacityShortfalls.length === 0 && fresh.bufferOnlyShortfalls.length === 0) {
-      await transitions.accept();
-      return;
-    }
-    const unchanged =
-      sameShortfalls(seen.capacityShortfalls, fresh.capacityShortfalls) &&
-      sameShortfalls(seen.bufferOnlyShortfalls, fresh.bufferOnlyShortfalls);
-    if (unchanged) {
-      await transitions.acceptAnyway({
-        capacity: fresh.capacityShortfalls.length,
-        buffer: fresh.bufferOnlyShortfalls.length,
-      });
-      return;
-    }
-    // The server refuses on the buffer first, then on the stock: the dialog asks in that order.
-    transitions.reviewStockShortfalls(
-      fresh.bufferOnlyShortfalls.length > 0
-        ? { kind: "buffer", shortfalls: fresh.bufferOnlyShortfalls }
-        : { kind: "capacity", shortfalls: fresh.capacityShortfalls },
-    );
+    const decision = acceptStockDecision(fresh);
+    if (decision.kind === "accept") await transitions.accept();
+    else transitions.reviewStockShortfalls(decision.refusal);
   };
 
   // A transition already running (a second ⌘↵, a double tap) sends nothing more.
@@ -859,7 +854,7 @@ function ReservationDetailView({
         transitions.generateInvoice();
         return;
       case "copy-link":
-        void accessLink.copyLink();
+        if (!accessLink.isGeneratingLink) void accessLink.copyLink();
         return;
       case "partial-return":
         if (returnsInPart) setPartialReturnOpen(true);
@@ -873,7 +868,7 @@ function ReservationDetailView({
   const shortcuts = useReservationShortcuts(
     {
       transition: writes && model.primary ? runPrimary : null,
-      recordPayment: writes && collectsMoney ? () => recordPayment() : null,
+      recordPayment: writes ? () => recordPayment() : null,
       edit: canEdit ? edit : null,
       contract: readOnly || !showContract ? null : downloadContract,
       actions: readOnly
@@ -882,8 +877,8 @@ function ReservationDetailView({
             if (window.matchMedia("(min-width: 40rem)").matches) setMenuOpen(true);
             else setPhoneMenuOpen(true);
           },
-      next: nextHref ? () => router.push(nextHref) : null,
-      previous: previousHref ? () => router.push(previousHref) : null,
+      next: nextHref ? () => router.replace(nextHref) : null,
+      previous: previousHref ? () => router.replace(previousHref) : null,
       history: () => scrollToSection("history"),
     },
     !readOnly,
@@ -977,8 +972,7 @@ function ReservationDetailView({
           icon: <Wallet />,
           label: t("payment.recordPayment"),
           shortcut: shortcuts.recordPayment,
-          disabledReason:
-            readOnlyReason ?? (collectsMoney ? undefined : t("counter.disabled.acceptFirst")),
+          disabledReason: readOnlyReason,
           onSelect: () => recordPayment(),
         },
         {
@@ -986,10 +980,7 @@ function ReservationDetailView({
           id: "request-payment",
           icon: <Send />,
           label: t("counter.money.requestLink"),
-          disabledReason:
-            readOnlyReason ??
-            noStripe ??
-            (collectsMoney ? undefined : t("counter.disabled.acceptFirst")),
+          disabledReason: readOnlyReason ?? noStripe,
           onSelect: () => requestPaymentAction("requestPayment"),
         },
         ...(phone ? [] : [editEntry]),
@@ -1060,6 +1051,8 @@ function ReservationDetailView({
           id: "copy-link",
           icon: <Link2 />,
           label: t("actions.copyLink"),
+          // One link at a time: repeated clicks while it is made ask for nothing more.
+          disabledReason: accessLink.isGeneratingLink ? tCommon("loading") : undefined,
           onSelect: () => void accessLink.copyLink(),
         },
       ],
@@ -1076,11 +1069,7 @@ function ReservationDetailView({
             label: t("counter.action.recordDeposit"),
             disabledReason:
               readOnlyReason ??
-              (depositAmount <= 0
-                ? t("counter.disabled.noDeposit")
-                : collectsMoney
-                  ? undefined
-                  : t("counter.disabled.acceptFirst")),
+              (depositAmount <= 0 ? t("counter.disabled.noDeposit") : undefined),
             onSelect: () => recordPayment({ kind: "deposit" }),
           },
           {
@@ -1089,7 +1078,8 @@ function ReservationDetailView({
             label: t("payment.returnDeposit"),
             disabledReason:
               readOnlyReason ??
-              (depositStillToReturn > 0 ? undefined : t("counter.disabled.nothingHeld")),
+              // Up to what is held, damages declared or not (prod and server rule).
+              (depositTotals.held > 0 ? undefined : t("counter.disabled.nothingHeld")),
             onSelect: () => requestPaymentAction("depositReturn"),
           },
           {
@@ -1105,9 +1095,7 @@ function ReservationDetailView({
                   ? t("counter.disabled.holdLive")
                   : !reservation.stripePaymentMethodId
                     ? t("counter.disabled.noCard")
-                    : finished
-                      ? t("counter.disabled.bookingClosed")
-                      : undefined),
+                    : undefined),
             onSelect: () => requestPaymentAction("createHold"),
           },
           {
@@ -1130,8 +1118,13 @@ function ReservationDetailView({
             id: "record-damage",
             icon: <ShieldAlert />,
             label: t("payment.recordDamage"),
+            // During or after the rental, and on a booking called off that still holds
+            // a deposit (prod).
             disabledReason:
-              readOnlyReason ?? (collectsMoney ? undefined : t("counter.disabled.acceptFirst")),
+              readOnlyReason ??
+              (collectsMoney || depositTotals.held > 0
+                ? undefined
+                : t("counter.disabled.nothingHeld")),
             onSelect: () => requestPaymentAction("damage"),
           },
         ],
@@ -1178,7 +1171,9 @@ function ReservationDetailView({
       entries: finished
         ? []
         : [
-            ...(status === "pending"
+            // While the customer pays online, the request is only cancelled, never
+            // refused (prod): the payment would land on a refused booking.
+            ...(status === "pending" && !hasOnlinePaymentPending
               ? [
                   {
                     id: "reject",
@@ -1267,11 +1262,11 @@ function ReservationDetailView({
 
   // ── History ──────────────────────────────────────────────────────────────
   const activities = visibleActivity<any>(reservation.activity ?? [], preparationEnabled);
-  // As the history lists them: the hidden ones out, a payment reported twice once.
+  // As the history lists them: a payment reported twice once.
   const shownActivities = withoutRepeatedPayments(
-    [...activities]
-      .filter((activity: any) => !isHiddenActivity(activity.activityType, activity.metadata))
-      .sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()),
+    [...activities].sort(
+      (a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+    ),
   );
   const latest = shownActivities[0];
   const latestActor = shortName(latest?.user?.name);
@@ -1325,7 +1320,7 @@ function ReservationDetailView({
           status={status}
           readOnly={readOnly}
           backHref={backHref}
-          onBack={onBack}
+          onBack={goBack}
           canEdit={canEdit}
           onEdit={edit}
           showContract={showContract}
@@ -1398,6 +1393,7 @@ function ReservationDetailView({
               departureInspection={departureInspection}
               returnInspection={returnInspection}
               inspectable={inspectable}
+              inspectionMode={inspectionSettings.mode}
               onDownloadContract={downloadContract}
               onOpenPreparationSheet={openPreparationSheet}
               onEditNotes={() => setNotesOpen(true)}
@@ -1528,7 +1524,6 @@ function ReservationDetailView({
       {/* The payments and their dialogs, mounted with the page: the counter,
           the menu and the bar open them; the panel shows the ledger. */}
       <UnifiedPaymentSection
-        presentation="sheet"
         ledgerOpen={ledger.open}
         ledgerFocus={ledger.focus}
         onLedgerOpenChange={(open, focus) =>
@@ -1547,7 +1542,7 @@ function ReservationDetailView({
         readOnly={readOnly || !canWrite}
         // Every member watches a refund settle, writing or not; the landing demos do not.
         watchPendingRefunds={!readOnly}
-        recordShortcut={writes && collectsMoney ? shortcuts.recordPayment : undefined}
+        recordShortcut={writes ? shortcuts.recordPayment : undefined}
         reservationId={reservationId}
         reservationNumber={reservation.number}
         depositAmount={reservation.depositAmount}
@@ -1654,14 +1649,6 @@ const BAR_ANALYTICS_ACTION: Record<CounterPrimaryKind, ReservationAnalyticsActio
   refund: null,
 };
 
-/** The same lines short by the same amounts: what the button named still holds. */
-const sameShortfalls = (seen: CapacityShortfall[], fresh: CapacityShortfall[]) => {
-  const key = (line: CapacityShortfall) =>
-    `${line.productId}:${line.combinationKey ?? ""}:${line.requested}:${line.available}`;
-  const seenKeys = new Set(seen.map(key));
-  return seen.length === fresh.length && fresh.every((line) => seenKeys.has(key(line)));
-};
-
 const toStockLine = (shortfall: Parameters<typeof describeShortfallLine>[0]) => ({
   label: describeShortfallLine(shortfall),
   requested: shortfall.requested,
@@ -1752,6 +1739,8 @@ function ItemsBlock({
   );
   const preparedBy = shortName(preparation?.preparedByName);
   const shownPreparation = preparation && status === "confirmed";
+  // When it was marked ready, as prod said it: « prête, Malo · 17 déc. 14:32 ».
+  const { format } = useReservationPage();
 
   return (
     <>
@@ -1843,9 +1832,11 @@ function ItemsBlock({
                 <span className="text-muted-foreground">
                   {" · "}
                   {preparation.preparedAt
-                    ? preparedBy
-                      ? t("counter.items.readyBy", { name: preparedBy })
-                      : t("counter.items.ready")
+                    ? `${
+                        preparedBy
+                          ? t("counter.items.readyBy", { name: preparedBy })
+                          : t("counter.items.ready")
+                      } · ${format.dateTime(preparation.preparedAt)}`
                     : t("counter.items.notPrepared")}
                 </span>
               </span>

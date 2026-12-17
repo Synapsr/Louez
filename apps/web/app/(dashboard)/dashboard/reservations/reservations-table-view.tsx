@@ -57,7 +57,6 @@ import {
   getDepositStillToReturn,
   getDepositTotals,
   hasLiveDepositAuthorization,
-  isMoneyCollectedInStatus,
 } from "@/lib/reservations/util.payment-status";
 import { getPaymentStatus, getTodayOperation } from "./reservations-utils";
 import { PaymentStatusBadge } from "./[id]/payment-status-badge";
@@ -200,10 +199,11 @@ export function ReservationsTableView({
                 const status = (reservation.status ?? "pending") as ReservationStatus;
                 const paymentInfo = getPaymentStatus(reservation);
                 const depositTotals = getDepositTotals(reservation.payments);
-                // A request owes nothing yet: it shows a payment only once money came in.
-                const showPaymentStatus =
-                  !["cancelled", "rejected", "declined", "quote"].includes(status) &&
-                  (isMoneyCollectedInStatus(status) || paymentInfo.status !== "unpaid");
+                // As in prod: every booking that is on (a request included) shows where its
+                // money stands, « Non payé » too; a quote or a booking called off shows none.
+                const showPaymentStatus = !["cancelled", "rejected", "declined", "quote"].includes(status);
+                // A request reads its money as a booking would: what is still owed shows.
+                const paymentBadgeStatus = status === "pending" ? "confirmed" : status;
                 const hasPendingOnlinePayment = reservation.payments.some(
                   (p) =>
                     p.method === "stripe" &&
@@ -353,7 +353,7 @@ export function ReservationsTableView({
                             depositReturned={depositTotals.returned}
                             depositStillToReturn={getDepositStillToReturn(reservation.payments)}
                             depositAuthorized={hasLiveDepositAuthorization(reservation)}
-                            status={reservation.status ?? undefined}
+                            status={paymentBadgeStatus}
                             currency={reservation.currency}
                             className="text-body-s"
                           />

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 
 import { useRouter } from "next/navigation";
 
@@ -9,7 +9,7 @@ import { ArrowLeft, Camera, FileCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import type { ConditionRating, InspectionType } from "@louez/types";
-import { Button, Textarea, toastManager } from "@louez/ui";
+import { Badge, Button, Textarea, toastManager } from "@louez/ui";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@louez/ui";
 import { Kbd } from "@louez/ui/components/kbd";
 import { useCopyToClipboard } from "@louez/ui/hooks/use-copy-to-clipboard";
@@ -95,9 +95,22 @@ interface ItemRowProps {
 function ItemRow({ index, item, inspection, maxPhotos, readOnly, onChange }: ItemRowProps) {
   const t = useTranslations("dashboard.settings.inspection");
   const [opened, setOpened] = useState(false);
+  // The camera's click while the row is closed: the picker opens once it shows.
+  const [pickOnOpen, setPickOnOpen] = useState(false);
+  const pickerRef = useRef<(() => void) | null>(null);
   const hasIssue = inspection.condition !== "ok";
   const expanded =
     opened || hasIssue || inspection.photos.length > 0 || inspection.notes.trim() !== "";
+  // The camera takes a photo: the row opens if it was closed, and the picker opens
+  // either way (it no longer only folds the row).
+  const takePhoto = () => {
+    if (expanded && pickerRef.current) {
+      pickerRef.current();
+      return;
+    }
+    setOpened(true);
+    setPickOnOpen(true);
+  };
 
   return (
     <li
@@ -133,7 +146,8 @@ function ItemRow({ index, item, inspection, maxPhotos, readOnly, onChange }: Ite
                   size={inspection.photos.length > 0 ? "sm" : "icon-sm"}
                   aria-label={t("wizard.addPhoto")}
                   aria-expanded={expanded}
-                  onClick={() => setOpened((value) => !value)}
+                  disabled={!readOnly && inspection.photos.length >= maxPhotos}
+                  onClick={takePhoto}
                 />
               }
             >
@@ -153,6 +167,8 @@ function ItemRow({ index, item, inspection, maxPhotos, readOnly, onChange }: Ite
         <div className="mt-l space-y-m sm:ps-[calc(2.5rem*4/3+var(--space-l))]">
           <PhotoCapture
             compact
+            pickerRef={pickerRef}
+            openOnMount={pickOnOpen}
             photos={inspection.photos}
             onPhotosChange={(photos) => onChange({ photos })}
             maxPhotos={maxPhotos}
@@ -216,6 +232,8 @@ export function InspectionWizard({
   const [globalNotes, setGlobalNotes] = useState("");
   const [signature, setSignature] = useState<string | null>(null);
   const [completedAt, setCompletedAt] = useState<Date | null>(null);
+  // Saved on the server: nothing is at stake any more (the repair dialog's links leave freely).
+  const [saved, setSaved] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [repairDowntimeSuggestion, setRepairDowntimeSuggestion] =
     useState<RepairDowntimeSuggestionState | null>(null);
@@ -230,6 +248,7 @@ export function InspectionWizard({
   const hasEnteredSomething =
     !readOnly &&
     completedAt === null &&
+    !saved &&
     (signature !== null ||
       globalNotes.trim() !== "" ||
       Array.from(inspections.values()).some(
@@ -251,6 +270,16 @@ export function InspectionWizard({
     });
     return counts;
   }, [inspections]);
+
+  // The summary before signing: the items found worn or damaged, and the photos taken.
+  const issues = items.flatMap((item) => {
+    const inspection = inspections.get(item.id);
+    return inspection && inspection.condition !== "ok" ? [{ item, inspection }] : [];
+  });
+  const photoTotal = Array.from(inspections.values()).reduce(
+    (sum, inspection) => sum + inspection.photos.length,
+    0,
+  );
 
   const canComplete = !requireSignature || !!signature;
 
@@ -350,6 +379,7 @@ export function InspectionWizard({
         }
       }
 
+      setSaved(true);
       toastManager.add({
         title: t("wizard.inspectionComplete"),
         type: "success",
@@ -514,6 +544,58 @@ export function InspectionWizard({
             placeholder={t("wizard.globalNotesPlaceholder")}
             rows={3}
           />
+        </ReadingSection>
+
+        {/* Before signing: what was found, item by item (prod's summary step). */}
+        <ReadingSection title={t("wizard.summary")}>
+          <div data-demo-target="inspection-summary" className="space-y-l">
+            <p className="flex flex-wrap items-center gap-x-m gap-y-xs text-body-m">
+              <span className={cn("font-medium", tally.damage > 0 && "text-destructive")}>
+                {tally.damage > 0 ? t("wizard.damageDetected") : t("wizard.allGood")}
+              </span>
+              <span className="text-muted-foreground">
+                {t("wizard.summaryItems", { count: items.length })}
+                {photoTotal > 0 ? ` · ${t("wizard.photos")} : ${photoTotal}` : ""}
+              </span>
+            </p>
+            {issues.length > 0 ? (
+              <div className="space-y-s">
+                <h3 className="text-body-s text-muted-foreground">{t("wizard.itemsWithIssues")}</h3>
+                <ul className="space-y-xs">
+                  {issues.map(({ item, inspection }) => (
+                    <li key={item.id} className="flex items-center justify-between gap-l text-body-m">
+                      <span className="min-w-0 truncate">
+                        {item.product.name}
+                        {item.unitIdentifier ? (
+                          <span className="text-muted-foreground font-data">
+                            {" "}
+                            {item.unitIdentifier}
+                          </span>
+                        ) : null}
+                      </span>
+                      <span className="flex shrink-0 items-center gap-m">
+                        {inspection.photos.length > 0 ? (
+                          <span
+                            className="text-muted-foreground inline-flex items-center gap-xs text-body-s tabular-nums"
+                            aria-label={`${t("wizard.photos")} : ${inspection.photos.length}`}
+                          >
+                            <Camera aria-hidden className="size-3.5" />
+                            {inspection.photos.length}
+                          </span>
+                        ) : null}
+                        <Badge
+                          size="sm"
+                          variant={inspection.condition === "damage" ? "failed" : "expired"}
+                        >
+                          {t(`conditions.${inspection.condition}`)}
+                        </Badge>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+          </div>
         </ReadingSection>
 
         {requireSignature ? (

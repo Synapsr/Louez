@@ -136,14 +136,6 @@ export const getActivityIconTone = (
   return ICON_TONE_BY_TYPE[activityType] ?? "muted";
 };
 
-/**
- * Events the history leaves out: the contract becoming final, logged as an
- * automatic "Réservation modifiée" in the same transaction as the creation,
- * confirmation, payment or quote acceptance already listed beside it.
- */
-export const isHiddenActivity = (activityType: string, metadata: ActivityMetadata): boolean =>
-  activityType === "modified" && metadata?.kind === "automatic_contract_validation";
-
 interface ReceivedLike {
   activityType: string;
   metadata: ActivityMetadata;
@@ -156,8 +148,11 @@ const SAME_PAYMENT_MS = 2 * 60_000;
 /**
  * One online payment reported twice (Stripe's webhook and the return page, or
  * an older writer beside the current one) is told once in the history: same
- * intent or checkout session, or the same amount within two minutes. The
- * report that names Stripe is kept. Order is kept; nothing else is touched.
+ * intent or checkout session; or, when one of the two reports carries no
+ * Stripe id (an older writer, a payment rebuilt from the payments), the same
+ * amount within two minutes. Two reports that each name their own intent or
+ * session are two payments, never merged. The report that names Stripe is
+ * kept. Order is kept; nothing else is touched.
  */
 export const withoutRepeatedPayments = <T extends ReceivedLike>(activities: readonly T[]): T[] => {
   const kept: T[] = [];
@@ -166,8 +161,11 @@ export const withoutRepeatedPayments = <T extends ReceivedLike>(activities: read
       (id): id is string => typeof id === "string" && id.length > 0,
     );
   const sameAs = (a: T, b: T) => {
-    const shared = ids(a).some((id) => ids(b).includes(id));
-    if (shared) return true;
+    const idsA = ids(a);
+    const idsB = ids(b);
+    if (idsA.some((id) => idsB.includes(id))) return true;
+    // Both name their own payment: two payments, whatever their amounts.
+    if (idsA.length > 0 && idsB.length > 0) return false;
     const amountA = toAmount(a.metadata?.amount);
     const amountB = toAmount(b.metadata?.amount);
     return (

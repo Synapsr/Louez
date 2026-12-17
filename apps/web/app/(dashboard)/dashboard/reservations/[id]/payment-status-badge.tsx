@@ -121,6 +121,14 @@ export function PaymentStatusBadge({
                 {money(rentalPaid)} / {money(rentalAmount)}
               </span>
             </div>
+            {/* What is still owed, in the warning's colour (prod's list rows). */}
+            {(badge === 'unpaid' || badge === 'partial') && rentalAmount - rentalPaid > 0.005 && (
+              <p className="text-destructive-ink">
+                {t('payment.unpaidWarning', {
+                  formattedAmount: money(rentalAmount - rentalPaid),
+                })}
+              </p>
+            )}
             {depositAmount > 0 && (
               <>
                 <div className="flex items-center justify-between gap-xl">

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { ArrowRight, Mail, Phone } from "lucide-react";
+import { ArrowRight, Mail, MapPin, Phone } from "lucide-react";
 
 import { Avatar, AvatarFallback, Button, Tooltip, TooltipContent, TooltipTrigger } from "@louez/ui";
 import {
@@ -128,12 +128,15 @@ export const CustomerRow = ({
   name,
   company = null,
   companyNumbers = "",
+  address = "",
   readOnly,
 }: {
   customer: { id: string; email: string | null; phone: string | null };
   name: string;
   company?: string | null;
   companyNumbers?: string;
+  /** Their postal address, on one line (the reservation page). */
+  address?: string;
   readOnly: boolean;
 }) => {
   const t = useTranslations("dashboard.reservations");
@@ -182,6 +185,12 @@ export const CustomerRow = ({
             )}
           </span>
         </div>
+        {address ? (
+          <span className="flex min-w-0 items-center gap-s text-body-m text-muted-foreground">
+            <MapPin aria-hidden className="size-3.5 shrink-0" />
+            <span className="min-w-0 truncate">{address}</span>
+          </span>
+        ) : null}
       </div>
       {/* Their page, in this tab: an arrow, not the new-tab icon. */}
       <Button
@@ -228,6 +237,16 @@ export const CustomerSection = ({ customerNote }: { customerNote?: string | null
   const companyNumbers = isBusinessBilling(billing)
     ? [billing.companyNumber, billing.vatNumber].filter(Boolean).join(" · ")
     : "";
+  // Their postal address, as prod showed it: street, city, postal code.
+  const profile = reservation.customer as
+    | { address?: string | null; city?: string | null; postalCode?: string | null }
+    | null
+    | undefined;
+  const address = profile?.address?.trim()
+    ? [profile.address.trim(), [profile.postalCode, profile.city].filter(Boolean).join(" ")]
+        .filter(Boolean)
+        .join(", ")
+    : "";
   return (
     <ReadingSection id="customer" className="@container/customer">
       <CustomerRow
@@ -235,6 +254,7 @@ export const CustomerSection = ({ customerNote }: { customerNote?: string | null
         name={name}
         company={company}
         companyNumbers={companyNumbers}
+        address={address}
         readOnly={readOnly}
       />
       {/* On the text's column (past the avatar), its own inset even on every side. */}
