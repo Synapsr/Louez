@@ -21,7 +21,8 @@ import {
   recordedTaxDisplayMode,
   taxSettingsForRepricing,
 } from "@louez/api/services/pricing-facts";
-import { isWithinBusinessHours } from "@louez/utils";
+import type { BusinessHours } from "@louez/types";
+import { isInLegacyClosureSpan, isLegacyTimedClosure, isWithinBusinessHours } from "@louez/utils";
 import { validateRentalDuration } from "./validate-rental-window";
 import {
   lockReservationProducts,
@@ -299,6 +300,25 @@ export const checkExtensionInventory = async (
   }
 };
 
+/**
+ * Whether the store is open to take the gear back at `end`. Closures saved
+ * with their mode follow the shared rules; an old timed closure (no mode) is
+ * one block from its start date and time to its end date and time, as prod
+ * read it here: « 20 Dec 14:00 → 22 Dec 10:00 » refuses a return on the 21st.
+ */
+export const isExtensionReturnOpen = (
+  end: Date,
+  businessHours: BusinessHours | undefined,
+  timezone = "UTC",
+) => {
+  if (!businessHours?.enabled) return true;
+  const closures = businessHours.closurePeriods ?? [];
+  const current = closures.filter((period) => !isLegacyTimedClosure(period));
+  if (!isWithinBusinessHours(end, { ...businessHours, closurePeriods: current }, timezone).valid)
+    return false;
+  return !closures.some((period) => isInLegacyClosureSpan(end, period, timezone));
+};
+
 export const quoteExtension = async (
   tx: Transaction,
   reservation: ExtensionReservation,
@@ -324,7 +344,7 @@ export const quoteExtension = async (
     }),
   );
   if (maxDays && end.getTime() - firstEnd > maxDays * 86400000) throw new ExtensionError("tooLong");
-  if (!isWithinBusinessHours(end, settings?.businessHours, settings?.timezone ?? "UTC").valid)
+  if (!isExtensionReturnOpen(end, settings?.businessHours, settings?.timezone ?? "UTC"))
     throw new ExtensionError("closed");
   const duration = validateRentalDuration({
     window: { start: reservation.startDate, end },

@@ -482,3 +482,28 @@ test("return hours and the cumulative extension limit are enforced", async () =>
   ];
   await assert.rejects(quoteExtension(fixtureTx(), reservation, end), /tooLong/);
 });
+
+test("an old timed closure is one block for a return date, as prod read it", async () => {
+  const { isExtensionReturnOpen } = await load();
+  const day = { isOpen: true, ranges: [{ openTime: "00:00", closeTime: "23:59" }] };
+  const businessHours = {
+    enabled: true,
+    schedule: Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((d) => [d, day])),
+    closurePeriods: [
+      {
+        id: "c",
+        name: "Inventaire",
+        startDate: "2030-12-20",
+        endDate: "2030-12-22",
+        startTime: "14:00",
+        endTime: "10:00",
+        reason: "",
+      },
+    ],
+  } as never;
+  const at = (iso: string) => new Date(iso);
+  // 21 Dec 11:00 Paris sits inside « 20 Dec 14:00 → 22 Dec 10:00 ».
+  assert.equal(isExtensionReturnOpen(at("2030-12-21T10:00:00Z"), businessHours, "Europe/Paris"), false);
+  assert.equal(isExtensionReturnOpen(at("2030-12-20T12:00:00Z"), businessHours, "Europe/Paris"), true);
+  assert.equal(isExtensionReturnOpen(at("2030-12-22T10:00:00Z"), businessHours, "Europe/Paris"), true);
+});

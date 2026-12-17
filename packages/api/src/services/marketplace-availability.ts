@@ -18,9 +18,11 @@ import {
   getDaySchedule,
   getDeterministicCombinationSortValue,
   getProductCombinationAvailabilityKey,
+  isLegacyTimedClosure,
   matchesSelectedAttributes,
   normalizeDaySchedule,
   subtractClosures,
+  toClosureDayKey,
 } from "@louez/utils";
 import type { BookingAvailabilityInput, BookingCalendarInput } from "@louez/validations";
 
@@ -520,13 +522,22 @@ function calendarDayWindow(
   // Noon on the store's clock names the day, seasonal hours included.
   const schedule = getDaySchedule(zonedDateTime(date, "12:00", timezone), businessHours, timezone);
   // A closure of part of the day only takes that part away; the day closes once nothing is left.
-  const ranges = schedule.isOpen
-    ? subtractClosures(
-        schedule.ranges.filter((range) => range.openTime < range.closeTime),
-        date,
-        businessHours.closurePeriods,
-      )
-    : [];
+  // An old timed closure (saved before the modes) closes its whole days here, as prod did.
+  const closures = businessHours.closurePeriods ?? [];
+  const legacyClosed = closures.some(
+    (period) =>
+      isLegacyTimedClosure(period) &&
+      date >= toClosureDayKey(period.startDate) &&
+      date <= toClosureDayKey(period.endDate),
+  );
+  const ranges =
+    schedule.isOpen && !legacyClosed
+      ? subtractClosures(
+          schedule.ranges.filter((range) => range.openTime < range.closeTime),
+          date,
+          closures.filter((period) => !isLegacyTimedClosure(period)),
+        )
+      : [];
   if (ranges.length === 0) {
     return { date, open: false, closingTime: dayEnd, ranges: [], hours: [] };
   }

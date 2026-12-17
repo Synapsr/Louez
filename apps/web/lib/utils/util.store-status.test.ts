@@ -154,4 +154,20 @@ describe("formatStoreClockTime", () => {
     assert.equal(formatStoreClockTime("18:00", "fr-FR"), "18:00");
     assert.equal(formatStoreClockTime("09:30", "en-US"), "9:30 AM");
   });
+
+  it("announces an old timed closure's end time as the reopening (prod), not a minute later", () => {
+    // Wednesday 2026-01-07, split day: the morning break closure ends at 14:00.
+    const status = getStoreStatus(
+      {
+        ...hours,
+        closurePeriods: [
+          { id: "c", name: "Inventaire", startDate: "2026-01-07", endDate: "2026-01-07", startTime: "09:00", endTime: "15:00" },
+        ],
+      },
+      TIMEZONE,
+      parisInstant("2026-01-07T10:00:00"),
+    );
+    assert.equal(status?.isOpen, false);
+    assert.equal(status?.nextOpening?.time, "15:00");
+  });
 });

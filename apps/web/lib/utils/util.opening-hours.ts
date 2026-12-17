@@ -10,6 +10,7 @@ import type {
 import {
   findActiveSeasonalSchedule,
   getClosureTimeMode,
+  isLegacyTimedClosure,
   normalizeDaySchedule,
   resolveScheduleForDate,
 } from "@louez/utils";
@@ -220,8 +221,10 @@ export const getUpcomingClosures = (
         name: period.name,
         startDate: period.startDate.slice(0, 10),
         endDate: period.endDate.slice(0, 10),
+        // A closure saved with hours before the modes existed shows its dates
+        // alone, as prod's storefront did.
         hours:
-          mode && period.startTime && period.endTime
+          mode && period.startTime && period.endTime && !isLegacyTimedClosure(period)
             ? { mode, startTime: period.startTime, endTime: period.endTime }
             : null,
       };

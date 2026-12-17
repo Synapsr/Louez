@@ -532,6 +532,49 @@ test("a closure of part of a day takes only its hours away, read in the store's 
   );
 });
 
+test("an old timed closure (no mode) closes its whole days, as prod did", async () => {
+  const calendarSettings = settings({
+    timezone: "Europe/Paris",
+    businessHours: {
+      ...businessHours(),
+      closurePeriods: [
+        {
+          id: "old",
+          name: "Inventaire",
+          startDate: "2026-09-01",
+          endDate: "2026-09-03",
+          startTime: "14:00",
+          endTime: "10:00",
+        },
+      ],
+    },
+  });
+
+  const result = await calendarMarketplaceBooking(
+    { input: { storeId, productId, from: "2026-08-31", to: "2026-09-04" } },
+    dependencies({
+      loadStore: async () => store({ settings: calendarSettings }),
+      loadCalendarInventory: async () => ({
+        product: { id: productId, quantity: 3, trackUnits: false, bookingAttributeAxes: null },
+        units: [],
+        unitInfo: new Map(),
+        reservations: [],
+      }),
+    }),
+  );
+
+  assert.deepEqual(
+    result.days.map((day) => [day.date, day.open]),
+    [
+      ["2026-08-31", true],
+      ["2026-09-01", false],
+      ["2026-09-02", false],
+      ["2026-09-03", false],
+      ["2026-09-04", true],
+    ],
+  );
+});
+
 test("a seasonal schedule sets the hours of the days it covers", async () => {
   const summer = { isOpen: true, ranges: [{ openTime: "08:00", closeTime: "20:00" }] };
   const calendarSettings = settings({

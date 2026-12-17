@@ -3,13 +3,17 @@ import { describe, test } from "node:test";
 
 import type { BusinessHours, ClosurePeriod } from "@louez/types";
 
-import { isDateAvailable, isWithinBusinessHours } from "./business-hours";
+import { getAvailableTimeSlots, isDateAvailable, isWithinBusinessHours } from "./business-hours";
 import {
+  closureReopeningLabel,
   getClosureTimeMode,
   getClosureWindowsOnDay,
   isClosedAllDay,
   isInClosurePeriod,
+  isInLegacyClosureSpan,
+  isLegacyTimedClosure,
   subtractClosures,
+  toClosureDayKey,
 } from "./closure-periods";
 
 const TIMEZONE = "Europe/Paris";
@@ -269,5 +273,80 @@ describe("calendar days from a date picker", () => {
     assert.equal(isDateAvailable(new Date(2026, 11, 20), hours, TIMEZONE).reason, "closure_period");
     assert.equal(isDateAvailable(new Date(2026, 11, 21), hours, TIMEZONE).available, false);
     assert.equal(isDateAvailable(new Date(2026, 11, 22), hours, TIMEZONE).available, true);
+  });
+});
+
+describe("closures saved with hours before the modes existed (no timeMode)", () => {
+  // As prod saved a whole day picked with its default hours.
+  const legacy: ClosurePeriod = {
+    id: "legacy",
+    name: "Inventory",
+    startDate: "2026-12-02",
+    endDate: "2026-12-03",
+    startTime: "00:00",
+    endTime: "23:30",
+  };
+  const week: BusinessHours["schedule"] = Object.fromEntries(
+    [0, 1, 2, 3, 4, 5, 6].map((day) => [
+      day,
+      { isOpen: true, ranges: [{ openTime: "09:00", closeTime: "23:30" }] },
+    ]),
+  ) as BusinessHours["schedule"];
+
+  test("are recognised, and new closures are not", () => {
+    assert.equal(isLegacyTimedClosure(legacy), true);
+    assert.equal(isLegacyTimedClosure(lunch), false);
+    assert.equal(isLegacyTimedClosure({ ...legacy, startTime: undefined, endTime: undefined }), false);
+  });
+
+  test("keep their end minute closed, as prod compared time <= endTime", () => {
+    assert.equal(
+      isInClosurePeriod(paris("2026-12-02T23:30:00"), [legacy], TIMEZONE)?.id,
+      "legacy",
+    );
+    assert.equal(isInClosurePeriod(paris("2026-12-02T23:31:00"), [legacy], TIMEZONE), null);
+  });
+
+  test("never make a date unavailable on their own: only their slots close", () => {
+    const hours: BusinessHours = { enabled: true, schedule: week, closurePeriods: [legacy] };
+    // Every opening minute is covered, yet prod left the date selectable.
+    assert.equal(isDateAvailable(new Date(2026, 11, 2), hours, TIMEZONE).available, true);
+    assert.deepEqual(getAvailableTimeSlots(new Date(2026, 11, 2), hours, 30, TIMEZONE), []);
+    assert.ok(getAvailableTimeSlots(new Date(2026, 11, 4), hours, 30, TIMEZONE).includes("09:00"));
+  });
+});
+
+describe("old timed closures across days, and stored dates", () => {
+  const move: ClosurePeriod = {
+    id: "move",
+    name: "Move",
+    startDate: "2026-12-20",
+    endDate: "2026-12-22",
+    startTime: "14:00",
+    endTime: "10:00",
+  };
+
+  test("read as one block for an extension's return date (prod)", () => {
+    assert.equal(isInLegacyClosureSpan(paris("2026-12-21T11:00:00"), move, TIMEZONE), true);
+    assert.equal(isInLegacyClosureSpan(paris("2026-12-20T13:59:00"), move, TIMEZONE), false);
+    assert.equal(isInLegacyClosureSpan(paris("2026-12-22T10:01:00"), move, TIMEZONE), false);
+    assert.equal(
+      isInLegacyClosureSpan(paris("2026-12-21T11:00:00"), { ...move, timeMode: "continuous" }, TIMEZONE),
+      false,
+    );
+  });
+
+  test("announce their end time, not the minute after", () => {
+    const lunch: ClosurePeriod = { ...move, startDate: "2026-12-02", endDate: "2026-12-02", startTime: "12:00", endTime: "14:00" };
+    assert.equal(closureReopeningLabel("14:01", "2026-12-02", [lunch]), "14:00");
+    assert.equal(closureReopeningLabel("14:01", "2026-12-03", [lunch]), "14:01");
+    assert.equal(closureReopeningLabel("09:00", "2026-12-02", [lunch]), "09:00");
+  });
+
+  test("a stored full ISO instant gives its UTC day, as prod's parseISO on a UTC server", () => {
+    assert.equal(toClosureDayKey("2026-12-24"), "2026-12-24");
+    assert.equal(toClosureDayKey("2025-12-31T23:00:00Z"), "2025-12-31");
+    assert.equal(toClosureDayKey("2026-01-01T00:30:00+01:00"), "2025-12-31");
+    assert.equal(toClosureDayKey("2026-01-01T00:00:00"), "2026-01-01");
   });
 });

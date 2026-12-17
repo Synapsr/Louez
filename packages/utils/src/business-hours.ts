@@ -7,7 +7,12 @@ import type {
   SeasonalBusinessHours,
 } from "@louez/types";
 
-import { isClosedAllDay, isInClosurePeriod, subtractClosures } from "./closure-periods";
+import {
+  isClosedAllDay,
+  isInClosurePeriod,
+  isLegacyTimedClosure,
+  subtractClosures,
+} from "./closure-periods";
 
 /**
  * Normalizes a DaySchedule from either legacy or current format,
@@ -170,14 +175,20 @@ export function isDateAvailable(
     closurePeriod: isInClosurePeriod(storeNoon, businessHours.closurePeriods, timezone) ?? undefined,
   });
 
-  if (isClosedAllDay(key, businessHours.closurePeriods)) return closed();
+  // A closure saved with hours before the modes existed never closed a whole
+  // date in prod (only its slots): it is left out of the date-level checks.
+  const dayClosures = businessHours.closurePeriods?.filter(
+    (period) => !isLegacyTimedClosure(period),
+  );
+
+  if (isClosedAllDay(key, dayClosures)) return closed();
 
   const daySchedule = getDaySchedule(storeNoon, businessHours, timezone);
   if (!daySchedule.isOpen) {
     return { available: false, reason: "day_closed" };
   }
 
-  if (subtractClosures(daySchedule.ranges, key, businessHours.closurePeriods).length === 0) {
+  if (subtractClosures(daySchedule.ranges, key, dayClosures).length === 0) {
     return closed();
   }
 

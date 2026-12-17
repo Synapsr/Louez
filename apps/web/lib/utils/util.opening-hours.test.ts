@@ -155,7 +155,6 @@ test("writes a closure's dates and hours as its mode reads them", () => {
         endTime: "07:00",
         timeMode: "continuous",
       },
-      // Saved before the choice: hours repeat each day.
       {
         id: "l",
         name: "Pause",
@@ -163,6 +162,7 @@ test("writes a closure's dates and hours as its mode reads them", () => {
         endDate: "2026-12-05",
         startTime: "12:00",
         endTime: "14:00",
+        timeMode: "daily",
       },
     ],
     new Date("2026-11-01T10:00:00Z"),
@@ -176,6 +176,24 @@ test("writes a closure's dates and hours as its mode reads them", () => {
     daily: null,
   });
   assert.deepEqual(formatClosurePeriod(holiday!, "en-US"), { dates: "25 Dec", daily: null });
+});
+
+test("shows a closure saved with hours before the modes existed by its dates alone, as prod did", () => {
+  const [legacy] = getUpcomingClosures(
+    [
+      {
+        id: "l",
+        name: "Inventaire",
+        startDate: "2026-12-01",
+        endDate: "2026-12-02",
+        startTime: "00:00",
+        endTime: "23:30",
+      },
+    ],
+    new Date("2026-11-01T10:00:00Z"),
+  );
+  assert.equal(legacy!.hours, null);
+  assert.deepEqual(formatClosurePeriod(legacy!, "en-US"), { dates: "1 Dec – 2 Dec", daily: null });
 });
 
 test("keeps a closure listed until its last day is over on the store's calendar", () => {

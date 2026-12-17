@@ -18,7 +18,7 @@ import type {
   SeasonalBusinessHours,
   StoreSettings,
 } from "@louez/types";
-import { toastManager } from "@louez/ui";
+import { DisabledControlsProvider, toastManager } from "@louez/ui";
 import { WarningIcon } from "@louez/ui/icons";
 import { Button } from "@louez/ui";
 import { Input } from "@louez/ui";
@@ -39,7 +39,12 @@ import {
 import { Alert, AlertDescription } from "@louez/ui";
 import { Badge } from "@louez/ui";
 import { Textarea } from "@louez/ui";
-import { getClosureTimeMode, normalizeDaySchedule } from "@louez/utils";
+import {
+  cn,
+  getClosureTimeMode,
+  isLegacyTimedClosure,
+  normalizeDaySchedule,
+} from "@louez/utils";
 import {
   type BusinessHoursInput,
   businessHoursSchema,
@@ -208,12 +213,15 @@ export function BusinessHoursForm({ store }: BusinessHoursFormProps) {
           </form.AppField>
         </SettingsSection>
 
-        {isEnabled && (
-          <SettingsSection
-            title={t("weeklySchedule")}
-            description={t("weeklyScheduleDescription")}
-            contentClassName="*:py-3"
-          >
+        {/* Hours off: the week stays in view, greyed out and still (prod); the
+            closures and seasons stay editable, since the storefront still lists
+            upcoming closures (about page). */}
+        <SettingsSection
+          title={t("weeklySchedule")}
+          description={t("weeklyScheduleDescription")}
+          contentClassName={cn("*:py-3", !isEnabled && "pointer-events-none opacity-50")}
+        >
+          <DisabledControlsProvider disabled={!isEnabled}>
             {DAY_KEYS.map((dayKey) => (
               <DayScheduleRow
                 key={dayKey}
@@ -223,81 +231,80 @@ export function BusinessHoursForm({ store }: BusinessHoursFormProps) {
                 timeSlots={timeSlots}
               />
             ))}
-          </SettingsSection>
-        )}
+          </DisabledControlsProvider>
+        </SettingsSection>
 
-        {isEnabled && (
-          <SettingsSection
-            title={t("closurePeriods")}
-            description={t("closurePeriodsDescription")}
-            action={
-              <ClosurePeriodDialog
-                open={closureDialogOpen}
-                onOpenChange={setClosureDialogOpen}
-                onAdd={addClosurePeriod}
-                t={t}
-                tCommon={tCommon}
-                timezone={timezone}
-              />
-            }
-          >
-            {closurePeriods.length === 0 ? (
-              <div className="space-y-xxs">
-                <p className="text-body-m font-medium">{t("noClosure")}</p>
-                <p className="text-muted-foreground text-body-m">{t("noClosureDescription")}</p>
-              </div>
-            ) : (
-              closurePeriods.map((closure, index) => (
-                <div key={closure.id} className="flex min-w-0 items-start justify-between gap-xl">
-                  <div className="min-w-0 space-y-xxs">
-                    <p className="truncate text-body-m font-medium">{closure.name}</p>
-                    <p className="text-muted-foreground text-body-m tabular-nums">
-                      {formatClosureDay(closure.startDate, dateLocale)}
-                      {getClosureTimeMode(closure) === "continuous" && ` ${closure.startTime}`}
-                      {" – "}
-                      {formatClosureDay(closure.endDate, dateLocale)}
-                      {getClosureTimeMode(closure) === "continuous" && ` ${closure.endTime}`}
-                      {getClosureTimeMode(closure) === "daily" &&
+        <SettingsSection
+          title={t("closurePeriods")}
+          description={t("closurePeriodsDescription")}
+          action={
+            <ClosurePeriodDialog
+              open={closureDialogOpen}
+              onOpenChange={setClosureDialogOpen}
+              onAdd={addClosurePeriod}
+              t={t}
+              tCommon={tCommon}
+              timezone={timezone}
+            />
+          }
+        >
+          {closurePeriods.length === 0 ? (
+            <div className="space-y-xxs">
+              <p className="text-body-m font-medium">{t("noClosure")}</p>
+              <p className="text-muted-foreground text-body-m">{t("noClosureDescription")}</p>
+            </div>
+          ) : (
+            closurePeriods.map((closure, index) => (
+              <div key={closure.id} className="flex min-w-0 items-start justify-between gap-xl">
+                <div className="min-w-0 space-y-xxs">
+                  <p className="truncate text-body-m font-medium">{closure.name}</p>
+                  <p className="text-muted-foreground text-body-m tabular-nums">
+                    {formatClosureDay(closure.startDate, dateLocale)}
+                    {getClosureTimeMode(closure) === "continuous" && ` ${closure.startTime}`}
+                    {" – "}
+                    {formatClosureDay(closure.endDate, dateLocale)}
+                    {getClosureTimeMode(closure) === "continuous" && ` ${closure.endTime}`}
+                    {/* Saved before the modes existed: its hours as prod listed them. */}
+                    {isLegacyTimedClosure(closure)
+                      ? ` · ${closure.startTime} – ${closure.endTime}`
+                      : getClosureTimeMode(closure) === "daily" &&
                         ` · ${t("closureForm.dailyHours", { start: closure.startTime!, end: closure.endTime! })}`}
+                  </p>
+                  {closure.reason && (
+                    <p className="text-muted-foreground text-body-m break-words">
+                      {closure.reason}
                     </p>
-                    {closure.reason && (
-                      <p className="text-muted-foreground text-body-m break-words">
-                        {closure.reason}
-                      </p>
-                    )}
-                  </div>
-                  <Tooltip>
-                    <TooltipTrigger
-                      render={
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          className="text-muted-foreground hover:text-destructive -my-s shrink-0"
-                          onClick={() => removeClosurePeriod(index)}
-                          aria-label={t("deleteClosure")}
-                        />
-                      }
-                    >
-                      <Trash2 className="size-4" />
-                    </TooltipTrigger>
-                    <TooltipContent>{t("deleteClosure")}</TooltipContent>
-                  </Tooltip>
+                  )}
                 </div>
-              ))
-            )}
-          </SettingsSection>
-        )}
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="text-muted-foreground hover:text-destructive -my-s shrink-0"
+                        onClick={() => removeClosurePeriod(index)}
+                        aria-label={t("deleteClosure")}
+                      />
+                    }
+                  >
+                    <Trash2 className="size-4" />
+                  </TooltipTrigger>
+                  <TooltipContent>{t("deleteClosure")}</TooltipContent>
+                </Tooltip>
+              </div>
+            ))
+          )}
+        </SettingsSection>
 
-        {isEnabled && (
-          <SeasonalSchedulesCard
-            seasons={seasonalSchedules}
-            fallbackSchedule={currentSchedule}
-            onAdd={handleAddSeason}
-            onUpdate={handleUpdateSeason}
-            onRemove={handleRemoveSeason}
-          />
-        )}
+        <SeasonalSchedulesCard
+          seasons={seasonalSchedules}
+          fallbackSchedule={currentSchedule}
+          onAdd={handleAddSeason}
+          onUpdate={handleUpdateSeason}
+          onRemove={handleRemoveSeason}
+        />
 
         <FloatingSaveBar
           isDirty={isDirty}

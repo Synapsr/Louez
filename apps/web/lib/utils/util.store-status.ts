@@ -3,7 +3,12 @@ import { formatInTimeZone, fromZonedTime } from "date-fns-tz";
 
 import type { BusinessHours, TimeRange } from "@louez/types";
 
-import { getDaySchedule, isInClosurePeriod, subtractClosures } from "@louez/utils";
+import {
+  closureReopeningLabel,
+  getDaySchedule,
+  isInClosurePeriod,
+  subtractClosures,
+} from "@louez/utils";
 
 export type StoreClosedReason = "closed_today" | "closure_period" | "outside_hours" | "break";
 
@@ -91,6 +96,23 @@ export const getStoreStatus = (
   businessHours: BusinessHours | undefined,
   timezone?: string,
   now: Date = new Date(),
+): StoreStatus | null => {
+  const status = computeStoreStatus(businessHours, timezone, now);
+  const opening = status?.nextOpening;
+  if (!opening || !businessHours) return status;
+  // An old timed closure opens one minute after its end, but reads « Rouvre à 14:00 » (prod).
+  const time = closureReopeningLabel(
+    opening.time,
+    toStoreDayKey(new Date(opening.dayIso), timezone),
+    businessHours.closurePeriods,
+  );
+  return time === opening.time ? status : { ...status, nextOpening: { ...opening, time } };
+};
+
+const computeStoreStatus = (
+  businessHours: BusinessHours | undefined,
+  timezone: string | undefined,
+  now: Date,
 ): StoreStatus | null => {
   if (!businessHours?.enabled) return null;
 
