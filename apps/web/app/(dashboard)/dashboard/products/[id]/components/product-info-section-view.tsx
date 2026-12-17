@@ -3,7 +3,7 @@
 import Link from "next/link";
 
 import { useTranslations } from "next-intl";
-import { FileText, Package, Pencil } from "lucide-react";
+import { FileText, Package } from "lucide-react";
 
 import { Badge, Card, CardContent, CardHeader, CardTitle, Separator } from "@louez/ui";
 import {
@@ -50,7 +50,7 @@ interface ProductInfoSectionAccessory {
 }
 
 interface ProductInfoSectionProduct {
-  /** Editor HTML, sanitised on the server (`ProductInfoSection`): the parser stays out of the browser. */
+  /** Editor HTML, sanitised before it gets here: the parser stays out of the browser. */
   descriptionHtml: string | null;
   price: string;
   pricingKind?: PricingKind;
@@ -68,8 +68,6 @@ export interface ProductInfoSectionProps {
   currency: string;
   timezone?: string;
   readOnly?: boolean;
-  /** Opens the edit form on its pricing card; no link without it. */
-  editPricingHref?: string;
 }
 
 export const ProductInfoSectionView = ({
@@ -77,7 +75,6 @@ export const ProductInfoSectionView = ({
   currency,
   timezone,
   readOnly = false,
-  editPricingHref,
 }: ProductInfoSectionProps) => {
   const { intl: formatLocale } = useFormatLocale();
   const t = useTranslations("dashboard.products.detail.info");
@@ -130,15 +127,6 @@ export const ProductInfoSectionView = ({
                 : `/ ${periodLabel(basePeriodMinutes)}`}
             </span>
             {price.promotion && <Badge variant="promo">−{price.promotion.percentage}%</Badge>}
-            {editPricingHref && !readOnly && (
-              <Link
-                href={editPricingHref}
-                className="text-primary ms-auto inline-flex items-center gap-s self-center corner-s text-body-m font-medium hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none pointer-coarse:min-h-11"
-              >
-                <Pencil className="size-3.5" />
-                {t("editPricing")}
-              </Link>
-            )}
           </div>
           {product.promotion && (
             <div className="flex flex-wrap items-center gap-x-m gap-y-xs text-body-s text-muted-foreground">

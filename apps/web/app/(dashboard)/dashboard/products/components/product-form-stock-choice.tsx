@@ -104,15 +104,19 @@ export const useStockOptionChooser = ({
   };
 
   /** What choosing `option` changes elsewhere, or why it is out of reach.
-   *  Deleting the registered units is said once, in the confirmation dialog,
-   *  not on every option that would do it. */
-  const noteFor = (option: StockOption) => {
+   *  Deleting the registered units is said in the confirmation dialog; with
+   *  `withRemovals`, on the option too (a new product's stock choice says
+   *  every consequence in words, before the click). */
+  const noteFor = (option: StockOption, { withRemovals = false } = {}) => {
     const impact = getStockOptionImpact(option, context);
     const notes = impact.blockedByReservations
       ? [t("stockOptionBlocked")]
-      : [impact.switchesToFixedPrice ? t("stockKindConsumableSwitchesPricing") : null].filter(
-          (note): note is string => note !== null,
-        );
+      : [
+          withRemovals && impact.removesUnits
+            ? t("stockOptionRemovesUnits", { count: unitCount })
+            : null,
+          impact.switchesToFixedPrice ? t("stockKindConsumableSwitchesPricing") : null,
+        ].filter((note): note is string => note !== null);
     return notes.length > 0 ? notes.join(" ") : undefined;
   };
 
@@ -207,7 +211,7 @@ export const ProductFormStockChoice = ({
                         href={getReservationDetailHref(
                           reservation.id,
                           "product_detail",
-                          productId ? `/dashboard/products/${productId}/edit` : undefined,
+                          productId ? `/dashboard/products/${productId}?tab=stock` : undefined,
                         )}
                       />
                     }

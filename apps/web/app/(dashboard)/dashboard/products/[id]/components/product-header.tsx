@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl';
 import { ArrowLeft, Copy, ExternalLink, MoreHorizontal, Trash2 } from 'lucide-react';
 
 import {
+  Badge,
   Button,
   DropdownMenu,
   DropdownMenuContent,
@@ -61,7 +62,7 @@ interface ProductHeaderProps {
     name: string;
     images: string[] | null;
     status: 'draft' | 'active' | 'archived' | null;
-    /** Not shown: the categories are edited in the Produit tab. */
+    /** Shown beside the status, read on every tab; edited in the Produit tab. */
     categories?: Array<{ id: string; name: string }>;
   };
   storeSlug: string;
@@ -96,7 +97,7 @@ export const ProductHeader = ({
   const tCommon = useTranslations('common');
   const { intl: formatLocale } = useFormatLocale();
 
-  const actions = useProductActions({ readOnly });
+  const actions = useProductActions({ readOnly, canDelete });
   const { status, changeStatus, isChanging } = useProductStatusChange(actions, product);
 
   const image = product.images?.[0];
@@ -224,6 +225,15 @@ export const ProductHeader = ({
                 disabled={isChanging}
                 readOnly={readOnly}
               />
+              {product.categories?.length ? (
+                <div className="flex flex-wrap items-center gap-xs">
+                  {product.categories.map((category) => (
+                    <Badge key={category.id} variant="tertiary" size="sm">
+                      {category.name}
+                    </Badge>
+                  ))}
+                </div>
+              ) : null}
               <div className="ms-auto flex shrink-0 items-center gap-m sm:hidden">
                 {storefrontHref && (
                   <Button

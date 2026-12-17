@@ -13,6 +13,8 @@ import { apiErrorKey } from '@/lib/orpc/errors';
 import { orpc } from '@/lib/orpc/react';
 import { productsQueries } from '@/lib/queries/products.queries';
 
+import { productCopyName } from '../../utils/util.product-copy-name';
+
 type ProductStatus = 'draft' | 'active' | 'archived' | null;
 
 export interface ActionableProduct {
@@ -40,7 +42,14 @@ export interface ReservationsCheck {
  * page's header, so the two surfaces stay behaviorally identical. Their
  * dialogs are rendered by `ProductActionDialogs`.
  */
-export function useProductActions({ readOnly = false }: { readOnly?: boolean } = {}) {
+export function useProductActions({
+  readOnly = false,
+  canDelete = true,
+}: {
+  readOnly?: boolean;
+  /** The member may delete products: otherwise a duplicate offers no « Annuler » (it deletes the copy). */
+  canDelete?: boolean;
+} = {}) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const t = useTranslations('dashboard.products');
@@ -181,16 +190,18 @@ export function useProductActions({ readOnly = false }: { readOnly?: boolean } =
     await runAction(async () => {
       const copy = await duplicateMutation.mutateAsync({
         id: product.id,
-        name: product.name ? `${product.name} ${tForm('copySuffix')}` : undefined,
+        name: product.name ? productCopyName(product.name, tForm('copySuffix')) : undefined,
       });
       toastManager.add({
         title: t('productDuplicated'),
         type: 'success',
-        actionProps: {
-          children: tCommon('richTextEditor.undo'),
-          onClick: () =>
-            void deleteProduct({ id: copy.id, status: product.status }, { redirectTo: origin }),
-        },
+        actionProps: canDelete
+          ? {
+              children: tCommon('richTextEditor.undo'),
+              onClick: () =>
+                void deleteProduct({ id: copy.id, status: product.status }, { redirectTo: origin }),
+            }
+          : undefined,
       });
       // The copy opens in its form, to be renamed and adapted: straight on its
       // page's Produit tab (`/edit` only redirects there, after a blank page).

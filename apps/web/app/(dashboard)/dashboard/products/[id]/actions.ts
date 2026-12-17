@@ -76,7 +76,6 @@ function revalidateInventoryPaths(productId?: string, reservationId?: string) {
 
   if (productId) {
     revalidatePath(`/dashboard/products/${productId}`);
-    revalidatePath(`/dashboard/products/${productId}/edit`);
   }
 
   if (reservationId) {

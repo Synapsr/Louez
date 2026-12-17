@@ -76,7 +76,9 @@ export const ProductPromotionDateChips = ({
         edge="start"
         day={startsOn}
         today={today}
-        minDay={today}
+        // No lower limit on the start, as before: an offer that already
+        // began keeps its day, and one may be dated back.
+        minDay={null}
         disabled={disabled}
         invalid={invalid}
         presets={[
@@ -111,8 +113,8 @@ interface DateChipProps {
   /** The day (`yyyy-MM-dd`), or null for the default (« Immédiatement », « Sans date de fin »). */
   day: string | null;
   today: string;
-  /** The first day it may take. */
-  minDay: string;
+  /** The first day it may take; null: any day. */
+  minDay: string | null;
   disabled: boolean;
   invalid: boolean;
   presets: Array<{ key: PresetKey; day: string | null }>;
@@ -291,7 +293,8 @@ interface DayPickerProps {
   label: string;
   day: string | null;
   today: string;
-  minDay: string;
+  /** The first day it may take; null: any day. */
+  minDay: string | null;
   inSheet: boolean;
   backLabel: string;
   onBack: () => void;
@@ -302,13 +305,13 @@ interface DayPickerProps {
 const DayPicker = ({ label, day, today, minDay, inSheet, backLabel, onBack, onPick }: DayPickerProps) => {
   const { dateFns: locale } = useFormatLocale();
   const [text, setText] = useState(day ? format(promotionDayToDate(day), "P", { locale }) : "");
-  const [month, setMonth] = useState(() => promotionDayToDate(day ?? minDay));
+  const [month, setMonth] = useState(() => promotionDayToDate(day ?? minDay ?? today));
 
   /** The typed day, when readable and not before `minDay`. */
   const readDay = (value: string) => {
-    const parsed = parse(value.trim(), "P", promotionDayToDate(minDay), { locale });
+    const parsed = parse(value.trim(), "P", promotionDayToDate(minDay ?? today), { locale });
     const next = isValid(parsed) ? toDay(parsed) : null;
-    return next && next >= minDay ? next : null;
+    return next && (minDay === null || next >= minDay) ? next : null;
   };
 
   // The day being typed shows as selected as soon as it reads, else the stored one.
@@ -335,7 +338,7 @@ const DayPicker = ({ label, day, today, minDay, inSheet, backLabel, onBack, onPi
           autoFocus
           aria-label={label}
           value={text}
-          placeholder={format(promotionDayToDate(minDay), "P", { locale })}
+          placeholder={format(promotionDayToDate(minDay ?? today), "P", { locale })}
           onChange={(event) => {
             setText(event.target.value);
             // A whole day typed shows at once in the calendar.
@@ -363,7 +366,7 @@ const DayPicker = ({ label, day, today, minDay, inSheet, backLabel, onBack, onPi
         onSelect={(date) => date && onPick(toDay(date))}
         month={month}
         onMonthChange={setMonth}
-        disabled={{ before: promotionDayToDate(minDay) }}
+        disabled={minDay ? { before: promotionDayToDate(minDay) } : undefined}
         today={promotionDayToDate(today)}
         locale={locale}
         {...(inSheet ? SHEET_CALENDAR_PROPS : {})}

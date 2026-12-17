@@ -793,13 +793,18 @@ export function ProductReservationsTimeline({
   // Render
   // ---------------------------------------------------------------------------
 
-  if (trackUnits && lanes.length === 0) {
+  const hasNoUnits = trackUnits && lanes.length === 0;
+  // Before any early return: hooks run in the same order on every render
+  // (retiring the last unit, or reinstating one, flips `hasNoUnits`). The
+  // planning's scroller only exists with units, so measuring waits for them.
+  const viewportHeight = useViewportFill(scrollerRef, fillViewport && !hasNoUnits);
+
+  if (hasNoUnits) {
     return <DashboardEmptyState icon={CalendarIcon} description={t("noUnits")} />;
   }
 
   const timelineWidth = daysCount * dayWidth;
   const bodyHeight = rows.length * ROW_HEIGHT;
-  const viewportHeight = useViewportFill(scrollerRef, fillViewport);
   const naturalHeight = headerHeight + bodyHeight;
   const cappedHeight = Math.min(naturalHeight, headerHeight + MAX_BODY_HEIGHT);
   // Room for all of it: down to the bottom. Not enough: what the rows need,
@@ -1247,6 +1252,9 @@ function useViewportFill(ref: React.RefObject<HTMLElement | null>, enabled: bool
     const scroller = parent && parent !== document.body ? parent : null;
 
     const measure = () => {
+      // In a hidden tab the planning has no box: measured once it shows
+      // (the observer on the element fires then), not from where it is not.
+      if (element.getClientRects().length === 0) return;
       const top = element.getBoundingClientRect().top;
       const offset = scroller
         ? top - scroller.getBoundingClientRect().top + scroller.scrollTop
@@ -1265,6 +1273,7 @@ function useViewportFill(ref: React.RefObject<HTMLElement | null>, enabled: bool
 
     measure();
     const observer = new ResizeObserver(measure);
+    observer.observe(element);
     if (scroller) observer.observe(scroller);
     observer.observe(document.documentElement);
     window.addEventListener("resize", measure);

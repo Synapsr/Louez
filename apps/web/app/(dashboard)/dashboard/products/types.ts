@@ -17,6 +17,8 @@ import type { ProductAccessoryLinkInput, ProductInput } from "@louez/validations
 
 import type { orpcClient } from "@/lib/orpc/client";
 
+import type { ProductFormFieldPlace } from "./utils/util.product-form-field-section";
+
 export interface Category {
   id: string;
   name: string;
@@ -161,10 +163,10 @@ export interface ProductFormProps {
   /** The member may delete what the form deletes (seasonal prices). */
   canDelete?: boolean;
   /**
-   * Editing in place, on the product page: only this card of the form shows
-   * (the others stay mounted, hidden, so unsaved changes survive a tab
-   * switch), there is no table of contents, and saving stays on the page.
-   * `null` hides every card (the page shows something else).
+   * A saved product, on its page: only this card of the form shows (the
+   * others stay mounted, hidden, so unsaved changes survive a tab switch),
+   * and saving stays on the page. `null` hides every card (the page shows
+   * something else).
    */
   visibleSection?: ProductFormSectionKey | null;
   /**
@@ -173,6 +175,12 @@ export interface ProductFormProps {
    * Enregistrer, instead of taking the Stock tab.
    */
   stockDialog?: { open: boolean; onOpenChange: (open: boolean) => void };
+  /**
+   * In place: a save refused by validation opens the tab holding the first
+   * faulty field (`delivery`: the delivery mode under Stock), so the field
+   * it brings into view is on screen.
+   */
+  onRevealField?: (place: ProductFormFieldPlace) => void;
   /** The store has no active product yet: its creation offers the test reservation. */
   isFirstProduct?: boolean;
   /**
@@ -185,6 +193,8 @@ export interface ProductFormProps {
 }
 
 export type ProductFormSectionKey = "product" | "pricing" | "stock" | "accessories";
+
+export type { ProductFormFieldPlace };
 
 export type ProductFormValues = Omit<ProductInput, "taxSettings"> & {
   taxSettings: ProductTaxSettings;

@@ -16,7 +16,7 @@ import type { StockOption } from "../utils/util.product-kind-choices";
 import type { ProductTemplateId } from "../utils/util.product-templates";
 
 /** Where the form is: a new product, the edit page, or the product page's tabs. */
-export type ProductFormMode = "create" | "edit" | "product_page";
+export type ProductFormMode = "create" | "product_page";
 
 /** A new product's folded sections (product-form-create-card.tsx). */
 export type ProductFormSectionId = "promotion" | "accessories" | "delivery";

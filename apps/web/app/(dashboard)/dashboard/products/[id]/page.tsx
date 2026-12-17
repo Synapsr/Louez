@@ -53,6 +53,13 @@ export default async function ProductPage({ params }: ProductPageProps) {
   const product = await db.query.products.findFirst({
     where: and(eq(products.id, id), eq(products.storeId, store.id)),
     with: {
+      category: true,
+      categoryLinks: {
+        orderBy: (links, { asc }) => [asc(links.position)],
+        with: {
+          category: true,
+        },
+      },
       pricingTiers: {
         orderBy: (tiers, { asc }) => [asc(tiers.displayOrder)],
       },
@@ -86,6 +93,17 @@ export default async function ProductPage({ params }: ProductPageProps) {
   }
 
   const currency = store.settings?.currency || "EUR";
+
+  // categoryLinks mirrors products.categoryId (see `replaceProductCategories`
+  // in actions.ts) but legacy rows may only have the single `category`
+  // relation populated — fall back to that so the header always has
+  // something to show for categorized products.
+  const categories =
+    product.categoryLinks.length > 0
+      ? product.categoryLinks.flatMap((link) => (link.category ? [link.category] : []))
+      : product.category
+        ? [product.category]
+        : [];
 
   const [
     revenueStats,
@@ -155,6 +173,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
           name: product.name,
           images: product.images,
           status: product.status,
+          categories: categories.map((category) => ({ id: category.id, name: category.name })),
         }}
         storeSlug={store.slug}
         canDelete={productPermissions(store.role).canDelete}

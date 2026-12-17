@@ -17,8 +17,13 @@ import { orpc } from '@/lib/orpc/react'
  *
  * Only the listed products are sent: in a filtered list they swap the places
  * they already held in the catalog, the others keep theirs (server rule).
+ * `trailingIds` are listed products shown out of reach (behind the plan's
+ * limit): sent after the moved ones, in their order, as the whole list was.
  */
-export function useProductsReorder<T extends { id: string }>(products: T[]) {
+export function useProductsReorder<T extends { id: string }>(
+  products: T[],
+  trailingIds: string[] = [],
+) {
   const t = useTranslations('dashboard.products')
   const tErrors = useTranslations('errors')
   const queryClient = useQueryClient()
@@ -44,7 +49,7 @@ export function useProductsReorder<T extends { id: string }>(products: T[]) {
     setPendingOrder(ids)
 
     reorderMutation.mutate(
-      { ids },
+      { ids: [...ids, ...trailingIds.filter((id) => !byId.has(id))] },
       {
         onSuccess: async () => {
           toastManager.add({ title: t('orderUpdated'), type: 'success' })

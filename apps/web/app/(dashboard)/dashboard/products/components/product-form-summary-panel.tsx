@@ -42,16 +42,6 @@ interface ChecklistItem {
 
 type ThemeStyle = CSSProperties & Record<`--${string}`, string>;
 
-/** What the Progression marks « Requis »: a name and a base price. The create
- *  button waits for both. */
-export function isProductFormReadyToCreate(values: ProductFormValues): boolean {
-  const price =
-    values.pricingKind === "fixed"
-      ? values.price || ""
-      : values.basePriceDuration?.price || values.price || "";
-  return values.name.trim().length >= 2 && isValidPrice(price);
-}
-
 function isValidPrice(raw: string | undefined): boolean {
   const value = (raw ?? "").trim().replace(",", ".");
   if (!/^\d+(\.\d{1,2})?$/.test(value)) return false;

@@ -27,6 +27,8 @@ interface ProductFormCreateStockProps {
   currency: string;
   disabled?: boolean;
   showValidationErrors?: boolean;
+  /** The member may delete catalogue variants from the units editor. */
+  canDelete?: boolean;
 }
 
 /**
@@ -46,6 +48,7 @@ export const ProductFormCreateStock = ({
   currency,
   disabled = false,
   showValidationErrors = false,
+  canDelete = false,
 }: ProductFormCreateStockProps) => {
   const t = useTranslations("dashboard.products.form");
   const labels = useProductKindLabels();
@@ -82,6 +85,11 @@ export const ProductFormCreateStock = ({
     consumable: t("stockKindConsumableDescription"),
     untracked: t("stockKindUntrackedDescription"),
   };
+  const optionNotes = STOCK_OPTIONS.flatMap((option) => {
+    if (option === current) return [];
+    const note = noteFor(option, { withRemovals: true });
+    return note ? [{ option, note }] : [];
+  });
   // A simple quantity and a consumable are counted here; units count themselves.
   const countsHere = current === "quantity" || current === "consumable";
 
@@ -100,19 +108,32 @@ export const ProductFormCreateStock = ({
           value={current}
           onValueChange={(option) => choose(option)}
           disabled={disabled}
-          className="w-full max-sm:flex-wrap"
+          className="w-full max-sm:grid-flow-row max-sm:grid-cols-2"
         >
           {STOCK_OPTIONS.map((option) => {
             const Icon = STOCK_OPTION_ICONS[option];
-            const note = noteFor(option);
             return (
-              <SegmentedControlItem key={option} value={option} title={note ?? undefined}>
+              <SegmentedControlItem key={option} value={option}>
                 <Icon aria-hidden className="size-3.5 shrink-0" />
                 {labels.stock[option]}
               </SegmentedControlItem>
             );
           })}
         </SegmentedControl>
+        {/* What another way would change, in words under the choice (not a
+            tooltip a finger never sees): « Consommable — La tarification
+            passera au forfait. » */}
+        {optionNotes.length > 0 ? (
+          <ul className="text-muted-foreground space-y-xxs text-body-s">
+            {optionNotes.map(({ option, note }) => (
+              <li key={option}>
+                <span className="text-foreground font-medium">{labels.stock[option]}</span>
+                {" — "}
+                {note}
+              </li>
+            ))}
+          </ul>
+        ) : null}
       </div>
 
       {/* A simple quantity and a consumable: how many. Large enough to tap:
@@ -137,7 +158,7 @@ export const ProductFormCreateStock = ({
       {current === "units" ? (
         <div className="bg-muted/60 corner-l edge-s p-l">
           <UnitTrackingEditor
-            canDelete
+            canDelete={canDelete}
             currency={currency}
             trackUnits
             bookingAttributeAxes={watchedValues.bookingAttributeAxes || []}

@@ -10,7 +10,7 @@ import { cn } from '@louez/utils'
 import { ProductImage } from '@/components/product/product-image'
 
 import type { ProductActions } from './[id]/hooks/use-product-actions'
-import { ProductDragHandle, useProductSortable } from './product-drag-handle'
+import { ProductDragHandle, type ProductReorderBlock, useProductSortable } from './product-drag-handle'
 import { ProductRowMenu } from './product-row-menu'
 import { SectionToggle, type FoldableSection } from './product-section-toggle'
 import type { ProductListItem } from './types'
@@ -20,8 +20,13 @@ import { PRODUCT_STATUS_BADGE_VARIANTS } from './utils/util.product-status'
 interface ProductsMobileListProps {
   /** The list's sections: a titled section starts with its label, as in the table, and folds the same. */
   sections: FoldableSection[]
-  /** Each card starts with a grip that moves it (inside the table's drag provider). */
+  /** Each card starts with a grip (inside the table's drag provider). */
+  showsGrip?: boolean
+  /** The grips move their card: no sort nor grouping holds them. */
   canReorder?: boolean
+  /** Why the grips wait, faint: a tap on one brings the catalogue order back. */
+  reorderBlock?: ProductReorderBlock
+  onRestoreOrder?: () => void
   actions: ProductActions
   canDelete: boolean
   formatPrice: (price: string) => string
@@ -35,7 +40,10 @@ interface ProductsMobileListProps {
  */
 export const ProductsMobileList = ({
   sections,
+  showsGrip = false,
   canReorder = false,
+  reorderBlock,
+  onRestoreOrder,
   actions,
   canDelete,
   formatPrice,
@@ -65,7 +73,15 @@ export const ProductsMobileList = ({
         index += 1
 
         return (
-          <SortableItem key={product.id} id={product.id} index={index} canReorder={canReorder}>
+          <SortableItem
+            key={product.id}
+            id={product.id}
+            index={index}
+            showsGrip={showsGrip}
+            canReorder={canReorder}
+            reorderBlock={reorderBlock}
+            onRestoreOrder={onRestoreOrder}
+          >
             <ProductImage
               src={product.images?.[0]}
               alt={product.name}
@@ -111,12 +127,18 @@ export const ProductsMobileList = ({
 const SortableItem = ({
   id,
   index,
+  showsGrip,
   canReorder,
+  reorderBlock,
+  onRestoreOrder,
   children,
 }: {
   id: string
   index: number
+  showsGrip: boolean
   canReorder: boolean
+  reorderBlock?: ProductReorderBlock
+  onRestoreOrder?: () => void
   children: ReactNode
 }) => {
   const { ref, handleRef, isDragging } = useProductSortable(id, index, !canReorder)
@@ -129,13 +151,20 @@ const SortableItem = ({
         'py-l ps-l pe-xs',
         'transition-colors',
         'has-[a:focus-visible]:bg-muted active:bg-muted',
-        canReorder && 'ps-xs',
+        showsGrip && 'ps-xs',
         isDragging && 'z-30 bg-background shadow-raised',
       )}
     >
-      {canReorder && (
+      {showsGrip && (
         // Above the link that covers the card, so a press here never opens it.
-        <ProductDragHandle handleRef={handleRef} className="relative z-10 -me-m size-8 shrink-0 text-muted-foreground/85" />
+        // Held by a sort or the grouping, it stays, faint: a tap brings the
+        // catalogue order back, so a phone always has a way to reorder.
+        <ProductDragHandle
+          handleRef={handleRef}
+          blocked={reorderBlock}
+          onBlockedClick={onRestoreOrder}
+          className={cn('relative z-10 -me-m size-8 shrink-0', !reorderBlock && 'text-muted-foreground/85')}
+        />
       )}
       {children}
     </li>

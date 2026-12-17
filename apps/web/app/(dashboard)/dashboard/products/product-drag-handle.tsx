@@ -20,32 +20,46 @@ export const useProductSortable = (id: string, index: number, disabled: boolean)
     transition: { duration: 160, easing: 'cubic-bezier(0.25, 0.46, 0.45, 0.94)', idle: false },
   })
 
+/** Why a grip cannot move its row: a column sorts the list, or it is grouped by category. */
+export type ProductReorderBlock = 'sorted' | 'grouped'
+
 /**
  * The grip at the start of a product row. Faint until the row is hovered, so
  * the table reads as before; the tooltip says what the order is for.
  */
 export const ProductDragHandle = ({
   handleRef,
-  sorted = false,
+  blocked,
+  onBlockedClick,
   className,
 }: {
   handleRef: Ref<HTMLButtonElement>
   /**
-   * A column sorts the list: the grip stays in its place, faint, and says the
-   * way back (the order it moves is the catalogue's, not the sorted one).
+   * The list is sorted by a column or grouped by category: the grip stays in
+   * its place, faint, and says why (the order it moves is the catalogue's).
+   * A click or a tap on it brings the catalogue order back, ready to drag.
    */
-  sorted?: boolean
+  blocked?: ProductReorderBlock
+  onBlockedClick?: () => void
   className?: string
 }) => {
   const t = useTranslations('dashboard.products')
+  const title =
+    blocked === 'grouped'
+      ? t('grouping.reorderGrouped')
+      : blocked === 'sorted'
+        ? t('performance.reorderSorted')
+        : t('orderDialog.description')
 
   return (
     <button
-      ref={handleRef}
+      // Held, it is a plain button: no drag handle, so dnd-kit marks it
+      // neither disabled nor draggable (a click on it does something).
+      ref={blocked ? undefined : handleRef}
       type="button"
-      aria-label={t('reorder')}
-      aria-disabled={sorted || undefined}
-      title={sorted ? t('performance.reorderSorted') : t('orderDialog.description')}
+      aria-label={blocked ? title : t('reorder')}
+      title={title}
+      onClick={blocked ? onBlockedClick : undefined}
       className={cn(
         'flex size-7 items-center justify-center',
         'corner-s',
@@ -54,7 +68,7 @@ export const ProductDragHandle = ({
         'hover:bg-well-hover hover:text-foreground',
         'focus-visible:text-foreground focus-visible:ring-ring focus-visible:ring-2',
         'active:cursor-grabbing',
-        sorted && 'cursor-not-allowed text-muted-foreground/40 group-hover/row:text-muted-foreground/40 hover:bg-transparent hover:text-muted-foreground/40 active:cursor-not-allowed',
+        blocked && 'cursor-pointer text-muted-foreground/40 group-hover/row:text-muted-foreground/60 active:cursor-pointer',
         className,
       )}
     >

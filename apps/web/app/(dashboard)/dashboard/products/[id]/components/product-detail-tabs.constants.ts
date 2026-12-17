@@ -9,11 +9,12 @@ export const HIDE_SECTION_TITLE =
 /**
  * The same, for the form's sections (`#section-*`) inside a wrapper. A header
  * left with its title only goes the same way, whole: otherwise its empty row
- * pushes the tab's content down from under the tabs.
+ * pushes the tab's content down from under the tabs. Delivery keeps its
+ * title: it sits under the Stock tab, whose name it does not repeat.
  */
 export const HIDE_FORM_SECTION_TITLES = [
-  "[&_[id^=section-]>[data-slot=card]>[data-slot=card-header]>[data-slot=card-title]]:sr-only",
-  "[&_[id^=section-]>[data-slot=card]>[data-slot=card-header]:not(:has(>:not([data-slot=card-title])))]:sr-only",
+  "[&_[id^=section-]:not(#section-delivery)>[data-slot=card]>[data-slot=card-header]>[data-slot=card-title]]:sr-only",
+  "[&_[id^=section-]:not(#section-delivery)>[data-slot=card]>[data-slot=card-header]:not(:has(>:not([data-slot=card-title])))]:sr-only",
 ].join(" ");
 
 /**

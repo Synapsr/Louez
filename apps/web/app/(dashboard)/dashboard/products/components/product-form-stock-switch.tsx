@@ -141,7 +141,7 @@ export const ProductFormStockSwitch = ({
                         href={getReservationDetailHref(
                           reservation.id,
                           "product_detail",
-                          productId ? `/dashboard/products/${productId}/edit` : undefined,
+                          productId ? `/dashboard/products/${productId}?tab=stock` : undefined,
                         )}
                       />
                     }

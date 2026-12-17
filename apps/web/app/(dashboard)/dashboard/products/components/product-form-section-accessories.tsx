@@ -121,6 +121,8 @@ export function ProductFormSectionAccessories({
               emptyPresentation={asTab ? "page" : "line"}
               pickerOpen={pickerOpen}
               onPickerOpenChange={setPickerOpen}
+              // On the product page each accessory opens its own page.
+              getProductHref={asTab ? (id) => `/dashboard/products/${id}` : undefined}
             />
             {field.state.meta.errors.length > 0 && (
               <FieldError className="font-medium">

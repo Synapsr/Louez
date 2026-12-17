@@ -1368,6 +1368,35 @@ export function UnitTrackingEditor({
             </Button>
           </div>
 
+          {/* The product's variants, each with its ×, as before: with no
+              unit yet (no column to carry them) and on a phone (the column's
+              menu is a computer's). Removing one withdraws it from the
+              product only. */}
+          {axisCount > 0 ? (
+            <div
+              className={cn(
+                "flex flex-wrap items-center gap-xs",
+                units.length > 0 && "sm:hidden",
+              )}
+            >
+              <span className="text-muted-foreground text-body-s">{t("variantsTitle")}</span>
+              {bookingAttributeAxes.map((axis) => (
+                <Badge key={axis.key} variant="secondary" className="gap-xxs pe-xxs">
+                  {axis.label}
+                  <button
+                    type="button"
+                    className="hover:bg-well-hover flex size-5 items-center justify-center corner-s pointer-coarse:size-7"
+                    onClick={() => removeBookingAxis(axis.key)}
+                    disabled={disabled}
+                    aria-label={`${t("withdrawVariantConfirm")} ${axis.label}`}
+                  >
+                    <X className="size-3" />
+                  </button>
+                </Badge>
+              ))}
+            </div>
+          ) : null}
+
           <Collapsible open={generatorOpen} onOpenChange={setGeneratorOpen} className="space-y-l">
             {units.length === 0 && compact ? null : units.length === 0 ? (
               // Nothing registered yet: what the list is for, and the usual

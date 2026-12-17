@@ -61,17 +61,14 @@ import {
   ProductFormHelpPanel,
   type ProductFormHelpTopic,
 } from "./components/product-form-help-panel";
-import { ProductFormEditToc } from "./components/product-form-edit-toc";
 import { ProductFormPublicationCard } from "./components/product-form-publication-card";
 import { ProductFormSectionAccessories } from "./components/product-form-section-accessories";
 import { ProductFormSectionProduct } from "./components/product-form-section-product";
 import { ProductFormSectionDelivery } from "./components/product-form-section-delivery";
 import { ProductFormSectionStock } from "./components/product-form-section-stock";
 import { ProductFormStepPricing } from "./components/product-form-step-pricing";
-import {
-  ProductFormSummaryPanel,
-  isProductFormReadyToCreate,
-} from "./components/product-form-summary-panel";
+import { ProductFormSummaryPanel } from "./components/product-form-summary-panel";
+import { productFormFieldPlace } from "./utils/util.product-form-field-section";
 import { ProductImageCropDialog } from "./components/product-image-crop-dialog";
 import { ProductImageEnhanceDialog } from "./components/product-image-enhance-dialog";
 import { ProductImageEnhancePromoDialog } from "./components/product-image-enhance-promo-dialog";
@@ -82,7 +79,6 @@ import {
 } from "./hooks/use-product-form-analytics";
 import { useProductFormMedia } from "./hooks/use-product-form-media";
 import { useProductFormMutations } from "./hooks/use-product-form-mutations";
-import { useProductStorefrontUrl } from "./hooks/use-product-storefront-url";
 import { getStockOption } from "./utils/util.product-kind-choices";
 import { PRODUCT_TEMPLATES, type ProductTemplateId } from "./utils/util.product-templates";
 import { toProductSaveInput } from "./utils/util.product-save-input";
@@ -185,6 +181,7 @@ export function ProductForm({
   canDelete = false,
   visibleSection,
   stockDialog,
+  onRevealField,
   isFirstProduct = false,
   storeDelivery,
   pageHeader,
@@ -198,8 +195,8 @@ export function ProductForm({
   const currencySymbol = getCurrencySymbol(currency);
 
   const isEditMode = !!product;
-  // On the product page the form edits in place, one card per tab.
-  const isInPlace = isEditMode && visibleSection !== undefined;
+  // A saved product is edited on its page, in place, one card per tab.
+  const isInPlace = isEditMode;
   const hideSection = (key: ProductFormSectionKey) => isInPlace && visibleSection !== key;
 
   // The right column of a new product is sticky with the page's own scroll:
@@ -222,7 +219,6 @@ export function ProductForm({
       window.removeEventListener("resize", update);
     };
   }, []);
-  const getProductStorefrontUrl = useProductStorefrontUrl();
   // The store's first live product, just created: its dialog offers the test
   // reservation, then the product list opens.
   const [firstProductId, setFirstProductId] = useState<string | null>(null);
@@ -404,18 +400,24 @@ export function ProductForm({
     [t],
   );
 
+  const onRevealFieldRef = useRef(onRevealField);
+  onRevealFieldRef.current = onRevealField;
+
   const scrollToFirstError = useCallback(() => {
     if (typeof window === "undefined") return;
     window.setTimeout(() => {
-      const firstInvalidElement = document.querySelector<HTMLElement>(
-        '[aria-invalid="true"], [data-invalid="true"], p.text-destructive',
-      );
+      // The first one on screen: a hidden tab's fields have no box.
+      const firstInvalidElement = Array.from(
+        document.querySelectorAll<HTMLElement>(
+          '[aria-invalid="true"], [data-invalid="true"], p.text-destructive',
+        ),
+      ).find((element) => element.getClientRects().length > 0);
       firstInvalidElement?.scrollIntoView({
         behavior: "smooth",
         block: "center",
       });
       firstInvalidElement?.focus({ preventScroll: true });
-    }, 50);
+    }, 120);
   }, []);
 
   const initialBasePriceDuration = (() => {
@@ -495,6 +497,13 @@ export function ProductForm({
         description: validationDetails.slice(0, 3).join(" · ") || undefined,
         type: "error",
       });
+      // In place, the faulty field may sit on another tab (or in the stock
+      // dialog): open it first, so the field brought into view is on screen.
+      const firstIssue = validationResult.success ? undefined : validationResult.error.issues[0];
+      const place = firstIssue ? productFormFieldPlace(String(firstIssue.path[0] ?? "")) : null;
+      if (isInPlace && place && onRevealFieldRef.current) {
+        onRevealFieldRef.current(place);
+      }
       scrollToFirstError();
     },
     onSubmit: async ({ value, meta }) => {
@@ -536,16 +545,12 @@ export function ProductForm({
 
         if (product) {
           toastManager.add({ title: t("productUpdated"), type: "success" });
-          if (isInPlace) {
-            // Stay on the tab: what was saved becomes the new baseline, and
-            // the page around it (figures, inventory) reloads. Saved from the
-            // stock dialog, it closes on the inventory.
-            form.reset(value);
-            stockDialogRef.current?.onOpenChange(false);
-            router.refresh();
-            return;
-          }
-          router.push(`/dashboard/products/${product.id}`);
+          // Stay on the tab: what was saved becomes the new baseline, and
+          // the page around it (figures, inventory) reloads. Saved from the
+          // stock dialog, it closes on the inventory.
+          form.reset(value);
+          stockDialogRef.current?.onOpenChange(false);
+          router.refresh();
           return;
         }
 
@@ -604,7 +609,7 @@ export function ProductForm({
 
   // The form's events (docs/analytics/product-form.md): codes and seconds only.
   const analytics = useProductFormAnalytics({
-    mode: isEditMode ? (isInPlace ? "product_page" : "edit") : "create",
+    mode: isEditMode ? "product_page" : "create",
     isDirty: () => form.state.isDirty,
   });
   const { pricingKindChanged, stockKindChanged } = analytics;
@@ -909,15 +914,13 @@ export function ProductForm({
     </div>
   ) : null;
 
-  // Edit mode: single column with sticky TOC on desktop
+  // A saved product: its cards, one per tab of its page.
   if (isEditMode) {
     return (
       <>
         <form.AppForm>
           <form.Form>
             <div className="relative flex gap-[calc(var(--space-xxl)*5/3)]">
-              {isInPlace ? null : <ProductFormEditToc />}
-
               <div className="min-w-0 flex-1 space-y-xxl">
                 <div id="section-product" className="scroll-mt-8" hidden={hideSection("product")}>
                   <ProductFormSectionProduct
@@ -950,12 +953,6 @@ export function ProductForm({
                     imageHistory={imageHistory}
                     selectImageVersion={media.selectImageVersion}
                     deleteImageVersion={media.deleteImageVersion}
-                    // On the product page its header already links to the storefront.
-                    storefrontUrl={
-                      product.status === "active" && !isInPlace
-                        ? getProductStorefrontUrl(product.id)
-                        : undefined
-                    }
                   />
                 </div>
 
@@ -999,13 +996,6 @@ export function ProductForm({
                 {deliverySection}
 
                 {accessoriesSection}
-
-                {/* Insurance is priced with the product: it sits with Tarification. */}
-                {product?.id && !isInPlace ? (
-                  <div hidden={hideSection("pricing")}>
-                    <ProductAssuranceSection productId={product.id} />
-                  </div>
-                ) : null}
               </div>
             </div>
 
@@ -1146,6 +1136,7 @@ export function ProductForm({
                 storeDelivery={showsDeliveryMode ? storeDelivery : null}
                 showValidationErrors={submissionAttempts > 0}
                 showUnitValidationErrors={hasUnitsSubmitError || submissionAttempts > 0}
+                canDelete={canDelete}
                 duplicateRateTierIndexes={effectiveDuplicateRateTierIndexes}
                 onRateTiersEdit={clearDuplicateRateTierErrors}
                 sectionsWithErrors={sectionsWithErrors}
@@ -1238,8 +1229,9 @@ export function ProductForm({
               type="submit"
               size="lg"
               isPending={isSaving}
-              // Waits for what the Progression marks « Requis ».
-              disabled={!isProductFormReadyToCreate(watchedValues)}
+              // Always clickable, as before: a click with something missing
+              // marks the fields, says what is missing in a toast and brings
+              // the first one into view (`onSubmitInvalid`).
               menuLabel={t("createAndDuplicate")}
               className="max-sm:h-12 max-sm:corner-l"
               menu={

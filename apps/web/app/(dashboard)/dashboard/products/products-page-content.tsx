@@ -6,7 +6,7 @@ import type { SortingState } from '@tanstack/react-table'
 import { Rows3 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
-import { Toggle } from '@louez/ui'
+import { Toggle, toastManager } from '@louez/ui'
 import { cn } from '@louez/utils'
 
 import {
@@ -144,6 +144,14 @@ export function ProductsPageContent({
     void invalidateProductsList(queryClient)
   }
 
+  // A grip held by a sort or the grouping: back to the catalogue order (no
+  // sort, no sections), where the grips move the rows.
+  const restoreCatalogueOrder = () => {
+    setSorting([])
+    setGroupByCategory(false)
+    toastManager.add({ title: t('grouping.orderRestored'), type: 'info' })
+  }
+
   const handleAddProductClick = (e: React.MouseEvent) => {
     if (isAtLimit) {
       e.preventDefault()
@@ -255,6 +263,8 @@ export function ProductsPageContent({
                 selectedCategoryIds={categoryIds}
                 collapsedSections={collapsedSections}
                 onCollapsedSectionsChange={setCollapsedSections}
+                onRestoreOrder={restoreCatalogueOrder}
+                trailingReorderIds={blurredProducts.map((product) => product.id)}
               />
             )}
           </div>

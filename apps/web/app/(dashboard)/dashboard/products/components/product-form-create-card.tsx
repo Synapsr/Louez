@@ -25,6 +25,7 @@ import { ProductInfoFields, type ProductInfoFieldsProps } from "./product-info-f
 import { ProductMediaFields, type ProductMediaFieldsProps } from "./product-media-fields";
 import { ProductPromotionField } from "./product-promotion-field";
 import { usePricingDraft } from "./use-pricing-draft";
+import { getPricingKindImpact } from "../utils/util.product-kind-choices";
 
 type ProductFormCreateCardProps = Omit<ProductInfoFieldsProps, "leadName"> &
   Omit<ProductMediaFieldsProps, "showPhotosLabel"> & {
@@ -39,6 +40,8 @@ type ProductFormCreateCardProps = Omit<ProductInfoFieldsProps, "leadName"> &
     storeDelivery: DeliveryAvailability | null;
     showValidationErrors: boolean;
     showUnitValidationErrors: boolean;
+    /** The member may delete what the units editor deletes (catalogue variants). */
+    canDelete: boolean;
     duplicateRateTierIndexes: number[];
     onRateTiersEdit: () => void;
     /** The folded sections holding a field the last submit refused: they open. */
@@ -102,6 +105,7 @@ export function ProductFormCreateCard(props: ProductFormCreateCardProps) {
     storeDelivery,
     showValidationErrors,
     showUnitValidationErrors,
+    canDelete,
     duplicateRateTierIndexes,
     onRateTiersEdit,
     sectionsWithErrors,
@@ -111,6 +115,14 @@ export function ProductFormCreateCard(props: ProductFormCreateCardProps) {
   const t = useTranslations("dashboard.products.form");
   const draft = usePricingDraft(form, watchedValues, onRateTiersEdit);
   const pricingKind = watchedValues.pricingKind ?? "duration";
+  // On a flat rate, what « À la durée » would change: said in words under the
+  // switch, as on the product page (a consumable goes back to a quantity).
+  const pricingKindSwitchNote =
+    pricingKind === "fixed" &&
+    getPricingKindImpact("duration", { stockKind: watchedValues.stockKind, stockKindLocked: false })
+      .switchesStockToQuantity
+      ? t("pricingKindDurationSwitchesStock")
+      : null;
   const [openSections, setOpenSections] = useState<ProductFormSectionId[]>([]);
 
   // A field the submit refused must be seen: its section opens.
@@ -193,13 +205,16 @@ export function ProductFormCreateCard(props: ProductFormCreateCardProps) {
         title={t("create.priceTitle")}
         onEnter={() => onHelpTopicChange("price")}
         aside={
-          <div className="w-full sm:w-72">
+          <div className="flex w-full flex-col gap-xs sm:w-72">
             <ProductFormPricingKindSwitch
               form={form}
               watchedValues={watchedValues}
               stockKindLocked={false}
               disabled={isSaving}
             />
+            {pricingKindSwitchNote ? (
+              <p className="text-muted-foreground text-body-s">{pricingKindSwitchNote}</p>
+            ) : null}
           </div>
         }
       >
@@ -244,10 +259,11 @@ export function ProductFormCreateCard(props: ProductFormCreateCardProps) {
               layout="ladder"
             />
 
-            {/* Two rates or more: how a duration between them is billed, the
-                radio after each answer's words, and under them the price
-                simulator, folded with its thumbnail, opened in place. */}
-            {draft.validRates.length > 0 ? (
+            {/* Once a base rate is set: how a duration between periods is
+                billed (whole periods or prorated), the radio after each
+                answer's words, and under them the price simulator, folded
+                with its thumbnail, opened in place. */}
+            {draft.hasBaseRate ? (
               <PricingModeControl
                 compact
                 draft={draft}
@@ -293,6 +309,7 @@ export function ProductFormCreateCard(props: ProductFormCreateCardProps) {
           currency={currency}
           disabled={isSaving}
           showValidationErrors={showUnitValidationErrors}
+          canDelete={canDelete}
         />
       </Block>
 

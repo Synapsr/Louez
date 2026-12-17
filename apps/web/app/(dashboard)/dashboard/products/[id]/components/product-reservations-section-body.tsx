@@ -56,6 +56,18 @@ interface ProductReservationsSectionBodyProps {
 const PRODUCT_VIEWS = ['list', 'calendar', 'planning'] as const;
 type ProductReservationsView = (typeof PRODUCT_VIEWS)[number];
 
+/**
+ * The view as the URL names it. `calendar` named the planning before the
+ * month calendar came (bookmarks, links in emails): it still opens the
+ * planning, and the month calendar is `month` in the URL.
+ */
+const URL_VIEWS = ['list', 'month', 'planning', 'calendar'] as const;
+type UrlView = (typeof URL_VIEWS)[number];
+const viewFromUrl = (value: UrlView): ProductReservationsView =>
+  value === 'month' ? 'calendar' : value === 'calendar' ? 'planning' : value;
+const urlFromView = (view: ProductReservationsView): UrlView =>
+  view === 'calendar' ? 'month' : view;
+
 export const ProductReservationsSectionBody = ({
   reservationsPage,
   currency,
@@ -79,12 +91,14 @@ export const ProductReservationsSectionBody = ({
 
   // View mode is URL-persisted (`resaView`) so timeline links are shareable.
   // The planning (one row per unit) opens first, as before.
-  const [storedViewMode, setViewMode] = useQueryState(
+  const [storedUrlView, setUrlView] = useQueryState(
     'resaView',
-    parseAsStringLiteral(PRODUCT_VIEWS)
+    parseAsStringLiteral(URL_VIEWS)
       .withDefault('planning')
       .withOptions({ history: 'replace' }),
   );
+  const storedViewMode = viewFromUrl(storedUrlView);
+  const setViewMode = (view: ProductReservationsView) => setUrlView(urlFromView(view));
 
   const canShowCalendar = Boolean(storeId && calendarProduct);
   const viewMode: ProductReservationsView = readOnly
@@ -154,7 +168,7 @@ export const ProductReservationsSectionBody = ({
               storeHasReservations
               returnTo={createDashboardReturnTo(
                 `/dashboard/products/${productId}`,
-                'resaView=calendar',
+                'resaView=month',
               )}
               toolbarStart={viewSwitch}
             />

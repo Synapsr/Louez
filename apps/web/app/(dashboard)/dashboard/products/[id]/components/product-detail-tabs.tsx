@@ -119,8 +119,10 @@ export const ProductDetailTabs = ({
   // A product tracking units: Stock shows its inventory, then its units'
   // activity; « Gérer le stock » opens the stock card in a dialog over them.
   const showsInventory = tab === "stock" && inventory !== null;
-  const visibleSection =
-    tab === "reservations" || showsInventory ? null : (tab as ProductFormSectionKey);
+  // Under the inventory the form keeps Stock open: its stock card lives in
+  // the dialog, so what shows is the product's delivery mode, reachable on
+  // every product (production showed it on every edit page).
+  const visibleSection = tab === "reservations" ? null : (tab as ProductFormSectionKey);
 
   return (
     <div className="space-y-xl sm:space-y-l">
@@ -181,11 +183,17 @@ export const ProductDetailTabs = ({
             </div>
           ) : null}
 
-          {showsInventory && history ? <div>{history}</div> : null}
-
+          {/* Keyed by product, as before: going from one product's page to
+              another's starts its form afresh, never on the last one's values. */}
           <ProductForm
+            key={productId}
             {...formProps}
             visibleSection={visibleSection}
+            onRevealField={(place) =>
+              place === "delivery"
+                ? go("stock")
+                : go(place, place === "stock" && inventory !== null)
+            }
             stockDialog={
               inventory !== null
                 ? {
@@ -195,6 +203,10 @@ export const ProductDetailTabs = ({
                 : undefined
             }
           />
+
+          {/* The units' activity last: long, it would push the delivery mode
+              out of reach. */}
+          {showsInventory && history ? <div>{history}</div> : null}
         </div>
       </div>
     </div>

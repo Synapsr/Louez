@@ -21,6 +21,14 @@ import {
 import { useTranslations } from "next-intl";
 
 import {
+  AlertDialog,
+  AlertDialogClose,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogIcon,
+  AlertDialogTitle,
   Button,
   Dialog,
   DialogDescription,
@@ -29,6 +37,7 @@ import {
   DialogPopup,
   DialogTitle,
 } from "@louez/ui";
+import { TriangleAlertIcon } from "@louez/ui/icons";
 import { cn } from "@louez/utils";
 
 import type { ProductFormComponentApi, ProductFormValues } from "../types";
@@ -66,8 +75,10 @@ const TEMPLATE_PRODUCTS: Record<ProductTemplate["id"], readonly LucideIcon[]> = 
  * its own words and drawn, rather than « suivi par unité » or « forfait »: the
  * example products lead each tile, how it is priced and counted follows in
  * one quiet line. Picking one
- * sets the pricing kind (by the day for a duration) and the stock option; the
- * name, the photos, the description and the price stay as they are.
+ * sets the pricing kind (by the day when it turns a flat price into a
+ * duration) and the stock option; the name, the photos, the description and
+ * the price stay as they are. Leaving unit tracking with units entered asks
+ * first.
  */
 export const ProductFormTemplatesDialog = ({
   form,
@@ -77,19 +88,26 @@ export const ProductFormTemplatesDialog = ({
   onApplied,
 }: ProductFormTemplatesDialogProps) => {
   const t = useTranslations("dashboard.products.form.templates");
+  const tForm = useTranslations("dashboard.products.form");
   const [open, setOpen] = useState(false);
+  // A template leaving unit tracking, with units entered: confirmed first,
+  // as the stock options ask (`useStockOptionChooser`).
+  const [pendingTemplate, setPendingTemplate] = useState<ProductTemplate | null>(null);
   const current = matchProductTemplate(watchedValues.pricingKind, getStockOption(watchedValues));
+  const unitCount = watchedValues.units?.length ?? 0;
 
   const apply = (template: ProductTemplate) => {
     const fields = getStockOptionFields(template.stock);
-    form.setFieldValue("pricingKind", template.pricingKind);
-    if (template.pricingKind === "duration") {
+    // Into duration pricing from a flat price: by the day. A product already
+    // priced by duration keeps the base period chosen.
+    if (template.pricingKind === "duration" && watchedValues.pricingKind !== "duration") {
       form.setFieldValue("basePriceDuration", {
         ...watchedValues.basePriceDuration,
         duration: 1,
         unit: "day",
       });
     }
+    form.setFieldValue("pricingKind", template.pricingKind);
     // Leaving unit tracking drops the units entered so far, as the stock menu does.
     if (template.stock !== "units") {
       form.setFieldValue("units", []);
@@ -99,6 +117,14 @@ export const ProductFormTemplatesDialog = ({
     form.setFieldValue("trackUnits", fields.trackUnits);
     onApplied(template.id);
     setOpen(false);
+  };
+
+  const choose = (template: ProductTemplate) => {
+    if (template.stock !== "units" && unitCount > 0) {
+      setPendingTemplate(template);
+      return;
+    }
+    apply(template);
   };
 
   return (
@@ -130,7 +156,7 @@ export const ProductFormTemplatesDialog = ({
                   type="button"
                   role="radio"
                   aria-checked={isCurrent}
-                  onClick={() => apply(template)}
+                  onClick={() => choose(template)}
                   className={cn(
                     "group bg-card shadow-hairline hover:shadow-hairline-hover focus-visible:ring-ring/50 flex flex-col gap-l corner-l p-m text-start outline-none focus-visible:ring-2",
                     isCurrent && "ring-foreground ring-2",
@@ -177,6 +203,38 @@ export const ProductFormTemplatesDialog = ({
           </div>
         </DialogPanel>
       </DialogPopup>
+
+      <AlertDialog
+        open={pendingTemplate !== null}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) setPendingTemplate(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogIcon tone="warning">
+              <TriangleAlertIcon />
+            </AlertDialogIcon>
+            <AlertDialogTitle>{tForm("unitTracking.disableConfirm")}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {tForm("stockOptionRemovesUnits", { count: unitCount })}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter variant="stacked">
+            <AlertDialogClose render={<Button variant="ghost" size="lg" />}>
+              {tForm("unitTracking.cancel")}
+            </AlertDialogClose>
+            <AlertDialogClose
+              render={<Button size="xl" />}
+              onClick={() => {
+                if (pendingTemplate) apply(pendingTemplate);
+              }}
+            >
+              {tForm("unitTracking.confirm")}
+            </AlertDialogClose>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Dialog>
   );
 };

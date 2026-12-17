@@ -2,6 +2,8 @@
 
 import { useMemo } from 'react';
 
+import Link from 'next/link';
+
 import { DragDropProvider, type DragEndEvent } from '@dnd-kit/react';
 import { isSortable, useSortable } from '@dnd-kit/react/sortable';
 import { GripVertical, Trash2 } from 'lucide-react';
@@ -51,6 +53,8 @@ interface AccessoriesSelectorProps {
    */
   pickerOpen: boolean;
   onPickerOpenChange: (open: boolean) => void;
+  /** Each accessory's name opens its own product page (the product page's tab). */
+  getProductHref?: (productId: string) => string;
 }
 
 /**
@@ -87,6 +91,7 @@ function AccessoryRow({
   index,
   currency,
   disabled,
+  href,
   onChange,
   onRemove,
 }: {
@@ -95,6 +100,7 @@ function AccessoryRow({
   index: number;
   currency: string;
   disabled: boolean;
+  href?: string;
   onChange: (patch: Partial<Omit<ProductAccessoryLinkInput, 'accessoryId'>>) => void;
   onRemove: () => void;
 }) {
@@ -141,7 +147,15 @@ function AccessoryRow({
       />
 
       <div className="min-w-0 flex-1">
-        <p className="line-clamp-2 text-body-m font-medium sm:truncate">{product.name}</p>
+        <p className="line-clamp-2 text-body-m font-medium sm:truncate">
+          {href ? (
+            <Link href={href} className="hover:underline focus-visible:underline outline-none">
+              {product.name}
+            </Link>
+          ) : (
+            product.name
+          )}
+        </p>
         <p className="text-muted-foreground text-body-s tabular-nums">
           {formatCurrency(parseFloat(product.price), currency)}
         </p>
@@ -238,6 +252,7 @@ export function AccessoriesSelector({
   emptyPresentation = 'line',
   pickerOpen,
   onPickerOpenChange,
+  getProductHref,
 }: AccessoriesSelectorProps) {
   const t = useTranslations('dashboard.products.form');
   const tDetail = useTranslations('dashboard.products.detail.info');
@@ -340,6 +355,7 @@ export function AccessoriesSelector({
                 index={index}
                 currency={currency}
                 disabled={disabled}
+                href={getProductHref?.(product.id)}
                 onChange={(patch) => handleLinkChange(product.id, patch)}
                 onRemove={() => handleRemove(product.id)}
               />

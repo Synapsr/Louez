@@ -61,8 +61,8 @@ export const RetireDialog = ({
   const retireMutation = useMutation(
     orpc.dashboard.products.retireUnit.mutationOptions(),
   );
-  // No reason chosen for the merchant: the dialog asks for one.
-  const [reason, setReason] = useState<RetirementReasonOption | null>(null);
+  // « Broken » preselected, as before: the commonest reason, one pick less.
+  const [reason, setReason] = useState<RetirementReasonOption | null>('broken');
   const [note, setNote] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [conflicts, setConflicts] = useState<InventoryConflict[]>([]);
@@ -72,7 +72,7 @@ export const RetireDialog = ({
       return;
     }
 
-    setReason(null);
+    setReason('broken');
     setNote('');
     setIsSubmitting(false);
     setConflicts([]);

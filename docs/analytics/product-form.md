@@ -9,7 +9,7 @@ Objectif : savoir ce qui sert, où le loueur passe du temps et où il abandonne,
 
 Propriétés de base : `analytics_area: core_product`, `analytics_version: 1`,
 `feature: product_catalog`, `surface: dashboard`, `store_id`, le groupe `store`, et `mode`
-(`create`, `edit`, `product_page`) (`apps/web/app/(dashboard)/dashboard/products/hooks/use-product-form-analytics.ts`).
+(`create`, `product_page`) (`apps/web/app/(dashboard)/dashboard/products/hooks/use-product-form-analytics.ts`).
 Des codes, des nombres et des secondes seulement : jamais un nom, une description ni un prix.
 
 | Événement                           | Quand                                                                                                           | Propriétés propres                                  |

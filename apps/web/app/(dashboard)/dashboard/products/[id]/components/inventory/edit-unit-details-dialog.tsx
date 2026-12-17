@@ -6,8 +6,6 @@ import { useRouter } from 'next/navigation';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
-import {  } from 'lucide-react';
-
 import {
   Button,
   Dialog,

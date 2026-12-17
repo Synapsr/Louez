@@ -29,7 +29,7 @@ import { useFormatLocale } from '@/hooks/use-format-locale'
 
 import { ProductActionDialogs } from './[id]/components/product-action-dialogs'
 import { useProductActions } from './[id]/hooks/use-product-actions'
-import { ProductDragHandle, useProductSortable } from './product-drag-handle'
+import { ProductDragHandle, type ProductReorderBlock, useProductSortable } from './product-drag-handle'
 import { useProductsReorder } from './hooks/use-products-reorder'
 import { ProductRentalsCell } from './product-rentals-cell'
 import { ProductRowMenu } from './product-row-menu'
@@ -123,6 +123,17 @@ interface ProductsTableProps {
    */
   collapsedSections?: string[]
   onCollapsedSectionsChange?: (collapsed: string[]) => void
+  /**
+   * A sort or the grouping holds the grips: a click on one brings the
+   * catalogue order back (no sort, no sections), ready to drag.
+   */
+  onRestoreOrder?: () => void
+  /**
+   * Products listed after these rows, out of reach (behind the plan's
+   * limit): a drop saves them too, after the moved rows, so the whole
+   * listed catalogue order is sent as before.
+   */
+  trailingReorderIds?: string[]
 }
 
 const NO_CATEGORIES: string[] = []
@@ -144,6 +155,8 @@ export const ProductsTable = ({
   selectedCategoryIds = NO_CATEGORIES,
   collapsedSections: controlledCollapsed,
   onCollapsedSectionsChange,
+  onRestoreOrder,
+  trailingReorderIds,
 }: ProductsTableProps) => {
   const t = useTranslations('dashboard.products')
   const tForm = useTranslations('dashboard.products.form')
@@ -160,13 +173,14 @@ export const ProductsTable = ({
     else setOwnSorting(next)
   }
 
-  const actions = useProductActions({ readOnly })
+  const actions = useProductActions({ readOnly, canDelete })
   const isSorted = sorting.length > 0
   // The grip moves a product in the catalogue order: under a sort or in
   // sections (both hide that single order) it waits.
   const showsGrip = reorderable && !readOnly && products.length > 1
   const canReorder = showsGrip && !isSorted && !groupByCategory
-  const reorder = useProductsReorder(products)
+  const reorderBlock: ProductReorderBlock | undefined = !showsGrip || canReorder ? undefined : isSorted ? 'sorted' : 'grouped'
+  const reorder = useProductsReorder(products, trailingReorderIds)
   const reorderedProducts = reorder.products
   // Sections keep the order the data first meets them in: the data comes
   // ordered by section, the catalogue order kept within each.
@@ -393,6 +407,8 @@ export const ProductsTable = ({
                       index={sectionStarts[sectionIndex] + productIndex}
                       showsGrip={showsGrip}
                       canReorder={canReorder}
+                      reorderBlock={reorderBlock}
+                      onRestoreOrder={onRestoreOrder}
                     >
                       <>
                         <TableCell>
@@ -468,7 +484,10 @@ export const ProductsTable = ({
         <DragDropProvider onDragEnd={reorder.finishMove}>
         <ProductsMobileList
           sections={sections}
+          showsGrip={showsGrip}
           canReorder={canReorder}
+          reorderBlock={reorderBlock}
+          onRestoreOrder={onRestoreOrder}
           actions={actions}
           canDelete={canDelete}
           formatPrice={formatPrice}
@@ -492,12 +511,16 @@ const ProductTableRow = ({
   index,
   showsGrip,
   canReorder,
+  reorderBlock,
+  onRestoreOrder,
   children,
 }: {
   product: ProductListItem
   index: number
   showsGrip: boolean
   canReorder: boolean
+  reorderBlock?: ProductReorderBlock
+  onRestoreOrder?: () => void
   children: React.ReactNode
 }) => {
   const { ref, handleRef, isDragging } = useProductSortable(product.id, index, !canReorder)
@@ -512,7 +535,7 @@ const ProductTableRow = ({
     >
       {showsGrip && (
         <TableCell className="w-0 pe-zero">
-          <ProductDragHandle handleRef={handleRef} sorted={!canReorder} />
+          <ProductDragHandle handleRef={handleRef} blocked={reorderBlock} onBlockedClick={onRestoreOrder} />
         </TableCell>
       )}
       {children}

@@ -13,7 +13,7 @@ import { format } from "date-fns";
 import { CalendarRange, Home, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { Button, Card, CardHeader, CardPanel, CardTitle, toastManager } from "@louez/ui";
+import { Badge, Button, Card, CardHeader, CardPanel, CardTitle, toastManager } from "@louez/ui";
 
 import type { TaxSettings } from "@louez/types";
 import { cn } from "@louez/utils";
@@ -22,6 +22,7 @@ import { useFormatLocale } from "@/hooks/use-format-locale";
 import { orpc } from "@/lib/orpc/react";
 
 import { getPricingKindImpact } from "../utils/util.product-kind-choices";
+import { seasonPriceDiff } from "../utils/util.season-price-diff";
 import type { ProductFormComponentApi, ProductFormValues, SeasonalPricingData } from "../types";
 import { PricingDepositField } from "./pricing-deposit-field";
 import { PricingLadder } from "./pricing-ladder";
@@ -261,9 +262,36 @@ export function ProductFormStepPricing(props: PricingStepProps) {
                       ) : (
                         <Home aria-hidden className="size-4 shrink-0" />
                       )}
-                      <span className="max-w-44 truncate text-body-m font-medium">
-                        {period ? period.name : t("basePricing")}
-                      </span>
+                      {period ? (
+                        // Each season at a glance, as its menu said: its gap
+                        // to the base price and its dates.
+                        <span className="flex min-w-0 flex-col">
+                          <span className="flex min-w-0 items-center gap-s">
+                            <span className="max-w-44 truncate text-body-m font-medium">
+                              {period.name}
+                            </span>
+                            <SeasonDiffBadge
+                              diff={seasonPriceDiff(
+                                watchedValues.basePriceDuration?.price,
+                                period.price,
+                              )}
+                            />
+                          </span>
+                          <span className="text-muted-foreground text-body-xs tabular-nums whitespace-nowrap">
+                            {format(new Date(`${period.startDate}T00:00:00`), "d MMM", {
+                              locale: dateLocale,
+                            })}
+                            {" → "}
+                            {format(new Date(`${period.endDate}T00:00:00`), "d MMM yyyy", {
+                              locale: dateLocale,
+                            })}
+                          </span>
+                        </span>
+                      ) : (
+                        <span className="max-w-44 truncate text-body-m font-medium">
+                          {t("basePricing")}
+                        </span>
+                      )}
                     </button>
                     {period && isActive && !readOnly ? (
                       <span className="pe-xs">
@@ -648,3 +676,12 @@ function SeasonTabsBar({
     </div>
   );
 }
+
+/** A season's gap to the base price: dearer in the rejected hue, cheaper in the confirmed one. */
+const SeasonDiffBadge = ({ diff }: { diff: { percent: number; isHigher: boolean } | null }) =>
+  diff ? (
+    <Badge variant={diff.isHigher ? "failed" : "success"} size="xs" className="tabular-nums">
+      {diff.isHigher ? "+" : "−"}
+      {diff.percent} %
+    </Badge>
+  ) : null;
