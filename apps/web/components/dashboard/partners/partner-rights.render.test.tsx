@@ -138,6 +138,7 @@ describe("partner controls by role", () => {
       <views.statement.PartnerStatementCard
         statement={statement}
         months={["2026-11"]}
+        dueMonths={[]}
         onMonthChange={() => {}}
         analytics={analytics}
       />,

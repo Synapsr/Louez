@@ -33,6 +33,7 @@ import {
 import { cn, getCurrencySymbol } from "@louez/utils";
 
 import { createPromoCode } from "@/app/(dashboard)/dashboard/settings/promo-codes/actions";
+import { useStoreHasPermission } from "@/contexts/store-context";
 import { useAppForm } from "@/hooks/form/form";
 import { apiErrorKey } from "@/lib/orpc/errors";
 import { partnersMutations, partnersQueries } from "@/lib/queries/partners.queries";
@@ -106,6 +107,16 @@ export const PartnerFormDialog = ({
   const queryClient = useQueryClient();
   const analytics = usePartnersAnalytics(storeId);
   const [contactOpen, setContactOpen] = useState(false);
+  // Creating a code writes the store's promo codes: offered to who may (the
+  // partner writes need it too, so this only guards a stray opening).
+  const canCreateCode = useStoreHasPermission("manage_settings");
+  // The code just created for this partner, until the page's list has it: a
+  // retry after a failed save still shows its word in the field.
+  const [createdCode, setCreatedCode] = useState<{ id: string; code: string } | null>(null);
+  const shownCodes =
+    createdCode && !promoCodes.some((promo) => promo.id === createdCode.id)
+      ? [...promoCodes, createdCode]
+      : promoCodes;
 
   const schema = z
     .object({
@@ -184,6 +195,7 @@ export const PartnerFormDialog = ({
           return;
         }
         promoCodeId = result.id;
+        setCreatedCode({ id: result.id, code: value.newCode.trim() || suggestCode(value.name) });
         // The code now exists: if saving the partner fails below, a retry reuses it
         // instead of creating it again (which would fail as a duplicate).
         form.setFieldValue("promoCodeId", result.id);
@@ -290,29 +302,31 @@ export const PartnerFormDialog = ({
                     description={t("perkHint")}
                     items={{
                       [NO_PERK]: t("perkNone"),
-                      [NEW_PERK]: t("newCode.option"),
-                      ...Object.fromEntries(promoCodes.map((promo) => [promo.id, promo.code])),
+                      ...(canCreateCode ? { [NEW_PERK]: t("newCode.option") } : {}),
+                      ...Object.fromEntries(shownCodes.map((promo) => [promo.id, promo.code])),
                       ...(partner?.perk ? { [partner.perk.promoCodeId]: partner.perk.code } : {}),
                     }}
                   >
                     <SelectItem value={NO_PERK}>{t("perkNone")}</SelectItem>
                     {partner?.perk &&
-                      !promoCodes.some((promo) => promo.id === partner.perk?.promoCodeId) && (
+                      !shownCodes.some((promo) => promo.id === partner.perk?.promoCodeId) && (
                         <SelectItem value={partner.perk.promoCodeId}>
                           {partner.perk.code}
                         </SelectItem>
                       )}
-                    {promoCodes.map((promo) => (
+                    {shownCodes.map((promo) => (
                       <SelectItem key={promo.id} value={promo.id}>
                         {promo.code}
                       </SelectItem>
                     ))}
-                    <SelectItem value={NEW_PERK}>
-                      <span className="flex items-center gap-s font-medium">
-                        <Plus aria-hidden className="size-4" />
-                        {t("newCode.option")}
-                      </span>
-                    </SelectItem>
+                    {canCreateCode && (
+                      <SelectItem value={NEW_PERK}>
+                        <span className="flex items-center gap-s font-medium">
+                          <Plus aria-hidden className="size-4" />
+                          {t("newCode.option")}
+                        </span>
+                      </SelectItem>
+                    )}
                   </field.Select>
                 )}
               </form.AppField>

@@ -2,11 +2,11 @@
 
 import { type ReactNode, useId, useState } from "react";
 
-import { useMutation, useQueries, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Check, Download } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 
-import type { PartnerBooking, PartnerList, PartnerStatement } from "@louez/api/contracts/partners";
+import type { PartnerBooking, PartnerStatement } from "@louez/api/contracts/partners";
 import {
   Badge,
   AlertDialog,
@@ -45,6 +45,8 @@ import { buildPartnerStatementCsv, partnerStatementFileName } from "./util.partn
 interface PartnerStatementCardProps {
   statement: PartnerStatement;
   months: readonly string[];
+  /** Among `months`, those that still owe the partner something (read with the statement). */
+  dueMonths: readonly string[];
   onMonthChange: (month: string) => void;
   analytics: ReturnType<typeof usePartnersAnalytics>;
   /**
@@ -63,6 +65,7 @@ interface PartnerStatementCardProps {
 export const PartnerStatementCard = ({
   statement,
   months,
+  dueMonths: dueMonthList,
   onMonthChange,
   analytics,
   aside,
@@ -82,17 +85,10 @@ export const PartnerStatementCard = ({
   // The month picker is named by the card's title (« Relevé »): a combobox takes no name from its value.
   const titleId = useId();
   const { totals, currency, partner } = statement;
-  // Which months still owe the partner something: each month's list (shared,
-  // cached) tells this partner's remaining. A forgotten month shows in the
-  // picker instead of hiding behind the current one.
-  const monthRemaining = useQueries({
-    queries: months.map((month) => ({
-      ...partnersQueries.list(month),
-      select: (list: PartnerList) =>
-        list.partners.find((row) => row.id === partner.id)?.totals.remaining ?? 0,
-    })),
-  });
-  const dueMonths = new Set(months.filter((_, index) => (monthRemaining[index]?.data ?? 0) > 0));
+  // Which months still owe the partner something, read with the statement in
+  // one request: a forgotten month shows in the picker instead of hiding
+  // behind the current one.
+  const dueMonths = new Set(dueMonthList);
   const otherMonthDue = [...dueMonths].some((month) => month !== statement.month);
   const money = (amount: number) => formatCurrency(amount, currency);
 

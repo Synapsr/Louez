@@ -228,6 +228,7 @@ export const PartnerDetail = ({
         <PartnerStatementCard
           statement={view}
           months={view.months}
+          dueMonths={view.dueMonths}
           onMonthChange={setMonth}
           analytics={analytics}
           aside={
