@@ -53,6 +53,8 @@ export function GooglePlaceSearch({
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<PlaceSearchResult[]>([]);
   const [hasSearched, setHasSearched] = useState(false);
+  // The search itself failed (refused or unreachable): said as an error, not "no results".
+  const [searchFailed, setSearchFailed] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
   const [isLoadingDetails, setIsLoadingDetails] = useState(false);
   const debounceRef = useRef<NodeJS.Timeout | null>(null);
@@ -74,9 +76,13 @@ export function GooglePlaceSearch({
     try {
       const response = await searchGooglePlaces(searchQuery);
       setResults(response.results ?? []);
+      setSearchFailed("error" in response && Boolean(response.error));
       setHasSearched(true);
     } catch (error) {
       console.error("Error searching places:", error);
+      setResults([]);
+      setSearchFailed(true);
+      setHasSearched(true);
     } finally {
       setIsSearching(false);
     }
@@ -93,6 +99,7 @@ export function GooglePlaceSearch({
     setQuery("");
     setResults([]);
     setHasSearched(false);
+    setSearchFailed(false);
   };
 
   const handleSelect = async (place: PlaceSearchResult) => {
@@ -213,8 +220,12 @@ export function GooglePlaceSearch({
               </li>
             ))}
           </ul>
+        ) : busy ? null : searchFailed ? (
+          <p role="alert" className="text-destructive-ink px-m py-s text-body-m">
+            {t("searchFailed")}
+          </p>
         ) : (
-          !busy && <p className="text-muted-foreground px-m py-s text-body-m">{t("noResults")}</p>
+          <p className="text-muted-foreground px-m py-s text-body-m">{t("noResults")}</p>
         ))}
     </div>
   );

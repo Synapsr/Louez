@@ -86,7 +86,7 @@ export const PublicationChecklistDialog = ({
         </DialogHeader>
 
         <DialogPanel>
-          {/* The four items read as one path (the checklist rows of « Se faire
+          {/* The five items read as one path (the checklist rows of « Se faire
               connaître »), bleeding to the dialog's edges so their text lines
               up with the header's. The terms keep their own box: a checkbox to
               tick here, not a page to visit. */}

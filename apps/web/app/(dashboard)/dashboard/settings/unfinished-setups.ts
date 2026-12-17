@@ -16,6 +16,7 @@ import {
   isInvoicingSetupComplete,
   resolveInitialSetupStep,
 } from "./invoicing/util.setup-progress";
+import { isReviewBoosterUnfinished } from "./util.review-booster-unfinished";
 
 /**
  * Electronic invoicing is started but not finished on the same condition the
@@ -56,11 +57,6 @@ const isInvoicingUnfinished = async (storeId: string): Promise<boolean> => {
   return resolveInitialSetupStep(progress) > 0 || state === "pending" || state === "actionRequired";
 };
 
-/** A Google listing is linked, but no thank-you (email or SMS) asks for a review. */
-const isReviewBoosterUnfinished = (settings: ReviewBoosterSettings | null): boolean =>
-  Boolean(settings?.googlePlaceId) &&
-  !settings?.autoSendThankYouEmail &&
-  !settings?.autoSendThankYouSms;
 
 /**
  * The settings pages whose feature the merchant started and left unfinished,

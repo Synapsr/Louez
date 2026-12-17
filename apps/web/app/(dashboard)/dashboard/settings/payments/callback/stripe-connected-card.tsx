@@ -20,15 +20,22 @@ const Check = ({ className }: { className?: string }) => (
  * the Ambre one with a glass « ! » when Stripe still needs something. Then the
  * title, what it means and the way on.
  */
-export const StripeConnectedCard = async ({ active }: { active: boolean }) => {
+export const StripeConnectedCard = async ({
+  active,
+  currency,
+}: {
+  active: boolean;
+  /** The store's currency: the scene's amounts are written in it. */
+  currency: string;
+}) => {
   const t = await getTranslations("dashboard.settings.payments.callback");
   const format = await getFormatter();
-  const euros = (amount: number) => format.number(amount, { style: "currency", currency: "EUR" });
+  const money = (amount: number) => format.number(amount, { style: "currency", currency });
   const facts = [t("factPayments"), t("factPayouts"), t("factFollow")];
   const notifications = [
-    { label: t("scenePayment"), amount: `+${euros(45)}` },
-    { label: t("sceneDeposit"), amount: euros(300) },
-    { label: t("scenePayout"), amount: euros(182.4) },
+    { label: t("scenePayment"), amount: `+${money(45)}` },
+    { label: t("sceneDeposit"), amount: money(300) },
+    { label: t("scenePayout"), amount: money(182.4) },
   ];
 
   return (

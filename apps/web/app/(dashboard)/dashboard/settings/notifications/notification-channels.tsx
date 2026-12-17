@@ -7,6 +7,7 @@ import { BellOff, Download } from "lucide-react";
 
 import {
   Button,
+  DisabledControlsProvider,
   Drawer,
   DrawerDescription,
   DrawerFooter,
@@ -146,7 +147,11 @@ export const NotificationChannels = ({
         {readOnly ? (
           <ChannelCard name="Push" tone="off" status={t("channels.pushOff")} />
         ) : (
-          <PushChannelCard />
+          // This device's own setting: open to every member, whatever the page's
+          // « manage settings » gate (prod exempted Push alone).
+          <DisabledControlsProvider disabled={false}>
+            <PushChannelCard />
+          </DisabledControlsProvider>
         )}
       </div>
 
@@ -254,7 +259,13 @@ const PushChannelCard = () => {
         action={installButton}
       />
     ) : state === "denied" ? (
-      <ChannelCard name="Push" tone="warning" status={t("channels.pushBlocked")} />
+      // Blocked in the browser: how to unblock it (prod's help), on the card.
+      <ChannelCard
+        name="Push"
+        tone="warning"
+        status={t("channels.pushBlocked")}
+        detail={t("push.denied")}
+      />
     ) : (
       <ChannelCard
         name="Push"
@@ -344,12 +355,15 @@ const SmsDrawer = ({
   const t = useTranslations("dashboard.settings.notifications");
   const inputId = useId();
   const [draft, setDraft] = useState(ownerPhone);
+  const [wasOpen, setWasOpen] = useState(open);
 
-  // Each opening starts from the saved number.
-  const handleOpenChange = (next: boolean) => {
-    if (next) setDraft(ownerPhone);
-    onOpenChange(next);
-  };
+  // Each opening starts from the saved number, whoever opened the drawer (the
+  // card's button sets `open` directly): a cancelled draft never comes back.
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setDraft(ownerPhone);
+  }
+  const handleOpenChange = onOpenChange;
 
   return (
     <ChannelDrawer
@@ -428,11 +442,14 @@ const DiscordDrawer = ({
   const t = useTranslations("dashboard.settings.notifications");
   const inputId = useId();
   const [draft, setDraft] = useState(webhookUrl);
+  const [wasOpen, setWasOpen] = useState(open);
 
-  const handleOpenChange = (next: boolean) => {
-    if (next) setDraft(webhookUrl);
-    onOpenChange(next);
-  };
+  // Each opening starts from the saved URL (see the SMS drawer).
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setDraft(webhookUrl);
+  }
+  const handleOpenChange = onOpenChange;
 
   return (
     <ChannelDrawer

@@ -254,7 +254,7 @@ function hasBookableHours(settings: StoreSettings | null): boolean {
 
 /** The settings pages and editor sections the items link to. */
 const ITEM_PAGES: Record<LaunchItemKey, string> = {
-  storeInfo: "/dashboard/settings",
+  storeInfo: "/dashboard/settings/company",
   contact: "/online-store/contact",
   products: "/dashboard/products",
   categories: "/dashboard/categories",

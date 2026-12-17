@@ -58,7 +58,9 @@ export const ExportPeriodBar = ({
         value={range}
         onChange={onRangeChange}
         today={today}
-        maxDay={today}
+        // No upper limit, as in prod: the contracts export filters on the
+        // reservations' start, so upcoming ones are exportable (the others
+        // filter on creation and simply find nothing in the future).
         maxDays={EXPORT_MAX_DAYS}
         align="end"
         aria-label={t("label")}

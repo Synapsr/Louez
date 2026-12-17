@@ -75,6 +75,8 @@ interface PromoCodeFormValues {
   expiresAt?: Date;
   description: string;
   conditions: Condition[];
+  /** Usable by customers once saved (prod's « Active » switch, on at creation). */
+  isActive: boolean;
 }
 
 function generateCode(): string {
@@ -114,6 +116,7 @@ function toFormValues(code: PromoCode | null, locale: string): PromoCodeFormValu
     expiresAt: code?.expiresAt ?? undefined,
     description: code?.description ?? "",
     conditions,
+    isActive: code?.isActive ?? true,
   };
 }
 
@@ -255,6 +258,7 @@ const PromoCodeFormBody = ({ editingCode, currency, readOnly, onDone }: PromoCod
       expiresAt: z.date().optional(),
       description: z.string().max(255),
       conditions: z.array(z.enum(CONDITIONS)),
+      isActive: z.boolean(),
     })
     .superRefine((values, ctx) => {
       const figure = parseFigure(values.value);
@@ -296,8 +300,8 @@ const PromoCodeFormBody = ({ editingCode, currency, readOnly, onDone }: PromoCod
           maxUsageCount: has("limit") ? value.maxUsageCount : null,
           startsAt: (has("dates") && value.startsAt) || null,
           expiresAt: (has("dates") && value.expiresAt) || null,
-          // A new code works right away; switching it off is done from the list.
-          isActive: editingCode?.isActive ?? true,
+          // On by default; the owner may create a code switched off (prod).
+          isActive: value.isActive,
         })
         .catch(() => undefined);
     },
@@ -571,6 +575,17 @@ const PromoCodeFormBody = ({ editingCode, currency, readOnly, onDone }: PromoCod
               );
             }}
           </form.Field>
+
+          {/* Whether customers can use it once saved, as prod offered at creation. */}
+          <form.AppField name="isActive">
+            {(field) => (
+              <field.Switch
+                variant="row"
+                label={t("activeToggle")}
+                description={t("activeToggleDescription")}
+              />
+            )}
+          </form.AppField>
         </DialogPanel>
         <DialogFooter>
           <Button type="button" data-dismiss variant="ghost" onClick={onDone}>

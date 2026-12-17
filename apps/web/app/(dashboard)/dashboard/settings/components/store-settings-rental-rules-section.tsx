@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 
+import { useStore } from "@tanstack/react-form";
+
 import { useControlsDisabled } from "@louez/ui";
 
 import { useTranslations } from "next-intl";
@@ -171,6 +173,23 @@ export function StoreSettingsTimingSection({ form, units }: StoreSettingsTimingS
   const [bufferUnit, setBufferUnit] = useState<BufferUnit>(() =>
     initialBufferUnit(form.state.values.turnoverBufferMinutes ?? 0),
   );
+  // Cancel (or a save) puts the form back to its stored values: the buffer's
+  // unit follows the stored figure again, rather than keep the one picked
+  // since (30 min must not read as "1 h").
+  const isPristine = useStore(
+    form.store,
+    (state) => (state as { isPristine: boolean }).isPristine,
+  );
+  const bufferMinutes = useStore(
+    form.store,
+    (state) =>
+      (state as { values: { turnoverBufferMinutes?: number } }).values.turnoverBufferMinutes ?? 0,
+  );
+  const [wasPristine, setWasPristine] = useState(isPristine);
+  if (isPristine !== wasPristine) {
+    setWasPristine(isPristine);
+    if (isPristine) setBufferUnit(initialBufferUnit(bufferMinutes));
+  }
 
   /**
    * A number with its unit (hours or days), for the durations below. Every

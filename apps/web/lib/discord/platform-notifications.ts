@@ -765,17 +765,24 @@ export async function notifyBillingAlert(kind: string, message: string): Promise
  * A store asked for an integration Louez does not have yet (Settings →
  * Integrations). What the user typed is quoted, mentions neutralised.
  */
+/** Whether the request reached the team's channel (false when off, a demo store, or failed). */
 export async function notifyIntegrationRequested(
   store: StoreInfo,
   tool: string,
   usage?: string
-): Promise<void> {
+): Promise<boolean> {
   // A demo store (lib/demo) is no business to report.
-  if (await isDemoStore(db, store.id)) return
-  if (!isEnabled()) return
+  if (await isDemoStore(db, store.id)) return false
+  if (!isEnabled()) return false
   const quote = (text: string, max: number) =>
     (text.length > max ? `${text.slice(0, max)}…` : text).replaceAll('@', '@​')
   const prefix = await storePrefix(store)
   const detail = usage ? ` — "${quote(usage, 400)}"` : ''
-  await send(`🧩 ${prefix} integration request: **${quote(tool, 120)}**${detail}`)
+  try {
+    await sendOrThrow(`🧩 ${prefix} integration request: **${quote(tool, 120)}**${detail}`)
+    return true
+  } catch (error) {
+    console.error('[Discord] Webhook failed:', error)
+    return false
+  }
 }

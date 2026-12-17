@@ -90,6 +90,10 @@ export const BillingDetailsFormView = ({
   });
 
   const { isDirty, changeCount } = useUnsavedChanges(form);
+  // A country filled in from the store, never saved yet: the details as shown
+  // differ from the stored ones, so they can be saved untouched (prod's button
+  // always could).
+  const prefilled = !details.address.country && Boolean(details.storeCountry);
   const isSubmitting = useStore(form.store, (s) => s.isSubmitting);
 
   /** A field the service or Stripe refused, said under the field. */
@@ -164,11 +168,12 @@ export const BillingDetailsFormView = ({
           </form.AppField>
 
           <RootError error={rootError} />
-          {/* Saved like every other settings page: the bar shows once something changed. */}
+          {/* Saved like every other settings page: the bar shows once something changed, or
+              while a prefilled value waits to be saved. */}
           {!readOnly && (
             <FloatingSaveBar
-              isDirty={isDirty}
-              changeCount={changeCount}
+              isDirty={isDirty || prefilled}
+              changeCount={Math.max(changeCount, prefilled ? 1 : 0)}
               isLoading={isSubmitting || save.isPending}
               onReset={() => form.reset()}
             />

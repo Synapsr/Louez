@@ -47,8 +47,8 @@ const RECENT_STATEMENTS = 3;
  * first (reservations paused, a balance near its limit), the summary (the offer from
  * the cached policy, this month from the billing service), then the billing card with
  * its balance, the billing details and the latest statements, each opening in a drawer
- * (`?statement=`). While the service does not know the store yet, the page is one
- * empty state. Stripe Checkout comes back here with `?checkout=`: the card is saved,
+ * (`?statement=`). While the service does not know the store yet, the card's place
+ * says billing is being set up; the rest of the page stays. Stripe Checkout comes back here with `?checkout=`: the card is saved,
  * then the page shows once more with the toast.
  */
 export default async function BillingSettingsPage({
@@ -84,18 +84,10 @@ export default async function BillingSettingsPage({
   const statementHref = (id: string) =>
     `${BILLING_SETTINGS_PATH}?statement=${encodeURIComponent(id)}`;
 
-  // The service does not know the store yet: nothing to show but that.
-  if (!overview.ok && overview.reason === "store_unknown") {
-    return (
-      <SettingsPageShell title={t("label")} description={t("description")}>
-        <BillingEmpty
-          media={<BillingSetupDrawing />}
-          title={t("settingUpTitle")}
-          description={t("settingUpHint")}
-        />
-      </SettingsPageShell>
-    );
-  }
+  // The service does not know the store yet: the card's place says billing is
+  // being set up, but the policy (reservations paused, a platform admin's
+  // notice), the details and the statements stay on the page, as in prod.
+  const storeUnknown = !overview.ok && overview.reason === "store_unknown";
 
   return (
     <SettingsPageShell title={t("label")} description={t("description")}>
@@ -114,6 +106,12 @@ export default async function BillingSettingsPage({
           balance={overview.value.balance}
           unavailable={overview.value.cardSetupUnavailable}
           readOnly={readOnly}
+        />
+      ) : storeUnknown ? (
+        <BillingEmpty
+          media={<BillingSetupDrawing />}
+          title={t("settingUpTitle")}
+          description={t("settingUpHint")}
         />
       ) : (
         <BillingNotLoaded failure={overview} />
@@ -157,13 +155,12 @@ export default async function BillingSettingsPage({
       <SettingsSection
         title={t("statements.title")}
         description={t("statements.description")}
+        // Always the way to the statements page, as in prod (its own empty and
+        // legacy states say the rest).
         action={
-          statements.ok &&
-          statements.value.statements.length > 0 && (
-            <Button variant="outline" size="sm" render={<Link href={BILLING_STATEMENTS_PATH} />}>
-              {t("statements.seeAll")}
-            </Button>
-          )
+          <Button variant="outline" size="sm" render={<Link href={BILLING_STATEMENTS_PATH} />}>
+            {t("statements.seeAll")}
+          </Button>
         }
       >
         <div>

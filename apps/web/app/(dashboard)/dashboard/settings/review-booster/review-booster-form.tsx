@@ -8,6 +8,13 @@ import { useFormatter, useTranslations } from "next-intl";
 import { Pencil } from "lucide-react";
 
 import {
+  AlertDialog,
+  AlertDialogClose,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
   Button,
   Card,
   CardContent,
@@ -92,6 +99,8 @@ export function ReviewBoosterForm({
     store.reviewBoosterSettings?.template ?? {},
   );
   const [changeOpen, setChangeOpen] = useState(false);
+  // Unlinking saves at once and switches off what shows the listing: asked first.
+  const [unlinkConfirmOpen, setUnlinkConfirmOpen] = useState(false);
   const [templateOpen, setTemplateOpen] = useState(false);
 
   const saveMutation = useMutation({
@@ -428,12 +437,33 @@ export function ReviewBoosterForm({
             <Button data-dismiss variant="ghost" onClick={() => setChangeOpen(false)}>
               {tc("cancel")}
             </Button>
-            <Button variant="destructive-ghost" onClick={unlinkPlace} disabled={isPending}>
+            <Button
+              variant="destructive-ghost"
+              onClick={() => setUnlinkConfirmOpen(true)}
+              disabled={isPending}
+            >
               {t("changeDialog.unlink")}
             </Button>
           </DialogFooter>
         </DialogPopup>
       </Dialog>
+
+      <AlertDialog open={unlinkConfirmOpen} onOpenChange={setUnlinkConfirmOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("changeDialog.unlinkConfirmTitle")}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {t("changeDialog.unlinkConfirmDescription")}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogClose render={<Button variant="ghost" />}>{tc("cancel")}</AlertDialogClose>
+            <AlertDialogClose render={<Button variant="destructive" />} onClick={unlinkPlace}>
+              {t("changeDialog.unlink")}
+            </AlertDialogClose>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <NotificationTemplateSheet
         open={templateOpen}

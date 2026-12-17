@@ -1,6 +1,5 @@
 "use client";
 
-import { DisabledControlsProvider } from "@louez/ui";
 
 import { type ReactNode, useId, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -193,7 +192,7 @@ export const NotificationsForm = ({
     smsQuota.planUsed >= smsQuota.limit * 0.8;
   const isTogglePending =
     updateSinglePreferenceMutation.isPending || updateCustomerPreferenceMutation.isPending;
-  // Why a channel can't be used yet: its cells show a dash, this in a tooltip.
+  // Why a channel can't be used yet: its cells show the saved switch greyed out, this in a tooltip.
   const smsReason = !isSmsConfigured
     ? t("phone.required")
     : smsLimitReached
@@ -541,24 +540,24 @@ export const NotificationsForm = ({
           </TabsList>
 
           <TabsPanel value="team" keepMounted className="space-y-xxl">
-            {/* The device integrations only run in the real dashboard. */}
-            <DisabledControlsProvider disabled={false}>
-              <NotificationChannels
-                readOnly={readOnly}
-                smsQuota={smsQuota}
-                smsLimitReached={smsLimitReached}
-                smsLow={smsLow}
-                ownerPhone={ownerPhone}
-                onSavePhone={handleSavePhone}
-                isSavingPhone={updateOwnerPhoneMutation.isPending}
-                discordWebhookUrl={discordWebhookUrl}
-                onSaveWebhook={handleSaveWebhook}
-                isSavingWebhook={updateDiscordWebhookMutation.isPending}
-                onTestDiscord={() => void handleTestDiscord()}
-                isTestingDiscord={testDiscordWebhookMutation.isPending}
-                storeCountry={storeCountry}
-              />
-            </DisabledControlsProvider>
+            {/* SMS and Discord follow the page's read-only state (a member without
+                « manage settings » sees them, can't change them); only Push, a
+                device setting, is exempt, inside the channels (prod). */}
+            <NotificationChannels
+              readOnly={readOnly}
+              smsQuota={smsQuota}
+              smsLimitReached={smsLimitReached}
+              smsLow={smsLow}
+              ownerPhone={ownerPhone}
+              onSavePhone={handleSavePhone}
+              isSavingPhone={updateOwnerPhoneMutation.isPending}
+              discordWebhookUrl={discordWebhookUrl}
+              onSaveWebhook={handleSaveWebhook}
+              isSavingWebhook={updateDiscordWebhookMutation.isPending}
+              onTestDiscord={() => void handleTestDiscord()}
+              isTestingDiscord={testDiscordWebhookMutation.isPending}
+              storeCountry={storeCountry}
+            />
 
             {/* One table for every event, grouped, instead of three folds. */}
             <SettingsSection title={t("events.title")}>
@@ -838,19 +837,31 @@ const ChannelCell = ({ channel, children }: { channel: string; children?: ReactN
   </div>
 );
 
-/** A channel that can't be used for this event yet: a dash, the reason in a tooltip. */
-const UnavailableChannel = ({ reason, ariaLabel }: { reason: string; ariaLabel: string }) => (
+/**
+ * A channel that can't be used for this event yet: its saved switch, greyed
+ * out (so the owner still sees which events keep it on, as in prod), the
+ * reason in a tooltip.
+ */
+const UnavailableChannel = ({
+  reason,
+  ariaLabel,
+  checked,
+}: {
+  reason: string;
+  ariaLabel: string;
+  checked: boolean;
+}) => (
   <Tooltip>
     <TooltipTrigger
       render={
         <span
           tabIndex={0}
           aria-label={`${ariaLabel} (${reason})`}
-          className="text-muted-foreground flex h-5 w-9 items-center justify-center text-body-m outline-none focus-visible:ring-2 focus-visible:ring-ring corner-s"
+          className="flex items-center outline-none focus-visible:ring-2 focus-visible:ring-ring corner-s"
         />
       }
     >
-      –
+      <Switch aria-hidden tabIndex={-1} checked={checked} disabled />
     </TooltipTrigger>
     <TooltipContent>
       <p>{reason}</p>
@@ -884,9 +895,9 @@ interface NotificationRowProps {
   showEmail?: boolean;
   /** Whether the row has a push column: every event but the reminders. */
   showPush?: boolean;
-  /** Why SMS can't be used yet; the cell shows a dash. */
+  /** Why SMS can't be used yet; the cell shows its saved switch, greyed out. */
   smsUnavailable?: string;
-  /** Why Discord can't be used yet; the cell shows a dash. */
+  /** Why Discord can't be used yet; the cell shows its saved switch, greyed out. */
   discordUnavailable?: string;
   isPending?: boolean;
 }
@@ -924,7 +935,11 @@ const NotificationRow = ({
         </ChannelCell>
         <ChannelCell channel="SMS">
           {smsUnavailable ? (
-            <UnavailableChannel reason={smsUnavailable} ariaLabel={`${label} · SMS`} />
+            <UnavailableChannel
+              reason={smsUnavailable}
+              ariaLabel={`${label} · SMS`}
+              checked={config.sms}
+            />
           ) : (
             <Switch
               aria-label={`${label} · SMS`}
@@ -936,7 +951,11 @@ const NotificationRow = ({
         </ChannelCell>
         <ChannelCell channel="Discord">
           {discordUnavailable ? (
-            <UnavailableChannel reason={discordUnavailable} ariaLabel={`${label} · Discord`} />
+            <UnavailableChannel
+              reason={discordUnavailable}
+              ariaLabel={`${label} · Discord`}
+              checked={config.discord}
+            />
           ) : (
             <Switch
               aria-label={`${label} · Discord`}
@@ -978,7 +997,7 @@ interface CustomerNotificationRowProps {
   /** Absent for a message the store cannot customize. */
   onEditTemplate?: () => void;
   editTemplateLabel: string;
-  /** Why SMS can't be used for this message; the cell shows a dash. */
+  /** Why SMS can't be used for this message; the cell shows its saved switch, greyed out. */
   smsUnavailable?: string;
   isPending?: boolean;
 }
@@ -1009,7 +1028,11 @@ const CustomerNotificationRow = ({
         </ChannelCell>
         <ChannelCell channel="SMS">
           {smsUnavailable ? (
-            <UnavailableChannel reason={smsUnavailable} ariaLabel={`${label} · SMS`} />
+            <UnavailableChannel
+              reason={smsUnavailable}
+              ariaLabel={`${label} · SMS`}
+              checked={config.sms}
+            />
           ) : (
             <Switch
               data-demo-target={`${eventType}-sms`}

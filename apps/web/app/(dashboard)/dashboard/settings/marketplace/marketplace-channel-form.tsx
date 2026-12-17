@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { PowerOffIcon } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 
 import type { MarketplaceChannelState } from "@louez/api/services";
 import {
@@ -87,6 +87,7 @@ export const MarketplaceChannelForm = ({
   listingUrl,
 }: MarketplaceChannelFormProps) => {
   const t = useTranslations("dashboard.settings.salesChannels");
+  const format = useFormatter();
   const router = useRouter();
   const notifyError = useServiceErrorToast();
   const [isPending, startTransition] = useTransition();
@@ -269,9 +270,10 @@ export const MarketplaceChannelForm = ({
               remaining={cohortRemaining}
             />
 
-            {/* Published is what the switch already says: the status only
-                speaks up when the listing is not live (to set up, in review, paused). */}
-            {channel && channel.status !== "published" && (
+            {/* The status speaks up when the listing is not live (to set up, in
+                review, paused), and also when a published listing's checklist
+                broke since (prod showed it whenever something was missing). */}
+            {channel && (channel.status !== "published" || (isEnabled && !checklist.complete)) && (
               <div className="flex flex-wrap items-center gap-x-l gap-y-m">
                 <Badge variant={STATUS_VARIANT[channel.status]}>
                   {t(`status.values.${channel.status}`)}
@@ -288,6 +290,14 @@ export const MarketplaceChannelForm = ({
                   />
                 )}
               </div>
+            )}
+            {/* Since when the listing is live (prod). */}
+            {channel?.status === "published" && channel.publishedAt && (
+              <p className="text-muted-foreground text-body-m">
+                {t("status.publishedAt", {
+                  date: format.dateTime(new Date(channel.publishedAt), { dateStyle: "medium" }),
+                })}
+              </p>
             )}
           </SalesChannelRow>
         </ul>

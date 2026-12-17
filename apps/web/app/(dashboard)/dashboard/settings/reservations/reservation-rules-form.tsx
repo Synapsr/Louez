@@ -138,7 +138,6 @@ export const ReservationRulesForm = ({
 
   const { isDirty, changeCount } = useUnsavedChanges(form);
   const reservationMode = useStore(form.store, (state) => state.values.reservationMode);
-  const automaticExtensions = useStore(form.store, (state) => state.values.automaticExtensions);
   const pendingBlocksAvailability = useStore(
     form.store,
     (state) => state.values.pendingBlocksAvailability,
@@ -223,41 +222,39 @@ export const ReservationRulesForm = ({
                 />
               )}
             </form.AppField>
-            {/* The limit only applies to automatic extensions: hidden while
-                they are off, its value is kept for when they come back. */}
-            {automaticExtensions && (
-              <form.AppField name="maxExtensionDays">
-                {(field) => (
-                  <SettingsRow
-                    label={t("extensions.maxDays")}
-                    htmlFor={field.name}
-                    control={
-                      // Figures only, the unit on the right like the other
-                      // durations; empty is no limit.
-                      <InputGroup>
-                        <InputGroupInput
-                          id={field.name}
-                          inputMode="numeric"
-                          autoComplete="off"
-                          className="tabular-nums"
-                          value={field.state.value ?? ""}
-                          aria-invalid={field.state.meta.errors.length > 0}
-                          onChange={(event) => {
-                            const digits = event.target.value.replace(/\D/g, "").slice(0, 3);
-                            field.handleChange(
-                              digits === "" ? null : Math.min(365, Math.max(1, Number(digits))),
-                            );
-                          }}
-                        />
-                        <InputGroupAddon align="inline-end">
-                          <InputGroupText>{tCommon("dayUnit", { count: 2 })}</InputGroupText>
-                        </InputGroupAddon>
-                      </InputGroup>
-                    }
-                  />
-                )}
-              </form.AppField>
-            )}
+            {/* Always shown, as in prod: the cap is checked on every extension
+                request, automatic or asked by hand (lib/reservations/extension-quote.ts). */}
+            <form.AppField name="maxExtensionDays">
+              {(field) => (
+                <SettingsRow
+                  label={t("extensions.maxDays")}
+                  htmlFor={field.name}
+                  control={
+                    // Figures only, the unit on the right like the other
+                    // durations; empty is no limit.
+                    <InputGroup>
+                      <InputGroupInput
+                        id={field.name}
+                        inputMode="numeric"
+                        autoComplete="off"
+                        className="tabular-nums"
+                        value={field.state.value ?? ""}
+                        aria-invalid={field.state.meta.errors.length > 0}
+                        onChange={(event) => {
+                          const digits = event.target.value.replace(/\D/g, "").slice(0, 3);
+                          field.handleChange(
+                            digits === "" ? null : Math.min(365, Math.max(1, Number(digits))),
+                          );
+                        }}
+                      />
+                      <InputGroupAddon align="inline-end">
+                        <InputGroupText>{tCommon("dayUnit", { count: 2 })}</InputGroupText>
+                      </InputGroupAddon>
+                    </InputGroup>
+                  }
+                />
+              )}
+            </form.AppField>
             <form.Field name="cancellationPolicy">
               {(field) => (
                 <CancellationPolicyCard

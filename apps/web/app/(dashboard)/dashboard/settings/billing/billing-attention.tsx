@@ -4,6 +4,7 @@ import Gleap from "gleap";
 import { useTranslations } from "next-intl";
 
 import { Alert, AlertAction, AlertDescription, AlertTitle, Button } from "@louez/ui";
+import { FieldError } from "@louez/ui/components/field";
 
 import type { BillingOverview } from "@/lib/billing/billing-overview";
 import type { BillingBalance, BillingOverviewView } from "@/lib/billing-sync/pages";
@@ -49,6 +50,10 @@ export const BillingAttention = ({
         <Alert variant="error">
           <AlertTitle>{t("status.blocked")}</AlertTitle>
           <AlertDescription>{t(`blocked.${reason}`)}</AlertDescription>
+          {/* Stripe's page could not open: said here, where the button was pressed. */}
+          {setup.failed && reason !== "suspended" && (
+            <FieldError role="alert">{t("card.startFailed")}</FieldError>
+          )}
           <AlertAction>
             {reason === "suspended" ? (
               <Button size="sm" className="corner-full!" onClick={() => Gleap.open()}>
@@ -64,6 +69,7 @@ export const BillingAttention = ({
         <Alert variant="warning">
           <AlertTitle>{t("attention.nearLimitTitle")}</AlertTitle>
           <AlertDescription>{t("attention.nearLimit")}</AlertDescription>
+          {setup.failed && <FieldError role="alert">{t("card.startFailed")}</FieldError>}
           {cardButton && <AlertAction>{cardButton}</AlertAction>}
         </Alert>
       )}

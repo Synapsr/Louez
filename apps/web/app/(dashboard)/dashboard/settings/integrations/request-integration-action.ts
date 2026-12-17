@@ -2,16 +2,20 @@
 
 import { z } from "zod";
 
-import { env } from "@/env";
+import { consumeRateLimit } from "@louez/api/platform/rate-limit";
+
 import { auth } from "@/lib/auth";
 import { refuseOnDemoStore } from "@/lib/demo/refuse-on-demo-store";
 import { notifyIntegrationRequested } from "@/lib/discord/platform-notifications";
 import { sendEmail } from "@/lib/email/client";
 import { isSelfHosted } from "@/lib/hosting";
-import { getCurrentStore } from "@/lib/store-context";
+import { getCurrentStore, hasPermission } from "@/lib/store-context";
 
 /** Where integration requests land, besides the team's Discord channel. */
 const SUPPORT_EMAIL = "contact@louez.io";
+/** Requests a store may send per hour: enough for a real list, not a flood of support emails. */
+const INTEGRATION_REQUESTS_PER_HOUR = 5;
+const HOUR_MS = 60 * 60 * 1000;
 
 const requestSchema = z.object({
   tool: z.string().trim().min(2).max(120),
@@ -28,8 +32,9 @@ const escapeHtml = (text: string) =>
 /**
  * A store asks for an integration Louez does not have: an email to the
  * support (reply goes to the person who asked) and a line in the team's
- * Discord. Either one reaching the team is enough. Only on an instance Louez hosts:
- * elsewhere nobody at Louez would be the one to answer.
+ * Discord. Either one reaching the team is enough; success is only said when one
+ * did. Only members who manage settings, a few times an hour per store. Only on
+ * an instance Louez hosts: elsewhere nobody at Louez would be the one to answer.
  */
 export async function requestIntegration(input: z.input<typeof requestSchema>) {
   if (isSelfHosted()) return { error: "errors.unauthorized" };
@@ -42,6 +47,14 @@ export async function requestIntegration(input: z.input<typeof requestSchema>) {
 
   const store = await getCurrentStore();
   if (!store) return { error: "errors.unauthorized" };
+  // A settings page action: the members who manage settings, as every other one.
+  if (!hasPermission(store.role, "manage_settings")) return { error: "errors.permissionDenied" };
+
+  const limit = await consumeRateLimit(`integration-request:${store.id}`, {
+    windowMs: HOUR_MS,
+    max: INTEGRATION_REQUESTS_PER_HOUR,
+  });
+  if (!limit.allowed) return { error: "errors.tooManyRequests" };
 
   const session = await auth();
   const { tool, usage } = parsed.data;
@@ -54,7 +67,7 @@ export async function requestIntegration(input: z.input<typeof requestSchema>) {
     requester ? `<p>Demandé par ${escapeHtml(requester)}</p>` : "",
   ].join("");
 
-  const [email] = await Promise.allSettled([
+  const [email, discord] = await Promise.allSettled([
     sendEmail({
       to: SUPPORT_EMAIL,
       subject: `Demande d'intégration : ${tool} (${store.name})`,
@@ -66,8 +79,10 @@ export async function requestIntegration(input: z.input<typeof requestSchema>) {
 
   if (email.status === "rejected") {
     console.error("[integrations] request email failed:", email.reason);
-    // Nothing reached the team: say so rather than thank for nothing.
-    if (!env.DISCORD_ADMIN_WEBHOOK_URL) return { error: "errors.generic" };
   }
+  const reached =
+    email.status === "fulfilled" || (discord.status === "fulfilled" && discord.value === true);
+  // Nothing reached the team: say so rather than thank for nothing.
+  if (!reached) return { error: "errors.generic" };
   return { success: true };
 }

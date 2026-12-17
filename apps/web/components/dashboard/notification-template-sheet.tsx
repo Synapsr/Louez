@@ -344,7 +344,11 @@ const EMAIL_TITLES: Record<string, Record<EmailLocale, string>> = {
 
 /** What an SMS can carry, filled in at sending; `replaceSmsVariables` reads the same names. */
 const SMS_VARIABLES = ["storeName", "number", "startDate", "endDate"] as const;
-type SmsVariable = (typeof SMS_VARIABLES)[number];
+/** The review request also carries the review link (lib/sms/send.ts, prod's hint listed it). */
+const REVIEW_SMS_VARIABLES = [...SMS_VARIABLES, "reviewUrl"] as const;
+type SmsVariable = (typeof REVIEW_SMS_VARIABLES)[number];
+/** A stand-in review link for the preview. */
+const SAMPLE_REVIEW_URL = "g.page/r/review";
 
 // Email body descriptions per event type
 const EMAIL_BODY_DESCRIPTIONS: Record<string, Record<EmailLocale, string>> = {
@@ -566,6 +570,8 @@ export function NotificationTemplateSheet({
 }: NotificationTemplateSheetProps) {
   const t = useTranslations("dashboard.settings.notifications.templateSheet");
   const tc = useTranslations("common");
+  const smsVariables: readonly SmsVariable[] =
+    eventType === "thank_you_review" ? REVIEW_SMS_VARIABLES : SMS_VARIABLES;
 
   const [activeTab, setActiveTab] = useState<"email" | "sms">("email");
 
@@ -644,17 +650,18 @@ export function NotificationTemplateSheet({
       number: previewData.reservationNumber,
       startDate: previewData.formattedStartDate,
       endDate: previewData.formattedEndDate,
+      reviewUrl: SAMPLE_REVIEW_URL,
     };
     return smsMessage
-      .split(/(\{(?:storeName|number|startDate|endDate)\})/g)
+      .split(/(\{(?:storeName|number|startDate|endDate|reviewUrl)\})/g)
       .filter(Boolean)
       .map((piece) => {
         const name = piece.slice(1, -1) as SmsVariable;
-        return SMS_VARIABLES.includes(name) && piece.startsWith("{")
+        return (smsVariables as readonly string[]).includes(name) && piece.startsWith("{")
           ? { text: values[name], variable: true }
           : { text: piece, variable: false };
       });
-  }, [smsMessage, store.name, previewData]);
+  }, [smsMessage, store.name, previewData, smsVariables]);
 
   // A chip puts its variable at the cursor, then the cursor after it.
   const smsInputRef = useRef<HTMLTextAreaElement>(null);
@@ -875,7 +882,7 @@ export function NotificationTemplateSheet({
                   {/* The variables as chips: a click puts one where the cursor is. */}
                   <div className="flex flex-wrap items-center gap-s">
                     <span className="text-body-s text-muted-foreground">{t("insertVariable")}</span>
-                    {SMS_VARIABLES.map((variable) => (
+                    {smsVariables.map((variable) => (
                       <Button
                         key={variable}
                         type="button"

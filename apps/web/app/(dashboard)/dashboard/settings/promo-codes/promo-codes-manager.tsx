@@ -282,6 +282,15 @@ export function PromoCodesManager({ codes, currency, readOnly = false }: PromoCo
                           {code.description}
                         </p>
                       )}
+                      {/* Narrow card (a phone): the usage and validity columns are
+                          hidden, so they read here, on one line (prod kept them). */}
+                      <p className="text-muted-foreground mt-xxs text-body-s tabular-nums whitespace-normal @2xl/section:hidden">
+                        <span>
+                          {t("columns.used")} {code.currentUsageCount}
+                          {code.maxUsageCount !== null && ` / ${code.maxUsageCount}`}
+                        </span>
+                        <span className="@xl/section:hidden"> · {formatValidity(code)}</span>
+                      </p>
                     </TableCell>
                     <TableCell>
                       <span className="text-body-m font-heavy">-{formatValue(code)}</span>

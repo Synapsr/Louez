@@ -734,9 +734,10 @@ export const DeliverySettingsForm = ({
                 </form.Field>
               )}
 
-              {/* The order minimum only applies when the customer may choose
-              pickup instead (isDeliveryOrderAmountEligible). */}
-              {mode === "optional" && (
+              {/* Shown whenever delivery is priced, as in prod: in "required" mode a
+              product with its own optional mode makes the cart optional, and the
+              minimum then applies at checkout (lib/utils/geo.ts). */}
+              {showPricing && (
                 <form.Field name="minimumOrderAmountForDelivery">
                   {(field) => (
                     <SettingsRow
