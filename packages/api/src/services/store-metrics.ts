@@ -1,39 +1,19 @@
-import { and, count, eq, gte, lt, notExists, sql } from "drizzle-orm";
+import { and, count, eq, gte, lt, sql } from "drizzle-orm";
 
 import {
   customers,
   db,
   excludeTestCustomers,
   excludeTestReservations,
-  payments,
   products,
   reservations,
 } from "@louez/db";
 
+import { pendingReservationSql } from "./reservation-predicates";
 import { getReceiptTotals, instantSql, type SalesStore } from "./sales-analytics";
 import { getStoreCalendar, sameMomentLastMonth, type StoreCalendar } from "./sales-window";
 
-/**
- * A pending reservation that waits on the owner. One whose online payment is
- * underway is not: it confirms itself when paid, or lapses with the checkout.
- */
-export const awaitsOwnerDecisionSql = () =>
-  and(
-    eq(reservations.status, "pending"),
-    notExists(
-      db
-        .select({ id: payments.id })
-        .from(payments)
-        .where(
-          and(
-            eq(payments.reservationId, reservations.id),
-            eq(payments.method, "stripe"),
-            eq(payments.type, "rental"),
-            eq(payments.status, "pending"),
-          ),
-        ),
-    ),
-  )!;
+export { pendingReservationSql } from "./reservation-predicates";
 
 /**
  * Left over from a previous day of the store, `todayStart` being its midnight:
@@ -69,7 +49,7 @@ export interface StoreMetrics {
   /** Created since the first of the month. */
   reservationsThisMonth: number;
   completedReservations: number;
-  /** Requests waiting on the owner (awaitsOwnerDecisionSql): online checkouts underway left out. */
+  /** Pending requests (pendingReservationSql), as the `?status=pending` list counts them. */
   pendingReservations: number;
   confirmedReservations: number;
   ongoingReservations: number;
@@ -173,7 +153,7 @@ export async function getStoreMetrics(
       .select({ count: count() })
       .from(reservations)
       .where(
-        and(eq(reservations.storeId, storeId), awaitsOwnerDecisionSql(), excludeTestReservations()),
+        and(eq(reservations.storeId, storeId), pendingReservationSql(), excludeTestReservations()),
       ),
     getReceiptTotals(store, { start: todayStart, end: now }),
     getReceiptTotals(store, { start: monthStart, end: now }),

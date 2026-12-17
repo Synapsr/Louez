@@ -96,10 +96,16 @@ export const VisibilityGuide = ({
   const { data: view } = useQuery({ ...visibilityQueries.get(), initialData: initialView });
   // A link can open a step directly (?step=qr_poster, from the share window).
   const searchParams = useSearchParams();
-  const [openStep, setOpenStep] = useState<VisibilityStepKey | null>(() => {
-    const requested = searchParams.get("step");
-    return initialView.steps.find((step) => step.key === requested)?.key ?? null;
-  });
+  const requestedStep = searchParams.get("step");
+  const [openStep, setOpenStep] = useState<VisibilityStepKey | null>(
+    () => initialView.steps.find((step) => step.key === requestedStep)?.key ?? null,
+  );
+  // Asked again while already on the page (the share window's « Google Maps »,
+  // « Affiche »): the step opens then too, not only on the first load.
+  useEffect(() => {
+    const step = initialView.steps.find((candidate) => candidate.key === requestedStep);
+    if (step) setOpenStep(step.key);
+  }, [requestedStep, initialView.steps]);
 
   const tracked = useRef(false);
   useEffect(() => {

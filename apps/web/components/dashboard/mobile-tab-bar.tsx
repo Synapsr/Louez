@@ -44,18 +44,11 @@ import type { LimitStatus } from "@/lib/plan-limits";
 
 const TABS = [
   { key: "home", href: "/dashboard", icon: HomeLineIcon },
-  {
-    key: "reservations",
-    href: "/dashboard/reservations",
-    // Always the list, like the sidebar entry (see RESERVATIONS_NAV_HREF).
-    opens: RESERVATIONS_NAV_HREF,
-    icon: ReservationsLineIcon,
-  },
+  // The last view used, like the sidebar entry (see RESERVATIONS_NAV_HREF).
+  { key: "reservations", href: RESERVATIONS_NAV_HREF, icon: ReservationsLineIcon },
   { key: "customers", href: "/dashboard/customers", icon: CustomersLineIcon },
 ] as const;
 
-/** The address a tab opens: its path, or the view of it the tab stands for. */
-const tabLinkHref = (tab: (typeof TABS)[number]) => ("opens" in tab ? tab.opens : tab.href);
 
 const isActivePath = (pathname: string, href: string) =>
   href === "/dashboard"
@@ -193,7 +186,7 @@ export const MobileTabBar = ({
               return (
                 <Link
                   key={tab.key}
-                  href={tabLinkHref(tab)}
+                  href={tab.href}
                   aria-current={isActivePath(pathname, tab.href) ? "page" : undefined}
                   data-active={active || undefined}
                   className={tabClassName}
@@ -226,7 +219,7 @@ export const MobileTabBar = ({
               return (
                 <Link
                   key={tab.key}
-                  href={tabLinkHref(tab)}
+                  href={tab.href}
                   aria-current={isActivePath(pathname, tab.href) ? "page" : undefined}
                   data-active={active || undefined}
                   className={tabClassName}

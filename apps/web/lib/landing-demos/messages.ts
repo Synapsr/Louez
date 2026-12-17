@@ -79,7 +79,6 @@ const RESERVATION_FILE_PATHS = [
   "dashboard.reservationGate",
   "dashboard.emailContact",
   "dashboard.phoneContact",
-  "dashboard.referrals.nudge",
   "dashboard.settings.inspection",
   "dashboard.settings.aiAdvisor.conversations",
 ];
@@ -186,7 +185,6 @@ export const getDemoMessages = (scene: DemoScene, messages: DemoMessages) => {
     reservationGate: messages.dashboard.reservationGate,
     emailContact: messages.dashboard.emailContact,
     phoneContact: messages.dashboard.phoneContact,
-    referrals: { nudge: messages.dashboard.referrals.nudge },
     settings: {
       inspection: messages.dashboard.settings.inspection,
       aiAdvisor: { conversations: messages.dashboard.settings.aiAdvisor.conversations },

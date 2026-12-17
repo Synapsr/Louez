@@ -43,8 +43,9 @@ import { useInstanceConfig } from "@/components/instance-provider";
 import { AppTile } from "@/components/dashboard/app-tile";
 import { UltraMark } from "@/components/dashboard/ultra/ultra-mark";
 import { useInstallPromptEntry } from "@/components/dashboard/install-prompt";
+import { SidebarPromptItem } from "@/components/dashboard/sidebar-prompt-item";
 import { SidebarSetupChecklist } from "@/components/dashboard/setup/sidebar-setup-checklist";
-import type { OnlinePaymentsContext } from "@/components/dashboard/setup/use-setup-checklist-items";
+import type { OnlinePaymentsContext } from "@/components/dashboard/setup/setup-checklist-items";
 import type { McpEndpoint } from "@/lib/agent-connections/mcp-endpoint";
 import type { OnlinePaymentsStep, SetupProgressCounts } from "@/lib/dashboard/setup-progress";
 import { usePushPrimerEntry } from "@/components/dashboard/push-primer";
@@ -92,9 +93,11 @@ interface DashboardSidebarProps {
   isFromReeent: boolean;
   /** The card gate pauses new reservations and the viewer can open the billing page. */
   reservationsPaused: boolean;
-  /** The setup list, shown in compact form until every step is done. */
+  /** The setup list, shown in compact form while the store is new and a step is left. */
   setup: {
     counts: SetupProgressCounts;
+    /** The storefront is public (isStorefrontPublic). */
+    isOnline: boolean;
     onlinePaymentsStep: OnlinePaymentsStep;
     onlinePaymentsContext: OnlinePaymentsContext;
     /** Where an assistant connects, while the home still offers one; null otherwise. */
@@ -258,26 +261,31 @@ const StoreHeader = ({
   );
 };
 
+type InstallEntry = ReturnType<typeof useInstallPromptEntry>;
+type PushEntry = ReturnType<typeof usePushPrimerEntry>;
+
 const UserMenu = ({
   userId,
   userEmail,
   userImage,
   isPlatformAdmin,
+  install,
+  push,
 }: {
   userId: string;
   userEmail: string;
   userImage?: string | null;
   isPlatformAdmin?: boolean;
+  install: InstallEntry;
+  push: PushEntry;
 }) => {
   const t = useTranslations("dashboard.settings.accountSettings");
   const tAuth = useTranslations("auth");
   // The platform admin area is billing only (app/admin): absent when billing is off.
   const { billingEnabled } = useInstanceConfig();
-  // Main's nudges to install the app and turn on push, as menu entries: fixed
-  // rows in the footer pushed the nav up and cut its icons. Their dialogs
-  // live beside the menu so they stay open once it closes.
-  const install = useInstallPromptEntry();
-  const push = usePushPrimerEntry();
+  // The nudges to install the app and turn on push also sit here, beside
+  // their footer rows; their dialogs live in the sidebar so they stay open
+  // once the menu closes.
 
   return (
     <>
@@ -405,8 +413,6 @@ const UserMenu = ({
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-      {install.dialog}
-      {push.dialog}
     </>
   );
 };
@@ -442,6 +448,8 @@ export const DashboardSidebar = ({
 }: DashboardSidebarProps) => {
   const tNavigation = useTranslations("dashboard.navigation");
   const pathname = usePathname();
+  const install = useInstallPromptEntry();
+  const push = usePushPrimerEntry();
   // Requests waiting on the owner, refreshed with the reservations poll.
   const { pendingCount } = useReservationPolling();
   const balanceQuery = useQuery({
@@ -488,12 +496,34 @@ export const DashboardSidebar = ({
               a centred 40px square, their name in the tooltip. Stated from
               here (descendant selector) so it outranks the tile defaults. */}
           <SidebarMenu className="group-data-[collapsible=icon]:[&_[data-sidebar=menu-button]]:mx-auto group-data-[collapsible=icon]:[&_[data-sidebar=menu-button]]:size-10! group-data-[collapsible=icon]:[&_[data-sidebar=menu-button]]:py-zero! group-data-[collapsible=icon]:[&_[data-sidebar=menu-button]>span:last-child]:sr-only">
+            {/* Prod's nudges: rows like the utilities, a dot on the icon
+                and a × to put them away. */}
+            {install.visible && (
+              <SidebarPromptItem
+                icon={DownloadIcon}
+                label={install.label}
+                onOpen={install.open}
+                onDismiss={install.dismiss}
+                dismissLabel={install.dismissLabel}
+              />
+            )}
+            {push.visible && (
+              <SidebarPromptItem
+                icon={BellIcon}
+                label={push.label}
+                onOpen={push.open}
+                onDismiss={push.dismiss}
+                dismissLabel={push.dismissLabel}
+              />
+            )}
             {reservationsPaused && <ReservationsPausedSidebarItem />}
             <SidebarSetupChecklist
               counts={setup.counts}
               onlinePaymentsStep={setup.onlinePaymentsStep}
               onlinePaymentsContext={setup.onlinePaymentsContext}
               assistant={setup.assistant}
+              isOnline={setup.isOnline}
+              storeId={currentStoreId}
             />
             <WhatsNewSidebarItem />
             <HelpButton />
@@ -504,7 +534,11 @@ export const DashboardSidebar = ({
             userEmail={userEmail}
             userImage={userImage}
             isPlatformAdmin={isPlatformAdmin}
+            install={install}
+            push={push}
           />
+          {install.dialog}
+          {push.dialog}
         </SidebarFooter>
         {/* <SidebarRail /> */}
       </UISidebar>

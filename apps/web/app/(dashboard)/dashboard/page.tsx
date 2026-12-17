@@ -23,7 +23,7 @@ import {
 import { serverApi } from "@/lib/api/server-api";
 import { isBillingEnabled } from "@/lib/billing/mode";
 import {
-  awaitsOwnerDecisionSql,
+  pendingReservationSql,
   overdueDepartureSql,
   overdueReturnSql,
 } from "@louez/api/services/store-metrics";
@@ -209,7 +209,7 @@ async function getPendingReservationsList(storeId: string, day: StoreDay) {
       where: and(
         eq(reservations.storeId, storeId),
         excludeTestReservations(),
-        awaitsOwnerDecisionSql(),
+        pendingReservationSql(),
         gte(reservations.startDate, day.now),
       ),
       with: listRelations,
@@ -223,7 +223,7 @@ async function getPendingReservationsList(storeId: string, day: StoreDay) {
         and(
           eq(reservations.storeId, storeId),
           excludeTestReservations(),
-          awaitsOwnerDecisionSql(),
+          pendingReservationSql(),
           lt(reservations.startDate, day.now),
         ),
       ),

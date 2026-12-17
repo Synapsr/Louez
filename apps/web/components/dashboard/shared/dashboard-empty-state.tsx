@@ -19,9 +19,8 @@ interface DashboardEmptyStateProps {
 }
 
 /**
- * Uniform empty state for every dashboard section: the white key of the
- * page's empty states (`EmptyKey`), one size down (48px, its icon 20px) for a
- * section, the icon in ink.
+ * Uniform empty state for every dashboard section: a white key (48px, its
+ * icon 20px), the icon in ink.
  */
 export const DashboardEmptyState = ({
   icon: Icon,

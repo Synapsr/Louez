@@ -88,14 +88,25 @@ export const ReferralLink = ({
 
   // What the programme gives decides the figures: euros on the invoice, or
   // free reservations (then what is left of them too).
-  const figures = [
+  // Free reservations also say what they are worth, earned and still to use (prod).
+  const figures: { label: string; value: string | number; hint?: string }[] = [
     { label: tStats("totalReferrals"), value: stats.total },
     { label: tStats("qualified"), value: stats.qualified },
     ...(isCredit
       ? [{ label: tStats("earnedCredit"), value: money(stats.rewardValueCents, stats.currency) }]
       : [
-          { label: tStats("freeReservationsEarned"), value: stats.freeReservationsEarned },
-          { label: tStats("remainingTitle"), value: stats.freeReservationsRemaining },
+          {
+            label: tStats("freeReservationsEarned"),
+            value: stats.freeReservationsEarned,
+            hint: tStats("valueEarned", { value: money(stats.rewardValueCents, stats.currency) }),
+          },
+          {
+            label: tStats("remainingTitle"),
+            value: stats.freeReservationsRemaining,
+            hint: tStats("valueRemaining", {
+              value: money(stats.freeReservationsRemainingValueCents, stats.currency),
+            }),
+          },
         ]),
   ];
 
@@ -195,9 +206,14 @@ export const ReferralLink = ({
 
         <dl className="flex flex-wrap gap-x-xxl gap-y-l">
           {figures.map((figure) => (
-            <div key={figure.label} className="flex flex-col-reverse">
-              <dt className="text-muted-foreground text-body-s">{figure.label}</dt>
-              <dd className="text-body-xl font-heavy tabular-nums">{figure.value}</dd>
+            <div key={figure.label} className="flex flex-col">
+              <dt className="text-muted-foreground order-2 text-body-s">{figure.label}</dt>
+              <dd className="order-1 text-body-xl font-heavy tabular-nums">{figure.value}</dd>
+              {figure.hint && (
+                <dd className="text-muted-foreground order-3 text-body-s tabular-nums">
+                  {figure.hint}
+                </dd>
+              )}
             </div>
           ))}
         </dl>

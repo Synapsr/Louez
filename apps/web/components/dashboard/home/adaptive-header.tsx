@@ -6,12 +6,8 @@ import { ArrowRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@louez/ui";
-import { ProductGlassIcon, ReservationsGlassIcon, WhatsNewGlassIcon } from "@louez/ui/icons/glass";
-
-import { GlassIllustration } from "@/components/dashboard/shared/glass-illustration";
 
 import type { StoreMetrics, StoreState } from "./home-types";
-import { OPEN_SETUP_CHECKLIST_EVENT } from "@/components/dashboard/setup/sidebar-setup-checklist";
 
 interface AdaptiveHeaderProps {
   firstName: string;
@@ -87,37 +83,6 @@ export const AdaptiveHeader = ({
   };
 
   const primaryCTA = getPrimaryCTA();
-
-  // A store that is still being set up gets a welcome panel instead of a plain
-  // title: the first screen after onboarding must say "you are home, here is
-  // what comes next", not show a row of zeros.
-  if (storeState === "virgin" || storeState === "building") {
-    return (
-      <section className="animate-enter relative flex flex-col gap-xxl overflow-hidden corner-xl from-neutral-3 dark:from-white/6 via-background to-ecume-soft bg-linear-to-br p-xxl shadow-card sm:flex-row sm:items-center sm:p-[calc(var(--space-xxl)*4/3)]">
-        <div className="relative flex min-w-0 flex-1 flex-col gap-l">
-          <h1 className="text-body-xxl font-heavy text-balance sm:text-display-xs">{greeting}</h1>
-          <p className="text-muted-foreground max-w-xl text-body-m sm:text-body-l">
-            {getSubtitle()}
-          </p>
-          <div className="mt-m flex flex-col gap-m sm:flex-row sm:items-center">
-            {primaryCTA}
-            <Button
-              variant="outline"
-              className="w-full sm:w-auto"
-              onClick={() => window.dispatchEvent(new Event(OPEN_SETUP_CHECKLIST_EVENT))}
-            >
-              {t("header.cta.openSetup")}
-            </Button>
-          </div>
-        </div>
-        <GlassIllustration
-          main={ReservationsGlassIcon}
-          companions={[ProductGlassIcon, WhatsNewGlassIcon]}
-          className="mx-auto max-sm:hidden sm:mx-zero"
-        />
-      </section>
-    );
-  }
 
   return (
     <div className="flex flex-col gap-l sm:flex-row sm:items-center sm:justify-between sm:gap-xl">

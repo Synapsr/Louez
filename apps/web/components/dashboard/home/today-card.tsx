@@ -45,6 +45,12 @@ import {
   WEEK_DAYS,
 } from "./util.week-reservations";
 
+/** Prod's « Voir tout » of today's departures and returns: the list, filtered. */
+const TODAY_DEPARTURES_HREF =
+  "/dashboard/reservations?period=today&operation=departure&status=confirmed&source=home_departure";
+const TODAY_RETURNS_HREF =
+  "/dashboard/reservations?period=today&operation=return&status=ongoing&source=home_return";
+
 interface TodayCardProps {
   storeState: StoreState;
   metrics: StoreMetrics;
@@ -188,11 +194,23 @@ export const TodayCard = ({
       {/* The late ones are counted once, in their own block below. */}
       {hasOperations ? (
         <>
-          <Badge variant="secondary">
+          {/* Each count opens the list filtered on today's departures or
+              returns, as prod's « Voir tout » did. */}
+          <Badge
+            variant="secondary"
+            className="hover:bg-accent transition-colors"
+            data-home-today-link="departures"
+            render={<Link href={TODAY_DEPARTURES_HREF} />}
+          >
             <ArrowUpRight className="size-3" strokeWidth={3} />
             {t("today.departures", { count: metrics.todaysDepartures })}
           </Badge>
-          <Badge variant="secondary">
+          <Badge
+            variant="secondary"
+            className="hover:bg-accent transition-colors"
+            data-home-today-link="returns"
+            render={<Link href={TODAY_RETURNS_HREF} />}
+          >
             <ArrowDownRight className="size-3" strokeWidth={3} />
             {t("today.returns", { count: metrics.todaysReturns })}
           </Badge>

@@ -31,9 +31,8 @@ interface FirstProductDialogProps {
 }
 
 /**
- * The store's first live product: the same words and offer as main's
- * first-product toast (use-first-product-toast), in the dashboard's dialog
- * composition. "Faire une réservation test" opens the storefront in test
+ * The store's first live product: the words and offer of the former
+ * first-product toast, in the dashboard's dialog composition. "Faire une réservation test" opens the storefront in test
  * mode in a new tab, or the test reservation still running.
  */
 export const FirstProductDialog = ({ open, onClose, onExistingTest }: FirstProductDialogProps) => {

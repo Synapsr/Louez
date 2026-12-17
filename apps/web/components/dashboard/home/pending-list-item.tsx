@@ -2,9 +2,11 @@
 
 import { useFormatter, useTranslations } from "next-intl";
 
-import { cn, formatCurrency } from "@louez/utils";
+import { Badge } from "@louez/ui";
+import { cn } from "@louez/utils";
 
 import { DashboardListRow } from "@/components/dashboard/shared/dashboard-list-row";
+import { useFormatMoney } from "@/hooks/use-format-money";
 import { getReservationDetailHref } from "@/lib/product-analytics/reservation-analytics";
 
 import type { PendingHomeReservation } from "./home-types";
@@ -33,6 +35,7 @@ interface PendingListItemProps {
 export const PendingListItem = ({ reservation, timeZone, now }: PendingListItemProps) => {
   const t = useTranslations("dashboard.home.pending");
   const format = useFormatter();
+  const formatMoney = useFormatMoney();
   const { urgency } = reservation;
   const photo = reservation.items.find((item) => item.product?.images?.[0])?.product?.images?.[0];
 
@@ -44,9 +47,14 @@ export const PendingListItem = ({ reservation, timeZone, now }: PendingListItemP
       className="sm:px-m"
       leading={<ProductPhoto src={photo} sizes="54px" className="h-10 w-auto shrink-0 corner-l" />}
       title={
-        <span className="truncate font-heavy">
-          {reservation.customer.firstName} {reservation.customer.lastName}
-        </span>
+        <>
+          <span className="truncate font-heavy">
+            {reservation.customer.firstName} {reservation.customer.lastName}
+          </span>
+          <Badge variant="tertiary" size="xs" className="shrink-0 font-mono">
+            #{reservation.number}
+          </Badge>
+        </>
       }
       subtitle={
         <>
@@ -73,7 +81,11 @@ export const PendingListItem = ({ reservation, timeZone, now }: PendingListItemP
           )}
         </>
       }
-      meta={formatCurrency(parseFloat(reservation.totalAmount))}
+      // The amount in the currency frozen on the reservation (older rows: the
+      // store's), in the reader's format, as prod did.
+      meta={formatMoney(parseFloat(reservation.totalAmount), {
+        currency: reservation.currency ?? undefined,
+      })}
     />
   );
 };

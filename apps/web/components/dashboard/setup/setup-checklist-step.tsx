@@ -11,7 +11,7 @@ import { cn } from "@louez/utils";
 
 import { StartTestReservationButton } from "@/components/dashboard/test-reservation/start-test-reservation-button";
 
-import type { SetupChecklistItem } from "./use-setup-checklist-items";
+import type { SetupChecklistItem } from "./setup-checklist-items";
 import { SetupStepIndicator } from "./setup-step-indicator";
 
 const EASE_OUT_CUBIC = [0.215, 0.61, 0.355, 1] as const;

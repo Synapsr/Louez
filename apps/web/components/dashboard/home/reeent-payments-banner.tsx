@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { useTranslations } from "next-intl";
 
 import { Button } from "@louez/ui";
@@ -20,41 +22,45 @@ interface ReeentPaymentsBannerProps {
 
 /**
  * For a store that signed up from reeent: reeent lists it only once Stripe
- * charges. One title and one line per moment, and its button — none while
- * Stripe checks the identity, since there is nothing to do but wait. Not
- * dismissible: it is what keeps the store off reeent.
+ * charges. One title and one line per moment, its button, and the payment
+ * settings beside it (prod's card). While Stripe checks the identity, the
+ * button reads « Continuer la configuration Stripe »: Stripe may ask for more
+ * after the form. Not dismissible: it is what keeps the store off reeent.
  */
 export const ReeentPaymentsBanner = ({ state, reeentUrl }: ReeentPaymentsBannerProps) => {
   const canManage = useStoreHasPermission("manage_settings");
   const t = useTranslations("dashboard.home.reeentBanner");
+  const tStripe = useTranslations("dashboard.home.reeentStripe");
   const { start, isPending } = useStartStripeOnboarding();
   const tags = reeentBannerTags(reeentUrl);
   const lineTags = reeentBannerTags(reeentUrl, { inLine: true });
 
-  if (state === "verifying") {
-    return (
-      <HomeOfferTile
-        tone="reeent"
-        vignette={<ReeentWaitingVignette />}
-        title={t.rich("verifying.title", tags)}
-        text={t.rich("verifying.text", lineTags)}
-      />
-    );
-  }
+  const verifying = state === "verifying";
+  const actions = (
+    <>
+      <Button
+        size="sm"
+        variant="ghost"
+        className="text-muted-foreground"
+        render={<Link href="/dashboard/settings/payments" />}
+      >
+        {tStripe("paymentSettings")}
+      </Button>
+      {canManage && (
+        <Button size="sm" onClick={start} isPending={isPending}>
+          {verifying ? tStripe("continueSetup") : t(`${state}.action`)}
+        </Button>
+      )}
+    </>
+  );
 
   return (
     <HomeOfferTile
       tone="reeent"
-      vignette={<ReeentPaymentsVignette />}
+      vignette={verifying ? <ReeentWaitingVignette /> : <ReeentPaymentsVignette />}
       title={t.rich(`${state}.title`, tags)}
       text={t.rich(`${state}.text`, lineTags)}
-      actions={
-        canManage && (
-          <Button size="sm" onClick={start} isPending={isPending}>
-            {t(`${state}.action`)}
-          </Button>
-        )
-      }
+      actions={actions}
     />
   );
 };

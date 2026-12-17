@@ -75,7 +75,7 @@ import {
   listReservationPaymentDisputes,
 } from "./reservation-refunds";
 import { resolveTimezone } from "./sales-window";
-import { awaitsOwnerDecisionSql, overdueDepartureSql, overdueReturnSql } from "./store-metrics";
+import { overdueDepartureSql, overdueReturnSql } from "./store-metrics";
 import { storeTodayBounds, TODAY_OPERATION_DATES } from "./util.reservation-period";
 
 /**
@@ -936,14 +936,11 @@ export async function updateReservationNotes(
 /** What the dashboard polls: pending requests, the newest one, and the counters. */
 export async function pollReservations(reader: ReservationReader): Promise<ReservationPoll> {
   const { storeId } = reader;
-  // A pending reservation waits on the owner unless its online checkout is
-  // underway: that one confirms itself when paid (the home's reading).
   const pending = and(readerStore(reader), eq(reservations.status, "pending"));
-  const awaitsOwner = and(readerStore(reader), awaitsOwnerDecisionSql());
 
   const [[pendingCount], latest, pendingRows, [supplierInvoices], [total], counts] =
     await Promise.all([
-      db.select({ count: count() }).from(reservations).where(awaitsOwner),
+      db.select({ count: count() }).from(reservations).where(pending),
       db.query.reservations.findFirst({
         where: and(pending, eq(reservations.source, "online")),
         orderBy: [desc(reservations.createdAt)],
@@ -961,7 +958,7 @@ export async function pollReservations(reader: ReservationReader): Promise<Reser
         })
         .from(reservations)
         .leftJoin(customers, eq(reservations.customerId, customers.id))
-        .where(awaitsOwner)
+        .where(pending)
         .orderBy(desc(reservations.createdAt))
         .limit(5),
       db

@@ -165,7 +165,7 @@ export const getDashboardStatsOutput = z.object({
       .number()
       .int()
       .describe(
-        "Requests waiting for the store's answer. One whose online payment is underway is left out: it confirms itself when paid.",
+        "Requests waiting for the store's answer: every pending reservation, as the ?status=pending list shows them.",
       ),
     confirmed: z.number().int(),
     ongoing: z.number().int().describe("Rentals out with the customer."),

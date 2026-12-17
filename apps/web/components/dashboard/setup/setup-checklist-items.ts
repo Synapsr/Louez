@@ -1,4 +1,3 @@
-"use client";
 
 import type { OnlinePaymentsStep, SetupProgressCounts } from "@/lib/dashboard/setup-progress";
 
@@ -18,8 +17,8 @@ export interface SetupChecklistItem {
   description?: string;
 }
 
-/** The setup steps in order, with the next one to do and the overall count. */
-export const useSetupChecklistItems = ({
+/** The setup steps in order, with the next one to do and the overall count (a plain function: no hook inside). */
+export const getSetupChecklistItems = ({
   counts,
   onlinePaymentsStep,
   onlinePaymentsContext,

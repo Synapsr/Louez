@@ -2,15 +2,15 @@
 
 import { useEffect, useState } from "react";
 
-import { useQuery } from "@tanstack/react-query";
 import { useReducedMotion } from "framer-motion";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import {
   Popover,
   PopoverPopup,
   PopoverTrigger,
+  SidebarMenuAction,
   SidebarMenuButton,
   SidebarMenuItem,
   useSidebar,
@@ -21,17 +21,12 @@ import { AgentLogos } from "@/components/agent-connections/agent-logos";
 import { Ciel } from "@/components/shared/ciel";
 import type { McpEndpoint } from "@/lib/agent-connections/mcp-endpoint";
 import type { OnlinePaymentsStep, SetupProgressCounts } from "@/lib/dashboard/setup-progress";
-import { storesQueries } from "@/lib/queries/stores.queries";
+import { isSetupListShown } from "@/lib/dashboard/util.setup-list";
 
 import { WELCOME_OVERLAY_COMPLETED_EVENT } from "../welcome-overlay";
-import { type OnlinePaymentsContext, useSetupChecklistItems } from "./use-setup-checklist-items";
+import { type OnlinePaymentsContext, getSetupChecklistItems } from "./setup-checklist-items";
 import { SetupChecklistStep } from "./setup-checklist-step";
 import { SetupProgressRing } from "./setup-progress-ring";
-
-/**
- * Opens the setup list from elsewhere (an empty state that points at it).
- */
-export const OPEN_SETUP_CHECKLIST_EVENT = "louez:open-setup-checklist";
 
 interface SidebarSetupChecklistProps {
   counts: SetupProgressCounts;
@@ -39,33 +34,57 @@ interface SidebarSetupChecklistProps {
   onlinePaymentsContext: OnlinePaymentsContext;
   /** Where an assistant connects, while the home still offers one; null otherwise. */
   assistant: McpEndpoint | null;
+  /** The storefront is public: the first-reservation step can point at it. */
+  isOnline: boolean;
+  /** Where the « put away » choice is kept, one per store. */
+  storeId: string;
 }
+
+const dismissKey = (storeId: string) => `louez:setup-list-dismissed:${storeId}`;
 
 /**
  * The setup list, in compact form at the foot of the sidebar: progress ring,
  * "2/6" and the next step to do. A click opens the full list beside the
- * sidebar. It disappears once every step is done.
+ * sidebar. Shown while the store is new, as prod's home showed it
+ * (isSetupListShown), never as a lasting card for a store already renting; it
+ * disappears once every step is done, or when the owner puts it away (×).
+ * One source: the layout's counts, test reservations left out.
  */
 export const SidebarSetupChecklist = ({
   counts,
   onlinePaymentsStep,
   onlinePaymentsContext,
   assistant,
+  isOnline,
+  storeId,
 }: SidebarSetupChecklistProps) => {
   const t = useTranslations("dashboard.home");
+  const tCommon = useTranslations("common");
   const reducedMotion = useReducedMotion() ?? false;
-  const { items, completedCount, progress, nextStep } = useSetupChecklistItems({
+  const { items, completedCount, progress, nextStep } = getSetupChecklistItems({
     counts,
     onlinePaymentsStep,
     onlinePaymentsContext,
   });
-  // The same checklist agents read (stores.getLaunchChecklist), while there is a step to do.
-  const { data: checklist } = useQuery({
-    ...storesQueries.launchChecklist(),
-    enabled: nextStep !== null,
-  });
-  // Until it answers, the sidebar's own count says whether there is a product to book.
-  const hasActiveProduct = checklist?.catalog.hasActiveProduct ?? counts.activeProductCount > 0;
+  const hasActiveProduct = counts.activeProductCount > 0;
+  // Read after mount: the server never knows, so it renders the list and a
+  // put-away list leaves on hydration rather than flashing in later.
+  const [dismissed, setDismissed] = useState(false);
+  useEffect(() => {
+    try {
+      setDismissed(window.localStorage.getItem(dismissKey(storeId)) === "1");
+    } catch {
+      /* storage blocked: the list stays */
+    }
+  }, [storeId]);
+  const dismiss = () => {
+    setDismissed(true);
+    try {
+      window.localStorage.setItem(dismissKey(storeId), "1");
+    } catch {
+      /* private mode: hidden for this visit */
+    }
+  };
   const { state, isMobile } = useSidebar();
   // Folded sidebar: only the ring shows, the title comes as a tooltip.
   const isFolded = state === "collapsed" && !isMobile;
@@ -73,20 +92,18 @@ export const SidebarSetupChecklist = ({
   const [expandedKey, setExpandedKey] = useState<string | null>(nextStep?.key ?? null);
 
   useEffect(() => {
-    // The list opens on its own right after the welcome moment, and on demand
-    // from the page; never on a phone, where the sidebar is a closed sheet.
+    // The list opens on its own right after the welcome moment; never on a
+    // phone, where the sidebar is a closed sheet.
     const openOnDesktop = () => {
       if (window.matchMedia("(min-width: 768px)").matches) setOpen(true);
     };
     window.addEventListener(WELCOME_OVERLAY_COMPLETED_EVENT, openOnDesktop);
-    window.addEventListener(OPEN_SETUP_CHECKLIST_EVENT, openOnDesktop);
     return () => {
       window.removeEventListener(WELCOME_OVERLAY_COMPLETED_EVENT, openOnDesktop);
-      window.removeEventListener(OPEN_SETUP_CHECKLIST_EVENT, openOnDesktop);
     };
   }, []);
 
-  if (!nextStep) return null;
+  if (!nextStep || dismissed || !isSetupListShown(counts)) return null;
 
   return (
     <SidebarMenuItem>
@@ -149,7 +166,7 @@ export const SidebarSetupChecklist = ({
                     isCurrent={item.key === nextStep.key}
                     isExpanded={isExpanded}
                     hasActiveProduct={hasActiveProduct}
-                    isOnline={checklist?.online ?? false}
+                    isOnline={isOnline}
                     reducedMotion={reducedMotion}
                     onToggle={() => setExpandedKey(isExpanded ? null : item.key)}
                   />
@@ -177,6 +194,19 @@ export const SidebarSetupChecklist = ({
           </div>
         </PopoverPopup>
       </Popover>
+      {/* Put away: the list is guidance, never a lasting card (prod showed it
+          on the home only while the store was new). White on its sky; folded
+          to the rail, only the ring shows and nothing to close. */}
+      {!isFolded && (
+        <SidebarMenuAction
+          showOnHover
+          onClick={dismiss}
+          aria-label={tCommon("close")}
+          className="top-s right-s text-white/80 hover:bg-white/15 hover:text-white"
+        >
+          <X />
+        </SidebarMenuAction>
+      )}
     </SidebarMenuItem>
   );
 };

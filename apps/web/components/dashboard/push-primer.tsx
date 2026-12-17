@@ -28,8 +28,8 @@ const DISMISS_TTL_MS = 30 * 24 * 60 * 60 * 1000; // ~30 days
 
 /**
  * The offer to enable push notifications when the current device supports
- * them and is not subscribed yet, as an entry of the account menu (not a fixed
- * sidebar row). The entry is one line; the case for turning them on lives in
+ * them and is not subscribed yet: a footer row of the sidebar with its dot and
+ * its × (prod), and an entry of the account menu. The entry is one line; the case for turning them on lives in
  * the dialog it opens, returned apart so it outlives the menu. Pairs with the
  * Push card of « Vos canaux » in Settings → Notifications.
  */
@@ -124,6 +124,9 @@ export const usePushPrimerEntry = () => {
     visible,
     label: t("sidebarLabel"),
     open: () => setOpen(true),
+    /** The footer row's ×: puts the offer away for a month, as « Plus tard » does. */
+    dismiss: handleDismiss,
+    dismissLabel: tInstall("close"),
     // Kept while open: enabling push flips the state before the dialog closes.
     dialog: visible || open ? dialog : null,
   };

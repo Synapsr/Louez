@@ -7,9 +7,10 @@ import { useTranslations } from "next-intl";
 
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@louez/ui";
 import { Stat, StatLabel, StatMeta, StatValue } from "@louez/ui/components/stat";
-import { cn, formatCurrency } from "@louez/utils";
+import { cn } from "@louez/utils";
 
 import { DashboardTrendBadge } from "@/components/dashboard/shared/dashboard-trend-badge";
+import { useFormatMoney } from "@/hooks/use-format-money";
 import type { Ciel } from "@/lib/matieres/ciels";
 
 import type { StoreMetrics } from "./home-types";
@@ -36,6 +37,7 @@ export const MonthSummary = ({
   className?: string;
 }) => {
   const t = useTranslations("dashboard.home");
+  const formatMoney = useFormatMoney();
   const growth = calculateGrowth(metrics.monthlyRevenue, metrics.previousPeriodRevenue);
 
   const figures: Array<{
@@ -49,7 +51,7 @@ export const MonthSummary = ({
     {
       key: "revenue",
       label: t("month.revenue"),
-      value: formatCurrency(metrics.monthlyRevenue),
+      value: formatMoney(metrics.monthlyRevenue),
       series: metrics.monthSeries.revenue,
       trend: growth,
       ciel: "ambre",

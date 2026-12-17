@@ -62,15 +62,7 @@ const analyticsHrefKeepingPeriod = (href: string): string | null => {
   return period ? `${href}?${new URLSearchParams({ period }).toString()}` : null;
 };
 
-function NavigationLink({
-  href,
-  opens,
-  onClick,
-  ...props
-}: ComponentProps<typeof SidebarLink> & {
-  /** The address the link opens, when it is not the entry's own `href`. */
-  opens?: string;
-}) {
+function NavigationLink({ href, onClick, ...props }: ComponentProps<typeof SidebarLink>) {
   const local = useContext(NavigationContext);
   const router = useRouter();
   const { isMobile, setOpenMobile } = useSidebar();
@@ -80,7 +72,7 @@ function NavigationLink({
       {...props}
       aria-disabled={unavailable || undefined}
       tabIndex={unavailable ? -1 : undefined}
-      href={local?.href ?? opens ?? href}
+      href={local?.href ?? href}
       prefetch={local ? false : undefined}
       data-navigation-href={String(href)}
       onClick={(event) => {
@@ -104,13 +96,8 @@ function NavigationLink({
 }
 const mainNavigation = [
   { key: "home", href: "/dashboard", icon: HomeLineIcon },
-  {
-    key: "reservations",
-    href: "/dashboard/reservations",
-    // Always the list, whatever view was used last (see RESERVATIONS_NAV_HREF).
-    opensHref: RESERVATIONS_NAV_HREF,
-    icon: ReservationsLineIcon,
-  },
+  // The bare page reopens the last view used, as prod (RESERVATIONS_NAV_HREF).
+  { key: "reservations", href: RESERVATIONS_NAV_HREF, icon: ReservationsLineIcon },
   { key: "customers", href: "/dashboard/customers", icon: CustomersLineIcon },
 ];
 
@@ -185,8 +172,6 @@ interface NavigationItem {
   icon: React.ComponentType<{ className?: string }>;
   /** Path the active state is derived from, when it is wider than `href`. */
   activeHref?: string;
-  /** Address the row opens, when it is more than the entry's path (a view of it). */
-  opensHref?: string;
   /** Sub-entries listed under the item (hidden while the sidebar is collapsed). */
   items?: NavigationSubItem[];
   /** A count the entry carries: requests waiting on the owner, on Réservations. */
@@ -358,7 +343,7 @@ const DashboardNavItem = ({ item, pathname }: { item: NavigationItem; pathname: 
   const opensFlyout = hasSubItems && collapsedToRail;
   const button = (
     <SidebarMenuButton
-      render={<NavigationLink href={item.href} opens={item.opensHref} />}
+      render={<NavigationLink href={item.href} />}
       /* Unfolded, the current sub-entry carries the state. In the rail the
          sub-entries are hidden, so the section's icon carries it instead —
          otherwise no icon would say where you are. */

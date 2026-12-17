@@ -1,6 +1,6 @@
 import { db, excludeTestReservations, reservations, stores } from '@louez/db'
 import { dashboardStats, revenueReport } from '@louez/api/services/analytics'
-import { awaitsOwnerDecisionSql } from '@louez/api/services/store-metrics'
+import { pendingReservationSql } from '@louez/api/services/store-metrics'
 import { and, eq } from 'drizzle-orm'
 import type { McpServer } from '@modelcontextprotocol/server'
 
@@ -77,9 +77,8 @@ export function registerDashboardResources(server: McpServer, ctx: McpRequestCon
       const rows = await db.query.reservations.findMany({
         where: and(
           eq(reservations.storeId, ctx.storeId),
-          // Waiting on the store, as the home counts it: an online checkout
-          // underway confirms itself when paid.
-          awaitsOwnerDecisionSql(),
+          // Every pending request, as the home and the list count them.
+          pendingReservationSql(),
           // An agent never sees a test reservation.
           excludeTestReservations()
         ),

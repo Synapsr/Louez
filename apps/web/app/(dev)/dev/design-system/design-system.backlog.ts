@@ -344,7 +344,6 @@ export const BACKLOG_GROUPS: readonly BacklogGroup[] = [
           "components/storefront/review-prompt-card.tsx",
           "components/storefront/advisor/advisor-cart-addition.tsx",
           "components/dashboard/marketplace-cohort-notice.tsx",
-          "components/dashboard/referral-nudge.tsx",
           "app/(dashboard)/dashboard/sms/topup-modal.tsx (offre Pro)",
           "components/dashboard/upgrade-modal.tsx:~251 (isAtLimit)",
           "notes en puits : referral-link, referral-how-it-works, zone de danger du compte",
@@ -355,8 +354,8 @@ export const BACKLOG_GROUPS: readonly BacklogGroup[] = [
         title: "Statuts de réservation en boutique",
         reason: "decision",
         needs:
-          "Garder completed = tertiary en boutique ou suivre le back-office (success) ; RESERVATION_STATUS_TONE_CLASS n'est plus lu, à retirer",
-        files: ["components/storefront/account/reservation-status.constants.ts:52"],
+          "Garder completed = tertiary en boutique ou suivre le back-office (success)",
+        files: ["components/storefront/account/reservation-status.constants.ts"],
         wave: 2,
       },
       {

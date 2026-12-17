@@ -33,6 +33,7 @@ import { WelcomeOverlay } from "@/components/dashboard/welcome-overlay";
 import { shouldOfferAgentAssistant } from "@/components/dashboard/home/util.agent-assistant";
 import { getMcpEndpoint } from "@/lib/agent-connections/mcp-endpoint";
 import { type OnlinePaymentsStep, getSetupProgressCounts } from "@/lib/dashboard/setup-progress";
+import { isStorefrontPublic } from "@louez/api/platform/links";
 import { buildMarketplaceListingUrl } from "@/lib/marketplace-listing-url";
 import { getIntendedReservationMode, isStripeChargeable } from "@/lib/reservation-mode";
 import { DashboardSaveShortcut } from "@/components/shared/dashboard-save-shortcut";
@@ -230,7 +231,7 @@ export default async function DashboardMainLayout({ children }: { children: Reac
                   hoursLeft={demo.hoursLeft}
                 />
               ) : null}
-              <ChatDockProvider>
+              <ChatDockProvider available={showAIChat}>
               {/* The ground: flat stone carrying the nav and the frame, the
                   page a white sheet on it (globals.css, sky-ground). */}
               <SidebarProvider
@@ -255,6 +256,7 @@ export default async function DashboardMainLayout({ children }: { children: Reac
                     isFromReeent={isFromReeent}
                     setup={{
                       counts: setupCounts,
+                      isOnline: isStorefrontPublic(store),
                       onlinePaymentsStep,
                       onlinePaymentsContext: isFromReeent ? "reeent" : "default",
                       assistant,

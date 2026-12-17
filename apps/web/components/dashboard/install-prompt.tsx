@@ -76,8 +76,8 @@ const IosSteps = ({ safari }: { safari: boolean }) => {
 };
 
 /**
- * The offer to install the PWA, as an entry of the account menu (not a fixed
- * sidebar row: it pushed the nav up and cut its icons). The entry carries the
+ * The offer to install the PWA: a footer row of the sidebar with its dot and
+ * its × (prod), and an entry of the account menu. The entry carries the
  * offer in one line and the dialog carries everything else — the benefits,
  * and on iOS the manual "Add to Home Screen" steps that have no programmatic
  * equivalent. The dialog is returned apart so it outlives the menu it is
@@ -161,6 +161,9 @@ export const useInstallPromptEntry = ({ ignoreSnooze = false }: { ignoreSnooze?:
     // iOS and webviews have no install button: the dialog shows the way.
     action: isActionable ? t("install") : t("ios.cta"),
     open: () => setOpen(true),
+    /** The footer row's ×: hides the offer, as « Plus tard » does. */
+    dismiss: handleDismiss,
+    dismissLabel: t("close"),
     // Kept while open: an accepted install hides the offer before it closes.
     dialog: status !== "hidden" || open ? dialog : null,
   };

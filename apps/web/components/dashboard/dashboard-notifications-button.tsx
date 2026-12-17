@@ -522,30 +522,24 @@ export const DashboardNotificationsButton = () => {
           </>
         )}
 
-        {/* The way to the full list of what the tab shows. */}
-        {tab === "toCheck"
-          ? toCheckCount > 0 && (
-              <>
-                <parts.Separator />
-                <parts.Item
-                  href={NEEDS_A_LOOK_PAGE}
-                  className="text-primary cursor-pointer justify-center font-medium"
-                >
-                  {tToCheck("viewAll")}
-                </parts.Item>
-              </>
-            )
-          : pendingCount > 0 && (
-              <>
-                <parts.Separator />
-                <parts.Item
-                  href="/dashboard/reservations?status=pending"
-                  className="text-primary cursor-pointer justify-center font-medium"
-                >
-                  {t("viewAllPending")}
-                </parts.Item>
-              </>
-            )}
+        {/* The way to the full list of what the tab shows, always there as in
+            prod, even with nothing waiting. */}
+        <parts.Separator />
+        {tab === "toCheck" ? (
+          <parts.Item
+            href={NEEDS_A_LOOK_PAGE}
+            className="text-primary cursor-pointer justify-center font-medium"
+          >
+            {tToCheck("viewAll")}
+          </parts.Item>
+        ) : (
+          <parts.Item
+            href="/dashboard/reservations?status=pending"
+            className="text-primary cursor-pointer justify-center font-medium"
+          >
+            {t("viewAllPending")}
+          </parts.Item>
+        )}
       </>
     );
   };
@@ -560,7 +554,11 @@ export const DashboardNotificationsButton = () => {
     <>
       <DropdownMenu
         onOpenChange={(open) => {
-          if (open) readAgainNow();
+          if (!open) return;
+          // Always opens on everything, never on a tab left from last time
+          // that would hide the pending requests.
+          setTab("all");
+          readAgainNow();
         }}
       >
         <Tooltip>
@@ -581,14 +579,12 @@ export const DashboardNotificationsButton = () => {
             {bellIcon}
             {badge && (
               /* The dashboard's one marker colour (see dashboard-navigation),
-                 as a dot like on phones: the exact count is in the panel, and a
-                 standing "9+" read as an emergency. Screen readers keep it. The
-                 ring cuts it out of the bell's stroke. */
+                 with the count as in prod (« 9+ » past nine). The ring cuts it
+                 out of the bell's stroke. */
               <Badge
-                dot
                 size="count"
                 variant="notification"
-                className="ring-background absolute top-2.5 right-2.5 ring-2"
+                className="ring-background absolute top-1 right-1 ring-2"
               >
                 {badge}
               </Badge>
@@ -602,8 +598,7 @@ export const DashboardNotificationsButton = () => {
       </DropdownMenu>
 
       {/* Phones: the bell opens a bottom sheet, within the thumb's reach like
-          the rest of the navigation. Its marker is a dot: the count of
-          requests already sits on the Réservations tab. */}
+          the rest of the navigation, its count as on desktop. */}
       <Button
         variant="ghost"
         size="icon-lg"
@@ -612,6 +607,7 @@ export const DashboardNotificationsButton = () => {
         aria-haspopup="dialog"
         aria-expanded={sheetOpen}
         onClick={() => {
+          setTab("all");
           setSheetOpen(true);
           readAgainNow();
         }}
@@ -620,11 +616,12 @@ export const DashboardNotificationsButton = () => {
         {badge && (
           <Badge
             aria-hidden
-            dot
             size="count"
             variant="notification"
-            className="ring-background absolute top-2.5 right-2.5 ring-2"
-          />
+            className="ring-background absolute top-1 right-1 ring-2"
+          >
+            {badge}
+          </Badge>
         )}
       </Button>
       <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>

@@ -26,10 +26,9 @@ export const isSubItemActive = (
   );
 
 /**
- * Where the nav's « Réservations » leads: always the list, the one view with a
- * search. A bare /dashboard/reservations reopens the last view used (often the
- * calendar, which has none); the Liste / Calendrier / Planning tabs of the page
- * still switch and remember the view as before. The entry's own path stays
- * /dashboard/reservations, so its active state is unchanged.
+ * Where « Réservations » leads (nav, tab bar, shortcut, palette): the bare
+ * page, which reopens the last view used, list, calendar or planning, as in
+ * prod. The Liste / Calendrier / Planning tabs of the page switch it and
+ * remember the choice.
  */
-export const RESERVATIONS_NAV_HREF = "/dashboard/reservations?view=list";
+export const RESERVATIONS_NAV_HREF = "/dashboard/reservations";

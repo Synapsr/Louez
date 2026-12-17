@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { ArrowRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -23,11 +25,14 @@ import { useStartStripeOnboarding } from "./use-start-stripe-onboarding";
  * fill, a hairline under it sets it apart from the requests. It leads with
  * the warning-tone ring of something started and not finished (the
  * `unfinished` row tile), filled as far as Stripe is; then where it stands,
- * what it takes, and the one action.
+ * what it takes, and the one action. While Stripe verifies, prod's way
+ * through stays: Stripe may ask for more after the form, so « Continuer la
+ * configuration » reopens it, beside the payment settings.
  */
 export const PaymentsSetupStatus = ({ state }: { state: PaymentsSetupState }) => {
   const canManage = useStoreHasPermission("manage_settings");
   const t = useTranslations("dashboard.home.paymentsStatus");
+  const tStripe = useTranslations("dashboard.home.reeentStripe");
   const { start, isPending } = useStartStripeOnboarding();
   const verifying = state === "verifying";
 
@@ -44,17 +49,42 @@ export const PaymentsSetupStatus = ({ state }: { state: PaymentsSetupState }) =>
         <p className="truncate text-body-m font-heavy">{t(`${state}Title`)}</p>
         <p className="text-muted-foreground truncate text-body-s">{t(`${state}Text`)}</p>
       </div>
-      {canManage && !verifying && (
-        <Button
-          variant="link"
-          size="inline"
-          onClick={start}
-          isPending={isPending}
-          className="text-primary-ink shrink-0 font-heavy"
-        >
-          {t(`${state}Action`)}
-          <ArrowRight />
-        </Button>
+      {verifying ? (
+        <div className="flex shrink-0 flex-col items-end gap-xs sm:flex-row sm:items-center sm:gap-l">
+          <Button
+            variant="link"
+            size="inline"
+            className="text-muted-foreground"
+            render={<Link href="/dashboard/settings/payments" />}
+          >
+            {tStripe("paymentSettings")}
+          </Button>
+          {canManage && (
+            <Button
+              variant="link"
+              size="inline"
+              onClick={start}
+              isPending={isPending}
+              className="text-primary-ink font-heavy"
+            >
+              {tStripe("continueSetup")}
+              <ArrowRight />
+            </Button>
+          )}
+        </div>
+      ) : (
+        canManage && (
+          <Button
+            variant="link"
+            size="inline"
+            onClick={start}
+            isPending={isPending}
+            className="text-primary-ink shrink-0 font-heavy"
+          >
+            {t(`${state}Action`)}
+            <ArrowRight />
+          </Button>
+        )
       )}
     </div>
   );

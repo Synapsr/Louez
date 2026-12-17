@@ -24,8 +24,9 @@ test("a sub-entry gives way to a deeper sibling that matches", () => {
   assert.equal(isSubItemActive("/dashboard/visibility/ai", ai, visibility), true);
 });
 
-test("the nav's Réservations opens the list and still lights up on every view", () => {
+test("the nav's Réservations reopens the last view used and lights up on every view", () => {
   const url = new URL(RESERVATIONS_NAV_HREF, "https://louez.test");
-  assert.equal(url.searchParams.get("view"), "list");
+  // No view forced: the page restores the one used last (prod).
+  assert.equal(url.searchParams.has("view"), false);
   assert.equal(isNavigationItemActive(url.pathname, "/dashboard/reservations"), true);
 });

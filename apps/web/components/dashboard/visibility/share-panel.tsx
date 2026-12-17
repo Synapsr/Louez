@@ -24,6 +24,7 @@ import { SocialNetworkIcon } from "@/components/shared/social-network-icon";
 import { withVisitSource } from "@/lib/visibility/util.visit-source";
 
 import { useVisibilityAnalytics, type VisibilityPlacement } from "./use-visibility-analytics";
+import { withChannelLink } from "./util.share-message";
 
 const COPIED_FEEDBACK_MS = 2000;
 const STORE_TARGET = "store";
@@ -67,11 +68,6 @@ interface SharePanelProps {
 
 type CopyKind = "link" | "message";
 
-/** Every channel's link carries its own `?via=`: the bare link in the text becomes the channel's one. */
-const withChannelLink = (message: string, baseUrl: string, channelUrl: string) =>
-  message.includes(baseUrl)
-    ? message.replaceAll(baseUrl, channelUrl)
-    : `${message.trimEnd()}\n${channelUrl}`;
 
 /**
  * The store's link (or a product's) and a message the loueur may rewrite,
