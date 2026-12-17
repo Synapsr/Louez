@@ -118,7 +118,12 @@ export const ReservationItemsCard = ({
         {rows.map((row, index) =>
           row.kind === "total" ? (
             <DescriptionItem key={row.kind} emphasis={index > 0 ? "total" : undefined}>
-              <DescriptionTerm className="text-body-l">{labels.total}</DescriptionTerm>
+              <DescriptionTerm
+                // Alone, the total keeps its weight (the emphasis comes with a row above).
+                className={cn("text-body-l", index === 0 && "font-medium text-foreground")}
+              >
+                {labels.total}
+              </DescriptionTerm>
               <DescriptionDetails>
                 <Price currency={currency} amount={row.amount} size="lg" tone="primary" />
               </DescriptionDetails>

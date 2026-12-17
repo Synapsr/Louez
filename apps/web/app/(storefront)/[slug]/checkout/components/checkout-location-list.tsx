@@ -51,7 +51,7 @@ export const CheckoutLocationList = ({
             key={location.key}
             value={location.key}
             // The radio closes the row, after the distance, as before.
-            className="gap-l *:data-[slot=radio]:order-last"
+            className="gap-l *:data-[slot=radio-card-indicator]:order-last"
           >
             <span
               aria-hidden

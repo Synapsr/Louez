@@ -76,7 +76,6 @@ export const QuickAddDialogView = ({
               segments={steps.length}
               size="xs"
               value={current + 1}
-              aria-valuemin={1}
               aria-valuetext={t(`quickAdd.steps.${STEP_LABEL_KEY[step]}`)}
               className="sm:pe-xxl"
             />

@@ -5,7 +5,8 @@ import { and, eq } from "drizzle-orm";
 import { CheckIcon } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
-import { db, reservations } from "@louez/db";
+import { db, reservations, stores } from "@louez/db";
+import { withCustomerNotificationDefaults } from "@louez/types";
 import { Button } from "@louez/ui";
 import {
   DescriptionDetails,
@@ -64,7 +65,7 @@ const ConfirmationPage = async ({ params }: ConfirmationPageProps) => {
   const store = await getStoreBySlug(slug);
   if (!store) notFound();
 
-  const [pass, session, reservation, t, { intl: formatLocale }] = await Promise.all([
+  const [pass, session, reservation, notificationRow, t, { intl: formatLocale }] = await Promise.all([
     readCheckoutConfirmation(store.id),
     getCustomerSession(store.id),
     db.query.reservations.findFirst({
@@ -78,11 +79,18 @@ const ConfirmationPage = async ({ params }: ConfirmationPageProps) => {
         endDate: true,
         totalAmount: true,
         depositAmount: true,
+        outboundMethod: true,
+        returnMethod: true,
       },
       with: {
         customer: { columns: { email: true } },
         items: { columns: { id: true, quantity: true, totalPrice: true, productSnapshot: true } },
       },
+    }),
+    // Notification preferences stay out of the storefront store row: read here only.
+    db.query.stores.findFirst({
+      where: eq(stores.id, store.id),
+      columns: { customerNotificationSettings: true },
     }),
     getTranslations("storefront.confirmation"),
     getRequestFormatLocale(),
@@ -92,15 +100,26 @@ const ConfirmationPage = async ({ params }: ConfirmationPageProps) => {
     reservation !== undefined &&
     (pass?.reservationId === reservation.id || session?.customerId === reservation.customerId);
   if (!canSee) {
-    storefrontRedirect(slug, `/account/reservations/${encodeURIComponent(reservationId)}`);
+    // As prod's landing: the reservation behind the login, the cart emptied there.
+    storefrontRedirect(
+      slug,
+      `/account/reservations/${encodeURIComponent(reservationId)}?event=requested`,
+    );
   }
 
   const isRequest = getReservationConfirmationVariant(reservation.status) === "request";
   const timezone = store.settings?.timezone;
   const deposit = Number.parseFloat(reservation.depositAmount);
+  const delivered = reservation.outboundMethod === "address";
+  const collected = reservation.returnMethod === "address";
   const steps = isRequest
-    ? [t("stepRequest1"), t("stepRequest2"), t("stepRequest3")]
-    : [t("stepPayment1"), t("stepPayment2"), t("stepPayment3")];
+    ? [t("stepRequest1"), t("stepRequest2"), t(delivered ? "stepRequest3Delivery" : "stepRequest3")]
+    : [t("stepPayment1"), t(delivered ? "stepPayment2Delivery" : "stepPayment2"), t("stepPayment3")];
+  // Only say an email went out when the store sends that one.
+  const emailPrefs = withCustomerNotificationDefaults(
+    notificationRow?.customerNotificationSettings ?? null,
+  )[isRequest ? "customer_request_received" : "customer_reservation_confirmed"];
+  const emailSent = Boolean(emailPrefs?.enabled && emailPrefs.email);
 
   return (
     <StorefrontSection width="narrow" contentClassName="flex flex-col gap-6">
@@ -118,13 +137,13 @@ const ConfirmationPage = async ({ params }: ConfirmationPageProps) => {
       <AccountCard title={t("reservationNumber", { number: reservation.number })}>
         <DescriptionList>
           <DescriptionItem className="flex-wrap gap-y-zero">
-            <DescriptionTerm>{t("pickup")}</DescriptionTerm>
+            <DescriptionTerm>{t(delivered ? "deliveryLabel" : "pickup")}</DescriptionTerm>
             <DescriptionDetails className="first-letter:uppercase">
               {formatStoreDate(reservation.startDate, timezone, "DATE_AT_TIME", formatLocale)}
             </DescriptionDetails>
           </DescriptionItem>
           <DescriptionItem className="flex-wrap gap-y-zero">
-            <DescriptionTerm>{t("return")}</DescriptionTerm>
+            <DescriptionTerm>{t(collected ? "returnDeliveryLabel" : "return")}</DescriptionTerm>
             <DescriptionDetails className="first-letter:uppercase">
               {formatStoreDate(reservation.endDate, timezone, "DATE_AT_TIME", formatLocale)}
             </DescriptionDetails>
@@ -159,12 +178,14 @@ const ConfirmationPage = async ({ params }: ConfirmationPageProps) => {
               </DescriptionDetails>
             </DescriptionItem>
           ) : null}
-          <DescriptionItem className="flex-wrap gap-y-zero">
-            <DescriptionTerm>{t("confirmationSentTo")}</DescriptionTerm>
-            <DescriptionDetails className="min-w-0 break-all">
-              {reservation.customer.email}
-            </DescriptionDetails>
-          </DescriptionItem>
+          {emailSent ? (
+            <DescriptionItem className="flex-wrap gap-y-zero">
+              <DescriptionTerm>{t("confirmationSentTo")}</DescriptionTerm>
+              <DescriptionDetails className="min-w-0 break-all">
+                {reservation.customer.email}
+              </DescriptionDetails>
+            </DescriptionItem>
+          ) : null}
         </DescriptionList>
       </AccountCard>
 
@@ -192,9 +213,11 @@ const ConfirmationPage = async ({ params }: ConfirmationPageProps) => {
         <Button
           size="xl"
           className="h-12 w-full lg:h-10 sm:w-auto"
-          render={<StorefrontLink href="/account" />}
+          render={
+            <StorefrontLink href={`/account/reservations/${encodeURIComponent(reservation.id)}`} />
+          }
         >
-          {t("viewMyReservations")}
+          {t("viewReservation")}
         </Button>
         <Button
           variant="outline"

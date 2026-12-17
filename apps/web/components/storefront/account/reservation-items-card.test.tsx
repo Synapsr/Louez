@@ -9,6 +9,10 @@ import { publicEnvSchema } from "@/lib/validators/validator.public-env";
 import fr from "@/messages/fr.json";
 import { ReservationItemsCard } from "./reservation-items-card";
 
+// tsx compiles @louez/ui (outside this app's tsconfig) with the classic JSX
+// runtime, so its JSX components need React in scope.
+(globalThis as { React?: typeof React }).React = React;
+
 // The customer's own reservation page: the total is explained by the rows
 // above it, the delivery fee and the discount included, and the deposit is
 // apart from it.

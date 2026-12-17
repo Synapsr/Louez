@@ -141,7 +141,7 @@ test("buildStoreThemeStyle emits one rule that wins in every mode", () => {
   assert.match(css, /--primary-foreground:oklch\(0\.985 0 0\);/);
   assert.match(css, /--primary-ink:oklch\([^)]+\);/);
   assert.match(css, /--ring:oklch\([^)]+\)}/);
-  assert.ok(css.endsWith(".text-primary{color:var(--primary-ink)}"));
+  assert.ok(css.endsWith("@layer utilities{.text-primary{color:var(--primary-ink)}}"));
   assert.equal(css.includes("\n"), false);
 });
 

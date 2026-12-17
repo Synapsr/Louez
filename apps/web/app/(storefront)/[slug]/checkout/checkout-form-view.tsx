@@ -42,12 +42,11 @@ export const CheckoutFormView = ({
 
       <CheckoutSummaryBar {...summaryProps} />
 
-      {/* One segment per step; the steps count from 1 for assistive tech. */}
+      {/* One segment per step, filled up to this one; the step name is the value read out. */}
       <Progress
         segments={steps.length}
         size="xs"
         value={currentStepIndex + 1}
-        aria-valuemin={1}
         aria-label={t("title")}
         aria-valuetext={
           currentStep === "delivery" ? t("fulfillmentTitle") : t(`steps.${currentStep}`)

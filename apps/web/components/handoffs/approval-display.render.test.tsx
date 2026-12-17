@@ -1339,7 +1339,7 @@ describe("a value from the store's records stays data", () => {
     );
     const items = [...html.matchAll(/<li\b class="([^"]*)"/g)].map((match) => match[1] ?? "");
     assert.ok(items.length > 0 && items.every((classes) => /\bmin-w-0\b/.test(classes) && /\boverflow-hidden\b/.test(classes) && /\bwrap-break-word\b/.test(classes)));
-    const shown = html.slice(html.indexOf('<div class="min-w-0 space-y-2">'), html.indexOf("</ul>"));
+    const shown = html.slice(html.indexOf('<div class="min-w-0 space-y-m">'), html.indexOf("</ul>"));
     assert.ok(shown.length > 0);
     assert.doesNotMatch(shown, /(?<![-\w])w-(?:\d|\[)|min-w-\[|whitespace-nowrap|truncate|grid-cols/);
     assert.ok(html.includes(long));
@@ -1357,7 +1357,7 @@ describe("a value from the store's records stays data", () => {
     );
     const items = [...html.matchAll(/<li\b class="([^"]*)"/g)].map((match) => match[1] ?? "");
     assert.ok(items.length > 0 && items.every((classes) => /\bmin-w-0\b/.test(classes) && /\boverflow-hidden\b/.test(classes) && /\bwrap-break-word\b/.test(classes)));
-    const shown = html.slice(html.indexOf('<div class="min-w-0 space-y-2">'), html.indexOf("</ul>"));
+    const shown = html.slice(html.indexOf('<div class="min-w-0 space-y-m">'), html.indexOf("</ul>"));
     assert.doesNotMatch(shown, /(?<![-\w])w-(?:\d|\[)|min-w-\[|whitespace-nowrap|truncate|grid-cols/);
     // Each whole, in its own isolated run.
     assert.ok(shown.includes(`>${address}</bdi>`), "the address in a bdi of its own");
@@ -1562,8 +1562,14 @@ describe("the display's texts", () => {
       ...Object.values(english.facts),
       ...Object.values(english.choices).flatMap((list) => Object.values(list)),
     ];
-    // A brand is the same in every language.
+    // A brand is the same in every language; « Cheque » is also the word in
+    // Spanish, Dutch and Portuguese.
     const same = new Set(["Stripe"]);
+    const sameIn: Record<string, Set<string>> = {
+      es: new Set(["Cheque"]),
+      nl: new Set(["Cheque"]),
+      pt: new Set(["Cheque"]),
+    };
     for (const locale of LOCALES.filter((candidate) => candidate !== "en")) {
       const texts = textsOf(locale);
       const pairs: Array<[string, string, string | undefined]> = [
@@ -1575,7 +1581,7 @@ describe("the display's texts", () => {
         ),
       ];
       for (const [key, text, translated] of pairs) {
-        if (words(text) === "" || same.has(text)) continue;
+        if (words(text) === "" || same.has(text) || sameIn[locale]?.has(text)) continue;
         assert.notEqual(words(translated ?? ""), words(text), `${locale}: ${key} is still English`);
         // Not one English sentence of these texts carried over whole into another one.
         for (const englishText of englishTexts) {

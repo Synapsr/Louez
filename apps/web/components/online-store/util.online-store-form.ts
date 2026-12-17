@@ -513,9 +513,9 @@ export const listUnsavedImages = ({ value, baseline }: OnlineStoreDiff): string[
 // ---------------------------------------------------------------------------
 
 /**
- * Black or white text for a background: the one with the higher WCAG ratio,
- * the same choice as the storefront and the e-mails, so the sketch shows the
- * button the customers will see (audit AA 2026-11-30).
+ * Black or white text for a background, by the storefront's rule (white
+ * whenever it reaches 3.0:1, `prefersLightForeground`), so the sketch shows
+ * the button the customers will see.
  */
 export const getContrastColor = (hexColor: string): "black" | "white" =>
   getWcagContrastColor(hexColor);

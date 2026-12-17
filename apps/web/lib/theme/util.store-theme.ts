@@ -184,6 +184,17 @@ export const hexToOklch = (hexColor: string): string | null => {
  * near-black on bright backgrounds where white becomes unreadable.
  */
 export const getContrastForeground = (hexColor: string): string | null => {
+  const light = prefersLightForeground(hexColor);
+  return light === null ? null : light ? LIGHT_FOREGROUND : DARK_FOREGROUND;
+};
+
+/**
+ * Light text on this colour, or dark: light whenever it reaches 3.0:1. The one
+ * rule for text on the store colour, shared by the storefront, the online
+ * store editor's sketch, the e-mails and the PDFs, so all show the same button.
+ * `null` for a colour that isn't a hex.
+ */
+export const prefersLightForeground = (hexColor: string): boolean | null => {
   const rgb = parseHexColor(hexColor);
 
   if (!rgb) {
@@ -191,7 +202,7 @@ export const getContrastForeground = (hexColor: string): string | null => {
   }
 
   const whiteContrast = getContrastRatio(getRelativeLuminance(rgb), LIGHT_FOREGROUND_LUMINANCE);
-  return whiteContrast >= MIN_LIGHT_FOREGROUND_CONTRAST ? LIGHT_FOREGROUND : DARK_FOREGROUND;
+  return whiteContrast >= MIN_LIGHT_FOREGROUND_CONTRAST;
 };
 
 /**
@@ -304,8 +315,10 @@ export const buildStoreThemeStyle = (theme: StoreThemeInput): string => {
     .map(([name, value]) => `${name}:${value}`)
     .join(";");
 
-  // Text painted in the store colour reads through its ink (« Total », links).
-  return `:root,.dark,.light{${declarations}}.text-primary{color:var(--primary-ink)}`;
+  // Text painted in the store colour reads through its ink (« Total », links). In
+  // Tailwind's utilities layer, after its own `.text-primary`: a state variant
+  // (`hover:`, `data-[…]:`) still wins, as it would over any utility.
+  return `:root,.dark,.light{${declarations}}@layer utilities{.text-primary{color:var(--primary-ink)}}`;
 };
 
 /** Class the theme root carries; `.dark` flips every token in `globals.css`. */

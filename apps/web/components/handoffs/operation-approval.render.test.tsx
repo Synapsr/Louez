@@ -269,7 +269,8 @@ describe("the approval's page", () => {
     assert.match(shown, /Allows a booking past your stock or your turnover buffer\.\s*Sends a message to a customer: it can’t be taken back\./);
     const alerts = tags(html, "div").filter((div) => div["data-slot"] === "alert");
     assert.equal(alerts.length, 1);
-    assert.match(alerts[0]?.class ?? "", /border-warning/);
+    // The warning tone (the redesign's alert reads its colour from --alert-tone).
+    assert.match(alerts[0]?.class ?? "", /--alert-tone:var\(--warning\)/);
     // Shown as a note, not announced as an error.
     assert.equal(alerts[0]?.role, "note");
   });
@@ -296,9 +297,9 @@ describe("the approval's page", () => {
 
   test("the summary's box and each value's box clip what they would draw past themselves", () => {
     const html = renderPage();
-    const [summary] = tags(html, "p").filter((p) => (p.class ?? "").includes("text-base"));
+    const [summary] = tags(html, "p").filter((p) => (p.class ?? "").includes("text-body-l"));
     assert.match(summary?.class ?? "", /\boverflow-hidden\b/);
-    const values = tags(html, "dd").filter((dd) => !(dd.class ?? "").includes("border-l"));
+    const values = tags(html, "dd").filter((dd) => !(dd.class ?? "").includes("edge-l"));
     assert.ok(values.length >= 3);
     assert.ok(values.every((dd) => /\boverflow-hidden\b/.test(dd.class ?? "")));
   });
@@ -356,7 +357,7 @@ describe("the approval's page", () => {
     assert.doesNotMatch(checkedList(html), NARROW);
     // Groups are set in by a rule on one side, never boxed.
     // Reservation, Shortfalls, and the named item Kayak biplace.
-    const groups = tags(html, "dd").filter((dd) => (dd.class ?? "").includes("border-l"));
+    const groups = tags(html, "dd").filter((dd) => (dd.class ?? "").includes("edge-l"));
     assert.equal(groups.length, 3);
   });
 
@@ -484,7 +485,8 @@ describe("the approval's page", () => {
 
   test("a request that changed while the page was open says so on the screen", () => {
     const html = renderPage({}, "This request changed while you were reading");
-    assert.match(html, /role="alert"[^>]*>This request changed while you were reading</);
+    // Announced: the note is an alert (its text sits in the alert's description).
+    assert.match(html, /role="alert"[^>]*>(?:(?!<\/div><\/div>)[\s\S])*?This request changed while you were reading</);
     assert.match(visible(html), /This request changed while you were reading/);
   });
 });
@@ -551,11 +553,12 @@ describe("the approval's result", () => {
 describe("an approval without a display", () => {
   // Any action but the six pull request 7 switches, and every older row: the
   // page and its result exactly as they were, to the byte. A digest changes
-  // only with a change meant for every approval page (the stake sentences).
+  // only with a change meant for every approval page (the stake sentences, the
+  // design system's tokens of the redesign).
   const digest = (html: string) => createHash("sha256").update(html).digest("hex");
   const PAGES: Array<[string, () => string, string]> = [
-    ["the page", () => renderPage(), "206666bd294383a3faf9ef20f39a1aecb43372f79d0865c42a4fc8e0a281be9b"],
-    ["the page with a note", () => renderPage({}, "This request changed while you were reading"), "ab85b33ae1a6c7e0f8658c697abcdef5a59629191020beb8a9515e5dbba5c7b4"],
+    ["the page", () => renderPage(), "efb35bc2a01e71b2acfa2457092b19951fc449d6fc7a2345eb578f513f724493"],
+    ["the page with a note", () => renderPage({}, "This request changed while you were reading"), "2f9cb136137df8d2794ae03af80e1c283a6d07d6242cd6c6e901e4b4d4437296"],
     [
       "the result",
       () =>
@@ -565,7 +568,7 @@ describe("an approval without a display", () => {
             state="refused"
           />,
         ),
-      "a9c927d8c680a3ea22e8d3cd5a761cd3b2170b43ca2812a388f5cff00f9bb85c",
+      "946d88aabe970371892b0e2abc8d018534bda08fcc0d3b80c41ed3b734273157",
     ],
   ];
   for (const [name, render, expected] of PAGES) {
