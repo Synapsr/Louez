@@ -9,7 +9,12 @@ import AiAssistantLoading from "../ai-assistant/loading";
 import ConversationsLoading from "../ai-assistant/conversations/loading";
 import VoiceLoading from "../ai-assistant/voice/loading";
 import AiCreditsLoading from "../ai-credits/loading";
+import AiAnalyticsLoading from "../analytics/ai/loading";
+import { AnalyticsLayoutContent } from "../analytics/analytics-layout-content";
+import { ExploreWithAi } from "../analytics/explore-with-ai";
 import AnalyticsLoading from "../analytics/loading";
+import TrafficAnalyticsLoading from "../analytics/traffic/loading";
+import { UnifiedPeriodFilter } from "../analytics/unified-period-filter";
 import CustomerDetailLoading from "../customers/[id]/loading";
 import CustomersLoading from "../customers/loading";
 import NewCustomerLoading from "../customers/new/loading";
@@ -40,6 +45,23 @@ const SettingsInFrame = () => (
     <SettingsLoading />
   </SettingsLayoutFrame>
 );
+
+/** An analytics page's loading screen under the section's real header, as it shows there. */
+const inAnalyticsHeader = (Loading: ComponentType) => {
+  const InAnalyticsHeader = () => (
+    <AnalyticsLayoutContent
+      periodFilter={
+        <div className="flex flex-wrap items-center gap-m">
+          <ExploreWithAi />
+          <UnifiedPeriodFilter className="shrink-0 max-md:flex-1" />
+        </div>
+      }
+    >
+      <Loading />
+    </AnalyticsLayoutContent>
+  );
+  return InAnalyticsHeader;
+};
 
 /** The dashboard's own loading screen, as it shows on the way home and into the settings. */
 const HomeEntry = () => <DashboardLoadingFor pathname="/dashboard" />;
@@ -124,7 +146,21 @@ export const SKELETON_SCREENS: Record<
     Loading: SettingsEntry,
   },
   team: { label: "Équipe", real: "/dashboard/team", Loading: TeamLoading },
-  analytics: { label: "Analyses", real: "/dashboard/analytics/sales", Loading: AnalyticsLoading },
+  analytics: {
+    label: "Analyse des ventes",
+    real: "/dashboard/analytics/sales",
+    Loading: inAnalyticsHeader(AnalyticsLoading),
+  },
+  "analytics-traffic": {
+    label: "Analyse du trafic",
+    real: "/dashboard/analytics/traffic",
+    Loading: inAnalyticsHeader(TrafficAnalyticsLoading),
+  },
+  "analytics-ai": {
+    label: "Visites des IA",
+    real: "/dashboard/analytics/ai",
+    Loading: inAnalyticsHeader(AiAnalyticsLoading),
+  },
   "whats-new": { label: "Nouveautés", real: "/dashboard/whats-new", Loading: WhatsNewLoading },
   visibility: {
     label: "Se faire connaître",

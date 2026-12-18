@@ -2,8 +2,6 @@ import { cache, Suspense } from "react";
 
 import { redirect } from "next/navigation";
 
-import { Skeleton } from "@louez/ui";
-
 import { SalesAnalyticsContent } from "@/app/(dashboard)/dashboard/analytics/sales/sales-analytics-content";
 
 import { getRequestFormatLocale } from "@/lib/i18n/format-locale.server";
@@ -25,11 +23,17 @@ import {
 import { getSalesWindow, type SalesWindow } from "@louez/api/services/sales-window";
 import { formatInTimeZone } from "date-fns-tz";
 
-import { MetricStripSkeleton } from "../metric-strip";
 import { parsePeriod } from "../period";
 import { RevenueChart } from "../revenue-chart";
 import { TopProductsTable } from "../top-products-table";
 import { PaymentMethodsBreakdown } from "./payment-methods-breakdown";
+import {
+  PaymentMethodsSkeleton,
+  RankingSkeleton,
+  RevenueChartSkeleton,
+  SalesMetricsSkeleton,
+  SideFactsSkeleton,
+} from "./sales-analytics-skeleton";
 import { type SalesFigures, SalesMetricStrip, SalesSideFacts } from "./sales-figures";
 import { TopCustomersTable } from "./top-customers-table";
 
@@ -79,59 +83,6 @@ async function SalesSide({ store, window }: { store: SalesStore; window: SalesWi
     getSalesFigures(store, window),
   ]);
   return <SalesSideFacts figures={figures} currency={store.currency} formatLocale={formatLocale} />;
-}
-
-/** The share bar and the method rows. */
-function PaymentMethodsSkeleton() {
-  return (
-    <div className="space-y-xl">
-      <Skeleton className="h-2.5 w-full corner-full" />
-      <div className="space-y-m">
-        {Array.from({ length: 3 }, (_, index) => (
-          <div key={index} className="flex items-center justify-between gap-l">
-            <div className="flex items-center gap-m">
-              <Skeleton className="size-2.5 corner-full" />
-              <Skeleton className="h-4 w-24" />
-            </div>
-            <Skeleton className="h-4 w-20" />
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function SideFactsSkeleton() {
-  return (
-    <div className="divide-y edge-t-s">
-      {Array.from({ length: 2 }, (_, index) => (
-        <div key={index} className="flex items-center justify-between gap-l py-m">
-          <Skeleton className="h-4 w-40" />
-          <Skeleton className="h-4 w-16" />
-        </div>
-      ))}
-    </div>
-  );
-}
-
-/** Header row and ranked rows, separated by the same hairlines as the table. */
-function RankingSkeleton() {
-  return (
-    <div className="divide-y">
-      <div className="flex h-10 items-center gap-xl px-m">
-        <Skeleton className="h-4 w-4" />
-        <Skeleton className="h-4 w-20" />
-        <Skeleton className="ml-auto h-4 w-16" />
-      </div>
-      {Array.from({ length: 5 }, (_, index) => (
-        <div key={index} className="flex h-12 items-center gap-xl px-m">
-          <Skeleton className="size-5 corner-s" />
-          <Skeleton className="h-4 w-full max-w-56" />
-          <Skeleton className="ml-auto h-4 w-16 shrink-0" />
-        </div>
-      ))}
-    </div>
-  );
 }
 
 async function RevenueChartSection({ store, window }: { store: SalesStore; window: SalesWindow }) {
@@ -216,12 +167,12 @@ export default async function SalesAnalyticsPage({ searchParams }: SalesAnalytic
   return (
     <SalesAnalyticsContent
       metrics={
-        <Suspense fallback={<MetricStripSkeleton />}>
+        <Suspense fallback={<SalesMetricsSkeleton />}>
           <SalesMetrics store={sales} window={window} />
         </Suspense>
       }
       revenueChart={
-        <Suspense fallback={<Skeleton className="h-64 w-full corner-l sm:h-72" />}>
+        <Suspense fallback={<RevenueChartSkeleton />}>
           <RevenueChartSection store={sales} window={window} />
         </Suspense>
       }
