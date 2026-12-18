@@ -5,6 +5,7 @@ import { subscriptions, type Transaction } from "@louez/db";
 
 import { AFFILIATE_REFERRAL_HEADER, parseAffiliateReferral } from "@/lib/acquisition/klibon";
 import { getDefaultAiCredits } from "@/lib/ai/advisor/credits";
+import { syncPlanSoon } from "@/lib/billing-sync/plan-sync-soon";
 import { isBillingEnabled } from "@/lib/billing/mode";
 import {
   type EffectivePolicy,
@@ -191,4 +192,7 @@ export const newStorePort: NewStorePort = {
   },
   rewardReferredStore,
   onboardingCookies,
+  // The plan's early sync: a relay at once (the new store's row first), then
+  // heartbeats that pull the policy the service issues for it.
+  syncBillingSoon: syncPlanSoon,
 };
