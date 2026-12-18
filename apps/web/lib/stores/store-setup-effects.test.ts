@@ -103,6 +103,8 @@ const ALLOWED: Record<string, readonly string[]> = {
     "human_action_count",
     "agent_clients",
     "seconds_to_launch",
+    "site_ref_page",
+    "site_ref_cta",
   ],
 };
 
@@ -164,6 +166,7 @@ describe("store setup analytics senders", () => {
     launch = createStoreLaunchEffectSenders({
       captureProductServerEventOrThrow: capture,
       sendPlatformStoreLaunched: async () => undefined,
+      readSignupSiteRef: async () => ({}),
     });
   });
 

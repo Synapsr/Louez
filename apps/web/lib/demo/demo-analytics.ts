@@ -1,10 +1,8 @@
 import "server-only";
 
-import {
-  firstTouchEventProperties,
-  readCookie,
-  readFirstTouch,
-} from "@/lib/acquisition/first-touch";
+import { readCookie } from "@/lib/acquisition/attribution-values";
+import { firstTouchEventProperties, readFirstTouch } from "@/lib/acquisition/first-touch";
+import { readSiteRefCookie, siteRefEventProperties } from "@/lib/acquisition/site-ref";
 import { captureServerEvent } from "@/lib/posthog";
 
 import { env } from "@/env";
@@ -19,7 +17,8 @@ import type { DemoVerticalKey } from "./verticals/types";
  *
  * The events are counted on the visitor's PostHog id when the louez.io site
  * left one in its cookie, so the funnel continues the website's; otherwise on
- * the demo's visitor id. No person profile is written.
+ * the demo's visitor id. No person profile is written. Each carries the site
+ * page and button the visitor came from (`site_ref_page`, `site_ref_cta`).
  */
 export const demoAnalyticsEvents = {
   started: "demo_started",
@@ -57,6 +56,7 @@ export async function captureDemoEvent(input: {
   try {
     await captureServerEvent(distinctId, input.event, {
       ...attribution,
+      ...siteRefEventProperties(readSiteRefCookie(input.headers)),
       ...input.properties,
       vertical: input.vertical,
       demo_visitor_id: input.visitorId,

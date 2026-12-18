@@ -121,6 +121,8 @@ let _sessionHook: ((session: SessionCreatedEvent) => Promise<void>) | null = nul
 export interface UserCreatedEvent {
   userId: string;
   headers: Headers | null;
+  /** better-auth endpoint that created the user (`/sign-in/email-otp`, `/callback/:id`…), null outside a request. */
+  path: string | null;
 }
 
 let _userCreatedHook: ((user: UserCreatedEvent) => Promise<void>) | null = null;
@@ -416,6 +418,7 @@ export const authInstance = betterAuth({
             await _userCreatedHook({
               userId: user.id,
               headers: context?.headers ?? context?.request?.headers ?? null,
+              path: context?.path ?? null,
             });
           }
         },

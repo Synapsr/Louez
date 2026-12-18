@@ -108,6 +108,41 @@ Exemple d'`account_created` avec un cookie Google Ads :
 }
 ```
 
+## Page et bouton du site : `site_ref_*`
+
+Le cookie `louez_attribution` dit d'où venait la **première** visite du site ; il ne dit pas sur
+quelle page ni sur quel bouton la personne a cliqué pour venir à l'app, et une visite directe n'en
+a pas. Le site ajoute donc à chaque lien vers l'app (`PostHogAcquisitionBridge`, dépôt du site) :
+`ref_page` (chemin de la page du site), `ref_cta` (emplacement du bouton : `home_hero`,
+`pricing_block_usage`, `sector_hero`, `home_hero_demo`, `sector_hero_demo`… ; `site_to_app_link`
+si le bouton n'en a pas) et les UTM d'arrivée sur le site.
+
+Le proxy de l'app (`captureSiteRef`, `apps/web/proxy.ts`) les garde dans son propre cookie
+`louez_site_ref` (httpOnly, `SameSite=Lax`, domaine de l'app, 30 jours), **dernier clic** : un
+nouveau lien du site le remplace. Il survit ainsi aux étapes de l'inscription et au retour de
+Google, qui perd la query. Rien n'y est cru (`apps/web/lib/acquisition/site-ref.ts`) : sans
+`ref_page` ni `ref_cta` valides, pas de cookie (des UTM seuls ne disent pas que la personne vient
+du site) ; `ref_page` garde son chemin seul ; `ref_cta` est un nom (lettres, chiffres, `_`, `-`,
+64 caractères au plus) ; les UTM passent les mêmes contrôles que ceux du cookie du site.
+
+| Propriété                                            | `account_created` | Personne (`$set_once`) | `onboarding_completed` | `demo_*` |
+| ---------------------------------------------------- | ----------------- | ---------------------- | ---------------------- | -------- |
+| `site_ref_page`, `site_ref_cta`                      | oui, si présent   | non                    | oui, si présent        | oui      |
+| `site_ref_utm_source`… (`site_ref_utm_<clé>`)        | oui, si présent   | non                    | non                    | oui      |
+| `first_site_ref_page`, `first_site_ref_cta`          | non               | oui                    | non                    | non      |
+| `signup_method` (`google`, `magic link`, `password`) | oui               | non                    | non                    | non      |
+
+`onboarding_completed` part de l'outbox, sans la requête de l'inscription : il relit la page et le
+bouton gardés à la création du compte dans `users.first_touch_attribution` (`site_ref_page`,
+`site_ref_cta`). Pour une deuxième boutique du même loueur, ce sont toujours ceux de son compte.
+Les propriétés de personne servent à ventiler les étapes suivantes (premier produit, première
+réservation, abonnement) sans jointure.
+
+`signup_method` dit par où le compte a été créé (l'endpoint de better-auth) : on suit avec lui la
+part des `account_created` reliés aux pages vues du site, par méthode, pour voir si la connexion
+Google perd l'identité PostHog du visiteur (`ph_distinct_id`, repris au premier chargement de
+l'app par `apps/web/lib/posthog-client.ts`).
+
 ## Conversion Google Ads « Compte créé »
 
 L'app déclare elle-même à Google Ads, depuis le serveur, chaque compte venu d'un clic sur une
