@@ -3,8 +3,6 @@ import { Suspense } from "react";
 
 import { getLocale } from "next-intl/server";
 
-import { Skeleton } from "@louez/ui";
-
 import { DevStatesMenu } from "@/components/dashboard/shared/dev-states-menu";
 import {
   DEV_STATE_PARAM,
@@ -30,34 +28,11 @@ import {
   reservationsDevSample,
 } from "./reservations-dev-samples";
 import { ReservationsPageContent } from "./reservations-page-content";
+import { ReservationsPageSkeleton } from "./reservations-page-skeleton";
 
 // TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
 // See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
 export const instant = false;
-
-function ReservationsTableSkeleton() {
-  return (
-    <div className="space-y-xl">
-      <div className="flex items-center gap-xl">
-        <Skeleton className="h-10 w-64" />
-        <Skeleton className="h-10 w-32" />
-      </div>
-      <div className="corner-s edge-s">
-        <div className="space-y-xl p-xl">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="flex items-center gap-xl">
-              <Skeleton className="h-4 w-16" />
-              <Skeleton className="h-4 w-32" />
-              <Skeleton className="h-4 w-24" />
-              <Skeleton className="h-4 w-16" />
-              <Skeleton className="h-6 w-20 corner-full" />
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
 
 interface ReservationsPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -121,7 +96,7 @@ export default async function ReservationsPage({ searchParams }: ReservationsPag
       : undefined;
 
   return (
-    <Suspense fallback={<ReservationsTableSkeleton />}>
+    <Suspense fallback={<ReservationsPageSkeleton />}>
       <PendingDateChangeRequests />
       <ReservationsPageContent
         view={view}

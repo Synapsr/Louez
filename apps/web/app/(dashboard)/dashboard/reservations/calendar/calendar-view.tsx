@@ -40,6 +40,7 @@ import {
 import { reservationCalendarQueries } from "@/lib/queries/reservation-calendar.queries";
 
 import { type CalendarRange, matchesTodayOperation } from "./calendar-query";
+import { TimelineBarsSkeleton } from "./timeline-skeleton";
 import { TimelineToolbar, useTimelineFilters } from "./timeline-toolbar";
 import type { Product, Reservation } from "./types";
 import { useTimelineDateAnchor } from "./use-timeline-date-anchor";
@@ -914,28 +915,15 @@ export function ReservationsCalendarView({
           </div>
         </div>
 
+        {/* First load: the grid is drawn, bars stand where the bookings will. */}
         {showInitialLoadingOverlay && (
           <div
-            className={cn(
-              "absolute inset-x-px top-17 bottom-px z-50 flex items-center justify-center",
-              "corner-b-m",
-              "bg-card/60 backdrop-blur-xs",
-            )}
+            className="absolute inset-x-px top-17 bottom-px z-50 overflow-hidden corner-b-m"
             role="status"
             aria-live="polite"
           >
-            <div className="flex flex-col items-center gap-l text-center">
-              <div className="relative flex size-16 items-center justify-center">
-                <span
-                  aria-hidden
-                  className="border-muted border-t-primary motion-safe:animate-spin absolute inset-0 corner-full edge-m"
-                />
-                <ReservationsGlassIcon className="size-8" aria-hidden />
-              </div>
-              <p className="text-muted-foreground text-body-m font-medium">
-                {tTimeline("loadingReservations")}
-              </p>
-            </div>
+            <span className="sr-only">{tTimeline("loadingReservations")}</span>
+            <TimelineBarsSkeleton rowHeight={ROW_HEIGHT} rows={16} />
           </div>
         )}
 

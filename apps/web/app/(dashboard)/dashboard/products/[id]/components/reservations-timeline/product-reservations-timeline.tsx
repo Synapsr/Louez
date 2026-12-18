@@ -14,6 +14,7 @@ import {
   Alert,
   AlertDescription,
   Button,
+  Skeleton,
   Spinner,
 } from "@louez/ui";
 import { useIsMobile } from "@louez/ui/hooks/use-mobile";
@@ -44,6 +45,7 @@ import {
   TimelineStatusFilterPopover,
 } from "@/app/(dashboard)/dashboard/reservations/calendar/timeline-controls";
 import { TimelineDateJumpDrawer } from "@/app/(dashboard)/dashboard/reservations/calendar/timeline-date-jump-drawer";
+import { skeletonBarAt } from "@/app/(dashboard)/dashboard/reservations/calendar/timeline-skeleton";
 import {
   getTimelineStatus,
   TimelineReservationBar,
@@ -1069,14 +1071,6 @@ export function ProductReservationsTimeline({
               )}
             </div>
 
-            {/* Initial loading shimmer */}
-            {!hasLoadedOnce && !error && (
-              <div
-                className="bg-muted/40 absolute inset-y-0 animate-pulse"
-                style={{ left: unitColumnWidth, width: timelineWidth }}
-              />
-            )}
-
             {/* Unit lanes */}
             {rows.map((row, rowIndex) => (
               <div
@@ -1169,6 +1163,20 @@ export function ProductReservationsTimeline({
                         </div>
                       );
                     })}
+
+                  {/* First load: a bar where the bookings will stand */}
+                  {!hasLoadedOnce && !error && (
+                    <Skeleton
+                      aria-hidden
+                      className="absolute corner-s"
+                      style={{
+                        left: (leftmostVisibleDayIndex + skeletonBarAt(rowIndex).from) * dayWidth + 2,
+                        width: skeletonBarAt(rowIndex).length * dayWidth - 4,
+                        top: (ROW_HEIGHT - BAR_HEIGHT) / 2,
+                        height: BAR_HEIGHT,
+                      }}
+                    />
+                  )}
 
                   {/* Reservations */}
                   {placedReservations

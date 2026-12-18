@@ -136,8 +136,8 @@ interface PageHeaderSkeletonProps {
   size?: PageHeaderTitleSize;
   /** Draws the description line. */
   description?: boolean;
-  /** How many action pills to draw. */
-  actions?: number;
+  /** The actions to draw: how many pills, or one width class per action (`size-9 sm:w-32` for a button that is an icon on a phone). */
+  actions?: number | readonly string[];
   className?: string;
 }
 
@@ -151,16 +151,18 @@ function PageHeaderSkeleton({
   actions = 0,
   className,
 }: PageHeaderSkeletonProps) {
+  const actionWidths =
+    typeof actions === "number" ? Array.from({ length: actions }, () => "w-28") : actions;
   return (
     <PageHeader className={className} data-slot="page-header-skeleton" data-size={size}>
       <PageHeaderContent>
         <Skeleton className={pageHeaderSkeletonTitleVariants({ size })} />
         {description && <Skeleton className="h-4 w-72 max-w-full" />}
       </PageHeaderContent>
-      {actions > 0 && (
+      {actionWidths.length > 0 && (
         <PageHeaderActions>
-          {Array.from({ length: actions }, (_, index) => (
-            <Skeleton key={index} className="h-9 w-28 corner-full" />
+          {actionWidths.map((width, index) => (
+            <Skeleton key={index} className={cn("h-9 corner-full", width)} />
           ))}
         </PageHeaderActions>
       )}

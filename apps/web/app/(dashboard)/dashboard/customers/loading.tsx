@@ -1,26 +1,38 @@
-import { Skeleton } from '@louez/ui'
-import { PageHeaderSkeleton } from '@louez/ui/components/page-header'
+import { Skeleton } from "@louez/ui";
+import { PageHeaderSkeleton } from "@louez/ui/components/page-header";
+import { cn } from "@louez/utils";
 
-import { CustomersListSkeleton } from './customers-list-skeleton'
+import { LIST_CONTROL, ListToolbar } from "@/components/dashboard/shared/list-toolbar";
 
+import { CustomersListSkeleton } from "./customers-list-skeleton";
+
+/**
+ * The customers as they land (customers-page-content.tsx): the title and its
+ * add button (the tab bar's « + » on a phone); the bar, the search and the
+ * filters on one side, the count and the order on the other; then the list.
+ */
 export default function CustomersLoading() {
   return (
-    <div className="space-y-xxl">
-      <PageHeaderSkeleton />
+    <div aria-busy="true" className="space-y-xxl">
+      <PageHeaderSkeleton actions={["hidden w-24 sm:block"]} />
 
-      {/* Count, search and filters */}
-      <div className="flex flex-col gap-l sm:flex-row sm:items-center sm:justify-between">
-        <Skeleton className="order-2 h-4 w-24 sm:order-1" />
-        <div className="order-1 flex gap-m sm:order-2">
-          <Skeleton className="h-11 flex-1 sm:h-9 sm:w-[250px] sm:flex-none" />
-          <Skeleton className="h-11 w-24 sm:h-9" />
-          <Skeleton className="hidden h-9 w-[150px] sm:block" />
-          <Skeleton className="hidden h-9 w-[180px] sm:block" />
-          <Skeleton className="hidden h-9 w-24 sm:block" />
-        </div>
+      <div className="@container/toolbar">
+        <ListToolbar
+          end={
+            <>
+              <Skeleton className="h-4 w-24" />
+              <Skeleton className={cn(LIST_CONTROL, "hidden w-[180px] @[42rem]/toolbar:block")} />
+            </>
+          }
+        >
+          <Skeleton className={cn(LIST_CONTROL, "min-w-0 flex-1 sm:w-64 sm:flex-none")} />
+          <Skeleton className={cn(LIST_CONTROL, "w-24 @[42rem]/toolbar:hidden")} />
+          <Skeleton className={cn(LIST_CONTROL, "hidden w-[160px] @[42rem]/toolbar:block")} />
+          <Skeleton className={cn(LIST_CONTROL, "hidden w-24 @[42rem]/toolbar:block")} />
+        </ListToolbar>
       </div>
 
       <CustomersListSkeleton />
     </div>
-  )
+  );
 }

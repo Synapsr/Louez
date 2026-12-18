@@ -40,6 +40,7 @@ import { ReservationConfirmDialogs, useReservationActions } from "./reservations
 import type { ReservationsDevState } from "./reservations-dev-samples";
 import { ReservationsCardView } from "./reservations-card-view";
 import { ReservationsFilters } from "./reservations-filters";
+import { ReservationListSkeleton } from "./reservations-page-skeleton";
 import { hasReservationListFilters, toReservationListInput } from "./reservations-list-query";
 import { ReservationsTableView } from "./reservations-table-view";
 import { ReservationsPageHeading } from "./reservations-page-heading";
@@ -275,6 +276,7 @@ export function ReservationsPageContent({
   const isEmpty =
     devEmpty ||
     (devState === "real" && reservationsQuery.data !== undefined && reservations.length === 0);
+  const isFirstLoad = devState === "real" && reservationsQuery.data === undefined;
   const isTodayPeriod = period === "today";
 
   // The search the list on screen answers. While the next search loads, an
@@ -518,6 +520,10 @@ export function ReservationsPageContent({
               onRetry={() => void reservationsQuery.refetch()}
               isRetrying={reservationsQuery.isRefetching}
             />
+          ) : isFirstLoad ? (
+            // Nothing read yet for this list (opened from the calendar or the
+            // planning): its outline, not an empty page.
+            <ReservationListSkeleton display={displayMode} />
           ) : isEmpty ? (
             storeHasReservations ? (
               // Dimmed as the list is while the next search or filter loads.

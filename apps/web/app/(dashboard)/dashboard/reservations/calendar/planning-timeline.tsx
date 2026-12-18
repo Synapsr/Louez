@@ -9,7 +9,7 @@ import { useQueries } from "@tanstack/react-query";
 import { CalendarIcon, ChevronDown, ChevronRight } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
-import { Alert, AlertDescription, Button } from "@louez/ui";
+import { Alert, AlertDescription, Button, Skeleton } from "@louez/ui";
 import { cn } from "@louez/utils";
 
 import { ProductImage } from "@/components/product/product-image";
@@ -33,6 +33,7 @@ import { reservationPlanningQueries } from "@/lib/queries/reservation-planning.q
 
 import { type CalendarRange, matchesTodayOperation } from "./calendar-query";
 import { TimelineResetFiltersButton } from "./timeline-controls";
+import { skeletonBarAt } from "./timeline-skeleton";
 import { TimelineToolbar, useTimelineFilters } from "./timeline-toolbar";
 import type { Product, StoreTimelineReservation } from "./types";
 import { useTimelineDateAnchor } from "./use-timeline-date-anchor";
@@ -225,6 +226,7 @@ export function PlanningTimeline({
     if (hasCompletedInitialLoad || isFetching) return;
     setHasCompletedInitialLoad(true);
   }, [hasCompletedInitialLoad, isFetching]);
+  const isInitialLoading = !hasCompletedInitialLoad && isFetching && !hasError;
 
   // ---------------------------------------------------------------------------
   // Derived layout data
@@ -808,14 +810,6 @@ export function PlanningTimeline({
               )}
             </div>
 
-            {/* Initial loading shimmer */}
-            {!hasCompletedInitialLoad && isFetching && !hasError && (
-              <div
-                className="bg-muted/40 absolute inset-y-0 animate-pulse"
-                style={{ left: PRODUCT_COLUMN_WIDTH, width: timelineWidth }}
-              />
-            )}
-
             {/* Product blocks */}
             {blocks.map((block, productIndex) => (
               <div key={block.product.id} className="edge-b-s last:edge-b-none">
@@ -934,6 +928,25 @@ export function PlanningTimeline({
                           }}
                         />
                       )}
+
+                      {/* First load: a bar in each row where the bookings will stand */}
+                      {isInitialLoading &&
+                        block.rows.map((row, rowIndex) => {
+                          const { from, length } = skeletonBarAt(productIndex + rowIndex);
+                          return (
+                            <Skeleton
+                              key={row.key}
+                              aria-hidden
+                              className="absolute corner-s"
+                              style={{
+                                left: (leftmostVisibleDayIndex + from) * dayWidth + 2,
+                                width: length * dayWidth - 4,
+                                top: rowIndex * ROW_HEIGHT + (ROW_HEIGHT - BAR_HEIGHT) / 2,
+                                height: BAR_HEIGHT,
+                              }}
+                            />
+                          );
+                        })}
 
                       {/* Reservations */}
                       {block.placed.map((placed) => {
