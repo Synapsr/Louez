@@ -4,6 +4,7 @@ import type {
   EffectSendContext,
 } from "@louez/api/platform/effects";
 
+import { readSignupSiteRef } from "@/lib/acquisition/first-touch-record";
 import { withEffectSignal } from "@/lib/api/effect-signal";
 import { sendPlatformStoreLaunched } from "@/lib/discord/platform-notifications";
 import { captureProductServerEventOrThrow } from "@/lib/product-analytics/analytics";
@@ -26,11 +27,13 @@ type StoreLaunchEffectType = "store.launchNotification" | "store.launchAnalytics
 export interface StoreLaunchEffectDeps {
   sendPlatformStoreLaunched: typeof sendPlatformStoreLaunched;
   captureProductServerEventOrThrow: typeof captureProductServerEventOrThrow;
+  readSignupSiteRef: typeof readSignupSiteRef;
 }
 
 const defaultDeps: StoreLaunchEffectDeps = {
   sendPlatformStoreLaunched,
   captureProductServerEventOrThrow,
+  readSignupSiteRef,
 };
 
 export function createStoreLaunchEffectSenders(
@@ -50,6 +53,8 @@ export function createStoreLaunchEffectSenders(
     "store.launchAnalytics": guarded(
       async (payload: Payload<"store.launchAnalytics">, context: EffectSendContext): Outcome => {
         await context.assertClaim();
+        // The site page and button the owner's account was created from.
+        const siteRef = await deps.readSignupSiteRef(payload.ownerUserId);
         return deps.captureProductServerEventOrThrow({
           distinctId: payload.ownerUserId,
           event: productAnalyticsEvents.onboardingCompleted,
@@ -63,6 +68,7 @@ export function createStoreLaunchEffectSenders(
             // Who put it online and who set it up; rows queued before carry neither.
             ...(payload.actor ? setupActorProperties(payload.actor) : {}),
             ...(payload.setup ? setupSummaryProperties(payload.setup) : {}),
+            ...siteRef,
           },
           // The same event id and time on every try: PostHog keeps one event.
           identity: { eventUuid: payload.eventUuid, occurredAt: payload.occurredAt },

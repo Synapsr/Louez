@@ -27,6 +27,12 @@ import {
 } from "@/lib/util.security-headers";
 import { isValidReferralCode } from "@louez/utils/referral-code";
 import {
+  serializeSiteRef,
+  SITE_REF_COOKIE,
+  SITE_REF_COOKIE_MAX_AGE,
+  siteRefFromSearchParams,
+} from "@/lib/acquisition/site-ref";
+import {
   isKnownSignupOrigin,
   SIGNUP_ORIGIN_COOKIE,
   SIGNUP_ORIGIN_COOKIE_MAX_AGE,
@@ -423,16 +429,47 @@ function captureSignupOrigin(
   return response;
 }
 
-/** Both last-click acquisition captures, applied to the same outgoing response. */
+/**
+ * Keep the louez.io page and button of a link from the site (`?ref_page=`, `?ref_cta=`,
+ * with the utm it carries) the same way, last click wins, so the account's creation
+ * and the demo's events still read them after the sign-up's steps and the Google
+ * round trip (lib/acquisition/site-ref.ts). Checked values only.
+ */
+function captureSiteRef(
+  request: NextRequest,
+  response: NextResponse,
+  host: string,
+  appDomain: string,
+): NextResponse {
+  const ref = siteRefFromSearchParams(request.nextUrl.searchParams);
+  if (ref) {
+    response.cookies.set(SITE_REF_COOKIE, serializeSiteRef(ref), {
+      maxAge: SITE_REF_COOKIE_MAX_AGE,
+      path: "/",
+      sameSite: "lax",
+      httpOnly: true,
+      secure: !isLoopbackHost(host.split(":")[0]),
+      domain: referralCookieDomain(host, appDomain),
+    });
+  }
+  return response;
+}
+
+/** The last-click acquisition captures, applied to the same outgoing response. */
 function captureAcquisition(
   request: NextRequest,
   response: NextResponse,
   host: string,
   appDomain: string,
 ): NextResponse {
-  return captureSignupOrigin(
+  return captureSiteRef(
     request,
-    captureReferral(request, response, host, appDomain),
+    captureSignupOrigin(
+      request,
+      captureReferral(request, response, host, appDomain),
+      host,
+      appDomain,
+    ),
     host,
     appDomain,
   );

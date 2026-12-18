@@ -5,7 +5,7 @@ import type { Database } from "@louez/db";
 import { excludeDemoStores } from "@louez/db/demo-stores";
 import { stores } from "@louez/db/schema";
 
-import { readCookie } from "@/lib/acquisition/first-touch";
+import { readCookie } from "@/lib/acquisition/attribution-values";
 import { ACTIVE_STORE_COOKIE } from "@/lib/active-store-cookie";
 import { isDemoOwnerEmail } from "@/lib/demo/constants";
 

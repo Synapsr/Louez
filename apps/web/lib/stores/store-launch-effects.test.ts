@@ -31,6 +31,7 @@ describe("store launch effect senders", () => {
   let calls: Array<[string, unknown]> = [];
   let claims = 0;
   let failCapture = false;
+  let siteRef: Record<string, string> = {};
 
   const context: EffectSendContext = {
     effectId: "effect_test",
@@ -53,6 +54,7 @@ describe("store launch effect senders", () => {
       if (failCapture) throw new Error("PostHog answered 503.");
       return undefined;
     },
+    readSignupSiteRef: async () => siteRef,
   };
 
   let senders: ReturnType<typeof import("./store-launch-effects").createStoreLaunchEffectSenders>;
@@ -66,6 +68,7 @@ describe("store launch effect senders", () => {
     calls = [];
     claims = 0;
     failCapture = false;
+    siteRef = {};
   });
 
   test("the platform's notice goes out on its row's channel, after the claim check", async () => {
@@ -119,5 +122,23 @@ describe("store launch effect senders", () => {
     const [, agentEvent] = calls[0] as [string, { properties: Record<string, unknown> }];
     assert.equal(agentEvent.properties.surface, "mcp");
     assert.equal(agentEvent.properties.actor, "mcp");
+  });
+
+  test("the completion event carries the site page and button the owner's account came from", async () => {
+    siteRef = { site_ref_page: "/fr", site_ref_cta: "home_hero" };
+    await senders["store.launchAnalytics"](
+      {
+        eventUuid: "0190f3f0-5b6e-7c3a-9d2e-1a2b3c4d5e71",
+        occurredAt: "2026-12-18T10:00:00.000Z",
+        ownerUserId: "owner",
+        storeId: "store_1",
+        reservationMode: "request",
+        transport: "rpc",
+      },
+      context,
+    );
+    const [, event] = calls[0] as [string, { properties: Record<string, unknown> }];
+    assert.equal(event.properties.site_ref_page, "/fr");
+    assert.equal(event.properties.site_ref_cta, "home_hero");
   });
 });
