@@ -658,28 +658,6 @@
       "noticeTitle": "账单需要您处理",
       "noticeDescription": "请检查商店账单，以便继续接受预订。",
       "manageBilling": "管理账单",
-      "paused": {
-        "payment_method_required": {
-          "title": "预订已暂停：未添加账单银行卡",
-          "description": "没有用于 Louez 账单的银行卡，客户无法在线预订，新的预订也无法确认。",
-          "action": "添加银行卡"
-        },
-        "payment_overdue": {
-          "title": "预订已暂停：一笔 Louez 付款失败",
-          "description": "在逾期费用付清之前，客户无法在线预订，新的预订也无法确认。",
-          "action": "支付费用"
-        },
-        "balance_limit_reached": {
-          "title": "预订已暂停：未付费用已达上限",
-          "description": "您未支付的 Louez 费用已达到无卡店铺的上限。添加银行卡付清费用后即可恢复预订。",
-          "action": "添加银行卡"
-        },
-        "suspended": {
-          "title": "预订已暂停：账单已暂停",
-          "description": "您店铺的账单已被暂停。请联系 Louez 以恢复预订。",
-          "action": "查看账单"
-        }
-      },
       "storefrontDescription": "客户会看到该商店目前不接受在线预订。",
       "openDashboard": "转到仪表板"
     },
@@ -2412,6 +2390,7 @@
         "reservations": {
           "title": "预订",
           "empty": "该产品暂无预订",
+          "emptyDescription": "收到第一笔预订后，会显示在这里。",
           "dates": "枣子",
           "quantity": "数量",
           "viewAllHint": "显示最近 10 个 {total} 预订。",
@@ -2427,6 +2406,7 @@
             "next": "下一期",
             "retry": "重试",
             "noUnits": "没有可显示的活动单位",
+            "noUnitsDescription": "登记其单位后，每个单位都会在这里有自己的一行。",
             "availableOn": "{date}: {count,plural,one{# 可用单位} other{# 可用单位} =0{已满}}",
             "dragHint": "提示：单击并拖动空白范围以创建预填充的预订。"
           }
@@ -2457,6 +2437,7 @@
         "activity": {
           "title": "单位活动",
           "empty": "尚未记录任何活动",
+          "emptyDescription": "每个单位的出租、归还和维修都会记录在这里。",
           "showMore": "显示更多",
           "types": {
             "created": "创建单位",
@@ -7973,7 +7954,11 @@
               }
             }
           },
-          "perItem": "按租赁物品"
+          "perItem": "按租赁物品",
+          "startFrom": "从模板开始",
+          "preview": "查看“{name}”的字段",
+          "adoptCount": "{count, plural, other {添加这 # 个字段}}",
+          "itemNote": "接下来，选择适用的商品。"
         },
         "deleteDialog": {
           "title": "删除“{label}”？",

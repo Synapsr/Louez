@@ -23,7 +23,7 @@ import {
 import { ReservationsCardView } from '@/app/(dashboard)/dashboard/reservations/reservations-card-view';
 import type { Reservation } from '@/app/(dashboard)/dashboard/reservations/reservations-types';
 import type { StoreTargetStatus } from '@louez/api/contracts/reservations';
-import { DashboardEmptyState } from '@/components/dashboard/shared/dashboard-empty-state';
+import { HomeEmptyState } from '@/components/dashboard/home/home-empty-state';
 
 import type { ProductTimelineData } from './reservations-timeline/types';
 
@@ -197,7 +197,11 @@ export const ProductReservationsSectionBody = ({
           <>
             {viewSwitch ? <div className="mb-xl flex">{viewSwitch}</div> : null}
             {reservationsPage.items.length === 0 ? (
-              <DashboardEmptyState icon={CalendarRange} description={t('empty')} />
+              <HomeEmptyState
+                illustration="reservations"
+                title={t('empty')}
+                description={t('emptyDescription')}
+              />
             ) : (
           <>
             <ReservationsCardView

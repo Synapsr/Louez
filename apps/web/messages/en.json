@@ -658,28 +658,6 @@
       "noticeTitle": "Billing needs your attention",
       "noticeDescription": "Check the store's billing to keep taking reservations.",
       "manageBilling": "Manage billing",
-      "paused": {
-        "payment_method_required": {
-          "title": "Reservations paused: no billing card on file",
-          "description": "Without a card for Louez billing, customers can't book online and new reservations can't be confirmed.",
-          "action": "Add a card"
-        },
-        "payment_overdue": {
-          "title": "Reservations paused: a Louez payment failed",
-          "description": "Until the overdue fees are paid, customers can't book online and new reservations can't be confirmed.",
-          "action": "Pay the fees"
-        },
-        "balance_limit_reached": {
-          "title": "Reservations paused: unpaid fee limit reached",
-          "description": "Your unpaid Louez fees reached the limit for stores without a card. Add a card to pay them and take reservations again.",
-          "action": "Add a card"
-        },
-        "suspended": {
-          "title": "Reservations paused: billing suspended",
-          "description": "Billing for this store is suspended. Contact Louez to take reservations again.",
-          "action": "View billing"
-        }
-      },
       "storefrontDescription": "Customers see that the store isn't taking reservations online.",
       "openDashboard": "Go to dashboard"
     },
@@ -2420,6 +2398,7 @@
         "reservations": {
           "title": "Reservations",
           "empty": "No reservations for this product yet",
+          "emptyDescription": "Its bookings will show here as soon as the first one comes in.",
           "dates": "Dates",
           "quantity": "Qty",
           "viewAllHint": "Showing the 10 most recent of {total} reservations.",
@@ -2435,6 +2414,7 @@
             "next": "Next period",
             "retry": "Retry",
             "noUnits": "No active units to display",
+            "noUnitsDescription": "Register its units: each one gets its own lane here.",
             "availableOn": "{date}: {count, plural, =0 {fully booked} one {# unit available} other {# units available}}",
             "dragHint": "Tip: click and drag on an empty range to create a prefilled reservation."
           }
@@ -2465,6 +2445,7 @@
         "activity": {
           "title": "Unit activity",
           "empty": "No activity recorded yet",
+          "emptyDescription": "Each rental, return and repair of a unit will be listed here.",
           "showMore": "Show more",
           "types": {
             "created": "Unit created",
@@ -7973,7 +7954,11 @@
               }
             }
           },
-          "perItem": "Per rented item"
+          "perItem": "Per rented item",
+          "startFrom": "Start from a template",
+          "preview": "See the fields of “{name}”",
+          "adoptCount": "{count, plural, one {Add this field} other {Add these # fields}}",
+          "itemNote": "Next, you'll pick the products they apply to."
         },
         "deleteDialog": {
           "title": "Delete “{label}”?",

@@ -6,7 +6,7 @@ import type { PointerEvent as ReactPointerEvent, UIEvent } from "react";
 import { useRouter } from "next/navigation";
 
 import { matchQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarIcon, Wrench } from "lucide-react";
+import { Wrench } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { parseAsArrayOf, parseAsStringLiteral, useQueryStates } from "nuqs";
 
@@ -21,7 +21,7 @@ import { useIsMobile } from "@louez/ui/hooks/use-mobile";
 import { cn, formatDateShort } from "@louez/utils";
 import type { StockKind } from "@louez/types";
 
-import { DashboardEmptyState } from "@/components/dashboard/shared/dashboard-empty-state";
+import { HomeEmptyState } from "@/components/dashboard/home/home-empty-state";
 
 import { apiErrorKey } from "@/lib/orpc/errors";
 import { orpc } from "@/lib/orpc/react";
@@ -802,7 +802,13 @@ export function ProductReservationsTimeline({
   const viewportHeight = useViewportFill(scrollerRef, fillViewport && !hasNoUnits);
 
   if (hasNoUnits) {
-    return <DashboardEmptyState icon={CalendarIcon} description={t("noUnits")} />;
+    return (
+      <HomeEmptyState
+        illustration="planning"
+        title={t("noUnits")}
+        description={t("noUnitsDescription")}
+      />
+    );
   }
 
   const timelineWidth = daysCount * dayWidth;

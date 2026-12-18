@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Info, Package } from 'lucide-react';
+import { Info } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import {
@@ -25,7 +25,7 @@ import {
 } from '@louez/ui';
 import type { UnitAttributes } from '@louez/types';
 
-import { DashboardEmptyState } from '@/components/dashboard/shared/dashboard-empty-state';
+import { HomeEmptyState } from '@/components/dashboard/home/home-empty-state';
 import { formatDate, formatDateTime } from '@/lib/utils';
 import { useFormatLocale } from '@/hooks/use-format-locale';
 import { invalidateProductInventory } from '@/lib/orpc/invalidation';
@@ -144,7 +144,14 @@ export const ProductUnitsTable = ({
   };
 
   if (units.length === 0) {
-    return <DashboardEmptyState icon={Package} description={t('noUnits')} />;
+    return (
+      <HomeEmptyState
+        compact
+        illustration="units"
+        title={t('noUnits')}
+        description={tUnits('noUnitsHint')}
+      />
+    );
   }
 
   // The notes column (conflicts, notes) only when one unit has something.

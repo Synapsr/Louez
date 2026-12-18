@@ -11,7 +11,8 @@ import { useCustomerFieldTemplates } from "./use-customer-field-templates";
 
 /**
  * "Par article loué" with no field yet: what it is for in one line, the
- * templates that fit the store, and a blank field.
+ * templates that fit the store (tiles apart from the form, previewed before
+ * they are added), and a blank field.
  */
 export const CustomerFormItemEmpty = () => {
   const t = useTranslations("dashboard.settings.customerFields");
@@ -24,18 +25,23 @@ export const CustomerFormItemEmpty = () => {
       {!readOnly && (
         <>
           {featured.length > 0 && (
-            <div className="grid gap-m sm:grid-cols-2">
-              {featured.map((template) => (
-                <CustomerFieldTemplateCard
-                  key={template.id}
-                  template={template}
-                  compact
-                  isAdopted={isAdopted(template)}
-                  isPending={actions.isAdopting}
-                  onAdopt={actions.adoptTemplate}
-                />
-              ))}
-            </div>
+            <section className="flex flex-col gap-s">
+              <h3 className="text-muted-foreground text-body-s font-medium">
+                {t("templates.startFrom")}
+              </h3>
+              <div className="grid gap-m sm:grid-cols-2">
+                {featured.map((template) => (
+                  <CustomerFieldTemplateCard
+                    key={template.id}
+                    template={template}
+                    compact
+                    isAdopted={isAdopted(template)}
+                    isPending={actions.isAdopting}
+                    onAdopt={actions.adoptTemplate}
+                  />
+                ))}
+              </div>
+            </section>
           )}
           <Button
             type="button"

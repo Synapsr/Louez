@@ -658,28 +658,6 @@
       "noticeTitle": "請求の確認が必要です",
       "noticeDescription": "予約の受付を続けるには、ストアの請求を確認してください。",
       "manageBilling": "請求の管理",
-      "paused": {
-        "payment_method_required": {
-          "title": "予約を一時停止中：請求用カードが未登録です",
-          "description": "Louez の請求用カードがないため、お客様はオンラインで予約できず、新しい予約も確定できません。",
-          "action": "カードを追加"
-        },
-        "payment_overdue": {
-          "title": "予約を一時停止中：Louez の支払いに失敗しました",
-          "description": "未払いの手数料が支払われるまで、お客様はオンラインで予約できず、新しい予約も確定できません。",
-          "action": "手数料を支払う"
-        },
-        "balance_limit_reached": {
-          "title": "予約を一時停止中：未払い手数料の上限に達しました",
-          "description": "Louez の未払い手数料が、カード未登録のストアの上限に達しました。カードを追加して支払うと、予約を再開できます。",
-          "action": "カードを追加"
-        },
-        "suspended": {
-          "title": "予約を一時停止中：請求が停止されています",
-          "description": "このストアの請求は停止されています。予約を再開するには Louez にお問い合わせください。",
-          "action": "請求を表示"
-        }
-      },
       "storefrontDescription": "お客様には、このストアが現在オンライン予約を受け付けていないと表示されます。",
       "openDashboard": "ダッシュボードに移動"
     },
@@ -2412,6 +2390,7 @@
         "reservations": {
           "title": "予約",
           "empty": "この商品はまだ予約がありません",
+          "emptyDescription": "最初の予約が入ると、ここに表示されます。",
           "dates": "日付",
           "quantity": "数量",
           "viewAllHint": "{total} の最新予約 10 件を表示しています。",
@@ -2427,6 +2406,7 @@
             "next": "次の期間",
             "retry": "再試行",
             "noUnits": "表示するアクティブなユニットがありません",
+            "noUnitsDescription": "ユニットを登録すると、それぞれの行がここに表示されます。",
             "availableOn": "{date}: {count,plural,one{# 利用可能なユニット} other{# 利用可能なユニット} =0{満席}}",
             "dragHint": "ヒント: 空の範囲をクリックしてドラッグし、事前入力された予約を作成します。"
           }
@@ -2457,6 +2437,7 @@
         "activity": {
           "title": "ユニット活動",
           "empty": "アクティビティはまだ記録されていません",
+          "emptyDescription": "ユニットの貸出・返却・修理がここに記録されます。",
           "showMore": "さらに表示",
           "types": {
             "created": "ユニットが作成されました",
@@ -7973,7 +7954,11 @@
               }
             }
           },
-          "perItem": "レンタル品ごと"
+          "perItem": "レンタル品ごと",
+          "startFrom": "テンプレートから始める",
+          "preview": "「{name}」のフィールドを見る",
+          "adoptCount": "{count, plural, other {この#件のフィールドを追加}}",
+          "itemNote": "次に、対象の商品を選びます。"
         },
         "deleteDialog": {
           "title": "「{label}」を削除しますか？",

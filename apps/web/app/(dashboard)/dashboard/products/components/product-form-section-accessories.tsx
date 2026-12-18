@@ -2,17 +2,15 @@
 
 import { type ReactNode, useState } from "react";
 
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@louez/ui";
+import { Button, Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@louez/ui";
 import { FieldError } from "@louez/ui/components/field";
-import { PuzzleIcon } from "@louez/ui/icons";
+import { PlusIcon, PuzzleIcon } from "@louez/ui/icons";
 
-import {
-  AccessoriesAddButton,
-  AccessoriesEmptyIntro,
-  AccessoriesSelector,
-} from "@/components/dashboard/accessories-selector";
+import { AccessoriesAddButton, AccessoriesSelector } from "@/components/dashboard/accessories-selector";
+import { HomeEmptyState } from "@/components/dashboard/home/home-empty-state";
 import { getFieldError } from "@/hooks/form/form-context";
 
 import type { ProductAccessoryLinkInput } from "@louez/validations";
@@ -47,6 +45,7 @@ export function ProductFormSectionAccessories({
   bare = false,
 }: ProductFormSectionAccessoriesProps) {
   const t = useTranslations("dashboard.products.form");
+  const tProducts = useTranslations("dashboard.products");
   const [pickerOpen, setPickerOpen] = useState(false);
 
   const header = (showDescription: boolean, action?: ReactNode) => (
@@ -75,9 +74,18 @@ export function ProductFormSectionAccessories({
         {header(!asTab)}
         <CardContent>
           {asTab ? (
-            <AccessoriesEmptyIntro
+            <HomeEmptyState
+              illustration="accessories"
               title={t("noAccessoriesAvailable")}
               description={t("noAccessoriesHint")}
+              action={
+                disabled ? undefined : (
+                  <Button variant="outline" render={<Link href="/dashboard/products/new" />}>
+                    <PlusIcon data-slot="icon" />
+                    {tProducts("addProduct")}
+                  </Button>
+                )
+              }
             />
           ) : (
             <div className="flex flex-col items-center justify-center py-[calc(var(--space-xxl)*4/3)] text-center">

@@ -12,7 +12,6 @@ import { Mail, Phone, MapPin, Building2 } from 'lucide-react'
 import { useState, type MouseEvent } from 'react'
 
 import { Button } from '@louez/ui'
-import { CustomersGlassIcon, ReservationsGlassIcon, TeamGlassIcon } from '@louez/ui/icons/glass'
 import {
   Table,
   TableBody,
@@ -22,7 +21,7 @@ import {
   TableRow,
 } from '@louez/ui'
 import { LIST_TABLE_FRAME } from '@/components/dashboard/shared/list-toolbar'
-import { DashboardPageEmptyState } from '@/components/dashboard/shared/dashboard-page-empty-state'
+import { HomeEmptyState } from '@/components/dashboard/home/home-empty-state'
 import { EmailContactPopover } from '@/components/dashboard/email-contact-popover'
 import { PhoneContactPopover } from '@/components/dashboard/phone-contact-popover'
 import { useFormatLocale } from '@/hooks/use-format-locale'
@@ -115,13 +114,12 @@ export const CustomersTable = ({
 
   if (customers.length === 0) {
     return (
-      <DashboardPageEmptyState
-        illustration={{ main: CustomersGlassIcon, companions: [ReservationsGlassIcon, TeamGlassIcon] }}
+      <HomeEmptyState
+        illustration="customers"
         title={t('emptyState.title')}
         description={t('emptyState.description')}
-        actions={
+        action={
           <Button
-            size="lg"
             variant="outline"
             disabled={readOnly}
             render={readOnly ? undefined : <Link href="/dashboard/customers/new?source=customers_page" />}

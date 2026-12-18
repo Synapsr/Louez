@@ -26,6 +26,11 @@ type HomeEmptyStateProps = {
   description?: ReactNode;
   /** One quiet way forward, under the words, when the state has a useful one. */
   action?: ReactNode;
+  /**
+   * For a sub-section of a page (one of several on screen): less air around
+   * it and the drawing at three quarters, so it doesn't outweigh the page.
+   */
+  compact?: boolean;
 } & (
   | {
       /** The line drawing of what will fill the card (`EmptyIllustration`). */
@@ -54,13 +59,16 @@ export const HomeEmptyState = ({
   title,
   description,
   action,
+  compact = false,
 }: HomeEmptyStateProps) => {
   const id = useId();
 
   return (
-    <EmptyState className={cn("max-w-full flex-1 py-xxl", illustration && "gap-xs")}>
+    <EmptyState
+      className={cn("max-w-full flex-1", compact ? "py-l" : "py-xxl", illustration && "gap-xs")}
+    >
       {/* Never wider than the card: on a phone the drawing shrinks to fit. */}
-      <EmptyStateMedia className="max-w-full">
+      <EmptyStateMedia className={cn("max-w-full", compact && illustration && "w-[270px]")}>
         {illustration ? (
           <EmptyIllustration variant={illustration} className="animate-enter" />
         ) : Icon ? (

@@ -116,6 +116,26 @@ const SPECIMENS: {
       "C'est ce que vos clients réservent. Un nom, une photo et un prix suffisent pour commencer.",
   },
   {
+    variant: "units",
+    title: "Aucune unité enregistrée",
+    description: "Ajoutez des unités individuelles pour savoir lesquelles sont louées.",
+  },
+  {
+    variant: "planning",
+    title: "Aucune unité active à afficher",
+    description: "Enregistrez ses unités : chacune aura sa ligne ici.",
+  },
+  {
+    variant: "activity",
+    title: "Aucune activité enregistrée",
+    description: "Chaque sortie, retour et réparation d'une unité s'inscrira ici.",
+  },
+  {
+    variant: "accessories",
+    title: "Aucun accessoire lié",
+    description: "Proposez des produits à louer avec celui-ci.",
+  },
+  {
     variant: "payment",
     title: "Activez le paiement en ligne",
     description: "Vos clients paient en réservant. Paiement sécurisé par Stripe.",

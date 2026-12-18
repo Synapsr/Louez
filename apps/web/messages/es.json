@@ -658,28 +658,6 @@
       "noticeTitle": "La facturación requiere tu atención",
       "noticeDescription": "Revisa la facturación de la tienda para seguir recibiendo reservas.",
       "manageBilling": "Gestionar facturación",
-      "paused": {
-        "payment_method_required": {
-          "title": "Reservas en pausa: no hay tarjeta de facturación",
-          "description": "Sin una tarjeta para la facturación de Louez, tus clientes no pueden reservar en línea y las nuevas reservas no se pueden confirmar.",
-          "action": "Añadir una tarjeta"
-        },
-        "payment_overdue": {
-          "title": "Reservas en pausa: un pago de Louez ha fallado",
-          "description": "Hasta que se paguen las tarifas pendientes, tus clientes no pueden reservar en línea y las nuevas reservas no se pueden confirmar.",
-          "action": "Pagar las tarifas"
-        },
-        "balance_limit_reached": {
-          "title": "Reservas en pausa: límite de tarifas impagadas alcanzado",
-          "description": "Tus tarifas de Louez impagadas han alcanzado el límite de las tiendas sin tarjeta. Añade una tarjeta para pagarlas y volver a recibir reservas.",
-          "action": "Añadir una tarjeta"
-        },
-        "suspended": {
-          "title": "Reservas en pausa: facturación suspendida",
-          "description": "La facturación de tu tienda está suspendida. Contacta con Louez para volver a recibir reservas.",
-          "action": "Ver la facturación"
-        }
-      },
       "storefrontDescription": "Los clientes ven que la tienda no acepta reservas en línea.",
       "openDashboard": "Ir al panel"
     },
@@ -2412,6 +2390,7 @@
         "reservations": {
           "title": "Reservas",
           "empty": "Aún no hay reservas para este producto",
+          "emptyDescription": "Sus reservas aparecerán aquí en cuanto llegue la primera.",
           "dates": "Fechas",
           "quantity": "Cant.",
           "viewAllHint": "Se muestran las 10 reservas más recientes de {total}.",
@@ -2427,6 +2406,7 @@
             "next": "Periodo siguiente",
             "retry": "Reintentar",
             "noUnits": "Ninguna unidad activa que mostrar",
+            "noUnitsDescription": "Registre sus unidades: cada una tendrá aquí su propia línea.",
             "availableOn": "{date}: {count, plural, =0 {completo} one {# unidad disponible} other {# unidades disponibles}}",
             "dragHint": "Consejo: haga clic y arrastre sobre un rango vacío para crear una reserva prellenada."
           }
@@ -2457,6 +2437,7 @@
         "activity": {
           "title": "Actividad de las unidades",
           "empty": "Ninguna actividad registrada",
+          "emptyDescription": "Cada alquiler, devolución y reparación de una unidad aparecerá aquí.",
           "showMore": "Ver más",
           "types": {
             "created": "Unidad creada",
@@ -7973,7 +7954,11 @@
               }
             }
           },
-          "perItem": "Por artículo alquilado"
+          "perItem": "Por artículo alquilado",
+          "startFrom": "Empezar con una plantilla",
+          "preview": "Ver los campos de «{name}»",
+          "adoptCount": "{count, plural, one {Agregar este campo} other {Agregar estos # campos}}",
+          "itemNote": "Después elegirá los productos a los que se aplican."
         },
         "deleteDialog": {
           "title": "¿Eliminar «{label}»?",

@@ -24,7 +24,7 @@ import { IconTile, type IconTileProps } from "@louez/ui/components/icon-tile";
 import { RepeatSolidIcon } from "@louez/ui/icons";
 import { cn } from "@louez/utils";
 
-import { DashboardEmptyState } from "@/components/dashboard/shared/dashboard-empty-state";
+import { HomeEmptyState } from "@/components/dashboard/home/home-empty-state";
 import { LIST_TABLE_FRAME } from "@/components/dashboard/shared/list-toolbar";
 import { orpc } from "@/lib/orpc/react";
 
@@ -253,9 +253,11 @@ export const ProductActivityFeed = ({
   );
 
   const empty = (
-    <DashboardEmptyState
-      icon={Activity}
-      description={t("dashboard.products.detail.activity.empty")}
+    <HomeEmptyState
+      compact
+      illustration="activity"
+      title={t("dashboard.products.detail.activity.empty")}
+      description={t("dashboard.products.detail.activity.emptyDescription")}
     />
   );
 

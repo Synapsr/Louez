@@ -20,10 +20,9 @@ import { PlusIcon } from '@louez/ui/icons';
 import { SegmentedControl, SegmentedControlItem } from '@louez/ui/components/segmented-control';
 import { cn, formatCurrency } from '@louez/utils';
 
-import { CartGlassIcon, ProductGlassIcon } from '@louez/ui/icons/glass';
 
 import { AccessoriesPickerDialog } from '@/components/dashboard/accessories-picker-dialog';
-import { GlassIllustration } from '@/components/dashboard/shared/glass-illustration';
+import { HomeEmptyState } from '@/components/dashboard/home/home-empty-state';
 import { ProductImage } from '@/components/product/product-image';
 
 import type { ProductAccessoryLinkInput } from '@louez/validations';
@@ -323,18 +322,17 @@ export function AccessoriesSelector({
   return (
     <div className="space-y-l">
       {isEmptyPage ? (
-        <>
-          <AccessoriesEmptyIntro
-            title={tDetail('noAccessories')}
-            description={t('accessoriesDescription')}
-          />
-          <div className="flex justify-center pb-xxl">
+        <HomeEmptyState
+          illustration="accessories"
+          title={tDetail('noAccessories')}
+          description={t('accessoriesDescription')}
+          action={
             <Button type="button" onClick={openPicker} disabled={cannotAdd}>
               <PlusIcon data-slot="icon" />
               {t('addAccessory')}
             </Button>
-          </div>
-        </>
+          }
+        />
       ) : isEmpty ? (
         // In a long form: a light dashed line saying none is chosen yet, the
         // button to add one beside it.
@@ -373,38 +371,6 @@ export function AccessoriesSelector({
         open={pickerOpen}
         onOpenChange={onPickerOpenChange}
       />
-    </div>
-  );
-}
-
-/**
- * What an accessory is, for a product that has none yet: the Lagon glass
- * illustration (the product, a smaller one beside it, the cart where the
- * customer meets it), then the sentence the form already uses.
- */
-export function AccessoriesEmptyIntro({
-  title,
-  description,
-}: {
-  title: string;
-  description: string;
-}) {
-  return (
-    <div className={cn(
-      'flex flex-col items-center gap-xxl',
-      'px-xl pt-[calc(var(--space-xxl)*5/3)]',
-      'text-center',
-      'sm:pt-[calc(var(--space-xxl)*7/3)]',
-    )}>
-      <GlassIllustration
-        main={ProductGlassIcon}
-        companions={[ProductGlassIcon, CartGlassIcon]}
-        size="sm"
-      />
-      <div className="animate-enter flex max-w-md flex-col items-center gap-s [animation-delay:80ms]">
-        <h3 className="text-body-l font-heavy text-balance">{title}</h3>
-        <p className="text-muted-foreground text-body-m text-balance">{description}</p>
-      </div>
     </div>
   );
 }

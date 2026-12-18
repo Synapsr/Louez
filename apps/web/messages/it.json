@@ -658,28 +658,6 @@
       "noticeTitle": "La fatturazione richiede la tua attenzione",
       "noticeDescription": "Controlla la fatturazione del negozio per continuare a ricevere prenotazioni.",
       "manageBilling": "Gestisci fatturazione",
-      "paused": {
-        "payment_method_required": {
-          "title": "Prenotazioni in pausa: nessuna carta di fatturazione",
-          "description": "Senza una carta per la fatturazione Louez, i clienti non possono prenotare online e le nuove prenotazioni non possono essere confermate.",
-          "action": "Aggiungi una carta"
-        },
-        "payment_overdue": {
-          "title": "Prenotazioni in pausa: un pagamento Louez non è andato a buon fine",
-          "description": "Finché le commissioni scadute non sono pagate, i clienti non possono prenotare online e le nuove prenotazioni non possono essere confermate.",
-          "action": "Paga le commissioni"
-        },
-        "balance_limit_reached": {
-          "title": "Prenotazioni in pausa: limite di commissioni non pagate raggiunto",
-          "description": "Le tue commissioni Louez non pagate hanno raggiunto il limite dei negozi senza carta. Aggiungi una carta per pagarle e ricevere di nuovo prenotazioni.",
-          "action": "Aggiungi una carta"
-        },
-        "suspended": {
-          "title": "Prenotazioni in pausa: fatturazione sospesa",
-          "description": "La fatturazione del tuo negozio è sospesa. Contatta Louez per ricevere di nuovo prenotazioni.",
-          "action": "Vedi la fatturazione"
-        }
-      },
       "storefrontDescription": "I clienti vedono che il negozio non accetta prenotazioni online.",
       "openDashboard": "Vai alla dashboard"
     },
@@ -2373,6 +2351,7 @@
         "reservations": {
           "title": "Prenotazioni",
           "empty": "Ancora nessuna prenotazione per questo prodotto",
+          "emptyDescription": "Le sue prenotazioni appariranno qui non appena arriva la prima.",
           "dates": "Date",
           "quantity": "Qtà",
           "viewAllHint": "Vengono mostrate le 10 prenotazioni più recenti su {total}.",
@@ -2388,6 +2367,7 @@
             "next": "Periodo successivo",
             "retry": "Riprova",
             "noUnits": "Nessuna unità attiva da mostrare",
+            "noUnitsDescription": "Registra le sue unità: ognuna avrà qui la sua riga.",
             "availableOn": "{date}: {count, plural, =0 {al completo} one {# unità disponibile} other {# unità disponibili}}",
             "dragHint": "Suggerimento: clicca e trascina su un intervallo vuoto per creare una prenotazione precompilata."
           }
@@ -2418,6 +2398,7 @@
         "activity": {
           "title": "Attività delle unità",
           "empty": "Nessuna attività registrata",
+          "emptyDescription": "Ogni noleggio, restituzione e riparazione di un'unità comparirà qui.",
           "showMore": "Mostra altro",
           "types": {
             "created": "Unità creata",
@@ -7973,7 +7954,11 @@
               }
             }
           },
-          "perItem": "Per articolo noleggiato"
+          "perItem": "Per articolo noleggiato",
+          "startFrom": "Parti da un modello",
+          "preview": "Vedi i campi di «{name}»",
+          "adoptCount": "{count, plural, one {Aggiungi questo campo} other {Aggiungi questi # campi}}",
+          "itemNote": "Poi sceglierai i prodotti interessati."
         },
         "deleteDialog": {
           "title": "Eliminare «{label}»?",

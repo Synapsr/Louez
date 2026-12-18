@@ -49,7 +49,6 @@ import {
 } from "@louez/ui";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@louez/ui";
 import { Field, FieldControl, FieldError } from "@louez/ui/components/field";
-import { UnitTrackingStockIcon } from "@louez/ui/icons";
 import { toastManager } from "@louez/ui";
 import { PRODUCT_LIST_LIMITS } from "@louez/validations";
 import {
@@ -67,6 +66,7 @@ import {
   type VariantCatalogDefinition,
   type VariantRegistryEntry,
 } from "@/components/dashboard/util.variant-registry";
+import { HomeEmptyState } from "@/components/dashboard/home/home-empty-state";
 import { remainingListSlots } from "@/components/dashboard/util.product-list-limits";
 import {
   VariantManagerDrawer,
@@ -1401,41 +1401,27 @@ export function UnitTrackingEditor({
             {units.length === 0 && compact ? null : units.length === 0 ? (
               // Nothing registered yet: what the list is for, and the usual
               // way to fill it — a series — as the main action.
-              <div
-                className={cn(
-                  "flex flex-col items-center gap-m",
-                  "corner-l edge-s border-dashed px-xl py-xxl",
-                  "text-center",
-                )}
-              >
-                <span
-                  aria-hidden
-                  className={cn(
-                    "flex size-10 items-center justify-center",
-                    "mb-xs corner-m",
-                    "bg-muted text-foreground",
-                  )}
-                >
-                  <UnitTrackingStockIcon className="size-5" />
-                </span>
-                <p className="text-body-m font-heavy">{t("noUnitsRegistered")}</p>
-                <p className="text-muted-foreground max-w-sm text-body-m text-balance">
-                  {t("noUnitsHint")}
-                </p>
-                <CollapsibleTrigger
-                  render={
-                    <Button type="button" className="mt-m" disabled={disabled || unitsFull} />
+              <div className="flex corner-l edge-s border-dashed px-xl">
+                <HomeEmptyState
+                  compact
+                  illustration="units"
+                  title={t("noUnitsRegistered")}
+                  description={t("noUnitsHint")}
+                  action={
+                    <CollapsibleTrigger
+                      render={<Button type="button" disabled={disabled || unitsFull} />}
+                    >
+                      {t("generateSeries")}
+                      <ChevronDown
+                        data-slot="icon"
+                        className={cn(
+                          "transition-transform duration-200 ease-out",
+                          generatorOpen && "rotate-180",
+                        )}
+                      />
+                    </CollapsibleTrigger>
                   }
-                >
-                  {t("generateSeries")}
-                  <ChevronDown
-                    data-slot="icon"
-                    className={cn(
-                      "transition-transform duration-200 ease-out",
-                      generatorOpen && "rotate-180",
-                    )}
-                  />
-                </CollapsibleTrigger>
+                />
               </div>
             ) : (
               <div className="bg-background overflow-hidden corner-l edge-s">

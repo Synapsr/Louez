@@ -658,28 +658,6 @@
       "noticeTitle": "De facturatie vraagt je aandacht",
       "noticeDescription": "Controleer de facturatie van de winkel om reserveringen te blijven ontvangen.",
       "manageBilling": "Facturatie beheren",
-      "paused": {
-        "payment_method_required": {
-          "title": "Reserveringen gepauzeerd: geen betaalkaart",
-          "description": "Zonder kaart voor de facturering van Louez kunnen klanten niet online boeken en kunnen nieuwe reserveringen niet worden bevestigd.",
-          "action": "Kaart toevoegen"
-        },
-        "payment_overdue": {
-          "title": "Reserveringen gepauzeerd: een Louez-betaling is mislukt",
-          "description": "Zolang de achterstallige kosten niet zijn betaald, kunnen klanten niet online boeken en kunnen nieuwe reserveringen niet worden bevestigd.",
-          "action": "Kosten betalen"
-        },
-        "balance_limit_reached": {
-          "title": "Reserveringen gepauzeerd: limiet onbetaalde kosten bereikt",
-          "description": "Je onbetaalde Louez-kosten hebben de limiet voor winkels zonder kaart bereikt. Voeg een kaart toe om ze te betalen en weer reserveringen te ontvangen.",
-          "action": "Kaart toevoegen"
-        },
-        "suspended": {
-          "title": "Reserveringen gepauzeerd: facturering opgeschort",
-          "description": "De facturering van je winkel is opgeschort. Neem contact op met Louez om weer reserveringen te ontvangen.",
-          "action": "Facturering bekijken"
-        }
-      },
       "storefrontDescription": "Klanten zien dat de winkel geen online reserveringen aanneemt.",
       "openDashboard": "Naar dashboard"
     },
@@ -2373,6 +2351,7 @@
         "reservations": {
           "title": "Reserveringen",
           "empty": "Nog geen reserveringen voor dit product",
+          "emptyDescription": "Reserveringen verschijnen hier zodra de eerste binnenkomt.",
           "dates": "Datums",
           "quantity": "Aant.",
           "viewAllHint": "De 10 meest recente van {total} reserveringen worden getoond.",
@@ -2388,6 +2367,7 @@
             "next": "Volgende periode",
             "retry": "Opnieuw proberen",
             "noUnits": "Geen actieve eenheden om weer te geven",
+            "noUnitsDescription": "Registreer de eenheden: elk krijgt hier een eigen rij.",
             "availableOn": "{date}: {count, plural, =0 {volgeboekt} one {# eenheid beschikbaar} other {# eenheden beschikbaar}}",
             "dragHint": "Tip: klik en sleep over een leeg bereik om een vooraf ingevulde reservering aan te maken."
           }
@@ -2418,6 +2398,7 @@
         "activity": {
           "title": "Activiteit van eenheden",
           "empty": "Nog geen activiteit geregistreerd",
+          "emptyDescription": "Elke verhuur, retour en reparatie van een eenheid verschijnt hier.",
           "showMore": "Meer tonen",
           "types": {
             "created": "Eenheid aangemaakt",
@@ -7973,7 +7954,11 @@
               }
             }
           },
-          "perItem": "Per gehuurd artikel"
+          "perItem": "Per gehuurd artikel",
+          "startFrom": "Begin met een sjabloon",
+          "preview": "Velden van ‘{name}’ bekijken",
+          "adoptCount": "{count, plural, one {Dit veld toevoegen} other {Deze # velden toevoegen}}",
+          "itemNote": "Daarna kiest u voor welke producten ze gelden."
         },
         "deleteDialog": {
           "title": "“{label}” verwijderen?",

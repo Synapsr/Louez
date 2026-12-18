@@ -60,14 +60,14 @@ export const VariantColorPicker = ({
             type="button"
             variant="outline"
             size="icon"
-            className={cn('shrink-0', className)}
+            className={cn('shrink-0 corner-full', className)}
             disabled={disabled}
             aria-label={t('chooseColor')}
           />
         }
       >
         <span
-          className="size-7 corner-s edge-s border-black/10 dark:border-white/15"
+          className="size-6 corner-full edge-s border-black/10 dark:border-white/15"
           style={{ backgroundColor: normalizedValue }}
         />
       </PopoverTrigger>

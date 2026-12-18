@@ -37,7 +37,11 @@ export type EmptyIllustrationVariant =
   | "loadError"
   | "share"
   | "product"
-  | "payment";
+  | "payment"
+  | "units"
+  | "planning"
+  | "activity"
+  | "accessories";
 
 const WIDTH = 360;
 const HEIGHT = 225;
@@ -1253,12 +1257,354 @@ const Payment = () => {
   );
 };
 
+/** The plus waiting in a dashed piece's slot. */
+const Plus = ({ cx, cy }: { cx: number; cy: number }) => (
+  <path
+    d={`M${cx - 5} ${cy} h10 M${cx} ${cy - 5} v10`}
+    style={{ stroke: ink(30), strokeWidth: 1.25, strokeLinecap: "round" }}
+  />
+);
+
+/**
+ * A customer as the list shows them: the round avatar (a head and shoulders
+ * in it), the name over the contact line with its envelope, and the count of
+ * their rentals in a pill at the end.
+ */
+const CustomerRow = ({ y, chosen }: { y: number; chosen?: boolean }) => {
+  const { x, width, height, inset } = ROW;
+  const size = height - inset * 2;
+  const cx = x + inset + size / 2;
+  const cy = y + height / 2;
+  const text = x + inset + size + 12;
+  const glyph = chosen ? "var(--card)" : ink(22);
+  return (
+    <g>
+      <Piece y={y} chosen={chosen} />
+      <circle cx={cx} cy={cy} r={size / 2} style={chosen ? S.mark : S.slot} />
+      <circle cx={cx} cy={cy - 3} r={4} style={{ fill: glyph }} />
+      <path d={`M${cx - 7.5} ${cy + 9} a7.5 6.5 0 0 1 15 0 z`} style={{ fill: glyph }} />
+      <Bar x={text} y={y + 13} w={58} />
+      {/* The envelope, then the address. */}
+      <rect
+        x={text + 0.5}
+        y={y + 24.5}
+        width={9}
+        height={7}
+        rx={1.5}
+        style={{ stroke: ink(30), strokeWidth: 1, fill: "none" }}
+      />
+      <path
+        d={`M${text + 1} ${y + 25.5} l4 3 l4 -3`}
+        style={{ stroke: ink(30), strokeWidth: 1, fill: "none", strokeLinejoin: "round" }}
+      />
+      <Bar x={text + 13} y={y + 25} w={38} soft />
+      {/* Their rentals, counted in a pill. */}
+      <rect
+        x={x + width - inset - 24}
+        y={y + 14}
+        width={24}
+        height={17}
+        rx={8.5}
+        style={chosen ? S.slotChosen : S.slot}
+      />
+      <Bar x={x + width - inset - 16} y={y + 19.5} w={8} soft={!chosen} />
+    </g>
+  );
+};
+
+/** Three customers on a thread, the first put forward. */
+const Customers = () => {
+  const step = ROW.height + GAP;
+  const threadX = ROW.x + ROW.width / 2;
+  return (
+    <g>
+      <Ground y={TOP} rows={FADE.length} />
+      {FADE.map((opacity, index) => {
+        const y = TOP + index * step;
+        return (
+          <g key={y} opacity={opacity}>
+            {index > 0 ? <Thread x={threadX} from={y - GAP} to={y} /> : null}
+            <CustomerRow y={y} chosen={index === 0} />
+          </g>
+        );
+      })}
+    </g>
+  );
+};
+
+/**
+ * The units of a product, one by one: the first put forward, its tag in ink,
+ * its identifier and its status pill with the dot; the second plain; the
+ * third still to come, dashed, its "+" waiting.
+ */
+const Units = () => {
+  const { x, width, height, radius, inset } = ROW;
+  const step = height + GAP;
+  const threadX = x + width / 2;
+  const size = height - inset * 2;
+  const unit = (y: number, chosen: boolean) => {
+    const tx = x + inset;
+    const ty = y + inset;
+    const text = tx + size + 12;
+    return (
+      <g>
+        <rect
+          x={tx}
+          y={ty}
+          width={size}
+          height={size}
+          rx={Math.max(radius - inset, 3)}
+          style={chosen ? S.slotChosen : S.slot}
+        />
+        {/* The tag: its body, the hole for its string. */}
+        <path
+          d={`M${tx + 7.5} ${ty + 9.5} h8 l5 4 l-5 4 h-8 z`}
+          style={{
+            stroke: chosen ? INK_CHOSEN : ink(30),
+            strokeWidth: 1,
+            strokeLinejoin: "round",
+            fill: "none",
+          }}
+        />
+        <circle cx={tx + 15} cy={ty + 13.5} r={1.25} style={chosen ? S.mark : S.bar} />
+        <Bar x={text} y={y + 13} w={34} />
+        <Bar x={text} y={y + 25} w={52} soft />
+        {/* The status pill and its dot. */}
+        <rect
+          x={x + width - inset - 34}
+          y={y + 14}
+          width={34}
+          height={17}
+          rx={8.5}
+          style={chosen ? S.slotChosen : S.slot}
+        />
+        <circle cx={x + width - inset - 26} cy={y + 22.5} r={2.5} style={chosen ? S.mark : S.bar} />
+        <Bar x={x + width - inset - 20} y={y + 19.5} w={13} soft={!chosen} />
+      </g>
+    );
+  };
+  const second = TOP + step;
+  const third = TOP + step * 2;
+  return (
+    <g>
+      <Ground y={TOP} rows={FADE.length} />
+      <Piece y={TOP} chosen />
+      {unit(TOP, true)}
+      <g opacity={FADE[1]}>
+        <Thread x={threadX} from={TOP + height} to={second} />
+        <Piece y={second} />
+        {unit(second, false)}
+      </g>
+      <g opacity={FADE[2]}>
+        <Thread x={threadX} from={second + height} to={third} />
+        <Piece y={third} dashed />
+        <Plus cx={x + inset + size / 2} cy={third + height / 2} />
+      </g>
+    </g>
+  );
+};
+
+/**
+ * The planning of a product: one lane per unit, its tag on the left and its
+ * bookings as bars along the days; the first lane put forward, its booking in
+ * ink; the last lane still to come, dashed.
+ */
+const Planning = () => {
+  const { x, width, height, radius, inset } = ROW;
+  const step = height + GAP;
+  const threadX = x + width / 2;
+  const size = height - inset * 2;
+  const track = x + inset + size + 9;
+  const end = x + width - inset;
+  const lane = (y: number, chosen: boolean, bars: [number, number][]) => (
+    <g>
+      <rect
+        x={x + inset}
+        y={y + inset}
+        width={size}
+        height={size}
+        rx={Math.max(radius - inset, 3)}
+        style={chosen ? S.slotChosen : S.slot}
+      />
+      <Bar x={x + inset + 6} y={y + height / 2 - 3} w={size - 12} soft={!chosen} />
+      {/* The days, a tick each 12px, under the bookings. */}
+      <path
+        d={Array.from({ length: Math.floor((end - track) / 12) + 1 }, (_, i) => {
+          const tx = track + i * 12 + 0.5;
+          return `M${tx} ${y + inset + 2} v${size - 4}`;
+        }).join(" ")}
+        style={{ stroke: ink(6), strokeWidth: 1 }}
+      />
+      {bars.map(([from, span], i) => (
+        <rect
+          key={from}
+          x={track + from * 12 + 1}
+          y={y + height / 2 - 6}
+          width={span * 12 - 2}
+          height={12}
+          rx={6}
+          style={chosen && i === 0 ? S.mark : chosen ? S.slotChosen : S.slot}
+        />
+      ))}
+    </g>
+  );
+  const second = TOP + step;
+  const third = TOP + step * 2;
+  return (
+    <g>
+      <Ground y={TOP} rows={FADE.length} />
+      <Piece y={TOP} chosen />
+      {lane(TOP, true, [
+        [1, 4],
+        [7, 3],
+      ])}
+      <g opacity={FADE[1]}>
+        <Thread x={threadX} from={TOP + height} to={second} />
+        <Piece y={second} />
+        {lane(second, false, [[3, 5]])}
+      </g>
+      <g opacity={FADE[2]}>
+        <Thread x={threadX} from={second + height} to={third} />
+        <Piece y={third} dashed />
+        <Plus cx={x + inset + size / 2} cy={third + height / 2} />
+      </g>
+    </g>
+  );
+};
+
+/**
+ * A unit's history: each event a row, its round mark (the arrow out for a
+ * rental, back in for a return, the spanner for a repair), what happened and
+ * when, the latest put forward.
+ */
+const Activity = () => {
+  const { x, width, height, inset } = ROW;
+  const step = height + GAP;
+  const threadX = x + width / 2;
+  const size = height - inset * 2;
+  const glyphs = [
+    // Out, to the customer.
+    (cx: number, cy: number) => `M${cx - 4} ${cy + 4} l8 -8 m-6 0 h6 v6`,
+    // Back in.
+    (cx: number, cy: number) => `M${cx + 4} ${cy - 4} l-8 8 m0 -6 v6 h6`,
+    // A check: a tick.
+    (cx: number, cy: number) => `M${cx - 4.5} ${cy} l3 3 l6 -6`,
+  ];
+  return (
+    <g>
+      <Ground y={TOP} rows={FADE.length} />
+      {FADE.map((opacity, index) => {
+        const y = TOP + index * step;
+        const chosen = index === 0;
+        const cx = x + inset + size / 2;
+        const cy = y + height / 2;
+        const text = x + inset + size + 12;
+        return (
+          <g key={y} opacity={opacity}>
+            {index > 0 ? <Thread x={threadX} from={y - GAP} to={y} /> : null}
+            <Piece y={y} chosen={chosen} />
+            <circle cx={cx} cy={cy} r={size / 2} style={chosen ? S.mark : S.slot} />
+            <path
+              d={glyphs[index]!(cx, cy)}
+              style={{
+                stroke: chosen ? "var(--card)" : ink(30),
+                strokeWidth: 1.25,
+                strokeLinecap: "round",
+                strokeLinejoin: "round",
+                fill: "none",
+              }}
+            />
+            <Bar x={text} y={y + 13} w={[64, 52, 58][index]!} />
+            <Bar x={text} y={y + 25} w={30} soft />
+            <Bar x={x + width - inset - 22} y={y + 13} w={22} soft />
+          </g>
+        );
+      })}
+    </g>
+  );
+};
+
+/**
+ * Accessories: the product put forward (its 4:3 photo, its name, its price in
+ * ink), the thread forking under it to two smaller pieces still to come,
+ * dashed, each with its "+" waiting, and the cart where they meet, faded.
+ */
+const Accessories = () => {
+  const { x, width, height, radius, inset } = ROW;
+  const step = height + GAP;
+  const slotH = height - inset * 2;
+  const slotW = (slotH * 4) / 3;
+  const px = x + inset;
+  const py = TOP + inset;
+  const text = px + slotW + 12;
+  const second = TOP + step;
+  const half = (width - GAP) / 2;
+  const left = x;
+  const right = x + half + GAP;
+  const mid = x + width / 2 + 0.5;
+  const fork = TOP + height + GAP / 2 + 0.5;
+  const leftMid = left + half / 2 + 0.5;
+  const rightMid = right + half / 2 + 0.5;
+  const third = TOP + step * 2;
+  return (
+    <g>
+      <Ground y={TOP} rows={FADE.length} />
+      <Piece y={TOP} chosen />
+      <rect
+        x={px}
+        y={py}
+        width={slotW}
+        height={slotH}
+        rx={Math.max(radius - inset, 3)}
+        style={S.slotChosen}
+      />
+      <path
+        d={`M${px + 3} ${py + slotH - 4} l9 -10 l6 6 l4 -4 l11 8`}
+        style={{ stroke: INK_CHOSEN, strokeWidth: 1, strokeLinejoin: "round", fill: "none" }}
+      />
+      <circle cx={px + slotW - 9} cy={py + 8} r={3} style={S.mark} />
+      <Bar x={text} y={TOP + 13} w={62} />
+      <rect x={text} y={TOP + 25} width={26} height={6} rx={3} style={S.mark} />
+      <g opacity={FADE[1]}>
+        {/* The fork: down from the product, out to each accessory. */}
+        <path
+          d={`M${mid} ${TOP + height} V${fork} M${leftMid} ${second} V${fork} H${rightMid} V${second}`}
+          style={{ ...S.thread, fill: "none" }}
+        />
+        {[left, right].map((ax) => (
+          <g key={ax}>
+            <Box x={ax} y={second} w={half} h={height} r={radius} style={S.sheetDashed} />
+            <Plus cx={ax + inset + slotH / 2} cy={second + height / 2} />
+            <Bar x={ax + inset + slotH + 9} y={second + height / 2 - 3} w={half - slotH - inset * 2 - 9} soft />
+          </g>
+        ))}
+      </g>
+      <g opacity={FADE[2]}>
+        <path
+          d={`M${leftMid} ${second + height} V${third - GAP / 2 + 0.5} H${rightMid} V${second + height} M${mid} ${third - GAP / 2 + 0.5} V${third}`}
+          style={{ ...S.thread, fill: "none" }}
+        />
+        <Piece y={third} />
+        {/* The cart: its basket and its wheels, then the line it adds. */}
+        <path
+          d={`M${px + 4} ${third + 12} h4 l3 12 h13 l3 -9 h-17`}
+          style={{ stroke: ink(30), strokeWidth: 1.25, strokeLinejoin: "round", strokeLinecap: "round", fill: "none" }}
+        />
+        <circle cx={px + 13} cy={third + 29} r={1.5} style={S.bar} />
+        <circle cx={px + 22} cy={third + 29} r={1.5} style={S.bar} />
+        <Bar x={text} y={third + 13} w={70} />
+        <Bar x={text} y={third + 25} w={44} soft />
+      </g>
+    </g>
+  );
+};
+
 const DRAWINGS: Record<EmptyIllustrationVariant, () => ReactNode> = {
   requests: () => <Stack slot="photo" amount />,
   day: () => <Day />,
   calendar: () => <Calendar />,
   list: () => <Stack slot="icon" />,
-  customers: () => <Stack slot="avatar" count={false} />,
+  customers: () => <Customers />,
   promoCodes: () => <Coupons />,
   referrals: () => <Referrals />,
   conversations: () => <Conversation />,
@@ -1272,10 +1618,14 @@ const DRAWINGS: Record<EmptyIllustrationVariant, () => ReactNode> = {
   share: () => <Share />,
   product: () => <Product />,
   payment: () => <Payment />,
+  units: () => <Units />,
+  planning: () => <Planning />,
+  activity: () => <Activity />,
+  accessories: () => <Accessories />,
 };
 
 interface EmptyIllustrationProps {
-  /** Which piece of the app it draws: request rows, the day, the month, any list, customers, promo codes, a conversation, partners, a chart, AI assistants, items all checked, invoices, reservations, a list that failed to load. */
+  /** Which piece of the app it draws: request rows, the day, the month, any list, customers, promo codes, a conversation, partners, a chart, AI assistants, items all checked, invoices, reservations, a list that failed to load, the store's link, a product, a payment, a product's units, their planning, their activity, accessories. */
   variant: EmptyIllustrationVariant;
   className?: string;
 }

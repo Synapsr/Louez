@@ -658,28 +658,6 @@
       "noticeTitle": "La facturation demande votre attention",
       "noticeDescription": "Vérifiez la facturation de la boutique pour continuer à recevoir des réservations.",
       "manageBilling": "Gérer la facturation",
-      "paused": {
-        "payment_method_required": {
-          "title": "Réservations en pause : aucune carte de facturation",
-          "description": "Sans carte enregistrée pour la facturation Louez, vos clients ne peuvent pas réserver en ligne et les nouvelles réservations ne peuvent pas être confirmées.",
-          "action": "Ajouter une carte"
-        },
-        "payment_overdue": {
-          "title": "Réservations en pause : un paiement Louez a échoué",
-          "description": "Tant que les frais en retard ne sont pas réglés, vos clients ne peuvent pas réserver en ligne et les nouvelles réservations ne peuvent pas être confirmées.",
-          "action": "Régler les frais"
-        },
-        "balance_limit_reached": {
-          "title": "Réservations en pause : plafond de frais impayés atteint",
-          "description": "Vos frais Louez impayés ont atteint la limite des boutiques sans carte. Ajoutez une carte pour les régler et reprendre les réservations.",
-          "action": "Ajouter une carte"
-        },
-        "suspended": {
-          "title": "Réservations en pause : facturation suspendue",
-          "description": "La facturation de votre boutique est suspendue. Contactez Louez pour reprendre les réservations.",
-          "action": "Voir la facturation"
-        }
-      },
       "storefrontDescription": "Les clients voient que la boutique ne prend pas de réservations en ligne.",
       "openDashboard": "Accéder au tableau de bord"
     },
@@ -2420,6 +2398,7 @@
         "reservations": {
           "title": "Réservations",
           "empty": "Aucune réservation pour ce produit pour le moment",
+          "emptyDescription": "Ses réservations s'afficheront ici dès la première.",
           "dates": "Dates",
           "quantity": "Qté",
           "viewAllHint": "Affichage des 10 réservations les plus récentes sur {total}.",
@@ -2435,6 +2414,7 @@
             "next": "Période suivante",
             "retry": "Réessayer",
             "noUnits": "Aucune unité active à afficher",
+            "noUnitsDescription": "Enregistrez ses unités : chacune aura sa ligne ici.",
             "availableOn": "{date} : {count, plural, =0 {complet} one {# unité disponible} other {# unités disponibles}}",
             "dragHint": "Astuce : cliquez-glissez sur une plage vide pour créer une réservation pré-remplie."
           }
@@ -2465,6 +2445,7 @@
         "activity": {
           "title": "Activité des unités",
           "empty": "Aucune activité enregistrée",
+          "emptyDescription": "Chaque sortie, retour et réparation d'une unité s'inscrira ici.",
           "showMore": "Voir plus",
           "types": {
             "created": "Unité créée",
@@ -7973,7 +7954,11 @@
               }
             }
           },
-          "perItem": "Par article loué"
+          "perItem": "Par article loué",
+          "startFrom": "Partir d'un modèle",
+          "preview": "Voir les champs de « {name} »",
+          "adoptCount": "{count, plural, one {Ajouter ce champ} other {Ajouter ces # champs}}",
+          "itemNote": "Vous choisirez ensuite les produits concernés."
         },
         "deleteDialog": {
           "title": "Supprimer « {label} » ?",

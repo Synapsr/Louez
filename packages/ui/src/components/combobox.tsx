@@ -448,10 +448,11 @@ function ComboboxChip({
     <ComboboxPrimitive.Chip
       className={cn(
         "h-full flex items-center",
-        "rounded-[calc(var(--radius-m)-var(--border-s)-var(--space-xs))] ps-m",
+        // A full pill, like every chip and tag in the app (categories, filters).
+        "corner-full ps-m",
         "text-body-m font-medium",
         "bg-accent text-foreground outline-none",
-        "in-[.theme-lagon]:corner-full sm:text-xs/(--text-xs--line-height) [&_svg:not([class*='size-'])]:size-4 sm:[&_svg:not([class*='size-'])]:size-3.5",
+        "sm:text-xs/(--text-xs--line-height) [&_svg:not([class*='size-'])]:size-4 sm:[&_svg:not([class*='size-'])]:size-3.5",
       )}
       data-slot="combobox-chip"
       {...props}

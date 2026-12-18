@@ -54,6 +54,9 @@ import {
   Spinner,
   Switch,
   toastManager,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
 } from "@louez/ui";
 import { cn, findMatchingVariant } from "@louez/utils";
 
@@ -63,6 +66,11 @@ import { invalidateProductInventory, invalidateVariantCatalog } from "@/lib/orpc
 import { orpc } from "@/lib/orpc/react";
 import { productsQueries } from "@/lib/queries/products.queries";
 import { type ResolvedVariantPreset, resolveVariantPresets } from "@/lib/variant-presets";
+
+/** A value chip's edit and delete icons: quiet at rest, a round tint and full
+ * ink on hover and focus, so the pointer is not the only sign they act. */
+const VALUE_ACTION_CLASS =
+  "text-muted-foreground hover:bg-foreground/10 hover:text-foreground focus-visible:bg-foreground/10 corner-full p-xxs transition-colors disabled:pointer-events-none disabled:opacity-50";
 
 interface VariantManagerValue {
   id: string;
@@ -1053,7 +1061,7 @@ const VariantDefinitionRow = ({
                   >
                     {value.colorHex && (
                       <span
-                        className="h-2 w-2 corner-full ring-1 ring-black/15 ring-inset"
+                        className="size-2 corner-full ring-1 ring-black/15 ring-inset"
                         style={{ backgroundColor: value.colorHex }}
                       />
                     )}
@@ -1062,25 +1070,39 @@ const VariantDefinitionRow = ({
                       <Spinner aria-hidden className="size-3" />
                     ) : (
                       <>
-                        <button
-                          type="button"
-                          className="corner-s p-xxs hover:bg-black/10 dark:hover:bg-white/10"
-                          onClick={() => void handleStartEditValue(value)}
-                          disabled={disabled || updateValueMutation.isPending}
-                          aria-label={`${tCommon("edit")} ${value.label}`}
-                        >
-                          <PencilSolidIcon className="size-3" />
-                        </button>
-                        {onDelete && (
-                          <button
-                            type="button"
-                            className="corner-s p-xxs hover:bg-black/10 dark:hover:bg-white/10"
-                            onClick={() => void handleDeleteValue(value)}
-                            disabled={disabled || deleteValueMutation.isPending}
-                            aria-label={`${tCommon("delete")} ${value.label}`}
+                        <Tooltip>
+                          <TooltipTrigger
+                            render={
+                              <button
+                                type="button"
+                                className={VALUE_ACTION_CLASS}
+                                onClick={() => void handleStartEditValue(value)}
+                                disabled={disabled || updateValueMutation.isPending}
+                                aria-label={`${tCommon("edit")} ${value.label}`}
+                              />
+                            }
                           >
-                            <TrashSolidIcon className="size-3" />
-                          </button>
+                            <PencilSolidIcon className="size-3" />
+                          </TooltipTrigger>
+                          <TooltipContent>{tCommon("edit")}</TooltipContent>
+                        </Tooltip>
+                        {onDelete && (
+                          <Tooltip>
+                            <TooltipTrigger
+                              render={
+                                <button
+                                  type="button"
+                                  className={cn(VALUE_ACTION_CLASS, "hover:text-destructive")}
+                                  onClick={() => void handleDeleteValue(value)}
+                                  disabled={disabled || deleteValueMutation.isPending}
+                                  aria-label={`${tCommon("delete")} ${value.label}`}
+                                />
+                              }
+                            >
+                              <TrashSolidIcon className="size-3" />
+                            </TooltipTrigger>
+                            <TooltipContent>{tCommon("delete")}</TooltipContent>
+                          </Tooltip>
                         )}
                       </>
                     )}
@@ -1108,8 +1130,10 @@ const VariantDefinitionRow = ({
             <Button
               type="button"
               variant="outline"
+              size="icon"
               onClick={() => void handleAddValue()}
               disabled={disabled || !newValue.trim()}
+              aria-label={tCommon("add")}
             >
               <Plus data-slot="icon" />
             </Button>
@@ -1149,7 +1173,7 @@ const VariantDefinitionRow = ({
                 value={editValueColor}
                 onChange={setEditValueColor}
                 disabled={updateValueMutation.isPending}
-                className="h-10 w-11"
+                className="size-10"
               />
             )}
             <Input

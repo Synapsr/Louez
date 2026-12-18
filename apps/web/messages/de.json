@@ -658,28 +658,6 @@
       "noticeTitle": "Die Abrechnung braucht Ihre Aufmerksamkeit",
       "noticeDescription": "Prüfen Sie die Abrechnung des Shops, um weiter Reservierungen anzunehmen.",
       "manageBilling": "Rechnungen verwalten",
-      "paused": {
-        "payment_method_required": {
-          "title": "Reservierungen pausiert: keine Zahlungskarte hinterlegt",
-          "description": "Ohne Karte für die Louez-Abrechnung können Kunden nicht online buchen und neue Reservierungen nicht bestätigt werden.",
-          "action": "Karte hinzufügen"
-        },
-        "payment_overdue": {
-          "title": "Reservierungen pausiert: eine Louez-Zahlung ist fehlgeschlagen",
-          "description": "Solange die überfälligen Gebühren nicht bezahlt sind, können Kunden nicht online buchen und neue Reservierungen nicht bestätigt werden.",
-          "action": "Gebühren bezahlen"
-        },
-        "balance_limit_reached": {
-          "title": "Reservierungen pausiert: Limit offener Gebühren erreicht",
-          "description": "Ihre offenen Louez-Gebühren haben das Limit für Shops ohne Karte erreicht. Fügen Sie eine Karte hinzu, um sie zu bezahlen und wieder Reservierungen anzunehmen.",
-          "action": "Karte hinzufügen"
-        },
-        "suspended": {
-          "title": "Reservierungen pausiert: Abrechnung gesperrt",
-          "description": "Die Abrechnung dieses Shops ist gesperrt. Kontaktieren Sie Louez, um wieder Reservierungen anzunehmen.",
-          "action": "Abrechnung ansehen"
-        }
-      },
       "storefrontDescription": "Kunden sehen, dass der Shop gerade keine Online-Reservierungen annimmt.",
       "openDashboard": "Zum Dashboard"
     },
@@ -2412,6 +2390,7 @@
         "reservations": {
           "title": "Reservierungen",
           "empty": "Noch keine Reservierungen für dieses Produkt",
+          "emptyDescription": "Seine Reservierungen erscheinen hier, sobald die erste eingeht.",
           "dates": "Zeitraum",
           "quantity": "Menge",
           "viewAllHint": "Es werden die 10 neuesten von {total} Reservierungen angezeigt.",
@@ -2427,6 +2406,7 @@
             "next": "Nächster Zeitraum",
             "retry": "Erneut versuchen",
             "noUnits": "Keine aktiven Einheiten zum Anzeigen",
+            "noUnitsDescription": "Erfassen Sie seine Einheiten: Jede bekommt hier eine eigene Zeile.",
             "availableOn": "{date}: {count, plural, =0 {ausgebucht} one {# Einheit verfügbar} other {# Einheiten verfügbar}}",
             "dragHint": "Tipp: Klicken und ziehen Sie über einen leeren Bereich, um eine vorausgefüllte Reservierung zu erstellen."
           }
@@ -2457,6 +2437,7 @@
         "activity": {
           "title": "Aktivität der Einheiten",
           "empty": "Keine Aktivität erfasst",
+          "emptyDescription": "Jede Vermietung, Rückgabe und Reparatur einer Einheit wird hier aufgeführt.",
           "showMore": "Mehr anzeigen",
           "types": {
             "created": "Einheit erstellt",
@@ -7973,7 +7954,11 @@
               }
             }
           },
-          "perItem": "Pro gemieteten Artikel"
+          "perItem": "Pro gemieteten Artikel",
+          "startFrom": "Mit einer Vorlage beginnen",
+          "preview": "Felder von „{name}“ ansehen",
+          "adoptCount": "{count, plural, one {Dieses Feld hinzufügen} other {Diese # Felder hinzufügen}}",
+          "itemNote": "Danach wählen Sie die betroffenen Produkte."
         },
         "deleteDialog": {
           "title": "„{label}“ löschen?",
