@@ -57,8 +57,10 @@ export const TeamPageContent = ({
             {t("description")}
           </PageHeaderDescription>
         </PageHeaderContent>
+        {/* On a phone the invite field takes its own row under the title:
+            beside it, it squeezed the title to « Te… ». */}
         {canInvite && (
-          <PageHeaderActions>
+          <PageHeaderActions className="w-full sm:w-auto">
             <TeamInviteForm limits={limits} readOnly={readOnly} onInvite={onInvite} />
           </PageHeaderActions>
         )}

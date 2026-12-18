@@ -15,9 +15,9 @@ const TeamLoading = () => (
         <Skeleton className="h-7 w-32 sm:h-8" />
         <Skeleton className="h-4 w-64 max-w-full sm:h-5" />
       </PageHeaderContent>
-      <PageHeaderActions>
+      <PageHeaderActions className="w-full sm:w-auto">
         <div className="flex w-full items-start gap-s sm:w-80">
-          <Skeleton className="h-9 w-56 min-w-0 corner-full sm:w-auto sm:flex-1" />
+          <Skeleton className="h-9 min-w-0 flex-1 corner-full" />
           <Skeleton className="h-9 w-20 shrink-0 corner-full" />
         </div>
       </PageHeaderActions>
