@@ -27,6 +27,8 @@ interface AgentConnectionEditDialogProps {
   pending: boolean;
   onSave: (terms: AgentTerms) => void;
   onClose: () => void;
+  /** Disconnects the agent: the edit closes for the revoke confirmation. */
+  onRevoke: () => void;
 }
 
 const termsOf = (connection: AgentConnection): AgentTerms => ({
@@ -38,13 +40,17 @@ const termsOf = (connection: AgentConnection): AgentTerms => ({
   bundles: connection.bundles,
 });
 
-/** Changes what a connected agent may do: its stores, rights, confirmation and tools. */
+/**
+ * « Gérer » a connected agent: what it may do (its stores, rights, confirmation
+ * and tools), and at the foot the way to disconnect it.
+ */
 export const AgentConnectionEditDialog = ({
   connection,
   stores,
   pending,
   onSave,
   onClose,
+  onRevoke,
 }: AgentConnectionEditDialogProps) => {
   const t = useTranslations("agentConnections");
   // A store the user left drops out: only their stores can be saved.
@@ -59,7 +65,7 @@ export const AgentConnectionEditDialog = ({
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-lg">
-        <DialogHeader sky="prune" layout="hero" heroKey={<AgentFillIcon />}>
+        <DialogHeader sky="nuit" layout="hero" heroKey={<AgentFillIcon />}>
           <DialogTitle>{t("list.editTitle", { client: clientName })}</DialogTitle>
           <DialogDescription>{t("list.editDescription")}</DialogDescription>
         </DialogHeader>
@@ -75,6 +81,15 @@ export const AgentConnectionEditDialog = ({
         <DialogFooter variant="stacked">
           <Button variant="ghost" size="lg" onClick={onClose}>
             {t("list.cancel")}
+          </Button>
+          <Button
+            variant="ghost"
+            size="lg"
+            className="text-destructive hover:text-destructive"
+            onClick={onRevoke}
+            disabled={pending}
+          >
+            {t("list.revoke")}
           </Button>
           <Button
             size="xl"

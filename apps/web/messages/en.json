@@ -11821,7 +11821,11 @@
       "cancel": "Cancel",
       "revokeTitle": "Disconnect {client}?",
       "revokeDescription": "The agent loses access right away. To connect it again, you will have to allow it again.",
-      "revokeConfirm": "Disconnect"
+      "revokeConfirm": "Disconnect",
+      "confirmOn": "confirmation before sensitive actions",
+      "confirmOff": "no confirmation",
+      "manage": "Manage",
+      "storeCount": "{count, plural, one {# store} other {# stores}}"
     },
     "guide": {
       "title": "Connect your AI assistant",

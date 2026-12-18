@@ -11821,7 +11821,11 @@
       "cancel": "Abbrechen",
       "revokeTitle": "{client} trennen?",
       "revokeDescription": "Der Agent verliert sofort den Zugriff. Um ihn wieder zu verbinden, müssen Sie ihn erneut zulassen.",
-      "revokeConfirm": "Trennen"
+      "revokeConfirm": "Trennen",
+      "confirmOn": "Bestätigung vor sensiblen Aktionen",
+      "confirmOff": "ohne Bestätigung",
+      "manage": "Verwalten",
+      "storeCount": "{count, plural, one {# Shop} other {# Shops}}"
     },
     "guide": {
       "title": "Ihren KI-Assistenten verbinden",

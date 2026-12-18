@@ -11821,7 +11821,11 @@
       "cancel": "취소",
       "revokeTitle": "{client} 연결을 해제할까요?",
       "revokeDescription": "에이전트가 즉시 접근 권한을 잃습니다. 다시 연결하려면 다시 허용해야 합니다.",
-      "revokeConfirm": "연결 해제"
+      "revokeConfirm": "연결 해제",
+      "confirmOn": "민감한 작업 전 확인",
+      "confirmOff": "확인 없음",
+      "manage": "관리",
+      "storeCount": "{count, plural, other {매장 #곳}}"
     },
     "guide": {
       "title": "AI 어시스턴트 연결하기",

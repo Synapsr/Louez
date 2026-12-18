@@ -11821,7 +11821,11 @@
       "cancel": "Batal",
       "revokeTitle": "Putuskan {client}?",
       "revokeDescription": "Agen langsung kehilangan akses. Untuk menghubungkannya lagi, Anda harus mengizinkannya kembali.",
-      "revokeConfirm": "Putuskan"
+      "revokeConfirm": "Putuskan",
+      "confirmOn": "konfirmasi sebelum tindakan sensitif",
+      "confirmOff": "tanpa konfirmasi",
+      "manage": "Kelola",
+      "storeCount": "{count, plural, other {# toko}}"
     },
     "guide": {
       "title": "Hubungkan asisten AI Anda",

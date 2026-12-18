@@ -11821,7 +11821,11 @@
       "cancel": "Annulla",
       "revokeTitle": "Scollegare {client}?",
       "revokeDescription": "L’agente perde subito l’accesso. Per ricollegarlo dovrà autorizzarlo di nuovo.",
-      "revokeConfirm": "Scollega"
+      "revokeConfirm": "Scollega",
+      "confirmOn": "conferma prima delle azioni sensibili",
+      "confirmOff": "senza conferma",
+      "manage": "Gestisci",
+      "storeCount": "{count, plural, one {# negozio} other {# negozi}}"
     },
     "guide": {
       "title": "Collega il tuo assistente IA",

@@ -11821,7 +11821,11 @@
       "cancel": "取消",
       "revokeTitle": "断开 {client}？",
       "revokeDescription": "智能体会立即失去访问权限。若要重新连接，需要再次授权。",
-      "revokeConfirm": "断开连接"
+      "revokeConfirm": "断开连接",
+      "confirmOn": "敏感操作前需确认",
+      "confirmOff": "无需确认",
+      "manage": "管理",
+      "storeCount": "{count, plural, other {# 家店铺}}"
     },
     "guide": {
       "title": "连接你的 AI 助手",

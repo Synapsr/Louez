@@ -11821,7 +11821,11 @@
       "cancel": "Anuluj",
       "revokeTitle": "Rozłączyć {client}?",
       "revokeDescription": "Agent od razu traci dostęp. Aby połączyć go ponownie, trzeba będzie ponownie wyrazić zgodę.",
-      "revokeConfirm": "Rozłącz"
+      "revokeConfirm": "Rozłącz",
+      "confirmOn": "potwierdzenie przed wrażliwymi działaniami",
+      "confirmOff": "bez potwierdzenia",
+      "manage": "Zarządzaj",
+      "storeCount": "{count, plural, one {# sklep} few {# sklepy} many {# sklepów} other {# sklepu}}"
     },
     "guide": {
       "title": "Połącz swojego asystenta AI",

@@ -28,7 +28,7 @@ interface ConnectAgentDialogProps {
 
 /**
  * The connect guide of the MCP settings page, opened where the user is: a
- * Prune hero with the assistant's glass key, then the title, the text and
+ * Nuit hero with the assistant's glass key, then the title, the text and
  * the guide, all aligned to the start. The cross is the way out: the first
  * step has no action of its own (picking an assistant is the action), so a
  * "Later" button would only repeat it. Once an assistant is chosen, the key
@@ -62,7 +62,7 @@ const ConnectAgentDialogSteps = ({
   return (
     <>
       <DialogHeader
-        sky="prune"
+        sky="nuit"
         layout="hero"
         heroKey={
           chosen ? (
@@ -89,7 +89,6 @@ const ConnectAgentDialogSteps = ({
         <ConnectAgentGuide
           mcpUrl={mcpUrl}
           oauthAvailable={oauthAvailable}
-          variant="dialog"
           steps={steps}
         />
       </DialogPanel>

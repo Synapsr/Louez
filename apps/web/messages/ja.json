@@ -11821,7 +11821,11 @@
       "cancel": "キャンセル",
       "revokeTitle": "{client} の接続を解除しますか？",
       "revokeDescription": "エージェントはすぐにアクセスを失います。再接続するには、もう一度許可が必要です。",
-      "revokeConfirm": "接続を解除"
+      "revokeConfirm": "接続を解除",
+      "confirmOn": "重要な操作の前に確認",
+      "confirmOff": "確認なし",
+      "manage": "管理",
+      "storeCount": "{count, plural, other {#店舗}}"
     },
     "guide": {
       "title": "AI アシスタントを接続",

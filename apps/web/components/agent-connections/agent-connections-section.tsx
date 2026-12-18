@@ -14,8 +14,9 @@ import { useAgentConnections } from "./use-agent-connections";
 import { shownClientName } from "./util.agent-client";
 
 /**
- * "Agents connectés": the OAuth clients the user authorized, with their
- * terms; each can be changed or revoked here, never by the agent itself.
+ * "Agents connectés": the OAuth clients the user authorized, one line each in
+ * a single frame; « Gérer » opens their terms, where they can be changed or
+ * the agent disconnected, never by the agent itself.
  */
 export const AgentConnectionsSection = () => {
   const t = useTranslations("agentConnections");
@@ -41,7 +42,7 @@ export const AgentConnectionsSection = () => {
 
       {list.isPending ? (
         <div className="space-y-m">
-          <Skeleton className="h-36 w-full corner-m" />
+          <Skeleton className="h-24 w-full corner-l" />
         </div>
       ) : items.length === 0 ? (
         <DashboardEmptyState
@@ -51,20 +52,16 @@ export const AgentConnectionsSection = () => {
           className="corner-m edge-s py-[calc(var(--space-xxl)*5/3)]"
         />
       ) : (
-        <div className="space-y-m">
+        <ul className="bg-card divide-border/70 divide-y corner-l edge-s">
           {items.map((connection) => (
             <AgentConnectionRow
               key={connection.id}
               connection={connection}
               pending={pending}
-              onToggleConfirm={(confirmSensitive) =>
-                update.mutate({ id: connection.id, confirmSensitive })
-              }
-              onEdit={() => setEditingId(connection.id)}
-              onRevoke={() => setRevokingId(connection.id)}
+              onManage={() => setEditingId(connection.id)}
             />
           ))}
-        </div>
+        </ul>
       )}
 
       {editing && (
@@ -74,6 +71,10 @@ export const AgentConnectionsSection = () => {
           pending={update.isPending}
           onSave={(terms) => update.mutate({ id: editing.id, ...terms })}
           onClose={() => setEditingId(null)}
+          onRevoke={() => {
+            setEditingId(null);
+            setRevokingId(editing.id);
+          }}
         />
       )}
       {revoking && (

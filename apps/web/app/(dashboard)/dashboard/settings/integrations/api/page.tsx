@@ -5,6 +5,7 @@ import { getTranslations } from "next-intl/server";
 
 import { Button } from "@louez/ui";
 
+import { MCP_DEVELOPERS_HREF } from "@/components/agent-connections/util.assistant-links";
 import { SettingsPageShell } from "@/components/dashboard/settings-page-shell";
 import { SettingsRow, SettingsSection } from "@/components/dashboard/settings-section";
 import { getCurrentStore } from "@/lib/store-context";
@@ -44,7 +45,7 @@ export default async function ApiIntegrationPage() {
             </Button>
             <Button
               variant="outline"
-              render={<Link href="/dashboard/settings/integrations/mcp#api-keys" />}
+              render={<Link href={`${MCP_DEVELOPERS_HREF}#api-keys`} />}
             >
               {t("builtIn.api.createKey")}
             </Button>

@@ -39,3 +39,6 @@ export const assistantsHelpUrl = (locale: string) =>
   locale === "fr"
     ? "https://louez.io/fr/aide/assistants-ia#other-tools-title"
     : "https://louez.io/en/help/ai-assistants#other-tools-title";
+
+/** The MCP page's sub-page for the technical side: API keys, servers, code tools. */
+export const MCP_DEVELOPERS_HREF = "/dashboard/settings/integrations/mcp/developers";

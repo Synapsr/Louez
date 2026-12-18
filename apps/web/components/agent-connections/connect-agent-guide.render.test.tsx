@@ -29,7 +29,7 @@ const withIntl = (node: React.ReactNode) =>
   );
 
 const renderGuide = (oauthAvailable = true) =>
-  withIntl(<ConnectAgentGuide mcpUrl={MCP_URL} oauthAvailable={oauthAvailable} variant="dialog" />);
+  withIntl(<ConnectAgentGuide mcpUrl={MCP_URL} oauthAvailable={oauthAvailable} />);
 
 /** The second step, as the guide shows it once the user chose `key`. */
 const renderStep = (key: AssistantKey, mcpUrl = MCP_URL) => {
@@ -116,7 +116,7 @@ test("without OAuth, the guide says so, skips the choice and explains API keys",
   assert.doesNotMatch(html, /Quel assistant utilisez-vous/);
   assert.equal(html.split(`value="${MCP_URL}"`).length - 1, 1);
   assert.match(html, /Authorization: Bearer/);
-  assert.match(html, /href="\/dashboard\/settings\/integrations\/mcp#api-keys"/);
+  assert.match(html, /href="\/dashboard\/settings\/integrations\/mcp\/developers#api-keys"/);
 });
 
 test("the developers' panel holds this instance's tools, then the documentation in a new tab", () => {
@@ -125,7 +125,7 @@ test("the developers' panel holds this instance's tools, then the documentation 
   assert.match(html, new RegExp(`value="claude mcp add --transport http louez ${MCP_URL}"`));
   assert.match(html, /href="cursor:\/\/anysphere\.cursor-deeplink\/mcp\/install\?/);
   assert.match(html, /href="vscode:mcp\/install\?/);
-  assert.match(html, /href="\/dashboard\/settings\/integrations\/mcp#api-keys"/);
+  assert.match(html, /href="\/dashboard\/settings\/integrations\/mcp\/developers#api-keys"/);
   assert.match(html, /href="https:\/\/louez\.io\/fr\/aide\/assistants-ia#other-tools-title"[^>]*target="_blank"/);
 });
 

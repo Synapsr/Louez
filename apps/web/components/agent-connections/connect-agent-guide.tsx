@@ -19,8 +19,6 @@ interface ConnectAgentGuideProps {
   mcpUrl: string;
   /** False on an instance without HTTPS: no OAuth, API keys only. */
   oauthAvailable: boolean;
-  /** `page`: the MCP settings page, with its own heading. `dialog`: the dialog carries it. */
-  variant?: "page" | "dialog";
   /**
    * The steps' state, when the parent shows part of them itself: the dialog
    * puts the chosen assistant in its hero key and the way back at the hero's
@@ -66,7 +64,6 @@ export const useConnectAgentSteps = (): ConnectAgentSteps => {
 export const ConnectAgentGuide = ({
   mcpUrl,
   oauthAvailable,
-  variant = "page",
   steps,
 }: ConnectAgentGuideProps) => {
   const t = useTranslations("agentConnections.guide");
@@ -75,13 +72,6 @@ export const ConnectAgentGuide = ({
 
   return (
     <section ref={sectionRef} className="space-y-xl">
-      {variant === "page" && (
-        <div className="space-y-xs">
-          <h3 className="text-body-m font-medium">{t("title")}</h3>
-          <p className="text-muted-foreground text-body-m">{t("description")}</p>
-        </div>
-      )}
-
       {!oauthAvailable ? (
         <>
           <Alert variant="warning">
@@ -98,7 +88,6 @@ export const ConnectAgentGuide = ({
           onBack={back}
           backButton={steps ? "dialog" : "inline"}
           headingRef={headingRef}
-          headingAs={variant === "page" ? "h4" : "h3"}
         />
       ) : (
         <>

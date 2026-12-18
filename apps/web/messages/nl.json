@@ -11821,7 +11821,11 @@
       "cancel": "Annuleren",
       "revokeTitle": "{client} ontkoppelen?",
       "revokeDescription": "De agent verliest meteen de toegang. Om hem opnieuw te koppelen, moet u hem opnieuw toestemming geven.",
-      "revokeConfirm": "Ontkoppelen"
+      "revokeConfirm": "Ontkoppelen",
+      "confirmOn": "bevestiging vóór gevoelige acties",
+      "confirmOff": "zonder bevestiging",
+      "manage": "Beheren",
+      "storeCount": "{count, plural, one {# winkel} other {# winkels}}"
     },
     "guide": {
       "title": "Verbind je AI-assistent",

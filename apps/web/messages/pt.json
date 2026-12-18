@@ -11821,7 +11821,11 @@
       "cancel": "Cancelar",
       "revokeTitle": "Desconectar {client}?",
       "revokeDescription": "O agente perde o acesso imediatamente. Para conectá-lo de novo, será preciso autorizá-lo novamente.",
-      "revokeConfirm": "Desconectar"
+      "revokeConfirm": "Desconectar",
+      "confirmOn": "confirmação antes das ações sensíveis",
+      "confirmOff": "sem confirmação",
+      "manage": "Gerir",
+      "storeCount": "{count, plural, one {# loja} other {# lojas}}"
     },
     "guide": {
       "title": "Conecte seu assistente de IA",

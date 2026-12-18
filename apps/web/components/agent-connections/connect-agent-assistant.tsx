@@ -18,15 +18,13 @@ interface ConnectAgentAssistantProps {
   mcpUrl: string;
   onBack: () => void;
   /**
-   * Where the way back lives: above the step (`inline`, the settings page), or
+   * Where the way back lives: above the step (`inline`, the guide on its own), or
    * in the dialog's hero, at its top start (`dialog`). The main action stays in
    * the body either way.
    */
   backButton?: "inline" | "dialog";
   /** The assistant's name takes the focus when this step opens. */
   headingRef?: Ref<HTMLHeadingElement>;
-  /** `h4` under the page's own `h3`; `h3` in the dialog, under its title. */
-  headingAs?: "h3" | "h4";
 }
 
 // Every assistant's steps hold three lines; with its plugin, they are the plugin's.
@@ -45,7 +43,6 @@ export const ConnectAgentAssistant = ({
   onBack,
   backButton = "inline",
   headingRef,
-  headingAs: Heading = "h3",
 }: ConnectAgentAssistantProps) => {
   const { key, name, Icon, addLink, hasNote = true } = assistant;
   const t = useTranslations("agentConnections.guide");
@@ -65,13 +62,13 @@ export const ConnectAgentAssistant = ({
         <IconTile size="sm" variant="key" className="corner-s">
           <Icon aria-hidden="true" className="size-4" />
         </IconTile>
-        <Heading
+        <h3
           ref={headingRef}
           tabIndex={-1}
           className="min-w-0 flex-1 text-body-m font-medium outline-none"
         >
           {name}
-        </Heading>
+        </h3>
         {addHref && <AddToAssistant name={name} href={addHref} />}
       </div>
       {!addHref && <ConnectAgentAddress mcpUrl={mcpUrl} />}
@@ -110,9 +107,9 @@ export const ConnectAgentAssistant = ({
 };
 
 /**
- * An assistant's numbered steps. The numbers stand in one column with the
- * note's icon below, and the steps' text lines up with the note's: the list is
- * inset like the note, its 1px edge included.
+ * An assistant's numbered steps, flush with the title and the assistant's
+ * tile above. Each number carries its point ("1.") so it reads tied to its
+ * step, not as a stray digit before a space.
  */
 const AssistantSteps = ({
   assistant: { key, startUrl },
@@ -123,11 +120,11 @@ const AssistantSteps = ({
 }) => {
   const t = useTranslations("agentConnections.guide");
   return (
-    <ol className="text-muted-foreground space-y-xs ps-[calc(var(--space-xl)+1px)] text-body-m">
+    <ol className="text-muted-foreground space-y-xs text-body-m">
       {steps.map((step, index) => (
-        <li key={step} className="flex gap-m">
-          <span aria-hidden="true" className="w-4 shrink-0 text-center tabular-nums">
-            {index + 1}
+        <li key={step} className="flex gap-s">
+          <span aria-hidden="true" className="text-foreground w-4 shrink-0 font-medium tabular-nums">
+            {index + 1}.
           </span>
           <span className="min-w-0">
             {t.rich(`assistants.${key}.${step}`, {
