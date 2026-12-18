@@ -205,7 +205,7 @@
     "reeentLoginTitle": "Welkom bij <logos></logos>",
     "reeentLoginDescription": "reeent is de etalage, Louez is uw tool: reserveringen, betalingen en agenda beheert u hier. Als u geen account heeft, wordt er automatisch een aangemaakt.",
     "signupTitle": "Maak je verhuurwinkel aan",
-    "signupDescription": "Reserveringen, betalingen en contracten op één plek. Begin met je e-mail.",
+    "signupDescription": "Richt je winkel in een paar stappen in. Online betalingen kun je later activeren.",
     "signupLink": "Mijn winkel aanmaken",
     "lastUsed": "Laatst gebruikt",
     "reeentJoin": {
@@ -11637,7 +11637,7 @@
     "partnerNothingToPay": "Er staat voor deze maand niets meer open voor deze partner.",
     "partnerReservationNotAttributed": "Deze reservering is aan geen enkele partner toegekend.",
     "partnerPerkNotFound": "Deze actiecode bestaat niet in je winkel.",
-    "demoStoreActionDisabled": "This action is turned off in the demo store.",
+    "demoStoreActionDisabled": "Deze actie is niet beschikbaar in de demo.",
     "partnerPerkUnavailable": "Het partnervoordeel is niet meer beschikbaar, dus we hebben het verwijderd. Controleer het totaal en reserveer opnieuw.",
     "partialReturn": {
       "notOngoing": "Een gedeeltelijke retour kan alleen tijdens een lopende verhuur.",
@@ -12337,48 +12337,113 @@
     }
   },
   "demo": {
+    "browser": {
+      "welcome": "Welkom bij de Louez-demo",
+      "choose": "Wat verhuur je? Kies je branche en bekijk een winkel zoals die van jou.",
+      "random": "Willekeurig kiezen",
+      "change": "Andere branche",
+      "pay": "Betaling simuleren",
+      "confirmed": "Reservering bevestigd",
+      "pickup": "Ophalen simuleren",
+      "return": "Terugbrengen simuleren",
+      "finished": "Materiaal teruggebracht",
+      "account": "Maak je winkel aan om je materiaal toe te voegen en je eigen reserveringen op te slaan.",
+      "continue": "Demo voortzetten"
+    },
+    "trades": {
+      "ski": "Skiverhuur",
+      "velo": "Fietsverhuur",
+      "evenementiel": "Verhuur van evenementenmateriaal"
+    },
     "launcher": {
-      "preparing": "Opening your sample store…",
-      "start": "Open the demo",
-      "retry": "Try again",
-      "signedInNotice": "You are signed in to your Louez account. The demo opens in a separate session: you will be signed out of your account.",
+      "preparing": "De demowinkel wordt geopend…",
+      "start": "Demo openen",
+      "retry": "Opnieuw proberen",
+      "signedInNotice": "Als je de demo opent, word je afgemeld bij Louez. Je winkel blijft ongewijzigd.",
       "errors": {
-        "rate_limited": "Several demos were already opened from your connection. Try again in an hour.",
-        "capacity": "All our demo stores are busy. Try again in a few minutes.",
-        "failed": "The demo could not open. Try again in a moment."
+        "rate_limited": "Er zijn te veel demo’s geopend vanaf dit netwerk. Probeer het over een uur opnieuw.",
+        "capacity": "Alle demowinkels zijn bezet. Probeer het over een paar minuten opnieuw.",
+        "failed": "De demo kan niet worden geopend. Probeer het straks opnieuw."
       },
-      "ready": "Ready"
+      "ready": "De winkel is klaar"
     },
     "banner": {
-      "short": "Demo store",
-      "line": "Demo store · made-up data, nothing is sent or charged",
-      "lineHours": "Demo store · made-up data, nothing is sent or charged · erased in {hours} h",
-      "lineSoon": "Demo store · made-up data, nothing is sent or charged · erased in less than an hour",
-      "openStorefront": "View the storefront",
-      "signup": "Create my free store",
-      "signupShort": "Create my store"
-    },
-    "storefrontBanner": {
-      "short": "Demo store",
-      "line": "Demo store · book as a customer would, the payment is simulated",
-      "dashboard": "See the rental side",
-      "signup": "Create my free store",
-      "signupShort": "Create my store"
+      "short": "Demo",
+      "sample": "Voorbeeldgegevens, geen berichten of kosten",
+      "expires": "Voorbeeldgegevens · Verwijderd over {hours} uur",
+      "expiresSoon": "Voorbeeldgegevens · Binnen een uur verwijderd",
+      "simulated": "Boek als klant. De betaling wordt gesimuleerd.",
+      "openStorefront": "Winkel",
+      "openDashboard": "Dashboard",
+      "signup": "Gratis mijn winkel maken",
+      "signupShort": "Winkel maken",
+      "exit": "Demo verlaten"
     },
     "guide": {
-      "title": "Things to try",
-      "progress": "{done} of {total}"
+      "title": "Probeer dit",
+      "progress": "{done} van {total}",
+      "book": "Boek als klant",
+      "see_booking": "Zoek de boeking",
+      "see_bookingDescription": "Bekijk in de lijst de betaling en wat je moet klaarzetten.",
+      "check_in": "Controle bij uitgifte",
+      "deposit": "Beheer de borg",
+      "depositDescription": "Bekijk de borg van een lopende verhuur en hoe je deze teruggeeft.",
+      "ski": {
+        "book": "Boek een skipakket met een gesimuleerde betaling.",
+        "check_in": "Controleer bindingen, kanten en schoenen vóór ondertekening."
+      },
+      "velo": {
+        "book": "Kies een e-bike en framemaat. De aanbetaling wordt gesimuleerd.",
+        "check_in": "Controleer remmen, accu en accessoires vóór ondertekening."
+      },
+      "evenementiel": {
+        "book": "Boek een partytent en stoelen met bezorging en een gesimuleerde aanbetaling.",
+        "check_in": "Controleer het doek, de bevestigingen en het aantal onderdelen vóór ondertekening."
+      }
     },
     "storefrontGuide": {
-      "title": "Choose your case",
-      "simulated": "The payment is simulated, nothing is charged.",
-      "otherScenario": "The other scenario",
-      "ownerSide": "See the rental side"
+      "title": "Probeer een boeking",
+      "simulated": "Gesimuleerde betaling, er wordt niets afgeschreven.",
+      "otherScenario": "Ander scenario",
+      "ownerSide": "Dashboard",
+      "ski": {
+        "trade": "Twee skiërs uitrusten",
+        "tradePitch": "Voer de maten en het niveau van beiden in.",
+        "simple": "Skipakket voor een volwassene",
+        "simplePitch": "Boek een week en betaal het hele bedrag online."
+      },
+      "velo": {
+        "trade": "E-bike met helm",
+        "tradePitch": "Kies de framemaat en voeg een accessoire toe.",
+        "simple": "Stadsfiets voor een dag",
+        "simplePitch": "Boek met een online aanbetaling."
+      },
+      "evenementiel": {
+        "trade": "Bruiloft met 50 gasten",
+        "tradePitch": "Laat een tent, tafels en stoelen bezorgen.",
+        "simple": "Partytent voor een weekend",
+        "simplePitch": "Haal de tent op bij het magazijn."
+      },
+      "steps": {
+        "add": "De datums zijn gekozen. Voeg het artikel toe aan je winkelwagen.",
+        "checkout": "Bevestig de winkelwagen met de ingevulde contactgegevens.",
+        "pay": "Simuleer de online betaling.",
+        "advance": "Simuleer de aanbetaling.",
+        "pickup": "Kies afhalen bij het magazijn en simuleer de aanbetaling.",
+        "twoPacks": "Voeg 2 pakketten toe aan je winkelwagen.",
+        "skiers": "Vul per skiër voornaam, lengte, gewicht, schoenmaat en niveau in.",
+        "frame": "Kies het frame met de maattabel.",
+        "helmet": "Voeg de voorgestelde helm toe.",
+        "rider": "Vul de lengte van de fietser in en simuleer de aanbetaling.",
+        "tent": "Voeg de tent, ronde tafels en stoelen toe.",
+        "guests": "Kies 6 tafels en 50 stoelen in je winkelwagen.",
+        "deliver": "Kies bezorging en een adres en simuleer de aanbetaling."
+      }
     },
     "ownerSide": {
-      "title": "This booking has reached the rental shop",
-      "description": "Open it on the rental side: gear to prepare, payment, deposit and contract, with what the customer entered.",
-      "cta": "See the rental side"
+      "title": "Je boeking staat op het dashboard",
+      "description": "Bekijk de klantgegevens, de benodigde spullen, de betaling en de borg.",
+      "cta": "Bekijk op dashboard"
     }
   }
 }

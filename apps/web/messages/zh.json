@@ -205,7 +205,7 @@
     "reeentLoginTitle": "欢迎来到 <logos></logos>",
     "reeentLoginDescription": "reeent 是店面，Louez 是您的工具：预订、付款和日历都在这里处理。如果您没有帐户，我们将为您创建一个帐户。",
     "signupTitle": "创建您的租赁商店",
-    "signupDescription": "预订、付款和合同集中管理。从您的电子邮件开始。",
+    "signupDescription": "只需几步即可开店。您可以稍后设置在线支付。",
     "signupLink": "创建我的商店",
     "lastUsed": "上次使用",
     "reeentJoin": {
@@ -11637,7 +11637,7 @@
     "partnerNothingToPay": "本月已无需再向该合作伙伴付款。",
     "partnerReservationNotAttributed": "该预订未计入任何合作伙伴。",
     "partnerPerkNotFound": "您的店铺中不存在此促销代码。",
-    "demoStoreActionDisabled": "This action is turned off in the demo store.",
+    "demoStoreActionDisabled": "演示店铺暂不支持此操作。",
     "partnerPerkUnavailable": "合作伙伴优惠已不可用，我们已将其移除。请核对总额后重新预订。",
     "partialReturn": {
       "notOngoing": "只有在租赁进行中时才能部分归还。",
@@ -12337,48 +12337,113 @@
     }
   },
   "demo": {
+    "browser": {
+      "welcome": "欢迎体验 Louez",
+      "choose": "您出租什么？选择行业，探索与您业务相似的店铺。",
+      "random": "随机选择行业",
+      "change": "切换行业",
+      "pay": "模拟付款",
+      "confirmed": "预订已确认",
+      "pickup": "模拟取件",
+      "return": "模拟归还",
+      "finished": "设备已归还",
+      "account": "创建店铺，添加自己的设备并保存预订。",
+      "continue": "继续体验"
+    },
+    "trades": {
+      "ski": "滑雪装备租赁",
+      "velo": "自行车租赁",
+      "evenementiel": "活动设备租赁"
+    },
     "launcher": {
-      "preparing": "Opening your sample store…",
-      "start": "Open the demo",
-      "retry": "Try again",
-      "signedInNotice": "You are signed in to your Louez account. The demo opens in a separate session: you will be signed out of your account.",
+      "preparing": "正在打开演示店铺…",
+      "start": "打开演示",
+      "retry": "重试",
+      "signedInNotice": "打开演示将退出当前 Louez 账号。您的店铺不会受到影响。",
       "errors": {
-        "rate_limited": "Several demos were already opened from your connection. Try again in an hour.",
-        "capacity": "All our demo stores are busy. Try again in a few minutes.",
-        "failed": "The demo could not open. Try again in a moment."
+        "rate_limited": "此网络打开的演示过多，请在一小时后重试。",
+        "capacity": "所有演示店铺都在使用中，请在几分钟后重试。",
+        "failed": "无法打开演示，请稍后重试。"
       },
-      "ready": "Ready"
+      "ready": "店铺已就绪"
     },
     "banner": {
-      "short": "Demo store",
-      "line": "Demo store · made-up data, nothing is sent or charged",
-      "lineHours": "Demo store · made-up data, nothing is sent or charged · erased in {hours} h",
-      "lineSoon": "Demo store · made-up data, nothing is sent or charged · erased in less than an hour",
-      "openStorefront": "View the storefront",
-      "signup": "Create my free store",
-      "signupShort": "Create my store"
-    },
-    "storefrontBanner": {
-      "short": "Demo store",
-      "line": "Demo store · book as a customer would, the payment is simulated",
-      "dashboard": "See the rental side",
-      "signup": "Create my free store",
-      "signupShort": "Create my store"
+      "short": "演示",
+      "sample": "示例数据，不会发送消息或扣款",
+      "expires": "示例数据 · {hours} 小时后删除",
+      "expiresSoon": "示例数据 · 不到一小时后删除",
+      "simulated": "以顾客身份预订，支付为模拟操作。",
+      "openStorefront": "查看店铺",
+      "openDashboard": "商家后台",
+      "signup": "免费创建我的店铺",
+      "signupShort": "创建店铺",
+      "exit": "退出演示"
     },
     "guide": {
-      "title": "Things to try",
-      "progress": "{done} of {total}"
+      "title": "试一试",
+      "progress": "已完成 {done}/{total}",
+      "book": "以顾客身份预订",
+      "see_booking": "查找预订",
+      "see_bookingDescription": "打开预订列表，查看付款情况和需要准备的装备。",
+      "check_in": "出借前检查",
+      "deposit": "管理押金",
+      "depositDescription": "查看进行中的租赁押金及退还方式。",
+      "ski": {
+        "book": "预订滑雪套装并模拟付款。",
+        "check_in": "签字前检查固定器、板刃和雪靴。"
+      },
+      "velo": {
+        "book": "选择电动自行车及车架尺寸，模拟支付预付款。",
+        "check_in": "签字前检查刹车、电池和配件。"
+      },
+      "evenementiel": {
+        "book": "预订配送帐篷和椅子，模拟支付预付款。",
+        "check_in": "签字前检查篷布、固定件和零件数量。"
+      }
     },
     "storefrontGuide": {
-      "title": "Choose your case",
-      "simulated": "The payment is simulated, nothing is charged.",
-      "otherScenario": "The other scenario",
-      "ownerSide": "See the rental side"
+      "title": "体验预订",
+      "simulated": "模拟支付，不会扣款。",
+      "otherScenario": "更换场景",
+      "ownerSide": "商家后台",
+      "ski": {
+        "trade": "为两位滑雪者配备装备",
+        "tradePitch": "填写每个人的身体数据和滑雪水平。",
+        "simple": "成人套装租用一周",
+        "simplePitch": "预订时在线支付全款。"
+      },
+      "velo": {
+        "trade": "电动自行车和头盔",
+        "tradePitch": "选择车架尺寸并添加配件。",
+        "simple": "城市自行车租用一天",
+        "simplePitch": "在线支付预付款后预订。"
+      },
+      "evenementiel": {
+        "trade": "50 人婚礼",
+        "tradePitch": "安排配送帐篷、桌椅。",
+        "simple": "周末租用凉棚",
+        "simplePitch": "到仓库自取。"
+      },
+      "steps": {
+        "add": "日期已选好，请将商品加入购物车。",
+        "checkout": "确认购物车，联系方式已预填。",
+        "pay": "模拟在线支付。",
+        "advance": "模拟支付预付款。",
+        "pickup": "选择仓库自取并模拟支付预付款。",
+        "twoPacks": "将 2 套装备加入购物车。",
+        "skiers": "填写每位滑雪者的名字、身高、体重、鞋码和滑雪水平。",
+        "frame": "根据尺寸指南选择车架。",
+        "helmet": "添加推荐的头盔。",
+        "rider": "填写骑行者身高并模拟支付预付款。",
+        "tent": "添加帐篷，然后选择圆桌和椅子。",
+        "guests": "将购物车中的数量设为 6 张桌子和 50 把椅子。",
+        "deliver": "选择配送方式和地址，模拟支付预付款。"
+      }
     },
     "ownerSide": {
-      "title": "This booking has reached the rental shop",
-      "description": "Open it on the rental side: gear to prepare, payment, deposit and contract, with what the customer entered.",
-      "cta": "See the rental side"
+      "title": "预订已显示在商家后台",
+      "description": "查看顾客信息、待准备的装备、付款情况和押金。",
+      "cta": "在商家后台查看"
     }
   }
 }

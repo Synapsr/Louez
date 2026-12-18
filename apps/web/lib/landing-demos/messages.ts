@@ -77,6 +77,8 @@ const RESERVATION_FILE_PATHS = [
   "dashboard.reservations",
   // The card gate's dialog under the file's actions reads its text even while closed.
   "dashboard.reservationGate",
+  "dashboard.addressContact",
+  "dashboard.testReservation",
   "dashboard.emailContact",
   "dashboard.phoneContact",
   "dashboard.settings.inspection",
@@ -183,6 +185,8 @@ export const getDemoMessages = (scene: DemoScene, messages: DemoMessages) => {
     products: { form: messages.dashboard.products.form },
     reservations: messages.dashboard.reservations,
     reservationGate: messages.dashboard.reservationGate,
+    addressContact: messages.dashboard.addressContact,
+    testReservation: messages.dashboard.testReservation,
     emailContact: messages.dashboard.emailContact,
     phoneContact: messages.dashboard.phoneContact,
     settings: {

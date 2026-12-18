@@ -50,7 +50,13 @@ const customer: CheckoutInitialCustomer = {
 
 const snapshot = { phone: "" };
 
-const ContactStep = ({ storeCountry }: { storeCountry: string }) => {
+const ContactStep = ({
+  storeCountry,
+  sampleNotice,
+}: {
+  storeCountry: string;
+  sampleNotice?: string;
+}) => {
   const form = useAppForm(checkoutFormOptions);
   snapshot.phone = useStore(form.store, (state) => state.values.phone);
   return (
@@ -60,7 +66,8 @@ const ContactStep = ({ storeCountry }: { storeCountry: string }) => {
         storeId="store"
         storeCountry={storeCountry}
         showAddressFields={false}
-        sessionCustomer={customer}
+        sampleNotice={sampleNotice}
+        sessionCustomer={sampleNotice ? null : customer}
         onSessionCustomer={() => {}}
         testModeEmail={null}
         addressPick={null}
@@ -78,7 +85,7 @@ const ContactStep = ({ storeCountry }: { storeCountry: string }) => {
   );
 };
 
-const renderStep = (storeCountry: string) => {
+const renderStep = (storeCountry: string, sampleNotice?: string) => {
   const view = mount(
     <PublicEnvProvider
       config={publicEnvSchema.parse({
@@ -89,7 +96,7 @@ const renderStep = (storeCountry: string) => {
       <QueryClientProvider client={new QueryClient()}>
         <NextIntlClientProvider locale="en" messages={messages}>
           <StoreProvider storeId="store" currency="USD" storeSlug="shop" storeName="Shop">
-            <ContactStep storeCountry={storeCountry} />
+            <ContactStep storeCountry={storeCountry} sampleNotice={sampleNotice} />
           </StoreProvider>
         </NextIntlClientProvider>
       </QueryClientProvider>
@@ -150,4 +157,16 @@ test("the customer can still pick another country than the store's", async () =>
   assert.equal(view.phone.value, "+33");
   typeInto(view.phone, "06 12 34 56 78");
   assert.equal(snapshot.phone, "+33612345678");
+});
+
+test("the demo displays the sample contact without a login, lookup or editable fields", () => {
+  const view = renderStep("FR", "Sample contact");
+  unmount = view.unmount;
+  assert.ok(view.container.textContent?.includes("Sample contact"));
+  assert.ok(view.phone.closest("fieldset")?.disabled);
+  assert.equal(view.container.querySelector("a, #isBusinessCustomer"), null);
+  const next = [...view.container.querySelectorAll("button")].find((button) =>
+    button.textContent?.includes(messages.storefront.checkout.continue),
+  );
+  assert.ok(next && !next.closest("fieldset[disabled]"));
 });

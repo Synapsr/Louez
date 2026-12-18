@@ -71,6 +71,8 @@ interface CheckoutConfirmStepProps {
   /** Direction the step flow moved in, for the entrance animation. */
   stepDirection: "forward" | "backward";
   termsPrefetch?: boolean;
+  /** In a simulation, no real terms page or payment is opened. */
+  simulatedPaymentLabel?: string;
 }
 
 export const CheckoutConfirmStep = withForm({
@@ -98,6 +100,7 @@ export const CheckoutConfirmStep = withForm({
     onEditDetails,
     stepDirection,
     termsPrefetch,
+    simulatedPaymentLabel,
   }) => {
     const t = useTranslations("storefront.checkout");
     const tCart = useTranslations("storefront.cart");
@@ -259,16 +262,19 @@ export const CheckoutConfirmStep = withForm({
                     />
                     <Label htmlFor={field.name} className="text-body-m font-regular">
                       {t.rich("acceptCgvRich", {
-                        terms: (chunks) => (
-                          <StorefrontLink
-                            href="/terms"
-                            prefetch={termsPrefetch}
-                            target="_blank"
-                            className="underline underline-offset-2"
-                          >
-                            {chunks}
-                          </StorefrontLink>
-                        ),
+                        terms: (chunks) =>
+                          simulatedPaymentLabel ? (
+                            chunks
+                          ) : (
+                            <StorefrontLink
+                              href="/terms"
+                              prefetch={termsPrefetch}
+                              target="_blank"
+                              className="underline underline-offset-2"
+                            >
+                              {chunks}
+                            </StorefrontLink>
+                          ),
                       })}
                     </Label>
                   </div>
@@ -304,7 +310,7 @@ export const CheckoutConfirmStep = withForm({
               ) : (
                 <CreditCard data-slot="icon" />
               )}
-              {buttonLabel}
+              {simulatedPaymentLabel ?? buttonLabel}
             </Button>
             {blockedMessage && (
               <p className="text-body-s text-muted-foreground">{blockedMessage}</p>

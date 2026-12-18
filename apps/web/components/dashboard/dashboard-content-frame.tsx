@@ -2,12 +2,14 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { LogoIcon, Separator, SidebarInset } from "@louez/ui";
 export const DashboardContentFrame = ({
+  mobileTrigger,
   trigger,
   breadcrumbs,
   actions,
   bottomBar,
   children,
 }: {
+  mobileTrigger?: ReactNode;
   trigger: ReactNode;
   breadcrumbs: ReactNode;
   actions?: ReactNode;
@@ -30,13 +32,15 @@ export const DashboardContentFrame = ({
           </div>
           {/* Phones have no sidebar to carry the brand: the monogram leads the
               breadcrumb instead, and like the sidebar logo it goes home. */}
-          <Link
-            href="/dashboard"
-            aria-label="Louez"
-            className="focus-visible:ring-ring/40 shrink-0 corner-m outline-hidden focus-visible:ring-[3px] md:hidden"
-          >
-            <LogoIcon size={26} className="size-[26px]" />
-          </Link>
+          {mobileTrigger ?? (
+            <Link
+              href="/dashboard"
+              aria-label="Louez"
+              className="focus-visible:ring-ring/40 shrink-0 corner-m outline-hidden focus-visible:ring-[3px] md:hidden"
+            >
+              <LogoIcon size={26} className="size-[26px]" />
+            </Link>
+          )}
           {breadcrumbs}
         </div>
         {actions}

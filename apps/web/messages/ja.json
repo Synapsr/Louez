@@ -205,7 +205,7 @@
     "reeentLoginTitle": "<logos></logos>へようこそ",
     "reeentLoginDescription": "reeent は店頭、Louez はあなたのツールです。予約、支払い、カレンダーはここで処理されます。アカウントをお持ちでない場合は、アカウントが作成されます。",
     "signupTitle": "レンタルストアを作成しましょう",
-    "signupDescription": "予約、支払い、契約をひとつの場所で。メールアドレスから始めましょう。",
+    "signupDescription": "数ステップでショップを開設できます。オンライン決済は後から設定できます。",
     "signupLink": "ストアを作成",
     "lastUsed": "前回使用",
     "reeentJoin": {
@@ -11637,7 +11637,7 @@
     "partnerNothingToPay": "このパートナーへの今月の未払いはありません。",
     "partnerReservationNotAttributed": "この予約はどのパートナーにも計上されていません。",
     "partnerPerkNotFound": "このプロモーションコードはストアに存在しません。",
-    "demoStoreActionDisabled": "This action is turned off in the demo store.",
+    "demoStoreActionDisabled": "デモではこの操作はできません。",
     "partnerPerkUnavailable": "パートナー特典はご利用いただけなくなったため、削除しました。合計金額をご確認のうえ、もう一度予約してください。",
     "partialReturn": {
       "notOngoing": "一部返却はレンタル中のみ可能です。",
@@ -12337,48 +12337,113 @@
     }
   },
   "demo": {
+    "browser": {
+      "welcome": "Louez のデモへようこそ",
+      "choose": "何を貸し出していますか？業種を選んで、ご自身のお店に近いショップを体験しましょう。",
+      "random": "ランダムに選ぶ",
+      "change": "業種を変更",
+      "pay": "支払いをシミュレーション",
+      "confirmed": "予約が確定しました",
+      "pickup": "貸出をシミュレーション",
+      "return": "返却をシミュレーション",
+      "finished": "返却済み",
+      "account": "ショップを作成すると、ご自身の機材を追加して予約を保存できます。",
+      "continue": "デモを続ける"
+    },
+    "trades": {
+      "ski": "スキーレンタル",
+      "velo": "自転車レンタル",
+      "evenementiel": "イベント用品レンタル"
+    },
     "launcher": {
-      "preparing": "Opening your sample store…",
-      "start": "Open the demo",
-      "retry": "Try again",
-      "signedInNotice": "You are signed in to your Louez account. The demo opens in a separate session: you will be signed out of your account.",
+      "preparing": "デモショップを開いています…",
+      "start": "デモを開く",
+      "retry": "再試行",
+      "signedInNotice": "デモを開くとLouezからログアウトします。ご利用中のショップに変更はありません。",
       "errors": {
-        "rate_limited": "Several demos were already opened from your connection. Try again in an hour.",
-        "capacity": "All our demo stores are busy. Try again in a few minutes.",
-        "failed": "The demo could not open. Try again in a moment."
+        "rate_limited": "このネットワークからのデモ利用回数が上限に達しました。1時間後にお試しください。",
+        "capacity": "すべてのデモショップが使用中です。数分後にお試しください。",
+        "failed": "デモを開けませんでした。しばらくしてからお試しください。"
       },
-      "ready": "Ready"
+      "ready": "ショップの準備ができました"
     },
     "banner": {
-      "short": "Demo store",
-      "line": "Demo store · made-up data, nothing is sent or charged",
-      "lineHours": "Demo store · made-up data, nothing is sent or charged · erased in {hours} h",
-      "lineSoon": "Demo store · made-up data, nothing is sent or charged · erased in less than an hour",
-      "openStorefront": "View the storefront",
-      "signup": "Create my free store",
-      "signupShort": "Create my store"
-    },
-    "storefrontBanner": {
-      "short": "Demo store",
-      "line": "Demo store · book as a customer would, the payment is simulated",
-      "dashboard": "See the rental side",
-      "signup": "Create my free store",
-      "signupShort": "Create my store"
+      "short": "デモ",
+      "sample": "サンプルデータです。送信や請求はありません",
+      "expires": "サンプルデータ · {hours}時間後に削除",
+      "expiresSoon": "サンプルデータ · 1時間以内に削除",
+      "simulated": "お客様として予約できます。決済はシミュレーションです。",
+      "openStorefront": "ショップ",
+      "openDashboard": "管理画面",
+      "signup": "無料でショップを開設",
+      "signupShort": "ショップ開設",
+      "exit": "デモを終了"
     },
     "guide": {
-      "title": "Things to try",
-      "progress": "{done} of {total}"
+      "title": "試してみる",
+      "progress": "{total}件中{done}件",
+      "book": "お客様として予約",
+      "see_booking": "予約を確認",
+      "see_bookingDescription": "一覧を開いて決済状況と準備する用品を確認します。",
+      "check_in": "貸出時の点検",
+      "deposit": "保証金の管理",
+      "depositDescription": "貸出中の保証金と返金方法を確認します。",
+      "ski": {
+        "book": "スキーセットを予約し、決済を体験します。",
+        "check_in": "署名前にビンディング、エッジ、ブーツを確認します。"
+      },
+      "velo": {
+        "book": "電動自転車とサイズを選び、前払いを体験します。",
+        "check_in": "署名前にブレーキ、バッテリー、付属品を確認します。"
+      },
+      "evenementiel": {
+        "book": "テントと椅子の配送を予約し、前払いを体験します。",
+        "check_in": "署名前に生地、留め具、部品数を確認します。"
+      }
     },
     "storefrontGuide": {
-      "title": "Choose your case",
-      "simulated": "The payment is simulated, nothing is charged.",
-      "otherScenario": "The other scenario",
-      "ownerSide": "See the rental side"
+      "title": "予約を体験",
+      "simulated": "決済は模擬です。請求は発生しません。",
+      "otherScenario": "別の例を選ぶ",
+      "ownerSide": "管理画面へ",
+      "ski": {
+        "trade": "2人分のスキー用品",
+        "tradePitch": "それぞれの体格とレベルを入力します。",
+        "simple": "大人用セットを1週間",
+        "simplePitch": "オンラインで全額支払う予約です。"
+      },
+      "velo": {
+        "trade": "電動自転車とヘルメット",
+        "tradePitch": "フレームサイズを選び、付属品を追加します。",
+        "simple": "シティサイクルを1日",
+        "simplePitch": "オンラインで一部前払いして予約します。"
+      },
+      "evenementiel": {
+        "trade": "50人の結婚式",
+        "tradePitch": "テント、テーブル、椅子の配送を依頼します。",
+        "simple": "週末用のテント",
+        "simplePitch": "倉庫で受け取ります。"
+      },
+      "steps": {
+        "add": "日程は設定済みです。商品をカートに追加します。",
+        "checkout": "入力済みの連絡先で購入手続きに進みます。",
+        "pay": "オンライン決済を体験します。",
+        "advance": "前払いを体験します。",
+        "pickup": "倉庫受け取りを選び、前払いを体験します。",
+        "twoPacks": "2セットをカートに追加します。",
+        "skiers": "各自の名前、身長、体重、靴のサイズ、レベルを入力します。",
+        "frame": "サイズ表でフレームを選びます。",
+        "helmet": "おすすめのヘルメットを追加します。",
+        "rider": "利用者の身長を入力し、前払いを体験します。",
+        "tent": "テントを追加し、丸テーブルと椅子を選びます。",
+        "guests": "カートでテーブル6台、椅子50脚に設定します。",
+        "deliver": "配送を選び、住所を指定して前払いを体験します。"
+      }
     },
     "ownerSide": {
-      "title": "This booking has reached the rental shop",
-      "description": "Open it on the rental side: gear to prepare, payment, deposit and contract, with what the customer entered.",
-      "cta": "See the rental side"
+      "title": "管理画面に予約が届きました",
+      "description": "お客様情報、準備する用品、決済、保証金を確認できます。",
+      "cta": "管理画面で見る"
     }
   }
 }

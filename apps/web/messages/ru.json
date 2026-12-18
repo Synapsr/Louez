@@ -205,7 +205,7 @@
     "reeentLoginTitle": "Добро пожаловать в <logos></logos>",
     "reeentLoginDescription": "reeent — это витрина, Louez — ваш инструмент: здесь обрабатываются заказы, платежи и календарь. Если у вас нет учетной записи, она будет создана для вас.",
     "signupTitle": "Создайте свой магазин проката",
-    "signupDescription": "Бронирования, платежи и договоры в одном месте. Начните с электронной почты.",
+    "signupDescription": "Откройте пункт проката за несколько шагов. Онлайн-оплату можно подключить позже.",
     "signupLink": "Создать магазин",
     "lastUsed": "Последний способ",
     "reeentJoin": {
@@ -11637,7 +11637,7 @@
     "partnerNothingToPay": "За этот месяц этому партнёру больше нечего выплачивать.",
     "partnerReservationNotAttributed": "Это бронирование не засчитано ни одному партнёру.",
     "partnerPerkNotFound": "Такого промокода нет в вашем магазине.",
-    "demoStoreActionDisabled": "This action is turned off in the demo store.",
+    "demoStoreActionDisabled": "В демоверсии это действие недоступно.",
     "partnerPerkUnavailable": "Преимущество партнёра больше недоступно, поэтому мы его удалили. Проверьте итог и забронируйте снова.",
     "partialReturn": {
       "notOngoing": "Частичный возврат возможен только во время текущей аренды.",
@@ -12337,48 +12337,113 @@
     }
   },
   "demo": {
+    "browser": {
+      "welcome": "Добро пожаловать в демоверсию Louez",
+      "choose": "Что вы сдаёте в аренду? Выберите направление и изучите похожий пункт проката.",
+      "random": "Выбрать наугад",
+      "change": "Сменить направление",
+      "pay": "Имитировать оплату",
+      "confirmed": "Бронирование подтверждено",
+      "pickup": "Имитировать выдачу",
+      "return": "Имитировать возврат",
+      "finished": "Оборудование возвращено",
+      "account": "Создайте свой пункт проката, чтобы добавить оборудование и сохранять бронирования.",
+      "continue": "Продолжить демо"
+    },
+    "trades": {
+      "ski": "Прокат лыж",
+      "velo": "Прокат велосипедов",
+      "evenementiel": "Аренда оборудования для мероприятий"
+    },
     "launcher": {
-      "preparing": "Opening your sample store…",
-      "start": "Open the demo",
-      "retry": "Try again",
-      "signedInNotice": "You are signed in to your Louez account. The demo opens in a separate session: you will be signed out of your account.",
+      "preparing": "Открываем демомагазин…",
+      "start": "Открыть демо",
+      "retry": "Повторить",
+      "signedInNotice": "При открытии демо вы выйдете из аккаунта Louez. Ваш магазин останется без изменений.",
       "errors": {
-        "rate_limited": "Several demos were already opened from your connection. Try again in an hour.",
-        "capacity": "All our demo stores are busy. Try again in a few minutes.",
-        "failed": "The demo could not open. Try again in a moment."
+        "rate_limited": "Из этой сети открыто слишком много демоверсий. Повторите через час.",
+        "capacity": "Все демомагазины заняты. Повторите через несколько минут.",
+        "failed": "Не удалось открыть демо. Попробуйте чуть позже."
       },
-      "ready": "Ready"
+      "ready": "Магазин готов"
     },
     "banner": {
-      "short": "Demo store",
-      "line": "Demo store · made-up data, nothing is sent or charged",
-      "lineHours": "Demo store · made-up data, nothing is sent or charged · erased in {hours} h",
-      "lineSoon": "Demo store · made-up data, nothing is sent or charged · erased in less than an hour",
-      "openStorefront": "View the storefront",
-      "signup": "Create my free store",
-      "signupShort": "Create my store"
-    },
-    "storefrontBanner": {
-      "short": "Demo store",
-      "line": "Demo store · book as a customer would, the payment is simulated",
-      "dashboard": "See the rental side",
-      "signup": "Create my free store",
-      "signupShort": "Create my store"
+      "short": "Демо",
+      "sample": "Пример данных, без отправки и списаний",
+      "expires": "Пример данных · Удаление через {hours} ч",
+      "expiresSoon": "Пример данных · Удаление менее чем через час",
+      "simulated": "Оформите бронь как клиент. Оплата имитируется.",
+      "openStorefront": "Магазин",
+      "openDashboard": "Панель",
+      "signup": "Создать магазин бесплатно",
+      "signupShort": "Создать магазин",
+      "exit": "Выйти из демо"
     },
     "guide": {
-      "title": "Things to try",
-      "progress": "{done} of {total}"
+      "title": "Что попробовать",
+      "progress": "{done} из {total}",
+      "book": "Забронировать как клиент",
+      "see_booking": "Найти бронь",
+      "see_bookingDescription": "Откройте список, чтобы проверить оплату и узнать, что подготовить.",
+      "check_in": "Осмотреть при выдаче",
+      "deposit": "Управлять залогом",
+      "depositDescription": "Посмотрите залог по текущей аренде и способы его возврата.",
+      "ski": {
+        "book": "Забронируйте лыжный комплект с имитацией оплаты.",
+        "check_in": "Перед подписанием проверьте крепления, канты и ботинки."
+      },
+      "velo": {
+        "book": "Выберите электровелосипед и размер рамы. Предоплата имитируется.",
+        "check_in": "Перед подписанием проверьте тормоза, аккумулятор и аксессуары."
+      },
+      "evenementiel": {
+        "book": "Закажите шатёр и стулья с доставкой и имитацией предоплаты.",
+        "check_in": "Перед подписанием проверьте тент, крепления и число деталей."
+      }
     },
     "storefrontGuide": {
-      "title": "Choose your case",
-      "simulated": "The payment is simulated, nothing is charged.",
-      "otherScenario": "The other scenario",
-      "ownerSide": "See the rental side"
+      "title": "Попробовать бронирование",
+      "simulated": "Имитация оплаты без списаний.",
+      "otherScenario": "Сменить сценарий",
+      "ownerSide": "Панель",
+      "ski": {
+        "trade": "Снаряжение для двоих",
+        "tradePitch": "Укажите параметры и уровень каждого лыжника.",
+        "simple": "Взрослый комплект на неделю",
+        "simplePitch": "Забронируйте с полной оплатой онлайн."
+      },
+      "velo": {
+        "trade": "Электровелосипед и шлем",
+        "tradePitch": "Выберите размер рамы и добавьте аксессуар.",
+        "simple": "Городской велосипед на день",
+        "simplePitch": "Забронируйте с предоплатой онлайн."
+      },
+      "evenementiel": {
+        "trade": "Свадьба на 50 гостей",
+        "tradePitch": "Закажите шатёр, столы и стулья с доставкой.",
+        "simple": "Шатёр на выходные",
+        "simplePitch": "Заберите на складе."
+      },
+      "steps": {
+        "add": "Даты выбраны. Добавьте товар в корзину.",
+        "checkout": "Подтвердите корзину с заполненными контактами.",
+        "pay": "Имитируйте онлайн-оплату.",
+        "advance": "Имитируйте внесение предоплаты.",
+        "pickup": "Выберите самовывоз со склада и имитируйте предоплату.",
+        "twoPacks": "Добавьте в корзину 2 комплекта.",
+        "skiers": "Укажите имя, рост, вес, размер обуви и уровень каждого лыжника.",
+        "frame": "Выберите раму по таблице размеров.",
+        "helmet": "Добавьте предложенный шлем.",
+        "rider": "Укажите рост велосипедиста и имитируйте предоплату.",
+        "tent": "Добавьте шатёр, круглые столы и стулья.",
+        "guests": "Укажите в корзине 6 столов и 50 стульев.",
+        "deliver": "Выберите доставку и адрес, затем имитируйте предоплату."
+      }
     },
     "ownerSide": {
-      "title": "This booking has reached the rental shop",
-      "description": "Open it on the rental side: gear to prepare, payment, deposit and contract, with what the customer entered.",
-      "cta": "See the rental side"
+      "title": "Бронь появилась в панели управления",
+      "description": "Проверьте данные клиента, снаряжение, оплату и залог.",
+      "cta": "Открыть в панели"
     }
   }
 }

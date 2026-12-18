@@ -120,6 +120,18 @@ test("no Edit when the reservation cannot be edited, no contract on a request", 
   assert.deepEqual(barButtons(container).map(label), [`${messages.common.actions}.`]);
 });
 
+test("a read-only preview shows the inactive edit shortcut", async () => {
+  let edits = 0;
+  const container = await render({ readOnly: true, canEdit: false, onEdit: () => edits++ });
+  const button = container.querySelector<HTMLButtonElement>(
+    '[data-attr="reservation-detail.header-edit"]',
+  );
+  assert.ok(button?.disabled);
+  assert.equal(label(button), `${words.edit.button}E`);
+  act(() => button.click());
+  assert.equal(edits, 0);
+});
+
 test("a landing demo's e-mail window gets its header button and its demo target", async () => {
   const container = await render({ onPreviewEmail: () => {} });
   const button = container.querySelector('[data-demo-target="reservation-preview-email"]');

@@ -31,6 +31,7 @@ export interface CartDrawerViewProps {
   isEmpty: boolean;
   blockedReasonKey: CartBlockedReasonKey | null;
   checkoutHref?: string;
+  onCheckout?: () => void;
   checkoutDisabled?: boolean;
   autoFocus?: boolean;
   modal?: boolean;
@@ -46,6 +47,7 @@ export const CartDrawerView = ({
   isEmpty,
   blockedReasonKey,
   checkoutHref,
+  onCheckout,
   checkoutDisabled = false,
   autoFocus = true,
   modal = true,
@@ -110,6 +112,7 @@ export const CartDrawerView = ({
                 className="w-full"
                 type="button"
                 disabled={checkoutDisabled}
+                onClick={onCheckout}
                 data-slot="cart-checkout"
                 render={
                   checkoutHref && !checkoutDisabled ? (

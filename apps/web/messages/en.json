@@ -205,7 +205,7 @@
     "reeentLoginTitle": "Welcome to <logos></logos>",
     "reeentLoginDescription": "reeent is the storefront, Louez is your tool: bookings, payments and calendar are handled here. If you don't have an account, one will be created for you.",
     "signupTitle": "Create your rental store",
-    "signupDescription": "Bookings, payments and contracts in one place. Start with your email.",
+    "signupDescription": "Set up your store in a few steps. You can enable online payments later.",
     "signupLink": "Create my store",
     "lastUsed": "Last used",
     "reeentJoin": {
@@ -11637,7 +11637,7 @@
     "partnerNothingToPay": "Nothing is left to pay this partner for this month.",
     "partnerReservationNotAttributed": "This booking is not credited to any partner.",
     "partnerPerkNotFound": "This promo code does not exist in your store.",
-    "demoStoreActionDisabled": "This action is turned off in the demo store.",
+    "demoStoreActionDisabled": "This action is unavailable in the demo.",
     "partnerPerkUnavailable": "The partner offer is no longer available, so we removed it. Check the total, then book again.",
     "partialReturn": {
       "notOngoing": "Items can only be returned in part while the rental is ongoing.",
@@ -12337,48 +12337,113 @@
     }
   },
   "demo": {
+    "browser": {
+      "welcome": "Welcome to the Louez demo",
+      "choose": "What do you rent out? Choose your industry to explore a shop like yours.",
+      "random": "Choose at random",
+      "change": "Change industry",
+      "pay": "Simulate payment",
+      "confirmed": "Booking confirmed",
+      "pickup": "Simulate pickup",
+      "return": "Simulate return",
+      "finished": "Equipment returned",
+      "account": "Create your shop to add your equipment and save your own bookings.",
+      "continue": "Continue the demo"
+    },
+    "trades": {
+      "ski": "Ski rentals",
+      "velo": "Bike rentals",
+      "evenementiel": "Event equipment rentals"
+    },
     "launcher": {
-      "preparing": "Opening your sample store…",
-      "start": "Open the demo",
+      "preparing": "Opening the demo store…",
+      "start": "Open demo",
       "retry": "Try again",
-      "signedInNotice": "You are signed in to your Louez account. The demo opens in a separate session: you will be signed out of your account.",
+      "signedInNotice": "Opening the demo will sign you out of Louez. Your store will stay unchanged.",
       "errors": {
-        "rate_limited": "Several demos were already opened from your connection. Try again in an hour.",
-        "capacity": "All our demo stores are busy. Try again in a few minutes.",
-        "failed": "The demo could not open. Try again in a moment."
+        "rate_limited": "Too many demos have been opened from this network. Try again in an hour.",
+        "capacity": "All demo stores are busy. Try again in a few minutes.",
+        "failed": "Couldn’t open the demo. Try again in a moment."
       },
-      "ready": "Ready"
+      "ready": "Your store is ready"
     },
     "banner": {
-      "short": "Demo store",
-      "line": "Demo store · made-up data, nothing is sent or charged",
-      "lineHours": "Demo store · made-up data, nothing is sent or charged · erased in {hours} h",
-      "lineSoon": "Demo store · made-up data, nothing is sent or charged · erased in less than an hour",
-      "openStorefront": "View the storefront",
-      "signup": "Create my free store",
-      "signupShort": "Create my store"
-    },
-    "storefrontBanner": {
-      "short": "Demo store",
-      "line": "Demo store · book as a customer would, the payment is simulated",
-      "dashboard": "See the rental side",
-      "signup": "Create my free store",
-      "signupShort": "Create my store"
+      "short": "Demo",
+      "sample": "Sample data, no messages or charges",
+      "expires": "Sample data · Deleted in {hours} h",
+      "expiresSoon": "Sample data · Deleted in less than an hour",
+      "simulated": "Book as a customer. Payment is simulated.",
+      "openStorefront": "View store",
+      "openDashboard": "Dashboard",
+      "signup": "Create my store for free",
+      "signupShort": "Create my store",
+      "exit": "Exit demo"
     },
     "guide": {
       "title": "Things to try",
-      "progress": "{done} of {total}"
+      "progress": "{done} of {total}",
+      "book": "Book as a customer",
+      "see_booking": "Find the booking",
+      "see_bookingDescription": "Open the booking list to check payment and what to prepare.",
+      "check_in": "Inspect equipment at pickup",
+      "deposit": "Manage a security deposit",
+      "depositDescription": "Review the deposit on an active rental and how to return it.",
+      "ski": {
+        "book": "Book a ski package with a simulated payment.",
+        "check_in": "Check bindings, edges and boots before signing."
+      },
+      "velo": {
+        "book": "Choose an e-bike and frame size. The down payment is simulated.",
+        "check_in": "Check brakes, battery and accessories before signing."
+      },
+      "evenementiel": {
+        "book": "Book a canopy and chairs for delivery with a simulated down payment.",
+        "check_in": "Check the fabric, fasteners and parts count before signing."
+      }
     },
     "storefrontGuide": {
-      "title": "Choose your case",
-      "simulated": "The payment is simulated, nothing is charged.",
-      "otherScenario": "The other scenario",
-      "ownerSide": "See the rental side"
+      "title": "Try a booking",
+      "simulated": "Simulated payment. You won’t be charged.",
+      "otherScenario": "Change scenario",
+      "ownerSide": "Dashboard",
+      "ski": {
+        "trade": "Outfit two skiers",
+        "tradePitch": "Enter each skier’s measurements and ability level.",
+        "simple": "An adult ski package for a week",
+        "simplePitch": "Book with full payment online."
+      },
+      "velo": {
+        "trade": "An e-bike and a helmet",
+        "tradePitch": "Choose a frame size and add an accessory.",
+        "simple": "A city bike for a day",
+        "simplePitch": "Book with an online down payment."
+      },
+      "evenementiel": {
+        "trade": "A wedding for 50 guests",
+        "tradePitch": "Have a tent, tables and chairs delivered.",
+        "simple": "A canopy for the weekend",
+        "simplePitch": "Arrange pickup at the depot."
+      },
+      "steps": {
+        "add": "Dates are set. Add the item to your cart.",
+        "checkout": "Check out with the prefilled contact details.",
+        "pay": "Simulate the online payment.",
+        "advance": "Simulate the down payment.",
+        "pickup": "Select pickup at the depot and simulate the down payment.",
+        "twoPacks": "Select 2 packages and add them to your cart.",
+        "skiers": "Enter each skier’s first name, height, weight, shoe size and level.",
+        "frame": "Use the size guide to choose a frame.",
+        "helmet": "Add the suggested helmet.",
+        "rider": "Enter the rider’s height and simulate the down payment.",
+        "tent": "Add the tent, then select round tables and chairs.",
+        "guests": "Set the cart to 6 tables and 50 chairs.",
+        "deliver": "Choose delivery, select an address and simulate the down payment."
+      }
     },
     "ownerSide": {
-      "title": "This booking has reached the rental shop",
-      "description": "Open it on the rental side: gear to prepare, payment, deposit and contract, with what the customer entered.",
-      "cta": "See the rental side"
+      "title": "Your booking is in the dashboard",
+      "description": "See customer details, equipment to prepare, payment and security deposit.",
+      "cta": "View in dashboard"
     }
   }
 }

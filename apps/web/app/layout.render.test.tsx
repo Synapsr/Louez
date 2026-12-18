@@ -3,6 +3,7 @@ import { afterEach, describe, mock, test } from "node:test";
 import React, { isValidElement, type ReactNode } from "react";
 
 import { EMBED_MODE_HEADER } from "@/lib/embed/util.embed-request";
+import { DEMO_ROUTE_HEADER } from "@/lib/landing-demos/policy";
 import { HANDOFF_ROUTE_HEADER } from "@/lib/handoffs/handoff-privacy";
 
 // tsx loads the shared UI package through CommonJS with the classic JSX runtime.
@@ -106,11 +107,14 @@ describe("root layout trackers", async () => {
     assert.ok(tree.includes(EvlogProvider));
   });
 
-  test("a handoff page and a demo store load neither", async () => {
+  test("public demos, demo stores and handoffs load no normal SDK, marketing tracker or client log", async () => {
     const handoff = await layoutFor({ [HANDOFF_ROUTE_HEADER]: "1" });
+    const browser = await layoutFor({ [DEMO_ROUTE_HEADER]: "browser" });
+    const landing = await layoutFor({ [DEMO_ROUTE_HEADER]: "1" });
     inDemoStore = true;
     const demoStore = await layoutFor(STOREFRONT);
-    for (const tree of [handoff, demoStore]) {
+    for (const tree of [handoff, demoStore, browser, landing]) {
+      assert.equal(tree.includes(EvlogProvider), false);
       assert.equal(tree.includes(MarketingTrackers), false);
       assert.equal(tree.includes(PostHogBootstrap), false);
     }

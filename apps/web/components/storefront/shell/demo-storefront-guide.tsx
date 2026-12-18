@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown, ShoppingBag } from "l
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
+import { StepMarker } from "@louez/ui/components/step-marker";
 import { cn } from "@louez/utils";
 
 import { useCartActions } from "@/contexts/cart-context";
@@ -44,7 +45,7 @@ function writeMemory(storeId: string, memory: GuideMemory): void {
 }
 
 /**
- * « Choisissez votre cas »: the trade's two bookings to try on the demo
+ * « Essayer une réservation »: the trade's two bookings to try on the demo
  * storefront, the one only this trade has first, then a simple one, each with
  * its product's photo. Picking one puts its dates in the cart and opens its
  * product; the card then lists the few actions left. It folds to its header on the checkout (and steps aside
@@ -103,10 +104,11 @@ export const DemoStorefrontGuide = ({
     <aside
       data-slot="demo-storefront-guide"
       className={cn(
-        "fixed bottom-4 left-4 z-40 w-[calc(100vw-2rem)] max-w-sm",
+        "fixed bottom-(--space-xl) left-(--space-xl) z-40 flex max-h-[calc(100dvh-5rem)] w-[calc(100vw-2*var(--space-xl))] max-w-sm flex-col",
         "corner-xl edge-s",
         "bg-background text-foreground shadow-overlay",
-        onProduct && "max-lg:bottom-[calc(--spacing(26)+env(safe-area-inset-bottom,0px))]",
+        onProduct &&
+          "max-lg:bottom-[calc(--spacing(26)+env(safe-area-inset-bottom,0px))] max-lg:max-h-[calc(100dvh-10rem-env(safe-area-inset-bottom,0px))]",
         // A small screen's checkout keeps its own button at the bottom: the card steps aside.
         onCheckout && "max-lg:hidden",
       )}
@@ -115,14 +117,14 @@ export const DemoStorefrontGuide = ({
       <button
         type="button"
         className={cn(
-          "flex w-full items-center gap-m",
+          "flex w-full shrink-0 items-center gap-m",
           "px-xl py-l",
           "text-left text-body-m font-heavy",
         )}
         aria-expanded={memory.open}
         onClick={() => update({ ...memory, open: !memory.open })}
       >
-        <ShoppingBag className="size-4 text-primary" aria-hidden />
+        <ShoppingBag className="size-4 text-foreground" aria-hidden />
         <span className="flex-1">{active ? active.title : t("title")}</span>
         <ChevronDown
           className={cn("size-4 transition-transform", memory.open ? "rotate-180" : "")}
@@ -130,29 +132,21 @@ export const DemoStorefrontGuide = ({
         />
       </button>
       {memory.open ? (
-        <div className="edge-t-s px-xl pt-m pb-l">
+        <div className="overflow-y-auto overscroll-contain edge-t-s px-xl pt-m pb-l">
           {active ? (
             <>
               <p className="text-body-s text-muted-foreground">{active.pitch}</p>
               <ol className="mt-l space-y-m">
                 {active.steps.map((step, index) => (
                   <li key={step} className="flex gap-l text-body-m">
-                    <span
-                      className={cn(
-                        "flex size-5 shrink-0 items-center justify-center",
-                        "mt-xxs corner-full edge-s",
-                        "text-body-s font-heavy",
-                        "text-muted-foreground",
-                      )}
-                      aria-hidden
-                    >
+                    <StepMarker state="upcoming" size="sm" className="mt-xxs" aria-hidden>
                       {index + 1}
-                    </span>
+                    </StepMarker>
                     <span>{step}</span>
                   </li>
                 ))}
               </ol>
-              <div className="mt-xl flex items-center justify-between gap-l">
+              <div className="mt-xl flex flex-wrap items-center justify-between gap-l">
                 <button
                   type="button"
                   className="inline-flex items-center gap-xs text-body-s text-muted-foreground hover:text-foreground"
@@ -163,7 +157,7 @@ export const DemoStorefrontGuide = ({
                 </button>
                 <a
                   href={guide.rentalSideUrl}
-                  className="inline-flex items-center gap-xs text-body-s font-medium text-primary hover:underline"
+                  className="inline-flex items-center gap-xs text-body-s font-medium text-foreground hover:underline"
                 >
                   {t("ownerSide")}
                   <ArrowUpRight className="size-3.5" aria-hidden />
@@ -200,7 +194,7 @@ export const DemoStorefrontGuide = ({
                         </span>
                       </span>
                       <ArrowRight
-                        className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary"
+                        className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground"
                         aria-hidden
                       />
                     </button>

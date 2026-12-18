@@ -205,7 +205,7 @@
     "reeentLoginTitle": "Willkommen bei <logos></logos>",
     "reeentLoginDescription": "reeent ist das Schaufenster, Louez ist Ihr Werkzeug: Buchungen, Zahlungen und Kalender verwalten Sie hier. Wenn Sie kein Konto haben, wird automatisch eines erstellt.",
     "signupTitle": "Erstellen Sie Ihren Verleih-Shop",
-    "signupDescription": "Buchungen, Zahlungen und Verträge an einem Ort. Starten Sie mit Ihrer E-Mail.",
+    "signupDescription": "In wenigen Schritten ist Ihr Shop eingerichtet. Onlinezahlungen können Sie später aktivieren.",
     "signupLink": "Meinen Shop erstellen",
     "lastUsed": "Zuletzt verwendet",
     "reeentJoin": {
@@ -11637,7 +11637,7 @@
     "partnerNothingToPay": "An diesen Partner ist für diesen Monat nichts mehr zu zahlen.",
     "partnerReservationNotAttributed": "Diese Buchung ist keinem Partner gutgeschrieben.",
     "partnerPerkNotFound": "Dieser Aktionscode existiert in Ihrem Shop nicht.",
-    "demoStoreActionDisabled": "This action is turned off in the demo store.",
+    "demoStoreActionDisabled": "Diese Aktion ist in der Demo nicht verfügbar.",
     "partnerPerkUnavailable": "Der Partnervorteil ist nicht mehr verfügbar, wir haben ihn entfernt. Prüfen Sie den Gesamtbetrag und buchen Sie erneut.",
     "partialReturn": {
       "notOngoing": "Eine Teilrückgabe ist nur während einer laufenden Vermietung möglich.",
@@ -12337,48 +12337,113 @@
     }
   },
   "demo": {
+    "browser": {
+      "welcome": "Willkommen zur Louez-Demo",
+      "choose": "Was vermieten Sie? Wählen Sie Ihre Branche und entdecken Sie einen passenden Beispielshop.",
+      "random": "Zufällig wählen",
+      "change": "Branche wechseln",
+      "pay": "Zahlung simulieren",
+      "confirmed": "Buchung bestätigt",
+      "pickup": "Abholung simulieren",
+      "return": "Rückgabe simulieren",
+      "finished": "Ausrüstung zurückgegeben",
+      "account": "Erstellen Sie Ihren Shop, um Ihre Artikel hinzuzufügen und eigene Buchungen zu speichern.",
+      "continue": "Demo fortsetzen"
+    },
+    "trades": {
+      "ski": "Skiverleih",
+      "velo": "Fahrradverleih",
+      "evenementiel": "Verleih von Veranstaltungstechnik"
+    },
     "launcher": {
-      "preparing": "Opening your sample store…",
-      "start": "Open the demo",
-      "retry": "Try again",
-      "signedInNotice": "You are signed in to your Louez account. The demo opens in a separate session: you will be signed out of your account.",
+      "preparing": "Demoshop wird geöffnet…",
+      "start": "Demo öffnen",
+      "retry": "Erneut versuchen",
+      "signedInNotice": "Beim Öffnen der Demo werden Sie bei Louez abgemeldet. Ihr Shop bleibt unverändert.",
       "errors": {
-        "rate_limited": "Several demos were already opened from your connection. Try again in an hour.",
-        "capacity": "All our demo stores are busy. Try again in a few minutes.",
-        "failed": "The demo could not open. Try again in a moment."
+        "rate_limited": "Zu viele Demos aus diesem Netzwerk. Versuchen Sie es in einer Stunde erneut.",
+        "capacity": "Alle Demoshops sind belegt. Versuchen Sie es in einigen Minuten erneut.",
+        "failed": "Die Demo konnte nicht geöffnet werden. Versuchen Sie es gleich noch einmal."
       },
-      "ready": "Ready"
+      "ready": "Der Shop ist bereit"
     },
     "banner": {
-      "short": "Demo store",
-      "line": "Demo store · made-up data, nothing is sent or charged",
-      "lineHours": "Demo store · made-up data, nothing is sent or charged · erased in {hours} h",
-      "lineSoon": "Demo store · made-up data, nothing is sent or charged · erased in less than an hour",
-      "openStorefront": "View the storefront",
-      "signup": "Create my free store",
-      "signupShort": "Create my store"
-    },
-    "storefrontBanner": {
-      "short": "Demo store",
-      "line": "Demo store · book as a customer would, the payment is simulated",
-      "dashboard": "See the rental side",
-      "signup": "Create my free store",
-      "signupShort": "Create my store"
+      "short": "Demo",
+      "sample": "Beispieldaten, kein Versand oder Einzug",
+      "expires": "Beispieldaten · Löschung in {hours} Std.",
+      "expiresSoon": "Beispieldaten · Löschung in weniger als einer Stunde",
+      "simulated": "Buchen Sie als Kunde. Die Zahlung wird simuliert.",
+      "openStorefront": "Zum Shop",
+      "openDashboard": "Verwaltung",
+      "signup": "Kostenlos Shop erstellen",
+      "signupShort": "Shop erstellen",
+      "exit": "Demo beenden"
     },
     "guide": {
-      "title": "Things to try",
-      "progress": "{done} of {total}"
+      "title": "Zum Ausprobieren",
+      "progress": "{done} von {total}",
+      "book": "Als Kunde buchen",
+      "see_booking": "Buchung finden",
+      "see_bookingDescription": "Prüfen Sie die Zahlung und die benötigte Ausrüstung in der Liste.",
+      "check_in": "Übergabe prüfen",
+      "deposit": "Kaution verwalten",
+      "depositDescription": "Sehen Sie sich die Kaution einer laufenden Miete und die Rückgabeoptionen an.",
+      "ski": {
+        "book": "Buchen Sie ein Skipaket mit simulierter Zahlung.",
+        "check_in": "Prüfen Sie vor der Unterschrift Bindungen, Kanten und Schuhe."
+      },
+      "velo": {
+        "book": "Wählen Sie ein E-Bike und die Rahmengröße. Die Anzahlung wird simuliert.",
+        "check_in": "Prüfen Sie vor der Unterschrift Bremsen, Akku und Zubehör."
+      },
+      "evenementiel": {
+        "book": "Buchen Sie einen Pavillon und Stühle mit Lieferung und simulierter Anzahlung.",
+        "check_in": "Prüfen Sie vor der Unterschrift Plane, Befestigungen und Teilezahl."
+      }
     },
     "storefrontGuide": {
-      "title": "Choose your case",
-      "simulated": "The payment is simulated, nothing is charged.",
-      "otherScenario": "The other scenario",
-      "ownerSide": "See the rental side"
+      "title": "Buchung ausprobieren",
+      "simulated": "Simulierte Zahlung ohne Belastung.",
+      "otherScenario": "Beispiel wechseln",
+      "ownerSide": "Zur Verwaltung",
+      "ski": {
+        "trade": "Zwei Skifahrer ausstatten",
+        "tradePitch": "Erfassen Sie Maße und Können beider Personen.",
+        "simple": "Skipaket für eine Woche",
+        "simplePitch": "Als Erwachsener buchen und online vollständig bezahlen."
+      },
+      "velo": {
+        "trade": "E-Bike mit Helm",
+        "tradePitch": "Wählen Sie die Rahmengröße und ergänzen Sie Zubehör.",
+        "simple": "Stadtrad für einen Tag",
+        "simplePitch": "Mit Online-Anzahlung buchen."
+      },
+      "evenementiel": {
+        "trade": "Hochzeit mit 50 Gästen",
+        "tradePitch": "Lassen Sie Zelt, Tische und Stühle liefern.",
+        "simple": "Pavillon fürs Wochenende",
+        "simplePitch": "Holen Sie den Pavillon am Lager ab."
+      },
+      "steps": {
+        "add": "Die Daten stehen fest. Legen Sie den Artikel in den Warenkorb.",
+        "checkout": "Bestätigen Sie den Warenkorb mit den vorausgefüllten Kontaktdaten.",
+        "pay": "Simulieren Sie die Onlinezahlung.",
+        "advance": "Simulieren Sie die Anzahlung.",
+        "pickup": "Wählen Sie Abholung am Lager und simulieren Sie die Anzahlung.",
+        "twoPacks": "Legen Sie 2 Pakete in den Warenkorb.",
+        "skiers": "Geben Sie für beide Personen Vorname, Größe, Gewicht, Schuhgröße und Können an.",
+        "frame": "Wählen Sie den Rahmen anhand der Größentabelle.",
+        "helmet": "Fügen Sie den vorgeschlagenen Helm hinzu.",
+        "rider": "Geben Sie die Körpergröße an und simulieren Sie die Anzahlung.",
+        "tent": "Fügen Sie das Zelt, runde Tische und Stühle hinzu.",
+        "guests": "Wählen Sie im Warenkorb 6 Tische und 50 Stühle.",
+        "deliver": "Wählen Sie Lieferung und eine Adresse und simulieren Sie die Anzahlung."
+      }
     },
     "ownerSide": {
-      "title": "This booking has reached the rental shop",
-      "description": "Open it on the rental side: gear to prepare, payment, deposit and contract, with what the customer entered.",
-      "cta": "See the rental side"
+      "title": "Ihre Buchung ist in der Verwaltung",
+      "description": "Sehen Sie Kundendaten, Ausrüstung, Zahlung und Kaution ein.",
+      "cta": "In der Verwaltung öffnen"
     }
   }
 }

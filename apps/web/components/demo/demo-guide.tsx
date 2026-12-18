@@ -47,7 +47,6 @@ const STEP_EVENTS = {
   see_booking: "booking_opened",
   check_in: "check_in_opened",
   deposit: "deposit_opened",
-  catalog: "guide_step_clicked",
 } as const;
 
 /**
@@ -56,7 +55,7 @@ const STEP_EVENTS = {
  * which folds away again when a step is opened; the steps opened are ticked,
  * in this browser only.
  */
-export function DemoGuide({ storeId, steps }: { storeId: string; steps: DemoGuideLink[] }) {
+export const DemoGuide = ({ storeId, steps }: { storeId: string; steps: DemoGuideLink[] }) => {
   const t = useTranslations("demo.guide");
   const [memory, setMemory] = useState<GuideMemory>({ open: false, done: [] });
 
@@ -80,23 +79,23 @@ export function DemoGuide({ storeId, steps }: { storeId: string; steps: DemoGuid
   return (
     <aside
       className={cn(
-        "fixed right-4 bottom-4 z-40 w-[calc(100vw-2rem)] max-w-sm",
+        "fixed right-(--space-xl) bottom-[calc(var(--dashboard-tabbar-h,0px)+var(--space-xl))] z-40 flex max-h-[calc(100dvh-var(--dashboard-tabbar-h,0px)-5rem)] w-[calc(100vw-2*var(--space-xl))] max-w-sm flex-col",
         "corner-xl edge-s",
-        "bg-background shadow-raised",
+        "bg-card shadow-raised",
       )}
       aria-label={t("title")}
     >
       <button
         type="button"
         className={cn(
-          "flex w-full items-center gap-m",
+          "flex w-full shrink-0 items-center gap-m",
           "px-xl py-l",
           "text-left text-body-m font-heavy",
         )}
         aria-expanded={memory.open}
         onClick={() => update({ ...memory, open: !memory.open })}
       >
-        <ListChecks className="size-4 text-primary" aria-hidden />
+        <ListChecks className="size-4 text-foreground" aria-hidden />
         <span className="flex-1">{t("title")}</span>
         <span className="text-body-s font-regular text-muted-foreground">
           {t("progress", { done: doneCount, total: steps.length })}
@@ -107,7 +106,7 @@ export function DemoGuide({ storeId, steps }: { storeId: string; steps: DemoGuid
         />
       </button>
       {memory.open ? (
-        <ol className="space-y-xs edge-t-s px-m py-m">
+        <ol className="space-y-xs overflow-y-auto overscroll-contain edge-t-s px-m py-m">
           {steps.map((step, index) => {
             const done = memory.done.includes(step.key);
             const content = (
@@ -160,4 +159,4 @@ export function DemoGuide({ storeId, steps }: { storeId: string; steps: DemoGuid
       ) : null}
     </aside>
   );
-}
+};

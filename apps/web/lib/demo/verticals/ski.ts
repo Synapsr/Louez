@@ -63,7 +63,6 @@ const SKIER_FITTED = [
 
 export const SKI_VERTICAL: DemoVertical = {
   key: "ski",
-  label: "Location de ski",
   store: {
     name: "Cimes & Glisse",
     slugBase: "cimes-glisse",
@@ -733,56 +732,21 @@ export const SKI_VERTICAL: DemoVertical = {
   scenarios: [
     {
       key: "trade",
-      title: "Deux skieurs, chacun équipé à sa mesure",
-      pitch: "Taille, poids, pointure et niveau de chaque skieur, dès la réservation.",
       productKey: "pack-sensation",
       quantity: 2,
       startWeekday: 6,
       days: 6,
-      steps: [
-        "Ajoutez les deux packs au panier.",
-        "Au paiement, renseignez chaque skieur : prénom, taille, poids, pointure, niveau.",
-        "Payez (paiement simulé), puis voyez la réservation côté loueur.",
-      ],
+      steps: ["twoPacks", "skiers", "pay"],
     },
     {
       key: "simple",
-      title: "Un pack adulte pour la semaine",
-      pitch: "Réservé et payé en ligne, en trois clics.",
       productKey: "pack-decouverte",
       quantity: 1,
       startWeekday: 6,
       days: 6,
-      steps: [
-        "Les dates sont déjà choisies : ajoutez le pack au panier.",
-        "Validez le panier : vos coordonnées sont déjà remplies.",
-        "Payez en ligne (paiement simulé).",
-      ],
+      steps: ["add", "checkout", "pay"],
     },
   ],
-  guide: [
-    {
-      key: "book",
-      title: "Réservez un pack ski",
-      description:
-        "Ouvrez la boutique, choisissez le Pack Découverte et réservez comme un client. Le paiement est simulé.",
-    },
-    {
-      key: "see_booking",
-      title: "Voyez la réservation arriver",
-      description: "Elle apparaît dans Réservations, payée, avec le matériel à préparer.",
-    },
-    {
-      key: "check_in",
-      title: "Faites l'état des lieux de départ",
-      description: "Sur un départ du jour : fixations, carres, chaussures, signature du client.",
-    },
-    {
-      key: "deposit",
-      title: "Gérez la caution",
-      description:
-        "Sur une location en cours : la caution enregistrée, puis sa restitution au retour.",
-    },
-  ],
+  guide: ["book", "see_booking", "check_in", "deposit"],
   cgv: "<h2>Conditions générales de location</h2><p>Boutique de démonstration : ces conditions sont un exemple.</p><p>Le matériel est loué pour la durée indiquée dans la réservation. Une caution est demandée au retrait. Le matériel rendu endommagé peut être facturé selon le barème affiché en boutique.</p>",
 };

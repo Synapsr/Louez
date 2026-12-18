@@ -271,7 +271,13 @@ Arrivés sur `main` le 2026-08-04. Tous navigateur, depuis le dashboard.
 
 ### Démo par métier
 
-Détails : [demo-par-metier.md](../demo-par-metier.md). Serveur, envoyés par
+La [démo dans le navigateur](../demo-par-metier.md#mesurer-la-démo-dans-posthog)
+utilise `demo_version = browser` et un `demo_run_id` transmis du site à `account_created`.
+Après `demo_clicked` sur le site, le client dédié envoie `demo_picker_viewed`,
+`demo_trade_selected`, `demo_started`, `demo_step`, `demo_signup_clicked` et `demo_exited`.
+Les étapes d’une simulation restent hors des événements métier.
+
+Les boutiques temporaires historiques utilisent les événements serveur envoyés par
 `apps/web/lib/demo/demo-analytics.ts`, arrivés sur `main` le 2026-11-25. Comptés sur l'id
 PostHog du visiteur laissé par le site, sinon sur l'id de sa démo, sans profil de personne.
 

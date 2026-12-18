@@ -206,6 +206,11 @@ function routingHeaders(request: NextRequest, storefrontRewrite = false): Header
   headers.delete("x-sales-channel");
   headers.delete("x-storefront-path");
   headers.delete(EMBED_MODE_HEADER);
+  if (!storefrontRewrite && request.nextUrl.pathname === "/demo") {
+    headers.set(DEMO_ROUTE_HEADER, "browser");
+    const locale = request.nextUrl.searchParams.get("locale");
+    if (isLocale(locale)) headers.set(DEMO_LOCALE_HEADER, locale);
+  }
   if (isEmbedPath(request.nextUrl.pathname, storefrontRewrite)) {
     headers.set(EMBED_MODE_HEADER, "1");
   }

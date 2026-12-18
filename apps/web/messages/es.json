@@ -205,7 +205,7 @@
     "reeentLoginTitle": "Bienvenido a <logos></logos>",
     "reeentLoginDescription": "reeent es el escaparate, Louez es su herramienta: las reservas, los pagos y el calendario se gestionan aquí. Si no tiene una cuenta, se creará automáticamente.",
     "signupTitle": "Crea tu tienda de alquiler",
-    "signupDescription": "Reservas, pagos y contratos en un solo lugar. Empieza con tu correo.",
+    "signupDescription": "Configura tu tienda en pocos pasos. Puedes activar los pagos en línea más adelante.",
     "signupLink": "Crear mi tienda",
     "lastUsed": "Último usado",
     "reeentJoin": {
@@ -11637,7 +11637,7 @@
     "partnerNothingToPay": "No queda nada por pagar a este socio en este mes.",
     "partnerReservationNotAttributed": "Esta reserva no está atribuida a ningún socio.",
     "partnerPerkNotFound": "Este código promocional no existe en tu tienda.",
-    "demoStoreActionDisabled": "This action is turned off in the demo store.",
+    "demoStoreActionDisabled": "Esta acción no está disponible en la demo.",
     "partnerPerkUnavailable": "La ventaja de socio ya no está disponible: la hemos quitado. Compruebe el total y vuelva a reservar.",
     "partialReturn": {
       "notOngoing": "Una devolución parcial solo es posible mientras el alquiler está en curso.",
@@ -12337,48 +12337,113 @@
     }
   },
   "demo": {
+    "browser": {
+      "welcome": "Te damos la bienvenida a la demo de Louez",
+      "choose": "Elige tu sector y prueba Louez con material que ya conoces.",
+      "random": "Elegir al azar",
+      "change": "Cambiar de sector",
+      "pay": "Simular el pago",
+      "confirmed": "Reserva confirmada",
+      "pickup": "Simular la recogida",
+      "return": "Simular la devolución",
+      "finished": "Material devuelto",
+      "account": "Crea tu tienda para añadir tu material y guardar tus propias reservas.",
+      "continue": "Continuar con la demo"
+    },
+    "trades": {
+      "ski": "Alquiler de esquís",
+      "velo": "Alquiler de bicicletas",
+      "evenementiel": "Alquiler de material para eventos"
+    },
     "launcher": {
-      "preparing": "Opening your sample store…",
-      "start": "Open the demo",
-      "retry": "Try again",
-      "signedInNotice": "You are signed in to your Louez account. The demo opens in a separate session: you will be signed out of your account.",
+      "preparing": "Abriendo la tienda de prueba…",
+      "start": "Abrir la demo",
+      "retry": "Reintentar",
+      "signedInNotice": "Al abrir la demo se cerrará tu sesión de Louez. Tu tienda no cambiará.",
       "errors": {
-        "rate_limited": "Several demos were already opened from your connection. Try again in an hour.",
-        "capacity": "All our demo stores are busy. Try again in a few minutes.",
-        "failed": "The demo could not open. Try again in a moment."
+        "rate_limited": "Se han abierto demasiadas demos desde esta red. Inténtalo en una hora.",
+        "capacity": "Todas las tiendas de prueba están ocupadas. Inténtalo en unos minutos.",
+        "failed": "No se pudo abrir la demo. Inténtalo en un momento."
       },
-      "ready": "Ready"
+      "ready": "La tienda está lista"
     },
     "banner": {
-      "short": "Demo store",
-      "line": "Demo store · made-up data, nothing is sent or charged",
-      "lineHours": "Demo store · made-up data, nothing is sent or charged · erased in {hours} h",
-      "lineSoon": "Demo store · made-up data, nothing is sent or charged · erased in less than an hour",
-      "openStorefront": "View the storefront",
-      "signup": "Create my free store",
-      "signupShort": "Create my store"
-    },
-    "storefrontBanner": {
-      "short": "Demo store",
-      "line": "Demo store · book as a customer would, the payment is simulated",
-      "dashboard": "See the rental side",
-      "signup": "Create my free store",
-      "signupShort": "Create my store"
+      "short": "Demo",
+      "sample": "Datos ficticios, sin envíos ni cargos",
+      "expires": "Datos ficticios · Se borrarán en {hours} h",
+      "expiresSoon": "Datos ficticios · Se borrarán en menos de una hora",
+      "simulated": "Reserva como cliente. El pago es simulado.",
+      "openStorefront": "Tienda",
+      "openDashboard": "Panel",
+      "signup": "Crear mi tienda gratis",
+      "signupShort": "Crear mi tienda",
+      "exit": "Salir de la demo"
     },
     "guide": {
-      "title": "Things to try",
-      "progress": "{done} of {total}"
+      "title": "Para probar",
+      "progress": "{done} de {total}",
+      "book": "Reservar como cliente",
+      "see_booking": "Buscar la reserva",
+      "see_bookingDescription": "Abre la lista para ver el pago y el material que debes preparar.",
+      "check_in": "Revisar el material a la entrega",
+      "deposit": "Gestionar una fianza",
+      "depositDescription": "Consulta la fianza de un alquiler en curso y cómo devolverla.",
+      "ski": {
+        "book": "Reserva un equipo de esquí con pago simulado.",
+        "check_in": "Revisa las fijaciones, los cantos y las botas antes de firmar."
+      },
+      "velo": {
+        "book": "Elige una bicicleta eléctrica y su talla. El anticipo es simulado.",
+        "check_in": "Revisa los frenos, la batería y los accesorios antes de firmar."
+      },
+      "evenementiel": {
+        "book": "Reserva una carpa y sillas con entrega y anticipo simulado.",
+        "check_in": "Revisa la lona, las fijaciones y la cantidad de piezas antes de firmar."
+      }
     },
     "storefrontGuide": {
-      "title": "Choose your case",
-      "simulated": "The payment is simulated, nothing is charged.",
-      "otherScenario": "The other scenario",
-      "ownerSide": "See the rental side"
+      "title": "Probar una reserva",
+      "simulated": "Pago simulado, sin cargos.",
+      "otherScenario": "Cambiar de ejemplo",
+      "ownerSide": "Ver el panel",
+      "ski": {
+        "trade": "Equipar a dos esquiadores",
+        "tradePitch": "Indica las medidas y el nivel de cada uno.",
+        "simple": "Equipo de adulto para una semana",
+        "simplePitch": "Reserva y paga el total en línea."
+      },
+      "velo": {
+        "trade": "Bicicleta eléctrica y casco",
+        "tradePitch": "Elige la talla del cuadro y añade un accesorio.",
+        "simple": "Bicicleta urbana por un día",
+        "simplePitch": "Reserva con un anticipo en línea."
+      },
+      "evenementiel": {
+        "trade": "Boda para 50 personas",
+        "tradePitch": "Pide una carpa, mesas y sillas con entrega.",
+        "simple": "Carpa para el fin de semana",
+        "simplePitch": "Recógela en el almacén."
+      },
+      "steps": {
+        "add": "Las fechas ya están elegidas. Añade el producto al carrito.",
+        "checkout": "Confirma el carrito con los datos ya rellenados.",
+        "pay": "Simula el pago en línea.",
+        "advance": "Simula el anticipo.",
+        "pickup": "Elige la recogida en el almacén y simula el anticipo.",
+        "twoPacks": "Añade 2 equipos al carrito.",
+        "skiers": "Indica el nombre, la altura, el peso, la talla de calzado y el nivel de cada esquiador.",
+        "frame": "Elige el cuadro con la guía de tallas.",
+        "helmet": "Añade el casco sugerido.",
+        "rider": "Indica la altura del ciclista y simula el anticipo.",
+        "tent": "Añade la carpa, las mesas redondas y las sillas.",
+        "guests": "Indica 6 mesas y 50 sillas en el carrito.",
+        "deliver": "Elige la entrega, selecciona una dirección y simula el anticipo."
+      }
     },
     "ownerSide": {
-      "title": "This booking has reached the rental shop",
-      "description": "Open it on the rental side: gear to prepare, payment, deposit and contract, with what the customer entered.",
-      "cta": "See the rental side"
+      "title": "Tu reserva está en el panel",
+      "description": "Consulta los datos del cliente, el material que debes preparar, el pago y la fianza.",
+      "cta": "Ver en el panel"
     }
   }
 }

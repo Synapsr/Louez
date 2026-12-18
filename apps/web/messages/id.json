@@ -205,7 +205,7 @@
     "reeentLoginTitle": "Selamat datang di <logos></logos>",
     "reeentLoginDescription": "reeent adalah etalase, Louez adalah alat Anda: pemesanan, pembayaran, dan kalender ditangani di sini. Jika Anda tidak memiliki akun, akun akan dibuatkan untuk Anda.",
     "signupTitle": "Buat toko rental Anda",
-    "signupDescription": "Reservasi, pembayaran, dan kontrak di satu tempat. Mulai dengan email Anda.",
+    "signupDescription": "Siapkan toko dalam beberapa langkah. Pembayaran online bisa diaktifkan nanti.",
     "signupLink": "Buat toko saya",
     "lastUsed": "Terakhir digunakan",
     "reeentJoin": {
@@ -11637,7 +11637,7 @@
     "partnerNothingToPay": "Tidak ada lagi yang harus dibayar kepada mitra ini untuk bulan ini.",
     "partnerReservationNotAttributed": "Pemesanan ini tidak dicatat untuk mitra mana pun.",
     "partnerPerkNotFound": "Kode promo ini tidak ada di toko Anda.",
-    "demoStoreActionDisabled": "This action is turned off in the demo store.",
+    "demoStoreActionDisabled": "Tindakan ini tidak tersedia di toko demo.",
     "partnerPerkUnavailable": "Keuntungan mitra sudah tidak tersedia, jadi kami menghapusnya. Periksa totalnya, lalu pesan lagi.",
     "partialReturn": {
       "notOngoing": "Pengembalian sebagian hanya bisa dilakukan selama sewa berlangsung.",
@@ -12337,48 +12337,113 @@
     }
   },
   "demo": {
+    "browser": {
+      "welcome": "Selamat datang di demo Louez",
+      "choose": "Apa yang Anda sewakan? Pilih bidang usaha untuk melihat toko seperti milik Anda.",
+      "random": "Pilih bidang secara acak",
+      "change": "Ubah bidang usaha",
+      "pay": "Simulasikan pembayaran",
+      "confirmed": "Pemesanan dikonfirmasi",
+      "pickup": "Simulasikan pengambilan",
+      "return": "Simulasikan pengembalian",
+      "finished": "Peralatan dikembalikan",
+      "account": "Buat toko untuk menambahkan peralatan dan menyimpan pemesanan Anda sendiri.",
+      "continue": "Lanjutkan demo"
+    },
+    "trades": {
+      "ski": "Sewa ski",
+      "velo": "Sewa sepeda",
+      "evenementiel": "Sewa perlengkapan acara"
+    },
     "launcher": {
-      "preparing": "Opening your sample store…",
-      "start": "Open the demo",
-      "retry": "Try again",
-      "signedInNotice": "You are signed in to your Louez account. The demo opens in a separate session: you will be signed out of your account.",
+      "preparing": "Membuka toko demo…",
+      "start": "Buka demo",
+      "retry": "Coba lagi",
+      "signedInNotice": "Membuka demo akan mengeluarkan Anda dari akun Louez. Toko Anda tidak berubah.",
       "errors": {
-        "rate_limited": "Several demos were already opened from your connection. Try again in an hour.",
-        "capacity": "All our demo stores are busy. Try again in a few minutes.",
-        "failed": "The demo could not open. Try again in a moment."
+        "rate_limited": "Terlalu banyak demo dibuka dari jaringan ini. Coba lagi satu jam lagi.",
+        "capacity": "Semua toko demo sedang digunakan. Coba lagi beberapa menit lagi.",
+        "failed": "Demo tidak dapat dibuka. Coba lagi sebentar lagi."
       },
-      "ready": "Ready"
+      "ready": "Toko siap"
     },
     "banner": {
-      "short": "Demo store",
-      "line": "Demo store · made-up data, nothing is sent or charged",
-      "lineHours": "Demo store · made-up data, nothing is sent or charged · erased in {hours} h",
-      "lineSoon": "Demo store · made-up data, nothing is sent or charged · erased in less than an hour",
-      "openStorefront": "View the storefront",
-      "signup": "Create my free store",
-      "signupShort": "Create my store"
-    },
-    "storefrontBanner": {
-      "short": "Demo store",
-      "line": "Demo store · book as a customer would, the payment is simulated",
-      "dashboard": "See the rental side",
-      "signup": "Create my free store",
-      "signupShort": "Create my store"
+      "short": "Demo",
+      "sample": "Data contoh, tanpa pengiriman atau tagihan",
+      "expires": "Data contoh · Dihapus dalam {hours} jam",
+      "expiresSoon": "Data contoh · Dihapus dalam waktu kurang dari satu jam",
+      "simulated": "Pesan sebagai pelanggan. Pembayaran hanya simulasi.",
+      "openStorefront": "Toko",
+      "openDashboard": "Dasbor",
+      "signup": "Buat toko gratis",
+      "signupShort": "Buat toko",
+      "exit": "Keluar dari demo"
     },
     "guide": {
-      "title": "Things to try",
-      "progress": "{done} of {total}"
+      "title": "Coba fitur ini",
+      "progress": "{done} dari {total}",
+      "book": "Pesan sebagai pelanggan",
+      "see_booking": "Cari pesanan",
+      "see_bookingDescription": "Buka daftar untuk memeriksa pembayaran dan perlengkapan yang perlu disiapkan.",
+      "check_in": "Periksa saat serah terima",
+      "deposit": "Kelola uang jaminan",
+      "depositDescription": "Lihat jaminan sewa yang sedang berjalan dan cara mengembalikannya.",
+      "ski": {
+        "book": "Pesan paket ski dengan simulasi pembayaran.",
+        "check_in": "Periksa pengikat, tepi ski, dan sepatu sebelum tanda tangan."
+      },
+      "velo": {
+        "book": "Pilih sepeda listrik dan ukuran rangka. Uang muka hanya simulasi.",
+        "check_in": "Periksa rem, baterai, dan aksesori sebelum tanda tangan."
+      },
+      "evenementiel": {
+        "book": "Pesan tenda dan kursi dengan pengiriman dan simulasi uang muka.",
+        "check_in": "Periksa terpal, pengikat, dan jumlah komponen sebelum tanda tangan."
+      }
     },
     "storefrontGuide": {
-      "title": "Choose your case",
-      "simulated": "The payment is simulated, nothing is charged.",
-      "otherScenario": "The other scenario",
-      "ownerSide": "See the rental side"
+      "title": "Coba pemesanan",
+      "simulated": "Simulasi pembayaran tanpa tagihan.",
+      "otherScenario": "Ganti skenario",
+      "ownerSide": "Dasbor",
+      "ski": {
+        "trade": "Perlengkapan dua pemain ski",
+        "tradePitch": "Masukkan ukuran dan tingkat kemampuan masing-masing.",
+        "simple": "Paket dewasa untuk seminggu",
+        "simplePitch": "Pesan dengan pembayaran penuh secara online."
+      },
+      "velo": {
+        "trade": "Sepeda listrik dan helm",
+        "tradePitch": "Pilih ukuran rangka dan tambahkan aksesori.",
+        "simple": "Sepeda kota untuk sehari",
+        "simplePitch": "Pesan dengan uang muka online."
+      },
+      "evenementiel": {
+        "trade": "Pernikahan untuk 50 tamu",
+        "tradePitch": "Pesan tenda, meja, dan kursi untuk diantar.",
+        "simple": "Tenda untuk akhir pekan",
+        "simplePitch": "Ambil di gudang."
+      },
+      "steps": {
+        "add": "Tanggal sudah dipilih. Tambahkan produk ke keranjang.",
+        "checkout": "Konfirmasi keranjang dengan data kontak yang sudah terisi.",
+        "pay": "Simulasikan pembayaran online.",
+        "advance": "Simulasikan pembayaran uang muka.",
+        "pickup": "Pilih pengambilan di gudang dan simulasikan uang muka.",
+        "twoPacks": "Tambahkan 2 paket ke keranjang.",
+        "skiers": "Masukkan nama depan, tinggi, berat, ukuran sepatu, dan tingkat kemampuan tiap pemain ski.",
+        "frame": "Pilih rangka dengan panduan ukuran.",
+        "helmet": "Tambahkan helm yang ditawarkan.",
+        "rider": "Masukkan tinggi pesepeda dan simulasikan uang muka.",
+        "tent": "Tambahkan tenda, meja bundar, dan kursi.",
+        "guests": "Atur jumlah menjadi 6 meja dan 50 kursi di keranjang.",
+        "deliver": "Pilih pengiriman dan alamat, lalu simulasikan uang muka."
+      }
     },
     "ownerSide": {
-      "title": "This booking has reached the rental shop",
-      "description": "Open it on the rental side: gear to prepare, payment, deposit and contract, with what the customer entered.",
-      "cta": "See the rental side"
+      "title": "Pesanan Anda ada di dasbor",
+      "description": "Lihat data pelanggan, perlengkapan yang perlu disiapkan, pembayaran, dan uang jaminan.",
+      "cta": "Lihat di dasbor"
     }
   }
 }

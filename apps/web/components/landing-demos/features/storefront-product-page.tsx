@@ -1,5 +1,6 @@
 "use client";
 
+import type { BrowserCatalog } from "@/lib/demo/browser-catalog";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { ProductPageContent } from "@/app/(storefront)/[slug]/product/[productId]/product-page-content";
@@ -18,6 +19,7 @@ import { useDemoLocale } from "@/components/landing-demos/use-demo-locale";
 const demoHref = () => "/demos/landing/storefront-product";
 
 export const StorefrontProductPage = ({
+  catalog,
   productId,
   period,
   onPeriodChange,
@@ -28,6 +30,7 @@ export const StorefrontProductPage = ({
   onCatalog,
   onOpenProduct,
 }: {
+  catalog?: BrowserCatalog;
   productId: string;
   period: RentalPeriodValue;
   onPeriodChange: (period: RentalPeriodValue) => void;
@@ -40,7 +43,12 @@ export const StorefrontProductPage = ({
 }) => {
   const t = useTranslations("storefront.product");
   const locale = useDemoLocale();
-  const { product, booking, store, relatedProducts } = getDemoProductPage(locale, productId);
+  const { product, booking, store, relatedProducts } = getDemoProductPage(
+    locale,
+    productId,
+    false,
+    catalog,
+  );
   const [quantity, setQuantity] = useState(1);
   const [isPeriodOpen, setIsPeriodOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -64,6 +72,7 @@ export const StorefrontProductPage = ({
       <StoreHeader
         storeName={store.name}
         homeHref={demoHref()}
+        showAccount={!catalog}
         accountPrefetch={false}
         periodRules={DEMO_RULES}
         searchControl={

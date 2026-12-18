@@ -1,20 +1,101 @@
 # Démo par métier
 
-Un loueur qui découvre Louez sur la page « location de ski » du site clique sur un
-bouton et se retrouve, sans compte, sur la boutique en ligne d'un loueur de son métier.
-Il y réserve comme le ferait son client, puis voit la même réservation arriver côté
-loueur : matériel, acompte, caution, contrat. Derrière, un catalogue crédible, des
-clients et des réservations inventés, un tableau de bord vivant. Le but : la démo la
-plus parlante en 60 à 90 secondes.
+## Démo dans le navigateur
+
+Le bouton « Essayer la démo » de l’accueil ouvre `/demo?locale=fr` pour un visiteur
+francophone. Il choisit le vélo, le ski, l’événementiel ou « Choisir au hasard ».
+Une page métier passe directement son choix, par exemple `/demo?locale=fr&trade=velo`.
+Un métier inconnu ramène au choix. Sans langue dans le lien, l’application garde celle du visiteur.
+
+Le catalogue, la fiche produit et les vues du tableau de bord utilisent les composants
+des démos de la landing. La boutique vélo propose douze produits traduits. Le ski et
+l’événementiel reprennent les articles à la journée des catalogues français.
+Les prix, quantités, dates et cautions du panier suivent la réservation de Camille Martin
+jusqu’au planning. Le visiteur retrouve les étapes de la commande en boutique, avec des
+coordonnées fictives en lecture seule. Il peut simuler le paiement, le départ et le retour.
+La fiche affiche le raccourci de modification désactivé.
+Le dernier essai remplace le précédent dans la fiche 1042. Un rechargement efface cet essai.
+
+La démo ne prépare aucune boutique, n’ouvre aucune session de connexion et ne crée
+aucun compte ni aucune réservation en base. L’inscription ouvre directement `/signup`.
+« Quitter la démo » ouvre `/login`.
+
+### Mesurer la démo dans PostHog
+
+Filtrer les événements de la nouvelle démo sur `demo_version = browser`. Les boutiques
+temporaires utilisent certains des mêmes noms sans cette propriété. Dans l’application,
+`surface = demo` distingue les simulations des actions d’un loueur. Les scènes intégrées
+dans les pages marketing restent hors de ce parcours.
+
+| Événement | Ce qu’il mesure |
+| --- | --- |
+| `demo_clicked` | Le clic sur le site, avec `placement`, `ref_page` et le métier si la page le connaît. |
+| `demo_picker_viewed` et `demo_trade_selected` | Le choix d’un métier depuis l’accueil ou après un changement, manuel ou aléatoire. Une page métier saute cette étape. |
+| `demo_started` | L’ouverture du catalogue. `vertical` vaut `velo`, `ski` ou `evenementiel`. `selection` vaut `manual`, `random` ou `direct`. |
+| `demo_step` | L’action indiquée par `step`, détaillée ci-dessous. |
+| `demo_signup_clicked` | Le clic vers l’inscription, avec `screen`, `from` et `placement` (`banner`, `completed`, `create` ou `contract`). |
+| `demo_exited` | Le clic explicite sur « Quitter la démo ». Fermer l’onglet ne déclenche rien. |
+
+Les étapes permettent de distinguer les deux côtés de la réservation.
+
+- **Boutique** — `product_viewed`, `cart_item_added`, `cart_opened`, `checkout_started`,
+  `checkout_confirm`, `booking_created` après validation du paiement simulé.
+  L’ajout rapide permet de sauter la fiche produit.
+- **Loueur** — `dashboard_opened` depuis le bandeau ou la confirmation, `owner_view_changed`
+  avec `view`, `reservation_opened`, `pickup`, `return`.
+- **Décision** — `signup_prompt_shown` et `signup_prompt_dismissed` avec `prompt`
+  (`create` ou `contract`), et `change_trade` au retour au choix du métier.
+
+Pour mesurer la conversion, compter les parcours distincts par `demo_run_id` dans
+l’ordre `demo_clicked` → `demo_started` → `demo_signup_clicked` → `$pageview`
+sur `/signup` → `account_created`. Pour inclure les entrées directes, commencer à
+`demo_started`. Garder les étapes de simulation facultatives. Un visiteur peut
+ouvrir le tableau de bord ou s’inscrire à tout moment. Une nouvelle ouverture
+du document démarre un autre parcours. Un changement de métier dans l’onglet
+conserve le même identifiant. `demo_elapsed_seconds` mesure le temps écoulé depuis
+l’ouverture, pauses comprises.
+
+Le site transmet `demo_run_id` dans le fragment avec les identifiants PostHog.
+L’application retire le fragment de suivi. Elle garde l’identité PostHog déjà connue
+ou reprend celle du site. Le rapprochement par parcours fonctionne aussi quand
+les deux sites ont des identifiants PostHog différents.
+
+Un clic d’inscription pose le cookie `louez_demo_signup` sur l’hôte de l’application
+pour 30 minutes. Le dernier clic de démo sur ce navigateur l’emporte. L’identification
+du loueur l’efface. La page d’inscription et l’événement serveur `account_created`
+reprennent `demo_run_id`, `demo_version`, `demo_vertical` et `demo_signup_placement`.
+Ce rapprochement peut manquer en cas de blocage des cookies, de changement d’appareil
+ou d’inscription tardive. Il laisse intacte l’attribution d’origine du site.
+
+Pour suivre les comptes ainsi créés, utiliser ensuite la personne PostHog du loueur
+et, dès sa création, le même `store_id` pour la boutique. Suivre `onboarding_step_viewed`,
+`onboarding_store_info_saved` puis `onboarding_completed` (mise en ligne).
+Appliquer le filtre de démo à `account_created` uniquement sur cette partie du parcours.
+Pour un abonnement, distinguer `subscription_started` hors essai et `subscription_changed`
+avec `change_type = trial_converted`. Pour le paiement à l’usage, suivre
+`payg_fee_charged`. Voir le [cycle de vie du compte](analytics/lifecycle.md).
+
+Le client dédié (`apps/web/lib/demo/browser-analytics.ts`) émet uniquement les
+événements de démo. Il ne déclenche ni capture automatique, ni enregistrement de session,
+ni événement de vente. Il reste inactif en développement, sans clé, sous Do Not Track
+ou Global Privacy Control. Le refus de suivi PostHog empêche aussi l’envoi et le dépôt
+du cookie d’inscription.
+
+## Parcours historique avec une boutique temporaire
+
+Les liens directs ci-dessous restent disponibles pour comparer les deux versions.
+Leur pool est toujours alimenté par le cron, indépendamment du trafic de la nouvelle démo.
 
 Trois métiers pour commencer : **ski** (`/demo/ski`), **vélo** (`/demo/velo`, le
 catalogue « Ar Mor Location » du seed de démo) et **événementiel**
 (`/demo/evenementiel`).
 
-## Le parcours
+### Ouverture de la boutique temporaire
 
-1. `/demo/<métier>` affiche le nom de la boutique et une fine barre de progression.
-   Un petit script dans le HTML appelle aussitôt `POST /api/demo/start`, sans attendre
+1. `/demo/<métier>` affiche le nom et le métier de la boutique, puis un indicateur
+   de chargement. Si le visiteur est connecté à son propre compte, il choisit
+   d'ouvrir la démo après avoir été prévenu de la déconnexion.
+   Sinon, un script dans le HTML appelle aussitôt `POST /api/demo/start`, sans attendre
    les scripts de la page, et part vers la **boutique en ligne** dès la réponse. Un
    robot qui suit le lien n'ouvre rien : `robots.txt` de l'app lui interdit `/demo`, et
    rien ne s'ouvre sans script.
@@ -23,27 +104,29 @@ catalogue « Ar Mor Location » du seed de démo) et **événementiel**
    quelques dixièmes de seconde). Il connecte le visiteur au compte propriétaire jetable
    de la boutique (`visiteur-…@demo.example`) : le tableau de bord est prêt, un lien plus
    loin.
-3. Sur la boutique, une barre d'une ligne (boutique de démonstration, paiement simulé,
-   « Voir côté loueur », « Créer ma boutique gratuite ») et la carte « Choisissez votre
-   cas » : deux scénarios du métier (ci-dessous), chacun avec la photo de son produit.
+3. Sur la boutique, le bandeau indique que le paiement est simulé. La carte
+   « Essayer une réservation » propose deux scénarios du métier (ci-dessous),
+   chacun avec la photo de son produit.
    En choisir un met ses dates dans le panier et ouvre son produit ; la carte liste alors
    les deux ou trois gestes qui restent.
 4. Le visiteur réserve sous une identité inventée, déjà remplie, et le paiement est
    simulé (la page de paiement simulé des réservations test). Sa page de réservation
    porte « Voir côté loueur », qui ouvre cette réservation dans le tableau de bord. Le
-   « Voir côté loueur » de la barre et de la carte mène aussi à la dernière réservation
+   « Côté loueur » du bandeau et de la carte mène aussi à la dernière réservation
    du visiteur (`/demo/rental-side`), pas à la liste : une boutique de démo en contient
    des dizaines.
 5. Le tableau de bord garde, au-dessus de tout, sa barre d'une ligne et le guide « À
    essayer » (état des lieux d'un départ, caution d'une location en cours).
-   « Créer ma boutique gratuite » (`/demo/signup`) compte le clic, déconnecte le compte
-   de démo et mène à l'inscription. La boutique de démo est supprimée, avec son compte,
-   24 heures après sa création.
+   « Créer ma boutique gratuitement » (`/demo/signup`) compte le clic, déconnecte le compte
+   de démo et mène à l'inscription. Sur les deux écrans, « Quitter la démo »
+   (`POST /demo/exit`) déconnecte le visiteur de la démo et ouvre la connexion.
+   Un compte personnel reste connecté. La boutique de démo est supprimée avec son
+   compte 24 heures après sa création.
 
 ## Les scénarios
 
-Deux par métier, au plus : d'abord le cas que seul ce métier a, puis un cas simple, en
-trois clics. Le cas du métier passe devant : c'est lui qui montre ce que d'autres outils
+Deux par métier, au plus : d'abord le cas que seul ce métier a, puis un cas simple.
+Le cas du métier passe devant : c'est lui qui montre ce que d'autres outils
 ne font pas (au ski, ce que le client renseigne pour chaque skieur).
 Les données sont dans `lib/demo/verticals/<métier>.ts` (`scenarios`), le guide dans
 `components/storefront/shell/demo-storefront-guide.tsx`.
@@ -111,45 +194,6 @@ Pool vide (une rafale de clics) : la boutique est écrite pour le visiteur, troi
 fois par processus, les autres attendent leur tour (20 secondes au plus, puis « réessayez
 dans quelques secondes », que l'écran fait seul). Jamais d'erreur 500 : une rafale ralentit,
 elle ne casse pas.
-
-### Préchauffer sur l'intention, pas à chaque visite
-
-Créer une boutique à chaque affichage d'une page du site serait du gaspillage (la plupart
-des visiteurs ne cliquent pas) et Googlebot exécute le JavaScript. Le site appelle plutôt
-`POST /api/demo/warm?vertical=<métier>` quand un visiteur pointe, sélectionne ou touche un
-bouton de démo. L'appel ne fait que compléter le pool jusqu'à sa taille : il ne crée rien
-pour personne, mille appels ne font pas plus de boutiques qu'un seul, et un robot ne
-survole rien. Seuls l'app et les origines du site marketing sont écoutées.
-
-Les pages ski, vélo et événementiel du site le font avec le bouton « Essayer la démo »
-(dépôt Louez-Website, `LiveDemoLink`), sur le principe suivant :
-
-```html
-<a href="https://app.louez.io/demo/ski?ref_cta=pro_ski_hero" data-louez-demo="ski">
-  Essayer la démo
-</a>
-<script>
-  // Prépare une boutique de démo dès que le visiteur montre son intention de cliquer.
-  (() => {
-    const warmed = new Set();
-    const warm = (event) => {
-      const link = event.target.closest?.("[data-louez-demo]");
-      const vertical = link?.dataset.louezDemo;
-      if (!vertical || warmed.has(vertical)) return;
-      warmed.add(vertical);
-      navigator.sendBeacon(`https://app.louez.io/api/demo/warm?vertical=${vertical}`);
-      // Le document de la page démo, mis en cache pour le clic.
-      const prefetch = document.createElement("link");
-      prefetch.rel = "prefetch";
-      prefetch.href = link.href;
-      document.head.append(prefetch);
-    };
-    for (const type of ["pointerenter", "focusin", "touchstart"]) {
-      document.addEventListener(type, warm, { capture: true, passive: true });
-    }
-  })();
-</script>
-```
 
 ### Le seed est un générateur, pas un clone
 
@@ -222,7 +266,7 @@ trouve tout.
 | Clés API, connexions d'agent ; tout appel par clé ou jeton                                   | idem (seule la session du visiteur est acceptée) |
 | Actions serveur héritées (Stripe, abonnement, recharges, voix, webhook Discord, avis Google) | `lib/demo/refuse-on-demo-store.ts`               |
 
-## Analytics
+## Analytics des boutiques temporaires
 
 Trois événements PostHog, envoyés par le serveur, avec `vertical` (`ski`, `velo`,
 `evenementiel`) et `demo_visitor_id` (l'id de la boutique de démo) :
@@ -231,7 +275,7 @@ Trois événements PostHog, envoyés par le serveur, avec `vertical` (`ski`, `ve
 | --------------------- | --------------------------------------------------------------------------- | ------------------------------------ |
 | `demo_started`        | la boutique est créée                                                       |                                      |
 | `demo_step`           | un pas du guide, la boutique ouverte, une réservation faite sur la boutique | `step`, `guide_step`                 |
-| `demo_signup_clicked` | « Créer ma boutique gratuite »                                              | `from` : `dashboard` ou `storefront` |
+| `demo_signup_clicked` | « Créer ma boutique gratuitement »                                          | `from` : `dashboard` ou `storefront` |
 
 Chacun porte aussi l'attribution du site : la première visite (`first_touch_*`,
 `acquisition_channel`) et la page et le bouton cliqués pour venir (`site_ref_page`,
@@ -307,8 +351,9 @@ launchctl kickstart -k gui/$(id -u)/<label>
   quelles que soient les dates. Pas de date de fin de saison imposée.
 - **Caution** : enregistrée à la main (chèque, carte au comptoir). L'empreinte
   bancaire Stripe ne se montre pas, faute de Stripe.
-- **Langues** : l'interface de la démo est en français et en anglais ; les autres
-  langues reprennent l'anglais. Les catalogues et le guide sont en français.
+- **Langues** : le lancement, les bandeaux et les guides suivent la langue du
+  visiteur dans les 13 langues de Louez. Les données des boutiques d'exemple,
+  dont le catalogue et les champs personnalisés, restent en français.
 - **Liens côté navigateur en preview** : avec `STOREFRONT_URL_TEMPLATE`, les liens
   construits par le serveur suivent le gabarit, pas ceux que le navigateur construit
   (le lien de la boutique dans la barre latérale).

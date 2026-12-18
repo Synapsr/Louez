@@ -81,17 +81,20 @@ export default async function RootLayout({
   await connection();
   const requestHeaders = await headers();
   const isPublicDemo = requestHeaders.get(DEMO_ROUTE_HEADER) === "1";
-  const inDemoStore = await isDemoRequest({ headers: requestHeaders, cookies: await cookies() });
+  const browserDemo = requestHeaders.get(DEMO_ROUTE_HEADER) === "browser";
+  const inDemoStore =
+    browserDemo || (await isDemoRequest({ headers: requestHeaders, cookies: await cookies() }));
   const tracking = clientTrackingFor({ headers: requestHeaders, isPublicDemo, inDemoStore });
   const instanceConfig = getInstanceConfig();
   const publicEnv = getPublicEnv();
   // Drives the document language for screen readers and translation tools.
   const demoLocale = requestHeaders.get(DEMO_LOCALE_HEADER);
-  const locale = isPublicDemo
-    ? isLocale(demoLocale)
-      ? demoLocale
-      : defaultLocale
-    : await getLocale();
+  const locale =
+    isPublicDemo || (browserDemo && demoLocale)
+      ? isLocale(demoLocale)
+        ? demoLocale
+        : defaultLocale
+      : await getLocale();
 
   const app = (
     <ORPCProvider>

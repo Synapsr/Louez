@@ -205,7 +205,7 @@
     "reeentLoginTitle": "Bienvenue sur <logos></logos>",
     "reeentLoginDescription": "reeent est la vitrine, Louez est votre outil : réservations, paiements et calendrier se gèrent ici. Si vous n'avez pas de compte, il sera créé automatiquement.",
     "signupTitle": "Créez votre boutique de location",
-    "signupDescription": "Réservations, paiements et contrats au même endroit. Commencez avec votre e-mail.",
+    "signupDescription": "Quelques étapes suffisent pour ouvrir votre boutique. Vous pouvez configurer les paiements en ligne plus tard.",
     "signupLink": "Créer ma boutique",
     "lastUsed": "Dernière utilisée",
     "reeentJoin": {
@@ -11637,7 +11637,7 @@
     "partnerNothingToPay": "Il ne reste rien à payer à ce partenaire pour ce mois.",
     "partnerReservationNotAttributed": "Cette réservation n'est attribuée à aucun partenaire.",
     "partnerPerkNotFound": "Ce code promo n'existe pas dans votre boutique.",
-    "demoStoreActionDisabled": "Cette action est désactivée dans la boutique de démonstration.",
+    "demoStoreActionDisabled": "Cette action est indisponible dans la démo.",
     "partnerPerkUnavailable": "L'avantage partenaire n'est plus disponible : nous l'avons retiré. Vérifiez le total, puis réservez à nouveau.",
     "partialReturn": {
       "notOngoing": "Un retour partiel n'est possible que pendant la location en cours.",
@@ -12337,47 +12337,112 @@
     }
   },
   "demo": {
+    "browser": {
+      "welcome": "Bienvenue sur la démo Louez",
+      "choose": "Choisissez votre activité pour essayer Louez avec du matériel que vous connaissez.",
+      "random": "Choisir au hasard",
+      "change": "Changer d’activité",
+      "pay": "Simuler le paiement",
+      "confirmed": "Réservation confirmée",
+      "pickup": "Simuler le départ",
+      "return": "Simuler le retour",
+      "finished": "Matériel rendu",
+      "account": "Créez votre boutique pour ajouter votre matériel et enregistrer vos propres réservations.",
+      "continue": "Continuer la démo"
+    },
+    "trades": {
+      "ski": "Location de ski",
+      "velo": "Location de vélos",
+      "evenementiel": "Location de matériel événementiel"
+    },
     "launcher": {
-      "preparing": "Votre boutique d'exemple s'ouvre…",
+      "preparing": "Ouverture de la boutique démo…",
       "start": "Ouvrir la démo",
       "retry": "Réessayer",
-      "signedInNotice": "Vous êtes connecté à votre compte Louez. La démonstration s'ouvre dans une session à part : vous serez déconnecté de votre compte.",
+      "signedInNotice": "Ouvrir la démo vous déconnectera de votre compte Louez. Votre boutique restera inchangée.",
       "errors": {
-        "rate_limited": "Plusieurs démos ont déjà été ouvertes depuis votre connexion. Réessayez dans une heure.",
-        "capacity": "Toutes nos boutiques de démonstration sont occupées. Réessayez dans quelques minutes.",
-        "failed": "La démo n'a pas pu s'ouvrir. Réessayez dans un instant."
+        "rate_limited": "Trop de démos ont été ouvertes depuis cette connexion. Réessayez dans une heure.",
+        "capacity": "Toutes les boutiques démo sont occupées. Réessayez dans quelques minutes.",
+        "failed": "Impossible d’ouvrir la démo. Réessayez dans un instant."
       },
-      "ready": "C'est prêt"
+      "ready": "La boutique est prête"
     },
     "banner": {
-      "short": "Boutique de démonstration",
-      "line": "Boutique de démonstration · données fictives, rien n'est envoyé ni facturé",
-      "lineHours": "Boutique de démonstration · données fictives, rien n'est envoyé ni facturé · supprimée dans {hours} h",
-      "lineSoon": "Boutique de démonstration · données fictives, rien n'est envoyé ni facturé · supprimée dans moins d'une heure",
-      "openStorefront": "Voir la boutique",
-      "signup": "Créer ma boutique gratuite",
-      "signupShort": "Créer ma boutique"
-    },
-    "storefrontBanner": {
-      "short": "Boutique de démonstration",
-      "line": "Boutique de démonstration · réservez comme un client, le paiement est simulé",
-      "dashboard": "Voir côté loueur",
-      "signup": "Créer ma boutique gratuite",
-      "signupShort": "Créer ma boutique"
+      "short": "Démo",
+      "sample": "Données fictives, aucun envoi ni débit",
+      "expires": "Données fictives · Suppression dans {hours} h",
+      "expiresSoon": "Données fictives · Suppression dans moins d’une heure",
+      "simulated": "Réservez comme un client. Le paiement est simulé.",
+      "openStorefront": "Boutique",
+      "openDashboard": "Côté loueur",
+      "signup": "Créer ma boutique gratuitement",
+      "signupShort": "Créer ma boutique",
+      "exit": "Quitter la démo"
     },
     "guide": {
       "title": "À essayer",
-      "progress": "{done} sur {total}"
+      "progress": "{done} sur {total}",
+      "book": "Réserver comme un client",
+      "see_booking": "Retrouver la réservation",
+      "see_bookingDescription": "Ouvrez la liste pour voir le paiement et le matériel à préparer.",
+      "check_in": "Faire un état des lieux de départ",
+      "deposit": "Gérer une caution",
+      "depositDescription": "Consultez la caution d’une location en cours et les options de restitution.",
+      "ski": {
+        "book": "Réservez un pack de ski. Le paiement est simulé.",
+        "check_in": "Vérifiez les fixations, les carres et les chaussures avant la signature."
+      },
+      "velo": {
+        "book": "Choisissez un vélo électrique et sa taille. L’acompte est simulé.",
+        "check_in": "Vérifiez les freins, la batterie et les accessoires avant la signature."
+      },
+      "evenementiel": {
+        "book": "Réservez un barnum et des chaises avec livraison. L’acompte est simulé.",
+        "check_in": "Vérifiez la toile, les fixations et le nombre de pièces avant la signature."
+      }
     },
     "storefrontGuide": {
-      "title": "Choisissez votre cas",
-      "simulated": "Paiement simulé, rien n’est facturé.",
-      "otherScenario": "L’autre scénario",
-      "ownerSide": "Voir côté loueur"
+      "title": "Essayer une réservation",
+      "simulated": "Paiement simulé, aucun débit.",
+      "otherScenario": "Changer de scénario",
+      "ownerSide": "Côté loueur",
+      "ski": {
+        "trade": "Équiper deux skieurs",
+        "tradePitch": "Renseignez les mesures et le niveau de chacun.",
+        "simple": "Un pack adulte pour la semaine",
+        "simplePitch": "Réservez un pack avec paiement intégral en ligne."
+      },
+      "velo": {
+        "trade": "Un vélo électrique et un casque",
+        "tradePitch": "Choisissez la taille du cadre et ajoutez un accessoire.",
+        "simple": "Un vélo de ville pour la journée",
+        "simplePitch": "Réservez avec un acompte en ligne."
+      },
+      "evenementiel": {
+        "trade": "Un mariage de 50 personnes",
+        "tradePitch": "Faites livrer une tente, des tables et des chaises.",
+        "simple": "Un barnum pour le week-end",
+        "simplePitch": "Prévoyez un retrait au dépôt."
+      },
+      "steps": {
+        "add": "Les dates sont déjà choisies. Ajoutez le produit au panier.",
+        "checkout": "Validez le panier. Les coordonnées sont préremplies.",
+        "pay": "Simulez le paiement en ligne.",
+        "advance": "Simulez le versement de l’acompte.",
+        "pickup": "Choisissez le retrait au dépôt et simulez le versement de l’acompte.",
+        "twoPacks": "Choisissez 2 packs et ajoutez-les au panier.",
+        "skiers": "Indiquez le prénom, la taille, le poids, la pointure et le niveau de chaque skieur.",
+        "frame": "Choisissez la taille du cadre à l’aide du guide des tailles.",
+        "helmet": "Ajoutez le casque proposé avec le vélo.",
+        "rider": "Indiquez la taille du cycliste et simulez le versement de l’acompte.",
+        "tent": "Ajoutez la tente puis sélectionnez les tables rondes et les chaises.",
+        "guests": "Dans le panier, indiquez 6 tables et 50 chaises.",
+        "deliver": "Choisissez la livraison, sélectionnez une adresse et simulez le versement de l’acompte."
+      }
     },
     "ownerSide": {
-      "title": "Cette réservation est arrivée chez le loueur",
-      "description": "Ouvrez-la côté loueur : matériel à préparer, paiement, caution et contrat, avec ce que le client a renseigné.",
+      "title": "Votre réservation est dans le tableau de bord",
+      "description": "Retrouvez les coordonnées du client, le matériel à préparer, le paiement et la caution.",
       "cta": "Voir côté loueur"
     }
   }

@@ -26,7 +26,10 @@ serveur, les événements PostHog et le suivi des erreurs
 | Widget de la boutique (`/[slug]/embed`) | oui, sans pages vues | oui            | non                   | non        | **non**            | non           |
 | Handoffs, espace partenaire             | non                  | non            | non                   | non        | non                | non           |
 
-Les démos (démos de la landing, boutiques de démo) suivent [demo-par-metier.md](../demo-par-metier.md).
+Sur `/demo`, seul le client PostHog dédié au parcours envoie des événements
+`demo_*`. Le SDK produit, les traceurs marketing et les enregistrements restent
+désactivés. Les scènes intégrées et les anciennes boutiques de démo conservent
+leurs règles propres. Voir [Démo par métier](../demo-par-metier.md).
 
 ## Le widget ne charge aucun traceur marketing
 

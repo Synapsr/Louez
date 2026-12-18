@@ -165,10 +165,9 @@ export const CHECKOUT_DEMO_PROMO = {
   clearError: () => {},
 } satisfies ConfirmProps["promo"];
 
-export const getDemoCheckout = (period: RentalPeriodValue, locale: Locale) => {
-  const cart = getDemoCart({ "demo-city-bike": 1, "demo-electric-bike": 1 }, period, locale);
+export const getDemoCheckoutValues = (): CheckoutFormValues => {
   const customer = getDemoCustomer(0);
-  const values: CheckoutFormValues = {
+  return {
     ...CHECKOUT_DEFAULT_VALUES,
     email: customer.email,
     firstName: customer.firstName,
@@ -178,6 +177,12 @@ export const getDemoCheckout = (period: RentalPeriodValue, locale: Locale) => {
     city: "Nantes",
     postalCode: "44000",
   };
+};
+
+export const getDemoCheckout = (period: RentalPeriodValue, locale: Locale) => {
+  const cart = getDemoCart({ "demo-city-bike": 1, "demo-electric-bike": 1 }, period, locale);
+  const customer = getDemoCustomer(0);
+  const values = getDemoCheckoutValues();
   const reservation: DemoPortalReservation = {
     id: "demo-checkout-reservation",
     number: "1048",

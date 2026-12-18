@@ -46,3 +46,21 @@ test("demo document language follows the validated query", async () => {
   );
   assert.equal(spoof.status, 400);
 });
+
+test("the trade picker and browser demo skip real store tracking without affecting signup", async () => {
+  for (const path of ["/demo?locale=fr", "/demo?locale=de&trade=velo", "/signup"]) {
+    const response = await proxy(
+      new NextRequest("https://app.louez.io" + path, { headers: { host: "app.louez.io" } }),
+    );
+    const demo = path.startsWith("/demo");
+    assert.equal(
+      response.headers.get("x-middleware-request-x-louez-public-demo"),
+      demo ? "browser" : null,
+    );
+    assert.equal(
+      response.headers.get("x-middleware-request-x-louez-demo-locale"),
+      new URL(path, "https://app.louez.io").searchParams.get("locale"),
+    );
+    assert.equal(response.headers.get("x-middleware-request-x-store-slug"), null);
+  }
+});

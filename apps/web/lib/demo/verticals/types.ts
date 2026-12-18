@@ -132,29 +132,34 @@ export interface DemoItemField {
  */
 export interface DemoScenario {
   key: "simple" | "trade";
-  title: string;
-  /** What it shows, in one line. */
-  pitch: string;
   productKey: string;
   quantity: number;
   /** The rental starts on the next such weekday (0 Sunday … 6 Saturday), two days out at least. */
   startWeekday: number;
   days: number;
   /** The few actions to do, in order. */
-  steps: string[];
+  steps: Array<
+    | "add"
+    | "checkout"
+    | "pay"
+    | "advance"
+    | "pickup"
+    | "twoPacks"
+    | "skiers"
+    | "frame"
+    | "helmet"
+    | "rider"
+    | "tent"
+    | "guests"
+    | "deliver"
+  >;
 }
 
 /** A guided step on the dashboard: what to try, and where it leads. */
-export interface DemoGuideStep {
-  key: "book" | "see_booking" | "check_in" | "deposit" | "catalog";
-  title: string;
-  description: string;
-}
+export type DemoGuideStep = "book" | "see_booking" | "check_in" | "deposit";
 
 export interface DemoVertical {
   key: DemoVerticalKey;
-  /** The trade, as the demo names it: « Location de ski ». */
-  label: string;
   store: {
     name: string;
     /** The store slug is this plus a random suffix: each visitor has their own store. */

@@ -7,7 +7,9 @@ import {
 import { db } from '@louez/db';
 
 import { deleteAccountData } from '@/lib/account-deletion/account-deletion';
+import { readCookie } from '@/lib/acquisition/attribution-values';
 import { firstTouchEventProperties, readFirstTouch } from '@/lib/acquisition/first-touch';
+import { DEMO_SIGNUP_COOKIE, demoSignupProperties } from '@/lib/demo/browser-attribution';
 import { persistFirstTouch } from '@/lib/acquisition/first-touch-record';
 import {
   readSiteRefCookie,
@@ -61,6 +63,7 @@ setUserCreatedHook(async ({ userId, headers, path }) => {
       ...touchProperties,
       ...siteRefEventProperties(siteRef),
       ...(Object.keys(setOnce).length > 0 ? { $set_once: setOnce } : {}),
+      ...demoSignupProperties(readCookie(headers?.get('cookie'), DEMO_SIGNUP_COOKIE)),
     },
   });
 });

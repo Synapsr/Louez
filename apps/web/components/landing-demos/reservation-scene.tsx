@@ -1,4 +1,5 @@
 "use client";
+import type { BrowserCatalog } from "@/lib/demo/browser-catalog";
 import { DashboardSceneFrame } from "./dashboard-scene-frame";
 import { ReservationDetailClient } from "@/app/(dashboard)/dashboard/reservations/[id]/reservation-detail-client";
 import type { ReservationStatus } from "@/app/(dashboard)/dashboard/reservations/reservations-types";
@@ -8,6 +9,8 @@ import { createDemoReservationDetail } from "@/lib/landing-demos/reservation-det
 import { useDemoLocale } from "./use-demo-locale";
 
 export const ReservationScene = ({
+  catalog,
+  children,
   period,
   booking,
   reservationIndex,
@@ -15,6 +18,8 @@ export const ReservationScene = ({
   onPreviewEmail,
   status = "confirmed",
 }: {
+  catalog?: BrowserCatalog;
+  children?: React.ReactNode;
   period: RentalPeriodValue;
   booking: DemoBooking;
   reservationIndex: number;
@@ -30,6 +35,7 @@ export const ReservationScene = ({
     reservationIndex,
     status,
     locale,
+    catalog,
   );
   return (
     <DashboardSceneFrame
@@ -38,9 +44,11 @@ export const ReservationScene = ({
       onNavigate={(page) => onNavigate(page === "dashboard" ? "dashboard" : "reservations")}
     >
       <div data-demo-scene="reservation">
+        {children}
         <ReservationDetailClient
           reservationId={reservation.id}
           initialReservation={reservation}
+          storeName={catalog?.name}
           storeSlug="maison-du-velo"
           currency="EUR"
           storeTimezone="Europe/Paris"
@@ -51,7 +59,7 @@ export const ReservationScene = ({
           departureInspection={null}
           returnInspection={null}
           invoices={invoices}
-          canGenerateInvoice={true}
+          canGenerateInvoice={!catalog && invoices.length === 0}
           readOnly
           onPreviewEmail={onPreviewEmail}
           onBack={() => onNavigate("reservations")}

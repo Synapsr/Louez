@@ -205,7 +205,7 @@
     "reeentLoginTitle": "<logos></logos>에 오신 것을 환영합니다",
     "reeentLoginDescription": "reeent는 매장이고 Louez는 도구입니다. 예약, 결제 및 일정이 여기에서 처리됩니다. 계정이 없으면 계정이 생성됩니다.",
     "signupTitle": "렌탈 매장을 만들어 보세요",
-    "signupDescription": "예약, 결제, 계약을 한곳에서. 이메일로 시작하세요.",
+    "signupDescription": "몇 단계만 거치면 매장을 열 수 있습니다. 온라인 결제는 나중에 설정해도 됩니다.",
     "signupLink": "매장 만들기",
     "lastUsed": "최근 사용",
     "reeentJoin": {
@@ -11637,7 +11637,7 @@
     "partnerNothingToPay": "이번 달에 이 파트너에게 지급할 금액이 남아 있지 않아요.",
     "partnerReservationNotAttributed": "이 예약은 어떤 파트너에도 반영되어 있지 않아요.",
     "partnerPerkNotFound": "이 프로모션 코드는 스토어에 없어요.",
-    "demoStoreActionDisabled": "This action is turned off in the demo store.",
+    "demoStoreActionDisabled": "데모에서는 이 작업을 할 수 없습니다.",
     "partnerPerkUnavailable": "파트너 혜택을 더 이상 사용할 수 없어 삭제했습니다. 총액을 확인한 후 다시 예약해 주세요.",
     "partialReturn": {
       "notOngoing": "부분 반납은 대여가 진행 중일 때만 가능합니다.",
@@ -12337,48 +12337,113 @@
     }
   },
   "demo": {
+    "browser": {
+      "welcome": "Louez 데모에 오신 것을 환영합니다",
+      "choose": "어떤 물품을 대여하시나요? 업종을 선택하고 비슷한 매장을 둘러보세요.",
+      "random": "무작위로 업종 선택",
+      "change": "업종 변경",
+      "pay": "결제 시뮬레이션",
+      "confirmed": "예약 확정",
+      "pickup": "대여 시뮬레이션",
+      "return": "반납 시뮬레이션",
+      "finished": "장비 반납 완료",
+      "account": "매장을 만들어 내 장비를 추가하고 실제 예약을 저장하세요.",
+      "continue": "데모 계속하기"
+    },
+    "trades": {
+      "ski": "스키 대여",
+      "velo": "자전거 대여",
+      "evenementiel": "행사 장비 대여"
+    },
     "launcher": {
-      "preparing": "Opening your sample store…",
-      "start": "Open the demo",
-      "retry": "Try again",
-      "signedInNotice": "You are signed in to your Louez account. The demo opens in a separate session: you will be signed out of your account.",
+      "preparing": "데모 매장을 여는 중…",
+      "start": "데모 열기",
+      "retry": "다시 시도",
+      "signedInNotice": "데모를 열면 Louez 계정에서 로그아웃됩니다. 기존 매장은 그대로 유지됩니다.",
       "errors": {
-        "rate_limited": "Several demos were already opened from your connection. Try again in an hour.",
-        "capacity": "All our demo stores are busy. Try again in a few minutes.",
-        "failed": "The demo could not open. Try again in a moment."
+        "rate_limited": "이 네트워크에서 데모를 너무 많이 열었습니다. 한 시간 뒤에 다시 시도하세요.",
+        "capacity": "모든 데모 매장이 사용 중입니다. 몇 분 뒤에 다시 시도하세요.",
+        "failed": "데모를 열 수 없습니다. 잠시 후 다시 시도하세요."
       },
-      "ready": "Ready"
+      "ready": "매장이 준비되었습니다"
     },
     "banner": {
-      "short": "Demo store",
-      "line": "Demo store · made-up data, nothing is sent or charged",
-      "lineHours": "Demo store · made-up data, nothing is sent or charged · erased in {hours} h",
-      "lineSoon": "Demo store · made-up data, nothing is sent or charged · erased in less than an hour",
-      "openStorefront": "View the storefront",
-      "signup": "Create my free store",
-      "signupShort": "Create my store"
-    },
-    "storefrontBanner": {
-      "short": "Demo store",
-      "line": "Demo store · book as a customer would, the payment is simulated",
-      "dashboard": "See the rental side",
-      "signup": "Create my free store",
-      "signupShort": "Create my store"
+      "short": "데모",
+      "sample": "예시 데이터로 발송이나 청구가 없습니다",
+      "expires": "예시 데이터 · {hours}시간 후 삭제",
+      "expiresSoon": "예시 데이터 · 한 시간 이내 삭제",
+      "simulated": "고객으로 예약해 보세요. 결제는 모의 결제입니다.",
+      "openStorefront": "매장",
+      "openDashboard": "관리 화면",
+      "signup": "무료로 내 매장 만들기",
+      "signupShort": "매장 만들기",
+      "exit": "데모 종료"
     },
     "guide": {
-      "title": "Things to try",
-      "progress": "{done} of {total}"
+      "title": "체험하기",
+      "progress": "{total}개 중 {done}개",
+      "book": "고객으로 예약하기",
+      "see_booking": "예약 찾기",
+      "see_bookingDescription": "목록에서 결제 내역과 준비할 장비를 확인하세요.",
+      "check_in": "대여 전 점검",
+      "deposit": "보증금 관리",
+      "depositDescription": "대여 중인 장비의 보증금과 반환 방법을 확인하세요.",
+      "ski": {
+        "book": "스키 세트를 예약하고 모의 결제를 해 보세요.",
+        "check_in": "서명 전에 바인딩, 에지, 부츠를 확인하세요."
+      },
+      "velo": {
+        "book": "전기 자전거와 크기를 선택하고 모의 선결제를 해 보세요.",
+        "check_in": "서명 전에 브레이크, 배터리, 액세서리를 확인하세요."
+      },
+      "evenementiel": {
+        "book": "천막과 의자 배송을 예약하고 모의 선결제를 해 보세요.",
+        "check_in": "서명 전에 천막 원단, 고정 장치, 부품 수를 확인하세요."
+      }
     },
     "storefrontGuide": {
-      "title": "Choose your case",
-      "simulated": "The payment is simulated, nothing is charged.",
-      "otherScenario": "The other scenario",
-      "ownerSide": "See the rental side"
+      "title": "예약 체험하기",
+      "simulated": "모의 결제로 요금은 청구되지 않습니다.",
+      "otherScenario": "다른 예시 선택",
+      "ownerSide": "관리 화면",
+      "ski": {
+        "trade": "두 명의 스키 장비",
+        "tradePitch": "각 이용자의 신체 치수와 실력을 입력하세요.",
+        "simple": "성인용 세트 일주일 대여",
+        "simplePitch": "온라인 전액 결제로 예약하세요."
+      },
+      "velo": {
+        "trade": "전기 자전거와 헬멧",
+        "tradePitch": "프레임 크기를 선택하고 액세서리를 추가하세요.",
+        "simple": "도심용 자전거 하루 대여",
+        "simplePitch": "온라인으로 일부 선결제하고 예약하세요."
+      },
+      "evenementiel": {
+        "trade": "하객 50명의 결혼식",
+        "tradePitch": "텐트, 테이블, 의자 배송을 신청하세요.",
+        "simple": "주말용 천막",
+        "simplePitch": "창고에서 직접 수령하세요."
+      },
+      "steps": {
+        "add": "날짜가 설정되어 있습니다. 상품을 장바구니에 담으세요.",
+        "checkout": "미리 입력된 연락처로 결제를 진행하세요.",
+        "pay": "온라인 모의 결제를 해 보세요.",
+        "advance": "모의 선결제를 해 보세요.",
+        "pickup": "창고 수령을 선택하고 모의 선결제를 해 보세요.",
+        "twoPacks": "장바구니에 2세트를 담으세요.",
+        "skiers": "각 이용자의 이름, 키, 체중, 신발 크기, 실력을 입력하세요.",
+        "frame": "크기 안내를 보고 프레임을 선택하세요.",
+        "helmet": "추천 헬멧을 추가하세요.",
+        "rider": "이용자의 키를 입력하고 모의 선결제를 해 보세요.",
+        "tent": "텐트를 추가한 뒤 원형 테이블과 의자를 선택하세요.",
+        "guests": "장바구니에서 테이블 6개와 의자 50개로 설정하세요.",
+        "deliver": "배송과 주소를 선택한 뒤 모의 선결제를 해 보세요."
+      }
     },
     "ownerSide": {
-      "title": "This booking has reached the rental shop",
-      "description": "Open it on the rental side: gear to prepare, payment, deposit and contract, with what the customer entered.",
-      "cta": "See the rental side"
+      "title": "예약이 관리 화면에 표시됩니다",
+      "description": "고객 정보와 준비할 장비, 결제 내역, 보증금을 확인하세요.",
+      "cta": "관리 화면에서 보기"
     }
   }
 }

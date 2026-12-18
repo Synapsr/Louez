@@ -56,7 +56,10 @@ export const DashboardLayoutContent = async ({ children }: { children: React.Rea
               enableSystem
               disableTransitionOnChange
             >
-              <div className="bg-background min-h-screen">{children}</div>
+              <LagonThemeRoot />
+              <div className="theme-lagon min-h-screen bg-background text-foreground">
+                {children}
+              </div>
             </ThemeProvider>
           </DialogCielProvider>
         </UiLabelsProvider>

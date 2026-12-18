@@ -28,7 +28,6 @@ const WEDDING_SEASON: DemoSeason = {
 
 export const EVENEMENTIEL_VERTICAL: DemoVertical = {
   key: "evenementiel",
-  label: "Location événementielle",
   store: {
     name: "Les Jolis Jours",
     slugBase: "jolis-jours",
@@ -509,58 +508,21 @@ export const EVENEMENTIEL_VERTICAL: DemoVertical = {
   scenarios: [
     {
       key: "trade",
-      title: "Un mariage de 50 personnes, livré",
-      pitch: "Tente, tables et chaises, livrées sur le lieu de la fête.",
       productKey: "tente-reception",
       quantity: 1,
       startWeekday: 6,
       days: 2,
-      steps: [
-        "Ajoutez la tente, puis cochez les tables rondes et les chaises proposées avec.",
-        "Dans le panier, passez à 6 tables et 50 chaises.",
-        "Au paiement, choisissez la livraison et une adresse proposée, puis payez l'acompte (simulé).",
-      ],
+      steps: ["tent", "guests", "deliver"],
     },
     {
       key: "simple",
-      title: "Un barnum pour le week-end",
-      pitch: "Réservé en trois clics, retrait au dépôt.",
       productKey: "barnum-3x3",
       quantity: 1,
       startWeekday: 6,
       days: 2,
-      steps: [
-        "Les dates sont déjà choisies : ajoutez le barnum au panier.",
-        "Validez le panier : vos coordonnées sont déjà remplies.",
-        "Retrait au dépôt, puis payez l'acompte (simulé).",
-      ],
+      steps: ["add", "checkout", "pickup"],
     },
   ],
-  guide: [
-    {
-      key: "book",
-      title: "Réservez un barnum et des chaises",
-      description:
-        "Ouvrez la boutique, ajoutez un barnum et des chaises, choisissez la livraison : le paiement de l'acompte est simulé.",
-    },
-    {
-      key: "see_booking",
-      title: "Voyez la réservation arriver",
-      description:
-        "Elle apparaît dans Réservations avec l'adresse de livraison et l'acompte réglé.",
-    },
-    {
-      key: "check_in",
-      title: "Faites l'état des lieux au départ",
-      description:
-        "Sur un départ du jour : toile, visserie, nombre de pièces, signature du client.",
-    },
-    {
-      key: "deposit",
-      title: "Gérez la caution",
-      description:
-        "Sur une location en cours : la caution enregistrée, puis sa restitution au retour.",
-    },
-  ],
+  guide: ["book", "see_booking", "check_in", "deposit"],
   cgv: "<h2>Conditions générales de location</h2><p>Boutique de démonstration : ces conditions sont un exemple.</p><p>Le matériel est livré, monté et repris aux dates convenues. Un acompte de 30 % confirme la réservation ; le solde et la caution sont réglés à la livraison.</p>",
 };

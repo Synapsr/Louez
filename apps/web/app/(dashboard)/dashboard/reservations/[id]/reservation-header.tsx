@@ -3,15 +3,7 @@
 import Link from "next/link";
 import type { ReactElement, ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import {
-  ArrowLeft,
-  ChevronDown,
-  Download,
-  Ellipsis,
-  Mail,
-  Pencil,
-  Phone,
-} from "lucide-react";
+import { ArrowLeft, ChevronDown, Download, Ellipsis, Mail, Pencil, Phone } from "lucide-react";
 
 import {
   Badge,
@@ -269,8 +261,13 @@ export function ReservationHeader({
         </div>
 
         <div className="hidden shrink-0 items-center gap-m @min-[40rem]/detail:flex">
-          {canEdit ? (
-            <Button variant="outline" onClick={onEdit} data-attr="reservation-detail.header-edit">
+          {canEdit || readOnly ? (
+            <Button
+              variant="outline"
+              disabled={readOnly || !canEdit}
+              onClick={onEdit}
+              data-attr="reservation-detail.header-edit"
+            >
               <Pencil data-slot="icon" />
               {t("edit.button")}
               <Kbd className="pointer-coarse:hidden">{shortcuts.edit}</Kbd>
@@ -340,7 +337,6 @@ export function ReservationHeader({
           />
         </span>
       </div>
-
     </header>
   );
 }
