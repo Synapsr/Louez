@@ -658,6 +658,28 @@
       "noticeTitle": "Penagihan memerlukan perhatian Anda",
       "noticeDescription": "Periksa penagihan toko agar tetap dapat menerima reservasi.",
       "manageBilling": "Kelola penagihan",
+      "paused": {
+        "payment_method_required": {
+          "title": "Reservasi dijeda: belum ada kartu penagihan",
+          "description": "Tanpa kartu untuk penagihan Louez, pelanggan tidak bisa memesan online dan reservasi baru tidak bisa dikonfirmasi.",
+          "action": "Tambahkan kartu"
+        },
+        "payment_overdue": {
+          "title": "Reservasi dijeda: pembayaran Louez gagal",
+          "description": "Selama biaya yang tertunggak belum dibayar, pelanggan tidak bisa memesan online dan reservasi baru tidak bisa dikonfirmasi.",
+          "action": "Bayar biaya"
+        },
+        "balance_limit_reached": {
+          "title": "Reservasi dijeda: batas biaya belum dibayar tercapai",
+          "description": "Biaya Louez Anda yang belum dibayar telah mencapai batas untuk toko tanpa kartu. Tambahkan kartu untuk membayarnya dan menerima reservasi lagi.",
+          "action": "Tambahkan kartu"
+        },
+        "suspended": {
+          "title": "Reservasi dijeda: penagihan ditangguhkan",
+          "description": "Penagihan toko Anda ditangguhkan. Hubungi Louez untuk menerima reservasi lagi.",
+          "action": "Lihat penagihan"
+        }
+      },
       "storefrontDescription": "Pelanggan melihat bahwa toko tidak menerima reservasi online.",
       "openDashboard": "Buka dasbor"
     },

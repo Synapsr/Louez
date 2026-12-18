@@ -658,6 +658,28 @@
       "noticeTitle": "請求の確認が必要です",
       "noticeDescription": "予約の受付を続けるには、ストアの請求を確認してください。",
       "manageBilling": "請求の管理",
+      "paused": {
+        "payment_method_required": {
+          "title": "予約を一時停止中：請求用カードが未登録です",
+          "description": "Louez の請求用カードがないため、お客様はオンラインで予約できず、新しい予約も確定できません。",
+          "action": "カードを追加"
+        },
+        "payment_overdue": {
+          "title": "予約を一時停止中：Louez の支払いに失敗しました",
+          "description": "未払いの手数料が支払われるまで、お客様はオンラインで予約できず、新しい予約も確定できません。",
+          "action": "手数料を支払う"
+        },
+        "balance_limit_reached": {
+          "title": "予約を一時停止中：未払い手数料の上限に達しました",
+          "description": "Louez の未払い手数料が、カード未登録のストアの上限に達しました。カードを追加して支払うと、予約を再開できます。",
+          "action": "カードを追加"
+        },
+        "suspended": {
+          "title": "予約を一時停止中：請求が停止されています",
+          "description": "このストアの請求は停止されています。予約を再開するには Louez にお問い合わせください。",
+          "action": "請求を表示"
+        }
+      },
       "storefrontDescription": "お客様には、このストアが現在オンライン予約を受け付けていないと表示されます。",
       "openDashboard": "ダッシュボードに移動"
     },

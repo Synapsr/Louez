@@ -658,6 +658,28 @@
       "noticeTitle": "La fatturazione richiede la tua attenzione",
       "noticeDescription": "Controlla la fatturazione del negozio per continuare a ricevere prenotazioni.",
       "manageBilling": "Gestisci fatturazione",
+      "paused": {
+        "payment_method_required": {
+          "title": "Prenotazioni in pausa: nessuna carta di fatturazione",
+          "description": "Senza una carta per la fatturazione Louez, i clienti non possono prenotare online e le nuove prenotazioni non possono essere confermate.",
+          "action": "Aggiungi una carta"
+        },
+        "payment_overdue": {
+          "title": "Prenotazioni in pausa: un pagamento Louez non è andato a buon fine",
+          "description": "Finché le commissioni scadute non sono pagate, i clienti non possono prenotare online e le nuove prenotazioni non possono essere confermate.",
+          "action": "Paga le commissioni"
+        },
+        "balance_limit_reached": {
+          "title": "Prenotazioni in pausa: limite di commissioni non pagate raggiunto",
+          "description": "Le tue commissioni Louez non pagate hanno raggiunto il limite dei negozi senza carta. Aggiungi una carta per pagarle e ricevere di nuovo prenotazioni.",
+          "action": "Aggiungi una carta"
+        },
+        "suspended": {
+          "title": "Prenotazioni in pausa: fatturazione sospesa",
+          "description": "La fatturazione del tuo negozio è sospesa. Contatta Louez per ricevere di nuovo prenotazioni.",
+          "action": "Vedi la fatturazione"
+        }
+      },
       "storefrontDescription": "I clienti vedono che il negozio non accetta prenotazioni online.",
       "openDashboard": "Vai alla dashboard"
     },

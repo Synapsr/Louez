@@ -658,6 +658,28 @@
       "noticeTitle": "账单需要您处理",
       "noticeDescription": "请检查商店账单，以便继续接受预订。",
       "manageBilling": "管理账单",
+      "paused": {
+        "payment_method_required": {
+          "title": "预订已暂停：未添加账单银行卡",
+          "description": "没有用于 Louez 账单的银行卡，客户无法在线预订，新的预订也无法确认。",
+          "action": "添加银行卡"
+        },
+        "payment_overdue": {
+          "title": "预订已暂停：一笔 Louez 付款失败",
+          "description": "在逾期费用付清之前，客户无法在线预订，新的预订也无法确认。",
+          "action": "支付费用"
+        },
+        "balance_limit_reached": {
+          "title": "预订已暂停：未付费用已达上限",
+          "description": "您未支付的 Louez 费用已达到无卡店铺的上限。添加银行卡付清费用后即可恢复预订。",
+          "action": "添加银行卡"
+        },
+        "suspended": {
+          "title": "预订已暂停：账单已暂停",
+          "description": "您店铺的账单已被暂停。请联系 Louez 以恢复预订。",
+          "action": "查看账单"
+        }
+      },
       "storefrontDescription": "客户会看到该商店目前不接受在线预订。",
       "openDashboard": "转到仪表板"
     },

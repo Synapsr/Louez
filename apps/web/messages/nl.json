@@ -658,6 +658,28 @@
       "noticeTitle": "De facturatie vraagt je aandacht",
       "noticeDescription": "Controleer de facturatie van de winkel om reserveringen te blijven ontvangen.",
       "manageBilling": "Facturatie beheren",
+      "paused": {
+        "payment_method_required": {
+          "title": "Reserveringen gepauzeerd: geen betaalkaart",
+          "description": "Zonder kaart voor de facturering van Louez kunnen klanten niet online boeken en kunnen nieuwe reserveringen niet worden bevestigd.",
+          "action": "Kaart toevoegen"
+        },
+        "payment_overdue": {
+          "title": "Reserveringen gepauzeerd: een Louez-betaling is mislukt",
+          "description": "Zolang de achterstallige kosten niet zijn betaald, kunnen klanten niet online boeken en kunnen nieuwe reserveringen niet worden bevestigd.",
+          "action": "Kosten betalen"
+        },
+        "balance_limit_reached": {
+          "title": "Reserveringen gepauzeerd: limiet onbetaalde kosten bereikt",
+          "description": "Je onbetaalde Louez-kosten hebben de limiet voor winkels zonder kaart bereikt. Voeg een kaart toe om ze te betalen en weer reserveringen te ontvangen.",
+          "action": "Kaart toevoegen"
+        },
+        "suspended": {
+          "title": "Reserveringen gepauzeerd: facturering opgeschort",
+          "description": "De facturering van je winkel is opgeschort. Neem contact op met Louez om weer reserveringen te ontvangen.",
+          "action": "Facturering bekijken"
+        }
+      },
       "storefrontDescription": "Klanten zien dat de winkel geen online reserveringen aanneemt.",
       "openDashboard": "Naar dashboard"
     },

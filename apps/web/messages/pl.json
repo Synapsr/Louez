@@ -658,6 +658,28 @@
       "noticeTitle": "Rozliczenia wymagają Twojej uwagi",
       "noticeDescription": "Sprawdź rozliczenia sklepu, aby nadal przyjmować rezerwacje.",
       "manageBilling": "Zarządzaj płatnościami",
+      "paused": {
+        "payment_method_required": {
+          "title": "Rezerwacje wstrzymane: brak karty rozliczeniowej",
+          "description": "Bez karty do rozliczeń Louez klienci nie mogą rezerwować online, a nowych rezerwacji nie można potwierdzić.",
+          "action": "Dodaj kartę"
+        },
+        "payment_overdue": {
+          "title": "Rezerwacje wstrzymane: płatność Louez nie powiodła się",
+          "description": "Dopóki zaległe opłaty nie zostaną uregulowane, klienci nie mogą rezerwować online, a nowych rezerwacji nie można potwierdzić.",
+          "action": "Opłać należności"
+        },
+        "balance_limit_reached": {
+          "title": "Rezerwacje wstrzymane: osiągnięto limit nieopłaconych opłat",
+          "description": "Twoje nieopłacone opłaty Louez osiągnęły limit dla sklepów bez karty. Dodaj kartę, aby je uregulować i znów przyjmować rezerwacje.",
+          "action": "Dodaj kartę"
+        },
+        "suspended": {
+          "title": "Rezerwacje wstrzymane: rozliczenia zawieszone",
+          "description": "Rozliczenia Twojego sklepu są zawieszone. Skontaktuj się z Louez, aby znów przyjmować rezerwacje.",
+          "action": "Zobacz rozliczenia"
+        }
+      },
       "storefrontDescription": "Klienci widzą, że sklep nie przyjmuje rezerwacji online.",
       "openDashboard": "Przejdź do panelu"
     },

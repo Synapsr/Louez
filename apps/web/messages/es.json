@@ -658,6 +658,28 @@
       "noticeTitle": "La facturación requiere tu atención",
       "noticeDescription": "Revisa la facturación de la tienda para seguir recibiendo reservas.",
       "manageBilling": "Gestionar facturación",
+      "paused": {
+        "payment_method_required": {
+          "title": "Reservas en pausa: no hay tarjeta de facturación",
+          "description": "Sin una tarjeta para la facturación de Louez, tus clientes no pueden reservar en línea y las nuevas reservas no se pueden confirmar.",
+          "action": "Añadir una tarjeta"
+        },
+        "payment_overdue": {
+          "title": "Reservas en pausa: un pago de Louez ha fallado",
+          "description": "Hasta que se paguen las tarifas pendientes, tus clientes no pueden reservar en línea y las nuevas reservas no se pueden confirmar.",
+          "action": "Pagar las tarifas"
+        },
+        "balance_limit_reached": {
+          "title": "Reservas en pausa: límite de tarifas impagadas alcanzado",
+          "description": "Tus tarifas de Louez impagadas han alcanzado el límite de las tiendas sin tarjeta. Añade una tarjeta para pagarlas y volver a recibir reservas.",
+          "action": "Añadir una tarjeta"
+        },
+        "suspended": {
+          "title": "Reservas en pausa: facturación suspendida",
+          "description": "La facturación de tu tienda está suspendida. Contacta con Louez para volver a recibir reservas.",
+          "action": "Ver la facturación"
+        }
+      },
       "storefrontDescription": "Los clientes ven que la tienda no acepta reservas en línea.",
       "openDashboard": "Ir al panel"
     },
