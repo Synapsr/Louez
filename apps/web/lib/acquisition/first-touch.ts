@@ -15,6 +15,12 @@
 
 import { z } from "zod";
 
+import {
+  cleanAttributionPath,
+  cleanAttributionText,
+  readCookie,
+} from "@/lib/acquisition/attribution-values";
+
 export const FIRST_TOUCH_COOKIE = "louez_attribution";
 
 /** The cookie's string keys, as the site writes them. */
@@ -51,49 +57,22 @@ export const ACQUISITION_CHANNELS = [
 
 export type AcquisitionChannel = (typeof ACQUISITION_CHANNELS)[number];
 
-/** Longest value kept: utm values and click ids are far shorter. */
-const MAX_VALUE_LENGTH = 255;
 /** The cookie's longest accepted value, before decoding. */
 const MAX_COOKIE_LENGTH = 4096;
 
-const PRINTABLE = /^[\x20-\x7E -￿]+$/;
 const DOMAIN = /^[a-z0-9.-]+\.[a-z]{2,}$/;
 
 function cleanValue(key: StringKey, raw: unknown): string | undefined {
-  if (typeof raw !== "string") return undefined;
-  let value = raw.trim();
-  if (key === "landing_path") {
-    // The path only: a query or a fragment may hold anything, a person's address included.
-    value = value.split(/[?#]/)[0] ?? "";
-    if (!value.startsWith("/")) return undefined;
-  }
+  if (key === "landing_path") return cleanAttributionPath(raw);
   if (key === "referrer_domain") {
-    value = value.toLowerCase().replace(/^www\./, "");
-    if (!DOMAIN.test(value)) return undefined;
+    if (typeof raw !== "string") return undefined;
+    const domain = raw
+      .trim()
+      .toLowerCase()
+      .replace(/^www\./, "");
+    return DOMAIN.test(domain) ? cleanAttributionText(domain) : undefined;
   }
-  if (value.length === 0 || value.length > MAX_VALUE_LENGTH) return undefined;
-  if (!PRINTABLE.test(value) || looksLikeAnAddress(value)) return undefined;
-  return value;
-}
-
-/**
- * An e-mail address, as typed or percent-encoded once or twice (`jane%40example.com`):
- * the one personal value a url carries by mistake that a filter can tell.
- */
-function looksLikeAnAddress(value: string): boolean {
-  let current = value;
-  for (let pass = 0; pass < 3; pass += 1) {
-    if (current.includes("@") || /\(at\)|\[at\]/i.test(current)) return true;
-    let next: string;
-    try {
-      next = decodeURIComponent(current.replace(/\+/g, " "));
-    } catch {
-      return /%40/i.test(current);
-    }
-    if (next === current) return false;
-    current = next;
-  }
-  return /%40/i.test(current) || current.includes("@");
+  return cleanAttributionText(raw);
 }
 
 /** The decoded cookie: an object, whose values `cleanValue` checks one by one. */
@@ -138,17 +117,6 @@ function touchTime(value: unknown): string | undefined {
     return undefined;
   }
   return new Date(ms).toISOString();
-}
-
-/** The value of `name` in a Cookie header, or undefined. */
-export function readCookie(header: string | null | undefined, name: string): string | undefined {
-  if (!header) return undefined;
-  for (const part of header.split(";")) {
-    const index = part.indexOf("=");
-    if (index === -1) continue;
-    if (part.slice(0, index).trim() === name) return part.slice(index + 1).trim();
-  }
-  return undefined;
 }
 
 /** The touch of a request's cookies (see `parseFirstTouchCookie`). */
@@ -259,7 +227,9 @@ const STANDARD_EVENT_KEYS = [
  * person's channel is `first_touch_acquisition_channel`: `acquisition_channel` on the
  * person is the channel the owner reports in the onboarding (acquisition_channel_reported).
  */
-export function firstTouchEventProperties(touch: FirstTouch | null): Record<string, unknown> {
+export function firstTouchEventProperties(
+  touch: FirstTouch | null,
+): Record<string, unknown> & { $set_once: Record<string, string | number> } {
   const channel = deriveAcquisitionChannel(touch);
   const prefixed: Record<string, string | number> = {};
   for (const [key, value] of Object.entries(touch ?? {})) {

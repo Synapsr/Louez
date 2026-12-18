@@ -64,8 +64,9 @@ const id = () =>
 
 /**
  * `users.first_touch_attribution`: the first touch a sign-up came with
- * (apps/web lib/acquisition/first-touch.ts). Every field is optional except
- * the channel derived from the others.
+ * (apps/web lib/acquisition/first-touch.ts), and the site page and button it
+ * was created from (lib/acquisition/site-ref.ts). Every field is optional
+ * except the channel derived from the others.
  */
 export interface FirstTouchAttributionRecord {
   channel: string;
@@ -83,6 +84,9 @@ export interface FirstTouchAttributionRecord {
   referrer_domain?: string;
   /** When the site saw the touch, ISO 8601. */
   ts?: string;
+  /** The louez.io page and button of the click the account was created from. */
+  site_ref_page?: string;
+  site_ref_cta?: string;
 }
 
 export const users = mysqlTable("users", {
@@ -106,9 +110,10 @@ export const users = mysqlTable("users", {
   signupOrigin: varchar("signup_origin", { length: 32 }),
   // First-touch marketing attribution, read once at sign-up from the louez.io
   // site's `louez_attribution` cookie (apps/web lib/acquisition/first-touch.ts):
-  // the derived channel and the utm/click ids, never a name or an address.
-  // Kept for a server-side ad conversion. Null when the account was created
-  // without a request, or before the column.
+  // the derived channel and the utm/click ids, never a name or an address,
+  // with the site page and button of the click the account was created from.
+  // Kept for a server-side ad conversion and the onboarding's completion
+  // event. Null when the account was created without a request, or before the column.
   firstTouchAttribution: json("first_touch_attribution").$type<FirstTouchAttributionRecord>(),
   // Self-reported segment ("you are: independent / established store /
   // association / individual"), optional, captured on the profile onboarding step.

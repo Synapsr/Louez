@@ -125,6 +125,25 @@ describe("proxy billing gate", () => {
       process.env.LOUEZ_MODE = "platform";
     }
   });
+
+  test("a link from the site keeps its page and button, and nothing else does", async () => {
+    const fromSite = await visit(
+      "/signup?ref_page=%2Ffr%2Ftarifs&ref_cta=home_hero&utm_source=google&utm_medium=cpc&other=1",
+    );
+    assert.equal(
+      fromSite.cookies.get("louez_site_ref")?.value,
+      "ref_page=%2Ffr%2Ftarifs&ref_cta=home_hero&utm_source=google&utm_medium=cpc",
+    );
+    // The utm alone do not say the visitor came from the site; a button name is a name.
+    assert.equal(
+      (await visit("/signup?utm_source=google")).cookies.get("louez_site_ref"),
+      undefined,
+    );
+    assert.equal(
+      (await visit("/signup?ref_cta=jane%40example.com")).cookies.get("louez_site_ref"),
+      undefined,
+    );
+  });
   test("a dashboard link naming its store goes to the active-store route, other requests do not", async () => {
     const rewrite = async (path: string, host?: string) =>
       (await visit(path, host)).headers.get("x-middleware-rewrite");

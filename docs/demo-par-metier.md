@@ -227,11 +227,16 @@ trouve tout.
 Trois événements PostHog, envoyés par le serveur, avec `vertical` (`ski`, `velo`,
 `evenementiel`) et `demo_visitor_id` (l'id de la boutique de démo) :
 
-| Événement             | Quand                                                                       | Propriétés                            |
-| --------------------- | --------------------------------------------------------------------------- | ------------------------------------- |
-| `demo_started`        | la boutique est créée                                                       | attribution du site (`ref_cta`, UTM…) |
-| `demo_step`           | un pas du guide, la boutique ouverte, une réservation faite sur la boutique | `step`, `guide_step`                  |
-| `demo_signup_clicked` | « Créer ma boutique gratuite »                                              | `from` : `dashboard` ou `storefront`  |
+| Événement             | Quand                                                                       | Propriétés                           |
+| --------------------- | --------------------------------------------------------------------------- | ------------------------------------ |
+| `demo_started`        | la boutique est créée                                                       |                                      |
+| `demo_step`           | un pas du guide, la boutique ouverte, une réservation faite sur la boutique | `step`, `guide_step`                 |
+| `demo_signup_clicked` | « Créer ma boutique gratuite »                                              | `from` : `dashboard` ou `storefront` |
+
+Chacun porte aussi l'attribution du site : la première visite (`first_touch_*`,
+`acquisition_channel`) et la page et le bouton cliqués pour venir (`site_ref_page`,
+`site_ref_cta`, `home_hero_demo` ou `sector_hero_demo` pour la démo ; voir
+[analytics/lifecycle.md](analytics/lifecycle.md)).
 
 L'événement est compté sur l'id PostHog du visiteur quand le site louez.io l'a laissé
 dans son cookie, sinon sur `demo:<id de la boutique>`. Aucun profil de personne n'est
