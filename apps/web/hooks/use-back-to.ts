@@ -23,6 +23,15 @@ export function useTrackPreviousPathname() {
 }
 
 /**
+ * The last dashboard page shown in this tab, or null (a link opened directly,
+ * a refresh). Pages outside the dashboard layout, such as the online store
+ * editor, are not tracked: from there it is the page the user came from.
+ */
+export function getLastDashboardPathname() {
+  return currentPathname;
+}
+
+/**
  * A back button's navigation to `href`. When `href` is the page the user just
  * came from, the browser's own back: Next restores that page from its client
  * cache, instantly, at its scroll position. Otherwise (a link opened directly,

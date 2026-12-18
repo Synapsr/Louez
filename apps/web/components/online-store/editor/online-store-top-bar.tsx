@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useState } from "react";
+
 import Link from "next/link";
 
 import { useTranslations } from "next-intl";
@@ -10,6 +12,7 @@ import { ArrowLeftIcon, ExternalLinkIcon } from "@louez/ui/icons";
 
 import { UnsavedChangesDot } from "@/components/dashboard/unsaved-changes-dot";
 import { useKeyboardHotkey } from "@/components/shared/keyboard-shortcuts-provider";
+import { getLastDashboardPathname } from "@/hooks/use-back-to";
 import { useLeaveGuard } from "@/hooks/use-leave-guard";
 import { useStorefrontUrl } from "@/hooks/use-storefront-url";
 import { useStoreHasPermission } from "@/contexts/store-context";
@@ -30,7 +33,9 @@ interface OnlineStoreTopBarProps {
  * The editor's one save: the button submits the form the whole editor
  * lives in, ⌘S finds it through `data-keyboard-shortcut-save`. While there
  * is something to save, leaving (the back link, any link of the app, closing
- * the tab) asks first, through the app's leave guard.
+ * the tab) asks first, through the app's leave guard. The back link returns
+ * to the dashboard page the editor was opened from, the home page when the
+ * editor was opened directly.
  */
 export const OnlineStoreTopBar = ({
   section,
@@ -48,17 +53,24 @@ export const OnlineStoreTopBar = ({
 
   const { dialog: leaveDialog } = useLeaveGuard(isDirty);
 
+  // Read after mount: the server has no history, so it renders the fallback.
+  const [backHref, setBackHref] = useState("/dashboard");
+  useEffect(() => {
+    const from = getLastDashboardPathname();
+    if (from) setBackHref(from);
+  }, []);
+
   return (
     <>
       {/* On a phone the actions take a second row of their own (always, so the
           bar does not jump when Cancel appears): one row would crush the title. */}
       <header className="flex min-h-14 shrink-0 flex-wrap items-center gap-m edge-b-s bg-background px-l py-m sm:h-14 sm:flex-nowrap sm:gap-l sm:px-xl sm:py-zero">
         <Link
-          href="/dashboard"
+          href={backHref}
           className="flex h-9 shrink-0 items-center gap-s corner-s px-m text-body-m text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <ArrowLeftIcon className="size-4" />
-          <span className="hidden sm:inline">{t("backToDashboard")}</span>
+          <span className="hidden sm:inline">{tCommon("back")}</span>
         </Link>
 
         <Separator orientation="vertical" className="h-5 shrink-0" />

@@ -1013,7 +1013,6 @@
     "onlineStore": {
       "title": "Online store",
       "description": "Identity, home page, contact, legal pages and search settings of your site",
-      "backToDashboard": "Dashboard",
       "preview": "Preview",
       "viewStore": "View store",
       "saved": "Online store updated",

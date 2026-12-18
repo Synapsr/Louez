@@ -1013,7 +1013,6 @@
     "onlineStore": {
       "title": "网上商店",
       "description": "您网站的身份、主页、联系方式、法律页面和搜索设置",
-      "backToDashboard": "仪表板",
       "preview": "预览",
       "viewStore": "查看商店",
       "saved": "网上商店已更新",

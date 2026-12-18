@@ -1013,7 +1013,6 @@
     "onlineStore": {
       "title": "온라인 상점",
       "description": "사이트의 신원, 홈페이지, 연락처, 법적 페이지 및 검색 설정",
-      "backToDashboard": "대시보드",
       "preview": "미리보기",
       "viewStore": "매장 보기",
       "saved": "온라인 스토어가 업데이트되었습니다.",

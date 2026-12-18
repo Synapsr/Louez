@@ -1013,7 +1013,6 @@
     "onlineStore": {
       "title": "オンラインストア",
       "description": "サイトのアイデンティティ、ホームページ、連絡先、法的ページ、および検索設定",
-      "backToDashboard": "ダッシュボード",
       "preview": "プレビュー",
       "viewStore": "ストアを見る",
       "saved": "オンラインストアを更新しました",
