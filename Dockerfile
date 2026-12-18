@@ -30,7 +30,7 @@ WORKDIR /app
 COPY package.json pnpm-lock.yaml ./
 
 # Install dependencies using pnpm
-RUN corepack enable pnpm && \
+RUN corepack enable && corepack prepare pnpm@10.27.0 --activate && \
     pnpm install --frozen-lockfile
 
 # -----------------------------------------------------------------------------
@@ -49,8 +49,16 @@ COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV NODE_ENV=production
 
+# Public values are inlined by Next.js at build time
+ARG NEXT_PUBLIC_APP_DOMAIN
+ARG NEXT_PUBLIC_APP_URL
+ARG NEXT_PUBLIC_DASHBOARD_SUBDOMAIN=app
+ENV NEXT_PUBLIC_APP_DOMAIN=$NEXT_PUBLIC_APP_DOMAIN
+ENV NEXT_PUBLIC_APP_URL=$NEXT_PUBLIC_APP_URL
+ENV NEXT_PUBLIC_DASHBOARD_SUBDOMAIN=$NEXT_PUBLIC_DASHBOARD_SUBDOMAIN
+
 # Build the application
-RUN corepack enable pnpm && pnpm build
+RUN corepack enable && corepack prepare pnpm@10.27.0 --activate && pnpm build
 
 # -----------------------------------------------------------------------------
 # Stage 3: Runner (Production)
@@ -81,6 +89,11 @@ COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 # Copy database migration script and SQL files
 COPY --from=builder --chown=nextjs:nodejs /app/docker/migrate.mjs ./docker/migrate.mjs
 COPY --from=builder --chown=nextjs:nodejs /app/src/lib/db/migrations ./migrations
+
+# migrate.mjs needs drizzle-orm and mysql2, which the standalone output leaves out
+RUN cd docker && npm init -y >/dev/null && \
+    npm install --no-audit --no-fund --omit=dev drizzle-orm@0.45.1 mysql2@3.16.0 && \
+    chown -R nextjs:nodejs /app/docker
 
 # Copy and prepare entrypoint script
 COPY --chown=nextjs:nodejs docker/entrypoint.sh ./docker/entrypoint.sh
