@@ -14,6 +14,8 @@ import {
 import { StarSolidIcon } from "@louez/ui/icons";
 import { cn } from "@louez/utils";
 
+import { GLASS_FRAME } from "@/components/shared/glass";
+
 const reviews = [
   {
     id: "review1",
@@ -38,19 +40,6 @@ const reviews = [
 const perks = ["perk1", "perk2", "perk3"] as const;
 
 const ROTATION_MS = 8000;
-
-/**
- * The frosted rim of a glass card: white over the sky, blurred, a light sheen across it (brighter
- * at the top left), a bright hairline on its edge and the top's catch-light, and the shadow.
- */
-const GLASS_FRAME = cn(
-  "relative backdrop-blur-xl backdrop-saturate-150 shadow-l",
-  "bg-linear-to-br from-white/50 via-white/20 to-white/35",
-  "inset-ring-1 inset-ring-white/60 inset-shadow-[0_1px_0_rgb(255_255_255/0.9)]",
-  "before:pointer-events-none before:absolute before:inset-0 before:rounded-[inherit]",
-  "before:bg-[radial-gradient(120%_80%_at_0%_0%,rgb(255_255_255/0.45),transparent_55%)]",
-  "dark:from-white/15 dark:via-white/5 dark:to-white/10 dark:inset-ring-white/15",
-);
 
 /**
  * The opaque card the rim holds, above the sheen: a white hairline where it meets the glass, and

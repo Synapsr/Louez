@@ -1,8 +1,8 @@
-/* Voice agent — on the Prune sky (the phone channel's sky): the line rings, the agent picks up and talks (a live
+/* Voice agent — on the Nuit sky (the phone channel's sky): the line rings, the agent picks up and talks (a live
    timer), then hangs up with a booking to confirm and an SMS sent.
    Steps: 1 ringing · 2 on the line · 3 talking · 4 call ended, booking. */
 
-/* The sky is the frame's (`sky sky-ciel-prune`): no ground, no orbs here. */
+/* The sky is the frame's (`sky sky-ciel-nuit`): no ground, no orbs here. */
 .art {
   --orb-a-opacity: 0;
   --orb-b-opacity: 0;

@@ -62,7 +62,7 @@ export const VoiceVisual = ({ className }: { className?: string }) => {
       artClassName={styles.art}
       onStep={onStep}
       // The phone channel's sky, as on the conversations' tiles.
-      className={cn("sky sky-ciel-prune", className)}
+      className={cn("sky sky-ciel-nuit", className)}
     >
       <div className={styles.core}>
         <span className={styles.ring} />

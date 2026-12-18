@@ -1,8 +1,8 @@
 import { MessageFillIcon, VoiceFillIcon } from "@louez/ui/icons/fill";
 import { cn } from "@louez/utils";
 
-/** Chat on Lagon, calls on Prune: the skies their dialogs already wear (SMS, the voice picker). */
-const CHANNEL_SKY = { web: "sky-ciel-lagon", phone: "sky-ciel-prune" } as const;
+/** Chat on Lagon, calls on Nuit: the skies their dialogs already wear (SMS, the voice picker). */
+const CHANNEL_SKY = { web: "sky-ciel-lagon", phone: "sky-ciel-nuit" } as const;
 
 /**
  * A customer conversation's channel at a glance, the same everywhere it is

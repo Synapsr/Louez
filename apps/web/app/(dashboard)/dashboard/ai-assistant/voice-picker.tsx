@@ -193,7 +193,7 @@ export const VoicePicker = ({
       {/* Full picker in a dedicated dialog */}
       <Dialog open={modalOpen} onOpenChange={closeModal}>
         <DialogPopup className="sm:max-w-lg">
-          <DialogHeader sky="prune" layout="hero" heroKey={<VoiceFillIcon />}>
+          <DialogHeader sky="nuit" layout="hero" heroKey={<VoiceFillIcon />}>
             <DialogTitle>{t("voiceModal.title")}</DialogTitle>
             <DialogDescription>{t("voiceModal.description")}</DialogDescription>
           </DialogHeader>

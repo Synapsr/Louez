@@ -56,7 +56,7 @@ export function ProductImageEnhancePromoDialog({
       }}
     >
       <DialogPopup className="max-w-md">
-        <DialogHeader sky="prune" layout="hero" heroKey={<AiFillIcon />}>
+        <DialogHeader sky="nuit" layout="hero" heroKey={<AiFillIcon />}>
           <DialogTitle>{t("aiEnhancePromoTitle")}</DialogTitle>
           <DialogDescription>{t("aiEnhancePromoDescription")}</DialogDescription>
         </DialogHeader>

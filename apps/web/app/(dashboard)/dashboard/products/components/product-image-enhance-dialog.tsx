@@ -178,7 +178,7 @@ export function ProductImageEnhanceDialog({
     <Dialog open={open} onOpenChange={(nextOpen) => !nextOpen && onClose()}>
       <DialogPopup className="max-w-3xl">
         <DialogHeader
-          sky="prune"
+          sky="nuit"
           layout="hero"
           heroKey={isBackgroundRemoval ? <BackgroundRemovalFillIcon /> : <AiFillIcon />}
         >

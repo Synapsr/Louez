@@ -3,22 +3,23 @@
 import { useEffect, useState } from "react";
 
 import { useReducedMotion } from "framer-motion";
-import { ChevronRight, X } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import {
   Popover,
   PopoverPopup,
   PopoverTrigger,
-  SidebarMenuAction,
   SidebarMenuButton,
   SidebarMenuItem,
   useSidebar,
 } from "@louez/ui";
+import { cn } from "@louez/utils";
 
 import { AgentAssistantOption } from "@/components/agent-connections/agent-assistant-option";
 import { AgentLogos } from "@/components/agent-connections/agent-logos";
 import { Ciel } from "@/components/shared/ciel";
+import { GLASS_FRAME_ON_DARK } from "@/components/shared/glass";
 import type { McpEndpoint } from "@/lib/agent-connections/mcp-endpoint";
 import type { OnlinePaymentsStep, SetupProgressCounts } from "@/lib/dashboard/setup-progress";
 import { isSetupListShown } from "@/lib/dashboard/util.setup-list";
@@ -36,18 +37,15 @@ interface SidebarSetupChecklistProps {
   assistant: McpEndpoint | null;
   /** The storefront is public: the first-reservation step can point at it. */
   isOnline: boolean;
-  /** Where the « put away » choice is kept, one per store. */
-  storeId: string;
 }
-
-const dismissKey = (storeId: string) => `louez:setup-list-dismissed:${storeId}`;
 
 /**
  * The setup list, in compact form at the foot of the sidebar: progress ring,
  * "2/6" and the next step to do. A click opens the full list beside the
  * sidebar. Shown while the store is new, as prod's home showed it
  * (isSetupListShown), never as a lasting card for a store already renting; it
- * disappears once every step is done, or when the owner puts it away (×).
+ * disappears once every step is done. No way to put it away: these steps are
+ * what gets the store renting.
  * One source: the layout's counts, test reservations left out.
  */
 export const SidebarSetupChecklist = ({
@@ -56,10 +54,8 @@ export const SidebarSetupChecklist = ({
   onlinePaymentsContext,
   assistant,
   isOnline,
-  storeId,
 }: SidebarSetupChecklistProps) => {
   const t = useTranslations("dashboard.home");
-  const tCommon = useTranslations("common");
   const reducedMotion = useReducedMotion() ?? false;
   const { items, completedCount, progress, nextStep } = getSetupChecklistItems({
     counts,
@@ -67,24 +63,6 @@ export const SidebarSetupChecklist = ({
     onlinePaymentsContext,
   });
   const hasActiveProduct = counts.activeProductCount > 0;
-  // Read after mount: the server never knows, so it renders the list and a
-  // put-away list leaves on hydration rather than flashing in later.
-  const [dismissed, setDismissed] = useState(false);
-  useEffect(() => {
-    try {
-      setDismissed(window.localStorage.getItem(dismissKey(storeId)) === "1");
-    } catch {
-      /* storage blocked: the list stays */
-    }
-  }, [storeId]);
-  const dismiss = () => {
-    setDismissed(true);
-    try {
-      window.localStorage.setItem(dismissKey(storeId), "1");
-    } catch {
-      /* private mode: hidden for this visit */
-    }
-  };
   const { state, isMobile } = useSidebar();
   // Folded sidebar: only the ring shows, the title comes as a tooltip.
   const isFolded = state === "collapsed" && !isMobile;
@@ -103,7 +81,7 @@ export const SidebarSetupChecklist = ({
     };
   }, []);
 
-  if (!nextStep || dismissed || !isSetupListShown(counts)) return null;
+  if (!nextStep || !isSetupListShown(counts)) return null;
 
   return (
     <SidebarMenuItem>
@@ -175,38 +153,33 @@ export const SidebarSetupChecklist = ({
             </ul>
             {assistant && (
               // Set apart from the steps: an offer, not a step, on the
-              // assistants' Prune sky, live while the list is open (the
-              // button's own sky holds still meanwhile), under a veil that
-              // keeps its white words readable; its corner concentric with
-              // the popup's (16 − 8px). The marks keep their grey edge only:
-              // the page's cut-out ring would draw a second, white one here.
-              <div className="relative isolate mt-s flex flex-col gap-m overflow-hidden corner-m p-l">
+              // assistants' Nuit sky, live while the list is open (the
+              // button's own sky holds still meanwhile); its corner concentric
+              // with the popup's (16 − 8px). Its words and button sit on a pane
+              // of frosted glass over the sky, as the login's cards do
+              // (GLASS_FRAME_ON_DARK), edge to edge: no frame of sky around it.
+              // The marks keep their grey edge only: the page's cut-out ring
+              // would draw a second, white one here.
+              <div className="relative isolate mt-s overflow-hidden corner-m">
                 <Ciel
                   animated
                   className="pointer-events-none absolute inset-0 -z-1"
-                  name="prune"
-                  veil="oklch(0.24 0.06 300 / 55%)"
+                  name="nuit"
                 />
-                <AgentLogos className="[&>li]:ring-0" />
-                <AgentAssistantOption {...assistant} />
+                <div
+                  className={cn(
+                    GLASS_FRAME_ON_DARK,
+                    "flex flex-col gap-m corner-m p-l *:relative",
+                  )}
+                >
+                  <AgentLogos className="[&>li]:ring-0" />
+                  <AgentAssistantOption {...assistant} />
+                </div>
               </div>
             )}
           </div>
         </PopoverPopup>
       </Popover>
-      {/* Put away: the list is guidance, never a lasting card (prod showed it
-          on the home only while the store was new). White on its sky; folded
-          to the rail, only the ring shows and nothing to close. */}
-      {!isFolded && (
-        <SidebarMenuAction
-          showOnHover
-          onClick={dismiss}
-          aria-label={tCommon("close")}
-          className="top-s right-s text-white/80 hover:bg-white/15 hover:text-white"
-        >
-          <X />
-        </SidebarMenuAction>
-      )}
     </SidebarMenuItem>
   );
 };

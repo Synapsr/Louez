@@ -10,7 +10,7 @@ import type { Ciel as CielName } from "@/lib/matieres/ciels";
 /**
  * Whose offer it is, which picks the window's Ciel (lib/matieres/ciels.ts).
  * `louez`: a step of Louez's own (test reservation, first product, "Se faire
- * connaître", the plan offer), on Lagon. `agent`: an AI assistant, on Prune.
+ * connaître", the plan offer), on Lagon. `agent`: an AI assistant, on Nuit (the AI's sky).
  * `reeent`: a payments offer, on Ambre (money and offers), Stripe's wait included.
  */
 export type HomeOfferTone = "reeent" | "agent" | "louez";
@@ -18,7 +18,7 @@ export type HomeOfferTone = "reeent" | "agent" | "louez";
 /** The window's sky per tone. */
 const CIEL: Record<HomeOfferTone, CielName> = {
   louez: "lagon",
-  agent: "prune",
+  agent: "nuit",
   reeent: "ambre",
 };
 

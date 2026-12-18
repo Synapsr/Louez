@@ -4,7 +4,6 @@ import { Suspense } from "react";
 import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 
-import { parseDismissedNotices } from "@louez/api/contracts/dismissed-notices";
 import { getMarketplaceChannelState } from "@louez/api/services";
 import { storeHasAgentConnection } from "@louez/api/services/agent-grants";
 import { db, users } from "@louez/db";
@@ -30,7 +29,6 @@ import { SettingsSearchFocus } from "@/components/dashboard/settings-search-focu
 import { DashboardSidebar } from "@/components/dashboard/sidebar";
 import { ReviewPrompt } from "@/components/dashboard/review-prompt";
 import { WelcomeOverlay } from "@/components/dashboard/welcome-overlay";
-import { shouldOfferAgentAssistant } from "@/components/dashboard/home/util.agent-assistant";
 import { getMcpEndpoint } from "@/lib/agent-connections/mcp-endpoint";
 import { type OnlinePaymentsStep, getSetupProgressCounts } from "@/lib/dashboard/setup-progress";
 import { isStorefrontPublic } from "@louez/api/platform/links";
@@ -180,15 +178,10 @@ export default async function DashboardMainLayout({ children }: { children: Reac
       : "hidden";
   const isFromReeent = store.signupOrigin === REEENT_SIGNUP_ORIGIN;
   const billingAccess = await getBillingAccess(store, isPlatformAdmin);
-  // The setup list offers an AI assistant on the same terms as the home (dashboard page).
-  const assistant =
-    !store.demoVertical &&
-    shouldOfferAgentAssistant({
-      dismissedNoticeIds: parseDismissedNotices(userPreferences?.dismissedNotices),
-      hasAgentConnection,
-    })
-      ? getMcpEndpoint()
-      : null;
+  // The setup list offers an AI assistant until one is connected. Hiding the
+  // home's card does not take it out of the list: the list is the setup's
+  // whole path, and it goes away on its own once the store is set up.
+  const assistant = !store.demoVertical && !hasAgentConnection ? getMcpEndpoint() : null;
 
   return (
     <KeyboardShortcutsProvider

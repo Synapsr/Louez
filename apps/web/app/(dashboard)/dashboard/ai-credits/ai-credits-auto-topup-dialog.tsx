@@ -149,7 +149,7 @@ export const AiCreditsAutoTopupDialog = ({
     <Dialog open={open} onOpenChange={(next) => !saving && onOpenChange(next)}>
       <DialogPopup className="sm:max-w-lg">
         <form onSubmit={handleSubmit} className="contents" noValidate>
-          <DialogHeader sky="prune" layout="hero" heroKey={<AutoRenewFillIcon />}>
+          <DialogHeader sky="nuit" layout="hero" heroKey={<AutoRenewFillIcon />}>
             <DialogTitle>{t("autoTopup.title")}</DialogTitle>
             <DialogDescription>{t("autoTopup.description")}</DialogDescription>
             {/* One bar per step, lit up to the current one; the steps are

@@ -3,7 +3,7 @@ import { cn } from "@louez/utils";
 import { Ciel } from "@/components/shared/ciel";
 
 /**
- * The assistant's sky (the Prune Ciel, live) across the top of an empty chat,
+ * The assistant's sky (the Nuit Ciel, live) across the top of an empty chat,
  * edge to edge, fading into the surface before the suggestions. It sits in the
  * scroll area, behind the header, the welcome or the locked card, and goes
  * away with the first message: the conversation itself stays on white.
@@ -23,7 +23,7 @@ export const ChatSky = ({ className }: { className?: string }) => (
     <Ciel
       animated
       className="absolute inset-0 [--chat-veil:oklch(1_0_0/93%)] dark:[--chat-veil:oklch(0.18_0.005_75/88%)]"
-      name="prune"
+      name="nuit"
       veil="var(--chat-veil)"
     />
   </div>

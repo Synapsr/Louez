@@ -3,7 +3,7 @@ import cielPosters from "./ciel-posters.json";
 
 /**
  * Matière's skies (the studio's « Ciel » presets, src/presets.js): one look (ciel-look, exported
- * from Ciel · Violet) in thirteen palettes, each [where it starts, its light, where it ends], and
+ * from Ciel · Violet) in fourteen palettes, each [where it starts, its light, where it ends], and
  * the seed the studio gives each. `sondine` are sondine.app's skies, `pistes` the ones drawn for
  * Louez. Their posters (ciel-posters.json) are each sky's first frame, 96 px WebP, drawn by the
  * runtime: redraw them when a palette, a seed or the look changes.
@@ -37,18 +37,37 @@ export const CIELS = {
     seed: 120,
     palette: ["#4a6076", "#adc1cf", "#171f2e"],
   },
+  /** The AI's sky: a warm black crossed by an amber light, « premium dark ». It breathes slower
+   * than the others (a 56 s loop against the look's 36): calmer, it reads as more premium. */
+  nuit: {
+    name: "Nuit",
+    set: "pistes",
+    seed: 141,
+    palette: ["#1f1206", "#eea24a", "#060403"],
+    loop: 56,
+  },
 } as const satisfies Record<
   string,
-  { name: string; set: "sondine" | "pistes"; seed: number; palette: readonly string[] }
+  {
+    name: string;
+    set: "sondine" | "pistes";
+    seed: number;
+    palette: readonly string[];
+    /** Seconds of one breath when live, when the sky has its own pace (the look's: 36). */
+    loop?: number;
+  }
 >;
 
 export type Ciel = keyof typeof CIELS;
 
 /** A sky's settings for the runtime: the shared look, its palette, its seed and its poster. */
-export const cielMatter = (ciel: Ciel, overrides: { loop?: number } = {}) => ({
-  ...cielLook,
-  palette: CIELS[ciel].palette,
-  seed: CIELS[ciel].seed,
-  poster: cielPosters[ciel],
-  ...overrides,
-});
+export const cielMatter = (ciel: Ciel, overrides: { loop?: number } = {}) => {
+  const sky: { palette: readonly string[]; seed: number; loop?: number } = CIELS[ciel];
+  return {
+    ...cielLook,
+    palette: sky.palette,
+    seed: sky.seed,
+    poster: cielPosters[ciel],
+    loop: overrides.loop ?? sky.loop ?? cielLook.loop,
+  };
+};

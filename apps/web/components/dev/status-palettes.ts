@@ -587,6 +587,7 @@ const CIEL_FILE: Record<Ciel, string> = {
   corail: "corail",
   grenat: "grenat",
   ardoise: "ardoise",
+  nuit: "nuit",
 };
 
 /**

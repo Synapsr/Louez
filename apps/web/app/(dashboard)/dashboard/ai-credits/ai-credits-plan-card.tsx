@@ -16,7 +16,7 @@ import {
 } from "./use-live-ai-credits-balance";
 
 /** The month's gauge: 10px, on the muted ground (the AI keeps its colour for the
- * Prune Ciel; in the interface it is the one accent). Once the month's
+ * Nuit Ciel; in the interface it is the one accent). Once the month's
  * credits are all used, the Meter's warning tone takes over. */
 const GAUGE_TRACK = "bg-muted h-2.5 overflow-hidden corner-full";
 /**

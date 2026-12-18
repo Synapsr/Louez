@@ -21,6 +21,7 @@ const DIALOG_CIEL: Record<DialogSky, CielName> = {
   corail: "corail",
   grenat: "grenat",
   ardoise: "ardoise",
+  nuit: "nuit",
 };
 
 /* A dialog's head is the view's newest sky: it moves while the dialog is open (the page's own

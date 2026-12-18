@@ -172,7 +172,7 @@ export function AiCreditsTopupModal({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup className="sm:max-w-2xl">
-        <DialogHeader sky="prune" layout="hero" heroKey={<BillingFillIcon />}>
+        <DialogHeader sky="nuit" layout="hero" heroKey={<BillingFillIcon />}>
           <DialogTitle>{t('title')}</DialogTitle>
           <DialogDescription>{t('description')}</DialogDescription>
         </DialogHeader>

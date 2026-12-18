@@ -780,7 +780,8 @@ export type CielSample = { label: string; note: string; className: string };
  */
 export const COLLECTION_CIELS: readonly CielSample[] = [
   { label: "Braise", note: "sky-ciel-braise", className: "sky sky-ciel-braise" },
-  { label: "Prune", note: "sky-ciel-prune · l'IA", className: "sky sky-ciel-prune" },
+  { label: "Prune", note: "sky-ciel-prune", className: "sky sky-ciel-prune" },
+  { label: "Nuit", note: "sky-ciel-nuit · l'IA", className: "sky sky-ciel-nuit" },
   { label: "Jade", note: "sky-ciel-jade", className: "sky sky-ciel-jade" },
   { label: "Violet", note: "sky-ciel-violet", className: "sky sky-ciel-violet" },
   { label: "Mousse", note: "sky-ciel-mousse", className: "sky sky-ciel-mousse" },

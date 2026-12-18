@@ -928,6 +928,7 @@
   .sky-ciel-corail { --sky-image: url("/images/textures/ciels/corail.webp"); }
   .sky-ciel-grenat { --sky-image: url("/images/textures/ciels/grenat.webp"); }
   .sky-ciel-ardoise { --sky-image: url("/images/textures/ciels/ardoise.webp"); }
+  .sky-ciel-nuit { --sky-image: url("/images/textures/ciels/nuit.webp"); }
 
   /* The sky and its veil. */
   .sky::before {

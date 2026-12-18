@@ -303,7 +303,7 @@ const DialogPopup = ({
  * A Matière Ciel (globals.css, Ciels) across the top of a header, for the
  * dialogs that ask the user to settle a situation or cross a milestone:
  * Lagon (`lagon`) for the shop and its rentals, Ambre (`ambre`) for money,
- * Prune (`prune`) for the AI. It is a cover, not a backdrop: a band as deep
+ * Nuit (`nuit`) for the AI. It is a cover, not a backdrop: a band as deep
  * as the middle of the header's picture (the icon tile, an app tile), so the
  * picture sits on its edge and the title and description stay on the plain
  * surface — a sky never sits under running text.
@@ -321,7 +321,8 @@ export type DialogSky =
   | "terre-cuite"
   | "corail"
   | "grenat"
-  | "ardoise";
+  | "ardoise"
+  | "nuit";
 
 /**
  * How the app draws a header's band. The library only knows the still

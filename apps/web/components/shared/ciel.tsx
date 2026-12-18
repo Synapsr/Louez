@@ -35,6 +35,7 @@ export const CIEL_SKY_CLASS: Record<CielName, string> = {
   corail: "sky-ciel-corail",
   grenat: "sky-ciel-grenat",
   ardoise: "sky-ciel-ardoise",
+  nuit: "sky-ciel-nuit",
 };
 
 /**

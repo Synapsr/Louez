@@ -54,7 +54,7 @@ export const ConversationRow = ({ conversation, onOpen }: ConversationRowProps) 
           <span className="text-muted-foreground text-body-s">{meta.time(conversation)}</span>
         </time>
       </TableCell>
-      {/* The channel in words, its sky tile before: chat on Lagon, call on Prune. */}
+      {/* The channel in words, its sky tile before: chat on Lagon, call on Nuit. */}
       <TableCell className="w-px py-l whitespace-nowrap">
         <span className="inline-flex items-center gap-m text-body-m">
           <ConversationChannelTile channel={conversation.channel} />

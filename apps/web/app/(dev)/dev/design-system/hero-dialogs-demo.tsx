@@ -33,7 +33,7 @@ export const HeroDialogsDemo = () => {
       <Dialog>
         <DialogTrigger render={<Button variant="outline" />}>Héros Prune, avec badge</DialogTrigger>
         <DialogPopup className="sm:max-w-md">
-          <DialogHeader sky="prune" layout="hero" heroKey={<AiFillIcon />}>
+          <DialogHeader sky="nuit" layout="hero" heroKey={<AiFillIcon />}>
             <div className="flex items-center gap-m">
               <DialogTitle>Le conseiller web</DialogTitle>
               <Badge variant="tertiary">Bêta</Badge>

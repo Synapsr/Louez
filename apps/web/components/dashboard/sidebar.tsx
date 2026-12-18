@@ -495,7 +495,7 @@ export const DashboardSidebar = ({
           {/* Utilities, not destinations: in the rail they stay bare icons in
               a centred 40px square, their name in the tooltip. Stated from
               here (descendant selector) so it outranks the tile defaults. */}
-          <SidebarMenu className="group-data-[collapsible=icon]:[&_[data-sidebar=menu-button]]:mx-auto group-data-[collapsible=icon]:[&_[data-sidebar=menu-button]]:size-10! group-data-[collapsible=icon]:[&_[data-sidebar=menu-button]]:py-zero! group-data-[collapsible=icon]:[&_[data-sidebar=menu-button]>span:last-child]:sr-only">
+          <SidebarMenu className="gap-xs group-data-[collapsible=icon]:[&_[data-sidebar=menu-button]]:mx-auto group-data-[collapsible=icon]:[&_[data-sidebar=menu-button]]:size-10! group-data-[collapsible=icon]:[&_[data-sidebar=menu-button]]:py-zero! group-data-[collapsible=icon]:[&_[data-sidebar=menu-button]>span:last-child]:sr-only">
             {/* Prod's nudges: rows like the utilities, a dot on the icon
                 and a × to put them away. */}
             {install.visible && (
@@ -523,7 +523,6 @@ export const DashboardSidebar = ({
               onlinePaymentsContext={setup.onlinePaymentsContext}
               assistant={setup.assistant}
               isOnline={setup.isOnline}
-              storeId={currentStoreId}
             />
             <WhatsNewSidebarItem />
             <HelpButton />
