@@ -39,23 +39,27 @@ export const ReservationGateBanner = async ({ storeId, role }: ReservationGateBa
   const t = await getTranslations("dashboard.reservationGate");
   const paused = banner.kind === "paused";
   return (
-    // A strip across the top of the page. Paused reservations are news the
-    // owner must hear at once; a notice waits its turn.
+    // A strip across the top of the page, flush under the header and against
+    // both edges (it takes the content's gutter back), striped end to end.
+    // Paused reservations are news the owner must hear at once, said as the
+    // problem and its fix (« no billing card »); a notice waits its turn.
     <Alert
       layout="banner"
       variant={paused ? "warning" : "info"}
       role={paused ? "alert" : "status"}
-      className="mb-xl"
+      className="-mx-(--dashboard-gutter) -mt-(--dashboard-gutter) mb-xl w-auto before:[mask-image:none]"
     >
       {paused ? <TriangleAlertIcon /> : <InfoCircleIcon />}
-      <AlertTitle>{paused ? t("pausedTitle") : t("noticeTitle")}</AlertTitle>
+      <AlertTitle>
+        {paused ? t(`paused.${banner.reason}.title`) : t("noticeTitle")}
+      </AlertTitle>
       <AlertDescription>
-        {banner.label ?? (paused ? t("pausedDescription") : t("noticeDescription"))}
+        {paused ? t(`paused.${banner.reason}.description`) : (banner.label ?? t("noticeDescription"))}
       </AlertDescription>
       {canManageBilling(role) && (
         <AlertAction>
           <Button size="sm" render={<Link href={BILLING_SETTINGS_PATH} />}>
-            {t("manageBilling")}
+            {paused ? t(`paused.${banner.reason}.action`) : t("manageBilling")}
           </Button>
         </AlertAction>
       )}

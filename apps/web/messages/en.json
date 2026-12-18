@@ -658,6 +658,28 @@
       "noticeTitle": "Billing needs your attention",
       "noticeDescription": "Check the store's billing to keep taking reservations.",
       "manageBilling": "Manage billing",
+      "paused": {
+        "payment_method_required": {
+          "title": "Reservations paused: no billing card on file",
+          "description": "Without a card for Louez billing, customers can't book online and new reservations can't be confirmed.",
+          "action": "Add a card"
+        },
+        "payment_overdue": {
+          "title": "Reservations paused: a Louez payment failed",
+          "description": "Until the overdue fees are paid, customers can't book online and new reservations can't be confirmed.",
+          "action": "Pay the fees"
+        },
+        "balance_limit_reached": {
+          "title": "Reservations paused: unpaid fee limit reached",
+          "description": "Your unpaid Louez fees reached the limit for stores without a card. Add a card to pay them and take reservations again.",
+          "action": "Add a card"
+        },
+        "suspended": {
+          "title": "Reservations paused: billing suspended",
+          "description": "Billing for this store is suspended. Contact Louez to take reservations again.",
+          "action": "View billing"
+        }
+      },
       "storefrontDescription": "Customers see that the store isn't taking reservations online.",
       "openDashboard": "Go to dashboard"
     },

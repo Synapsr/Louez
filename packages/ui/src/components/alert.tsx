@@ -150,7 +150,8 @@ function AlertDescription({ className, ...props }: React.ComponentProps<"div">) 
 /**
  * The action on the right of an alert. In the back office its buttons are
  * rounded rectangles, never pills, inside the alert's rounded box
- * (`corner-s`: the alert's radius less the inset is below it); a storefront
+ * (`corner-s`: the alert's radius less the inset is below it); a banner has
+ * no rounded box to nest in, so its buttons keep their own pill. A storefront
  * keeps the store's own button shape.
  */
 function AlertAction({ className, ...props }: React.ComponentProps<"div">) {
@@ -161,7 +162,7 @@ function AlertAction({ className, ...props }: React.ComponentProps<"div">) {
         // On a phone, under the text: in the text's column, beside the icon's when there is one.
         "max-sm:mt-m max-sm:[svg~&]:col-start-2",
         "sm:row-start-1 sm:row-end-3 sm:self-center sm:[[data-slot=alert-description]~&]:col-start-2 sm:[[data-slot=alert-title]~&]:col-start-2 sm:[svg~&]:col-start-2 sm:[svg~[data-slot=alert-description]~&]:col-start-3 sm:[svg~[data-slot=alert-title]~&]:col-start-3",
-        "in-[.theme-lagon]:*:data-[slot=button]:corner-s",
+        "in-[.theme-lagon]:in-data-[layout=default]:*:data-[slot=button]:corner-s",
         className,
       )}
       data-slot="alert-action"

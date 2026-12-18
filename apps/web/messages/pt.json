@@ -658,6 +658,28 @@
       "noticeTitle": "O faturamento precisa da sua atenção",
       "noticeDescription": "Verifique o faturamento da loja para continuar recebendo reservas.",
       "manageBilling": "Gerenciar faturamento",
+      "paused": {
+        "payment_method_required": {
+          "title": "Reservas em pausa: nenhum cartão de faturação",
+          "description": "Sem um cartão para a faturação da Louez, os seus clientes não podem reservar online e as novas reservas não podem ser confirmadas.",
+          "action": "Adicionar um cartão"
+        },
+        "payment_overdue": {
+          "title": "Reservas em pausa: um pagamento da Louez falhou",
+          "description": "Enquanto as taxas em atraso não forem pagas, os seus clientes não podem reservar online e as novas reservas não podem ser confirmadas.",
+          "action": "Pagar as taxas"
+        },
+        "balance_limit_reached": {
+          "title": "Reservas em pausa: limite de taxas por pagar atingido",
+          "description": "As suas taxas Louez por pagar atingiram o limite das lojas sem cartão. Adicione um cartão para as pagar e voltar a receber reservas.",
+          "action": "Adicionar um cartão"
+        },
+        "suspended": {
+          "title": "Reservas em pausa: faturação suspensa",
+          "description": "A faturação da sua loja está suspensa. Contacte a Louez para voltar a receber reservas.",
+          "action": "Ver a faturação"
+        }
+      },
       "storefrontDescription": "Os clientes veem que a loja não está aceitando reservas online.",
       "openDashboard": "Ir para o painel"
     },
