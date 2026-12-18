@@ -18,6 +18,11 @@ import { stripHtml } from "@louez/utils";
 
 import type { OnlineStoreSection } from "./online-store.constants";
 import { getContrastColor as getWcagContrastColor } from "@/lib/utils/colors";
+import {
+  DEFAULT_HERO_ALIGN,
+  DEFAULT_HERO_LAYOUT,
+  DEFAULT_HERO_VERTICAL_ALIGN,
+} from "@/lib/utils/util.store-hero";
 
 export const MAX_HERO_IMAGES = 5;
 export const DEFAULT_PRIMARY_COLOR = "#2563eb";
@@ -265,9 +270,9 @@ export const buildOnlineStoreDefaults = (store: OnlineStoreEditorStore): OnlineS
     },
     home: {
       heroImages: theme?.heroImages ?? [],
-      heroLayout: theme?.heroLayout ?? "cover",
-      heroAlign: theme?.heroAlign ?? "center",
-      heroVerticalAlign: theme?.heroVerticalAlign ?? "end",
+      heroLayout: theme?.heroLayout ?? DEFAULT_HERO_LAYOUT,
+      heroAlign: theme?.heroAlign ?? DEFAULT_HERO_ALIGN,
+      heroVerticalAlign: theme?.heroVerticalAlign ?? DEFAULT_HERO_VERTICAL_ALIGN,
       catalogBrowseMode: theme?.catalogBrowseMode ?? "products",
       maxDiscountEnabled: theme?.maxDiscountPercent != null,
       maxDiscountPercent: theme?.maxDiscountPercent ?? 50,

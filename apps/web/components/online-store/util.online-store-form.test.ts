@@ -105,7 +105,9 @@ test("a store without theme or settings gets the storefront defaults", () => {
   assert.equal(defaults.identity.primaryColor, "#2563eb");
   assert.equal(defaults.identity.locale, "");
   assert.deepEqual(defaults.home.heroImages, []);
-  assert.equal(defaults.home.heroAlign, "center");
+  assert.equal(defaults.home.heroLayout, "split");
+  assert.equal(defaults.home.heroAlign, "end");
+  assert.equal(defaults.home.heroVerticalAlign, "center");
   assert.equal(defaults.home.maxDiscountEnabled, false);
   assert.equal(defaults.home.showMap, true);
   assert.equal(defaults.contact.channels.layout, "full");
