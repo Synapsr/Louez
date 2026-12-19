@@ -7,6 +7,8 @@ import type { ComponentProps } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { NextIntlClientProvider } from "next-intl";
 
+import { UiLabelsProvider } from "@louez/ui";
+
 import { mount, pointerClick, settle } from "@/lib/testing/dom";
 import { getWhatsNewDetailHref, V3_RELEASE } from "@/lib/whats-new.constants";
 import messages from "@/messages/fr.json";
@@ -35,7 +37,9 @@ const renderWelcome = async () => {
       client={new QueryClient({ defaultOptions: { mutations: { gcTime: Infinity } } })}
     >
       <NextIntlClientProvider locale="fr" messages={messages} timeZone="Europe/Paris">
-        <V3WelcomeDialog />
+        <UiLabelsProvider labels={{ close: messages.common.close }}>
+          <V3WelcomeDialog />
+        </UiLabelsProvider>
       </NextIntlClientProvider>
     </QueryClientProvider>,
   );
@@ -62,6 +66,18 @@ test("the first visit points to support and only dismisses the notice on close",
   );
   assert.ok(button);
   pointerClick(button);
+  await settle();
+  assert.equal(dismiss.mock.callCount(), 1);
+  assert.deepEqual(dismiss.mock.calls[0].arguments[0], { noticeId: V3_WELCOME_NOTICE_ID });
+});
+
+test("the close button scrolls with the header and also dismisses the notice", async () => {
+  const dialog = await renderWelcome();
+  const close = dialog?.querySelector<HTMLButtonElement>(
+    `[data-slot="dialog-header"] button[aria-label="${messages.common.close}"]`,
+  );
+  assert.ok(close);
+  pointerClick(close);
   await settle();
   assert.equal(dismiss.mock.callCount(), 1);
   assert.deepEqual(dismiss.mock.calls[0].arguments[0], { noticeId: V3_WELCOME_NOTICE_ID });

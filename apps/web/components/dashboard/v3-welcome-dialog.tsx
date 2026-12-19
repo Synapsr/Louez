@@ -6,7 +6,7 @@ import Link from "next/link";
 
 import { useMutation } from "@tanstack/react-query";
 import { log } from "evlog/next/client";
-import { Smartphone } from "lucide-react";
+import { Smartphone, XIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import {
@@ -19,6 +19,10 @@ import {
   DialogPanel,
   DialogPopup,
   DialogTitle,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+  useUiLabels,
 } from "@louez/ui";
 import { CalendarPlusIcon, HelpLineIcon, HomeLineIcon } from "@louez/ui/icons";
 
@@ -32,6 +36,7 @@ import { isWelcomeDue } from "./welcome-overlay";
 
 export const V3WelcomeDialog = () => {
   const t = useTranslations("dashboard");
+  const { close } = useUiLabels();
   const [open, setOpen] = useState<boolean | null>(null);
   const continueButton = useRef<HTMLButtonElement>(null);
   const dismissal = useMutation({
@@ -71,9 +76,30 @@ export const V3WelcomeDialog = () => {
         if (!next) dismiss();
       }}
     >
-      <DialogPopup className="sm:max-w-md" initialFocus={continueButton}>
+      <DialogPopup className="sm:max-w-md" initialFocus={continueButton} showCloseButton={false}>
         <DialogPanel className="p-zero!">
           <DialogHeader sky="lagon" layout="hero" heroArt={<V3WelcomePreview />}>
+            {/* On short screens the sky scrolls away. Keep its close control off the text. */}
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <DialogClose
+                    aria-label={close}
+                    className="absolute top-2 end-2 sm:top-(--space-l) sm:end-(--space-l)"
+                    render={
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="max-sm:size-11 max-sm:bg-muted max-sm:text-muted-foreground sm:text-white sm:hover:bg-white sm:hover:text-pierre-950"
+                      />
+                    }
+                  />
+                }
+              >
+                <XIcon />
+              </TooltipTrigger>
+              <TooltipContent>{close}</TooltipContent>
+            </Tooltip>
             <DialogTitle>{t("v3Welcome.title")}</DialogTitle>
             <DialogDescription>{t("v3Welcome.intro")}</DialogDescription>
           </DialogHeader>
