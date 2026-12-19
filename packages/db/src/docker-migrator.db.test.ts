@@ -66,6 +66,7 @@ const RELEASE = [
   "0127_deposit_return_deadline",
   "0128_documents_reservation_idx",
   "0129_reservation_item_tulip_insured",
+  "0130_native_push_tokens",
 ];
 
 interface Journal {
@@ -170,6 +171,7 @@ describe(
         ["reservations", "archived_at"],
         ["reservation_item_returns", "action_key"],
         ["reservation_item_return_units", "downtime_id"],
+        ["native_push_tokens", "installation_id"],
       ] as const) {
         assert.ok(await columnExists(table, column), `${table}.${column} exists`);
       }
