@@ -2,6 +2,7 @@
 
 import * as React from "react";
 
+import { useNativeApp } from "@/hooks/use-native-app";
 import { detectPlatform, type PlatformInfo } from "@/lib/pwa/detect";
 
 /**
@@ -100,6 +101,8 @@ export function useInstallPrompt({
   /** Settings keeps offering the install after « Plus tard » (the menu won't). */
   ignoreSnooze?: boolean;
 } = {}): UseInstallPrompt {
+  // The Louez app is already installed: nothing to offer inside it.
+  const { isNativeApp } = useNativeApp();
   const [, forceUpdate] = React.useReducer((x: number) => x + 1, 0);
   const [platform, setPlatform] = React.useState<PlatformInfo | null>(null);
   const [standalone, setStandalone] = React.useState<boolean | null>(null);
@@ -152,7 +155,7 @@ export function useInstallPrompt({
   // that `forceUpdate` re-reads on every relevant change.
   let status: InstallStatus = "hidden";
   if (platform !== null && standalone !== null && dismissed !== null) {
-    if (appInstalled || standalone || (dismissed && !ignoreSnooze)) {
+    if (isNativeApp || appInstalled || standalone || (dismissed && !ignoreSnooze)) {
       status = "hidden";
     } else if (platform.isInAppBrowser) {
       status = "in-app";

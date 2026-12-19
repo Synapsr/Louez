@@ -112,10 +112,10 @@ export const ChatPage = ({ access, advisorDiscovery, voiceDiscovery }: ChatPageP
       // svh, not dvh: the shell root is h-svh, so dvh would overflow it on
       // mobile browsers whose URL bar collapses.
       className={cn(
-        "flex h-[calc(100svh-3.5rem-var(--dashboard-tabbar-h,0px))] overflow-hidden",
+        "flex h-[calc(100svh-var(--dashboard-header-h,3.5rem)-var(--dashboard-tabbar-h,0px))] overflow-hidden",
         "-mx-(--dashboard-gutter) -mt-(--dashboard-gutter) -mb-m",
         // md+: the 3.5rem header and the SidebarInset's margin above and below.
-        "md:-mb-xxl md:h-[calc(100svh-3.5rem-2*var(--space-l))]",
+        "md:-mb-xxl md:h-[calc(100svh-var(--dashboard-header-h,3.5rem)-2*var(--space-l))]",
       )}
     >
       {/* Desktop history rail: it folds in width, at the orb's pace, so the

@@ -210,9 +210,11 @@ function DrawerToolbarFill({ popupRef }: { popupRef: React.RefObject<HTMLDivElem
   const [fill, setFill] = useState<{ top: number; color: string } | null>(null);
 
   useEffect(() => {
+    // The Louez app (`<html data-native-app>`) has no toolbar to fill either.
     const standalone =
       window.matchMedia("(display-mode: standalone)").matches ||
-      ("standalone" in navigator && navigator.standalone === true);
+      ("standalone" in navigator && navigator.standalone === true) ||
+      document.documentElement.hasAttribute("data-native-app");
     if (standalone || !window.CSS?.supports("-webkit-touch-callout", "none")) return;
 
     let frame = 0;

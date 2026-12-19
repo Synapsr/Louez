@@ -398,7 +398,7 @@ export function ReservationsPageContent({
               //            rows end above the floating tab bar
               //   md+    — 3.5rem header + 3rem wrapper (py-6) + 1rem SidebarInset m-2
               // svh, not dvh: a collapsing URL bar would resize it mid-scroll.
-              "flex h-[calc(100svh-3.5rem-var(--dashboard-gutter)-var(--dashboard-tabbar-h,0px)-0.5rem)] flex-col gap-l overflow-hidden md:h-[calc(100svh-7.5rem)] md:gap-xxl",
+              "flex h-[calc(100svh-var(--dashboard-header-h,3.5rem)-var(--dashboard-gutter)-var(--dashboard-tabbar-h,0px)-0.5rem)] flex-col gap-l overflow-hidden md:h-[calc(100svh-7.5rem)] md:gap-xxl",
               activeView === "calendar" ? "md:min-h-[34rem]" : "min-h-0",
             ),
       )}
