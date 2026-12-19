@@ -4,7 +4,7 @@ import { describe, it } from "node:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { buildConfig, resolveBackendOrigin } from "../app.config";
+import { addImageCaptureQuery, buildConfig, resolveBackendOrigin } from "../app.config";
 
 const store = { allowLocalHttp: false };
 const dev = { allowLocalHttp: true };
@@ -112,11 +112,41 @@ describe("build profiles", () => {
     assert.equal(config.ios?.supportsTablet, false);
     assert.ok(config.ios?.associatedDomains?.includes("applinks:app.louez.io"));
     assert.ok(config.ios?.associatedDomains?.includes("webcredentials:app.louez.io"));
-    assert.ok(config.android?.permissions?.includes("android.permission.CAMERA"));
+    // "Take a photo" goes through the camera app: declared without being
+    // granted, the permission keeps the WebView from opening it.
+    assert.equal(config.android?.permissions?.includes("android.permission.CAMERA"), false);
+    assert.ok(config.android?.blockedPermissions?.includes("android.permission.CAMERA"));
     assert.ok(
       config.android?.blockedPermissions?.includes("android.permission.ACCESS_FINE_LOCATION"),
     );
     assert.ok(config.android?.blockedPermissions?.includes("android.permission.RECORD_AUDIO"));
     assert.ok(config.android?.blockedPermissions?.includes("android.permission.USE_BIOMETRIC"));
+  });
+});
+
+describe("Android manifest", () => {
+  const manifest = () => ({
+    manifest: {
+      $: { "xmlns:android": "http://schemas.android.com/apk/res/android" },
+      queries: [
+        {
+          intent: [
+            {
+              action: [{ $: { "android:name": "android.intent.action.VIEW" } }],
+              data: [{ $: { "android:scheme": "https" } }],
+            },
+          ],
+        },
+      ],
+    },
+  });
+  const count = (value: unknown, text: string) => JSON.stringify(value).split(text).length - 1;
+
+  it("lets the app find the camera app (Android 11+), once", () => {
+    const once = addImageCaptureQuery(manifest());
+    assert.equal(count(once, "android.media.action.IMAGE_CAPTURE"), 1);
+    assert.equal(once.manifest.queries.length, 1);
+    const twice = addImageCaptureQuery(once);
+    assert.equal(count(twice, "android.media.action.IMAGE_CAPTURE"), 1);
   });
 });

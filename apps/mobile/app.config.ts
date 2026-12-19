@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 
 import type { ConfigContext, ExpoConfig } from "expo/config";
+import { type AndroidConfig, type ConfigPlugin, withAndroidManifest } from "expo/config-plugins";
 
 /**
  * Louez native app (App Store and Google Play: `io.louez.app`).
@@ -97,6 +98,41 @@ const PHOTO_LIBRARY_USAGE =
 const PHOTO_LIBRARY_ADD_USAGE =
   "Louez saves the files you choose (contracts, invoices, photos) to your photo library.";
 
+// ---------------------------------------------------------------------------
+// Android manifest
+// ---------------------------------------------------------------------------
+
+type AndroidManifest = AndroidConfig.Manifest.AndroidManifest;
+
+const IMAGE_CAPTURE_ACTION = "android.media.action.IMAGE_CAPTURE";
+
+/**
+ * "Take a photo" (a file input with `capture`) hands the picture to the
+ * phone's camera app. From Android 11 the app only finds the camera apps it
+ * declares looking for: without this query nothing opens.
+ */
+export function addImageCaptureQuery(manifest: AndroidManifest): AndroidManifest {
+  const queries = manifest.manifest.queries ?? [];
+  const declared = queries.some((query) =>
+    query.intent?.some((intent) =>
+      intent.action?.some((action) => action.$["android:name"] === IMAGE_CAPTURE_ACTION),
+    ),
+  );
+  if (declared) return manifest;
+  const [first, ...others] = queries;
+  const intent = { action: [{ $: { "android:name": IMAGE_CAPTURE_ACTION } }] };
+  manifest.manifest.queries = first
+    ? [{ ...first, intent: [...(first.intent ?? []), intent] }, ...others]
+    : [{ intent: [intent] }];
+  return manifest;
+}
+
+const withLouezAndroidManifest: ConfigPlugin = (config) =>
+  withAndroidManifest(config, (mod) => {
+    mod.modResults = addImageCaptureQuery(mod.modResults);
+    return mod;
+  });
+
 /**
  * The whole config for a set of environment variables (EAS sets them from
  * eas.json). Exported for the tests and `pnpm config:check`.
@@ -143,7 +179,7 @@ export function buildConfig(env: Record<string, string | undefined>): ExpoConfig
     env.GOOGLE_SERVICES_JSON?.trim() ||
     (existsSync("./google-services.json") ? "./google-services.json" : undefined);
 
-  return {
+  return withLouezAndroidManifest({
     name: "Louez",
     slug: "louez",
     owner: "lumy",
@@ -190,9 +226,12 @@ export function buildConfig(env: Record<string, string | undefined>): ExpoConfig
         backgroundColor: "#ffffff",
       },
       // Internet, network state, notifications and vibration come with the
-      // modules; the camera serves inspection photos (the page's file input).
-      permissions: ["android.permission.CAMERA"],
+      // modules. No camera permission: "Take a photo" in a page goes through
+      // the camera app, which needs none from us. Declared but not granted,
+      // it would stop the WebView from opening the camera at all.
+      permissions: [],
       blockedPermissions: [
+        "android.permission.CAMERA",
         "android.permission.ACCESS_COARSE_LOCATION",
         "android.permission.ACCESS_FINE_LOCATION",
         "android.permission.ACCESS_BACKGROUND_LOCATION",
@@ -262,7 +301,7 @@ export function buildConfig(env: Record<string, string | undefined>): ExpoConfig
       webViewDebugging: profile !== "production" && env.LOUEZ_WEBVIEW_DEBUG === "1",
       ...(env.EAS_PROJECT_ID?.trim() ? { eas: { projectId: env.EAS_PROJECT_ID.trim() } } : {}),
     },
-  };
+  });
 }
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
