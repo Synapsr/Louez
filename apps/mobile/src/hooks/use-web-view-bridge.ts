@@ -4,6 +4,7 @@ import type { WebView, WebViewMessageEvent } from "react-native-webview";
 
 import { type RequestContext, handleRequest } from "../bridge/handlers";
 import { createBridgeNonce, openEnvelope } from "../bridge/envelope";
+import { TouchClock } from "../bridge/request-gate";
 import { deliverScript } from "../bridge/injected";
 import { type NativeToWebMessage, isNativeAppPagePath } from "../bridge/protocol";
 import { readBridgeMessage } from "../bridge/validate";
@@ -21,6 +22,8 @@ export interface WebViewBridge {
   nonce: string | null;
   deliver(message: NativeToWebMessage): void;
   onMessage(event: WebViewMessageEvent): void;
+  /** A real touch on the WebView (its container's touch events). */
+  onTouch(): void;
 }
 
 /**
@@ -32,7 +35,7 @@ export interface WebViewBridge {
 export function useWebViewBridge(options: {
   screen: ScreenKey;
   ref: RefObject<WebView<object> | null>;
-  context: RequestContext;
+  context: Omit<RequestContext, "touches">;
   /** The WebView's mount (its React key). */
   mountKey: number;
 }): WebViewBridge {
@@ -41,6 +44,7 @@ export function useWebViewBridge(options: {
     key: mountKey,
     nonce: createBridgeNonce(Crypto.randomUUID),
   }));
+  const [touches] = useState(() => new TouchClock());
   let { nonce } = mount;
   if (mount.key !== mountKey) {
     nonce = createBridgeNonce(Crypto.randomUUID);
@@ -82,7 +86,7 @@ export function useWebViewBridge(options: {
         case "request": {
           const { id } = message.request;
           deliver({ type: "accepted", id });
-          handleRequest(message.request, context)
+          handleRequest(message.request, { ...context, touches })
             .then((outcome) =>
               deliver(
                 outcome.ok
@@ -99,8 +103,10 @@ export function useWebViewBridge(options: {
         }
       }
     },
-    [nonce, screen, deliver, context],
+    [nonce, screen, deliver, context, touches],
   );
 
-  return { nonce, deliver, onMessage };
+  const onTouch = useCallback(() => touches.touched(), [touches]);
+
+  return { nonce, deliver, onMessage, onTouch };
 }

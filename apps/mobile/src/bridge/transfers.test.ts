@@ -128,6 +128,19 @@ describe("TransferBook", () => {
     }
   });
 
+  it("records when it started, and whether a touch came just before", () => {
+    const transfers = book({ now: () => 42 });
+    const plain = started(transfers);
+    assert.equal(plain.startedAt, 42);
+    assert.equal(plain.afterTouch, false);
+    const touched = transfers.start(
+      "tab-1",
+      { filename: "a", mimeType: "application/pdf", totalBytes: 10 },
+      { afterTouch: true },
+    );
+    assert.ok(touched.ok && touched.transfer.afterTouch);
+  });
+
   it("only gives a complete transfer of its own WebView", () => {
     const transfers = book();
     const transfer = started(transfers);

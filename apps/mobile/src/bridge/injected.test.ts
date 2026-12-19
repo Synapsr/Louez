@@ -307,12 +307,13 @@ describe("injected script", () => {
       "browser.open",
       "browser.authSession",
       "push.requestPermission",
+      "app.openSettings",
       "file.open",
       "print",
     ]) {
       p.run(`window.LouezNative.postMessage(${JSON.stringify(request(type))})`);
     }
-    assert.equal(p.posted.length, 6);
+    assert.equal(p.posted.length, 7);
   });
 
   it("answers too_large for a message the app would drop unread", async () => {

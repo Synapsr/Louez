@@ -4,7 +4,7 @@
  */
 import * as Crypto from "expo-crypto";
 import * as WebBrowser from "expo-web-browser";
-import { AppState, Linking, Platform, Share } from "react-native";
+import { AccessibilityInfo, AppState, Linking, Platform, Share } from "react-native";
 
 import { BACKEND_ORIGIN } from "../config";
 import { playHaptic } from "../haptics";
@@ -14,6 +14,13 @@ import { openInAppBrowser } from "../shell-actions";
 import { parseUrl } from "../url";
 import { FileCleanup } from "./file-cleanup";
 import { sanitizePrintHtml } from "./print-html";
+import {
+  type FileFlow,
+  MODAL_REQUESTS,
+  RequestLimits,
+  type TouchClock,
+  touchAllows,
+} from "./request-gate";
 import {
   appendToTransferFile,
   clearTransferFiles,
@@ -42,6 +49,8 @@ export interface RequestContext {
   owner: string;
   /** Loads a dashboard page in the calling WebView. */
   openPage(path: string): void;
+  /** Real touches on the calling WebView. */
+  touches: TouchClock;
 }
 
 const done = (result: unknown): RequestOutcome => ({ ok: true, result });
@@ -57,6 +66,20 @@ const PURCHASE_HOSTS: ReadonlySet<string> = new Set(NATIVE_PURCHASE_HOSTS);
 
 export const transfers = new TransferBook({
   createId: () => Crypto.randomUUID().replace(/-/g, "").toLowerCase(),
+});
+
+/** One sheet, dialog or browser at a time; haptics at a human pace (request-gate.ts). */
+const limits = new RequestLimits();
+
+/** A screen reader activates the page without touches: the page's own check stays then. */
+let screenReaderOn = false;
+AccessibilityInfo.isScreenReaderEnabled()
+  .then((enabled) => {
+    screenReaderOn = enabled;
+  })
+  .catch(() => {});
+AccessibilityInfo.addEventListener("screenReaderChanged", (enabled) => {
+  screenReaderOn = enabled;
 });
 
 /** Files shown, shared or printed: deleted once nothing reads them (file-cleanup.ts). */
@@ -152,7 +175,9 @@ function startTransfer(
   context: RequestContext,
 ): RequestOutcome {
   dropExpiredTransfers();
-  const started = transfers.start(context.owner, params);
+  const started = transfers.start(context.owner, params, {
+    afterTouch: context.touches.recent(),
+  });
   if (!started.ok) return failed(started.code, started.message);
   try {
     createTransferFile(started.transfer);
@@ -270,13 +295,39 @@ async function run(request: BridgeRequest, context: RequestContext): Promise<Req
   }
 }
 
+/** The transfer a request shows, if any. */
+function fileFlowOf(request: BridgeRequest, context: RequestContext): FileFlow | null {
+  const id =
+    request.type === "file.open"
+      ? request.params.transferId
+      : request.type === "print" && "transferId" in request.params
+        ? request.params.transferId
+        : null;
+  return id ? transfers.get(context.owner, id) : null;
+}
+
 export async function handleRequest(
   request: BridgeRequest,
   context: RequestContext,
 ): Promise<RequestOutcome> {
+  const allowed = touchAllows(request.type, context.touches, {
+    now: Date.now(),
+    assisted: screenReaderOn,
+    file: fileFlowOf(request, context),
+  });
+  if (!allowed) return failed("not_allowed", `${request.type} needs a touch on the page`);
+  if (request.type === "haptics" && !limits.haptic()) {
+    return failed("not_allowed", "Too many haptics");
+  }
+  const release = MODAL_REQUESTS.has(request.type) ? limits.openModal() : null;
+  if (MODAL_REQUESTS.has(request.type) && !release) {
+    return failed("not_allowed", "Something is already open over the app");
+  }
   try {
     return await run(request, context);
   } catch (error) {
     return failed("failed", error instanceof Error ? error.message.slice(0, 200) : "Failed");
+  } finally {
+    release?.();
   }
 }

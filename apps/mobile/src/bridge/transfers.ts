@@ -26,6 +26,9 @@ export interface Transfer {
   /** A piece is being written: the next one waits for it. */
   writing: boolean;
   touchedAt: number;
+  startedAt: number;
+  /** Started right after a real touch on its WebView (request-gate.ts). */
+  afterTouch: boolean;
 }
 
 export interface TransferFailure {
@@ -66,6 +69,7 @@ export class TransferBook {
   start(
     owner: string,
     params: { filename: string; mimeType: string; totalBytes: number },
+    options: { afterTouch?: boolean } = {},
   ): { ok: true; transfer: Transfer } | TransferFailure {
     if (this.transfers.size >= this.maxConcurrent) {
       return fail("failed", "Too many files at once");
@@ -85,6 +89,8 @@ export class TransferBook {
       nextIndex: 0,
       writing: false,
       touchedAt: this.now(),
+      startedAt: this.now(),
+      afterTouch: options.afterTouch === true,
     };
     this.transfers.set(id, transfer);
     return { ok: true, transfer };

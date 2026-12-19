@@ -119,7 +119,12 @@ export const LouezWebView = ({ screen, initialPath }: LouezWebViewProps) => {
   useEffect(() => () => dropTransfersOf(owner), [owner]);
 
   return (
-    <View style={[styles.fill, { backgroundColor: background }]}>
+    <View
+      style={[styles.fill, { backgroundColor: background }]}
+      // Real touches only: what the app's own check of a request reads.
+      onTouchStart={bridge.onTouch}
+      onTouchEnd={bridge.onTouch}
+    >
       <RefreshFrame
         enabled={atTop && !overlayOpen && page.loaded && !page.failed}
         refreshing={page.refreshing}

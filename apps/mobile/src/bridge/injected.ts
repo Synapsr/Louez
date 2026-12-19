@@ -13,8 +13,9 @@
  *   (envelope.ts), with JSON, String, Date and the native `postMessage`
  *   captured before any page script, so no page hook ever sees the nonce;
  * - lets requests that act for the user (share, open a browser, print, show
- *   a file, ask a permission) through only within a minute of a real tap or
- *   key press, as a first filter (answered `not_allowed`);
+ *   a file, ask a permission, open the settings) through only within a minute of a real tap or
+ *   key press, as a first filter (answered `not_allowed`); the app checks a
+ *   real touch on the WebView itself too (request-gate.ts);
  * - answers `too_large` for a message the app would drop unread;
  * - marks `<html data-native-app>` and sets the two inset CSS variables;
  * - Android: reports whether the page is scrolled to its top (pull to
@@ -52,6 +53,7 @@ export const GESTURE_REQUIRED: readonly NativeRequestType[] = [
   "browser.open",
   "browser.authSession",
   "push.requestPermission",
+  "app.openSettings",
   "file.open",
   "print",
 ];
