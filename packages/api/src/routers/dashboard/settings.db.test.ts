@@ -266,7 +266,7 @@ describe("settings procedures (database)", { skip: skipWithoutTestDatabase() }, 
     assert.deepEqual(fromSession.locations, []);
     assert.equal(fromSession.storefront.allowSearchIndexing, true);
     assert.deepEqual(fromSession.links, {
-      dashboard: `${TEST_APP_URL}/dashboard/settings?store=${STORE}`,
+      dashboard: `${TEST_APP_URL}/dashboard/settings/company?store=${STORE}`,
     });
 
     const key = await apiKey({ permissions: { ...settingsWrite, settings: "read" } });

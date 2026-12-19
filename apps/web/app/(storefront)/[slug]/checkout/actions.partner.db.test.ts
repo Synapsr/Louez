@@ -31,6 +31,7 @@ let visitorIp = "198.51.100.10";
 Reflect.set(globalThis, "__louezCheckoutPartnerHeaders", {
   cookies: async () => ({
     get: (name: string) => (jar.has(name) ? { name, value: jar.get(name) } : undefined),
+    set: (name: string, value: string) => jar.set(name, value),
   }),
   headers: async () => new Headers({ "x-forwarded-for": visitorIp }),
 });
@@ -218,6 +219,8 @@ describe("partner perks at the checkout (database)", { skip: skipWithoutTestData
     followLink();
     const result = await book({ partnerPerk: true });
     assert.ok(result.success, result.error);
+    const { readCheckoutConfirmation } = await import("@/lib/customer-auth/checkout-confirmation");
+    assert.equal((await readCheckoutConfirmation(STORE))?.reservationId, result.reservationId);
     assert.deepEqual(await booked(result.reservationId), {
       promoCodeId: PERK,
       discountAmount: "2.00",

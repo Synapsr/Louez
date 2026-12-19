@@ -33,6 +33,7 @@ describe("proxy billing gate", () => {
     for (const path of [
       "/dashboard/settings/subscription",
       "/dashboard/subscription?plans=1",
+      "/dashboard/billing",
       "/dashboard/settings/billing",
       "/dashboard/settings/billing/statements",
       "/dashboard/settings/referrals",
@@ -43,6 +44,17 @@ describe("proxy billing gate", () => {
     ]) {
       const response = await visit(path);
       assert.equal(response.status, 404, path);
+    }
+  });
+
+  test("neither billing URL reaches the storefront of a standalone instance", async () => {
+    process.env.LOUEZ_MODE = "standalone";
+    try {
+      for (const path of ["/dashboard/billing", "/dashboard/settings/billing"]) {
+        assert.equal((await visit(path)).status, 404, path);
+      }
+    } finally {
+      process.env.LOUEZ_MODE = "platform";
     }
   });
 

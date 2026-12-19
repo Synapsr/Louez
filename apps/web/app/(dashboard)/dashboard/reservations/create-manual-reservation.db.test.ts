@@ -65,8 +65,7 @@ const MANUAL_LINES = [
 /** What the marketplace's checkout proves it is with. */
 const MARKETPLACE_SECRET = "test-marketplace-secret";
 
-// The insurer, as the action sees it: connected with a quote of the amount a
-// test puts under this key, and not connected while it holds none.
+// The insurer is connected while a test supplies a quote function for the covered items.
 const INSURANCE_QUOTE_KEY = "__louezCreationTestInsuranceQuote";
 const quoted = `globalThis[${JSON.stringify(INSURANCE_QUOTE_KEY)}]`;
 const INSURER_STUBS: Record<string, string> = {
@@ -75,7 +74,7 @@ const INSURER_STUBS: Record<string, string> = {
     return { settings: { enabled, connectedAt: null, publicMode: enabled ? "optional" : "no_public", renterUid: null } };
   }\n`,
   "@/lib/integrations/tulip/contracts": `export async function previewTulipQuoteForCheckout({ items }) {
-    return { shouldApply: true, amount: ${quoted}, inclusionEnabled: false, insuredProductCount: items.length, uninsuredProductCount: 0, insuredProductIds: items.map((item) => item.productId) };
+    return { shouldApply: true, amount: ${quoted}(items), inclusionEnabled: false, insuredProductCount: items.length, uninsuredProductCount: 0, insuredProductIds: items.map((item) => item.productId) };
   }
   export async function getTulipCoverageSummary() { return { insuredProductCount: 0, uninsuredProductCount: 0, insuredProductIds: [] }; }
   export async function createTulipContractForReservation() {}
@@ -84,8 +83,7 @@ const INSURER_STUBS: Record<string, string> = {
 // The e-mail sender, as the action sees it: the confirmation it is asked to
 // send is handed to whoever waits for it under this key; nothing is sent.
 const CONFIRMATION_EMAIL_KEY = "__louezCreationTestConfirmationEmail";
-INSURER_STUBS["@/lib/email/send"] =
-  `export async function sendReservationConfirmationEmail(input) {
+INSURER_STUBS["@/lib/email/send"] = `export async function sendReservationConfirmationEmail(input) {
     globalThis[${JSON.stringify(CONFIRMATION_EMAIL_KEY)}]?.(input);
     return { success: true };
   }
@@ -236,6 +234,14 @@ describe("createManualReservation (database)", { skip: skipWithoutTestDatabase()
     return id;
   }
 
+  async function insurableProduct(name: string) {
+    const productId = await product(name, 1);
+    await louezDb.db
+      .insert(louezDb.productsTulip)
+      .values({ productId, tulipProductId: `tulip-${productId}` });
+    return productId;
+  }
+
   /**
    * A product with tracked units, one per given set of values. With axes it is
    * sold by them ("size", or "size" and "color"); with none, any unit serves.
@@ -323,7 +329,12 @@ describe("createManualReservation (database)", { skip: skipWithoutTestDatabase()
     return id;
   }
 
-  type Line = { productId: string; quantity: number; selectedAttributes?: UnitAttributes };
+  type Line = {
+    productId: string;
+    quantity: number;
+    selectedAttributes?: UnitAttributes;
+    tulipInsured?: boolean;
+  };
 
   type CustomLine = { name: string; unitPrice: number; quantity: number };
 
@@ -460,6 +471,7 @@ describe("createManualReservation (database)", { skip: skipWithoutTestDatabase()
         combinationKey: i.combinationKey,
         selectedAttributes: i.selectedAttributes,
         consumedQuantity: i.consumedQuantity,
+        tulipInsured: i.tulipInsured,
         productSnapshot: i.productSnapshot,
       })
       .from(i)
@@ -1158,8 +1170,8 @@ describe("createManualReservation (database)", { skip: skipWithoutTestDatabase()
     });
 
     test("the insurance is written as a line of its own, and takes no stock", async () => {
-      const bikes = await product("Bike", 1);
-      Reflect.set(globalThis, INSURANCE_QUOTE_KEY, 12.5);
+      const bikes = await insurableProduct("Bike");
+      Reflect.set(globalThis, INSURANCE_QUOTE_KEY, () => 12.5);
       try {
         const written = await writtenBy(
           await create([{ productId: bikes, quantity: 1 }], {
@@ -1170,6 +1182,7 @@ describe("createManualReservation (database)", { skip: skipWithoutTestDatabase()
 
         assert.equal(written.created.overbooked, false);
         assert.equal(written.created.tulipInsuranceAmount, 12.5);
+        assert.equal(written.lines.find((line) => line.productId === bikes)?.tulipInsured, true);
         const { lines, reservationRow } = await linesOf(written.reservationId);
         assert.deepEqual(lines, [
           { ...custom("Bike", 1, "20.00"), productId: bikes, isCustomItem: false },
@@ -1192,10 +1205,43 @@ describe("createManualReservation (database)", { skip: skipWithoutTestDatabase()
     });
   });
 
+  test("a mixed booking quotes only the insured product and records both choices", async () => {
+    const bike = await insurableProduct("Bike");
+    const helmet = await insurableProduct("Helmet");
+    const quotes: unknown[] = [];
+    Reflect.set(globalThis, INSURANCE_QUOTE_KEY, (items: unknown) => {
+      quotes.push(items);
+      return 12.5;
+    });
+    try {
+      const written = await writtenBy(
+        await create(
+          [
+            { productId: helmet, quantity: 1, tulipInsured: false },
+            { productId: bike, quantity: 1, tulipInsured: true },
+          ],
+          { tulipInsuranceOptIn: true },
+        ),
+      );
+      assert.deepEqual(quotes, [[{ productId: bike, quantity: 1 }]]);
+      assert.deepEqual(
+        Object.fromEntries(
+          written.lines
+            .filter((line) => line.productId)
+            .map((line) => [line.productId, line.tulipInsured]),
+        ),
+        { [helmet]: false, [bike]: true },
+      );
+      assert.equal(written.created.tulipInsuranceAmount, 12.5);
+    } finally {
+      Reflect.deleteProperty(globalThis, INSURANCE_QUOTE_KEY);
+    }
+  });
+
   describe("the facts it was priced with (slice 9)", () => {
     test("the tax display mode and each line's exemption are recorded", async () => {
-      const bikes = await product("Bike", 1);
-      Reflect.set(globalThis, INSURANCE_QUOTE_KEY, 12.5);
+      const bikes = await insurableProduct("Bike");
+      Reflect.set(globalThis, INSURANCE_QUOTE_KEY, () => 12.5);
       try {
         const result = await withSettings(
           { tax: { enabled: true, defaultRate: 20, displayMode: "exclusive" } },
@@ -2669,8 +2715,14 @@ describe("createManualReservation (database)", { skip: skipWithoutTestDatabase()
         freeDeliveryThreshold: null,
       },
     });
-    const atStore = { outbound: { method: "store" as const }, return: { method: "store" as const } };
-    const withMode = async (name: string, deliveryMode: "inherit" | "pickup_only" | "delivery_only") => {
+    const atStore = {
+      outbound: { method: "store" as const },
+      return: { method: "store" as const },
+    };
+    const withMode = async (
+      name: string,
+      deliveryMode: "inherit" | "pickup_only" | "delivery_only",
+    ) => {
       const id = await product(name, 5);
       await louezDb.db
         .update(louezDb.products)
