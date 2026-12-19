@@ -1,7 +1,13 @@
-import { existsSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 
 import type { ConfigContext, ExpoConfig } from "expo/config";
-import { type AndroidConfig, type ConfigPlugin, withAndroidManifest } from "expo/config-plugins";
+import {
+  AndroidConfig,
+  type ConfigPlugin,
+  withAndroidManifest,
+  withDangerousMod,
+} from "expo/config-plugins";
 
 /**
  * Louez native app (App Store and Google Play: `io.louez.app`).
@@ -127,11 +133,56 @@ export function addImageCaptureQuery(manifest: AndroidManifest): AndroidManifest
   return manifest;
 }
 
-const withLouezAndroidManifest: ConfigPlugin = (config) =>
-  withAndroidManifest(config, (mod) => {
-    mod.modResults = addImageCaptureQuery(mod.modResults);
+/**
+ * Nothing of the app is copied by Android backups or to a new phone: the
+ * WebViews' cookies (the session), the installation id, files in transit.
+ * `allowBackup="false"` stops cloud backups; from Android 12 the device to
+ * device transfer only follows `dataExtractionRules`, so both exclude all.
+ */
+const BACKUP_DOMAINS = ["root", "file", "database", "sharedpref", "external"];
+const DEVICE_DOMAINS = ["device_root", "device_file", "device_database", "device_sharedpref"];
+export const NO_BACKUP_RULES = "louez_no_backup_rules";
+export const NO_DATA_EXTRACTION_RULES = "louez_no_data_extraction_rules";
+
+const excludeAll = (domains: readonly string[], indent: string) =>
+  domains.map((domain) => `${indent}<exclude domain="${domain}" path="." />`).join("\n");
+
+/** `res/xml` files of the rules above (full backup up to Android 11, data extraction from 12). */
+export function backupRulesFiles(): Record<string, string> {
+  const xml = '<?xml version="1.0" encoding="utf-8"?>';
+  const extraction = (section: string) =>
+    `  <${section}>\n${excludeAll([...BACKUP_DOMAINS, ...DEVICE_DOMAINS], "    ")}\n  </${section}>`;
+  return {
+    [`${NO_BACKUP_RULES}.xml`]: `${xml}\n<full-backup-content>\n${excludeAll(BACKUP_DOMAINS, "  ")}\n</full-backup-content>\n`,
+    [`${NO_DATA_EXTRACTION_RULES}.xml`]: `${xml}\n<data-extraction-rules>\n${extraction("cloud-backup")}\n${extraction("device-transfer")}\n</data-extraction-rules>\n`,
+  };
+}
+
+export function disableBackups(manifest: AndroidManifest): AndroidManifest {
+  const application = AndroidConfig.Manifest.getMainApplicationOrThrow(manifest);
+  application.$["android:allowBackup"] = "false";
+  application.$["android:fullBackupContent"] = `@xml/${NO_BACKUP_RULES}`;
+  application.$["android:dataExtractionRules"] = `@xml/${NO_DATA_EXTRACTION_RULES}`;
+  return manifest;
+}
+
+const withLouezAndroidManifest: ConfigPlugin = (config) => {
+  const withRules = withDangerousMod(config, [
+    "android",
+    async (mod) => {
+      const directory = join(mod.modRequest.platformProjectRoot, "app/src/main/res/xml");
+      mkdirSync(directory, { recursive: true });
+      for (const [name, content] of Object.entries(backupRulesFiles())) {
+        writeFileSync(join(directory, name), content);
+      }
+      return mod;
+    },
+  ]);
+  return withAndroidManifest(withRules, (mod) => {
+    mod.modResults = disableBackups(addImageCaptureQuery(mod.modResults));
     return mod;
   });
+};
 
 /**
  * The whole config for a set of environment variables (EAS sets them from
@@ -220,6 +271,8 @@ export function buildConfig(env: Record<string, string | undefined>): ExpoConfig
       // The window slides up with the keyboard instead of resizing: the
       // floating tab bar (hidden meanwhile) never jumps.
       softwareKeyboardLayoutMode: "pan",
+      // No Android backup of the app's data (see `disableBackups`).
+      allowBackup: false,
       adaptiveIcon: {
         foregroundImage: "./assets/adaptive-icon.png",
         monochromeImage: "./assets/adaptive-icon-monochrome.png",
@@ -291,7 +344,15 @@ export function buildConfig(env: Record<string, string | undefined>): ExpoConfig
           mode: apsEnvironment,
         },
       ],
-      "expo-secure-store",
+      [
+        "expo-secure-store",
+        {
+          // Nothing is kept behind Face ID: no NSFaceIDUsageDescription.
+          faceIDPermission: false,
+          // The app's own backup rules exclude everything (`disableBackups`).
+          configureAndroidBackup: false,
+        },
+      ],
     ],
     experiments: { typedRoutes: false },
     extra: {

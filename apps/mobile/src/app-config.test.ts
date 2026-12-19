@@ -4,7 +4,15 @@ import { describe, it } from "node:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { addImageCaptureQuery, buildConfig, resolveBackendOrigin } from "../app.config";
+import {
+  NO_BACKUP_RULES,
+  NO_DATA_EXTRACTION_RULES,
+  addImageCaptureQuery,
+  backupRulesFiles,
+  buildConfig,
+  disableBackups,
+  resolveBackendOrigin,
+} from "../app.config";
 
 const store = { allowLocalHttp: false };
 const dev = { allowLocalHttp: true };
@@ -122,6 +130,15 @@ describe("build profiles", () => {
     assert.ok(config.android?.blockedPermissions?.includes("android.permission.RECORD_AUDIO"));
     assert.ok(config.android?.blockedPermissions?.includes("android.permission.USE_BIOMETRIC"));
   });
+
+  it("keep nothing behind Face ID and back nothing up", () => {
+    const config = buildConfig(profileEnv("production"));
+    assert.equal(config.android?.allowBackup, false);
+    assert.deepEqual(
+      config.plugins?.find((plugin) => Array.isArray(plugin) && plugin[0] === "expo-secure-store"),
+      ["expo-secure-store", { faceIDPermission: false, configureAndroidBackup: false }],
+    );
+  });
 });
 
 describe("Android manifest", () => {
@@ -148,5 +165,35 @@ describe("Android manifest", () => {
     assert.equal(once.manifest.queries.length, 1);
     const twice = addImageCaptureQuery(once);
     assert.equal(count(twice, "android.media.action.IMAGE_CAPTURE"), 1);
+  });
+
+  it("turns backups off and points both rule sets at files that exclude everything", () => {
+    const value = disableBackups({
+      manifest: {
+        $: { "xmlns:android": "http://schemas.android.com/apk/res/android" },
+        queries: [],
+        application: [{ $: { "android:name": ".MainApplication", "android:allowBackup": "true" } }],
+      },
+    });
+    assert.deepEqual(value.manifest.application?.[0]?.$, {
+      "android:name": ".MainApplication",
+      "android:allowBackup": "false",
+      "android:fullBackupContent": `@xml/${NO_BACKUP_RULES}`,
+      "android:dataExtractionRules": `@xml/${NO_DATA_EXTRACTION_RULES}`,
+    });
+
+    const files = backupRulesFiles();
+    const full = files[`${NO_BACKUP_RULES}.xml`] ?? "";
+    const extraction = files[`${NO_DATA_EXTRACTION_RULES}.xml`] ?? "";
+    for (const domain of ["root", "file", "database", "sharedpref", "external"]) {
+      assert.ok(full.includes(`<exclude domain="${domain}" path="." />`), domain);
+    }
+    assert.equal(count(extraction, "<include"), 0);
+    for (const section of ["cloud-backup", "device-transfer"]) {
+      const body = extraction.split(`<${section}>`)[1]?.split(`</${section}>`)[0] ?? "";
+      for (const domain of ["root", "file", "database", "sharedpref", "device_root"]) {
+        assert.ok(body.includes(`<exclude domain="${domain}" path="." />`), `${section} ${domain}`);
+      }
+    }
   });
 });
