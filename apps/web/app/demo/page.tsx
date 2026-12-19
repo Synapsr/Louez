@@ -1,5 +1,5 @@
 import { NextIntlClientProvider } from "next-intl";
-import { getLocale } from "next-intl/server";
+import { getLocale, getMessages } from "next-intl/server";
 import { notFound } from "next/navigation";
 
 import { BrowserDemo } from "@/components/demo/browser-demo";
@@ -17,13 +17,12 @@ export const metadata = { robots: { index: false, follow: false } };
 export default async function DemoPage({
   searchParams,
 }: {
-  searchParams: Promise<{ trade?: string; locale?: string }>;
+  searchParams: Promise<{ trade?: string }>;
 }) {
   if (isStandaloneMode()) notFound();
-  const { trade, locale: requested } = await searchParams;
-  const preferred = requested ?? (await getLocale());
+  const [{ trade }, preferred] = await Promise.all([searchParams, getLocale()]);
   const locale = isLocale(preferred) ? preferred : defaultLocale;
-  const messages = (await import(`@/messages/${locale}.json`)).default as DemoMessages;
+  const messages = (await getMessages()) as DemoMessages;
   const selected = isDemoVerticalKey(trade);
   return (
     <NextIntlClientProvider

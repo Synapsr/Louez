@@ -89,12 +89,11 @@ export default async function RootLayout({
   const publicEnv = getPublicEnv();
   // Drives the document language for screen readers and translation tools.
   const demoLocale = requestHeaders.get(DEMO_LOCALE_HEADER);
-  const locale =
-    isPublicDemo || (browserDemo && demoLocale)
-      ? isLocale(demoLocale)
-        ? demoLocale
-        : defaultLocale
-      : await getLocale();
+  const locale = isPublicDemo
+    ? isLocale(demoLocale)
+      ? demoLocale
+      : defaultLocale
+    : await getLocale();
 
   const app = (
     <ORPCProvider>

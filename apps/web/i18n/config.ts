@@ -7,6 +7,9 @@ export type Locale = (typeof locales)[number];
 
 export const isLocale = isSupportedLocale;
 
+/** Set by the proxy only on /login and /signup. "browser" bypasses an old language cookie. */
+export const AUTH_LOCALE_HEADER = "x-louez-auth-locale";
+
 export const localeNames: Record<Locale, string> = {
   fr: "Français",
   en: "English",

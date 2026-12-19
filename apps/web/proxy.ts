@@ -1,4 +1,4 @@
-import { isLocale, defaultLocale } from "@/i18n/config";
+import { AUTH_LOCALE_HEADER, isLocale, defaultLocale } from "@/i18n/config";
 import { HANDOFF_ROUTE_HEADER, isHandoffPath } from "@/lib/handoffs/handoff-privacy";
 import { DEMO_LOCALE_HEADER, DEMO_ROUTE_HEADER, isDemoPath } from "@/lib/landing-demos/policy";
 import { NextResponse } from "next/server";
@@ -151,7 +151,7 @@ const DASHBOARD_ROUTES = [
   "/invitation",
   "/multi-store",
   "/admin", // platform-admin area (gated in its layout)
-  "/demo", // the one-click demo stores (lib/demo), never a storefront slug
+  "/demo", // the browser demo, never a storefront slug
 ];
 
 /** A route owns its path and descendants, never another segment sharing its prefix. */
@@ -206,12 +206,17 @@ function routingHeaders(request: NextRequest, storefrontRewrite = false): Header
   headers.delete("x-sales-channel");
   headers.delete("x-storefront-path");
   headers.delete(EMBED_MODE_HEADER);
-  if (!storefrontRewrite && request.nextUrl.pathname === "/demo") {
+  const { pathname, searchParams } = request.nextUrl;
+  if (!storefrontRewrite && (pathname === "/login" || pathname === "/signup")) {
+    const locale = searchParams.get("locale");
+    headers.set(AUTH_LOCALE_HEADER, isLocale(locale) ? locale : "browser");
+  }
+  if (!storefrontRewrite && pathname === "/demo") {
     headers.set(DEMO_ROUTE_HEADER, "browser");
-    const locale = request.nextUrl.searchParams.get("locale");
+    const locale = searchParams.get("locale");
     if (isLocale(locale)) headers.set(DEMO_LOCALE_HEADER, locale);
   }
-  if (isEmbedPath(request.nextUrl.pathname, storefrontRewrite)) {
+  if (isEmbedPath(pathname, storefrontRewrite)) {
     headers.set(EMBED_MODE_HEADER, "1");
   }
   return headers;
@@ -512,6 +517,7 @@ async function routeRequest(request: NextRequest): Promise<NextResponse> {
   const { pathname } = request.nextUrl;
   // These internal markers only come from this proxy, never from a visitor.
   if (
+    request.headers.has(AUTH_LOCALE_HEADER) ||
     request.headers.has(DEMO_ROUTE_HEADER) ||
     request.headers.has(DEMO_LOCALE_HEADER) ||
     request.headers.has(HANDOFF_ROUTE_HEADER)

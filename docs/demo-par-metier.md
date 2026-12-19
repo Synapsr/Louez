@@ -5,7 +5,8 @@
 Le bouton « Essayer la démo » de l’accueil ouvre `/demo?locale=fr` pour un visiteur
 francophone. Il choisit le vélo, le ski, l’événementiel ou « Choisir au hasard ».
 Une page métier passe directement son choix, par exemple `/demo?locale=fr&trade=velo`.
-Un métier inconnu ramène au choix. Sans langue dans le lien, l’application garde celle du visiteur.
+Un métier inconnu ramène au choix. Si la langue du lien est absente ou inconnue, la démo
+reprend la préférence du visiteur, puis la langue du navigateur, puis le français.
 
 Le catalogue, la fiche produit et les vues du tableau de bord utilisent les composants
 des démos de la landing. La boutique vélo propose douze produits traduits. Le ski et
@@ -17,8 +18,8 @@ La fiche affiche le raccourci de modification désactivé.
 Le dernier essai remplace le précédent dans la fiche 1042. Un rechargement efface cet essai.
 
 La démo ne prépare aucune boutique, n’ouvre aucune session de connexion et ne crée
-aucun compte ni aucune réservation en base. L’inscription ouvre directement `/signup`.
-« Quitter la démo » ouvre `/login`.
+aucun compte ni aucune réservation en base. L’inscription et la sortie transmettent la langue
+affichée. En allemand, elles ouvrent respectivement `/signup?locale=de` et `/login?locale=de`.
 
 ### Mesurer la démo dans PostHog
 
