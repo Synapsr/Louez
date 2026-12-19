@@ -147,6 +147,7 @@ export const LouezWebView = ({ screen, initialPath }: LouezWebViewProps) => {
           onLoadStart={page.handlers.onLoadStart}
           onLoadEnd={page.handlers.onLoadEnd}
           onError={page.handlers.onError}
+          onHttpError={page.handlers.onHttpError}
           onNavigationStateChange={page.handlers.onNavigationStateChange}
           onContentProcessDidTerminate={page.handlers.onContentProcessDidTerminate}
           onRenderProcessGone={page.handlers.onRenderProcessGone}

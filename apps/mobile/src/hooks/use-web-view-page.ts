@@ -3,14 +3,15 @@ import { Platform } from "react-native";
 import type { WebView } from "react-native-webview";
 import type {
   WebViewErrorEvent,
+  WebViewHttpErrorEvent,
   WebViewNavigation,
   WebViewNavigationEvent,
 } from "react-native-webview/lib/WebViewTypes";
 
 import { navigateScript } from "../bridge/injected";
 import { BACKEND_ORIGIN, urlFor } from "../config";
-import { isPageFailure } from "../load-error";
 import { pageOfUrl, sessionChangeFor } from "../navigation";
+import { PageLoad } from "../page-load";
 import { signIn, signOut } from "../shell-actions";
 import {
   type ScreenKey,
@@ -43,6 +44,7 @@ export interface WebViewPage {
     onLoadStart(event: WebViewNavigationEvent): void;
     onLoadEnd(event: WebViewNavigationEvent | WebViewErrorEvent): void;
     onError(event: WebViewErrorEvent): void;
+    onHttpError(event: WebViewHttpErrorEvent): void;
     onNavigationStateChange(event: WebViewNavigation): void;
     onContentProcessDidTerminate(): void;
     onRenderProcessGone(): void;
@@ -64,9 +66,11 @@ function markShownIfVisible(screen: ScreenKey): void {
 }
 
 /**
- * The life of one WebView's pages: loads, errors (with a retry that mounts a
- * fresh WebView, also by itself when the phone is back online), pull to
- * refresh, a lost web engine, and the session the pages show.
+ * The life of one WebView's pages: loads, errors and server errors (with a
+ * retry that mounts a fresh WebView, also by itself when the phone is back
+ * online), pull to refresh, a lost web engine, and the session the pages
+ * show. A page counts as loaded (its tab warms the others) only once no
+ * error followed its end of load (page-load.ts).
  */
 export function useWebViewPage(options: {
   screen: ScreenKey;
@@ -82,26 +86,52 @@ export function useWebViewPage(options: {
   const [failed, setFailed] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const nav = useRef({ url: mount.url, canGoBack: false, loadedThisMount: false, failed: false });
+  const nav = useRef({ url: mount.url, canGoBack: false, loadedThisMount: false });
 
-  const remount = useCallback((url: string) => {
-    nav.current = { url, canGoBack: false, loadedThisMount: false, failed: false };
-    setFailed(false);
+  const [load] = useState(() => new PageLoad({ platform: PLATFORM }));
+  // Nothing of an unmounted WebView fires later.
+  useEffect(() => () => load.reset(), [load]);
+
+  /** No error followed the end of load: the page counts as loaded. */
+  const confirmLoaded = useCallback(() => {
+    nav.current.loadedThisMount = true;
+    const tab = tabOf(screen);
+    if (tab) tabWarmup.markLoaded(tab);
+  }, [screen]);
+
+  const fail = useCallback(() => {
+    nav.current.loadedThisMount = false;
+    setFailed(true);
+    setLoaded(false);
     setRefreshing(false);
-    setMount((current) => ({ key: current.key + 1, url }));
-  }, []);
+    const tab = tabOf(screen);
+    if (tab) tabWarmup.markFailed(tab);
+    markShownIfVisible(screen);
+  }, [screen]);
+
+  const remount = useCallback(
+    (url: string) => {
+      nav.current = { url, canGoBack: false, loadedThisMount: false };
+      load.reset();
+      setFailed(false);
+      setLoaded(false);
+      setRefreshing(false);
+      setMount((current) => ({ key: current.key + 1, url }));
+    },
+    [load],
+  );
 
   const open = useCallback(
     (path: string) => {
       const url = urlFor(path);
       // A WebView that failed, or never loaded, starts over on the page.
-      if (nav.current.failed || !nav.current.loadedThisMount) {
+      if (load.hasFailed || !nav.current.loadedThisMount) {
         remount(url);
         return;
       }
       ref.current?.injectJavaScript(navigateScript(url));
     },
-    [ref, remount],
+    [ref, remount, load],
   );
 
   const retry = useCallback(() => remount(nav.current.url), [remount]);
@@ -116,9 +146,9 @@ export function useWebViewPage(options: {
   }, [online, failed, retry]);
 
   const reload = useCallback(() => {
-    if (nav.current.failed || !nav.current.loadedThisMount) remount(nav.current.url);
+    if (load.hasFailed || !nav.current.loadedThisMount) remount(nav.current.url);
     else ref.current?.reload();
-  }, [ref, remount]);
+  }, [ref, remount, load]);
 
   const refresh = useCallback(() => {
     setRefreshing(true);
@@ -140,24 +170,21 @@ export function useWebViewPage(options: {
     },
     onLoadEnd(event) {
       setRefreshing(false);
-      if (nav.current.failed) {
-        markShownIfVisible(screen);
-        return;
+      // Shown at once; counted as loaded once confirmed (Android sends a
+      // failed load's end before its error).
+      if (load.loadEnd(event.nativeEvent, confirmLoaded)) {
+        setLoaded(true);
+        followSession(screen, event.nativeEvent.url);
+        onPageLoaded();
       }
-      nav.current.loadedThisMount = true;
-      setLoaded(true);
-      followSession(screen, event.nativeEvent.url);
-      onPageLoaded();
-      const tab = tabOf(screen);
-      if (tab) tabWarmup.markLoaded(tab);
       markShownIfVisible(screen);
     },
     onError(event) {
-      if (!isPageFailure(PLATFORM, event.nativeEvent)) return;
-      nav.current.failed = true;
-      setFailed(true);
-      setRefreshing(false);
-      markShownIfVisible(screen);
+      if (load.error(event.nativeEvent)) fail();
+    },
+    onHttpError(event) {
+      // Main document only: a server error (5xx) shows the error view.
+      if (load.httpError(event.nativeEvent)) fail();
     },
     onContentProcessDidTerminate() {
       // iOS: the web content process was killed (memory); the WebView survives.

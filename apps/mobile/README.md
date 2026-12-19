@@ -124,8 +124,9 @@ src/
 - **Screens.** Signed out, a single WebView shows `/login` (and `/signup`,
   `/change-password`) without the tab bar. Signed in, each tab
   (`NATIVE_TAB_ROOTS`) is its own WebView with its own history. A tab mounts
-  when it is first shown; once the first page has loaded, the others warm
-  one after another, and visited tabs stay mounted. Full-screen paths
+  when it is first shown; once the first page has loaded (with no error
+  after it), the others warm one after another, and visited tabs stay
+  mounted. A failed page pauses the warmup until a page loads again. Full-screen paths
   (onboarding, store editor…) open in a modal WebView with a native close
   button.
 - **State.** `shell-state.ts` is a pure reducer (tested). `shell-store.ts`
@@ -146,9 +147,10 @@ src/
   close the page's overlay, then go back in the page, then the tab's root,
   then the home tab, then leave the app. Pull to refresh (Android only when
   the page is at the top). The keyboard pans the window, and the tab bar
-  hides while it is open. Offline banner, error view with retry, recovery
-  when the WebView's renderer dies, reload after a long time in the
-  background. The status bar follows the page's theme.
+  hides while it is open. Offline banner, error view with retry (a network
+  error or a server error of the page), recovery when the WebView's
+  renderer dies, reload after a long time in the background. The status bar
+  follows the page's theme.
 - **Push.** A notification's `data.url` (a dashboard path) opens in its
   owner tab, also from a cold start. `push.received` tells the open pages.
   The reservations badge is also the app icon badge.

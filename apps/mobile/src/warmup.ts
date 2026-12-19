@@ -12,6 +12,8 @@
  *   memory with the page being used.
  * - `markLoaded(tab)` moves on once a warming tab finished loading; a tab that
  *   never finishes is given up after `maxWaitPerTabMs`.
+ * - `markFailed(tab)` (offline, server down) pauses it until a page loads
+ *   again: the next tabs would fail the same way.
  */
 import { NATIVE_TAB_ORDER, type NativeTabId } from "./bridge/protocol";
 
@@ -49,6 +51,7 @@ export class TabWarmup {
   private warmed = new Set<NativeTabId>();
   private loaded = new Set<NativeTabId>();
   private inFlight: NativeTabId | null = null;
+  private paused = false;
   private timer: unknown = null;
 
   constructor(options: WarmupOptions) {
@@ -81,14 +84,27 @@ export class TabWarmup {
   /** The tab's WebView finished loading. */
   markLoaded(tab: NativeTabId): void {
     this.loaded.add(tab);
+    const resumed = this.paused;
+    this.paused = false;
     if (this.inFlight === tab) {
       this.inFlight = null;
       this.clearTimer();
       if (this.eligible) this.scheduleNext(this.staggerDelayMs);
       return;
     }
-    // The first page that loads starts the warmup.
-    if (this.eligible && !this.started) this.scheduleNext(this.initialDelayMs);
+    // The first page that loads starts the warmup; after a failure, the next one resumes it.
+    if (this.eligible && (!this.started || resumed)) {
+      this.scheduleNext(this.started ? this.staggerDelayMs : this.initialDelayMs);
+    }
+  }
+
+  /** The tab's page failed: it no longer counts as loaded, and nothing warms until a page loads. */
+  markFailed(tab: NativeTabId): void {
+    this.loaded.delete(tab);
+    this.paused = true;
+    if (this.inFlight === tab) this.inFlight = null;
+    // The next tab waits; a tab still warming keeps going and resumes it once loaded.
+    if (this.inFlight === null) this.clearTimer();
   }
 
   /** Signed out, or the tabs were rebuilt: start over. */
@@ -99,6 +115,7 @@ export class TabWarmup {
     this.warmed = new Set();
     this.loaded = new Set();
     this.inFlight = null;
+    this.paused = false;
   }
 
   private next(): NativeTabId | null {
@@ -106,7 +123,7 @@ export class TabWarmup {
   }
 
   private scheduleNext(delayMs: number): void {
-    if (!this.eligible || this.loaded.size === 0) return;
+    if (!this.eligible || this.paused || this.loaded.size === 0) return;
     if (this.inFlight !== null || this.timer !== null || !this.next()) return;
     this.timer = this.timers.set(() => {
       this.timer = null;
