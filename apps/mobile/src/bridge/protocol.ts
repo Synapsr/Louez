@@ -172,6 +172,39 @@ export function isNativeFullScreenPath(pathname: string): boolean {
 }
 
 /**
+ * The pages the app shows in its WebViews: the dashboard, the sign-in pages,
+ * the full-screen setup pages, the handoffs and the legal pages (`/` only
+ * redirects into them). Any other page of the dashboard host (a storefront
+ * under `/<slug>`, the partner space, the platform admin, the demo) is no
+ * part of the app: it gets no bridge, and the app opens it in the in-app
+ * browser. A root added later reaches only the app versions built after it.
+ */
+export const NATIVE_APP_PAGE_ROOTS: readonly string[] = [
+  "/dashboard",
+  ...NATIVE_SIGNED_OUT_PATHS,
+  "/register", // a redirect to /signup
+  ...NATIVE_FULL_SCREEN_PATHS,
+  "/handoffs",
+  "/terms",
+  "/privacy",
+  "/account/delete",
+  "/account-deleted",
+];
+
+/** Same-origin addresses that are no page: the APIs and the stored images. */
+export const NATIVE_RESOURCE_ROOTS: readonly string[] = ["/api", "/files"];
+
+/** Whether a path of the dashboard host is a page of the app. */
+export function isNativeAppPagePath(pathname: string): boolean {
+  return pathname === "/" || NATIVE_APP_PAGE_ROOTS.some((root) => isUnder(pathname, root));
+}
+
+/** Whether a path of the dashboard host is an API or a stored file rather than a page. */
+export function isNativeResourcePath(pathname: string): boolean {
+  return NATIVE_RESOURCE_ROOTS.some((root) => isUnder(pathname, root));
+}
+
+/**
  * Same-origin paths that download a file instead of showing a page. The app
  * never loads them in a WebView: it asks the page to fetch the file (with
  * its cookies) and hand it over through `file.*`, then opens the native
