@@ -10,6 +10,7 @@
     "node": true
   },
   "ignorePatterns": [
+    "apps/mobile/**",
     "**/.agents/**",
     "**/.claude/**",
     "**/.codex/**",
