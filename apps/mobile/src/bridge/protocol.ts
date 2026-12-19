@@ -80,9 +80,13 @@ export function formatLouezAppUserAgent(app: LouezAppUserAgent): string {
 }
 
 /** Reads the app's suffix from a User-Agent. Null for any browser. */
-export function parseLouezAppUserAgent(userAgent: string | null | undefined): LouezAppUserAgent | null {
+export function parseLouezAppUserAgent(
+  userAgent: string | null | undefined,
+): LouezAppUserAgent | null {
   if (!userAgent) return null;
-  const match = /LouezApp\/([0-9A-Za-z.+-]{1,32}) \((ios|android); protocol (\d{1,4})\)/.exec(userAgent);
+  const match = /LouezApp\/([0-9A-Za-z.+-]{1,32}) \((ios|android); protocol (\d{1,4})\)/.exec(
+    userAgent,
+  );
   if (!match) return null;
   return {
     appVersion: match[1],
@@ -110,7 +114,12 @@ export const NATIVE_TAB_ROOTS: Record<NativeTabId, string> = {
   menu: "/dashboard/menu",
 };
 
-export const NATIVE_TAB_ORDER: readonly NativeTabId[] = ["home", "reservations", "customers", "menu"];
+export const NATIVE_TAB_ORDER: readonly NativeTabId[] = [
+  "home",
+  "reservations",
+  "customers",
+  "menu",
+];
 
 function isUnder(pathname: string, root: string): boolean {
   return pathname === root || pathname.startsWith(`${root}/`);
@@ -185,13 +194,19 @@ export function isNativeDownloadPath(pathname: string): boolean {
  * forbid selling the Louez subscription, AI credits or SMS packs inside the
  * app, and the web hides those entries in the app too.
  */
-export const NATIVE_PURCHASE_HOSTS: readonly string[] = ["checkout.stripe.com", "billing.stripe.com"];
+export const NATIVE_PURCHASE_HOSTS: readonly string[] = [
+  "checkout.stripe.com",
+  "billing.stripe.com",
+];
 
 /** Dashboard pages that exist only to buy something. Shown as information only in the app. */
 export const NATIVE_PURCHASE_PATHS: readonly string[] = [
   "/dashboard/subscription",
   "/dashboard/ai-credits",
   "/dashboard/sms",
+  // The plan and the billing card live in the settings since the V3 dashboard.
+  "/dashboard/settings/subscription",
+  "/dashboard/settings/billing",
 ];
 
 export function isNativePurchasePath(pathname: string): boolean {
@@ -202,7 +217,14 @@ export function isNativePurchasePath(pathname: string): boolean {
 // Requests (web → app, answered)
 // ---------------------------------------------------------------------------
 
-export type HapticStyle = "selection" | "light" | "medium" | "heavy" | "success" | "warning" | "error";
+export type HapticStyle =
+  | "selection"
+  | "light"
+  | "medium"
+  | "heavy"
+  | "success"
+  | "warning"
+  | "error";
 
 export type PushPermissionStatus = "granted" | "denied" | "undetermined";
 
