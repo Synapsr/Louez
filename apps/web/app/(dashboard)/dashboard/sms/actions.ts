@@ -1,6 +1,7 @@
 "use server";
 
 import { refuseOnDemoStore } from "@/lib/demo/refuse-on-demo-store";
+import { refuseInNativeApp } from "@/lib/native/purchase-guard.server";
 
 import { supplementalMessages } from "@/lib/i18n/supplemental-messages";
 import { db } from "@louez/db";
@@ -355,6 +356,9 @@ export async function createTopupCheckout(
   // A demo store (lib/demo) never reaches a provider from here.
   const demoRefusal = await refuseOnDemoStore();
   if (demoRefusal) return { success: false, ...demoRefusal };
+  // Never inside the Louez app (lib/native/purchases.ts).
+  const nativeRefusal = await refuseInNativeApp();
+  if (nativeRefusal) return { success: false, ...nativeRefusal };
   const store = await getCurrentStore();
   if (!store) {
     return { success: false, error: "errors.unauthorized" };
