@@ -23,6 +23,12 @@ test("anything else becomes the dashboard", () => {
     "/api/export",
     "javascript:alert(1)",
     "/dashboard/../admin",
+    "/dashboard/%2e%2e/admin",
+    "/dashboard/..%2Fadmin",
+    "/dashboard/..%2fapi%2fexport",
+    "/dashboard/%5C..%5Cadmin",
+    "/onboarding/%2E%2E",
+    "/dashboard/x%2Fy?next=%2Fonboarding",
   ]) {
     assert.equal(sanitizeNativeReturnPath(to), "/dashboard", String(to));
   }

@@ -15,15 +15,20 @@ const FALLBACK_PATH = "/dashboard";
 const isUnderRoot = (pathname: string) =>
   NATIVE_RETURN_ROOTS.some((root) => pathname === root || pathname.startsWith(`${root}/`));
 
+/** A dot, slash or backslash as `%2e`, `%2f` or `%5c`: the app may decode it into a step out. */
+const ENCODED_SEPARATOR = /%(?:2e|2f|5c)/i;
+
 /**
  * The page a return opens: `to` when it is a path of this site under the
  * dashboard or the onboarding (with its query), `/dashboard` for anything
- * else, so the route never redirects off the site.
+ * else, so the route never redirects off the site. Its path may not hide a
+ * dot, slash or backslash behind percent-encoding; its query may.
  */
 export function sanitizeNativeReturnPath(to: string | null | undefined): string {
   if (!to || !to.startsWith("/") || to.startsWith("//") || to.includes("\\")) {
     return FALLBACK_PATH;
   }
+  if (ENCODED_SEPARATOR.test(to.split(/[?#]/, 1)[0] ?? "")) return FALLBACK_PATH;
   const base = "https://louez.invalid";
   let url: URL;
   try {
