@@ -16,16 +16,26 @@
  * - Android: reports whether the page is scrolled to its top (pull to
  *   refresh), from the window or whichever element scrolls;
  * - reloads a page restored from the back/forward cache (its bridge state
- *   and data would be stale).
+ *   and data would be stale);
+ * - turns a click on a same-origin link that the app handles natively
+ *   (another tab's page, a full-screen or signed-out page, a download) into
+ *   a full navigation, so the app's navigation decision sees it: the
+ *   dashboard's client-side router would otherwise keep it in this WebView.
  */
+import type { ScreenKind } from "../navigation";
 import {
   LOUEZ_NATIVE_BOTTOM_INSET_VAR,
   LOUEZ_NATIVE_EVENT,
   LOUEZ_NATIVE_HTML_ATTRIBUTE,
   LOUEZ_NATIVE_PROTOCOL_VERSION,
   LOUEZ_NATIVE_TOP_INSET_VAR,
+  NATIVE_DOWNLOAD_PATH_PATTERNS,
+  NATIVE_FULL_SCREEN_PATHS,
+  NATIVE_SIGNED_OUT_PATHS,
+  NATIVE_TAB_ROOTS,
   type NativePlatform,
   type NativeRequestType,
+  type NativeTabId,
   type NativeToWebMessage,
 } from "./protocol";
 
@@ -55,6 +65,9 @@ export function buildInjectedScript(options: {
   appVersion: string;
   nonce: string;
   insets: Insets;
+  /** The screen this WebView is, and its tab (links to other tabs leave it). */
+  screen: ScreenKind;
+  tab: NativeTabId | null;
 }): string {
   const gestureRequired: Record<string, true> = {};
   for (const type of GESTURE_REQUIRED) gestureRequired[type] = true;
@@ -162,6 +175,55 @@ export function buildInjectedScript(options: {
   window.addEventListener('pageshow', function (event) {
     if (event.persisted) location.reload();
   });
+
+  var SCREEN = ${json(options.screen)};
+  var TAB = ${json(options.tab)};
+  var TAB_ROOTS = ${json(NATIVE_TAB_ROOTS)};
+  var SIGNED_OUT = ${json(NATIVE_SIGNED_OUT_PATHS)};
+  var FULL_SCREEN = ${json(NATIVE_FULL_SCREEN_PATHS)};
+  var DOWNLOADS = [${NATIVE_DOWNLOAD_PATH_PATTERNS.map((pattern) => pattern.toString()).join(", ")}];
+  var under = function (path, root) {
+    return path === root || path.indexOf(root + '/') === 0;
+  };
+  var underAny = function (path, roots) {
+    for (var i = 0; i < roots.length; i++) if (under(path, roots[i])) return true;
+    return false;
+  };
+  var ownerTab = function (path) {
+    if (path === TAB_ROOTS.home) return 'home';
+    if (under(path, TAB_ROOTS.reservations)) return 'reservations';
+    if (under(path, TAB_ROOTS.customers)) return 'customers';
+    if (under(path, TAB_ROOTS.menu)) return 'menu';
+    return null;
+  };
+  var handledByApp = function (path) {
+    for (var i = 0; i < DOWNLOADS.length; i++) if (DOWNLOADS[i].test(path)) return true;
+    if (SCREEN === 'tab') {
+      if (underAny(path, SIGNED_OUT) || underAny(path, FULL_SCREEN)) return true;
+      var owner = ownerTab(path);
+      return owner !== null && owner !== TAB;
+    }
+    if (SCREEN === 'full-screen') return under(path, '/dashboard') || underAny(path, SIGNED_OUT);
+    return false;
+  };
+  window.addEventListener('click', function (event) {
+    if (event.defaultPrevented || event.button !== 0) return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    var link = event.target && event.target.closest ? event.target.closest('a[href]') : null;
+    if (!link || link.hasAttribute('download')) return;
+    var target = link.getAttribute('target');
+    if (target && target !== '_self') return;
+    var url;
+    try {
+      url = new URL(link.getAttribute('href'), location.href);
+    } catch (e) {
+      return;
+    }
+    if (url.origin !== location.origin) return;
+    if (!handledByApp(url.pathname.replace(/\\/+$/, '') || '/')) return;
+    event.preventDefault();
+    location.assign(url.href);
+  }, true);
 
   if (platform === 'android') {
     var lastAtTop = true;

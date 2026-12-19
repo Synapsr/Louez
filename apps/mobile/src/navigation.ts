@@ -208,3 +208,33 @@ export function readReturnPath(returnUrl: unknown, origin: string): string | nul
 export function isOnTabRoot(page: string | null, tab: NativeTabId): boolean {
   return page === null || pathOf(page) === NATIVE_TAB_ROOTS[tab];
 }
+
+/**
+ * What a page a WebView reached says about the session, for the pages the
+ * app was never asked about (client-side navigations, redirects the system
+ * followed on its own): a tab or the full-screen page on the sign-in page
+ * means the session ended; the signed-out WebView on a dashboard page means
+ * the user is in.
+ */
+export function sessionChangeFor(
+  url: string,
+  context: { origin: string; screen: ScreenKind },
+): { action: "signed-out" | "signed-in"; path: string } | null {
+  const parsed = parseUrl(url);
+  if (!parsed || parsed.origin !== context.origin.toLowerCase()) return null;
+  const path = normalizePath(parsed.path);
+  if (context.screen !== "signed-out" && isNativeSignedOutPath(path)) {
+    return { action: "signed-out", path: path + parsed.rest };
+  }
+  if (context.screen === "signed-out" && isDashboardPath(path)) {
+    return { action: "signed-in", path: path + parsed.rest };
+  }
+  return null;
+}
+
+/** The dashboard page of a URL of the dashboard's origin (`/x?y`), or null. */
+export function pageOfUrl(url: string, origin: string): string | null {
+  const parsed = parseUrl(url);
+  if (!parsed || parsed.origin !== origin.toLowerCase()) return null;
+  return normalizePath(parsed.path) + parsed.rest;
+}

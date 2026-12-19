@@ -11,7 +11,15 @@ const nonce = "a".repeat(64);
 type Listener = (event: unknown) => void;
 
 /** A minimal page: just what the injected script touches. */
-function page(options: { origin?: string; framed?: boolean; platform?: "ios" | "android" } = {}) {
+function page(
+  options: {
+    origin?: string;
+    framed?: boolean;
+    platform?: "ios" | "android";
+    screen?: "tab" | "signed-out" | "full-screen";
+    tab?: "home" | "reservations" | "customers" | "menu" | null;
+  } = {},
+) {
   const posted: string[] = [];
   const received: unknown[] = [];
   const listeners = new Map<string, Listener[]>();
@@ -19,6 +27,7 @@ function page(options: { origin?: string; framed?: boolean; platform?: "ios" | "
   const styles = new Map<string, string>();
   const observers: (() => void)[] = [];
   let reloads = 0;
+  const assigned: string[] = [];
 
   const documentElement = {
     getAttribute: (name: string) => attributes.get(name) ?? null,
@@ -31,11 +40,13 @@ function page(options: { origin?: string; framed?: boolean; platform?: "ios" | "
   const context: Record<string, unknown> = {
     location: {
       origin: options.origin ?? origin,
+      href: `${options.origin ?? origin}/dashboard`,
       reload: () => {
         reloads++;
       },
-      assign: () => {},
+      assign: (url: string) => void assigned.push(url),
     },
+    URL,
     document: { documentElement, addEventListener: () => {} },
     navigator: {},
     ReactNativeWebView: { postMessage: (text: string) => void posted.push(text) },
@@ -77,6 +88,8 @@ function page(options: { origin?: string; framed?: boolean; platform?: "ios" | "
       appVersion: "1.2.3",
       nonce,
       insets: { top: 47, bottom: 110.4 },
+      screen: options.screen ?? "tab",
+      tab: options.tab === undefined ? "home" : options.tab,
     }),
   );
 
@@ -94,8 +107,29 @@ function page(options: { origin?: string; framed?: boolean; platform?: "ios" | "
     observers,
     fire,
     flush,
+    assigned,
     reloads: () => reloads,
   };
+}
+
+/** A click on `<a href>` as the browser dispatches it. */
+function click(href: string, link: { target?: string; download?: boolean } = {}) {
+  const event = {
+    isTrusted: true,
+    button: 0,
+    defaultPrevented: false,
+    target: {
+      closest: () => ({
+        getAttribute: (name: string) =>
+          name === "href" ? href : name === "target" ? (link.target ?? null) : null,
+        hasAttribute: (name: string) => name === "download" && link.download === true,
+      }),
+    },
+    preventDefault() {
+      event.defaultPrevented = true;
+    },
+  };
+  return event;
 }
 
 const request = (type: string, params: unknown = {}) =>
@@ -131,6 +165,8 @@ describe("injected script", () => {
         appVersion: "9",
         nonce: "b".repeat(64),
         insets: { top: 0, bottom: 0 },
+        screen: "tab",
+        tab: "home",
       }),
     );
     assert.equal(p.run("window.LouezNative.appVersion"), "1.2.3");
@@ -241,5 +277,47 @@ describe("small scripts", () => {
       ),
     );
     assert.ok(setInsetsScript({ top: Number.NaN, bottom: -4 }).includes('"0px"'));
+  });
+
+  describe("links the app handles", () => {
+    it("sends a link to another tab through a full navigation", () => {
+      const p = page({ tab: "home" });
+      const event = click("/dashboard/reservations/r1?x=1");
+      p.fire("click", event);
+      assert.equal(event.defaultPrevented, true);
+      assert.deepEqual(p.assigned, ["https://app.louez.io/dashboard/reservations/r1?x=1"]);
+    });
+
+    it("leaves links within the tab, other sites and new windows to the page", () => {
+      const p = page({ tab: "reservations" });
+      for (const event of [
+        click("/dashboard/reservations/r1"),
+        click("/dashboard/products"),
+        click("https://louez.io/aide"),
+        click("/dashboard/customers", { target: "_blank" }),
+        click("/api/export/customers", { download: true }),
+      ]) {
+        p.fire("click", event);
+        assert.equal(event.defaultPrevented, false);
+      }
+      assert.deepEqual(p.assigned, []);
+    });
+
+    it("hands over full-screen, signed-out and download paths from a tab", () => {
+      const p = page({ tab: "menu" });
+      for (const href of ["/online-store/editor", "/login", "/api/reservations/r1/contract"]) {
+        p.fire("click", click(href));
+      }
+      assert.equal(p.assigned.length, 3);
+    });
+
+    it("hands dashboard links over from the full-screen page, never from the signed-out one", () => {
+      const full = page({ screen: "full-screen", tab: null });
+      full.fire("click", click("/dashboard/settings"));
+      assert.equal(full.assigned.length, 1);
+      const signedOut = page({ screen: "signed-out", tab: null });
+      signedOut.fire("click", click("/dashboard"));
+      assert.equal(signedOut.assigned.length, 0);
+    });
   });
 });

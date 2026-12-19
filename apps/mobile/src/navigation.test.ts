@@ -6,9 +6,11 @@ import {
   decideNavigation,
   decideNewWindow,
   isOnTabRoot,
+  pageOfUrl,
   readDashboardTarget,
   readReturnPath,
   resolvePushTarget,
+  sessionChangeFor,
 } from "./navigation";
 
 const origin = "https://app.louez.io";
@@ -339,5 +341,49 @@ describe("isOnTabRoot", () => {
     assert.equal(isOnTabRoot("/dashboard", "home"), true);
     assert.equal(isOnTabRoot("/dashboard/products", "home"), false);
     assert.equal(isOnTabRoot(null, "menu"), true);
+  });
+});
+
+describe("sessionChangeFor", () => {
+  it("reads the sign-in page in a tab or the full-screen page as the end of the session", () => {
+    assert.deepEqual(
+      sessionChangeFor(`${origin}/login?callbackUrl=%2Fdashboard`, { origin, screen: "tab" }),
+      {
+        action: "signed-out",
+        path: "/login?callbackUrl=%2Fdashboard",
+      },
+    );
+    assert.equal(
+      sessionChangeFor(`${origin}/signup`, { origin, screen: "full-screen" })?.action,
+      "signed-out",
+    );
+    assert.equal(sessionChangeFor(`${origin}/login`, { origin, screen: "signed-out" }), null);
+  });
+
+  it("reads a dashboard page in the signed-out WebView as signed in", () => {
+    assert.deepEqual(sessionChangeFor(`${origin}/dashboard/`, { origin, screen: "signed-out" }), {
+      action: "signed-in",
+      path: "/dashboard",
+    });
+    assert.equal(sessionChangeFor(`${origin}/onboarding`, { origin, screen: "signed-out" }), null);
+    assert.equal(sessionChangeFor(`${origin}/dashboard`, { origin, screen: "tab" }), null);
+  });
+
+  it("ignores other sites", () => {
+    assert.equal(sessionChangeFor("https://evil.example/login", { origin, screen: "tab" }), null);
+    assert.equal(
+      sessionChangeFor("https://evil.example/dashboard", { origin, screen: "signed-out" }),
+      null,
+    );
+  });
+});
+
+describe("pageOfUrl", () => {
+  it("keeps the dashboard's own pages only", () => {
+    assert.equal(
+      pageOfUrl("https://app.louez.io/dashboard/x/?a=1#b", "https://app.louez.io"),
+      "/dashboard/x?a=1#b",
+    );
+    assert.equal(pageOfUrl("https://louez.io/dashboard", "https://app.louez.io"), null);
   });
 });
