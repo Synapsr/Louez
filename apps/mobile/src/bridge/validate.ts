@@ -8,6 +8,7 @@
  * extra keys (ignored): they only colour and arrange the shell, and a newer
  * page must never turn an older app's tab bar off.
  */
+import { parseUrl } from "../url";
 import { MAX_CHUNK_BASE64_LENGTH } from "./envelope";
 import { isAllowedMimeType, isValidBase64, isValidFilename } from "./file-helpers";
 import {
@@ -92,14 +93,18 @@ const isIntegerIn = (value: unknown, min: number, max: number): value is number 
 const isHapticStyle = (value: unknown): value is HapticStyle =>
   typeof value === "string" && HAPTIC_STYLES.some((style) => style === value);
 
-/** An https URL (or, in development, a URL of the local server's exact origin). */
+/**
+ * An https URL (or, in development, a URL of the local server's exact origin)
+ * that url.ts reads the way a browser does: no space, control character,
+ * backslash, user info, or host a browser would rewrite.
+ */
 export function isAllowedWebUrl(value: unknown, options: ValidateOptions = {}): value is string {
   if (!isText(value, 2048) || /\s/.test(value)) return false;
-  if (/^https:\/\/[^/?#@\\]+(?:[/?#].*)?$/i.test(value)) return true;
+  const parsed = parseUrl(value);
+  if (!parsed?.hostname) return false;
+  if (parsed.scheme === "https") return true;
   const dev = options.allowHttpOrigin?.toLowerCase();
-  if (!dev?.startsWith("http://")) return false;
-  const lower = value.toLowerCase();
-  return lower === dev || ["/", "?", "#"].some((next) => lower.startsWith(dev + next));
+  return !!dev?.startsWith("http://") && parsed.scheme === "http" && parsed.origin === dev;
 }
 
 const isTransferId = (value: unknown): value is string =>

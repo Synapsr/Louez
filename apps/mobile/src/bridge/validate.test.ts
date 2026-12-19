@@ -99,6 +99,19 @@ describe("readBridgeMessage: requests", () => {
     refused("browser.open", { url: "https://docs.louez.io" });
     refused("browser.open", { url: "https://docs.louez.io", presentation: "tab" });
     refused("browser.open", { url: "https://user@evil.example", presentation: "inApp" });
+    for (const url of [
+      "https://evil.example\\@docs.louez.io",
+      "https://a@b@docs.louez.io",
+      "https://docs.louez.io\u0000/x",
+      "https://docs%2elouez.io/",
+      "https:docs.louez.io",
+      "https://docs.louez.io:70000/",
+      "http://docs.louez.io/",
+    ]) {
+      refused("browser.open", { url, presentation: "inApp" });
+      refused("browser.authSession", { url });
+      refused("share", { url });
+    }
     accepted("browser.authSession", { url: "https://connect.stripe.com/setup/e/acct_1/x" });
     refused("browser.authSession", { url: "louez://native-return" });
   });

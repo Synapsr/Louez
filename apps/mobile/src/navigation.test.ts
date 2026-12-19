@@ -155,6 +155,44 @@ describe("decideNavigation: files, purchases and other sites", () => {
     });
   });
 
+  it("refuses purchase pages written the way a browser still reads them", () => {
+    for (const url of [
+      "https://checkout.stripe.com:/c/pay/cs_1",
+      "https://checkout.stripe.com./c/pay/cs_1",
+      "https://checkout.stripe.com.:443/c/pay/cs_1",
+      "https://CHECKOUT.STRIPE.COM/c/pay/cs_1",
+    ]) {
+      assert.deepEqual(decideNavigation(url, home), { action: "purchase" }, url);
+      assert.deepEqual(decideNavigation(url, frame), { action: "block" }, url);
+    }
+  });
+
+  it("blocks addresses a browser reads differently from their text", () => {
+    for (const url of [
+      "https://a@b@checkout.stripe.com/c/pay",
+      "https://user@checkout.stripe.com/c/pay",
+      "https://evil.example\\@app.louez.io/dashboard",
+      "https://checkout.stripe\t.com/c/pay",
+      "https://checkout%2Estripe.com/c/pay",
+      "https:checkout.stripe.com/c/pay",
+      "https:///checkout.stripe.com/c/pay",
+      "https://app.louez.io:99999/dashboard",
+    ]) {
+      assert.deepEqual(decideNavigation(url, home), { action: "block" }, url);
+      assert.deepEqual(decideNavigation(url, frame), { action: "block" }, url);
+    }
+  });
+
+  it("never treats a lookalike of the dashboard as the dashboard", () => {
+    const dotted = `https://app.louez.io./dashboard/reservations`;
+    assert.deepEqual(decideNavigation(dotted, home), { action: "in-app-browser", url: dotted });
+    assert.deepEqual(decideNavigation(`${origin}:443/dashboard/reservations/r1`, home), {
+      action: "switch-tab",
+      tab: "reservations",
+      path: "/dashboard/reservations/r1",
+    });
+  });
+
   it("opens other https sites in the in-app browser", () => {
     const url = "https://connect.stripe.com/express/x";
     assert.deepEqual(decideNavigation(url, home), { action: "in-app-browser", url });
