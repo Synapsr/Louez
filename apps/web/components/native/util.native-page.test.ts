@@ -2,7 +2,12 @@ import "@/lib/testing/install-dom";
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 
-import { isScrolledToTop, pageScrollers } from "./util.native-page";
+import {
+  NATIVE_TAB_BAR_HIDDEN_ATTRIBUTE,
+  isScrolledToTop,
+  markNativeTabBarHidden,
+  pageScrollers,
+} from "./util.native-page";
 
 /** A scrolling area, shown unless `hidden` (a page kept in an `<Activity>`). */
 function area(attribute: string, { scrollTop = 0, hidden = false } = {}): HTMLElement {
@@ -34,4 +39,13 @@ test("a view's scroller on a hidden page does not count", () => {
   area("data-native-scroll-root", { scrollTop: 240, hidden: true });
   assert.deepEqual(pageScrollers(), [content]);
   assert.equal(isScrolledToTop(), true);
+});
+
+test("<html> says while the page puts the tab bar aside", () => {
+  const html = document.documentElement;
+  markNativeTabBarHidden(true);
+  assert.equal(html.hasAttribute(NATIVE_TAB_BAR_HIDDEN_ATTRIBUTE), true);
+
+  markNativeTabBarHidden(false);
+  assert.equal(html.hasAttribute(NATIVE_TAB_BAR_HIDDEN_ATTRIBUTE), false);
 });

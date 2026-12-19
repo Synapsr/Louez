@@ -26,6 +26,17 @@ export function hasOpenOverlay(root: ParentNode = document): boolean {
 }
 
 /**
+ * On `<html>` while the page puts the app's tab bar aside (`chrome` signal):
+ * the bottom inset is then the home indicator alone, and the bars that stick
+ * to the page's bottom run to the screen's edge (styles/native-app.css).
+ */
+export const NATIVE_TAB_BAR_HIDDEN_ATTRIBUTE = "data-native-tab-bar-hidden";
+
+export function markNativeTabBarHidden(hidden: boolean): void {
+  document.documentElement.toggleAttribute(NATIVE_TAB_BAR_HIDDEN_ATTRIBUTE, hidden);
+}
+
+/**
  * Marks an area a view scrolls in place of the page (the reservations'
  * planning and calendar): the page's top is that area's top too.
  */

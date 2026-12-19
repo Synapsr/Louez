@@ -37,9 +37,15 @@
   top: var(--louez-native-top-inset, 0px);
 }
 
-/* Bars that stick to the scroll area's bottom stop above the native tab bar. */
-[data-native-app] [data-dashboard-content] .sticky.bottom-0 {
+/* Bars that stick to the scroll area's bottom stop above the native tab bar.
+   While the page puts it aside, the bottom inset is the home indicator alone:
+   they run to the screen's edge and clear it themselves, as the fixed ones do
+   (Android's WebView reports no safe area for their own padding). */
+[data-native-app]:not([data-native-tab-bar-hidden]) [data-dashboard-content] .sticky.bottom-0 {
   bottom: var(--dashboard-tabbar-h);
+}
+[data-native-app][data-native-tab-bar-hidden] [data-dashboard-content] .sticky.bottom-0 {
+  padding-bottom: calc(var(--louez-native-bottom-inset, 0px) + 1rem);
 }
 
 /* Gleap's launcher floats bottom-right: above the native tab bar. */
