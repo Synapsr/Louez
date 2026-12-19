@@ -125,6 +125,49 @@ describe("session", () => {
     assert.equal(onSignup.signedOut.path, "/signup");
   });
 
+  it("never closes the tabs because a tab behind said so on a dashboard page", () => {
+    let state = selectTab(initialShellState(), "reservations");
+    state = pageSignal(state, "reservations", page({ path: "/dashboard/reservations/r1" }));
+    state = warmTab(state, "customers");
+    // The Customers warmup could not read the session (a brief database error).
+    const next = pageSignal(
+      state,
+      "customers",
+      page({ path: "/dashboard/customers", signedIn: false, userId: null, storeId: null }),
+    );
+    assert.equal(next.mode, "tabs");
+    assert.deepEqual(next.identity, { userId: "u1", storeId: "s1" });
+    assert.equal(next.latestPage?.storeUrl, "https://demo.louez.io");
+    assert.deepEqual(next.generations, state.generations);
+  });
+
+  it("closes the tabs when a tab behind reaches a signed-out page", () => {
+    const state = pageSignal(
+      warmTab(initialShellState(), "customers"),
+      "customers",
+      page({ path: "/login", signedIn: false }),
+    );
+    assert.equal(state.mode, "signed-out");
+    assert.equal(state.signedOut.path, "/login");
+  });
+
+  it("closes the tabs when a tab behind agrees with the screen on top", () => {
+    let state = warmTab(initialShellState(), "customers");
+    state = pageSignal(state, "customers", page({ path: "/dashboard/customers", signedIn: false }));
+    assert.equal(state.mode, "tabs");
+    // The user opens Customers: it is on top, and Home now says the same.
+    state = selectTab(state, "customers");
+    state = pageSignal(state, "home", page({ signedIn: false }));
+    assert.equal(state.mode, "signed-out");
+  });
+
+  it("closes the tabs when the full-screen page on top says so, not the tab under it", () => {
+    let state = openFullScreen(initialShellState(), "/online-store", null);
+    assert.equal(pageSignal(state, "home", page({ signedIn: false })).mode, "tabs");
+    state = pageSignal(state, "full-screen", page({ path: "/online-store", signedIn: false }));
+    assert.equal(state.mode, "signed-out");
+  });
+
   it("brings the tabs back once the signed-out WebView reaches the dashboard", () => {
     const state = pageSignal(
       signedOut(),

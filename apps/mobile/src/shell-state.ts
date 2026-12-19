@@ -202,6 +202,19 @@ function identityReloads(state: ShellState, key: ScreenKey, page: PageInfo): Nat
   return state.mountedTabs.filter((tab) => tab !== key);
 }
 
+/**
+ * Whether a page saying nobody is signed in closes the tabs. The screen on
+ * top decides. A tab behind it (a warmup, a tab left open) only does on a
+ * signed-out page, or when the screen on top said the same: a page that
+ * could not read the session (a brief database error) never closes what the
+ * user is doing in another one.
+ */
+function closesTheTabs(state: ShellState, key: ScreenKey, page: PageInfo): boolean {
+  if (isNativeSignedOutPath(pathOf(page.path))) return true;
+  const top = visibleScreen(state);
+  return key === top || state.pages[top]?.signedIn === false;
+}
+
 /** A page reported itself (`page` signal). */
 export function pageSignal(state: ShellState, key: ScreenKey, page: PageInfo): ShellState {
   if (state.mode === "signed-out") {
@@ -215,6 +228,9 @@ export function pageSignal(state: ShellState, key: ScreenKey, page: PageInfo): S
   }
   if (key === "signed-out") return state;
   if (!page.signedIn) {
+    // Kept for its screen (its title, its colour), not as the session.
+    if (!closesTheTabs(state, key, page))
+      return { ...state, pages: { ...state.pages, [key]: page } };
     const path = isNativeSignedOutPath(pathOf(page.path)) ? page.path : "/login";
     return enterSignedOut({ ...state, latestPage: page }, path);
   }

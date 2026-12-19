@@ -140,7 +140,10 @@ src/
   On Android a timed-out decision used to let the load through; the patch in
   `patches/` makes it block (`pnpm test:native` runs its Java tests).
 - **Sign-in and sign-out.** Reaching a signed-out path from a tab, or a
-  `page` signal with `signedIn: false`, closes the tabs. Reaching a
+  `page` signal with `signedIn: false` from the screen on top, closes the
+  tabs. A tab behind it closes them only from a signed-out page, or when the
+  screen on top agrees: a page that could not read the session never closes
+  the one in use. Reaching a
   dashboard page from the signed-out screen opens them. A different user or
   store in a `page` signal reloads the other tabs.
 - **Platform behaviour.** iOS back swipe in each WebView. Android back:
