@@ -7,7 +7,21 @@ import { DASHBOARD_MESSAGES } from "./dashboard-messages";
 import { NATIVE_MESSAGES, type NativeMessages } from "./native-messages";
 
 /** The dashboard's languages (apps/web/messages). French is its default. */
-export const LOCALES = ["fr", "en", "de", "es", "it", "nl", "pl", "pt", "zh", "ja", "ru", "id", "ko"] as const;
+export const LOCALES = [
+  "fr",
+  "en",
+  "de",
+  "es",
+  "it",
+  "nl",
+  "pl",
+  "pt",
+  "zh",
+  "ja",
+  "ru",
+  "id",
+  "ko",
+] as const;
 export type Locale = (typeof LOCALES)[number];
 export const DEFAULT_LOCALE: Locale = "fr";
 

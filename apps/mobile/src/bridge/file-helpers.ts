@@ -50,7 +50,8 @@ export const MIME_UTIS: Readonly<Record<string, string>> = {
   "text/csv": "public.comma-separated-values-text",
   "application/json": "public.json",
   "application/zip": "public.zip-archive",
-  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "org.openxmlformats.spreadsheetml.sheet",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":
+    "org.openxmlformats.spreadsheetml.sheet",
   "text/calendar": "com.apple.ical.ics",
   "text/plain": "public.plain-text",
   "image/jpeg": "public.jpeg",
@@ -59,7 +60,8 @@ export const MIME_UTIS: Readonly<Record<string, string>> = {
   "image/heic": "public.heic",
 };
 
-const MIME_PATTERN = /^[a-z0-9][a-z0-9!#$&^_.+-]{0,63}\/[a-z0-9][a-z0-9!#$&^_.+-]{0,127}(;.{0,100})?$/i;
+const MIME_PATTERN =
+  /^[a-z0-9][a-z0-9!#$&^_.+-]{0,63}\/[a-z0-9][a-z0-9!#$&^_.+-]{0,127}(;.{0,100})?$/i;
 
 /** `Text/CSV; charset=utf-8` → `text/csv`. */
 export function normalizeMimeType(raw: string): string {
@@ -67,7 +69,11 @@ export function normalizeMimeType(raw: string): string {
 }
 
 export function isAllowedMimeType(value: unknown): value is string {
-  return typeof value === "string" && MIME_PATTERN.test(value) && ALLOWED_MIME_TYPES.has(normalizeMimeType(value));
+  return (
+    typeof value === "string" &&
+    MIME_PATTERN.test(value) &&
+    ALLOWED_MIME_TYPES.has(normalizeMimeType(value))
+  );
 }
 
 export function isValidFilename(value: unknown): value is string {
@@ -114,7 +120,8 @@ export function decodeBase64(base64: string): Uint8Array {
     const v1 = sextet(base64.charCodeAt(i + 1));
     const v2 = c2 === 61 ? 0 : sextet(c2);
     const v3 = c3 === 61 ? 0 : sextet(c3);
-    if (v0 === 255 || v1 === 255 || v2 === 255 || v3 === 255) throw new Error("Invalid base64 character");
+    if (v0 === 255 || v1 === 255 || v2 === 255 || v3 === 255)
+      throw new Error("Invalid base64 character");
     const triple = (v0 << 18) | (v1 << 12) | (v2 << 6) | v3;
     if (o < length) out[o++] = (triple >> 16) & 0xff;
     if (o < length) out[o++] = (triple >> 8) & 0xff;
@@ -131,7 +138,11 @@ function startsWithAscii(bytes: Uint8Array, text: string, offset = 0): boolean {
 
 function skipBomAndSpaces(bytes: Uint8Array): number {
   let i = bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf ? 3 : 0;
-  while (i < bytes.length && (bytes[i] === 0x20 || bytes[i] === 0x09 || bytes[i] === 0x0a || bytes[i] === 0x0d)) i++;
+  while (
+    i < bytes.length &&
+    (bytes[i] === 0x20 || bytes[i] === 0x09 || bytes[i] === 0x0a || bytes[i] === 0x0d)
+  )
+    i++;
   return i;
 }
 
@@ -144,9 +155,12 @@ function hasNullByte(bytes: Uint8Array, limit = 512): boolean {
 function looksLikeMarkup(bytes: Uint8Array): boolean {
   const start = skipBomAndSpaces(bytes);
   let head = "";
-  for (let i = start; i < Math.min(bytes.length, start + 24); i++) head += String.fromCharCode(bytes[i] ?? 0);
+  for (let i = start; i < Math.min(bytes.length, start + 24); i++)
+    head += String.fromCharCode(bytes[i] ?? 0);
   head = head.toLowerCase();
-  return ["<!doctype html", "<html", "<script", "<svg", "<?php"].some((tag) => head.startsWith(tag));
+  return ["<!doctype html", "<html", "<script", "<svg", "<?php"].some((tag) =>
+    head.startsWith(tag),
+  );
 }
 
 /**
@@ -171,7 +185,9 @@ export function matchesFileSignature(bytes: Uint8Array, mimeType: string): boole
     case "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":
       return startsWithAscii(bytes, "PK\x03\x04") || startsWithAscii(bytes, "PK\x05\x06");
     case "text/calendar":
-      return !hasNullByte(bytes) && startsWithAscii(bytes, "BEGIN:VCALENDAR", skipBomAndSpaces(bytes));
+      return (
+        !hasNullByte(bytes) && startsWithAscii(bytes, "BEGIN:VCALENDAR", skipBomAndSpaces(bytes))
+      );
     case "application/json": {
       if (hasNullByte(bytes)) return false;
       const first = String.fromCharCode(bytes[skipBomAndSpaces(bytes)] ?? 0);
@@ -199,7 +215,8 @@ export function safeFilename(raw: string, mimeType: string): string {
     .slice(0, 120);
   if (!base) return `louez${extension}`;
   const lower = base.toLowerCase();
-  if (!extension || lower.endsWith(extension) || (extension === ".jpg" && lower.endsWith(".jpeg"))) return base;
+  if (!extension || lower.endsWith(extension) || (extension === ".jpg" && lower.endsWith(".jpeg")))
+    return base;
   return `${base}${extension}`;
 }
 

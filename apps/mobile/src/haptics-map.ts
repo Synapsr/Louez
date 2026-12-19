@@ -56,14 +56,23 @@ export interface HapticPlan {
 
 export const HAPTIC_PLAN: Readonly<Record<HapticEvent, HapticPlan>> = {
   tabSelect: { ios: { kind: "selection" }, android: ["segment-tick", "clock-tick", "virtual-key"] },
-  tabReselect: { ios: { kind: "impact", style: "light" }, android: ["context-click", "virtual-key"] },
+  tabReselect: {
+    ios: { kind: "impact", style: "light" },
+    android: ["context-click", "virtual-key"],
+  },
   createPress: { ios: { kind: "impact", style: "medium" }, android: ["virtual-key"] },
-  createAction: { ios: { kind: "impact", style: "light" }, android: ["context-click", "virtual-key"] },
+  createAction: {
+    ios: { kind: "impact", style: "light" },
+    android: ["context-click", "virtual-key"],
+  },
   selection: { ios: { kind: "selection" }, android: ["segment-tick", "clock-tick", "virtual-key"] },
   light: { ios: { kind: "impact", style: "light" }, android: ["context-click", "virtual-key"] },
   medium: { ios: { kind: "impact", style: "medium" }, android: ["virtual-key"] },
   heavy: { ios: { kind: "impact", style: "heavy" }, android: ["long-press"] },
-  success: { ios: { kind: "notification", type: "success" }, android: ["confirm", "context-click", "virtual-key"] },
+  success: {
+    ios: { kind: "notification", type: "success" },
+    android: ["confirm", "context-click", "virtual-key"],
+  },
   warning: { ios: { kind: "notification", type: "warning" }, android: ["reject", "long-press"] },
   error: { ios: { kind: "notification", type: "error" }, android: ["reject", "long-press"] },
 };

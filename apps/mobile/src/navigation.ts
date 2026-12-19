@@ -114,7 +114,9 @@ function decideSameOrigin(
   if (isNativeDownloadPath(path)) return { action: "download", url };
 
   if (isNativeSignedOutPath(path)) {
-    return context.screen === "signed-out" ? { action: "load" } : { action: "signed-out", path: page };
+    return context.screen === "signed-out"
+      ? { action: "load" }
+      : { action: "signed-out", path: page };
   }
 
   if (isNativeFullScreenPath(path)) {
@@ -141,7 +143,10 @@ function decideSameOrigin(
  * What `window.open` / `target="_blank"` opens. Same rules as a navigation of
  * the main frame; a blank popup (scripts writing into it) is ignored.
  */
-export function decideNewWindow(url: string, context: Omit<NavigationContext, "isTopFrame">): NavigationDecision {
+export function decideNewWindow(
+  url: string,
+  context: Omit<NavigationContext, "isTopFrame">,
+): NavigationDecision {
   if (!url || /^about:blank/i.test(url.trim())) return { action: "block" };
   return decideNavigation(url, { ...context, isTopFrame: true });
 }
@@ -191,7 +196,8 @@ export function resolvePushTarget(
  * `louez://native-return?to=<dashboard path>`. Null for anything else.
  */
 export function readReturnPath(returnUrl: unknown, origin: string): string | null {
-  if (typeof returnUrl !== "string" || !returnUrl.startsWith(LOUEZ_NATIVE_RETURN_URL_PREFIX)) return null;
+  if (typeof returnUrl !== "string" || !returnUrl.startsWith(LOUEZ_NATIVE_RETURN_URL_PREFIX))
+    return null;
   const rest = returnUrl.slice(LOUEZ_NATIVE_RETURN_URL_PREFIX.length);
   if (rest && !rest.startsWith("?") && !rest.startsWith("#") && !rest.startsWith("/?")) return null;
   const query = rest.startsWith("/") ? rest.slice(1) : rest;

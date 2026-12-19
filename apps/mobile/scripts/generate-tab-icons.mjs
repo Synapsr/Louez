@@ -59,7 +59,9 @@ function main() {
     try {
       source = readFileSync(componentFile(name), "utf8");
     } catch (error) {
-      console.error(`tab icons: cannot read ${name} from nucleo-ui-outline-18 (${error.message}). Run pnpm install.`);
+      console.error(
+        `tab icons: cannot read ${name} from nucleo-ui-outline-18 (${error.message}). Run pnpm install.`,
+      );
       process.exit(1);
     }
     const shapes = readShapes(source);

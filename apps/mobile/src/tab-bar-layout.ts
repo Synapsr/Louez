@@ -33,7 +33,13 @@ export type ShellPlatform = "ios" | "android";
 
 /** Items of the island, left to right (Create, a button, in the middle). */
 export type TabBarItem = NativeTabId | "create";
-export const TAB_BAR_ITEMS: readonly TabBarItem[] = ["home", "reservations", "create", "customers", "menu"];
+export const TAB_BAR_ITEMS: readonly TabBarItem[] = [
+  "home",
+  "reservations",
+  "create",
+  "customers",
+  "menu",
+];
 
 export function slotIndex(item: TabBarItem): number {
   return TAB_BAR_ITEMS.indexOf(item);
@@ -74,7 +80,11 @@ export interface IslandLayout {
   notch: { left: number; top: number; size: number };
 }
 
-export function islandLayout(windowWidth: number, safeArea: SafeAreaLike, platform: ShellPlatform): IslandLayout {
+export function islandLayout(
+  windowWidth: number,
+  safeArea: SafeAreaLike,
+  platform: ShellPlatform,
+): IslandLayout {
   const sideLeft = ISLAND_SIDE_MARGIN + positive(safeArea.left);
   const sideRight = ISLAND_SIDE_MARGIN + positive(safeArea.right);
   const available = Math.max(positive(windowWidth) - sideLeft - sideRight, 0);
@@ -142,5 +152,7 @@ export function webViewBottomInset(params: {
 }): number {
   if (params.keyboardVisible) return 0;
   if (!params.tabBarShown) return Math.round(positive(params.safeAreaBottom));
-  return islandBottomOffset(params.safeAreaBottom, params.platform) + ISLAND_HEIGHT + CREATE_BUTTON_RISE;
+  return (
+    islandBottomOffset(params.safeAreaBottom, params.platform) + ISLAND_HEIGHT + CREATE_BUTTON_RISE
+  );
 }

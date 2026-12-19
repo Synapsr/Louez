@@ -19,7 +19,8 @@ export function fakeTimers(): Timers & { advance(ms: number): void; pending(): n
       for (;;) {
         let earliest: [number, { at: number; callback: () => void }] | null = null;
         for (const entry of queue) {
-          if (entry[1].at <= target && (earliest === null || entry[1].at < earliest[1].at)) earliest = entry;
+          if (entry[1].at <= target && (earliest === null || entry[1].at < earliest[1].at))
+            earliest = entry;
         }
         if (earliest === null) break;
         queue.delete(earliest[0]);

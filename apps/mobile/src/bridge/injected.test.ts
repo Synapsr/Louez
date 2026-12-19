@@ -70,16 +70,36 @@ function page(options: { origin?: string; framed?: boolean; platform?: "ios" | "
   vm.createContext(context);
 
   const run = (code: string) => vm.runInContext(code, context);
-  run(buildInjectedScript({ origin, platform: options.platform ?? "ios", appVersion: "1.2.3", nonce, insets: { top: 47, bottom: 110.4 } }));
+  run(
+    buildInjectedScript({
+      origin,
+      platform: options.platform ?? "ios",
+      appVersion: "1.2.3",
+      nonce,
+      insets: { top: 47, bottom: 110.4 },
+    }),
+  );
 
   const fire = (type: string, event: unknown) => {
     for (const listener of listeners.get(type) ?? []) listener(event);
   };
   const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
-  return { context, run, posted, received, attributes, styles, observers, fire, flush, reloads: () => reloads };
+  return {
+    context,
+    run,
+    posted,
+    received,
+    attributes,
+    styles,
+    observers,
+    fire,
+    flush,
+    reloads: () => reloads,
+  };
 }
 
-const request = (type: string, params: unknown = {}) => JSON.stringify({ channel: "louez", id: "r1", type, params });
+const request = (type: string, params: unknown = {}) =>
+  JSON.stringify({ channel: "louez", id: "r1", type, params });
 
 describe("injected script", () => {
   it("defines a frozen window.LouezNative and marks the page", () => {
@@ -96,12 +116,23 @@ describe("injected script", () => {
 
   it("does nothing in a frame or on another origin", () => {
     assert.equal(page({ framed: true }).run("typeof window.LouezNative"), "undefined");
-    assert.equal(page({ origin: "https://evil.example" }).run("typeof window.LouezNative"), "undefined");
+    assert.equal(
+      page({ origin: "https://evil.example" }).run("typeof window.LouezNative"),
+      "undefined",
+    );
   });
 
   it("is installed once", () => {
     const p = page();
-    p.run(buildInjectedScript({ origin, platform: "ios", appVersion: "9", nonce: "b".repeat(64), insets: { top: 0, bottom: 0 } }));
+    p.run(
+      buildInjectedScript({
+        origin,
+        platform: "ios",
+        appVersion: "9",
+        nonce: "b".repeat(64),
+        insets: { top: 0, bottom: 0 },
+      }),
+    );
     assert.equal(p.run("window.LouezNative.appVersion"), "1.2.3");
   });
 
@@ -117,18 +148,32 @@ describe("injected script", () => {
   it("refuses requests acting for the user without a recent real tap", async () => {
     const p = page();
     p.fire("click", { isTrusted: false });
-    p.run(`window.LouezNative.postMessage(${JSON.stringify(request("share", { url: "https://x.example" }))})`);
+    p.run(
+      `window.LouezNative.postMessage(${JSON.stringify(request("share", { url: "https://x.example" }))})`,
+    );
     await p.flush();
     assert.equal(p.posted.length, 0);
     assert.deepEqual(JSON.parse(JSON.stringify(p.received)), [
-      { type: "response", id: "r1", ok: false, error: { code: "not_allowed", message: "share needs a tap from the user" } },
+      {
+        type: "response",
+        id: "r1",
+        ok: false,
+        error: { code: "not_allowed", message: "share needs a tap from the user" },
+      },
     ]);
   });
 
   it("lets them through after a real tap", () => {
     const p = page();
     p.fire("pointerdown", { isTrusted: true });
-    for (const type of ["share", "browser.open", "browser.authSession", "push.requestPermission", "file.open", "print"]) {
+    for (const type of [
+      "share",
+      "browser.open",
+      "browser.authSession",
+      "push.requestPermission",
+      "file.open",
+      "print",
+    ]) {
       p.run(`window.LouezNative.postMessage(${JSON.stringify(request(type))})`);
     }
     assert.equal(p.posted.length, 6);
@@ -137,7 +182,9 @@ describe("injected script", () => {
   it("never gates the other requests and signals", () => {
     const p = page();
     p.run(`window.LouezNative.postMessage(${JSON.stringify(request("push.getStatus"))})`);
-    p.run(`window.LouezNative.postMessage(${JSON.stringify(JSON.stringify({ channel: "louez-shell", type: "overlay", params: { open: true } }))})`);
+    p.run(
+      `window.LouezNative.postMessage(${JSON.stringify(JSON.stringify({ channel: "louez-shell", type: "overlay", params: { open: true } }))})`,
+    );
     assert.equal(p.posted.length, 2);
   });
 
@@ -188,7 +235,11 @@ describe("injected script", () => {
 
 describe("small scripts", () => {
   it("encode their values as JSON", () => {
-    assert.ok(navigateScript(`${origin}/dashboard?q="x"`).includes('"https://app.louez.io/dashboard?q=\\"x\\""'));
+    assert.ok(
+      navigateScript(`${origin}/dashboard?q="x"`).includes(
+        '"https://app.louez.io/dashboard?q=\\"x\\""',
+      ),
+    );
     assert.ok(setInsetsScript({ top: Number.NaN, bottom: -4 }).includes('"0px"'));
   });
 });

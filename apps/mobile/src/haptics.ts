@@ -1,7 +1,12 @@
 import * as Haptics from "expo-haptics";
 import { Platform } from "react-native";
 
-import { type AndroidHapticType, HAPTIC_PLAN, type HapticEvent, androidHapticFor } from "./haptics-map";
+import {
+  type AndroidHapticType,
+  HAPTIC_PLAN,
+  type HapticEvent,
+  androidHapticFor,
+} from "./haptics-map";
 
 const ANDROID: Readonly<Record<AndroidHapticType, Haptics.AndroidHaptics>> = {
   "segment-tick": Haptics.AndroidHaptics.Segment_Tick,

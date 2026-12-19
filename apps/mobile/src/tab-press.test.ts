@@ -17,7 +17,10 @@ describe("decideTabPress", () => {
   });
 
   it("brings the active tab back to its root, then tells its page", () => {
-    assert.deepEqual(decideTabPress("customers", "customers", false), { kind: "go-to-root", tab: "customers" });
+    assert.deepEqual(decideTabPress("customers", "customers", false), {
+      kind: "go-to-root",
+      tab: "customers",
+    });
     const decision = decideTabPress("customers", "customers", true);
     assert.deepEqual(decision, { kind: "reselect", tab: "customers" });
     assert.equal(hapticForTabPress(decision), "tabReselect");

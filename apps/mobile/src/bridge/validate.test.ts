@@ -7,7 +7,8 @@ import { MAX_PRINT_HTML_LENGTH, readBridgeMessage } from "./validate";
 const transferId = "0123456789abcdef0123456789abcdef";
 const req = (type: string, params: unknown, extra: Record<string, unknown> = {}) =>
   JSON.stringify({ channel: "louez", id: "req_1", type, params, ...extra });
-const signal = (type: string, params: unknown) => JSON.stringify({ channel: "louez-shell", type, params });
+const signal = (type: string, params: unknown) =>
+  JSON.stringify({ channel: "louez-shell", type, params });
 
 const accepted = (type: string, params: unknown) => {
   const message = readBridgeMessage(req(type, params));
@@ -15,7 +16,11 @@ const accepted = (type: string, params: unknown) => {
   return message;
 };
 const refused = (type: string, params: unknown) => {
-  assert.deepEqual(readBridgeMessage(req(type, params)), { kind: "invalid", id: "req_1", code: "invalid_params" }, `${type} ${JSON.stringify(params)}`);
+  assert.deepEqual(
+    readBridgeMessage(req(type, params)),
+    { kind: "invalid", id: "req_1", code: "invalid_params" },
+    `${type} ${JSON.stringify(params)}`,
+  );
 };
 
 const page = {
@@ -38,11 +43,14 @@ describe("readBridgeMessage: envelope of a request", () => {
   });
 
   it("refuses a request without a usable id or with extra keys", () => {
-    assert.deepEqual(readBridgeMessage(JSON.stringify({ channel: "louez", type: "haptics", params: {} })), {
-      kind: "invalid",
-      id: null,
-      code: "invalid_params",
-    });
+    assert.deepEqual(
+      readBridgeMessage(JSON.stringify({ channel: "louez", type: "haptics", params: {} })),
+      {
+        kind: "invalid",
+        id: null,
+        code: "invalid_params",
+      },
+    );
     assert.deepEqual(readBridgeMessage(req("haptics", { style: "light" }, { extra: 1 })), {
       kind: "invalid",
       id: "req_1",
@@ -56,7 +64,11 @@ describe("readBridgeMessage: envelope of a request", () => {
   });
 
   it("answers unknown requests `unsupported`", () => {
-    assert.deepEqual(readBridgeMessage(req("camera.open", {})), { kind: "invalid", id: "req_1", code: "unsupported" });
+    assert.deepEqual(readBridgeMessage(req("camera.open", {})), {
+      kind: "invalid",
+      id: "req_1",
+      code: "unsupported",
+    });
   });
 });
 
@@ -99,18 +111,42 @@ describe("readBridgeMessage: requests", () => {
   });
 
   it("file transfers", () => {
-    accepted("file.chunk.start", { filename: "contrat.pdf", mimeType: "application/pdf", totalBytes: 1024 });
-    accepted("file.chunk.start", { filename: "export.csv", mimeType: "text/csv; charset=utf-8", totalBytes: 10 });
+    accepted("file.chunk.start", {
+      filename: "contrat.pdf",
+      mimeType: "application/pdf",
+      totalBytes: 1024,
+    });
+    accepted("file.chunk.start", {
+      filename: "export.csv",
+      mimeType: "text/csv; charset=utf-8",
+      totalBytes: 10,
+    });
     refused("file.chunk.start", { filename: "page.html", mimeType: "text/html", totalBytes: 10 });
     refused("file.chunk.start", { filename: "x.svg", mimeType: "image/svg+xml", totalBytes: 10 });
-    refused("file.chunk.start", { filename: "../x.pdf", mimeType: "application/pdf", totalBytes: 10 });
-    refused("file.chunk.start", { filename: "x.pdf", mimeType: "application/pdf", totalBytes: 50 * 1024 * 1024 + 1 });
+    refused("file.chunk.start", {
+      filename: "../x.pdf",
+      mimeType: "application/pdf",
+      totalBytes: 10,
+    });
+    refused("file.chunk.start", {
+      filename: "x.pdf",
+      mimeType: "application/pdf",
+      totalBytes: 50 * 1024 * 1024 + 1,
+    });
     refused("file.chunk.start", { filename: "x.pdf", mimeType: "application/pdf" });
 
     accepted("file.chunk.append", { transferId, index: 0, data: "JVBERi0=" });
-    accepted("file.chunk.append", { transferId, index: 99, data: "A".repeat(MAX_CHUNK_BASE64_LENGTH) });
+    accepted("file.chunk.append", {
+      transferId,
+      index: 99,
+      data: "A".repeat(MAX_CHUNK_BASE64_LENGTH),
+    });
     refused("file.chunk.append", { transferId, index: 100, data: "AAAA" });
-    refused("file.chunk.append", { transferId, index: 0, data: "A".repeat(MAX_CHUNK_BASE64_LENGTH + 4) });
+    refused("file.chunk.append", {
+      transferId,
+      index: 0,
+      data: "A".repeat(MAX_CHUNK_BASE64_LENGTH + 4),
+    });
     refused("file.chunk.append", { transferId, index: -1, data: "AAAA" });
     refused("file.chunk.append", { transferId, index: 0, data: "not base64" });
     refused("file.chunk.append", { transferId: "../../x", index: 0, data: "AAAA" });
@@ -133,9 +169,22 @@ describe("readBridgeMessage: requests", () => {
 
 describe("readBridgeMessage: shell signals", () => {
   it("reads the page signal", () => {
-    assert.deepEqual(readBridgeMessage(signal("page", page)), { kind: "signal", signal: { type: "page", params: page } });
-    const signedOut = { ...page, signedIn: false, userId: null, storeId: null, storeUrl: null, path: "/login" };
-    assert.deepEqual(readBridgeMessage(signal("page", signedOut)), { kind: "signal", signal: { type: "page", params: signedOut } });
+    assert.deepEqual(readBridgeMessage(signal("page", page)), {
+      kind: "signal",
+      signal: { type: "page", params: page },
+    });
+    const signedOut = {
+      ...page,
+      signedIn: false,
+      userId: null,
+      storeId: null,
+      storeUrl: null,
+      path: "/login",
+    };
+    assert.deepEqual(readBridgeMessage(signal("page", signedOut)), {
+      kind: "signal",
+      signal: { type: "page", params: signedOut },
+    });
   });
 
   it("ignores extra keys of a newer page", () => {
@@ -170,7 +219,10 @@ describe("readBridgeMessage: shell signals", () => {
     });
     assert.deepEqual(readBridgeMessage(signal("overlay", { open: false }))?.kind, "signal");
     assert.deepEqual(readBridgeMessage(signal("scroll", { atTop: true }))?.kind, "signal");
-    assert.deepEqual(readBridgeMessage(signal("badge", { pendingReservations: 3 }))?.kind, "signal");
+    assert.deepEqual(
+      readBridgeMessage(signal("badge", { pendingReservations: 3 }))?.kind,
+      "signal",
+    );
   });
 });
 
@@ -178,8 +230,17 @@ describe("development origin", () => {
   it("accepts the local server's exact origin only when allowed", () => {
     const body = req("browser.open", { url: "http://localhost:3000/help", presentation: "inApp" });
     assert.equal(readBridgeMessage(body)?.kind, "invalid");
-    assert.equal(readBridgeMessage(body, { allowHttpOrigin: "http://localhost:3000" })?.kind, "request");
-    const other = req("browser.open", { url: "http://localhost:30001/help", presentation: "inApp" });
-    assert.equal(readBridgeMessage(other, { allowHttpOrigin: "http://localhost:3000" })?.kind, "invalid");
+    assert.equal(
+      readBridgeMessage(body, { allowHttpOrigin: "http://localhost:3000" })?.kind,
+      "request",
+    );
+    const other = req("browser.open", {
+      url: "http://localhost:30001/help",
+      presentation: "inApp",
+    });
+    assert.equal(
+      readBridgeMessage(other, { allowHttpOrigin: "http://localhost:3000" })?.kind,
+      "invalid",
+    );
   });
 });

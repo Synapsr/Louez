@@ -16,7 +16,21 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const messagesDir = join(root, "../web/messages");
 const target = join(root, "src/i18n/dashboard-messages.ts");
 
-export const LOCALES = ["fr", "en", "de", "es", "it", "nl", "pl", "pt", "zh", "ja", "ru", "id", "ko"];
+export const LOCALES = [
+  "fr",
+  "en",
+  "de",
+  "es",
+  "it",
+  "nl",
+  "pl",
+  "pt",
+  "zh",
+  "ja",
+  "ru",
+  "id",
+  "ko",
+];
 
 /** Shell key → dashboard message key. */
 export const KEYS = {
@@ -69,7 +83,9 @@ function main() {
       current = readFileSync(target, "utf8");
     } catch {}
     if (current !== content) {
-      console.error("messages: src/i18n/dashboard-messages.ts differs from apps/web/messages; run `pnpm messages:sync`.");
+      console.error(
+        "messages: src/i18n/dashboard-messages.ts differs from apps/web/messages; run `pnpm messages:sync`.",
+      );
       process.exit(1);
     }
     console.log("messages: in sync");

@@ -17,7 +17,11 @@ export type TabPressDecision =
   /** Active tab on its root: send `tab.reselected`. */
   | { kind: "reselect"; tab: NativeTabId };
 
-export function decideTabPress(item: TabBarItem, activeTab: NativeTabId, activeOnRoot: boolean): TabPressDecision {
+export function decideTabPress(
+  item: TabBarItem,
+  activeTab: NativeTabId,
+  activeOnRoot: boolean,
+): TabPressDecision {
   if (item === "create") return { kind: "open-create" };
   if (item !== activeTab) return { kind: "select", tab: item };
   return activeOnRoot ? { kind: "reselect", tab: item } : { kind: "go-to-root", tab: item };

@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { MAX_CHUNK_BASE64_LENGTH, MAX_ENVELOPE_LENGTH, NONCE_PATTERN, createBridgeNonce, openEnvelope } from "./envelope";
+import {
+  MAX_CHUNK_BASE64_LENGTH,
+  MAX_ENVELOPE_LENGTH,
+  NONCE_PATTERN,
+  createBridgeNonce,
+  openEnvelope,
+} from "./envelope";
 
 const nonce = "0123456789abcdef".repeat(4);
 const wrap = (body: string, key = nonce) => JSON.stringify({ louezNonce: key, body });
@@ -13,7 +19,10 @@ describe("createBridgeNonce", () => {
   });
 
   it("gives no nonce when the source fails", () => {
-    assert.equal(createBridgeNonce(() => "x"), null);
+    assert.equal(
+      createBridgeNonce(() => "x"),
+      null,
+    );
     assert.equal(
       createBridgeNonce(() => {
         throw new Error("no entropy");

@@ -63,22 +63,63 @@ describe("activePillFrame", () => {
 
 describe("tab bar visibility and insets", () => {
   it("hides for the page, the keyboard and overlays", () => {
-    assert.equal(isTabBarShown({ pageHidesTabBar: false, keyboardVisible: false, overlayOpen: false }), true);
-    assert.equal(isTabBarShown({ pageHidesTabBar: true, keyboardVisible: false, overlayOpen: false }), false);
-    assert.equal(isTabBarShown({ pageHidesTabBar: false, keyboardVisible: true, overlayOpen: false }), false);
-    assert.equal(isTabBarShown({ pageHidesTabBar: false, keyboardVisible: false, overlayOpen: true }), false);
+    assert.equal(
+      isTabBarShown({ pageHidesTabBar: false, keyboardVisible: false, overlayOpen: false }),
+      true,
+    );
+    assert.equal(
+      isTabBarShown({ pageHidesTabBar: true, keyboardVisible: false, overlayOpen: false }),
+      false,
+    );
+    assert.equal(
+      isTabBarShown({ pageHidesTabBar: false, keyboardVisible: true, overlayOpen: false }),
+      false,
+    );
+    assert.equal(
+      isTabBarShown({ pageHidesTabBar: false, keyboardVisible: false, overlayOpen: true }),
+      false,
+    );
   });
 
   it("gives the page the island's height when it is shown", () => {
-    assert.equal(webViewBottomInset({ safeAreaBottom: 34, keyboardVisible: false, tabBarShown: true, platform: "ios" }), 110);
     assert.equal(
-      webViewBottomInset({ safeAreaBottom: 24, keyboardVisible: false, tabBarShown: true, platform: "android" }),
+      webViewBottomInset({
+        safeAreaBottom: 34,
+        keyboardVisible: false,
+        tabBarShown: true,
+        platform: "ios",
+      }),
+      110,
+    );
+    assert.equal(
+      webViewBottomInset({
+        safeAreaBottom: 24,
+        keyboardVisible: false,
+        tabBarShown: true,
+        platform: "android",
+      }),
       116,
     );
   });
 
   it("gives the home indicator only when the island is away, nothing under the keyboard", () => {
-    assert.equal(webViewBottomInset({ safeAreaBottom: 34, keyboardVisible: false, tabBarShown: false, platform: "ios" }), 34);
-    assert.equal(webViewBottomInset({ safeAreaBottom: 34, keyboardVisible: true, tabBarShown: true, platform: "ios" }), 0);
+    assert.equal(
+      webViewBottomInset({
+        safeAreaBottom: 34,
+        keyboardVisible: false,
+        tabBarShown: false,
+        platform: "ios",
+      }),
+      34,
+    );
+    assert.equal(
+      webViewBottomInset({
+        safeAreaBottom: 34,
+        keyboardVisible: true,
+        tabBarShown: true,
+        platform: "ios",
+      }),
+      0,
+    );
   });
 });

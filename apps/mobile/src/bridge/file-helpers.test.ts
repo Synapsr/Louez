@@ -45,11 +45,20 @@ describe("file helpers", () => {
     assert.equal(matchesFileSignature(bytes("<html><script>"), "application/pdf"), false);
     assert.equal(matchesFileSignature(bytes("PK\x03\x04rest"), "application/zip"), true);
     assert.equal(matchesFileSignature(bytes("\uFEFF BEGIN:VCALENDAR"), "text/calendar"), false);
-    assert.equal(matchesFileSignature(new Uint8Array([0xef, 0xbb, 0xbf, ...bytes("BEGIN:VCALENDAR")]), "text/calendar"), true);
+    assert.equal(
+      matchesFileSignature(
+        new Uint8Array([0xef, 0xbb, 0xbf, ...bytes("BEGIN:VCALENDAR")]),
+        "text/calendar",
+      ),
+      true,
+    );
     assert.equal(matchesFileSignature(bytes("Nom;Prénom\n"), "text/csv"), true);
     assert.equal(matchesFileSignature(bytes("  <!DOCTYPE html>"), "text/csv"), false);
     assert.equal(matchesFileSignature(bytes('[{"id":1}]'), "application/json"), true);
-    assert.equal(matchesFileSignature(new Uint8Array([0xff, 0xd8, 0xff, 0xe0]), "image/jpeg"), true);
+    assert.equal(
+      matchesFileSignature(new Uint8Array([0xff, 0xd8, 0xff, 0xe0]), "image/jpeg"),
+      true,
+    );
     assert.equal(matchesFileSignature(new Uint8Array(), "application/pdf"), false);
   });
 

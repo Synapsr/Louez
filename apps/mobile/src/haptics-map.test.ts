@@ -1,13 +1,26 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { ANDROID_HAPTIC_MIN_SDK, HAPTIC_PLAN, type HapticEvent, androidHapticFor } from "./haptics-map";
+import {
+  ANDROID_HAPTIC_MIN_SDK,
+  HAPTIC_PLAN,
+  type HapticEvent,
+  androidHapticFor,
+} from "./haptics-map";
 
 const events = Object.keys(HAPTIC_PLAN).filter((key): key is HapticEvent => key in HAPTIC_PLAN);
 
 describe("haptics map", () => {
   it("covers every style the page may ask for", () => {
-    for (const style of ["selection", "light", "medium", "heavy", "success", "warning", "error"] as const) {
+    for (const style of [
+      "selection",
+      "light",
+      "medium",
+      "heavy",
+      "success",
+      "warning",
+      "error",
+    ] as const) {
       assert.ok(HAPTIC_PLAN[style], style);
     }
   });

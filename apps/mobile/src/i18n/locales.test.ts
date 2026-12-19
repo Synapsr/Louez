@@ -43,7 +43,8 @@ describe("strings", () => {
     for (const locale of LOCALES) {
       assert.deepEqual(Object.keys(DASHBOARD_MESSAGES[locale]).sort(), dashboardKeys, locale);
       assert.deepEqual(Object.keys(NATIVE_MESSAGES[locale]).sort(), nativeKeys, locale);
-      for (const value of Object.values(stringsFor(locale))) assert.ok(value.trim().length > 0, locale);
+      for (const value of Object.values(stringsFor(locale)))
+        assert.ok(value.trim().length > 0, locale);
     }
   });
 
