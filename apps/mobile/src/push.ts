@@ -20,16 +20,25 @@ import { webViews } from "./webview-registry";
 /** The Android channel the server sends to (app.config.ts `defaultChannel`). */
 export const RESERVATIONS_CHANNEL = "reservations";
 const INSTALLATION_ID_KEY = "louez.installationId";
+/** Readable once the phone is unlocked, never restored to another phone. */
+const INSTALLATION_ID_OPTIONS: SecureStore.SecureStoreOptions = {
+  keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+};
 
 let installationId: Promise<string> | null = null;
 
 /** A random id kept for the life of the installation (the Keychain may keep it longer on iOS). */
 function getInstallationId(): Promise<string> {
   installationId ??= (async () => {
-    const saved = await SecureStore.getItemAsync(INSTALLATION_ID_KEY).catch(() => null);
+    const saved = await SecureStore.getItemAsync(
+      INSTALLATION_ID_KEY,
+      INSTALLATION_ID_OPTIONS,
+    ).catch(() => null);
     if (saved && /^[a-f0-9-]{36}$/.test(saved)) return saved;
     const created = Crypto.randomUUID().toLowerCase();
-    await SecureStore.setItemAsync(INSTALLATION_ID_KEY, created).catch(() => {});
+    await SecureStore.setItemAsync(INSTALLATION_ID_KEY, created, INSTALLATION_ID_OPTIONS).catch(
+      () => {},
+    );
     return created;
   })();
   return installationId;
