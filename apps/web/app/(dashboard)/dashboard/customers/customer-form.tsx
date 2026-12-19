@@ -107,9 +107,11 @@ export const CustomerForm = ({
 
         {/* Phones keep the actions in reach: the bar runs down under the floating tab
             bar, its buttons just above it, and takes the page's bottom padding over.
-            From `md` up it drops back into the flow as the form's last row. */}
+            From `md` up it drops back into the flow as the form's last row. In the
+            app (styles/native-app.css) it is not lifted above the tab bar again. */}
         <ActionBar
           placement="sticky"
+          data-under-tab-bar
           className="z-10 -mx-(--dashboard-gutter) mb-[calc(-1*(var(--dashboard-tabbar-h,0px)+--spacing(2)))] bg-background/95 pb-[calc(var(--dashboard-tabbar-h,0px)+--spacing(3))] backdrop-blur md:static md:mx-zero md:mb-zero md:edge-none md:bg-transparent md:p-zero md:backdrop-blur-none"
         >
           <ActionBarActions className="gap-l">
