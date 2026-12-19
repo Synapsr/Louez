@@ -1,0 +1,8 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "Louez",
+    "NSCameraUsageDescription": "Louez utilise l'appareil photo pour photographier votre matériel lors des états des lieux de départ et de retour.",
+    "NSPhotoLibraryUsageDescription": "Louez utilise votre photothèque pour ajouter des photos à vos produits et à vos états des lieux.",
+    "NSPhotoLibraryAddUsageDescription": "Louez enregistre dans votre photothèque les fichiers que vous choisissez (contrats, factures, photos)."
+  }
+}
