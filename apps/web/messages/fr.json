@@ -1185,6 +1185,16 @@
       "visibilityPartners": "Partenaires",
       "menu": "Menu"
     },
+    "menu": {
+      "groups": {
+        "activity": "Activité",
+        "store": "Boutique et catalogue"
+      },
+      "signOut": {
+        "title": "Se déconnecter ?",
+        "description": "Vous devrez vous reconnecter pour retrouver vos boutiques sur cet appareil."
+      }
+    },
     "multiStore": {
       "title": "Multi-boutiques",
       "description": "Vue d'ensemble de vos {count, plural, one {# boutique} other {# boutiques}}",
@@ -8418,7 +8428,8 @@
       "visibility": "Se faire connaître",
       "visibilityAi": "Être trouvé par les IA",
       "analyticsAi": "Visites des IA",
-      "visibilityPartners": "Partenaires"
+      "visibilityPartners": "Partenaires",
+      "menu": "Menu"
     },
     "notificationsCenter": {
       "title": "Notifications",

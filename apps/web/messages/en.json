@@ -1185,6 +1185,16 @@
       "visibilityPartners": "Partners",
       "menu": "Menu"
     },
+    "menu": {
+      "groups": {
+        "activity": "Activity",
+        "store": "Store and catalog"
+      },
+      "signOut": {
+        "title": "Log out?",
+        "description": "You will need to log in again to get back to your stores on this device."
+      }
+    },
     "multiStore": {
       "title": "Multi-store",
       "description": "Overview of your {count, plural, one {# store} other {# stores}}",
@@ -8418,7 +8428,8 @@
       "visibility": "Get known",
       "visibilityAi": "Be found by AI",
       "analyticsAi": "AI visits",
-      "visibilityPartners": "Partners"
+      "visibilityPartners": "Partners",
+      "menu": "Menu"
     },
     "notificationsCenter": {
       "title": "Notifications",

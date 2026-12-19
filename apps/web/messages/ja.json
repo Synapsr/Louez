@@ -1185,6 +1185,16 @@
       "visibilityPartners": "パートナー",
       "menu": "メニュー"
     },
+    "menu": {
+      "groups": {
+        "activity": "アクティビティ",
+        "store": "ストアとカタログ"
+      },
+      "signOut": {
+        "title": "ログアウトしますか？",
+        "description": "このデバイスでストアに戻るには、もう一度ログインする必要があります。"
+      }
+    },
     "multiStore": {
       "title": "多店舗展開",
       "description": "あなたの概要 {count,plural,one{# 店} other{# 店}}",
@@ -8418,7 +8428,8 @@
       "visibility": "お店を知ってもらう",
       "visibilityAi": "AI に見つけてもらう",
       "analyticsAi": "AIからの訪問",
-      "visibilityPartners": "パートナー"
+      "visibilityPartners": "パートナー",
+      "menu": "メニュー"
     },
     "notificationsCenter": {
       "title": "通知",

@@ -1185,6 +1185,16 @@
       "visibilityPartners": "Mitra",
       "menu": "Menu"
     },
+    "menu": {
+      "groups": {
+        "activity": "Aktivitas",
+        "store": "Toko dan katalog"
+      },
+      "signOut": {
+        "title": "Keluar?",
+        "description": "Anda perlu masuk lagi untuk kembali ke toko Anda di perangkat ini."
+      }
+    },
     "multiStore": {
       "title": "Multi-toko",
       "description": "Ikhtisar Anda {count,plural,one{# toko} other{# toko}}",
@@ -8418,7 +8428,8 @@
       "visibility": "Perkenalkan toko Anda",
       "visibilityAi": "Ditemukan oleh AI",
       "analyticsAi": "Kunjungan dari AI",
-      "visibilityPartners": "Mitra"
+      "visibilityPartners": "Mitra",
+      "menu": "Menu"
     },
     "notificationsCenter": {
       "title": "Pemberitahuan",

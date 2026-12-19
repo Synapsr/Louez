@@ -1185,6 +1185,16 @@
       "visibilityPartners": "合作伙伴",
       "menu": "菜单"
     },
+    "menu": {
+      "groups": {
+        "activity": "动态",
+        "store": "店铺与目录"
+      },
+      "signOut": {
+        "title": "要退出吗？",
+        "description": "您需要重新登录才能在此设备上访问您的店铺。"
+      }
+    },
     "multiStore": {
       "title": "多店",
       "description": "您的概述 {count,plural,one{# 商店} other{# 商店}}",
@@ -8418,7 +8428,8 @@
       "visibility": "让客户找到你",
       "visibilityAi": "让 AI 找到你",
       "analyticsAi": "AI 访问",
-      "visibilityPartners": "合作伙伴"
+      "visibilityPartners": "合作伙伴",
+      "menu": "菜单"
     },
     "notificationsCenter": {
       "title": "通知",

@@ -1185,6 +1185,16 @@
       "visibilityPartners": "Socios",
       "menu": "Menú"
     },
+    "menu": {
+      "groups": {
+        "activity": "Actividad",
+        "store": "Tienda y catálogo"
+      },
+      "signOut": {
+        "title": "¿Cerrar sesión?",
+        "description": "Tendrá que volver a iniciar sesión para acceder a sus tiendas en este dispositivo."
+      }
+    },
     "multiStore": {
       "title": "Multi-tienda",
       "description": "Vista general de sus {count, plural, one {# tienda} other {# tiendas}}",
@@ -8418,7 +8428,8 @@
       "visibility": "Date a conocer",
       "visibilityAi": "Que te encuentren las IA",
       "analyticsAi": "Visitas de IA",
-      "visibilityPartners": "Socios"
+      "visibilityPartners": "Socios",
+      "menu": "Menú"
     },
     "notificationsCenter": {
       "title": "Notificaciones",

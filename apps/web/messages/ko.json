@@ -1185,6 +1185,16 @@
       "visibilityPartners": "파트너",
       "menu": "메뉴"
     },
+    "menu": {
+      "groups": {
+        "activity": "활동",
+        "store": "스토어 및 카탈로그"
+      },
+      "signOut": {
+        "title": "로그아웃하시겠습니까?",
+        "description": "이 기기에서 스토어로 돌아가려면 다시 로그인해야 합니다."
+      }
+    },
     "multiStore": {
       "title": "다중 매장",
       "description": "귀하의 개요 {count,plural,one{# 저장} other{# 상점}}",
@@ -8418,7 +8428,8 @@
       "visibility": "가게 알리기",
       "visibilityAi": "AI에 노출되기",
       "analyticsAi": "AI 방문",
-      "visibilityPartners": "파트너"
+      "visibilityPartners": "파트너",
+      "menu": "메뉴"
     },
     "notificationsCenter": {
       "title": "알림",

@@ -1185,6 +1185,16 @@
       "visibilityPartners": "Partnerzy",
       "menu": "Menu"
     },
+    "menu": {
+      "groups": {
+        "activity": "Aktywność",
+        "store": "Sklep i katalog"
+      },
+      "signOut": {
+        "title": "Wylogować się?",
+        "description": "Aby wrócić do swoich sklepów na tym urządzeniu, trzeba będzie zalogować się ponownie."
+      }
+    },
     "home": {
       "viewAll": "Zobacz wszystko",
       "products": "Produkty",
@@ -8418,7 +8428,8 @@
       "visibility": "Dotrzyj do klientów",
       "visibilityAi": "Bądź widoczny dla AI",
       "analyticsAi": "Wizyty z AI",
-      "visibilityPartners": "Partnerzy"
+      "visibilityPartners": "Partnerzy",
+      "menu": "Menu"
     },
     "notificationsCenter": {
       "title": "Powiadomienia",

@@ -1185,6 +1185,16 @@
       "visibilityPartners": "Partners",
       "menu": "Menu"
     },
+    "menu": {
+      "groups": {
+        "activity": "Activiteit",
+        "store": "Winkel en catalogus"
+      },
+      "signOut": {
+        "title": "Uitloggen?",
+        "description": "U moet opnieuw inloggen om uw winkels op dit apparaat terug te vinden."
+      }
+    },
     "home": {
       "viewAll": "Alles bekijken",
       "products": "Producten",
@@ -8418,7 +8428,8 @@
       "visibility": "Maak je bekend",
       "visibilityAi": "Gevonden worden door AI",
       "analyticsAi": "AI-bezoeken",
-      "visibilityPartners": "Partners"
+      "visibilityPartners": "Partners",
+      "menu": "Menu"
     },
     "notificationsCenter": {
       "title": "Meldingen",

@@ -1185,6 +1185,16 @@
       "visibilityPartners": "Partner",
       "menu": "Menü"
     },
+    "menu": {
+      "groups": {
+        "activity": "Aktivität",
+        "store": "Shop und Katalog"
+      },
+      "signOut": {
+        "title": "Abmelden?",
+        "description": "Sie müssen sich erneut anmelden, um auf diesem Gerät wieder auf Ihre Shops zuzugreifen."
+      }
+    },
     "multiStore": {
       "title": "Multi-Shop",
       "description": "Übersicht über Ihre {count, plural, one {# Shop} other {# Shops}}",
@@ -8418,7 +8428,8 @@
       "visibility": "Bekannt werden",
       "visibilityAi": "Von KI gefunden werden",
       "analyticsAi": "KI-Besuche",
-      "visibilityPartners": "Partner"
+      "visibilityPartners": "Partner",
+      "menu": "Menü"
     },
     "notificationsCenter": {
       "title": "Benachrichtigungen",

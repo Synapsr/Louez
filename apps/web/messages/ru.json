@@ -1185,6 +1185,16 @@
       "visibilityPartners": "Партнёры",
       "menu": "Меню"
     },
+    "menu": {
+      "groups": {
+        "activity": "Активность",
+        "store": "Магазин и каталог"
+      },
+      "signOut": {
+        "title": "Выйти?",
+        "description": "Чтобы вернуться к своим магазинам на этом устройстве, нужно будет войти снова."
+      }
+    },
     "multiStore": {
       "title": "Мультимагазин",
       "description": "Обзор вашего {count,plural,one{# магазин} few{# магазина} many{# магазинов} other{# магазина}}",
@@ -8418,7 +8428,8 @@
       "visibility": "Расскажите о себе",
       "visibilityAi": "Видимость для ИИ",
       "analyticsAi": "Визиты от ИИ",
-      "visibilityPartners": "Партнёры"
+      "visibilityPartners": "Партнёры",
+      "menu": "Меню"
     },
     "notificationsCenter": {
       "title": "Уведомления",
