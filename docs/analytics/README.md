@@ -50,15 +50,12 @@ Réponse :
 { "authenticated": true, "hasAccount": true }
 ```
 
-- **`authenticated`** : une session de connexion est valide sur ce navigateur. Celle d'un
-  visiteur de démo compte aussi : `/api/demo/start` le connecte au compte jetable de sa boutique
-  de démo.
+- **`authenticated`** : une session de connexion est valide sur ce navigateur. La démo navigateur ne crée aucune session.
 - **`hasAccount`** : ce navigateur appartient déjà à quelqu'un qui a un compte Louez. Vrai pour
   une session connectée qui n'est pas celle d'un compte de démo (`visiteur-…@demo.example`).
   Déconnecté, vrai quand le cookie `louez_active_store` nomme une vraie boutique, qui existe et
   n'est pas une boutique de démo. Ce cookie est posé par la création d'une boutique et par le
   changement de boutique active, gardé un an, et la déconnexion ne l'efface pas.
-  `/api/demo/start` le fait pointer sur la boutique de démo : un visiteur de démo lit `false`.
 
 `hasAccount` est un indice **par appareil**. `false` veut dire « aucun compte connu sur cet
 appareil », pas « une nouvelle personne » : un autre navigateur, une fenêtre privée, des cookies
@@ -277,15 +274,7 @@ Après `demo_clicked` sur le site, le client dédié envoie `demo_picker_viewed`
 `demo_trade_selected`, `demo_started`, `demo_step`, `demo_signup_clicked` et `demo_exited`.
 Les étapes d’une simulation restent hors des événements métier.
 
-Les boutiques temporaires historiques utilisent les événements serveur envoyés par
-`apps/web/lib/demo/demo-analytics.ts`, arrivés sur `main` le 2026-11-25. Comptés sur l'id
-PostHog du visiteur laissé par le site, sinon sur l'id de sa démo, sans profil de personne.
-
-| Événement             | Quand                                                       | Où (l'appel)                           |
-| --------------------- | ----------------------------------------------------------- | -------------------------------------- |
-| `demo_started`        | La boutique de démo est ouverte                             | `apps/web/app/api/demo/start/route.ts` |
-| `demo_step`           | Un pas du guide, la boutique ouverte, une réservation faite | `apps/web/app/api/demo/event/route.ts` |
-| `demo_signup_clicked` | « Créer ma boutique gratuite »                              | `apps/web/app/demo/signup/route.ts`    |
+Les anciennes sessions temporaires peuvent encore émettre des événements serveur de réservation et d’inscription jusqu’à leur expiration.
 
 ### Événements propres à PostHog
 

@@ -1,8 +1,5 @@
 /**
- * What a demo trade (« métier ») is made of: the store a visitor opens from
- * /demo/<trade>, its catalog, the shape of its bookings, and the guide shown to
- * the visitor. lib/demo/seed-demo-store.ts turns one into a store.
- *
+ * Browser demo catalog and scenarios for remaining sandbox sessions.
  * Every person, address, phone number and e-mail in a trade is invented:
  * e-mails end in the reserved `.example` domain (RFC 2606) and phone numbers
  * are in the ranges ARCEP keeps for fiction.
@@ -162,8 +159,6 @@ export interface DemoVertical {
   key: DemoVerticalKey;
   store: {
     name: string;
-    /** The store slug is this plus a random suffix: each visitor has their own store. */
-    slugBase: string;
     tagline: string;
     description: string;
     email: string;

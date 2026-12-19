@@ -12387,18 +12387,6 @@
       "velo": "Location de vélos",
       "evenementiel": "Location de matériel événementiel"
     },
-    "launcher": {
-      "preparing": "Ouverture de la boutique démo…",
-      "start": "Ouvrir la démo",
-      "retry": "Réessayer",
-      "signedInNotice": "Ouvrir la démo vous déconnectera de votre compte Louez. Votre boutique restera inchangée.",
-      "errors": {
-        "rate_limited": "Trop de démos ont été ouvertes depuis cette connexion. Réessayez dans une heure.",
-        "capacity": "Toutes les boutiques démo sont occupées. Réessayez dans quelques minutes.",
-        "failed": "Impossible d’ouvrir la démo. Réessayez dans un instant."
-      },
-      "ready": "La boutique est prête"
-    },
     "banner": {
       "short": "Démo",
       "sample": "Données fictives, aucun envoi ni débit",

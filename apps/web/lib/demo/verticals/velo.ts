@@ -75,7 +75,6 @@ export const VELO_VERTICAL: DemoVertical = {
   key: "velo",
   store: {
     name: DEMO_STORE.name,
-    slugBase: DEMO_STORE.slug,
     tagline: "<p>Vélos, VAE, paddles et kayaks pour explorer la côte et la voie verte.</p>",
     description: DEMO_STORE.description,
     email: "contact@ar-mor-location.example",

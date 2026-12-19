@@ -12387,18 +12387,6 @@
       "velo": "Bike rentals",
       "evenementiel": "Event equipment rentals"
     },
-    "launcher": {
-      "preparing": "Opening the demo store…",
-      "start": "Open demo",
-      "retry": "Try again",
-      "signedInNotice": "Opening the demo will sign you out of Louez. Your store will stay unchanged.",
-      "errors": {
-        "rate_limited": "Too many demos have been opened from this network. Try again in an hour.",
-        "capacity": "All demo stores are busy. Try again in a few minutes.",
-        "failed": "Couldn’t open the demo. Try again in a moment."
-      },
-      "ready": "Your store is ready"
-    },
     "banner": {
       "short": "Demo",
       "sample": "Sample data, no messages or charges",

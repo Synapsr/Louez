@@ -12387,18 +12387,6 @@
       "velo": "Sewa sepeda",
       "evenementiel": "Sewa perlengkapan acara"
     },
-    "launcher": {
-      "preparing": "Membuka toko demo…",
-      "start": "Buka demo",
-      "retry": "Coba lagi",
-      "signedInNotice": "Membuka demo akan mengeluarkan Anda dari akun Louez. Toko Anda tidak berubah.",
-      "errors": {
-        "rate_limited": "Terlalu banyak demo dibuka dari jaringan ini. Coba lagi satu jam lagi.",
-        "capacity": "Semua toko demo sedang digunakan. Coba lagi beberapa menit lagi.",
-        "failed": "Demo tidak dapat dibuka. Coba lagi sebentar lagi."
-      },
-      "ready": "Toko siap"
-    },
     "banner": {
       "short": "Demo",
       "sample": "Data contoh, tanpa pengiriman atau tagihan",

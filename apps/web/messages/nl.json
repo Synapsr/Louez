@@ -12387,18 +12387,6 @@
       "velo": "Fietsverhuur",
       "evenementiel": "Verhuur van evenementenmateriaal"
     },
-    "launcher": {
-      "preparing": "De demowinkel wordt geopend…",
-      "start": "Demo openen",
-      "retry": "Opnieuw proberen",
-      "signedInNotice": "Als je de demo opent, word je afgemeld bij Louez. Je winkel blijft ongewijzigd.",
-      "errors": {
-        "rate_limited": "Er zijn te veel demo’s geopend vanaf dit netwerk. Probeer het over een uur opnieuw.",
-        "capacity": "Alle demowinkels zijn bezet. Probeer het over een paar minuten opnieuw.",
-        "failed": "De demo kan niet worden geopend. Probeer het straks opnieuw."
-      },
-      "ready": "De winkel is klaar"
-    },
     "banner": {
       "short": "Demo",
       "sample": "Voorbeeldgegevens, geen berichten of kosten",

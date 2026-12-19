@@ -12387,18 +12387,6 @@
       "velo": "Fahrradverleih",
       "evenementiel": "Verleih von Veranstaltungstechnik"
     },
-    "launcher": {
-      "preparing": "Demoshop wird geöffnet…",
-      "start": "Demo öffnen",
-      "retry": "Erneut versuchen",
-      "signedInNotice": "Beim Öffnen der Demo werden Sie bei Louez abgemeldet. Ihr Shop bleibt unverändert.",
-      "errors": {
-        "rate_limited": "Zu viele Demos aus diesem Netzwerk. Versuchen Sie es in einer Stunde erneut.",
-        "capacity": "Alle Demoshops sind belegt. Versuchen Sie es in einigen Minuten erneut.",
-        "failed": "Die Demo konnte nicht geöffnet werden. Versuchen Sie es gleich noch einmal."
-      },
-      "ready": "Der Shop ist bereit"
-    },
     "banner": {
       "short": "Demo",
       "sample": "Beispieldaten, kein Versand oder Einzug",

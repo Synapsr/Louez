@@ -12387,18 +12387,6 @@
       "velo": "Wypożyczalnia rowerów",
       "evenementiel": "Wynajem sprzętu na imprezy"
     },
-    "launcher": {
-      "preparing": "Otwieranie wypożyczalni demo…",
-      "start": "Otwórz demo",
-      "retry": "Spróbuj ponownie",
-      "signedInNotice": "Otwarcie demo wyloguje Cię z konta Louez. Twoja wypożyczalnia pozostanie bez zmian.",
-      "errors": {
-        "rate_limited": "Z tej sieci otwarto zbyt wiele wersji demo. Spróbuj za godzinę.",
-        "capacity": "Wszystkie wypożyczalnie demo są zajęte. Spróbuj za kilka minut.",
-        "failed": "Nie udało się otworzyć demo. Spróbuj za chwilę."
-      },
-      "ready": "Wypożyczalnia jest gotowa"
-    },
     "banner": {
       "short": "Demo",
       "sample": "Dane przykładowe, bez wysyłki i opłat",

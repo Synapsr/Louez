@@ -3,7 +3,7 @@
  * whatever the server's time zone.
  */
 
-export const DEMO_TIMEZONE = "Europe/Paris";
+const DEMO_TIMEZONE = "Europe/Paris";
 
 const MINUTE = 60_000;
 
@@ -19,7 +19,7 @@ const OFFSET_NAME = new Intl.DateTimeFormat("en-US", {
   timeZoneName: "shortOffset",
 });
 
-export function parisParts(at: Date): { year: number; month: number; day: number } {
+function parisParts(at: Date): { year: number; month: number; day: number } {
   const parts = DATE_PARTS.formatToParts(at);
   const value = (type: string) => Number(parts.find((part) => part.type === type)?.value);
   return { year: value("year"), month: value("month"), day: value("day") };
@@ -41,8 +41,3 @@ export function parisDayAt(base: Date, dayOffset: number, hour: number, minute =
   const offset = parisOffsetMinutes(new Date(guess));
   return new Date(guess - offset * MINUTE);
 }
-
-export const monthDayOf = (date: Date) => {
-  const { month, day } = parisParts(date);
-  return `${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-};

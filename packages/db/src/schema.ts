@@ -998,13 +998,13 @@ export const stores = mysqlTable(
     // empty, llms.txt answers 404 and the store stays off the marketplace.
     allowSearchIndexing: boolean("allow_search_indexing").default(true).notNull(),
 
-    // Demo store (apps/web lib/demo): a sandbox a visitor opened from /demo/<trade>.
+    // Legacy sandbox store pending expiry. Browser demos have no database rows.
     // Set: nothing leaves the store (no e-mail, SMS, push, Stripe, paid AI), and it
     // stays out of search engines, the marketplace, KPIs and billing
     // (packages/db demo-stores.ts). Deleted with its owner once it expires.
     demoVertical: varchar("demo_vertical", { length: 32 }),
     demoExpiresAt: timestamp("demo_expires_at", { mode: "date" }),
-    // Null while the demo store waits in the pool, ready for the next visitor.
+    // Null for legacy sandboxes that were never claimed.
     demoClaimedAt: timestamp("demo_claimed_at", { mode: "date" }),
 
     // Metadata

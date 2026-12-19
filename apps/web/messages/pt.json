@@ -12387,18 +12387,6 @@
       "velo": "Aluguer de bicicletas",
       "evenementiel": "Aluguer de material para eventos"
     },
-    "launcher": {
-      "preparing": "A abrir a loja de demonstração…",
-      "start": "Abrir demonstração",
-      "retry": "Tentar novamente",
-      "signedInNotice": "Ao abrir a demonstração, sairá da sua conta Louez. A sua loja não será alterada.",
-      "errors": {
-        "rate_limited": "Foram abertas demasiadas demonstrações nesta rede. Tente daqui a uma hora.",
-        "capacity": "Todas as lojas de demonstração estão ocupadas. Tente daqui a alguns minutos.",
-        "failed": "Não foi possível abrir a demonstração. Tente daqui a pouco."
-      },
-      "ready": "A loja está pronta"
-    },
     "banner": {
       "short": "Demo",
       "sample": "Dados fictícios, sem envios nem cobranças",

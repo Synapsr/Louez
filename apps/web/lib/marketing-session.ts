@@ -38,7 +38,7 @@ export function marketingOrigins(appUrl: string, extraOrigins: string[] = []): s
  * what the app already keeps (docs/analytics/README.md). A signed-in session counts,
  * unless it is a demo visitor's throwaway account. Signed out, the dashboard's active
  * store cookie counts when it names a real store: signing out leaves it, and
- * `/api/demo/start` points it at the visitor's demo store, which does not count.
+ * A legacy demo store does not count. The browser demo never changes this cookie.
  */
 export async function readMarketingSession(
   executor: Pick<Database, "select">,

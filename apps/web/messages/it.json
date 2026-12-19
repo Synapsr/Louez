@@ -12387,18 +12387,6 @@
       "velo": "Noleggio biciclette",
       "evenementiel": "Noleggio attrezzature per eventi"
     },
-    "launcher": {
-      "preparing": "Apertura del negozio demo…",
-      "start": "Apri la demo",
-      "retry": "Riprova",
-      "signedInNotice": "Aprendo la demo uscirai dal tuo account Louez. Il negozio resterà invariato.",
-      "errors": {
-        "rate_limited": "Troppe demo aperte da questa rete. Riprova tra un’ora.",
-        "capacity": "Tutti i negozi demo sono occupati. Riprova tra qualche minuto.",
-        "failed": "Impossibile aprire la demo. Riprova tra poco."
-      },
-      "ready": "Il negozio è pronto"
-    },
     "banner": {
       "short": "Demo",
       "sample": "Dati fittizi, nessun invio o addebito",

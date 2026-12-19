@@ -10,8 +10,6 @@ import { cn } from "@louez/utils";
 
 import type { DemoGuideLink } from "@/lib/demo/demo-dashboard";
 
-import { trackDemoStep } from "./track-demo-step";
-
 const STORAGE_KEY = "louez-demo-guide";
 
 interface GuideMemory {
@@ -42,13 +40,6 @@ function writeMemory(storeId: string, memory: GuideMemory): void {
   }
 }
 
-const STEP_EVENTS = {
-  book: "storefront_opened",
-  see_booking: "booking_opened",
-  check_in: "check_in_opened",
-  deposit: "deposit_opened",
-} as const;
-
 /**
  * « À essayer »: the few things that show the trade's day in Louez, each a
  * link into the demo store. A small card in a corner, folded until opened,
@@ -69,7 +60,6 @@ export const DemoGuide = ({ storeId, steps }: { storeId: string; steps: DemoGuid
   };
 
   const markDone = (key: DemoGuideLink["key"]) => {
-    trackDemoStep(STEP_EVENTS[key], key);
     // The card folds away to leave the page it opens in view.
     update({ open: false, done: memory.done.includes(key) ? memory.done : [...memory.done, key] });
   };

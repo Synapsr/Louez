@@ -30,7 +30,6 @@ export const EVENEMENTIEL_VERTICAL: DemoVertical = {
   key: "evenementiel",
   store: {
     name: "Les Jolis Jours",
-    slugBase: "jolis-jours",
     tagline: "<p>Tentes, mobilier, vaisselle et animations pour vos mariages et vos fêtes.</p>",
     description:
       "<p><strong>Tout pour recevoir, livré et installé.</strong></p><p>Mariages, anniversaires, séminaires et fêtes de village : composez votre événement, on livre, on monte et on reprend tout le lendemain. Devis en ligne en deux minutes.</p>",

@@ -6,8 +6,6 @@ import { useTranslations } from "next-intl";
 
 import { Button } from "@louez/ui";
 
-import { trackDemoStep } from "./track-demo-step";
-
 type DemoBannerProps = { signupUrl: string } & (
   | { storefrontUrl: string; hoursLeft: number | null }
   | { appUrl: string }
@@ -86,7 +84,6 @@ export const DemoBanner = ({ signupUrl, ...side }: DemoBannerProps) => {
           href={"appUrl" in side ? `${side.appUrl}/demo/rental-side` : side.storefrontUrl}
           target={storefront ? undefined : "_blank"}
           rel={storefront ? undefined : "noopener noreferrer"}
-          onClick={storefront ? undefined : () => trackDemoStep("storefront_opened")}
           className="inline-flex h-full shrink-0 items-center gap-xs hover:underline"
         >
           {switchLabel}

@@ -65,7 +65,6 @@ export const SKI_VERTICAL: DemoVertical = {
   key: "ski",
   store: {
     name: "Cimes & Glisse",
-    slugBase: "cimes-glisse",
     tagline: "<p>Location de skis, snowboards et raquettes au pied des pistes des Arolles.</p>",
     description:
       "<p><strong>Votre matériel prêt à l'ouverture des pistes.</strong></p><p>Packs complets réglés à votre poids et à votre niveau, chaussures chauffées au comptoir, casques pour toute la famille. Réservez en ligne, votre matériel vous attend : il ne reste qu'à l'essayer.</p>",

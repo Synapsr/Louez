@@ -12387,18 +12387,6 @@
       "velo": "自行车租赁",
       "evenementiel": "活动设备租赁"
     },
-    "launcher": {
-      "preparing": "正在打开演示店铺…",
-      "start": "打开演示",
-      "retry": "重试",
-      "signedInNotice": "打开演示将退出当前 Louez 账号。您的店铺不会受到影响。",
-      "errors": {
-        "rate_limited": "此网络打开的演示过多，请在一小时后重试。",
-        "capacity": "所有演示店铺都在使用中，请在几分钟后重试。",
-        "failed": "无法打开演示，请稍后重试。"
-      },
-      "ready": "店铺已就绪"
-    },
     "banner": {
       "short": "演示",
       "sample": "示例数据，不会发送消息或扣款",
