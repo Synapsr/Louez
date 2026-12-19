@@ -4,7 +4,7 @@ import type { WebView, WebViewMessageEvent } from "react-native-webview";
 
 import { type RequestContext, handleRequest, isScreenReaderOn } from "../bridge/handlers";
 import { createBridgeNonce, openEnvelope } from "../bridge/envelope";
-import { TouchClock } from "../bridge/request-gate";
+import { MODAL_REQUESTS, TouchClock } from "../bridge/request-gate";
 import { deliverScript } from "../bridge/injected";
 import { type NativeToWebMessage, isNativeAppPagePath } from "../bridge/protocol";
 import { readBridgeMessage } from "../bridge/validate";
@@ -12,6 +12,13 @@ import { BACKEND_ORIGIN, DEV_HTTP_ORIGIN } from "../config";
 import { applySignal } from "../shell-actions";
 import type { ScreenKey } from "../shell-state";
 import { normalizePath, parseUrl } from "../url";
+
+/** Resolves two frames later: the view commands sent before then have run. */
+function afterTwoFrames(): Promise<void> {
+  return new Promise((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+  });
+}
 
 export interface WebViewBridge {
   /**
@@ -86,9 +93,14 @@ export function useWebViewBridge(options: {
           }
           return;
         case "request": {
-          const { id } = message.request;
+          const { request } = message;
+          const { id } = request;
           deliver({ type: "accepted", id });
-          handleRequest(message.request, { ...context, touches })
+          // Android sends nothing to its views while another screen (the share
+          // sheet, a viewer, the in-app browser) covers the app: the page gets
+          // its `accepted` before one opens, not once it is closed.
+          (MODAL_REQUESTS.has(request.type) ? afterTwoFrames() : Promise.resolve())
+            .then(() => handleRequest(request, { ...context, touches }))
             .then((outcome) =>
               deliver(
                 outcome.ok

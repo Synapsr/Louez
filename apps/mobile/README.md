@@ -194,11 +194,14 @@ pnpm protocol:check   # fails when the copy drifts (also part of pnpm test)
   `browser.authSession`, `push.getStatus`, `push.requestPermission`,
   `app.openSettings`, `file.chunk.start` / `append` / `abort`, `file.open`,
   `print`. The app answers `accepted` at once, then `response` with the
-  result or an error code. Sharing, opening a browser or a file, printing,
-  asking for push permission and opening the settings need a real tap: in
-  the page in the last minute (checked by the injected script), and a touch
-  on the WebView the app saw itself in the last 10 seconds (a file handed
-  over may take 2 minutes when its transfer started right after the touch).
+  result or an error code; a request that shows something over the app
+  waits until `accepted` reached the page (Android sends nothing to the
+  WebView while another screen covers the app). Sharing, opening a browser
+  or a file, printing, asking for push permission and opening the settings
+  need a real tap: in the page in the last minute (checked by the injected
+  script), and a touch on the WebView the app saw itself in the last 10
+  seconds (a file handed over may take 2 minutes when its transfer started
+  right after the touch).
   One sheet, dialog or browser shows at a time; haptics are throttled.
 - **Shell signals** (web → app, never answered): `page` (path, title,
   signed in, user, store, store URL, theme, locale, background), `chrome`
