@@ -387,7 +387,13 @@ export type NativeToWebMessage =
   /** The app came back to the foreground after `awaySeconds`. */
   | { type: "app.foreground"; awaySeconds: number }
   /** A notification arrived while the app was open (the app also shows it). */
-  | { type: "push.received"; url: string | null };
+  | { type: "push.received"; url: string | null }
+  /**
+   * The app stopped a navigation to a download path (`isNativeDownloadPath`)
+   * of this page's origin: fetch it with the page's cookies and hand it over
+   * through `file.*`, then `file.open` in "preview" mode.
+   */
+  | { type: "file.download"; url: string };
 
 /**
  * What a native push notification carries in its `data` (server → app).
