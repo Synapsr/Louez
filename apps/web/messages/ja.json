@@ -7039,7 +7039,9 @@
         "refresh": {
           "title": "リンクの有効期限が切れています",
           "description": "セットアップリンクの有効期限が切れています。設定から再度お試しください。",
-          "backToSettings": "設定に戻る"
+          "backToSettings": "設定に戻る",
+          "resumeDescription": "新しいリンクの準備ができました。中断したところから Stripe アカウントのセットアップを再開してください。",
+          "resume": "Stripe のセットアップを再開する"
         },
         "flowExplanation": {
           "title": "予約の流れ",

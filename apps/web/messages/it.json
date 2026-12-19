@@ -6901,7 +6901,9 @@
         "refresh": {
           "title": "Link scaduto",
           "description": "Il link di configurazione è scaduto. Riprova dalle impostazioni.",
-          "backToSettings": "Torna alle impostazioni"
+          "backToSettings": "Torna alle impostazioni",
+          "resumeDescription": "Un nuovo link è pronto: riprendi la configurazione del tuo account Stripe da dove l'avevi lasciata.",
+          "resume": "Riprendi la configurazione di Stripe"
         },
         "flowExplanation": {
           "title": "Flusso di prenotazione",

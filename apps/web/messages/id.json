@@ -7039,7 +7039,9 @@
         "refresh": {
           "title": "Tautan Kedaluwarsa",
           "description": "Tautan pengaturan telah kedaluwarsa. Silakan coba lagi dari pengaturan.",
-          "backToSettings": "Kembali ke Pengaturan"
+          "backToSettings": "Kembali ke Pengaturan",
+          "resumeDescription": "Tautan baru sudah siap: lanjutkan pengaturan akun Stripe Anda dari bagian terakhir.",
+          "resume": "Lanjutkan pengaturan Stripe"
         },
         "flowExplanation": {
           "title": "Alur reservasi",

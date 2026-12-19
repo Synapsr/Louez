@@ -7040,7 +7040,9 @@
         "refresh": {
           "title": "Lien expiré",
           "description": "Le lien de configuration a expiré. Veuillez réessayer depuis les paramètres.",
-          "backToSettings": "Retour aux paramètres"
+          "backToSettings": "Retour aux paramètres",
+          "resumeDescription": "Un nouveau lien est prêt : reprenez la configuration de votre compte Stripe là où vous l'aviez laissée.",
+          "resume": "Reprendre la configuration Stripe"
         },
         "flowExplanation": {
           "title": "Parcours de réservation",

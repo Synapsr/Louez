@@ -6901,7 +6901,9 @@
         "refresh": {
           "title": "Enlace expirado",
           "description": "El enlace de configuración ha expirado. Por favor, inténtelo de nuevo desde los ajustes.",
-          "backToSettings": "Volver a ajustes"
+          "backToSettings": "Volver a ajustes",
+          "resumeDescription": "Hay un nuevo enlace listo: retome la configuración de su cuenta de Stripe donde la dejó.",
+          "resume": "Reanudar la configuración de Stripe"
         },
         "flowExplanation": {
           "title": "Flujo de reserva",

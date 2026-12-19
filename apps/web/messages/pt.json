@@ -6901,7 +6901,9 @@
         "refresh": {
           "title": "Link expirado",
           "description": "O link de configuração expirou. Por favor, tente novamente pelas definições.",
-          "backToSettings": "Voltar às definições"
+          "backToSettings": "Voltar às definições",
+          "resumeDescription": "Um novo link está pronto: retome a configuração da sua conta Stripe onde a deixou.",
+          "resume": "Retomar a configuração do Stripe"
         },
         "flowExplanation": {
           "title": "Fluxo de reserva",

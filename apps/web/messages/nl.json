@@ -6901,7 +6901,9 @@
         "refresh": {
           "title": "Link verlopen",
           "description": "De configuratielink is verlopen. Probeer opnieuw via de instellingen.",
-          "backToSettings": "Terug naar instellingen"
+          "backToSettings": "Terug naar instellingen",
+          "resumeDescription": "Er staat een nieuwe link klaar: ga verder met de configuratie van je Stripe-account waar je was gebleven.",
+          "resume": "Stripe-configuratie hervatten"
         },
         "flowExplanation": {
           "title": "Reserveringsproces",

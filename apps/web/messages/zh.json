@@ -7039,7 +7039,9 @@
         "refresh": {
           "title": "链接已过期",
           "description": "设置链接已过期。请从设置中重试。",
-          "backToSettings": "返回设置"
+          "backToSettings": "返回设置",
+          "resumeDescription": "新链接已准备好：从上次中断的地方继续设置您的 Stripe 账户。",
+          "resume": "继续设置 Stripe"
         },
         "flowExplanation": {
           "title": "预约流程",

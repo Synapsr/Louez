@@ -6901,7 +6901,9 @@
         "refresh": {
           "title": "Link wygasł",
           "description": "Link konfiguracyjny wygasł. Spróbuj ponownie z ustawień.",
-          "backToSettings": "Powrót do ustawień"
+          "backToSettings": "Powrót do ustawień",
+          "resumeDescription": "Nowy link jest gotowy: wznów konfigurację konta Stripe tam, gdzie ją przerwano.",
+          "resume": "Wznów konfigurację Stripe"
         },
         "flowExplanation": {
           "title": "Proces rezerwacji",

@@ -6901,7 +6901,9 @@
         "refresh": {
           "title": "Link abgelaufen",
           "description": "Der Konfigurationslink ist abgelaufen. Bitte versuchen Sie es erneut über die Einstellungen.",
-          "backToSettings": "Zurück zu Einstellungen"
+          "backToSettings": "Zurück zu Einstellungen",
+          "resumeDescription": "Ein neuer Link ist bereit: Setzen Sie die Konfiguration Ihres Stripe-Kontos dort fort, wo Sie aufgehört haben.",
+          "resume": "Stripe-Konfiguration fortsetzen"
         },
         "flowExplanation": {
           "title": "Reservierungsablauf",

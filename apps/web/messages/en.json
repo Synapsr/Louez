@@ -7040,7 +7040,9 @@
         "refresh": {
           "title": "Link Expired",
           "description": "The setup link has expired. Please try again from settings.",
-          "backToSettings": "Back to Settings"
+          "backToSettings": "Back to Settings",
+          "resumeDescription": "A new link is ready: pick up your Stripe account setup where you left off.",
+          "resume": "Resume Stripe Setup"
         },
         "flowExplanation": {
           "title": "Reservation flow",
