@@ -11,6 +11,8 @@ import { Button, Spinner } from "@louez/ui";
 import { usePosterCode } from "./use-poster-code";
 import { usePosterLogo } from "./use-poster-logo";
 import { drawPoster } from "./util.poster";
+import { hasNativeBridge } from "@/lib/native/bridge";
+import { shareFile } from "@/lib/native/capabilities";
 
 interface QrPosterProps {
   storeName: string;
@@ -70,6 +72,13 @@ export const QrPoster = ({
       if (!blob) return;
       const name = `${fileName}.png`;
       onSave();
+      // Inside the Louez app: the phone's share sheet, through the app.
+      if (hasNativeBridge()) {
+        shareFile(blob, name).catch((error: unknown) => {
+          log.warn({ action: "visibility_poster_share_failed", error: String(error) });
+        });
+        return;
+      }
       const file = new File([blob], name, { type: "image/png" });
       // A phone saves it to its photos through the share sheet.
       if (navigator.canShare?.({ files: [file] })) {

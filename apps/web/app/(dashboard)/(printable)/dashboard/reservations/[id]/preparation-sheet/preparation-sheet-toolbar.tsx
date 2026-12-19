@@ -6,6 +6,8 @@ import { ArrowLeft, Printer } from "lucide-react";
 
 import { Button } from "@louez/ui";
 
+import { printDocument } from "@/lib/native/capabilities";
+
 interface PreparationSheetToolbarProps {
   reservationId: string;
 }
@@ -20,7 +22,8 @@ export const PreparationSheetToolbar = ({ reservationId }: PreparationSheetToolb
         <ArrowLeft className="size-4" />
         {t("back")}
       </Button>
-      <Button onClick={() => window.print()}>
+      {/* Inside the Louez app the phone prints a copy of the sheet; elsewhere the browser's dialog. */}
+      <Button onClick={() => void printDocument({ title: document.title })}>
         <Printer className="size-4" />
         {t("print")}
       </Button>

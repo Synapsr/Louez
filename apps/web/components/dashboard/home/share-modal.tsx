@@ -45,6 +45,8 @@ import { usePosterLogo } from "@/components/dashboard/visibility/use-poster-logo
 import { useVisibilityAnalytics } from "@/components/dashboard/visibility/use-visibility-analytics";
 import { useStore } from "@/contexts/store-context";
 import { withVisitSource } from "@/lib/visibility/util.visit-source";
+import { hasNativeBridge } from "@/lib/native/bridge";
+import { shareLink } from "@/lib/native/capabilities";
 
 const COPIED_FEEDBACK_MS = 1800;
 const QR_EXPORT_SIZE = 480;
@@ -187,7 +189,9 @@ export function ShareModal({
     // Touch devices only: on a desktop the channels below already cover it,
     // and a second "share" entry there only blurs the choice.
     setCanNativeShare(
-      typeof navigator.share === "function" && window.matchMedia("(pointer: coarse)").matches,
+      // Inside the Louez app the share sheet comes through the app.
+      hasNativeBridge() ||
+        (typeof navigator.share === "function" && window.matchMedia("(pointer: coarse)").matches),
     );
   }, []);
 
@@ -213,11 +217,9 @@ export function ShareModal({
   };
 
   const handleNativeShare = async () => {
-    try {
-      await navigator.share({ title: storeName, text: message, url: storeUrl });
-    } catch {
-      // Dismissed by the user: nothing to do.
-    }
+    // The app's share sheet inside the Louez app, the browser's elsewhere;
+    // dismissed by the user: nothing to do.
+    await shareLink({ title: storeName, text: message, url: storeUrl });
   };
 
   // The plain code, drawn when the sheet opens.
