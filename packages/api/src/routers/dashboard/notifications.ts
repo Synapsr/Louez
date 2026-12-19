@@ -87,6 +87,16 @@ const unsubscribe = dashboardProcedure
     }
   });
 
+// Database errors can include the bound token and device name. Never pass
+// those errors to the generic handler, which logs unexpected exceptions.
+function nativePushError(error: unknown) {
+  return toORPCError(
+    error instanceof ApiServiceError
+      ? error
+      : new ApiServiceError("INTERNAL_SERVER_ERROR", "errors.internalServerError"),
+  );
+}
+
 // Register the Louez native app's push token of this phone for the current
 // store. Same delivery rules as web push: the store's notificationSettings
 // decide which events push.
@@ -102,7 +112,7 @@ const registerNativePush = dashboardProcedure
         input,
       });
     } catch (error) {
-      throw toORPCError(error);
+      throw nativePushError(error);
     }
   });
 
@@ -117,7 +127,7 @@ const unregisterNativePush = dashboardProcedure
         installationId: input.installationId,
       });
     } catch (error) {
-      throw toORPCError(error);
+      throw nativePushError(error);
     }
   });
 

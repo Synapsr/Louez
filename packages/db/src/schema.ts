@@ -20,6 +20,7 @@ import {
   timestamp,
   tinyint,
   unique,
+  varbinary,
   varchar,
 } from "drizzle-orm/mysql-core";
 import { nanoid } from "nanoid";
@@ -5496,6 +5497,43 @@ export const pushSubscriptionsRelations = relations(pushSubscriptions, ({ one })
     references: [stores.id],
   }),
 }));
+
+// A phone opts in separately in each store. Removing the membership revokes
+// that opt-in, even if the user later joins the same store again.
+export const nativePushTokens = mysqlTable(
+  "native_push_tokens",
+  {
+    id: id(),
+    userId: varchar("user_id", { length: 21 })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    storeId: varchar("store_id", { length: 21 })
+      .notNull()
+      .references(() => stores.id, { onDelete: "cascade" }),
+    // Both identifiers are ASCII and case-sensitive, regardless of the database collation.
+    token: varbinary("token", { length: 255 }).notNull(),
+    installationId: varbinary("installation_id", { length: 64 }).notNull(),
+    platform: mysqlEnum("platform", ["ios", "android"]).notNull(),
+    deviceName: varchar("device_name", { length: 120 }),
+    appVersion: varchar("app_version", { length: 32 }).notNull(),
+    locale: varchar("locale", { length: 16 }),
+    failureCount: int("failure_count").notNull().default(0),
+    lastSuccessAt: timestamp("last_success_at", { mode: "date" }),
+    createdAt: timestamp("created_at", { mode: "date", fsp: 3 }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { mode: "date" }).defaultNow().onUpdateNow().notNull(),
+  },
+  (table) => ({
+    tokenStore: unique("native_push_tokens_token_store_unique").on(table.token, table.storeId),
+    installationIdx: index("native_push_tokens_installation_idx").on(table.installationId),
+    userIdx: index("native_push_tokens_user_idx").on(table.userId),
+    storeIdx: index("native_push_tokens_store_user_idx").on(table.storeId, table.userId),
+    membership: foreignKey({
+      name: "native_push_tokens_membership_fk",
+      columns: [table.storeId, table.userId],
+      foreignColumns: [storeMembers.storeId, storeMembers.userId],
+    }).onDelete("cascade"),
+  }),
+);
 
 // ============================================================================
 // AI Chat
