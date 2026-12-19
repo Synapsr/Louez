@@ -1,5 +1,6 @@
 import posthog from "posthog-js";
 
+import { readNativeAnalyticsProperties } from "@/lib/native/analytics";
 import type { PublicEnv } from "@/lib/validators/validator.public-env";
 
 const POSTHOG_DISTINCT_ID_FRAGMENT = "ph_distinct_id";
@@ -157,6 +158,8 @@ export const initializePostHog = (config: PublicEnv): void => {
     surface: isDashboard ? "dashboard" : storeSlug ? "storefront" : "marketing",
     ...(storeSlug ? { store_slug: storeSlug } : {}),
     ...(config.NEXT_PUBLIC_APP_VERSION ? { $app_version: config.NEXT_PUBLIC_APP_VERSION } : {}),
+    // `web`, or `ios`/`android` with `native_app_version` inside the Louez app.
+    ...readNativeAnalyticsProperties(),
   });
 
   initializedProjectKey = projectKey;
