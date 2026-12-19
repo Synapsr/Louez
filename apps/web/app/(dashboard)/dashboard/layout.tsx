@@ -34,6 +34,7 @@ import { V3WelcomeDialog } from "@/components/dashboard/v3-welcome-dialog";
 import { WelcomeOverlay } from "@/components/dashboard/welcome-overlay";
 import { getMcpEndpoint } from "@/lib/agent-connections/mcp-endpoint";
 import { getNativeAppContext } from "@/lib/native/app-context.server";
+import { nativeSessionKey } from "@/lib/native/session-key.server";
 import { type OnlinePaymentsStep, getSetupProgressCounts } from "@/lib/dashboard/setup-progress";
 import { isStorefrontPublic } from "@louez/api/platform/links";
 import { getMarketplaceListingUrl } from "@/lib/marketplace-listing-url.server";
@@ -231,7 +232,12 @@ export default async function DashboardMainLayout({ children }: { children: Reac
             accentColor={store.theme?.primaryColor ?? null}
           >
             <ReservationPollingProvider interval={30000}>
-              {isNativeApp ? <NativeDashboardBridge userId={session.user.id} /> : null}
+              {isNativeApp ? (
+                <NativeDashboardBridge
+                  userId={session.user.id}
+                  sessionKey={nativeSessionKey(session.sessionId)}
+                />
+              ) : null}
               <div
                 className={
                   demo

@@ -1,7 +1,8 @@
 import { nativeSessionFingerprint, type NativeSessionSummary } from "@/lib/native/session-summary";
 
 /**
- * What the page knows of the session right now, for the app (`page` signal). Two parts of the page say it: the document, as
+ * What the page knows of the session right now, for the app (`page` signal)
+ * and the push registration. Two parts of the page say it: the document, as
  * the root layout read it when the page loaded or refreshed, and the
  * dashboard, as its layout renders the current store (a client navigation to
  * the dashboard after creating a store or accepting an invitation changes the

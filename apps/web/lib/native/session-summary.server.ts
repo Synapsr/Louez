@@ -1,5 +1,6 @@
 import { auth } from "@/lib/auth";
 import { getMarketplaceListingUrl } from "@/lib/marketplace-listing-url.server";
+import { nativeSessionKey } from "@/lib/native/session-key.server";
 import { SIGNED_OUT_SESSION, type NativeSessionSummary } from "@/lib/native/session-summary";
 import { getCurrentStore } from "@/lib/store-context";
 import { getStorefrontUrl } from "@/lib/storefront-url";
@@ -16,12 +17,13 @@ export async function getNativeSessionSummary(): Promise<NativeSessionSummary> {
   try {
     const session = await auth();
     const userId = session?.user?.id;
-    if (!userId) return SIGNED_OUT_SESSION;
+    if (!session || !userId) return SIGNED_OUT_SESSION;
     const store = await getCurrentStore();
     const isFromReeent = store?.signupOrigin === REEENT_SIGNUP_ORIGIN;
     return {
       signedIn: true,
       userId,
+      sessionKey: nativeSessionKey(session.sessionId),
       storeId: store?.id ?? null,
       storeUrl: store
         ? resolveStoreShareUrl({

@@ -5,56 +5,91 @@ import { useEffect } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 
-import { useStore } from "@/contexts/store-context";
 import { useNativeApp } from "@/hooks/use-native-app";
+import { subscribeNativeEvents } from "@/lib/native/bridge";
 import { pushStatus } from "@/lib/native/capabilities";
 import {
+  type NativePushIdentity,
+  clearNativePushRegistration,
   isNativePushTurnedOff,
-  markNativePushSynced,
+  markNativePushRegistered,
   nativePushRegistration,
-  shouldResyncNativePush,
+  pendingNativePushRevocation,
+  shouldRegisterNativePush,
 } from "@/lib/native/push-registration";
 import { orpc } from "@/lib/orpc/react";
 
 /**
- * Once notifications are allowed, the app's token follows the store without
- * asking anything: sent again at start and on a store change, at most once a
- * day per store, unless they were turned off in the settings.
+ * Once notifications are allowed, the app's token stays registered without
+ * asking anything: sent again at start and on every return to the app (the
+ * permission may have been given in the phone's settings meanwhile), for a
+ * new account or session, and at most once a day otherwise. Turned off in the
+ * settings, nothing is sent, and a removal the server did not confirm is sent
+ * again.
  */
-export function useNativePushResync() {
-  const { storeId } = useStore();
+export function useNativePushResync({ userId, sessionKey }: NativePushIdentity) {
   const { platform, appVersion } = useNativeApp();
   const locale = useLocale();
   const { mutateAsync: register } = useMutation(
     orpc.dashboard.notifications.registerNativePush.mutationOptions(),
   );
+  const { mutateAsync: unregister } = useMutation(
+    orpc.dashboard.notifications.unregisterNativePush.mutationOptions(),
+  );
 
   useEffect(() => {
     if (!platform) return;
     const storage = window.localStorage;
-    if (isNativePushTurnedOff(storage)) return;
-    let cancelled = false;
+    let running = false;
 
-    void pushStatus().then(async (status) => {
-      if (cancelled || !status) return;
-      const registration = nativePushRegistration(status, {
-        platform,
-        appVersion: window.LouezNative?.appVersion ?? appVersion ?? "unknown",
-        locale,
-      });
-      const now = Date.now();
-      if (!registration) return;
-      if (!shouldResyncNativePush({ storage, storeId, token: registration.token, now })) return;
-      try {
-        await register(registration);
-        markNativePushSynced({ storage, storeId, token: registration.token, now });
-      } catch {
-        // Tried again at the next start.
-      }
-    });
-
-    return () => {
-      cancelled = true;
+    const revokePending = async () => {
+      const installationId = pendingNativePushRevocation(storage);
+      if (!installationId) return;
+      await unregister({ installationId });
+      clearNativePushRegistration(storage);
     };
-  }, [appVersion, locale, platform, register, storeId]);
+
+    const sync = async () => {
+      if (running) return;
+      running = true;
+      try {
+        if (isNativePushTurnedOff(storage)) {
+          await revokePending();
+          return;
+        }
+        const status = await pushStatus();
+        const registration = status
+          ? nativePushRegistration(status, {
+              platform,
+              appVersion: window.LouezNative?.appVersion ?? appVersion ?? "unknown",
+              locale,
+            })
+          : null;
+        if (!registration) return;
+        const record = {
+          userId,
+          sessionKey,
+          installationId: registration.installationId,
+          token: registration.token,
+        };
+        if (!shouldRegisterNativePush(storage, record, Date.now())) return;
+        await register(registration);
+        // Turned off while the registration was on its way: take it back.
+        if (isNativePushTurnedOff(storage)) {
+          await unregister({ installationId: registration.installationId });
+          return;
+        }
+        markNativePushRegistered(storage, record, Date.now());
+      } catch {
+        // Tried again at the next start or return to the app.
+      } finally {
+        running = false;
+      }
+    };
+
+    void sync();
+    return subscribeNativeEvents((event) => {
+      if (event.type === "app.foreground") void sync();
+    });
+  }, [appVersion, locale, platform, register, sessionKey, unregister, userId]);
 }

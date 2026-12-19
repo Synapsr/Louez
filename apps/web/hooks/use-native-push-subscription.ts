@@ -8,24 +8,40 @@ import { useLocale } from "next-intl";
 
 import type { PushState, UsePushSubscription } from "@/hooks/use-push-subscription";
 import { useNativeApp } from "@/hooks/use-native-app";
+import { useNativeSession } from "@/hooks/use-native-session";
+import { subscribeNativeEvents } from "@/lib/native/bridge";
 import { openAppSettings, pushStatus, requestPush } from "@/lib/native/capabilities";
 import type { NativePushStatus } from "@/lib/native/protocol";
 import {
+  clearNativePushRegistration,
+  isNativePushRecordFor,
   isNativePushTurnedOff,
+  markNativePushRegistered,
+  markNativePushRevocationPending,
+  nativePushRecordSnapshot,
   nativePushRegistration,
+  registeredInstallationId,
   setNativePushTurnedOff,
+  subscribeNativePushRecord,
 } from "@/lib/native/push-registration";
 import { orpc } from "@/lib/orpc/react";
+
+const noRecord = () => null;
+const noSubscription = () => () => undefined;
 
 /**
  * Push inside the Louez app: the phone's permission through the bridge
  * (`push.getStatus`, `push.requestPermission`) and the Expo token sent to the
  * server, instead of web push. Same shape as the web hook, so the push primer
- * and the notification settings work unchanged. `enabled` is false on the web.
+ * and the notification settings work unchanged. On only once the server
+ * confirmed this phone for this session, whatever the phone allows. Read again
+ * on every return to the app: the permission may have changed in the phone's
+ * settings. `enabled` is false on the web.
  */
 export function useNativePushSubscription(enabled: boolean): UsePushSubscription {
   const app = useNativeApp();
   const locale = useLocale();
+  const session = useNativeSession();
   const registerMutation = useMutation(
     orpc.dashboard.notifications.registerNativePush.mutationOptions(),
   );
@@ -35,18 +51,36 @@ export function useNativePushSubscription(enabled: boolean): UsePushSubscription
   // undefined while asking the app, null when it cannot answer.
   const [status, setStatus] = React.useState<NativePushStatus | null | undefined>(undefined);
   const [turnedOff, setTurnedOff] = React.useState(false);
+  // The server's confirmation, as this phone recorded it (lib/native/push-registration.ts).
+  const record = React.useSyncExternalStore(
+    enabled ? subscribeNativePushRecord : noSubscription,
+    () => (enabled ? nativePushRecordSnapshot(window.localStorage) : null),
+    noRecord,
+  );
 
   React.useEffect(() => {
     if (!enabled) return;
     let cancelled = false;
-    setTurnedOff(isNativePushTurnedOff(window.localStorage));
-    pushStatus().then((next) => {
-      if (!cancelled) setStatus(next);
+    const refresh = () => {
+      setTurnedOff(isNativePushTurnedOff(window.localStorage));
+      void pushStatus().then((next) => {
+        if (!cancelled) setStatus(next);
+      });
+    };
+    refresh();
+    const unsubscribe = subscribeNativeEvents((event) => {
+      if (event.type === "app.foreground") refresh();
     });
     return () => {
       cancelled = true;
+      unsubscribe();
     };
   }, [enabled]);
+
+  const identity =
+    session?.signedIn && session.userId && session.sessionKey
+      ? { userId: session.userId, sessionKey: session.sessionKey }
+      : null;
 
   const appIdentity = () => ({
     platform: app.platform ?? "ios",
@@ -59,10 +93,15 @@ export function useNativePushSubscription(enabled: boolean): UsePushSubscription
     setStatus(next);
     const registration = next ? nativePushRegistration(next, appIdentity()) : null;
     if (!registration) return false;
+    const storage = window.localStorage;
     try {
       await registerMutation.mutateAsync(registration);
-      setNativePushTurnedOff(window.localStorage, false);
+      setNativePushTurnedOff(storage, false);
       setTurnedOff(false);
+      if (identity) {
+        const { installationId, token } = registration;
+        markNativePushRegistered(storage, { ...identity, installationId, token }, Date.now());
+      }
       return true;
     } catch (error) {
       log.warn({
@@ -73,22 +112,43 @@ export function useNativePushSubscription(enabled: boolean): UsePushSubscription
     }
   };
 
+  /** Throws when the server did not confirm: the removal is sent again later (use-native-push-resync.ts). */
   const disable = async (): Promise<void> => {
-    if (status) {
-      await unregisterMutation
-        .mutateAsync({ installationId: status.installationId })
-        .catch(() => null);
-    }
-    setNativePushTurnedOff(window.localStorage, true);
+    const storage = window.localStorage;
+    const installationId = status?.installationId ?? registeredInstallationId(storage);
+    // The choice holds at once: nothing registers this phone again until it is turned on.
+    setNativePushTurnedOff(storage, true);
     setTurnedOff(true);
+    if (!installationId) {
+      clearNativePushRegistration(storage);
+      return;
+    }
+    try {
+      await unregisterMutation.mutateAsync({ installationId });
+      clearNativePushRegistration(storage);
+    } catch (error) {
+      markNativePushRevocationPending(storage, installationId);
+      throw error;
+    }
   };
+
+  const registered = Boolean(
+    identity &&
+    status?.token &&
+    isNativePushRecordFor(record, {
+      ...identity,
+      installationId: status.installationId,
+      token: status.token,
+    }),
+  );
 
   let state: PushState = "loading";
   if (status === null) state = "unsupported";
   else if (status) {
     if (status.status === "denied") state = "denied";
-    else if (status.status === "granted" && status.token && !turnedOff) state = "subscribed";
-    else state = "prompt";
+    else if (status.status === "granted" && status.token && !turnedOff && registered) {
+      state = "subscribed";
+    } else state = "prompt";
   }
 
   return {

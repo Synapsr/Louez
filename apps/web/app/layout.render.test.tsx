@@ -39,6 +39,7 @@ mock.module("@/lib/native/session-summary.server", {
     getNativeSessionSummary: async () => ({
       signedIn: false,
       userId: null,
+      sessionKey: null,
       storeId: null,
       storeUrl: null,
     }),

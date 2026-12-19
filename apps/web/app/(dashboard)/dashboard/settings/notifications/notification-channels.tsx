@@ -218,7 +218,13 @@ const PushChannelCard = () => {
   };
 
   const handleDisable = async () => {
-    await disable();
+    try {
+      await disable();
+    } catch {
+      // Turned off on this phone; the server is told again later.
+      toastManager.add({ title: tErrors("generic"), type: "error" });
+      return;
+    }
     toastManager.add({ title: t("push.disabledToast") });
   };
 

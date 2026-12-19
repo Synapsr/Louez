@@ -12,6 +12,7 @@ import { SIGNED_OUT_SESSION, type NativeSessionSummary } from "./session-summary
 const session = (storeId: string | null): NativeSessionSummary => ({
   signedIn: true,
   userId: "alice",
+  sessionKey: "key",
   storeId,
   storeUrl: storeId ? `https://${storeId}.example.test` : null,
 });

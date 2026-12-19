@@ -1,8 +1,11 @@
+import { z } from "zod";
+
 import type { NativePlatform, NativePushStatus } from "@/lib/native/protocol";
 
 /**
- * The app's push token on the server (orpc.dashboard.notifications.*NativePush):
- * what to send, and when to send it again. Never prompts: the permission is
+ * The app's push token on the server (orpc.dashboard.notifications.*NativePush),
+ * as this phone remembers it: what the server confirmed, for which account
+ * and session, and when to send it again. Never prompts: the permission is
  * only asked from the push primer or the notification settings.
  */
 
@@ -10,9 +13,33 @@ type KeyValueStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
 /** Turned off on this phone from the settings: no quiet re-registration until turned on again. */
 export const NATIVE_PUSH_OFF_KEY = "louez:native-push:off";
-const SYNCED_KEY_PREFIX = "louez:native-push:synced:";
-/** A granted token is sent again at most once a day per store. */
+/** The registration the server confirmed last (`NativePushRecord`, JSON). */
+const REGISTRATION_KEY = "louez:native-push:registration";
+/** An installation whose removal the server has not confirmed yet: sent again later. */
+const REVOCATION_KEY = "louez:native-push:revocation";
+/** Earlier, per-store records: removed when seen. */
+const LEGACY_SYNCED_KEY_PREFIX = "louez:native-push:synced:";
+/** A confirmed registration is sent again at most once a day. */
 export const NATIVE_PUSH_RESYNC_MS = 24 * 60 * 60 * 1000;
+/** Said on `window` when the confirmed registration changes. */
+export const NATIVE_PUSH_RECORD_EVENT = "louez:native-push-record";
+
+/** Who the registration is for: a new account or a new session registers again. */
+export interface NativePushIdentity {
+  userId: string;
+  /** Changes with the sign-in session, whose end removes the registration on the server. */
+  sessionKey: string;
+}
+
+const recordSchema = z.object({
+  userId: z.string(),
+  sessionKey: z.string(),
+  installationId: z.string(),
+  token: z.string(),
+  at: z.number(),
+});
+
+type NativePushRecord = z.infer<typeof recordSchema>;
 
 function read(storage: KeyValueStorage, key: string): string | null {
   try {
@@ -31,6 +58,33 @@ function write(storage: KeyValueStorage, key: string, value: string | null): voi
   }
 }
 
+function announce(): void {
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(NATIVE_PUSH_RECORD_EVENT));
+}
+
+function parseRecord(raw: string | null): NativePushRecord | null {
+  if (!raw) return null;
+  try {
+    const record = recordSchema.safeParse(JSON.parse(raw));
+    return record.success ? record.data : null;
+  } catch {
+    return null;
+  }
+}
+
+const readRecord = (storage: KeyValueStorage) => parseRecord(read(storage, REGISTRATION_KEY));
+
+/** The raw record, for a component that re-reads it when it changes (`NATIVE_PUSH_RECORD_EVENT`). */
+export function nativePushRecordSnapshot(storage: KeyValueStorage): string | null {
+  return read(storage, REGISTRATION_KEY);
+}
+
+/** Calls `listener` whenever the confirmed registration changes on this page. */
+export function subscribeNativePushRecord(listener: () => void): () => void {
+  window.addEventListener(NATIVE_PUSH_RECORD_EVENT, listener);
+  return () => window.removeEventListener(NATIVE_PUSH_RECORD_EVENT, listener);
+}
+
 export function isNativePushTurnedOff(storage: KeyValueStorage): boolean {
   return read(storage, NATIVE_PUSH_OFF_KEY) === "1";
 }
@@ -39,39 +93,73 @@ export function setNativePushTurnedOff(storage: KeyValueStorage, off: boolean): 
   write(storage, NATIVE_PUSH_OFF_KEY, off ? "1" : null);
 }
 
-/** Whether this store's registration of `token` is missing or older than a day. */
-export function shouldResyncNativePush({
-  storage,
-  storeId,
-  token,
-  now,
-}: {
-  storage: KeyValueStorage;
-  storeId: string;
-  token: string;
-  now: number;
-}): boolean {
-  const raw = read(storage, `${SYNCED_KEY_PREFIX}${storeId}`);
-  if (!raw) return true;
-  // `<sent at>:<token>`
-  const separator = raw.indexOf(":");
-  const at = Number(raw.slice(0, separator));
-  const syncedToken = raw.slice(separator + 1);
-  return syncedToken !== token || !Number.isFinite(at) || now - at >= NATIVE_PUSH_RESYNC_MS;
+type Registration = NativePushIdentity & { installationId: string; token: string };
+
+const sameRegistration = (record: NativePushRecord | null, registration: Registration) =>
+  record !== null &&
+  record.userId === registration.userId &&
+  record.sessionKey === registration.sessionKey &&
+  record.installationId === registration.installationId &&
+  record.token === registration.token;
+
+/** Whether a record (`nativePushRecordSnapshot`) is the server's confirmation of this registration. */
+export function isNativePushRecordFor(
+  snapshot: string | null,
+  registration: Registration,
+): boolean {
+  return sameRegistration(parseRecord(snapshot), registration);
 }
 
-export function markNativePushSynced({
-  storage,
-  storeId,
-  token,
-  now,
-}: {
-  storage: KeyValueStorage;
-  storeId: string;
-  token: string;
-  now: number;
-}): void {
-  write(storage, `${SYNCED_KEY_PREFIX}${storeId}`, `${now}:${token}`);
+/**
+ * Whether the token must be sent: never confirmed for this account, session,
+ * installation and token, or confirmed more than a day ago.
+ */
+export function shouldRegisterNativePush(
+  storage: KeyValueStorage,
+  registration: Registration,
+  now: number,
+): boolean {
+  const record = readRecord(storage);
+  if (!record || !sameRegistration(record, registration)) return true;
+  return now - record.at >= NATIVE_PUSH_RESYNC_MS;
+}
+
+/** The server confirmed the registration: a removal still pending for it is moot. */
+export function markNativePushRegistered(
+  storage: KeyValueStorage,
+  registration: Registration,
+  now: number,
+): void {
+  const record: NativePushRecord = { ...registration, at: now };
+  write(storage, REGISTRATION_KEY, JSON.stringify(record));
+  write(storage, REVOCATION_KEY, null);
+  announce();
+}
+
+/** The installation the server last confirmed, to remove it without asking the phone. */
+export function registeredInstallationId(storage: KeyValueStorage): string | null {
+  return readRecord(storage)?.installationId ?? null;
+}
+
+/** The server confirmed the removal, or will never be asked: the record goes. */
+export function clearNativePushRegistration(storage: KeyValueStorage): void {
+  write(storage, REGISTRATION_KEY, null);
+  write(storage, REVOCATION_KEY, null);
+  announce();
+}
+
+/** A removal the server did not confirm: sent again at the next start or return to the app. */
+export function markNativePushRevocationPending(
+  storage: KeyValueStorage,
+  installationId: string,
+): void {
+  write(storage, REGISTRATION_KEY, null);
+  write(storage, REVOCATION_KEY, installationId);
+  announce();
+}
+
+export function pendingNativePushRevocation(storage: KeyValueStorage): string | null {
+  return read(storage, REVOCATION_KEY);
 }
 
 /** What registerNativePush takes, or null while the phone has no token (not granted). */
@@ -90,7 +178,7 @@ export function nativePushRegistration(
   };
 }
 
-/** After a sign-out the next account starts fresh on this phone: its own token sync, its own choice. */
+/** After a sign-out the next account starts fresh on this phone: its own registration, its own choice. */
 export function forgetNativePushRecords(
   storage: KeyValueStorage & Pick<Storage, "length" | "key">,
 ): void {
@@ -98,11 +186,14 @@ export function forgetNativePushRecords(
     const keys: string[] = [];
     for (let index = 0; index < storage.length; index += 1) {
       const key = storage.key(index);
-      if (key?.startsWith(SYNCED_KEY_PREFIX)) keys.push(key);
+      if (key?.startsWith(LEGACY_SYNCED_KEY_PREFIX)) keys.push(key);
     }
     for (const key of keys) storage.removeItem(key);
+    storage.removeItem(REGISTRATION_KEY);
+    storage.removeItem(REVOCATION_KEY);
     storage.removeItem(NATIVE_PUSH_OFF_KEY);
   } catch {
     // Storage off: nothing was recorded either.
   }
+  announce();
 }

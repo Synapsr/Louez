@@ -1,29 +1,34 @@
 import { orpcClient } from "@/lib/orpc/client";
 
 import { hasNativeBridge } from "./bridge";
-import { pushStatus } from "./capabilities";
-import { forgetNativePushRecords } from "./push-registration";
+import {
+  forgetNativePushRecords,
+  pendingNativePushRevocation,
+  registeredInstallationId,
+} from "./push-registration";
 
-/** A sign-out never waits longer than this on the phone's token. */
-const FORGET_DEVICE_TIMEOUT_MS = 4_000;
+/** A sign-out never waits longer than this on the server. */
+const FORGET_DEVICE_TIMEOUT_MS = 2_000;
 
 /**
  * Inside the Louez app, right before a sign-out: this phone stops receiving
- * the account's notifications. Called by every sign-out path; does nothing in
- * a browser, never throws, and holds the sign-out a few seconds at most.
+ * the account's notifications. The server already removes the phone with the
+ * session the sign-out ends; this removes it at once, with the installation
+ * this page registered, without waiting on the phone. Called by every
+ * sign-out path; does nothing in a browser, never throws, and holds the
+ * sign-out two seconds at most.
  */
 export async function forgetNativePushDevice(): Promise<void> {
   if (!hasNativeBridge()) return;
-  forgetNativePushRecords(window.localStorage);
-  const unregister = (async () => {
-    const status = await pushStatus();
-    if (!status) return;
-    await orpcClient.dashboard.notifications.unregisterNativePush({
-      installationId: status.installationId,
+  const storage = window.localStorage;
+  const installationId = registeredInstallationId(storage) ?? pendingNativePushRevocation(storage);
+  forgetNativePushRecords(storage);
+  if (!installationId) return;
+  const unregister = orpcClient.dashboard.notifications
+    .unregisterNativePush({ installationId })
+    .catch(() => {
+      // Offline or already signed out: the session's end removes it anyway.
     });
-  })().catch(() => {
-    // Already gone, offline or signed out: the server drops dead tokens itself.
-  });
   let timer: ReturnType<typeof setTimeout> | undefined;
   await Promise.race([
     unregister,
