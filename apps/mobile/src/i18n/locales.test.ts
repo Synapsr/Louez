@@ -48,6 +48,13 @@ describe("strings", () => {
     }
   });
 
+  it("never point to buying elsewhere in the purchase alert (App Store 3.1.3, Play payments)", () => {
+    for (const locale of LOCALES) {
+      const { purchaseTitle, purchaseBody } = NATIVE_MESSAGES[locale];
+      assert.doesNotMatch(`${purchaseTitle} ${purchaseBody}`, /Louez|https?:|www\./, locale);
+    }
+  });
+
   it("reuse the dashboard's own words", () => {
     assert.equal(stringsFor("fr").newReservation, "Nouvelle réservation");
     assert.equal(stringsFor("en").reservations, "Reservations");
