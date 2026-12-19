@@ -144,7 +144,8 @@ export const EditReservationSummarySection = ({
   const tz = timezone ?? undefined;
 
   const hasPeriod = Boolean(startDate && endDate && endDate > startDate);
-  const detailedDuration = hasPeriod && startDate && endDate ? getDetailedDuration(startDate, endDate) : null;
+  const detailedDuration =
+    hasPeriod && startDate && endDate ? getDetailedDuration(startDate, endDate) : null;
   const durationLabel = useReservationDurationLabel(
     detailedDuration,
     detailedDuration ? detailedDuration.days : 0,
@@ -348,35 +349,35 @@ export const EditReservationSummarySection = ({
             hasChanges ? "bg-muted" : "bg-muted/60",
           )}
         >
-        <label
-          htmlFor="notifyCustomerByEmailSummary"
-          className={cn(
-            "flex min-w-0 flex-1 items-start gap-l",
-            hasChanges ? "cursor-pointer" : "cursor-not-allowed",
-          )}
-        >
-          <Checkbox
-            id="notifyCustomerByEmailSummary"
-            checked={notifyCustomerByEmail}
-            disabled={!hasChanges || isLoading}
-            onCheckedChange={(checked) => onNotifyCustomerByEmailChange(checked === true)}
-            className="mt-xxs"
-          />
-          <span className="space-y-xs">
-            <span className="block font-medium">{t("edit.notifyCustomerByEmail")}</span>
-            {/* What the e-mail will say, only once it is going to be sent. */}
-            {(!hasChanges || notifyCustomerByEmail) && (
-              <span className="text-muted-foreground block text-body-s">
-                {!hasChanges
-                  ? t("edit.notifyCustomerDisabledHelp")
-                  : hasScheduleChanges
-                    ? t("edit.notifyCustomerScheduleHelp")
-                    : t("edit.notifyCustomerHelp")}
-              </span>
+          <label
+            htmlFor="notifyCustomerByEmailSummary"
+            className={cn(
+              "flex min-w-0 flex-1 items-start gap-l",
+              hasChanges ? "cursor-pointer" : "cursor-not-allowed",
             )}
-          </span>
-        </label>
-        {hasChanges && notifyCustomerByEmail && emailPreview}
+          >
+            <Checkbox
+              id="notifyCustomerByEmailSummary"
+              checked={notifyCustomerByEmail}
+              disabled={!hasChanges || isLoading}
+              onCheckedChange={(checked) => onNotifyCustomerByEmailChange(checked === true)}
+              className="mt-xxs"
+            />
+            <span className="space-y-xs">
+              <span className="block font-medium">{t("edit.notifyCustomerByEmail")}</span>
+              {/* What the e-mail will say, only once it is going to be sent. */}
+              {(!hasChanges || notifyCustomerByEmail) && (
+                <span className="text-muted-foreground block text-body-s">
+                  {!hasChanges
+                    ? t("edit.notifyCustomerDisabledHelp")
+                    : hasScheduleChanges
+                      ? t("edit.notifyCustomerScheduleHelp")
+                      : t("edit.notifyCustomerHelp")}
+                </span>
+              )}
+            </span>
+          </label>
+          {hasChanges && notifyCustomerByEmail && emailPreview}
         </div>
 
         <Button

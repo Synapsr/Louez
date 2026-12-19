@@ -188,8 +188,7 @@ export const SCENARIO_PRESETS: Array<{ label: string; patch: Partial<NewReservat
 export const isPresetApplied = (
   scenario: NewReservationScenario,
   patch: Partial<NewReservationScenario>,
-) =>
-  (Object.keys(patch) as ScenarioKey[]).every((key) => scenario[key] === patch[key]);
+) => (Object.keys(patch) as ScenarioKey[]).every((key) => scenario[key] === patch[key]);
 
 /** How many settings are forced, for the closed pill. */
 export const countForced = (scenario: NewReservationScenario) =>
@@ -349,9 +348,7 @@ export const simulatedInsurance = (
   }
   if (scenario.tulipPremium !== "real") {
     const included = scenario.tulipPremium === "included";
-    const priceById = new Map(
-      catalogue.map((product) => [product.id, Number(product.price) || 0]),
-    );
+    const priceById = new Map(catalogue.map((product) => [product.id, Number(product.price) || 0]));
     // About 7 % of each insured line's base price, at least 1 € a line;
     // included, the store bears it and the customer pays nothing.
     result.devTulipQuote = (items) => ({

@@ -69,7 +69,11 @@ export const AnalyticsDemoPage = ({ period }: Pick<FeatureSceneProps, "period">)
           }
           paymentMethods={<PaymentMethodsBreakdown data={data.methods} currency={data.currency} />}
           sideFacts={
-            <SalesSideFacts figures={figures} currency={data.currency} formatLocale={formatLocale} />
+            <SalesSideFacts
+              figures={figures}
+              currency={data.currency}
+              formatLocale={formatLocale}
+            />
           }
           topProducts={<TopProductsTable {...data.topProducts} currency={data.currency} readOnly />}
           topCustomers={

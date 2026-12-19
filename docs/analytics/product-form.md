@@ -12,16 +12,16 @@ Propriétés de base : `analytics_area: core_product`, `analytics_version: 1`,
 (`create`, `product_page`) (`apps/web/app/(dashboard)/dashboard/products/hooks/use-product-form-analytics.ts`).
 Des codes, des nombres et des secondes seulement : jamais un nom, une description ni un prix.
 
-| Événement                           | Quand                                                                                                           | Propriétés propres                                  |
-| ----------------------------------- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| `product_form_viewed`               | Le formulaire s'affiche                                                                                         | —                                                   |
-| `product_form_templates_opened`     | « Modèles » s'ouvre (nouveau produit)                                                                           | —                                                   |
-| `product_form_template_applied`     | Un modèle est choisi                                                                                            | `template`, `seconds`                               |
-| `product_form_section_opened`       | Une section repliée s'ouvre (nouveau produit)                                                                   | `section`                                           |
-| `product_form_pricing_kind_changed` | La tarification change (à la durée, forfait), à la main                                                         | `pricing_kind`                                      |
-| `product_form_stock_kind_changed`   | Le suivi du stock change, à la main                                                                             | `stock_option`                                      |
-| `product_form_submitted`            | L'enregistrement réussit                                                                                        | `intent`, `seconds`, `template`, `sections_opened`  |
-| `product_form_abandoned`            | Le formulaire est quitté avec des changements non enregistrés (page fermée, autre page ouverte, « Annuler ») | `seconds`, `template`, `sections_opened`            |
+| Événement                           | Quand                                                                                                        | Propriétés propres                                 |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------- |
+| `product_form_viewed`               | Le formulaire s'affiche                                                                                      | —                                                  |
+| `product_form_templates_opened`     | « Modèles » s'ouvre (nouveau produit)                                                                        | —                                                  |
+| `product_form_template_applied`     | Un modèle est choisi                                                                                         | `template`, `seconds`                              |
+| `product_form_section_opened`       | Une section repliée s'ouvre (nouveau produit)                                                                | `section`                                          |
+| `product_form_pricing_kind_changed` | La tarification change (à la durée, forfait), à la main                                                      | `pricing_kind`                                     |
+| `product_form_stock_kind_changed`   | Le suivi du stock change, à la main                                                                          | `stock_option`                                     |
+| `product_form_submitted`            | L'enregistrement réussit                                                                                     | `intent`, `seconds`, `template`, `sections_opened` |
+| `product_form_abandoned`            | Le formulaire est quitté avec des changements non enregistrés (page fermée, autre page ouverte, « Annuler ») | `seconds`, `template`, `sections_opened`           |
 
 - `template` : `identical_items`, `numbered_items`, `flat_rate`, `service`, `consumable`, `blank`
   (« Partir de zéro », qui ne change rien) ; `null` sans modèle.

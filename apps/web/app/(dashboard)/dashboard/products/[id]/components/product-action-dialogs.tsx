@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { Trash2Icon } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { Trash2Icon } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 import {
   AlertDialog,
@@ -13,10 +13,10 @@ import {
   AlertDialogIcon,
   AlertDialogTitle,
   Button,
-} from '@louez/ui';
+} from "@louez/ui";
 
-import type { ProductActions } from '../hooks/use-product-actions';
-import { ProductReservationsCheckDialog } from './product-reservations-check-dialog';
+import type { ProductActions } from "../hooks/use-product-actions";
+import { ProductReservationsCheckDialog } from "./product-reservations-check-dialog";
 
 interface ProductActionDialogsProps {
   actions: ProductActions;
@@ -30,8 +30,8 @@ interface ProductActionDialogsProps {
  * Rendered by the products list and the product page alike.
  */
 export const ProductActionDialogs = ({ actions, deleteRedirectTo }: ProductActionDialogsProps) => {
-  const t = useTranslations('dashboard.products');
-  const tCommon = useTranslations('common');
+  const t = useTranslations("dashboard.products");
+  const tCommon = useTranslations("common");
 
   if (actions.readOnly) return null;
 
@@ -53,23 +53,23 @@ export const ProductActionDialogs = ({ actions, deleteRedirectTo }: ProductActio
             </AlertDialogIcon>
             <AlertDialogTitle>
               {actions.productToDelete?.name
-                ? t('deleteConfirm.titleWithName', { name: actions.productToDelete.name })
-                : t('deleteConfirm.title')}
+                ? t("deleteConfirm.titleWithName", { name: actions.productToDelete.name })
+                : t("deleteConfirm.title")}
             </AlertDialogTitle>
-            <AlertDialogDescription>{t('deleteConfirm.description')}</AlertDialogDescription>
+            <AlertDialogDescription>{t("deleteConfirm.description")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter variant="stacked">
             <AlertDialogClose render={<Button variant="ghost" size="lg" />} disabled={isDeleting}>
-              {tCommon('cancel')}
+              {tCommon("cancel")}
             </AlertDialogClose>
             <Button
               variant="destructive"
               size="xl"
               isPending={isDeleting}
-              pendingContent={tCommon('loading')}
+              pendingContent={tCommon("loading")}
               onClick={() => void actions.handleDelete(redirect)}
             >
-              {tCommon('delete')}
+              {tCommon("delete")}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>

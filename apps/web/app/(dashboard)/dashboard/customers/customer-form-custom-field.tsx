@@ -57,7 +57,9 @@ export const CustomerFormCustomField = ({
         // A sensitive value on file: masked, until the owner asks to change it.
         if (isRecord && definition.isSensitive && value !== "" && !isUnlocked && !issue) {
           const stored = value;
-          const display = definition.format ? formatIdentityValue(definition.format, stored) : stored;
+          const display = definition.format
+            ? formatIdentityValue(definition.format, stored)
+            : stored;
           const withUnit = definition.unit ? `${display} ${definition.unit}` : display;
           return (
             <div className="flex min-w-0 flex-col gap-m">

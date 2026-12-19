@@ -86,11 +86,7 @@ const ConnectAgentDialogSteps = ({
         </DialogDescription>
       </DialogHeader>
       <DialogPanel>
-        <ConnectAgentGuide
-          mcpUrl={mcpUrl}
-          oauthAvailable={oauthAvailable}
-          steps={steps}
-        />
+        <ConnectAgentGuide mcpUrl={mcpUrl} oauthAvailable={oauthAvailable} steps={steps} />
       </DialogPanel>
       {chosen && <BackToChoice onBack={steps.back} />}
     </>

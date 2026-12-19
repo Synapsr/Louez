@@ -1374,10 +1374,7 @@ export function UnitTrackingEditor({
               product only. */}
           {axisCount > 0 ? (
             <div
-              className={cn(
-                "flex flex-wrap items-center gap-xs",
-                units.length > 0 && "sm:hidden",
-              )}
+              className={cn("flex flex-wrap items-center gap-xs", units.length > 0 && "sm:hidden")}
             >
               <span className="text-muted-foreground text-body-s">{t("variantsTitle")}</span>
               {bookingAttributeAxes.map((axis) => (

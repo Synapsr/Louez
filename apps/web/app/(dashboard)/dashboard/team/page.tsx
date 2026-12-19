@@ -42,7 +42,7 @@ export default async function TeamPage() {
 async function readMembers(team: TeamApi) {
   const first = await team.listMembers({});
   const items = [...first.items];
-  for (let cursor = first.nextCursor; cursor; ) {
+  for (let cursor = first.nextCursor; cursor;) {
     const page = await team.listMembers({ cursor });
     items.push(...page.items);
     cursor = page.nextCursor;
@@ -54,7 +54,7 @@ async function readMembers(team: TeamApi) {
 async function readInvitations(team: TeamApi) {
   const first = await team.listInvitations({});
   const items = [...first.items];
-  for (let cursor = first.nextCursor; cursor; ) {
+  for (let cursor = first.nextCursor; cursor;) {
     const page = await team.listInvitations({ cursor });
     items.push(...page.items);
     cursor = page.nextCursor;

@@ -275,9 +275,7 @@ export const NewReservationProductCard = ({
             right: no blank under the name while the price takes two lines. */}
         <div className="flex min-w-0 flex-1 items-start justify-between gap-l">
           <div className="min-w-0 flex-1">
-            <p className="text-body-m font-medium wrap-break-word sm:text-body-l">
-              {product.name}
-            </p>
+            <p className="text-body-m font-medium wrap-break-word sm:text-body-l">{product.name}</p>
             {/* The insurance chip opens the note under the name: the same
                 place on every card, whatever the name's length. */}
             <div className="mt-xs flex min-w-0 flex-wrap items-center gap-x-m gap-y-xs">

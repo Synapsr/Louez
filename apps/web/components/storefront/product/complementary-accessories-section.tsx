@@ -82,9 +82,7 @@ export const ComplementaryAccessoriesSection = ({
               className={cn(
                 // The product card's shell: a hairline that darkens under the pointer, no elevation.
                 "group relative flex h-full flex-col gap-m corner-xl bg-card p-xs transition-shadow duration-200",
-                selected
-                  ? "ring-2 ring-primary"
-                  : "ring-1 ring-border hover:ring-foreground/16",
+                selected ? "ring-2 ring-primary" : "ring-1 ring-border hover:ring-foreground/16",
               )}
             >
               <StorefrontLink

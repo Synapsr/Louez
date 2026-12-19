@@ -64,12 +64,7 @@ export const ChatErrorBanner = ({
       </AlertDescription>
       {offersUpgrade && (
         <AlertAction>
-          <Button
-            size="xs"
-            render={
-              <Link href={upgradeHref} onClick={onUpgradeNavigate} />
-            }
-          >
+          <Button size="xs" render={<Link href={upgradeHref} onClick={onUpgradeNavigate} />}>
             {t("limits.upgrade")}
             <ArrowRight data-slot="icon" />
           </Button>

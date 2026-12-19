@@ -43,10 +43,7 @@ export async function getSetupProgressCounts(storeId: string): Promise<SetupProg
       .select({ active: count() })
       .from(products)
       .where(and(eq(products.storeId, storeId), eq(products.status, "active"))),
-    db
-      .select({ total: count() })
-      .from(customers)
-      .where(setupCustomersWhere(storeId)),
+    db.select({ total: count() }).from(customers).where(setupCustomersWhere(storeId)),
     db
       .select({
         total: count(),

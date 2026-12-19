@@ -267,7 +267,9 @@
   --shadow-card: 0 1px 2px oklch(0 0 0 / 4%), 0 0 0 1px oklch(0 0 0 / 6%);
   --shadow-raised: 0 4px 12px -2px oklch(0 0 0 / 8%), 0 0 0 1px oklch(0 0 0 / 6%);
   --shadow-overlay: 0 8px 32px -8px oklch(0 0 0 / 16%), 0 0 0 1px oklch(0 0 0 / 6%);
-  --shadow-key: 0 0 0 0.5px oklch(0 0 0 / 14%), 0 1px 2px oklch(0 0 0 / 6%), 0 10px 24px -12px oklch(0 0 0 / 22%);
+  --shadow-key:
+    0 0 0 0.5px oklch(0 0 0 / 14%), 0 1px 2px oklch(0 0 0 / 6%),
+    0 10px 24px -12px oklch(0 0 0 / 22%);
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
@@ -591,7 +593,9 @@
   --shadow-card: 0 0 0 1px var(--border);
   --shadow-raised: 0 0 0 0.5px oklch(0 0 0 / 12%), var(--shadow-m);
   --shadow-overlay: 0 0 0 0.5px oklch(0 0 0 / 10%), var(--shadow-l);
-  --shadow-key: 0 0 0 0.5px oklch(0 0 0 / 14%), 0 1px 2px oklch(0 0 0 / 6%), 0 10px 24px -12px oklch(0 0 0 / 22%);
+  --shadow-key:
+    0 0 0 0.5px oklch(0 0 0 / 14%), 0 1px 2px oklch(0 0 0 / 6%),
+    0 10px 24px -12px oklch(0 0 0 / 22%);
 
   --radius: var(--radius-m);
 
@@ -795,7 +799,11 @@
   gap: var(--space-s);
 }
 
-.theme-lagon [data-badge]:not([data-size="sm"], [data-size="xs"], [data-size="count"]):is([data-status], :has(> svg)) {
+.theme-lagon
+  [data-badge]:not([data-size="sm"], [data-size="xs"], [data-size="count"]):is(
+    [data-status],
+    :has(> svg)
+  ) {
   padding-inline: var(--space-m) var(--space-l);
 }
 
@@ -805,7 +813,11 @@
   opacity: 1;
 }
 
-.theme-lagon [data-badge]:not([data-size="sm"], [data-size="xs"], [data-size="count"]):is([data-tone="status"], [data-tone="fact"]) {
+.theme-lagon
+  [data-badge]:not([data-size="sm"], [data-size="xs"], [data-size="count"]):is(
+    [data-tone="status"],
+    [data-tone="fact"]
+  ) {
   background-color: var(--muted);
   color: var(--foreground);
 }
@@ -814,7 +826,8 @@
   color: var(--muted-foreground);
 }
 
-.theme-lagon [data-badge][data-status]:not([data-size="sm"], [data-size="xs"], [data-size="count"])::before {
+.theme-lagon
+  [data-badge][data-status]:not([data-size="sm"], [data-size="xs"], [data-size="count"])::before {
   content: "";
   width: 6px;
   height: 6px;
@@ -829,12 +842,24 @@
   display: none;
 }
 
-.theme-lagon [data-badge][data-status="pending"] { --status-dot: var(--status-dot-pending); }
-.theme-lagon [data-badge][data-status="quote"] { --status-dot: var(--status-dot-quote); }
-.theme-lagon [data-badge][data-status="confirmed"] { --status-dot: var(--status-dot-confirmed); }
-.theme-lagon [data-badge][data-status="ongoing"] { --status-dot: var(--status-dot-ongoing); }
-.theme-lagon [data-badge][data-status="done"] { --status-dot: var(--status-dot-done); }
-.theme-lagon [data-badge][data-status="cancelled"] { --status-dot: var(--status-dot-cancelled); }
+.theme-lagon [data-badge][data-status="pending"] {
+  --status-dot: var(--status-dot-pending);
+}
+.theme-lagon [data-badge][data-status="quote"] {
+  --status-dot: var(--status-dot-quote);
+}
+.theme-lagon [data-badge][data-status="confirmed"] {
+  --status-dot: var(--status-dot-confirmed);
+}
+.theme-lagon [data-badge][data-status="ongoing"] {
+  --status-dot: var(--status-dot-ongoing);
+}
+.theme-lagon [data-badge][data-status="done"] {
+  --status-dot: var(--status-dot-done);
+}
+.theme-lagon [data-badge][data-status="cancelled"] {
+  --status-dot: var(--status-dot-cancelled);
+}
 
 /* Dark: `text-primary` takes `--primary-ink` (today the same light ink as
    `--primary`; kept so a coloured primary can return in one place). Same specificity as the utility and later in
@@ -915,20 +940,48 @@
 
   /* `sky-ciel-terre-cuite` for Terre cuite. A still is redrawn when a
      palette, a seed or the look changes. */
-  .sky-ciel-braise { --sky-image: url("/images/textures/ciels/braise.webp"); }
-  .sky-ciel-prune { --sky-image: url("/images/textures/ciels/prune.webp"); }
-  .sky-ciel-jade { --sky-image: url("/images/textures/ciels/jade.webp"); }
-  .sky-ciel-violet { --sky-image: url("/images/textures/ciels/violet.webp"); }
-  .sky-ciel-mousse { --sky-image: url("/images/textures/ciels/mousse.webp"); }
-  .sky-ciel-outremer { --sky-image: url("/images/textures/ciels/outremer.webp"); }
-  .sky-ciel-bleu { --sky-image: url("/images/textures/ciels/bleu.webp"); }
-  .sky-ciel-lagon { --sky-image: url("/images/textures/ciels/lagon.webp"); }
-  .sky-ciel-ambre { --sky-image: url("/images/textures/ciels/ambre.webp"); }
-  .sky-ciel-terre-cuite { --sky-image: url("/images/textures/ciels/terre-cuite.webp"); }
-  .sky-ciel-corail { --sky-image: url("/images/textures/ciels/corail.webp"); }
-  .sky-ciel-grenat { --sky-image: url("/images/textures/ciels/grenat.webp"); }
-  .sky-ciel-ardoise { --sky-image: url("/images/textures/ciels/ardoise.webp"); }
-  .sky-ciel-nuit { --sky-image: url("/images/textures/ciels/nuit.webp"); }
+  .sky-ciel-braise {
+    --sky-image: url("/images/textures/ciels/braise.webp");
+  }
+  .sky-ciel-prune {
+    --sky-image: url("/images/textures/ciels/prune.webp");
+  }
+  .sky-ciel-jade {
+    --sky-image: url("/images/textures/ciels/jade.webp");
+  }
+  .sky-ciel-violet {
+    --sky-image: url("/images/textures/ciels/violet.webp");
+  }
+  .sky-ciel-mousse {
+    --sky-image: url("/images/textures/ciels/mousse.webp");
+  }
+  .sky-ciel-outremer {
+    --sky-image: url("/images/textures/ciels/outremer.webp");
+  }
+  .sky-ciel-bleu {
+    --sky-image: url("/images/textures/ciels/bleu.webp");
+  }
+  .sky-ciel-lagon {
+    --sky-image: url("/images/textures/ciels/lagon.webp");
+  }
+  .sky-ciel-ambre {
+    --sky-image: url("/images/textures/ciels/ambre.webp");
+  }
+  .sky-ciel-terre-cuite {
+    --sky-image: url("/images/textures/ciels/terre-cuite.webp");
+  }
+  .sky-ciel-corail {
+    --sky-image: url("/images/textures/ciels/corail.webp");
+  }
+  .sky-ciel-grenat {
+    --sky-image: url("/images/textures/ciels/grenat.webp");
+  }
+  .sky-ciel-ardoise {
+    --sky-image: url("/images/textures/ciels/ardoise.webp");
+  }
+  .sky-ciel-nuit {
+    --sky-image: url("/images/textures/ciels/nuit.webp");
+  }
 
   /* The sky and its veil. */
   .sky::before {
@@ -1003,7 +1056,8 @@
      tooltips  → 8px, ink
      dialogs, sheets' panels → 20px
    --------------------------------------------------------------------------- */
-.theme-lagon :is(
+.theme-lagon
+  :is(
     [data-slot="input-control"],
     [data-slot="select-trigger"],
     [data-slot="input-group"]:not(:has(textarea)),
@@ -1017,7 +1071,8 @@
     [data-slot="segmented-control-item"],
     :where([data-slot="input-quantity"][data-variant="field"]) [data-slot="input-quantity-group"]
   ),
-.theme-lagon :is(
+.theme-lagon
+  :is(
     [data-slot="input-control"],
     [data-slot="select-trigger"],
     [data-slot="input-group"]:not(:has(textarea)),
@@ -1036,7 +1091,8 @@
   padding-inline: var(--space-xl) var(--space-l);
 }
 
-.theme-lagon :is(
+.theme-lagon
+  :is(
     [data-slot="textarea-control"],
     [data-slot="rich-text-editor"],
     [data-slot="input-group"]:has(textarea)
@@ -1176,7 +1232,9 @@
 
 /* In the dark the card is darker than the well: the chosen pill rises a step
    above the well instead, or it would sink into it. */
-:is(.dark .theme-lagon, .dark.theme-lagon) [data-slot="tabs-list"][data-variant][data-orientation] [data-slot="tab-indicator"] {
+:is(.dark .theme-lagon, .dark.theme-lagon)
+  [data-slot="tabs-list"][data-variant][data-orientation]
+  [data-slot="tab-indicator"] {
   background-color: var(--neutral-5);
 }
 
@@ -1191,7 +1249,9 @@
   display: none;
 }
 
-.theme-lagon [data-slot="tabs-list"][data-variant="underline"] [data-slot="tabs-tab"]:not([data-active]):hover {
+.theme-lagon
+  [data-slot="tabs-list"][data-variant="underline"]
+  [data-slot="tabs-tab"]:not([data-active]):hover {
   background-color: var(--accent);
 }
 
@@ -1202,11 +1262,9 @@
 
 /* Calendar — the chosen day is an Outremer disc, a range an Outremer wash,
    today an Outremer figure (no fill: the fill means chosen). */
-.theme-lagon [data-slot="calendar"] :is(
-    [data-selected-single="true"],
-    [data-range-start="true"],
-    [data-range-end="true"]
-  ) {
+.theme-lagon
+  [data-slot="calendar"]
+  :is([data-selected-single="true"], [data-range-start="true"], [data-range-end="true"]) {
   border-radius: 9999px;
 }
 
@@ -1254,7 +1312,6 @@
 .theme-lagon :is(p, dd) a:hover {
   text-decoration-color: currentColor;
 }
-
 
 @layer base {
   @media (prefers-reduced-motion: reduce) {

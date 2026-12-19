@@ -136,12 +136,7 @@ export const ReservationOverbookingDialog = ({
           <Button data-dismiss type="button" variant="ghost" onClick={() => onOpenChange(false)}>
             {tCommon("cancel")}
           </Button>
-          <Button
-            type="button"
-            variant="destructive"
-            isPending={isPending}
-            onClick={onConfirm}
-          >
+          <Button type="button" variant="destructive" isPending={isPending} onClick={onConfirm}>
             {t(WORDING[intent].action)}
           </Button>
         </DialogFooter>

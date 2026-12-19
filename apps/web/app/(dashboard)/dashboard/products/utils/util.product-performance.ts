@@ -5,31 +5,31 @@
  * brought a payment over the window, so the list and Analytics never disagree.
  */
 
-export const PRODUCT_PERFORMANCE_PERIOD = '30d' as const
+export const PRODUCT_PERFORMANCE_PERIOD = "30d" as const;
 
 export interface ProductRentals {
   /** Reservations of the product that brought a payment over the window. */
-  rentals: number
+  rentals: number;
   /** Its share of the payments received over the window. */
-  revenue: string
+  revenue: string;
   /** 1 for the most rented; null for a product nobody rented. */
-  rank: number | null
+  rank: number | null;
 }
 
 export interface CatalogPerformance {
-  currency: string
-  byId: Record<string, ProductRentals>
+  currency: string;
+  byId: Record<string, ProductRentals>;
   /** Products rented at least once (the ranks run from 1 to this). */
-  rankedCount: number
+  rankedCount: number;
   /** The most rented product's figure: the rows' bars are measured against it. */
-  maxRentals: number
+  maxRentals: number;
 }
 
 interface RankedInput {
-  id: string
-  name: string
-  revenue: string
-  reservations: number
+  id: string;
+  name: string;
+  revenue: string;
+  reservations: number;
 }
 
 /** Ranks the products by rentals, the revenue breaking ties. */
@@ -37,8 +37,8 @@ export function buildCatalogPerformance({
   ranking,
   currency,
 }: {
-  ranking: RankedInput[]
-  currency: string
+  ranking: RankedInput[];
+  currency: string;
 }): CatalogPerformance {
   const rented = ranking
     .filter((product) => product.reservations > 0)
@@ -47,21 +47,21 @@ export function buildCatalogPerformance({
         b.reservations - a.reservations ||
         Number(b.revenue) - Number(a.revenue) ||
         a.name.localeCompare(b.name),
-    )
+    );
 
-  const byId: Record<string, ProductRentals> = {}
+  const byId: Record<string, ProductRentals> = {};
   rented.forEach((product, index) => {
-    byId[product.id] = { rentals: product.reservations, revenue: product.revenue, rank: index + 1 }
-  })
+    byId[product.id] = { rentals: product.reservations, revenue: product.revenue, rank: index + 1 };
+  });
 
   return {
     currency,
     byId,
     rankedCount: rented.length,
     maxRentals: rented[0]?.reservations ?? 0,
-  }
+  };
 }
 
 /** A product's rentals, zero when nobody rented it. */
 export const rentalsOf = (performance: CatalogPerformance, id: string): ProductRentals =>
-  performance.byId[id] ?? { rentals: 0, revenue: '0.00', rank: null }
+  performance.byId[id] ?? { rentals: 0, revenue: "0.00", rank: null };

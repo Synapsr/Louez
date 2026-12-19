@@ -256,7 +256,10 @@ export const VariantManagerDrawer = ({
               <VariantManager onWithdrawn={onWithdrawn} canDelete={canDelete} />
             </DrawerPanel>
           </div>
-          <div ref={setFormNode} className={cn("flex min-h-0 flex-1 flex-col", !formBack && "hidden")} />
+          <div
+            ref={setFormNode}
+            className={cn("flex min-h-0 flex-1 flex-col", !formBack && "hidden")}
+          />
         </DrawerFormSlotContext.Provider>
       </DrawerPopup>
     </Drawer>
@@ -645,12 +648,7 @@ const VariantManager = ({
           onBack={() => setEditing(null)}
           footer={
             <>
-              <Button
-                data-dismiss
-                type="button"
-                variant="outline"
-                onClick={() => setEditing(null)}
-              >
+              <Button data-dismiss type="button" variant="outline" onClick={() => setEditing(null)}>
                 {tCommon("cancel")}
               </Button>
               <Button

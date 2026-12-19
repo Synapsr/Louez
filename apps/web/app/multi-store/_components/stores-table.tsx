@@ -1,7 +1,7 @@
-'use client'
+"use client";
 
-import { useRouter } from 'next/navigation'
-import { useLocale } from 'next-intl'
+import { useRouter } from "next/navigation";
+import { useLocale } from "next-intl";
 import {
   Badge,
   Button,
@@ -11,71 +11,73 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@louez/ui'
-import { Avatar, AvatarFallback, AvatarImage } from '@louez/ui'
-import { StoreIcon } from '@louez/ui/icons'
-import { formatCurrency } from '@louez/utils'
-import {
-  ExternalLink,
-  Crown,
-  Sparkles,
-  AlertTriangle,
-  Zap,
-} from 'lucide-react'
-import { DashboardSectionCard } from '@/components/dashboard/shared/dashboard-section-card'
-import { DashboardTrendBadge } from '@/components/dashboard/shared/dashboard-trend-badge'
-import { useInstanceConfig } from '@/components/instance-provider'
-import type { StorePerformance } from '@/lib/dashboard/multi-store-metrics'
-import { setCurrentStoreAction } from '../actions'
-import { formatCount } from './format'
+} from "@louez/ui";
+import { Avatar, AvatarFallback, AvatarImage } from "@louez/ui";
+import { StoreIcon } from "@louez/ui/icons";
+import { formatCurrency } from "@louez/utils";
+import { ExternalLink, Crown, Sparkles, AlertTriangle, Zap } from "lucide-react";
+import { DashboardSectionCard } from "@/components/dashboard/shared/dashboard-section-card";
+import { DashboardTrendBadge } from "@/components/dashboard/shared/dashboard-trend-badge";
+import { useInstanceConfig } from "@/components/instance-provider";
+import type { StorePerformance } from "@/lib/dashboard/multi-store-metrics";
+import { setCurrentStoreAction } from "../actions";
+import { formatCount } from "./format";
 
 interface StoresTableProps {
-  stores: StorePerformance[]
+  stores: StorePerformance[];
   translations: {
-    title: string
-    store: string
-    plan: string
-    revenue: string
-    change: string
-    reservations: string
-    pending: string
-    customers: string
-    goToStore: string
-  }
-  limitsMap?: Record<string, boolean>
-  readOnly?: boolean
+    title: string;
+    store: string;
+    plan: string;
+    revenue: string;
+    change: string;
+    reservations: string;
+    pending: string;
+    customers: string;
+    goToStore: string;
+  };
+  limitsMap?: Record<string, boolean>;
+  readOnly?: boolean;
 }
 
 /** Plan pills in the dashboard's badge palette; never wraps. */
-const PLAN_BADGES: Record<string, { variant: 'progress' | 'review' | 'success'; icon: React.ReactNode }> = {
-  pro: { variant: 'progress', icon: <Sparkles /> },
-  ultra: { variant: 'review', icon: <Crown /> },
-  pay_as_you_go: { variant: 'success', icon: <Zap /> },
-}
+const PLAN_BADGES: Record<
+  string,
+  { variant: "progress" | "review" | "success"; icon: React.ReactNode }
+> = {
+  pro: { variant: "progress", icon: <Sparkles /> },
+  ultra: { variant: "review", icon: <Crown /> },
+  pay_as_you_go: { variant: "success", icon: <Zap /> },
+};
 
 function PlanBadge({ planSlug, planName }: { planSlug: string; planName: string }) {
-  const config = PLAN_BADGES[planSlug] || PLAN_BADGES.pay_as_you_go
+  const config = PLAN_BADGES[planSlug] || PLAN_BADGES.pay_as_you_go;
 
   return (
     <Badge variant={config.variant} className="max-w-full max-sm:text-body-s">
       {config.icon}
       <span className="truncate">{planName}</span>
     </Badge>
-  )
+  );
 }
 
-export function StoresTable({ stores, translations, limitsMap = {}, readOnly = false }: StoresTableProps) {
-  const router = useRouter()
-  const locale = useLocale()
+export function StoresTable({
+  stores,
+  translations,
+  limitsMap = {},
+  readOnly = false,
+}: StoresTableProps) {
+  const router = useRouter();
+  const locale = useLocale();
   // Plans only exist on an instance that bills its stores.
-  const { billingEnabled } = useInstanceConfig()
+  const { billingEnabled } = useInstanceConfig();
 
   const handleStoreClick = async (storeId: string) => {
-    if (readOnly) return
-    await setCurrentStoreAction(storeId)
-    router.push('/dashboard')
-    router.refresh()
-  }
+    if (readOnly) return;
+    await setCurrentStoreAction(storeId);
+    router.push("/dashboard");
+    router.refresh();
+  };
 
   return (
     <DashboardSectionCard title={translations.title} icon={StoreIcon} accent="primary">
@@ -90,8 +92,12 @@ export function StoresTable({ stores, translations, limitsMap = {}, readOnly = f
                 <TableHead className="hidden sm:table-cell">{translations.plan}</TableHead>
               )}
               <TableHead className="text-right">{translations.revenue}</TableHead>
-              <TableHead className="hidden text-right sm:table-cell">{translations.reservations}</TableHead>
-              <TableHead className="hidden text-right md:table-cell">{translations.customers}</TableHead>
+              <TableHead className="hidden text-right sm:table-cell">
+                {translations.reservations}
+              </TableHead>
+              <TableHead className="hidden text-right md:table-cell">
+                {translations.customers}
+              </TableHead>
               <TableHead className="text-right"></TableHead>
             </TableRow>
           </TableHeader>
@@ -130,13 +136,17 @@ export function StoresTable({ stores, translations, limitsMap = {}, readOnly = f
                 )}
                 <TableCell className="text-right">
                   <div className="flex flex-col items-end gap-xs">
-                    <span className="font-medium whitespace-nowrap tabular-nums">{formatCurrency(store.revenue)}</span>
+                    <span className="font-medium whitespace-nowrap tabular-nums">
+                      {formatCurrency(store.revenue)}
+                    </span>
                     <DashboardTrendBadge trend={store.revenueChange} />
                   </div>
                 </TableCell>
                 <TableCell className="hidden text-right sm:table-cell">
                   <div className="space-y-xxs">
-                    <span className="font-medium tabular-nums">{formatCount(store.reservations, locale)}</span>
+                    <span className="font-medium tabular-nums">
+                      {formatCount(store.reservations, locale)}
+                    </span>
                     {store.pendingReservations > 0 && (
                       <p className="text-muted-foreground text-body-s whitespace-nowrap">
                         ({formatCount(store.pendingReservations, locale)} {translations.pending})
@@ -145,7 +155,9 @@ export function StoresTable({ stores, translations, limitsMap = {}, readOnly = f
                   </div>
                 </TableCell>
                 <TableCell className="hidden text-right md:table-cell">
-                  <span className="font-medium tabular-nums">{formatCount(store.customers, locale)}</span>
+                  <span className="font-medium tabular-nums">
+                    {formatCount(store.customers, locale)}
+                  </span>
                 </TableCell>
                 <TableCell className="text-right">
                   <Button
@@ -164,5 +176,5 @@ export function StoresTable({ stores, translations, limitsMap = {}, readOnly = f
         </Table>
       </div>
     </DashboardSectionCard>
-  )
+  );
 }

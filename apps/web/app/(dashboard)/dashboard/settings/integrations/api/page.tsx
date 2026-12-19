@@ -43,10 +43,7 @@ export default async function ApiIntegrationPage() {
             <Button render={<a href={API_REFERENCE_PATH} target="_blank" rel="noopener" />}>
               {t("builtIn.api.openReference")}
             </Button>
-            <Button
-              variant="outline"
-              render={<Link href={`${MCP_DEVELOPERS_HREF}#api-keys`} />}
-            >
+            <Button variant="outline" render={<Link href={`${MCP_DEVELOPERS_HREF}#api-keys`} />}>
               {t("builtIn.api.createKey")}
             </Button>
           </div>

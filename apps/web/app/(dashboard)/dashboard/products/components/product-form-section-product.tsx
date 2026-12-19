@@ -2,13 +2,7 @@
 
 import { useTranslations } from "next-intl";
 
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@louez/ui";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@louez/ui";
 
 import { ProductFormCardNumber } from "./product-form-card-number";
 import { ProductInfoFields, type ProductInfoFieldsProps } from "./product-info-fields";

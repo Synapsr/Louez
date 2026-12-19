@@ -73,10 +73,8 @@ export default async function AiCreditsPage({
     redirect("/onboarding");
   }
 
-  const [{ page: pageParam, history: historyParam, tab: legacyTabParam, topup }, t] = await Promise.all([
-    searchParams,
-    getTranslations("dashboard.aiCredits"),
-  ]);
+  const [{ page: pageParam, history: historyParam, tab: legacyTabParam, topup }, t] =
+    await Promise.all([searchParams, getTranslations("dashboard.aiCredits")]);
 
   const parsedPage = Number(pageParam);
   const page = Number.isFinite(parsedPage) && parsedPage > 1 ? Math.trunc(parsedPage) : 1;

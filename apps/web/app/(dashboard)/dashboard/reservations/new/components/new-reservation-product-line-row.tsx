@@ -279,9 +279,7 @@ export const NewReservationProductLineRow = ({
                       )
                     : null
               }
-              raised={
-                pricing.hasPriceOverride && pricing.effectivePrice > pricing.calculatedPrice
-              }
+              raised={pricing.hasPriceOverride && pricing.effectivePrice > pricing.calculatedPrice}
             />
           )}
           {onDiscount && (

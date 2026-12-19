@@ -84,7 +84,12 @@ export function paymentRequestTerms(input: {
   if (input.type === "custom") {
     const custom = customRequestAmount(input.customAmount, currency);
     if (!custom.ok) return custom;
-    return { ok: true, amount: custom.amount, description: paymentRequestDescription("custom"), currency };
+    return {
+      ok: true,
+      amount: custom.amount,
+      description: paymentRequestDescription("custom"),
+      currency,
+    };
   }
 
   if (input.type === "rental") {

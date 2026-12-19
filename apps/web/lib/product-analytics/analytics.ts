@@ -1,17 +1,17 @@
-import 'server-only';
+import "server-only";
 
-import type { AnalyticsEventIdentity } from '@louez/api/platform/effects';
-import { db, isDemoStore, isTestReservation } from '@louez/db';
+import type { AnalyticsEventIdentity } from "@louez/api/platform/effects";
+import { db, isDemoStore, isTestReservation } from "@louez/db";
 
-import { env } from '@/env';
-import { providerSignal } from '@/lib/api/effect-signal';
-import { getPostHogServer, shutdownPostHogServer } from '@/lib/posthog';
+import { env } from "@/env";
+import { providerSignal } from "@/lib/api/effect-signal";
+import { getPostHogServer, shutdownPostHogServer } from "@/lib/posthog";
 import {
   type ProductAnalyticsEvent,
   productAnalyticsBaseProperties,
   productAnalyticsEvents,
   type ReservationAnalyticsAction,
-} from '@/lib/product-analytics/analytics-events';
+} from "@/lib/product-analytics/analytics-events";
 
 /**
  * PostHog's store group for an event about a store: `$groups` from its
@@ -20,7 +20,7 @@ import {
  */
 export function withStoreGroup(properties: Record<string, unknown>): Record<string, unknown> {
   const storeId = properties.store_id;
-  if (typeof storeId !== 'string' || storeId.length === 0) return properties;
+  if (typeof storeId !== "string" || storeId.length === 0) return properties;
   return { ...properties, $groups: { store: storeId } };
 }
 
@@ -31,7 +31,7 @@ export function withStoreGroup(properties: Record<string, unknown>): Record<stri
  */
 async function isAboutDemoStore(properties: Record<string, unknown> | undefined): Promise<boolean> {
   const storeId = properties?.store_id;
-  return typeof storeId === 'string' && storeId.length > 0 && (await isDemoStore(db, storeId));
+  return typeof storeId === "string" && storeId.length > 0 && (await isDemoStore(db, storeId));
 }
 
 type ProductServerEvent = {
@@ -61,13 +61,13 @@ export async function captureServerEventOrThrow({
   properties: Record<string, unknown>;
   identity?: Partial<AnalyticsEventIdentity>;
 }): Promise<{ skipped: string } | undefined> {
-  if (!distinctId) return { skipped: 'no one to count the event on' };
-  if (!env.NEXT_PUBLIC_POSTHOG_KEY) return { skipped: 'analytics is not set up' };
-  if (await isAboutDemoStore(properties)) return { skipped: 'demo store' };
-  const host = (env.NEXT_PUBLIC_POSTHOG_HOST || 'https://eu.i.posthog.com').replace(/\/$/, '');
+  if (!distinctId) return { skipped: "no one to count the event on" };
+  if (!env.NEXT_PUBLIC_POSTHOG_KEY) return { skipped: "analytics is not set up" };
+  if (await isAboutDemoStore(properties)) return { skipped: "demo store" };
+  const host = (env.NEXT_PUBLIC_POSTHOG_HOST || "https://eu.i.posthog.com").replace(/\/$/, "");
   const response = await fetch(`${host}/i/v0/e/`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       api_key: env.NEXT_PUBLIC_POSTHOG_KEY,
       event,
@@ -76,7 +76,7 @@ export async function captureServerEventOrThrow({
       // address, and the library that sent it.
       properties: {
         ...withStoreGroup(properties),
-        $lib: 'posthog-node',
+        $lib: "posthog-node",
         $geoip_disable: true,
       },
       timestamp: identity?.occurredAt ?? new Date().toISOString(),
@@ -144,9 +144,9 @@ const reservationActionEvent = (
   distinctId,
   event,
   properties: {
-    feature: 'reservation_management',
-    surface: 'dashboard',
-    source: 'server_mutation',
+    feature: "reservation_management",
+    surface: "dashboard",
+    source: "server_mutation",
     store_id: storeId,
     reservation_id: reservationId,
     action,
@@ -190,15 +190,16 @@ export async function captureReservationActionFailed({
 export function captureReservationActionSucceededOrThrow(
   event: ReservationActionSucceeded & { identity?: Partial<AnalyticsEventIdentity> },
 ) {
-  return captureProductServerEventOrThrow({ ...reservationActionEvent(event), identity: event.identity });
+  return captureProductServerEventOrThrow({
+    ...reservationActionEvent(event),
+    identity: event.identity,
+  });
 }
 
-export function toAnalyticsAmountCents(
-  value: number | string | null | undefined,
-): number | null {
+export function toAnalyticsAmountCents(value: number | string | null | undefined): number | null {
   if (value === null || value === undefined) return null;
 
-  const amount = typeof value === 'number' ? value : Number.parseFloat(value);
+  const amount = typeof value === "number" ? value : Number.parseFloat(value);
   if (!Number.isFinite(amount)) return null;
 
   return Math.round(amount * 100);

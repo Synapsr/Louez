@@ -166,11 +166,18 @@ export function FormImageUpload({
             )}
           >
             <span className="font-heavy">{displayValue ? uploadLabel : dropzoneTitle}</span>
-            {description && <span className="text-muted-foreground text-body-s">{description}</span>}
+            {description && (
+              <span className="text-muted-foreground text-body-s">{description}</span>
+            )}
             {fileInput}
           </label>
           {displayValue && !isUploading && (
-            <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={handleRemove}>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-muted-foreground"
+              onClick={handleRemove}
+            >
               {removeLabel}
             </Button>
           )}

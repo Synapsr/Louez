@@ -1,4 +1,4 @@
-import { Card, CardPanel, Skeleton } from '@louez/ui'
+import { Card, CardPanel, Skeleton } from "@louez/ui";
 
 /** Loading shapes of the multi-store blocks, drawn like the final cards. */
 
@@ -16,7 +16,7 @@ export function StatCardSkeleton() {
         </div>
       </CardPanel>
     </Card>
-  )
+  );
 }
 
 export function AggregateStatsSkeleton() {
@@ -26,15 +26,15 @@ export function AggregateStatsSkeleton() {
       <StatCardSkeleton />
       <StatCardSkeleton />
     </div>
-  )
+  );
 }
 
 function SectionCardSkeleton({
   withDescription = false,
   children,
 }: {
-  withDescription?: boolean
-  children: React.ReactNode
+  withDescription?: boolean;
+  children: React.ReactNode;
 }) {
   return (
     <Card>
@@ -47,7 +47,7 @@ function SectionCardSkeleton({
       </div>
       <CardPanel className="p-xl pt-zero sm:p-xxl sm:pt-zero">{children}</CardPanel>
     </Card>
-  )
+  );
 }
 
 export function TableSkeleton() {
@@ -67,7 +67,7 @@ export function TableSkeleton() {
         ))}
       </div>
     </SectionCardSkeleton>
-  )
+  );
 }
 
 export function ChartSkeleton() {
@@ -82,5 +82,5 @@ export function ChartSkeleton() {
         <Skeleton className="h-64 w-full sm:h-[300px]" />
       </div>
     </SectionCardSkeleton>
-  )
+  );
 }

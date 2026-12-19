@@ -109,20 +109,31 @@ export function BrandingClientPage() {
                             "group/theme has-data-checked:inset-ring-2 has-data-checked:inset-ring-primary has-data-checked:shadow-raised has-focus-visible:ring-2 has-focus-visible:ring-ring",
                           )}
                         >
-                          <Radio value={option.value} className="absolute size-px opacity-0 sm:size-px" aria-label={t(option.label)} />
-                          <ThemeStorefrontPreview theme={option.value} primaryColor={primaryColor} />
-                          <span className={cn(
-                            "flex items-center justify-between self-stretch",
-                            "px-xs pb-xxs",
-                            "text-body-m font-medium",
-                          )}>
+                          <Radio
+                            value={option.value}
+                            className="absolute size-px opacity-0 sm:size-px"
+                            aria-label={t(option.label)}
+                          />
+                          <ThemeStorefrontPreview
+                            theme={option.value}
+                            primaryColor={primaryColor}
+                          />
+                          <span
+                            className={cn(
+                              "flex items-center justify-between self-stretch",
+                              "px-xs pb-xxs",
+                              "text-body-m font-medium",
+                            )}
+                          >
                             {t(option.label)}
-                            <span className={cn(
-                              "flex size-4.5 items-center justify-center",
-                              "corner-full",
-                              "bg-primary text-primary-foreground ease-lagon scale-0 transition-transform duration-200",
-                              "group-has-data-checked/theme:scale-100",
-                            )}>
+                            <span
+                              className={cn(
+                                "flex size-4.5 items-center justify-center",
+                                "corner-full",
+                                "bg-primary text-primary-foreground ease-lagon scale-0 transition-transform duration-200",
+                                "group-has-data-checked/theme:scale-100",
+                              )}
+                            >
                               <Check className="size-3" strokeWidth={3} />
                             </span>
                           </span>
@@ -150,7 +161,12 @@ export function BrandingClientPage() {
             >
               {tCommon("back")}
             </Button>
-            <form.SubscribeButton touch className="flex-1" disabled={isBusy} isPending={isNavigating}>
+            <form.SubscribeButton
+              touch
+              className="flex-1"
+              disabled={isBusy}
+              isPending={isNavigating}
+            >
               {tCommon("next")}
             </form.SubscribeButton>
           </div>

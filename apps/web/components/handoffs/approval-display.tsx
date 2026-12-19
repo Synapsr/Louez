@@ -22,7 +22,11 @@ interface ApprovalDisplayProps {
  * box clips what a value would draw past it, and a long name breaks only
  * when nothing else can, so a phone's narrow screen never scrolls sideways.
  */
-export const ApprovalDisplay = ({ display, timeZone, withHeadline = false }: ApprovalDisplayProps) => {
+export const ApprovalDisplay = ({
+  display,
+  timeZone,
+  withHeadline = false,
+}: ApprovalDisplayProps) => {
   const t = useTranslations("handoff.operation_approval.display");
   const format = useFormatter();
   const locale = useLocale();
@@ -43,10 +47,7 @@ export const ApprovalDisplay = ({ display, timeZone, withHeadline = false }: App
       )}
       <ul className="text-muted-foreground list-disc space-y-xs pl-xxl text-body-m">
         {display.facts.map((line, index) => (
-          <li
-            key={`${line.key}-${index}`}
-            className="min-w-0 overflow-hidden wrap-break-word"
-          >
+          <li key={`${line.key}-${index}`} className="min-w-0 overflow-hidden wrap-break-word">
             {t.rich(`facts.${line.key}`, {
               ...displayArguments(line.values, formatting),
               v: (chunks) => <bdi className="text-foreground font-medium">{chunks}</bdi>,

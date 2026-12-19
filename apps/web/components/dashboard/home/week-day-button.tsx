@@ -109,12 +109,17 @@ export const WeekDayButton = ({
                 </span>
               )}
               {day.returns > 0 && (
-                <span className={isSelected ? undefined : "text-foreground/70"}>↙{day.returns}</span>
+                <span className={isSelected ? undefined : "text-foreground/70"}>
+                  ↙{day.returns}
+                </span>
               )}
               {!busy && (
                 <span
                   aria-hidden
-                  className={cn("size-1 corner-full", isSelected ? "bg-primary-foreground/50" : "bg-border")}
+                  className={cn(
+                    "size-1 corner-full",
+                    isSelected ? "bg-primary-foreground/50" : "bg-border",
+                  )}
                 />
               )}
             </>

@@ -189,7 +189,9 @@ export const ProductStatsSectionView = ({
             key={figure.key}
             className="min-w-0 @min-[56rem]/figures:edge-l-s @min-[56rem]/figures:px-xxl @min-[56rem]/figures:first:edge-l-none @min-[56rem]/figures:first:ps-zero @min-[56rem]/figures:last:pe-zero"
           >
-            <DescriptionTerm className="text-body-s whitespace-nowrap">{figure.label}</DescriptionTerm>
+            <DescriptionTerm className="text-body-s whitespace-nowrap">
+              {figure.label}
+            </DescriptionTerm>
             <DescriptionDetails className="flex flex-col items-start gap-s @min-[34rem]/figures:flex-row @min-[34rem]/figures:items-end @min-[34rem]/figures:justify-between @min-[34rem]/figures:gap-l">
               <span className="flex min-w-0 flex-col gap-xxs">
                 <span className="text-body-l font-heavy tabular-nums">{figure.value}</span>

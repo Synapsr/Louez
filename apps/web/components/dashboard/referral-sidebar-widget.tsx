@@ -35,9 +35,7 @@ export function ReferralSidebarWidget() {
       >
         <div className="flex items-center gap-s">
           <Gift className="text-foreground/80 h-3.5 w-3.5" />
-          <span className="text-foreground/80 text-body-s font-medium">
-            {t("creditTitle")}
-          </span>
+          <span className="text-foreground/80 text-body-s font-medium">{t("creditTitle")}</span>
         </div>
         <p className="text-foreground/60 group-hover:text-foreground/80 mt-s text-body-s transition-colors">
           {t("creditCta")}
@@ -56,9 +54,7 @@ export function ReferralSidebarWidget() {
           <Gift className="text-foreground/80 h-3.5 w-3.5" />
           {t("title")}
         </span>
-        <span className="text-foreground text-body-m font-heavy tabular-nums">
-          {remaining}
-        </span>
+        <span className="text-foreground text-body-m font-heavy tabular-nums">{remaining}</span>
       </div>
       <Progress value={pct} size="sm" className="mt-m" />
       <p className="text-foreground/60 group-hover:text-foreground/80 mt-s text-body-s transition-colors">

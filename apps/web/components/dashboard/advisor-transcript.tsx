@@ -1,22 +1,22 @@
-'use client';
+"use client";
 
-import { useFormatter, useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from "next-intl";
 
 import {
   DescriptionDetails,
   DescriptionItem,
   DescriptionList,
   DescriptionTerm,
-} from '@louez/ui/components/description-list';
-import { cn } from '@louez/utils';
+} from "@louez/ui/components/description-list";
+import { cn } from "@louez/utils";
 
 import {
   getCollectedDataView,
   groupTranscript,
   type FactLabel,
   type FactValue,
-} from '@/components/dashboard/util.advisor-conversation';
-import { formatPhoneForDisplay } from '@/lib/sms/phone';
+} from "@/components/dashboard/util.advisor-conversation";
+import { formatPhoneForDisplay } from "@/lib/sms/phone";
 
 const LONG_VALUE_LENGTH = 60;
 
@@ -34,62 +34,62 @@ export const AdvisorCollectedData = ({
   className,
 }: AdvisorCollectedDataProps) => {
   const format = useFormatter();
-  const tCustomers = useTranslations('dashboard.customers');
-  const tReservations = useTranslations('dashboard.reservations');
-  const tCallback = useTranslations('dashboard.settings.aiAdvisor.conversations.callback');
+  const tCustomers = useTranslations("dashboard.customers");
+  const tReservations = useTranslations("dashboard.reservations");
+  const tCallback = useTranslations("dashboard.settings.aiAdvisor.conversations.callback");
 
   const { summary, facts } = getCollectedDataView(collectedData, { separateCallback });
 
   if (!summary && facts.length === 0) return null;
 
   const labelOf = (label: FactLabel) => {
-    if (label.kind === 'free') return label.text;
+    if (label.kind === "free") return label.text;
     switch (label.key) {
-      case 'firstName':
-        return tCustomers('firstName');
-      case 'lastName':
-        return tCustomers('lastName');
-      case 'email':
-        return tCustomers('email');
-      case 'startDate':
-        return tReservations('periodStart');
-      case 'endDate':
-        return tReservations('periodEnd');
-      case 'product':
-        return tReservations('productName');
-      case 'message':
-        return tCallback('message');
-      case 'callbackNumber':
-        return tCallback('number');
+      case "firstName":
+        return tCustomers("firstName");
+      case "lastName":
+        return tCustomers("lastName");
+      case "email":
+        return tCustomers("email");
+      case "startDate":
+        return tReservations("periodStart");
+      case "endDate":
+        return tReservations("periodEnd");
+      case "product":
+        return tReservations("productName");
+      case "message":
+        return tCallback("message");
+      case "callbackNumber":
+        return tCallback("number");
     }
   };
 
   const valueOf = (value: FactValue) => {
-    if (value.kind === 'text') return value.text;
+    if (value.kind === "text") return value.text;
     // A date-only value is a calendar day: format it in UTC so it never shifts.
     return value.hasTime
-      ? format.dateTime(value.date, { dateStyle: 'medium', timeStyle: 'short' })
-      : format.dateTime(value.date, { dateStyle: 'medium', timeZone: 'UTC' });
+      ? format.dateTime(value.date, { dateStyle: "medium", timeStyle: "short" })
+      : format.dateTime(value.date, { dateStyle: "medium", timeZone: "UTC" });
   };
 
   return (
-    <div className={cn('bg-muted space-y-m corner-l p-l', className)}>
+    <div className={cn("bg-muted space-y-m corner-l p-l", className)}>
       {summary && <p className="text-foreground/80 text-body-m italic">{summary}</p>}
       {facts.length > 0 && (
         <DescriptionList className="gap-xs">
           {facts.map((fact) => {
             // A sentence (a message, a description) reads better under its label.
-            const isLong = fact.value.kind === 'text' && fact.value.text.length > LONG_VALUE_LENGTH;
+            const isLong = fact.value.kind === "text" && fact.value.text.length > LONG_VALUE_LENGTH;
             return (
               <DescriptionItem
                 key={fact.id}
-                className={cn('gap-l', isLong && 'flex-col items-start gap-xxs')}
+                className={cn("gap-l", isLong && "flex-col items-start gap-xxs")}
               >
                 <DescriptionTerm className="shrink-0">{labelOf(fact.label)}</DescriptionTerm>
-                <DescriptionDetails className={cn('min-w-0 break-words', isLong && 'text-start')}>
-                  {fact.label.kind === 'known' &&
-                  fact.label.key === 'callbackNumber' &&
-                  fact.value.kind === 'text'
+                <DescriptionDetails className={cn("min-w-0 break-words", isLong && "text-start")}>
+                  {fact.label.kind === "known" &&
+                  fact.label.key === "callbackNumber" &&
+                  fact.value.kind === "text"
                     ? formatPhoneForDisplay(fact.value.text)
                     : valueOf(fact.value)}
                 </DescriptionDetails>
@@ -104,7 +104,7 @@ export const AdvisorCollectedData = ({
 
 type AdvisorTranscriptMessage = {
   id: string;
-  role: 'user' | 'assistant';
+  role: "user" | "assistant";
   content: string;
   createdAt: Date | string;
 };
@@ -112,7 +112,7 @@ type AdvisorTranscriptMessage = {
 type AdvisorTranscriptMessagesProps = {
   messages: AdvisorTranscriptMessage[];
   /** Names the agent: the web advisor or the voice agent. */
-  channel: 'web' | 'phone';
+  channel: "web" | "phone";
 };
 
 /**
@@ -125,38 +125,38 @@ export const AdvisorTranscriptMessages = ({
   channel,
 }: AdvisorTranscriptMessagesProps) => {
   const format = useFormatter();
-  const tReservations = useTranslations('dashboard.reservations');
-  const tAdvisor = useTranslations('dashboard.settings.aiAdvisor');
-  const tPages = useTranslations('dashboard.aiAssistant.pages');
+  const tReservations = useTranslations("dashboard.reservations");
+  const tAdvisor = useTranslations("dashboard.settings.aiAdvisor");
+  const tPages = useTranslations("dashboard.aiAssistant.pages");
 
-  const agentLabel = channel === 'phone' ? tPages('voice.title') : tAdvisor('title');
+  const agentLabel = channel === "phone" ? tPages("voice.title") : tAdvisor("title");
   // The sheet's header gives the first day: past midnight, the time alone would mislead.
   const firstDay = messages[0] ? new Date(messages[0].createdAt).toDateString() : null;
 
   return (
     <ol className="space-y-s">
       {groupTranscript(messages).map((message, index) => {
-        const isCustomer = message.role === 'user';
-        const speaker = isCustomer ? tReservations('customer') : agentLabel;
+        const isCustomer = message.role === "user";
+        const speaker = isCustomer ? tReservations("customer") : agentLabel;
         return (
           <li
             key={message.id}
             className={cn(
-              'flex flex-col gap-xs',
-              isCustomer ? 'items-end' : 'items-start',
-              message.showMeta && index > 0 && 'pt-l',
+              "flex flex-col gap-xs",
+              isCustomer ? "items-end" : "items-start",
+              message.showMeta && index > 0 && "pt-l",
             )}
           >
             {message.showMeta ? (
               <p className="text-muted-foreground text-body-s">
                 <span className="font-medium">{speaker}</span>
-                {' · '}
+                {" · "}
                 <time dateTime={new Date(message.createdAt).toISOString()}>
                   {format.dateTime(
                     new Date(message.createdAt),
                     new Date(message.createdAt).toDateString() === firstDay
-                      ? { timeStyle: 'short' }
-                      : { dateStyle: 'short', timeStyle: 'short' },
+                      ? { timeStyle: "short" }
+                      : { dateStyle: "short", timeStyle: "short" },
                   )}
                 </time>
               </p>
@@ -165,9 +165,9 @@ export const AdvisorTranscriptMessages = ({
             )}
             <div
               className={cn(
-                'max-w-[85%] corner-m px-l py-m text-body-m break-words whitespace-pre-wrap',
+                "max-w-[85%] corner-m px-l py-m text-body-m break-words whitespace-pre-wrap",
                 // Two neutral voices: Outremer is kept for what is chosen.
-                isCustomer ? 'bg-card text-foreground shadow-hairline' : 'bg-muted text-foreground',
+                isCustomer ? "bg-card text-foreground shadow-hairline" : "bg-muted text-foreground",
               )}
             >
               {message.content}

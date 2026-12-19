@@ -313,7 +313,9 @@ export function StripeConnectCard({
                 {t("incompleteDescription")}
                 {/* "Customers can't book" only when Stripe really refuses charges:
                     an unfinished onboarding with charges on still takes payments. */}
-                {reservationMode === "payment" && !stripeChargesEnabled && ` ${tWarning("description")}`}
+                {reservationMode === "payment" &&
+                  !stripeChargesEnabled &&
+                  ` ${tWarning("description")}`}
               </AlertDescription>
             </Alert>
           )}

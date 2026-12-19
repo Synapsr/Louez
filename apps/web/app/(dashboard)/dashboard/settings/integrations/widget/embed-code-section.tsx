@@ -93,7 +93,10 @@ export function EmbedCodeSection({ embedUrl, storeName }: EmbedCodeSectionProps)
               className="text-primary-ink min-w-0 text-body-m break-all hover:underline"
             >
               {embedUrl}
-              <ExternalLinkIcon className="ms-xs inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />
+              <ExternalLinkIcon
+                className="ms-xs inline h-3.5 w-3.5 align-[-2px]"
+                aria-hidden="true"
+              />
             </a>
           }
         />

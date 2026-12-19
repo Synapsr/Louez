@@ -22,7 +22,10 @@ describe("the lines a reservation's Tulip contract may cover", () => {
 
   test("a custom item or a line without a product is never covered", () => {
     assert.equal(isTulipInsuranceCandidateItem(line({ isCustomItem: true })), false);
-    assert.equal(isTulipInsuranceCandidateItem(line({ productId: null, tulipInsured: true })), false);
+    assert.equal(
+      isTulipInsuranceCandidateItem(line({ productId: null, tulipInsured: true })),
+      false,
+    );
   });
 
   test("mixed lines: only the insured ones and the legacy ones stay", () => {

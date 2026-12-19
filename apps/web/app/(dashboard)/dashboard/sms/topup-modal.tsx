@@ -1,9 +1,9 @@
-'use client'
+"use client";
 
-import { useState } from 'react'
-import { useTranslations, useLocale } from 'next-intl'
-import Link from 'next/link'
-import { CreditCard, Sparkles, X, ArrowRight } from 'lucide-react'
+import { useState } from "react";
+import { useTranslations, useLocale } from "next-intl";
+import Link from "next/link";
+import { CreditCard, Sparkles, X, ArrowRight } from "lucide-react";
 
 import {
   Alert,
@@ -16,80 +16,84 @@ import {
   DialogPanel,
   DialogPopup,
   DialogTitle,
-} from '@louez/ui'
-import { Button } from '@louez/ui'
+} from "@louez/ui";
+import { Button } from "@louez/ui";
 import {
   RadioCard,
   RadioCardAside,
   RadioCardContent,
   RadioCardGroup,
   RadioCardTitle,
-} from '@louez/ui/components/radio-card'
-import { TriangleAlertIcon } from '@louez/ui/icons'
-import { cn } from '@louez/utils'
+} from "@louez/ui/components/radio-card";
+import { TriangleAlertIcon } from "@louez/ui/icons";
+import { cn } from "@louez/utils";
 
-import { InfoCallout } from '@/components/dashboard/info-callout'
-import { DashboardIconTile } from '@/components/dashboard/shared/dashboard-icon-tile'
-import { ULTRA_UPGRADE_HREF } from '@/app/(dashboard)/dashboard/subscription/util.plan-button'
-import { SMS_TOPUP_PACKAGES, SMS_TOPUP_PRICING, ULTRA_INCLUDED_SMS } from '@/lib/sms/sms-topup.constants'
+import { InfoCallout } from "@/components/dashboard/info-callout";
+import { DashboardIconTile } from "@/components/dashboard/shared/dashboard-icon-tile";
+import { ULTRA_UPGRADE_HREF } from "@/app/(dashboard)/dashboard/subscription/util.plan-button";
+import {
+  SMS_TOPUP_PACKAGES,
+  SMS_TOPUP_PRICING,
+  ULTRA_INCLUDED_SMS,
+} from "@/lib/sms/sms-topup.constants";
 
-import { createTopupCheckout } from './actions'
+import { createTopupCheckout } from "./actions";
 import { BillingFillIcon } from "@louez/ui/icons/fill";
 
 interface TopupModalProps {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  priceCents: number
-  planSlug: string
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  priceCents: number;
+  planSlug: string;
 }
 
 export function TopupModal({ open, onOpenChange, priceCents, planSlug }: TopupModalProps) {
-  const t = useTranslations('dashboard.sms.topup')
-  const tCommon = useTranslations('common')
-  const locale = useLocale()
-  const [selectedPackage, setSelectedPackage] = useState<number>(100)
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [showUpsell, setShowUpsell] = useState(true)
+  const t = useTranslations("dashboard.sms.topup");
+  const tCommon = useTranslations("common");
+  const locale = useLocale();
+  const [selectedPackage, setSelectedPackage] = useState<number>(100);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [showUpsell, setShowUpsell] = useState(true);
 
-  const priceEuros = priceCents / 100
-  const showUltraSmsUpsell = planSlug === 'pro' || planSlug === 'pay_as_you_go'
+  const priceEuros = priceCents / 100;
+  const showUltraSmsUpsell = planSlug === "pro" || planSlug === "pay_as_you_go";
   const planLabel =
-    planSlug === 'pay_as_you_go'
-      ? 'Pay as you go'
-      : planSlug.charAt(0).toUpperCase() + planSlug.slice(1)
+    planSlug === "pay_as_you_go"
+      ? "Pay as you go"
+      : planSlug.charAt(0).toUpperCase() + planSlug.slice(1);
 
   const handlePurchase = async () => {
-    setLoading(true)
-    setError(null)
+    setLoading(true);
+    setError(null);
 
     try {
-      const result = await createTopupCheckout(selectedPackage, locale)
+      const result = await createTopupCheckout(selectedPackage, locale);
 
       if (result.success && result.url) {
-        window.location.href = result.url
+        window.location.href = result.url;
       } else {
-        setError(result.error || t('errors.generic'))
+        setError(result.error || t("errors.generic"));
       }
     } catch {
-      setError(t('errors.generic'))
+      setError(t("errors.generic"));
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   const formatPrice = (cents: number) => {
-    return (cents / 100).toFixed(2).replace('.', ',') + '€'
-  }
+    return (cents / 100).toFixed(2).replace(".", ",") + "€";
+  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup className="sm:max-w-md">
         <DialogHeader sky="ambre" layout="hero" heroKey={<BillingFillIcon />}>
-          <DialogTitle>{t('title')}</DialogTitle>
+          <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription>
-            {t('description', {
-              price: priceEuros.toFixed(2).replace('.', ','),
+            {t("description", {
+              price: priceEuros.toFixed(2).replace(".", ","),
               plan: planLabel,
             })}
           </DialogDescription>
@@ -102,12 +106,12 @@ export function TopupModal({ open, onOpenChange, priceCents, planSlug }: TopupMo
                 <button
                   type="button"
                   onClick={() => setShowUpsell(false)}
-                  aria-label={tCommon('close')}
+                  aria-label={tCommon("close")}
                   className={cn(
-                    'absolute right-2.5 top-2.5',
-                    'corner-full p-xs',
-                    'text-muted-foreground transition-colors',
-                    'hover:bg-well-hover hover:text-foreground',
+                    "absolute right-2.5 top-2.5",
+                    "corner-full p-xs",
+                    "text-muted-foreground transition-colors",
+                    "hover:bg-well-hover hover:text-foreground",
                   )}
                 >
                   <X className="h-3.5 w-3.5" />
@@ -120,9 +124,9 @@ export function TopupModal({ open, onOpenChange, priceCents, planSlug }: TopupMo
                     className="mt-xxs"
                   />
                   <div className="flex-1 space-y-m">
-                    <p className="text-body-m font-medium text-primary">{t('upsell.didYouKnow')}</p>
+                    <p className="text-body-m font-medium text-primary">{t("upsell.didYouKnow")}</p>
                     <p className="text-body-s text-muted-foreground">
-                      {t('upsell.ultraBenefit', {
+                      {t("upsell.ultraBenefit", {
                         price: formatPrice(SMS_TOPUP_PRICING.ultra),
                         count: ULTRA_INCLUDED_SMS,
                       })}
@@ -132,7 +136,7 @@ export function TopupModal({ open, onOpenChange, priceCents, planSlug }: TopupMo
                       className="h-7 text-body-s"
                       render={<Link href={ULTRA_UPGRADE_HREF} />}
                     >
-                      {t('upsell.upgradeToUltra')}
+                      {t("upsell.upgradeToUltra")}
                       <ArrowRight className="ml-s h-3 w-3" />
                     </Button>
                   </div>
@@ -142,34 +146,34 @@ export function TopupModal({ open, onOpenChange, priceCents, planSlug }: TopupMo
 
             {/* Package selection */}
             <RadioCardGroup
-              aria-label={t('title')}
+              aria-label={t("title")}
               value={selectedPackage}
               onValueChange={(value) => setSelectedPackage(Number(value))}
               density="row"
               columns={2}
             >
               {SMS_TOPUP_PACKAGES.map((pkg) => {
-                const totalCents = pkg * priceCents
-                const isPopular = pkg === 100
+                const totalCents = pkg * priceCents;
+                const isPopular = pkg === 100;
 
                 return (
                   <RadioCard key={pkg} value={pkg}>
                     <RadioCardContent>
                       <RadioCardTitle className="flex flex-wrap items-center gap-m">
                         <span className="tabular-nums">{pkg} SMS</span>
-                        {isPopular && <Badge size="xs">{t('popular')}</Badge>}
+                        {isPopular && <Badge size="xs">{t("popular")}</Badge>}
                       </RadioCardTitle>
                     </RadioCardContent>
                     <RadioCardAside className="font-heavy">
                       {formatPrice(totalCents)}
                     </RadioCardAside>
                   </RadioCard>
-                )
+                );
               })}
             </RadioCardGroup>
 
             {/* Info message */}
-            <InfoCallout>{t('info')}</InfoCallout>
+            <InfoCallout>{t("info")}</InfoCallout>
 
             {/* Error message */}
             {error && (
@@ -188,20 +192,16 @@ export function TopupModal({ open, onOpenChange, priceCents, planSlug }: TopupMo
             onClick={() => onOpenChange(false)}
             disabled={loading}
           >
-            {t('cancel')}
+            {t("cancel")}
           </Button>
-          <Button
-            onClick={handlePurchase}
-            isPending={loading}
-            pendingContent={t('processing')}
-          >
+          <Button onClick={handlePurchase} isPending={loading} pendingContent={t("processing")}>
             <CreditCard data-slot="icon" />
-            {t('pay', {
+            {t("pay", {
               amount: formatPrice(selectedPackage * priceCents),
             })}
           </Button>
         </DialogFooter>
       </DialogPopup>
     </Dialog>
-  )
+  );
 }

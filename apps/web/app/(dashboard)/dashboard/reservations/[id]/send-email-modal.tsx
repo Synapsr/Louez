@@ -346,7 +346,11 @@ export function SendEmailModal({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange} modal={modal}>
-      <DialogPopup initialFocus={autoFocus} finalFocus={autoFocus} className={cn("max-w-lg", showSidePreview && "lg:max-w-5xl")}>
+      <DialogPopup
+        initialFocus={autoFocus}
+        finalFocus={autoFocus}
+        className={cn("max-w-lg", showSidePreview && "lg:max-w-5xl")}
+      >
         <DialogHeader>
           <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription>
@@ -358,7 +362,9 @@ export function SendEmailModal({
         </DialogHeader>
 
         <DialogPanel>
-          <div className={cn(showSidePreview && "lg:grid lg:grid-cols-2 lg:items-start lg:gap-xxl")}>
+          <div
+            className={cn(showSidePreview && "lg:grid lg:grid-cols-2 lg:items-start lg:gap-xxl")}
+          >
             <div className="space-y-xl">
               <div className="space-y-m">
                 <Label id={templateLabelId} render={<span />}>
@@ -460,7 +466,6 @@ export function SendEmailModal({
                   />
                 </div>
               )}
-
             </div>
 
             {/* Wide screens read the email beside the form, live, instead of
@@ -503,7 +508,11 @@ export function SendEmailModal({
               {t("preview")}
             </Button>
           )}
-          <Button disabled={readOnly || !selectedTemplate} isPending={isLoading} onClick={handleSend}>
+          <Button
+            disabled={readOnly || !selectedTemplate}
+            isPending={isLoading}
+            onClick={handleSend}
+          >
             <SendIcon />
             {t("send")}
           </Button>

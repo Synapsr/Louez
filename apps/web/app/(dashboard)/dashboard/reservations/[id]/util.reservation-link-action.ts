@@ -7,7 +7,11 @@
 export type ReservationLinkAction = "rental" | "deposit" | "damage";
 
 const PARAM = "action";
-const ACTIONS: ReadonlySet<string> = new Set<ReservationLinkAction>(["rental", "deposit", "damage"]);
+const ACTIONS: ReadonlySet<string> = new Set<ReservationLinkAction>([
+  "rental",
+  "deposit",
+  "damage",
+]);
 
 export const reservationLinkActionHref = (reservationId: string, action: ReservationLinkAction) =>
   `/dashboard/reservations/${reservationId}?${PARAM}=${action}`;

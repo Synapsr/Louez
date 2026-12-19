@@ -7,7 +7,10 @@ import { NextIntlClientProvider } from "next-intl";
 import { mount } from "@/lib/testing/dom";
 import messages from "@/messages/en.json";
 
-import { NewReservationInsuranceControl, type NewReservationTulipInsurance } from "./new-reservation-tulip-insurance";
+import {
+  NewReservationInsuranceControl,
+  type NewReservationTulipInsurance,
+} from "./new-reservation-tulip-insurance";
 
 // The insurance row of the summary (creation and edit): a quote that failed is
 // said with its reason, also when the amount shown is the one stored before,

@@ -176,10 +176,7 @@ export function StoreSettingsTimingSection({ form, units }: StoreSettingsTimingS
   // Cancel (or a save) puts the form back to its stored values: the buffer's
   // unit follows the stored figure again, rather than keep the one picked
   // since (30 min must not read as "1 h").
-  const isPristine = useStore(
-    form.store,
-    (state) => (state as { isPristine: boolean }).isPristine,
-  );
+  const isPristine = useStore(form.store, (state) => (state as { isPristine: boolean }).isPristine);
   const bufferMinutes = useStore(
     form.store,
     (state) =>

@@ -44,7 +44,8 @@ test("a refusal takes the store's own subject when it has one", () => {
     notificationContent: { requestRejected: { subject: "Désolé pour {number}" } },
   };
   assert.equal(
-    composeCustomerNoticePreview(withContent, { kind: "requestRejected", reason: "Complet" }).subject,
+    composeCustomerNoticePreview(withContent, { kind: "requestRejected", reason: "Complet" })
+      .subject,
     "Désolé pour R-42",
   );
   assert.equal(

@@ -183,9 +183,7 @@ function StoreMeta({
       {!store.onboardingCompleted && (
         <>
           <span aria-hidden className="bg-warning-ink size-1 shrink-0 corner-full" />
-          <span className="text-warning-ink truncate">
-            {t("onboardingIncomplete")}
-          </span>
+          <span className="text-warning-ink truncate">{t("onboardingIncomplete")}</span>
         </>
       )}
     </span>
@@ -353,7 +351,10 @@ export function StoreSwitcher({
                 setup state are in the menu's store list. */}
             {currentStore && appearance === "embedded" && storefront && (
               <span className="text-muted-foreground flex items-center gap-s text-body-s">
-                <span aria-hidden className="bg-success ring-success/20 size-1.5 corner-full ring-3" />
+                <span
+                  aria-hidden
+                  className="bg-success ring-success/20 size-1.5 corner-full ring-3"
+                />
                 {t("online")}
               </span>
             )}
@@ -381,7 +382,10 @@ export function StoreSwitcher({
                   rel="noopener noreferrer"
                   onClick={() => setOpen(false)}
                   title={link.label}
-                  className={cn(MENU_ACTION, "flex-1 hover:bg-transparent group-hover/link:text-foreground")}
+                  className={cn(
+                    MENU_ACTION,
+                    "flex-1 hover:bg-transparent group-hover/link:text-foreground",
+                  )}
                 >
                   <OpenInNewIcon className="text-muted-foreground size-4 shrink-0" aria-hidden />
                   <span className="truncate">
@@ -480,7 +484,9 @@ export function StoreSwitcher({
                       </span>
                       <StoreMeta store={store} t={t} />
                     </div>
-                    {isCurrent && <CheckIcon className="text-primary size-4 shrink-0" aria-hidden />}
+                    {isCurrent && (
+                      <CheckIcon className="text-primary size-4 shrink-0" aria-hidden />
+                    )}
                   </CommandItem>
                 );
               })}

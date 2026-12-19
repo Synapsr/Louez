@@ -34,18 +34,18 @@ import type { EmailLocale } from "@/lib/email/i18n";
 import {
   DEFAULT_SUBJECTS,
   DEFAULT_SMS_TEMPLATES,
-} from '@/app/(dashboard)/dashboard/settings/notifications/customer-template-defaults'
+} from "@/app/(dashboard)/dashboard/settings/notifications/customer-template-defaults";
 
 interface NotificationTemplateSheetProps {
-  autoFocus?: boolean
-  modal?: boolean
-  renderSmsPreview?: (message: string) => ReactNode
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  eventType: CustomerTemplateNotificationEventType | 'thank_you_review'
-  template?: CustomerNotificationTemplate
-  onSave: (template: CustomerNotificationTemplate) => void
-  locale: EmailLocale
+  autoFocus?: boolean;
+  modal?: boolean;
+  renderSmsPreview?: (message: string) => ReactNode;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  eventType: CustomerTemplateNotificationEventType | "thank_you_review";
+  template?: CustomerNotificationTemplate;
+  onSave: (template: CustomerNotificationTemplate) => void;
+  locale: EmailLocale;
   store: {
     name: string;
     logoUrl?: string | null;
@@ -770,7 +770,11 @@ export function NotificationTemplateSheet({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange} modal={modal}>
-      <DialogPopup initialFocus={autoFocus} finalFocus={autoFocus} className="sm:max-w-4xl p-zero gap-zero max-h-[90vh] overflow-hidden">
+      <DialogPopup
+        initialFocus={autoFocus}
+        finalFocus={autoFocus}
+        className="sm:max-w-4xl p-zero gap-zero max-h-[90vh] overflow-hidden"
+      >
         {/* A plain header: the message's name and what is edited, the
             Email / SMS switch on the same line. */}
         <DialogHeader className="shrink-0 gap-l pb-xl pe-[calc(var(--space-xxl)*7/3)] sm:flex-row sm:items-end sm:justify-between in-[[data-slot=dialog-popup]:has([data-slot=dialog-panel])]:pb-xl">
@@ -850,7 +854,9 @@ export function NotificationTemplateSheet({
                       rows={4}
                       className="resize-none"
                     />
-                    <p className="text-body-s text-muted-foreground">{t("additionalMessageHint")}</p>
+                    <p className="text-body-s text-muted-foreground">
+                      {t("additionalMessageHint")}
+                    </p>
                   </div>
                 </>
               )}
@@ -896,7 +902,9 @@ export function NotificationTemplateSheet({
                     <span
                       className={cn(
                         "ms-auto text-body-s tabular-nums",
-                        smsMessage.length > 160 ? "text-warning-ink font-medium" : "text-muted-foreground",
+                        smsMessage.length > 160
+                          ? "text-warning-ink font-medium"
+                          : "text-muted-foreground",
                       )}
                     >
                       {smsMessage.length} / 160

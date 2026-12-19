@@ -381,10 +381,7 @@ type Attempt = {
 const refusal = (error: DepositHoldError) => ({ ok: false as const, error });
 
 /** A hold Stripe refused, with what it said of it (`DepositHoldStripeCause`). */
-const stripeRefusal = (
-  refused: StripeRefusalCodes | undefined,
-  intentStatus: string | null,
-) => ({
+const stripeRefusal = (refused: StripeRefusalCodes | undefined, intentStatus: string | null) => ({
   ok: false as const,
   error: "errors.stripe.authorizationFailed" as const,
   stripe: {

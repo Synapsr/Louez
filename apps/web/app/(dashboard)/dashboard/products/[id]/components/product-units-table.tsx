@@ -1,12 +1,12 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
+import { useState } from "react";
 
-import { useRouter } from 'next/navigation';
+import { useRouter } from "next/navigation";
 
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Info } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Info } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 import {
   Badge,
@@ -22,30 +22,27 @@ import {
   TableHeader,
   TableRow,
   toastManager,
-} from '@louez/ui';
-import type { UnitAttributes } from '@louez/types';
+} from "@louez/ui";
+import type { UnitAttributes } from "@louez/types";
 
-import { HomeEmptyState } from '@/components/dashboard/home/home-empty-state';
-import { formatDate, formatDateTime } from '@/lib/utils';
-import { useFormatLocale } from '@/hooks/use-format-locale';
-import { invalidateProductInventory } from '@/lib/orpc/invalidation';
-import { orpc } from '@/lib/orpc/react';
+import { HomeEmptyState } from "@/components/dashboard/home/home-empty-state";
+import { formatDate, formatDateTime } from "@/lib/utils";
+import { useFormatLocale } from "@/hooks/use-format-locale";
+import { invalidateProductInventory } from "@/lib/orpc/invalidation";
+import { orpc } from "@/lib/orpc/react";
 
-import { cn } from '@louez/utils';
+import { cn } from "@louez/utils";
 
-import type { ProductInventoryUnit } from '../queries';
-import { DowntimeDialog } from './inventory/downtime-dialog';
-import { EditUnitDetailsDialog } from './inventory/edit-unit-details-dialog';
-import { IndicatorsCell } from './inventory/indicators-cell';
-import { RetireDialog } from './inventory/retire-dialog';
-import { LIST_TABLE_FRAME } from '@/components/dashboard/shared/list-toolbar';
+import type { ProductInventoryUnit } from "../queries";
+import { DowntimeDialog } from "./inventory/downtime-dialog";
+import { EditUnitDetailsDialog } from "./inventory/edit-unit-details-dialog";
+import { IndicatorsCell } from "./inventory/indicators-cell";
+import { RetireDialog } from "./inventory/retire-dialog";
+import { LIST_TABLE_FRAME } from "@/components/dashboard/shared/list-toolbar";
 
-import { UnitHistorySheet } from './inventory/unit-history-sheet';
-import { UnitRowActions } from './inventory/unit-row-actions';
-import {
-  formatUnitAttributes,
-  getApiErrorMessage,
-} from './inventory/util.inventory-format';
+import { UnitHistorySheet } from "./inventory/unit-history-sheet";
+import { UnitRowActions } from "./inventory/unit-row-actions";
+import { formatUnitAttributes, getApiErrorMessage } from "./inventory/util.inventory-format";
 
 interface ProductUnitsTableProps {
   units: ProductInventoryUnit[];
@@ -62,10 +59,10 @@ export interface InventoryVariantAxis {
 
 /** A variant's tag: stone. The colours only told axes apart, a meaning the
  * order and the label already carry; colour is kept for status and choice. */
-const AXIS_TAG_CLASS = 'bg-muted text-foreground';
+const AXIS_TAG_CLASS = "bg-muted text-foreground";
 
 function isUnitAttributes(value: unknown): value is UnitAttributes {
-  return typeof value === 'object' && value !== null;
+  return typeof value === "object" && value !== null;
 }
 
 export const ProductUnitsTable = ({
@@ -74,28 +71,24 @@ export const ProductUnitsTable = ({
   variantAxes = [],
 }: ProductUnitsTableProps) => {
   const { intl: formatLocale } = useFormatLocale();
-  const t = useTranslations('dashboard.products.detail.inventory');
-  const tUnits = useTranslations('dashboard.products.form.unitTracking');
-  const tInventory = useTranslations('dashboard.inventory');
-  const tErrors = useTranslations('errors');
+  const t = useTranslations("dashboard.products.detail.inventory");
+  const tUnits = useTranslations("dashboard.products.form.unitTracking");
+  const tInventory = useTranslations("dashboard.inventory");
+  const tErrors = useTranslations("errors");
   const router = useRouter();
   const queryClient = useQueryClient();
   const closeDowntimeMutation = useMutation(
     orpc.dashboard.products.closeDowntime.mutationOptions(),
   );
-  const reinstateMutation = useMutation(
-    orpc.dashboard.products.reinstateUnit.mutationOptions(),
-  );
+  const reinstateMutation = useMutation(orpc.dashboard.products.reinstateUnit.mutationOptions());
 
   const [pendingUnitId, setPendingUnitId] = useState<string | null>(null);
-  const [selectedDowntimeUnit, setSelectedDowntimeUnit] =
-    useState<ProductInventoryUnit | null>(null);
-  const [selectedRetireUnit, setSelectedRetireUnit] =
-    useState<ProductInventoryUnit | null>(null);
-  const [selectedEditUnit, setSelectedEditUnit] =
-    useState<ProductInventoryUnit | null>(null);
-  const [selectedHistoryUnit, setSelectedHistoryUnit] =
-    useState<ProductInventoryUnit | null>(null);
+  const [selectedDowntimeUnit, setSelectedDowntimeUnit] = useState<ProductInventoryUnit | null>(
+    null,
+  );
+  const [selectedRetireUnit, setSelectedRetireUnit] = useState<ProductInventoryUnit | null>(null);
+  const [selectedEditUnit, setSelectedEditUnit] = useState<ProductInventoryUnit | null>(null);
+  const [selectedHistoryUnit, setSelectedHistoryUnit] = useState<ProductInventoryUnit | null>(null);
 
   const handleCloseDowntime = async (unit: ProductInventoryUnit) => {
     if (readOnly || !unit.currentDowntime) {
@@ -109,15 +102,15 @@ export const ProductUnitsTable = ({
       });
 
       toastManager.add({
-        title: tInventory('toasts.downtimeClosed'),
-        type: 'success',
+        title: tInventory("toasts.downtimeClosed"),
+        type: "success",
       });
       await invalidateProductInventory(queryClient);
       router.refresh();
     } catch (error) {
       toastManager.add({
         title: getApiErrorMessage(error, tErrors),
-        type: 'error',
+        type: "error",
       });
     } finally {
       setPendingUnitId(null);
@@ -130,13 +123,13 @@ export const ProductUnitsTable = ({
     try {
       await reinstateMutation.mutateAsync({ unitId: unit.id });
 
-      toastManager.add({ title: tInventory('toasts.reinstated'), type: 'success' });
+      toastManager.add({ title: tInventory("toasts.reinstated"), type: "success" });
       await invalidateProductInventory(queryClient);
       router.refresh();
     } catch (error) {
       toastManager.add({
         title: getApiErrorMessage(error, tErrors),
-        type: 'error',
+        type: "error",
       });
     } finally {
       setPendingUnitId(null);
@@ -148,8 +141,8 @@ export const ProductUnitsTable = ({
       <HomeEmptyState
         compact
         illustration="units"
-        title={t('noUnits')}
-        description={tUnits('noUnitsHint')}
+        title={t("noUnits")}
+        description={tUnits("noUnitsHint")}
       />
     );
   }
@@ -160,8 +153,8 @@ export const ProductUnitsTable = ({
   // The units in service first, in their order; those retired from the fleet
   // after them, quieter.
   const orderedUnits = [
-    ...units.filter((unit) => unit.lifecycleStatus !== 'retired'),
-    ...units.filter((unit) => unit.lifecycleStatus === 'retired'),
+    ...units.filter((unit) => unit.lifecycleStatus !== "retired"),
+    ...units.filter((unit) => unit.lifecycleStatus === "retired"),
   ];
   // No variants on the product nor attributes on any unit: no empty column.
   const showsVariants =
@@ -178,9 +171,7 @@ export const ProductUnitsTable = ({
   const renderIdentifier = (unit: ProductInventoryUnit) => (
     <div className="flex items-center gap-m">
       <span>{unit.identifier}</span>
-      {pendingUnitId === unit.id ? (
-        <Spinner className="text-muted-foreground h-3.5 w-3.5" />
-      ) : null}
+      {pendingUnitId === unit.id ? <Spinner className="text-muted-foreground h-3.5 w-3.5" /> : null}
     </div>
   );
 
@@ -197,7 +188,7 @@ export const ProductUnitsTable = ({
                 key={axis.key}
                 title={axis.label}
                 className={cn(
-                  'inline-flex h-6 items-center corner-s px-m text-body-s font-medium',
+                  "inline-flex h-6 items-center corner-s px-m text-body-s font-medium",
                   AXIS_TAG_CLASS,
                 )}
               >
@@ -209,22 +200,18 @@ export const ProductUnitsTable = ({
         </span>
       );
     }
-    return (
-      formatUnitAttributes(isUnitAttributes(unit.attributes) ? unit.attributes : null) || null
-    );
+    return formatUnitAttributes(isUnitAttributes(unit.attributes) ? unit.attributes : null) || null;
   };
 
   // One status: in service (available, out today, in downtime) or retired,
   // with why and until when; a downtime still to come is said beside it.
   const renderStatus = (unit: ProductInventoryUnit) => {
-    if (unit.lifecycleStatus === 'retired') {
+    if (unit.lifecycleStatus === "retired") {
       return (
         <span className="text-muted-foreground flex flex-wrap items-center gap-x-s gap-y-xs text-body-s">
-          <Badge variant="expired">{t('retired')}</Badge>
-          {unit.retirementReason
-            ? tInventory(`retirementReasons.${unit.retirementReason}`)
-            : null}
-          {unit.retiredAt ? ` · ${formatDate(unit.retiredAt, undefined, formatLocale)}` : ''}
+          <Badge variant="expired">{t("retired")}</Badge>
+          {unit.retirementReason ? tInventory(`retirementReasons.${unit.retirementReason}`) : null}
+          {unit.retiredAt ? ` · ${formatDate(unit.retiredAt, undefined, formatLocale)}` : ""}
         </span>
       );
     }
@@ -235,32 +222,34 @@ export const ProductUnitsTable = ({
     return (
       <span className="text-muted-foreground flex flex-wrap items-center gap-x-s gap-y-xs text-body-s">
         {inDowntime ? (
-          <Badge variant="pending">{t('inDowntime')}</Badge>
+          <Badge variant="pending">{t("inDowntime")}</Badge>
         ) : unit.isBusyToday ? (
-          <Badge variant="progress">{t('busyToday')}</Badge>
+          <Badge variant="progress">{t("busyToday")}</Badge>
         ) : (
-          <Badge variant="success">{t('available')}</Badge>
+          <Badge variant="success">{t("available")}</Badge>
         )}
         {downtime && inDowntime ? (
           <span>
-            {tInventory('downtimeReasons.' + downtime.reason)}
-            {' · '}
+            {tInventory("downtimeReasons." + downtime.reason)}
+            {" · "}
             {downtime.endsAt
-              ? tInventory('downtime.until', {
+              ? tInventory("downtime.until", {
                   date: formatDateTime(downtime.endsAt, formatLocale),
                 })
-              : tInventory('downtime.openEnded')}
+              : tInventory("downtime.openEnded")}
           </span>
         ) : downtime ? (
           <span>
-            {tInventory('downtime.next', {
-              reason: tInventory('downtimeReasons.' + downtime.reason),
+            {tInventory("downtime.next", {
+              reason: tInventory("downtimeReasons." + downtime.reason),
             })}
-            {' · '}
+            {" · "}
             {formatDateTime(downtime.startsAt, formatLocale)}
           </span>
         ) : null}
-        {downtime?.note ? <DowntimeNote note={downtime.note} label={tInventory('downtimeDialog.note')} /> : null}
+        {downtime?.note ? (
+          <DowntimeNote note={downtime.note} label={tInventory("downtimeDialog.note")} />
+        ) : null}
       </span>
     );
   };
@@ -269,7 +258,7 @@ export const ProductUnitsTable = ({
   // retired one back into the fleet, in one click.
   const renderQuickAction = (unit: ProductInventoryUnit) => {
     if (readOnly) return null;
-    if (unit.lifecycleStatus === 'retired') {
+    if (unit.lifecycleStatus === "retired") {
       return (
         <Button
           variant="outline"
@@ -277,7 +266,7 @@ export const ProductUnitsTable = ({
           disabled={pendingUnitId === unit.id}
           onClick={() => void handleReinstate(unit)}
         >
-          {tInventory('actions.reinstate')}
+          {tInventory("actions.reinstate")}
         </Button>
       );
     }
@@ -289,7 +278,7 @@ export const ProductUnitsTable = ({
           disabled={pendingUnitId === unit.id}
           onClick={() => void handleCloseDowntime(unit)}
         >
-          {tInventory('actions.backInService')}
+          {tInventory("actions.backInService")}
         </Button>
       );
     }
@@ -319,8 +308,8 @@ export const ProductUnitsTable = ({
           <li
             key={unit.id}
             className={cn(
-              'flex items-start gap-m py-l ps-l pe-s',
-              unit.lifecycleStatus === 'retired' && 'bg-muted/40',
+              "flex items-start gap-m py-l ps-l pe-s",
+              unit.lifecycleStatus === "retired" && "bg-muted/40",
             )}
           >
             <div className="min-w-0 flex-1 space-y-m">
@@ -345,24 +334,24 @@ export const ProductUnitsTable = ({
 
       {/* Columns sized to what they hold — identifier, variants, status
           (with why and until when), notes when any — the menu at the end. */}
-      <div className={cn(LIST_TABLE_FRAME, 'max-sm:hidden')}>
+      <div className={cn(LIST_TABLE_FRAME, "max-sm:hidden")}>
         <Table>
           <TableHeader className="bg-muted">
             <TableRow className="hover:bg-transparent">
               <TableHead className="text-muted-foreground h-9 w-40 ps-xl text-body-s font-medium">
-                {t('identifier')}
+                {t("identifier")}
               </TableHead>
               {showsVariants ? (
                 <TableHead className="text-muted-foreground h-9 text-body-s font-medium">
-                  {variantAxes.length > 0 ? tUnits('variantsTitle') : t('attributes')}
+                  {variantAxes.length > 0 ? tUnits("variantsTitle") : t("attributes")}
                 </TableHead>
               ) : null}
               <TableHead className="text-muted-foreground h-9 text-body-s font-medium">
-                {t('unitStatus')}
+                {t("unitStatus")}
               </TableHead>
               {showsIndicators ? (
                 <TableHead className="text-muted-foreground h-9 w-20 text-center text-body-s font-medium">
-                  {tInventory('table.notes')}
+                  {tInventory("table.notes")}
                 </TableHead>
               ) : null}
               <TableHead className="h-9 w-14 min-w-14"></TableHead>
@@ -373,8 +362,8 @@ export const ProductUnitsTable = ({
               <TableRow
                 key={unit.id}
                 className={cn(
-                  'last:edge-b-none',
-                  unit.lifecycleStatus === 'retired' && 'bg-muted/40 text-muted-foreground',
+                  "last:edge-b-none",
+                  unit.lifecycleStatus === "retired" && "bg-muted/40 text-muted-foreground",
                 )}
               >
                 <TableCell className="py-s ps-xl font-medium tabular-nums">
@@ -382,7 +371,7 @@ export const ProductUnitsTable = ({
                 </TableCell>
                 {showsVariants ? (
                   <TableCell className="text-muted-foreground">
-                    {renderVariants(unit) ?? '—'}
+                    {renderVariants(unit) ?? "—"}
                   </TableCell>
                 ) : null}
                 <TableCell>{renderStatus(unit)}</TableCell>
@@ -403,47 +392,49 @@ export const ProductUnitsTable = ({
         </Table>
       </div>
 
-      {!readOnly && <>
-      <DowntimeDialog
-        open={selectedDowntimeUnit !== null}
-        unit={selectedDowntimeUnit}
-        onOpenChange={(open) => {
-          if (!open) {
-            setSelectedDowntimeUnit(null);
-          }
-        }}
-      />
-      <RetireDialog
-        open={selectedRetireUnit !== null}
-        unit={selectedRetireUnit}
-        onOpenChange={(open) => {
-          if (!open) {
-            setSelectedRetireUnit(null);
-          }
-        }}
-      />
-      <EditUnitDetailsDialog
-        open={selectedEditUnit !== null}
-        unit={selectedEditUnit}
-        onOpenChange={(open) => {
-          if (!open) {
-            setSelectedEditUnit(null);
-          }
-        }}
-      />
-      <UnitHistorySheet
-        open={selectedHistoryUnit !== null}
-        unit={selectedHistoryUnit}
-        onOpenChange={(open) => {
-          if (!open) {
-            setSelectedHistoryUnit(null);
-          }
-        }}
-      />
-      </>}
+      {!readOnly && (
+        <>
+          <DowntimeDialog
+            open={selectedDowntimeUnit !== null}
+            unit={selectedDowntimeUnit}
+            onOpenChange={(open) => {
+              if (!open) {
+                setSelectedDowntimeUnit(null);
+              }
+            }}
+          />
+          <RetireDialog
+            open={selectedRetireUnit !== null}
+            unit={selectedRetireUnit}
+            onOpenChange={(open) => {
+              if (!open) {
+                setSelectedRetireUnit(null);
+              }
+            }}
+          />
+          <EditUnitDetailsDialog
+            open={selectedEditUnit !== null}
+            unit={selectedEditUnit}
+            onOpenChange={(open) => {
+              if (!open) {
+                setSelectedEditUnit(null);
+              }
+            }}
+          />
+          <UnitHistorySheet
+            open={selectedHistoryUnit !== null}
+            unit={selectedHistoryUnit}
+            onOpenChange={(open) => {
+              if (!open) {
+                setSelectedHistoryUnit(null);
+              }
+            }}
+          />
+        </>
+      )}
     </>
   );
-}
+};
 
 /**
  * A downtime's note, behind an ⓘ: read on hover, focus or a tap (a tooltip

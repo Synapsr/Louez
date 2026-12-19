@@ -1,13 +1,19 @@
-import { and, count, eq, sql } from 'drizzle-orm';
+import { and, count, eq, sql } from "drizzle-orm";
 
-import { customers, db, excludeTestCustomers, excludeTestReservations, reservations } from '@louez/db';
+import {
+  customers,
+  db,
+  excludeTestCustomers,
+  excludeTestReservations,
+  reservations,
+} from "@louez/db";
 
-import { getReceiptsByBucket, type SalesStore } from '@louez/api/services/sales-analytics';
-import { roundSalesAmount } from '@louez/api/services/sales-window';
-import { getStoreMetrics, type StoreMetrics } from '@louez/api/services/store-metrics';
+import { getReceiptsByBucket, type SalesStore } from "@louez/api/services/sales-analytics";
+import { roundSalesAmount } from "@louez/api/services/sales-window";
+import { getStoreMetrics, type StoreMetrics } from "@louez/api/services/store-metrics";
 
-import { bucketIndexSql, runningTotal } from './util.bucket-sql';
-import { addStoreDays, getStoreDayOffset, type StoreDay } from './util.store-day';
+import { bucketIndexSql, runningTotal } from "./util.bucket-sql";
+import { addStoreDays, getStoreDayOffset, type StoreDay } from "./util.store-day";
 
 /**
  * The home's figures: those of `getStoreMetrics` (packages/api), which
@@ -31,11 +37,11 @@ export interface MonthSeries {
  * Store state based on metrics
  */
 export type StoreState =
-  | 'virgin' // No products and no history
-  | 'building' // Has products, no customers
-  | 'starting' // Has customers, few reservations
-  | 'active' // Regular activity
-  | 'established'; // High volume
+  | "virgin" // No products and no history
+  | "building" // Has products, no customers
+  | "starting" // Has customers, few reservations
+  | "active" // Regular activity
+  | "established"; // High volume
 
 /** Midnight of each day of the store's month, from the 1st to today. */
 const monthDayStarts = (day: StoreDay): Date[] =>
@@ -110,22 +116,22 @@ export function determineStoreState(metrics: StoreMetrics): StoreState {
   const { activeProductCount, customerCount, completedReservations, totalReservations } = metrics;
 
   if (activeProductCount === 0 && totalReservations === 0) {
-    return 'virgin';
+    return "virgin";
   }
 
   if (customerCount === 0) {
-    return 'building';
+    return "building";
   }
 
   if (completedReservations < 5) {
-    return 'starting';
+    return "starting";
   }
 
   if (completedReservations < 50) {
-    return 'active';
+    return "active";
   }
 
-  return 'established';
+  return "established";
 }
 
 /** The home's figures, on the store's own calendar. */

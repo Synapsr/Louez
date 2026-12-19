@@ -15,8 +15,10 @@ interface TeamListProps {
   readOnly?: boolean;
 }
 
-const byDate = <T,>(read: (item: T) => Date) => (a: T, b: T) =>
-  read(a).getTime() - read(b).getTime();
+const byDate =
+  <T,>(read: (item: T) => Date) =>
+  (a: T, b: T) =>
+    read(a).getTime() - read(b).getTime();
 
 /**
  * The whole team as one list, in the order people look for it: who owns the
@@ -64,7 +66,9 @@ export const TeamList = ({
       ))}
       {others.map(memberRow)}
       {pending.length === 0 && others.length === 0 && (
-        <li className="text-muted-foreground px-xl py-xl text-body-m sm:px-xxl">{t("noMembers")}</li>
+        <li className="text-muted-foreground px-xl py-xl text-body-m sm:px-xxl">
+          {t("noMembers")}
+        </li>
       )}
     </ul>
   );

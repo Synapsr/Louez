@@ -50,11 +50,11 @@ export const ReservationGateBanner = async ({ storeId, role }: ReservationGateBa
       className="-mx-(--dashboard-gutter) -mt-(--dashboard-gutter) mb-xl w-auto before:[mask-image:none]"
     >
       {paused ? <TriangleAlertIcon /> : <InfoCircleIcon />}
-      <AlertTitle>
-        {paused ? t(`paused.${banner.reason}.title`) : t("noticeTitle")}
-      </AlertTitle>
+      <AlertTitle>{paused ? t(`paused.${banner.reason}.title`) : t("noticeTitle")}</AlertTitle>
       <AlertDescription>
-        {paused ? t(`paused.${banner.reason}.description`) : (banner.label ?? t("noticeDescription"))}
+        {paused
+          ? t(`paused.${banner.reason}.description`)
+          : (banner.label ?? t("noticeDescription"))}
       </AlertDescription>
       {canManageBilling(role) && (
         <AlertAction>

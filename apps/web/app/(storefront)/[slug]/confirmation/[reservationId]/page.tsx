@@ -65,36 +65,37 @@ const ConfirmationPage = async ({ params }: ConfirmationPageProps) => {
   const store = await getStoreBySlug(slug);
   if (!store) notFound();
 
-  const [pass, session, reservation, notificationRow, t, { intl: formatLocale }] = await Promise.all([
-    readCheckoutConfirmation(store.id),
-    getCustomerSession(store.id),
-    db.query.reservations.findFirst({
-      where: and(eq(reservations.id, reservationId), eq(reservations.storeId, store.id)),
-      columns: {
-        id: true,
-        customerId: true,
-        number: true,
-        status: true,
-        startDate: true,
-        endDate: true,
-        totalAmount: true,
-        depositAmount: true,
-        outboundMethod: true,
-        returnMethod: true,
-      },
-      with: {
-        customer: { columns: { email: true } },
-        items: { columns: { id: true, quantity: true, totalPrice: true, productSnapshot: true } },
-      },
-    }),
-    // Notification preferences stay out of the storefront store row: read here only.
-    db.query.stores.findFirst({
-      where: eq(stores.id, store.id),
-      columns: { customerNotificationSettings: true },
-    }),
-    getTranslations("storefront.confirmation"),
-    getRequestFormatLocale(),
-  ]);
+  const [pass, session, reservation, notificationRow, t, { intl: formatLocale }] =
+    await Promise.all([
+      readCheckoutConfirmation(store.id),
+      getCustomerSession(store.id),
+      db.query.reservations.findFirst({
+        where: and(eq(reservations.id, reservationId), eq(reservations.storeId, store.id)),
+        columns: {
+          id: true,
+          customerId: true,
+          number: true,
+          status: true,
+          startDate: true,
+          endDate: true,
+          totalAmount: true,
+          depositAmount: true,
+          outboundMethod: true,
+          returnMethod: true,
+        },
+        with: {
+          customer: { columns: { email: true } },
+          items: { columns: { id: true, quantity: true, totalPrice: true, productSnapshot: true } },
+        },
+      }),
+      // Notification preferences stay out of the storefront store row: read here only.
+      db.query.stores.findFirst({
+        where: eq(stores.id, store.id),
+        columns: { customerNotificationSettings: true },
+      }),
+      getTranslations("storefront.confirmation"),
+      getRequestFormatLocale(),
+    ]);
 
   const canSee =
     reservation !== undefined &&
@@ -114,7 +115,11 @@ const ConfirmationPage = async ({ params }: ConfirmationPageProps) => {
   const collected = reservation.returnMethod === "address";
   const steps = isRequest
     ? [t("stepRequest1"), t("stepRequest2"), t(delivered ? "stepRequest3Delivery" : "stepRequest3")]
-    : [t("stepPayment1"), t(delivered ? "stepPayment2Delivery" : "stepPayment2"), t("stepPayment3")];
+    : [
+        t("stepPayment1"),
+        t(delivered ? "stepPayment2Delivery" : "stepPayment2"),
+        t("stepPayment3"),
+      ];
   // Only say an email went out when the store sends that one.
   const emailPrefs = withCustomerNotificationDefaults(
     notificationRow?.customerNotificationSettings ?? null,

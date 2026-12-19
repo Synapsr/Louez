@@ -282,7 +282,9 @@ test("a flat price counts once whatever the length, needing no period", async ()
 
   typeInto(field("name"), "Delivery to the stage");
   const flatChoice = [
-    ...document.querySelectorAll<HTMLElement>('[role="dialog"] [data-slot="segmented-control-item"]'),
+    ...document.querySelectorAll<HTMLElement>(
+      '[role="dialog"] [data-slot="segmented-control-item"]',
+    ),
   ].find((candidate) => candidate.textContent?.trim() === words.priceFixed);
   const flatRadio = flatChoice?.querySelector<HTMLElement>('[role="radio"]');
   assert.ok(flatRadio, "the flat price choice");

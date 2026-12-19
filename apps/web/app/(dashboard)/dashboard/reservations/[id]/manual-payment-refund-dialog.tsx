@@ -37,10 +37,7 @@ import { useFormatLocale } from "@/hooks/use-format-locale";
 
 import { useReservationMoney } from "./use-reservation-money";
 import { formatAmountInput, parseAmountInput } from "./util.payment-amount-input";
-import {
-  isManualPaymentMethod,
-  type ManualPaymentMethod,
-} from "./util.payment-refunds";
+import { isManualPaymentMethod, type ManualPaymentMethod } from "./util.payment-refunds";
 
 interface ManualPaymentRefundDialogProps {
   reservationId: string;

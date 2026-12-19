@@ -213,7 +213,9 @@ export function partialReturnReceipt(params: {
   const returned = lines.flatMap((line) => {
     const state = states.get(line.reservationItemId);
     if (!state) return [];
-    const identifiers = new Map(state.unitsOut.map((unit) => [unit.productUnitId, unit.identifier]));
+    const identifiers = new Map(
+      state.unitsOut.map((unit) => [unit.productUnitId, unit.identifier]),
+    );
     const unitIds = line.unitIds ?? [];
     return [
       {

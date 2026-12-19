@@ -508,9 +508,7 @@ const closurePeriodInput = z
     }
   });
 
-const isoDateField = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, "Expected YYYY-MM-DD");
+const isoDateField = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Expected YYYY-MM-DD");
 
 const weekScheduleInput = z.object(
   Object.fromEntries(WEEK_DAYS.map((day) => [day, dayScheduleInput])) as Record<
@@ -553,7 +551,7 @@ export const updateBusinessHoursInput = z.object({
     .max(SETTINGS_LIMITS.closurePeriods)
     .optional()
     .describe(
-      "Replaces every closure (holidays, events): { name, startDate, endDate } as YYYY-MM-DD, both included, for whole days; add startTime and endTime (HH:mm) with timeMode \"continuous\" (closed from startDate startTime until endDate endTime) or \"daily\" (closed each day from startTime to endTime, the default). Send the current list with your change to keep the others.",
+      'Replaces every closure (holidays, events): { name, startDate, endDate } as YYYY-MM-DD, both included, for whole days; add startTime and endTime (HH:mm) with timeMode "continuous" (closed from startDate startTime until endDate endTime) or "daily" (closed each day from startTime to endTime, the default). Send the current list with your change to keep the others.',
     ),
   seasonalSchedules: z
     .array(seasonalScheduleInput)

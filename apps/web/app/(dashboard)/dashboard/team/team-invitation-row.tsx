@@ -92,74 +92,78 @@ export const TeamInvitationRow = ({
 
   return (
     <>
-    <TeamRow
-      data-demo-target="team-pending-invitation"
-      avatar={
-        // Not a member yet: an outline drawn dashed, no fill (no colour variant).
-        <IconTile
-          size="md"
-          shape="round"
-          tone="muted"
-          variant={null}
-          className="border-muted-foreground/40 text-muted-foreground edge-s border-dashed text-body-m font-medium uppercase"
-        >
-          {invitation.email.charAt(0)}
-        </IconTile>
-      }
-      title={<span className="text-foreground/80">{invitation.email}</span>}
-      meta={<span>{meta}</span>}
-      status={
-        invitation.expired ? (
-          <Badge variant="failed" className="text-body-s">{t("expiredBadge")}</Badge>
-        ) : (
-          <Badge variant="pending" className="text-body-s">{t("pendingBadge")}</Badge>
-        )
-      }
-      // An expired link is useless: resending is the one thing to do, so it is in view.
-      action={
-        canManageMembers &&
-        invitation.expired && (
-          // The spinner says the resend is on its way; the button stays still
-          // while the cancel runs.
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={readOnly || cancelMutation.isPending}
-            isPending={resendMutation.isPending}
-            onClick={resend}
+      <TeamRow
+        data-demo-target="team-pending-invitation"
+        avatar={
+          // Not a member yet: an outline drawn dashed, no fill (no colour variant).
+          <IconTile
+            size="md"
+            shape="round"
+            tone="muted"
+            variant={null}
+            className="border-muted-foreground/40 text-muted-foreground edge-s border-dashed text-body-m font-medium uppercase"
           >
-            {t("resend")}
-          </Button>
-        )
-      }
-      menu={
-        canManageMembers && (
-          <DropdownMenu modal={readOnly ? false : undefined}>
-            <DropdownMenuTrigger
-              render={
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  disabled={readOnly || isPending}
-                  aria-label={t("actionsFor", { name: invitation.email })}
-                />
-              }
+            {invitation.email.charAt(0)}
+          </IconTile>
+        }
+        title={<span className="text-foreground/80">{invitation.email}</span>}
+        meta={<span>{meta}</span>}
+        status={
+          invitation.expired ? (
+            <Badge variant="failed" className="text-body-s">
+              {t("expiredBadge")}
+            </Badge>
+          ) : (
+            <Badge variant="pending" className="text-body-s">
+              {t("pendingBadge")}
+            </Badge>
+          )
+        }
+        // An expired link is useless: resending is the one thing to do, so it is in view.
+        action={
+          canManageMembers &&
+          invitation.expired && (
+            // The spinner says the resend is on its way; the button stays still
+            // while the cancel runs.
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={readOnly || cancelMutation.isPending}
+              isPending={resendMutation.isPending}
+              onClick={resend}
             >
-              <MoreHorizontal />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={resend}>{t("resendInvitation")}</DropdownMenuItem>
-              <DropdownMenuItem
-                className="text-destructive"
-                onClick={() => !readOnly && setConfirmOpen(true)}
+              {t("resend")}
+            </Button>
+          )
+        }
+        menu={
+          canManageMembers && (
+            <DropdownMenu modal={readOnly ? false : undefined}>
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    disabled={readOnly || isPending}
+                    aria-label={t("actionsFor", { name: invitation.email })}
+                  />
+                }
               >
-                {t("cancelInvitation")}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )
-      }
-    />
+                <MoreHorizontal />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={resend}>{t("resendInvitation")}</DropdownMenuItem>
+                <DropdownMenuItem
+                  className="text-destructive"
+                  onClick={() => !readOnly && setConfirmOpen(true)}
+                >
+                  {t("cancelInvitation")}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )
+        }
+      />
 
       {canManageMembers && (
         // Held open while the cancel runs: closing it would hide whether it went through.
@@ -175,7 +179,9 @@ export const TeamInvitationRow = ({
               <AlertDialogTitle>
                 {t("cancelInvitationConfirmTitle", { email: invitation.email })}
               </AlertDialogTitle>
-              <AlertDialogDescription>{t("cancelInvitationConfirmDescription")}</AlertDialogDescription>
+              <AlertDialogDescription>
+                {t("cancelInvitationConfirmDescription")}
+              </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter variant="stacked">
               <AlertDialogClose

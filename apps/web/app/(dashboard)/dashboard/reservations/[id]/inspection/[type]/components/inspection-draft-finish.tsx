@@ -90,7 +90,9 @@ export const InspectionDraftFinish = ({
           <div className="space-y-m">
             <div>
               <p className="text-body-m font-medium">{t("wizard.signatureTitle")}</p>
-              <p className="text-body-s text-muted-foreground">{t("wizard.signatureDescription")}</p>
+              <p className="text-body-s text-muted-foreground">
+                {t("wizard.signatureDescription")}
+              </p>
             </div>
             <SignaturePad value={signature} onChange={setSignature} signerName={customerName} />
           </div>

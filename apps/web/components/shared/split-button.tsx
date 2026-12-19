@@ -64,13 +64,7 @@ export const SplitButton = ({
         >
           {children}
         </Button>
-        <span
-          aria-hidden
-          className={cn(
-            "flex bg-primary",
-            halfDisabled && "opacity-50",
-          )}
-        >
+        <span aria-hidden className={cn("flex bg-primary", halfDisabled && "opacity-50")}>
           <ButtonGroupSeparator className="my-m bg-primary-foreground/25 in-[.theme-lagon]:bg-primary-foreground/20" />
         </span>
         <DropdownMenuTrigger

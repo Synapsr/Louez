@@ -10,13 +10,7 @@ import { toastManager } from "@louez/ui";
 import { Kbd } from "@louez/ui/components/kbd";
 import { useCopyToClipboard } from "@louez/ui/hooks/use-copy-to-clipboard";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  ArrowLeft,
-  ArrowRight,
-  AlertTriangle,
-  Check,
-  Mail,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, AlertTriangle, Check, Mail } from "lucide-react";
 
 import { Button } from "@louez/ui";
 import {
@@ -569,19 +563,18 @@ export function EditReservationForm({
     if (!startDate) setStartDate(start);
     handleEndDateChange(quickDurationEnd(start, id));
   };
-  const { getDurationForMode, getDurationUnit, calculations } =
-    useEditReservationPricing({
-      startDate,
-      endDate,
-      items,
-      fixedChargesTotal: fixedTulipInsuranceAmount,
-      storedWindow: {
-        start: new Date(reservation.startDate),
-        end: new Date(reservation.endDate),
-      },
-      currency,
-      pricedAt,
-    });
+  const { getDurationForMode, getDurationUnit, calculations } = useEditReservationPricing({
+    startDate,
+    endDate,
+    items,
+    fixedChargesTotal: fixedTulipInsuranceAmount,
+    storedWindow: {
+      start: new Date(reservation.startDate),
+      end: new Date(reservation.endDate),
+    },
+    currency,
+    pricedAt,
+  });
   const { availabilityWarnings, availableQuantityByProduct } = useEditReservationAvailability({
     startDate,
     endDate,

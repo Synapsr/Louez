@@ -630,9 +630,7 @@ export function ContractDocument({
               {totalsRows.map((row) => (
                 <View key={row.kind} style={totalsRowStyles[row.kind].row}>
                   <Text style={totalsRowStyles[row.kind].label}>{row.label}</Text>
-                  <Text style={totalsRowStyles[row.kind].value}>
-                    {formatCurrency(row.amount)}
-                  </Text>
+                  <Text style={totalsRowStyles[row.kind].value}>{formatCurrency(row.amount)}</Text>
                 </View>
               ))}
             </View>
@@ -780,7 +778,9 @@ export function ContractDocument({
                     </View>
                     {reservation.contractValidatedAt && (
                       <View style={styles.signatureDateRow}>
-                        <Text style={styles.signatureDateLabel}>{t.signature.validatedOnLabel}</Text>
+                        <Text style={styles.signatureDateLabel}>
+                          {t.signature.validatedOnLabel}
+                        </Text>
                         <Text style={styles.signatureDate}>
                           {formatDateTimePrecise(reservation.contractValidatedAt)}
                         </Text>
@@ -805,10 +805,7 @@ export function ContractDocument({
                         {reservation.drawnSignature.signerName}
                       </Text>
                     </View>
-                    <Image
-                      src={reservation.drawnSignature.image}
-                      style={styles.signatureImage}
-                    />
+                    <Image src={reservation.drawnSignature.image} style={styles.signatureImage} />
                   </>
                 )}
                 {/* In store, the address is the renter's own: the drawn signature stands instead. */}

@@ -63,9 +63,7 @@ export const BACKLOG_GROUPS: readonly BacklogGroup[] = [
         reason: "primitive",
         needs:
           "Un layout wrap sur DescriptionList (paires côte à côte, renvoyées à la ligne) ; les faits légaux du storefront ont pris stacked faute de mieux",
-        files: [
-          "faits légaux et conditions du storefront (layout stacked)",
-        ],
+        files: ["faits légaux et conditions du storefront (layout stacked)"],
         wave: 2,
       },
       {
@@ -353,8 +351,7 @@ export const BACKLOG_GROUPS: readonly BacklogGroup[] = [
       {
         title: "Statuts de réservation en boutique",
         reason: "decision",
-        needs:
-          "Garder completed = tertiary en boutique ou suivre le back-office (success)",
+        needs: "Garder completed = tertiary en boutique ou suivre le back-office (success)",
         files: ["components/storefront/account/reservation-status.constants.ts"],
         wave: 2,
       },
@@ -634,8 +631,7 @@ export const BACKLOG_GROUPS: readonly BacklogGroup[] = [
       {
         title: "Petits restes des lots",
         reason: "scope",
-        needs:
-          "Un commentaire périmé parle de points sous la galerie",
+        needs: "Un commentaire périmé parle de points sous la galerie",
         files: [
           "app/(storefront)/[slug]/product/[productId]/product-gallery.tsx:34 (« dots underneath »)",
         ],

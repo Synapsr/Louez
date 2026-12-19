@@ -1,16 +1,16 @@
-'use client';
+"use client";
 
-import { Checkbox } from '@louez/ui';
+import { Checkbox } from "@louez/ui";
 import {
   Field,
   FieldControl,
   FieldDescription,
   FieldError,
   FieldLabel,
-} from '@louez/ui/components/field';
-import { cn } from '@louez/utils';
+} from "@louez/ui/components/field";
+import { cn } from "@louez/utils";
 
-import { useFieldContext, getFieldError } from '@/hooks/form/form-context';
+import { useFieldContext, getFieldError } from "@/hooks/form/form-context";
 
 export function FormCheckbox({
   label,
@@ -31,7 +31,7 @@ export function FormCheckbox({
     <Field
       id={field.name}
       invalid={errors.length > 0}
-      className={cn('flex-row', className ?? 'items-center')}
+      className={cn("flex-row", className ?? "items-center")}
     >
       <FieldControl
         render={
@@ -43,9 +43,7 @@ export function FormCheckbox({
       />
       <div className="space-y-xs leading-none">
         {label && (
-          <FieldLabel className="cursor-pointer text-body-m font-regular">
-            {label}
-          </FieldLabel>
+          <FieldLabel className="cursor-pointer text-body-m font-regular">{label}</FieldLabel>
         )}
         {description && <FieldDescription>{description}</FieldDescription>}
         <FieldError>{error ? getFieldError(error) : null}</FieldError>

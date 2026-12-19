@@ -70,7 +70,9 @@ export const RadioCardDemo = () => (
         <RadioCard value="keep">
           <RadioCardContent>
             <RadioCardTitle>Garder les réservations</RadioCardTitle>
-            <RadioCardDescription>Elles restent dans l'historique de la boutique.</RadioCardDescription>
+            <RadioCardDescription>
+              Elles restent dans l'historique de la boutique.
+            </RadioCardDescription>
           </RadioCardContent>
         </RadioCard>
         <RadioCard value="erase">

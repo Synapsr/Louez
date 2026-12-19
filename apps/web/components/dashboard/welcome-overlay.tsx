@@ -202,9 +202,7 @@ export const WelcomeOverlay = ({ storeName, firstName }: WelcomeOverlayProps) =>
       // The sky opens: it grows and fades at once, the space appearing through it.
       // The words leave first (below), so the scale reads as a way through, not a zoom.
       animate={
-        isExiting
-          ? { opacity: 0, scale: reducedMotion ? 1 : OPEN_SCALE }
-          : { opacity: 1, scale: 1 }
+        isExiting ? { opacity: 0, scale: reducedMotion ? 1 : OPEN_SCALE } : { opacity: 1, scale: 1 }
       }
       transition={{
         // Eased in: the sky holds while it grows, then gives way at the end.
@@ -236,7 +234,12 @@ export const WelcomeOverlay = ({ storeName, firstName }: WelcomeOverlayProps) =>
           {firstName ? t("hello", { name: firstName }) : t("helloAnonymous")}
         </motion.p>
 
-        <h1 className={cn(ON_SKY_TEXT, "text-display-s font-heavy tracking-[-0.04em] text-balance sm:text-display-xl")}>
+        <h1
+          className={cn(
+            ON_SKY_TEXT,
+            "text-display-s font-heavy tracking-[-0.04em] text-balance sm:text-display-xl",
+          )}
+        >
           <span className="block">
             {storeWords.map((word, index) => (
               <motion.span
@@ -263,7 +266,10 @@ export const WelcomeOverlay = ({ storeName, firstName }: WelcomeOverlayProps) =>
 
         <motion.p
           {...enter(subAt)}
-          className={cn(ON_SKY_TEXT, "flex flex-wrap items-center justify-center gap-l text-body-l")}
+          className={cn(
+            ON_SKY_TEXT,
+            "flex flex-wrap items-center justify-center gap-l text-body-l",
+          )}
         >
           <Badge variant="success">{t("online")}</Badge>
           {t("nextStep")}

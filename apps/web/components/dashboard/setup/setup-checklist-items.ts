@@ -1,4 +1,3 @@
-
 import type { OnlinePaymentsStep, SetupProgressCounts } from "@/lib/dashboard/setup-progress";
 
 /**

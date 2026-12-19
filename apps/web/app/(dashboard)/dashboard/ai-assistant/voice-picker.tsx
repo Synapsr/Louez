@@ -5,13 +5,7 @@ import { LIVE_VOICES, liveVoicesForLanguage, resolveLiveVoice } from "@louez/voi
 import { useVoicePreview } from "@/hooks/use-voice-preview";
 import { VoicePreviewButton } from "@/components/dashboard/voice/voice-preview-button";
 import { useTranslations } from "next-intl";
-import {
-  CheckCircleIcon,
-  CircleIcon,
-  PauseIcon,
-  PlayIcon,
-  RotateCcwIcon,
-} from "@louez/ui/icons";
+import { CheckCircleIcon, CircleIcon, PauseIcon, PlayIcon, RotateCcwIcon } from "@louez/ui/icons";
 
 import {
   Badge,
@@ -122,11 +116,7 @@ export const VoicePicker = ({
         {inlineVoices.map((voice) => {
           const playing = preview.playingId === voice.id;
           return (
-            <RadioCard
-              key={voice.id}
-              value={voice.id}
-              className="min-w-0 gap-l py-s pe-s"
-            >
+            <RadioCard key={voice.id} value={voice.id} className="min-w-0 gap-l py-s pe-s">
               {/* The old label's height (44px on a phone, 36px above), inside
                   the card's padding as before. */}
               <RadioCardContent className="min-h-11 justify-center gap-zero sm:min-h-9">

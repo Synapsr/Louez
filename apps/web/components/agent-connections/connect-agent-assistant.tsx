@@ -72,10 +72,7 @@ export const ConnectAgentAssistant = ({
         {addHref && <AddToAssistant name={name} href={addHref} />}
       </div>
       {!addHref && <ConnectAgentAddress mcpUrl={mcpUrl} />}
-      <AssistantSteps
-        assistant={assistant}
-        steps={pluginUrl ? PLUGIN_STEPS : STEPS}
-      />
+      <AssistantSteps assistant={assistant} steps={pluginUrl ? PLUGIN_STEPS : STEPS} />
       {/* Who may do it, or what it can't do: information, in its callout. */}
       {hasNote && (
         <InfoCallout>
@@ -123,7 +120,10 @@ const AssistantSteps = ({
     <ol className="text-muted-foreground space-y-xs text-body-m">
       {steps.map((step, index) => (
         <li key={step} className="flex gap-s">
-          <span aria-hidden="true" className="text-foreground w-4 shrink-0 font-medium tabular-nums">
+          <span
+            aria-hidden="true"
+            className="text-foreground w-4 shrink-0 font-medium tabular-nums"
+          >
             {index + 1}.
           </span>
           <span className="min-w-0">

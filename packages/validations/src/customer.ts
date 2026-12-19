@@ -1,17 +1,14 @@
-import { CUSTOMER_ACQUISITION_SOURCES, CUSTOMER_SOCIAL_NETWORKS } from '@louez/types';
-import { z } from 'zod';
+import { CUSTOMER_ACQUISITION_SOURCES, CUSTOMER_SOCIAL_NETWORKS } from "@louez/types";
+import { z } from "zod";
 
-import { customerFieldValuesSchema } from './customer-fields';
-import { isPossiblePhoneNumberInput } from './phone';
+import { customerFieldValuesSchema } from "./customer-fields";
+import { isPossiblePhoneNumberInput } from "./phone";
 
 // Customer type enum
-export const customerTypeValues = ['individual', 'business'] as const;
+export const customerTypeValues = ["individual", "business"] as const;
 export type CustomerType = (typeof customerTypeValues)[number];
 
-export const customerCompanyNumberSchemeValues = [
-  'fr_siren',
-  'be_bce',
-] as const;
+export const customerCompanyNumberSchemeValues = ["fr_siren", "be_bce"] as const;
 
 const OLDEST_BIRTH_YEAR = 1900;
 
@@ -61,7 +58,9 @@ const buildCustomerSchema = (messages: CustomerSchemaMessages) =>
         .optional(),
       acquisitionSource: z.enum(CUSTOMER_ACQUISITION_SOURCES).optional(),
       acquisitionSourceDetail: z.string().max(255).optional(),
-      socialLinks: z.partialRecord(z.enum(CUSTOMER_SOCIAL_NETWORKS), z.string().max(255)).optional(),
+      socialLinks: z
+        .partialRecord(z.enum(CUSTOMER_SOCIAL_NETWORKS), z.string().max(255))
+        .optional(),
       notes: z.string().optional(),
       /** Custom field values keyed by definition id, checked against the store's definitions server-side. */
       customFields: customerFieldValuesSchema.optional(),
@@ -69,13 +68,13 @@ const buildCustomerSchema = (messages: CustomerSchemaMessages) =>
     .superRefine((data, ctx) => {
       // If business customer, company name is required
       if (
-        data.customerType === 'business' &&
+        data.customerType === "business" &&
         (!data.companyName || data.companyName.trim().length === 0)
       ) {
         ctx.addIssue({
-          code: 'custom',
+          code: "custom",
           message: messages.companyNameRequired,
-          path: ['companyName'],
+          path: ["companyName"],
         });
       }
     });
@@ -85,23 +84,22 @@ export const createCustomerSchema = (
   t: (key: string, params?: Record<string, string | number | Date>) => string,
 ) =>
   buildCustomerSchema({
-    email: t('email'),
-    required: t('required'),
-    invalidPhone: t('invalidPhone'),
-    countryLength: t('minLength', { min: 2 }),
-    companyNameRequired: t('companyNameRequired'),
-    invalidDate: t('date'),
+    email: t("email"),
+    required: t("required"),
+    invalidPhone: t("invalidPhone"),
+    countryLength: t("minLength", { min: 2 }),
+    companyNameRequired: t("companyNameRequired"),
+    invalidDate: t("date"),
   });
 
 // Default schema for server-side validation (uses keys that client will translate)
 export const customerSchema = buildCustomerSchema({
-  email: 'validation.email',
-  required: 'validation.required',
-  invalidPhone: 'validation.invalidPhone',
-  countryLength: 'validation.minLength',
-  companyNameRequired: 'validation.companyNameRequired',
-  invalidDate: 'validation.date',
+  email: "validation.email",
+  required: "validation.required",
+  invalidPhone: "validation.invalidPhone",
+  countryLength: "validation.minLength",
+  companyNameRequired: "validation.companyNameRequired",
+  invalidDate: "validation.date",
 });
 
 export type CustomerInput = z.infer<typeof customerSchema>;
-

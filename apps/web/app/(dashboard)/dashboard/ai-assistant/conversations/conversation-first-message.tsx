@@ -15,7 +15,10 @@ interface ConversationFirstMessageProps {
 }
 
 /** The customer's first words (quoted, so italic), or "Call with no exchange", then the customer's name when known. */
-export const ConversationFirstMessage = ({ conversation, variant }: ConversationFirstMessageProps) => {
+export const ConversationFirstMessage = ({
+  conversation,
+  variant,
+}: ConversationFirstMessageProps) => {
   const t = useTranslations("dashboard.settings.aiAdvisor.conversations");
   const silent = isSilentCall(conversation);
 
@@ -31,7 +34,9 @@ export const ConversationFirstMessage = ({ conversation, variant }: Conversation
         {silent ? t("silentCall") : conversation.firstUserMessage || "—"}
       </p>
       {conversation.customerName && (
-        <p className="text-foreground/70 truncate text-body-s font-medium">{conversation.customerName}</p>
+        <p className="text-foreground/70 truncate text-body-s font-medium">
+          {conversation.customerName}
+        </p>
       )}
     </div>
   );

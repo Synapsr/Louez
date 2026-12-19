@@ -239,7 +239,12 @@ test("the receipt a selection makes: what comes back by identifier, then what th
   };
   const returnedAt = new Date("2030-06-02T10:00:00Z");
   const endDate = new Date("2030-06-05T18:00:00Z");
-  const selection = toggleUnit(setBulk(EMPTY_SELECTION, "line_chairs", 1), "line_chairs", "u2", true);
+  const selection = toggleUnit(
+    setBulk(EMPTY_SELECTION, "line_chairs", 1),
+    "line_chairs",
+    "u2",
+    true,
+  );
 
   assert.deepEqual(
     partialReturnReceipt({
@@ -261,7 +266,13 @@ test("the receipt a selection makes: what comes back by identifier, then what th
     },
   );
   assert.equal(
-    partialReturnReceipt({ items: [chairs], selection: EMPTY_SELECTION, endDate, depositHeld: false, returnedAt }),
+    partialReturnReceipt({
+      items: [chairs],
+      selection: EMPTY_SELECTION,
+      endDate,
+      depositHeld: false,
+      returnedAt,
+    }),
     null,
   );
 });

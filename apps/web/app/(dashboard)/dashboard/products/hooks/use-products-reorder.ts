@@ -1,15 +1,15 @@
-'use client'
+"use client";
 
-import { useState } from 'react'
-import type { DragEndEvent } from '@dnd-kit/react'
-import { isSortable } from '@dnd-kit/react/sortable'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useTranslations } from 'next-intl'
-import { toastManager } from '@louez/ui'
+import { useState } from "react";
+import type { DragEndEvent } from "@dnd-kit/react";
+import { isSortable } from "@dnd-kit/react/sortable";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
+import { toastManager } from "@louez/ui";
 
-import { apiErrorKey } from '@/lib/orpc/errors'
-import { invalidateProductsList } from '@/lib/orpc/invalidation'
-import { orpc } from '@/lib/orpc/react'
+import { apiErrorKey } from "@/lib/orpc/errors";
+import { invalidateProductsList } from "@/lib/orpc/invalidation";
+import { orpc } from "@/lib/orpc/react";
 
 /**
  * The products list reordered in place: a drop saves at once. The list shows
@@ -24,49 +24,51 @@ export function useProductsReorder<T extends { id: string }>(
   products: T[],
   trailingIds: string[] = [],
 ) {
-  const t = useTranslations('dashboard.products')
-  const tErrors = useTranslations('errors')
-  const queryClient = useQueryClient()
-  const reorderMutation = useMutation(orpc.dashboard.products.reorder.mutationOptions())
+  const t = useTranslations("dashboard.products");
+  const tErrors = useTranslations("errors");
+  const queryClient = useQueryClient();
+  const reorderMutation = useMutation(orpc.dashboard.products.reorder.mutationOptions());
   // Ids in the order just dropped, until the list comes back from the server
-  const [pendingOrder, setPendingOrder] = useState<string[] | null>(null)
+  const [pendingOrder, setPendingOrder] = useState<string[] | null>(null);
 
-  const byId = new Map(products.map((product) => [product.id, product]))
+  const byId = new Map(products.map((product) => [product.id, product]));
   const ordered =
-    pendingOrder && pendingOrder.length === products.length && pendingOrder.every((id) => byId.has(id))
+    pendingOrder &&
+    pendingOrder.length === products.length &&
+    pendingOrder.every((id) => byId.has(id))
       ? pendingOrder.map((id) => byId.get(id)!)
-      : products
+      : products;
 
   const finishMove = (event: DragEndEvent) => {
-    if (event.canceled) return
-    const { source } = event.operation
-    if (!isSortable(source) || source.initialIndex === source.index) return
+    if (event.canceled) return;
+    const { source } = event.operation;
+    if (!isSortable(source) || source.initialIndex === source.index) return;
 
-    const ids = ordered.map((product) => product.id)
-    const [moved] = ids.splice(source.initialIndex, 1)
-    if (!moved) return
-    ids.splice(source.index, 0, moved)
-    setPendingOrder(ids)
+    const ids = ordered.map((product) => product.id);
+    const [moved] = ids.splice(source.initialIndex, 1);
+    if (!moved) return;
+    ids.splice(source.index, 0, moved);
+    setPendingOrder(ids);
 
     reorderMutation.mutate(
       { ids: [...ids, ...trailingIds.filter((id) => !byId.has(id))] },
       {
         onSuccess: async () => {
-          toastManager.add({ title: t('orderUpdated'), type: 'success' })
-          await invalidateProductsList(queryClient)
-          setPendingOrder((current) => (current === ids ? null : current))
+          toastManager.add({ title: t("orderUpdated"), type: "success" });
+          await invalidateProductsList(queryClient);
+          setPendingOrder((current) => (current === ids ? null : current));
         },
         onError: (error) => {
-          setPendingOrder((current) => (current === ids ? null : current))
-          const key = apiErrorKey(error)
+          setPendingOrder((current) => (current === ids ? null : current));
+          const key = apiErrorKey(error);
           toastManager.add({
-            title: key && tErrors.has(key) ? tErrors(key) : tErrors('generic'),
-            type: 'error',
-          })
+            title: key && tErrors.has(key) ? tErrors(key) : tErrors("generic"),
+            type: "error",
+          });
         },
       },
-    )
-  }
+    );
+  };
 
-  return { products: ordered, finishMove }
+  return { products: ordered, finishMove };
 }

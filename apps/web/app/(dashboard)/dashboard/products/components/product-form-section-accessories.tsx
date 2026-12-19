@@ -5,11 +5,22 @@ import { type ReactNode, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
-import { Button, Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@louez/ui";
+import {
+  Button,
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@louez/ui";
 import { FieldError } from "@louez/ui/components/field";
 import { PlusIcon, PuzzleIcon } from "@louez/ui/icons";
 
-import { AccessoriesAddButton, AccessoriesSelector } from "@/components/dashboard/accessories-selector";
+import {
+  AccessoriesAddButton,
+  AccessoriesSelector,
+} from "@/components/dashboard/accessories-selector";
 import { HomeEmptyState } from "@/components/dashboard/home/home-empty-state";
 import { getFieldError } from "@/hooks/form/form-context";
 

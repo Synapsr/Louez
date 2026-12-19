@@ -35,7 +35,11 @@ export const WhatsNewFilters = ({ counts, onValueChange, value }: WhatsNewFilter
       >
         <TabsList className="bg-muted max-sm:w-max max-sm:min-w-full max-sm:justify-start">
           {WHATS_NEW_FILTERS.map((filter) => (
-            <TabsTab className="px-m text-body-m sm:h-8 sm:px-l sm:text-body-m" key={filter} value={filter}>
+            <TabsTab
+              className="px-m text-body-m sm:h-8 sm:px-l sm:text-body-m"
+              key={filter}
+              value={filter}
+            >
               {filter === "all" ? t("filters.all") : t(WHATS_NEW_CATEGORIES[filter].labelKey)}
               <span className="text-muted-foreground dark:in-data-active:text-foreground/80 text-body-s font-medium tabular-nums">
                 {counts[filter]}

@@ -1,16 +1,16 @@
-'use client';
+"use client";
 
-import { useId } from 'react';
+import { useId } from "react";
 
-import { getFieldError } from '@/hooks/form/form-context';
-import { RadioGroup } from '@louez/ui';
+import { getFieldError } from "@/hooks/form/form-context";
+import { RadioGroup } from "@louez/ui";
 import {
   Field,
   FieldControl,
   FieldDescription,
   FieldError,
   FieldLabel,
-} from '@louez/ui/components/field';
+} from "@louez/ui/components/field";
 
 export type FormRadioGroupProps = React.ComponentProps<typeof RadioGroup> & {
   label?: string;
@@ -37,10 +37,7 @@ export const FormRadioGroup = ({
       )}
       <FieldControl
         render={
-          <RadioGroup
-            aria-labelledby={label ? labelId : undefined}
-            {...radioGroupProps}
-          >
+          <RadioGroup aria-labelledby={label ? labelId : undefined} {...radioGroupProps}>
             {children}
           </RadioGroup>
         }

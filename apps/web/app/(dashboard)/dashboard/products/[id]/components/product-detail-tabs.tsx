@@ -9,18 +9,12 @@ import { Settings2 } from "lucide-react";
 import { Badge, Button, Tabs, TabsList, TabsTab } from "@louez/ui";
 import { cn } from "@louez/utils";
 
-
-
 import { ProductForm } from "../../product-form";
 import { getStockOption } from "../../utils/util.product-kind-choices";
 import { useProductDetailTab } from "../hooks/use-product-detail-tab";
 import { ProductStockModeSummary } from "./product-stock-mode-summary";
 import { FLAT_TAB_SECTIONS, HIDE_FORM_SECTION_TITLES } from "./product-detail-tabs.constants";
-import {
-  PRODUCT_DETAIL_TABS,
-  type ProductDetailTab,
-  tabFromHash,
-} from "./util.product-detail-tab";
+import { PRODUCT_DETAIL_TABS, type ProductDetailTab, tabFromHash } from "./util.product-detail-tab";
 import type {
   ProductFormProps,
   ProductFormSectionKey,
@@ -172,7 +166,10 @@ export const ProductDetailTabs = ({
                 }
               />
               <section className="space-y-l" aria-labelledby="product-inventory-title">
-                <h2 id="product-inventory-title" className="flex items-center gap-m text-body-l font-heavy">
+                <h2
+                  id="product-inventory-title"
+                  className="flex items-center gap-m text-body-l font-heavy"
+                >
                   {t("detail.inventory.title")}
                   <Badge variant="secondary" size="sm" className="tabular-nums">
                     {inventoryCount}

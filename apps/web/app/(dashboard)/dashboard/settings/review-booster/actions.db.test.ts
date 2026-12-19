@@ -165,7 +165,11 @@ describe("Review Booster settings writes (database)", { skip: skipWithoutTestDat
   test("disconnecting Google clears old automation flags even after a downgrade", async () => {
     reviewBoosterAutomation = false;
     assert.deepEqual(
-      await actions.updateReviewBoosterSettings({ ...SETTINGS, enabled: false, googlePlaceId: null }),
+      await actions.updateReviewBoosterSettings({
+        ...SETTINGS,
+        enabled: false,
+        googlePlaceId: null,
+      }),
       { success: true },
     );
     const settings = await stored();

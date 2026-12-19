@@ -197,7 +197,10 @@ export function IntegrationDetailView({ integrationId }: IntegrationDetailViewPr
       : [
           {
             url: integration.websiteUrl,
-            label: resolveMessage("dashboard.settings.integrationsHub.visitWebsite", "Visit website"),
+            label: resolveMessage(
+              "dashboard.settings.integrationsHub.visitWebsite",
+              "Visit website",
+            ),
           },
         ]),
   ];
@@ -315,7 +318,10 @@ export function IntegrationDetailView({ integrationId }: IntegrationDetailViewPr
             />
             <SettingsRow
               layout="stack"
-              label={resolveMessage("dashboard.settings.integrationsHub.dangerZoneTitle", "Danger zone")}
+              label={resolveMessage(
+                "dashboard.settings.integrationsHub.dangerZoneTitle",
+                "Danger zone",
+              )}
               description={resolveMessage(
                 "dashboard.settings.integrationsHub.dangerZoneDescription",
                 "Disable this integration to stop synchronization and hide its checkout behavior.",
@@ -405,12 +411,20 @@ export function IntegrationDetailView({ integrationId }: IntegrationDetailViewPr
         >
           <SettingsRow
             layout="inline"
-            label={resolveMessage("dashboard.settings.integrationsHub.metadata.provider", "Provider")}
-            control={<span className="text-muted-foreground text-body-m">{integration.providerName}</span>}
+            label={resolveMessage(
+              "dashboard.settings.integrationsHub.metadata.provider",
+              "Provider",
+            )}
+            control={
+              <span className="text-muted-foreground text-body-m">{integration.providerName}</span>
+            }
           />
           <SettingsRow
             layout="inline"
-            label={resolveMessage("dashboard.settings.integrationsHub.metadata.category", "Category")}
+            label={resolveMessage(
+              "dashboard.settings.integrationsHub.metadata.category",
+              "Category",
+            )}
             control={
               <span className="text-muted-foreground text-body-m">
                 {resolveMessage(

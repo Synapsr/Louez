@@ -4,7 +4,6 @@ import { useTranslations } from "next-intl";
 
 import { Tooltip, TooltipContent, TooltipTrigger } from "@louez/ui";
 
-
 import type { HomeReservation } from "./home-types";
 import { ProductPhoto } from "./product-photo";
 

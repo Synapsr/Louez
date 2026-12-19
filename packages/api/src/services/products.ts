@@ -798,7 +798,11 @@ export async function listProducts(
           .from(productCategories)
           .innerJoin(categories, eq(productCategories.categoryId, categories.id))
           .where(inArray(productCategories.productId, pageIds))
-          .orderBy(asc(productCategories.productId), asc(productCategories.position), asc(categories.id));
+          .orderBy(
+            asc(productCategories.productId),
+            asc(productCategories.position),
+            asc(categories.id),
+          );
   const linksByProduct = new Map<string, { id: string; name: string }[]>();
   for (const { productId, id, name } of links) {
     const list = linksByProduct.get(productId) ?? [];

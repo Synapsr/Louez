@@ -115,114 +115,114 @@ export const TimelineDateJumpDrawer = ({
   // the shortcuts ended up glued to the search field.
   const panel = (
     <div className="flex flex-col gap-l">
-          <div className="space-y-m">
-            {/* The group zeroes the control's own inline padding, so the gap
+      <div className="space-y-m">
+        {/* The group zeroes the control's own inline padding, so the gap
                 comes from here — otherwise the text sits on the icon. */}
-            <InputGroup className="gap-m">
-              <InputGroupAddon>
-                <Search />
-              </InputGroupAddon>
-              <InputGroupInput
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key !== "Enter" || !parsedDate) return;
-                  event.preventDefault();
-                  handleDateChange(parsedDate);
-                }}
-                placeholder={t("dateSearchPlaceholder")}
-                aria-label={t("dateSearchPlaceholder")}
-                autoComplete="off"
-                enterKeyHint="go"
-              />
-              {query.length > 0 && (
-                <InputGroupAddon align="inline-end">
-                  <InputGroupButton
-                    size="icon-xs"
-                    aria-label={t("clearSearch")}
-                    onClick={() => setQuery("")}
-                  >
-                    <X />
-                  </InputGroupButton>
-                </InputGroupAddon>
-              )}
-            </InputGroup>
+        <InputGroup className="gap-m">
+          <InputGroupAddon>
+            <Search />
+          </InputGroupAddon>
+          <InputGroupInput
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key !== "Enter" || !parsedDate) return;
+              event.preventDefault();
+              handleDateChange(parsedDate);
+            }}
+            placeholder={t("dateSearchPlaceholder")}
+            aria-label={t("dateSearchPlaceholder")}
+            autoComplete="off"
+            enterKeyHint="go"
+          />
+          {query.length > 0 && (
+            <InputGroupAddon align="inline-end">
+              <InputGroupButton
+                size="icon-xs"
+                aria-label={t("clearSearch")}
+                onClick={() => setQuery("")}
+              >
+                <X />
+              </InputGroupButton>
+            </InputGroupAddon>
+          )}
+        </InputGroup>
 
-            {query.trim() && (
-              <div aria-live="polite">
-                {parsedDate && resultLabel ? (
-                  <Button
-                    size="lg"
-                    className="w-full justify-between text-body-m [&>span]:min-w-0"
-                    aria-label={`${t("goToDate")}: ${resultLabel}`}
-                    onClick={() => handleDateChange(parsedDate)}
-                  >
-                    <span className="truncate capitalize">{resultLabel}</span>
-                    <ArrowRight data-slot="icon" />
-                  </Button>
-                ) : (
-                  <p className="text-muted-foreground px-xs text-body-m">{t("noDateFound")}</p>
-                )}
-              </div>
+        {query.trim() && (
+          <div aria-live="polite">
+            {parsedDate && resultLabel ? (
+              <Button
+                size="lg"
+                className="w-full justify-between text-body-m [&>span]:min-w-0"
+                aria-label={`${t("goToDate")}: ${resultLabel}`}
+                onClick={() => handleDateChange(parsedDate)}
+              >
+                <span className="truncate capitalize">{resultLabel}</span>
+                <ArrowRight data-slot="icon" />
+              </Button>
+            ) : (
+              <p className="text-muted-foreground px-xs text-body-m">{t("noDateFound")}</p>
             )}
           </div>
+        )}
+      </div>
 
-          {/* Labelled rather than titled: the shortcuts read fine without a
+      {/* Labelled rather than titled: the shortcuts read fine without a
               heading, and screen readers still get the grouping. Chips share
               the row and wrap when a label (fr "Semaine prochaine") cannot fit
               in a third, so none ever runs past the popover inset. */}
-          <div className="flex flex-wrap gap-m" role="group" aria-label={t("quickDates")}>
-            {quickDates.map((shortcut) => {
-              const isCurrent = isSameDay(shortcut.date, currentDate);
+      <div className="flex flex-wrap gap-m" role="group" aria-label={t("quickDates")}>
+        {quickDates.map((shortcut) => {
+          const isCurrent = isSameDay(shortcut.date, currentDate);
 
-              return (
-                <Button
-                  key={shortcut.label}
-                  variant={isCurrent ? "secondary" : "outline"}
-                  size="sm"
-                  // flex-auto, not flex-1: the row wraps on the labels' real
-                  // width, so a long one moves down instead of being squeezed
-                  // into a third and spilling out of its chip.
-                  className="min-w-24 flex-auto [&>span]:min-w-0"
-                  aria-current={isCurrent ? "date" : undefined}
-                  onClick={() => handleDateChange(shortcut.date)}
-                >
-                  <span className="truncate">{shortcut.label}</span>
-                </Button>
-              );
-            })}
-          </div>
+          return (
+            <Button
+              key={shortcut.label}
+              variant={isCurrent ? "secondary" : "outline"}
+              size="sm"
+              // flex-auto, not flex-1: the row wraps on the labels' real
+              // width, so a long one moves down instead of being squeezed
+              // into a third and spilling out of its chip.
+              className="min-w-24 flex-auto [&>span]:min-w-0"
+              aria-current={isCurrent ? "date" : undefined}
+              onClick={() => handleDateChange(shortcut.date)}
+            >
+              <span className="truncate">{shortcut.label}</span>
+            </Button>
+          );
+        })}
+      </div>
 
-          {/* A rule instead of a heading: it splits jumping from browsing
+      {/* A rule instead of a heading: it splits jumping from browsing
               without adding a line of text to an already tall sheet. */}
-          <div role="group" aria-label={t("chooseDate")} className="edge-t-s pt-xs">
-            <Calendar
-              mode="single"
-              selected={currentDate}
-              month={calendarMonth}
-              onMonthChange={setCalendarMonth}
-              onSelect={(date) => {
-                if (date) handleDateChange(date);
-              }}
-              locale={dateLocale}
-              captionLayout="dropdown"
-              startMonth={calendarBounds.startMonth}
-              endMonth={calendarBounds.endMonth}
-              modifiers={parsedDate ? { preview: parsedDate } : undefined}
-              // The ring sits on the day mark, not the wider column, so it stays a disc.
-              modifiersClassNames={{ preview: "[&>button]:ring-primary/50 [&>button]:ring-2" }}
-              // Day cells are square by default, so a full-width grid grows as
-              // tall as it is wide. `fill` keeps the width but caps the rows —
-              // a six-week month then fits without scrolling.
-              fill
-              className="p-zero [--cell-size:2.25rem]"
-              classNames={{
-                // A grey box on today reads as a stray hover state next to the
-                // filled selection; colouring the number keeps both legible.
-                today: "text-primary font-semibold",
-              }}
-            />
-          </div>
+      <div role="group" aria-label={t("chooseDate")} className="edge-t-s pt-xs">
+        <Calendar
+          mode="single"
+          selected={currentDate}
+          month={calendarMonth}
+          onMonthChange={setCalendarMonth}
+          onSelect={(date) => {
+            if (date) handleDateChange(date);
+          }}
+          locale={dateLocale}
+          captionLayout="dropdown"
+          startMonth={calendarBounds.startMonth}
+          endMonth={calendarBounds.endMonth}
+          modifiers={parsedDate ? { preview: parsedDate } : undefined}
+          // The ring sits on the day mark, not the wider column, so it stays a disc.
+          modifiersClassNames={{ preview: "[&>button]:ring-primary/50 [&>button]:ring-2" }}
+          // Day cells are square by default, so a full-width grid grows as
+          // tall as it is wide. `fill` keeps the width but caps the rows —
+          // a six-week month then fits without scrolling.
+          fill
+          className="p-zero [--cell-size:2.25rem]"
+          classNames={{
+            // A grey box on today reads as a stray hover state next to the
+            // filled selection; colouring the number keeps both legible.
+            today: "text-primary font-semibold",
+          }}
+        />
+      </div>
     </div>
   );
 
@@ -239,7 +239,9 @@ export const TimelineDateJumpDrawer = ({
             />
           }
         >
-          <span className="block truncate first-letter:uppercase">{monthLabel ?? triggerLabel}</span>
+          <span className="block truncate first-letter:uppercase">
+            {monthLabel ?? triggerLabel}
+          </span>
           <ChevronDown data-slot="icon" className="text-muted-foreground size-3.5" />
         </PopoverTrigger>
         <PopoverContent align="start" className="w-80">

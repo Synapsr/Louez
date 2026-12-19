@@ -146,7 +146,9 @@ export const SeoSection = withForm({
               />
             )}
           </form.Field>
-          <p className="text-muted-foreground text-body-m">{tOnline("searchIndexing.description")}</p>
+          <p className="text-muted-foreground text-body-m">
+            {tOnline("searchIndexing.description")}
+          </p>
         </PanelGroup>
       </>
     );

@@ -296,14 +296,14 @@ describe("closures saved with hours before the modes existed (no timeMode)", () 
   test("are recognised, and new closures are not", () => {
     assert.equal(isLegacyTimedClosure(legacy), true);
     assert.equal(isLegacyTimedClosure(lunch), false);
-    assert.equal(isLegacyTimedClosure({ ...legacy, startTime: undefined, endTime: undefined }), false);
+    assert.equal(
+      isLegacyTimedClosure({ ...legacy, startTime: undefined, endTime: undefined }),
+      false,
+    );
   });
 
   test("keep their end minute closed, as prod compared time <= endTime", () => {
-    assert.equal(
-      isInClosurePeriod(paris("2026-12-02T23:30:00"), [legacy], TIMEZONE)?.id,
-      "legacy",
-    );
+    assert.equal(isInClosurePeriod(paris("2026-12-02T23:30:00"), [legacy], TIMEZONE)?.id, "legacy");
     assert.equal(isInClosurePeriod(paris("2026-12-02T23:31:00"), [legacy], TIMEZONE), null);
   });
 
@@ -331,13 +331,23 @@ describe("old timed closures across days, and stored dates", () => {
     assert.equal(isInLegacyClosureSpan(paris("2026-12-20T13:59:00"), move, TIMEZONE), false);
     assert.equal(isInLegacyClosureSpan(paris("2026-12-22T10:01:00"), move, TIMEZONE), false);
     assert.equal(
-      isInLegacyClosureSpan(paris("2026-12-21T11:00:00"), { ...move, timeMode: "continuous" }, TIMEZONE),
+      isInLegacyClosureSpan(
+        paris("2026-12-21T11:00:00"),
+        { ...move, timeMode: "continuous" },
+        TIMEZONE,
+      ),
       false,
     );
   });
 
   test("announce their end time, not the minute after", () => {
-    const lunch: ClosurePeriod = { ...move, startDate: "2026-12-02", endDate: "2026-12-02", startTime: "12:00", endTime: "14:00" };
+    const lunch: ClosurePeriod = {
+      ...move,
+      startDate: "2026-12-02",
+      endDate: "2026-12-02",
+      startTime: "12:00",
+      endTime: "14:00",
+    };
     assert.equal(closureReopeningLabel("14:01", "2026-12-02", [lunch]), "14:00");
     assert.equal(closureReopeningLabel("14:01", "2026-12-03", [lunch]), "14:01");
     assert.equal(closureReopeningLabel("09:00", "2026-12-02", [lunch]), "09:00");

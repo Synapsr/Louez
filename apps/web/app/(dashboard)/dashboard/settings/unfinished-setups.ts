@@ -57,7 +57,6 @@ const isInvoicingUnfinished = async (storeId: string): Promise<boolean> => {
   return resolveInitialSetupStep(progress) > 0 || state === "pending" || state === "actionRequired";
 };
 
-
 /**
  * The settings pages whose feature the merchant started and left unfinished,
  * for the "À terminer" marker of the settings menu. A feature never started

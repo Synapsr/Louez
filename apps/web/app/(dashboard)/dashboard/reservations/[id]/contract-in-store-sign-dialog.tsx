@@ -160,11 +160,7 @@ export const ContractInStoreSignDialog = ({
           <Button data-dismiss variant="ghost" onClick={() => handleOpenChange(false)}>
             {tCommon("cancel")}
           </Button>
-          <Button
-            onClick={handleSubmit}
-            isPending={signMutation.isPending}
-            disabled={!canSubmit}
-          >
+          <Button onClick={handleSubmit} isPending={signMutation.isPending} disabled={!canSubmit}>
             {t("confirm")}
           </Button>
         </DialogFooter>

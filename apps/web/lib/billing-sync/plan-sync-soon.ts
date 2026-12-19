@@ -260,8 +260,7 @@ function withDefaults(options: PlanSyncOptions): Steps {
     newestVersion: options.newestVersion ?? ((storeId) => newestCachedStoreVersion(storeId)),
     // Its server errors leave single-event mode to the cron's runs (RelayOptions).
     relay:
-      options.relay ??
-      (() => runRelay({ timeLimitMs: RELAY_LIMIT_MS, countsServerErrors: false })),
+      options.relay ?? (() => runRelay({ timeLimitMs: RELAY_LIMIT_MS, countsServerErrors: false })),
     heartbeat: options.heartbeat ?? (() => runHeartbeat()),
     lock: options.lock ?? withBillingLock,
     shutdown: options.shutdown ?? serverShutdown(),

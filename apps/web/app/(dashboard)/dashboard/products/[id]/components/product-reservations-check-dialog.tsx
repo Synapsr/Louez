@@ -1,9 +1,9 @@
-'use client';
+"use client";
 
-import Link from 'next/link';
+import Link from "next/link";
 
-import { Archive, Trash2 } from 'lucide-react';
-import { useFormatter, useTranslations } from 'next-intl';
+import { Archive, Trash2 } from "lucide-react";
+import { useFormatter, useTranslations } from "next-intl";
 
 import {
   Alert,
@@ -19,12 +19,12 @@ import {
   AlertDialogTitle,
   AlertTitle,
   Button,
-} from '@louez/ui';
-import { TriangleAlertIcon } from '@louez/ui/icons';
+} from "@louez/ui";
+import { TriangleAlertIcon } from "@louez/ui/icons";
 
-import { useStoreTimezone } from '@/contexts/store-context';
+import { useStoreTimezone } from "@/contexts/store-context";
 
-import type { ReservationsCheck } from '../hooks/use-product-actions';
+import type { ReservationsCheck } from "../hooks/use-product-actions";
 
 /** Reservations named in the dialog; the others are counted. */
 const SHOWN_RESERVATIONS = 3;
@@ -33,7 +33,7 @@ interface ProductReservationsCheckDialogProps {
   check: ReservationsCheck;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onConfirm: (choice: ReservationsCheck['action']) => void;
+  onConfirm: (choice: ReservationsCheck["action"]) => void;
 }
 
 /**
@@ -47,39 +47,39 @@ export const ProductReservationsCheckDialog = ({
   onOpenChange,
   onConfirm,
 }: ProductReservationsCheckDialogProps) => {
-  const t = useTranslations('dashboard.products');
-  const tCommon = useTranslations('common');
+  const t = useTranslations("dashboard.products");
+  const tCommon = useTranslations("common");
   const format = useFormatter();
   const timeZone = useStoreTimezone();
   const { action, product, reservations } = check;
   const shown = reservations.items.slice(0, SHOWN_RESERVATIONS);
   const others = reservations.total - shown.length;
   // An archived product can only be deleted: archiving is no way out then.
-  const canArchive = product.status !== 'archived';
+  const canArchive = product.status !== "archived";
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogPopup>
         <AlertDialogHeader>
           <AlertDialogIcon tone="destructive">
-            {action === 'delete' ? <Trash2 /> : <Archive />}
+            {action === "delete" ? <Trash2 /> : <Archive />}
           </AlertDialogIcon>
           <AlertDialogTitle>
-            {action === 'delete'
+            {action === "delete"
               ? product.name
-                ? t('deleteConfirm.titleWithName', { name: product.name })
-                : t('deleteConfirm.title')
-              : t('archiveConfirm.title')}
+                ? t("deleteConfirm.titleWithName", { name: product.name })
+                : t("deleteConfirm.title")
+              : t("archiveConfirm.title")}
           </AlertDialogTitle>
-          {action === 'delete' && (
-            <AlertDialogDescription>{t('deleteConfirm.description')}</AlertDialogDescription>
+          {action === "delete" && (
+            <AlertDialogDescription>{t("deleteConfirm.description")}</AlertDialogDescription>
           )}
         </AlertDialogHeader>
         <AlertDialogPanel>
           <Alert variant="warning">
             <TriangleAlertIcon aria-hidden="true" />
             <AlertTitle>
-              {t('upcomingReservations.title', { count: reservations.total })}
+              {t("upcomingReservations.title", { count: reservations.total })}
             </AlertTitle>
             <AlertDescription>
               <ul className="space-y-xs">
@@ -92,26 +92,26 @@ export const ProductReservationsCheckDialog = ({
                     >
                       #{reservation.number}
                     </Link>
-                    {' · '}
+                    {" · "}
                     {reservation.customerName}
-                    {' · '}
+                    {" · "}
                     {format.dateTimeRange(reservation.startDate, reservation.endDate, {
-                      day: 'numeric',
-                      month: 'short',
-                      year: 'numeric',
+                      day: "numeric",
+                      month: "short",
+                      year: "numeric",
                       timeZone,
                     })}
                   </li>
                 ))}
                 {others > 0 && (
                   <li className="text-muted-foreground">
-                    {t('upcomingReservations.more', { count: others })}
+                    {t("upcomingReservations.more", { count: others })}
                   </li>
                 )}
               </ul>
               {canArchive && (
                 <p className="text-muted-foreground text-body-s">
-                  {t('upcomingReservations.archiveHint')}
+                  {t("upcomingReservations.archiveHint")}
                 </p>
               )}
             </AlertDescription>
@@ -119,17 +119,17 @@ export const ProductReservationsCheckDialog = ({
         </AlertDialogPanel>
         <AlertDialogFooter variant="stacked">
           <AlertDialogClose render={<Button variant="ghost" size="lg" />}>
-            {tCommon('cancel')}
+            {tCommon("cancel")}
           </AlertDialogClose>
-          {action === 'delete' && (
-            <Button variant="destructive" size="xl" onClick={() => onConfirm('delete')}>
+          {action === "delete" && (
+            <Button variant="destructive" size="xl" onClick={() => onConfirm("delete")}>
               <Trash2 className="h-4 w-4" />
-              {tCommon('delete')}
+              {tCommon("delete")}
             </Button>
           )}
           {canArchive && (
-            <Button size="xl" onClick={() => onConfirm('archive')}>
-              {t('archive')}
+            <Button size="xl" onClick={() => onConfirm("archive")}>
+              {t("archive")}
             </Button>
           )}
         </AlertDialogFooter>

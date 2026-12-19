@@ -208,106 +208,106 @@ export default async function DashboardMainLayout({ children }: { children: Reac
             logoUrl={store.logoUrl}
             accentColor={store.theme?.primaryColor ?? null}
           >
-          <ReservationPollingProvider interval={30000}>
-            <div
-              className={
-                demo
-                  ? // The demo bar (h-10) sits above everything: the fixed sidebar starts below it.
-                    "dashboard relative flex flex-col max-md:min-h-svh md:h-svh md:overflow-hidden [&_[data-slot=sidebar-container]]:top-10 [&_[data-slot=sidebar-container]]:h-[calc(100svh-2.5rem)]"
-                  : // On a phone the document scrolls, not a box inside it:
-                    // Safari's floating toolbar (iOS 26) only lets the page
-                    // run on under itself when the page is the document. A
-                    // full-height box ends at the toolbar's top edge and
-                    // leaves a blank band below the tab bar.
-                    "dashboard relative max-md:min-h-svh md:h-svh md:overflow-hidden"
-              }
-            >
-              {demo ? (
-                <DemoBanner
-                  storefrontUrl={demo.storefrontUrl}
-                  signupUrl={demo.signupUrl}
-                  hoursLeft={demo.hoursLeft}
-                />
-              ) : null}
-              <ChatDockProvider available={showAIChat}>
-              {/* The ground: flat stone carrying the nav and the frame, the
-                  page a white sheet on it (globals.css, sky-ground). */}
-              <SidebarProvider
+            <ReservationPollingProvider interval={30000}>
+              <div
                 className={
                   demo
-                    ? "sky-ground min-h-0 flex-1 md:overflow-hidden"
-                    : "sky-ground min-h-0 md:h-full md:overflow-hidden"
+                    ? // The demo bar (h-10) sits above everything: the fixed sidebar starts below it.
+                      "dashboard relative flex flex-col max-md:min-h-svh md:h-svh md:overflow-hidden [&_[data-slot=sidebar-container]]:top-10 [&_[data-slot=sidebar-container]]:h-[calc(100svh-2.5rem)]"
+                    : // On a phone the document scrolls, not a box inside it:
+                      // Safari's floating toolbar (iOS 26) only lets the page
+                      // run on under itself when the page is the document. A
+                      // full-height box ends at the toolbar's top edge and
+                      // leaves a blank band below the tab bar.
+                      "dashboard relative max-md:min-h-svh md:h-svh md:overflow-hidden"
                 }
               >
-                <DashboardBreadcrumbsProvider>
-                  <DashboardSidebar
-                    planSlug={planSlug}
-                    stores={userStores}
-                    currentStoreId={store.id}
-                    storeSlug={store.slug}
-                    userId={session.user.id}
-                    userEmail={session.user.email || ""}
-                    userImage={session.user.image}
-                    isPlatformAdmin={isPlatformAdmin}
-                    aiCredits={aiCredits}
-                    marketplaceListingUrl={marketplaceListingUrl}
-                    isFromReeent={isFromReeent}
-                    setup={{
-                      counts: setupCounts,
-                      isOnline: isStorefrontPublic(store),
-                      onlinePaymentsStep,
-                      onlinePaymentsContext: isFromReeent ? "reeent" : "default",
-                      assistant,
-                    }}
-                    reservationsPaused={
-                      billingAccess !== null && !billingAccess.policy.acceptsReservations
-                    }
+                {demo ? (
+                  <DemoBanner
+                    storefrontUrl={demo.storefrontUrl}
+                    signupUrl={demo.signupUrl}
+                    hoursLeft={demo.hoursLeft}
                   />
-                  <DashboardContentFrame
-                    trigger={<DashboardSidebarTrigger />}
-                    breadcrumbs={<DashboardBreadcrumbs />}
-                    actions={
-                      <DashboardHeaderActions
-                        showAIChat={showAIChat}
-                        reservationLimits={limits.reservationsThisMonth}
-                        isPlatformAdmin={isPlatformAdmin}
-                        legacyBillingEnabled={legacyBillingEnabled}
-                        billingPagesEnabled={billingAccess !== null}
-                        electronicInvoicingEnabled={electronicInvoicingEnabled}
-                      />
-                    }
-                    bottomBar={
-                      <MobileTabBar reservationLimits={limits.reservationsThisMonth} />
+                ) : null}
+                <ChatDockProvider available={showAIChat}>
+                  {/* The ground: flat stone carrying the nav and the frame, the
+                  page a white sheet on it (globals.css, sky-ground). */}
+                  <SidebarProvider
+                    className={
+                      demo
+                        ? "sky-ground min-h-0 flex-1 md:overflow-hidden"
+                        : "sky-ground min-h-0 md:h-full md:overflow-hidden"
                     }
                   >
-                    {/* The card gate's banner; nothing outside service mode. */}
-                    <Suspense fallback={null}>
-                      <ReservationGateBanner storeId={store.id} role={store.role} />
-                    </Suspense>
-                    {children}
-                  </DashboardContentFrame>
-                  {/* The copilot, beside the page from md, a sheet on a phone. */}
-                  {showAIChat && <ChatDock planSlug={planSlug} />}
-                </DashboardBreadcrumbsProvider>
-              </SidebarProvider>
-              </ChatDockProvider>
-              {demo ? <DemoGuide storeId={store.id} steps={demo.steps} /> : null}
-              {/* A demo visitor is not welcomed as a new owner. The welcome stands
+                    <DashboardBreadcrumbsProvider>
+                      <DashboardSidebar
+                        planSlug={planSlug}
+                        stores={userStores}
+                        currentStoreId={store.id}
+                        storeSlug={store.slug}
+                        userId={session.user.id}
+                        userEmail={session.user.email || ""}
+                        userImage={session.user.image}
+                        isPlatformAdmin={isPlatformAdmin}
+                        aiCredits={aiCredits}
+                        marketplaceListingUrl={marketplaceListingUrl}
+                        isFromReeent={isFromReeent}
+                        setup={{
+                          counts: setupCounts,
+                          isOnline: isStorefrontPublic(store),
+                          onlinePaymentsStep,
+                          onlinePaymentsContext: isFromReeent ? "reeent" : "default",
+                          assistant,
+                        }}
+                        reservationsPaused={
+                          billingAccess !== null && !billingAccess.policy.acceptsReservations
+                        }
+                      />
+                      <DashboardContentFrame
+                        trigger={<DashboardSidebarTrigger />}
+                        breadcrumbs={<DashboardBreadcrumbs />}
+                        actions={
+                          <DashboardHeaderActions
+                            showAIChat={showAIChat}
+                            reservationLimits={limits.reservationsThisMonth}
+                            isPlatformAdmin={isPlatformAdmin}
+                            legacyBillingEnabled={legacyBillingEnabled}
+                            billingPagesEnabled={billingAccess !== null}
+                            electronicInvoicingEnabled={electronicInvoicingEnabled}
+                          />
+                        }
+                        bottomBar={
+                          <MobileTabBar reservationLimits={limits.reservationsThisMonth} />
+                        }
+                      >
+                        {/* The card gate's banner; nothing outside service mode. */}
+                        <Suspense fallback={null}>
+                          <ReservationGateBanner storeId={store.id} role={store.role} />
+                        </Suspense>
+                        {children}
+                      </DashboardContentFrame>
+                      {/* The copilot, beside the page from md, a sheet on a phone. */}
+                      {showAIChat && <ChatDock planSlug={planSlug} />}
+                    </DashboardBreadcrumbsProvider>
+                  </SidebarProvider>
+                </ChatDockProvider>
+                {demo ? <DemoGuide storeId={store.id} steps={demo.steps} /> : null}
+                {/* A demo visitor is not welcomed as a new owner. The welcome stands
                   outside the Suspense below: a sibling that suspends would hold it
                   back and let the dashboard show first. */}
-              {demo ? null : (
-                <WelcomeOverlay
-                  storeName={store.name}
-                  firstName={session.user.name?.split(" ")[0] ?? ""}
-                />
-              )}
-              <Suspense fallback={null}>
-                <SettingsSearchFocus />
-                {/* Self-hosted instances only: the cloud never asks. */}
-                {isSelfHosted() && <ReviewPrompt />}
-              </Suspense>
-            </div>
-          </ReservationPollingProvider>
+                {demo ? null : (
+                  <WelcomeOverlay
+                    storeName={store.name}
+                    firstName={session.user.name?.split(" ")[0] ?? ""}
+                  />
+                )}
+                <Suspense fallback={null}>
+                  <SettingsSearchFocus />
+                  {/* Self-hosted instances only: the cloud never asks. */}
+                  {isSelfHosted() && <ReviewPrompt />}
+                </Suspense>
+              </div>
+            </ReservationPollingProvider>
           </StoreShareProvider>
         </StoreProvider>
       </WhatsNewProvider>

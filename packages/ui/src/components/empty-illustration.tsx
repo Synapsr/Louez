@@ -1575,7 +1575,12 @@ const Accessories = () => {
           <g key={ax}>
             <Box x={ax} y={second} w={half} h={height} r={radius} style={S.sheetDashed} />
             <Plus cx={ax + inset + slotH / 2} cy={second + height / 2} />
-            <Bar x={ax + inset + slotH + 9} y={second + height / 2 - 3} w={half - slotH - inset * 2 - 9} soft />
+            <Bar
+              x={ax + inset + slotH + 9}
+              y={second + height / 2 - 3}
+              w={half - slotH - inset * 2 - 9}
+              soft
+            />
           </g>
         ))}
       </g>
@@ -1588,7 +1593,13 @@ const Accessories = () => {
         {/* The cart: its basket and its wheels, then the line it adds. */}
         <path
           d={`M${px + 4} ${third + 12} h4 l3 12 h13 l3 -9 h-17`}
-          style={{ stroke: ink(30), strokeWidth: 1.25, strokeLinejoin: "round", strokeLinecap: "round", fill: "none" }}
+          style={{
+            stroke: ink(30),
+            strokeWidth: 1.25,
+            strokeLinejoin: "round",
+            strokeLinecap: "round",
+            fill: "none",
+          }}
         />
         <circle cx={px + 13} cy={third + 29} r={1.5} style={S.bar} />
         <circle cx={px + 22} cy={third + 29} r={1.5} style={S.bar} />

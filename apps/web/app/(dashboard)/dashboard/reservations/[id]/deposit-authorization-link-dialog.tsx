@@ -39,7 +39,9 @@ export const DepositAuthorizationLinkDialog = ({
         </DialogHeader>
         <DialogPanel>
           <div className="flex items-center gap-m corner-m edge-s bg-muted p-xs ps-l">
-            <code className="min-w-0 flex-1 truncate font-mono text-body-s">{authorizationUrl}</code>
+            <code className="min-w-0 flex-1 truncate font-mono text-body-s">
+              {authorizationUrl}
+            </code>
             <CopyButton
               value={authorizationUrl ?? ""}
               label={tCommon("copy")}

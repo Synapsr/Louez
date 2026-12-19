@@ -5,8 +5,12 @@ let standalone = false;
 mock.module("@/lib/deployment", { namedExports: { isStandaloneMode: () => standalone } });
 mock.module("next/navigation", {
   namedExports: {
-    notFound: () => { throw new Error("not found"); },
-    redirect: (url: string) => { throw new Error(url); },
+    notFound: () => {
+      throw new Error("not found");
+    },
+    redirect: (url: string) => {
+      throw new Error(url);
+    },
   },
 });
 

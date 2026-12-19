@@ -115,7 +115,8 @@ export const SalesMetricStrip = (
       <MetricStrip metrics={metrics} />
       {window && periodFormat && (
         <p className="text-muted-foreground text-body-s" data-sales-period-bounds>
-          {periodFormat.format(window.start)} – {periodFormat.format(window.end)} ({window.timezone})
+          {periodFormat.format(window.start)} – {periodFormat.format(window.end)} ({window.timezone}
+          )
         </p>
       )}
     </div>

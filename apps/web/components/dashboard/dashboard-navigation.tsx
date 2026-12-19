@@ -114,9 +114,7 @@ const aiAssistantSubItems = [
   { key: "aiVoice", href: "/dashboard/ai-assistant/voice" },
 ];
 
-const catalogNavigation = [
-  { key: "products", href: "/dashboard/products", icon: ProductLineIcon },
-];
+const catalogNavigation = [{ key: "products", href: "/dashboard/products", icon: ProductLineIcon }];
 
 /**
  * « Se faire connaître »: always in the sidebar, so the guide and its AI part
@@ -264,8 +262,7 @@ const FLYOUT_ROW =
  * A marker dot at the rail square's top-right, just past the icon's edge: on
  * the icon it bit the calendar and melted into the assistant's pink orb.
  */
-const RAIL_DOT =
-  "absolute top-1 left-[calc(50%+10px)] hidden group-data-[collapsible=icon]:block";
+const RAIL_DOT = "absolute top-1 left-[calc(50%+10px)] hidden group-data-[collapsible=icon]:block";
 
 /**
  * The parent's badge, shrunk to fit a sub-row: the AI wallet keeps showing its
@@ -444,7 +441,9 @@ const DashboardNavItem = ({ item, pathname }: { item: NavigationItem; pathname: 
           <SidebarMenuBadge className="px-zero peer-data-[size=default]/menu-button:top-2">
             <Badge size="count" variant="notification">
               {item.badgeCount}
-              <span className="sr-only">{tSidebar("pendingRequests", { count: item.badgeCount })}</span>
+              <span className="sr-only">
+                {tSidebar("pendingRequests", { count: item.badgeCount })}
+              </span>
             </Badge>
           </SidebarMenuBadge>
           {/* Collapsed to the rail, the count becomes a dot on the icon. */}
@@ -561,7 +560,9 @@ export const DashboardNavigation = ({
                 <DashboardNavItem
                   key={item.href}
                   item={
-                    item.key === "reservations" ? { ...item, badgeCount: pendingRequestCount } : item
+                    item.key === "reservations"
+                      ? { ...item, badgeCount: pendingRequestCount }
+                      : item
                   }
                   pathname={pathname}
                 />

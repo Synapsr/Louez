@@ -27,11 +27,7 @@ const SAMPLE_DEPOSIT = 300;
  * words under it carry the content.
  */
 const PanelVisual = ({ ciel, children }: { ciel: CielName; children: ReactNode }) => (
-  <Ciel
-    animated
-    name={ciel}
-    className="flex h-64 items-center justify-center corner-xl px-xl"
-  >
+  <Ciel animated name={ciel} className="flex h-64 items-center justify-center corner-xl px-xl">
     <div
       aria-hidden
       className="bg-card text-foreground shadow-overlay w-full max-w-84 space-y-l corner-l p-l"
@@ -81,7 +77,15 @@ const useLoopStage = (count: number) => {
 };
 
 /** A line of a demo that shows up on its beat: kept in place before, so nothing jumps. */
-const Beat = ({ shown, className, children }: { shown: boolean; className?: string; children: ReactNode }) => (
+const Beat = ({
+  shown,
+  className,
+  children,
+}: {
+  shown: boolean;
+  className?: string;
+  children: ReactNode;
+}) => (
   <div
     className={cn(
       "ease-lagon transition-[opacity,translate] duration-500 motion-reduce:transition-none",
@@ -97,7 +101,10 @@ const Beat = ({ shown, className, children }: { shown: boolean; className?: stri
 const DoneTick = ({ className }: { className?: string }) => (
   <Check
     strokeWidth={2.5}
-    className={cn("text-success animate-in zoom-in-50 fade-in size-4 shrink-0 duration-300", className)}
+    className={cn(
+      "text-success animate-in zoom-in-50 fade-in size-4 shrink-0 duration-300",
+      className,
+    )}
   />
 );
 
@@ -151,7 +158,10 @@ function PaymentPanel() {
             <dt>{t("mockOnline")}</dt>
             <dd className="font-heavy tabular-nums">{money(SAMPLE_PAID)}</dd>
           </Beat>
-          <Beat shown={stage >= 1} className="text-muted-foreground flex items-center justify-between gap-l">
+          <Beat
+            shown={stage >= 1}
+            className="text-muted-foreground flex items-center justify-between gap-l"
+          >
             <dt>{t("mockDeposit")}</dt>
             <dd className="tabular-nums">{money(SAMPLE_DEPOSIT)}</dd>
           </Beat>
@@ -185,10 +195,15 @@ function PaymentPanel() {
           ].map((step) => (
             <Fragment key={step.key}>
               <li className="bg-card shadow-card flex min-w-0 flex-1 flex-col gap-xxs corner-m p-m">
-                <span className="text-body-m font-heavy text-balance tabular-nums">{step.lead}</span>
+                <span className="text-body-m font-heavy text-balance tabular-nums">
+                  {step.lead}
+                </span>
                 <span className="text-muted-foreground text-body-s text-balance">{step.label}</span>
               </li>
-              <ArrowRight aria-hidden className="text-muted-foreground size-4 shrink-0 self-center" />
+              <ArrowRight
+                aria-hidden
+                className="text-muted-foreground size-4 shrink-0 self-center"
+              />
             </Fragment>
           ))}
           {/* The goal of the row: a large tick, the step's word in ink. */}
@@ -221,7 +236,8 @@ function RequestPanel() {
     { key: "collect", title: t("step5"), detail: t("pros3") },
   ];
 
-  const fakeButton = "flex h-8 flex-1 items-center justify-center corner-full text-body-s font-medium";
+  const fakeButton =
+    "flex h-8 flex-1 items-center justify-center corner-full text-body-s font-medium";
   const collected = format.number(SAMPLE_PAID, {
     style: "currency",
     currency: preview.currency,
@@ -285,20 +301,20 @@ function RequestPanel() {
           />
         </CollapsibleTrigger>
         <CollapsiblePanel>
-        <ul className="space-y-m pt-l text-body-m">
-          {(["pros1", "pros2"] as const).map((key) => (
-            <li key={key} className="flex items-center gap-l">
-              <Check className="size-4 shrink-0 text-success" />
-              {t(key)}
-            </li>
-          ))}
-          {(["cons1", "cons2", "cons3"] as const).map((key) => (
-            <li key={key} className="text-muted-foreground flex items-center gap-l">
-              <Minus className="size-4 shrink-0 text-warning-ink" />
-              {t(key)}
-            </li>
-          ))}
-        </ul>
+          <ul className="space-y-m pt-l text-body-m">
+            {(["pros1", "pros2"] as const).map((key) => (
+              <li key={key} className="flex items-center gap-l">
+                <Check className="size-4 shrink-0 text-success" />
+                {t(key)}
+              </li>
+            ))}
+            {(["cons1", "cons2", "cons3"] as const).map((key) => (
+              <li key={key} className="text-muted-foreground flex items-center gap-l">
+                <Minus className="size-4 shrink-0 text-warning-ink" />
+                {t(key)}
+              </li>
+            ))}
+          </ul>
         </CollapsiblePanel>
       </Collapsible>
 

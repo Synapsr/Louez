@@ -103,10 +103,7 @@ afterEach(() => {
   unmount = null;
 });
 
-const render = async (
-  payments: Payment[],
-  { status = "completed" }: { status?: string } = {},
-) => {
+const render = async (payments: Payment[], { status = "completed" }: { status?: string } = {}) => {
   const { UnifiedPaymentSection } = await loadSection();
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: Infinity } },

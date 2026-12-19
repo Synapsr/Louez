@@ -25,7 +25,10 @@ type CompanySearchFieldProps = {
  * SIREN / SIRET / company-name lookup against the French public registry.
  * Selecting a result prefills the legal identity; every field stays editable.
  */
-export const CompanySearchField = ({ disabled: disabledProp = false, onSelect }: CompanySearchFieldProps) => {
+export const CompanySearchField = ({
+  disabled: disabledProp = false,
+  onSelect,
+}: CompanySearchFieldProps) => {
   const controlsDisabled = useControlsDisabled();
   const disabled = disabledProp || controlsDisabled;
   const t = useTranslations("dashboard.settings.invoicing.identity.search");
@@ -95,7 +98,8 @@ export const CompanySearchField = ({ disabled: disabledProp = false, onSelect }:
         <ul className="divide-border divide-y overflow-hidden corner-m edge-s">
           {results.map((company) => (
             <li key={company.siren}>
-              <button disabled={disabled}
+              <button
+                disabled={disabled}
                 type="button"
                 onClick={() => handleSelect(company)}
                 className="hover:bg-muted focus-visible:bg-muted focus-visible:ring-ring w-full px-xl py-l text-left transition-colors focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"

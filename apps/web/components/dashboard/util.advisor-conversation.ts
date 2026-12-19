@@ -102,7 +102,10 @@ export function prettifyFactKey(key: string): string {
 }
 
 function normalizeKey(key: string): string {
-  return key.replace(QUOTES, "").replace(/[\s_-]+/g, "").toLowerCase();
+  return key
+    .replace(QUOTES, "")
+    .replace(/[\s_-]+/g, "")
+    .toLowerCase();
 }
 
 export function getFactLabel(key: string): FactLabel {

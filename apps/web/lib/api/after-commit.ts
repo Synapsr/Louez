@@ -97,10 +97,7 @@ function pathsToRevalidate(event: ApiEvent): Array<string | { path: string; type
       return ["/dashboard/products"];
     case "product.updated":
     case "product.units.changed":
-      return [
-        "/dashboard/products",
-        `/dashboard/products/${event.productId}`,
-      ];
+      return ["/dashboard/products", `/dashboard/products/${event.productId}`];
     case "product.seasonalPricing.changed":
       return [`/dashboard/products/${event.productId}`];
     case "reservation.statusChanged":

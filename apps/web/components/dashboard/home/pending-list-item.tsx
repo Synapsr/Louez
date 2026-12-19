@@ -71,7 +71,9 @@ export const PendingListItem = ({ reservation, timeZone, now }: PendingListItemP
             ·
           </span>
           {urgency ? (
-            <span className={cn("truncate font-heavy max-sm:basis-full", URGENCY_TONE[urgency.kind])}>
+            <span
+              className={cn("truncate font-heavy max-sm:basis-full", URGENCY_TONE[urgency.kind])}
+            >
               {urgency.kind === "soon"
                 ? t("urgency.soon", { count: urgency.days })
                 : t(`urgency.${urgency.kind}`)}

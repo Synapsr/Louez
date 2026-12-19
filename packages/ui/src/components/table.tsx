@@ -1,23 +1,20 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react"
+import * as React from "react";
+import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react";
 
-import { cn } from "@louez/utils"
+import { cn } from "@louez/utils";
 
 function Table({ className, ...props }: React.ComponentProps<"table">) {
   return (
-    <div
-      data-slot="table-container"
-      className="relative w-full overflow-x-auto"
-    >
+    <div data-slot="table-container" className="relative w-full overflow-x-auto">
       <table
         data-slot="table"
         className={cn("w-full caption-bottom text-body-m", className)}
         {...props}
       />
     </div>
-  )
+  );
 }
 
 function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
@@ -27,7 +24,7 @@ function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
       className={cn("bg-muted/50 [&_tr]:edge-b-s [&_tr]:hover:bg-transparent", className)}
       {...props}
     />
-  )
+  );
 }
 
 function TableBody({ className, ...props }: React.ComponentProps<"tbody">) {
@@ -37,20 +34,17 @@ function TableBody({ className, ...props }: React.ComponentProps<"tbody">) {
       className={cn("[&_tr:last-child]:edge-none", className)}
       {...props}
     />
-  )
+  );
 }
 
 function TableFooter({ className, ...props }: React.ComponentProps<"tfoot">) {
   return (
     <tfoot
       data-slot="table-footer"
-      className={cn(
-        "bg-muted/50 edge-t-s font-medium [&>tr]:last:edge-b-none",
-        className
-      )}
+      className={cn("bg-muted/50 edge-t-s font-medium [&>tr]:last:edge-b-none", className)}
       {...props}
     />
-  )
+  );
 }
 
 function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
@@ -59,11 +53,11 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
       data-slot="table-row"
       className={cn(
         "hover:bg-muted/40 data-[state=selected]:bg-muted border-border/70 edge-b-s transition-colors",
-        className
+        className,
       )}
       {...props}
     />
-  )
+  );
 }
 
 function TableHead({ className, ...props }: React.ComponentProps<"th">) {
@@ -76,16 +70,16 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
         "text-left align-middle text-body-m font-medium whitespace-nowrap",
         "text-muted-foreground",
         "in-[.theme-lagon]:text-body-s [&:has([role=checkbox])]:pr-zero [&>[role=checkbox]]:translate-y-[2px]",
-        className
+        className,
       )}
       {...props}
     />
-  )
+  );
 }
 
-type TableSortDirection = "asc" | "desc" | false
+type TableSortDirection = "asc" | "desc" | false;
 
-const ARIA_SORT = { asc: "ascending", desc: "descending" } as const
+const ARIA_SORT = { asc: "ascending", desc: "descending" } as const;
 
 /**
  * A column head that sorts the table: its label is a button, with an arrow
@@ -103,16 +97,20 @@ function TableSortHead({
   children,
   ...props
 }: Omit<React.ComponentProps<"th">, "onClick" | "align"> & {
-  sorted: TableSortDirection
-  onSort?: (event: React.MouseEvent<HTMLButtonElement>) => void
-  align?: "start" | "center" | "end"
+  sorted: TableSortDirection;
+  onSort?: (event: React.MouseEvent<HTMLButtonElement>) => void;
+  align?: "start" | "center" | "end";
 }) {
-  const Icon = sorted === "asc" ? ArrowUp : sorted === "desc" ? ArrowDown : ChevronsUpDown
+  const Icon = sorted === "asc" ? ArrowUp : sorted === "desc" ? ArrowDown : ChevronsUpDown;
 
   return (
     <TableHead
       aria-sort={sorted ? ARIA_SORT[sorted] : "none"}
-      className={cn(align === "end" && "text-right", align === "center" && "text-center", className)}
+      className={cn(
+        align === "end" && "text-right",
+        align === "center" && "text-center",
+        className,
+      )}
       {...props}
     >
       {/* The button's own inset is taken back, so the label stays on the
@@ -135,12 +133,13 @@ function TableSortHead({
           aria-hidden="true"
           className={cn(
             "size-3.5 shrink-0",
-            !sorted && "opacity-50 group-hover/sort:opacity-100 group-focus-visible/sort:opacity-100",
+            !sorted &&
+              "opacity-50 group-hover/sort:opacity-100 group-focus-visible/sort:opacity-100",
           )}
         />
       </button>
     </TableHead>
-  )
+  );
 }
 
 function TableCell({ className, ...props }: React.ComponentProps<"td">) {
@@ -149,24 +148,21 @@ function TableCell({ className, ...props }: React.ComponentProps<"td">) {
       data-slot="table-cell"
       className={cn(
         "px-l py-l align-middle whitespace-nowrap tabular-nums [&:has([role=checkbox])]:pr-zero [&>[role=checkbox]]:translate-y-[2px]",
-        className
+        className,
       )}
       {...props}
     />
-  )
+  );
 }
 
-function TableCaption({
-  className,
-  ...props
-}: React.ComponentProps<"caption">) {
+function TableCaption({ className, ...props }: React.ComponentProps<"caption">) {
   return (
     <caption
       data-slot="table-caption"
       className={cn("text-muted-foreground mt-xl text-body-m", className)}
       {...props}
     />
-  )
+  );
 }
 
 export {
@@ -179,5 +175,5 @@ export {
   TableRow,
   TableCell,
   TableCaption,
-}
-export type { TableSortDirection }
+};
+export type { TableSortDirection };

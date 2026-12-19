@@ -2,12 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { type PlanRow, planInForce, planInForceSlug, storePlanOfRow } from "./plan-limits";
-import {
-  PAY_AS_YOU_GO_PLAN,
-  SELF_HOSTED_PLAN,
-  SMS_TOPUP_PRICING,
-  getPlan,
-} from "./plans";
+import { PAY_AS_YOU_GO_PLAN, SELF_HOSTED_PLAN, SMS_TOPUP_PRICING, getPlan } from "./plans";
 
 // When a Louez plan is in force on a store's row (louez-billing docs/api, README §8.7):
 // the rule the store snapshot sends, beside the plan getStorePlan gives.

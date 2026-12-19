@@ -382,7 +382,12 @@ describe("getReservationMoneyBadge", () => {
   });
 
   test("a deposit collected before the items are back is simply held", () => {
-    const paid = { ...reading, rentalPaid: 171.5, depositCollected: 950, depositStillToReturn: 950 };
+    const paid = {
+      ...reading,
+      rentalPaid: 171.5,
+      depositCollected: 950,
+      depositStillToReturn: 950,
+    };
     assert.equal(getReservationMoneyBadge({ ...paid, status: "confirmed" }), "paid");
     assert.equal(getReservationMoneyBadge({ ...paid, status: "ongoing" }), "paid");
     assert.equal(getReservationMoneyBadge({ ...paid, status: "completed" }), "depositToReturn");

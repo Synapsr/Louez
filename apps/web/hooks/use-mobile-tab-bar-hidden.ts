@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from "react";
 
 /**
  * Tiny external store, like `use-save-bar`, for the pages whose own bottom bar

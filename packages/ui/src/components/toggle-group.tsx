@@ -7,10 +7,7 @@ import * as React from "react";
 
 import { cn } from "@louez/utils";
 import { Separator } from "./separator";
-import {
-  Toggle as ToggleComponent,
-  type toggleVariants,
-} from "./toggle";
+import { Toggle as ToggleComponent, type toggleVariants } from "./toggle";
 
 /**
  * Back office: a toggle group is a segmented control — a stone well, the
@@ -28,9 +25,7 @@ const SEGMENTED_VARIANT_WELL = {
   vertical: "flex-col gap-xxs corner-m bg-muted p-xxs",
 } as const;
 
-const ToggleGroupContext = React.createContext<
-  VariantProps<typeof toggleVariants>
->({
+const ToggleGroupContext = React.createContext<VariantProps<typeof toggleVariants>>({
   size: "default",
   variant: "default",
 });

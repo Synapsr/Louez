@@ -121,7 +121,14 @@ export const OnlineStoreTopBar = ({
           </Button>
 
           {isDirty ? (
-            <Button type="button" variant="ghost" size="sm" touch onClick={onReset} disabled={isSaving}>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              touch
+              onClick={onReset}
+              disabled={isSaving}
+            >
               {tCommon("cancel")}
             </Button>
           ) : null}

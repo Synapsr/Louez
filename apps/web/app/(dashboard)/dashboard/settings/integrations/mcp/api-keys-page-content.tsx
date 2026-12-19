@@ -268,7 +268,8 @@ export function ApiKeysPageContent({
                           <div className="flex flex-wrap gap-xs pt-xs">
                             {grantedDomains.map((d) => (
                               <Badge key={d} variant="secondary">
-                                {t(`domains.${d}`)} · {t(`levels.${levelOf(apiKey.permissions, d)}`)}
+                                {t(`domains.${d}`)} ·{" "}
+                                {t(`levels.${levelOf(apiKey.permissions, d)}`)}
                               </Badge>
                             ))}
                           </div>
@@ -332,7 +333,9 @@ export function ApiKeysPageContent({
               {t("mcpServerTitle")}
             </p>
             <p className="text-muted-foreground text-body-m">{t("mcpDescription")}</p>
-            <code className="bg-muted block corner-s px-m py-xs text-body-s break-all">{mcpUrl}</code>
+            <code className="bg-muted block corner-s px-m py-xs text-body-s break-all">
+              {mcpUrl}
+            </code>
           </li>
           <li className="min-w-0 space-y-m p-xl">
             <p className="flex items-center gap-m text-body-m font-medium">

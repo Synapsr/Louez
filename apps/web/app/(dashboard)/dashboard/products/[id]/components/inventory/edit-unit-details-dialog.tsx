@@ -1,11 +1,11 @@
-'use client';
+"use client";
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState } from "react";
 
-import { useRouter } from 'next/navigation';
+import { useRouter } from "next/navigation";
 
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useTranslations } from 'next-intl';
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
 import {
   Button,
   Dialog,
@@ -20,15 +20,15 @@ import {
   Label,
   Textarea,
   toastManager,
-} from '@louez/ui';
-import { toDatePickerValue } from '@louez/utils';
+} from "@louez/ui";
+import { toDatePickerValue } from "@louez/utils";
 
-import { DatePicker } from '@/components/ui/date-time-picker';
-import { invalidateProductInventory } from '@/lib/orpc/invalidation';
-import { orpc } from '@/lib/orpc/react';
+import { DatePicker } from "@/components/ui/date-time-picker";
+import { invalidateProductInventory } from "@/lib/orpc/invalidation";
+import { orpc } from "@/lib/orpc/react";
 
-import type { ProductInventoryUnit } from '../../queries';
-import { getApiErrorMessage } from './util.inventory-format';
+import type { ProductInventoryUnit } from "../../queries";
+import { getApiErrorMessage } from "./util.inventory-format";
 import { UnitBarcodeFillIcon } from "@louez/ui/icons/fill";
 
 interface EditUnitDetailsDialogProps {
@@ -37,21 +37,15 @@ interface EditUnitDetailsDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
-export const EditUnitDetailsDialog = ({
-  open,
-  unit,
-  onOpenChange,
-}: EditUnitDetailsDialogProps) => {
-  const t = useTranslations('dashboard.inventory.editDialog');
-  const tReservationForm = useTranslations('dashboard.reservations.manualForm');
-  const tErrors = useTranslations('errors');
+export const EditUnitDetailsDialog = ({ open, unit, onOpenChange }: EditUnitDetailsDialogProps) => {
+  const t = useTranslations("dashboard.inventory.editDialog");
+  const tReservationForm = useTranslations("dashboard.reservations.manualForm");
+  const tErrors = useTranslations("errors");
   const router = useRouter();
   const queryClient = useQueryClient();
-  const updateMutation = useMutation(
-    orpc.dashboard.products.updateUnitDetails.mutationOptions(),
-  );
-  const [notes, setNotes] = useState('');
-  const [purchasePrice, setPurchasePrice] = useState('');
+  const updateMutation = useMutation(orpc.dashboard.products.updateUnitDetails.mutationOptions());
+  const [notes, setNotes] = useState("");
+  const [purchasePrice, setPurchasePrice] = useState("");
   const [purchasedAt, setPurchasedAt] = useState<Date | undefined>();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -60,8 +54,8 @@ export const EditUnitDetailsDialog = ({
       return;
     }
 
-    setNotes(unit.notes ?? '');
-    setPurchasePrice(unit.purchasePrice ?? '');
+    setNotes(unit.notes ?? "");
+    setPurchasePrice(unit.purchasePrice ?? "");
     setPurchasedAt(toDatePickerValue(unit.purchasedAt));
     setIsSubmitting(false);
   }, [open, unit]);
@@ -80,14 +74,14 @@ export const EditUnitDetailsDialog = ({
         purchasedAt: purchasedAt ?? null,
       });
 
-      toastManager.add({ title: t('successToast'), type: 'success' });
+      toastManager.add({ title: t("successToast"), type: "success" });
       await invalidateProductInventory(queryClient);
       router.refresh();
       onOpenChange(false);
     } catch (error) {
       toastManager.add({
         title: getApiErrorMessage(error, tErrors),
-        type: 'error',
+        type: "error",
       });
     } finally {
       setIsSubmitting(false);
@@ -98,52 +92,48 @@ export const EditUnitDetailsDialog = ({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup>
         <DialogHeader sky="lagon" layout="hero" heroKey={<UnitBarcodeFillIcon />}>
-          <DialogTitle>{t('title')}</DialogTitle>
+          <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription>
-            {unit ? t('description', { identifier: unit.identifier }) : ''}
+            {unit ? t("description", { identifier: unit.identifier }) : ""}
           </DialogDescription>
         </DialogHeader>
         <DialogPanel>
           <div className="space-y-xl">
             <div className="grid gap-m">
-              <Label htmlFor="unit-notes">{t('notes')}</Label>
+              <Label htmlFor="unit-notes">{t("notes")}</Label>
               <Textarea
                 id="unit-notes"
                 value={notes}
                 onChange={(event) => setNotes(event.target.value)}
-                placeholder={t('notesPlaceholder')}
+                placeholder={t("notesPlaceholder")}
               />
             </div>
             <div className="grid gap-l sm:grid-cols-2">
               <div className="grid gap-m">
-                <Label htmlFor="unit-purchase-price">
-                  {t('purchasePrice')}
-                </Label>
+                <Label htmlFor="unit-purchase-price">{t("purchasePrice")}</Label>
                 <Input
                   id="unit-purchase-price"
                   inputMode="decimal"
                   value={purchasePrice}
                   onChange={(event) => setPurchasePrice(event.target.value)}
-                  placeholder={t('purchasePricePlaceholder')}
+                  placeholder={t("purchasePricePlaceholder")}
                 />
               </div>
               <div className="grid gap-m">
-                <Label>{t('purchasedAt')}</Label>
+                <Label>{t("purchasedAt")}</Label>
                 <DatePicker
                   date={purchasedAt}
                   setDate={setPurchasedAt}
-                  placeholder={tReservationForm('pickDate')}
+                  placeholder={tReservationForm("pickDate")}
                 />
               </div>
             </div>
           </div>
         </DialogPanel>
         <DialogFooter>
-          <DialogClose render={<Button variant="ghost" />}>
-            {t('cancel')}
-          </DialogClose>
+          <DialogClose render={<Button variant="ghost" />}>{t("cancel")}</DialogClose>
           <Button onClick={handleSubmit} isPending={isSubmitting} disabled={!unit}>
-            {t('submit')}
+            {t("submit")}
           </Button>
         </DialogFooter>
       </DialogPopup>

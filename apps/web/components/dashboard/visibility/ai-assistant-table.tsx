@@ -29,7 +29,9 @@ export const AiAssistantTable = ({ rows }: { rows: readonly AiAssistantRow[] }) 
         {rows.map((row) => (
           <TableRow key={row.assistant}>
             <TableCell>
-              {row.assistant === "other" ? t("assistants.other") : AI_ASSISTANT_NAMES[row.assistant]}
+              {row.assistant === "other"
+                ? t("assistants.other")
+                : AI_ASSISTANT_NAMES[row.assistant]}
             </TableCell>
             <TableCell className="text-right">{row.visits}</TableCell>
             {withBookings && <TableCell className="text-right">{row.bookings ?? 0}</TableCell>}

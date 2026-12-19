@@ -44,7 +44,9 @@ export interface AiCreditsBalanceRead {
  * dot): only for a merchant who has already spent credits, so a newcomer's
  * empty wallet is never presented as a problem.
  */
-export const aiCreditsAlert = (balance: AiCreditsBalanceRead | undefined): "low" | "empty" | null => {
+export const aiCreditsAlert = (
+  balance: AiCreditsBalanceRead | undefined,
+): "low" | "empty" | null => {
   if (!balance?.enabled || !balance.hasUsedCredits) return null;
   const level = aiCreditsLevel(balance.totalCredits);
   return level === "low" || level === "empty" ? level : null;

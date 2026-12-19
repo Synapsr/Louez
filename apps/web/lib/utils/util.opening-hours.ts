@@ -149,8 +149,18 @@ export const buildOpeningHoursTabs = (
   const sortedSeasons = [...seasonal].sort((a, b) => a.startDate.localeCompare(b.startDate));
 
   const seasonTabs: OpeningHoursTab[] = sortedSeasons.map((season) => {
-    const startLabel = formatStoreDate(new Date(`${season.startDate}T12:00:00Z`), timezone, "d MMM", locale);
-    const endLabel = formatStoreDate(new Date(`${season.endDate}T12:00:00Z`), timezone, "d MMM", locale);
+    const startLabel = formatStoreDate(
+      new Date(`${season.startDate}T12:00:00Z`),
+      timezone,
+      "d MMM",
+      locale,
+    );
+    const endLabel = formatStoreDate(
+      new Date(`${season.endDate}T12:00:00Z`),
+      timezone,
+      "d MMM",
+      locale,
+    );
     return {
       id: season.id,
       name: season.name,
@@ -241,7 +251,8 @@ export const formatClosurePeriod = (
   locale: string,
 ): { dates: string; daily: { start: string; end: string } | null } => {
   // Noon UTC stays on the same calendar day in every time zone.
-  const day = (key: string) => formatStoreDate(new Date(`${key}T12:00:00Z`), "UTC", "d MMM", locale);
+  const day = (key: string) =>
+    formatStoreDate(new Date(`${key}T12:00:00Z`), "UTC", "d MMM", locale);
   const time = (value: string) => formatStoreClockTime(value, locale);
   const { hours } = closure;
 

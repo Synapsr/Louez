@@ -145,7 +145,7 @@ export const Ciel = ({
       // The grain is the still's own (`.sky::after`), laid over the canvas: the runtime's finer,
       // flickering grain would double it and read as noise.
       grain: 0,
-      poster:`/images/textures/ciels/${CIEL_SKY_CLASS[name].replace("sky-ciel-", "")}.webp`,
+      poster: `/images/textures/ciels/${CIEL_SKY_CLASS[name].replace("sky-ciel-", "")}.webp`,
     }),
     [loop, name],
   );

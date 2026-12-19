@@ -46,7 +46,6 @@ export type AiCreditsSectionProps = {
   numberRentalCredits?: number | null;
 };
 
-
 export function AiCreditsSection({
   monthlyIncludedCredits,
   monthlyRemainingCredits,
@@ -129,11 +128,13 @@ export function AiCreditsSection({
         )}
 
         {/* Balance */}
-        <div className={cn(
-          "flex flex-wrap items-end justify-between gap-xl",
-          "corner-l p-xl",
-          "bg-muted",
-        )}>
+        <div
+          className={cn(
+            "flex flex-wrap items-end justify-between gap-xl",
+            "corner-l p-xl",
+            "bg-muted",
+          )}
+        >
           <div className="min-w-0">
             <p className="text-display-xs font-heavy text-foreground">
               {isUnlimited ? t("unlimited") : fmtCredits(totalAvailable ?? 0)}
@@ -189,7 +190,9 @@ export function AiCreditsSection({
                   <Sparkles className="h-4 w-4 text-primary" />
                   {t("autoTopup.title")}
                 </p>
-                <p className="mt-xxs text-body-s text-muted-foreground">{t("autoTopup.description")}</p>
+                <p className="mt-xxs text-body-s text-muted-foreground">
+                  {t("autoTopup.description")}
+                </p>
               </div>
               <Switch
                 checked={autoEnabled}
@@ -282,7 +285,9 @@ export function AiCreditsSection({
                       +{fmtCredits(row.credits)} {t("creditsUnit")}
                     </p>
                     {row.amountCents > 0 && (
-                      <p className="text-body-s text-muted-foreground">{fmtPrice(row.amountCents)}</p>
+                      <p className="text-body-s text-muted-foreground">
+                        {fmtPrice(row.amountCents)}
+                      </p>
                     )}
                   </div>
                 </div>

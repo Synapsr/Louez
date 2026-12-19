@@ -4,7 +4,11 @@ import { test } from "node:test";
 import type { SQL } from "drizzle-orm";
 import { MySqlDialect } from "drizzle-orm/mysql-core";
 
-import { setupCustomersWhere, setupReservationsWhere, type SetupProgressCounts } from "./setup-progress";
+import {
+  setupCustomersWhere,
+  setupReservationsWhere,
+  type SetupProgressCounts,
+} from "./setup-progress";
 import { isSetupListShown } from "./util.setup-list";
 
 const render = (condition: SQL | undefined) => new MySqlDialect().sqlToQuery(condition!).sql;
@@ -35,7 +39,12 @@ test("the setup list shows while the store is new, as prod's home did", () => {
 test("a store already renting never keeps the setup list", () => {
   assert.equal(
     isSetupListShown(
-      counts({ activeProductCount: 3, customerCount: 12, totalReservations: 20, completedReservations: 18 }),
+      counts({
+        activeProductCount: 3,
+        customerCount: 12,
+        totalReservations: 20,
+        completedReservations: 18,
+      }),
     ),
     false,
   );

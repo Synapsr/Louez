@@ -176,10 +176,16 @@ describe("fitsPlan", () => {
     const atReservationsLimit = PRO_RESERVATIONS;
     const atCollaboratorsLimit = PRO_COLLABORATORS;
     assert.equal(
-      fitsPlan({ ...SMALL, products: 9999, customers: 9999, reservationsThisMonth: atReservationsLimit }, PRO),
+      fitsPlan(
+        { ...SMALL, products: 9999, customers: 9999, reservationsThisMonth: atReservationsLimit },
+        PRO,
+      ),
       true,
     );
-    assert.equal(fitsPlan({ ...SMALL, reservationsThisMonth: atReservationsLimit + 1 }, PRO), false);
+    assert.equal(
+      fitsPlan({ ...SMALL, reservationsThisMonth: atReservationsLimit + 1 }, PRO),
+      false,
+    );
     assert.equal(fitsPlan({ ...SMALL, collaborators: atCollaboratorsLimit }, PRO), true);
     assert.equal(fitsPlan({ ...SMALL, collaborators: atCollaboratorsLimit + 1 }, PRO), false);
     assert.equal(

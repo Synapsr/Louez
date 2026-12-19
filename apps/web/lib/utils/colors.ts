@@ -16,7 +16,13 @@ import { prefersLightForeground } from "@/lib/theme/util.store-theme";
 export function getContrastColor(hexColor: string): "black" | "white" {
   const hex = hexColor.replace("#", "");
   // Shorthand hex (#FFF -> #FFFFFF)
-  const fullHex = hex.length === 3 ? hex.split("").map((c) => c + c).join("") : hex;
+  const fullHex =
+    hex.length === 3
+      ? hex
+          .split("")
+          .map((c) => c + c)
+          .join("")
+      : hex;
   return prefersLightForeground(`#${fullHex}`) === false ? "black" : "white";
 }
 

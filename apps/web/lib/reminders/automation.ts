@@ -10,79 +10,79 @@
  * Called by the cron job every minute to check for pending reminders.
  */
 
-import { db, excludeTestReservations } from '@louez/db'
-import { reservations, customers, reminderLogs, adminDigestLogs } from '@louez/db'
-import { eq, and, gte, lte, inArray } from 'drizzle-orm'
-import { formatInTimeZone, fromZonedTime } from 'date-fns-tz'
-import { dispatchCustomerNotification } from '@/lib/notifications/customer-dispatcher'
-import { dispatchAdminReminder, dispatchAdminDigest } from '@/lib/notifications/dispatcher'
-import { getLocaleFromCountry } from '@/lib/email/i18n'
-import { toReservationEmailPlacesSource } from '@/lib/email/util.reservation-email-details'
-import { getStorefrontUrl } from '@/lib/storefront-url'
-import { createReservationInstantAccessUrl } from '@/lib/reservations/instant-access'
-import { formatStoreDate } from '@/lib/utils/store-date'
-import type { DigestEntry } from '@/lib/email/templates'
-import { getReservationLegPlaces } from '@/lib/email/templates/components/util.reservation-email-places'
-import type { ReservationLegFields } from '@louez/utils'
+import { db, excludeTestReservations } from "@louez/db";
+import { reservations, customers, reminderLogs, adminDigestLogs } from "@louez/db";
+import { eq, and, gte, lte, inArray } from "drizzle-orm";
+import { formatInTimeZone, fromZonedTime } from "date-fns-tz";
+import { dispatchCustomerNotification } from "@/lib/notifications/customer-dispatcher";
+import { dispatchAdminReminder, dispatchAdminDigest } from "@/lib/notifications/dispatcher";
+import { getLocaleFromCountry } from "@/lib/email/i18n";
+import { toReservationEmailPlacesSource } from "@/lib/email/util.reservation-email-details";
+import { getStorefrontUrl } from "@/lib/storefront-url";
+import { createReservationInstantAccessUrl } from "@/lib/reservations/instant-access";
+import { formatStoreDate } from "@/lib/utils/store-date";
+import type { DigestEntry } from "@/lib/email/templates";
+import { getReservationLegPlaces } from "@/lib/email/templates/components/util.reservation-email-places";
+import type { ReservationLegFields } from "@louez/utils";
 import {
   DEFAULT_CUSTOMER_NOTIFICATION_SETTINGS,
   DEFAULT_NOTIFICATION_SETTINGS,
   type CustomerNotificationSettings,
   type NotificationSettings,
   type NotificationChannelConfig,
-} from '@louez/types'
-import { env } from '@/env'
+} from "@louez/types";
+import { env } from "@/env";
 
 interface ProcessResult {
-  processed: number
-  pickupRemindersSent: number
-  returnRemindersSent: number
-  adminPickupRemindersSent: number
-  adminReturnRemindersSent: number
-  adminDigestsSent: number
-  errors: string[]
+  processed: number;
+  pickupRemindersSent: number;
+  returnRemindersSent: number;
+  adminPickupRemindersSent: number;
+  adminReturnRemindersSent: number;
+  adminDigestsSent: number;
+  errors: string[];
 }
 
-type ReminderType = 'pickup' | 'return'
-type ReminderAudience = 'customer' | 'admin'
-type ReminderChannel = 'email' | 'sms' | 'discord'
+type ReminderType = "pickup" | "return";
+type ReminderAudience = "customer" | "admin";
+type ReminderChannel = "email" | "sms" | "discord";
 
-const DEFAULT_REMINDER_TIMING = { pickupReminderHours: 24, returnReminderHours: 24 }
-const DIGEST_CHANNELS: ReminderChannel[] = ['email', 'sms', 'discord']
+const DEFAULT_REMINDER_TIMING = { pickupReminderHours: 24, returnReminderHours: 24 };
+const DIGEST_CHANNELS: ReminderChannel[] = ["email", "sms", "discord"];
 
 /** Store columns needed to dispatch reminders across every channel. */
 type ReminderStore = {
-  id: string
-  slug: string
-  name: string
-  email: string | null
-  logoUrl: string | null
-  darkLogoUrl: string | null
-  address: string | null
-  phone: string | null
-  ownerPhone: string | null
-  discordWebhookUrl: string | null
-  theme: unknown
-  settings: unknown
-  emailSettings: unknown
-  customerNotificationSettings: unknown
-  notificationSettings: unknown
-}
+  id: string;
+  slug: string;
+  name: string;
+  email: string | null;
+  logoUrl: string | null;
+  darkLogoUrl: string | null;
+  address: string | null;
+  phone: string | null;
+  ownerPhone: string | null;
+  discordWebhookUrl: string | null;
+  theme: unknown;
+  settings: unknown;
+  emailSettings: unknown;
+  customerNotificationSettings: unknown;
+  notificationSettings: unknown;
+};
 
 type EligibleReservation = {
-  reservation: typeof reservations.$inferSelect
-  customer: typeof customers.$inferSelect
-}
+  reservation: typeof reservations.$inferSelect;
+  customer: typeof customers.$inferSelect;
+};
 
 type ReminderWorkItem = EligibleReservation & {
   /** Channels already sent for this reservation on a previous run (per audience+type). */
-  alreadySent: Set<ReminderChannel>
-}
+  alreadySent: Set<ReminderChannel>;
+};
 
 interface ReminderPass {
-  type: ReminderType
-  audience: ReminderAudience
-  hoursBefore: number
+  type: ReminderType;
+  audience: ReminderAudience;
+  hoursBefore: number;
 }
 
 /**
@@ -98,7 +98,7 @@ export async function processReminders(): Promise<ProcessResult> {
     adminReturnRemindersSent: 0,
     adminDigestsSent: 0,
     errors: [],
-  }
+  };
 
   try {
     // Fetch every store once with all the columns any reminder channel needs.
@@ -122,23 +122,23 @@ export async function processReminders(): Promise<ProcessResult> {
         customerNotificationSettings: true,
         notificationSettings: true,
       },
-    })
+    });
 
     for (const store of allStores) {
       try {
-        await processStoreReminders(store as ReminderStore, result)
+        await processStoreReminders(store as ReminderStore, result);
       } catch (error) {
         result.errors.push(
-          `Store ${store.id} reminder error: ${error instanceof Error ? error.message : 'Unknown error'}`
-        )
+          `Store ${store.id} reminder error: ${error instanceof Error ? error.message : "Unknown error"}`,
+        );
       }
-      result.processed++
+      result.processed++;
     }
   } catch (error) {
-    result.errors.push(`Global error: ${error instanceof Error ? error.message : 'Unknown error'}`)
+    result.errors.push(`Global error: ${error instanceof Error ? error.message : "Unknown error"}`);
   }
 
-  return result
+  return result;
 }
 
 /**
@@ -151,142 +151,165 @@ export async function processReminders(): Promise<ProcessResult> {
 async function processStoreReminders(store: ReminderStore, result: ProcessResult): Promise<void> {
   const customerSettings =
     (store.customerNotificationSettings as CustomerNotificationSettings) ||
-    DEFAULT_CUSTOMER_NOTIFICATION_SETTINGS
+    DEFAULT_CUSTOMER_NOTIFICATION_SETTINGS;
   const adminSettings =
-    (store.notificationSettings as NotificationSettings) || DEFAULT_NOTIFICATION_SETTINGS
+    (store.notificationSettings as NotificationSettings) || DEFAULT_NOTIFICATION_SETTINGS;
 
-  const customerTiming = customerSettings.reminderSettings ?? DEFAULT_REMINDER_TIMING
-  const adminTiming = adminSettings.reminderSettings ?? DEFAULT_REMINDER_TIMING
-  const adminMode = adminSettings.reminderSettings?.mode ?? 'per_reservation'
+  const customerTiming = customerSettings.reminderSettings ?? DEFAULT_REMINDER_TIMING;
+  const adminTiming = adminSettings.reminderSettings ?? DEFAULT_REMINDER_TIMING;
+  const adminMode = adminSettings.reminderSettings?.mode ?? "per_reservation";
 
   // Cheap synchronous gating: only build a pass for audiences/types that are
   // actually enabled, so disabled paths never touch the database.
-  const passes: ReminderPass[] = []
+  const passes: ReminderPass[] = [];
 
   if (isCustomerReminderEnabled(customerSettings.customer_reminder_pickup)) {
-    passes.push({ type: 'pickup', audience: 'customer', hoursBefore: customerTiming.pickupReminderHours })
+    passes.push({
+      type: "pickup",
+      audience: "customer",
+      hoursBefore: customerTiming.pickupReminderHours,
+    });
   }
   if (isCustomerReminderEnabled(customerSettings.customer_reminder_return)) {
-    passes.push({ type: 'return', audience: 'customer', hoursBefore: customerTiming.returnReminderHours })
+    passes.push({
+      type: "return",
+      audience: "customer",
+      hoursBefore: customerTiming.returnReminderHours,
+    });
   }
   // Admin per-reservation reminders only run in 'per_reservation' mode; in
   // 'daily_digest' mode they are replaced by a single daily digest (below).
-  if (adminMode === 'per_reservation') {
+  if (adminMode === "per_reservation") {
     if (anyChannelEnabled(adminSettings.reservation_reminder_pickup)) {
-      passes.push({ type: 'pickup', audience: 'admin', hoursBefore: adminTiming.pickupReminderHours })
+      passes.push({
+        type: "pickup",
+        audience: "admin",
+        hoursBefore: adminTiming.pickupReminderHours,
+      });
     }
     if (anyChannelEnabled(adminSettings.reservation_reminder_return)) {
-      passes.push({ type: 'return', audience: 'admin', hoursBefore: adminTiming.returnReminderHours })
+      passes.push({
+        type: "return",
+        audience: "admin",
+        hoursBefore: adminTiming.returnReminderHours,
+      });
     }
   }
 
   // Gather worklists for every enabled pass in parallel (reads only, no sends).
   const worklists = await Promise.all(
     passes.map(async (pass) => {
-      const eligible = await findEligibleReservations(store.id, pass.type, pass.hoursBefore)
-      if (eligible.length === 0) return { pass, items: [] as ReminderWorkItem[] }
+      const eligible = await findEligibleReservations(store.id, pass.type, pass.hoursBefore);
+      if (eligible.length === 0) return { pass, items: [] as ReminderWorkItem[] };
 
-      const enabledChannels = enabledChannelsForPass(pass, customerSettings, adminSettings)
+      const enabledChannels = enabledChannelsForPass(pass, customerSettings, adminSettings);
       const sentByReservation = await findAlreadyRemindedChannels(
         eligible.map((e) => e.reservation.id),
         pass.type,
-        pass.audience
-      )
+        pass.audience,
+      );
 
       // Keep a reservation only while at least one enabled channel still needs
       // sending — dedup is per-channel, matching how rows are logged, so a
       // partially-sent reservation (e.g. email ok, SMS failed) is retried for
       // the missing channel instead of being abandoned.
-      const items: ReminderWorkItem[] = []
+      const items: ReminderWorkItem[] = [];
       for (const e of eligible) {
-        const alreadySent = sentByReservation.get(e.reservation.id) ?? new Set<ReminderChannel>()
-        const hasPending = Array.from(enabledChannels).some((ch) => !alreadySent.has(ch))
-        if (hasPending) items.push({ ...e, alreadySent })
+        const alreadySent = sentByReservation.get(e.reservation.id) ?? new Set<ReminderChannel>();
+        const hasPending = Array.from(enabledChannels).some((ch) => !alreadySent.has(ch));
+        if (hasPending) items.push({ ...e, alreadySent });
       }
-      return { pass, items }
-    })
-  )
+      return { pass, items };
+    }),
+  );
 
   // Dispatch sequentially — concurrent sends would race on the SMS quota.
   for (const { pass, items } of worklists) {
     for (const item of items) {
       try {
         const sentChannels =
-          pass.audience === 'customer'
+          pass.audience === "customer"
             ? await sendCustomerReminder(store, customerSettings, pass.type, item)
-            : await sendAdminReminder(store, adminSettings, pass.type, item)
+            : await sendAdminReminder(store, adminSettings, pass.type, item);
 
         // Log each sent channel independently: a logging failure on one channel
         // must not prevent the others from being recorded (which would re-send them).
         for (const channel of sentChannels) {
           try {
-            await logReminder(item.reservation.id, store.id, item.customer.id, pass.type, channel, pass.audience)
+            await logReminder(
+              item.reservation.id,
+              store.id,
+              item.customer.id,
+              pass.type,
+              channel,
+              pass.audience,
+            );
           } catch (logError) {
             result.errors.push(
-              `Failed to log ${pass.audience} ${pass.type} ${channel} reminder for reservation ${item.reservation.number}: ${logError instanceof Error ? logError.message : 'Unknown'}`
-            )
+              `Failed to log ${pass.audience} ${pass.type} ${channel} reminder for reservation ${item.reservation.number}: ${logError instanceof Error ? logError.message : "Unknown"}`,
+            );
           }
         }
 
-        recordSent(result, pass, sentChannels.length)
+        recordSent(result, pass, sentChannels.length);
       } catch (error) {
         result.errors.push(
-          `${pass.audience} ${pass.type} reminder error for reservation ${item.reservation.number}: ${error instanceof Error ? error.message : 'Unknown'}`
-        )
+          `${pass.audience} ${pass.type} reminder error for reservation ${item.reservation.number}: ${error instanceof Error ? error.message : "Unknown"}`,
+        );
       }
     }
   }
 
   // In digest mode, admins get one consolidated summary per day instead of the
   // per-reservation reminders above.
-  if (adminMode === 'daily_digest') {
-    await processAdminDigest(store, adminSettings, result)
+  if (adminMode === "daily_digest") {
+    await processAdminDigest(store, adminSettings, result);
   }
 }
 
 function isCustomerReminderEnabled(
-  config: CustomerNotificationSettings['customer_reminder_pickup'] | undefined
+  config: CustomerNotificationSettings["customer_reminder_pickup"] | undefined,
 ): boolean {
-  return Boolean(config?.enabled && (config.email || config.sms))
+  return Boolean(config?.enabled && (config.email || config.sms));
 }
 
 function anyChannelEnabled(config: NotificationChannelConfig | undefined): boolean {
-  return Boolean(config && (config.email || config.sms || config.discord))
+  return Boolean(config && (config.email || config.sms || config.discord));
 }
 
 /** The set of channels enabled for a pass — used to know when a reservation is fully sent. */
 function enabledChannelsForPass(
   pass: ReminderPass,
   customerSettings: CustomerNotificationSettings,
-  adminSettings: NotificationSettings
+  adminSettings: NotificationSettings,
 ): Set<ReminderChannel> {
-  const channels = new Set<ReminderChannel>()
-  if (pass.audience === 'customer') {
+  const channels = new Set<ReminderChannel>();
+  if (pass.audience === "customer") {
     const config =
-      pass.type === 'pickup'
+      pass.type === "pickup"
         ? customerSettings.customer_reminder_pickup
-        : customerSettings.customer_reminder_return
-    if (config?.email) channels.add('email')
-    if (config?.sms) channels.add('sms')
+        : customerSettings.customer_reminder_return;
+    if (config?.email) channels.add("email");
+    if (config?.sms) channels.add("sms");
   } else {
     const config =
-      pass.type === 'pickup'
+      pass.type === "pickup"
         ? adminSettings.reservation_reminder_pickup
-        : adminSettings.reservation_reminder_return
-    if (config?.email) channels.add('email')
-    if (config?.sms) channels.add('sms')
-    if (config?.discord) channels.add('discord')
+        : adminSettings.reservation_reminder_return;
+    if (config?.email) channels.add("email");
+    if (config?.sms) channels.add("sms");
+    if (config?.discord) channels.add("discord");
   }
-  return channels
+  return channels;
 }
 
 function recordSent(result: ProcessResult, pass: ReminderPass, sent: number): void {
-  if (pass.audience === 'customer') {
-    if (pass.type === 'pickup') result.pickupRemindersSent += sent
-    else result.returnRemindersSent += sent
+  if (pass.audience === "customer") {
+    if (pass.type === "pickup") result.pickupRemindersSent += sent;
+    else result.returnRemindersSent += sent;
   } else {
-    if (pass.type === 'pickup') result.adminPickupRemindersSent += sent
-    else result.adminReturnRemindersSent += sent
+    if (pass.type === "pickup") result.adminPickupRemindersSent += sent;
+    else result.adminReturnRemindersSent += sent;
   }
 }
 
@@ -298,15 +321,15 @@ function recordSent(result: ProcessResult, pass: ReminderPass, sent: number): vo
 async function findEligibleReservations(
   storeId: string,
   type: ReminderType,
-  hoursBefore: number
+  hoursBefore: number,
 ): Promise<EligibleReservation[]> {
-  const now = new Date()
-  const targetTime = new Date(now.getTime() + hoursBefore * 60 * 60 * 1000)
-  const windowStart = new Date(targetTime.getTime() - 30 * 60 * 1000)
-  const windowEnd = new Date(targetTime.getTime() + 30 * 60 * 1000)
+  const now = new Date();
+  const targetTime = new Date(now.getTime() + hoursBefore * 60 * 60 * 1000);
+  const windowStart = new Date(targetTime.getTime() - 30 * 60 * 1000);
+  const windowEnd = new Date(targetTime.getTime() + 30 * 60 * 1000);
 
-  const status = type === 'pickup' ? 'confirmed' : 'ongoing'
-  const dateColumn = type === 'pickup' ? reservations.startDate : reservations.endDate
+  const status = type === "pickup" ? "confirmed" : "ongoing";
+  const dateColumn = type === "pickup" ? reservations.startDate : reservations.endDate;
 
   // Deterministic order so the LIMIT picks the earliest-due reservations first;
   // any overflow beyond 50 in one window is picked up on a later run (dedup
@@ -322,11 +345,11 @@ async function findEligibleReservations(
         // A test reservation gets no reminder.
         excludeTestReservations(),
         gte(dateColumn, windowStart),
-        lte(dateColumn, windowEnd)
-      )
+        lte(dateColumn, windowEnd),
+      ),
     )
     .orderBy(dateColumn)
-    .limit(50)
+    .limit(50);
 }
 
 /**
@@ -336,26 +359,26 @@ async function findEligibleReservations(
 async function findAlreadyRemindedChannels(
   reservationIds: string[],
   type: ReminderType,
-  audience: ReminderAudience
+  audience: ReminderAudience,
 ): Promise<Map<string, Set<ReminderChannel>>> {
   const existing = await db.query.reminderLogs.findMany({
     where: and(
       inArray(reminderLogs.reservationId, reservationIds),
       eq(reminderLogs.type, type),
-      eq(reminderLogs.audience, audience)
+      eq(reminderLogs.audience, audience),
     ),
-  })
+  });
 
-  const map = new Map<string, Set<ReminderChannel>>()
+  const map = new Map<string, Set<ReminderChannel>>();
   for (const log of existing) {
-    let set = map.get(log.reservationId)
+    let set = map.get(log.reservationId);
     if (!set) {
-      set = new Set<ReminderChannel>()
-      map.set(log.reservationId, set)
+      set = new Set<ReminderChannel>();
+      map.set(log.reservationId, set);
     }
-    set.add(log.channel as ReminderChannel)
+    set.add(log.channel as ReminderChannel);
   }
-  return map
+  return map;
 }
 
 /**
@@ -366,39 +389,36 @@ async function sendCustomerReminder(
   store: ReminderStore,
   settings: CustomerNotificationSettings,
   type: ReminderType,
-  { reservation, customer, alreadySent }: ReminderWorkItem
+  { reservation, customer, alreadySent }: ReminderWorkItem,
 ): Promise<ReminderChannel[]> {
-  const eventType = type === 'pickup' ? 'customer_reminder_pickup' : 'customer_reminder_return'
+  const eventType = type === "pickup" ? "customer_reminder_pickup" : "customer_reminder_return";
   const reservationUrl = store.slug
     ? getStorefrontUrl(store.slug, `/account/reservations/${reservation.id}`)
-    : ''
+    : "";
 
   // Forward settings with already-sent channels turned off so the dispatcher
   // only attempts the channels still pending for this reservation.
-  const baseConfig = settings[eventType]
+  const baseConfig = settings[eventType];
   const adjustedSettings: CustomerNotificationSettings = {
     ...settings,
     [eventType]: {
       ...baseConfig,
-      email: baseConfig.email && !alreadySent.has('email'),
-      sms: baseConfig.sms && !alreadySent.has('sms'),
+      email: baseConfig.email && !alreadySent.has("email"),
+      sms: baseConfig.sms && !alreadySent.has("sms"),
     },
-  }
+  };
 
   // An unsigned contract rides along with the pickup email, through a link that signs
   // the customer in. Minted only when that email is still to be sent.
   const contractSignatureUrl =
-    type === 'pickup' &&
-    !reservation.signedAt &&
-    store.slug &&
-    adjustedSettings[eventType].email
+    type === "pickup" && !reservation.signedAt && store.slug && adjustedSettings[eventType].email
       ? await createReservationInstantAccessUrl({
           storeId: store.id,
           storeSlug: store.slug,
           customerEmail: customer.email,
           reservationId: reservation.id,
         })
-      : undefined
+      : undefined;
 
   const dispatchResult = await dispatchCustomerNotification(eventType, {
     store: {
@@ -409,7 +429,7 @@ async function sendCustomerReminder(
       darkLogoUrl: store.darkLogoUrl,
       address: store.address,
       phone: store.phone,
-      theme: store.theme as { mode?: 'light' | 'dark'; primaryColor?: string } | null,
+      theme: store.theme as { mode?: "light" | "dark"; primaryColor?: string } | null,
       settings: store.settings as { country?: string; currency?: string } | null,
       emailSettings: store.emailSettings as Record<string, unknown> | null,
       customerNotificationSettings: adjustedSettings,
@@ -434,12 +454,12 @@ async function sendCustomerReminder(
     },
     reservationUrl,
     contractSignatureUrl,
-  })
+  });
 
-  const sent: ReminderChannel[] = []
-  if (dispatchResult.email.sent) sent.push('email')
-  if (dispatchResult.sms.sent) sent.push('sms')
-  return sent
+  const sent: ReminderChannel[] = [];
+  if (dispatchResult.email.sent) sent.push("email");
+  if (dispatchResult.sms.sent) sent.push("sms");
+  return sent;
 }
 
 /**
@@ -450,24 +470,29 @@ async function sendAdminReminder(
   store: ReminderStore,
   adminSettings: NotificationSettings,
   type: ReminderType,
-  { reservation, customer, alreadySent }: ReminderWorkItem
+  { reservation, customer, alreadySent }: ReminderWorkItem,
 ): Promise<ReminderChannel[]> {
   const eventType =
-    type === 'pickup' ? 'reservation_reminder_pickup' : 'reservation_reminder_return'
-  const dashboardUrl = `${env.NEXT_PUBLIC_APP_URL}/dashboard/reservations/${reservation.id}`
+    type === "pickup" ? "reservation_reminder_pickup" : "reservation_reminder_return";
+  const dashboardUrl = `${env.NEXT_PUBLIC_APP_URL}/dashboard/reservations/${reservation.id}`;
 
   // Forward settings with already-sent channels turned off so the dispatcher
   // only attempts the channels still pending for this reservation.
-  const baseConfig = adminSettings[eventType] ?? { email: false, sms: false, discord: false, push: false }
+  const baseConfig = adminSettings[eventType] ?? {
+    email: false,
+    sms: false,
+    discord: false,
+    push: false,
+  };
   const adjustedSettings: NotificationSettings = {
     ...adminSettings,
     [eventType]: {
-      email: baseConfig.email && !alreadySent.has('email'),
-      sms: baseConfig.sms && !alreadySent.has('sms'),
-      discord: baseConfig.discord && !alreadySent.has('discord'),
+      email: baseConfig.email && !alreadySent.has("email"),
+      sms: baseConfig.sms && !alreadySent.has("sms"),
+      discord: baseConfig.discord && !alreadySent.has("discord"),
       push: baseConfig.push,
     },
-  }
+  };
 
   const dispatchResult = await dispatchAdminReminder(eventType, {
     store: {
@@ -480,7 +505,7 @@ async function sendAdminReminder(
       phone: store.phone,
       ownerPhone: store.ownerPhone,
       discordWebhookUrl: store.discordWebhookUrl,
-      theme: store.theme as { mode?: 'light' | 'dark'; primaryColor?: string } | null,
+      theme: store.theme as { mode?: "light" | "dark"; primaryColor?: string } | null,
       notificationSettings: adjustedSettings,
       settings: store.settings as { currency?: string; country?: string; timezone?: string } | null,
     },
@@ -500,13 +525,13 @@ async function sendAdminReminder(
       phone: customer.phone,
     },
     dashboardUrl,
-  })
+  });
 
-  const sent: ReminderChannel[] = []
-  if (dispatchResult.email.sent) sent.push('email')
-  if (dispatchResult.sms.sent) sent.push('sms')
-  if (dispatchResult.discord.sent) sent.push('discord')
-  return sent
+  const sent: ReminderChannel[] = [];
+  if (dispatchResult.email.sent) sent.push("email");
+  if (dispatchResult.sms.sent) sent.push("sms");
+  if (dispatchResult.discord.sent) sent.push("discord");
+  return sent;
 }
 
 /** Record that a reminder channel was sent so it is not sent again (idempotent). */
@@ -516,12 +541,12 @@ async function logReminder(
   customerId: string,
   type: ReminderType,
   channel: ReminderChannel,
-  audience: ReminderAudience
+  audience: ReminderAudience,
 ): Promise<void> {
   await db
     .insert(reminderLogs)
     .values({ reservationId, storeId, customerId, type, channel, audience })
-    .onDuplicateKeyUpdate({ set: { sentAt: new Date() } })
+    .onDuplicateKeyUpdate({ set: { sentAt: new Date() } });
 }
 
 // ============================================================================
@@ -536,57 +561,61 @@ async function logReminder(
 async function processAdminDigest(
   store: ReminderStore,
   adminSettings: NotificationSettings,
-  result: ProcessResult
+  result: ProcessResult,
 ): Promise<void> {
-  const pickupConfig = adminSettings.reservation_reminder_pickup
-  const returnConfig = adminSettings.reservation_reminder_return
+  const pickupConfig = adminSettings.reservation_reminder_pickup;
+  const returnConfig = adminSettings.reservation_reminder_return;
 
   // Channels enabled for the digest = union across pickup + return reminders.
   const enabled = {
     email: Boolean(pickupConfig?.email || returnConfig?.email),
     sms: Boolean(pickupConfig?.sms || returnConfig?.sms),
     discord: Boolean(pickupConfig?.discord || returnConfig?.discord),
-  }
-  if (!enabled.email && !enabled.sms && !enabled.discord) return
+  };
+  if (!enabled.email && !enabled.sms && !enabled.discord) return;
 
-  const storeSettings = store.settings as { timezone?: string; country?: string } | null
+  const storeSettings = store.settings as { timezone?: string; country?: string } | null;
   // Resolve to a valid IANA zone (or UTC) so the date-fns-tz calls below can't
   // throw on a corrupt timezone string and abort the digest.
-  const timezone = resolveTimezone(storeSettings?.timezone)
-  const digestHour = adminSettings.reminderSettings?.digestHour ?? 8
+  const timezone = resolveTimezone(storeSettings?.timezone);
+  const digestHour = adminSettings.reminderSettings?.digestHour ?? 8;
 
-  const now = new Date()
-  const localHour = Number(formatInTimeZone(now, timezone, 'HH'))
+  const now = new Date();
+  const localHour = Number(formatInTimeZone(now, timezone, "HH"));
   // Fire once the store-local clock has reached the send hour; dedup keeps it to
   // a single send even though the cron re-checks every minute until midnight.
-  if (!Number.isFinite(localHour) || localHour < digestHour) return
+  if (!Number.isFinite(localHour) || localHour < digestHour) return;
 
-  const digestDate = formatInTimeZone(now, timezone, 'yyyy-MM-dd')
+  const digestDate = formatInTimeZone(now, timezone, "yyyy-MM-dd");
 
-  const alreadySent = await findDigestSentChannels(store.id, digestDate)
+  const alreadySent = await findDigestSentChannels(store.id, digestDate);
   const pending = {
-    email: enabled.email && !alreadySent.has('email'),
-    sms: enabled.sms && !alreadySent.has('sms'),
-    discord: enabled.discord && !alreadySent.has('discord'),
-  }
-  if (!pending.email && !pending.sms && !pending.discord) return
+    email: enabled.email && !alreadySent.has("email"),
+    sms: enabled.sms && !alreadySent.has("sms"),
+    discord: enabled.discord && !alreadySent.has("discord"),
+  };
+  if (!pending.email && !pending.sms && !pending.discord) return;
 
   // Bounds of the store-local calendar day, as UTC instants for the query.
-  const dayStart = fromZonedTime(`${digestDate}T00:00:00.000`, timezone)
-  const dayEnd = fromZonedTime(`${digestDate}T23:59:59.999`, timezone)
+  const dayStart = fromZonedTime(`${digestDate}T00:00:00.000`, timezone);
+  const dayEnd = fromZonedTime(`${digestDate}T23:59:59.999`, timezone);
 
-  const includePickups = anyChannelEnabled(pickupConfig)
-  const includeReturns = anyChannelEnabled(returnConfig)
+  const includePickups = anyChannelEnabled(pickupConfig);
+  const includeReturns = anyChannelEnabled(returnConfig);
   const [pickupRows, returnRows] = await Promise.all([
-    includePickups ? findDigestReservations(store.id, 'pickup', dayStart, dayEnd) : Promise.resolve([]),
-    includeReturns ? findDigestReservations(store.id, 'return', dayStart, dayEnd) : Promise.resolve([]),
-  ])
+    includePickups
+      ? findDigestReservations(store.id, "pickup", dayStart, dayEnd)
+      : Promise.resolve([]),
+    includeReturns
+      ? findDigestReservations(store.id, "return", dayStart, dayEnd)
+      : Promise.resolve([]),
+  ]);
 
   // Nothing today — skip without marking, so a reservation confirmed later today
   // can still trigger the digest.
-  if (pickupRows.length === 0 && returnRows.length === 0) return
+  if (pickupRows.length === 0 && returnRows.length === 0) return;
 
-  const locale = getLocaleFromCountry(storeSettings?.country)
+  const locale = getLocaleFromCountry(storeSettings?.country);
   // The store's own address goes without saying for its team: only a delivery,
   // a collection or one of its locations is named.
   const toEntry =
@@ -594,30 +623,30 @@ async function processAdminDigest(
     (row: DigestReservationRow): DigestEntry => ({
       number: row.number,
       customerName: `${row.firstName} ${row.lastName}`.trim(),
-      timeLabel: formatStoreDate(row.date, timezone, 'TIME_ONLY', locale),
+      timeLabel: formatStoreDate(row.date, timezone, "TIME_ONLY", locale),
       place:
         getReservationLegPlaces(
           { ...row, placesRecorded: true },
           { name: store.name, address: null },
-          leg
+          leg,
         )[0] ?? null,
-    })
-  const pickups = pickupRows.map(toEntry('pickup'))
-  const returns = returnRows.map(toEntry('return'))
+    });
+  const pickups = pickupRows.map(toEntry("pickup"));
+  const returns = returnRows.map(toEntry("return"));
 
   // Reserve-then-send: write each pending channel's dedup row BEFORE dispatching.
   // This makes the send idempotent — a crash or a failed log-write can never
   // cause a re-send (which, for SMS, would re-charge a credit every minute until
   // store-local midnight). Channels that don't actually go out are released so
   // they retry on the next tick.
-  const claimedChannels: ReminderChannel[] = []
+  const claimedChannels: ReminderChannel[] = [];
   for (const channel of DIGEST_CHANNELS) {
-    if (!pending[channel]) continue
+    if (!pending[channel]) continue;
     if (await claimDigestChannel(store.id, digestDate, channel)) {
-      claimedChannels.push(channel)
+      claimedChannels.push(channel);
     }
   }
-  if (claimedChannels.length === 0) return
+  if (claimedChannels.length === 0) return;
 
   const dispatchResult = await dispatchAdminDigest({
     store: {
@@ -630,54 +659,54 @@ async function processAdminDigest(
       phone: store.phone,
       ownerPhone: store.ownerPhone,
       discordWebhookUrl: store.discordWebhookUrl,
-      theme: store.theme as { mode?: 'light' | 'dark'; primaryColor?: string } | null,
+      theme: store.theme as { mode?: "light" | "dark"; primaryColor?: string } | null,
       settings: store.settings as { currency?: string; country?: string; timezone?: string } | null,
     },
-    dateLabel: formatStoreDate(now, timezone, 'FULL_DATE', locale),
+    dateLabel: formatStoreDate(now, timezone, "FULL_DATE", locale),
     pickups,
     returns,
     dashboardUrl: `${env.NEXT_PUBLIC_APP_URL}/dashboard/reservations?view=calendar`,
     channels: {
-      email: claimedChannels.includes('email'),
-      sms: claimedChannels.includes('sms'),
-      discord: claimedChannels.includes('discord'),
+      email: claimedChannels.includes("email"),
+      sms: claimedChannels.includes("sms"),
+      discord: claimedChannels.includes("discord"),
     },
-  })
+  });
 
   // Count one digest per store/day regardless of how many channels it went out
   // on; release any channel that didn't actually send so it retries next tick.
-  let anyChannelSent = false
+  let anyChannelSent = false;
   for (const channel of claimedChannels) {
     if (dispatchResult[channel].sent) {
-      anyChannelSent = true
+      anyChannelSent = true;
     } else {
       // Didn't actually send — release this channel's claim so it retries next tick.
       await releaseDigestChannel(store.id, digestDate, channel).catch((releaseError) => {
         result.errors.push(
-          `Failed to release admin digest ${channel} for store ${store.id}: ${releaseError instanceof Error ? releaseError.message : 'Unknown'}`
-        )
-      })
+          `Failed to release admin digest ${channel} for store ${store.id}: ${releaseError instanceof Error ? releaseError.message : "Unknown"}`,
+        );
+      });
     }
   }
-  if (anyChannelSent) result.adminDigestsSent += 1
+  if (anyChannelSent) result.adminDigestsSent += 1;
 }
 
 type DigestReservationRow = ReservationLegFields & {
-  number: string
-  date: Date
-  firstName: string
-  lastName: string
-}
+  number: string;
+  date: Date;
+  firstName: string;
+  lastName: string;
+};
 
 /** Channels for which today's digest has already been sent (per store/day). */
 async function findDigestSentChannels(
   storeId: string,
-  digestDate: string
+  digestDate: string,
 ): Promise<Set<ReminderChannel>> {
   const existing = await db.query.adminDigestLogs.findMany({
     where: and(eq(adminDigestLogs.storeId, storeId), eq(adminDigestLogs.digestDate, digestDate)),
-  })
-  return new Set(existing.map((l) => l.channel as ReminderChannel))
+  });
+  return new Set(existing.map((l) => l.channel as ReminderChannel));
 }
 
 /** Reservations whose pickup/return falls on the given (store-local) day. */
@@ -685,9 +714,9 @@ async function findDigestReservations(
   storeId: string,
   type: ReminderType,
   dayStart: Date,
-  dayEnd: Date
+  dayEnd: Date,
 ): Promise<DigestReservationRow[]> {
-  const dateColumn = type === 'pickup' ? reservations.startDate : reservations.endDate
+  const dateColumn = type === "pickup" ? reservations.startDate : reservations.endDate;
 
   // A daily "schedule" summary should show every active reservation due that
   // day, regardless of whether it's already been handed over. So include both
@@ -718,15 +747,15 @@ async function findDigestReservations(
     .where(
       and(
         eq(reservations.storeId, storeId),
-        inArray(reservations.status, ['confirmed', 'ongoing']),
+        inArray(reservations.status, ["confirmed", "ongoing"]),
         // A test reservation stays out of the digest.
         excludeTestReservations(),
         gte(dateColumn, dayStart),
-        lte(dateColumn, dayEnd)
-      )
+        lte(dateColumn, dayEnd),
+      ),
     )
     .orderBy(dateColumn)
-    .limit(500)
+    .limit(500);
 }
 
 /**
@@ -738,15 +767,15 @@ async function findDigestReservations(
 async function claimDigestChannel(
   storeId: string,
   digestDate: string,
-  channel: ReminderChannel
+  channel: ReminderChannel,
 ): Promise<boolean> {
   try {
-    await db.insert(adminDigestLogs).values({ storeId, digestDate, channel })
-    return true
+    await db.insert(adminDigestLogs).values({ storeId, digestDate, channel });
+    return true;
   } catch {
     // Unique-constraint violation (already claimed) or a transient write error;
     // either way, don't send now — a transient error retries next tick.
-    return false
+    return false;
   }
 }
 
@@ -754,7 +783,7 @@ async function claimDigestChannel(
 async function releaseDigestChannel(
   storeId: string,
   digestDate: string,
-  channel: ReminderChannel
+  channel: ReminderChannel,
 ): Promise<void> {
   await db
     .delete(adminDigestLogs)
@@ -762,19 +791,19 @@ async function releaseDigestChannel(
       and(
         eq(adminDigestLogs.storeId, storeId),
         eq(adminDigestLogs.digestDate, digestDate),
-        eq(adminDigestLogs.channel, channel)
-      )
-    )
+        eq(adminDigestLogs.channel, channel),
+      ),
+    );
 }
 
 /** Validate an IANA timezone string, falling back to UTC if it's missing/invalid. */
 function resolveTimezone(timezone: string | undefined | null): string {
-  if (!timezone) return 'UTC'
+  if (!timezone) return "UTC";
   try {
     // Throws RangeError for an unknown/invalid IANA zone.
-    Intl.DateTimeFormat('en-US', { timeZone: timezone })
-    return timezone
+    Intl.DateTimeFormat("en-US", { timeZone: timezone });
+    return timezone;
   } catch {
-    return 'UTC'
+    return "UTC";
   }
 }

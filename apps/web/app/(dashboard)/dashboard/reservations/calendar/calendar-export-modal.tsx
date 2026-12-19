@@ -208,33 +208,33 @@ export function CalendarExportModal({ open, onOpenChange, storeId }: CalendarExp
         </DialogPanel>
 
         <DialogFooter>
-          {canManage && <AlertDialog>
-            <AlertDialogTrigger
-              render={<Button variant="ghost" isPending={regenerating} />}
-            >
-              <RepeatSolidIcon data-slot="icon" />
-              {t("regenerate.action")}
-            </AlertDialogTrigger>
-            <AlertDialogPopup className="sm:max-w-sm">
-              <AlertDialogHeader>
-                <AlertDialogIcon tone="destructive">
-                  <RepeatSolidIcon />
-                </AlertDialogIcon>
-                <AlertDialogTitle>{t("regenerate.confirmTitle")}</AlertDialogTitle>
-                <AlertDialogDescription>{t("regenerate.hint")}</AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter variant="stacked">
-                <AlertDialogClose render={<Button variant="ghost" size="lg" />}>
-                  {t("cancel")}
-                </AlertDialogClose>
-                <AlertDialogClose
-                  render={<Button variant="destructive" size="xl" onClick={handleRegenerate} />}
-                >
-                  {t("regenerate.action")}
-                </AlertDialogClose>
-              </AlertDialogFooter>
-            </AlertDialogPopup>
-          </AlertDialog>}
+          {canManage && (
+            <AlertDialog>
+              <AlertDialogTrigger render={<Button variant="ghost" isPending={regenerating} />}>
+                <RepeatSolidIcon data-slot="icon" />
+                {t("regenerate.action")}
+              </AlertDialogTrigger>
+              <AlertDialogPopup className="sm:max-w-sm">
+                <AlertDialogHeader>
+                  <AlertDialogIcon tone="destructive">
+                    <RepeatSolidIcon />
+                  </AlertDialogIcon>
+                  <AlertDialogTitle>{t("regenerate.confirmTitle")}</AlertDialogTitle>
+                  <AlertDialogDescription>{t("regenerate.hint")}</AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter variant="stacked">
+                  <AlertDialogClose render={<Button variant="ghost" size="lg" />}>
+                    {t("cancel")}
+                  </AlertDialogClose>
+                  <AlertDialogClose
+                    render={<Button variant="destructive" size="xl" onClick={handleRegenerate} />}
+                  >
+                    {t("regenerate.action")}
+                  </AlertDialogClose>
+                </AlertDialogFooter>
+              </AlertDialogPopup>
+            </AlertDialog>
+          )}
 
           <DialogClose render={<Button variant="outline" />}>{t("done")}</DialogClose>
         </DialogFooter>

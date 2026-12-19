@@ -84,9 +84,7 @@ export const ChangePasswordDialog = () => {
               <DialogClose render={<Button type="button" variant="ghost" />}>
                 {t("signIn.cancel")}
               </DialogClose>
-              <form.SubscribeButton>
-                {t("signIn.changePasswordSubmit")}
-              </form.SubscribeButton>
+              <form.SubscribeButton>{t("signIn.changePasswordSubmit")}</form.SubscribeButton>
             </DialogFooter>
           </form.Form>
         </form.AppForm>

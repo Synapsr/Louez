@@ -2404,10 +2404,9 @@ export async function updateReservation(
       ? new Set(
           (
             await db.query.productsTulip.findMany({
-              where: inArray(
-                productsTulip.productId,
-                [...new Set(submittedProductLines.map((item) => item.productId))],
-              ),
+              where: inArray(productsTulip.productId, [
+                ...new Set(submittedProductLines.map((item) => item.productId)),
+              ]),
               columns: { productId: true },
             })
           ).map((mapping) => mapping.productId),
@@ -2418,7 +2417,9 @@ export async function updateReservation(
     lines: submittedProductLines.map((item) => ({
       insurable: tulipMappedProductIds.has(item.productId),
       requested: item.tulipInsured,
-      stored: item.id ? reservation.items.find((stored) => stored.id === item.id)?.tulipInsured : undefined,
+      stored: item.id
+        ? reservation.items.find((stored) => stored.id === item.id)?.tulipInsured
+        : undefined,
     })),
     reservationOptIn: Boolean(data.tulipInsuranceOptIn),
     storedReservationOptIn: reservation.tulipInsuranceOptIn,

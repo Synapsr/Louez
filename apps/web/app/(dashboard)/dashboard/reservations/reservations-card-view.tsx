@@ -116,7 +116,9 @@ export function ReservationsCardView({
           const depositTotals = getDepositTotals(reservation.payments);
           // As in prod: every booking that is on (a request included) shows where its
           // money stands, « Non payé » too; a quote or a booking called off shows none.
-          const showPaymentStatus = !["cancelled", "rejected", "declined", "quote"].includes(status);
+          const showPaymentStatus = !["cancelled", "rejected", "declined", "quote"].includes(
+            status,
+          );
           // A request reads its money as a booking would: what is still owed shows.
           const paymentBadgeStatus = status === "pending" ? "confirmed" : status;
 
@@ -290,9 +292,7 @@ export function ReservationsCardView({
                     />
 
                     {/* Wide list: the money and the contract, as facts */}
-                    <div
-                      className="hidden row-span-2 min-w-0 flex-col items-start gap-xs self-center @5xl/list:flex"
-                    >
+                    <div className="hidden row-span-2 min-w-0 flex-col items-start gap-xs self-center @5xl/list:flex">
                       {paymentFacts}
                     </div>
 
@@ -306,9 +306,7 @@ export function ReservationsCardView({
                     <Tooltip>
                       <TooltipTrigger
                         render={
-                          <span
-                            className="mx-m flex cursor-help self-start py-xs max-sm:hidden @3xl/list:row-span-2 @3xl/list:self-center"
-                          />
+                          <span className="mx-m flex cursor-help self-start py-xs max-sm:hidden @3xl/list:row-span-2 @3xl/list:self-center" />
                         }
                       >
                         <ProductPile

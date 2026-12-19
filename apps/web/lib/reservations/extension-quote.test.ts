@@ -503,7 +503,16 @@ test("an old timed closure is one block for a return date, as prod read it", asy
   } as never;
   const at = (iso: string) => new Date(iso);
   // 21 Dec 11:00 Paris sits inside « 20 Dec 14:00 → 22 Dec 10:00 ».
-  assert.equal(isExtensionReturnOpen(at("2030-12-21T10:00:00Z"), businessHours, "Europe/Paris"), false);
-  assert.equal(isExtensionReturnOpen(at("2030-12-20T12:00:00Z"), businessHours, "Europe/Paris"), true);
-  assert.equal(isExtensionReturnOpen(at("2030-12-22T10:00:00Z"), businessHours, "Europe/Paris"), true);
+  assert.equal(
+    isExtensionReturnOpen(at("2030-12-21T10:00:00Z"), businessHours, "Europe/Paris"),
+    false,
+  );
+  assert.equal(
+    isExtensionReturnOpen(at("2030-12-20T12:00:00Z"), businessHours, "Europe/Paris"),
+    true,
+  );
+  assert.equal(
+    isExtensionReturnOpen(at("2030-12-22T10:00:00Z"), businessHours, "Europe/Paris"),
+    true,
+  );
 });

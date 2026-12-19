@@ -469,7 +469,12 @@ export function PayAsYouGoSummary({
                           {tPlan("excludingTax")} / {isYearly ? tPlan("year") : tPlan("month")}
                         </span>
                       </p>
-                      <p className={cn("text-body-s font-medium", ultra ? "text-white" : "text-foreground")}>
+                      <p
+                        className={cn(
+                          "text-body-s font-medium",
+                          ultra ? "text-white" : "text-foreground",
+                        )}
+                      >
                         {tPlan("plans.noCommission")}
                       </p>
                     </div>

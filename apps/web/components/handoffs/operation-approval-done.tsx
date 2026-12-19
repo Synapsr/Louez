@@ -51,13 +51,19 @@ export const OperationApprovalDone = ({
           </div>
         )}
         <HandoffDisclosure label={t("details")}>
-          <p className="text-muted-foreground text-body-m">{t(`done.${state}.description`, { when })}</p>
+          <p className="text-muted-foreground text-body-m">
+            {t(`done.${state}.description`, { when })}
+          </p>
           {approval.preview && (
             <section className="space-y-xs">
               <h2 className="text-muted-foreground text-body-s font-medium">{t("done.request")}</h2>
-              <p className="text-muted-foreground text-body-m wrap-break-word">{approval.store.name}</p>
+              <p className="text-muted-foreground text-body-m wrap-break-word">
+                {approval.store.name}
+              </p>
               {approval.display && (
-                <h3 className="text-muted-foreground text-body-s font-medium">{t("display.told")}</h3>
+                <h3 className="text-muted-foreground text-body-s font-medium">
+                  {t("display.told")}
+                </h3>
               )}
               <ApprovalPreviewSummary preview={approval.preview} />
               {approval.preview.truncated && (
@@ -67,7 +73,9 @@ export const OperationApprovalDone = ({
           )}
           {words && (
             <section className="space-y-xs">
-              <h2 className="text-muted-foreground text-body-s font-medium">{t("done.yourWords")}</h2>
+              <h2 className="text-muted-foreground text-body-s font-medium">
+                {t("done.yourWords")}
+              </h2>
               <p className="text-body-m whitespace-pre-line wrap-break-word">{words}</p>
             </section>
           )}

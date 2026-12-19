@@ -12,7 +12,6 @@ import { apiErrorKey } from "@/lib/orpc/errors";
 import { orpcClient } from "@/lib/orpc/client";
 import { productsQueries } from "@/lib/queries/products.queries";
 
-
 interface UseProductFormMutationsParams {
   productId?: string;
   initialImages?: string[];

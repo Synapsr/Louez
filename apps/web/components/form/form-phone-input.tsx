@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import {
   Field,
@@ -6,25 +6,18 @@ import {
   FieldDescription,
   FieldError,
   FieldLabel,
-} from '@louez/ui/components/field';
+} from "@louez/ui/components/field";
 
-import { PhoneInput, type PhoneInputProps } from '@/components/ui/phone-input';
+import { PhoneInput, type PhoneInputProps } from "@/components/ui/phone-input";
 
-import { getFieldError, useFieldContext } from '@/hooks/form/form-context';
+import { getFieldError, useFieldContext } from "@/hooks/form/form-context";
 
-interface FormPhoneInputProps extends Omit<
-  PhoneInputProps,
-  'value' | 'onChange'
-> {
+interface FormPhoneInputProps extends Omit<PhoneInputProps, "value" | "onChange"> {
   label?: string;
   description?: string;
 }
 
-export const FormPhoneInput = ({
-  label,
-  description,
-  ...props
-}: FormPhoneInputProps) => {
+export const FormPhoneInput = ({ label, description, ...props }: FormPhoneInputProps) => {
   const field = useFieldContext<string>();
   const errors = field.state.meta.errors;
   const error = errors[0];

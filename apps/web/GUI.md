@@ -64,13 +64,13 @@ Finish a `graphical-convert` implementation with its scoped `graphical-audit` re
 | Resolved CSS variables and component assignments       | [Theme references](gui/themes.md)                                         |
 | Proportional checks                                    | [Verification](gui/verification.md)                                       |
 
-| Task                                    | Skill               |
-| --------------------------------------- | ------------------- |
-| Build or edit UI with the current theme | `graphical-ui`      |
-| Apply this theme to existing UI         | `graphical-convert` |
-| Find and repair theme drift             | `graphical-audit`   |
-| Import and convert an existing app with the embedded editor package | `graphical-import`, when supplied |
-| Apply editor change batches, switch imported themes, or update the package | `graphical-adopt`, when supplied |
-| Preview optional consolidation of an existing app’s style values | `graphical-cleanup` |
+| Task                                                                       | Skill                             |
+| -------------------------------------------------------------------------- | --------------------------------- |
+| Build or edit UI with the current theme                                    | `graphical-ui`                    |
+| Apply this theme to existing UI                                            | `graphical-convert`               |
+| Find and repair theme drift                                                | `graphical-audit`                 |
+| Import and convert an existing app with the embedded editor package        | `graphical-import`, when supplied |
+| Apply editor change batches, switch imported themes, or update the package | `graphical-adopt`, when supplied  |
+| Preview optional consolidation of an existing app’s style values           | `graphical-cleanup`               |
 
 `graphical-cleanup` is optional research, separate from installation and conversion. It produces a local before/after analysis page using the app’s existing values; it does not apply cleanup or replace them with this download’s preset values.

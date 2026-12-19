@@ -1173,11 +1173,7 @@ describe("the paid checkout's completion (database)", { skip: skipWithoutTestDat
         { status: "completed", claimed: true, reservationConfirmed: confirmed },
         status,
       );
-      assert.equal(
-        (await stateOf(booking.id)).status,
-        confirmed ? "confirmed" : "pending",
-        status,
-      );
+      assert.equal((await stateOf(booking.id)).status, confirmed ? "confirmed" : "pending", status);
       assert.equal(
         calls.some(
           ([name, event]) =>

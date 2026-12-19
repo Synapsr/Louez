@@ -1,14 +1,9 @@
-'use client'
+"use client";
 
-import Link from 'next/link'
-import { useQuery } from '@tanstack/react-query'
-import { useFormatter, useTranslations } from 'next-intl'
-import {
-  CalendarDays,
-  ChevronRight,
-  Coins,
-  RefreshCw,
-} from 'lucide-react'
+import Link from "next/link";
+import { useQuery } from "@tanstack/react-query";
+import { useFormatter, useTranslations } from "next-intl";
+import { CalendarDays, ChevronRight, Coins, RefreshCw } from "lucide-react";
 
 import {
   Badge,
@@ -20,31 +15,31 @@ import {
   SheetPanel,
   SheetTitle,
   Spinner,
-} from '@louez/ui'
+} from "@louez/ui";
 
-import { AdvisorLineIcon, VoiceAgentLineIcon } from '@louez/ui/icons'
+import { AdvisorLineIcon, VoiceAgentLineIcon } from "@louez/ui/icons";
 
-import { AdvisorCallbackRequest } from '@/components/dashboard/advisor-callback-request'
-import { AdvisorConversationOutcome } from '@/components/dashboard/advisor-conversation-outcome'
+import { AdvisorCallbackRequest } from "@/components/dashboard/advisor-callback-request";
+import { AdvisorConversationOutcome } from "@/components/dashboard/advisor-conversation-outcome";
 import {
   AdvisorCollectedData,
   AdvisorTranscriptMessages,
-} from '@/components/dashboard/advisor-transcript'
-import { ConversationChannelTile } from '@/components/dashboard/conversation-channel-tile'
-import { CallRecordingPlayer } from '@/components/dashboard/call-recording-player'
+} from "@/components/dashboard/advisor-transcript";
+import { ConversationChannelTile } from "@/components/dashboard/conversation-channel-tile";
+import { CallRecordingPlayer } from "@/components/dashboard/call-recording-player";
 import {
   formatCallDuration,
   getCollectedDataView,
   getConversationOutcome,
-} from '@/components/dashboard/util.advisor-conversation'
-import { orpc } from '@/lib/orpc/react'
+} from "@/components/dashboard/util.advisor-conversation";
+import { orpc } from "@/lib/orpc/react";
 
 interface AdvisorConversationSheetProps {
   /** Conversation to show; null keeps the sheet closed. */
-  conversationId: string | null
-  onOpenChange: (open: boolean) => void
+  conversationId: string | null;
+  onOpenChange: (open: boolean) => void;
   /** Off when the sheet is opened from the reservation it would link to. */
-  showReservationLink?: boolean
+  showReservationLink?: boolean;
 }
 
 /**
@@ -59,29 +54,29 @@ export const AdvisorConversationSheet = ({
   onOpenChange,
   showReservationLink = true,
 }: AdvisorConversationSheetProps) => {
-  const t = useTranslations('dashboard.settings.aiAdvisor.conversations')
-  const tErrors = useTranslations('errors')
-  const format = useFormatter()
+  const t = useTranslations("dashboard.settings.aiAdvisor.conversations");
+  const tErrors = useTranslations("errors");
+  const format = useFormatter();
 
   const transcriptQuery = useQuery({
     ...orpc.dashboard.aiAdvisor.getConversation.queryOptions({
-      input: { conversationId: conversationId ?? '' },
+      input: { conversationId: conversationId ?? "" },
     }),
     enabled: conversationId !== null,
-  })
+  });
 
-  const transcript = transcriptQuery.data
-  const isPhone = transcript?.channel === 'phone'
-  const outcome = transcript ? getConversationOutcome(transcript) : null
+  const transcript = transcriptQuery.data;
+  const isPhone = transcript?.channel === "phone";
+  const outcome = transcript ? getConversationOutcome(transcript) : null;
   const { callback } = getCollectedDataView(transcript?.collectedData ?? null, {
     separateCallback: true,
-  })
+  });
 
   return (
     <Sheet
       open={conversationId !== null}
       onOpenChange={(open) => {
-        if (!open) onOpenChange(false)
+        if (!open) onOpenChange(false);
       }}
     >
       <SheetContent side="right" variant="inset" className="sm:max-w-lg">
@@ -89,19 +84,19 @@ export const AdvisorConversationSheet = ({
           <div className="flex items-center gap-l">
             {transcript && <ConversationChannelTile channel={transcript.channel} size="md" />}
             <div className="min-w-0 space-y-s">
-              <SheetTitle>{t('transcriptTitle')}</SheetTitle>
+              <SheetTitle>{t("transcriptTitle")}</SheetTitle>
               {transcript && (
                 <SheetDescription>
                   {[
-                    isPhone ? t('callEnded') : null,
+                    isPhone ? t("callEnded") : null,
                     transcript.customerName,
                     format.dateTime(new Date(transcript.createdAt), {
-                      dateStyle: 'medium',
-                      timeStyle: 'short',
+                      dateStyle: "medium",
+                      timeStyle: "short",
                     }),
                   ]
                     .filter(Boolean)
-                    .join(' · ')}
+                    .join(" · ")}
                 </SheetDescription>
               )}
             </div>
@@ -119,19 +114,19 @@ export const AdvisorConversationSheet = ({
                 {isPhone ? <VoiceAgentLineIcon /> : <AdvisorLineIcon />}
                 {isPhone
                   ? [
-                      t('channelPhone'),
+                      t("channelPhone"),
                       transcript.durationSeconds
                         ? formatCallDuration(transcript.durationSeconds)
                         : null,
                     ]
                       .filter(Boolean)
-                      .join(' · ')
-                  : t('channelWeb')}
+                      .join(" · ")
+                  : t("channelWeb")}
               </Badge>
               {transcript.creditsUsed > 0 && (
                 <Badge variant="secondary" className="tabular-nums">
                   <Coins />
-                  {t('creditsUsed', {
+                  {t("creditsUsed", {
                     count: format.number(transcript.creditsUsed, { maximumFractionDigits: 1 }),
                   })}
                 </Badge>
@@ -153,7 +148,7 @@ export const AdvisorConversationSheet = ({
                   render={<Link href={`/dashboard/reservations/${transcript.reservationId}`} />}
                 >
                   <CalendarDays className="h-4 w-4" />
-                  {t('viewReservation')}
+                  {t("viewReservation")}
                   {transcript.reservationNumber && (
                     <span className="font-heavy">#{transcript.reservationNumber}</span>
                   )}
@@ -179,7 +174,7 @@ export const AdvisorConversationSheet = ({
             // A failed load is often passing (network, timeout): the way to
             // try again sits right under the message.
             <div role="alert" className="flex flex-col items-start gap-l">
-              <p className="text-muted-foreground text-body-m">{t('transcriptError')}</p>
+              <p className="text-muted-foreground text-body-m">{t("transcriptError")}</p>
               <Button
                 variant="outline"
                 touch
@@ -187,12 +182,12 @@ export const AdvisorConversationSheet = ({
                 onClick={() => void transcriptQuery.refetch()}
               >
                 <RefreshCw />
-                {tErrors('tryAgain')}
+                {tErrors("tryAgain")}
               </Button>
             </div>
           )}
         </SheetPanel>
       </SheetContent>
     </Sheet>
-  )
-}
+  );
+};

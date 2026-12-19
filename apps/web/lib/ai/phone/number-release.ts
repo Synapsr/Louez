@@ -1,12 +1,12 @@
-import { eq } from 'drizzle-orm'
+import { eq } from "drizzle-orm";
 
-import { db, storePhoneNumbers, stores } from '@louez/db'
-import type { AiPhoneSettings } from '@louez/types'
+import { db, storePhoneNumbers, stores } from "@louez/db";
+import type { AiPhoneSettings } from "@louez/types";
 
-import { log } from '@/lib/evlog'
-import { getVoiceProvider } from '@/lib/voice/client'
+import { log } from "@/lib/evlog";
+import { getVoiceProvider } from "@/lib/voice/client";
 
-import { agentSettingsWithoutNumber } from './util.agent-off'
+import { agentSettingsWithoutNumber } from "./util.agent-off";
 
 /**
  * Release a store's number binding: hand a provisioned number back to the
@@ -23,9 +23,9 @@ import { agentSettingsWithoutNumber } from './util.agent-off'
  * row while skipping the provider hand-back, orphaning a paid number.
  */
 export async function releaseNumberBinding(binding: {
-  id: string
-  providerNumberId: string | null
-}): Promise<{ ok: true } | { ok: false; error: 'releaseFailed' }> {
+  id: string;
+  providerNumberId: string | null;
+}): Promise<{ ok: true } | { ok: false; error: "releaseFailed" }> {
   const [fresh] = await db.transaction((tx) =>
     tx
       .select({
@@ -34,30 +34,26 @@ export async function releaseNumberBinding(binding: {
       })
       .from(storePhoneNumbers)
       .where(eq(storePhoneNumbers.id, binding.id))
-      .for('update'),
-  )
+      .for("update"),
+  );
   // Already gone (concurrent release): nothing left to do.
-  if (!fresh) return { ok: true }
+  if (!fresh) return { ok: true };
 
   if (fresh.providerNumberId) {
     try {
-      await getVoiceProvider().releaseNumber(fresh.providerNumberId)
+      await getVoiceProvider().releaseNumber(fresh.providerNumberId);
     } catch (error) {
       log.error(
-        'phone',
-        `release failed: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-      )
-      return { ok: false, error: 'releaseFailed' }
+        "phone",
+        `release failed: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      return { ok: false, error: "releaseFailed" };
     }
   }
 
-  await db
-    .delete(storePhoneNumbers)
-    .where(eq(storePhoneNumbers.id, binding.id))
+  await db.delete(storePhoneNumbers).where(eq(storePhoneNumbers.id, binding.id));
 
-  return { ok: true }
+  return { ok: true };
 }
 
 /**
@@ -69,11 +65,11 @@ export async function switchVoiceAgentOffWithoutNumber(storeId: string): Promise
   const store = await db.query.stores.findFirst({
     where: eq(stores.id, storeId),
     columns: { aiPhoneSettings: true },
-  })
-  const next = agentSettingsWithoutNumber(store?.aiPhoneSettings as AiPhoneSettings | null)
-  if (!next) return
+  });
+  const next = agentSettingsWithoutNumber(store?.aiPhoneSettings as AiPhoneSettings | null);
+  if (!next) return;
   await db
     .update(stores)
     .set({ aiPhoneSettings: next, updatedAt: new Date() })
-    .where(eq(stores.id, storeId))
+    .where(eq(stores.id, storeId));
 }

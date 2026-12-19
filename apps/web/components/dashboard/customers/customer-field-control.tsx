@@ -223,10 +223,7 @@ export const CustomerFieldControl = ({
       <FieldError>{error}</FieldError>
       {!error && hasSuspiciousIdentityValue(definition.format, value) && (
         <p className="flex items-start gap-s text-body-m">
-          <TriangleAlert
-            aria-hidden
-            className="text-warning-ink mt-xxs size-4 shrink-0"
-          />
+          <TriangleAlert aria-hidden className="text-warning-ink mt-xxs size-4 shrink-0" />
           {t("suspicious")}
         </p>
       )}

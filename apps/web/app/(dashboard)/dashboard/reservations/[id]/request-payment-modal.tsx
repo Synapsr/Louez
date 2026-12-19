@@ -2,14 +2,7 @@
 
 import { useEffect, useState, useMemo } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import {
-  Send,
-  Mail,
-  MessageSquare,
-  Copy,
-  Check,
-  AlertCircle,
-} from "lucide-react";
+import { Send, Mail, MessageSquare, Copy, Check, AlertCircle } from "lucide-react";
 import { toastManager } from "@louez/ui";
 import { useTranslations } from "next-intl";
 
@@ -322,12 +315,14 @@ export function RequestPaymentModal({
                   {t("paymentLink")}
                 </Label>
                 <div className="flex items-center gap-m">
-                  <code className={cn(
-                    "flex-1",
-                    "p-m corner-s edge-s",
-                    "text-body-s break-all font-data",
-                    "bg-background",
-                  )}>
+                  <code
+                    className={cn(
+                      "flex-1",
+                      "p-m corner-s edge-s",
+                      "text-body-s break-all font-data",
+                      "bg-background",
+                    )}
+                  >
                     {paymentUrl}
                   </code>
                   {!linkFirst && (
@@ -366,9 +361,7 @@ export function RequestPaymentModal({
                 </Button>
               </>
             ) : (
-              <Button onClick={() => handleOpenChange(false)}>
-                {tCommon("close")}
-              </Button>
+              <Button onClick={() => handleOpenChange(false)}>{tCommon("close")}</Button>
             )}
           </DialogFooter>
         </DialogPopup>
@@ -394,50 +387,48 @@ export function RequestPaymentModal({
 
         <DialogPanel>
           {!stripeConfigured ? (
-            <div className={cn(
-              "flex items-start gap-l",
-              "p-xl corner-m edge-s",
-              "bg-warning/10 border-warning/30",
-            )}>
+            <div
+              className={cn(
+                "flex items-start gap-l",
+                "p-xl corner-m edge-s",
+                "bg-warning/10 border-warning/30",
+              )}
+            >
               <AlertCircle className="h-5 w-5 text-warning-ink shrink-0 mt-xxs" />
               <div className="text-body-m">
-                <p className="font-medium text-warning-ink">
-                  {t("stripeNotConfigured")}
-                </p>
-                <p className="text-warning-ink mt-xs">
-                  {t("stripeNotConfiguredDescription")}
-                </p>
+                <p className="font-medium text-warning-ink">{t("stripeNotConfigured")}</p>
+                <p className="text-warning-ink mt-xs">{t("stripeNotConfiguredDescription")}</p>
               </div>
             </div>
           ) : (
             <div className="space-y-l">
               {/* What to ask for: the balance, or another amount (never the deposit). */}
               {!depositMode && (
-              <div className="space-y-s">
-                <Label id="payment-type-label">{t("paymentType")}</Label>
-                <RadioCardGroup
-                  aria-labelledby="payment-type-label"
-                  density="row"
-                  value={selectedType ?? ""}
-                  onValueChange={(value) => setSelectedType(value as PaymentType)}
-                >
-                  {paymentTypes.map((type) => (
-                    <RadioCard key={type.id} value={type.id}>
-                      <RadioCardContent>
-                        <RadioCardTitle>{t(`types.${type.id}.name`)}</RadioCardTitle>
-                        <RadioCardDescription>
-                          {t(`types.${type.id}.description`)}
-                        </RadioCardDescription>
-                      </RadioCardContent>
-                      {type.amount ? (
-                        <RadioCardAside className="font-data tabular-nums">
-                          {money(type.amount)}
-                        </RadioCardAside>
-                      ) : null}
-                    </RadioCard>
-                  ))}
-                </RadioCardGroup>
-              </div>
+                <div className="space-y-s">
+                  <Label id="payment-type-label">{t("paymentType")}</Label>
+                  <RadioCardGroup
+                    aria-labelledby="payment-type-label"
+                    density="row"
+                    value={selectedType ?? ""}
+                    onValueChange={(value) => setSelectedType(value as PaymentType)}
+                  >
+                    {paymentTypes.map((type) => (
+                      <RadioCard key={type.id} value={type.id}>
+                        <RadioCardContent>
+                          <RadioCardTitle>{t(`types.${type.id}.name`)}</RadioCardTitle>
+                          <RadioCardDescription>
+                            {t(`types.${type.id}.description`)}
+                          </RadioCardDescription>
+                        </RadioCardContent>
+                        {type.amount ? (
+                          <RadioCardAside className="font-data tabular-nums">
+                            {money(type.amount)}
+                          </RadioCardAside>
+                        ) : null}
+                      </RadioCard>
+                    ))}
+                  </RadioCardGroup>
+                </div>
               )}
 
               {/* Custom amount input */}
@@ -525,7 +516,9 @@ export function RequestPaymentModal({
                       </label>
                     </div>
                   </div>
-                  {!hasChannel && <FieldError className="text-body-s">{t("selectChannel")}</FieldError>}
+                  {!hasChannel && (
+                    <FieldError className="text-body-s">{t("selectChannel")}</FieldError>
+                  )}
                 </div>
               )}
 
@@ -551,12 +544,14 @@ export function RequestPaymentModal({
 
               {/* Summary */}
               {selectedType && isValidAmount && (
-                <div className={cn(
-                  "fade-in slide-in-from-top-2",
-                  "p-l corner-m",
-                  "text-body-m",
-                  "bg-muted animate-in duration-200",
-                )}>
+                <div
+                  className={cn(
+                    "fade-in slide-in-from-top-2",
+                    "p-l corner-m",
+                    "text-body-m",
+                    "bg-muted animate-in duration-200",
+                  )}
+                >
                   <div className="flex items-center justify-between">
                     <span className="text-muted-foreground">{t("amountToRequest")}</span>
                     <span className="font-heavy text-body-l">{money(selectedAmount)}</span>

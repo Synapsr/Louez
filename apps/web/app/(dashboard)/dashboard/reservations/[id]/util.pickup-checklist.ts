@@ -49,8 +49,7 @@ export const getPickupChecklist = ({
   contractSignatureMode,
   notPrepared = false,
 }: PickupChecklistInput): PickupChecklist => {
-  const rentalRemaining =
-    Math.max(0, toHundredths(rentalAmount) - toHundredths(rentalPaid)) / 100;
+  const rentalRemaining = Math.max(0, toHundredths(rentalAmount) - toHundredths(rentalPaid)) / 100;
   const depositRemaining =
     Math.max(0, toHundredths(depositAmount) - toHundredths(depositCollected)) / 100;
   const depositCollectedInFull = depositAmount > 0 && depositRemaining === 0;

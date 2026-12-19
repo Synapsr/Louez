@@ -68,7 +68,6 @@ interface SharePanelProps {
 
 type CopyKind = "link" | "message";
 
-
 /**
  * The store's link (or a product's) and a message the loueur may rewrite,
  * sent through their own apps. Every link carries its channel (`?via=`), so

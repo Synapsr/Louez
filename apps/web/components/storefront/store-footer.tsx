@@ -141,11 +141,13 @@ export const StoreFooter = ({
   if (variant === "compact") {
     return (
       <footer data-slot="store-footer" className="bg-muted py-xxl">
-        <div className={cn(
-          "flex w-full max-w-7xl flex-col gap-l",
-          "mx-auto px-xl",
-          "sm:px-xxl lg:px-[calc(var(--space-xxl)*4/3)]",
-        )}>
+        <div
+          className={cn(
+            "flex w-full max-w-7xl flex-col gap-l",
+            "mx-auto px-xl",
+            "sm:px-xxl lg:px-[calc(var(--space-xxl)*4/3)]",
+          )}
+        >
           <div className="flex flex-wrap gap-x-xxl">{legalLinks}</div>
           {bottomRow}
         </div>
@@ -154,7 +156,10 @@ export const StoreFooter = ({
   }
 
   return (
-    <footer data-slot="store-footer" className="bg-muted py-[calc(var(--space-xxl)*4/3)] sm:py-[calc(var(--space-xxl)*2)]">
+    <footer
+      data-slot="store-footer"
+      className="bg-muted py-[calc(var(--space-xxl)*4/3)] sm:py-[calc(var(--space-xxl)*2)]"
+    >
       <div className="mx-auto w-full max-w-7xl px-xl sm:px-xxl lg:px-[calc(var(--space-xxl)*4/3)]">
         <div className="grid grid-cols-2 gap-x-xxl gap-y-[calc(var(--space-xxl)*4/3)] sm:grid-cols-4">
           <div className="col-span-2 flex flex-col gap-l sm:col-span-1">
@@ -230,7 +235,11 @@ export const StoreFooter = ({
             <div className="flex flex-col gap-m">
               <p className={HEADING_CLASS_NAME}>{t("account")}</p>
               <nav aria-label={t("account")} className="flex flex-col">
-                <StorefrontLink prefetch={linkPrefetch} href="/account/login" className={LINK_CLASS_NAME}>
+                <StorefrontLink
+                  prefetch={linkPrefetch}
+                  href="/account/login"
+                  className={LINK_CLASS_NAME}
+                >
                   {t("signIn")}
                 </StorefrontLink>
                 <StorefrontLink prefetch={linkPrefetch} href="/account" className={LINK_CLASS_NAME}>

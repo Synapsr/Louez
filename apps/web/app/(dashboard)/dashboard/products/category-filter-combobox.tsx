@@ -2,7 +2,15 @@
 
 import { useState } from "react";
 
-import { Check, ChevronRight, ChevronsUpDown, FolderOpen, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import {
+  Check,
+  ChevronRight,
+  ChevronsUpDown,
+  FolderOpen,
+  MoreHorizontal,
+  Pencil,
+  Trash2,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import {
@@ -107,7 +115,12 @@ export const CategoryFilterCombobox = ({
           className="size-4 shrink-0 opacity-70 transition-opacity group-hover:opacity-100"
         />
       </PopoverTrigger>
-      <PopoverContent initialFocus={autoFocus ? undefined : false} finalFocus={autoFocus ? undefined : false} align="start" className="w-72 p-zero pt-xs *:p-zero">
+      <PopoverContent
+        initialFocus={autoFocus ? undefined : false}
+        finalFocus={autoFocus ? undefined : false}
+        align="start"
+        className="w-72 p-zero pt-xs *:p-zero"
+      >
         <Command open items={filteredCategories} filter={null}>
           <CommandInput
             autoFocus={autoFocus}
@@ -163,7 +176,13 @@ export const CategoryFilterCombobox = ({
         {(selectedIds.size > 0 || onManageCategories) && (
           <div className="flex flex-col gap-xxs edge-t-s p-xs">
             {selectedIds.size > 0 && (
-              <Button data-demo-target="products-clear-categories" variant="ghost" size="sm" className="w-full" onClick={() => onChange([])}>
+              <Button
+                data-demo-target="products-clear-categories"
+                variant="ghost"
+                size="sm"
+                className="w-full"
+                onClick={() => onChange([])}
+              >
                 {t("allCategories")}
               </Button>
             )}

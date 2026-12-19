@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState } from "react";
 
-import { useTranslations } from 'next-intl';
+import { useTranslations } from "next-intl";
 
 import {
   Button,
@@ -13,12 +13,12 @@ import {
   DialogPanel,
   DialogPopup,
   DialogTitle,
-} from '@louez/ui';
-import { CheckIcon } from '@louez/ui/icons';
-import { cn, formatCurrency } from '@louez/utils';
+} from "@louez/ui";
+import { CheckIcon } from "@louez/ui/icons";
+import { cn, formatCurrency } from "@louez/utils";
 
-import { ProductImage } from '@/components/product/product-image';
-import { SearchInput } from '@/components/ui/search-input';
+import { ProductImage } from "@/components/product/product-image";
+import { SearchInput } from "@/components/ui/search-input";
 
 interface AccessoryOption {
   id: string;
@@ -56,9 +56,9 @@ export const AccessoriesPickerDialog = ({
   open,
   onOpenChange,
 }: AccessoriesPickerDialogProps) => {
-  const t = useTranslations('dashboard.products.form');
-  const tCommon = useTranslations('common');
-  const [search, setSearch] = useState('');
+  const t = useTranslations("dashboard.products.form");
+  const tCommon = useTranslations("common");
+  const [search, setSearch] = useState("");
 
   const selected = useMemo(() => new Set(selectedIds), [selectedIds]);
 
@@ -77,7 +77,7 @@ export const AccessoriesPickerDialog = ({
 
   const handleOpenChange = (nextOpen: boolean) => {
     onOpenChange(nextOpen);
-    if (!nextOpen) setSearch('');
+    if (!nextOpen) setSearch("");
   };
 
   return (
@@ -86,16 +86,16 @@ export const AccessoriesPickerDialog = ({
           room for rows rather than 176px of Ciel (DA.md, dense dialogs). */}
       <DialogPopup className="sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>{t('selectAccessories')}</DialogTitle>
-          <DialogDescription>{t('selectAccessoriesDescription')}</DialogDescription>
+          <DialogTitle>{t("selectAccessories")}</DialogTitle>
+          <DialogDescription>{t("selectAccessoriesDescription")}</DialogDescription>
           <SearchInput
             groupClassName="mt-2"
-            placeholder={t('searchProducts')}
-            clearLabel={t('clearSearch')}
+            placeholder={t("searchProducts")}
+            clearLabel={t("clearSearch")}
             enableShortcut={false}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            onClear={() => setSearch('')}
+            onClear={() => setSearch("")}
           />
         </DialogHeader>
 
@@ -104,7 +104,7 @@ export const AccessoriesPickerDialog = ({
         <DialogPanel className="px-[calc(var(--space-xxl)-var(--space-s))]">
           {filteredOptions.length === 0 ? (
             <p className="text-muted-foreground py-[calc(var(--space-xxl)*4/3)] text-center text-body-m">
-              {search ? t('noProductsFound') : t('noProductsAvailable')}
+              {search ? t("noProductsFound") : t("noProductsAvailable")}
             </p>
           ) : (
             <ul className="space-y-xxs">
@@ -119,16 +119,16 @@ export const AccessoriesPickerDialog = ({
                       disabled={disabled}
                       onClick={() => onToggle(option.id)}
                       className={cn(
-                        'flex w-full items-center gap-l',
+                        "flex w-full items-center gap-l",
                         // 6px all round; the 6px thumbnail inside a 12px
                         // row keeps the corners concentric. The 4:3
                         // thumbnail (36px high) sets every row's height.
-                        'corner-l p-s',
-                        'text-left',
-                        'transition-colors',
-                        'hover:bg-muted focus-visible:ring-ring/50 focus-visible:ring-1 focus-visible:outline-none',
-                        'disabled:pointer-events-none disabled:opacity-64',
-                        isSelected && 'bg-muted/64',
+                        "corner-l p-s",
+                        "text-left",
+                        "transition-colors",
+                        "hover:bg-muted focus-visible:ring-ring/50 focus-visible:ring-1 focus-visible:outline-none",
+                        "disabled:pointer-events-none disabled:opacity-64",
+                        isSelected && "bg-muted/64",
                       )}
                     >
                       <ProductImage
@@ -149,12 +149,12 @@ export const AccessoriesPickerDialog = ({
                       <span
                         aria-hidden
                         className={cn(
-                          'flex size-5 shrink-0 items-center justify-center',
-                          'corner-full edge-s',
-                          'transition-colors',
+                          "flex size-5 shrink-0 items-center justify-center",
+                          "corner-full edge-s",
+                          "transition-colors",
                           isSelected
-                            ? 'border-primary bg-primary text-primary-foreground'
-                            : 'border-input text-transparent',
+                            ? "border-primary bg-primary text-primary-foreground"
+                            : "border-input text-transparent",
                         )}
                       >
                         <CheckIcon className="size-3" />
@@ -169,10 +169,10 @@ export const AccessoriesPickerDialog = ({
 
         <DialogFooter>
           <p className="text-muted-foreground self-center text-center text-body-m sm:me-auto">
-            {t('accessoriesSelectedCount', { count: selectedCount })}
+            {t("accessoriesSelectedCount", { count: selectedCount })}
           </p>
           <Button type="button" onClick={() => handleOpenChange(false)}>
-            {tCommon('done')}
+            {tCommon("done")}
           </Button>
         </DialogFooter>
       </DialogPopup>

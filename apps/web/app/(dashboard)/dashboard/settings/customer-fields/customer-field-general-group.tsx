@@ -81,7 +81,7 @@ export const CustomerFieldGeneralGroup = ({
           value={values.unit}
           placeholder={t("dialog.unitPlaceholder")}
           maxLength={32}
-            error={errorFor("unit")}
+          error={errorFor("unit")}
           onChange={(unit) => onChange("unit", { unit })}
         />
       )}

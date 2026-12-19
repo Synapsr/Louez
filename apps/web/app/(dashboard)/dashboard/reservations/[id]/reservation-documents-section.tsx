@@ -26,10 +26,7 @@ import { AdvisorConversationSheet } from "@/components/dashboard/advisor-convers
 import { ReservationPartnerCard } from "@/components/dashboard/partners/reservation-partner-card";
 import { orpc } from "@/lib/orpc/react";
 
-import {
-  InvoiceDocumentRow,
-  type ReservationInvoiceDocument,
-} from "./invoice-documents-card";
+import { InvoiceDocumentRow, type ReservationInvoiceDocument } from "./invoice-documents-card";
 import { useReservationPage } from "./reservation-page-context";
 import { IconAction, ReadingSection } from "./reservation-reading-sections";
 import { IN_CARD_BUTTON, SplitAction, type SplitActionChoice } from "./split-action";
@@ -482,7 +479,10 @@ export const ReservationDocumentsSection = ({
             }
             detail={conversation.validatedAt ? t("advisor.validated") : undefined}
             action={
-              <Button {...rowButton("advisor-conversation")} onClick={() => setConversationOpen(true)}>
+              <Button
+                {...rowButton("advisor-conversation")}
+                onClick={() => setConversationOpen(true)}
+              >
                 {t("counter.action.read")}
               </Button>
             }

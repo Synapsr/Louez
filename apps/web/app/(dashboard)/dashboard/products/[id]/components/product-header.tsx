@@ -1,10 +1,10 @@
-'use client';
+"use client";
 
-import Link from 'next/link';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import Link from "next/link";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
-import { useTranslations } from 'next-intl';
-import { ArrowLeft, Copy, ExternalLink, MoreHorizontal, Trash2 } from 'lucide-react';
+import { useTranslations } from "next-intl";
+import { ArrowLeft, Copy, ExternalLink, MoreHorizontal, Trash2 } from "lucide-react";
 
 import {
   Badge,
@@ -14,23 +14,23 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@louez/ui';
+} from "@louez/ui";
 import {
   DetailHeader,
   DetailHeaderActions,
   DetailHeaderContent,
   DetailHeaderLeading,
   DetailHeaderTitle,
-} from '@louez/ui/components/page-header';
+} from "@louez/ui/components/page-header";
 
-import { ProductImage } from '@/components/product/product-image';
-import { useFormatLocale } from '@/hooks/use-format-locale';
-import { formatDate } from '@/lib/utils';
+import { ProductImage } from "@/components/product/product-image";
+import { useFormatLocale } from "@/hooks/use-format-locale";
+import { formatDate } from "@/lib/utils";
 
-import { useProductActions } from '../hooks/use-product-actions';
-import { ProductActionDialogs } from './product-action-dialogs';
-import { ProductStatusSelect } from './product-status-select';
-import { useProductStatusChange } from './use-product-status-change';
+import { useProductActions } from "../hooks/use-product-actions";
+import { ProductActionDialogs } from "./product-action-dialogs";
+import { ProductStatusSelect } from "./product-status-select";
+import { useProductStatusChange } from "./use-product-status-change";
 
 /**
  * True once the observed element has fully scrolled out of view. Drives the
@@ -66,7 +66,7 @@ interface ProductHeaderProps {
     id: string;
     name: string;
     images: string[] | null;
-    status: 'draft' | 'active' | 'archived' | null;
+    status: "draft" | "active" | "archived" | null;
     /** Shown beside the status, read on every tab; edited in the Produit tab. */
     categories?: Array<{ id: string; name: string }>;
   };
@@ -97,9 +97,9 @@ export const ProductHeader = ({
   onBack,
 }: ProductHeaderProps) => {
   const headerRef = useRef<HTMLDivElement>(null);
-  const t = useTranslations('dashboard.products');
-  const tDetail = useTranslations('dashboard.products.detail');
-  const tCommon = useTranslations('common');
+  const t = useTranslations("dashboard.products");
+  const tDetail = useTranslations("dashboard.products.detail");
+  const tCommon = useTranslations("common");
   const { intl: formatLocale } = useFormatLocale();
 
   const actions = useProductActions({ readOnly, canDelete });
@@ -108,7 +108,7 @@ export const ProductHeader = ({
   const image = product.images?.[0];
   const isHeaderScrolledOut = useIsScrolledOut(headerRef);
   // Only an active product has a storefront page.
-  const storefrontHref = status === 'active' ? `/${storeSlug}/product/${product.id}` : null;
+  const storefrontHref = status === "active" ? `/${storeSlug}/product/${product.id}` : null;
   const productForActions = { id: product.id, name: product.name, status };
 
   const actionsMenu = (className?: string) => (
@@ -124,14 +124,14 @@ export const ProductHeader = ({
         }
       >
         <MoreHorizontal className="h-4 w-4" />
-        <span className="sr-only">{tCommon('actions')}</span>
+        <span className="sr-only">{tCommon("actions")}</span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         {/* What the header does not already show: editing is in the tabs,
             the storefront link beside this menu. */}
         <DropdownMenuItem onClick={() => actions.handleDuplicate(productForActions)}>
           <Copy className="mr-m h-4 w-4" />
-          {t('duplicate')}
+          {t("duplicate")}
         </DropdownMenuItem>
         {canDelete && (
           <>
@@ -141,7 +141,7 @@ export const ProductHeader = ({
               onClick={() => actions.requestDelete(productForActions)}
             >
               <Trash2 className="mr-m h-4 w-4" />
-              {tCommon('delete')}
+              {tCommon("delete")}
             </DropdownMenuItem>
           </>
         )}
@@ -176,7 +176,7 @@ export const ProductHeader = ({
               className="-ml-m"
             >
               <ArrowLeft className="h-4 w-4" />
-              <span className="sr-only">{tCommon('back')}</span>
+              <span className="sr-only">{tCommon("back")}</span>
             </Button>
           </DetailHeaderLeading>
           <DetailHeaderContent>
@@ -204,7 +204,7 @@ export const ProductHeader = ({
             className="shrink-0 -ml-m mt-xxs sm:mt-zero"
           >
             <ArrowLeft className="h-4 w-4" />
-            <span className="sr-only">{tCommon('back')}</span>
+            <span className="sr-only">{tCommon("back")}</span>
           </Button>
 
           <ProductImage
@@ -247,7 +247,7 @@ export const ProductHeader = ({
                     size="icon"
                     className="size-11"
                     disabled={readOnly}
-                    aria-label={tDetail('viewOnStorefront')}
+                    aria-label={tDetail("viewOnStorefront")}
                     render={
                       readOnly ? undefined : (
                         <a href={storefrontHref} target="_blank" rel="noopener noreferrer" />
@@ -257,18 +257,20 @@ export const ProductHeader = ({
                     <ExternalLink className="h-4 w-4" />
                   </Button>
                 )}
-                {actionsMenu('size-11')}
+                {actionsMenu("size-11")}
               </div>
             </div>
             {dates ? (
               // Each date stays whole: a narrow screen breaks the line at the dot.
               <p className="mt-xxs text-body-s text-muted-foreground">
                 <span className="whitespace-nowrap">
-                  {tDetail('quickFacts.createdAt')} {formatDate(dates.createdAt, undefined, formatLocale)}
+                  {tDetail("quickFacts.createdAt")}{" "}
+                  {formatDate(dates.createdAt, undefined, formatLocale)}
                 </span>
-                {' · '}
+                {" · "}
                 <span className="whitespace-nowrap">
-                  {tDetail('quickFacts.updatedAt')} {formatDate(dates.updatedAt, undefined, formatLocale)}
+                  {tDetail("quickFacts.updatedAt")}{" "}
+                  {formatDate(dates.updatedAt, undefined, formatLocale)}
                 </span>
               </p>
             ) : null}
@@ -288,7 +290,7 @@ export const ProductHeader = ({
               }
             >
               <ExternalLink className="mr-m h-4 w-4" />
-              {tDetail('viewOnStorefront')}
+              {tDetail("viewOnStorefront")}
             </Button>
           )}
           {actionsMenu()}

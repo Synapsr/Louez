@@ -18,7 +18,11 @@ export function LouezLockup({
   wordmarkClassName?: string;
 }) {
   return (
-    <div role="img" aria-label="Louez" className={cn("flex h-7 shrink-0 items-center gap-m", className)}>
+    <div
+      role="img"
+      aria-label="Louez"
+      className={cn("flex h-7 shrink-0 items-center gap-m", className)}
+    >
       <LogoIcon size={28} className={cn("size-7", markClassName)} />
       <Logo className={cn("h-5 w-auto", wordmarkClassName)} />
     </div>

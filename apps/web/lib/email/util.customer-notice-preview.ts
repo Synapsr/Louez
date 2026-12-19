@@ -34,7 +34,12 @@ export type CustomerNoticePreview =
       currency: string;
       customMessage?: string;
     }
-  | { kind: "depositAuthorizationRequest"; amount: number; currency: string; customMessage?: string };
+  | {
+      kind: "depositAuthorizationRequest";
+      amount: number;
+      currency: string;
+      customMessage?: string;
+    };
 
 /**
  * Composes the notice as its send composes it, from the reservation's render

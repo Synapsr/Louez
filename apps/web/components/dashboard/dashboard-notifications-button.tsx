@@ -367,8 +367,14 @@ export const DashboardNotificationsButton = () => {
               <ScrollArea
                 orientation="vertical"
                 scrollFade
-                className={surface === "menu" ? "-mx-xs h-auto w-[calc(100%+var(--space-m))]" : "min-h-0 flex-1"}
-                scrollbarClassName={surface === "menu" ? "me-xxs data-[orientation=vertical]:w-1" : undefined}
+                className={
+                  surface === "menu"
+                    ? "-mx-xs h-auto w-[calc(100%+var(--space-m))]"
+                    : "min-h-0 flex-1"
+                }
+                scrollbarClassName={
+                  surface === "menu" ? "me-xxs data-[orientation=vertical]:w-1" : undefined
+                }
                 viewportClassName={cn("pt-m", listClassName)}
               >
                 {tab === "all" && creditsAlert && (

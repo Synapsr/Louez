@@ -1,9 +1,9 @@
-'use client';
+"use client";
 
-import { useOptimistic, useTransition } from 'react';
+import { useOptimistic, useTransition } from "react";
 
-import type { ProductActions } from '../hooks/use-product-actions';
-import type { ProductStatus } from './product-status-select';
+import type { ProductActions } from "../hooks/use-product-actions";
+import type { ProductStatus } from "./product-status-select";
 
 /**
  * The status the header shows, and how to change it. The new status shows at
@@ -17,11 +17,11 @@ export const useProductStatusChange = (
   product: { id: string; status: ProductStatus | null },
 ) => {
   const [isPending, startTransition] = useTransition();
-  const [status, setOptimisticStatus] = useOptimistic<ProductStatus>(product.status ?? 'draft');
+  const [status, setOptimisticStatus] = useOptimistic<ProductStatus>(product.status ?? "draft");
 
   const changeStatus = (next: ProductStatus) => {
     // Archiving may first ask about the upcoming reservations.
-    if (next === 'archived') {
+    if (next === "archived") {
       actions.requestArchive(product);
       return;
     }

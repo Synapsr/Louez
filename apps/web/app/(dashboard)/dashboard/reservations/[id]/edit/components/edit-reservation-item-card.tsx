@@ -118,7 +118,11 @@ export function EditReservationItemCard({
   const options = Object.entries(item.productSnapshot.selectedAttributes ?? {})
     .filter(([, value]) => Boolean(value && String(value).trim()))
     .sort(([a], [b]) => a.localeCompare(b, "en"))
-    .map(([key, value]) => ({ key, label: axisLabels.get(key) ?? key, value: String(value).trim() }));
+    .map(([key, value]) => ({
+      key,
+      label: axisLabels.get(key) ?? key,
+      value: String(value).trim(),
+    }));
   const rateLabel = isFixedPrice
     ? `${item.quantity} × ${formatCurrency(displayedUnitPrice, currency, formatLocale)} · ${tProductForm("fixedPriceLabel")}`
     : `${item.quantity} × ${item.displayDuration} ${unitLabel} · ${formatCurrency(
@@ -126,9 +130,7 @@ export function EditReservationItemCard({
         currency,
         formatLocale,
       )}/${unitLabel}`;
-  const note = [rateLabel, !item.isManualPrice && item.tierLabel]
-    .filter(Boolean)
-    .join(" · ");
+  const note = [rateLabel, !item.isManualPrice && item.tierLabel].filter(Boolean).join(" · ");
 
   const savedPercent =
     originalTotal !== null && originalTotal > 0
@@ -227,7 +229,10 @@ export function EditReservationItemCard({
               <Tooltip>
                 <TooltipTrigger
                   render={
-                    <Badge variant="warning" className="-my-xxs shrink-0 cursor-help tabular-nums" />
+                    <Badge
+                      variant="warning"
+                      className="-my-xxs shrink-0 cursor-help tabular-nums"
+                    />
                   }
                 >
                   <AlertTriangle aria-hidden />
@@ -290,7 +295,9 @@ export function EditReservationItemCard({
               }
               percent={savedPercent}
               original={
-                originalTotal !== null ? formatCurrency(originalTotal, currency, formatLocale) : null
+                originalTotal !== null
+                  ? formatCurrency(originalTotal, currency, formatLocale)
+                  : null
               }
             />
           </PopoverTrigger>
@@ -330,7 +337,12 @@ export function EditReservationItemCard({
                   <InputPrice
                     value={item.totalPrice}
                     onValueCommitted={(totalPrice) =>
-                      onTotalPriceChange(item.id, totalPrice, item.totalPrice, item.displayPricingMode)
+                      onTotalPriceChange(
+                        item.id,
+                        totalPrice,
+                        item.totalPrice,
+                        item.displayPricingMode,
+                      )
                     }
                     suffix={currencySymbol}
                     ariaLabel={priceFieldLabel(tForm("customItem.totalPrice"))}

@@ -60,10 +60,15 @@ test("the size list keeps reserved sizes and counts what the other lines took", 
   // Over the period, the 38 is rented elsewhere.
   const combinations = buildProductCombinations(
     pumps,
-    new Map([[getProductCombinationAvailabilityKey(
+    new Map([
+      [
+        getProductCombinationAvailabilityKey(
           "pumps",
           buildCombinationKey(pumps.bookingAttributeAxes, { "shoe-size": "38" }),
-        ), 1]]),
+        ),
+        1,
+      ],
+    ]),
   );
   const first: SelectedProduct = {
     lineId: "line-1",

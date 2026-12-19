@@ -32,11 +32,7 @@ interface ExtrasListProps {
  * their price (or an "Included" badge at 0 €), and a shortage badge if stock
  * runs short for the requested quantity.
  */
-export const ExtrasList = ({
-  accessories,
-  quantity,
-  showHeading = true,
-}: ExtrasListProps) => {
+export const ExtrasList = ({ accessories, quantity, showHeading = true }: ExtrasListProps) => {
   const t = useTranslations("storefront.product");
   const formatPeriodLabel = usePeriodLabel();
   const required = selectRequiredAccessories(accessories);

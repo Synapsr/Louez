@@ -59,6 +59,7 @@ export const tulipInsuranceDisplay = (params: {
   if (params.amount > 0) {
     return { state: "amount", insuredCount, amount: params.amount, estimated: !params.hasCustomer };
   }
-  if (!params.hasCustomer && params.needsCustomer) return { state: "awaitingCustomer", insuredCount };
+  if (!params.hasCustomer && params.needsCustomer)
+    return { state: "awaitingCustomer", insuredCount };
   return { state: "unavailable", insuredCount };
 };

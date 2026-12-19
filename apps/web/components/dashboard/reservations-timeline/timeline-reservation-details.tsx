@@ -120,7 +120,9 @@ export const TimelineReservationDetails = ({
         >
           {reservation.outboundDeliveryAddress && (
             <div className="space-y-xxs">
-              <span className={cn("text-muted-foreground flex items-center gap-xs", ON_TOOLTIP_MUTED)}>
+              <span
+                className={cn("text-muted-foreground flex items-center gap-xs", ON_TOOLTIP_MUTED)}
+              >
                 <DeliveryTruckIcon
                   aria-hidden="true"
                   className="size-3.5 shrink-0"
@@ -145,7 +147,9 @@ export const TimelineReservationDetails = ({
           )}
           {reservation.returnDeliveryAddress && (
             <div className="space-y-xxs">
-              <span className={cn("text-muted-foreground flex items-center gap-xs", ON_TOOLTIP_MUTED)}>
+              <span
+                className={cn("text-muted-foreground flex items-center gap-xs", ON_TOOLTIP_MUTED)}
+              >
                 <ReturnTruckIcon
                   aria-hidden="true"
                   className="size-3.5 shrink-0"

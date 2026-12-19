@@ -416,7 +416,9 @@ export const InvoicingFlow = ({
       )}
 
       <div className="space-y-xl edge-t-s pt-xxl">
-        <p className="text-muted-foreground text-body-m font-medium">{t("identity.addressSection")}</p>
+        <p className="text-muted-foreground text-body-m font-medium">
+          {t("identity.addressSection")}
+        </p>
         <form.AppField name="registeredAddress">
           {(field) => (
             <field.Input
@@ -678,11 +680,13 @@ export const InvoicingFlow = ({
                     {stepId === "activation" && (
                       <>
                         {legalName.trim().length > 0 && (
-                          <div className={cn(
-                            "flex flex-wrap items-center justify-between gap-m",
-                            "corner-m edge-s px-xl py-l",
-                            "bg-muted",
-                          )}>
+                          <div
+                            className={cn(
+                              "flex flex-wrap items-center justify-between gap-m",
+                              "corner-m edge-s px-xl py-l",
+                              "bg-muted",
+                            )}
+                          >
                             <div className="min-w-0 text-body-m">
                               <p className="truncate font-medium">{legalName}</p>
                               <p className="text-muted-foreground">
@@ -770,11 +774,13 @@ export const InvoicingFlow = ({
             const Icon = stepIcons[id];
             return (
               <div key={id} className="flex items-center gap-l">
-                <span className={cn(
-                  "flex size-9 shrink-0 items-center justify-center",
-                  "corner-m",
-                  "bg-muted text-muted-foreground",
-                )}>
+                <span
+                  className={cn(
+                    "flex size-9 shrink-0 items-center justify-center",
+                    "corner-m",
+                    "bg-muted text-muted-foreground",
+                  )}
+                >
                   <Icon className="size-4" />
                 </span>
                 <div className="min-w-0 space-y-xs">

@@ -29,7 +29,10 @@ export const CustomersMoreFilters = ({ value, onChange }: CustomersMoreFiltersPr
         render={
           <Button
             variant="outline"
-            className={cn("h-9 w-full sm:w-auto in-[.theme-lagon]:h-9", activeCount > 0 && ACTIVE_FILTER_CONTROL)}
+            className={cn(
+              "h-9 w-full sm:w-auto in-[.theme-lagon]:h-9",
+              activeCount > 0 && ACTIVE_FILTER_CONTROL,
+            )}
           />
         }
       >

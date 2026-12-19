@@ -40,8 +40,7 @@ export async function updateReviewBoosterSettings(data: ReviewBoosterSettingsInp
   }
 
   const tryingToEnableAutomation =
-    (validated.data.autoSendThankYouEmail &&
-      !store.reviewBoosterSettings?.autoSendThankYouEmail) ||
+    (validated.data.autoSendThankYouEmail && !store.reviewBoosterSettings?.autoSendThankYouEmail) ||
     (validated.data.autoSendThankYouSms && !store.reviewBoosterSettings?.autoSendThankYouSms);
 
   if (!plan.features.reviewBoosterAutomation && tryingToEnableAutomation) {
@@ -61,7 +60,7 @@ export async function updateReviewBoosterSettings(data: ReviewBoosterSettingsInp
           autoSendThankYouEmail: validated.data.googlePlaceId
             ? Boolean(
                 reviewBoosterSettings?.autoSendThankYouEmail &&
-                  validated.data.autoSendThankYouEmail,
+                validated.data.autoSendThankYouEmail,
               )
             : false,
           autoSendThankYouSms: validated.data.googlePlaceId

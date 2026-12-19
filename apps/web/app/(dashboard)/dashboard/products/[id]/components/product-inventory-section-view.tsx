@@ -1,6 +1,5 @@
 "use client";
 
-
 import { useTranslations } from "next-intl";
 import { Boxes } from "lucide-react";
 
@@ -78,9 +77,7 @@ export const ProductInventorySectionView = ({
             variant="outline"
             size="sm"
             render={
-              readOnly ? undefined : (
-                <a href={`/dashboard/products/${productId}#section-stock`} />
-              )
+              readOnly ? undefined : <a href={`/dashboard/products/${productId}#section-stock`} />
             }
           >
             {t("manageStock")}

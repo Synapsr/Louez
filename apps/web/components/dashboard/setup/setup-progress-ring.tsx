@@ -32,9 +32,7 @@ export const SetupProgressRing = ({
         fill="none"
         stroke="currentColor"
         strokeWidth="3.5"
-        className={
-          tone === "success" ? "text-foreground/15" : "text-warning-ink/24"
-        }
+        className={tone === "success" ? "text-foreground/15" : "text-warning-ink/24"}
       />
       <circle
         cx="12"

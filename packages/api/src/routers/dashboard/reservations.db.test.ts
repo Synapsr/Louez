@@ -844,7 +844,9 @@ describe("reservation follow-up procedures (database)", { skip: skipWithoutTestD
     const { getStoreMetrics } = await import("../../services/store-metrics");
     const now = new Date();
     // The store has no time zone: its day is UTC's.
-    const todayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+    const todayStart = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
+    );
     const yesterday = new Date(todayStart.getTime() - 3_600_000);
     const today = new Date(todayStart.getTime() + 60_000);
     const lateDeparture = await reservation("confirmed", { start: yesterday, end: END });
@@ -854,7 +856,10 @@ describe("reservation follow-up procedures (database)", { skip: skipWithoutTestD
     await reservation("ongoing", { start: lastWeek, end: today });
 
     const list = await run("list", { period: "overdue" }, session());
-    assert.deepEqual(list.items.map((entry) => entry.id).sort(), [lateDeparture, lateReturn].sort());
+    assert.deepEqual(
+      list.items.map((entry) => entry.id).sort(),
+      [lateDeparture, lateReturn].sort(),
+    );
     const departures = await run("list", { period: "overdue", operation: "departure" }, session());
     assert.deepEqual(
       departures.items.map((entry) => entry.id),
@@ -1065,7 +1070,6 @@ describe("reservation follow-up procedures (database)", { skip: skipWithoutTestD
       );
     }
   });
-
 
   test("a confirmation from the dashboard takes the stock, records the fee and creates the contract", async () => {
     const productId = await product(1, "consumable");
@@ -3298,7 +3302,11 @@ describe("reservation follow-up procedures (database)", { skip: skipWithoutTestD
           // by as much. The approval saw the S line short, not the L one.
           await neighbourTakesL();
           await rejects(
-            run("updateStatus", change, agent.call({ "louez-confirmation": await approvedOf(first) })),
+            run(
+              "updateStatus",
+              change,
+              agent.call({ "louez-confirmation": await approvedOf(first) }),
+            ),
             "APPROVAL_INVALID",
           );
           await nothingWritten(quoteId, "quote");
@@ -3310,7 +3318,11 @@ describe("reservation follow-up procedures (database)", { skip: skipWithoutTestD
           assert.deepEqual(linesOf(second, list), [short(lLine, "L")]);
           assert.match(previewOf(second).summary, /\(size: L\), 2 asked, 1 free/);
 
-          await run("updateStatus", change, agent.call({ "louez-confirmation": await approvedOf(second) }));
+          await run(
+            "updateStatus",
+            change,
+            agent.call({ "louez-confirmation": await approvedOf(second) }),
+          );
           // The confirmation's row names the line it passed, and what it chose.
           assert.deepEqual((await confirmedRow(quoteId))?.[row], [short(lLine, "L")]);
         });
@@ -3417,7 +3429,11 @@ describe("reservation follow-up procedures (database)", { skip: skipWithoutTestD
           // before, one asked and none free. The approval saw a red S short.
           await withdrawColour();
           await rejects(
-            run("updateStatus", change, agent.call({ "louez-confirmation": await approvedOf(first) })),
+            run(
+              "updateStatus",
+              change,
+              agent.call({ "louez-confirmation": await approvedOf(first) }),
+            ),
             "APPROVAL_INVALID",
           );
           await nothingWritten(quoteId, "quote");

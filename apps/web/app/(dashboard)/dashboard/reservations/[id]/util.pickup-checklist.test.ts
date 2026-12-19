@@ -21,7 +21,12 @@ const base = {
 test("lists the rental, the deposit and the contract still to settle", () => {
   const checklist = getPickupChecklist(base);
   assert.deepEqual(checklist.rental, { shown: true, done: false, remaining: 142.05 });
-  assert.deepEqual(checklist.deposit, { shown: true, done: false, remaining: 950, authorized: false });
+  assert.deepEqual(checklist.deposit, {
+    shown: true,
+    done: false,
+    remaining: 950,
+    authorized: false,
+  });
   assert.deepEqual(checklist.contract, { shown: true, done: false, warned: true, blocking: false });
   assert.equal(checklist.hasWarnings, true);
   assert.equal(checklist.needsAcknowledgement, true);

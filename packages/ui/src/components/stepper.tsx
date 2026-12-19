@@ -70,9 +70,7 @@ export function Stepper({ steps, currentStep, onStepClick, className }: StepperP
                 >
                   {/* Chip — the back office reads the current step Outremer
                       (chosen) and done steps ink, flat (StepMarker). */}
-                  <StepMarker
-                    state={isCompleted ? "done" : isCurrent ? "current" : "upcoming"}
-                  >
+                  <StepMarker state={isCompleted ? "done" : isCurrent ? "current" : "upcoming"}>
                     {index + 1}
                   </StepMarker>
 

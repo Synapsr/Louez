@@ -12,36 +12,36 @@
  * All functions are fire-and-forget: they never throw and never block the caller.
  */
 
-import { db, isDemoStore } from '@louez/db'
-import { isDemoOwnerEmail } from '@/lib/demo/constants'
-import { storeMembers, stores } from '@louez/db'
-import { eq } from 'drizzle-orm'
-import { getStorefrontUrl } from '@/lib/storefront-url'
-import type { SignInMethod } from '@/lib/utils/util.sign-in-method'
-import { env } from '@/env'
-import { providerSignal } from '@/lib/api/effect-signal'
+import { db, isDemoStore } from "@louez/db";
+import { isDemoOwnerEmail } from "@/lib/demo/constants";
+import { storeMembers, stores } from "@louez/db";
+import { eq } from "drizzle-orm";
+import { getStorefrontUrl } from "@/lib/storefront-url";
+import type { SignInMethod } from "@/lib/utils/util.sign-in-method";
+import { env } from "@/env";
+import { providerSignal } from "@/lib/api/effect-signal";
 import {
   type StorePricing,
   louezTakeOnPayment,
   louezTakeOnReservation,
   readStorePricing,
-} from '@/lib/billing/louez-take'
+} from "@/lib/billing/louez-take";
 import {
   type LouezTake,
   UNKNOWN_PRICING_LABEL,
   formatLouezTake,
   planName,
-} from '@/lib/billing/louez-take-core'
-import { log } from '@/lib/evlog'
+} from "@/lib/billing/louez-take-core";
+import { log } from "@/lib/evlog";
 
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
 
 export interface StoreInfo {
-  id: string
-  name: string
-  slug: string
+  id: string;
+  name: string;
+  slug: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -53,7 +53,7 @@ export interface StoreInfo {
  * Use this to skip expensive work (DB queries, string building) when disabled.
  */
 function isEnabled(): boolean {
-  return !!env.DISCORD_ADMIN_WEBHOOK_URL
+  return !!env.DISCORD_ADMIN_WEBHOOK_URL;
 }
 
 /**
@@ -62,24 +62,26 @@ function isEnabled(): boolean {
  */
 /** Posts to the platform's webhook; throws when Discord did not take it. */
 async function sendOrThrow(message: string): Promise<void> {
-  if (!env.DISCORD_ADMIN_WEBHOOK_URL) return
+  if (!env.DISCORD_ADMIN_WEBHOOK_URL) return;
   const res = await fetch(env.DISCORD_ADMIN_WEBHOOK_URL, {
-    method: 'POST',
+    method: "POST",
     // An outbox sender's abort and timeout (lib/api/effect-signal.ts).
     signal: providerSignal(),
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ content: message, username: 'Louez', flags: 4 }),
-  })
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ content: message, username: "Louez", flags: 4 }),
+  });
   if (!res.ok) {
-    throw new Error(`[Discord] Webhook returned ${res.status}: ${await res.text().catch(() => '')}`)
+    throw new Error(
+      `[Discord] Webhook returned ${res.status}: ${await res.text().catch(() => "")}`,
+    );
   }
 }
 
 async function send(message: string): Promise<void> {
   try {
-    await sendOrThrow(message)
+    await sendOrThrow(message);
   } catch (error) {
-    console.error('[Discord] Webhook failed:', error)
+    console.error("[Discord] Webhook failed:", error);
   }
 }
 
@@ -95,10 +97,10 @@ async function resolveStoreOwner(storeId: string): Promise<string | undefined> {
     const store = await db.query.stores.findFirst({
       where: eq(stores.id, storeId),
       columns: { userId: true },
-    })
-    return store?.userId
+    });
+    return store?.userId;
   } catch {
-    return undefined
+    return undefined;
   }
 }
 
@@ -106,40 +108,40 @@ async function resolveStoreOwner(storeId: string): Promise<string | undefined> {
 async function trackFromHelloOrThrow(
   eventName: string,
   properties: Record<string, unknown> = {},
-  options?: { externalId?: string; storeId?: string }
+  options?: { externalId?: string; storeId?: string },
 ): Promise<void> {
-  if (!env.FROMHELLO_API_URL || !env.FROMHELLO_API_KEY) return
+  if (!env.FROMHELLO_API_URL || !env.FROMHELLO_API_KEY) return;
   // Resolve externalId: use explicit value, or look up store owner.
   // The store owner's userId (Better Auth) is sent as fromHello's
   // externalId — fromHello find-or-creates a profile keyed on it.
-  let externalId = options?.externalId
+  let externalId = options?.externalId;
   if (!externalId && options?.storeId) {
-    externalId = await resolveStoreOwner(options.storeId)
+    externalId = await resolveStoreOwner(options.storeId);
   }
   const res = await fetch(`${env.FROMHELLO_API_URL}/api/events`, {
-    method: 'POST',
+    method: "POST",
     signal: providerSignal(),
     headers: {
-      'Content-Type': 'application/json',
-      'x-api-key': env.FROMHELLO_API_KEY,
+      "Content-Type": "application/json",
+      "x-api-key": env.FROMHELLO_API_KEY,
     },
     body: JSON.stringify({
       name: eventName,
-      source: 'api',
+      source: "api",
       properties,
       ...(externalId && { externalId }),
     }),
-  })
-  if (!res.ok) throw new Error(`fromHello returned ${res.status}`)
+  });
+  if (!res.ok) throw new Error(`fromHello returned ${res.status}`);
 }
 
 async function trackFromHello(
   eventName: string,
   properties: Record<string, unknown> = {},
-  options?: { externalId?: string; storeId?: string }
+  options?: { externalId?: string; storeId?: string },
 ): Promise<void> {
   try {
-    await trackFromHelloOrThrow(eventName, properties, options)
+    await trackFromHelloOrThrow(eventName, properties, options);
   } catch {
     // Fire-and-forget: never block the caller
   }
@@ -153,22 +155,22 @@ async function trackFromHello(
  */
 async function setFromHelloProfile(
   externalId: string,
-  attributes: Record<string, unknown>
+  attributes: Record<string, unknown>,
 ): Promise<void> {
-  if (!env.FROMHELLO_API_URL || !env.FROMHELLO_API_KEY) return
+  if (!env.FROMHELLO_API_URL || !env.FROMHELLO_API_KEY) return;
 
   try {
     await fetch(
       `${env.FROMHELLO_API_URL}/api/profiles/by-external/${encodeURIComponent(externalId)}`,
       {
-        method: 'PATCH',
+        method: "PATCH",
         headers: {
-          'Content-Type': 'application/json',
-          'x-api-key': env.FROMHELLO_API_KEY,
+          "Content-Type": "application/json",
+          "x-api-key": env.FROMHELLO_API_KEY,
         },
         body: JSON.stringify(attributes),
-      }
-    )
+      },
+    );
   } catch {
     // Fire-and-forget
   }
@@ -176,26 +178,26 @@ async function setFromHelloProfile(
 
 /** Build a Discord markdown link to a store's storefront. */
 function storeLink(name: string, slug: string): string {
-  return `[${name}](${getStorefrontUrl(slug)})`
+  return `[${name}](${getStorefrontUrl(slug)})`;
 }
 
 /** The store's plan or tariff (lib/billing/louez-take.ts); null when it cannot be read. */
 async function readPricing(storeId: string): Promise<StorePricing | null> {
   try {
-    return await readStorePricing(storeId)
+    return await readStorePricing(storeId);
   } catch (error) {
-    log.warn({ discord: { event: 'store_pricing_unreadable', storeId, error: String(error) } })
-    return null
+    log.warn({ discord: { event: "store_pricing_unreadable", storeId, error: String(error) } });
+    return null;
   }
 }
 
 /** The store prefix of most messages: [StoreName](url) [Pro | Ultra | Ancien tarif | 4 %] */
 function prefixOf(store: StoreInfo, pricing: StorePricing | null): string {
-  return `${storeLink(store.name, store.slug)} [${pricing?.label ?? UNKNOWN_PRICING_LABEL}]`
+  return `${storeLink(store.name, store.slug)} [${pricing?.label ?? UNKNOWN_PRICING_LABEL}]`;
 }
 
 async function storePrefix(store: StoreInfo): Promise<string> {
-  return prefixOf(store, await readPricing(store.id))
+  return prefixOf(store, await readPricing(store.id));
 }
 
 /**
@@ -208,10 +210,10 @@ async function takeSuffix(
   read: () => Promise<LouezTake | null>,
 ): Promise<string> {
   try {
-    return formatLouezTake(await read(), currency)
+    return formatLouezTake(await read(), currency);
   } catch (error) {
-    log.warn({ discord: { event: 'louez_take_unreadable', storeId, error: String(error) } })
-    return formatLouezTake({ state: 'unknown' }, currency)
+    log.warn({ discord: { event: "louez_take_unreadable", storeId, error: String(error) } });
+    return formatLouezTake({ state: "unknown" }, currency);
   }
 }
 
@@ -220,9 +222,9 @@ async function takeSuffix(
 // ---------------------------------------------------------------------------
 
 export async function notifyVerificationEmailSent(email: string): Promise<void> {
-  trackFromHello('verification_email_sent', { email }).catch(() => {})
-  if (!isEnabled()) return
-  await send(`📧 Verification email sent to ${email}`)
+  trackFromHello("verification_email_sent", { email }).catch(() => {});
+  if (!isEnabled()) return;
+  await send(`📧 Verification email sent to ${email}`);
 }
 
 /**
@@ -231,53 +233,58 @@ export async function notifyVerificationEmailSent(email: string): Promise<void> 
  * `beforeSend` checks the sender still holds its row.
  */
 export async function sendPlatformStoreLaunched(
-  channel: 'discord' | 'fromhello',
+  channel: "discord" | "fromhello",
   store: StoreInfo,
   beforeSend: () => Promise<void>,
 ): Promise<{ skipped: string } | undefined> {
   // A demo store (lib/demo) is no business to report.
-  if (await isDemoStore(db, store.id)) return { skipped: "demo store" }
-  if (channel === 'fromhello') {
-    if (!env.FROMHELLO_API_URL || !env.FROMHELLO_API_KEY) return { skipped: 'fromHello is not set up' }
-    await beforeSend()
-    await trackFromHelloOrThrow('store_created', { storeName: store.name, storeSlug: store.slug }, { storeId: store.id })
-    return undefined
+  if (await isDemoStore(db, store.id)) return { skipped: "demo store" };
+  if (channel === "fromhello") {
+    if (!env.FROMHELLO_API_URL || !env.FROMHELLO_API_KEY)
+      return { skipped: "fromHello is not set up" };
+    await beforeSend();
+    await trackFromHelloOrThrow(
+      "store_created",
+      { storeName: store.name, storeSlug: store.slug },
+      { storeId: store.id },
+    );
+    return undefined;
   }
-  if (!isEnabled()) return { skipped: 'the platform webhook is not set up' }
-  const prefix = await storePrefix(store)
-  await beforeSend()
-  await sendOrThrow(`🏪 ${prefix} completed onboarding`)
-  return undefined
+  if (!isEnabled()) return { skipped: "the platform webhook is not set up" };
+  const prefix = await storePrefix(store);
+  await beforeSend();
+  await sendOrThrow(`🏪 ${prefix} completed onboarding`);
+  return undefined;
 }
 
 export async function notifyUserSignedIn(
   userId: string,
   email: string,
-  method: SignInMethod
+  method: SignInMethod,
 ): Promise<void> {
   // A demo store's visitor (lib/demo) is no user to announce.
-  if (isDemoOwnerEmail(email)) return
-  trackFromHello('user_signed_in', { email, method }, { externalId: userId }).catch(() => {})
-  if (!isEnabled()) return
+  if (isDemoOwnerEmail(email)) return;
+  trackFromHello("user_signed_in", { email, method }, { externalId: userId }).catch(() => {});
+  if (!isEnabled()) return;
 
   // Resolve the user's primary store for context
   const membership = await db.query.storeMembers.findFirst({
     where: eq(storeMembers.userId, userId),
-  })
+  });
 
   if (membership) {
     const store = await db.query.stores.findFirst({
       where: eq(stores.id, membership.storeId),
-    })
+    });
     if (store) {
-      const prefix = await storePrefix({ id: store.id, name: store.name, slug: store.slug })
-      await send(`🔑 ${prefix} signed in via ${method}`)
-      return
+      const prefix = await storePrefix({ id: store.id, name: store.name, slug: store.slug });
+      await send(`🔑 ${prefix} signed in via ${method}`);
+      return;
     }
   }
 
   // No store yet (new user who hasn't completed onboarding)
-  await send(`🔑 ${email} signed in via ${method}`)
+  await send(`🔑 ${email} signed in via ${method}`);
 }
 
 // ---------------------------------------------------------------------------
@@ -287,30 +294,44 @@ export async function notifyUserSignedIn(
 export async function notifySubscriptionActivated(
   store: StoreInfo,
   planSlug: string,
-  interval: 'monthly' | 'yearly'
+  interval: "monthly" | "yearly",
 ): Promise<void> {
   // A demo store (lib/demo) is no business to report.
-  if (await isDemoStore(db, store.id)) return
-  trackFromHello('subscription_activated', { storeName: store.name, plan: planSlug, interval }, { storeId: store.id }).catch(() => {})
-  resolveStoreOwner(store.id).then((userId) => {
-    if (userId) setFromHelloProfile(userId, { plan: planSlug, planInterval: interval })
-  }).catch(() => {})
-  if (!isEnabled()) return
-  const link = storeLink(store.name, store.slug)
-  await send(`⬆️ ${link} [${planName(planSlug)}] subscribed to ${planName(planSlug)} (${interval})`)
+  if (await isDemoStore(db, store.id)) return;
+  trackFromHello(
+    "subscription_activated",
+    { storeName: store.name, plan: planSlug, interval },
+    { storeId: store.id },
+  ).catch(() => {});
+  resolveStoreOwner(store.id)
+    .then((userId) => {
+      if (userId) setFromHelloProfile(userId, { plan: planSlug, planInterval: interval });
+    })
+    .catch(() => {});
+  if (!isEnabled()) return;
+  const link = storeLink(store.name, store.slug);
+  await send(
+    `⬆️ ${link} [${planName(planSlug)}] subscribed to ${planName(planSlug)} (${interval})`,
+  );
 }
 
 export async function notifySubscriptionCancelled(store: StoreInfo): Promise<void> {
   // A demo store (lib/demo) is no business to report.
-  if (await isDemoStore(db, store.id)) return
-  trackFromHello('subscription_cancelled', { storeName: store.name, storeSlug: store.slug }, { storeId: store.id }).catch(() => {})
-  resolveStoreOwner(store.id).then((userId) => {
-    if (userId) setFromHelloProfile(userId, { plan: 'cancelled', planInterval: null })
-  }).catch(() => {})
-  if (!isEnabled()) return
+  if (await isDemoStore(db, store.id)) return;
+  trackFromHello(
+    "subscription_cancelled",
+    { storeName: store.name, storeSlug: store.slug },
+    { storeId: store.id },
+  ).catch(() => {});
+  resolveStoreOwner(store.id)
+    .then((userId) => {
+      if (userId) setFromHelloProfile(userId, { plan: "cancelled", planInterval: null });
+    })
+    .catch(() => {});
+  if (!isEnabled()) return;
   // Read after the cancellation: the tag shows the tariff the store is back on.
-  const prefix = await storePrefix(store)
-  await send(`⬇️ ${prefix} subscription cancelled`)
+  const prefix = await storePrefix(store);
+  await send(`⬇️ ${prefix} subscription cancelled`);
 }
 
 /**
@@ -320,15 +341,15 @@ export async function notifySubscriptionCancelled(store: StoreInfo): Promise<voi
 export async function notifyExtraPlanSubscription(
   store: StoreInfo,
   keptSubscriptionId: string,
-  extraSubscriptionId: string
+  extraSubscriptionId: string,
 ): Promise<void> {
   // A demo store (lib/demo) is no business to report.
-  if (await isDemoStore(db, store.id)) return
-  if (!isEnabled()) return
-  const link = storeLink(store.name, store.slug)
+  if (await isDemoStore(db, store.id)) return;
+  if (!isEnabled()) return;
+  const link = storeLink(store.name, store.slug);
   await send(
-    `⚠️ ${link} paid a second plan subscription: ${extraSubscriptionId} is not recorded, the store keeps ${keptSubscriptionId}. Cancel and refund ${extraSubscriptionId} in Stripe.`
-  )
+    `⚠️ ${link} paid a second plan subscription: ${extraSubscriptionId} is not recorded, the store keeps ${keptSubscriptionId}. Cancel and refund ${extraSubscriptionId} in Stripe.`,
+  );
 }
 
 /**
@@ -342,10 +363,10 @@ export async function syncStorePaymentMethodStatus(
   hasPaymentMethod: boolean,
 ): Promise<void> {
   // A demo store (lib/demo) is no business to report.
-  if (await isDemoStore(db, storeId)) return
-  const userId = await resolveStoreOwner(storeId)
-  if (!userId) return
-  await setFromHelloProfile(userId, { hasPaymentMethod })
+  if (await isDemoStore(db, storeId)) return;
+  const userId = await resolveStoreOwner(storeId);
+  if (!userId) return;
+  await setFromHelloProfile(userId, { hasPaymentMethod });
 }
 
 // ---------------------------------------------------------------------------
@@ -354,11 +375,11 @@ export async function syncStorePaymentMethodStatus(
 
 interface NewReservation {
   /** The reservation's id, to read what Louez gets from it. */
-  id: string
-  number: string
-  customerName: string
-  totalAmount: number
-  currency?: string
+  id: string;
+  number: string;
+  customerName: string;
+  totalAmount: number;
+  currency?: string;
 }
 
 /** A new reservation, as the platform hears of it: the fromHello event and the Discord line. */
@@ -368,32 +389,32 @@ const newReservationEvent = {
     reservationNumber: reservation.number,
     customerName: reservation.customerName,
     totalAmount: reservation.totalAmount,
-    currency: reservation.currency || 'EUR',
+    currency: reservation.currency || "EUR",
   }),
   line: (prefix: string, reservation: NewReservation, take: string) =>
-    `📦 ${prefix} new reservation #${reservation.number} from ${reservation.customerName} — ${reservation.totalAmount.toFixed(2)} ${(reservation.currency || 'EUR').toUpperCase()}${take}`,
-}
+    `📦 ${prefix} new reservation #${reservation.number} from ${reservation.customerName} — ${reservation.totalAmount.toFixed(2)} ${(reservation.currency || "EUR").toUpperCase()}${take}`,
+};
 
 /** The Discord line of a new reservation, with what Louez will get from it. */
 async function newReservationLine(store: StoreInfo, reservation: NewReservation): Promise<string> {
-  const pricing = await readPricing(store.id)
-  const take = await takeSuffix(store.id, reservation.currency || 'EUR', async () =>
-    pricing ? louezTakeOnReservation(store.id, reservation.id, pricing) : { state: 'unknown' }
-  )
-  return newReservationEvent.line(prefixOf(store, pricing), reservation, take)
+  const pricing = await readPricing(store.id);
+  const take = await takeSuffix(store.id, reservation.currency || "EUR", async () =>
+    pricing ? louezTakeOnReservation(store.id, reservation.id, pricing) : { state: "unknown" },
+  );
+  return newReservationEvent.line(prefixOf(store, pricing), reservation, take);
 }
 
 export async function notifyNewReservation(
   store: StoreInfo,
-  reservation: NewReservation
+  reservation: NewReservation,
 ): Promise<void> {
   // A demo store (lib/demo) is no business to report.
-  if (await isDemoStore(db, store.id)) return
-  trackFromHello('reservation_created', newReservationEvent.properties(store, reservation), {
+  if (await isDemoStore(db, store.id)) return;
+  trackFromHello("reservation_created", newReservationEvent.properties(store, reservation), {
     storeId: store.id,
-  }).catch(() => {})
-  if (!isEnabled()) return
-  await send(await newReservationLine(store, reservation))
+  }).catch(() => {});
+  if (!isEnabled()) return;
+  await send(await newReservationLine(store, reservation));
 }
 
 /**
@@ -402,84 +423,89 @@ export async function notifyNewReservation(
  * when the channel is not set up here. `beforeSend` runs right before the call.
  */
 export async function sendPlatformReservationCreated(
-  channel: 'discord' | 'fromhello',
+  channel: "discord" | "fromhello",
   store: StoreInfo,
   reservation: NewReservation,
   beforeSend: () => Promise<void>,
 ): Promise<{ skipped: string } | undefined> {
   // A demo store (lib/demo) is no business to report.
-  if (await isDemoStore(db, store.id)) return { skipped: "demo store" }
-  if (channel === 'fromhello') {
-    if (!env.FROMHELLO_API_URL || !env.FROMHELLO_API_KEY) return { skipped: 'fromHello is not set up' }
-    await beforeSend()
-    await trackFromHelloOrThrow('reservation_created', newReservationEvent.properties(store, reservation), {
-      storeId: store.id,
-    })
-    return undefined
+  if (await isDemoStore(db, store.id)) return { skipped: "demo store" };
+  if (channel === "fromhello") {
+    if (!env.FROMHELLO_API_URL || !env.FROMHELLO_API_KEY)
+      return { skipped: "fromHello is not set up" };
+    await beforeSend();
+    await trackFromHelloOrThrow(
+      "reservation_created",
+      newReservationEvent.properties(store, reservation),
+      {
+        storeId: store.id,
+      },
+    );
+    return undefined;
   }
-  if (!isEnabled()) return { skipped: 'the platform webhook is not set up' }
-  const line = await newReservationLine(store, reservation)
-  await beforeSend()
-  await sendOrThrow(line)
-  return undefined
+  if (!isEnabled()) return { skipped: "the platform webhook is not set up" };
+  const line = await newReservationLine(store, reservation);
+  await beforeSend();
+  await sendOrThrow(line);
+  return undefined;
 }
 
-type ReservationStatusKind = 'confirmed' | 'rejected' | 'cancelled' | 'picked_up' | 'completed'
+type ReservationStatusKind = "confirmed" | "rejected" | "cancelled" | "picked_up" | "completed";
 
 /** A reservation's status change, as the platform hears of it: the fromHello event and the Discord line. */
 const reservationStatusEvents: Record<
   ReservationStatusKind,
   {
-    event: string
-    properties: (input: ReservationStatusEvent) => Record<string, unknown>
-    line: (prefix: string, input: ReservationStatusEvent) => string
+    event: string;
+    properties: (input: ReservationStatusEvent) => Record<string, unknown>;
+    line: (prefix: string, input: ReservationStatusEvent) => string;
   }
 > = {
   confirmed: {
-    event: 'reservation_confirmed',
+    event: "reservation_confirmed",
     properties: ({ store, number }) => ({ storeName: store.name, reservationNumber: number }),
     line: (prefix, { number }) => `✅ ${prefix} reservation #${number} confirmed`,
   },
   rejected: {
-    event: 'reservation_rejected',
+    event: "reservation_rejected",
     properties: ({ store, number }) => ({ storeName: store.name, reservationNumber: number }),
     line: (prefix, { number }) => `🚫 ${prefix} reservation #${number} rejected`,
   },
   cancelled: {
-    event: 'reservation_cancelled',
+    event: "reservation_cancelled",
     properties: ({ store, number }) => ({ storeName: store.name, reservationNumber: number }),
     line: (prefix, { number }) => `❌ ${prefix} reservation #${number} cancelled`,
   },
   picked_up: {
-    event: 'equipment_picked_up',
+    event: "equipment_picked_up",
     properties: ({ store, number }) => ({ storeName: store.name, reservationNumber: number }),
     line: (prefix, { number }) => `📤 ${prefix} equipment picked up for #${number}`,
   },
   completed: {
-    event: 'reservation_completed',
+    event: "reservation_completed",
     properties: ({ store, number, totalAmount, currency }) => ({
       storeName: store.name,
       reservationNumber: number,
       totalAmount,
-      currency: (currency || 'EUR').toUpperCase(),
+      currency: (currency || "EUR").toUpperCase(),
     }),
     line: (prefix, { number, totalAmount, currency }) =>
-      `🏁 ${prefix} reservation #${number} completed — ${(totalAmount ?? 0).toFixed(2)} ${(currency || 'EUR').toUpperCase()}`,
+      `🏁 ${prefix} reservation #${number} completed — ${(totalAmount ?? 0).toFixed(2)} ${(currency || "EUR").toUpperCase()}`,
   },
-}
+};
 
 interface ReservationStatusEvent {
-  store: StoreInfo
-  number: string
-  totalAmount?: number
-  currency?: string
+  store: StoreInfo;
+  number: string;
+  totalAmount?: number;
+  currency?: string;
 }
 
 function notifyReservationStatus(kind: ReservationStatusKind, input: ReservationStatusEvent) {
-  const event = reservationStatusEvents[kind]
-  trackFromHello(event.event, event.properties(input), { storeId: input.store.id }).catch(() => {})
-  if (!isEnabled()) return Promise.resolve()
-  return storePrefix(input.store).then((prefix) => send(event.line(prefix, input)))
+  const event = reservationStatusEvents[kind];
+  trackFromHello(event.event, event.properties(input), { storeId: input.store.id }).catch(() => {});
+  if (!isEnabled()) return Promise.resolve();
+  return storePrefix(input.store).then((prefix) => send(event.line(prefix, input)));
 }
 
 /**
@@ -489,72 +515,78 @@ function notifyReservationStatus(kind: ReservationStatusKind, input: Reservation
  * right before the call.
  */
 export async function sendPlatformReservationStatus(
-  channel: 'discord' | 'fromhello',
+  channel: "discord" | "fromhello",
   kind: ReservationStatusKind,
   input: ReservationStatusEvent,
   beforeSend: () => Promise<void>,
 ): Promise<{ skipped: string } | undefined> {
   // A demo store (lib/demo) is no business to report.
-  if (await isDemoStore(db, input.store.id)) return { skipped: "demo store" }
-  const event = reservationStatusEvents[kind]
-  if (channel === 'fromhello') {
-    if (!env.FROMHELLO_API_URL || !env.FROMHELLO_API_KEY) return { skipped: 'fromHello is not set up' }
-    await beforeSend()
-    await trackFromHelloOrThrow(event.event, event.properties(input), { storeId: input.store.id })
-    return undefined
+  if (await isDemoStore(db, input.store.id)) return { skipped: "demo store" };
+  const event = reservationStatusEvents[kind];
+  if (channel === "fromhello") {
+    if (!env.FROMHELLO_API_URL || !env.FROMHELLO_API_KEY)
+      return { skipped: "fromHello is not set up" };
+    await beforeSend();
+    await trackFromHelloOrThrow(event.event, event.properties(input), { storeId: input.store.id });
+    return undefined;
   }
-  if (!isEnabled()) return { skipped: 'the platform webhook is not set up' }
-  const prefix = await storePrefix(input.store)
-  await beforeSend()
-  await sendOrThrow(event.line(prefix, input))
-  return undefined
+  if (!isEnabled()) return { skipped: "the platform webhook is not set up" };
+  const prefix = await storePrefix(input.store);
+  await beforeSend();
+  await sendOrThrow(event.line(prefix, input));
+  return undefined;
 }
 
 export async function notifyReservationConfirmed(
   store: StoreInfo,
-  reservationNumber: string
+  reservationNumber: string,
 ): Promise<void> {
   // A demo store (lib/demo) is no business to report.
-  if (await isDemoStore(db, store.id)) return
-  await notifyReservationStatus('confirmed', { store, number: reservationNumber })
+  if (await isDemoStore(db, store.id)) return;
+  await notifyReservationStatus("confirmed", { store, number: reservationNumber });
 }
 
 export async function notifyReservationRejected(
   store: StoreInfo,
-  reservationNumber: string
+  reservationNumber: string,
 ): Promise<void> {
   // A demo store (lib/demo) is no business to report.
-  if (await isDemoStore(db, store.id)) return
-  await notifyReservationStatus('rejected', { store, number: reservationNumber })
+  if (await isDemoStore(db, store.id)) return;
+  await notifyReservationStatus("rejected", { store, number: reservationNumber });
 }
 
 export async function notifyReservationCancelled(
   store: StoreInfo,
-  reservationNumber: string
+  reservationNumber: string,
 ): Promise<void> {
   // A demo store (lib/demo) is no business to report.
-  if (await isDemoStore(db, store.id)) return
-  await notifyReservationStatus('cancelled', { store, number: reservationNumber })
+  if (await isDemoStore(db, store.id)) return;
+  await notifyReservationStatus("cancelled", { store, number: reservationNumber });
 }
 
 export async function notifyEquipmentPickedUp(
   store: StoreInfo,
-  reservationNumber: string
+  reservationNumber: string,
 ): Promise<void> {
   // A demo store (lib/demo) is no business to report.
-  if (await isDemoStore(db, store.id)) return
-  await notifyReservationStatus('picked_up', { store, number: reservationNumber })
+  if (await isDemoStore(db, store.id)) return;
+  await notifyReservationStatus("picked_up", { store, number: reservationNumber });
 }
 
 export async function notifyReservationCompleted(
   store: StoreInfo,
   reservationNumber: string,
   totalAmount: number,
-  currency?: string
+  currency?: string,
 ): Promise<void> {
   // A demo store (lib/demo) is no business to report.
-  if (await isDemoStore(db, store.id)) return
-  await notifyReservationStatus('completed', { store, number: reservationNumber, totalAmount, currency })
+  if (await isDemoStore(db, store.id)) return;
+  await notifyReservationStatus("completed", {
+    store,
+    number: reservationNumber,
+    totalAmount,
+    currency,
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -567,178 +599,218 @@ export async function notifyPaymentReceived(
   amount: number,
   currency: string | undefined,
   /** The payment's row, to read what Louez got or will get from it. */
-  paymentId: string
+  paymentId: string,
 ): Promise<void> {
   // A demo store (lib/demo) is no business to report.
-  if (await isDemoStore(db, store.id)) return
-  trackFromHello('payment_received', {
-    storeName: store.name,
-    reservationNumber,
-    amount,
-    currency: (currency || 'EUR').toUpperCase(),
-  }, { storeId: store.id }).catch(() => {})
-  if (!isEnabled()) return
-  const pricing = await readPricing(store.id)
-  const formatted = amount.toFixed(2)
-  const cur = (currency || 'EUR').toUpperCase()
+  if (await isDemoStore(db, store.id)) return;
+  trackFromHello(
+    "payment_received",
+    {
+      storeName: store.name,
+      reservationNumber,
+      amount,
+      currency: (currency || "EUR").toUpperCase(),
+    },
+    { storeId: store.id },
+  ).catch(() => {});
+  if (!isEnabled()) return;
+  const pricing = await readPricing(store.id);
+  const formatted = amount.toFixed(2);
+  const cur = (currency || "EUR").toUpperCase();
   const take = await takeSuffix(store.id, cur, async () =>
-    pricing ? louezTakeOnPayment(store.id, paymentId, cur, pricing) : { state: 'unknown' }
-  )
-  await send(`💰 ${prefixOf(store, pricing)} payment received for #${reservationNumber} — ${formatted} ${cur}${take}`)
+    pricing ? louezTakeOnPayment(store.id, paymentId, cur, pricing) : { state: "unknown" },
+  );
+  await send(
+    `💰 ${prefixOf(store, pricing)} payment received for #${reservationNumber} — ${formatted} ${cur}${take}`,
+  );
 }
 
 export async function notifyPaymentFailed(
   store: StoreInfo,
-  reservationNumber: string
+  reservationNumber: string,
 ): Promise<void> {
   // A demo store (lib/demo) is no business to report.
-  if (await isDemoStore(db, store.id)) return
-  trackFromHello('payment_failed', { storeName: store.name, reservationNumber }, { storeId: store.id }).catch(() => {})
-  if (!isEnabled()) return
-  const prefix = await storePrefix(store)
-  await send(`⚠️ ${prefix} payment failed for #${reservationNumber}`)
+  if (await isDemoStore(db, store.id)) return;
+  trackFromHello(
+    "payment_failed",
+    { storeName: store.name, reservationNumber },
+    { storeId: store.id },
+  ).catch(() => {});
+  if (!isEnabled()) return;
+  const prefix = await storePrefix(store);
+  await send(`⚠️ ${prefix} payment failed for #${reservationNumber}`);
 }
 
 // ---------------------------------------------------------------------------
 // Tier 5 — Store Management
 // ---------------------------------------------------------------------------
 
-export async function notifyProductCreated(
-  store: StoreInfo,
-  productName: string
-): Promise<void> {
+export async function notifyProductCreated(store: StoreInfo, productName: string): Promise<void> {
   // A demo store (lib/demo) is no business to report.
-  if (await isDemoStore(db, store.id)) return
-  trackFromHello('product_created', { storeName: store.name, productName }, { storeId: store.id }).catch(() => {})
-  if (!isEnabled()) return
-  const prefix = await storePrefix(store)
-  await send(`🏷️ ${prefix} new product: ${productName}`)
+  if (await isDemoStore(db, store.id)) return;
+  trackFromHello(
+    "product_created",
+    { storeName: store.name, productName },
+    { storeId: store.id },
+  ).catch(() => {});
+  if (!isEnabled()) return;
+  const prefix = await storePrefix(store);
+  await send(`🏷️ ${prefix} new product: ${productName}`);
 }
 
-export async function notifyProductUpdated(
-  store: StoreInfo,
-  productName: string
-): Promise<void> {
+export async function notifyProductUpdated(store: StoreInfo, productName: string): Promise<void> {
   // A demo store (lib/demo) is no business to report.
-  if (await isDemoStore(db, store.id)) return
-  trackFromHello('product_updated', { storeName: store.name, productName }, { storeId: store.id }).catch(() => {})
-  if (!isEnabled()) return
-  const prefix = await storePrefix(store)
-  await send(`📝 ${prefix} updated product: ${productName}`)
+  if (await isDemoStore(db, store.id)) return;
+  trackFromHello(
+    "product_updated",
+    { storeName: store.name, productName },
+    { storeId: store.id },
+  ).catch(() => {});
+  if (!isEnabled()) return;
+  const prefix = await storePrefix(store);
+  await send(`📝 ${prefix} updated product: ${productName}`);
 }
 
 export async function notifyCustomerCreated(
   store: StoreInfo,
-  customer: { firstName: string; lastName: string; email: string }
+  customer: { firstName: string; lastName: string; email: string },
 ): Promise<void> {
   // A demo store (lib/demo) is no business to report.
-  if (await isDemoStore(db, store.id)) return
-  trackFromHello('customer_created', {
-    storeName: store.name,
-    customerName: `${customer.firstName} ${customer.lastName}`,
-    customerEmail: customer.email,
-  }, { storeId: store.id }).catch(() => {})
-  if (!isEnabled()) return
-  const prefix = await storePrefix(store)
-  await send(`👤 ${prefix} new customer: ${customer.firstName} ${customer.lastName} (${customer.email})`)
+  if (await isDemoStore(db, store.id)) return;
+  trackFromHello(
+    "customer_created",
+    {
+      storeName: store.name,
+      customerName: `${customer.firstName} ${customer.lastName}`,
+      customerEmail: customer.email,
+    },
+    { storeId: store.id },
+  ).catch(() => {});
+  if (!isEnabled()) return;
+  const prefix = await storePrefix(store);
+  await send(
+    `👤 ${prefix} new customer: ${customer.firstName} ${customer.lastName} (${customer.email})`,
+  );
 }
 
 export async function notifyTeamMemberInvited(
   store: StoreInfo,
-  invitedEmail: string
+  invitedEmail: string,
 ): Promise<void> {
   // A demo store (lib/demo) is no business to report.
-  if (await isDemoStore(db, store.id)) return
-  trackFromHello('team_member_invited', { storeName: store.name, invitedEmail }, { storeId: store.id }).catch(() => {})
-  if (!isEnabled()) return
-  const prefix = await storePrefix(store)
-  await send(`👥 ${prefix} invited ${invitedEmail} to the team`)
+  if (await isDemoStore(db, store.id)) return;
+  trackFromHello(
+    "team_member_invited",
+    { storeName: store.name, invitedEmail },
+    { storeId: store.id },
+  ).catch(() => {});
+  if (!isEnabled()) return;
+  const prefix = await storePrefix(store);
+  await send(`👥 ${prefix} invited ${invitedEmail} to the team`);
 }
 
 export async function notifyStripeConnected(store: StoreInfo): Promise<void> {
   // A demo store (lib/demo) is no business to report.
-  if (await isDemoStore(db, store.id)) return
-  trackFromHello('stripe_connected', { storeName: store.name, storeSlug: store.slug }, { storeId: store.id }).catch(() => {})
-  if (!isEnabled()) return
-  const prefix = await storePrefix(store)
-  await send(`💳 ${prefix} connected Stripe account`)
+  if (await isDemoStore(db, store.id)) return;
+  trackFromHello(
+    "stripe_connected",
+    { storeName: store.name, storeSlug: store.slug },
+    { storeId: store.id },
+  ).catch(() => {});
+  if (!isEnabled()) return;
+  const prefix = await storePrefix(store);
+  await send(`💳 ${prefix} connected Stripe account`);
 }
 
 export async function notifyStoreSettingsUpdated(store: StoreInfo): Promise<void> {
   // A demo store (lib/demo) is no business to report.
-  if (await isDemoStore(db, store.id)) return
-  trackFromHello('settings_updated', { storeName: store.name, storeSlug: store.slug }, { storeId: store.id }).catch(() => {})
-  if (!isEnabled()) return
-  const prefix = await storePrefix(store)
-  await send(`⚙️ ${prefix} updated store settings`)
+  if (await isDemoStore(db, store.id)) return;
+  trackFromHello(
+    "settings_updated",
+    { storeName: store.name, storeSlug: store.slug },
+    { storeId: store.id },
+  ).catch(() => {});
+  if (!isEnabled()) return;
+  const prefix = await storePrefix(store);
+  await send(`⚙️ ${prefix} updated store settings`);
 }
 
 export async function notifyNotificationSettingsUpdated(store: StoreInfo): Promise<void> {
   // A demo store (lib/demo) is no business to report.
-  if (await isDemoStore(db, store.id)) return
-  trackFromHello('notification_settings_updated', { storeName: store.name, storeSlug: store.slug }, { storeId: store.id }).catch(() => {})
-  if (!isEnabled()) return
-  const prefix = await storePrefix(store)
-  await send(`🔔 ${prefix} updated notification settings`)
+  if (await isDemoStore(db, store.id)) return;
+  trackFromHello(
+    "notification_settings_updated",
+    { storeName: store.name, storeSlug: store.slug },
+    { storeId: store.id },
+  ).catch(() => {});
+  if (!isEnabled()) return;
+  const prefix = await storePrefix(store);
+  await send(`🔔 ${prefix} updated notification settings`);
 }
 
-export async function notifySmsCreditsTopup(
-  store: StoreInfo,
-  quantity: number
-): Promise<void> {
+export async function notifySmsCreditsTopup(store: StoreInfo, quantity: number): Promise<void> {
   // A demo store (lib/demo) is no business to report.
-  if (await isDemoStore(db, store.id)) return
-  trackFromHello('sms_credits_purchased', { storeName: store.name, quantity }, { storeId: store.id }).catch(() => {})
-  if (!isEnabled()) return
-  const prefix = await storePrefix(store)
-  await send(`📱 ${prefix} purchased ${quantity} SMS credits`)
+  if (await isDemoStore(db, store.id)) return;
+  trackFromHello(
+    "sms_credits_purchased",
+    { storeName: store.name, quantity },
+    { storeId: store.id },
+  ).catch(() => {});
+  if (!isEnabled()) return;
+  const prefix = await storePrefix(store);
+  await send(`📱 ${prefix} purchased ${quantity} SMS credits`);
 }
 
 // ---------------------------------------------------------------------------
 // Tier 6 — AI Chat
 // ---------------------------------------------------------------------------
 
-export async function notifyAiChatStarted(
-  store: StoreInfo,
-  prompt: string
-): Promise<void> {
+export async function notifyAiChatStarted(store: StoreInfo, prompt: string): Promise<void> {
   // A demo store (lib/demo) is no business to report.
-  if (await isDemoStore(db, store.id)) return
-  trackFromHello('ai_chat_started', { storeName: store.name }, { storeId: store.id }).catch(() => {})
-  if (!isEnabled()) return
-  const prefix = await storePrefix(store)
-  const truncated = prompt.length > 120 ? `${prompt.slice(0, 120)}…` : prompt
-  await send(`🤖 ${prefix} new AI conversation: "${truncated}"`)
+  if (await isDemoStore(db, store.id)) return;
+  trackFromHello("ai_chat_started", { storeName: store.name }, { storeId: store.id }).catch(
+    () => {},
+  );
+  if (!isEnabled()) return;
+  const prefix = await storePrefix(store);
+  const truncated = prompt.length > 120 ? `${prompt.slice(0, 120)}…` : prompt;
+  await send(`🤖 ${prefix} new AI conversation: "${truncated}"`);
 }
 
 export async function notifyAiRateLimitHit(
   storeId: string,
   userId: string,
-  window: 'minute' | 'hour' | 'day',
+  window: "minute" | "hour" | "day",
   count: number,
-  limit: number
+  limit: number,
 ): Promise<void> {
   // A demo store (lib/demo) is no business to report.
-  if (await isDemoStore(db, storeId)) return
-  trackFromHello('ai_rate_limit_hit', { window, count, limit }, { externalId: userId, storeId }).catch(() => {})
-  if (!isEnabled()) return
+  if (await isDemoStore(db, storeId)) return;
+  trackFromHello(
+    "ai_rate_limit_hit",
+    { window, count, limit },
+    { externalId: userId, storeId },
+  ).catch(() => {});
+  if (!isEnabled()) return;
 
   try {
     const store = await db.query.stores.findFirst({
       where: eq(stores.id, storeId),
       columns: { id: true, name: true, slug: true },
-    })
-    if (!store) return
+    });
+    if (!store) return;
 
     const user = await db.query.storeMembers.findFirst({
       where: eq(storeMembers.userId, userId),
       columns: { userId: true },
-    })
+    });
 
-    const prefix = await storePrefix(store)
-    await send(`🤖 ${prefix} AI rate limit hit — ${count}/${limit} per ${window} (user ${user?.userId ?? userId})`)
+    const prefix = await storePrefix(store);
+    await send(
+      `🤖 ${prefix} AI rate limit hit — ${count}/${limit} per ${window} (user ${user?.userId ?? userId})`,
+    );
   } catch (error) {
-    console.error('[Discord] AI rate limit notification failed:', error)
+    console.error("[Discord] AI rate limit notification failed:", error);
   }
 }
 
@@ -751,10 +823,10 @@ export async function notifyAiRateLimitHit(
  * to one message an hour. The message holds ids and counts, never personal data.
  */
 export async function notifyBillingAlert(kind: string, message: string): Promise<void> {
-  if (!isEnabled()) return
+  if (!isEnabled()) return;
   // Discord refuses messages over 2,000 characters.
-  const text = message.length > 1800 ? `${message.slice(0, 1800)}…` : message
-  await send(`🧾 Billing sync alert (${kind}): ${text}`)
+  const text = message.length > 1800 ? `${message.slice(0, 1800)}…` : message;
+  await send(`🧾 Billing sync alert (${kind}): ${text}`);
 }
 
 // ---------------------------------------------------------------------------
@@ -769,20 +841,20 @@ export async function notifyBillingAlert(kind: string, message: string): Promise
 export async function notifyIntegrationRequested(
   store: StoreInfo,
   tool: string,
-  usage?: string
+  usage?: string,
 ): Promise<boolean> {
   // A demo store (lib/demo) is no business to report.
-  if (await isDemoStore(db, store.id)) return false
-  if (!isEnabled()) return false
+  if (await isDemoStore(db, store.id)) return false;
+  if (!isEnabled()) return false;
   const quote = (text: string, max: number) =>
-    (text.length > max ? `${text.slice(0, max)}…` : text).replaceAll('@', '@​')
-  const prefix = await storePrefix(store)
-  const detail = usage ? ` — "${quote(usage, 400)}"` : ''
+    (text.length > max ? `${text.slice(0, max)}…` : text).replaceAll("@", "@​");
+  const prefix = await storePrefix(store);
+  const detail = usage ? ` — "${quote(usage, 400)}"` : "";
   try {
-    await sendOrThrow(`🧩 ${prefix} integration request: **${quote(tool, 120)}**${detail}`)
-    return true
+    await sendOrThrow(`🧩 ${prefix} integration request: **${quote(tool, 120)}**${detail}`);
+    return true;
   } catch (error) {
-    console.error('[Discord] Webhook failed:', error)
-    return false
+    console.error("[Discord] Webhook failed:", error);
+    return false;
   }
 }

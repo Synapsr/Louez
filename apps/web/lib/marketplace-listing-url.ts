@@ -6,6 +6,4 @@ import { env } from "@/env";
  * canonical entry. Link to it only once the store's channel is published.
  */
 export const buildMarketplaceListingUrl = (storeId: string): string | null =>
-  env.MARKETPLACE_URL
-    ? new URL(`/fr/go/louez/${storeId}`, env.MARKETPLACE_URL).toString()
-    : null;
+  env.MARKETPLACE_URL ? new URL(`/fr/go/louez/${storeId}`, env.MARKETPLACE_URL).toString() : null;

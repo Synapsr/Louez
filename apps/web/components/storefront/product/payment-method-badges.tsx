@@ -61,10 +61,7 @@ export const PaymentMethodBadges = ({
         >
           <circle cx="10.5" cy="9" r="6.5" fill="#EB001B" />
           <circle cx="17.5" cy="9" r="6.5" fill="#F79E1B" />
-          <path
-            d="M14 3.9A6.5 6.5 0 0 0 14 14.1A6.5 6.5 0 0 0 14 3.9Z"
-            fill="#FF5F00"
-          />
+          <path d="M14 3.9A6.5 6.5 0 0 0 14 14.1A6.5 6.5 0 0 0 14 3.9Z" fill="#FF5F00" />
         </svg>
       </li>
       <li className={BADGE_CLASS_NAME}>

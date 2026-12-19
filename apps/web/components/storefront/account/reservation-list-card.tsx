@@ -54,10 +54,14 @@ export const ReservationListCard = ({
       href={`/account/reservations/${reservation.id}`}
       prefetch={prefetch}
       data-demo-reservation={reservation.id}
-      onClick={onOpenReservation ? (event) => {
-        event.preventDefault();
-        onOpenReservation(reservation.id);
-      } : undefined}
+      onClick={
+        onOpenReservation
+          ? (event) => {
+              event.preventDefault();
+              onOpenReservation(reservation.id);
+            }
+          : undefined
+      }
       className={cn(
         "group relative flex flex-col",
         "corner-xl p-xs",

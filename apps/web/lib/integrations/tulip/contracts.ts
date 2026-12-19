@@ -270,12 +270,10 @@ function toTulipCustomerInput(customer: ReservationCustomerLike): TulipCustomerI
 }
 
 function toInsuranceCandidateItems(items: ReservationItemLike[]): TulipItemInput[] {
-  return items
-    .filter(isTulipInsuranceCandidateItem)
-    .map((item) => ({
-      productId: item.productId!,
-      quantity: item.quantity,
-    }));
+  return items.filter(isTulipInsuranceCandidateItem).map((item) => ({
+    productId: item.productId!,
+    quantity: item.quantity,
+  }));
 }
 
 function applyReservationUnitIdentifiersToCoverage(

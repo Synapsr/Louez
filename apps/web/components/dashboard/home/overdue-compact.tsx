@@ -61,59 +61,61 @@ export const OverdueCompact = ({ summary, rows, now }: OverdueCompactProps) => {
 
   return (
     <div className="border-border shrink-0 edge-b-s pb-m">
-    <Link
-      href={getOverdueListHref()}
-      // Since when: on hover, and for assistive technologies, not in the row.
-      title={oldest}
-      className="group hover:bg-muted focus-visible:ring-ring -mx-m flex min-w-0 items-center gap-l corner-l px-m py-m text-body-m transition-colors focus-visible:ring-2 focus-visible:outline-none"
-    >
-      {/* The gear concerned, when known; the alert mark otherwise. */}
-      {rows.some((row) => row.items.some((item) => item.product)) ? (
-        <HomeRowTile tone="photo">
-          <OverdueProductPile rows={rows} />
-        </HomeRowTile>
-      ) : (
-        // Gear not back is the error tone; hand-overs to confirm stay grey.
-        <IconTile size="lg" tone={isReturns ? "error" : "muted"}>
-          <TriangleAlert className="size-4.5" strokeWidth={2.25} />
-        </IconTile>
-      )}
-
-      <span className="flex min-w-0 flex-1 flex-col gap-xxs">
-        <span className={cn("font-heavy", titleIsRisk && "text-reservation-rejected-text")}>
-          {/* One kind only: it names itself, no split line to repeat it. */}
-          {isMixed
-            ? t("overdue.compact", { count: summary.total })
-            : summary.returns.count > 0
-              ? t("overdue.groupedNotReturned", { count: summary.returns.count })
-              : t("overdue.groupedToConfirm", { count: summary.departures.count })}
-        </span>
-        {oldest && <span className="sr-only">{oldest}</span>}
-        {isMixed && (
-          <span className={cn(
-            "flex min-w-0 flex-wrap items-center gap-x-s",
-            "text-body-s font-medium",
-            "text-muted-foreground",
-          )}>
-            <span className="text-reservation-rejected-text inline-flex items-center gap-xs font-heavy">
-              <ArrowDownRight className="size-3" strokeWidth={3} />
-              {t("overdue.groupedNotReturned", { count: summary.returns.count })}
-            </span>
-            <span aria-hidden>·</span>
-            <span className="inline-flex items-center gap-xs">
-              <ArrowUpRight className="text-success size-3" strokeWidth={3} />
-              {t("overdue.groupedToConfirm", { count: summary.departures.count })}
-            </span>
-          </span>
+      <Link
+        href={getOverdueListHref()}
+        // Since when: on hover, and for assistive technologies, not in the row.
+        title={oldest}
+        className="group hover:bg-muted focus-visible:ring-ring -mx-m flex min-w-0 items-center gap-l corner-l px-m py-m text-body-m transition-colors focus-visible:ring-2 focus-visible:outline-none"
+      >
+        {/* The gear concerned, when known; the alert mark otherwise. */}
+        {rows.some((row) => row.items.some((item) => item.product)) ? (
+          <HomeRowTile tone="photo">
+            <OverdueProductPile rows={rows} />
+          </HomeRowTile>
+        ) : (
+          // Gear not back is the error tone; hand-overs to confirm stay grey.
+          <IconTile size="lg" tone={isReturns ? "error" : "muted"}>
+            <TriangleAlert className="size-4.5" strokeWidth={2.25} />
+          </IconTile>
         )}
-      </span>
 
-      {/* The whole strip opens the list: the chevron is enough to say so. */}
-      <ChevronRight
-        aria-label={t("viewAll")}
-        className="text-muted-foreground/60 group-hover:text-muted-foreground size-4 shrink-0 transition-transform group-hover:translate-x-0.5"
-      />
-    </Link>
+        <span className="flex min-w-0 flex-1 flex-col gap-xxs">
+          <span className={cn("font-heavy", titleIsRisk && "text-reservation-rejected-text")}>
+            {/* One kind only: it names itself, no split line to repeat it. */}
+            {isMixed
+              ? t("overdue.compact", { count: summary.total })
+              : summary.returns.count > 0
+                ? t("overdue.groupedNotReturned", { count: summary.returns.count })
+                : t("overdue.groupedToConfirm", { count: summary.departures.count })}
+          </span>
+          {oldest && <span className="sr-only">{oldest}</span>}
+          {isMixed && (
+            <span
+              className={cn(
+                "flex min-w-0 flex-wrap items-center gap-x-s",
+                "text-body-s font-medium",
+                "text-muted-foreground",
+              )}
+            >
+              <span className="text-reservation-rejected-text inline-flex items-center gap-xs font-heavy">
+                <ArrowDownRight className="size-3" strokeWidth={3} />
+                {t("overdue.groupedNotReturned", { count: summary.returns.count })}
+              </span>
+              <span aria-hidden>·</span>
+              <span className="inline-flex items-center gap-xs">
+                <ArrowUpRight className="text-success size-3" strokeWidth={3} />
+                {t("overdue.groupedToConfirm", { count: summary.departures.count })}
+              </span>
+            </span>
+          )}
+        </span>
+
+        {/* The whole strip opens the list: the chevron is enough to say so. */}
+        <ChevronRight
+          aria-label={t("viewAll")}
+          className="text-muted-foreground/60 group-hover:text-muted-foreground size-4 shrink-0 transition-transform group-hover:translate-x-0.5"
+        />
+      </Link>
     </div>
   );
 };

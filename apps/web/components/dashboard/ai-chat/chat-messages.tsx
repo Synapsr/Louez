@@ -88,12 +88,7 @@ export const ChatMessages = ({
 
   return (
     <>
-      <div
-        role="log"
-        aria-label={t("title")}
-        aria-busy={isLoading}
-        className="space-y-xl pb-m"
-      >
+      <div role="log" aria-label={t("title")} aria-busy={isLoading} className="space-y-xl pb-m">
         {messages.map((message, index) => {
           const isLast = index === messages.length - 1;
           const isUser = message.role === "user";
@@ -219,12 +214,14 @@ const ToolTraceLines = ({ parts }: { parts: UIMessage["parts"] }) => {
   return (
     <ul className="mt-m flex flex-wrap gap-s" aria-label={t("label")}>
       {reads.length > 0 && (
-        <li className={cn(
-          "inline-flex items-center gap-s",
-          "corner-m px-m py-xs",
-          "text-body-s",
-          "bg-muted text-muted-foreground",
-        )}>
+        <li
+          className={cn(
+            "inline-flex items-center gap-s",
+            "corner-m px-m py-xs",
+            "text-body-s",
+            "bg-muted text-muted-foreground",
+          )}
+        >
           <Eye aria-hidden className="size-3.5 shrink-0" />
           {t("read", {
             topics: format.list(

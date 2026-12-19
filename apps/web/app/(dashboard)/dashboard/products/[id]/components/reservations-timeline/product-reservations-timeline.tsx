@@ -10,13 +10,7 @@ import { Wrench } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { parseAsArrayOf, parseAsStringLiteral, useQueryStates } from "nuqs";
 
-import {
-  Alert,
-  AlertDescription,
-  Button,
-  Skeleton,
-  Spinner,
-} from "@louez/ui";
+import { Alert, AlertDescription, Button, Skeleton, Spinner } from "@louez/ui";
 import { useIsMobile } from "@louez/ui/hooks/use-mobile";
 import { cn, formatDateShort } from "@louez/utils";
 import type { StockKind } from "@louez/types";
@@ -251,7 +245,8 @@ export function ProductReservationsTimeline({
   const dayWidth = (isMobile ? MOBILE_DAY_WIDTHS : DAY_WIDTHS)[zoom];
 
   const hiddenStatuses = useMemo(
-    () => new Set<string>(ALL_STATUSES.filter((status) => !filterState.resaStatus.includes(status))),
+    () =>
+      new Set<string>(ALL_STATUSES.filter((status) => !filterState.resaStatus.includes(status))),
     [filterState.resaStatus],
   );
 
@@ -538,7 +533,9 @@ export function ProductReservationsTimeline({
     return label.charAt(0).toUpperCase() + label.slice(1);
   };
 
-  const [visibleMonthLabel, setVisibleMonthLabel] = useState(() => formatMonthLabel(initialDate ?? new Date()));
+  const [visibleMonthLabel, setVisibleMonthLabel] = useState(() =>
+    formatMonthLabel(initialDate ?? new Date()),
+  );
   const [visibleDate, setVisibleDate] = useState(() => startOfDay(initialDate ?? new Date()));
   const [leftmostVisibleDayIndex, setLeftmostVisibleDayIndex] = useState(0);
   const [rightmostVisibleDayIndex, setRightmostVisibleDayIndex] = useState(0);
@@ -1109,9 +1106,7 @@ export function ProductReservationsTimeline({
                   className={cn("relative", isCreateEnabled && "cursor-crosshair")}
                   style={{ width: timelineWidth }}
                   onPointerDown={
-                    isCreateEnabled
-                      ? (event) => handleLanePointerDown(rowIndex, event)
-                      : undefined
+                    isCreateEnabled ? (event) => handleLanePointerDown(rowIndex, event) : undefined
                   }
                   onPointerMove={handleLanePointerMove}
                   onPointerUp={handleLanePointerUp}
@@ -1176,7 +1171,8 @@ export function ProductReservationsTimeline({
                       aria-hidden
                       className="absolute corner-s"
                       style={{
-                        left: (leftmostVisibleDayIndex + skeletonBarAt(rowIndex).from) * dayWidth + 2,
+                        left:
+                          (leftmostVisibleDayIndex + skeletonBarAt(rowIndex).from) * dayWidth + 2,
                         width: skeletonBarAt(rowIndex).length * dayWidth - 4,
                         top: (ROW_HEIGHT - BAR_HEIGHT) / 2,
                         height: BAR_HEIGHT,

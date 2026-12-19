@@ -127,8 +127,7 @@ export const PublicationChecklistDialog = ({
             <li
               className={cn(
                 "mx-xl mt-m corner-m edge-s p-l transition-colors sm:mx-xxl",
-                termsAccepted &&
-                  "border-reservation-confirmed/30 bg-reservation-confirmed-soft/40",
+                termsAccepted && "border-reservation-confirmed/30 bg-reservation-confirmed-soft/40",
               )}
             >
               <div className="flex items-start gap-l">

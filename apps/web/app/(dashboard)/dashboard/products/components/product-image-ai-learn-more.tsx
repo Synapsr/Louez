@@ -167,11 +167,13 @@ function BenefitList({ keys }: { keys: readonly string[] }) {
     <ul className="space-y-l">
       {keys.map((key) => (
         <li key={key} className="flex items-start gap-l text-body-m">
-          <span className={cn(
-            "flex size-5 shrink-0 items-center justify-center",
-            "mt-xxs corner-full",
-            "bg-muted text-foreground",
-          )}>
+          <span
+            className={cn(
+              "flex size-5 shrink-0 items-center justify-center",
+              "mt-xxs corner-full",
+              "bg-muted text-foreground",
+            )}
+          >
             <Check className="size-3" />
           </span>
           {t(key)}

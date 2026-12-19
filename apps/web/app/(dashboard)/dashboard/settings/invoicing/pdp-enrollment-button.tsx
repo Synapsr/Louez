@@ -33,7 +33,11 @@ export const PdpEnrollmentButton = async ({
   }
 
   return (
-    <Button className="w-full sm:w-fit" render={<a href={PDP_ENROLLMENT_START_HREF} />} variant={variant}>
+    <Button
+      className="w-full sm:w-fit"
+      render={<a href={PDP_ENROLLMENT_START_HREF} />}
+      variant={variant}
+    >
       {label}
     </Button>
   );

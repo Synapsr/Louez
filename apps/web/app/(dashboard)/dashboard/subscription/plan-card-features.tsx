@@ -32,14 +32,20 @@ export const PlanCardFeatures = ({
       ? t("features.unlimitedReservations")
       : t("features.upToReservations", { count: features.maxReservationsPerMonth }),
     features.maxProducts === null
-      ? features.maxCustomers === null ? t("features.unlimitedProductsAndCustomers") : t("features.unlimitedProducts")
+      ? features.maxCustomers === null
+        ? t("features.unlimitedProductsAndCustomers")
+        : t("features.unlimitedProducts")
       : t("features.maxProducts", { count: features.maxProducts }),
     features.maxCollaborators === null
       ? t("features.unlimitedCollaborators")
       : t("features.youPlusCollaborators", { count: features.maxCollaborators }),
   ];
 
-  const featureLines = [ultra && features.whiteLabel ? t("features.everythingInProWhiteLabel") : t("features.coreRental")];
+  const featureLines = [
+    ultra && features.whiteLabel
+      ? t("features.everythingInProWhiteLabel")
+      : t("features.coreRental"),
+  ];
   if (!ultra && features.onlinePayment) {
     featureLines.push(t("features.onlinePaymentDeposit"));
   }

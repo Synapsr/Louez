@@ -25,11 +25,7 @@ import {
   TooltipTrigger,
   toastManager,
 } from "@louez/ui";
-import {
-  CreditCardIcon,
-  InfoCircleIcon,
-  TriangleAlertIcon,
-} from "@louez/ui/icons";
+import { CreditCardIcon, InfoCircleIcon, TriangleAlertIcon } from "@louez/ui/icons";
 import { CountryFlag } from "@louez/ui/icons/flags";
 import {
   RadioCard,
@@ -230,17 +226,9 @@ export const VoiceNumberProvisioning = ({
       </VoiceTariffChip>
     ) : null;
 
-  const choiceCard = (
-    value: NumberPath,
-    title: string,
-    description: string,
-    chips: ReactNode,
-  ) => (
+  const choiceCard = (value: NumberPath, title: string, description: string, chips: ReactNode) => (
     // The text leads, left-aligned; the radio ends the card, centred on its height.
-    <RadioCard
-      value={value}
-      className="min-w-0 [&>[data-slot=radio-card-indicator]]:order-last"
-    >
+    <RadioCard value={value} className="min-w-0 [&>[data-slot=radio-card-indicator]]:order-last">
       <RadioCardContent className="gap-m">
         <span className="space-y-xxs">
           <RadioCardTitle>{title}</RadioCardTitle>
@@ -429,30 +417,36 @@ export const VoiceNumberProvisioning = ({
               </AlertAction>
             </Alert>
           ) : numbersQuery.isFetching ? (
-            <div className={cn(
-              "flex items-center justify-center gap-m",
-              "corner-m edge-s border-dashed py-[calc(var(--space-xxl)*4/3)]",
-              "text-body-m",
-              "text-muted-foreground",
-            )}>
+            <div
+              className={cn(
+                "flex items-center justify-center gap-m",
+                "corner-m edge-s border-dashed py-[calc(var(--space-xxl)*4/3)]",
+                "text-body-m",
+                "text-muted-foreground",
+              )}
+            >
               <Spinner aria-hidden className="size-4" />
               {t("searching")}
             </div>
           ) : !numbersResult ? (
-            <div className={cn(
-              "corner-m edge-s border-dashed px-xl py-[calc(var(--space-xxl)*4/3)]",
-              "text-center text-body-m",
-              "text-muted-foreground",
-            )}>
+            <div
+              className={cn(
+                "corner-m edge-s border-dashed px-xl py-[calc(var(--space-xxl)*4/3)]",
+                "text-center text-body-m",
+                "text-muted-foreground",
+              )}
+            >
               {t("searchHint")}
             </div>
           ) : numbers.length === 0 ? (
-            <div className={cn(
-              "flex flex-col items-center gap-l",
-              "corner-m edge-s border-dashed px-xl py-[calc(var(--space-xxl)*4/3)]",
-              "text-center text-body-m",
-              "text-muted-foreground",
-            )}>
+            <div
+              className={cn(
+                "flex flex-col items-center gap-l",
+                "corner-m edge-s border-dashed px-xl py-[calc(var(--space-xxl)*4/3)]",
+                "text-center text-body-m",
+                "text-muted-foreground",
+              )}
+            >
               <p>{t("noResults")}</p>
               {/* Digits narrowed the list to nothing: one click back to the
                   country's numbers. */}

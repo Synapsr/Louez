@@ -54,8 +54,7 @@ export const RateRows = ({ rows, className, comparisonPeriodMinutes }: RateRowsP
               </span>
               {unitPrice ? (
                 <span className="text-body-s text-muted-foreground">
-                  {formatMoney(unitPrice.amount)} /{" "}
-                  {formatPeriodLabel(unitPrice.unitPeriodMinutes)}
+                  {formatMoney(unitPrice.amount)} / {formatPeriodLabel(unitPrice.unitPeriodMinutes)}
                 </span>
               ) : null}
             </span>

@@ -52,7 +52,13 @@ describe("the new reservation's insurance, product by product", () => {
   });
 
   test("priced before the customer as an estimate; included reads as such", () => {
-    const base = { insuredCount: 2, hasCustomer: true, isLoading: false, inclusionEnabled: false, amount: 0 };
+    const base = {
+      insuredCount: 2,
+      hasCustomer: true,
+      isLoading: false,
+      inclusionEnabled: false,
+      amount: 0,
+    };
     assert.deepEqual(tulipInsuranceDisplay({ ...base, insuredCount: 0 }), { state: "none" });
     assert.deepEqual(tulipInsuranceDisplay({ ...base, hasCustomer: false, amount: 9 }), {
       state: "amount",

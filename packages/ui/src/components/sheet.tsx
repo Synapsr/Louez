@@ -3,10 +3,7 @@
 import { Dialog as SheetPrimitive } from "@base-ui/react/dialog";
 import { XIcon } from "lucide-react";
 import { cn } from "@louez/utils";
-import {
-  MODAL_DISMISS_ATTRIBUTE,
-  MODAL_FOOTER_DISMISS_START,
-} from "@louez/ui/lib/modal-footer";
+import { MODAL_DISMISS_ATTRIBUTE, MODAL_FOOTER_DISMISS_START } from "@louez/ui/lib/modal-footer";
 import { Button } from "./button";
 import { ScrollArea } from "./scroll-area";
 import { useUiLabels } from "./ui-labels-provider";

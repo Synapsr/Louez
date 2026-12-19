@@ -563,7 +563,9 @@ export const useReservationTransitions = (input: ReservationTransitionsInput) =>
             <AlertDialogPanel>
               <div className="space-y-s corner-l bg-muted p-l text-body-m">
                 <div className="flex items-center justify-between gap-l">
-                  <span className="text-muted-foreground">{t("smartActions.alreadyCollected")}</span>
+                  <span className="text-muted-foreground">
+                    {t("smartActions.alreadyCollected")}
+                  </span>
                   <span className="font-medium tabular-nums">{money(rentalPaid)}</span>
                 </div>
                 <div className="flex items-center justify-between gap-l">
@@ -661,11 +663,7 @@ export const useReservationTransitions = (input: ReservationTransitionsInput) =>
           </DialogPanel>
           {/* Dismiss at the start; skipping and starting, the two ways on, at the end. */}
           <DialogFooter>
-            <Button
-              data-dismiss
-              variant="ghost"
-              onClick={() => setInspectionPromptOpen(null)}
-            >
+            <Button data-dismiss variant="ghost" onClick={() => setInspectionPromptOpen(null)}>
               {tCommon("cancel")}
             </Button>
             {!inspectionRequired && (

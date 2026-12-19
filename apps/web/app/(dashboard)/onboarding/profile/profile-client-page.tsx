@@ -66,19 +66,14 @@ export function ProfileClientPage({
   const t = useTranslations("onboarding.profile");
   const tCommon = useTranslations("common");
 
-  const {
-    form,
-    handleImageSelected,
-    handleImageRemove,
-    isUploading,
-    isNavigating,
-  } = useProfileStep({
-    initialName,
-    initialImage,
-    initialBusinessType,
-    initialProductCategory,
-    initialFleetSize,
-  });
+  const { form, handleImageSelected, handleImageRemove, isUploading, isNavigating } =
+    useProfileStep({
+      initialName,
+      initialImage,
+      initialBusinessType,
+      initialProductCategory,
+      initialFleetSize,
+    });
 
   const businessType = useStore(form.store, (state) => state.values.businessType);
   // Reassurance, not gating: picking "Particulier" changes nothing about what
@@ -146,9 +141,7 @@ export function ProfileClientPage({
             )}
           </form.AppField>
 
-          {showIndividualNote && (
-            <InfoCallout>{t("individualNote")}</InfoCallout>
-          )}
+          {showIndividualNote && <InfoCallout>{t("individualNote")}</InfoCallout>}
 
           <form.AppField name="productCategory">
             {(field) => (

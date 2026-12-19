@@ -83,7 +83,9 @@ const IosSteps = ({ safari }: { safari: boolean }) => {
  * equivalent. The dialog is returned apart so it outlives the menu it is
  * opened from; "Plus tard" hides the entry as the row's close did.
  */
-export const useInstallPromptEntry = ({ ignoreSnooze = false }: { ignoreSnooze?: boolean } = {}) => {
+export const useInstallPromptEntry = ({
+  ignoreSnooze = false,
+}: { ignoreSnooze?: boolean } = {}) => {
   const t = useTranslations("dashboard.installPrompt");
   const { status, promptInstall, dismiss } = useInstallPrompt({ ignoreSnooze });
   const [installing, setInstalling] = React.useState(false);

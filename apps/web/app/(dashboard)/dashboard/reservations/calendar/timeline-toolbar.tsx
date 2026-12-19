@@ -326,86 +326,86 @@ function ProductFilterCombobox({
 
   return (
     <div className={cn("relative", triggerClassName ? "w-full" : "w-44")}>
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger
-        render={
-          <Button
-            variant="outline"
-            role="combobox"
-            aria-expanded={open}
-            aria-label={`${t("filterByProduct")} : ${triggerLabel}`}
-            className={cn(
-              "group w-full justify-between [&>span]:min-w-0 [&>span]:first:w-full",
-              TIMELINE_CONTROL_HEIGHT,
-              isActive && cn(TIMELINE_ACTIVE_CONTROL, "pe-[calc(var(--space-xxl)*1.5)]"),
-              triggerClassName,
-            )}
-          />
-        }
-      >
-        <span className=" flex-1 truncate text-start">{triggerLabel}</span>
-        {isActive ? null : (
-          <ChevronsUpDown
-            data-slot="icon"
-            className="size-4 shrink-0 opacity-70 transition-opacity group-hover:opacity-100"
-          />
-        )}
-      </PopoverTrigger>
-      {/* Wide enough that most product names read in full; the positioner
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger
+          render={
+            <Button
+              variant="outline"
+              role="combobox"
+              aria-expanded={open}
+              aria-label={`${t("filterByProduct")} : ${triggerLabel}`}
+              className={cn(
+                "group w-full justify-between [&>span]:min-w-0 [&>span]:first:w-full",
+                TIMELINE_CONTROL_HEIGHT,
+                isActive && cn(TIMELINE_ACTIVE_CONTROL, "pe-[calc(var(--space-xxl)*1.5)]"),
+                triggerClassName,
+              )}
+            />
+          }
+        >
+          <span className=" flex-1 truncate text-start">{triggerLabel}</span>
+          {isActive ? null : (
+            <ChevronsUpDown
+              data-slot="icon"
+              className="size-4 shrink-0 opacity-70 transition-opacity group-hover:opacity-100"
+            />
+          )}
+        </PopoverTrigger>
+        {/* Wide enough that most product names read in full; the positioner
           caps it to the viewport on a phone. */}
-      <PopoverContent
-        align="end"
-        className="w-100 max-w-(--available-width) p-zero pt-xs *:p-zero"
-      >
-        <Command open items={filteredProducts} filter={null}>
-          <CommandInput
-            placeholder={tTimeline("searchProductsPlaceholder", { count: products.length })}
-            value={searchQuery}
-            onChange={(event) => setSearchQuery(event.target.value)}
-          />
-          <CommandEmpty>{tTimeline("noProductsFound")}</CommandEmpty>
-          <CommandList className="max-h-[320px] not-empty:pt-zero">
-            <CommandGroup>
-              {filteredProducts.map((product) => {
-                const isSelected = selectedProductIds.has(product.id);
+        <PopoverContent
+          align="end"
+          className="w-100 max-w-(--available-width) p-zero pt-xs *:p-zero"
+        >
+          <Command open items={filteredProducts} filter={null}>
+            <CommandInput
+              placeholder={tTimeline("searchProductsPlaceholder", { count: products.length })}
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+            />
+            <CommandEmpty>{tTimeline("noProductsFound")}</CommandEmpty>
+            <CommandList className="max-h-[320px] not-empty:pt-zero">
+              <CommandGroup>
+                {filteredProducts.map((product) => {
+                  const isSelected = selectedProductIds.has(product.id);
 
-                return (
-                  <CommandItem
-                    key={product.id}
-                    value={product.id}
-                    onClick={() => toggleProduct(product.id)}
-                    // The thumbnail sits as far from the edge as from the top,
-                    // its corner concentric with the row's.
-                    className="flex items-center gap-m ps-s"
-                  >
-                    <ProductImage
-                      src={product.images?.[0]}
-                      alt=""
-                      sizes="48px"
-                      containerClassName="w-12 shrink-0 corner-s"
-                    />
-                    <span className="min-w-0 flex-1 truncate">{product.name}</span>
-                    <Badge variant="secondary" className="tabular-nums">
-                      {product.stockKind === "untracked"
-                        ? tProducts("stockKindUntracked")
-                        : t("productsView.units", { count: product.quantity })}
-                    </Badge>
-                    <Check className={cn("size-4 shrink-0", !isSelected && "opacity-0")} />
-                  </CommandItem>
-                );
-              })}
-            </CommandGroup>
-          </CommandList>
-        </Command>
-        {selectedProductIds.size > 0 && (
-          <div className="edge-t-s p-xs">
-            <Button variant="ghost" size="sm" className="w-full" onClick={() => onChange([])}>
-              {t("allProducts")}
-            </Button>
-          </div>
-        )}
-      </PopoverContent>
-    </Popover>
+                  return (
+                    <CommandItem
+                      key={product.id}
+                      value={product.id}
+                      onClick={() => toggleProduct(product.id)}
+                      // The thumbnail sits as far from the edge as from the top,
+                      // its corner concentric with the row's.
+                      className="flex items-center gap-m ps-s"
+                    >
+                      <ProductImage
+                        src={product.images?.[0]}
+                        alt=""
+                        sizes="48px"
+                        containerClassName="w-12 shrink-0 corner-s"
+                      />
+                      <span className="min-w-0 flex-1 truncate">{product.name}</span>
+                      <Badge variant="secondary" className="tabular-nums">
+                        {product.stockKind === "untracked"
+                          ? tProducts("stockKindUntracked")
+                          : t("productsView.units", { count: product.quantity })}
+                      </Badge>
+                      <Check className={cn("size-4 shrink-0", !isSelected && "opacity-0")} />
+                    </CommandItem>
+                  );
+                })}
+              </CommandGroup>
+            </CommandList>
+          </Command>
+          {selectedProductIds.size > 0 && (
+            <div className="edge-t-s p-xs">
+              <Button variant="ghost" size="sm" className="w-full" onClick={() => onChange([])}>
+                {t("allProducts")}
+              </Button>
+            </div>
+          )}
+        </PopoverContent>
+      </Popover>
       {/* Chosen products: a cross empties the choice without reopening the
           list (it sits over the trigger, a sibling — not a button in a button). */}
       {isActive ? (
@@ -542,7 +542,11 @@ export function TimelineToolbar({
     <div className="flex min-w-0 flex-wrap items-center gap-m">
       {start ? <div className="flex shrink-0 items-center max-sm:basis-full">{start}</div> : null}
 
-      <TimelineRangeSelect range={filters.range} onRangeChange={onRangeChange} className="max-sm:hidden" />
+      <TimelineRangeSelect
+        range={filters.range}
+        onRangeChange={onRangeChange}
+        className="max-sm:hidden"
+      />
 
       <TimelineNav
         onPrevious={onPrevious}
@@ -598,11 +602,13 @@ export function TimelineToolbar({
       </div>
 
       {/* Computer: the filters inline, the reset at the end */}
-      <div className={cn(
-        "hidden min-w-0 flex-wrap items-center justify-end gap-m",
-        "ms-auto",
-        "sm:flex",
-      )}>
+      <div
+        className={cn(
+          "hidden min-w-0 flex-wrap items-center justify-end gap-m",
+          "ms-auto",
+          "sm:flex",
+        )}
+      >
         {lockedToProduct ? null : <OperationSelect filters={filters} onToday={onToday} />}
         <TimelineStatusFilterPopover {...statusProps} />
         {lockedToProduct ? null : (

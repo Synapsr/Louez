@@ -50,13 +50,12 @@ export const NewReservationScenarioPicker = () => {
         title="États de la page, en développement : forcer les réglages de la boutique"
         data-attr="dev-new-reservation-scenarios"
       >
-        {forced === 0 ? "États : boutique réelle" : `États : ${forced} réglage${forced > 1 ? "s" : ""} forcé${forced > 1 ? "s" : ""}`}{" "}
+        {forced === 0
+          ? "États : boutique réelle"
+          : `États : ${forced} réglage${forced > 1 ? "s" : ""} forcé${forced > 1 ? "s" : ""}`}{" "}
         ▾
       </PopoverTrigger>
-      <PopoverPopup
-        align="end"
-        className="w-[min(30rem,calc(100vw-2rem))]"
-      >
+      <PopoverPopup align="end" className="w-[min(30rem,calc(100vw-2rem))]">
         <div className="space-y-l p-m">
           <div className="flex items-center justify-between gap-m">
             <p className="font-data text-body-xs text-muted-foreground">

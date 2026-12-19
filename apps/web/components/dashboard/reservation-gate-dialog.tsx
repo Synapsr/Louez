@@ -47,9 +47,7 @@ export const ReservationGateDialog = ({ open, onOpenChange }: ReservationGateDia
             {tCommon("close")}
           </AlertDialogClose>
           {canManageBilling(role) && (
-            <Button render={<Link href={BILLING_SETTINGS_PATH} />}>
-              {t("manageBilling")}
-            </Button>
+            <Button render={<Link href={BILLING_SETTINGS_PATH} />}>{t("manageBilling")}</Button>
           )}
         </AlertDialogFooter>
       </AlertDialogContent>

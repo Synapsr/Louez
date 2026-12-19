@@ -5,7 +5,13 @@ import { useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { createColumnHelper, useTable, type SortingState } from "@tanstack/react-table";
 import { useTranslations } from "next-intl";
-import { parseAsBoolean, parseAsInteger, parseAsString, parseAsStringLiteral, useQueryStates } from "nuqs";
+import {
+  parseAsBoolean,
+  parseAsInteger,
+  parseAsString,
+  parseAsStringLiteral,
+  useQueryStates,
+} from "nuqs";
 import { useDebouncedCallback } from "use-debounce";
 
 import {
@@ -171,7 +177,9 @@ export const AdvisorConversationsSection = ({
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
   // A page past the last one (an old link, a list that shrank): back to the
   // last page that exists, so its conversations and the pagination show.
-  const loadedTotal = conversationsQuery.isPlaceholderData ? undefined : conversationsQuery.data?.totalCount;
+  const loadedTotal = conversationsQuery.isPlaceholderData
+    ? undefined
+    : conversationsQuery.data?.totalCount;
   useEffect(() => {
     if (loadedTotal === undefined) return;
     const lastPage = Math.max(1, Math.ceil(loadedTotal / PAGE_SIZE));
@@ -217,143 +225,143 @@ export const AdvisorConversationsSection = ({
   // Flat on the page, like the other lists: the filters, then the table in its rounded frame.
   return (
     <div className="flex min-w-0 flex-col gap-xl">
-        {/* One bar: the search, then the status filters beside it while the
+      {/* One bar: the search, then the status filters beside it while the
             room lasts (they drop under it on a phone), the count at the end.
             It waits for the first answer: with no conversation at all it never shows. */}
-        {!(filter === "all" && !q && (conversationsQuery.isPending || isError)) && (
-          <ListToolbar
-            end={
-              conversationsQuery.data ? (
-                <ListCount>{t("count", { count: totalCount })}</ListCount>
-              ) : null
-            }
-          >
-            <SearchInput
-              enableShortcut
-              placeholder={t("searchPlaceholder")}
-              groupClassName={cn("w-full sm:w-80", LIST_CONTROL)}
-              value={searchDraft}
-              onChange={(event) => {
-                setSearchDraft(event.target.value);
-                commitSearch(event.target.value);
-              }}
-              onClear={() => {
-                setSearchDraft("");
-                commitSearch.cancel();
-                void setListState({ q: null, page: 1 });
-              }}
-              clearLabel={t("clearSearch")}
-            />
-            {/* Underlined, like every status filter of the dashboard (Réservations,
+      {!(filter === "all" && !q && (conversationsQuery.isPending || isError)) && (
+        <ListToolbar
+          end={
+            conversationsQuery.data ? (
+              <ListCount>{t("count", { count: totalCount })}</ListCount>
+            ) : null
+          }
+        >
+          <SearchInput
+            enableShortcut
+            placeholder={t("searchPlaceholder")}
+            groupClassName={cn("w-full sm:w-80", LIST_CONTROL)}
+            value={searchDraft}
+            onChange={(event) => {
+              setSearchDraft(event.target.value);
+              commitSearch(event.target.value);
+            }}
+            onClear={() => {
+              setSearchDraft("");
+              commitSearch.cancel();
+              void setListState({ q: null, page: 1 });
+            }}
+            clearLabel={t("clearSearch")}
+          />
+          {/* Underlined, like every status filter of the dashboard (Réservations,
                 Produits). Phones: the three labels share the width at 14px. */}
-            <Tabs value={filter} onValueChange={handleFilterChange} className="max-sm:w-full">
-              <TabsList
-                variant="underline"
-                className="w-full max-sm:[&>[data-slot=tabs-tab]]:text-body-m sm:w-auto"
-              >
-                <TabsTab value="all" className="flex-1 sm:flex-none">
-                  {t("filterAll")}
-                </TabsTab>
-                <TabsTab value="converted" className="flex-1 sm:flex-none">
-                  {t("filterConverted")}
-                </TabsTab>
-                <TabsTab value="not_converted" className="flex-1 sm:flex-none">
-                  {t("filterNotConverted")}
-                </TabsTab>
-              </TabsList>
-            </Tabs>
-          </ListToolbar>
-        )}
+          <Tabs value={filter} onValueChange={handleFilterChange} className="max-sm:w-full">
+            <TabsList
+              variant="underline"
+              className="w-full max-sm:[&>[data-slot=tabs-tab]]:text-body-m sm:w-auto"
+            >
+              <TabsTab value="all" className="flex-1 sm:flex-none">
+                {t("filterAll")}
+              </TabsTab>
+              <TabsTab value="converted" className="flex-1 sm:flex-none">
+                {t("filterConverted")}
+              </TabsTab>
+              <TabsTab value="not_converted" className="flex-1 sm:flex-none">
+                {t("filterNotConverted")}
+              </TabsTab>
+            </TabsList>
+          </Tabs>
+        </ListToolbar>
+      )}
 
-        {isError ? (
-          <QueryErrorState
-            onRetry={() => void conversationsQuery.refetch()}
-            isRetrying={conversationsQuery.isFetching}
-          />
-        ) : conversationsQuery.isPending ? (
-          <ConversationsListSkeleton />
-        ) : conversations.length === 0 ? (
-          // Conversations exist, none match the filter: the way back to all of them.
-          <FilteredEmptyState
-            illustration="conversations"
-            title={q ? t("noResultsForSearch", { search: q }) : t("emptyFilteredDescription")}
-            onClearSearch={
-              q
-                ? () => {
-                    setSearchDraft("");
-                    void setListState({ q: null, page: 1 });
-                  }
-                : undefined
-            }
-            clearSearchLabel={t("clearSearch")}
-            onResetFilters={filter !== "all" ? () => handleFilterChange("all") : undefined}
-            resetFiltersLabel={tNeedsALook("viewAll")}
-          />
-        ) : (
-          <div
-            aria-busy={isSwitching}
-            className={cn("transition-opacity", isSwitching && "opacity-60")}
-          >
-            <div className={cn(LIST_TABLE_FRAME, "hidden md:block")}>
-              <Table>
-                <TableHeader>
-                  <TableRow className="hover:bg-transparent">
-                    <DataTableSortHead column={sortColumn("date")} className="w-px">
-                      {t("columnDate")}
-                    </DataTableSortHead>
-                    <DataTableSortHead column={sortColumn("channel")} className="w-px">
-                      {t("columnChannel")}
-                    </DataTableSortHead>
-                    {/* The column that gives way (its messages truncate): its
+      {isError ? (
+        <QueryErrorState
+          onRetry={() => void conversationsQuery.refetch()}
+          isRetrying={conversationsQuery.isFetching}
+        />
+      ) : conversationsQuery.isPending ? (
+        <ConversationsListSkeleton />
+      ) : conversations.length === 0 ? (
+        // Conversations exist, none match the filter: the way back to all of them.
+        <FilteredEmptyState
+          illustration="conversations"
+          title={q ? t("noResultsForSearch", { search: q }) : t("emptyFilteredDescription")}
+          onClearSearch={
+            q
+              ? () => {
+                  setSearchDraft("");
+                  void setListState({ q: null, page: 1 });
+                }
+              : undefined
+          }
+          clearSearchLabel={t("clearSearch")}
+          onResetFilters={filter !== "all" ? () => handleFilterChange("all") : undefined}
+          resetFiltersLabel={tNeedsALook("viewAll")}
+        />
+      ) : (
+        <div
+          aria-busy={isSwitching}
+          className={cn("transition-opacity", isSwitching && "opacity-60")}
+        >
+          <div className={cn(LIST_TABLE_FRAME, "hidden md:block")}>
+            <Table>
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <DataTableSortHead column={sortColumn("date")} className="w-px">
+                    {t("columnDate")}
+                  </DataTableSortHead>
+                  <DataTableSortHead column={sortColumn("channel")} className="w-px">
+                    {t("columnChannel")}
+                  </DataTableSortHead>
+                  {/* The column that gives way (its messages truncate): its
                         heading may wrap too. */}
-                    <TableHead className="whitespace-normal">{t("columnFirstMessage")}</TableHead>
-                    <DataTableSortHead column={sortColumn("exchange")}>
-                      {t("columnExchange")}
-                    </DataTableSortHead>
-                    <DataTableSortHead column={sortColumn("credits")}>
-                      {t("columnCredits")}
-                    </DataTableSortHead>
-                    <DataTableSortHead column={sortColumn("status")}>
-                      {t("columnStatus")}
-                    </DataTableSortHead>
-                    <TableHead>
-                      <span className="sr-only">{t("transcriptTitle")}</span>
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {sortedConversations.map((conversation) => (
-                    <ConversationRow
-                      key={conversation.id}
-                      conversation={conversation}
-                      onOpen={setSelectedConversationId}
-                    />
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-
-            <ul className={cn(LIST_TABLE_FRAME, "divide-y px-l md:hidden")}>
-              {sortedConversations.map((conversation) => (
-                <ConversationCard
-                  key={conversation.id}
-                  conversation={conversation}
-                  onOpen={setSelectedConversationId}
-                />
-              ))}
-            </ul>
+                  <TableHead className="whitespace-normal">{t("columnFirstMessage")}</TableHead>
+                  <DataTableSortHead column={sortColumn("exchange")}>
+                    {t("columnExchange")}
+                  </DataTableSortHead>
+                  <DataTableSortHead column={sortColumn("credits")}>
+                    {t("columnCredits")}
+                  </DataTableSortHead>
+                  <DataTableSortHead column={sortColumn("status")}>
+                    {t("columnStatus")}
+                  </DataTableSortHead>
+                  <TableHead>
+                    <span className="sr-only">{t("transcriptTitle")}</span>
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {sortedConversations.map((conversation) => (
+                  <ConversationRow
+                    key={conversation.id}
+                    conversation={conversation}
+                    onOpen={setSelectedConversationId}
+                  />
+                ))}
+              </TableBody>
+            </Table>
           </div>
-        )}
 
-        {totalCount > PAGE_SIZE && (
-          <Pagination
-            page={page}
-            totalPages={totalPages}
-            onPageChange={goToPage}
-            className="px-zero"
-          />
-        )}
-        {sheet}
+          <ul className={cn(LIST_TABLE_FRAME, "divide-y px-l md:hidden")}>
+            {sortedConversations.map((conversation) => (
+              <ConversationCard
+                key={conversation.id}
+                conversation={conversation}
+                onOpen={setSelectedConversationId}
+              />
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {totalCount > PAGE_SIZE && (
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          onPageChange={goToPage}
+          className="px-zero"
+        />
+      )}
+      {sheet}
     </div>
   );
 };

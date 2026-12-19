@@ -69,11 +69,7 @@ export const ConversationsEmptyState = ({
               <Badge variant={source.enabled ? "success" : "tertiary"}>
                 {source.enabled ? t("sourceActive") : t("sourceInactive")}
               </Badge>
-              <Button
-                variant="outline"
-                touch
-                render={<Link href={source.href} />}
-              >
+              <Button variant="outline" touch render={<Link href={source.href} />}>
                 {source.enabled ? t("sourceManage") : tHero("activate")}
                 <ChevronRight className="h-4 w-4" />
               </Button>

@@ -3,7 +3,13 @@
 import type { ReactNode } from "react";
 import { useState } from "react";
 
-import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, ListFilter, LocateFixed } from "lucide-react";
+import {
+  Calendar as CalendarIcon,
+  ChevronLeft,
+  ChevronRight,
+  ListFilter,
+  LocateFixed,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import {
@@ -90,10 +96,7 @@ interface TimelineNavProps {
 export function TimelineNav({ onPrevious, onNext, onToday, isTodayVisible }: TimelineNavProps) {
   const t = useTranslations("dashboard.calendar");
   const tTimeline = useTranslations("dashboard.calendar.timeline");
-  const segment = cn(
-    "corner-zero edge-none shadow-none before:hidden",
-    TIMELINE_CONTROL_HEIGHT,
-  );
+  const segment = cn("corner-zero edge-none shadow-none before:hidden", TIMELINE_CONTROL_HEIGHT);
 
   return (
     <div

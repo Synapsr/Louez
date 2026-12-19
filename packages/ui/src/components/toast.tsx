@@ -35,11 +35,7 @@ interface ToastProviderProps extends Toast.Provider.Props {
   position?: ToastPosition;
 }
 
-function ToastProvider({
-  children,
-  position = "bottom-right",
-  ...props
-}: ToastProviderProps) {
+function ToastProvider({ children, position = "bottom-right", ...props }: ToastProviderProps) {
   return (
     <Toast.Provider toastManager={toastManager} {...props}>
       {children}
@@ -50,10 +46,10 @@ function ToastProvider({
 
 const VIEWPORT_POSITION_CLASSES: Record<ToastPosition, string> = {
   "top-left": "top-4 sm:top-8 left-4 sm:left-8 bottom-auto right-auto",
-  "top-center":
-    "top-4 sm:top-8 left-1/2 -translate-x-1/2 bottom-auto right-auto",
+  "top-center": "top-4 sm:top-8 left-1/2 -translate-x-1/2 bottom-auto right-auto",
   "top-right": "top-4 sm:top-8 right-4 sm:right-8 bottom-auto left-auto",
-  "bottom-left": "bottom-[calc(var(--dashboard-tabbar-h,0px)+--spacing(4))] sm:bottom-8 left-4 sm:left-8 top-auto right-auto",
+  "bottom-left":
+    "bottom-[calc(var(--dashboard-tabbar-h,0px)+--spacing(4))] sm:bottom-8 left-4 sm:left-8 top-auto right-auto",
   "bottom-center":
     "bottom-[calc(var(--dashboard-tabbar-h,0px)+--spacing(4))] sm:bottom-8 left-1/2 -translate-x-1/2 top-auto right-auto",
   "bottom-right":
@@ -75,9 +71,7 @@ function Toasts({ position = "bottom-right" }: { position: ToastPosition }) {
         data-slot="toast-viewport"
       >
         {toasts.map((toast) => {
-          const Icon = toast.type
-            ? TOAST_ICONS[toast.type as keyof typeof TOAST_ICONS]
-            : null;
+          const Icon = toast.type ? TOAST_ICONS[toast.type as keyof typeof TOAST_ICONS] : null;
 
           return (
             <Toast.Root
@@ -140,13 +134,15 @@ function Toasts({ position = "bottom-right" }: { position: ToastPosition }) {
               }
               toast={toast}
             >
-              <Toast.Content className={cn(
-                "flex items-center justify-between gap-s overflow-hidden",
-                "px-xl py-l",
-                "text-body-m",
-                "pointer-events-auto transition-opacity duration-250",
-                "data-behind:not-data-expanded:pointer-events-none data-behind:opacity-0 data-expanded:opacity-100",
-              )}>
+              <Toast.Content
+                className={cn(
+                  "flex items-center justify-between gap-s overflow-hidden",
+                  "px-xl py-l",
+                  "text-body-m",
+                  "pointer-events-auto transition-opacity duration-250",
+                  "data-behind:not-data-expanded:pointer-events-none data-behind:opacity-0 data-expanded:opacity-100",
+                )}
+              >
                 <div className="flex gap-m">
                   {Icon && (
                     <div
@@ -158,10 +154,7 @@ function Toasts({ position = "bottom-right" }: { position: ToastPosition }) {
                   )}
 
                   <div className="flex flex-col gap-xxs">
-                    <Toast.Title
-                      className="font-medium"
-                      data-slot="toast-title"
-                    />
+                    <Toast.Title className="font-medium" data-slot="toast-title" />
                     <Toast.Description
                       className="text-muted-foreground"
                       data-slot="toast-description"
@@ -169,10 +162,7 @@ function Toasts({ position = "bottom-right" }: { position: ToastPosition }) {
                   </div>
                 </div>
                 {toast.actionProps && (
-                  <Toast.Action
-                    className={buttonVariants({ size: "xs" })}
-                    data-slot="toast-action"
-                  >
+                  <Toast.Action className={buttonVariants({ size: "xs" })} data-slot="toast-action">
                     {toast.actionProps.children}
                   </Toast.Action>
                 )}
@@ -199,16 +189,10 @@ function AnchoredToasts() {
 
   return (
     <Toast.Portal data-slot="toast-portal-anchored">
-      <Toast.Viewport
-        className="outline-none"
-        data-slot="toast-viewport-anchored"
-      >
+      <Toast.Viewport className="outline-none" data-slot="toast-viewport-anchored">
         {toasts.map((toast) => {
-          const Icon = toast.type
-            ? TOAST_ICONS[toast.type as keyof typeof TOAST_ICONS]
-            : null;
-          const tooltipStyle =
-            (toast.data as { tooltipStyle?: boolean })?.tooltipStyle ?? false;
+          const Icon = toast.type ? TOAST_ICONS[toast.type as keyof typeof TOAST_ICONS] : null;
+          const tooltipStyle = (toast.data as { tooltipStyle?: boolean })?.tooltipStyle ?? false;
           const positionerProps = toast.positionerProps;
 
           if (!positionerProps?.anchor) {
@@ -253,12 +237,14 @@ function AnchoredToasts() {
                     <Toast.Title data-slot="toast-title" />
                   </Toast.Content>
                 ) : (
-                  <Toast.Content className={cn(
-                    "flex items-center justify-between gap-s overflow-hidden",
-                    "px-xl py-l",
-                    "text-body-m",
-                    "pointer-events-auto",
-                  )}>
+                  <Toast.Content
+                    className={cn(
+                      "flex items-center justify-between gap-s overflow-hidden",
+                      "px-xl py-l",
+                      "text-body-m",
+                      "pointer-events-auto",
+                    )}
+                  >
                     <div className="flex gap-m">
                       {Icon && (
                         <div
@@ -270,10 +256,7 @@ function AnchoredToasts() {
                       )}
 
                       <div className="flex flex-col gap-xxs">
-                        <Toast.Title
-                          className="font-medium"
-                          data-slot="toast-title"
-                        />
+                        <Toast.Title className="font-medium" data-slot="toast-title" />
                         <Toast.Description
                           className="text-muted-foreground"
                           data-slot="toast-description"

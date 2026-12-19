@@ -624,7 +624,12 @@ export function SubscriptionManagement({
                   </div>
                 )}
                 {!isFree && (
-                  <p className={cn("text-body-s font-medium", ultra ? "text-white" : "text-foreground")}>
+                  <p
+                    className={cn(
+                      "text-body-s font-medium",
+                      ultra ? "text-white" : "text-foreground",
+                    )}
+                  >
                     {t("plans.noCommission")}
                   </p>
                 )}

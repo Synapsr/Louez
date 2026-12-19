@@ -60,7 +60,9 @@ function formatLineAttributes(
   return Object.entries(attributes)
     .filter(([, value]) => Boolean(value?.trim()))
     .sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b, "en"))
-    .map(([key, value]) => `${sortedAxes.find((axis) => axis.key === key)?.label ?? key}: ${value}`);
+    .map(
+      ([key, value]) => `${sortedAxes.find((axis) => axis.key === key)?.label ?? key}: ${value}`,
+    );
 }
 
 /**

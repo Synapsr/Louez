@@ -47,7 +47,8 @@ const useHovered = (hostRef: RefObject<HTMLElement | null>) => {
     const enter = () => setHovered(true);
     const leave = () => setHovered(false);
     const focusIn = () => {
-      if (target.matches(":focus-visible") || target.querySelector(":focus-visible")) setHovered(true);
+      if (target.matches(":focus-visible") || target.querySelector(":focus-visible"))
+        setHovered(true);
     };
     target.addEventListener("pointerenter", enter);
     target.addEventListener("pointerleave", leave);

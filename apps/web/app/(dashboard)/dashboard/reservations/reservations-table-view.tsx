@@ -201,7 +201,9 @@ export function ReservationsTableView({
                 const depositTotals = getDepositTotals(reservation.payments);
                 // As in prod: every booking that is on (a request included) shows where its
                 // money stands, « Non payé » too; a quote or a booking called off shows none.
-                const showPaymentStatus = !["cancelled", "rejected", "declined", "quote"].includes(status);
+                const showPaymentStatus = !["cancelled", "rejected", "declined", "quote"].includes(
+                  status,
+                );
                 // A request reads its money as a booking would: what is still owed shows.
                 const paymentBadgeStatus = status === "pending" ? "confirmed" : status;
                 const hasPendingOnlinePayment = reservation.payments.some(

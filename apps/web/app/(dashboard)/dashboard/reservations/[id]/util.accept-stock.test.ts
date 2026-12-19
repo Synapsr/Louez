@@ -42,5 +42,8 @@ test("the turnover buffer is asked about first, as the server refuses on it firs
 test("a stock that freed up, no reading or held units accept plainly (the server answers)", () => {
   assert.equal(acceptStockDecision(preview({})).kind, "accept");
   assert.equal(acceptStockDecision(undefined).kind, "accept");
-  assert.equal(acceptStockDecision(preview({ capacity: [short("bike")], conflicts: 1 })).kind, "accept");
+  assert.equal(
+    acceptStockDecision(preview({ capacity: [short("bike")], conflicts: 1 })).kind,
+    "accept",
+  );
 });

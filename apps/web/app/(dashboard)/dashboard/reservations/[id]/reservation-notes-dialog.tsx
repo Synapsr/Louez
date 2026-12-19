@@ -105,42 +105,42 @@ export const ReservationNotesDialog = ({
 
   return (
     <>
-    <Dialog open onOpenChange={(open) => (!open && !updateNotes.isPending ? close() : null)}>
-      <DialogPopup className="max-w-md">
-        <DialogHeader>
-          <DialogTitle>{t("notes.title")}</DialogTitle>
-          <DialogDescription id={hintId}>{t("notes.description")}</DialogDescription>
-        </DialogHeader>
-        <DialogPanel>
-          <label htmlFor={fieldId} className="sr-only">
-            {t("notes.title")}
-          </label>
-          <Textarea
-            id={fieldId}
-            aria-describedby={hintId}
-            autoFocus
-            value={notes}
-            onChange={(event) => setNotes(event.target.value)}
-            placeholder={t("notes.placeholder")}
-            className="min-h-32 resize-none"
-          />
-        </DialogPanel>
-        <DialogFooter>
-          <Button data-dismiss variant="ghost" onClick={close} disabled={updateNotes.isPending}>
-            {tCommon("cancel")}
-          </Button>
-          <Button
-            data-attr="reservation-detail.notes-save"
-            disabled={!dirty}
-            isPending={updateNotes.isPending}
-            onClick={() => void save().then((saved) => saved && onClose())}
-          >
-            {tCommon("save")}
-          </Button>
-        </DialogFooter>
-      </DialogPopup>
-    </Dialog>
-    {leaveGuardDialog}
+      <Dialog open onOpenChange={(open) => (!open && !updateNotes.isPending ? close() : null)}>
+        <DialogPopup className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t("notes.title")}</DialogTitle>
+            <DialogDescription id={hintId}>{t("notes.description")}</DialogDescription>
+          </DialogHeader>
+          <DialogPanel>
+            <label htmlFor={fieldId} className="sr-only">
+              {t("notes.title")}
+            </label>
+            <Textarea
+              id={fieldId}
+              aria-describedby={hintId}
+              autoFocus
+              value={notes}
+              onChange={(event) => setNotes(event.target.value)}
+              placeholder={t("notes.placeholder")}
+              className="min-h-32 resize-none"
+            />
+          </DialogPanel>
+          <DialogFooter>
+            <Button data-dismiss variant="ghost" onClick={close} disabled={updateNotes.isPending}>
+              {tCommon("cancel")}
+            </Button>
+            <Button
+              data-attr="reservation-detail.notes-save"
+              disabled={!dirty}
+              isPending={updateNotes.isPending}
+              onClick={() => void save().then((saved) => saved && onClose())}
+            >
+              {tCommon("save")}
+            </Button>
+          </DialogFooter>
+        </DialogPopup>
+      </Dialog>
+      {leaveGuardDialog}
     </>
   );
 };

@@ -1,7 +1,7 @@
-import { Skeleton } from '@louez/ui'
-import { PageHeaderSkeleton } from '@louez/ui/components/page-header'
+import { Skeleton } from "@louez/ui";
+import { PageHeaderSkeleton } from "@louez/ui/components/page-header";
 
-import { AggregateStatsSkeleton, ChartSkeleton, TableSkeleton } from './_components/skeletons'
+import { AggregateStatsSkeleton, ChartSkeleton, TableSkeleton } from "./_components/skeletons";
 
 /** Same stacked layout as the page (title, period, cards, table, chart). */
 export default function MultiStoreLoading() {
@@ -21,5 +21,5 @@ export default function MultiStoreLoading() {
       <TableSkeleton />
       <ChartSkeleton />
     </div>
-  )
+  );
 }

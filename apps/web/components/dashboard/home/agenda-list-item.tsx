@@ -203,7 +203,10 @@ export const AgendaListItem = ({
       meta={
         <span className="flex items-center gap-l">
           {/* On a phone, one photo leaves the words their room. */}
-          <ProductThumbs items={reservation.items} className="max-sm:[&>:not(:first-child)]:hidden" />
+          <ProductThumbs
+            items={reservation.items}
+            className="max-sm:[&>:not(:first-child)]:hidden"
+          />
           {/* Some numbers run long (imports, tests): cut, the full one on hover. */}
           <span
             title={`#${reservation.number}`}
@@ -229,10 +232,7 @@ const PREPARATION_FOLD_REM = 20;
  * Whether the title line is narrow enough that the preparation badge has
  * folded to its icon, so its words go in a tooltip only then.
  */
-const usePreparationFolded = (
-  ref: RefObject<HTMLElement | null>,
-  enabled: boolean,
-) => {
+const usePreparationFolded = (ref: RefObject<HTMLElement | null>, enabled: boolean) => {
   const [folded, setFolded] = useState(false);
 
   useEffect(() => {

@@ -9,7 +9,10 @@ import { cn } from "@louez/utils";
 
 import { ConversationChannelTile } from "@/components/dashboard/conversation-channel-tile";
 import { AdvisorConversationOutcome } from "@/components/dashboard/advisor-conversation-outcome";
-import { getConversationOutcome, isSilentCall } from "@/components/dashboard/util.advisor-conversation";
+import {
+  getConversationOutcome,
+  isSilentCall,
+} from "@/components/dashboard/util.advisor-conversation";
 
 import { ConversationFirstMessage } from "./conversation-first-message";
 import {

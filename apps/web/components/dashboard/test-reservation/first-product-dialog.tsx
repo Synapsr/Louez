@@ -75,11 +75,7 @@ export const FirstProductDialog = ({ open, onClose, onExistingTest }: FirstProdu
           <Button data-dismiss variant="ghost" onClick={onClose} disabled={isPending}>
             {tCommon("close")}
           </Button>
-          <Button
-            isPending={isPending}
-            onClick={handleStart}
-            className="gap-m active:scale-[0.96]"
-          >
+          <Button isPending={isPending} onClick={handleStart} className="gap-m active:scale-[0.96]">
             {t("start")}
             <ExternalLink className="size-4" />
           </Button>

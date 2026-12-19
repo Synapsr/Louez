@@ -64,7 +64,8 @@ export const FigureWeekBars = ({
     <ChartFrame label={label} ciel={ciel} className={className}>
       {values.map((value, index) => {
         // An empty week keeps a tick on the baseline, so the weeks still count.
-        const height = max > 0 && value > 0 ? Math.max(3, (value / max) * FIGURE_CHART_HEIGHT) : 1.5;
+        const height =
+          max > 0 && value > 0 ? Math.max(3, (value / max) * FIGURE_CHART_HEIGHT) : 1.5;
         const isLast = index === values.length - 1;
         return (
           <rect
@@ -101,10 +102,25 @@ export const FigureMeter = ({
   const filled = Math.max(0, Math.min(1, rate)) * FIGURE_CHART_WIDTH;
   return (
     <ChartFrame label={label} ciel={ciel} className={className}>
-      <rect x={0} y={y} width={FIGURE_CHART_WIDTH} height={height} rx={height / 2} fill="currentColor" fillOpacity={0.18} />
+      <rect
+        x={0}
+        y={y}
+        width={FIGURE_CHART_WIDTH}
+        height={height}
+        rx={height / 2}
+        fill="currentColor"
+        fillOpacity={0.18}
+      />
       {/* Anything used shows, however little: at least the bar's own round end. */}
       {rate > 0 ? (
-        <rect x={0} y={y} width={Math.max(height, filled)} height={height} rx={height / 2} fill="currentColor" />
+        <rect
+          x={0}
+          y={y}
+          width={Math.max(height, filled)}
+          height={height}
+          rx={height / 2}
+          fill="currentColor"
+        />
       ) : null}
     </ChartFrame>
   );
@@ -160,9 +176,24 @@ export const FigureUnits = ({
   const outWidth = (outCount / total) * FIGURE_CHART_WIDTH;
   return (
     <ChartFrame label={label} ciel={ciel} className={className}>
-      <rect x={0} y={y} width={FIGURE_CHART_WIDTH} height={height} rx={2} fill="currentColor" fillOpacity={0.22} />
+      <rect
+        x={0}
+        y={y}
+        width={FIGURE_CHART_WIDTH}
+        height={height}
+        rx={2}
+        fill="currentColor"
+        fillOpacity={0.22}
+      />
       {outCount > 0 ? (
-        <rect x={0} y={y} width={Math.max(2, outWidth)} height={height} rx={2} fill="currentColor" />
+        <rect
+          x={0}
+          y={y}
+          width={Math.max(2, outWidth)}
+          height={height}
+          rx={2}
+          fill="currentColor"
+        />
       ) : null}
     </ChartFrame>
   );

@@ -232,7 +232,12 @@ export function PhotoCapture({
   return (
     <div className="space-y-l">
       {/* Photo grid */}
-      <div className={cn("grid gap-m", compact ? "grid-cols-4 sm:grid-cols-6" : "grid-cols-3 gap-m sm:grid-cols-4 sm:gap-l")}>
+      <div
+        className={cn(
+          "grid gap-m",
+          compact ? "grid-cols-4 sm:grid-cols-6" : "grid-cols-3 gap-m sm:grid-cols-4 sm:gap-l",
+        )}
+      >
         {photos.map((photo, index) => (
           <button
             key={photo.id}

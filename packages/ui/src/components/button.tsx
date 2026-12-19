@@ -105,10 +105,12 @@ const buttonVariants = cva(
         lg: "h-10 gap-s px-l data-[icon-end=true]:pe-l data-[icon-start=true]:ps-l in-[.theme-lagon]:gap-m in-[.theme-lagon]:px-xxl in-[.theme-lagon]:text-body-m",
         xl: "h-12 gap-m px-xl text-body-m font-heavy data-[icon-end=true]:pe-xl data-[icon-start=true]:ps-xl [&_svg:not([class*='size-'])]:size-5 in-[.theme-lagon]:h-11 in-[.theme-lagon]:px-xxl in-[.theme-lagon]:text-body-l in-[.theme-lagon]:font-medium in-[.theme-lagon]:[&_svg:not([class*='size-'])]:size-4.5",
         icon: "size-9 corner-m in-[.theme-lagon]:corner-full",
-        "icon-xs": "size-7 corner-m [&_svg:not([class*='size-'])]:size-3 in-[.theme-lagon]:corner-full",
+        "icon-xs":
+          "size-7 corner-m [&_svg:not([class*='size-'])]:size-3 in-[.theme-lagon]:corner-full",
         "icon-sm": "size-8 corner-m in-[.theme-lagon]:corner-full",
         "icon-lg": "size-11 corner-m in-[.theme-lagon]:size-10 in-[.theme-lagon]:corner-full",
-        "icon-xl": "size-12 corner-m [&_svg:not([class*='size-'])]:size-5 in-[.theme-lagon]:size-11 in-[.theme-lagon]:corner-full",
+        "icon-xl":
+          "size-12 corner-m [&_svg:not([class*='size-'])]:size-5 in-[.theme-lagon]:size-11 in-[.theme-lagon]:corner-full",
         // A text link inside a sentence or a row: no box, the label's own
         // height, no inset.
         inline:

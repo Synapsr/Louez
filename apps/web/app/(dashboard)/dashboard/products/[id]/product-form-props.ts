@@ -151,7 +151,6 @@ export async function loadProductFormProps(store: CurrentStore, id: string) {
     : product.quantity;
   const showAiContext = store.aiAdvisorSettings?.enabled === true;
 
-
   return {
     stockKindChangeBlockers,
     product: {

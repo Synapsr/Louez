@@ -1,27 +1,27 @@
-'use client'
+"use client";
 
-import { format } from 'date-fns'
-import { AlertCircle, ChevronRight } from 'lucide-react'
-import { useTranslations } from 'next-intl'
+import { format } from "date-fns";
+import { AlertCircle, ChevronRight } from "lucide-react";
+import { useTranslations } from "next-intl";
 
-import { Alert, AlertDescription, Spinner } from '@louez/ui'
+import { Alert, AlertDescription, Spinner } from "@louez/ui";
 
-import { useFormatLocale } from '@/hooks/use-format-locale'
-import { formatCurrency } from '@/lib/utils'
+import { useFormatLocale } from "@/hooks/use-format-locale";
+import { formatCurrency } from "@/lib/utils";
 
-import type { PlanChangePreviewView } from './util.plan-change-preview'
+import type { PlanChangePreviewView } from "./util.plan-change-preview";
 
 type PlanChangeSummaryProps = {
-  currentPlanName: string | undefined
-  newPlanName: string
+  currentPlanName: string | undefined;
+  newPlanName: string;
   /** The new plan's price, formatted, discount included. */
-  newPlanPrice: string
-  interval: 'monthly' | 'yearly'
+  newPlanPrice: string;
+  interval: "monthly" | "yearly";
   /** What Stripe says the change does: the amount charged now, or the day it starts. */
-  preview: PlanChangePreviewView
+  preview: PlanChangePreviewView;
   /** Why the preview or the last confirmation failed, translated, such as a declined card. */
-  error?: string | null
-}
+  error?: string | null;
+};
 
 /**
  * The plan change dialog's body: the current plan, the new one with its price, what
@@ -37,43 +37,47 @@ export const PlanChangeSummary = ({
   preview,
   error,
 }: PlanChangeSummaryProps) => {
-  const t = useTranslations('dashboard.settings.subscription')
-  const { intl, dateFns } = useFormatLocale()
+  const t = useTranslations("dashboard.settings.subscription");
+  const { intl, dateFns } = useFormatLocale();
 
   return (
     <div className="space-y-l">
       <div className="flex items-center justify-between gap-l corner-m edge-s p-l">
         <div className="min-w-0">
-          <p className="text-muted-foreground text-body-s">{t('currentPlanBadge')}</p>
+          <p className="text-muted-foreground text-body-s">{t("currentPlanBadge")}</p>
           <p className="truncate text-body-m font-medium">{currentPlanName}</p>
         </div>
         <ChevronRight className="text-muted-foreground h-4 w-4 flex-shrink-0" />
         <div className="min-w-0 text-right">
           <p className="truncate text-body-m font-medium">{newPlanName}</p>
           <p className="text-muted-foreground text-body-s">
-            {newPlanPrice} {t('excludingTax')} / {interval === 'yearly' ? t('year') : t('month')}
+            {newPlanPrice} {t("excludingTax")} / {interval === "yearly" ? t("year") : t("month")}
           </p>
         </div>
       </div>
-      {preview.status === 'loading' && (
+      {preview.status === "loading" && (
         <p className="text-muted-foreground flex items-center gap-m text-body-m">
           <Spinner className="size-4" />
-          {t('changePlanPreviewLoading')}
+          {t("changePlanPreviewLoading")}
         </p>
       )}
-      {preview.status === 'now' && (
+      {preview.status === "now" && (
         <p className="text-muted-foreground text-body-m">
           {preview.amountDue > 0
-            ? t('changePlanChargedNow', {
-                amount: formatCurrency(preview.amountDue / 100, preview.currency.toUpperCase(), intl),
+            ? t("changePlanChargedNow", {
+                amount: formatCurrency(
+                  preview.amountDue / 100,
+                  preview.currency.toUpperCase(),
+                  intl,
+                ),
               })
-            : t('changePlanNothingToPay')}
+            : t("changePlanNothingToPay")}
         </p>
       )}
-      {preview.status === 'at_period_end' && (
+      {preview.status === "at_period_end" && (
         <p className="text-muted-foreground text-body-m">
-          {t('changePlanAtPeriodEnd', {
-            date: format(preview.at, 'dd MMMM yyyy', { locale: dateFns }),
+          {t("changePlanAtPeriodEnd", {
+            date: format(preview.at, "dd MMMM yyyy", { locale: dateFns }),
           })}
         </p>
       )}
@@ -84,5 +88,5 @@ export const PlanChangeSummary = ({
         </Alert>
       )}
     </div>
-  )
-}
+  );
+};

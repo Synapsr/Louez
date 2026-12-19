@@ -1,29 +1,24 @@
-'use client';
+"use client";
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState } from "react";
 
-import { useQuery } from '@tanstack/react-query';
-import { Check, Copy, RefreshCw } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useQuery } from "@tanstack/react-query";
+import { Check, Copy, RefreshCw } from "lucide-react";
+import { useTranslations } from "next-intl";
 
-import { Button, Input, toastManager } from '@louez/ui';
-import { useCopyToClipboard } from '@louez/ui/hooks/use-copy-to-clipboard';
+import { Button, Input, toastManager } from "@louez/ui";
+import { useCopyToClipboard } from "@louez/ui/hooks/use-copy-to-clipboard";
 
-import {
-  SettingsRow,
-  SettingsSection,
-} from '@/components/dashboard/settings-section';
-import { orpc } from '@/lib/orpc/react';
+import { SettingsRow, SettingsSection } from "@/components/dashboard/settings-section";
+import { orpc } from "@/lib/orpc/react";
 
 import {
   getIcsToken,
   regenerateIcsToken,
-} from '@/app/(dashboard)/dashboard/reservations/calendar/actions';
+} from "@/app/(dashboard)/dashboard/reservations/calendar/actions";
 
 export const IcsCalendarConfigurationPanel = () => {
-  const t = useTranslations(
-    'dashboard.settings.integrationsHub.providers.icsCalendar',
-  );
+  const t = useTranslations("dashboard.settings.integrationsHub.providers.icsCalendar");
   const [token, setToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const { copy, copied } = useCopyToClipboard();
@@ -31,10 +26,7 @@ export const IcsCalendarConfigurationPanel = () => {
   const stateQuery = useQuery(
     orpc.dashboard.integrations.getCalendarState.queryOptions({ input: {} }),
   );
-  const storeId =
-    stateQuery.data && !('error' in stateQuery.data)
-      ? stateQuery.data.storeId
-      : null;
+  const storeId = stateQuery.data && !("error" in stateQuery.data) ? stateQuery.data.storeId : null;
 
   useEffect(() => {
     let mounted = true;
@@ -54,9 +46,9 @@ export const IcsCalendarConfigurationPanel = () => {
   }, []);
 
   const url =
-    typeof window !== 'undefined' && token && storeId
+    typeof window !== "undefined" && token && storeId
       ? `${window.location.origin}/api/calendar/ics?store=${storeId}&token=${token}`
-      : '';
+      : "";
 
   const copyUrl = async () => {
     if (!url) return;
@@ -69,8 +61,8 @@ export const IcsCalendarConfigurationPanel = () => {
     if (result.success && result.token) {
       setToken(result.token);
       toastManager.add({
-        type: 'success',
-        title: t('panel.toasts.regenerated'),
+        type: "success",
+        title: t("panel.toasts.regenerated"),
       });
     }
     setRegenerating(false);
@@ -81,15 +73,15 @@ export const IcsCalendarConfigurationPanel = () => {
       {/* The link is the whole integration: it comes first, ready to copy. */}
       <SettingsRow
         layout="stack"
-        label={t('panel.urlLabel')}
-        description={t('panel.description')}
+        label={t("panel.urlLabel")}
+        description={t("panel.description")}
         htmlFor="ics-url"
         control={
           <div className="flex gap-m">
             <Input
               id="ics-url"
               readOnly
-              value={loading ? t('panel.loading') : url}
+              value={loading ? t("panel.loading") : url}
               className="min-w-0 font-data text-body-s"
             />
             <Button
@@ -97,29 +89,23 @@ export const IcsCalendarConfigurationPanel = () => {
               variant="outline"
               size="icon"
               className="shrink-0"
-              aria-label={t('panel.copyAction')}
-              title={t('panel.copyAction')}
+              aria-label={t("panel.copyAction")}
+              title={t("panel.copyAction")}
               disabled={!url}
               onClick={copyUrl}
             >
-              {copied ? (
-                <Check className="text-success h-4 w-4" />
-              ) : (
-                <Copy className="h-4 w-4" />
-              )}
+              {copied ? <Check className="text-success h-4 w-4" /> : <Copy className="h-4 w-4" />}
             </Button>
           </div>
         }
       >
-        <p className="text-muted-foreground text-body-m">
-          {t('panel.refreshNote')}
-        </p>
+        <p className="text-muted-foreground text-body-m">{t("panel.refreshNote")}</p>
       </SettingsRow>
 
       <SettingsRow
         layout="stack"
-        label={t('panel.regenerateLabel')}
-        description={t('panel.regenerateDescription')}
+        label={t("panel.regenerateLabel")}
+        description={t("panel.regenerateDescription")}
       >
         <div>
           <Button
@@ -130,7 +116,7 @@ export const IcsCalendarConfigurationPanel = () => {
             onClick={regenerate}
           >
             <RefreshCw className="h-4 w-4" aria-hidden="true" />
-            {t('panel.regenerateAction')}
+            {t("panel.regenerateAction")}
           </Button>
         </div>
       </SettingsRow>

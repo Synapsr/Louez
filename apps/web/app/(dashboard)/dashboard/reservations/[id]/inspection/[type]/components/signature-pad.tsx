@@ -1,213 +1,210 @@
-'use client'
+"use client";
 
-import { useRef, useState, useEffect, useCallback } from 'react'
-import { useTranslations } from 'next-intl'
-import { Eraser, PenLine, Check } from 'lucide-react'
-import { cn } from '@louez/utils'
-import { Button } from '@louez/ui'
-import { Checkbox } from '@louez/ui'
-import { Label } from '@louez/ui'
+import { useRef, useState, useEffect, useCallback } from "react";
+import { useTranslations } from "next-intl";
+import { Eraser, PenLine, Check } from "lucide-react";
+import { cn } from "@louez/utils";
+import { Button } from "@louez/ui";
+import { Checkbox } from "@louez/ui";
+import { Label } from "@louez/ui";
 
 interface SignaturePadProps {
-  value: string | null
-  onChange: (signature: string | null) => void
-  signerName?: string
-  onSignerNameChange?: (name: string) => void
-  disabled?: boolean
-  showConfirmation?: boolean
-  confirmationText?: string
-  className?: string
+  value: string | null;
+  onChange: (signature: string | null) => void;
+  signerName?: string;
+  onSignerNameChange?: (name: string) => void;
+  disabled?: boolean;
+  showConfirmation?: boolean;
+  confirmationText?: string;
+  className?: string;
 }
 
 interface Point {
-  x: number
-  y: number
+  x: number;
+  y: number;
 }
 
 export function SignaturePad({
   value,
   onChange,
-  signerName = '',
+  signerName = "",
   disabled = false,
   showConfirmation = true,
   confirmationText,
   className,
 }: SignaturePadProps) {
-  const t = useTranslations('dashboard.settings.inspection')
-  const canvasRef = useRef<HTMLCanvasElement>(null)
-  const containerRef = useRef<HTMLDivElement>(null)
-  const [isDrawing, setIsDrawing] = useState(false)
-  const [hasSignature, setHasSignature] = useState(false)
-  const [isConfirmed, setIsConfirmed] = useState(false)
-  const lastPoint = useRef<Point | null>(null)
+  const t = useTranslations("dashboard.settings.inspection");
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [isDrawing, setIsDrawing] = useState(false);
+  const [hasSignature, setHasSignature] = useState(false);
+  const [isConfirmed, setIsConfirmed] = useState(false);
+  const lastPoint = useRef<Point | null>(null);
 
   // Initialize canvas with existing signature
   useEffect(() => {
-    const canvas = canvasRef.current
-    if (!canvas) return
+    const canvas = canvasRef.current;
+    if (!canvas) return;
 
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
 
     // Set canvas size based on container
     const updateCanvasSize = () => {
-      const container = containerRef.current
-      if (!container) return
+      const container = containerRef.current;
+      if (!container) return;
 
-      const rect = container.getBoundingClientRect()
-      const dpr = window.devicePixelRatio || 1
+      const rect = container.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
 
-      canvas.width = rect.width * dpr
-      canvas.height = rect.height * dpr
-      canvas.style.width = `${rect.width}px`
-      canvas.style.height = `${rect.height}px`
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      canvas.style.width = `${rect.width}px`;
+      canvas.style.height = `${rect.height}px`;
 
-      ctx.scale(dpr, dpr)
-      ctx.lineCap = 'round'
-      ctx.lineJoin = 'round'
-      ctx.strokeStyle = '#1a1a1a'
-      ctx.lineWidth = 2
+      ctx.scale(dpr, dpr);
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = "#1a1a1a";
+      ctx.lineWidth = 2;
 
       // Restore existing signature if any
       if (value) {
-        const img = new window.Image()
+        const img = new window.Image();
         img.onload = () => {
-          ctx.drawImage(img, 0, 0, rect.width, rect.height)
-          setHasSignature(true)
-        }
-        img.src = value
+          ctx.drawImage(img, 0, 0, rect.width, rect.height);
+          setHasSignature(true);
+        };
+        img.src = value;
       }
-    }
+    };
 
-    updateCanvasSize()
+    updateCanvasSize();
 
-    const resizeObserver = new ResizeObserver(updateCanvasSize)
+    const resizeObserver = new ResizeObserver(updateCanvasSize);
     if (containerRef.current) {
-      resizeObserver.observe(containerRef.current)
+      resizeObserver.observe(containerRef.current);
     }
 
-    return () => resizeObserver.disconnect()
-  }, [value])
+    return () => resizeObserver.disconnect();
+  }, [value]);
 
-  const getPointFromEvent = useCallback(
-    (e: React.TouchEvent | React.MouseEvent): Point | null => {
-      const canvas = canvasRef.current
-      if (!canvas) return null
+  const getPointFromEvent = useCallback((e: React.TouchEvent | React.MouseEvent): Point | null => {
+    const canvas = canvasRef.current;
+    if (!canvas) return null;
 
-      const rect = canvas.getBoundingClientRect()
-      let clientX: number, clientY: number
+    const rect = canvas.getBoundingClientRect();
+    let clientX: number, clientY: number;
 
-      if ('touches' in e) {
-        if (e.touches.length === 0) return null
-        clientX = e.touches[0].clientX
-        clientY = e.touches[0].clientY
-      } else {
-        clientX = e.clientX
-        clientY = e.clientY
-      }
+    if ("touches" in e) {
+      if (e.touches.length === 0) return null;
+      clientX = e.touches[0].clientX;
+      clientY = e.touches[0].clientY;
+    } else {
+      clientX = e.clientX;
+      clientY = e.clientY;
+    }
 
-      return {
-        x: clientX - rect.left,
-        y: clientY - rect.top,
-      }
-    },
-    []
-  )
+    return {
+      x: clientX - rect.left,
+      y: clientY - rect.top,
+    };
+  }, []);
 
   const startDrawing = useCallback(
     (e: React.TouchEvent | React.MouseEvent) => {
-      if (disabled) return
+      if (disabled) return;
 
-      const point = getPointFromEvent(e)
-      if (!point) return
+      const point = getPointFromEvent(e);
+      if (!point) return;
 
-      setIsDrawing(true)
-      lastPoint.current = point
+      setIsDrawing(true);
+      lastPoint.current = point;
 
-      const canvas = canvasRef.current
-      const ctx = canvas?.getContext('2d')
+      const canvas = canvasRef.current;
+      const ctx = canvas?.getContext("2d");
       if (ctx) {
-        ctx.beginPath()
-        ctx.moveTo(point.x, point.y)
+        ctx.beginPath();
+        ctx.moveTo(point.x, point.y);
       }
     },
-    [disabled, getPointFromEvent]
-  )
+    [disabled, getPointFromEvent],
+  );
 
   const draw = useCallback(
     (e: React.TouchEvent | React.MouseEvent) => {
-      if (!isDrawing || disabled) return
+      if (!isDrawing || disabled) return;
 
-      const point = getPointFromEvent(e)
-      if (!point) return
+      const point = getPointFromEvent(e);
+      if (!point) return;
 
-      const canvas = canvasRef.current
-      const ctx = canvas?.getContext('2d')
+      const canvas = canvasRef.current;
+      const ctx = canvas?.getContext("2d");
 
       if (ctx && lastPoint.current) {
-        ctx.beginPath()
-        ctx.moveTo(lastPoint.current.x, lastPoint.current.y)
-        ctx.lineTo(point.x, point.y)
-        ctx.stroke()
-        setHasSignature(true)
+        ctx.beginPath();
+        ctx.moveTo(lastPoint.current.x, lastPoint.current.y);
+        ctx.lineTo(point.x, point.y);
+        ctx.stroke();
+        setHasSignature(true);
       }
 
-      lastPoint.current = point
+      lastPoint.current = point;
     },
-    [isDrawing, disabled, getPointFromEvent]
-  )
+    [isDrawing, disabled, getPointFromEvent],
+  );
 
   const stopDrawing = useCallback(() => {
     if (isDrawing) {
-      setIsDrawing(false)
-      lastPoint.current = null
+      setIsDrawing(false);
+      lastPoint.current = null;
 
       // Save signature as base64
-      const canvas = canvasRef.current
+      const canvas = canvasRef.current;
       if (canvas && hasSignature) {
-        const dataUrl = canvas.toDataURL('image/png')
-        onChange(dataUrl)
+        const dataUrl = canvas.toDataURL("image/png");
+        onChange(dataUrl);
       }
     }
-  }, [isDrawing, hasSignature, onChange])
+  }, [isDrawing, hasSignature, onChange]);
 
   const clearSignature = useCallback(() => {
-    const canvas = canvasRef.current
-    const ctx = canvas?.getContext('2d')
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext("2d");
 
     if (canvas && ctx) {
-      ctx.clearRect(0, 0, canvas.width, canvas.height)
-      setHasSignature(false)
-      setIsConfirmed(false)
-      onChange(null)
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      setHasSignature(false);
+      setIsConfirmed(false);
+      onChange(null);
     }
-  }, [onChange])
+  }, [onChange]);
 
   const handleConfirmChange = useCallback(
     (checked: boolean) => {
-      setIsConfirmed(checked)
+      setIsConfirmed(checked);
       if (!checked) {
-        onChange(null)
+        onChange(null);
       } else if (hasSignature) {
-        const canvas = canvasRef.current
+        const canvas = canvasRef.current;
         if (canvas) {
-          const dataUrl = canvas.toDataURL('image/png')
-          onChange(dataUrl)
+          const dataUrl = canvas.toDataURL("image/png");
+          onChange(dataUrl);
         }
       }
     },
-    [hasSignature, onChange]
-  )
+    [hasSignature, onChange],
+  );
 
-  const isValid = hasSignature && (!showConfirmation || isConfirmed)
+  const isValid = hasSignature && (!showConfirmation || isConfirmed);
 
   return (
-    <div className={cn('space-y-xl', className)}>
+    <div className={cn("space-y-xl", className)}>
       {/* Signer name display */}
       {signerName && (
         <div className="flex items-center gap-m text-body-m text-muted-foreground">
           <PenLine className="h-4 w-4" />
-          <span>{t('wizard.signingAs', { name: signerName })}</span>
+          <span>{t("wizard.signingAs", { name: signerName })}</span>
         </div>
       )}
 
@@ -215,9 +212,9 @@ export function SignaturePad({
       <div
         ref={containerRef}
         className={cn(
-          'relative h-40 w-full overflow-hidden corner-l edge-m bg-white',
-          disabled ? 'cursor-not-allowed opacity-50' : 'cursor-crosshair',
-          hasSignature ? 'border-primary' : 'border-dashed border-muted-foreground/30'
+          "relative h-40 w-full overflow-hidden corner-l edge-m bg-white",
+          disabled ? "cursor-not-allowed opacity-50" : "cursor-crosshair",
+          hasSignature ? "border-primary" : "border-dashed border-muted-foreground/30",
         )}
       >
         <canvas
@@ -236,7 +233,7 @@ export function SignaturePad({
         {/* Placeholder text */}
         {!hasSignature && (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-muted-foreground/85">
-            <span className="text-body-m">{t('wizard.signHere')}</span>
+            <span className="text-body-m">{t("wizard.signHere")}</span>
           </div>
         )}
 
@@ -249,7 +246,7 @@ export function SignaturePad({
             className="absolute right-2 top-2 h-8 w-8 p-zero"
           >
             <Eraser className="h-4 w-4" />
-            <span className="sr-only">{t('wizard.clearSignature')}</span>
+            <span className="sr-only">{t("wizard.clearSignature")}</span>
           </Button>
         )}
       </div>
@@ -266,12 +263,9 @@ export function SignaturePad({
           />
           <Label
             htmlFor="signature-confirmation"
-            className={cn(
-              'text-body-m',
-              !hasSignature && 'text-muted-foreground'
-            )}
+            className={cn("text-body-m", !hasSignature && "text-muted-foreground")}
           >
-            {confirmationText || t('wizard.signatureConfirmation')}
+            {confirmationText || t("wizard.signatureConfirmation")}
           </Label>
         </div>
       )}
@@ -280,21 +274,21 @@ export function SignaturePad({
       {isValid && (
         <div className="flex items-center gap-m text-body-m text-success">
           <Check className="h-4 w-4" />
-          <span>{t('wizard.signatureComplete')}</span>
+          <span>{t("wizard.signatureComplete")}</span>
         </div>
       )}
     </div>
-  )
+  );
 }
 
 /**
  * Display-only signature view
  */
 interface SignatureDisplayProps {
-  signature: string
-  signerName?: string
-  signedAt?: Date
-  className?: string
+  signature: string;
+  signerName?: string;
+  signedAt?: Date;
+  className?: string;
 }
 
 export function SignatureDisplay({
@@ -303,15 +297,15 @@ export function SignatureDisplay({
   signedAt,
   className,
 }: SignatureDisplayProps) {
-  const t = useTranslations('dashboard.settings.inspection')
+  const t = useTranslations("dashboard.settings.inspection");
 
   return (
-    <div className={cn('space-y-m', className)}>
+    <div className={cn("space-y-m", className)}>
       <div className="overflow-hidden corner-m edge-s bg-white">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={signature}
-          alt={t('wizard.customerSignature')}
+          alt={t("wizard.customerSignature")}
           className="h-32 w-full object-contain"
         />
       </div>
@@ -326,5 +320,5 @@ export function SignatureDisplay({
         </div>
       )}
     </div>
-  )
+  );
 }

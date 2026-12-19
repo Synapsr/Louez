@@ -66,7 +66,11 @@ export const ProductPromotionDateChips = ({
 
   const setStart = (day: string | null) =>
     // A start after the current end drops that end.
-    onChange({ ...promotion, startsOn: day, endsOn: day && endsOn && endsOn < day ? null : endsOn });
+    onChange({
+      ...promotion,
+      startsOn: day,
+      endsOn: day && endsOn && endsOn < day ? null : endsOn,
+    });
   const setEnd = (day: string | null) => onChange({ ...promotion, endsOn: day });
 
   return (
@@ -121,7 +125,16 @@ interface DateChipProps {
   onPick: (day: string | null) => void;
 }
 
-const DateChip = ({ edge, day, today, minDay, disabled, invalid, presets, onPick }: DateChipProps) => {
+const DateChip = ({
+  edge,
+  day,
+  today,
+  minDay,
+  disabled,
+  invalid,
+  presets,
+  onPick,
+}: DateChipProps) => {
   const t = useTranslations("dashboard.products.form.promotion");
   const tCommon = useTranslations("common");
   const { dateFns: locale } = useFormatLocale();
@@ -139,9 +152,13 @@ const DateChip = ({ edge, day, today, minDay, disabled, invalid, presets, onPick
   }, [open, view, isMobile]);
 
   const formatDay = (value: string) =>
-    format(promotionDayToDate(value), value.slice(0, 4) === today.slice(0, 4) ? "d MMM" : "d MMM yyyy", {
-      locale,
-    });
+    format(
+      promotionDayToDate(value),
+      value.slice(0, 4) === today.slice(0, 4) ? "d MMM" : "d MMM yyyy",
+      {
+        locale,
+      },
+    );
   const presetLabel: Record<PresetKey, string> = {
     now: t("immediately"),
     tomorrow: tCommon("tomorrow"),
@@ -149,7 +166,9 @@ const DateChip = ({ edge, day, today, minDay, disabled, invalid, presets, onPick
     week: t("forOneWeek"),
     month: t("forOneMonth"),
   };
-  const edgeLabel = tCommon(edge === "start" ? "dateTimePicker.startTime" : "dateTimePicker.endTime");
+  const edgeLabel = tCommon(
+    edge === "start" ? "dateTimePicker.startTime" : "dateTimePicker.endTime",
+  );
   const current = presets.find((preset) => preset.day === day);
   const value = day ? formatDay(day) : presetLabel[presets[0].key];
 
@@ -302,7 +321,16 @@ interface DayPickerProps {
 }
 
 /** One day: typed in the locale's short format (« 26/11/2026 ») or clicked. */
-const DayPicker = ({ label, day, today, minDay, inSheet, backLabel, onBack, onPick }: DayPickerProps) => {
+const DayPicker = ({
+  label,
+  day,
+  today,
+  minDay,
+  inSheet,
+  backLabel,
+  onBack,
+  onPick,
+}: DayPickerProps) => {
   const { dateFns: locale } = useFormatLocale();
   const [text, setText] = useState(day ? format(promotionDayToDate(day), "P", { locale }) : "");
   const [month, setMonth] = useState(() => promotionDayToDate(day ?? minDay ?? today));

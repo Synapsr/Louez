@@ -72,7 +72,11 @@ describe("the Tulip insurance of a manual reservation, line by line", () => {
       { flags: [true, false], optIn: true },
     );
     assert.deepEqual(
-      resolveManualLineInsurance({ mode: "optional", lines: [bike, lock], reservationOptIn: false }),
+      resolveManualLineInsurance({
+        mode: "optional",
+        lines: [bike, lock],
+        reservationOptIn: false,
+      }),
       { flags: [false, false], optIn: false },
     );
   });

@@ -33,7 +33,8 @@ mock.module("next/navigation", {
     useSearchParams: () => new URLSearchParams(),
   },
 });
-const loadDialog = async () => (await import("./reservation-archive-dialog")).ReservationArchiveDialog;
+const loadDialog = async () =>
+  (await import("./reservation-archive-dialog")).ReservationArchiveDialog;
 
 const words = messages.dashboard.reservations.archive;
 const RESERVATION = "res_archive_controls";

@@ -68,7 +68,9 @@ export const CustomersSearchScene = ({ period, booking, onOpenReservation }: Fea
             {visibleCustomers.length === 0 && customers.length > 0 ? (
               <CustomersNoResults
                 readOnly
-                onClearSearch={filters.search ? () => setFilters({ ...filters, search: "" }) : undefined}
+                onClearSearch={
+                  filters.search ? () => setFilters({ ...filters, search: "" }) : undefined
+                }
                 onResetFilters={
                   filters.type !== "all" ? () => setFilters({ ...filters, type: "all" }) : undefined
                 }

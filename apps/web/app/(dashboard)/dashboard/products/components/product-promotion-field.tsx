@@ -232,7 +232,9 @@ export const ProductPromotionField = ({
             {preview.promotion ? (
               <>
                 <s className="text-muted-foreground">{formatMoney(basePrice, { currency })}</s>
-                <span aria-hidden className="text-muted-foreground">→</span>
+                <span aria-hidden className="text-muted-foreground">
+                  →
+                </span>
                 <span className="text-body-l font-heavy">
                   {formatMoney(preview.subtotal, { currency })}
                 </span>
@@ -258,7 +260,6 @@ export const ProductPromotionField = ({
         />
         {invalidDates && <FieldError>{t("invalidDates")}</FieldError>}
       </div>
-
     </div>
   );
 };

@@ -89,7 +89,9 @@ export function resolveScheduleForDate(
   date: Date,
   timezone?: string,
 ): BusinessHours["schedule"] {
-  return findActiveSeasonalSchedule(businessHours, date, timezone)?.schedule ?? businessHours.schedule;
+  return (
+    findActiveSeasonalSchedule(businessHours, date, timezone)?.schedule ?? businessHours.schedule
+  );
 }
 
 /**
@@ -104,9 +106,7 @@ export function getDaySchedule(
   const zonedDate = timezone ? toZonedTime(date, timezone) : date;
   const dayOfWeek = zonedDate.getDay() as 0 | 1 | 2 | 3 | 4 | 5 | 6;
   const effectiveSchedule = resolveScheduleForDate(businessHours, date, timezone);
-  return normalizeDaySchedule(
-    effectiveSchedule[dayOfWeek] as unknown as Record<string, unknown>,
-  );
+  return normalizeDaySchedule(effectiveSchedule[dayOfWeek] as unknown as Record<string, unknown>);
 }
 
 /**
@@ -172,7 +172,8 @@ export function isDateAvailable(
   const closed = () => ({
     available: false,
     reason: "closure_period",
-    closurePeriod: isInClosurePeriod(storeNoon, businessHours.closurePeriods, timezone) ?? undefined,
+    closurePeriod:
+      isInClosurePeriod(storeNoon, businessHours.closurePeriods, timezone) ?? undefined,
   });
 
   // A closure saved with hours before the modes existed never closed a whole

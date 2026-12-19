@@ -67,10 +67,7 @@ export const VoiceOpeningHoursReminder = ({
         </Link>
       </div>
       <p
-        className={cn(
-          "text-body-m",
-          conditionsMet ? "text-muted-foreground" : "text-warning-ink",
-        )}
+        className={cn("text-body-m", conditionsMet ? "text-muted-foreground" : "text-warning-ink")}
       >
         {t("hoursCondition", { setting: tHours("enabledLabel") })}
       </p>

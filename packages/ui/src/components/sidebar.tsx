@@ -7,12 +7,7 @@ import { useRender } from "@base-ui/react/use-render";
 import { type VariantProps, cva } from "class-variance-authority";
 
 import { Button } from "@louez/ui/components/button";
-import {
-  Drawer,
-  DrawerDescription,
-  DrawerPopup,
-  DrawerTitle,
-} from "@louez/ui/components/drawer";
+import { Drawer, DrawerDescription, DrawerPopup, DrawerTitle } from "@louez/ui/components/drawer";
 import { Input } from "@louez/ui/components/input";
 import { Separator } from "@louez/ui/components/separator";
 import {

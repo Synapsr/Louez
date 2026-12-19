@@ -45,7 +45,8 @@ export const getMobileReservationQuickActions = ({
   // Recording money belongs to the rental lifecycle, not to a request that
   // has not been accepted yet. The counter's next box first: the rental, then
   // (before the pickup) the deposit, then the status change alone.
-  const canRecord = (statusAction === "pickup" || statusAction === "return") && !hasOnlinePaymentPending;
+  const canRecord =
+    (statusAction === "pickup" || statusAction === "return") && !hasOnlinePaymentPending;
   const paymentAction: MobileReservationPaymentAction | null = !canRecord
     ? null
     : rentalRemaining > 0

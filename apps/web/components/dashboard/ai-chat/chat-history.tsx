@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  useCallback,
-  useEffect,
-  useImperativeHandle,
-  useState,
-  useTransition,
-} from "react";
+import { useCallback, useEffect, useImperativeHandle, useState, useTransition } from "react";
 import type { Ref } from "react";
 
 import { MessageSquare, PenSquare, Plus } from "lucide-react";
@@ -122,8 +116,7 @@ export const ChatHistory = ({
     <div
       className={cn(
         "flex h-full flex-col",
-        variant === "modal" &&
-          "bg-muted edge-r-s transition-[width,opacity] duration-200 ease-out",
+        variant === "modal" && "bg-muted edge-r-s transition-[width,opacity] duration-200 ease-out",
         variant === "modal" && (open ? "w-64 opacity-100" : "w-0 overflow-hidden opacity-0"),
         className,
       )}

@@ -185,7 +185,6 @@ export const CustomerFieldQuickCreate = () => {
               )
             }
           </form.Subscribe>
-
         </DialogPanel>
         <DialogFooter>
           <Button type="button" variant="ghost" onClick={() => setPickerOpen(false)}>

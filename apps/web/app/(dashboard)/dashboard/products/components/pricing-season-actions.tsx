@@ -185,7 +185,10 @@ export function SeasonalPeriodActionsButton({
         {canDelete && (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={onDelete}>
+            <DropdownMenuItem
+              className="text-destructive focus:text-destructive"
+              onClick={onDelete}
+            >
               <Trash2 className="mr-m h-4 w-4" />
               {t("deleteSeason")}
             </DropdownMenuItem>

@@ -28,10 +28,7 @@ test("Claude's link encodes the address, so its query stays inside one parameter
 });
 
 test("the developers' help page is louez.io's, in French for French, in English otherwise", () => {
-  assert.equal(
-    assistantsHelpUrl("fr"),
-    "https://louez.io/fr/aide/assistants-ia#other-tools-title",
-  );
+  assert.equal(assistantsHelpUrl("fr"), "https://louez.io/fr/aide/assistants-ia#other-tools-title");
   for (const locale of ["en", "de", "ja"]) {
     assert.equal(
       assistantsHelpUrl(locale),

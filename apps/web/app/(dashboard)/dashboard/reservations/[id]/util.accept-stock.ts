@@ -11,10 +11,13 @@ import type { StatusStockRefusal } from "@/lib/reservations/status-stock-refusal
  * that order.
  */
 export const acceptStockDecision = (
-  fresh: Pick<
-    ConfirmationStockPreview,
-    "unitConflicts" | "capacityShortfalls" | "bufferOnlyShortfalls"
-  > | null | undefined,
+  fresh:
+    | Pick<
+        ConfirmationStockPreview,
+        "unitConflicts" | "capacityShortfalls" | "bufferOnlyShortfalls"
+      >
+    | null
+    | undefined,
 ): { kind: "accept" } | { kind: "review"; refusal: StatusStockRefusal } => {
   if (!fresh || fresh.unitConflicts.length > 0) return { kind: "accept" };
   if (fresh.bufferOnlyShortfalls.length > 0) {

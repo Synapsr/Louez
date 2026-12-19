@@ -1,33 +1,33 @@
-'use client';
+"use client";
 
-import { ChevronDown } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { ChevronDown } from "lucide-react";
+import { useTranslations } from "next-intl";
 
-import { Badge, Menu, MenuPopup, MenuRadioGroup, MenuRadioItem, MenuTrigger } from '@louez/ui';
-import { cn } from '@louez/utils';
+import { Badge, Menu, MenuPopup, MenuRadioGroup, MenuRadioItem, MenuTrigger } from "@louez/ui";
+import { cn } from "@louez/utils";
 
-export type ProductStatus = 'active' | 'draft' | 'archived';
+export type ProductStatus = "active" | "draft" | "archived";
 
-const STATUSES = ['active', 'draft', 'archived'] as const satisfies readonly ProductStatus[];
+const STATUSES = ["active", "draft", "archived"] as const satisfies readonly ProductStatus[];
 
 /** Literal keys, so next-intl keeps checking them against `messages/*.json`. */
 const STATUS_COPY = {
-  active: { label: 'statusActive', description: 'statusActiveDescription' },
-  draft: { label: 'statusDraft', description: 'statusDraftDescription' },
-  archived: { label: 'statusArchived', description: 'statusArchivedDescription' },
+  active: { label: "statusActive", description: "statusActiveDescription" },
+  draft: { label: "statusDraft", description: "statusDraftDescription" },
+  archived: { label: "statusArchived", description: "statusArchivedDescription" },
 } as const;
 
 /** The status badges of the product list and of main's header. */
 const STATUS_VARIANTS = {
-  active: 'success',
-  draft: 'pending',
-  archived: 'expired',
+  active: "success",
+  draft: "pending",
+  archived: "expired",
 } as const satisfies Record<ProductStatus, string>;
 
 const STATUS_DOTS: Record<ProductStatus, string> = {
-  active: 'bg-reservation-confirmed',
-  draft: 'bg-reservation-pending',
-  archived: 'bg-muted-foreground',
+  active: "bg-reservation-confirmed",
+  draft: "bg-reservation-pending",
+  archived: "bg-muted-foreground",
 };
 
 const isProductStatus = (value: unknown): value is ProductStatus =>
@@ -54,20 +54,20 @@ export const ProductStatusSelect = ({
   readOnly = false,
   className,
 }: ProductStatusSelectProps) => {
-  const t = useTranslations('dashboard.products');
-  const tForm = useTranslations('dashboard.products.form');
+  const t = useTranslations("dashboard.products");
+  const tForm = useTranslations("dashboard.products.form");
   const label = tForm(STATUS_COPY[status].label);
 
   return (
     <Menu>
       <MenuTrigger
         disabled={disabled || readOnly}
-        aria-label={`${t('status.title')} : ${label}`}
+        aria-label={`${t("status.title")} : ${label}`}
         render={
           <Badge
             variant={STATUS_VARIANTS[status]}
             size="lg"
-            className={cn('gap-s', className)}
+            className={cn("gap-s", className)}
             render={<button type="button" />}
           />
         }
@@ -87,7 +87,7 @@ export const ProductStatusSelect = ({
               <span className="flex items-start gap-l">
                 <span
                   aria-hidden
-                  className={cn('mt-s size-2 shrink-0 corner-full', STATUS_DOTS[option])}
+                  className={cn("mt-s size-2 shrink-0 corner-full", STATUS_DOTS[option])}
                 />
                 <span className="flex min-w-0 flex-col gap-xxs">
                   <span className="text-body-m">{tForm(STATUS_COPY[option].label)}</span>

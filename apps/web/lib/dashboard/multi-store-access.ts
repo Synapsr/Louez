@@ -29,9 +29,7 @@ export function hasMultiStoreDashboardEntitlement(params: {
     return true;
   }
 
-  return params.stores.some(
-    (store) => store.role === "owner" && store.multiStoreDashboard,
-  );
+  return params.stores.some((store) => store.role === "owner" && store.multiStoreDashboard);
 }
 
 /**

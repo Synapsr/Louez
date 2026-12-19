@@ -44,11 +44,7 @@ export const VoiceStatusCard = ({
   return (
     <SettingsSection className={cn(emphasis && "ring-primary/45 ring-2")}>
       <div className="flex flex-wrap items-center gap-x-l gap-y-l sm:flex-nowrap sm:gap-x-xl">
-        <AiMascot
-          role="voice"
-          state={getVoiceAgentMascotState({ online, balance })}
-          size={44}
-        />
+        <AiMascot role="voice" state={getVoiceAgentMascotState({ online, balance })} size={44} />
         <div className="min-w-0 flex-1 space-y-xxs">
           <div className="flex flex-wrap items-center gap-x-m gap-y-xs">
             <h3 className="text-body-l font-heavy">
@@ -62,11 +58,13 @@ export const VoiceStatusCard = ({
         </div>
         {/* The switch's name stays readable beside it; on a phone it takes
             its own line, under a hairline, so the status text keeps the width. */}
-        <label className={cn(
-          "flex shrink-0 items-center justify-between gap-l",
-          "cursor-pointer",
-          "max-sm:min-h-11 max-sm:w-full max-sm:edge-t-s max-sm:pt-l",
-        )}>
+        <label
+          className={cn(
+            "flex shrink-0 items-center justify-between gap-l",
+            "cursor-pointer",
+            "max-sm:min-h-11 max-sm:w-full max-sm:edge-t-s max-sm:pt-l",
+          )}
+        >
           <span className="text-body-m font-medium">{t("enabled")}</span>
           {control}
         </label>

@@ -1,4 +1,4 @@
-import type { AiPhoneSettings } from '@louez/types'
+import type { AiPhoneSettings } from "@louez/types";
 
 /**
  * The voice agent's settings once its number is gone (released by the owner,
@@ -9,4 +9,4 @@ import type { AiPhoneSettings } from '@louez/types'
 export const agentSettingsWithoutNumber = (
   settings: AiPhoneSettings | null | undefined,
 ): AiPhoneSettings | null =>
-  settings && settings.enabled !== false ? { ...settings, enabled: false } : null
+  settings && settings.enabled !== false ? { ...settings, enabled: false } : null;

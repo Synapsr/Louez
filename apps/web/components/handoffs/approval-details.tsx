@@ -42,7 +42,11 @@ export const ApprovalDetails = ({ entries, timeZone }: ApprovalDetailsProps) => 
       case "date":
         return value.dateOnly
           ? format.dateTime(new Date(value.iso), { dateStyle: "medium", timeZone: "UTC" })
-          : format.dateTime(new Date(value.iso), { dateStyle: "medium", timeStyle: "short", timeZone });
+          : format.dateTime(new Date(value.iso), {
+              dateStyle: "medium",
+              timeStyle: "short",
+              timeZone,
+            });
       case "yes":
       case "no":
         return t(value.kind);

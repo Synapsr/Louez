@@ -1,9 +1,4 @@
-import {
-  type Transaction,
-  db,
-  excludeTestCustomers,
-  excludeTestReservations,
-} from '@louez/db'
+import { type Transaction, db, excludeTestCustomers, excludeTestReservations } from "@louez/db";
 import {
   products,
   reservations,
@@ -12,9 +7,9 @@ import {
   storeMembers,
   smsLogs,
   smsCredits,
-} from '@louez/db'
-import { eq, count, and, gte, sql } from 'drizzle-orm'
-import { isBillingEnabled } from '@/lib/billing/mode'
+} from "@louez/db";
+import { eq, count, and, gte, sql } from "drizzle-orm";
+import { isBillingEnabled } from "@/lib/billing/mode";
 import {
   getPlan,
   getDefaultPlan,
@@ -22,32 +17,32 @@ import {
   getSelfHostedPlan,
   SMS_TOPUP_PRICING,
   type Plan,
-} from '@/lib/plans'
-import { owesPrepaidCredit, paidByPlan } from '@/lib/sms/credit-source'
+} from "@/lib/plans";
+import { owesPrepaidCredit, paidByPlan } from "@/lib/sms/credit-source";
 
 // ============================================================================
 // Types
 // ============================================================================
 
 export interface StoreUsage {
-  products: number
-  reservationsThisMonth: number
-  customers: number
+  products: number;
+  reservationsThisMonth: number;
+  customers: number;
 }
 
 export interface LimitStatus {
-  current: number
-  limit: number | null // null = unlimited
-  isAtLimit: boolean
-  isOverLimit: boolean
-  remaining: number | null // null = unlimited
-  percentUsed: number // 0-100, capped at 100 for unlimited
+  current: number;
+  limit: number | null; // null = unlimited
+  isAtLimit: boolean;
+  isOverLimit: boolean;
+  remaining: number | null; // null = unlimited
+  percentUsed: number; // 0-100, capped at 100 for unlimited
 }
 
 export interface StoreLimits {
-  products: LimitStatus
-  reservationsThisMonth: LimitStatus
-  customers: LimitStatus
+  products: LimitStatus;
+  reservationsThisMonth: LimitStatus;
+  customers: LimitStatus;
 }
 
 // ============================================================================
@@ -57,15 +52,15 @@ export interface StoreLimits {
 /** The columns of a store's `subscriptions` row that say which plan it is on. */
 export type PlanRow = Pick<
   typeof subscriptions.$inferSelect,
-  'billingMode' | 'planSlug' | 'status' | 'stripeSubscriptionId'
->
+  "billingMode" | "planSlug" | "status" | "stripeSubscriptionId"
+>;
 
 /** A row whose plan is in force (planInForce). */
 export type PlanInForceRow<Row extends PlanRow> = Row & {
-  readonly billingMode: 'subscription'
-  readonly status: 'active' | 'trialing' | 'past_due'
-  readonly stripeSubscriptionId: string
-}
+  readonly billingMode: "subscription";
+  readonly status: "active" | "trialing" | "past_due";
+  readonly stripeSubscriptionId: string;
+};
 
 /**
  * Whether a Louez plan is in force on the row (louez-billing docs/api, README §8.7):
@@ -80,11 +75,11 @@ export function planInForce<Row extends PlanRow>(
   return (
     row !== null &&
     row !== undefined &&
-    row.billingMode === 'subscription' &&
-    row.status !== 'cancelled' &&
+    row.billingMode === "subscription" &&
+    row.status !== "cancelled" &&
     Boolean(row.stripeSubscriptionId) &&
     getPlan(row.planSlug) !== undefined
-  )
+  );
 }
 
 /**
@@ -94,7 +89,7 @@ export function planInForce<Row extends PlanRow>(
  * keeps the plan in force issues none.
  */
 export function planInForceSlug(row: PlanRow | null | undefined): string | null {
-  return planInForce(row) ? row.planSlug : null
+  return planInForce(row) ? row.planSlug : null;
 }
 
 /**
@@ -115,26 +110,26 @@ export async function lockPlanInForce(tx: Transaction, storeId: string): Promise
     })
     .from(subscriptions)
     .where(eq(subscriptions.storeId, storeId))
-    .for('update')
-  return planInForceSlug(row)
+    .for("update");
+  return planInForceSlug(row);
 }
 
 /** The plan a store's row gives, with platform billing on (getStorePlan). */
 export function storePlanOfRow(
-  row: Pick<PlanRow, 'billingMode' | 'planSlug' | 'status'> | null | undefined,
+  row: Pick<PlanRow, "billingMode" | "planSlug" | "status"> | null | undefined,
 ): Plan {
   // The billing mode takes precedence over a previous subscription slug.
-  if (row?.billingMode === 'pay_as_you_go') {
-    return getPayAsYouGoPlan()
+  if (row?.billingMode === "pay_as_you_go") {
+    return getPayAsYouGoPlan();
   }
 
   // No subscription or a cancelled one → no paid tier active, fall back to the
   // default plan (pay-as-you-go: billed per rental, no monthly fee).
-  if (!row || row.status === 'cancelled') {
-    return getDefaultPlan()
+  if (!row || row.status === "cancelled") {
+    return getDefaultPlan();
   }
 
-  return getPlan(row.planSlug) || getDefaultPlan()
+  return getPlan(row.planSlug) || getDefaultPlan();
 }
 
 /**
@@ -147,13 +142,13 @@ export async function getStorePlan(
   storeId: string,
   executor: Transaction | typeof db = db,
 ): Promise<Plan> {
-  if (!isBillingEnabled()) return getSelfHostedPlan()
+  if (!isBillingEnabled()) return getSelfHostedPlan();
 
   const subscription = await executor.query.subscriptions.findFirst({
     where: eq(subscriptions.storeId, storeId),
     columns: { planSlug: true, status: true, billingMode: true },
-  })
-  return storePlanOfRow(subscription)
+  });
+  return storePlanOfRow(subscription);
 }
 
 /**
@@ -161,20 +156,15 @@ export async function getStorePlan(
  */
 export async function getStoreUsage(storeId: string): Promise<StoreUsage> {
   // Get start of current month for reservation count
-  const now = new Date()
-  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1)
+  const now = new Date();
+  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
 
   const [productsCount, reservationsCount, customersCount] = await Promise.all([
     // Count all products (not archived)
     db
       .select({ count: count() })
       .from(products)
-      .where(
-        and(
-          eq(products.storeId, storeId),
-          sql`${products.status} != 'archived'`
-        )
-      )
+      .where(and(eq(products.storeId, storeId), sql`${products.status} != 'archived'`))
       .then((res) => res[0]?.count || 0),
 
     // Count reservations this month (excluding cancelled/rejected)
@@ -187,8 +177,8 @@ export async function getStoreUsage(storeId: string): Promise<StoreUsage> {
           gte(reservations.createdAt, startOfMonth),
           sql`${reservations.status} NOT IN ('cancelled', 'rejected')`,
           // A test reservation never counts toward the plan's limits.
-          excludeTestReservations()
-        )
+          excludeTestReservations(),
+        ),
       )
       .then((res) => res[0]?.count || 0),
 
@@ -199,13 +189,13 @@ export async function getStoreUsage(storeId: string): Promise<StoreUsage> {
       // A test customer never counts toward the plan's limits.
       .where(and(eq(customers.storeId, storeId), excludeTestCustomers()))
       .then((res) => res[0]?.count || 0),
-  ])
+  ]);
 
   return {
     products: productsCount,
     reservationsThisMonth: reservationsCount,
     customers: customersCount,
-  }
+  };
 }
 
 /**
@@ -221,11 +211,11 @@ function calculateLimitStatus(current: number, limit: number | null): LimitStatu
       isOverLimit: false,
       remaining: null,
       percentUsed: 0,
-    }
+    };
   }
 
-  const remaining = Math.max(0, limit - current)
-  const percentUsed = limit > 0 ? Math.min(100, Math.round((current / limit) * 100)) : 0
+  const remaining = Math.max(0, limit - current);
+  const percentUsed = limit > 0 ? Math.min(100, Math.round((current / limit) * 100)) : 0;
 
   return {
     current,
@@ -234,26 +224,23 @@ function calculateLimitStatus(current: number, limit: number | null): LimitStatu
     isOverLimit: current > limit,
     remaining,
     percentUsed,
-  }
+  };
 }
 
 /**
  * Get complete limit status for a store
  */
 export async function getStoreLimits(storeId: string): Promise<StoreLimits> {
-  const [plan, usage] = await Promise.all([
-    getStorePlan(storeId),
-    getStoreUsage(storeId),
-  ])
+  const [plan, usage] = await Promise.all([getStorePlan(storeId), getStoreUsage(storeId)]);
 
   return {
     products: calculateLimitStatus(usage.products, plan.features.maxProducts),
     reservationsThisMonth: calculateLimitStatus(
       usage.reservationsThisMonth,
-      plan.features.maxReservationsPerMonth
+      plan.features.maxReservationsPerMonth,
     ),
     customers: calculateLimitStatus(usage.customers, plan.features.maxCustomers),
-  }
+  };
 }
 
 // ============================================================================
@@ -264,48 +251,48 @@ export async function getStoreLimits(storeId: string): Promise<StoreLimits> {
  * Check if a store can create a new product
  */
 export async function canCreateProduct(storeId: string): Promise<{
-  allowed: boolean
-  current: number
-  limit: number | null
+  allowed: boolean;
+  current: number;
+  limit: number | null;
 }> {
-  const limits = await getStoreLimits(storeId)
+  const limits = await getStoreLimits(storeId);
   return {
     allowed: !limits.products.isAtLimit,
     current: limits.products.current,
     limit: limits.products.limit,
-  }
+  };
 }
 
 /**
  * Check if a store can create a new reservation
  */
 export async function canCreateReservation(storeId: string): Promise<{
-  allowed: boolean
-  current: number
-  limit: number | null
+  allowed: boolean;
+  current: number;
+  limit: number | null;
 }> {
-  const limits = await getStoreLimits(storeId)
+  const limits = await getStoreLimits(storeId);
   return {
     allowed: !limits.reservationsThisMonth.isAtLimit,
     current: limits.reservationsThisMonth.current,
     limit: limits.reservationsThisMonth.limit,
-  }
+  };
 }
 
 /**
  * Check if a store can add a new customer
  */
 export async function canCreateCustomer(storeId: string): Promise<{
-  allowed: boolean
-  current: number
-  limit: number | null
+  allowed: boolean;
+  current: number;
+  limit: number | null;
 }> {
-  const limits = await getStoreLimits(storeId)
+  const limits = await getStoreLimits(storeId);
   return {
     allowed: !limits.customers.isAtLimit,
     current: limits.customers.current,
     limit: limits.customers.limit,
-  }
+  };
 }
 
 /**
@@ -313,36 +300,31 @@ export async function canCreateCustomer(storeId: string): Promise<{
  * Note: Only counts members with role 'member', not 'owner'
  */
 export async function canAddTeamMember(storeId: string): Promise<{
-  allowed: boolean
-  current: number
-  limit: number | null
+  allowed: boolean;
+  current: number;
+  limit: number | null;
 }> {
   const [plan, collaboratorCount] = await Promise.all([
     getStorePlan(storeId),
     db
       .select({ count: count() })
       .from(storeMembers)
-      .where(
-        and(
-          eq(storeMembers.storeId, storeId),
-          eq(storeMembers.role, 'member')
-        )
-      )
+      .where(and(eq(storeMembers.storeId, storeId), eq(storeMembers.role, "member")))
       .then((res) => res[0]?.count || 0),
-  ])
+  ]);
 
-  const limit = plan.features.maxCollaborators
+  const limit = plan.features.maxCollaborators;
 
   // null means unlimited, 0 means no collaborators allowed
   if (limit === null) {
-    return { allowed: true, current: collaboratorCount, limit: null }
+    return { allowed: true, current: collaboratorCount, limit: null };
   }
 
   return {
     allowed: collaboratorCount < limit,
     current: collaboratorCount,
     limit,
-  }
+  };
 }
 
 /**
@@ -351,8 +333,8 @@ export async function canAddTeamMember(storeId: string): Promise<{
  * (getSmsPrepaidBalance), never here as well.
  */
 export async function getPlanSmsUsageThisMonth(storeId: string): Promise<number> {
-  const now = new Date()
-  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1)
+  const now = new Date();
+  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
 
   const result = await db
     .select({ count: count() })
@@ -363,11 +345,11 @@ export async function getPlanSmsUsageThisMonth(storeId: string): Promise<number>
         gte(smsLogs.sentAt, startOfMonth),
         // Only count successfully sent SMS
         sql`${smsLogs.status} = 'sent'`,
-        paidByPlan()
-      )
-    )
+        paidByPlan(),
+      ),
+    );
 
-  return result[0]?.count || 0
+  return result[0]?.count || 0;
 }
 
 /**
@@ -384,23 +366,23 @@ export async function getSmsPrepaidBalance(storeId: string): Promise<number> {
       .select({ count: count() })
       .from(smsLogs)
       .where(and(eq(smsLogs.storeId, storeId), owesPrepaidCredit())),
-  ])
-  return Math.max(0, (credits?.balance ?? 0) - (owed?.count ?? 0))
+  ]);
+  return Math.max(0, (credits?.balance ?? 0) - (owed?.count ?? 0));
 }
 
 /**
  * Extended SMS status including prepaid credits
  */
 export interface SmsQuotaStatus {
-  allowed: boolean
-  planUsed: number // Plan SMS sent this month: what counts against planLimit (prepaid SMS do not)
-  planLimit: number | null // Monthly limit from plan
-  prepaidBalance: number // Available prepaid credits
-  remaining: number // SMS the store can still send: plan SMS left this month + prepaidBalance
-  totalAvailable: number // planLimit + prepaidBalance
-  planSlug: string
-  canTopup: boolean // Whether the plan allows top-ups
-  topupPriceCents: number | null // Price per SMS for top-up (in cents)
+  allowed: boolean;
+  planUsed: number; // Plan SMS sent this month: what counts against planLimit (prepaid SMS do not)
+  planLimit: number | null; // Monthly limit from plan
+  prepaidBalance: number; // Available prepaid credits
+  remaining: number; // SMS the store can still send: plan SMS left this month + prepaidBalance
+  totalAvailable: number; // planLimit + prepaidBalance
+  planSlug: string;
+  canTopup: boolean; // Whether the plan allows top-ups
+  topupPriceCents: number | null; // Price per SMS for top-up (in cents)
 }
 
 /**
@@ -408,19 +390,19 @@ export interface SmsQuotaStatus {
  * Returns detailed info for UI display
  */
 export async function canSendSms(storeId: string): Promise<{
-  allowed: boolean
-  current: number
-  limit: number | null
-  planSlug: string
+  allowed: boolean;
+  current: number;
+  limit: number | null;
+  planSlug: string;
 }> {
-  const status = await getSmsQuotaStatus(storeId)
+  const status = await getSmsQuotaStatus(storeId);
 
   return {
     allowed: status.allowed,
     current: status.planUsed,
     limit: status.planLimit,
     planSlug: status.planSlug,
-  }
+  };
 }
 
 /**
@@ -432,7 +414,7 @@ export async function getSmsQuotaStatus(storeId: string): Promise<SmsQuotaStatus
     getStorePlan(storeId),
     getPlanSmsUsageThisMonth(storeId),
     getSmsPrepaidBalance(storeId),
-  ])
+  ]);
 
   // Without platform billing the operator pays its own SMS provider: Louez sets no quota
   // and sells no top-up.
@@ -447,12 +429,12 @@ export async function getSmsQuotaStatus(storeId: string): Promise<SmsQuotaStatus
       planSlug: plan.slug,
       canTopup: false,
       topupPriceCents: null,
-    }
+    };
   }
 
-  const planLimit = plan.features.maxSmsPerMonth
-  const topupPriceCents = SMS_TOPUP_PRICING[plan.slug] ?? null
-  const canTopup = topupPriceCents !== null
+  const planLimit = plan.features.maxSmsPerMonth;
+  const topupPriceCents = SMS_TOPUP_PRICING[plan.slug] ?? null;
+  const canTopup = topupPriceCents !== null;
 
   // Calculate total available SMS (plan limit + prepaid)
   // If plan limit is null (unlimited), we don't need prepaid
@@ -467,11 +449,11 @@ export async function getSmsQuotaStatus(storeId: string): Promise<SmsQuotaStatus
       planSlug: plan.slug,
       canTopup,
       topupPriceCents,
-    }
+    };
   }
 
   // The plan's SMS left this month, then the prepaid balance: each SMS counts in one of them.
-  const remaining = Math.max(0, planLimit - planUsed) + prepaidBalance
+  const remaining = Math.max(0, planLimit - planUsed) + prepaidBalance;
 
   return {
     allowed: remaining > 0,
@@ -483,31 +465,31 @@ export async function getSmsQuotaStatus(storeId: string): Promise<SmsQuotaStatus
     planSlug: plan.slug,
     canTopup,
     topupPriceCents,
-  }
+  };
 }
 
 /**
  * Determine where to deduct SMS credit from (plan or prepaid)
  * Returns 'plan' if within monthly limit, 'topup' if using prepaid
  */
-export async function determineSmsSource(storeId: string): Promise<'plan' | 'topup'> {
+export async function determineSmsSource(storeId: string): Promise<"plan" | "topup"> {
   // No quota without platform billing, so prepaid credits are never drawn.
-  if (!isBillingEnabled()) return 'plan'
+  if (!isBillingEnabled()) return "plan";
 
   const [plan, planUsed] = await Promise.all([
     getStorePlan(storeId),
     getPlanSmsUsageThisMonth(storeId),
-  ])
+  ]);
 
-  const planLimit = plan.features.maxSmsPerMonth
+  const planLimit = plan.features.maxSmsPerMonth;
 
   // If unlimited plan or still within plan limit, use plan
   if (planLimit === null || planUsed < planLimit) {
-    return 'plan'
+    return "plan";
   }
 
   // Otherwise, use prepaid credits
-  return 'topup'
+  return "topup";
 }
 
 // ============================================================================
@@ -521,18 +503,18 @@ export async function determineSmsSource(storeId: string): Promise<'plan' | 'top
  */
 export function getDisplayLimit(
   planSlug: string,
-  type: 'products' | 'reservations' | 'customers'
+  type: "products" | "reservations" | "customers",
 ): number | null {
   // Unknown / pay-as-you-go slug → unlimited (PAYG default), never the old free cap.
-  const plan = getPlan(planSlug) ?? getPayAsYouGoPlan()
+  const plan = getPlan(planSlug) ?? getPayAsYouGoPlan();
 
   switch (type) {
-    case 'products':
-      return plan.features.maxProducts
-    case 'reservations':
-      return plan.features.maxReservationsPerMonth
-    case 'customers':
-      return plan.features.maxCustomers
+    case "products":
+      return plan.features.maxProducts;
+    case "reservations":
+      return plan.features.maxReservationsPerMonth;
+    case "customers":
+      return plan.features.maxCustomers;
   }
 }
 
@@ -541,9 +523,9 @@ export function getDisplayLimit(
  */
 export function getSuggestedUpgradePlan(currentPlanSlug: string): string {
   switch (currentPlanSlug) {
-    case 'pro':
-      return 'ultra'
+    case "pro":
+      return "ultra";
     default:
-      return 'pro'
+      return "pro";
   }
 }

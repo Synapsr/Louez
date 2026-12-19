@@ -1,10 +1,10 @@
-'use client'
+"use client";
 
-import { useId, useState } from 'react'
-import { Store, Truck } from 'lucide-react'
-import { useTranslations } from 'next-intl'
+import { useId, useState } from "react";
+import { Store, Truck } from "lucide-react";
+import { useTranslations } from "next-intl";
 
-import type { DeliverySettings, LegMethod } from '@louez/types'
+import type { DeliverySettings, LegMethod } from "@louez/types";
 import {
   Alert,
   AlertAction,
@@ -19,7 +19,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@louez/ui'
+} from "@louez/ui";
 import {
   RadioCard,
   RadioCardContent,
@@ -27,77 +27,77 @@ import {
   RadioCardGroup,
   RadioCardIcon,
   RadioCardTitle,
-} from '@louez/ui/components/radio-card'
-import { TriangleAlertIcon } from '@louez/ui/icons'
-import { cn, formatCurrency, type CartDeliveryPolicy } from '@louez/utils'
+} from "@louez/ui/components/radio-card";
+import { TriangleAlertIcon } from "@louez/ui/icons";
+import { cn, formatCurrency, type CartDeliveryPolicy } from "@louez/utils";
 
-import { ReservationStoreLegsSummary } from '@/components/dashboard/reservation-store-legs-summary'
-import { resolveStoreLegLocation } from '@/components/dashboard/util.reservation-store-legs'
-import { AddressInput } from '@/components/ui/address-input'
-import type { DeliveryCartProduct } from '@/lib/reservations/util.delivery-policy'
-import { isDeliveryOrderAmountEligible } from '@/lib/utils/geo'
+import { ReservationStoreLegsSummary } from "@/components/dashboard/reservation-store-legs-summary";
+import { resolveStoreLegLocation } from "@/components/dashboard/util.reservation-store-legs";
+import { AddressInput } from "@/components/ui/address-input";
+import type { DeliveryCartProduct } from "@/lib/reservations/util.delivery-policy";
+import { isDeliveryOrderAmountEligible } from "@/lib/utils/geo";
 
-import type { DeliveryAddress, ReservationLocationOption } from '../types'
+import type { DeliveryAddress, ReservationLocationOption } from "../types";
 
 interface NewReservationStepDeliveryProps {
-  deliverySettings?: DeliverySettings
+  deliverySettings?: DeliverySettings;
   /** What the selected products allow (`resolveCartDeliveryPolicy`). */
-  deliveryPolicy: CartDeliveryPolicy<DeliveryCartProduct>
+  deliveryPolicy: CartDeliveryPolicy<DeliveryCartProduct>;
   /** An address leg can be chosen: the store delivers and the products allow it. */
-  isAddressDeliveryEnabled: boolean
+  isAddressDeliveryEnabled: boolean;
   /** Products that keep the reservation at a pickup in a store that otherwise delivers. */
-  pickupOnlyProducts: readonly DeliveryCartProduct[]
-  subtotal: number
-  currency: string
-  storeAddress?: string | null
-  locations: ReservationLocationOption[]
-  isDeliveryForced: boolean
-  isDeliveryIncluded: boolean
+  pickupOnlyProducts: readonly DeliveryCartProduct[];
+  subtotal: number;
+  currency: string;
+  storeAddress?: string | null;
+  locations: ReservationLocationOption[];
+  isDeliveryForced: boolean;
+  isDeliveryIncluded: boolean;
   // Outbound leg
-  outboundMethod: LegMethod
-  pickupLocationId: string | null
-  outboundAddress: DeliveryAddress
-  outboundDistance: number | null
-  outboundFee: number
-  outboundError: string | null
-  onOutboundMethodChange: (method: LegMethod) => void
-  onPickupLocationChange: (locationId: string | null) => void
+  outboundMethod: LegMethod;
+  pickupLocationId: string | null;
+  outboundAddress: DeliveryAddress;
+  outboundDistance: number | null;
+  outboundFee: number;
+  outboundError: string | null;
+  onOutboundMethodChange: (method: LegMethod) => void;
+  onPickupLocationChange: (locationId: string | null) => void;
   onOutboundAddressChange: (
     address: string,
     latitude: number | null,
     longitude: number | null,
-  ) => void
+  ) => void;
   // Return leg
-  returnMethod: LegMethod
-  returnLocationId: string | null
-  returnAddress: DeliveryAddress
-  returnDistance: number | null
-  returnFee: number
-  returnError: string | null
-  onReturnMethodChange: (method: LegMethod) => void
-  onReturnLocationChange: (locationId: string | null) => void
+  returnMethod: LegMethod;
+  returnLocationId: string | null;
+  returnAddress: DeliveryAddress;
+  returnDistance: number | null;
+  returnFee: number;
+  returnError: string | null;
+  onReturnMethodChange: (method: LegMethod) => void;
+  onReturnLocationChange: (locationId: string | null) => void;
   onReturnAddressChange: (
     address: string,
     latitude: number | null,
     longitude: number | null,
-  ) => void
+  ) => void;
   // Totals
-  totalFee: number
+  totalFee: number;
   /** The folded legs opened with « Modifier » (analytics). */
-  onExpand?: () => void
+  onExpand?: () => void;
   // A delivery past the maximum distance, which the owner may accept
-  outboundTooFar: boolean
-  returnTooFar: boolean
-  beyondRangeAccepted: boolean
-  onBeyondRangeAcceptedChange: (accepted: boolean) => void
+  outboundTooFar: boolean;
+  returnTooFar: boolean;
+  beyondRangeAccepted: boolean;
+  onBeyondRangeAcceptedChange: (accepted: boolean) => void;
   /** What the store's rates ask for each leg, past the maximum distance too. */
-  outboundTariff: number
-  returnTariff: number
+  outboundTariff: number;
+  returnTariff: number;
   /** The owner's fee for a leg past the maximum distance; null follows the rates. */
-  manualOutboundFee: number | null
-  onManualOutboundFeeChange: (fee: number | null) => void
-  manualReturnFee: number | null
-  onManualReturnFeeChange: (fee: number | null) => void
+  manualOutboundFee: number | null;
+  onManualOutboundFeeChange: (fee: number | null) => void;
+  manualReturnFee: number | null;
+  onManualReturnFeeChange: (fee: number | null) => void;
 }
 
 function DeliveryLeg({
@@ -125,52 +125,52 @@ function DeliveryLeg({
   onManualFeeChange,
   minimumBadge,
 }: {
-  leg: 'outbound' | 'return'
-  method: LegMethod
-  onMethodChange: (method: LegMethod) => void
-  address: DeliveryAddress
-  onAddressChange: (address: string, lat: number | null, lng: number | null) => void
-  distance: number | null
-  fee: number
-  error: string | null
-  storeAddress?: string | null
-  locations: ReservationLocationOption[]
-  selectedLocationId: string | null
-  onLocationChange: (locationId: string | null) => void
-  isForced: boolean
-  isAddressDeliveryEnabled: boolean
-  isDeliveryIncluded: boolean
-  currency: string
+  leg: "outbound" | "return";
+  method: LegMethod;
+  onMethodChange: (method: LegMethod) => void;
+  address: DeliveryAddress;
+  onAddressChange: (address: string, lat: number | null, lng: number | null) => void;
+  distance: number | null;
+  fee: number;
+  error: string | null;
+  storeAddress?: string | null;
+  locations: ReservationLocationOption[];
+  selectedLocationId: string | null;
+  onLocationChange: (locationId: string | null) => void;
+  isForced: boolean;
+  isAddressDeliveryEnabled: boolean;
+  isDeliveryIncluded: boolean;
+  currency: string;
   /** The address is past the store's maximum distance. */
-  tooFar: boolean
-  beyondRangeAccepted: boolean
-  onBeyondRangeAcceptedChange: (accepted: boolean) => void
+  tooFar: boolean;
+  beyondRangeAccepted: boolean;
+  onBeyondRangeAcceptedChange: (accepted: boolean) => void;
   /** The store's rates over this leg's real distance. */
-  tariff: number
+  tariff: number;
   /** The owner's fee for this leg past the maximum distance; null follows the rates. */
-  manualFee: number | null
-  onManualFeeChange: (fee: number | null) => void
+  manualFee: number | null;
+  onManualFeeChange: (fee: number | null) => void;
   /** The order minimum a delivery normally asks, shown on its card before it is chosen. */
-  minimumBadge: string | null
+  minimumBadge: string | null;
 }) {
-  const t = useTranslations('dashboard.reservations.manualForm')
-  const legTitleId = useId()
-  const isBeyondRangeAccepted = Boolean(error) && tooFar && beyondRangeAccepted
+  const t = useTranslations("dashboard.reservations.manualForm");
+  const legTitleId = useId();
+  const isBeyondRangeAccepted = Boolean(error) && tooFar && beyondRangeAccepted;
   const selectedLocation =
-    locations.find((location) => location.id === selectedLocationId) ??
-    locations[0] ??
-    null
+    locations.find((location) => location.id === selectedLocationId) ?? locations[0] ?? null;
   const selectedLocationAddress = selectedLocation
     ? [
         selectedLocation.address,
-        [selectedLocation.postalCode, selectedLocation.city].filter(Boolean).join(' '),
-      ].filter(Boolean).join(', ')
-    : storeAddress
+        [selectedLocation.postalCode, selectedLocation.city].filter(Boolean).join(" "),
+      ]
+        .filter(Boolean)
+        .join(", ")
+    : storeAddress;
 
   return (
     <div className="space-y-xl">
       <h3 id={legTitleId} className="text-body-m font-medium">
-        {leg === 'outbound' ? t('outboundLeg') : t('returnLeg')}
+        {leg === "outbound" ? t("outboundLeg") : t("returnLeg")}
       </h3>
 
       {/* Method selector */}
@@ -188,17 +188,19 @@ function DeliveryLeg({
             </RadioCardIcon>
             <RadioCardContent>
               <RadioCardTitle className="flex flex-wrap items-center gap-x-s gap-y-xxs">
-                {t('deliveryYes')}
+                {t("deliveryYes")}
                 {/* Below the order minimum: said on the card before it is
                     chosen, the warning above once it is. */}
-                {minimumBadge && method !== 'address' && (
+                {minimumBadge && method !== "address" && (
                   <Badge variant="tertiary" size="xs">
                     {minimumBadge}
                   </Badge>
                 )}
               </RadioCardTitle>
               <RadioCardDescription>
-                {leg === 'outbound' ? t('outboundDeliveryDescription') : t('returnDeliveryDescription')}
+                {leg === "outbound"
+                  ? t("outboundDeliveryDescription")
+                  : t("returnDeliveryDescription")}
               </RadioCardDescription>
             </RadioCardContent>
           </RadioCard>
@@ -207,7 +209,7 @@ function DeliveryLeg({
               <Store />
             </RadioCardIcon>
             <RadioCardContent>
-              <RadioCardTitle>{t('deliveryNo')}</RadioCardTitle>
+              <RadioCardTitle>{t("deliveryNo")}</RadioCardTitle>
               {selectedLocationAddress && (
                 <RadioCardDescription>{selectedLocationAddress}</RadioCardDescription>
               )}
@@ -216,80 +218,85 @@ function DeliveryLeg({
         </RadioCardGroup>
       )}
 
-      {method === 'store' && locations.length > 1 && (
-        // A column with a gap, not `space-y`: the select's hidden input comes
-        // first and would take the margin meant for its trigger.
-        <div className="flex flex-col gap-m">
-          <label className="text-body-m font-medium">
-            {leg === 'outbound' ? t('pickupLocation') : t('returnLocation')}
-          </label>
-          <Select
-            value={selectedLocationId ?? 'primary'}
-            onValueChange={(value) => onLocationChange(value === 'primary' ? null : value)}
-          >
-            {/* The place's name and its address on one line when there is
+      {method === "store" &&
+        locations.length > 1 && (
+          // A column with a gap, not `space-y`: the select's hidden input comes
+          // first and would take the margin meant for its trigger.
+          <div className="flex flex-col gap-m">
+            <label className="text-body-m font-medium">
+              {leg === "outbound" ? t("pickupLocation") : t("returnLocation")}
+            </label>
+            <Select
+              value={selectedLocationId ?? "primary"}
+              onValueChange={(value) => onLocationChange(value === "primary" ? null : value)}
+            >
+              {/* The place's name and its address on one line when there is
                 room, the address under it when narrow; the chevron clear of
                 the edge. */}
-            <SelectTrigger className={cn(
-              'h-auto min-h-10 w-full min-w-0 max-w-full items-center overflow-hidden',
-              'py-m pe-l',
-              'text-left',
-            )}>
-              <SelectValue className="flex min-w-0 flex-wrap items-baseline gap-x-m gap-y-xxs">
-                <span className="max-w-full truncate text-body-m font-medium">
-                  {selectedLocation?.name ?? t('storeLocationFallback')}
-                </span>
-                {selectedLocationAddress && (
-                  <span className="max-w-full truncate text-body-s text-muted-foreground">
-                    {selectedLocationAddress}
-                  </span>
+              <SelectTrigger
+                className={cn(
+                  "h-auto min-h-10 w-full min-w-0 max-w-full items-center overflow-hidden",
+                  "py-m pe-l",
+                  "text-left",
                 )}
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              {locations.map((location) => {
-                const value = location.id ?? 'primary'
-                const locationAddress = [
-                  location.address,
-                  [location.postalCode, location.city].filter(Boolean).join(' '),
-                ].filter(Boolean).join(', ')
-
-                return (
-                  <SelectItem key={value} value={value} label={location.name}>
-                    <span className="flex min-w-0 flex-wrap items-baseline gap-x-m gap-y-xxs">
-                      <span className="max-w-full truncate text-body-m font-medium">
-                        {location.name}
-                      </span>
-                      {locationAddress && (
-                        <span className="max-w-full truncate text-body-s text-muted-foreground">
-                          {locationAddress}
-                        </span>
-                      )}
+              >
+                <SelectValue className="flex min-w-0 flex-wrap items-baseline gap-x-m gap-y-xxs">
+                  <span className="max-w-full truncate text-body-m font-medium">
+                    {selectedLocation?.name ?? t("storeLocationFallback")}
+                  </span>
+                  {selectedLocationAddress && (
+                    <span className="max-w-full truncate text-body-s text-muted-foreground">
+                      {selectedLocationAddress}
                     </span>
-                  </SelectItem>
-                )
-              })}
-            </SelectContent>
-          </Select>
-        </div>
-      )}
+                  )}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {locations.map((location) => {
+                  const value = location.id ?? "primary";
+                  const locationAddress = [
+                    location.address,
+                    [location.postalCode, location.city].filter(Boolean).join(" "),
+                  ]
+                    .filter(Boolean)
+                    .join(", ");
+
+                  return (
+                    <SelectItem key={value} value={value} label={location.name}>
+                      <span className="flex min-w-0 flex-wrap items-baseline gap-x-m gap-y-xxs">
+                        <span className="max-w-full truncate text-body-m font-medium">
+                          {location.name}
+                        </span>
+                        {locationAddress && (
+                          <span className="max-w-full truncate text-body-s text-muted-foreground">
+                            {locationAddress}
+                          </span>
+                        )}
+                      </span>
+                    </SelectItem>
+                  );
+                })}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
 
       {/* Forced delivery banner */}
       {isForced && (
-        <Alert variant={isDeliveryIncluded ? 'success' : 'neutral'} role="status">
+        <Alert variant={isDeliveryIncluded ? "success" : "neutral"} role="status">
           <Truck />
-          <AlertTitle className={cn(isDeliveryIncluded && 'text-success-ink')}>
-            {isDeliveryIncluded ? t('deliveryIncludedBanner') : t('deliveryRequiredBanner')}
+          <AlertTitle className={cn(isDeliveryIncluded && "text-success-ink")}>
+            {isDeliveryIncluded ? t("deliveryIncludedBanner") : t("deliveryRequiredBanner")}
           </AlertTitle>
         </Alert>
       )}
 
       {/* Address input */}
-      {method === 'address' && (
+      {method === "address" && (
         <div className="space-y-l">
           <div>
             <label className="text-body-m font-medium">
-              {leg === 'outbound' ? t('deliveryAddress') : t('returnAddress')}
+              {leg === "outbound" ? t("deliveryAddress") : t("returnAddress")}
             </label>
             <div className="mt-m">
               <AddressInput
@@ -297,7 +304,11 @@ function DeliveryLeg({
                 latitude={address.latitude}
                 longitude={address.longitude}
                 onChange={onAddressChange}
-                placeholder={leg === 'outbound' ? t('deliveryAddressPlaceholder') : t('returnAddressPlaceholder')}
+                placeholder={
+                  leg === "outbound"
+                    ? t("deliveryAddressPlaceholder")
+                    : t("returnAddressPlaceholder")
+                }
               />
             </div>
           </div>
@@ -317,7 +328,7 @@ function DeliveryLeg({
                     data-attr="reservation-delivery-beyond-range"
                     onClick={() => onBeyondRangeAcceptedChange(true)}
                   >
-                    {t('beyondRange.accept')}
+                    {t("beyondRange.accept")}
                   </Button>
                 </AlertAction>
               )}
@@ -326,7 +337,7 @@ function DeliveryLeg({
           {isBeyondRangeAccepted && (
             <Alert variant="warning">
               <TriangleAlertIcon />
-              <AlertDescription>{t('beyondRange.accepted')}</AlertDescription>
+              <AlertDescription>{t("beyondRange.accepted")}</AlertDescription>
               <AlertAction>
                 <Button
                   type="button"
@@ -334,7 +345,7 @@ function DeliveryLeg({
                   size="sm"
                   onClick={() => onBeyondRangeAcceptedChange(false)}
                 >
-                  {t('beyondRange.undo')}
+                  {t("beyondRange.undo")}
                 </Button>
               </AlertAction>
             </Alert>
@@ -347,12 +358,12 @@ function DeliveryLeg({
           {distance !== null && (!error || isBeyondRangeAccepted) && (
             <div className="bg-muted flex flex-wrap items-center justify-between gap-x-l gap-y-m corner-m px-l py-m">
               <div className="min-w-0 space-y-xxs">
-                <p className="text-body-m font-medium">{t('deliveryFee')}</p>
+                <p className="text-body-m font-medium">{t("deliveryFee")}</p>
                 <p className="text-muted-foreground flex flex-wrap items-center gap-x-s text-body-s">
                   {isBeyondRangeAccepted ? (
                     <>
                       <span>
-                        {t('beyondRange.tariff', {
+                        {t("beyondRange.tariff", {
                           amount: formatCurrency(tariff, currency),
                           distance: distance.toFixed(1),
                         })}
@@ -365,7 +376,7 @@ function DeliveryLeg({
                           className="h-auto p-0! text-body-s"
                           onClick={() => onManualFeeChange(null)}
                         >
-                          {t('beyondRange.applyTariff')}
+                          {t("beyondRange.applyTariff")}
                         </Button>
                       )}
                     </>
@@ -383,7 +394,7 @@ function DeliveryLeg({
                     data-attr="reservation-delivery-offer"
                     onClick={() => onManualFeeChange(0)}
                   >
-                    {t('beyondRange.offer')}
+                    {t("beyondRange.offer")}
                   </Button>
                   <div data-attr="reservation-delivery-manual-fee">
                     <InputPrice
@@ -393,21 +404,21 @@ function DeliveryLeg({
                       onEmptyCommitted={() => onManualFeeChange(null)}
                       placeholder="0.00"
                       suffix="€"
-                      ariaLabel={t('beyondRange.feeLabel')}
+                      ariaLabel={t("beyondRange.feeLabel")}
                     />
                   </div>
                 </div>
               ) : (
                 <span
                   className={cn(
-                    'ms-auto text-body-m font-medium tabular-nums',
-                    (isDeliveryIncluded || fee === 0) && 'text-reservation-confirmed-text',
+                    "ms-auto text-body-m font-medium tabular-nums",
+                    (isDeliveryIncluded || fee === 0) && "text-reservation-confirmed-text",
                   )}
                 >
                   {isDeliveryIncluded
-                    ? t('included')
+                    ? t("included")
                     : fee === 0
-                      ? t('free')
+                      ? t("free")
                       : formatCurrency(fee, currency)}
                 </span>
               )}
@@ -416,11 +427,11 @@ function DeliveryLeg({
         </div>
       )}
     </div>
-  )
+  );
 }
 
 const namesOf = (products: readonly DeliveryCartProduct[]) =>
-  products.map((product) => product.name).join(', ')
+  products.map((product) => product.name).join(", ");
 
 export function NewReservationStepDelivery({
   deliverySettings,
@@ -464,52 +475,52 @@ export function NewReservationStepDelivery({
   manualReturnFee,
   onManualReturnFeeChange,
 }: NewReservationStepDeliveryProps) {
-  const t = useTranslations('dashboard.reservations.manualForm')
-  const tErrors = useTranslations('errors')
-  const [isExpanded, setIsExpanded] = useState(false)
-  const hasAnyDelivery = outboundMethod === 'address' || returnMethod === 'address'
-  const isCollapsed = !isExpanded && !isDeliveryForced && !hasAnyDelivery
-  const deliveryMinimumAmount = deliverySettings?.minimumOrderAmountForDelivery ?? null
+  const t = useTranslations("dashboard.reservations.manualForm");
+  const tErrors = useTranslations("errors");
+  const [isExpanded, setIsExpanded] = useState(false);
+  const hasAnyDelivery = outboundMethod === "address" || returnMethod === "address";
+  const isCollapsed = !isExpanded && !isDeliveryForced && !hasAnyDelivery;
+  const deliveryMinimumAmount = deliverySettings?.minimumOrderAmountForDelivery ?? null;
   // Only a delivery the customer could have chosen has a minimum order, as
   // the checkout and the server apply it.
   const isBelowDeliveryMinimum =
     deliverySettings !== undefined &&
     deliveryMinimumAmount !== null &&
-    !isDeliveryOrderAmountEligible(subtotal, deliverySettings, deliveryPolicy.kind)
+    !isDeliveryOrderAmountEligible(subtotal, deliverySettings, deliveryPolicy.kind);
   const minimumBadge = isBelowDeliveryMinimum
-    ? t('deliveryMinimumBadge', { amount: formatCurrency(deliveryMinimumAmount, currency) })
-    : null
+    ? t("deliveryMinimumBadge", { amount: formatCurrency(deliveryMinimumAmount, currency) })
+    : null;
   const pickupOnlyNotice =
     pickupOnlyProducts.length > 0 ? (
       <p className="text-body-s text-muted-foreground">
-        {t('pickupRequiredBanner', { products: namesOf(pickupOnlyProducts) })}
+        {t("pickupRequiredBanner", { products: namesOf(pickupOnlyProducts) })}
       </p>
-    ) : null
+    ) : null;
 
   // Products to pick up and products to deliver, or a delivery the store
   // cannot make: no leg is chosen until the products change.
-  if (deliveryPolicy.kind === 'conflict' || deliveryPolicy.kind === 'delivery_unavailable') {
+  if (deliveryPolicy.kind === "conflict" || deliveryPolicy.kind === "delivery_unavailable") {
     return (
       <div data-attr="reservation-delivery" className="bg-muted/60 space-y-l corner-l p-l">
-        <p className="text-body-m font-medium">{t('deliveryTitle')}</p>
+        <p className="text-body-m font-medium">{t("deliveryTitle")}</p>
         <div>
           <Alert variant="error">
             <AlertDescription>
-              {deliveryPolicy.kind === 'conflict'
-                ? tErrors('deliveryModeConflict', {
+              {deliveryPolicy.kind === "conflict"
+                ? tErrors("deliveryModeConflict", {
                     pickupOnly: namesOf(deliveryPolicy.pickupOnly),
                     deliveryOnly: namesOf(deliveryPolicy.deliveryOnly),
                   })
                 : deliveryPolicy.deliveryOnly.length > 0
-                  ? tErrors('deliveryUnavailableForProducts', {
+                  ? tErrors("deliveryUnavailableForProducts", {
                       products: namesOf(deliveryPolicy.deliveryOnly),
                     })
-                  : tErrors('deliveryRequired')}
+                  : tErrors("deliveryRequired")}
             </AlertDescription>
           </Alert>
         </div>
       </div>
-    )
+    );
   }
 
   // Folded at the foot of the page: where the rental is picked up and
@@ -523,110 +534,110 @@ export function NewReservationStepDelivery({
             locations,
             selectedLocationId: pickupLocationId,
             storeAddress,
-            fallbackName: t('storeLocationFallback'),
+            fallbackName: t("storeLocationFallback"),
           })}
           returnLocation={resolveStoreLegLocation({
             locations,
             selectedLocationId: returnLocationId,
             storeAddress,
-            fallbackName: t('storeLocationFallback'),
+            fallbackName: t("storeLocationFallback"),
           })}
           onEdit={() => {
-            setIsExpanded(true)
-            onExpand?.()
+            setIsExpanded(true);
+            onExpand?.();
           }}
         />
       </div>
-    )
+    );
   }
 
   return (
     <div data-attr="reservation-delivery" className="bg-muted/60 space-y-xxl corner-l p-l">
       <div className="space-y-xxs">
-        <p className="text-body-m font-medium">{t('deliveryTitle')}</p>
-        <p className="text-muted-foreground text-body-s">{t('deliveryStepDescription')}</p>
+        <p className="text-body-m font-medium">{t("deliveryTitle")}</p>
+        <p className="text-muted-foreground text-body-s">{t("deliveryStepDescription")}</p>
       </div>
-        {pickupOnlyNotice}
+      {pickupOnlyNotice}
 
-        {hasAnyDelivery && isBelowDeliveryMinimum && (
-          <Alert variant="warning">
-            <TriangleAlertIcon />
-            <AlertDescription>
-              {t('deliveryMinimumOverrideWarning', {
-                amount: formatCurrency(deliveryMinimumAmount, currency),
-              })}
-            </AlertDescription>
-          </Alert>
-        )}
+      {hasAnyDelivery && isBelowDeliveryMinimum && (
+        <Alert variant="warning">
+          <TriangleAlertIcon />
+          <AlertDescription>
+            {t("deliveryMinimumOverrideWarning", {
+              amount: formatCurrency(deliveryMinimumAmount, currency),
+            })}
+          </AlertDescription>
+        </Alert>
+      )}
 
-        {/* Outbound leg */}
-        <DeliveryLeg
-          leg="outbound"
-          method={outboundMethod}
-          onMethodChange={onOutboundMethodChange}
-          address={outboundAddress}
-          onAddressChange={onOutboundAddressChange}
-          distance={outboundDistance}
-          fee={outboundFee}
-          error={outboundError}
-          storeAddress={storeAddress}
-          locations={locations}
-          selectedLocationId={pickupLocationId}
-          onLocationChange={onPickupLocationChange}
-          isForced={isDeliveryForced}
-          isAddressDeliveryEnabled={isAddressDeliveryEnabled}
-          isDeliveryIncluded={isDeliveryIncluded}
-          currency={currency}
-          tooFar={outboundTooFar}
-          beyondRangeAccepted={beyondRangeAccepted}
-          onBeyondRangeAcceptedChange={onBeyondRangeAcceptedChange}
-          tariff={outboundTariff}
-          manualFee={manualOutboundFee}
-          onManualFeeChange={onManualOutboundFeeChange}
-          minimumBadge={minimumBadge}
-        />
+      {/* Outbound leg */}
+      <DeliveryLeg
+        leg="outbound"
+        method={outboundMethod}
+        onMethodChange={onOutboundMethodChange}
+        address={outboundAddress}
+        onAddressChange={onOutboundAddressChange}
+        distance={outboundDistance}
+        fee={outboundFee}
+        error={outboundError}
+        storeAddress={storeAddress}
+        locations={locations}
+        selectedLocationId={pickupLocationId}
+        onLocationChange={onPickupLocationChange}
+        isForced={isDeliveryForced}
+        isAddressDeliveryEnabled={isAddressDeliveryEnabled}
+        isDeliveryIncluded={isDeliveryIncluded}
+        currency={currency}
+        tooFar={outboundTooFar}
+        beyondRangeAccepted={beyondRangeAccepted}
+        onBeyondRangeAcceptedChange={onBeyondRangeAcceptedChange}
+        tariff={outboundTariff}
+        manualFee={manualOutboundFee}
+        onManualFeeChange={onManualOutboundFeeChange}
+        minimumBadge={minimumBadge}
+      />
 
-        <Separator />
+      <Separator />
 
-        {/* Return leg */}
-        <DeliveryLeg
-          leg="return"
-          method={returnMethod}
-          onMethodChange={onReturnMethodChange}
-          address={returnAddress}
-          onAddressChange={onReturnAddressChange}
-          distance={returnDistance}
-          fee={returnFee}
-          error={returnError}
-          storeAddress={storeAddress}
-          locations={locations}
-          selectedLocationId={returnLocationId}
-          onLocationChange={onReturnLocationChange}
-          isForced={isDeliveryForced}
-          isAddressDeliveryEnabled={isAddressDeliveryEnabled}
-          isDeliveryIncluded={isDeliveryIncluded}
-          currency={currency}
-          tooFar={returnTooFar}
-          beyondRangeAccepted={beyondRangeAccepted}
-          onBeyondRangeAcceptedChange={onBeyondRangeAcceptedChange}
-          tariff={returnTariff}
-          manualFee={manualReturnFee}
-          onManualFeeChange={onManualReturnFeeChange}
-          minimumBadge={minimumBadge}
-        />
+      {/* Return leg */}
+      <DeliveryLeg
+        leg="return"
+        method={returnMethod}
+        onMethodChange={onReturnMethodChange}
+        address={returnAddress}
+        onAddressChange={onReturnAddressChange}
+        distance={returnDistance}
+        fee={returnFee}
+        error={returnError}
+        storeAddress={storeAddress}
+        locations={locations}
+        selectedLocationId={returnLocationId}
+        onLocationChange={onReturnLocationChange}
+        isForced={isDeliveryForced}
+        isAddressDeliveryEnabled={isAddressDeliveryEnabled}
+        isDeliveryIncluded={isDeliveryIncluded}
+        currency={currency}
+        tooFar={returnTooFar}
+        beyondRangeAccepted={beyondRangeAccepted}
+        onBeyondRangeAcceptedChange={onBeyondRangeAcceptedChange}
+        tariff={returnTariff}
+        manualFee={manualReturnFee}
+        onManualFeeChange={onManualReturnFeeChange}
+        minimumBadge={minimumBadge}
+      />
 
-        {/* Total fee */}
-        {hasAnyDelivery && !isDeliveryIncluded && (
-          <>
-            <Separator />
-            <div className="flex justify-between text-body-l font-heavy">
-              <span>{t('totalDeliveryFee')}</span>
-              <span className={totalFee === 0 ? 'text-reservation-confirmed-text' : 'text-primary'}>
-                {totalFee === 0 ? t('free') : formatCurrency(totalFee, currency)}
-              </span>
-            </div>
-          </>
-        )}
+      {/* Total fee */}
+      {hasAnyDelivery && !isDeliveryIncluded && (
+        <>
+          <Separator />
+          <div className="flex justify-between text-body-l font-heavy">
+            <span>{t("totalDeliveryFee")}</span>
+            <span className={totalFee === 0 ? "text-reservation-confirmed-text" : "text-primary"}>
+              {totalFee === 0 ? t("free") : formatCurrency(totalFee, currency)}
+            </span>
+          </div>
+        </>
+      )}
     </div>
-  )
+  );
 }

@@ -158,7 +158,10 @@ export const ProductsFiltersView = ({
             enableShortcut={!searchDisabled}
             // On a phone the search and the categories each take the row: side
             // by side, both labels were cut (« Rechercher un », « Toutes les… »).
-            groupClassName={cn("min-w-0 flex-1 max-sm:basis-full sm:w-64 sm:flex-none", LIST_CONTROL)}
+            groupClassName={cn(
+              "min-w-0 flex-1 max-sm:basis-full sm:w-64 sm:flex-none",
+              LIST_CONTROL,
+            )}
             value={search}
             maxLength={100}
             onChange={(event) => setSearch(event.target.value)}

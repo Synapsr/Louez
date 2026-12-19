@@ -42,5 +42,7 @@ export const ListToolbar = ({
 
 /** How many rows the list holds, quiet, at the head of the end group. */
 export const ListCount = ({ children }: { children: ReactNode }) => (
-  <span className="text-muted-foreground px-xs text-body-m whitespace-nowrap tabular-nums">{children}</span>
+  <span className="text-muted-foreground px-xs text-body-m whitespace-nowrap tabular-nums">
+    {children}
+  </span>
 );

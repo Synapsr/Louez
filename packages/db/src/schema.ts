@@ -2796,27 +2796,31 @@ export const reservationContractSignatures = mysqlTable("reservation_contract_si
   createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
 });
 
-export const documents = mysqlTable("documents", {
-  id: id(),
-  // Received supplier invoices are not tied to a Louez reservation.
-  reservationId: varchar("reservation_id", { length: 21 }),
+export const documents = mysqlTable(
+  "documents",
+  {
+    id: id(),
+    // Received supplier invoices are not tied to a Louez reservation.
+    reservationId: varchar("reservation_id", { length: 21 }),
 
-  type: documentType.notNull(),
-  number: varchar("number", { length: 50 }).notNull(),
+    type: documentType.notNull(),
+    number: varchar("number", { length: 50 }).notNull(),
 
-  // File (longtext to support base64-encoded PDFs with embedded images)
-  fileUrl: longtext("file_url").notNull(),
-  fileName: varchar("file_name", { length: 255 }).notNull(),
-  cgvSnapshot: longtext("cgv_snapshot"),
+    // File (longtext to support base64-encoded PDFs with embedded images)
+    fileUrl: longtext("file_url").notNull(),
+    fileName: varchar("file_name", { length: 255 }).notNull(),
+    cgvSnapshot: longtext("cgv_snapshot"),
 
-  // Metadata
-  generatedAt: timestamp("generated_at", { mode: "date" }).defaultNow().notNull(),
-  createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
-}, (table) => ({
-  // A reservation's page reads its documents: without it, a full scan of a
-  // table of base64 PDFs.
-  reservationIdx: index("documents_reservation_idx").on(table.reservationId),
-}));
+    // Metadata
+    generatedAt: timestamp("generated_at", { mode: "date" }).defaultNow().notNull(),
+    createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
+  },
+  (table) => ({
+    // A reservation's page reads its documents: without it, a full scan of a
+    // table of base64 PDFs.
+    reservationIdx: index("documents_reservation_idx").on(table.reservationId),
+  }),
+);
 
 // Global account-departure totals. Deliberately stores no user, Store,
 // free-text answer, or timestamp so a response cannot be linked back to a

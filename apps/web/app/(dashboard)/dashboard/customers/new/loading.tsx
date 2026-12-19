@@ -1,12 +1,12 @@
-import { Skeleton } from '@louez/ui'
-import { PageHeaderSkeleton } from '@louez/ui/components/page-header'
+import { Skeleton } from "@louez/ui";
+import { PageHeaderSkeleton } from "@louez/ui/components/page-header";
 
 /** One flat section of the form, a hairline between two of them. */
 const SectionSkeleton = ({ children }: { children: React.ReactNode }) => (
   <div className="min-w-0 space-y-l edge-t-s border-border pt-xxl first:edge-t-none first:pt-zero">
     {children}
   </div>
-)
+);
 
 /**
  * The new-customer form's outline while it loads: back and title, the
@@ -50,5 +50,5 @@ export default function NewCustomerLoading() {
         </div>
       </div>
     </div>
-  )
+  );
 }

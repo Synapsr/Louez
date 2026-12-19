@@ -161,7 +161,14 @@ describe("formatStoreClockTime", () => {
       {
         ...hours,
         closurePeriods: [
-          { id: "c", name: "Inventaire", startDate: "2026-01-07", endDate: "2026-01-07", startTime: "09:00", endTime: "15:00" },
+          {
+            id: "c",
+            name: "Inventaire",
+            startDate: "2026-01-07",
+            endDate: "2026-01-07",
+            startTime: "09:00",
+            endTime: "15:00",
+          },
         ],
       },
       TIMEZONE,

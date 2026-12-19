@@ -49,7 +49,6 @@ const TABS = [
   { key: "customers", href: "/dashboard/customers", icon: CustomersLineIcon },
 ] as const;
 
-
 const isActivePath = (pathname: string, href: string) =>
   href === "/dashboard"
     ? pathname === "/dashboard"
@@ -88,11 +87,7 @@ const TabLabel = ({ active, children }: { active: boolean; children: ReactNode }
 /** Grid column of each slot (the + sits in column 2). */
 const SLOT_INDEX = { home: 0, reservations: 1, customers: 3, menu: 4 } as const;
 
-export const MobileTabBar = ({
-  reservationLimits,
-}: {
-  reservationLimits: LimitStatus;
-}) => {
+export const MobileTabBar = ({ reservationLimits }: { reservationLimits: LimitStatus }) => {
   const t = useTranslations("dashboard");
   const pathname = usePathname();
   const router = useRouter();
@@ -297,7 +292,9 @@ export const MobileTabBar = ({
           className="bg-sidebar after:bg-sidebar corner-t-xl edge-t-none px-l pt-m pb-[calc(env(safe-area-inset-bottom,0px)+--spacing(6))] md:hidden"
         >
           <span aria-hidden className="bg-border mx-auto mb-l h-1.5 w-9 corner-full" />
-          <DrawerTitle className="px-s pb-m text-body-m font-heavy">{t("headerMenu.create")}</DrawerTitle>
+          <DrawerTitle className="px-s pb-m text-body-m font-heavy">
+            {t("headerMenu.create")}
+          </DrawerTitle>
           <div className="grid gap-xs">
             <button
               type="button"

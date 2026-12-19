@@ -15,7 +15,10 @@ export const useConversationMeta = () => {
 
   return {
     date: (conversation: ConversationListItem) =>
-      format.dateTime(new Date(conversation.createdAt), { dateStyle: "medium", timeStyle: "short" }),
+      format.dateTime(new Date(conversation.createdAt), {
+        dateStyle: "medium",
+        timeStyle: "short",
+      }),
     // The table stacks them: the day, the time under it, so the column stays narrow.
     day: (conversation: ConversationListItem) =>
       format.dateTime(new Date(conversation.createdAt), { dateStyle: "medium" }),
@@ -38,7 +41,13 @@ export const useConversationMeta = () => {
 };
 
 /** A click the page handles itself; modified clicks keep the link's new-tab behaviour. */
-export const isPlainLeftClick = (event: { button: number; metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; altKey: boolean }) =>
-  event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
+export const isPlainLeftClick = (event: {
+  button: number;
+  metaKey: boolean;
+  ctrlKey: boolean;
+  shiftKey: boolean;
+  altKey: boolean;
+}) => event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
 
-export const conversationHref = (id: string) => `/dashboard/ai-assistant/conversations?conversation=${id}`;
+export const conversationHref = (id: string) =>
+  `/dashboard/ai-assistant/conversations?conversation=${id}`;

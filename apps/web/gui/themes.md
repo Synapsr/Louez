@@ -42,39 +42,39 @@ Each has `-translucent` (40%) and `-transparent` (20%) levels, except `neutral-1
 
 Defined in `packages/ui/src/styles/globals.css` under `.theme-lagon` and `.dark .theme-lagon`:
 
-| App token | Light | Dark |
-| --- | --- | --- |
-| `--background` | `neutral-1` | `neutral-1` |
-| `--foreground`, `--ring` | `neutral-10` | `neutral-10` |
-| `--card` | `neutral-1` | `neutral-2` |
-| `--primary`, `--primary-ink` | `neutral-10` (primary) | `neutral-10` |
-| `--primary-foreground` | `on-neutral-10` | `on-neutral-10` |
-| `--muted` | `neutral-3` | `neutral-3` |
-| `--muted-foreground` | `neutral-8` | `neutral-8` |
-| `--well-hover` | `neutral-4` | `neutral-4` |
-| `--accent` (the translucent hover layer) | `neutral-10-transparent` | `neutral-10-transparent` |
-| `--control` (edge of switches, radios, checkboxes) | `neutral-7` | `neutral-7` |
-| `--border` | `neutral-4` | `neutral-10-transparent` |
-| `--input` | `neutral-5` | `neutral-10-transparent` |
-| `--sidebar` | `neutral-3` | `neutral-1` |
-| `--sidebar-border` | `neutral-5` | `neutral-10-transparent` |
-| `--info` | `color-1` | `color-1` |
-| `--destructive` (aliases.css) | `error` | `error` |
-| `--destructive-foreground` (aliases.css) | `neutral-2` | `neutral-10` |
+| App token                                          | Light                    | Dark                     |
+| -------------------------------------------------- | ------------------------ | ------------------------ |
+| `--background`                                     | `neutral-1`              | `neutral-1`              |
+| `--foreground`, `--ring`                           | `neutral-10`             | `neutral-10`             |
+| `--card`                                           | `neutral-1`              | `neutral-2`              |
+| `--primary`, `--primary-ink`                       | `neutral-10` (primary)   | `neutral-10`             |
+| `--primary-foreground`                             | `on-neutral-10`          | `on-neutral-10`          |
+| `--muted`                                          | `neutral-3`              | `neutral-3`              |
+| `--muted-foreground`                               | `neutral-8`              | `neutral-8`              |
+| `--well-hover`                                     | `neutral-4`              | `neutral-4`              |
+| `--accent` (the translucent hover layer)           | `neutral-10-transparent` | `neutral-10-transparent` |
+| `--control` (edge of switches, radios, checkboxes) | `neutral-7`              | `neutral-7`              |
+| `--border`                                         | `neutral-4`              | `neutral-10-transparent` |
+| `--input`                                          | `neutral-5`              | `neutral-10-transparent` |
+| `--sidebar`                                        | `neutral-3`              | `neutral-1`              |
+| `--sidebar-border`                                 | `neutral-5`              | `neutral-10-transparent` |
+| `--info`                                           | `color-1`                | `color-1`                |
+| `--destructive` (aliases.css)                      | `error`                  | `error`                  |
+| `--destructive-foreground` (aliases.css)           | `neutral-2`              | `neutral-10`             |
 
 There are no `--popover`, `--well`, `--action`, `--secondary`, `--notification` or `--sidebar-primary`/`-accent`/`-ring`/`-foreground` roles any more: a popup is a card (`bg-card`), a zone is `bg-muted`, the action is the primary, notifications are `info`, a hovered row is `accent`.
 
 Derived in `globals.css` with `color-mix` (not in the role map, they follow the theme's colors through `var()`):
 
-| App token | Light | Dark |
-| --- | --- | --- |
-| `--info-ink` | `color-1` | `color-1` 70 % + white |
-| `--success-ink` | `success` 80 % + black | `success` |
-| `--warning-ink` | `warning` 65 % + black | `warning` |
-| `--destructive-ink` | `error` 85 % + black | `error` 60 % + white |
-| `--primary-hover` | `neutral-9` | `#ffffff` |
-| `--brand-outremer` | `color-1` | `color-1` 70 % + white |
-| `--brand-stone` | `neutral-9` | `neutral-9` |
+| App token           | Light                  | Dark                   |
+| ------------------- | ---------------------- | ---------------------- |
+| `--info-ink`        | `color-1`              | `color-1` 70 % + white |
+| `--success-ink`     | `success` 80 % + black | `success`              |
+| `--warning-ink`     | `warning` 65 % + black | `warning`              |
+| `--destructive-ink` | `error` 85 % + black   | `error` 60 % + white   |
+| `--primary-hover`   | `neutral-9`            | `#ffffff`              |
+| `--brand-outremer`  | `color-1`              | `color-1` 70 % + white |
+| `--brand-stone`     | `neutral-9`            | `neutral-9`            |
 
 `text-success`, `text-warning`, `text-destructive` and `text-info` read these inks (an `@layer utilities` rule in `globals.css`); `bg-`, `border-` and `fill-` keep the bright fill.
 

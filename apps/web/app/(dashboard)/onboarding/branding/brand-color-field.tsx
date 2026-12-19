@@ -44,7 +44,10 @@ export const BrandColorField = ({ value, onChange, onBlur }: BrandColorFieldProp
   const isCustom = !PRESET_COLORS.some((preset) => preset.toLowerCase() === value.toLowerCase());
 
   const handleCodeChange = (raw: string) => {
-    const code = raw.replace(/[^0-9a-fA-F]/g, "").slice(0, 6).toUpperCase();
+    const code = raw
+      .replace(/[^0-9a-fA-F]/g, "")
+      .slice(0, 6)
+      .toUpperCase();
     setDraft(code);
     const color = parseHexColor(code);
     if (color) onChange(color);

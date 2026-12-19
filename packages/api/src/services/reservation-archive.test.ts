@@ -13,9 +13,8 @@ for (const name of ["@louez/types", "@louez/utils"]) {
   mock.module(name, { namedExports });
 }
 
-const { archiveBlockers, CUSTOMER_INTENT_CONFIRMABLE_MS, readArchiveBlockers } = await import(
-  "./reservation-archive"
-);
+const { archiveBlockers, CUSTOMER_INTENT_CONFIRMABLE_MS, readArchiveBlockers } =
+  await import("./reservation-archive");
 
 // What keeps a reservation out of the archive, decided on its facts alone: the
 // database test (routers/dashboard/reservation-archive.db.test.ts) reads them

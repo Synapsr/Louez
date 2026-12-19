@@ -1,25 +1,25 @@
-'use client';
+"use client";
 
-import { type CSSProperties, useCallback, useEffect, useRef } from 'react';
+import { type CSSProperties, useCallback, useEffect, useRef } from "react";
 
-import { usePathname } from 'next/navigation';
-import { useTranslations } from 'next-intl';
+import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
 
-import { Button } from '@louez/ui';
+import { Button } from "@louez/ui";
 import {
   ActionBar,
   ActionBarActions,
   ActionBarSeparator,
   ActionBarSpacer,
   ActionBarStatus,
-} from '@louez/ui/components/action-bar';
-import { Kbd } from '@louez/ui/components/kbd';
-import { cn } from '@louez/utils';
+} from "@louez/ui/components/action-bar";
+import { Kbd } from "@louez/ui/components/kbd";
+import { cn } from "@louez/utils";
 
-import { useKeyboardHotkey } from '@/components/shared/keyboard-shortcuts-provider';
-import { useLeaveGuard } from '@/hooks/use-leave-guard';
-import { setSaveBarVisible } from '@/hooks/use-save-bar';
-import { isDemoPath } from '@/lib/landing-demos/policy';
+import { useKeyboardHotkey } from "@/components/shared/keyboard-shortcuts-provider";
+import { useLeaveGuard } from "@/hooks/use-leave-guard";
+import { setSaveBarVisible } from "@/hooks/use-save-bar";
+import { isDemoPath } from "@/lib/landing-demos/policy";
 
 interface FloatingSaveBarProps {
   /** Whether the form has unsaved changes */
@@ -92,9 +92,9 @@ export function FloatingSaveBar({
   className,
   reserveSpace = true,
 }: FloatingSaveBarProps) {
-  const t = useTranslations('common');
-  const saveShortcut = useKeyboardHotkey('save');
-  const inLandingDemo = isDemoPath(usePathname() ?? '');
+  const t = useTranslations("common");
+  const saveShortcut = useKeyboardHotkey("save");
+  const inLandingDemo = isDemoPath(usePathname() ?? "");
   // « Enregistrer et quitter » presses this bar's own Save (as ⌘S does), so it
   // goes through whatever the form does on save, its validation included.
   const saveButtonRef = useRef<HTMLButtonElement>(null);
@@ -118,14 +118,14 @@ export function FloatingSaveBar({
   useEffect(() => {
     if (!isDirty || isLoading || inLandingDemo) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
+      if (event.key !== "Escape" || event.defaultPrevented || event.isComposing) return;
       if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
       if (isTypingTarget(event.target) || hasOpenOverlay()) return;
       event.preventDefault();
       cancelRef.current();
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
   }, [isDirty, isLoading, inLandingDemo]);
 
   // Let other bottom-fixed UI (the PWA install banner) yield while the save bar
@@ -145,13 +145,13 @@ export function FloatingSaveBar({
         aria-live="polite"
         aria-atomic="true"
         // Above the phone's tab bar, when there is one.
-        style={{ '--action-bar-offset': 'var(--dashboard-tabbar-h, 0px)' } as CSSProperties}
+        style={{ "--action-bar-offset": "var(--dashboard-tabbar-h, 0px)" } as CSSProperties}
         className={className}
       >
         {/* A phone has no room for the pill: the status takes its own line and the
             two actions share the width below it. */}
         <ActionBarStatus className="px-xs sm:pe-zero">
-          {changeCount ? t('unsavedChangesCount', { count: changeCount }) : t('unsavedChanges')}
+          {changeCount ? t("unsavedChangesCount", { count: changeCount }) : t("unsavedChanges")}
         </ActionBarStatus>
 
         <ActionBarSeparator />
@@ -165,14 +165,14 @@ export function FloatingSaveBar({
             onClick={onReset}
             disabled={isLoading}
             className={cn(
-              'border-primary-foreground/25 bg-transparent text-primary-foreground/80 hover:border-primary-foreground/40 hover:bg-primary-foreground/10 hover:text-primary-foreground',
-              'dark:border-primary-foreground/25 dark:bg-transparent dark:hover:bg-primary-foreground/10',
+              "border-primary-foreground/25 bg-transparent text-primary-foreground/80 hover:border-primary-foreground/40 hover:bg-primary-foreground/10 hover:text-primary-foreground",
+              "dark:border-primary-foreground/25 dark:bg-transparent dark:hover:bg-primary-foreground/10",
               // The back office's outline is a white pill with no border:
               // on the ink bar it keeps the stroke and lets the ink through.
-              'in-[.theme-lagon]:edge-s in-[.theme-lagon]:bg-transparent in-[.theme-lagon]:hover:bg-primary-foreground/10 in-[.theme-lagon]:active:bg-primary-foreground/10 in-[.theme-lagon]:dark:bg-transparent in-[.theme-lagon]:dark:hover:bg-primary-foreground/10',
+              "in-[.theme-lagon]:edge-s in-[.theme-lagon]:bg-transparent in-[.theme-lagon]:hover:bg-primary-foreground/10 in-[.theme-lagon]:active:bg-primary-foreground/10 in-[.theme-lagon]:dark:bg-transparent in-[.theme-lagon]:dark:hover:bg-primary-foreground/10",
             )}
           >
-            {t('cancel')}
+            {t("cancel")}
             <Kbd className="hidden border-primary-foreground/20 bg-primary-foreground/10 text-primary-foreground/70 sm:inline-flex">
               Esc
             </Kbd>
@@ -181,7 +181,7 @@ export function FloatingSaveBar({
               light pill, an ink label), so it never melts into it. */}
           <Button
             ref={saveButtonRef}
-            type={onSubmit || formId ? 'button' : 'submit'}
+            type={onSubmit || formId ? "button" : "submit"}
             variant="inverse"
             size="sm"
             touch
@@ -191,10 +191,10 @@ export function FloatingSaveBar({
             // the page, and an enabled submit button would let the shortcut
             // send an untouched form (it then falls through to the browser).
             disabled={!isDirty}
-            data-keyboard-shortcut-save={isDirty ? '' : undefined}
+            data-keyboard-shortcut-save={isDirty ? "" : undefined}
             onClick={onSubmit}
           >
-            {t('save')}
+            {t("save")}
             <Kbd className="hidden sm:inline-flex">{saveShortcut.label}</Kbd>
           </Button>
         </ActionBarActions>
@@ -235,24 +235,24 @@ function isTypingTarget(target: EventTarget | null): boolean {
   if (target.isContentEditable || target instanceof HTMLTextAreaElement) return true;
   if (target instanceof HTMLSelectElement) return true;
   if (target instanceof HTMLInputElement) {
-    return !['button', 'checkbox', 'radio', 'range', 'reset', 'submit', 'color', 'file'].includes(
+    return !["button", "checkbox", "radio", "range", "reset", "submit", "color", "file"].includes(
       target.type,
     );
   }
-  return target.getAttribute('role') === 'combobox' || target.getAttribute('role') === 'textbox';
+  return target.getAttribute("role") === "combobox" || target.getAttribute("role") === "textbox";
 }
 
 /** The popups Esc closes (a tooltip or a toast is not one: Esc still cancels over them). */
 const OVERLAY_POPUPS = [
-  'autocomplete-popup',
-  'combobox-popup',
-  'command-dialog-popup',
-  'dialog-popup',
-  'drawer-popup',
-  'menu-popup',
-  'popover-popup',
-  'select-popup',
-  'sheet-popup',
+  "autocomplete-popup",
+  "combobox-popup",
+  "command-dialog-popup",
+  "dialog-popup",
+  "drawer-popup",
+  "menu-popup",
+  "popover-popup",
+  "select-popup",
+  "sheet-popup",
 ];
 
 /** A dialog, menu, listbox or popover on screen: Esc closes it, not the form's changes. */
@@ -265,7 +265,7 @@ function hasOpenOverlay(): boolean {
         '[role="menu"]:not([hidden])',
         '[role="listbox"]:not([hidden])',
         ...OVERLAY_POPUPS.map((slot) => `[data-slot="${slot}"]`),
-      ].join(', '),
+      ].join(", "),
     ),
   );
 }

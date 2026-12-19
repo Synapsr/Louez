@@ -76,7 +76,9 @@ export default async function BillingSettingsPage({
   ]);
   // An unknown or stale `?statement=` opens nothing, rather than a drawer claiming the service failed.
   const openStatement =
-    statementRead && !statementRead.ok && statementRead.reason === "not_found" ? null : statementRead;
+    statementRead && !statementRead.ok && statementRead.reason === "not_found"
+      ? null
+      : statementRead;
   const policy = describeBillingOverview(access, locale);
   const month = overview.ok ? overview.value.month : null;
 

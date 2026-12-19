@@ -370,7 +370,9 @@ export const DeliverySettingsForm = ({
   const optionalLabel = (label: string) => (
     <>
       {label}{" "}
-      <span className="text-muted-foreground text-body-s font-regular">({tCommon("optional")})</span>
+      <span className="text-muted-foreground text-body-s font-regular">
+        ({tCommon("optional")})
+      </span>
     </>
   );
 
@@ -882,7 +884,9 @@ export const DeliverySettingsForm = ({
           >
             <DrawerPopup variant="inset" className="max-w-md" showCloseButton>
               <DrawerHeader>
-                <DrawerTitle>{editingLocation ? t("locationsEdit") : t("locationsAdd")}</DrawerTitle>
+                <DrawerTitle>
+                  {editingLocation ? t("locationsEdit") : t("locationsAdd")}
+                </DrawerTitle>
                 <DrawerDescription>{t("locationsDialogDescription")}</DrawerDescription>
               </DrawerHeader>
               <DrawerPanel>

@@ -582,9 +582,7 @@ export const DashboardCommandPalette = ({
           <Search className="size-4" />
           <span className="min-w-0 flex-1 truncate text-left">{t("commandPalette.trigger")}</span>
           {/* No keyboard on a touch screen, so no shortcut either. */}
-          {hydrated && (
-            <Kbd className="pointer-coarse:hidden">{commandPaletteShortcut.label}</Kbd>
-          )}
+          {hydrated && <Kbd className="pointer-coarse:hidden">{commandPaletteShortcut.label}</Kbd>}
           {/* Corner dot: the trigger already carries a label and the shortcut hint. */}
           <NewFeatureBadge
             className="absolute -top-1 -right-1"
@@ -602,7 +600,12 @@ export const DashboardCommandPalette = ({
               <CommandDialogTrigger
                 aria-label={t("commandPalette.title")}
                 render={
-                  <Button type="button" variant="outline" size="icon-lg" className="@4xl/header:hidden" />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon-lg"
+                    className="@4xl/header:hidden"
+                  />
                 }
               />
             }

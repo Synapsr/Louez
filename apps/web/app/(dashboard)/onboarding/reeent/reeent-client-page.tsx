@@ -52,9 +52,7 @@ export function ReeentClientPage() {
             {slide.amount && (
               <div>
                 <p>
-                  <span className="text-body-xxl font-heavy">
-                    {slide.amount.value}
-                  </span>
+                  <span className="text-body-xxl font-heavy">{slide.amount.value}</span>
                   {slide.amount.unit && (
                     <>
                       {" "}
@@ -68,9 +66,7 @@ export function ReeentClientPage() {
               </div>
             )}
 
-            {slide.body && (
-              <p className="text-muted-foreground text-body-m">{slide.body}</p>
-            )}
+            {slide.body && <p className="text-muted-foreground text-body-m">{slide.body}</p>}
 
             {slide.bullets && (
               <ul className="space-y-m pt-xs">
@@ -85,9 +81,7 @@ export function ReeentClientPage() {
 
             {slide.badge && <Badge variant="success">{slide.badge}</Badge>}
 
-            {slide.note && (
-              <p className="text-muted-foreground pt-xs text-body-s">{slide.note}</p>
-            )}
+            {slide.note && <p className="text-muted-foreground pt-xs text-body-s">{slide.note}</p>}
           </div>
         </Card>
 
@@ -139,7 +133,11 @@ export function ReeentClientPage() {
               key={value}
               className="hover:bg-accent/30 has-data-checked:border-foreground/30 has-data-checked:bg-accent/50 has-focus-visible:ring-2 has-focus-visible:ring-ring flex cursor-pointer items-start gap-l corner-l edge-s p-xl transition-colors"
             >
-              <Radio value={value} className="absolute size-px opacity-0 sm:size-px" aria-label={t(`status.${value}`)} />
+              <Radio
+                value={value}
+                className="absolute size-px opacity-0 sm:size-px"
+                aria-label={t(`status.${value}`)}
+              />
               <DashboardIconTile icon={icon} />
               <div className="space-y-xs">
                 <p className="text-body-m font-medium">{t(`status.${value}`)}</p>

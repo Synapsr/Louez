@@ -154,10 +154,7 @@ export const ProductFormStockSwitch = ({
               <MenuSeparator />
             </>
           ) : null}
-          <MenuRadioGroup
-            value={current}
-            onValueChange={(value) => choose(value as StockOption)}
-          >
+          <MenuRadioGroup value={current} onValueChange={(value) => choose(value as StockOption)}>
             {STOCK_OPTIONS.map((option) => {
               const Icon = STOCK_OPTION_ICONS[option];
               const note = option === current ? undefined : noteFor(option);

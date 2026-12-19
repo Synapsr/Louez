@@ -1,51 +1,51 @@
-import { and, asc, count, desc, eq, isNotNull, isNull, like, or, sql, type SQL } from 'drizzle-orm'
+import { and, asc, count, desc, eq, isNotNull, isNull, like, or, sql, type SQL } from "drizzle-orm";
 
-import type { Database } from '@louez/db'
+import type { Database } from "@louez/db";
 import {
   aiAdvisorConversations,
   aiAdvisorMessages,
   customers,
   reservations,
-} from '@louez/db/schema'
+} from "@louez/db/schema";
 import {
   VERIFICATION_KICKOFF_PROMPT,
   type AdvisorConversationFilter,
   type AdvisorConversationSort,
-} from '@louez/validations'
+} from "@louez/validations";
 
-import { ApiServiceError } from './errors'
+import { ApiServiceError } from "./errors";
 
-const DEFAULT_PAGE_SIZE = 20
+const DEFAULT_PAGE_SIZE = 20;
 
 /**
  * Paginated conversation summaries for the dashboard settings page.
  * "Converted" means the conversation is linked to a reservation.
  */
 export async function listAdvisorConversations(params: {
-  db: Database
-  storeId: string
-  filter?: AdvisorConversationFilter
+  db: Database;
+  storeId: string;
+  filter?: AdvisorConversationFilter;
   /** Words in the messages, the customer's name or the reservation number. */
-  search?: string
-  sort?: AdvisorConversationSort
-  desc?: boolean
-  page?: number
-  pageSize?: number
+  search?: string;
+  sort?: AdvisorConversationSort;
+  desc?: boolean;
+  page?: number;
+  pageSize?: number;
 }) {
-  const { db, storeId } = params
-  const page = params.page ?? 1
-  const pageSize = params.pageSize ?? DEFAULT_PAGE_SIZE
-  const search = params.search?.trim()
+  const { db, storeId } = params;
+  const page = params.page ?? 1;
+  const pageSize = params.pageSize ?? DEFAULT_PAGE_SIZE;
+  const search = params.search?.trim();
 
-  const conditions = [eq(aiAdvisorConversations.storeId, storeId)]
-  if (params.filter === 'converted') {
-    conditions.push(isNotNull(aiAdvisorConversations.reservationId))
-  } else if (params.filter === 'not_converted') {
-    conditions.push(isNull(aiAdvisorConversations.reservationId))
+  const conditions = [eq(aiAdvisorConversations.storeId, storeId)];
+  if (params.filter === "converted") {
+    conditions.push(isNotNull(aiAdvisorConversations.reservationId));
+  } else if (params.filter === "not_converted") {
+    conditions.push(isNull(aiAdvisorConversations.reservationId));
   }
   if (search) {
     // LIKE's own wildcards typed in the search are read as plain characters.
-    const term = `%${search.replace(/[\\%_]/g, (char) => `\\${char}`)}%`
+    const term = `%${search.replace(/[\\%_]/g, (char) => `\\${char}`)}%`;
     conditions.push(
       or(
         like(reservations.number, term),
@@ -59,18 +59,21 @@ export async function listAdvisorConversations(params: {
             AND ${aiAdvisorMessages.content} LIKE ${term}
         )`,
       ) as SQL,
-    )
+    );
   }
-  const whereClause = and(...conditions)
+  const whereClause = and(...conditions);
 
   const messageCount = sql<number>`(
     SELECT COUNT(*) FROM ${aiAdvisorMessages}
     WHERE ${aiAdvisorMessages.conversationId} = ${aiAdvisorConversations.id}
       AND (${aiAdvisorMessages.content} IS NULL
         OR ${aiAdvisorMessages.content} <> ${VERIFICATION_KICKOFF_PROMPT})
-  )`
+  )`;
   // Across every page, then the newest first among equals.
-  const sortExpression: Record<AdvisorConversationSort, SQL | typeof aiAdvisorConversations.createdAt> = {
+  const sortExpression: Record<
+    AdvisorConversationSort,
+    SQL | typeof aiAdvisorConversations.createdAt
+  > = {
     date: aiAdvisorConversations.createdAt,
     channel: sql`${aiAdvisorConversations.channel}`,
     // What the column shows: a call's length, a chat's messages. The two don't
@@ -79,16 +82,16 @@ export async function listAdvisorConversations(params: {
     credits: sql`${aiAdvisorConversations.accruedCreditsMicro}`,
     // Converted, then validated by the advisor, then neither.
     status: sql`CASE WHEN ${aiAdvisorConversations.reservationId} IS NOT NULL THEN 2 WHEN ${aiAdvisorConversations.validatedAt} IS NOT NULL THEN 1 ELSE 0 END`,
-  }
-  const sortBy = sortExpression[params.sort ?? 'date']
-  const direction = (params.desc ?? true) ? desc : asc
-  const exchangeGroup = sql`CASE WHEN ${aiAdvisorConversations.channel} = 'phone' THEN 1 ELSE 0 END`
+  };
+  const sortBy = sortExpression[params.sort ?? "date"];
+  const direction = (params.desc ?? true) ? desc : asc;
+  const exchangeGroup = sql`CASE WHEN ${aiAdvisorConversations.channel} = 'phone' THEN 1 ELSE 0 END`;
   const orderBy =
-    params.sort === 'exchange'
+    params.sort === "exchange"
       ? [asc(exchangeGroup), direction(sortBy), desc(aiAdvisorConversations.createdAt)]
-      : params.sort && params.sort !== 'date'
+      : params.sort && params.sort !== "date"
         ? [direction(sortBy), desc(aiAdvisorConversations.createdAt)]
-        : [direction(aiAdvisorConversations.createdAt)]
+        : [direction(aiAdvisorConversations.createdAt)];
 
   const [rows, totalResult] = await Promise.all([
     db
@@ -119,10 +122,7 @@ export async function listAdvisorConversations(params: {
       })
       .from(aiAdvisorConversations)
       .leftJoin(customers, eq(aiAdvisorConversations.customerId, customers.id))
-      .leftJoin(
-        reservations,
-        eq(aiAdvisorConversations.reservationId, reservations.id),
-      )
+      .leftJoin(reservations, eq(aiAdvisorConversations.reservationId, reservations.id))
       .where(whereClause)
       .orderBy(...orderBy)
       .limit(pageSize)
@@ -133,7 +133,7 @@ export async function listAdvisorConversations(params: {
       .leftJoin(customers, eq(aiAdvisorConversations.customerId, customers.id))
       .leftJoin(reservations, eq(aiAdvisorConversations.reservationId, reservations.id))
       .where(whereClause),
-  ])
+  ]);
 
   return {
     conversations: rows.map((row) => ({
@@ -159,13 +159,11 @@ export async function listAdvisorConversations(params: {
     totalCount: totalResult[0]?.count ?? 0,
     page,
     pageSize,
-  }
+  };
 }
 
 function toTranscript(
-  conversation: NonNullable<
-    Awaited<ReturnType<typeof findConversationWithMessages>>
-  >,
+  conversation: NonNullable<Awaited<ReturnType<typeof findConversationWithMessages>>>,
 ) {
   return {
     id: conversation.id,
@@ -190,27 +188,24 @@ function toTranscript(
         (
           message,
         ): message is (typeof conversation.messages)[number] & {
-          role: 'user' | 'assistant'
+          role: "user" | "assistant";
         } =>
           // Tool-only turns have no text — skip them in transcripts. The hidden
           // verification kickoff is a control signal, never shown to the owner.
-          (message.role === 'user' || message.role === 'assistant') &&
+          (message.role === "user" || message.role === "assistant") &&
           Boolean(message.content) &&
           message.content !== VERIFICATION_KICKOFF_PROMPT,
       )
       .map((message) => ({
         id: message.id,
         role: message.role,
-        content: message.content ?? '',
+        content: message.content ?? "",
         createdAt: message.createdAt,
       })),
-  }
+  };
 }
 
-function findConversationWithMessages(
-  db: Database,
-  where: ReturnType<typeof and>,
-) {
+function findConversationWithMessages(db: Database, where: ReturnType<typeof and>) {
   return db.query.aiAdvisorConversations.findFirst({
     where,
     columns: {
@@ -236,14 +231,14 @@ function findConversationWithMessages(
         orderBy: (messages, { asc }) => [asc(messages.createdAt)],
       },
     },
-  })
+  });
 }
 
 /** Full transcript of one conversation, for the dashboard. */
 export async function getAdvisorConversation(params: {
-  db: Database
-  storeId: string
-  conversationId: string
+  db: Database;
+  storeId: string;
+  conversationId: string;
 }) {
   const conversation = await findConversationWithMessages(
     params.db,
@@ -251,20 +246,20 @@ export async function getAdvisorConversation(params: {
       eq(aiAdvisorConversations.id, params.conversationId),
       eq(aiAdvisorConversations.storeId, params.storeId),
     ),
-  )
+  );
 
   if (!conversation) {
-    throw new ApiServiceError('NOT_FOUND', 'errors.conversationNotFound')
+    throw new ApiServiceError("NOT_FOUND", "errors.conversationNotFound");
   }
 
-  return toTranscript(conversation)
+  return toTranscript(conversation);
 }
 
 /** Transcript of the conversation linked to a reservation, or null. */
 export async function getAdvisorConversationByReservation(params: {
-  db: Database
-  storeId: string
-  reservationId: string
+  db: Database;
+  storeId: string;
+  reservationId: string;
 }) {
   const conversation = await findConversationWithMessages(
     params.db,
@@ -272,9 +267,9 @@ export async function getAdvisorConversationByReservation(params: {
       eq(aiAdvisorConversations.reservationId, params.reservationId),
       eq(aiAdvisorConversations.storeId, params.storeId),
     ),
-  )
+  );
 
-  return conversation ? toTranscript(conversation) : null
+  return conversation ? toTranscript(conversation) : null;
 }
 
 /**
@@ -283,29 +278,26 @@ export async function getAdvisorConversationByReservation(params: {
  * (same as the cart); only validation state is disclosed, never content.
  */
 export async function getAdvisorConversationStatus(params: {
-  db: Database
-  storeId: string
-  conversationId: string
+  db: Database;
+  storeId: string;
+  conversationId: string;
 }) {
-  const conversation =
-    await params.db.query.aiAdvisorConversations.findFirst({
-      where: and(
-        eq(aiAdvisorConversations.id, params.conversationId),
-        eq(aiAdvisorConversations.storeId, params.storeId),
-      ),
-      columns: { validatedAt: true, validatedCart: true },
-    })
+  const conversation = await params.db.query.aiAdvisorConversations.findFirst({
+    where: and(
+      eq(aiAdvisorConversations.id, params.conversationId),
+      eq(aiAdvisorConversations.storeId, params.storeId),
+    ),
+    columns: { validatedAt: true, validatedCart: true },
+  });
 
   if (!conversation) {
-    throw new ApiServiceError('NOT_FOUND', 'errors.conversationNotFound')
+    throw new ApiServiceError("NOT_FOUND", "errors.conversationNotFound");
   }
 
   return {
     validated: conversation.validatedAt !== null,
-    validatedCart: conversation.validatedAt !== null
-      ? (conversation.validatedCart ?? null)
-      : null,
-  }
+    validatedCart: conversation.validatedAt !== null ? (conversation.validatedCart ?? null) : null,
+  };
 }
 
 /**
@@ -313,27 +305,26 @@ export async function getAdvisorConversationStatus(params: {
  * Same anonymous access model as above: possession of the id grants access.
  */
 export async function getAdvisorConversationMessages(params: {
-  db: Database
-  storeId: string
-  conversationId: string
+  db: Database;
+  storeId: string;
+  conversationId: string;
 }) {
-  const conversation =
-    await params.db.query.aiAdvisorConversations.findFirst({
-      where: and(
-        eq(aiAdvisorConversations.id, params.conversationId),
-        eq(aiAdvisorConversations.storeId, params.storeId),
-      ),
-      columns: { id: true },
-      with: {
-        messages: {
-          columns: { id: true, role: true, content: true },
-          orderBy: (messages, { asc }) => [asc(messages.createdAt)],
-        },
+  const conversation = await params.db.query.aiAdvisorConversations.findFirst({
+    where: and(
+      eq(aiAdvisorConversations.id, params.conversationId),
+      eq(aiAdvisorConversations.storeId, params.storeId),
+    ),
+    columns: { id: true },
+    with: {
+      messages: {
+        columns: { id: true, role: true, content: true },
+        orderBy: (messages, { asc }) => [asc(messages.createdAt)],
       },
-    })
+    },
+  });
 
   if (!conversation) {
-    throw new ApiServiceError('NOT_FOUND', 'errors.conversationNotFound')
+    throw new ApiServiceError("NOT_FOUND", "errors.conversationNotFound");
   }
 
   return {
@@ -342,15 +333,13 @@ export async function getAdvisorConversationMessages(params: {
         (
           message,
         ): message is (typeof conversation.messages)[number] & {
-          role: 'user' | 'assistant'
-        } =>
-          (message.role === 'user' || message.role === 'assistant') &&
-          Boolean(message.content),
+          role: "user" | "assistant";
+        } => (message.role === "user" || message.role === "assistant") && Boolean(message.content),
       )
       .map((message) => ({
         id: message.id,
         role: message.role,
-        content: message.content ?? '',
+        content: message.content ?? "",
       })),
-  }
+  };
 }

@@ -1,13 +1,6 @@
 "use client";
 
-import {
-  ArrowUpRight,
-  ClipboardCheck,
-  CreditCard,
-  FileClock,
-  PenLine,
-  Shield,
-} from "lucide-react";
+import { ArrowUpRight, ClipboardCheck, CreditCard, FileClock, PenLine, Shield } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
@@ -87,13 +80,7 @@ export const PickupConfirmDialog = ({
     const label = `${t("payment.record")} ${money(amount)}`;
     const href = recordHref?.(kind);
     return href ? (
-      <Button
-        size="sm"
-        variant="outline"
-        touch
-        disabled={readOnly}
-        render={<Link href={href} />}
-      >
+      <Button size="sm" variant="outline" touch disabled={readOnly} render={<Link href={href} />}>
         {label}
       </Button>
     ) : (
@@ -242,9 +229,7 @@ export const PickupConfirmDialog = ({
           <Button
             onClick={onConfirm}
             isPending={isPending}
-            disabled={
-              readOnly || contract.blocking || (needsAcknowledgement && !acknowledged)
-            }
+            disabled={readOnly || contract.blocking || (needsAcknowledgement && !acknowledged)}
             // Confirming past an acknowledged warning: the action takes the
             // warning colour, so the owner sees they go ahead despite it.
             className={cn(

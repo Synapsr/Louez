@@ -226,7 +226,10 @@ const ensureWhiteTextContrast = (oklch: OklchColor): OklchColor => {
 };
 
 /** Text has to read on a white page (light store) or a dark card (dark store, oklch(0.205 0 0)). */
-const INK_GROUND_LUMINANCE: Record<StoreThemeMode, number> = { light: 1, dark: DARK_FOREGROUND_LUMINANCE };
+const INK_GROUND_LUMINANCE: Record<StoreThemeMode, number> = {
+  light: 1,
+  dark: DARK_FOREGROUND_LUMINANCE,
+};
 const INK_MIN_CONTRAST = 4.5;
 
 const toHex = ({ r, g, b }: RgbColor): string =>

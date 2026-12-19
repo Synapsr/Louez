@@ -61,12 +61,7 @@ export const WhatsNewEntryWindow = ({
 }: WhatsNewEntryWindowProps) => {
   if (announcement.media) {
     return (
-      <div
-        className={cn(
-          "relative isolate aspect-1734/1080 shrink-0 corner-m",
-          className,
-        )}
-      >
+      <div className={cn("relative isolate aspect-1734/1080 shrink-0 corner-m", className)}>
         <WhatsNewEntryThumbnail
           // The frame takes the window's corners; a video's frame sits in a
           // button, which passes them on.

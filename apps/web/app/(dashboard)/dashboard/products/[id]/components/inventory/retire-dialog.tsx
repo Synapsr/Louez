@@ -1,12 +1,12 @@
-'use client';
+"use client";
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState } from "react";
 
-import { useRouter } from 'next/navigation';
+import { useRouter } from "next/navigation";
 
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useTranslations } from 'next-intl';
-import { PackageMinusIcon } from 'lucide-react';
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
+import { PackageMinusIcon } from "lucide-react";
 
 import {
   Button,
@@ -27,20 +27,20 @@ import {
   SelectValue,
   Textarea,
   toastManager,
-} from '@louez/ui';
+} from "@louez/ui";
 
-import { invalidateProductInventory } from '@/lib/orpc/invalidation';
-import { orpc } from '@/lib/orpc/react';
+import { invalidateProductInventory } from "@/lib/orpc/invalidation";
+import { orpc } from "@/lib/orpc/react";
 
-import type { ProductInventoryUnit } from '../../queries';
-import { ConflictsPanel } from './conflicts-panel';
+import type { ProductInventoryUnit } from "../../queries";
+import { ConflictsPanel } from "./conflicts-panel";
 import {
   RETIREMENT_REASON_OPTIONS,
   type RetirementReasonOption,
   isRetirementReasonOption,
-} from './inventory.constants';
-import type { InventoryConflict } from './unit-types';
-import { getApiErrorMessage } from './util.inventory-format';
+} from "./inventory.constants";
+import type { InventoryConflict } from "./unit-types";
+import { getApiErrorMessage } from "./util.inventory-format";
 
 interface RetireDialogProps {
   open: boolean;
@@ -48,22 +48,16 @@ interface RetireDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
-export const RetireDialog = ({
-  open,
-  unit,
-  onOpenChange,
-}: RetireDialogProps) => {
-  const t = useTranslations('dashboard.inventory.retireDialog');
-  const tReasons = useTranslations('dashboard.inventory.retirementReasons');
-  const tErrors = useTranslations('errors');
+export const RetireDialog = ({ open, unit, onOpenChange }: RetireDialogProps) => {
+  const t = useTranslations("dashboard.inventory.retireDialog");
+  const tReasons = useTranslations("dashboard.inventory.retirementReasons");
+  const tErrors = useTranslations("errors");
   const router = useRouter();
   const queryClient = useQueryClient();
-  const retireMutation = useMutation(
-    orpc.dashboard.products.retireUnit.mutationOptions(),
-  );
+  const retireMutation = useMutation(orpc.dashboard.products.retireUnit.mutationOptions());
   // « Broken » preselected, as before: the commonest reason, one pick less.
-  const [reason, setReason] = useState<RetirementReasonOption | null>('broken');
-  const [note, setNote] = useState('');
+  const [reason, setReason] = useState<RetirementReasonOption | null>("broken");
+  const [note, setNote] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [conflicts, setConflicts] = useState<InventoryConflict[]>([]);
 
@@ -72,8 +66,8 @@ export const RetireDialog = ({
       return;
     }
 
-    setReason('broken');
-    setNote('');
+    setReason("broken");
+    setNote("");
     setIsSubmitting(false);
     setConflicts([]);
   }, [open, unit?.id]);
@@ -91,7 +85,7 @@ export const RetireDialog = ({
         note,
       });
 
-      toastManager.add({ title: t('successToast'), type: 'success' });
+      toastManager.add({ title: t("successToast"), type: "success" });
       await invalidateProductInventory(queryClient);
       router.refresh();
 
@@ -104,7 +98,7 @@ export const RetireDialog = ({
     } catch (error) {
       toastManager.add({
         title: getApiErrorMessage(error, tErrors),
-        type: 'error',
+        type: "error",
       });
     } finally {
       setIsSubmitting(false);
@@ -118,19 +112,17 @@ export const RetireDialog = ({
           <DialogIcon tone="destructive">
             <PackageMinusIcon />
           </DialogIcon>
-          <DialogTitle>{t('title')}</DialogTitle>
+          <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription>
-            {unit ? t('description', { identifier: unit.identifier }) : ''}
+            {unit ? t("description", { identifier: unit.identifier }) : ""}
           </DialogDescription>
         </DialogHeader>
         <DialogPanel>
           <div className="space-y-xl">
-            <p className="bg-muted corner-m edge-s p-l text-body-m">
-              {t('confirmationCopy')}
-            </p>
+            <p className="bg-muted corner-m edge-s p-l text-body-m">{t("confirmationCopy")}</p>
 
             <div className="grid gap-m">
-              <Label id="retirement-reason-label">{t('reason')}</Label>
+              <Label id="retirement-reason-label">{t("reason")}</Label>
               <Select
                 value={reason}
                 onValueChange={(value) => {
@@ -140,17 +132,13 @@ export const RetireDialog = ({
                 }}
               >
                 <SelectTrigger aria-labelledby="retirement-reason-label" aria-required>
-                  <SelectValue placeholder={t('reasonPlaceholder')}>
+                  <SelectValue placeholder={t("reasonPlaceholder")}>
                     {reason ? tReasons(reason) : null}
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   {RETIREMENT_REASON_OPTIONS.map((option) => (
-                    <SelectItem
-                      key={option}
-                      value={option}
-                      label={tReasons(option)}
-                    >
+                    <SelectItem key={option} value={option} label={tReasons(option)}>
                       {tReasons(option)}
                     </SelectItem>
                   ))}
@@ -159,12 +147,12 @@ export const RetireDialog = ({
             </div>
 
             <div className="grid gap-m">
-              <Label htmlFor="retirement-note">{t('note')}</Label>
+              <Label htmlFor="retirement-note">{t("note")}</Label>
               <Textarea
                 id="retirement-note"
                 value={note}
                 onChange={(event) => setNote(event.target.value)}
-                placeholder={t('notePlaceholder')}
+                placeholder={t("notePlaceholder")}
               />
             </div>
 
@@ -174,9 +162,7 @@ export const RetireDialog = ({
           </div>
         </DialogPanel>
         <DialogFooter variant="stacked">
-          <DialogClose render={<Button variant="ghost" size="lg" />}>
-            {t('close')}
-          </DialogClose>
+          <DialogClose render={<Button variant="ghost" size="lg" />}>{t("close")}</DialogClose>
           <Button
             variant="destructive"
             size="xl"
@@ -184,7 +170,7 @@ export const RetireDialog = ({
             isPending={isSubmitting}
             disabled={!unit || !reason}
           >
-            {t('submit')}
+            {t("submit")}
           </Button>
         </DialogFooter>
       </DialogPopup>

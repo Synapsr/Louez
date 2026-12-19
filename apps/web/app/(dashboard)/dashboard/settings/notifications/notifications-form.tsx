@@ -1,6 +1,5 @@
 "use client";
 
-
 import { type ReactNode, useId, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";

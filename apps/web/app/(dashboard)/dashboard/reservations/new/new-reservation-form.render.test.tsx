@@ -332,7 +332,8 @@ test("pressed before the reservation is complete, Create says what is missing, l
   );
   // The customer section takes the focus.
   assert.ok(
-    document.activeElement && document.getElementById("section-customer")?.contains(document.activeElement),
+    document.activeElement &&
+      document.getElementById("section-customer")?.contains(document.activeElement),
     "the focus is in the customer section",
   );
 });

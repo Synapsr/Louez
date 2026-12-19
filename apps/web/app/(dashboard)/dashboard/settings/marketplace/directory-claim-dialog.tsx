@@ -106,7 +106,11 @@ export const DirectoryClaimDialog = ({
       </Button>
 
       <DialogPopup className="sm:max-w-xl">
-        <DialogHeader sky="lagon" layout="hero" heroKey={isLinked ? <LinkFillIcon /> : <LocationFillIcon />}>
+        <DialogHeader
+          sky="lagon"
+          layout="hero"
+          heroKey={isLinked ? <LinkFillIcon /> : <LocationFillIcon />}
+        >
           <DialogTitle>{t(isLinked ? "linkedTitle" : "title")}</DialogTitle>
           <DialogDescription>{t(isLinked ? "linkedDescription" : "description")}</DialogDescription>
         </DialogHeader>
@@ -158,11 +162,7 @@ export const DirectoryClaimDialog = ({
         </DialogPanel>
 
         <DialogFooter>
-          <Button
-            variant="ghost"
-            disabled={isPending}
-            onClick={() => handleDismiss(isLinked)}
-          >
+          <Button variant="ghost" disabled={isPending} onClick={() => handleDismiss(isLinked)}>
             {t(isLinked ? "unlinkAction" : "noneAction")}
           </Button>
         </DialogFooter>

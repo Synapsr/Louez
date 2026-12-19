@@ -161,16 +161,9 @@ export const SidebarSetupChecklist = ({
               // The marks keep their grey edge only: the page's cut-out ring
               // would draw a second, white one here.
               <div className="relative isolate mt-s overflow-hidden corner-m">
-                <Ciel
-                  animated
-                  className="pointer-events-none absolute inset-0 -z-1"
-                  name="nuit"
-                />
+                <Ciel animated className="pointer-events-none absolute inset-0 -z-1" name="nuit" />
                 <div
-                  className={cn(
-                    GLASS_FRAME_ON_DARK,
-                    "flex flex-col gap-m corner-m p-l *:relative",
-                  )}
+                  className={cn(GLASS_FRAME_ON_DARK, "flex flex-col gap-m corner-m p-l *:relative")}
                 >
                   <AgentLogos className="[&>li]:ring-0" />
                   <AgentAssistantOption {...assistant} />

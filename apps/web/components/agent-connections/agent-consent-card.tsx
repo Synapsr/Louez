@@ -76,7 +76,9 @@ export const AgentConsentCard = ({ oauthQuery }: AgentConsentCardProps) => {
       <CardHeader className="space-y-xl p-xxl sm:p-xxl">
         <AgentClientIdentity client={client} size="large" />
         <div className="space-y-xs">
-          <CardTitle className="text-body-xl">{t("consent.title", { client: clientName })}</CardTitle>
+          <CardTitle className="text-body-xl">
+            {t("consent.title", { client: clientName })}
+          </CardTitle>
           <CardDescription>{t("consent.description", { client: clientName })}</CardDescription>
         </div>
       </CardHeader>
@@ -85,9 +87,7 @@ export const AgentConsentCard = ({ oauthQuery }: AgentConsentCardProps) => {
         {stores.length === 0 && (
           <Alert variant="info">
             <AlertTitle>{t("consent.noStoreTitle")}</AlertTitle>
-            <AlertDescription>
-              {t(noStoreDescription, { client: clientName })}
-            </AlertDescription>
+            <AlertDescription>{t(noStoreDescription, { client: clientName })}</AlertDescription>
           </Alert>
         )}
         <AgentTermsFields

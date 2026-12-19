@@ -226,7 +226,12 @@ function MenuShortcut({
   return (
     // Never squeezed: in a narrow menu a two-key shortcut stacked « N »
     // over « R » and pushed its label onto two lines.
-    <KbdShortcut keys={children} className={cn("ms-auto", className)} data-slot="menu-shortcut" {...props} />
+    <KbdShortcut
+      keys={children}
+      className={cn("ms-auto", className)}
+      data-slot="menu-shortcut"
+      {...props}
+    />
   );
 }
 

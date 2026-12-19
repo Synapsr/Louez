@@ -27,14 +27,14 @@ temporaires utilisent certains des mêmes noms sans cette propriété. Dans l’
 `surface = demo` distingue les simulations des actions d’un loueur. Les scènes intégrées
 dans les pages marketing restent hors de ce parcours.
 
-| Événement | Ce qu’il mesure |
-| --- | --- |
-| `demo_clicked` | Le clic sur le site, avec `placement`, `ref_page` et le métier si la page le connaît. |
-| `demo_picker_viewed` et `demo_trade_selected` | Le choix d’un métier depuis l’accueil ou après un changement, manuel ou aléatoire. Une page métier saute cette étape. |
-| `demo_started` | L’ouverture du catalogue. `vertical` vaut `velo`, `ski` ou `evenementiel`. `selection` vaut `manual`, `random` ou `direct`. |
-| `demo_step` | L’action indiquée par `step`, détaillée ci-dessous. |
-| `demo_signup_clicked` | Le clic vers l’inscription, avec `screen`, `from` et `placement` (`banner`, `completed`, `create` ou `contract`). |
-| `demo_exited` | Le clic explicite sur « Quitter la démo ». Fermer l’onglet ne déclenche rien. |
+| Événement                                     | Ce qu’il mesure                                                                                                             |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `demo_clicked`                                | Le clic sur le site, avec `placement`, `ref_page` et le métier si la page le connaît.                                       |
+| `demo_picker_viewed` et `demo_trade_selected` | Le choix d’un métier depuis l’accueil ou après un changement, manuel ou aléatoire. Une page métier saute cette étape.       |
+| `demo_started`                                | L’ouverture du catalogue. `vertical` vaut `velo`, `ski` ou `evenementiel`. `selection` vaut `manual`, `random` ou `direct`. |
+| `demo_step`                                   | L’action indiquée par `step`, détaillée ci-dessous.                                                                         |
+| `demo_signup_clicked`                         | Le clic vers l’inscription, avec `screen`, `from` et `placement` (`banner`, `completed`, `create` ou `contract`).           |
+| `demo_exited`                                 | Le clic explicite sur « Quitter la démo ». Fermer l’onglet ne déclenche rien.                                               |
 
 Les étapes permettent de distinguer les deux côtés de la réservation.
 

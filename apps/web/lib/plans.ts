@@ -1,7 +1,7 @@
 import { ULTRA_INCLUDED_SMS } from "@/lib/sms/sms-topup.constants";
-import { env } from '@/env';
-import { isBillingEnabled } from '@/lib/billing/mode';
-import { PAY_AS_YOU_GO_PLAN, SELF_HOSTED_PLAN, type Plan } from '@/lib/plans.shared';
+import { env } from "@/env";
+import { isBillingEnabled } from "@/lib/billing/mode";
+import { PAY_AS_YOU_GO_PLAN, SELF_HOSTED_PLAN, type Plan } from "@/lib/plans.shared";
 
 export {
   DEFAULT_PLAN_CURRENCY,
@@ -15,7 +15,7 @@ export {
   type Plan,
   type PlanPrices,
   type PlanPricing,
-} from '@/lib/plans.shared';
+} from "@/lib/plans.shared";
 
 export { SMS_TOPUP_PRICING } from "@/lib/sms/sms-topup.constants";
 
@@ -30,7 +30,7 @@ export { SMS_TOPUP_PRICING } from "@/lib/sms/sms-topup.constants";
  */
 export function areAiCreditsEnabled(): boolean {
   return (
-    isBillingEnabled() && (env.AI_CREDITS_ENABLED === 'true' || env.AI_CREDITS_ENABLED === '1')
+    isBillingEnabled() && (env.AI_CREDITS_ENABLED === "true" || env.AI_CREDITS_ENABLED === "1")
   );
 }
 
@@ -39,8 +39,8 @@ function getAiCreditsMonthlyIncluded(): Record<string, number> {
   const raw = env.AI_CREDIT_MONTHLY_INCLUDED;
   if (!raw) return {};
   try {
-    const parsed: unknown = typeof raw === 'string' ? JSON.parse(raw) : raw;
-    if (!parsed || typeof parsed !== 'object') return {};
+    const parsed: unknown = typeof raw === "string" ? JSON.parse(raw) : raw;
+    if (!parsed || typeof parsed !== "object") return {};
     const out: Record<string, number> = {};
     for (const [slug, v] of Object.entries(parsed as Record<string, unknown>)) {
       const n = Number(v);
@@ -62,14 +62,12 @@ export function getAiCreditPackages(): AiCreditPackage[] {
   const raw = env.AI_CREDIT_PACKAGES;
   if (!raw) return [];
   try {
-    const parsed: unknown = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    const parsed: unknown = typeof raw === "string" ? JSON.parse(raw) : raw;
     if (!Array.isArray(parsed)) return [];
     return parsed
       .map((p) => ({
         credits: Math.trunc(Number((p as { credits?: unknown })?.credits)),
-        priceCents: Math.trunc(
-          Number((p as { priceCents?: unknown })?.priceCents),
-        ),
+        priceCents: Math.trunc(Number((p as { priceCents?: unknown })?.priceCents)),
       }))
       .filter(
         (p) =>
@@ -86,11 +84,11 @@ export function getAiCreditPackages(): AiCreditPackage[] {
 /**
  * Base plan definitions (without Stripe IDs)
  */
-const BASE_PLANS: Record<string, Omit<Plan, 'stripePrices' | 'legacyStripePrices'>> = {
+const BASE_PLANS: Record<string, Omit<Plan, "stripePrices" | "legacyStripePrices">> = {
   pro: {
-    slug: 'pro',
-    name: 'Pro',
-    description: 'Un coût fixe pour les petites structures.',
+    slug: "pro",
+    name: "Pro",
+    description: "Un coût fixe pour les petites structures.",
     price: 49,
     isPopular: true,
     features: {
@@ -118,9 +116,9 @@ const BASE_PLANS: Record<string, Omit<Plan, 'stripePrices' | 'legacyStripePrices
     },
   },
   ultra: {
-    slug: 'ultra',
-    name: 'Ultra',
-    description: 'La formule complète des loueurs à fort volume.',
+    slug: "ultra",
+    name: "Ultra",
+    description: "La formule complète des loueurs à fort volume.",
     price: 159,
     features: {
       maxProducts: null, // unlimited
@@ -220,7 +218,6 @@ export function getPlan(slug: string): Plan | undefined {
 export function getDefaultPlan(): Plan {
   return getPayAsYouGoPlan();
 }
-
 
 /**
  * The paid plans as the AI-credit surfaces sell them (name and monthly

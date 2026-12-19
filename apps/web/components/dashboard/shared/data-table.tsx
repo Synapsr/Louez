@@ -1,6 +1,6 @@
-'use client'
+"use client";
 
-import type { ReactNode } from 'react'
+import type { ReactNode } from "react";
 import {
   columnGroupingFeature,
   constructSortFn,
@@ -10,18 +10,18 @@ import {
   rowSortingFeature,
   sortFn_basic,
   tableFeatures,
-} from '@tanstack/react-table'
+} from "@tanstack/react-table";
 
-import { TableHead, TableSortHead } from '@louez/ui'
-import { cn } from '@louez/utils'
+import { TableHead, TableSortHead } from "@louez/ui";
+import { cn } from "@louez/utils";
 
 /** Names as people read them: « Été » beside « ete », « Vélo 10 » after « Vélo 9 ». */
-const wordsCollator = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true })
+const wordsCollator = new Intl.Collator(undefined, { sensitivity: "base", numeric: true });
 
 const sortFn_words = constructSortFn({
-  resolveDataValue: (value) => (typeof value === 'string' ? value : ''),
+  resolveDataValue: (value) => (typeof value === "string" ? value : ""),
   sort: (a: string, b: string) => wordsCollator.compare(a, b),
-})
+});
 
 /**
  * What the back-office lists build their TanStack table with: sorting on the
@@ -33,7 +33,7 @@ export const sortableTableFeatures = tableFeatures({
   rowSortingFeature,
   sortedRowModel: createSortedRowModel(),
   sortFns: { basic: sortFn_basic, words: sortFn_words },
-})
+});
 
 /**
  * The same, with sections: a column in `state.grouping` gathers the rows
@@ -52,13 +52,13 @@ export const groupableTableFeatures = tableFeatures({
   groupedRowModel: createGroupedRowModel(),
   sortedRowModel: createSortedRowModel(),
   sortFns: { basic: sortFn_basic, words: sortFn_words },
-})
+});
 
 /** The part of a TanStack column a sortable head reads. */
 interface SortableColumn {
-  getCanSort: () => boolean
-  getIsSorted: () => 'asc' | 'desc' | false
-  getToggleSortingHandler: () => undefined | ((event: unknown) => void)
+  getCanSort: () => boolean;
+  getIsSorted: () => "asc" | "desc" | false;
+  getToggleSortingHandler: () => undefined | ((event: unknown) => void);
 }
 
 /**
@@ -71,19 +71,23 @@ export const DataTableSortHead = ({
   className,
   children,
 }: {
-  column: SortableColumn
-  align?: 'start' | 'center' | 'end'
-  className?: string
-  children: ReactNode
+  column: SortableColumn;
+  align?: "start" | "center" | "end";
+  className?: string;
+  children: ReactNode;
 }) => {
   if (!column.getCanSort()) {
     return (
       <TableHead
-        className={cn(align === 'end' && 'text-right', align === 'center' && 'text-center', className)}
+        className={cn(
+          align === "end" && "text-right",
+          align === "center" && "text-center",
+          className,
+        )}
       >
         {children}
       </TableHead>
-    )
+    );
   }
 
   return (
@@ -95,5 +99,5 @@ export const DataTableSortHead = ({
     >
       {children}
     </TableSortHead>
-  )
-}
+  );
+};

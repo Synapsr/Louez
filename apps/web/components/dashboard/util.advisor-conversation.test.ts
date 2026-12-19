@@ -16,8 +16,14 @@ import {
 } from "./util.advisor-conversation";
 
 test("outcome: a reservation wins over a validation", () => {
-  assert.equal(getConversationOutcome({ reservationId: "r", validatedAt: new Date() }), "converted");
-  assert.equal(getConversationOutcome({ reservationId: null, validatedAt: new Date() }), "validated");
+  assert.equal(
+    getConversationOutcome({ reservationId: "r", validatedAt: new Date() }),
+    "converted",
+  );
+  assert.equal(
+    getConversationOutcome({ reservationId: null, validatedAt: new Date() }),
+    "validated",
+  );
   assert.equal(getConversationOutcome({ reservationId: null, validatedAt: null }), "not_converted");
 });
 
@@ -97,7 +103,13 @@ test("the callback request leaves the facts only where it has its own block", ()
   );
 
   const voice = getCollectedDataView(
-    { endDate: "2026-07-23T18:00:00+02:00", nom: "x", firstName: "Loan", email: "e", lastName: "T" },
+    {
+      endDate: "2026-07-23T18:00:00+02:00",
+      nom: "x",
+      firstName: "Loan",
+      email: "e",
+      lastName: "T",
+    },
     { separateCallback: true },
   );
   assert.deepEqual(

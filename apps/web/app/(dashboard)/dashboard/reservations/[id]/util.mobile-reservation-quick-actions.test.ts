@@ -1,9 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import {
-  getMobileReservationQuickActions,
-} from "./util.mobile-reservation-quick-actions";
+import { getMobileReservationQuickActions } from "./util.mobile-reservation-quick-actions";
 
 test("offers payment then pickup for an unpaid confirmed reservation", () => {
   assert.deepEqual(

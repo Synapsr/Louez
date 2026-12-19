@@ -306,10 +306,7 @@ function ComboboxList({ className, ...props }: ComboboxPrimitive.List.Props) {
     // a highlighted row sits as far from the right edge as from the left.
     <ScrollArea scrollFade scrollbarClassName="me-px">
       <ComboboxPrimitive.List
-        className={cn(
-          "not-empty:scroll-py-1 not-empty:px-xs not-empty:py-xs",
-          className,
-        )}
+        className={cn("not-empty:scroll-py-1 not-empty:px-xs not-empty:py-xs", className)}
         data-slot="combobox-list"
         {...props}
       />

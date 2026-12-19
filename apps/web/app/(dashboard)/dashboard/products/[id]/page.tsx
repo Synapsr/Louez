@@ -114,35 +114,35 @@ export default async function ProductPage({ params }: ProductPageProps) {
     unitActivity,
     formProps,
   ] = await Promise.all([
-      getProductRevenueStats({
-        storeId: store.id,
-        productId: id,
-        timezone: store.settings?.timezone,
-      }),
-      getProductFigureSeries({
-        storeId: store.id,
-        productId: id,
-        timezone: store.settings?.timezone,
-      }),
-      getProductReservationCounts({ storeId: store.id, productId: id }),
-      getProductInventoryDetail({
-        storeId: store.id,
-        productId: id,
-        trackUnits: product.trackUnits,
-      }),
-      getProductReservationsPage({
-        storeId: store.id,
-        productId: id,
-        page: 0,
-        pageSize: RESERVATIONS_PAGE_SIZE,
-        storeCurrency: currency,
-      }),
-      product.trackUnits
-        ? serverApi().then((api) => api.products.getActivity({ id }))
-        : Promise.resolve({ items: [], nextCursor: null }),
-      // The tabs edit the product in place with the product form.
-      loadProductFormProps(store, id),
-    ]);
+    getProductRevenueStats({
+      storeId: store.id,
+      productId: id,
+      timezone: store.settings?.timezone,
+    }),
+    getProductFigureSeries({
+      storeId: store.id,
+      productId: id,
+      timezone: store.settings?.timezone,
+    }),
+    getProductReservationCounts({ storeId: store.id, productId: id }),
+    getProductInventoryDetail({
+      storeId: store.id,
+      productId: id,
+      trackUnits: product.trackUnits,
+    }),
+    getProductReservationsPage({
+      storeId: store.id,
+      productId: id,
+      page: 0,
+      pageSize: RESERVATIONS_PAGE_SIZE,
+      storeCurrency: currency,
+    }),
+    product.trackUnits
+      ? serverApi().then((api) => api.products.getActivity({ id }))
+      : Promise.resolve({ items: [], nextCursor: null }),
+    // The tabs edit the product in place with the product form.
+    loadProductFormProps(store, id),
+  ]);
 
   if (!formProps) {
     notFound();

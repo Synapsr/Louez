@@ -65,7 +65,8 @@ export const InvoiceDocumentRow = ({
   const recheck = () =>
     startRecheck(async () => {
       const result = await recheckInvoiceTransmission(invoice.id);
-      if (result.status === "error") toastManager.add({ title: t("generationError"), type: "error" });
+      if (result.status === "error")
+        toastManager.add({ title: t("generationError"), type: "error" });
       else router.refresh();
     });
 

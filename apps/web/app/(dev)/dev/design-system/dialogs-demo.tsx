@@ -161,7 +161,9 @@ export const DialogsDemo = () => (
       </AlertDialog>
 
       <AlertDialog>
-        <AlertDialogTrigger render={<Button variant="outline" />}>Retirer le membre</AlertDialogTrigger>
+        <AlertDialogTrigger render={<Button variant="outline" />}>
+          Retirer le membre
+        </AlertDialogTrigger>
         <AlertDialogPopup>
           <AlertDialogHeader>
             <AlertDialogTitle>Retirer Soizic Morvan de l'équipe ?</AlertDialogTitle>

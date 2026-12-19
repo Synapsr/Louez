@@ -383,10 +383,7 @@ export const CheckoutOrderSummary = ({
 
         {googleRating ? (
           <p className="mt-xs flex items-center justify-center gap-s edge-t-s pt-m text-body-s text-muted-foreground">
-            <Star
-              aria-hidden="true"
-              className="size-3.5 shrink-0 fill-warning text-warning"
-            />
+            <Star aria-hidden="true" className="size-3.5 shrink-0 fill-warning text-warning" />
             <span>
               {googleRating.reviewCount !== null
                 ? t("googleRatingWithCount", {

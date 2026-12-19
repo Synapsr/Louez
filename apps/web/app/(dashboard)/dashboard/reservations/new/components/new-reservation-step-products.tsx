@@ -38,9 +38,7 @@ import { ReservationAddActions } from "./new-reservation-add-actions";
 import { NewReservationCustomItemRow } from "./new-reservation-custom-item-row";
 import { ReservationLineList } from "./new-reservation-line-card";
 import { NewReservationProductCard } from "./new-reservation-product-card";
-import {
-  type NewReservationTulipInsurance,
-} from "./new-reservation-tulip-insurance";
+import { type NewReservationTulipInsurance } from "./new-reservation-tulip-insurance";
 import { ReservationBlock } from "./new-reservation-section";
 
 interface NewReservationStepProductsProps {
@@ -350,7 +348,6 @@ export function NewReservationStepProducts({
               </p>
             </div>
           )}
-
         </div>
       </ReservationBlock>
 

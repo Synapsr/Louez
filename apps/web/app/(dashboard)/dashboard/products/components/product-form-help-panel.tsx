@@ -237,42 +237,42 @@ export function ProductFormHelpPanel({
         transition={{ duration: reducedMotion ? 0 : 0.2, ease: [0.215, 0.61, 0.355, 1] }}
       >
         <div ref={contentRef}>
-      <AnimatePresence initial={false} mode="wait" custom={direction.current}>
-        <motion.div
-          key={topic}
-          custom={direction.current}
-          variants={{
-            enter: (dir: number) => ({ opacity: 0, y: offset * dir }),
-            center: { opacity: 1, y: 0 },
-            exit: (dir: number) => ({ opacity: 0, y: -offset * dir }),
-          }}
-          initial="enter"
-          animate="center"
-          exit="exit"
-          transition={{ duration: reducedMotion ? 0 : 0.12, ease: [0.215, 0.61, 0.355, 1] }}
-          className="space-y-l"
-        >
-          <div className="flex items-center gap-m">
-            <IconTile size="sm" variant="soft" tone="neutral">
-              <Icon />
-            </IconTile>
-            <div className="min-w-0">
-              <p className="text-muted-foreground text-body-xs font-medium">
-                {t("create.help.title")}
-              </p>
-              <p className="text-body-m font-heavy">{t(`create.help.topic.${topic}`)}</p>
-            </div>
-          </div>
-          {picture}
-          {lines.length > 0 && (
-            <ul className="text-muted-foreground space-y-xs text-body-s text-pretty">
-              {lines.map((line, index) => (
-                <li key={index}>{line}</li>
-              ))}
-            </ul>
-          )}
-        </motion.div>
-      </AnimatePresence>
+          <AnimatePresence initial={false} mode="wait" custom={direction.current}>
+            <motion.div
+              key={topic}
+              custom={direction.current}
+              variants={{
+                enter: (dir: number) => ({ opacity: 0, y: offset * dir }),
+                center: { opacity: 1, y: 0 },
+                exit: (dir: number) => ({ opacity: 0, y: -offset * dir }),
+              }}
+              initial="enter"
+              animate="center"
+              exit="exit"
+              transition={{ duration: reducedMotion ? 0 : 0.12, ease: [0.215, 0.61, 0.355, 1] }}
+              className="space-y-l"
+            >
+              <div className="flex items-center gap-m">
+                <IconTile size="sm" variant="soft" tone="neutral">
+                  <Icon />
+                </IconTile>
+                <div className="min-w-0">
+                  <p className="text-muted-foreground text-body-xs font-medium">
+                    {t("create.help.title")}
+                  </p>
+                  <p className="text-body-m font-heavy">{t(`create.help.topic.${topic}`)}</p>
+                </div>
+              </div>
+              {picture}
+              {lines.length > 0 && (
+                <ul className="text-muted-foreground space-y-xs text-body-s text-pretty">
+                  {lines.map((line, index) => (
+                    <li key={index}>{line}</li>
+                  ))}
+                </ul>
+              )}
+            </motion.div>
+          </AnimatePresence>
         </div>
       </motion.div>
     </section>

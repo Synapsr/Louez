@@ -95,11 +95,7 @@ export const CustomerRecordEditor = ({
           {aside}
         </div>
 
-        <FloatingSaveBar
-          isDirty={isDirty}
-          isLoading={isSubmitting}
-          onReset={() => form.reset()}
-        />
+        <FloatingSaveBar isDirty={isDirty} isLoading={isSubmitting} onReset={() => form.reset()} />
       </form.Form>
     </form.AppForm>
   );

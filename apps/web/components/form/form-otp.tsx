@@ -1,23 +1,18 @@
-'use client';
+"use client";
 
-import { REGEXP_ONLY_DIGITS } from 'input-otp';
+import { REGEXP_ONLY_DIGITS } from "input-otp";
 
-import {
-  InputOTP,
-  InputOTPGroup,
-  InputOTPSeparator,
-  InputOTPSlot,
-} from '@louez/ui';
+import { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot } from "@louez/ui";
 import {
   Field,
   FieldControl,
   FieldDescription,
   FieldError,
   FieldLabel,
-} from '@louez/ui/components/field';
-import { cn } from '@louez/utils';
+} from "@louez/ui/components/field";
+import { cn } from "@louez/utils";
 
-import { getFieldError, useFieldContext } from '@/hooks/form/form-context';
+import { getFieldError, useFieldContext } from "@/hooks/form/form-context";
 
 interface FormOtpProps {
   /** Accessible name when no visible `label` is shown (e.g. the login code). */
@@ -51,9 +46,8 @@ export const FormOtp = ({
   const field = useFieldContext<string>();
   const errors = field.state.meta.errors;
 
-  const slotClass = cn('h-12 w-10 text-body-l sm:h-14 sm:w-12', slotClassName);
-  const shouldSplit =
-    separatorAt !== undefined && separatorAt > 0 && separatorAt < length;
+  const slotClass = cn("h-12 w-10 text-body-l sm:h-14 sm:w-12", slotClassName);
+  const shouldSplit = separatorAt !== undefined && separatorAt > 0 && separatorAt < length;
 
   return (
     <Field id={field.name} invalid={errors.length > 0}>
@@ -64,9 +58,7 @@ export const FormOtp = ({
             name={field.name}
             maxLength={length}
             pattern={REGEXP_ONLY_DIGITS}
-            pasteTransformer={(pastedText) =>
-              pastedText.replace(/\D/g, '').slice(0, length)
-            }
+            pasteTransformer={(pastedText) => pastedText.replace(/\D/g, "").slice(0, length)}
             value={field.state.value}
             onChange={field.handleChange}
             onComplete={onComplete}

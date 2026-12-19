@@ -39,12 +39,7 @@ import {
 import { Alert, AlertDescription } from "@louez/ui";
 import { Badge } from "@louez/ui";
 import { Textarea } from "@louez/ui";
-import {
-  cn,
-  getClosureTimeMode,
-  isLegacyTimedClosure,
-  normalizeDaySchedule,
-} from "@louez/utils";
+import { cn, getClosureTimeMode, isLegacyTimedClosure, normalizeDaySchedule } from "@louez/utils";
 import {
   type BusinessHoursInput,
   businessHoursSchema,

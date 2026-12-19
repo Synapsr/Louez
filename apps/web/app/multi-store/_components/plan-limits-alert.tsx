@@ -1,25 +1,25 @@
-"use client"
+"use client";
 
-import { useState } from "react"
-import Link from "next/link"
-import { Button } from "@louez/ui"
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@louez/ui"
-import { ChevronDown, X } from "lucide-react"
-import { dashboardPath } from "@louez/api/platform/links"
-import { cn } from "@louez/utils"
-import { ULTRA_UPGRADE_HREF } from "@/app/(dashboard)/dashboard/subscription/util.plan-button"
-import type { StorePlanLimit } from "@/lib/dashboard/multi-store-metrics"
+import { useState } from "react";
+import Link from "next/link";
+import { Button } from "@louez/ui";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@louez/ui";
+import { ChevronDown, X } from "lucide-react";
+import { dashboardPath } from "@louez/api/platform/links";
+import { cn } from "@louez/utils";
+import { ULTRA_UPGRADE_HREF } from "@/app/(dashboard)/dashboard/subscription/util.plan-button";
+import type { StorePlanLimit } from "@/lib/dashboard/multi-store-metrics";
 
 interface PlanLimitsAlertProps {
-  limits: StorePlanLimit[]
+  limits: StorePlanLimit[];
   translations: {
-    title: string
-    description: string
-    products: string
-    reservationsPerMonth: string
-    customers: string
-    upgrade: string
-  }
+    title: string;
+    description: string;
+    products: string;
+    reservationsPerMonth: string;
+    customers: string;
+    upgrade: string;
+  };
 }
 
 const limitTypeLabels: Record<
@@ -29,25 +29,24 @@ const limitTypeLabels: Record<
   products: "products",
   reservations: "reservationsPerMonth",
   customers: "customers",
-}
+};
 
 /** In ink, red once the limit is reached. */
 function getProgressColor(percent: number): string {
-  return percent >= 100 ? "bg-destructive" : "bg-foreground"
+  return percent >= 100 ? "bg-destructive" : "bg-foreground";
 }
 
 function getDisplayPercent(percent: number): number {
-  return Math.min(percent, 100)
+  return Math.min(percent, 100);
 }
 
 export function PlanLimitsAlert({ limits, translations }: PlanLimitsAlertProps) {
-  const [isDismissed, setIsDismissed] = useState(false)
-  const [isOpen, setIsOpen] = useState(true)
+  const [isDismissed, setIsDismissed] = useState(false);
+  const [isOpen, setIsOpen] = useState(true);
 
   if (limits.length === 0 || isDismissed) {
-    return null
+    return null;
   }
-
 
   return (
     <Collapsible open={isOpen} onOpenChange={setIsOpen}>
@@ -57,9 +56,7 @@ export function PlanLimitsAlert({ limits, translations }: PlanLimitsAlertProps) 
         <div className="flex items-center justify-between gap-l p-xl">
           <div className="flex min-w-0 items-center gap-l">
             <div className="min-w-0">
-              <h4 className="text-foreground font-heavy">
-                {translations.title}
-              </h4>
+              <h4 className="text-foreground font-heavy">{translations.title}</h4>
               <p className="text-muted-foreground text-body-m">
                 {translations.description.replace("{count}", String(limits.length))}
               </p>
@@ -67,13 +64,7 @@ export function PlanLimitsAlert({ limits, translations }: PlanLimitsAlertProps) 
           </div>
           <div className="flex shrink-0 items-center gap-xs">
             <CollapsibleTrigger
-              render={
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="text-muted-foreground"
-                />
-              }
+              render={<Button variant="ghost" size="icon" className="text-muted-foreground" />}
             >
               <ChevronDown
                 className={cn("h-4 w-4 transition-transform duration-200", isOpen && "rotate-180")}
@@ -109,9 +100,7 @@ export function PlanLimitsAlert({ limits, translations }: PlanLimitsAlertProps) 
                       <span
                         className={cn(
                           "text-body-s font-medium whitespace-nowrap tabular-nums",
-                          limit.percentUsed >= 100
-                            ? "text-destructive"
-                            : "text-muted-foreground",
+                          limit.percentUsed >= 100 ? "text-destructive" : "text-muted-foreground",
                         )}
                       >
                         {limit.current}/{limit.limit}{" "}
@@ -133,7 +122,9 @@ export function PlanLimitsAlert({ limits, translations }: PlanLimitsAlertProps) 
                   {/* That store, on Ultra's confirmation: `?store=` makes it the active one. */}
                   <Button
                     variant="outline"
-                    render={<Link href={dashboardPath({ id: limit.storeId }, ULTRA_UPGRADE_HREF)} />}
+                    render={
+                      <Link href={dashboardPath({ id: limit.storeId }, ULTRA_UPGRADE_HREF)} />
+                    }
                     className="shrink-0 max-sm:w-full"
                   >
                     {translations.upgrade}
@@ -145,5 +136,5 @@ export function PlanLimitsAlert({ limits, translations }: PlanLimitsAlertProps) 
         </CollapsibleContent>
       </div>
     </Collapsible>
-  )
+  );
 }

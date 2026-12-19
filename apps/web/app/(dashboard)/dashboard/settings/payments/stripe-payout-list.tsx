@@ -74,20 +74,19 @@ export const StripePayoutList = ({ className, payouts }: StripePayoutListProps) 
         );
 
         return (
-          <li
-            key={payout.id}
-            className="flex items-center justify-between gap-l py-l"
-          >
+          <li key={payout.id} className="flex items-center justify-between gap-l py-l">
             <div className="min-w-0">
               <p className="font-heavy tabular-nums">
                 {formatStripeAmount(payout.amount, payout.currency, locale)}
               </p>
-              <div className={cn(
-                "flex flex-wrap items-center gap-x-m gap-y-xs",
-                "mt-xs",
-                "text-body-s",
-                "text-muted-foreground",
-              )}>
+              <div
+                className={cn(
+                  "flex flex-wrap items-center gap-x-m gap-y-xs",
+                  "mt-xs",
+                  "text-body-s",
+                  "text-muted-foreground",
+                )}
+              >
                 <span className="inline-flex items-center gap-xs">
                   <ClockIcon className="size-3.5" />
                   {t(`payoutDates.${payoutDate.key}`, { date: payoutDate.date })}

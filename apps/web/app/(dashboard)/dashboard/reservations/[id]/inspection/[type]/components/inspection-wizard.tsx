@@ -512,7 +512,9 @@ export function InspectionWizard({
 
       <div className="mt-xl flex flex-col gap-xxl">
         <ReadingSection title={t("wizard.items")}>
-          <p className="text-muted-foreground -mt-s mb-m text-body-s">{t("wizard.defaultOkHint")}</p>
+          <p className="text-muted-foreground -mt-s mb-m text-body-s">
+            {t("wizard.defaultOkHint")}
+          </p>
           <ul>
             {items.map((item, index) => (
               <ItemRow
@@ -563,7 +565,10 @@ export function InspectionWizard({
                 <h3 className="text-body-s text-muted-foreground">{t("wizard.itemsWithIssues")}</h3>
                 <ul className="space-y-xs">
                   {issues.map(({ item, inspection }) => (
-                    <li key={item.id} className="flex items-center justify-between gap-l text-body-m">
+                    <li
+                      key={item.id}
+                      className="flex items-center justify-between gap-l text-body-m"
+                    >
                       <span className="min-w-0 truncate">
                         {item.product.name}
                         {item.unitIdentifier ? (

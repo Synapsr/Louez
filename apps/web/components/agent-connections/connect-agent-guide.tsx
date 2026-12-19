@@ -61,11 +61,7 @@ export const useConnectAgentSteps = (): ConnectAgentSteps => {
  * you use, then follow its steps alone. Developers get a folded panel under
  * the first step: the MCP address, API keys, Claude Code and code editors.
  */
-export const ConnectAgentGuide = ({
-  mcpUrl,
-  oauthAvailable,
-  steps,
-}: ConnectAgentGuideProps) => {
+export const ConnectAgentGuide = ({ mcpUrl, oauthAvailable, steps }: ConnectAgentGuideProps) => {
   const t = useTranslations("agentConnections.guide");
   const ownSteps = useConnectAgentSteps();
   const { chosen, choose, back, sectionRef, headingRef } = steps ?? ownSteps;

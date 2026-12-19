@@ -160,7 +160,9 @@ const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(
           <InputGroupAddon className="!ml-zero !pl-(--space-xs) pe-s">
             <ComboboxTrigger
               aria-label={selectedOption?.name ?? t("selectCountry")}
-              render={<InputGroupButton className="h-full corner-full px-s in-[.theme-lagon]:px-s font-regular" />}
+              render={
+                <InputGroupButton className="h-full corner-full px-s in-[.theme-lagon]:px-s font-regular" />
+              }
             >
               {selectedOption ? (
                 <CountryFlag

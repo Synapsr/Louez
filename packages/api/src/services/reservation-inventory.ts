@@ -970,9 +970,9 @@ async function checkConfirmationStock(
         ]
       : [],
   );
-  const lockedProductsById = await (options.lock === false
-    ? readReservationProducts
-    : lockReservationProducts)(
+  const lockedProductsById = await (
+    options.lock === false ? readReservationProducts : lockReservationProducts
+  )(
     tx,
     storeId,
     lines.map((line) => line.productId),

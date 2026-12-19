@@ -67,7 +67,10 @@ const GROUP_ICONS: Record<SettingsNavigationGroupId, ComponentType<{ className?:
  */
 const OtherSpaceIcon = ({ href, className }: { href: string; className?: string }) =>
   opensOnlineStoreEditor(href) ? (
-    <OpenInNewIcon aria-hidden className={cn("text-muted-foreground size-3.5 shrink-0", className)} />
+    <OpenInNewIcon
+      aria-hidden
+      className={cn("text-muted-foreground size-3.5 shrink-0", className)}
+    />
   ) : null;
 
 type SettingsSearchDocument = SettingsNavigationItem & {
@@ -259,13 +262,15 @@ export const SettingsNav = ({
           />
 
           {hasSearch && (
-            <CommandPanel className={cn(
-              "[clip-path:none]",
-              // The menu's own gap under the search (mt-xxl): typing swaps the
-              // menu for the results without the column jumping.
-              "mx-zero mt-xxl corner-l edge-b-s",
-              "not-has-[+[data-slot=command-footer]]:mb-zero not-has-[+[data-slot=command-footer]]:corner-b-l not-has-[+[data-slot=command-footer]]:[clip-path:none]",
-            )}>
+            <CommandPanel
+              className={cn(
+                "[clip-path:none]",
+                // The menu's own gap under the search (mt-xxl): typing swaps the
+                // menu for the results without the column jumping.
+                "mx-zero mt-xxl corner-l edge-b-s",
+                "not-has-[+[data-slot=command-footer]]:mb-zero not-has-[+[data-slot=command-footer]]:corner-b-l not-has-[+[data-slot=command-footer]]:[clip-path:none]",
+              )}
+            >
               <CommandEmpty>{t("search.noResults")}</CommandEmpty>
               <CommandList className="max-h-[calc(100dvh-17rem)]">
                 {(group: SettingsSearchGroup, groupIndex: number) => (
@@ -324,7 +329,10 @@ export const SettingsNav = ({
                             "text-foreground",
                           )}
                         >
-                          <GroupIcon aria-hidden className="text-muted-foreground size-4.5 shrink-0" />
+                          <GroupIcon
+                            aria-hidden
+                            className="text-muted-foreground size-4.5 shrink-0"
+                          />
                           {t(`groups.${group}`)}
                         </h2>
                         <ul className="bg-card divide-border/70 overflow-hidden corner-xl edge-s divide-y">

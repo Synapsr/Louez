@@ -194,8 +194,7 @@ interface ReservationDetailClientProps {
   /** The customer's own note (their page's "Notes"), read with the page. */
   customerNote?: string | null;
   /** What the member may do with a payment taken online; nothing when not given. */
-  stripeAccess?: Omit<StripeAccess, keyof StripeAccountsReading> &
-    Partial<StripeAccountsReading>;
+  stripeAccess?: Omit<StripeAccess, keyof StripeAccountsReading> & Partial<StripeAccountsReading>;
   /**
    * The Stripe accounts' reading (dashboard kind, shared ones), streamed after
    * the page: until it lands, every account counts as shared.
@@ -1068,8 +1067,7 @@ function ReservationDetailView({
             icon: <Wallet />,
             label: t("counter.action.recordDeposit"),
             disabledReason:
-              readOnlyReason ??
-              (depositAmount <= 0 ? t("counter.disabled.noDeposit") : undefined),
+              readOnlyReason ?? (depositAmount <= 0 ? t("counter.disabled.noDeposit") : undefined),
             onSelect: () => recordPayment({ kind: "deposit" }),
           },
           {

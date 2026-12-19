@@ -45,8 +45,7 @@ export const useCounterFormat = ({
       value: number,
       unit: "minute" | "hour" | "day",
       display: "narrow" | "short" | "long",
-    ) =>
-      new Intl.NumberFormat(locale, { style: "unit", unit, unitDisplay: display }).format(value);
+    ) => new Intl.NumberFormat(locale, { style: "unit", unit, unitDisplay: display }).format(value);
     const span = (ms: number) => {
       const abs = Math.abs(ms);
       // Hours the narrow way ("12h", "12 h"): the short one reads "12 hrs" in English.

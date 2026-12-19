@@ -55,9 +55,7 @@ export const PasskeySetupDialog = ({ open, email, onClose }: PasskeySetupDialogP
           layout="hero"
           heroKey={mutation.isSuccess ? <DoneFillIcon /> : <PasskeyFillIcon />}
         >
-          <DialogTitle>
-            {t(mutation.isSuccess ? "setup.successTitle" : "setup.title")}
-          </DialogTitle>
+          <DialogTitle>{t(mutation.isSuccess ? "setup.successTitle" : "setup.title")}</DialogTitle>
           <DialogDescription>
             {t(mutation.isSuccess ? "setup.successDescription" : "setup.description")}
           </DialogDescription>

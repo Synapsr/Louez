@@ -82,10 +82,7 @@ export const AiCreditsMeter = ({ usage = "advisor", className }: AiCreditsMeterP
         />
       ) : (
         // At rest, Outremer: the same as the credits card's gauge.
-        <Sparkles
-          aria-hidden
-          className="text-primary-ink size-4 shrink-0"
-        />
+        <Sparkles aria-hidden className="text-primary-ink size-4 shrink-0" />
       )}
       <p className="text-muted-foreground min-w-[11rem] flex-1">
         <span className="text-foreground font-medium">{tNav("aiCredits")}</span>

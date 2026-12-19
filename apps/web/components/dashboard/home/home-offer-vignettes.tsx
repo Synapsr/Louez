@@ -124,7 +124,11 @@ export const TestReservationVignette = () => {
       {rows.slice(0, placement.length).map((row, index) => (
         <div
           key={row.name}
-          className={cn(PIECE, "absolute flex h-10 items-center gap-s corner-l px-s", placement[index])}
+          className={cn(
+            PIECE,
+            "absolute flex h-10 items-center gap-s corner-l px-s",
+            placement[index],
+          )}
         >
           <span className="bg-muted text-foreground flex size-6 shrink-0 items-center justify-center corner-full text-body-xs font-medium">
             {row.initials}
@@ -341,12 +345,18 @@ export const ReeentWaitingVignette = () => {
         <ReeentSymbol className="size-7" />
       </span>
       <span
-        className={cn(PIECE, "absolute top-8 left-20.5 flex size-5 items-center justify-center corner-full")}
+        className={cn(
+          PIECE,
+          "absolute top-8 left-20.5 flex size-5 items-center justify-center corner-full",
+        )}
       >
         <X className="text-muted-foreground size-3" strokeWidth={2.5} />
       </span>
       <span
-        className={cn(PIECE, "absolute top-4.5 left-28.5 flex size-12 items-center justify-center corner-l")}
+        className={cn(
+          PIECE,
+          "absolute top-4.5 left-28.5 flex size-12 items-center justify-center corner-l",
+        )}
       >
         <StripeMark className="size-6" />
       </span>
@@ -377,7 +387,10 @@ export const StripeAccountVignette = () => {
   return (
     <Stage>
       <span
-        className={cn(PIECE, "absolute top-4 left-4 flex size-12 items-center justify-center corner-l")}
+        className={cn(
+          PIECE,
+          "absolute top-4 left-4 flex size-12 items-center justify-center corner-l",
+        )}
       >
         <StripeMark className="size-6" />
       </span>

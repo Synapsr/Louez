@@ -63,7 +63,13 @@ export const StripeMigrationBanner = ({ onboarding }: StripeMigrationBannerProps
           {onboarding ? t("resume") : t("start")}
         </Button>
       }
-      dismiss={<HomeOfferDismiss label={t("dismiss")} disabled={isDismissing} onDismiss={() => void dismiss()} />}
+      dismiss={
+        <HomeOfferDismiss
+          label={t("dismiss")}
+          disabled={isDismissing}
+          onDismiss={() => void dismiss()}
+        />
+      }
     />
   );
 };

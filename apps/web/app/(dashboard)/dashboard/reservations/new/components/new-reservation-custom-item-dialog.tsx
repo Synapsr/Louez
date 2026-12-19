@@ -260,7 +260,11 @@ export const NewReservationCustomItemDialog = ({
                             onChange: ({ value }) =>
                               setFollowingPrice(
                                 "totalPrice",
-                                totalFromUnitPrice(value, form.state.values.quantity, currentPeriods()),
+                                totalFromUnitPrice(
+                                  value,
+                                  form.state.values.quantity,
+                                  currentPeriods(),
+                                ),
                               ),
                           }}
                         >
@@ -270,7 +274,9 @@ export const NewReservationCustomItemDialog = ({
                               inputMode="decimal"
                               placeholder="0.00"
                               suffix={
-                                isFixed ? currencySymbol : `${currencySymbol}/${units(pricingMode, 1)}`
+                                isFixed
+                                  ? currencySymbol
+                                  : `${currencySymbol}/${units(pricingMode, 1)}`
                               }
                               // Room for the « €/jour » suffix inside the field.
                               className={cn(
@@ -287,7 +293,11 @@ export const NewReservationCustomItemDialog = ({
                             onChange: ({ value }) =>
                               setFollowingPrice(
                                 "unitPrice",
-                                unitPriceFromTotal(value, form.state.values.quantity, currentPeriods()),
+                                unitPriceFromTotal(
+                                  value,
+                                  form.state.values.quantity,
+                                  currentPeriods(),
+                                ),
                               ),
                           }}
                         >

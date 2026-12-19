@@ -1,31 +1,24 @@
-'use client';
+"use client";
 
-import { useMemo } from 'react';
+import { useMemo } from "react";
 
-import Link from 'next/link';
+import Link from "next/link";
 
-import { DragDropProvider, type DragEndEvent } from '@dnd-kit/react';
-import { isSortable, useSortable } from '@dnd-kit/react/sortable';
-import { GripVertical, Trash2 } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { DragDropProvider, type DragEndEvent } from "@dnd-kit/react";
+import { isSortable, useSortable } from "@dnd-kit/react/sortable";
+import { GripVertical, Trash2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 
-import {
-  Button,
-  InputQuantity,
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from '@louez/ui';
-import { PlusIcon } from '@louez/ui/icons';
-import { SegmentedControl, SegmentedControlItem } from '@louez/ui/components/segmented-control';
-import { cn, formatCurrency } from '@louez/utils';
+import { Button, InputQuantity, Tooltip, TooltipContent, TooltipTrigger } from "@louez/ui";
+import { PlusIcon } from "@louez/ui/icons";
+import { SegmentedControl, SegmentedControlItem } from "@louez/ui/components/segmented-control";
+import { cn, formatCurrency } from "@louez/utils";
 
+import { AccessoriesPickerDialog } from "@/components/dashboard/accessories-picker-dialog";
+import { HomeEmptyState } from "@/components/dashboard/home/home-empty-state";
+import { ProductImage } from "@/components/product/product-image";
 
-import { AccessoriesPickerDialog } from '@/components/dashboard/accessories-picker-dialog';
-import { HomeEmptyState } from '@/components/dashboard/home/home-empty-state';
-import { ProductImage } from '@/components/product/product-image';
-
-import type { ProductAccessoryLinkInput } from '@louez/validations';
+import type { ProductAccessoryLinkInput } from "@louez/validations";
 
 interface Product {
   id: string;
@@ -45,7 +38,7 @@ interface AccessoriesSelectorProps {
    * `page`, the empty state of a tab that holds only this list (the product
    * page's Accessoires).
    */
-  emptyPresentation?: 'line' | 'page';
+  emptyPresentation?: "line" | "page";
   /**
    * The picker, opened by the empty state's own button here, or by
    * `AccessoriesAddButton` in the section's title row once the list has a line.
@@ -68,12 +61,12 @@ export function AccessoriesAddButton({
   onClick: () => void;
   disabled?: boolean;
 }) {
-  const t = useTranslations('dashboard.products.form');
+  const t = useTranslations("dashboard.products.form");
 
   return (
     <Button type="button" variant="outline" size="sm" onClick={onClick} disabled={disabled}>
       <PlusIcon data-slot="icon" />
-      {t('addAccessory')}
+      {t("addAccessory")}
     </Button>
   );
 }
@@ -100,37 +93,37 @@ function AccessoryRow({
   currency: string;
   disabled: boolean;
   href?: string;
-  onChange: (patch: Partial<Omit<ProductAccessoryLinkInput, 'accessoryId'>>) => void;
+  onChange: (patch: Partial<Omit<ProductAccessoryLinkInput, "accessoryId">>) => void;
   onRemove: () => void;
 }) {
-  const t = useTranslations('dashboard.products.form');
-  const tProducts = useTranslations('dashboard.products');
-  const tCommon = useTranslations('common');
+  const t = useTranslations("dashboard.products.form");
+  const tProducts = useTranslations("dashboard.products");
+  const tCommon = useTranslations("common");
   const { ref, handleRef, isDragging } = useSortable({
     id: product.id,
     index,
     disabled,
-    transition: { duration: 160, easing: 'cubic-bezier(0.25, 0.46, 0.45, 0.94)', idle: false },
+    transition: { duration: 160, easing: "cubic-bezier(0.25, 0.46, 0.45, 0.94)", idle: false },
   });
 
   return (
     <div
       ref={ref}
       className={cn(
-        'flex flex-wrap items-center gap-x-l gap-y-m',
+        "flex flex-wrap items-center gap-x-l gap-y-m",
         // One 16px inset all round, read on the handle's and the bin's
         // glyphs (their 32px hit areas hang 8px into it).
-        'px-xl py-xl',
-        'bg-background transition-colors hover:bg-muted/40',
+        "px-xl py-xl",
+        "bg-background transition-colors hover:bg-muted/40",
         // Room under the stepper for « par unité louée », clear of the rule.
-        link.required && 'sm:pb-[calc(var(--space-xxl)*1.25)]',
-        isDragging && 'relative z-10 corner-m shadow-raised ring-2 ring-ring/25',
+        link.required && "sm:pb-[calc(var(--space-xxl)*1.25)]",
+        isDragging && "relative z-10 corner-m shadow-raised ring-2 ring-ring/25",
       )}
     >
       <button
         ref={handleRef}
         type="button"
-        aria-label={`${tProducts('reorder')} — ${product.name}`}
+        aria-label={`${tProducts("reorder")} — ${product.name}`}
         disabled={disabled}
         className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 -ms-m flex size-8 shrink-0 cursor-grab touch-none items-center justify-center corner-s outline-none focus-visible:ring-2 active:cursor-grabbing disabled:cursor-default"
       >
@@ -177,15 +170,17 @@ function AccessoryRow({
                 onChange={(next) => onChange({ quantity: next })}
                 min={1}
                 disabled={disabled}
-                ariaLabel={t('accessoryQuantity')}
+                ariaLabel={t("accessoryQuantity")}
               />
-              <span className={cn(
-                'absolute top-full left-1/2',
-                'mt-xxs',
-                'text-body-s whitespace-nowrap',
-                'text-muted-foreground -translate-x-1/2',
-              )}>
-                {t('accessoryQuantityPerUnit')}
+              <span
+                className={cn(
+                  "absolute top-full left-1/2",
+                  "mt-xxs",
+                  "text-body-s whitespace-nowrap",
+                  "text-muted-foreground -translate-x-1/2",
+                )}
+              >
+                {t("accessoryQuantityPerUnit")}
               </span>
             </div>
           ) : null}
@@ -193,29 +188,29 @@ function AccessoryRow({
         <SegmentedControl
           fullWidth
           aria-label={product.name}
-          value={link.required ? 'required' : 'suggested'}
-          onValueChange={(next) => onChange({ required: next === 'required' })}
+          value={link.required ? "required" : "suggested"}
+          onValueChange={(next) => onChange({ required: next === "required" })}
           disabled={disabled}
         >
           <Tooltip>
             <TooltipTrigger
               render={
                 <SegmentedControlItem value="suggested">
-                  {t('accessorySuggested')}
+                  {t("accessorySuggested")}
                 </SegmentedControlItem>
               }
             />
-            <TooltipContent>{t('accessoryOptionalHint')}</TooltipContent>
+            <TooltipContent>{t("accessoryOptionalHint")}</TooltipContent>
           </Tooltip>
           <Tooltip>
             <TooltipTrigger
               render={
                 <SegmentedControlItem value="required">
-                  {t('accessoryRequired')}
+                  {t("accessoryRequired")}
                 </SegmentedControlItem>
               }
             />
-            <TooltipContent>{t('accessoryRequiredHint')}</TooltipContent>
+            <TooltipContent>{t("accessoryRequiredHint")}</TooltipContent>
           </Tooltip>
         </SegmentedControl>
       </div>
@@ -230,13 +225,13 @@ function AccessoryRow({
               className="text-muted-foreground hover:text-destructive -me-m size-8 shrink-0"
               onClick={onRemove}
               disabled={disabled}
-              aria-label={`${tCommon('remove')} — ${product.name}`}
+              aria-label={`${tCommon("remove")} — ${product.name}`}
             />
           }
         >
           <Trash2 className="size-4" />
         </TooltipTrigger>
-        <TooltipContent>{tCommon('remove')}</TooltipContent>
+        <TooltipContent>{tCommon("remove")}</TooltipContent>
       </Tooltip>
     </div>
   );
@@ -246,15 +241,15 @@ export function AccessoriesSelector({
   availableProducts,
   value,
   onChange,
-  currency = 'EUR',
+  currency = "EUR",
   disabled = false,
-  emptyPresentation = 'line',
+  emptyPresentation = "line",
   pickerOpen,
   onPickerOpenChange,
   getProductHref,
 }: AccessoriesSelectorProps) {
-  const t = useTranslations('dashboard.products.form');
-  const tDetail = useTranslations('dashboard.products.detail.info');
+  const t = useTranslations("dashboard.products.form");
+  const tDetail = useTranslations("dashboard.products.detail.info");
 
   // Pair each link with its catalog entry; links pointing at a product that is
   // no longer selectable (archived, deleted) are dropped from the display.
@@ -265,10 +260,7 @@ export function AccessoriesSelector({
     });
   }, [value, availableProducts]);
 
-  const selectedIds = useMemo(
-    () => value.map((link) => link.accessoryId),
-    [value],
-  );
+  const selectedIds = useMemo(() => value.map((link) => link.accessoryId), [value]);
 
   const handleRemove = (productId: string) => {
     onChange(value.filter((link) => link.accessoryId !== productId));
@@ -287,13 +279,9 @@ export function AccessoriesSelector({
 
   const handleLinkChange = (
     productId: string,
-    patch: Partial<Omit<ProductAccessoryLinkInput, 'accessoryId'>>,
+    patch: Partial<Omit<ProductAccessoryLinkInput, "accessoryId">>,
   ) => {
-    onChange(
-      value.map((link) =>
-        link.accessoryId === productId ? { ...link, ...patch } : link,
-      ),
-    );
+    onChange(value.map((link) => (link.accessoryId === productId ? { ...link, ...patch } : link)));
   };
 
   // Reordered among the links shown; links to products no longer offered
@@ -311,7 +299,7 @@ export function AccessoriesSelector({
   };
 
   const isEmpty = selectedLinks.length === 0;
-  const isEmptyPage = isEmpty && emptyPresentation === 'page';
+  const isEmptyPage = isEmpty && emptyPresentation === "page";
 
   const cannotAdd = disabled || availableProducts.length === 0;
   const openPicker = () => onPickerOpenChange(true);
@@ -324,12 +312,12 @@ export function AccessoriesSelector({
       {isEmptyPage ? (
         <HomeEmptyState
           illustration="accessories"
-          title={tDetail('noAccessories')}
-          description={t('accessoriesDescription')}
+          title={tDetail("noAccessories")}
+          description={t("accessoriesDescription")}
           action={
             <Button type="button" onClick={openPicker} disabled={cannotAdd}>
               <PlusIcon data-slot="icon" />
-              {t('addAccessory')}
+              {t("addAccessory")}
             </Button>
           }
         />
@@ -338,7 +326,7 @@ export function AccessoriesSelector({
         // button to add one beside it.
         <div className="flex flex-wrap items-center justify-between gap-x-xl gap-y-xs corner-l edge-s border-dashed px-xl py-l">
           <p className="text-muted-foreground text-body-m">
-            {t('accessoriesSelectedCount', { count: 0 })}
+            {t("accessoriesSelectedCount", { count: 0 })}
           </p>
           <AccessoriesAddButton onClick={openPicker} disabled={cannotAdd} />
         </div>

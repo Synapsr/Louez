@@ -1,21 +1,21 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
+import { useState } from "react";
 
-import { useRouter } from 'next/navigation';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useTranslations } from 'next-intl';
+import { useRouter } from "next/navigation";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
 
-import { toastManager } from '@louez/ui';
+import { toastManager } from "@louez/ui";
 
-import type { orpcClient } from '@/lib/orpc/client';
-import { apiErrorKey } from '@/lib/orpc/errors';
-import { orpc } from '@/lib/orpc/react';
-import { productsQueries } from '@/lib/queries/products.queries';
+import type { orpcClient } from "@/lib/orpc/client";
+import { apiErrorKey } from "@/lib/orpc/errors";
+import { orpc } from "@/lib/orpc/react";
+import { productsQueries } from "@/lib/queries/products.queries";
 
-import { productCopyName } from '../../utils/util.product-copy-name';
+import { productCopyName } from "../../utils/util.product-copy-name";
 
-type ProductStatus = 'draft' | 'active' | 'archived' | null;
+type ProductStatus = "draft" | "active" | "archived" | null;
 
 export interface ActionableProduct {
   id: string;
@@ -30,7 +30,7 @@ export type UpcomingReservations = Awaited<
 
 /** Archiving or deleting a product that upcoming reservations still hold: asked first. */
 export interface ReservationsCheck {
-  action: 'archive' | 'delete';
+  action: "archive" | "delete";
   product: ActionableProduct;
   reservations: UpcomingReservations;
 }
@@ -52,10 +52,10 @@ export function useProductActions({
 } = {}) {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const t = useTranslations('dashboard.products');
-  const tForm = useTranslations('dashboard.products.form');
-  const tErrors = useTranslations('errors');
-  const tCommon = useTranslations('common');
+  const t = useTranslations("dashboard.products");
+  const tForm = useTranslations("dashboard.products.form");
+  const tErrors = useTranslations("errors");
+  const tCommon = useTranslations("common");
 
   /**
    * The list is served by React Query, the surrounding page (limits, banners,
@@ -75,8 +75,7 @@ export function useProductActions({
   // The product an action runs on: its row shows the wait, not only a grey ⋯.
   const [pendingProductId, setPendingProductId] = useState<string | null>(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [productToDelete, setProductToDelete] =
-    useState<ActionableProduct | null>(null);
+  const [productToDelete, setProductToDelete] = useState<ActionableProduct | null>(null);
   const [reservationsDialogOpen, setReservationsDialogOpen] = useState(false);
   // Kept once the dialog closes, so its content stays while it animates out.
   const [reservationsCheck, setReservationsCheck] = useState<ReservationsCheck | null>(null);
@@ -84,13 +83,13 @@ export function useProductActions({
   /** The error's message; the units a reservation holds are named after it. */
   const getActionErrorMessage = (error: unknown) => {
     const key = apiErrorKey(error);
-    const message = key && tErrors.has(key) ? tErrors(key) : tErrors('generic');
+    const message = key && tErrors.has(key) ? tErrors(key) : tErrors("generic");
     const details = (error as { data?: { details?: { identifiers?: unknown } } } | null)?.data
       ?.details;
     const identifiers = Array.isArray(details?.identifiers)
       ? details.identifiers.filter((identifier): identifier is string => Boolean(identifier))
       : [];
-    return identifiers.length > 0 ? `${message} (${identifiers.join(', ')})` : message;
+    return identifiers.length > 0 ? `${message} (${identifiers.join(", ")})` : message;
   };
 
   /** Resolves to whether the action went through; a failure is toasted here. */
@@ -101,7 +100,7 @@ export function useProductActions({
       await action();
       return true;
     } catch (error) {
-      toastManager.add({ title: getActionErrorMessage(error), type: 'error' });
+      toastManager.add({ title: getActionErrorMessage(error), type: "error" });
       return false;
     } finally {
       setIsLoading(false);
@@ -114,21 +113,21 @@ export function useProductActions({
    * status it had. A product without one reads as a draft everywhere.
    */
   const undoStatusAction = (product: ActionableProduct) => ({
-    children: tCommon('richTextEditor.undo'),
+    children: tCommon("richTextEditor.undo"),
     onClick: () =>
       void runAction(async () => {
-        await statusMutation.mutateAsync({ id: product.id, status: product.status ?? 'draft' });
+        await statusMutation.mutateAsync({ id: product.id, status: product.status ?? "draft" });
         await refreshProducts();
       }, product.id),
   });
 
-  const setStatus = async (product: ActionableProduct, status: 'active' | 'draft') => {
+  const setStatus = async (product: ActionableProduct, status: "active" | "draft") => {
     if (readOnly) return;
     await runAction(async () => {
       await statusMutation.mutateAsync({ id: product.id, status });
       toastManager.add({
-        title: status === 'active' ? t('productPublished') : t('productUnpublished'),
-        type: 'success',
+        title: status === "active" ? t("productPublished") : t("productUnpublished"),
+        type: "success",
         actionProps: undoStatusAction(product),
       });
       await refreshProducts();
@@ -139,10 +138,10 @@ export function useProductActions({
   const handleArchive = async (product: ActionableProduct) => {
     if (readOnly) return;
     await runAction(async () => {
-      await statusMutation.mutateAsync({ id: product.id, status: 'archived' });
+      await statusMutation.mutateAsync({ id: product.id, status: "archived" });
       toastManager.add({
-        title: t('productArchived'),
-        type: 'success',
+        title: t("productArchived"),
+        type: "success",
         actionProps: undoStatusAction(product),
       });
       await refreshProducts();
@@ -160,7 +159,7 @@ export function useProductActions({
 
   /** Opens the reservations dialog when upcoming reservations hold the product, else says no. */
   const askAboutReservations = async (
-    action: ReservationsCheck['action'],
+    action: ReservationsCheck["action"],
     product: ActionableProduct,
   ) => {
     setIsLoading(true);
@@ -177,7 +176,7 @@ export function useProductActions({
   const requestArchive = (product: ActionableProduct) => {
     if (readOnly) return;
     void (async () => {
-      if (await askAboutReservations('archive', product)) return;
+      if (await askAboutReservations("archive", product)) return;
       await handleArchive(product);
     })();
   };
@@ -190,14 +189,14 @@ export function useProductActions({
     await runAction(async () => {
       const copy = await duplicateMutation.mutateAsync({
         id: product.id,
-        name: product.name ? productCopyName(product.name, tForm('copySuffix')) : undefined,
+        name: product.name ? productCopyName(product.name, tForm("copySuffix")) : undefined,
       });
       toastManager.add({
-        title: t('productDuplicated'),
-        type: 'success',
+        title: t("productDuplicated"),
+        type: "success",
         actionProps: canDelete
           ? {
-              children: tCommon('richTextEditor.undo'),
+              children: tCommon("richTextEditor.undo"),
               onClick: () =>
                 void deleteProduct({ id: copy.id, status: product.status }, { redirectTo: origin }),
             }
@@ -213,7 +212,7 @@ export function useProductActions({
   const requestDelete = (product: ActionableProduct) => {
     if (readOnly) return;
     void (async () => {
-      if (await askAboutReservations('delete', product)) return;
+      if (await askAboutReservations("delete", product)) return;
       setProductToDelete(product);
       setDeleteDialogOpen(true);
     })();
@@ -227,7 +226,7 @@ export function useProductActions({
   const deleteProduct = async (product: ActionableProduct, options?: { redirectTo?: string }) =>
     runAction(async () => {
       await deleteMutation.mutateAsync({ id: product.id });
-      toastManager.add({ title: t('productDeleted'), type: 'success' });
+      toastManager.add({ title: t("productDeleted"), type: "success" });
       if (options?.redirectTo) {
         await queryClient.invalidateQueries({ queryKey: productsQueries.key() });
         router.push(options.redirectTo);
@@ -248,13 +247,13 @@ export function useProductActions({
 
   /** The reservations dialog's answer: archive (its main action) or delete all the same. */
   const confirmReservationsCheck = async (
-    choice: ReservationsCheck['action'],
+    choice: ReservationsCheck["action"],
     options?: { redirectTo?: string },
   ) => {
     // A second click while the dialog closes would run the action twice.
     if (readOnly || !reservationsCheck || !reservationsDialogOpen) return;
     setReservationsDialogOpen(false);
-    if (choice === 'archive') {
+    if (choice === "archive") {
       await handleArchive(reservationsCheck.product);
     } else {
       await deleteProduct(reservationsCheck.product, options);

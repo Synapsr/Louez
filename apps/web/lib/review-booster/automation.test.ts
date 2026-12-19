@@ -24,11 +24,19 @@ const db = {
 };
 
 mock.module("@louez/db", {
-  namedExports: { db, excludeTestReservations: () => undefined, reservations: {}, customers: {}, reviewRequestLogs: {} },
+  namedExports: {
+    db,
+    excludeTestReservations: () => undefined,
+    reservations: {},
+    customers: {},
+    reviewRequestLogs: {},
+  },
 });
 mock.module("@/lib/plan-limits", { namedExports: { getStorePlan } });
 mock.module("@/lib/google-places", { namedExports: { buildReviewUrl } });
-mock.module("@/lib/storefront-url", { namedExports: { getStorefrontUrl: () => "https://example.test" } });
+mock.module("@/lib/storefront-url", {
+  namedExports: { getStorefrontUrl: () => "https://example.test" },
+});
 mock.module("@/lib/email/i18n", { namedExports: { getLocaleFromCountry: () => "fr" } });
 mock.module("@/lib/email/send", { namedExports: { sendThankYouReviewEmail: assert.fail } });
 mock.module("@/lib/sms/send", { namedExports: { sendThankYouReviewSms: assert.fail } });
@@ -41,7 +49,13 @@ test("the cron skips old reminders after a downgrade and still processes both en
     smsSent: 0,
     errors: [],
   });
-  assert.deepEqual(getStorePlan.mock.calls.map((call) => call.arguments[0]), ["downgraded", "entitled"]);
-  assert.deepEqual(buildReviewUrl.mock.calls.map((call) => call.arguments[0]), ["entitled"]);
+  assert.deepEqual(
+    getStorePlan.mock.calls.map((call) => call.arguments[0]),
+    ["downgraded", "entitled"],
+  );
+  assert.deepEqual(
+    buildReviewUrl.mock.calls.map((call) => call.arguments[0]),
+    ["entitled"],
+  );
   assert.equal(limit.mock.callCount(), 2);
 });

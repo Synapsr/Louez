@@ -213,7 +213,11 @@ const list = dashboardProcedure
         query = query.orderBy(customers.lastName, customers.firstName, customers.id);
         break;
       case "reservations":
-        query = query.orderBy(desc(count(reservations.id)), desc(customers.createdAt), desc(customers.id));
+        query = query.orderBy(
+          desc(count(reservations.id)),
+          desc(customers.createdAt),
+          desc(customers.id),
+        );
         break;
       case "spent":
         query = query.orderBy(desc(totalSpent), desc(customers.createdAt), desc(customers.id));

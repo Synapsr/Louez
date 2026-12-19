@@ -12,7 +12,11 @@ export const AiCreditsTopupUrlCleanup = () => {
     const url = new URL(window.location.href);
     if (!url.searchParams.has("topup")) return;
     url.searchParams.delete("topup");
-    window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+    window.history.replaceState(
+      window.history.state,
+      "",
+      `${url.pathname}${url.search}${url.hash}`,
+    );
   }, []);
 
   return null;

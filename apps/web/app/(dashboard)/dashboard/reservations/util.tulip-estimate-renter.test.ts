@@ -30,11 +30,23 @@ describe("the renter of a cover's price before the customer is chosen", () => {
 
   test("gives no estimate for a store without a contact e-mail", () => {
     assert.equal(
-      buildTulipEstimateRenter({ name: "X", email: null, phone: null, address: null, country: "FR" }),
+      buildTulipEstimateRenter({
+        name: "X",
+        email: null,
+        phone: null,
+        address: null,
+        country: "FR",
+      }),
       null,
     );
     assert.equal(
-      buildTulipEstimateRenter({ name: "X", email: "  ", phone: null, address: null, country: "FR" }),
+      buildTulipEstimateRenter({
+        name: "X",
+        email: "  ",
+        phone: null,
+        address: null,
+        country: "FR",
+      }),
       null,
     );
   });

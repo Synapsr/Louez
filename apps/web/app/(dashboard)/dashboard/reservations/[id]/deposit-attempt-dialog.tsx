@@ -74,11 +74,7 @@ export const DepositAttemptDialog = ({
           <Button data-dismiss variant="ghost" onClick={() => onOpenChange(false)}>
             {tCommon("cancel")}
           </Button>
-          <Button
-            isPending={resolve.isPending}
-            disabled={resolve.isPending}
-            onClick={close}
-          >
+          <Button isPending={resolve.isPending} disabled={resolve.isPending} onClick={close}>
             {t("confirm")}
           </Button>
         </DialogFooter>

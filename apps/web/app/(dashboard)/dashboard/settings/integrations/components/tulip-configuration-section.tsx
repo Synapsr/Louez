@@ -83,11 +83,7 @@ export const TulipConfigurationSection = ({
             />
           </fieldset>
           <div>
-            <Button
-              type="submit"
-              className="w-full sm:w-auto"
-              disabled={disabled || isPending}
-            >
+            <Button type="submit" className="w-full sm:w-auto" disabled={disabled || isPending}>
               {isPending ? t("savingButton") : t("saveButton")}
             </Button>
           </div>

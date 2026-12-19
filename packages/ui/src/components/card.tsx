@@ -38,10 +38,7 @@ const cardVariants = cva(
         // The back-office twin keeps that edge when a consumer resets the
         // storefront one. A consumer that wants a stroke passes one
         // (`edge-s border-success/40`).
-        default: [
-          "shadow-card",
-          "in-[.theme-lagon]:shadow-card",
-        ],
+        default: ["shadow-card", "in-[.theme-lagon]:shadow-card"],
         // The white surface with no outline, for a card on a card.
         flat: "shadow-none in-[.theme-lagon]:shadow-none",
         // The grey well: one token for every sub-panel.

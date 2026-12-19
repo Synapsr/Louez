@@ -101,12 +101,14 @@ function SearchInput(
           </InputGroupButton>
         </InputGroupAddon>
       )}
-      {!hasValue && showShortcutHint && enableShortcut && (
-        // No keyboard on a phone or a tablet: no shortcut hint there.
-        <InputGroupAddon align="inline-end" className="max-sm:hidden pointer-coarse:hidden">
-          <InputGroupText>{shortcut.label}</InputGroupText>
-        </InputGroupAddon>
-      )}
+      {!hasValue &&
+        showShortcutHint &&
+        enableShortcut && (
+          // No keyboard on a phone or a tablet: no shortcut hint there.
+          <InputGroupAddon align="inline-end" className="max-sm:hidden pointer-coarse:hidden">
+            <InputGroupText>{shortcut.label}</InputGroupText>
+          </InputGroupAddon>
+        )}
     </InputGroup>
   );
 }

@@ -108,11 +108,7 @@ export const ChatApprovalCard = ({ card, onContinue, continued }: ChatApprovalCa
   const done = status === "approved" || status === "completed";
 
   return (
-    <div className={cn(
-      "max-w-md space-y-l",
-      "my-m corner-l edge-s p-xl",
-      "border-border bg-card",
-    )}>
+    <div className={cn("max-w-md space-y-l", "my-m corner-l edge-s p-xl", "border-border bg-card")}>
       {/* The badge goes under the title when the card is too narrow for both. */}
       <div className="flex flex-wrap items-start justify-between gap-x-l gap-y-s">
         <p className="grow basis-48 text-body-m font-heavy">{t(`title.${card.tool}`)}</p>
@@ -125,9 +121,7 @@ export const ChatApprovalCard = ({ card, onContinue, continued }: ChatApprovalCa
               exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.92 }}
               transition={{ duration: 0.2, ease: "easeOut" }}
             >
-              <Badge variant="pending">
-                {t("status.pending")}
-              </Badge>
+              <Badge variant="pending">{t("status.pending")}</Badge>
             </motion.span>
           )}
         </AnimatePresence>
@@ -229,7 +223,11 @@ export const ChatApprovalCard = ({ card, onContinue, continued }: ChatApprovalCa
               {t(`status.${status}`)}
             </p>
             {status === "approved" && !continued && (
-              <Button variant="outline" size="sm" onClick={() => onContinue(card, { manual: true })}>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => onContinue(card, { manual: true })}
+              >
                 {t("continue")}
               </Button>
             )}

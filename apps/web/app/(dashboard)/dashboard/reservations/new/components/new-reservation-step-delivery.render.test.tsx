@@ -360,7 +360,9 @@ test("a leg past the maximum distance, accepted, costs the rates over its real d
   assert.equal(step.delivery.current?.outboundFee, 18);
   assert.equal(step.delivery.current?.totalFee, 18);
   assert.equal(step.delivery.current?.beyondRangeFee, 18, "the whole fee goes with the creation");
-  assert.ok(step.container.textContent?.includes(`Your rates: ${formatCurrency(18, "EUR")} for 12.0 km`));
+  assert.ok(
+    step.container.textContent?.includes(`Your rates: ${formatCurrency(18, "EUR")} for 12.0 km`),
+  );
 
   pointerClick(buttonNamed(copy.beyondRange.offer));
   await settle();

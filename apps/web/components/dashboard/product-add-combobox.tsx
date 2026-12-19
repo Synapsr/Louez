@@ -201,8 +201,7 @@ export function ProductAddCombobox({
         <CommandGroup>
           {filteredProducts.map((product) => {
             const remaining = availableQuantityByProduct.get(product.id);
-            const isUnavailable =
-              remaining !== undefined && remaining !== null && remaining <= 0;
+            const isUnavailable = remaining !== undefined && remaining !== null && remaining <= 0;
             const selectedQuantity = selectedQuantityByProduct?.get(product.id) ?? 0;
             const priceLabel = priceLabelByProduct?.get(product.id);
 
@@ -238,12 +237,7 @@ export function ProductAddCombobox({
                 {/* The whole name, on two lines if it needs them: products of one
                     range often differ only by their last words. */}
                 <span className="min-w-0 flex-1">
-                  <span
-                    className={cn(
-                      "line-clamp-2",
-                      isUnavailable && "text-muted-foreground",
-                    )}
-                  >
+                  <span className={cn("line-clamp-2", isUnavailable && "text-muted-foreground")}>
                     {product.name}
                   </span>
                   {priceLabel && (

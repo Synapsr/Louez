@@ -19,7 +19,10 @@ import {
 import { cn } from "@louez/utils";
 
 import { ACTIVE_FILTER_CONTROL } from "@/components/dashboard/shared/filter-states";
-import { ListFiltersDrawer, ListFiltersSection } from "@/components/dashboard/shared/list-filters-drawer";
+import {
+  ListFiltersDrawer,
+  ListFiltersSection,
+} from "@/components/dashboard/shared/list-filters-drawer";
 import { LIST_CONTROL, ListToolbar } from "@/components/dashboard/shared/list-toolbar";
 import { SearchInput } from "@/components/ui/search-input";
 
@@ -306,9 +309,7 @@ export const ReservationsFilters = ({ counts, endSlot }: ReservationsFiltersProp
           )}
         >
           <SelectValue>
-            <span className="flex items-center gap-s">
-              {statusWithCount(currentStatus, true)}
-            </span>
+            <span className="flex items-center gap-s">{statusWithCount(currentStatus, true)}</span>
           </SelectValue>
         </SelectTrigger>
         <SelectContent>

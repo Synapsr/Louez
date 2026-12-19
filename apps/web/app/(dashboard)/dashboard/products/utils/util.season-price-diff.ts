@@ -6,10 +6,10 @@ export const seasonPriceDiff = (
   basePrice: string | undefined,
   seasonalPrice: string | undefined,
 ): { percent: number; isHigher: boolean } | null => {
-  const base = Number.parseFloat((basePrice ?? '').replace(',', '.'))
-  const seasonal = Number.parseFloat((seasonalPrice ?? '').replace(',', '.'))
-  if (!base || !seasonal || base === seasonal) return null
-  const percent = Math.round(((seasonal - base) / base) * 100)
-  if (percent === 0) return null
-  return { percent: Math.abs(percent), isHigher: seasonal > base }
-}
+  const base = Number.parseFloat((basePrice ?? "").replace(",", "."));
+  const seasonal = Number.parseFloat((seasonalPrice ?? "").replace(",", "."));
+  if (!base || !seasonal || base === seasonal) return null;
+  const percent = Math.round(((seasonal - base) / base) * 100);
+  if (percent === 0) return null;
+  return { percent: Math.abs(percent), isHigher: seasonal > base };
+};

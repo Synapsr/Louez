@@ -1,49 +1,35 @@
-'use client';
+"use client";
 
-import { useSearchParams } from 'next/navigation';
+import { useSearchParams } from "next/navigation";
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertCircle, CalendarCheck, RefreshCw, Unplug } from 'lucide-react';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { AlertCircle, CalendarCheck, RefreshCw, Unplug } from "lucide-react";
+import { useFormatter, useTranslations } from "next-intl";
 
-import {
-  Alert,
-  AlertDescription,
-  Badge,
-  Button,
-  Switch,
-  toastManager,
-} from '@louez/ui';
+import { Alert, AlertDescription, Badge, Button, Switch, toastManager } from "@louez/ui";
 import {
   DescriptionDetails,
   DescriptionItem,
   DescriptionList,
   DescriptionTerm,
-} from '@louez/ui/components/description-list';
+} from "@louez/ui/components/description-list";
 
-import {
-  SettingsRow,
-  SettingsSection,
-} from '@/components/dashboard/settings-section';
-import { orpc } from '@/lib/orpc/react';
+import { SettingsRow, SettingsSection } from "@/components/dashboard/settings-section";
+import { orpc } from "@/lib/orpc/react";
 
 export const GoogleCalendarConfigurationPanel = () => {
-  const t = useTranslations(
-    'dashboard.settings.integrationsHub.providers.googleCalendar',
-  );
-  const tErrors = useTranslations('errors');
+  const t = useTranslations("dashboard.settings.integrationsHub.providers.googleCalendar");
+  const tErrors = useTranslations("errors");
   const format = useFormatter();
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
   const stateQuery = useQuery(
     orpc.dashboard.integrations.getCalendarState.queryOptions({ input: {} }),
   );
-  const oauthError = searchParams.get('error');
+  const oauthError = searchParams.get("error");
 
   const calendarState =
-    stateQuery.data && !('error' in stateQuery.data)
-      ? stateQuery.data.google
-      : null;
+    stateQuery.data && !("error" in stateQuery.data) ? stateQuery.data.google : null;
 
   const invalidate = async () => {
     await queryClient.invalidateQueries({
@@ -56,7 +42,7 @@ export const GoogleCalendarConfigurationPanel = () => {
     });
     await queryClient.invalidateQueries({
       queryKey: orpc.dashboard.integrations.getDetail.key({
-        input: { integrationId: 'google-calendar' },
+        input: { integrationId: "google-calendar" },
       }),
     });
   };
@@ -65,13 +51,13 @@ export const GoogleCalendarConfigurationPanel = () => {
     orpc.dashboard.integrations.updateGoogleCalendarSettings.mutationOptions({
       onSuccess: async () => {
         toastManager.add({
-          type: 'success',
-          title: t('panel.toasts.settingsSaved'),
+          type: "success",
+          title: t("panel.toasts.settingsSaved"),
         });
         await invalidate();
       },
       onError: () => {
-        toastManager.add({ type: 'error', title: tErrors('generic') });
+        toastManager.add({ type: "error", title: tErrors("generic") });
       },
     }),
   );
@@ -80,13 +66,13 @@ export const GoogleCalendarConfigurationPanel = () => {
     orpc.dashboard.integrations.resyncGoogleCalendar.mutationOptions({
       onSuccess: async () => {
         toastManager.add({
-          type: 'success',
-          title: t('panel.toasts.resyncStarted'),
+          type: "success",
+          title: t("panel.toasts.resyncStarted"),
         });
         await invalidate();
       },
       onError: () => {
-        toastManager.add({ type: 'error', title: tErrors('generic') });
+        toastManager.add({ type: "error", title: tErrors("generic") });
       },
     }),
   );
@@ -95,13 +81,13 @@ export const GoogleCalendarConfigurationPanel = () => {
     orpc.dashboard.integrations.disconnectGoogleCalendar.mutationOptions({
       onSuccess: async () => {
         toastManager.add({
-          type: 'success',
-          title: t('panel.toasts.disconnected'),
+          type: "success",
+          title: t("panel.toasts.disconnected"),
         });
         await invalidate();
       },
       onError: () => {
-        toastManager.add({ type: 'error', title: tErrors('generic') });
+        toastManager.add({ type: "error", title: tErrors("generic") });
       },
     }),
   );
@@ -109,7 +95,7 @@ export const GoogleCalendarConfigurationPanel = () => {
   if (stateQuery.isLoading) {
     return (
       <SettingsSection>
-        <p className="text-muted-foreground text-body-m">{t('panel.loading')}</p>
+        <p className="text-muted-foreground text-body-m">{t("panel.loading")}</p>
       </SettingsSection>
     );
   }
@@ -120,13 +106,13 @@ export const GoogleCalendarConfigurationPanel = () => {
       <SettingsSection>
         <SettingsRow
           layout="stack"
-          label={t('panel.connectTitle')}
-          description={t('panel.connectDescription')}
+          label={t("panel.connectTitle")}
+          description={t("panel.connectDescription")}
         >
-          {oauthError === 'googleCalendarNotConfigured' && (
+          {oauthError === "googleCalendarNotConfigured" && (
             <Alert variant="error">
               <AlertCircle className="h-4 w-4" />
-              <AlertDescription>{t('panel.oauthNotConfigured')}</AlertDescription>
+              <AlertDescription>{t("panel.oauthNotConfigured")}</AlertDescription>
             </Alert>
           )}
           <div>
@@ -134,13 +120,11 @@ export const GoogleCalendarConfigurationPanel = () => {
               type="button"
               className="w-full sm:w-auto"
               onClick={() => {
-                window.location.assign(
-                  '/api/integrations/google-calendar/oauth/start',
-                );
+                window.location.assign("/api/integrations/google-calendar/oauth/start");
               }}
             >
               <CalendarCheck className="h-4 w-4" aria-hidden="true" />
-              {t('panel.connectAction')}
+              {t("panel.connectAction")}
             </Button>
           </div>
         </SettingsRow>
@@ -154,42 +138,35 @@ export const GoogleCalendarConfigurationPanel = () => {
       <SettingsSection>
         <SettingsRow
           layout="inline"
-          label={t('panel.connectionTitle')}
+          label={t("panel.connectionTitle")}
           description={
             <span className="break-all">
-              {calendarState.accountEmail || t('panel.accountFallback')}
+              {calendarState.accountEmail || t("panel.accountFallback")}
             </span>
           }
           control={
-            <Badge
-              variant={
-                calendarState.status === 'active' ? 'success' : 'expired'
-              }
-            >
+            <Badge variant={calendarState.status === "active" ? "success" : "expired"}>
               {t(`panel.status.${calendarState.status}`)}
             </Badge>
           }
         >
           {/* Two columns once the section, not the window, has the room. */}
-          <DescriptionList
-            layout="grid"
-            className="gap-l sm:grid-cols-1 @md/section:grid-cols-2"
-          >
+          <DescriptionList layout="grid" className="gap-l sm:grid-cols-1 @md/section:grid-cols-2">
             <DescriptionItem className="min-w-0 gap-zero">
-              <DescriptionTerm>{t('panel.calendarLabel')}</DescriptionTerm>
+              <DescriptionTerm>{t("panel.calendarLabel")}</DescriptionTerm>
               <DescriptionDetails className="font-medium break-words">
-                {calendarState.calendarName || t('panel.calendarFallback')}
+                {calendarState.calendarName || t("panel.calendarFallback")}
               </DescriptionDetails>
             </DescriptionItem>
             <DescriptionItem className="min-w-0 gap-zero">
-              <DescriptionTerm>{t('panel.lastSyncLabel')}</DescriptionTerm>
+              <DescriptionTerm>{t("panel.lastSyncLabel")}</DescriptionTerm>
               <DescriptionDetails className="font-medium">
                 {calendarState.lastSyncAt
                   ? format.dateTime(new Date(calendarState.lastSyncAt), {
-                      dateStyle: 'medium',
-                      timeStyle: 'short',
+                      dateStyle: "medium",
+                      timeStyle: "short",
                     })
-                  : t('panel.neverSynced')}
+                  : t("panel.neverSynced")}
               </DescriptionDetails>
             </DescriptionItem>
           </DescriptionList>
@@ -197,9 +174,7 @@ export const GoogleCalendarConfigurationPanel = () => {
           {calendarState.lastError && (
             <Alert variant="error">
               <AlertCircle className="h-4 w-4" />
-              <AlertDescription className="break-words">
-                {calendarState.lastError}
-              </AlertDescription>
+              <AlertDescription className="break-words">{calendarState.lastError}</AlertDescription>
             </Alert>
           )}
 
@@ -212,7 +187,7 @@ export const GoogleCalendarConfigurationPanel = () => {
               onClick={() => resyncMutation.mutate({})}
             >
               <RefreshCw className="h-4 w-4" aria-hidden="true" />
-              {t('panel.resyncAction')}
+              {t("panel.resyncAction")}
             </Button>
             <Button
               type="button"
@@ -222,20 +197,20 @@ export const GoogleCalendarConfigurationPanel = () => {
               onClick={() => disconnectMutation.mutate({ deleteEvents: false })}
             >
               <Unplug className="h-4 w-4" aria-hidden="true" />
-              {t('panel.disconnectAction')}
+              {t("panel.disconnectAction")}
             </Button>
           </div>
         </SettingsRow>
       </SettingsSection>
 
       <SettingsSection
-        title={t('panel.syncRulesTitle')}
-        description={t('panel.syncRulesDescription')}
+        title={t("panel.syncRulesTitle")}
+        description={t("panel.syncRulesDescription")}
       >
         <SettingsRow
           layout="inline"
-          label={t('panel.syncPendingLabel')}
-          description={t('panel.syncPendingDescription')}
+          label={t("panel.syncPendingLabel")}
+          description={t("panel.syncPendingDescription")}
           htmlFor="google-calendar-sync-pending"
           control={
             <Switch
@@ -244,8 +219,7 @@ export const GoogleCalendarConfigurationPanel = () => {
               onCheckedChange={(checked) =>
                 updateSettingsMutation.mutate({
                   syncPendingReservations: checked,
-                  cancelledReservationBehavior:
-                    calendarState.cancelledReservationBehavior,
+                  cancelledReservationBehavior: calendarState.cancelledReservationBehavior,
                 })
               }
             />
@@ -253,18 +227,17 @@ export const GoogleCalendarConfigurationPanel = () => {
         />
         <SettingsRow
           layout="inline"
-          label={t('panel.showCancelledLabel')}
-          description={t('panel.showCancelledDescription')}
+          label={t("panel.showCancelledLabel")}
+          description={t("panel.showCancelledDescription")}
           htmlFor="google-calendar-show-cancelled"
           control={
             <Switch
               id="google-calendar-show-cancelled"
-              checked={calendarState.cancelledReservationBehavior === 'show'}
+              checked={calendarState.cancelledReservationBehavior === "show"}
               onCheckedChange={(checked) =>
                 updateSettingsMutation.mutate({
-                  syncPendingReservations:
-                    calendarState.syncPendingReservations,
-                  cancelledReservationBehavior: checked ? 'show' : 'hide',
+                  syncPendingReservations: calendarState.syncPendingReservations,
+                  cancelledReservationBehavior: checked ? "show" : "hide",
                 })
               }
             />

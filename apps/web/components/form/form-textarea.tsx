@@ -1,14 +1,14 @@
-'use client'
+"use client";
 
-import { useFieldContext, getFieldError } from '@/hooks/form/form-context'
-import { Textarea, type TextareaProps } from '@louez/ui'
+import { useFieldContext, getFieldError } from "@/hooks/form/form-context";
+import { Textarea, type TextareaProps } from "@louez/ui";
 import {
   Field,
   FieldControl,
   FieldDescription,
   FieldError,
   FieldLabel,
-} from '@louez/ui/components/field'
+} from "@louez/ui/components/field";
 
 export function FormTextarea({
   label,
@@ -16,9 +16,9 @@ export function FormTextarea({
   description,
   ...props
 }: { label?: string; labelHelper?: string; description?: string } & TextareaProps) {
-  const field = useFieldContext<string>()
-  const errors = field.state.meta.errors
-  const error = errors[0]
+  const field = useFieldContext<string>();
+  const errors = field.state.meta.errors;
+  const error = errors[0];
 
   return (
     <Field
@@ -41,5 +41,5 @@ export function FormTextarea({
       {description && <FieldDescription>{description}</FieldDescription>}
       <FieldError>{error ? getFieldError(error) : null}</FieldError>
     </Field>
-  )
+  );
 }

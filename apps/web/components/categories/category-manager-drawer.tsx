@@ -1,17 +1,10 @@
-'use client';
+"use client";
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState } from "react";
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  ChevronLeft,
-  FolderOpen,
-  MoreHorizontal,
-  Pencil,
-  Plus,
-  Trash2,
-} from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ChevronLeft, FolderOpen, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 import {
   AlertDialog,
@@ -45,25 +38,22 @@ import {
   Spinner,
   Textarea,
   toastManager,
-} from '@louez/ui';
+} from "@louez/ui";
 
-import { Field, FieldControl, FieldError, FieldLabel } from '@louez/ui/components/field';
+import { Field, FieldControl, FieldError, FieldLabel } from "@louez/ui/components/field";
 
-import { DashboardEmptyState } from '@/components/dashboard/shared/dashboard-empty-state';
-import { DashboardIconTile } from '@/components/dashboard/shared/dashboard-icon-tile';
-import { SearchInput } from '@/components/ui/search-input';
-import {
-  ImageUploadValidationError,
-  useImageUpload,
-} from '@/hooks/use-image-upload';
-import { useLeaveGuard } from '@/hooks/use-leave-guard';
-import { apiErrorKey } from '@/lib/orpc/errors';
-import { orpc } from '@/lib/orpc/react';
-import { categoriesQueries } from '@/lib/queries/categories.queries';
+import { DashboardEmptyState } from "@/components/dashboard/shared/dashboard-empty-state";
+import { DashboardIconTile } from "@/components/dashboard/shared/dashboard-icon-tile";
+import { SearchInput } from "@/components/ui/search-input";
+import { ImageUploadValidationError, useImageUpload } from "@/hooks/use-image-upload";
+import { useLeaveGuard } from "@/hooks/use-leave-guard";
+import { apiErrorKey } from "@/lib/orpc/errors";
+import { orpc } from "@/lib/orpc/react";
+import { categoriesQueries } from "@/lib/queries/categories.queries";
 
-import { CategoryImageControl } from './category-image-control';
+import { CategoryImageControl } from "./category-image-control";
 
-const KEEP_EXISTING_CATEGORIES_VALUE = '__keep_existing_categories__';
+const KEEP_EXISTING_CATEGORIES_VALUE = "__keep_existing_categories__";
 
 export interface CategoryManagerItem {
   id: string;
@@ -74,13 +64,11 @@ export interface CategoryManagerItem {
 }
 
 /** What the drawer shows: the list, or the form of one category in its place. */
-type CategoryForm =
-  | { mode: 'create' }
-  | { mode: 'edit'; category: CategoryManagerItem };
+type CategoryForm = { mode: "create" } | { mode: "edit"; category: CategoryManagerItem };
 
 /** One category's action, picked outside the drawer (the products filter's ⋯). */
 export interface CategoryManagerAction {
-  action: 'edit' | 'delete';
+  action: "edit" | "delete";
   categoryId: string;
 }
 
@@ -108,17 +96,16 @@ export const CategoryManagerDrawer = ({
 }: CategoryManagerDrawerProps) => {
   const t = useTranslations();
   const queryClient = useQueryClient();
-  const categoryFiles = useImageUpload('category');
+  const categoryFiles = useImageUpload("category");
   const categoriesQuery = useQuery(categoriesQueries.list());
   const categories: CategoryManagerItem[] = categoriesQuery.data?.items ?? [];
 
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState("");
   const [form, setForm] = useState<CategoryForm | null>(null);
-  const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
   const [imageUrl, setImageUrl] = useState<string | null>(null);
-  const [categoryToDelete, setCategoryToDelete] =
-    useState<CategoryManagerItem | null>(null);
+  const [categoryToDelete, setCategoryToDelete] = useState<CategoryManagerItem | null>(null);
   const [replacementCategoryId, setReplacementCategoryId] = useState(
     KEEP_EXISTING_CATEGORIES_VALUE,
   );
@@ -128,13 +115,13 @@ export const CategoryManagerDrawer = ({
   const [showNameError, setShowNameError] = useState(false);
 
   /** The image the category had before this form: it is not ours to delete. */
-  const savedImageUrl = form?.mode === 'edit' ? form.category.imageUrl : null;
+  const savedImageUrl = form?.mode === "edit" ? form.category.imageUrl : null;
 
   // A typed name or description is asked about before the form is left.
   const isFormDirty =
     form !== null &&
-    (name !== (form.mode === 'edit' ? form.category.name : '') ||
-      description !== (form.mode === 'edit' ? (form.category.description ?? '') : ''));
+    (name !== (form.mode === "edit" ? form.category.name : "") ||
+      description !== (form.mode === "edit" ? (form.category.description ?? "") : ""));
   const { guard, dialog: leaveDialog } = useLeaveGuard(isFormDirty);
 
   const invalidateCategories = () =>
@@ -145,20 +132,12 @@ export const CategoryManagerDrawer = ({
   // The API's translation key for the error, or the generic message.
   const errorTitle = (error: unknown) => {
     const key = apiErrorKey(error);
-    return key && t.has(`errors.${key}`)
-      ? t(`errors.${key}`)
-      : t('errors.generic');
+    return key && t.has(`errors.${key}`) ? t(`errors.${key}`) : t("errors.generic");
   };
 
-  const createMutation = useMutation(
-    orpc.dashboard.categories.create.mutationOptions(),
-  );
-  const updateMutation = useMutation(
-    orpc.dashboard.categories.update.mutationOptions(),
-  );
-  const deleteMutation = useMutation(
-    orpc.dashboard.categories.delete.mutationOptions(),
-  );
+  const createMutation = useMutation(orpc.dashboard.categories.create.mutationOptions());
+  const updateMutation = useMutation(orpc.dashboard.categories.update.mutationOptions());
+  const deleteMutation = useMutation(orpc.dashboard.categories.delete.mutationOptions());
   const isMutating =
     createMutation.isPending ||
     updateMutation.isPending ||
@@ -171,9 +150,9 @@ export const CategoryManagerDrawer = ({
 
   const openForm = (next: CategoryForm) => {
     setForm(next);
-    setName(next.mode === 'edit' ? next.category.name : '');
-    setDescription(next.mode === 'edit' ? (next.category.description ?? '') : '');
-    setImageUrl(next.mode === 'edit' ? (next.category.imageUrl ?? null) : null);
+    setName(next.mode === "edit" ? next.category.name : "");
+    setDescription(next.mode === "edit" ? (next.category.description ?? "") : "");
+    setImageUrl(next.mode === "edit" ? (next.category.imageUrl ?? null) : null);
     setShowNameError(false);
   };
 
@@ -181,8 +160,8 @@ export const CategoryManagerDrawer = ({
   const closeForm = () => {
     if (imageUrl && imageUrl !== savedImageUrl) deleteUploadedImage(imageUrl);
     setForm(null);
-    setName('');
-    setDescription('');
+    setName("");
+    setDescription("");
     setImageUrl(null);
   };
 
@@ -193,7 +172,7 @@ export const CategoryManagerDrawer = ({
     const category = pending && categories.find((item) => item.id === pending.categoryId);
     if (pending && category) {
       setIsSingleAction(true);
-      if (pending.action === 'edit') openForm({ mode: 'edit', category });
+      if (pending.action === "edit") openForm({ mode: "edit", category });
       else openDeleteDialog(category);
     } else if (!open) {
       setIsSingleAction(false);
@@ -213,7 +192,7 @@ export const CategoryManagerDrawer = ({
       guard(() => {
         closeForm();
         // Escape steps back to the list; the close button leaves the drawer.
-        if (details.reason !== 'escape-key') onOpenChange(false);
+        if (details.reason !== "escape-key") onOpenChange(false);
       });
       return;
     }
@@ -229,9 +208,9 @@ export const CategoryManagerDrawer = ({
       toastManager.add({
         title:
           error instanceof ImageUploadValidationError
-            ? t('errors.invalidData')
-            : t('errors.generic'),
-        type: 'error',
+            ? t("errors.invalidData")
+            : t("errors.generic"),
+        type: "error",
       });
     }
   };
@@ -259,7 +238,7 @@ export const CategoryManagerDrawer = ({
     }
 
     try {
-      if (form.mode === 'create') {
+      if (form.mode === "create") {
         const created = await createMutation.mutateAsync({
           name: trimmedName,
           description: trimmedDescription,
@@ -280,20 +259,18 @@ export const CategoryManagerDrawer = ({
       await invalidateCategories();
       toastManager.add({
         title: t(
-          form.mode === 'create'
-            ? 'categories.categoryCreated'
-            : 'categories.categoryUpdated',
+          form.mode === "create" ? "categories.categoryCreated" : "categories.categoryUpdated",
         ),
-        type: 'success',
+        type: "success",
       });
       // Saved: the image now belongs to the category, back to the list.
       setForm(null);
-      setName('');
-      setDescription('');
+      setName("");
+      setDescription("");
       setImageUrl(null);
       if (isSingleAction) onOpenChange(false);
     } catch (error) {
-      toastManager.add({ title: errorTitle(error), type: 'error' });
+      toastManager.add({ title: errorTitle(error), type: "error" });
     }
   };
 
@@ -304,9 +281,7 @@ export const CategoryManagerDrawer = ({
       const deleted = await deleteMutation.mutateAsync({
         id: categoryToDelete.id,
         replacementCategoryId:
-          replacementCategoryId === KEEP_EXISTING_CATEGORIES_VALUE
-            ? null
-            : replacementCategoryId,
+          replacementCategoryId === KEEP_EXISTING_CATEGORIES_VALUE ? null : replacementCategoryId,
       });
       await invalidateCategories();
       if (categoryToDelete.imageUrl) {
@@ -317,11 +292,11 @@ export const CategoryManagerDrawer = ({
       if (isSingleAction) onOpenChange(false);
       setReplacementCategoryId(KEEP_EXISTING_CATEGORIES_VALUE);
       toastManager.add({
-        title: t('categories.categoryDeleted'),
-        type: 'success',
+        title: t("categories.categoryDeleted"),
+        type: "success",
       });
     } catch (error) {
-      toastManager.add({ title: errorTitle(error), type: 'error' });
+      toastManager.add({ title: errorTitle(error), type: "error" });
     }
   };
 
@@ -333,8 +308,8 @@ export const CategoryManagerDrawer = ({
   const list = (
     <>
       <DrawerHeader>
-        <DrawerTitle>{t('categories.title')}</DrawerTitle>
-        <DrawerDescription>{t('categories.description')}</DrawerDescription>
+        <DrawerTitle>{t("categories.title")}</DrawerTitle>
+        <DrawerDescription>{t("categories.description")}</DrawerDescription>
       </DrawerHeader>
       <DrawerPanel>
         <div className="space-y-xl">
@@ -344,26 +319,24 @@ export const CategoryManagerDrawer = ({
               enableShortcut={false}
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              onClear={() => setSearch('')}
-              clearLabel={t('dashboard.products.clearSearch')}
-              placeholder={t('categories.searchPlaceholder')}
-              aria-label={t('categories.searchPlaceholder')}
+              onClear={() => setSearch("")}
+              clearLabel={t("dashboard.products.clearSearch")}
+              placeholder={t("categories.searchPlaceholder")}
+              aria-label={t("categories.searchPlaceholder")}
               groupClassName="flex-1"
             />
-            <Button type="button" onClick={() => openForm({ mode: 'create' })}>
+            <Button type="button" onClick={() => openForm({ mode: "create" })}>
               <Plus className="size-4" />
-              {t('categories.newCategory')}
+              {t("categories.newCategory")}
             </Button>
           </div>
 
           <div className="overflow-hidden corner-l edge-s">
             <div className="bg-muted flex items-center justify-between edge-b-s px-xl py-l">
               <p className="text-body-m font-medium">
-                {t('categories.totalCount', { count: categories.length })}
+                {t("categories.totalCount", { count: categories.length })}
               </p>
-              {categoriesQuery.isFetching && (
-                <Spinner className="text-muted-foreground size-4" />
-              )}
+              {categoriesQuery.isFetching && <Spinner className="text-muted-foreground size-4" />}
             </div>
 
             {categoriesQuery.isLoading ? (
@@ -374,16 +347,16 @@ export const CategoryManagerDrawer = ({
               categories.length === 0 ? (
                 <DashboardEmptyState
                   icon={FolderOpen}
-                  title={t('categories.noCategories')}
-                  description={t('categories.emptyDescription')}
+                  title={t("categories.noCategories")}
+                  description={t("categories.emptyDescription")}
                 />
               ) : (
                 <DashboardEmptyState
                   icon={FolderOpen}
-                  description={t('categories.noSearchResults')}
+                  description={t("categories.noSearchResults")}
                   action={
-                    <Button type="button" variant="outline" touch onClick={() => setSearch('')}>
-                      {t('dashboard.products.clearSearch')}
+                    <Button type="button" variant="outline" touch onClick={() => setSearch("")}>
+                      {t("dashboard.products.clearSearch")}
                     </Button>
                   }
                 />
@@ -408,7 +381,7 @@ export const CategoryManagerDrawer = ({
                       <div className="min-w-0">
                         <p className="truncate font-medium">{category.name}</p>
                         <p className="text-muted-foreground text-body-m">
-                          {t('categories.productCount', {
+                          {t("categories.productCount", {
                             count: category.productCount ?? 0,
                           })}
                         </p>
@@ -421,7 +394,7 @@ export const CategoryManagerDrawer = ({
                             type="button"
                             variant="ghost"
                             size="icon"
-                            aria-label={t('categories.actionsFor', {
+                            aria-label={t("categories.actionsFor", {
                               name: category.name,
                             })}
                           />
@@ -430,18 +403,16 @@ export const CategoryManagerDrawer = ({
                         <MoreHorizontal className="size-4" />
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuItem
-                          onClick={() => openForm({ mode: 'edit', category })}
-                        >
+                        <DropdownMenuItem onClick={() => openForm({ mode: "edit", category })}>
                           <Pencil className="size-4" />
-                          {t('common.edit')}
+                          {t("common.edit")}
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           className="text-destructive focus:text-destructive"
                           onClick={() => openDeleteDialog(category)}
                         >
                           <Trash2 className="size-4" />
-                          {t('common.delete')}
+                          {t("common.delete")}
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
@@ -468,35 +439,35 @@ export const CategoryManagerDrawer = ({
           disabled={categoryFiles.isUploading}
         >
           <ChevronLeft className="size-4" />
-          {t('categories.title')}
+          {t("categories.title")}
         </Button>
         <DrawerTitle>
-          {t(form.mode === 'create' ? 'categories.newCategory' : 'categories.editCategory')}
+          {t(form.mode === "create" ? "categories.newCategory" : "categories.editCategory")}
         </DrawerTitle>
         <DrawerDescription>
           {t(
-            form.mode === 'create'
-              ? 'categories.newCategoryDescription'
-              : 'categories.editCategoryDescription',
+            form.mode === "create"
+              ? "categories.newCategoryDescription"
+              : "categories.editCategoryDescription",
           )}
         </DrawerDescription>
       </DrawerHeader>
       <DrawerPanel>
         <div className="space-y-xl">
           <Field id="category-name" invalid={showNameError}>
-            <FieldLabel>{t('categories.name')}</FieldLabel>
+            <FieldLabel>{t("categories.name")}</FieldLabel>
             <FieldControl
               render={
                 <Input
                   autoFocus
-                  placeholder={t('categories.namePlaceholder')}
+                  placeholder={t("categories.namePlaceholder")}
                   value={name}
                   onChange={(event) => {
                     setName(event.target.value);
                     setShowNameError(false);
                   }}
                   onKeyDown={(event) => {
-                    if (event.key === 'Enter') {
+                    if (event.key === "Enter") {
                       event.preventDefault();
                       void handleSubmit();
                     }
@@ -504,12 +475,10 @@ export const CategoryManagerDrawer = ({
                 />
               }
             />
-            <FieldError>{showNameError ? t('validation.minLength', { min: 2 }) : null}</FieldError>
+            <FieldError>{showNameError ? t("validation.minLength", { min: 2 }) : null}</FieldError>
           </Field>
           <div className="space-y-m">
-            <Label htmlFor="category-description">
-              {t('categories.categoryDescription')}
-            </Label>
+            <Label htmlFor="category-description">{t("categories.categoryDescription")}</Label>
             <Textarea
               id="category-description"
               value={description}
@@ -519,9 +488,9 @@ export const CategoryManagerDrawer = ({
           </div>
           <CategoryImageControl
             imageUrl={imageUrl}
-            label={t('categories.image')}
-            uploadLabel={t(imageUrl ? 'categories.changeImage' : 'categories.addImage')}
-            removeLabel={t('categories.removeImage')}
+            label={t("categories.image")}
+            uploadLabel={t(imageUrl ? "categories.changeImage" : "categories.addImage")}
+            removeLabel={t("categories.removeImage")}
             isUploading={categoryFiles.isUploading}
             onFileSelected={handleImageUpload}
             onRemove={removeImage}
@@ -536,7 +505,7 @@ export const CategoryManagerDrawer = ({
           onClick={finishForm}
           disabled={categoryFiles.isUploading}
         >
-          {t('common.cancel')}
+          {t("common.cancel")}
         </Button>
         <Button
           type="button"
@@ -544,7 +513,7 @@ export const CategoryManagerDrawer = ({
           isPending={createMutation.isPending || updateMutation.isPending}
           disabled={isMutating}
         >
-          {t(form.mode === 'create' ? 'common.create' : 'common.save')}
+          {t(form.mode === "create" ? "common.create" : "common.save")}
         </Button>
       </DrawerFooter>
     </>
@@ -553,7 +522,7 @@ export const CategoryManagerDrawer = ({
   const replacementItems = [
     {
       value: KEEP_EXISTING_CATEGORIES_VALUE,
-      label: t('categories.deleteConfirm.keepExisting'),
+      label: t("categories.deleteConfirm.keepExisting"),
     },
     ...categories
       .filter((category) => category.id !== categoryToDelete?.id)
@@ -574,57 +543,54 @@ export const CategoryManagerDrawer = ({
           <AlertDialogIcon tone="destructive">
             <Trash2 />
           </AlertDialogIcon>
-          <AlertDialogTitle>
-            {t('categories.deleteConfirm.title')}
-          </AlertDialogTitle>
+          <AlertDialogTitle>{t("categories.deleteConfirm.title")}</AlertDialogTitle>
           <AlertDialogDescription>
-            {t('categories.deleteConfirm.descriptionWithName', {
-              name: categoryToDelete?.name ?? '',
+            {t("categories.deleteConfirm.descriptionWithName", {
+              name: categoryToDelete?.name ?? "",
             })}
           </AlertDialogDescription>
         </AlertDialogHeader>
 
-        {categoryToDelete && (categoryToDelete.productCount ?? 0) > 0 && (
-          // The dialog's body slot: its padding, like the header and footer.
-          <AlertDialogPanel className="space-y-l">
-            <p className="text-muted-foreground text-body-m">
-              {t('categories.deleteConfirm.productsWarning', {
-                count: categoryToDelete.productCount ?? 0,
-              })}
-            </p>
-            <div className="space-y-m">
-              <p className="text-body-m font-medium">
-                {t('categories.deleteConfirm.reassignLabel')}
+        {categoryToDelete &&
+          (categoryToDelete.productCount ?? 0) > 0 && (
+            // The dialog's body slot: its padding, like the header and footer.
+            <AlertDialogPanel className="space-y-l">
+              <p className="text-muted-foreground text-body-m">
+                {t("categories.deleteConfirm.productsWarning", {
+                  count: categoryToDelete.productCount ?? 0,
+                })}
               </p>
-              {/* `items` maps the value to its label: without it the
+              <div className="space-y-m">
+                <p className="text-body-m font-medium">
+                  {t("categories.deleteConfirm.reassignLabel")}
+                </p>
+                {/* `items` maps the value to its label: without it the
                   trigger showed the raw keep-existing value. */}
-              <Select
-                items={replacementItems}
-                value={replacementCategoryId}
-                onValueChange={(value) => {
-                  if (value !== null) setReplacementCategoryId(value);
-                }}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectPopup>
-                  {replacementItems.map((item) => (
-                    <SelectItem key={item.value} value={item.value} label={item.label}>
-                      {item.label}
-                    </SelectItem>
-                  ))}
-                </SelectPopup>
-              </Select>
-            </div>
-          </AlertDialogPanel>
-        )}
+                <Select
+                  items={replacementItems}
+                  value={replacementCategoryId}
+                  onValueChange={(value) => {
+                    if (value !== null) setReplacementCategoryId(value);
+                  }}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectPopup>
+                    {replacementItems.map((item) => (
+                      <SelectItem key={item.value} value={item.value} label={item.label}>
+                        {item.label}
+                      </SelectItem>
+                    ))}
+                  </SelectPopup>
+                </Select>
+              </div>
+            </AlertDialogPanel>
+          )}
 
         <AlertDialogFooter variant="stacked">
-          <AlertDialogClose
-            render={<Button type="button" variant="ghost" size="lg" />}
-          >
-            {t('common.cancel')}
+          <AlertDialogClose render={<Button type="button" variant="ghost" size="lg" />}>
+            {t("common.cancel")}
           </AlertDialogClose>
           <Button
             type="button"
@@ -634,7 +600,7 @@ export const CategoryManagerDrawer = ({
             isPending={deleteMutation.isPending}
             disabled={isMutating}
           >
-            {t('common.delete')}
+            {t("common.delete")}
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>
@@ -643,15 +609,11 @@ export const CategoryManagerDrawer = ({
 
   // Deleting from the products filter's ⋯: the confirmation on its own, the
   // drawer's list never shows behind it.
-  const isSingleDelete = isSingleAction && openedWith?.action === 'delete';
+  const isSingleDelete = isSingleAction && openedWith?.action === "delete";
 
   return (
     <>
-      <Drawer
-        position="right"
-        open={open && !isSingleDelete}
-        onOpenChange={handleOpenChange}
-      >
+      <Drawer position="right" open={open && !isSingleDelete} onOpenChange={handleOpenChange}>
         <DrawerPopup variant="inset" showCloseButton>
           {formView || list}
           {/* Inside the popup: the question stacks over the drawer, and a click

@@ -214,16 +214,18 @@ const StoreHeader = ({
       {/* The store card, like « Mise en route »: a card of the ground
           itself, the stone a step darker edged by a line; on hover and while
           the menu is open only its edge darkens (subtle, no lift). In the rail it is the logo tile alone. */}
-      <div className={cn(
-        "relative w-fit",
-        "mx-auto corner-xl",
-        "bg-accent shadow-card ease-lagon transition-shadow duration-150",
-        "hover:shadow-hairline-hover",
-        "has-[[aria-expanded=true]]:shadow-hairline-hover",
-        "group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:shadow-none group-data-[collapsible=icon]:hover:shadow-none group-data-[collapsible=icon]:has-[[aria-expanded=true]]:shadow-none",
-        "group-data-[state=expanded]:w-full",
-        "max-md:w-full",
-      )}>
+      <div
+        className={cn(
+          "relative w-fit",
+          "mx-auto corner-xl",
+          "bg-accent shadow-card ease-lagon transition-shadow duration-150",
+          "hover:shadow-hairline-hover",
+          "has-[[aria-expanded=true]]:shadow-hairline-hover",
+          "group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:shadow-none group-data-[collapsible=icon]:hover:shadow-none group-data-[collapsible=icon]:has-[[aria-expanded=true]]:shadow-none",
+          "group-data-[state=expanded]:w-full",
+          "max-md:w-full",
+        )}
+      >
         <StoreSwitcher
           stores={stores}
           currentStoreId={currentStoreId}
@@ -320,7 +322,10 @@ const UserMenu = ({
               it). The avatar is the two text lines' height (line-m + line-s),
               so with py-l the row pads the same above it as to its left (12),
               its avatar on the other rows' icon column. */}
-          <DropdownMenuItem render={<SidebarLink href="/dashboard/account" />} className="gap-l py-l">
+          <DropdownMenuItem
+            render={<SidebarLink href="/dashboard/account" />}
+            className="gap-l py-l"
+          >
             <UserAvatar
               src={userImage}
               seed={userId}
@@ -372,15 +377,17 @@ const UserMenu = ({
               {/* The action spans the card's width under the text; inside a
                   rounded rectangle it is a rounded rectangle too (concentric:
                   the card's corner minus its 12px inset, floored at corner-s). */}
-              <span className={cn(
+              <span
+                className={cn(
                   "flex h-8 w-full items-center justify-center gap-s",
                   "corner-s px-xl",
                   "text-body-m font-medium",
                   "bg-primary text-primary-foreground transition-[background-color,scale] duration-150 ease-lagon",
                   "group-data-highlighted/install:bg-primary-hover group-active/install:scale-[0.98]",
-                )}>
-                  <DownloadIcon className="text-primary-foreground! size-3.5 opacity-100!" />
-                  {install.action}
+                )}
+              >
+                <DownloadIcon className="text-primary-foreground! size-3.5 opacity-100!" />
+                {install.action}
               </span>
             </DropdownMenuItem>
           )}

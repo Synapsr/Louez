@@ -44,7 +44,11 @@ function InputOTP({
 
 function InputOTPGroup({ className, ...props }: React.ComponentProps<"div">) {
   return (
-    <div data-slot="input-otp-group" className={cn("flex items-center in-[.theme-lagon]:gap-m", className)} {...props} />
+    <div
+      data-slot="input-otp-group"
+      className={cn("flex items-center in-[.theme-lagon]:gap-m", className)}
+      {...props}
+    />
   );
 }
 

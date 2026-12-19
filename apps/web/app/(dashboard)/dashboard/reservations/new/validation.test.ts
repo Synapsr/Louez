@@ -17,7 +17,10 @@ const endDateMessages = (value: Record<string, unknown>) => {
 describe("the manual reservation's period", () => {
   test("an end after the start is valid", () => {
     assert.deepEqual(
-      endDateMessages({ startDate: at("2026-12-22T10:00:00Z"), endDate: at("2026-12-23T10:00:00Z") }),
+      endDateMessages({
+        startDate: at("2026-12-22T10:00:00Z"),
+        endDate: at("2026-12-23T10:00:00Z"),
+      }),
       [],
     );
   });
@@ -29,7 +32,10 @@ describe("the manual reservation's period", () => {
 
   test("an end before the start is refused with the same words", () => {
     assert.deepEqual(
-      endDateMessages({ startDate: at("2026-12-22T10:00:00Z"), endDate: at("2026-12-21T10:00:00Z") }),
+      endDateMessages({
+        startDate: at("2026-12-22T10:00:00Z"),
+        endDate: at("2026-12-21T10:00:00Z"),
+      }),
       ["dateRange"],
     );
   });

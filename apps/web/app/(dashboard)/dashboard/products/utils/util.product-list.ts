@@ -1,4 +1,4 @@
-import type { ProductListItem } from '../types'
+import type { ProductListItem } from "../types";
 
 /**
  * The stock the list shows for a counted product: "11/12" (in service / in
@@ -8,7 +8,7 @@ import type { ProductListItem } from '../types'
 export const formatListQuantity = ({
   quantity,
   unitsInService,
-}: Pick<ProductListItem, 'quantity' | 'unitsInService'>) =>
+}: Pick<ProductListItem, "quantity" | "unitsInService">) =>
   unitsInService != null && unitsInService < quantity
     ? `${unitsInService}/${quantity}`
-    : String(quantity)
+    : String(quantity);

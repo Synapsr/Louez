@@ -54,7 +54,10 @@ export const MonthSparkline = ({ series, ciel, className }: MonthSparklineProps)
       width={WIDTH}
       height={HEIGHT}
       style={{ "--spark-day": day, "--spark-night": light } as CSSProperties}
-      className={cn("shrink-0 overflow-visible text-(--spark-day) dark:text-(--spark-night)", className)}
+      className={cn(
+        "shrink-0 overflow-visible text-(--spark-day) dark:text-(--spark-night)",
+        className,
+      )}
     >
       <defs>
         <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">

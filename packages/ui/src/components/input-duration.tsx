@@ -1,17 +1,11 @@
-'use client';
+"use client";
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from "react";
 
-import { cn } from '@louez/utils';
+import { cn } from "@louez/utils";
 
-import { InputGroup, InputGroupInput } from './input-group';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from './select';
+import { InputGroup, InputGroupInput } from "./input-group";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./select";
 
 interface DurationUnitOption<TUnit extends string = string> {
   value: TUnit;
@@ -31,13 +25,13 @@ interface InputDurationProps<TUnit extends string = string> {
    * keystroke that leaves a valid figure commits it at once (empty → 0), the
    * draft staying as typed; blur and Enter still tidy it.
    */
-  commitOn?: 'blur' | 'change';
+  commitOn?: "blur" | "change";
   unit: TUnit;
   onUnitChange: (unit: TUnit) => void;
   units: DurationUnitOption<TUnit>[];
   ariaLabel: string;
   unitAriaLabel?: string;
-  'aria-invalid'?: boolean;
+  "aria-invalid"?: boolean;
   disabled?: boolean;
   /** Called when the user cancels with Escape (the draft is discarded) */
   onCancel?: () => void;
@@ -48,7 +42,7 @@ interface InputDurationProps<TUnit extends string = string> {
 
 /** An amount of 0 renders as an empty field */
 function formatAmount(value: number) {
-  return value === 0 ? '' : String(value);
+  return value === 0 ? "" : String(value);
 }
 
 /** An empty field is an amount of 0 */
@@ -65,12 +59,12 @@ function InputDuration<TUnit extends string = string>({
   units,
   ariaLabel,
   unitAriaLabel,
-  'aria-invalid': ariaInvalid,
+  "aria-invalid": ariaInvalid,
   disabled,
   onCancel,
   className,
   id,
-  commitOn = 'blur',
+  commitOn = "blur",
 }: InputDurationProps<TUnit>) {
   const [localValue, setLocalValue] = useState(formatAmount(value));
   // True once the user has typed since the last commit. Only a real edit may be
@@ -97,7 +91,7 @@ function InputDuration<TUnit extends string = string>({
     isEditingRef.current = false;
     const final = parseAmount(localValue);
     setLocalValue(formatAmount(final));
-    if (commitOn === 'change' && lastCommittedRef.current === final) {
+    if (commitOn === "change" && lastCommittedRef.current === final) {
       lastCommittedRef.current = null;
       return;
     }
@@ -106,17 +100,17 @@ function InputDuration<TUnit extends string = string>({
   }
 
   return (
-    <InputGroup className={cn('w-40', className)}>
+    <InputGroup className={cn("w-40", className)}>
       <InputGroupInput
         id={id}
         inputMode="numeric"
         value={localValue}
         onChange={(event) => {
           const raw = event.target.value;
-          if (raw === '' || /^\d+$/.test(raw)) {
+          if (raw === "" || /^\d+$/.test(raw)) {
             isEditingRef.current = true;
             setLocalValue(raw);
-            if (commitOn === 'change') {
+            if (commitOn === "change") {
               const amount = parseAmount(raw);
               lastCommittedRef.current = amount;
               onValueCommitted(amount);
@@ -127,7 +121,7 @@ function InputDuration<TUnit extends string = string>({
         onFocus={(event) => event.target.select()}
         onBlur={commit}
         onKeyDown={(event) => {
-          if (event.key === 'Escape') {
+          if (event.key === "Escape") {
             event.preventDefault();
             isEditingRef.current = false;
             lastCommittedRef.current = null;
@@ -136,7 +130,7 @@ function InputDuration<TUnit extends string = string>({
             return;
           }
 
-          if (event.key === 'Enter') {
+          if (event.key === "Enter") {
             event.preventDefault();
             commit();
           }
@@ -165,11 +159,7 @@ function InputDuration<TUnit extends string = string>({
         </SelectTrigger>
         <SelectContent>
           {units.map((option) => (
-            <SelectItem
-              key={option.value}
-              value={option.value}
-              label={option.label}
-            >
+            <SelectItem key={option.value} value={option.value} label={option.label}>
               {option.label}
             </SelectItem>
           ))}

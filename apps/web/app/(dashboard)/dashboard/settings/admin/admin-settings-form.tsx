@@ -163,10 +163,7 @@ export function AdminSettingsForm({
   const money = (cents: number) =>
     format.number(cents / 100, { style: "currency", currency: currency.toUpperCase() });
   const resolvedPricing = resolvePayAsYouGoConfig(
-    buildPayAsYouGoConfig(
-      { useFlatRate, flatRateEuros, tiers: tierRows },
-      currency,
-    ),
+    buildPayAsYouGoConfig({ useFlatRate, flatRateEuros, tiers: tierRows }, currency),
   );
   const pricingBands = summarizePayAsYouGoBands(resolvedPricing)
     .map((band) =>
@@ -187,11 +184,7 @@ export function AdminSettingsForm({
   });
 
   // A number field with its unit, as used by every row of this page.
-  const numberInput = (
-    id: string,
-    unit: string,
-    props: ComponentProps<typeof InputGroupInput>,
-  ) => (
+  const numberInput = (id: string, unit: string, props: ComponentProps<typeof InputGroupInput>) => (
     <InputGroup className="w-full @md/section:w-48">
       <InputGroupInput id={id} type="number" {...props} />
       <InputGroupAddon align="inline-end">

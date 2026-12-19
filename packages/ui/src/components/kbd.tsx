@@ -59,7 +59,11 @@ function withModifierGlyphs(children: React.ReactNode): React.ReactNode {
             <span className="sr-only">{part}</span>
           </span>
         ) : (
-          <span key={index} data-slot="kbd-modifier" className="inline-block translate-y-[0.11em] text-[1.35em] leading-[0]">
+          <span
+            key={index}
+            data-slot="kbd-modifier"
+            className="inline-block translate-y-[0.11em] text-[1.35em] leading-[0]"
+          >
             {part}
           </span>
         ),
@@ -110,12 +114,18 @@ function KbdShortcut({
   // « N R » is a sequence: one cap per key. « ⌘ K » holds a modifier, so it is
   // one combination pressed together: a single cap, like the search field's.
   const parts = typeof keys === "string" ? keys.trim().split(/\s+/).filter(Boolean) : null;
-  const isCombination = parts?.some((part) => /^(?:[⌘⌥⇧⌃]|ctrl|alt|shift|cmd|meta)\+?$/i.test(part));
+  const isCombination = parts?.some((part) =>
+    /^(?:[⌘⌥⇧⌃]|ctrl|alt|shift|cmd|meta)\+?$/i.test(part),
+  );
   const steps = parts && !isCombination ? parts : null;
 
   return (
     <KbdGroup className={cn("shrink-0 whitespace-nowrap", className)} {...props}>
-      {steps ? steps.map((step, index) => <Kbd key={`${index}-${step}`}>{step}</Kbd>) : <Kbd>{keys}</Kbd>}
+      {steps ? (
+        steps.map((step, index) => <Kbd key={`${index}-${step}`}>{step}</Kbd>)
+      ) : (
+        <Kbd>{keys}</Kbd>
+      )}
     </KbdGroup>
   );
 }

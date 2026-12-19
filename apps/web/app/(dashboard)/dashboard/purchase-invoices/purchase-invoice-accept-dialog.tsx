@@ -55,12 +55,7 @@ export const PurchaseInvoiceAcceptDialog = ({
           >
             {tCommon("cancel")}
           </Button>
-          <Button
-            type="button"
-            onClick={onConfirm}
-            disabled={isPending}
-            isPending={isPending}
-          >
+          <Button type="button" onClick={onConfirm} disabled={isPending} isPending={isPending}>
             {t("confirm")}
           </Button>
         </AlertDialogFooter>

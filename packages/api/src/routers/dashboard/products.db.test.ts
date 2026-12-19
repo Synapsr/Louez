@@ -771,15 +771,30 @@ describe("products procedures (database)", { skip: skipWithoutTestDatabase() }, 
   test("the list counts a tracked product's units in service: a downtime under way holds one", async () => {
     const created = await run(
       "create",
-      { name: "Tandem", price: "50", trackUnits: true, units: [{ identifier: "T-1" }, { identifier: "T-2" }] },
+      {
+        name: "Tandem",
+        price: "50",
+        trackUnits: true,
+        units: [{ identifier: "T-1" }, { identifier: "T-2" }],
+      },
       session(),
     );
     const plain = await run("create", { name: "Helmet", price: "5" }, session());
     const [first, second] = created.units;
     await louezDb.db.insert(louezDb.productUnitDowntimes).values([
-      { storeId: STORE, productUnitId: first.id, reason: "repair", startsAt: new Date("2020-01-01T00:00:00Z") },
+      {
+        storeId: STORE,
+        productUnitId: first.id,
+        reason: "repair",
+        startsAt: new Date("2020-01-01T00:00:00Z"),
+      },
       // Not begun yet: the unit is still in service.
-      { storeId: STORE, productUnitId: second.id, reason: "maintenance", startsAt: new Date("2031-01-01T00:00:00Z") },
+      {
+        storeId: STORE,
+        productUnitId: second.id,
+        reason: "maintenance",
+        startsAt: new Date("2031-01-01T00:00:00Z"),
+      },
     ]);
     const { items } = await run("list", {}, session());
     const byName = new Map(items.map((item) => [item.name, item]));
@@ -790,7 +805,11 @@ describe("products procedures (database)", { skip: skipWithoutTestDatabase() }, 
 
   test("the upcoming reservations of a product: not ended, still on, by start date", async () => {
     const created = await run("create", { name: "Canoe", price: "30" }, session());
-    const book = async (id: string, status: "pending" | "confirmed" | "completed", start: string) => {
+    const book = async (
+      id: string,
+      status: "pending" | "confirmed" | "completed",
+      start: string,
+    ) => {
       await louezDb.db.insert(louezDb.reservations).values({
         id,
         storeId: STORE,

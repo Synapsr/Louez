@@ -3,4 +3,4 @@
  * instead of the hard-coded "1018".
  */
 export const formatCount = (value: number, locale: string) =>
-  new Intl.NumberFormat(locale).format(value)
+  new Intl.NumberFormat(locale).format(value);

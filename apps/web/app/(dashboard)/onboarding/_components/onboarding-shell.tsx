@@ -134,7 +134,9 @@ export function OnboardingShell({
             </main>
 
             <footer className="px-xxl pb-[calc(var(--space-xxl)*4/3)] lg:px-[calc(var(--space-xxl)*2)]">
-              <p className="text-muted-foreground text-body-s">© Louez {new Date().getFullYear()}</p>
+              <p className="text-muted-foreground text-body-s">
+                © Louez {new Date().getFullYear()}
+              </p>
             </footer>
           </div>
 

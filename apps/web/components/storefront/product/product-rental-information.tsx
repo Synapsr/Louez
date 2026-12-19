@@ -32,7 +32,10 @@ export const ProductRentalInformation = ({
   const ConfirmationIcon = store.reservationMode === "payment" ? CircleCheck : Clock;
   const hasCancellationNotice =
     resolveFreeCancellationWindow(store.settings.cancellationPolicy) !== null ||
-    Boolean(store.settings.cancellationPolicy?.enabled && store.settings.cancellationPolicy.customNote?.trim());
+    Boolean(
+      store.settings.cancellationPolicy?.enabled &&
+      store.settings.cancellationPolicy.customNote?.trim(),
+    );
 
   return (
     <ul className="flex flex-col gap-l px-xs text-body-m text-muted-foreground">

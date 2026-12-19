@@ -72,22 +72,26 @@ interface ProductRentalPaymentStats {
  * product's share of it: a receipt counts for the product by that share.
  */
 function productReceiptShares(storeId: string, productId: string) {
-  return db
-    .select({
-      reservationId: reservationItems.reservationId,
-      total: sql<string>`SUM(${reservationItems.totalPrice})`.as("item_total"),
-      productTotal:
-        sql<string>`SUM(CASE WHEN ${reservationItems.productId} = ${productId} THEN ${reservationItems.totalPrice} ELSE 0 END)`.as(
-          "product_total",
-        ),
-    })
-    .from(reservationItems)
-    .innerJoin(reservations, eq(reservationItems.reservationId, reservations.id))
-    // A test reservation's simulated payment is no revenue.
-    .where(and(eq(reservations.storeId, storeId), excludeTestReservations()))
-    .groupBy(reservationItems.reservationId)
-    .having(sql`SUM(CASE WHEN ${reservationItems.productId} = ${productId} THEN 1 ELSE 0 END) > 0`)
-    .as("item_totals");
+  return (
+    db
+      .select({
+        reservationId: reservationItems.reservationId,
+        total: sql<string>`SUM(${reservationItems.totalPrice})`.as("item_total"),
+        productTotal:
+          sql<string>`SUM(CASE WHEN ${reservationItems.productId} = ${productId} THEN ${reservationItems.totalPrice} ELSE 0 END)`.as(
+            "product_total",
+          ),
+      })
+      .from(reservationItems)
+      .innerJoin(reservations, eq(reservationItems.reservationId, reservations.id))
+      // A test reservation's simulated payment is no revenue.
+      .where(and(eq(reservations.storeId, storeId), excludeTestReservations()))
+      .groupBy(reservationItems.reservationId)
+      .having(
+        sql`SUM(CASE WHEN ${reservationItems.productId} = ${productId} THEN 1 ELSE 0 END) > 0`,
+      )
+      .as("item_totals")
+  );
 }
 
 /** Allocate rental receipts by line-item price, matching the sales product ranking. */
@@ -670,10 +674,7 @@ export async function getProductReservationsPage(params: {
       items: { with: { product: true } },
       payments: true,
     },
-    orderBy: (reservations, { desc }) => [
-      desc(reservations.startDate),
-      desc(reservations.id),
-    ],
+    orderBy: (reservations, { desc }) => [desc(reservations.startDate), desc(reservations.id)],
   });
 
   // The same reading as the reservations list's API: the reservation's

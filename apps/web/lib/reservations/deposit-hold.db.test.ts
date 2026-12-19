@@ -582,7 +582,11 @@ describe("deposit hold (database)", { skip: skipWithoutTestDatabase() }, () => {
     assert.deepEqual(refused, {
       ok: false,
       error: "errors.stripe.authorizationFailed",
-      stripe: { code: "card_declined", declineCode: "generic_decline", intentStatus: "requires_payment_method" },
+      stripe: {
+        code: "card_declined",
+        declineCode: "generic_decline",
+        intentStatus: "requires_payment_method",
+      },
     });
     assert.equal((await readDeposit(reservationId))?.status, "failed");
     // The attempt keeps its row, which names the PaymentIntent Stripe made and says

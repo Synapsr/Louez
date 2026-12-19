@@ -1,15 +1,7 @@
-'use client';
+"use client";
 
-import {
-  Archive,
-  History,
-  MoreHorizontal,
-  Pencil,
-  RotateCcw,
-  Wrench,
-  XCircle,
-} from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { Archive, History, MoreHorizontal, Pencil, RotateCcw, Wrench, XCircle } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 import {
   Button,
@@ -18,9 +10,9 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@louez/ui';
+} from "@louez/ui";
 
-import type { ProductInventoryUnit } from '../../queries';
+import type { ProductInventoryUnit } from "../../queries";
 
 interface UnitRowActionsProps {
   row: ProductInventoryUnit;
@@ -46,9 +38,9 @@ export const UnitRowActions = ({
   onViewHistory,
   compact = false,
 }: UnitRowActionsProps) => {
-  const t = useTranslations('dashboard.inventory.actions');
-  const tCommon = useTranslations('common');
-  const isRetired = row.lifecycleStatus === 'retired';
+  const t = useTranslations("dashboard.inventory.actions");
+  const tCommon = useTranslations("common");
+  const isRetired = row.lifecycleStatus === "retired";
 
   return (
     <DropdownMenu>
@@ -56,19 +48,19 @@ export const UnitRowActions = ({
         render={<Button variant="ghost" size={compact ? "icon-sm" : "icon"} disabled={disabled} />}
       >
         <MoreHorizontal className="h-4 w-4" />
-        <span className="sr-only">{tCommon('actions')}</span>
+        <span className="sr-only">{tCommon("actions")}</span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuItem onClick={() => onDeclareDowntime(row)}>
           {row.currentDowntime ? (
             <>
               <Pencil className="mr-m h-4 w-4" />
-              {t('editDowntime')}
+              {t("editDowntime")}
             </>
           ) : (
             <>
               <Wrench className="mr-m h-4 w-4" />
-              {t('declareDowntime')}
+              {t("declareDowntime")}
             </>
           )}
         </DropdownMenuItem>
@@ -78,29 +70,29 @@ export const UnitRowActions = ({
             {/* Under way, it ends now: the unit is back in service. Still to
                 come, it is closed before it starts. */}
             {new Date(row.currentDowntime.startsAt) <= new Date()
-              ? t('backInService')
-              : t('closeDowntime')}
+              ? t("backInService")
+              : t("closeDowntime")}
           </DropdownMenuItem>
         ) : null}
         <DropdownMenuSeparator />
         {isRetired ? (
           <DropdownMenuItem onClick={() => onReinstate(row)}>
             <RotateCcw className="mr-m h-4 w-4" />
-            {t('reinstate')}
+            {t("reinstate")}
           </DropdownMenuItem>
         ) : (
           <DropdownMenuItem onClick={() => onRetire(row)}>
             <Archive className="mr-m h-4 w-4" />
-            {t('retire')}
+            {t("retire")}
           </DropdownMenuItem>
         )}
         <DropdownMenuItem onClick={() => onEditDetails(row)}>
           <Pencil className="mr-m h-4 w-4" />
-          {t('editDetails')}
+          {t("editDetails")}
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => onViewHistory(row)}>
           <History className="mr-m h-4 w-4" />
-          {t('viewHistory')}
+          {t("viewHistory")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

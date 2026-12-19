@@ -15,16 +15,24 @@ interface CustomerListFieldsLineProps {
  * The custom list columns of one customer as a small line under the name,
  * where the list has no room for them as columns. Empty values are skipped.
  */
-export const CustomerListFieldsLine = ({ fields, values, className }: CustomerListFieldsLineProps) => {
+export const CustomerListFieldsLine = ({
+  fields,
+  values,
+  className,
+}: CustomerListFieldsLineProps) => {
   const filled = fields.filter((field) => values?.[field.id]);
   if (filled.length === 0) return null;
 
   return (
     <div
-      className={cn("text-muted-foreground flex min-w-0 flex-wrap gap-x-l gap-y-xxs text-body-s", className)}
+      className={cn(
+        "text-muted-foreground flex min-w-0 flex-wrap gap-x-l gap-y-xxs text-body-s",
+        className,
+      )}
       // The row or card opens the record: a value's own popover or link must not.
       onClick={(event) => {
-        if (event.target instanceof Element && event.target.closest("a, button")) event.stopPropagation();
+        if (event.target instanceof Element && event.target.closest("a, button"))
+          event.stopPropagation();
       }}
     >
       {filled.map((field) => (

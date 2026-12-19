@@ -80,8 +80,7 @@ export const ProductInfoSectionView = ({
   const t = useTranslations("dashboard.products.detail.info");
   const tForm = useTranslations("dashboard.products.form");
   const periodLabel = usePeriodLabel();
-  const basePeriodMinutes =
-    product.basePeriodMinutes ?? pricingModeToMinutes(product.pricingMode);
+  const basePeriodMinutes = product.basePeriodMinutes ?? pricingModeToMinutes(product.pricingMode);
   const now = new Date();
   const promotionStatus = getProductPromotionStatus(product.promotion, timezone, now);
   const activePromotion = promotionStatus === "active" ? product.promotion : null;
@@ -160,7 +159,9 @@ export const ProductInfoSectionView = ({
 
           {product.seasonalPricings.length > 0 && (
             <div className="space-y-s">
-              <p className="text-body-s font-medium text-muted-foreground">{t("seasonalPricing")}</p>
+              <p className="text-body-s font-medium text-muted-foreground">
+                {t("seasonalPricing")}
+              </p>
               <ul className="space-y-xs text-body-m">
                 {product.seasonalPricings.map((season) => {
                   const seasonalPrice = applyProductPromotion(

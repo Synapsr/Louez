@@ -368,9 +368,7 @@ export function ComparisonView({
                 })}
               </ul>
             )}
-            {return_?.hasDamage && flaggedRows.length === 0 && (
-              <p>{t("wizard.damageDetected")}</p>
-            )}
+            {return_?.hasDamage && flaggedRows.length === 0 && <p>{t("wizard.damageDetected")}</p>}
           </AlertDescription>
         </Alert>
       )}

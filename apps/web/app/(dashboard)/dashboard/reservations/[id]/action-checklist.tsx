@@ -82,10 +82,19 @@ export function ActionChecklistItem({
       )}
     >
       <IconTile size="sm" tone={done ? "success" : "neutral"}>
-        {done ? <Check className="size-3.5" aria-hidden /> : <Icon className="size-3.5" aria-hidden />}
+        {done ? (
+          <Check className="size-3.5" aria-hidden />
+        ) : (
+          <Icon className="size-3.5" aria-hidden />
+        )}
       </IconTile>
       <div className="min-w-0 flex-1">
-        <p className={cn("text-body-m", done ? "text-muted-foreground" : "font-medium text-foreground")}>
+        <p
+          className={cn(
+            "text-body-m",
+            done ? "text-muted-foreground" : "font-medium text-foreground",
+          )}
+        >
           {label}
         </p>
         {detail && <p className="text-body-s text-muted-foreground">{detail}</p>}
@@ -95,7 +104,9 @@ export function ActionChecklistItem({
           44px tile and gap): in the narrow side card at 1024-1280 the text
           column was narrower than the button, which ran out of the card. */}
       {actions && actionBelow && (
-        <div className="flex basis-full flex-wrap gap-s @min-[15rem]/check:ps-[calc(var(--space-xxl)*1.75)]">{action}</div>
+        <div className="flex basis-full flex-wrap gap-s @min-[15rem]/check:ps-[calc(var(--space-xxl)*1.75)]">
+          {action}
+        </div>
       )}
       {/* At the end of the line. In the card's list the buttons share one
           width, so short ones (« Record », « Start ») start on one edge. */}

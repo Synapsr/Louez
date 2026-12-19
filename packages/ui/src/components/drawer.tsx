@@ -7,10 +7,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { createPortal } from "react-dom";
 
 import { cn } from "@louez/utils";
-import {
-  MODAL_DISMISS_ATTRIBUTE,
-  MODAL_FOOTER_DISMISS_START,
-} from "@louez/ui/lib/modal-footer";
+import { MODAL_DISMISS_ATTRIBUTE, MODAL_FOOTER_DISMISS_START } from "@louez/ui/lib/modal-footer";
 
 import { Button } from "./button";
 import { ScrollArea } from "./scroll-area";
@@ -54,9 +51,7 @@ function DrawerTrigger(props: DrawerPrimitive.Trigger.Props) {
 
 function DrawerClose(props: DrawerPrimitive.Close.Props) {
   // `data-dismiss` reaches the rendered button: the footer puts it at its start.
-  return (
-    <DrawerPrimitive.Close data-slot="drawer-close" {...MODAL_DISMISS_ATTRIBUTE} {...props} />
-  );
+  return <DrawerPrimitive.Close data-slot="drawer-close" {...MODAL_DISMISS_ATTRIBUTE} {...props} />;
 }
 
 function DrawerBackdrop({ className, ...props }: DrawerPrimitive.Backdrop.Props) {
@@ -301,10 +296,11 @@ function DrawerPopup({
       popupRef.current = node;
       if (typeof ref === "function") {
         const cleanup = ref(node);
-        if (cleanup) return () => {
-          popupRef.current = null;
-          cleanup();
-        };
+        if (cleanup)
+          return () => {
+            popupRef.current = null;
+            cleanup();
+          };
       } else if (ref) ref.current = node;
     },
     [ref],
@@ -339,7 +335,11 @@ function DrawerPopup({
       <DrawerViewport position={position} variant={variant}>
         <DrawerPrimitive.Popup
           ref={setPopupRef}
-          initialFocus={initialFocus === undefined || typeof initialFocus === "boolean" ? initialFocus : resolveInitialFocus}
+          initialFocus={
+            initialFocus === undefined || typeof initialFocus === "boolean"
+              ? initialFocus
+              : resolveInitialFocus
+          }
           className={cn(
             "relative flex max-h-full min-h-0 w-full min-w-0 flex-col bg-card text-foreground shadow-lg/5 outline-none transition-[transform,box-shadow,height,background-color] duration-450 ease-[cubic-bezier(0.32,0.72,0,1)] will-change-transform [--inset:--spacing(0)] before:pointer-events-none before:absolute before:inset-0 before:shadow-[0_1px_--theme(--color-black/4%)] after:pointer-events-none after:absolute after:bg-card data-swiping:select-none data-ending-style:shadow-transparent data-starting-style:shadow-transparent data-ending-style:duration-[calc(var(--drawer-swipe-strength)*400ms)] dark:before:shadow-[0_-1px_--theme(--color-white/6%)]",
             "touch-none max-sm:in-data-virtual-keyboard-open:!block max-sm:in-data-virtual-keyboard-open:overflow-y-auto max-sm:in-data-virtual-keyboard-open:overscroll-none max-sm:in-data-virtual-keyboard-open:touch-pan-y max-sm:in-data-virtual-keyboard-open:[&>form]:!contents",

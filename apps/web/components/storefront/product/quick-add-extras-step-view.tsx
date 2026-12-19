@@ -68,11 +68,7 @@ export const QuickAddExtrasStepView = ({
       <DialogPanel className="flex flex-col gap-xl">
         {required.length > 0 ? (
           <div className="flex flex-col gap-m">
-            <ExtrasList
-              accessories={required}
-              quantity={quantity}
-              showHeading={false}
-            />
+            <ExtrasList accessories={required} quantity={quantity} showHeading={false} />
             <p className="text-muted-foreground text-body-s">{t("requiredIncluded")}</p>
           </div>
         ) : null}
