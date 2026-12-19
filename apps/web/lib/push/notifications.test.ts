@@ -59,7 +59,7 @@ test("the body names the customer and the reservation, and links to it", () => {
   assert.equal(payload?.title, "Vélos du port · Reservation cancelled");
   assert.match(payload?.body ?? "", /^Léa Martin · #R-2001 · /);
   assert.match(payload?.body ?? "", /120/);
-  assert.equal(payload?.url, "/dashboard/reservations/res_push");
+  assert.equal(payload?.url, "/dashboard/reservations/res_push?store=store_push");
 });
 
 test("a payment push shows the payment's amount, not the reservation's", () => {

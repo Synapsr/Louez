@@ -1,9 +1,10 @@
 import { supplementalMessages } from "@/lib/i18n/supplemental-messages";
 /**
- * Localized Web Push payload builders, mirroring the admin SMS/Discord template
+ * Localized web and native push payloads, mirroring the admin SMS/Discord template
  * approach: one title per event dispatchNotification can push. The admin
  * reminders go through dispatchAdminReminder, which has no push channel.
  */
+import { dashboardPath } from "@louez/api/platform/links";
 import type { NotificationEventType } from "@louez/types";
 import { formatCurrencyForSms } from "@louez/utils";
 
@@ -144,7 +145,7 @@ export function buildAdminPushPayload(
   eventType: NotificationEventType,
   ctx: NotificationContext,
   locale: EmailLocale,
-): PushPayload | null {
+): (PushPayload & { url: string }) | null {
   if (!isPushEvent(eventType) || !ctx.reservation) return null;
 
   const isPayment =
@@ -163,7 +164,10 @@ export function buildAdminPushPayload(
   return {
     title: `${ctx.store.name} · ${title}`,
     body: bodyParts.join(" · "),
-    url: `/dashboard/reservations/${ctx.reservation.id}`,
+    url: dashboardPath(
+      ctx.store,
+      `/dashboard/reservations/${encodeURIComponent(ctx.reservation.id)}`,
+    ),
     tag: `reservation-${ctx.reservation.id}`,
   };
 }

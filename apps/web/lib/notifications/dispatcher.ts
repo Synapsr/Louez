@@ -6,6 +6,7 @@ import { formatSupplementalMessage } from "@/lib/i18n/supplemental-messages";
  * - Email (to the store's address, see admin-email.ts)
  * - SMS (to owner phone with full i18n support - 13 languages)
  * - Discord (via webhooks)
+ * - Web and native push to store members
  *
  * Supports: fr, en, de, es, it, nl, pl, pt, zh, ja, ru, id, ko
  */
@@ -49,7 +50,8 @@ import {
   paymentCurrencyOf,
   reservationCurrencyOf,
 } from "@/lib/notifications/util.notification-currency";
-import { isPushConfigured, sendPush } from "@/lib/push/client";
+import { isPushConfigured, sendPush, type PushPayload } from "@/lib/push/client";
+import { sendNativePush } from "@/lib/push/expo";
 import { planReservationDispatch, sendWithTestMark } from "@/lib/test-reservations/message-policy";
 import { log } from "@/lib/evlog";
 import { buildAdminPushPayload } from "@/lib/push/notifications";
@@ -822,6 +824,40 @@ async function pushToStoreMembers(
 ): Promise<{ sent: boolean; error?: string; devices: number }> {
   const payload = buildAdminPushPayload(eventType, ctx, locale);
   if (!payload) return { sent: false, devices: 0 };
+  const { title, body, url } = payload;
+  // Neither provider needs the other's credentials or a successful send
+  // from it. Wait for both, so a retry never races a send still in flight.
+  const deliveries = await Promise.allSettled([
+    pushToBrowsers(ctx.store.id, payload, beforeEach),
+    sendNativePush(
+      { title, body, data: { storeId: ctx.store.id, event: eventType, url } },
+      beforeEach,
+    ),
+  ]);
+  let sent = false;
+  let devices = 0;
+  let error: string | undefined;
+  for (const delivery of deliveries) {
+    if (delivery.status === "rejected") {
+      // Driver and provider errors can include the push destination.
+      error = "Push delivery failed";
+      log.error("notifications", error);
+      continue;
+    }
+    devices += delivery.value.devices;
+    sent ||= delivery.value.sent;
+    error ??= delivery.value.error;
+  }
+  if (!devices && error) throw new Error(error);
+  return { sent, devices, error };
+}
+
+async function pushToBrowsers(
+  storeId: string,
+  payload: PushPayload,
+  beforeEach: () => Promise<void>,
+): Promise<{ sent: boolean; devices: number; error?: string }> {
+  if (!isPushConfigured()) return { sent: false, devices: 0 };
   const subs = await db
     .select({
       id: pushSubscriptions.id,
@@ -831,7 +867,7 @@ async function pushToStoreMembers(
     })
     .from(pushSubscriptions)
     .innerJoin(storeMembers, eq(storeMembers.userId, pushSubscriptions.userId))
-    .where(eq(storeMembers.storeId, ctx.store.id));
+    .where(eq(storeMembers.storeId, storeId));
 
   let sent = false;
   let error: string | undefined;
@@ -913,7 +949,6 @@ export async function sendStoreNotificationChannel(
   }
 
   if (channel === "push") {
-    if (!isPushConfigured()) return { skipped: "push is not set up" };
     const pushed = await pushToStoreMembers(eventType, ctx, locale, beforeSend);
     if (pushed.devices === 0) return { skipped: "no device is registered" };
     if (!pushed.sent) throw new Error(pushed.error || "No device got the push.");
@@ -1008,8 +1043,8 @@ export async function dispatchNotification(
     }
   }
 
-  // Web push to every store member's registered devices
-  if (prefs.push && isPushConfigured()) {
+  // Web and native push share the store's event preference.
+  if (prefs.push) {
     try {
       result.push = await pushToStoreMembers(eventType, ctx, locale);
     } catch (error) {
