@@ -8,7 +8,13 @@ Object.assign(globalThis, { React });
 let pathname = "/dashboard";
 mock.module("next/navigation", { namedExports: { usePathname: () => pathname } });
 
-const session = { signedIn: true, userId: "u1", storeId: "s1", storeUrl: null };
+const session = {
+  signedIn: true,
+  userId: "u1",
+  sessionKey: "session-1",
+  storeId: "s1",
+  storeUrl: null,
+};
 const labels = { fileFailed: "fileFailed" };
 
 let NativeShellBridge: typeof import("./native-shell-bridge").NativeShellBridge;
