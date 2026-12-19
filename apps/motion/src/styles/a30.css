@@ -1,0 +1,932 @@
+/* A30 « Le loueur »: the day film on stone. Film-scale sizes (screen px at 1920 × 1080);
+   components are CSS px inside a ×2 zoom. */
+.a30 {
+  background: #f3f1ed;
+  color: #100e0b;
+}
+
+.a30-statement {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 1080px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 84px;
+  font-weight: 500;
+  letter-spacing: -0.022em;
+  line-height: 1.07;
+  color: #100e0b;
+}
+.a30-white {
+  background: #fff;
+}
+.a30-phone-shadow {
+  border-radius: 56px;
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 12%),
+    0 16px 48px -20px rgb(16 14 11 / 14%);
+}
+.a30-screen {
+  overflow: hidden;
+  border-radius: 56px;
+}
+.a30-pill-travel {
+  position: absolute;
+}
+.a30-dot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #4435f8;
+  opacity: 0;
+}
+
+/* The phone screen (CSS 390 × 844). */
+.ph-screen {
+  position: relative;
+  width: 390px;
+  height: 844px;
+  background: #fff;
+}
+.ph-viewport {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.ph-capsule-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  z-index: 3;
+  height: 52px;
+  background: #fff;
+}
+.ph-capsule {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 9999px;
+  background: #f5f5f5;
+  color: #6f6f6f;
+  font-size: 14px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+/* Storefront (shop palette, no Louez theme): Cimes & Glisse, #1D4ED8. */
+.ph-screen--store {
+  --shop: #1d4ed8;
+  color: #0a0a0a;
+  font-size: 14px;
+  line-height: 20px;
+}
+.st-content {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  padding: 52px 16px 120px;
+}
+.st-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 44px;
+  margin-bottom: 24px;
+}
+.st-logo {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.st-header-icons {
+  display: flex;
+  gap: 16px;
+  color: #0a0a0a;
+}
+.st-hero-photo {
+  width: 358px;
+  height: 224px;
+  border-radius: 16px;
+}
+.st-hero-pill {
+  margin-top: 24px;
+}
+.st-closed {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 9999px;
+  background: #ffecea;
+  color: #a2212b;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.st-hero-name {
+  margin: 16px 0 0;
+  font-size: 24px;
+  line-height: 29px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.st-hero-tagline {
+  margin: 8px 0 0;
+  font-size: 17px;
+  line-height: 24px;
+  color: #6f6f6f;
+}
+.st-section {
+  margin-top: 40px;
+}
+.st-section-title {
+  margin: 0 0 16px;
+  font-size: 21px;
+  line-height: 28px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.st-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px 12px;
+}
+.st-card {
+  padding: 4px;
+  border-radius: 16px;
+  background: #fff;
+  transform-origin: 50% 50%;
+}
+.st-card-photo {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 6%);
+}
+.st-card-title {
+  margin-top: 8px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  height: 40px;
+  overflow: hidden;
+}
+.st-card-price {
+  margin-top: 4px;
+  font-size: 17px;
+  line-height: 23px;
+  font-weight: 700;
+}
+.st-card-unit {
+  font-size: 12px;
+  font-weight: 400;
+  color: #6f6f6f;
+}
+.st-product-photo {
+  width: 358px;
+  height: 268px;
+  border-radius: 16px;
+}
+.st-product-category {
+  margin-top: 16px;
+  font-size: 12px;
+  color: #6f6f6f;
+}
+.st-product-name {
+  margin: 4px 0 0;
+  font-size: 21px;
+  line-height: 26px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.st-product-price {
+  margin-top: 6px;
+  font-size: 17px;
+  font-weight: 700;
+}
+.st-booking {
+  margin-top: 20px;
+  padding: 16px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 0 0 1px #e5e5e5;
+}
+.st-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.st-field-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: #6f6f6f;
+}
+.st-field-value {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px #e5e5e5;
+  font-weight: 500;
+}
+.st-qty {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+.st-qty-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px #e5e5e5;
+}
+.st-qty-note {
+  font-size: 12px;
+  color: #6f6f6f;
+}
+.st-rows {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.st-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #0a0a0a;
+}
+.st-row.is-success {
+  color: #00704a;
+}
+.st-row.is-total {
+  font-size: 17px;
+  font-weight: 700;
+}
+.st-amounts {
+  display: inline-flex;
+  gap: 8px;
+}
+.st-amounts s {
+  color: #6f6f6f;
+}
+.st-total {
+  color: var(--shop);
+  font-size: 21px;
+}
+.st-deposit {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #6f6f6f;
+}
+.st-sticky {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  height: 80px;
+  padding: 0 16px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #fff;
+  border-top: 1px solid #e5e5e5;
+}
+.st-sticky-total {
+  font-size: 21px;
+  font-weight: 700;
+  color: var(--shop);
+}
+.st-book {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 182px;
+  height: 48px;
+  border-radius: 8px;
+  background: var(--shop);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  transform-origin: 50% 50%;
+}
+
+/* Toast (packages/ui toast, back office). */
+.a30-toast-wrap {
+  position: absolute;
+  width: 720px;
+}
+.a30-toast {
+  display: flex;
+  gap: 12px;
+  width: 360px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow:
+    0 0 0 0.5px rgb(16 14 11 / 12%),
+    0 8px 24px -10px #100e0b24;
+  font-size: 14px;
+  line-height: 21px;
+}
+.a30-toast-icon {
+  display: inline-flex;
+  color: #4435f8;
+  padding-top: 3px;
+}
+.a30-toast-title {
+  font-weight: 500;
+}
+.a30-toast-desc {
+  color: #6e6b68;
+}
+.a30-morph {
+  position: absolute;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px #e0e0de,
+    0 16px 48px -20px rgb(16 14 11 / 14%);
+}
+
+/* The counter card (CSS 384 wide). */
+.a30-card {
+  position: absolute;
+  width: 768px;
+}
+.counter {
+  position: relative;
+  width: 384px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 0 0 1px #e0e0de;
+  color: #100e0b;
+  font-size: 14px;
+  line-height: 21px;
+}
+.counter-band {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: 8px;
+  height: 64px;
+  overflow: hidden;
+  border-radius: 8px;
+  isolation: isolate;
+}
+.counter-band .sky {
+  position: absolute;
+}
+.counter-key {
+  position: absolute;
+  left: 24px;
+  top: 48px;
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow:
+    0 0 0 0.5px rgb(16 14 11 / 14%),
+    0 1px 2px rgb(16 14 11 / 6%),
+    0 10px 24px -12px rgb(16 14 11 / 22%);
+}
+.icon-stack {
+  position: relative;
+  display: inline-grid;
+}
+.icon-stack-item {
+  grid-area: 1 / 1;
+  display: inline-flex;
+}
+.counter-head {
+  padding: 108px 24px 16px;
+}
+.roll {
+  position: relative;
+  display: inline-grid;
+  overflow: hidden;
+  vertical-align: top;
+}
+.roll-item {
+  grid-area: 1 / 1;
+  white-space: nowrap;
+}
+.roll--right {
+  justify-items: end;
+}
+.counter-title {
+  display: grid;
+  font-size: 17px;
+  line-height: 23px;
+  font-weight: 600;
+}
+.title-word {
+  display: inline-grid;
+}
+.counter-subtitle {
+  margin-top: 2px;
+  color: #6e6b68;
+  overflow: hidden;
+}
+.counter-closed {
+  color: #6e6b68;
+}
+.split-action {
+  display: flex;
+  align-items: stretch;
+  height: 40px;
+  margin-top: 16px;
+  border-radius: 6px;
+  background: #100e0b;
+  color: #fff;
+  overflow: hidden;
+  transform-origin: 50% 50%;
+  font-weight: 500;
+}
+.split-main {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.split-main .roll {
+  line-height: 21px;
+}
+.split-divider {
+  width: 1px;
+  background: currentColor;
+  opacity: 0.2;
+}
+.split-chevron {
+  width: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.counter-quiet {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  color: #6e6b68;
+  overflow: hidden;
+}
+.counter-quiet .icon {
+  color: #009966;
+  flex: none;
+}
+.counter-money {
+  padding: 8px 24px 12px;
+  border-top: 1px solid #e0e0de;
+}
+.money-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 4px 0;
+  overflow: hidden;
+}
+.money-label {
+  display: flex;
+  flex-direction: column;
+  color: #6e6b68;
+}
+.money-label.is-strong {
+  color: #100e0b;
+  font-weight: 500;
+}
+.money-detail {
+  font-size: 12px;
+  line-height: 17px;
+  color: #6e6b68;
+}
+.money-value {
+  font-variant-numeric: tabular-nums;
+}
+.money-value.tone-muted {
+  color: #6e6b68;
+}
+.money-value.tone-warning {
+  color: #866100;
+}
+.counter-points {
+  padding: 0 24px;
+  border-top: 1px solid #e0e0de;
+  overflow: hidden;
+}
+.points-heading {
+  padding-top: 12px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #6e6b68;
+}
+.point-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+}
+.point-icon {
+  display: inline-flex;
+  color: #6e6b68;
+}
+.point-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.point-detail {
+  font-size: 12px;
+  line-height: 17px;
+  color: #6e6b68;
+}
+.point-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 6px;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 14%);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.counter-last {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 24px 12px;
+  border-top: 1px solid #e0e0de;
+  font-size: 12px;
+  color: #6e6b68;
+}
+.counter-last .last-text {
+  flex: 1;
+}
+
+/* The owner's phone: the return inspection (Louez app, theme-lagon). */
+.ph-screen--owner {
+  color: #100e0b;
+  font-size: 14px;
+  line-height: 21px;
+}
+.in-page {
+  position: absolute;
+  inset: 0;
+  padding: 16px 16px 0;
+}
+.in-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+}
+.in-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 9999px;
+}
+.in-title {
+  margin: 0;
+  font-size: 21px;
+  line-height: 26px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.in-sub {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+.in-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 6px;
+  background: #f3f1ed;
+  font-size: 12px;
+}
+.in-customer {
+  color: #6e6b68;
+}
+.in-h2 {
+  margin: 16px 0 0;
+  font-size: 17px;
+  line-height: 23px;
+  font-weight: 600;
+}
+.in-hint {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 17px;
+  color: #6e6b68;
+}
+.in-item {
+  margin-top: 16px;
+}
+.in-item-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.in-thumb {
+  width: 53px;
+  height: 40px;
+  border-radius: 6px;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 6%);
+}
+.in-item-name {
+  font-weight: 500;
+}
+.in-item-qty {
+  font-size: 12px;
+  color: #6e6b68;
+}
+.in-item-row2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 12px;
+}
+.in-cam {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 9999px;
+  color: #6e6b68;
+  font-weight: 500;
+}
+.in-control {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 8px;
+  background: #f3f1ed;
+}
+.in-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #6e6b68;
+}
+.in-seg.is-selected {
+  background: #fff;
+  color: #00704a;
+  box-shadow:
+    0 1px 2px rgb(16 14 11 / 8%),
+    0 0 0 0.5px rgb(16 14 11 / 10%);
+}
+.in-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: 12px;
+}
+.in-photo {
+  aspect-ratio: 1;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 8%);
+}
+.in-photo-img {
+  width: 100%;
+  height: 100%;
+  background-color: #fff;
+}
+.in-add {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: calc((100% - 24px) / 4);
+  aspect-ratio: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 12px;
+  border: 1px dashed #c9c6c1;
+  color: #6e6b68;
+  font-size: 12px;
+}
+.in-add-key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  background: #f3f1ed;
+  color: #100e0b;
+}
+.in-notes {
+  margin-top: 16px;
+  height: 64px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px #e0e0de;
+  color: #a8a49e;
+  font-size: 14px;
+}
+
+/* A6: the veil and the promise on the open sky. */
+.a30-veil {
+  background: oklch(1 0 0 / 62%);
+}
+.a30-promise {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 450px;
+  text-align: center;
+  font-size: 84px;
+  font-weight: 500;
+  letter-spacing: -0.022em;
+  line-height: 90px;
+  color: #100e0b;
+}
+.a30-promise .wi {
+  display: inline-block;
+}
+
+/* A7: stone, lockup, umbrella, address. */
+.a30-stone {
+  background: #f3f1ed;
+}
+.a30-lockup {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 27px;
+  color: #100e0b;
+}
+.a30-umbrella {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 470px;
+  text-align: center;
+  font-size: 48px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 51px;
+}
+.a30-umbrella .wi {
+  display: inline-block;
+}
+.a30-url {
+  position: absolute;
+  width: 184px;
+  height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 36px;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 14%),
+    0 2px 4px rgb(16 14 11 / 5%);
+  font-size: 30px;
+  font-weight: 500;
+}
+.a30-pointer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  opacity: 0;
+}
+
+/* R1 README hero: the counter card alone, fading into the floor at the bottom. */
+.readme-hero.is-light {
+  background: #f3f1ed;
+}
+.readme-hero.is-dark {
+  background: #0f0e0d;
+}
+.rh-stage {
+  -webkit-mask-image: linear-gradient(180deg, #000 0, #000 780px, transparent 900px);
+  mask-image: linear-gradient(180deg, #000 0, #000 780px, transparent 900px);
+}
+.rh-card {
+  position: absolute;
+  left: 378px;
+  top: 96px;
+  width: 845px;
+  transform-origin: 50% 0%;
+}
+
+/* The counter at night (README dark variant). */
+.counter.dark {
+  background: #1b1a18;
+  color: #f3f1ed;
+  box-shadow: 0 0 0 1px #2d2b29;
+}
+.counter.dark .counter-key {
+  background: #1b1a18;
+  color: #f3f1ed;
+  box-shadow:
+    0 0 0 0.5px rgb(255 255 255 / 16%),
+    0 10px 24px -12px rgb(0 0 0 / 60%);
+}
+.counter.dark .counter-band .sky {
+  --sky-veil: oklch(0.16 0.01 75 / 28%);
+}
+.counter.dark .counter-subtitle,
+.counter.dark .counter-quiet,
+.counter.dark .money-label,
+.counter.dark .money-detail,
+.counter.dark .money-value.tone-muted,
+.counter.dark .points-heading,
+.counter.dark .point-detail,
+.counter.dark .counter-last {
+  color: #a8a49e;
+}
+.counter.dark .money-label.is-strong {
+  color: #f3f1ed;
+}
+.counter.dark .money-value.tone-warning {
+  color: #fcbb00;
+}
+.counter.dark .counter-quiet .icon {
+  color: #00bc7d;
+}
+.counter.dark .split-action {
+  background: #f3f1ed;
+  color: #161513;
+}
+.counter.dark .counter-money,
+.counter.dark .counter-points,
+.counter.dark .counter-last {
+  border-color: #2d2b29;
+}
+.counter.dark .ui-kbd kbd {
+  background: #24221f;
+  color: #a8a49e;
+}
+
+/* S1 social preview (1280 × 640). */
+.social-preview {
+  background: #f3f1ed;
+}
+.social-preview .sky {
+  --sky-grain: 0.32;
+}
+.sp-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 44px;
+  color: #100e0b;
+}
+.sp-lockup {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.sp-umbrella {
+  text-align: center;
+  font-size: 52px;
+  line-height: 56px;
+  font-weight: 500;
+  letter-spacing: -0.022em;
+}

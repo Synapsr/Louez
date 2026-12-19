@@ -1,0 +1,30 @@
+<!doctype html>
+<html
+  lang="en"
+  data-composition-variables='[{"id":"lang","type":"string","label":"Language","description":"Language of the loop: en or fr.","default":"en"}]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1280, height=640" />
+    <title>Louez · GitHub social preview</title>
+    <link rel="stylesheet" href="generated/app.css" />
+    <script src="generated/vendor/gsap/gsap.min.js"></script>
+    <script src="generated/vendor/gsap/CustomEase.min.js"></script>
+    <script src="generated/vendor/gsap/MotionPathPlugin.min.js"></script>
+    <script src="generated/motion.js"></script>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="social-preview"
+      data-start="0"
+      data-duration="1"
+      data-fps="30"
+      data-width="1280"
+      data-height="640"
+    ></div>
+    <script>
+      LouezMotion.films.socialPreview(document.getElementById("root"));
+    </script>
+  </body>
+</html>

@@ -1,0 +1,545 @@
+/* B30 « Open source »: the night film. Film-scale sizes (screen px at 1920 × 1080). */
+.b30 {
+  --b30-ink: #f3f1ed;
+  --b30-muted: #a8a49e;
+  --b30-sheet: #161513;
+  --b30-card: #1b1a18;
+  --b30-line: #2d2b29;
+  background: #0f0e0d;
+  color: var(--b30-ink);
+}
+.b30 .b30-muted {
+  color: var(--b30-muted);
+}
+
+/* The command pill, then the terminal window. */
+.b30-box {
+  position: absolute;
+  overflow: hidden;
+  background: var(--b30-sheet);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 16%);
+  transform-origin: 50% 50%;
+}
+.b30-bar {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-bottom: 1px solid var(--b30-line);
+}
+.b30-bar-title {
+  font-size: 22px;
+  font-weight: 500;
+  color: var(--b30-muted);
+}
+.b30-line {
+  height: 48px;
+  font-size: 32px;
+  line-height: 48px;
+  white-space: pre;
+  color: var(--b30-ink);
+}
+.b30-tilde {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  white-space: pre;
+}
+.b30-caret {
+  display: inline-block;
+  width: 0.6em;
+  height: 1.19em;
+  vertical-align: -0.27em;
+  background: var(--b30-ink);
+  opacity: 0;
+}
+
+/* The stack tree. */
+.b30-tree {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.b30 .b30-hair {
+  fill: none;
+  stroke: rgb(243 241 237 / 30%);
+  stroke-width: 1;
+}
+.b30-status {
+  position: absolute;
+  overflow: visible;
+}
+.b30-status .ring {
+  fill: none;
+  stroke: rgb(168 164 158 / 55%);
+  stroke-width: 2;
+}
+.b30-status .arc {
+  fill: none;
+  stroke: var(--b30-ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.b30 .tick {
+  fill: none;
+  stroke: var(--b30-ink);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.b30-row-name {
+  font-size: 30px;
+  line-height: 44px;
+  white-space: pre;
+}
+.b30-row-role {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 30px;
+  font-weight: 420;
+  line-height: 44px;
+  color: var(--b30-muted);
+  white-space: nowrap;
+}
+.b30-row-state {
+  font-size: 28px;
+  line-height: 44px;
+  text-align: right;
+  color: var(--b30-muted);
+}
+.b30-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 48px;
+  padding: 0 18px;
+  border-radius: 24px;
+  background: var(--b30-sheet);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 16%);
+  font-size: 28px;
+  color: var(--b30-muted);
+  margin-left: 6px;
+}
+.b30-note {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  font-size: 30px;
+  font-weight: 420;
+  line-height: 44px;
+}
+
+/* The port chip, then the address bar. */
+.b30-addr {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  padding-left: 18px;
+  border-radius: 24px;
+  background: var(--b30-sheet);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 40%);
+  font-size: 28px;
+  white-space: pre;
+  color: var(--b30-ink);
+  transform-origin: 50% 50%;
+}
+.b30-fieldcaret {
+  display: inline-block;
+  width: 2px;
+  height: 1.12em;
+  margin: 0 1px;
+  background: var(--b30-ink);
+  opacity: 0;
+}
+.b30-ring {
+  pointer-events: none;
+}
+.b30-ring circle {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1;
+}
+
+/* The « Getting started » card in front of the live sky. */
+.b30-setup-front {
+  background: transparent;
+  isolation: isolate;
+}
+.b30-setup-veil {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: oklch(0.22 0.04 45 / 72%);
+}
+
+/* Doors diagram. */
+.b30-accept {
+  position: absolute;
+  transform-origin: 50% 50%;
+}
+.b30-accept-in {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 6px;
+  background: var(--b30-ink);
+  color: #161513;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.b30-label {
+  font-size: 28px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  line-height: 34px;
+  color: var(--b30-muted);
+  white-space: nowrap;
+}
+.b30-code {
+  font-size: 28px;
+  line-height: 40px;
+  white-space: pre;
+  color: var(--b30-ink);
+}
+.b30-code b {
+  font-weight: 600;
+}
+.b30-tag {
+  font-size: 22px;
+  line-height: 28px;
+  color: rgb(168 164 158 / 70%);
+  white-space: pre;
+}
+.b30-node {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 36px;
+  font-size: 28px;
+  white-space: pre;
+}
+.b30-node-outline {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+.b30-node-outline rect {
+  fill: none;
+  stroke: rgb(255 255 255 / 30%);
+  stroke-width: 1;
+}
+.b30-wires {
+  pointer-events: none;
+}
+.b30 .b30-pulse {
+  fill: none;
+  stroke: var(--b30-ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+/* Rolling badge (×2.4) and the pills. */
+.b30-badge {
+  position: absolute;
+  display: flex;
+}
+.b30-roll {
+  background: #24221f;
+  color: var(--b30-ink);
+  overflow: hidden;
+}
+.b30-roll-slot {
+  position: relative;
+  display: inline-block;
+  height: 22px;
+  line-height: 22px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.b30-roll-item.is-stacked {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.b30-roll-item.cjk {
+  font-family: var(--font-cjk);
+  font-weight: 500;
+}
+.b30-ruler {
+  display: flex;
+  justify-content: space-between;
+}
+.b30-ruler i {
+  width: 2px;
+  height: 14px;
+  background: var(--b30-ink);
+  opacity: 0.25;
+}
+.b30-agpl {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 170px;
+  height: 53px;
+  border-radius: 26.5px;
+  background: var(--b30-sheet);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 16%);
+  font-size: 27px;
+  font-weight: 500;
+  overflow: hidden;
+}
+.b30-cmd {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 44px;
+  background: var(--b30-sheet);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 16%);
+  font-size: 32px;
+  white-space: pre;
+  overflow: hidden;
+  transform-origin: 50% 50%;
+}
+.b30-cmd-text {
+  display: inline-flex;
+  white-space: pre;
+}
+.b30-trim {
+  display: inline-block;
+  overflow: hidden;
+  white-space: pre;
+  vertical-align: top;
+}
+.b30-promise {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 332px;
+  text-align: center;
+  font-size: 84px;
+  font-weight: 500;
+  letter-spacing: -0.022em;
+  line-height: 1.07;
+}
+.b30-promise .wi {
+  display: inline-block;
+}
+.b30-lockup {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 27px;
+  color: var(--b30-ink);
+}
+.b30-lift {
+  font-size: 30px;
+  line-height: 48px;
+  white-space: pre;
+}
+
+/* The agent's terminal. */
+.b30-term {
+  overflow: hidden;
+  border-radius: 32px;
+  background: var(--b30-sheet);
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 16%),
+    0 56px 140px -48px rgb(0 0 0 / 75%);
+}
+.b30-term-body {
+  position: absolute;
+  inset: 64px 0 0 0;
+  padding: 32px 40px;
+  font-size: 30px;
+  line-height: 48px;
+  white-space: pre;
+}
+.b30-term-line {
+  height: 48px;
+}
+.b30-tooldot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 14px;
+  border-radius: 9999px;
+  background: var(--b30-ink);
+  vertical-align: 0.15em;
+}
+.b30-strong {
+  font-weight: 500;
+}
+.b30-code600 {
+  font-weight: 600;
+}
+.b30-pause {
+  display: inline-flex;
+  gap: 6px;
+  margin-right: 14px;
+  vertical-align: -0.1em;
+}
+.b30-pause i {
+  width: 4px;
+  height: 20px;
+  border-radius: 1px;
+  background: var(--b30-ink);
+}
+.b30-done {
+  display: inline-block;
+  vertical-align: -0.12em;
+  overflow: visible;
+}
+.b30-done path {
+  fill: none;
+  stroke: var(--b30-ink);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The approval page (apps/web/app/handoffs), CSS px inside a ×2 zoom. */
+.b30-panel {
+  overflow: hidden;
+  border-radius: 32px 32px 0 0;
+  background: var(--b30-sheet);
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 10%),
+    0 56px 140px -48px rgb(0 0 0 / 75%);
+}
+.b30-page {
+  zoom: 2;
+  width: 512px;
+  padding: 12px 32px 40px;
+  font-size: 14px;
+  line-height: 21px;
+}
+.b30-page-addr {
+  width: max-content;
+  margin: 0 auto;
+  height: 24px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  border-radius: 9999px;
+  background: var(--b30-card);
+  font-size: 12px;
+  color: var(--b30-muted);
+}
+.b30-page-mark {
+  display: flex;
+  justify-content: center;
+  margin: 24px 0;
+  color: var(--b30-ink);
+}
+.b30-page-card {
+  padding: 24px;
+  border-radius: 16px;
+  background: var(--b30-card);
+  box-shadow: 0 0 0 1px var(--b30-line);
+}
+.b30-page-title {
+  margin: 0;
+  font-size: 21px;
+  line-height: 26px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.b30-page-prov {
+  margin: 6px 0 0;
+  color: var(--b30-muted);
+}
+.b30-page-facts {
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.b30-page-trust {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--b30-muted);
+}
+.b30-page-alert {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, transparent 40%, rgb(252 187 0 / 9%));
+  box-shadow: 0 0 0 1px var(--b30-line);
+}
+.b30-page-alert .icon {
+  flex: none;
+  margin-top: 2px;
+  color: #fcbb00;
+}
+.b30-page-disclosure {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  margin-top: 8px;
+}
+.b30-page-disclosure .icon {
+  color: var(--b30-muted);
+}
+.b30-page-ack {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+}
+.b30-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 6px;
+  border: 1px solid #6e6b68;
+}
+.b30-check path {
+  fill: none;
+  stroke: #161513;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.b30-page-actions {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 24px;
+}
+.b30-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 6px;
+  font-weight: 500;
+  transform-origin: 50% 50%;
+}
+.b30-btn--outline {
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 16%);
+}
+.b30-btn--ink {
+  background: var(--b30-ink);
+  color: #161513;
+}
+
+.b30-pointer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
