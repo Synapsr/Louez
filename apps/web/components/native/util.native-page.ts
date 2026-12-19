@@ -25,12 +25,28 @@ export function hasOpenOverlay(root: ParentNode = document): boolean {
   return root.querySelector(NATIVE_OVERLAY_SELECTOR) !== null;
 }
 
-/** The scroll areas of the dashboard: the document on a phone, the content box from `md` up. */
-export function pageScrollers(): HTMLElement[] {
-  return Array.from(document.querySelectorAll<HTMLElement>("[data-dashboard-content]"));
+/**
+ * Marks an area a view scrolls in place of the page (the reservations'
+ * planning and calendar): the page's top is that area's top too.
+ */
+export const NATIVE_SCROLL_ROOT_ATTRIBUTE = "data-native-scroll-root";
+
+/** False for an element under a hidden ancestor, such as a page kept in an `<Activity>`. */
+const isShown = (element: HTMLElement) => element.getClientRects().length > 0;
+
+/**
+ * The scroll areas of the dashboard: the document on a phone, the content box
+ * from `md` up, and the areas a shown view scrolls in place of the page.
+ */
+export function pageScrollers(root: ParentNode = document): HTMLElement[] {
+  const contentBoxes = Array.from(root.querySelectorAll<HTMLElement>("[data-dashboard-content]"));
+  const viewScrollers = Array.from(
+    root.querySelectorAll<HTMLElement>(`[${NATIVE_SCROLL_ROOT_ATTRIBUTE}]`),
+  ).filter(isShown);
+  return [...contentBoxes, ...viewScrollers];
 }
 
-/** Whether the page shows its top (the document and the dashboard's content box). */
+/** Whether the page shows its top (the document, the content box, a view's own scroller). */
 export function isScrolledToTop(): boolean {
   if (window.scrollY > 1) return false;
   return pageScrollers().every((scroller) => scroller.scrollTop <= 1);
