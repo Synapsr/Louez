@@ -19,8 +19,10 @@ commands and profiles are in the [README](../README.md#builds-and-releases-eas).
    `NATIVE_APP_ANDROID_SHA256`.
 4. **Server** (`app.louez.io`): `NATIVE_APP_IOS_APP_IDS=3RZSUHDN87.io.louez.app`,
    `NATIVE_APP_ANDROID_PACKAGE=io.louez.app`,
-   `NATIVE_APP_ANDROID_SHA256=<sha256,…>`, optionally `EXPO_ACCESS_TOKEN`;
-   run the database migration (`native_push_tokens`). Check that
+   `NATIVE_APP_ANDROID_SHA256=<sha256,…>`, and `EXPO_ACCESS_TOKEN` with
+   Expo's push security turned on for the project (without it, anyone who
+   learns a phone's push token can send it a notification); run the database
+   migration (`native_push_tokens`). Check that
    `/.well-known/apple-app-site-association` and
    `/.well-known/assetlinks.json` answer.
 5. **Reviewer account**: a demo store with products, customers and a few
@@ -105,8 +107,9 @@ The other dashboard languages are translated from the French text.
 - **User content** (inspection and product photos, signatures): app functionality, linked.
 - **Identifiers** (user id, device push token): app functionality, linked.
 - **Usage data and diagnostics** (PostHog product analytics, Gleap support): analytics and app
-  functionality, linked, not used for tracking. Inside the app, no marketing tag, affiliate tag
-  or session replay loads.
+  functionality, linked, not used for tracking. Inside the app, no marketing tag, affiliate tag,
+  CRM identification or session replay loads. Gleap records sessions only if its project setting
+  `enableWebReplays` is on: keep it off, or declare it.
 - **Financial info**: none collected by the app (Stripe hosts the payout onboarding).
 - **The store's customers' data** is processed on behalf of the store: declare it as user
   content and contact info collected for app functionality.
