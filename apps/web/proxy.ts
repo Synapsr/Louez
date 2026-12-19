@@ -39,6 +39,7 @@ import {
 } from "@/lib/utils/signup-origin";
 import { LOGIN_CALLBACK_PATH_HEADER } from "@/lib/utils/util.url";
 import { readPublicEnvRuntime, type PublicEnv } from "@/lib/validators/validator.public-env";
+import { markNativeAppSession } from "@/lib/native/marker-cookie";
 
 // =============================================================================
 // CONFIGURATION
@@ -504,6 +505,8 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   const response = await routeRequest(request);
   // A staging instance (LOUEZ_SEARCH_INDEXING=off): every answer stays out of search.
   if (!isSearchIndexingEnabled()) response.headers.set("X-Robots-Tag", NO_INDEX_DIRECTIVE);
+  // The Louez app's WebView: remembered in a cookie (lib/native/marker-cookie.ts).
+  markNativeAppSession(request, response);
   return response;
 }
 
