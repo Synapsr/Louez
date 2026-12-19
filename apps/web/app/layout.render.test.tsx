@@ -152,6 +152,15 @@ describe("root layout in the Louez app", async () => {
     assert.ok(elements.some(({ type }) => type === NativeShellBridge));
   });
 
+  test("a store's own host gets no shell bridge, even in the app", async () => {
+    const { elements, html } = await htmlFor({ ...APP, ...STOREFRONT });
+    assert.equal(html?.props["data-native-app"], "android");
+    assert.equal(
+      elements.some(({ type }) => type === NativeShellBridge),
+      false,
+    );
+  });
+
   test("a browser's page has neither", async () => {
     const { elements, html } = await htmlFor({});
     assert.equal(html?.props["data-native-app"], undefined);

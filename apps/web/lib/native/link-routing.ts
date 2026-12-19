@@ -1,10 +1,11 @@
+import { isNativeAppPagePath, isNativeResourcePath } from "@/lib/native/app-pages";
 import { NATIVE_PURCHASE_HOSTS, isNativeDownloadPath } from "@/lib/native/protocol";
 
 /**
  * Where a link of the page should go inside the app: a file to hand over, a
- * page outside the dashboard for the in-app browser, or the WebView's own
- * navigation (same-origin pages, `mailto:`, `tel:`, `sms:`, wa.me — the app
- * routes those itself).
+ * page outside the app for the in-app browser (another site, or a storefront
+ * of the dashboard host), or the WebView's own navigation (the app's pages,
+ * `mailto:`, `tel:`, `sms:`, wa.me — the app routes those itself).
  */
 export type NativeLinkRoute =
   | { kind: "download"; url: string; filename: string | null }
@@ -42,7 +43,11 @@ export function routeNativeLink({
     if (download !== null || isNativeDownloadPath(url.pathname)) {
       return { kind: "download", url: url.href, filename: download || null };
     }
-    return { kind: "page" };
+    if (isNativeAppPagePath(url.pathname) || isNativeResourcePath(url.pathname)) {
+      return { kind: "page" };
+    }
+    // A storefront or another page of this host that is no part of the app.
+    return { kind: "external", url: url.href };
   }
 
   // The app routes these itself: system apps, and purchase pages it refuses with its own notice.

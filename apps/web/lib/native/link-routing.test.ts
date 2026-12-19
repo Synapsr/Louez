@@ -12,6 +12,33 @@ test("dashboard pages stay in the WebView", () => {
   assert.deepEqual(route(`${origin}/dashboard/customers?q=a`), { kind: "page" });
 });
 
+test("sign-in, setup, handoff and legal pages, APIs and images stay in the WebView", () => {
+  for (const href of [
+    "/login?callbackUrl=%2Fdashboard",
+    "/onboarding/store",
+    "/invitation/abc",
+    "/handoffs/abc",
+    "/terms",
+    "/privacy",
+    "/account/delete/confirm",
+    "/api/auth/callback/google",
+    "/files/store/logo.png",
+  ]) {
+    assert.deepEqual(route(href), { kind: "page" }, href);
+  }
+});
+
+test("storefronts and other pages of the dashboard host open in the in-app browser", () => {
+  for (const path of [
+    "/velo-brest",
+    "/velo-brest/catalog?category=vtt",
+    "/partner/abc",
+    "/admin",
+  ]) {
+    assert.deepEqual(route(path), { kind: "external", url: `${origin}${path}` }, path);
+  }
+});
+
 test("files of the dashboard go to the app, by route or by download attribute", () => {
   assert.deepEqual(route("/api/export/reservations?format=csv"), {
     kind: "download",

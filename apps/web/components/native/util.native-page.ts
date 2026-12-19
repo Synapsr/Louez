@@ -1,7 +1,7 @@
 /**
  * What the shell signals read from the page (lib/native/protocol.ts): its
  * theme, its background, its open overlays, its scroll. DOM helpers only, used
- * by the NativeShellBridge hooks.
+ * by the NativePageBridge hooks.
  */
 
 /** Base UI popups the app treats as overlays (Android back closes them, no pull-to-refresh). */

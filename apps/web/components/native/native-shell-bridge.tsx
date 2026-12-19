@@ -1,18 +1,11 @@
 "use client";
 
-import { useCallback } from "react";
+import { usePathname } from "next/navigation";
 
-import { toastManager } from "@louez/ui";
-
+import { isNativeAppPagePath } from "@/lib/native/app-pages";
 import type { NativeSessionSummary } from "@/lib/native/session-summary";
 
-import { useNativeAppEvents } from "./use-native-app-events";
-import { useNativeChromeSignal } from "./use-native-chrome-signal";
-import { useNativeHapticMoments } from "./use-native-haptic-moments";
-import { useNativeLinkRouting } from "./use-native-link-routing";
-import { useNativeOverlaySignal } from "./use-native-overlay-signal";
-import { useNativePageSignal } from "./use-native-page-signal";
-import { useNativeScrollSignal } from "./use-native-scroll-signal";
+import { NativePageBridge } from "./native-page-bridge";
 
 interface NativeShellBridgeProps {
   session: NativeSessionSummary;
@@ -21,24 +14,12 @@ interface NativeShellBridgeProps {
 }
 
 /**
- * The page's side of the Louez app (lib/native/protocol.ts), mounted by the
- * root layout in app mode only: it reports the page, its chrome, its overlays
- * and its scroll to the app, answers the app's events, and routes files and
- * outside links to the phone. Renders nothing.
+ * Mounted by the root layout in app mode only. The bridge runs on the app's
+ * own pages (lib/native/app-pages.ts) and goes away on any other page the
+ * WebView reaches, a storefront of the dashboard host included, even after a
+ * client-side navigation that keeps the root layout.
  */
-export const NativeShellBridge = ({ session, labels }: NativeShellBridgeProps) => {
-  const onDownloadFailed = useCallback(
-    () => toastManager.add({ title: labels.fileFailed, type: "error" }),
-    [labels.fileFailed],
-  );
-
-  useNativePageSignal(session);
-  useNativeChromeSignal();
-  useNativeOverlaySignal();
-  useNativeScrollSignal();
-  useNativeAppEvents(onDownloadFailed);
-  useNativeLinkRouting(onDownloadFailed);
-  useNativeHapticMoments();
-
-  return null;
-};
+export const NativeShellBridge = ({ session, labels }: NativeShellBridgeProps) =>
+  isNativeAppPagePath(usePathname()) ? (
+    <NativePageBridge session={session} labels={labels} />
+  ) : null;

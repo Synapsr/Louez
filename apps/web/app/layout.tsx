@@ -116,10 +116,12 @@ export default async function RootLayout({
       : await getLocale();
 
   // Inside the Louez app: the page's side of the bridge, and who is signed in for it.
-  // Loaded only there, so a browser request never pulls the session lookup in.
+  // Loaded only there, so a browser request never pulls the session lookup in. Never
+  // on a store's own host (the proxy names the store in `x-store-slug`): a storefront
+  // is no page of the app, and the bridge itself keeps to the app's pages.
   const nativeApp = await getNativeAppContext();
   let nativeShell: React.ReactNode = null;
-  if (nativeApp.isNativeApp) {
+  if (nativeApp.isNativeApp && !requestHeaders.has("x-store-slug")) {
     const { getNativeSessionSummary } = await import("@/lib/native/session-summary.server");
     const t = await getTranslations("nativeApp");
     nativeShell = (
