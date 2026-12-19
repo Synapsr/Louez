@@ -152,7 +152,11 @@ export const LouezWebView = ({ screen, initialPath }: LouezWebViewProps) => {
           onRenderProcessGone={page.handlers.onRenderProcessGone}
           // One cookie store for every WebView: one session.
           sharedCookiesEnabled
-          thirdPartyCookiesEnabled
+          // No third-party cookies (Android; iOS blocks them already): no
+          // frame of the dashboard's pages needs any. Stripe runs in a
+          // browser session or the in-app browser, and Gleap keeps its
+          // session in the page's own storage.
+          thirdPartyCookiesEnabled={false}
           allowsBackForwardNavigationGestures
           pullToRefreshEnabled={Platform.OS === "ios" && !overlayOpen}
           refreshControlLightMode={palette.scheme === "dark"}
