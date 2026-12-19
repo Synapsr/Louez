@@ -32,7 +32,11 @@ test("Apple associates the listed apps with credentials and only dashboard links
   assert.match(result.headers.get("content-type") ?? "", /^application\/json/);
   assert.deepEqual(await result.json(), {
     webcredentials: { apps: [appId, beta] },
-    applinks: { details: [{ appIDs: [appId, beta], components: [{ "/": "/dashboard/*" }] }] },
+    applinks: {
+      details: [
+        { appIDs: [appId, beta], components: [{ "/": "/dashboard" }, { "/": "/dashboard/*" }] },
+      ],
+    },
   });
 });
 

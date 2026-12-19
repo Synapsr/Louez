@@ -13,7 +13,9 @@ export function GET(request: Request): Response {
     request,
     apps && {
       webcredentials: { apps },
-      applinks: { details: [{ appIDs: apps, components: [{ "/": "/dashboard/*" }] }] },
+      applinks: {
+        details: [{ appIDs: apps, components: [{ "/": "/dashboard" }, { "/": "/dashboard/*" }] }],
+      },
     },
   );
 }
