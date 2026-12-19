@@ -131,7 +131,8 @@ export default async function AccountSettingsPage({
         passwordSetAt={signInOverview.passwordSetAt}
         canRemovePassword={canRemovePassword()}
         activeSessionCount={signInOverview.activeSessionCount}
-        passkeys={<PasskeySettings userId={user.id} email={user.email} />}
+        // Nor does the app's web view run the passkey ceremony.
+        passkeys={isNativeApp ? null : <PasskeySettings userId={user.id} email={user.email} />}
       />
 
       <SettingsSection title={t("accountSettings.sections.preferences")}>
