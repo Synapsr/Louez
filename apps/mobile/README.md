@@ -137,8 +137,15 @@ src/
   open full screen, leave the signed-in mode, download through the page, block
   a purchase page, open another site in the in-app browser, or hand
   `tel:`/`mailto:`/maps to the system. `about:blank` popups are ignored.
-  On Android a timed-out decision used to let the load through; the patch in
-  `patches/` makes it block (`pnpm test:native` runs its Java tests).
+  A new window (`window.open`, `target=_blank`) needs a tap the app saw: it
+  opens another https site in the in-app browser, hands mail and messages to
+  the system, loads a page of the app in place, and never signs out,
+  downloads or switches tabs (`decideNewWindow`).
+  The patch in `patches/` (`pnpm test:native` runs its Java tests): on
+  Android a timed-out decision blocks the load (upstream let it through), a
+  page gets a window only from a tap and that hidden window is destroyed
+  after its first navigation, the bridge script runs at the start of each
+  document; on both platforms only the main frame's messages reach the app.
 - **Sign-in and sign-out.** Reaching a signed-out path from a tab, or a
   `page` signal with `signedIn: false` from the screen on top, closes the
   tabs. A tab behind it closes them only from a signed-out page, or when the
@@ -198,9 +205,12 @@ pnpm protocol:check   # fails when the copy drifts (also part of pnpm test)
   (at top), `badge` (pending reservations).
 - **Events** (app → web, a `louez:native` DOM event): `tab.reselected`,
   `overlay.close`, `file.download`, `push.received`, `app.foreground`.
-- Only the main frame of the configured backend origin can talk to the app.
-  Every message carries a per-WebView nonce. Anything that does not validate
+- Only the main frame of the configured backend origin, on a page of the
+  app (`isNativeAppPagePath`), can talk to the app. Every message carries a
+  nonce, new for each mount of the WebView. Anything that does not validate
   exactly is rejected.
+- Sign-out must call `clearAllTransfers()` (`bridge/handlers.ts`): it drops
+  the files the page handed over and deletes them from the cache.
 
 ### Compatibility rules
 
