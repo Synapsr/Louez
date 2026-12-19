@@ -204,10 +204,19 @@ export function reloadTabs(state: ShellState, tabs: readonly NativeTabId[]): She
   };
 }
 
+/** The last page without its account (who, which store, where): only its look stays. */
+function withoutAccount(page: PageInfo | null): PageInfo | null {
+  if (!page) return null;
+  const { theme, locale, background } = page;
+  const account = { signedIn: false, userId: null, storeId: null, storeUrl: null };
+  return { path: "", title: "", ...account, theme, locale, background };
+}
+
 /**
  * The session ended (a signed-out page showed up, or a page said so): the
  * tabs go away and a single WebView shows `path`. A destination not shown
- * yet stays, for after the sign-in.
+ * yet stays, for after the sign-in. The last page keeps only its look (the
+ * theme and language of the sign-in page until it reports itself).
  */
 export function enterSignedOut(state: ShellState, path: string): ShellState {
   // Every tab finds out on its own (warm tabs too): the first one decides.
@@ -228,6 +237,7 @@ export function enterSignedOut(state: ShellState, path: string): ShellState {
     tabBarHidden: {},
     overlayOpen: {},
     atTop: {},
+    latestPage: withoutAccount(state.latestPage),
     identity: null,
     pendingReservations: 0,
     fullScreen: null,

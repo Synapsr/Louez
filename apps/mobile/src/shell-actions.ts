@@ -10,7 +10,8 @@ import { NATIVE_TAB_ROOTS, type NativeTabId } from "./bridge/protocol";
 import { currentStrings } from "./i18n/use-strings";
 import type { ShellSignal } from "./bridge/validate";
 import { type NavigationDecision, isOnTabRoot } from "./navigation";
-import { setAppBadge } from "./app-badge";
+import { clearAppNotifications, setAppBadge } from "./app-badge";
+import { clearTransferFiles } from "./bridge/files";
 import { playHaptic } from "./haptics";
 import {
   type ScreenKey,
@@ -125,10 +126,22 @@ export function closeFullScreenPage(
   if (options.reloadOpener) webViews.get(page.opener)?.reload();
 }
 
+/**
+ * What the session left on the phone once it ended: the badge and its
+ * notifications, the WebViews' cache and storage, files in transit. Runs
+ * while the tabs' WebViews are still there.
+ */
+function forgetSession(): void {
+  clearAppNotifications();
+  webViews.clearData();
+  clearTransferFiles();
+}
+
 /** The session ended: the tabs go, a single WebView shows the sign-in page. */
 export function signOut(path: string): void {
   if (shellStore.get().mode === "signed-out") return;
   dismissModals();
+  forgetSession();
   shellStore.update((state) => enterSignedOut(state, path));
 }
 
@@ -160,7 +173,10 @@ export function applySignal(from: ScreenKey, signal: ShellSignal): void {
       const wasSignedOut = shellStore.get().mode === "signed-out";
       shellStore.update((state) => pageSignal(state, from, signal.params));
       // Signed out from a page that said so: the modals over the tabs go too.
-      if (!wasSignedOut && shellStore.get().mode === "signed-out") dismissModals();
+      if (!wasSignedOut && shellStore.get().mode === "signed-out") {
+        dismissModals();
+        forgetSession();
+      }
       break;
     }
     case "chrome":

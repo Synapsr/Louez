@@ -143,9 +143,11 @@ src/
   `page` signal with `signedIn: false` from the screen on top, closes the
   tabs. A tab behind it closes them only from a signed-out page, or when the
   screen on top agrees: a page that could not read the session never closes
-  the one in use. Reaching a
-  dashboard page from the signed-out screen opens them. A different user or
-  store in a `page` signal reloads the other tabs.
+  the one in use. Signing out also clears the app badge and the delivered
+  notifications, the WebViews' HTTP cache (and on iOS the pages' storage)
+  and the files in transit. Reaching a dashboard page from the signed-out
+  screen opens them. A different user or store in a `page` signal reloads
+  the other tabs.
 - **Platform behaviour.** iOS back swipe in each WebView. Android back:
   close the page's overlay, then go back in the page, then the tab's root,
   then the home tab, then leave the app. Pull to refresh (Android only when

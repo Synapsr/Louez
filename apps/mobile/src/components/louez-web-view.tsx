@@ -108,6 +108,9 @@ export const LouezWebView = ({ screen, initialPath }: LouezWebViewProps) => {
         canGoBack,
         goBack: () => ref.current?.goBack(),
         currentPath,
+        // iOS: memory and disk caches, local and session storage, IndexedDB
+        // (not the cookies). Android: the HTTP cache only.
+        clearData: () => ref.current?.clearCache?.(true),
       }),
     [screen, deliver, open, reload, canGoBack, currentPath],
   );

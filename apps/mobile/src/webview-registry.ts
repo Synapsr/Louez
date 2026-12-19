@@ -15,6 +15,8 @@ export interface WebViewHandle {
   goBack(): void;
   /** The dashboard page shown (`/dashboard/x?y`), or null before the first one. */
   currentPath(): string | null;
+  /** Empties the web engine's HTTP cache and, on iOS, the pages' storage (every WebView's). */
+  clearData(): void;
 }
 
 const handles = new Map<ScreenKey, WebViewHandle>();
@@ -29,5 +31,8 @@ export const webViews = {
   get: (key: ScreenKey): WebViewHandle | undefined => handles.get(key),
   broadcast(message: NativeToWebMessage): void {
     for (const handle of handles.values()) handle.deliver(message);
+  },
+  clearData(): void {
+    for (const handle of handles.values()) handle.clearData();
   },
 };

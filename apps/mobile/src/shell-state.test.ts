@@ -228,10 +228,21 @@ describe("session", () => {
     assert.equal(state.pages.home, undefined);
   });
 
-  it("keeps the last page for the theme and the language", () => {
+  it("keeps the last page for the theme and the language, not its account", () => {
     const state = pageSignal(initialShellState(), "home", page({ theme: "dark", locale: "de" }));
     assert.equal(state.latestPage?.theme, "dark");
-    assert.equal(enterSignedOut(state, "/login").latestPage?.locale, "de");
+    assert.deepEqual(enterSignedOut(state, "/login").latestPage, {
+      path: "",
+      title: "",
+      signedIn: false,
+      userId: null,
+      storeId: null,
+      storeUrl: null,
+      theme: "dark",
+      locale: "de",
+      background: "#ffffff",
+    });
+    assert.equal(enterSignedOut(initialShellState(), "/login").latestPage, null);
   });
 });
 
