@@ -2,7 +2,7 @@ import * as Crypto from "expo-crypto";
 import { type RefObject, useCallback, useState } from "react";
 import type { WebView, WebViewMessageEvent } from "react-native-webview";
 
-import { type RequestContext, handleRequest } from "../bridge/handlers";
+import { type RequestContext, handleRequest, isScreenReaderOn } from "../bridge/handlers";
 import { createBridgeNonce, openEnvelope } from "../bridge/envelope";
 import { TouchClock } from "../bridge/request-gate";
 import { deliverScript } from "../bridge/injected";
@@ -24,6 +24,8 @@ export interface WebViewBridge {
   onMessage(event: WebViewMessageEvent): void;
   /** A real touch on the WebView (its container's touch events). */
   onTouch(): void;
+  /** A real touch in the last seconds (or a screen reader drives the page). */
+  hasRecentTouch(): boolean;
 }
 
 /**
@@ -107,6 +109,7 @@ export function useWebViewBridge(options: {
   );
 
   const onTouch = useCallback(() => touches.touched(), [touches]);
+  const hasRecentTouch = useCallback(() => touches.recent() || isScreenReaderOn(), [touches]);
 
-  return { nonce, deliver, onMessage, onTouch };
+  return { nonce, deliver, onMessage, onTouch, hasRecentTouch };
 }

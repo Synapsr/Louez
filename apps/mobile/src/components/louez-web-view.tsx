@@ -65,7 +65,7 @@ export const LouezWebView = ({ screen, initialPath }: LouezWebViewProps) => {
   const { open } = page;
   const context = useMemo(() => ({ owner, openPage: open }), [owner, open]);
   const bridge = useWebViewBridge({ screen, ref, context, mountKey: page.mount.key });
-  const policy = useNavigationPolicy(screen, open);
+  const policy = useNavigationPolicy(screen, open, bridge.hasRecentTouch);
 
   const script = useMemo(
     () =>
@@ -150,7 +150,8 @@ export const LouezWebView = ({ screen, initialPath }: LouezWebViewProps) => {
           originWhitelist={ORIGIN_WHITELIST}
           onShouldStartLoadWithRequest={policy.onShouldStartLoadWithRequest}
           setSupportMultipleWindows
-          javaScriptCanOpenWindowsAutomatically
+          // window.open only from a tap; onOpenWindow also wants a touch the app saw.
+          javaScriptCanOpenWindowsAutomatically={false}
           onOpenWindow={policy.onOpenWindow}
           onLoadStart={page.handlers.onLoadStart}
           onLoadEnd={page.handlers.onLoadEnd}

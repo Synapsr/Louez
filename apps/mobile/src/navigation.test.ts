@@ -282,16 +282,61 @@ describe("decideNewWindow", () => {
     assert.deepEqual(decideNewWindow("", home), { action: "block" });
   });
 
-  it("applies the main-frame rules to target=_blank links", () => {
+  it("opens another https site in the in-app browser", () => {
     assert.deepEqual(decideNewWindow("https://example.com/help", home), {
       action: "in-app-browser",
       url: "https://example.com/help",
     });
-    assert.deepEqual(decideNewWindow(`${origin}/dashboard/reservations/r1`, home), {
-      action: "switch-tab",
-      tab: "reservations",
-      path: "/dashboard/reservations/r1",
+    assert.deepEqual(decideNewWindow(`${origin}/velo-brest`, home), {
+      action: "in-app-browser",
+      url: `${origin}/velo-brest`,
     });
+  });
+
+  it("hands mail, phone, messages and WhatsApp to the system (the share buttons)", () => {
+    for (const url of [
+      "mailto:a@example.com",
+      "sms:+33123",
+      "tel:+33123",
+      "https://wa.me/?text=x",
+    ]) {
+      assert.deepEqual(decideNewWindow(url, home), { action: "system", url }, url);
+    }
+    assert.deepEqual(decideNewWindow("https://checkout.stripe.com/c/pay", home), {
+      action: "purchase",
+    });
+  });
+
+  it("opens a page of the app this WebView shows in place", () => {
+    assert.deepEqual(decideNewWindow(`${origin}/dashboard/products/p1`, home), { action: "load" });
+    assert.deepEqual(decideNewWindow(`${origin}/terms`, signedOut), { action: "load" });
+  });
+
+  it("never signs out, downloads, switches tabs or changes the screen", () => {
+    for (const [url, context] of [
+      [`${origin}/login`, home],
+      [`${origin}/change-password`, fullScreen],
+      [`${origin}/api/reservations/r1/contract`, home],
+      [`${origin}/api/export/customers`, signedOut],
+      [`${origin}/dashboard/reservations/r1`, home],
+      [`${origin}/dashboard/settings`, fullScreen],
+      [`${origin}/online-store/editor`, home],
+      [`${origin}/api/native/return?to=/dashboard`, home],
+      [`${origin}/api/auth/sign-out`, home],
+    ] as const) {
+      assert.deepEqual(decideNewWindow(url, context), { action: "block" }, url);
+    }
+  });
+
+  it("refuses plain http and anything that is not a web page", () => {
+    for (const url of [
+      "http://example.com",
+      "javascript:alert(1)",
+      "data:text/html,x",
+      "intent://x#Intent;end",
+    ]) {
+      assert.deepEqual(decideNewWindow(url, home), { action: "block" }, url);
+    }
   });
 });
 

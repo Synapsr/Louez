@@ -13,9 +13,14 @@ import { type ScreenKey, kindOf, tabOf } from "../shell-state";
 /**
  * Every navigation of a WebView (links, redirects, `window.open`) goes
  * through the shell's decision (navigation.ts); its side effect (another
- * tab, a browser, an alert) runs once per navigation.
+ * tab, a browser, an alert) runs once per navigation. A new window needs a
+ * recent real touch on the WebView (`hasRecentTouch`, from its bridge).
  */
-export function useNavigationPolicy(screen: ScreenKey, open: (path: string) => void) {
+export function useNavigationPolicy(
+  screen: ScreenKey,
+  open: (path: string) => void,
+  hasRecentTouch: () => boolean,
+) {
   const [gate] = useState(() => new EffectGate());
   const context = { origin: BACKEND_ORIGIN, screen: kindOf(screen), tab: tabOf(screen) };
 
@@ -31,6 +36,8 @@ export function useNavigationPolicy(screen: ScreenKey, open: (path: string) => v
   };
 
   const onOpenWindow = (event: WebViewOpenWindowEvent): void => {
+    // No window a script opened on its own, or one from a WebView not in use.
+    if (!hasRecentTouch()) return;
     const url = event.nativeEvent.targetUrl;
     const decision = decideNewWindow(url, context);
     if (decision.action === "load") {

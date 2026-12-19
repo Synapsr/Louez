@@ -148,15 +148,36 @@ function decideSameOrigin(
 }
 
 /**
- * What `window.open` / `target="_blank"` opens. Same rules as a navigation of
- * the main frame; a blank popup (scripts writing into it) is ignored.
+ * What `window.open` / `target="_blank"` opens. Any frame may ask for one
+ * (the app cannot tell which on Android), so a new window never changes the
+ * shell: another site opens in the in-app browser (https only), mail, phone,
+ * messages and WhatsApp go to the system, a purchase page shows its notice,
+ * and a page of the app that this WebView would load opens in it. A sign-in
+ * page, a download, another tab's page or a full-screen page is refused, and
+ * so is a blank popup (scripts writing into it). The caller also requires a
+ * recent real touch on the WebView.
  */
 export function decideNewWindow(
   url: string,
   context: Omit<NavigationContext, "isTopFrame">,
 ): NavigationDecision {
   if (!url || /^about:blank/i.test(url.trim())) return { action: "block" };
-  return decideNavigation(url, { ...context, isTopFrame: true });
+  const decision = decideNavigation(url, { ...context, isTopFrame: true });
+  const parsed = parseUrl(url);
+  switch (decision.action) {
+    case "in-app-browser":
+      return parsed?.scheme === "https" ? decision : { action: "block" };
+    case "system":
+    case "purchase":
+      return decision;
+    case "load":
+      // A page of the app, never an API address (a sign-out or a return URL).
+      return parsed && isNativeAppPagePath(normalizePath(parsed.path))
+        ? decision
+        : { action: "block" };
+    default:
+      return { action: "block" };
+  }
 }
 
 /**

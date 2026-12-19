@@ -82,6 +82,8 @@ AccessibilityInfo.addEventListener("screenReaderChanged", (enabled) => {
   screenReaderOn = enabled;
 });
 
+export const isScreenReaderOn = (): boolean => screenReaderOn;
+
 /** Files shown, shared or printed: deleted once nothing reads them (file-cleanup.ts). */
 const fileCleanup = new FileCleanup<Transfer>({
   remove: deleteTransferFile,
