@@ -25,6 +25,7 @@ import { cn } from "@louez/utils";
 
 import { useInstallPromptEntry } from "@/components/dashboard/install-prompt";
 import { PhoneInput } from "@/components/ui/phone-input";
+import { useNativeApp } from "@/hooks/use-native-app";
 import { usePushSubscription } from "@/hooks/use-push-subscription";
 
 /** Whether a channel reaches you yet: a dot and a word, green once it does. */
@@ -188,7 +189,9 @@ export const NotificationChannels = ({
 const PushChannelCard = () => {
   const t = useTranslations("dashboard.settings.notifications");
   const tErrors = useTranslations("errors");
-  const { state, busy, enable, disable } = usePushSubscription();
+  const tNative = useTranslations("nativeApp.push");
+  const { state, busy, enable, disable, openSettings } = usePushSubscription();
+  const { isNativeApp } = useNativeApp();
   const install = useInstallPromptEntry({ ignoreSnooze: true });
 
   const handleEnable = async () => {
@@ -198,6 +201,8 @@ const PushChannelCard = () => {
       return;
     }
     toastManager.add({ title: t("push.confirmTitle"), type: "success" });
+    // The app has no service worker: its notifications come from the phone.
+    if (isNativeApp) return;
     // A real notification doubles as proof the pipeline works end to end.
     try {
       const registration = await navigator.serviceWorker.ready;
@@ -257,6 +262,19 @@ const PushChannelCard = () => {
         tone="off"
         status={t("channels.pushNeedsApp")}
         action={installButton}
+      />
+    ) : state === "denied" && openSettings ? (
+      // Refused in the app: the phone's settings, one tap away.
+      <ChannelCard
+        name="Push"
+        tone="warning"
+        status={tNative("blocked")}
+        detail={tNative("deniedDetail")}
+        action={
+          <Button variant="outline" size="sm" onClick={() => void openSettings()}>
+            {tNative("openSettings")}
+          </Button>
+        }
       />
     ) : state === "denied" ? (
       // Blocked in the browser: how to unblock it (prod's help), on the card.

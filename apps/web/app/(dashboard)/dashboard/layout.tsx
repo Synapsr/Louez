@@ -24,6 +24,7 @@ import { DashboardSidebarTrigger } from "@/components/dashboard/dashboard-sideba
 import { DashboardThemeShortcut } from "@/components/dashboard/dashboard-theme-shortcut";
 import { PreviousPathnameTracker } from "@/components/dashboard/previous-pathname-tracker";
 import { MobileTabBar } from "@/components/dashboard/mobile-tab-bar";
+import { NativeDashboardBridge } from "@/components/native/native-dashboard-bridge";
 import { ReservationGateBanner } from "@/components/dashboard/reservation-gate-banner";
 import { ReservationPollingProvider } from "@/components/dashboard/reservation-polling-provider";
 import { SettingsSearchFocus } from "@/components/dashboard/settings-search-focus";
@@ -33,6 +34,7 @@ import { isV3WelcomeReplay, shouldShowV3Welcome } from "@/components/dashboard/u
 import { V3WelcomeDialog } from "@/components/dashboard/v3-welcome-dialog";
 import { WelcomeOverlay } from "@/components/dashboard/welcome-overlay";
 import { getMcpEndpoint } from "@/lib/agent-connections/mcp-endpoint";
+import { getNativeAppContext } from "@/lib/native/app-context.server";
 import { type OnlinePaymentsStep, getSetupProgressCounts } from "@/lib/dashboard/setup-progress";
 import { isStorefrontPublic } from "@louez/api/platform/links";
 import { buildMarketplaceListingUrl } from "@/lib/marketplace-listing-url";
@@ -218,6 +220,9 @@ export default async function DashboardMainLayout({ children }: { children: Reac
     reservationsPaused: billingAccess !== null && !billingAccess.policy.acceptsReservations,
   };
 
+  // Inside the Louez app the app draws the tab bar; the page only feeds it.
+  const { isNativeApp } = await getNativeAppContext();
+
   return (
     <KeyboardShortcutsProvider
       initialShortcuts={parseKeyboardShortcutOverrides(userPreferences?.keyboardShortcuts)}
@@ -244,6 +249,7 @@ export default async function DashboardMainLayout({ children }: { children: Reac
             accentColor={store.theme?.primaryColor ?? null}
           >
             <ReservationPollingProvider interval={30000}>
+              {isNativeApp ? <NativeDashboardBridge /> : null}
               <div
                 className={
                   demo
@@ -291,7 +297,9 @@ export default async function DashboardMainLayout({ children }: { children: Reac
                             />
                           }
                           bottomBar={
-                            <MobileTabBar reservationLimits={limits.reservationsThisMonth} />
+                            isNativeApp ? null : (
+                              <MobileTabBar reservationLimits={limits.reservationsThisMonth} />
+                            )
                           }
                         >
                           {/* The card gate's banner; nothing outside service mode. */}
