@@ -6,7 +6,7 @@ import { log } from "evlog/next/client";
 import { Download } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { Button, Spinner } from "@louez/ui";
+import { Button, Spinner, toastManager } from "@louez/ui";
 
 import { usePosterCode } from "./use-poster-code";
 import { usePosterLogo } from "./use-poster-logo";
@@ -44,6 +44,7 @@ export const QrPoster = ({
   recommendedBy,
 }: QrPosterProps) => {
   const t = useTranslations("dashboard.visibility.poster");
+  const tErrors = useTranslations("errors");
   const [poster, setPoster] = useState<{ canvas: HTMLCanvasElement; preview: string } | null>(null);
   const headline = t("headline");
   const scanHint = t("scanHint");
@@ -76,6 +77,7 @@ export const QrPoster = ({
       if (hasNativeBridge()) {
         shareFile(blob, name).catch((error: unknown) => {
           log.warn({ action: "visibility_poster_share_failed", error: String(error) });
+          toastManager.add({ title: tErrors("generic"), type: "error" });
         });
         return;
       }
