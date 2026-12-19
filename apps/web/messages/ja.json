@@ -1222,6 +1222,12 @@
       "empty": {
         "title": "まだデータがありません",
         "description": "店舗に予約が入ると統計が表示されます。"
+      },
+      "locked": {
+        "title": "マルチ店舗統合概要",
+        "description": "複数店舗の合計売上と店舗比較を一目で確認できます。Ultraプランの店舗が1つ以上必要です。",
+        "upgrade": "Ultraプランにアップグレード",
+        "backToStore": "店舗に戻る"
       }
     },
     "home": {
@@ -5210,10 +5216,31 @@
             "reviewBooster": "レビューブースター",
             "smsPerMonth": "{count} SMS / 月",
             "aiCreditsPerMonth": "{count} AIクレジット / 月",
-            "aiAssistant": "AIアシスタント"
+            "aiAssistant": "AIアシスタント",
+            "unlimitedCollaborators": "スタッフ数無制限",
+            "aiPhone": "AI電話受付",
+            "multiStoreDashboard": "マルチ店舗統合ビュー",
+            "upToReservations": "月間最大 {count} 件の予約",
+            "unlimitedProductsAndCustomers": "商品数・顧客データ無制限",
+            "youPlusCollaborators": "オーナー + スタッフ {count} 名",
+            "coreRental": "予約管理・在庫・契約書・返却チェック",
+            "onlinePaymentDeposit": "オンライン決済とデポジット",
+            "ownCustomDomain": "独自ドメイン設定",
+            "automatedReviews": "返却後の自動レビュー依頼",
+            "everythingInProWhiteLabel": "Proの全機能＋Louezブランド非表示",
+            "aiPhoneCard": "顧客対応AI電話受付",
+            "priorityPhoneSupport": "コールバック付き優先サポート",
+            "bonusAiCredits": "毎月 {count} AIクレジット（AI写真など）",
+            "bonusSms": "毎月 {count} 通のリマインダーSMS"
           },
           "included": "その他の内容：{list}",
-          "ultraTagline": "すべて無制限"
+          "ultraTagline": "すべて無制限",
+          "noCommission": "レンタル手数料なし",
+          "bonus": "毎月付属",
+          "descriptions": {
+            "pro": "小規模チーム向けの固定料金プラン。",
+            "ultra": "取引量の多いレンタル事業者向けの完全プラン。"
+          }
         },
         "usage": {
           "products": "商品",
@@ -5762,7 +5789,12 @@
           "unlinkConfirmTitle": "Googleビジネスプロフィールとのリンクを解除しますか？",
           "unlinkConfirmDescription": "レビューの自動依頼が停止し、オンラインストアと顧客ポータルからレビューが表示されなくなります。"
         },
-        "searchFailed": "検索できませんでした。しばらくしてからもう一度お試しください。"
+        "searchFailed": "検索できませんでした。しばらくしてからもう一度お試しください。",
+        "lockedAutomation": {
+          "title": "自動レビュー依頼を解除",
+          "description": "ProまたはUltraプランでは、返却完了後に自動でメールやSMSを送信できます。",
+          "upgrade": "Proプランにアップグレード"
+        }
       },
       "notifications": {
         "tabs": {
@@ -7367,7 +7399,8 @@
         },
         "locked": {
           "upgrade": "プロにアップグレード",
-          "featureLocked": "機能がロックされました"
+          "featureLocked": "機能がロックされました",
+          "upgradeUltra": "Ultraプランにアップグレード"
         },
         "conversations": {
           "columnCredits": "クレジット",

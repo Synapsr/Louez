@@ -35,6 +35,7 @@ const SETTINGS = {
 };
 
 // The session, the plan, Next.js and Google are stubbed; the database is real.
+let reviewBoosterAutomation = true;
 const stubs = {
   "@/lib/store-context": {
     getCurrentStore: async () => ({
@@ -46,7 +47,11 @@ const stubs = {
     }),
     hasPermission: () => true,
   },
-  "@/lib/plan-limits": { getStorePlan: async () => ({ features: { reviewBooster: true } }) },
+  "@/lib/plan-limits": {
+    getStorePlan: async () => ({
+      features: { reviewBooster: true, reviewBoosterAutomation },
+    }),
+  },
   "@/lib/google-places": { searchPlaces: async () => [], getPlaceDetails: async () => null },
   "next/cache": { revalidatePath: () => undefined },
 };
@@ -94,6 +99,7 @@ describe("Review Booster settings writes (database)", { skip: skipWithoutTestDat
   });
 
   beforeEach(async () => {
+    reviewBoosterAutomation = true;
     await louezDb.db.delete(louezDb.stores);
     await louezDb.db.insert(louezDb.stores).values({
       id: STORE,
@@ -131,5 +137,39 @@ describe("Review Booster settings writes (database)", { skip: skipWithoutTestDat
     const settings = await stored();
     assert.equal(settings?.template?.subject, "Merci !");
     assert.equal(settings?.smsDelayHours, 6);
+  });
+
+  test("a downgrade allows passive reviews but blocks new reminders and template changes", async () => {
+    reviewBoosterAutomation = false;
+    const denied = { error: "errors.featureNotAvailable" };
+    assert.deepEqual(await actions.updateReviewBoosterTemplate({ subject: "Merci !" }), denied);
+    assert.deepEqual(
+      await actions.updateReviewBoosterSettings({ ...SETTINGS, autoSendThankYouSms: true }),
+      denied,
+    );
+    assert.deepEqual(
+      await actions.updateReviewBoosterSettings({
+        ...SETTINGS,
+        showReviewPromptInPortal: false,
+        emailDelayHours: 48,
+      }),
+      { success: true },
+    );
+    const settings = await stored();
+    assert.equal(settings?.showReviewPromptInPortal, false);
+    assert.equal(settings?.emailDelayHours, SETTINGS.emailDelayHours);
+    assert.equal(settings?.autoSendThankYouSms, false);
+    assert.equal(settings?.template, undefined);
+  });
+
+  test("disconnecting Google clears old automation flags even after a downgrade", async () => {
+    reviewBoosterAutomation = false;
+    assert.deepEqual(
+      await actions.updateReviewBoosterSettings({ ...SETTINGS, enabled: false, googlePlaceId: null }),
+      { success: true },
+    );
+    const settings = await stored();
+    assert.equal(settings?.autoSendThankYouEmail, false);
+    assert.equal(settings?.autoSendThankYouSms, false);
   });
 });

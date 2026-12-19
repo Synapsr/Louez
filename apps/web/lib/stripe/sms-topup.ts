@@ -2,10 +2,7 @@
  * SMS Top-up Stripe Integration
  *
  * Handles one-time payments for SMS credit purchases.
- * Pricing is based on the store's current plan:
- * - Pro: 0.15€ per SMS
- * - Ultra: 0.07€ per SMS
- * - Pay as you go: 0.07€ per SMS (no included allowance — every SMS is bought)
+ * The checkout and comparison use the same price table in sms-topup.constants.
  */
 
 import { stripe } from './client'

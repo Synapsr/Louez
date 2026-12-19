@@ -28,7 +28,7 @@ export async function updateReviewBoosterSettings(data: ReviewBoosterSettingsInp
     return { error: "errors.permissionDenied" };
   }
 
-  // Check plan access
+  // Check plan access — linking Google Business & passive display require reviewBooster.
   const plan = await getStorePlan(store.id);
   if (!plan.features.reviewBooster) {
     return { error: "errors.featureNotAvailable" };
@@ -39,11 +39,41 @@ export async function updateReviewBoosterSettings(data: ReviewBoosterSettingsInp
     return { error: "errors.invalidData" };
   }
 
+  const tryingToEnableAutomation =
+    (validated.data.autoSendThankYouEmail &&
+      !store.reviewBoosterSettings?.autoSendThankYouEmail) ||
+    (validated.data.autoSendThankYouSms && !store.reviewBoosterSettings?.autoSendThankYouSms);
+
+  if (!plan.features.reviewBoosterAutomation && tryingToEnableAutomation) {
+    return { error: "errors.featureNotAvailable" };
+  }
+
   // Merged into what is stored now, under the store's lock: the message
-  // template, saved apart, is kept.
-  await mergeStoreRow(db, store.id, ({ reviewBoosterSettings }) => ({
-    set: { reviewBoosterSettings: { ...reviewBoosterSettings, ...validated.data } },
-  }));
+  // template, saved apart, is kept. Without automation access, passive fields
+  // (Google listing, storefront display, portal prompt) remain editable while
+  // automated follow-up channels cannot be activated.
+  await mergeStoreRow(db, store.id, ({ reviewBoosterSettings }) => {
+    const next = plan.features.reviewBoosterAutomation
+      ? { ...reviewBoosterSettings, ...validated.data }
+      : {
+          ...reviewBoosterSettings,
+          ...validated.data,
+          autoSendThankYouEmail: validated.data.googlePlaceId
+            ? Boolean(
+                reviewBoosterSettings?.autoSendThankYouEmail &&
+                  validated.data.autoSendThankYouEmail,
+              )
+            : false,
+          autoSendThankYouSms: validated.data.googlePlaceId
+            ? Boolean(
+                reviewBoosterSettings?.autoSendThankYouSms && validated.data.autoSendThankYouSms,
+              )
+            : false,
+          emailDelayHours: reviewBoosterSettings?.emailDelayHours ?? validated.data.emailDelayHours,
+          smsDelayHours: reviewBoosterSettings?.smsDelayHours ?? validated.data.smsDelayHours,
+        };
+    return { set: { reviewBoosterSettings: next } };
+  });
 
   revalidatePath("/dashboard/settings/review-booster");
   revalidatePath(`/${store.slug}`); // Revalidate storefront
@@ -105,9 +135,9 @@ export async function updateReviewBoosterTemplate(input: {
     return { error: "errors.permissionDenied" };
   }
 
-  // Check plan access
+  // Check plan access — custom templates apply only to automated post-return requests.
   const plan = await getStorePlan(store.id);
-  if (!plan.features.reviewBooster) {
+  if (!plan.features.reviewBoosterAutomation) {
     return { error: "errors.featureNotAvailable" };
   }
 

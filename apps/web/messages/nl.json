@@ -4719,6 +4719,12 @@
       "empty": {
         "title": "Nog geen gegevens",
         "description": "Statistieken verschijnen zodra uw winkels reserveringen hebben."
+      },
+      "locked": {
+        "title": "Geconsolideerd multi-store overzicht",
+        "description": "Volg uw totale omzet en vergelijk uw winkels in één oogopslag. Vereist minimaal één winkel op het Ultra-abonnement.",
+        "upgrade": "Upgraden naar Ultra",
+        "backToStore": "Terug naar winkel"
       }
     },
     "settings": {
@@ -4855,10 +4861,31 @@
             "reviewBooster": "Recensie booster",
             "smsPerMonth": "{count} SMS / maand",
             "aiCreditsPerMonth": "{count} AI-credits / maand",
-            "aiAssistant": "AI-assistent"
+            "aiAssistant": "AI-assistent",
+            "unlimitedCollaborators": "Onbeperkt medewerkers",
+            "aiPhone": "AI-telefooncentrale",
+            "multiStoreDashboard": "Geconsolideerd multi-store overzicht",
+            "upToReservations": "Tot {count} boekingen / maand",
+            "unlimitedProductsAndCustomers": "Onbeperkt producten en klanten",
+            "youPlusCollaborators": "U + {count} medewerkers",
+            "coreRental": "Planning, voorraad, contracten en inspecties",
+            "onlinePaymentDeposit": "Online betaling en borg",
+            "ownCustomDomain": "Uw eigen domeinnaam",
+            "automatedReviews": "Automatische reviewverzoeken na retour",
+            "everythingInProWhiteLabel": "Alles uit Pro, zonder Louez-merk",
+            "aiPhoneCard": "AI-telefooncentrale voor uw klanten",
+            "priorityPhoneSupport": "Prioriteitssupport met terugbelservice",
+            "bonusAiCredits": "{count} AI-credits / maand (AI-foto’s…)",
+            "bonusSms": "{count} herinnerings-sms / maand"
           },
           "included": "Ook inbegrepen: {list}",
-          "ultraTagline": "Alles onbeperkt"
+          "ultraTagline": "Alles onbeperkt",
+          "noCommission": "Geen commissie op uw verhuringen",
+          "bonus": "Maandelijks inbegrepen",
+          "descriptions": {
+            "pro": "Vaste kosten voor kleine teams.",
+            "ultra": "Het complete pakket voor verhuurders met hoog volume."
+          }
         },
         "usage": {
           "products": "Producten",
@@ -5407,7 +5434,12 @@
           "unlinkConfirmTitle": "Google-vermelding ontkoppelen?",
           "unlinkConfirmDescription": "Automatische reviewverzoeken stoppen en de reviews verdwijnen uit uw webwinkel en het klantenportaal."
         },
-        "searchFailed": "Het zoeken is mislukt. Probeer het zo opnieuw."
+        "searchFailed": "Het zoeken is mislukt. Probeer het zo opnieuw.",
+        "lockedAutomation": {
+          "title": "Ontgrendel automatische beoordelingsverzoeken",
+          "description": "Stuur automatisch een e-mail of sms na elke retour met het Pro- of Ultra-abonnement.",
+          "upgrade": "Upgraden naar Pro"
+        }
       },
       "notifications": {
         "tabs": {
@@ -7368,7 +7400,8 @@
         },
         "locked": {
           "upgrade": "Upgrade naar Pro",
-          "featureLocked": "Functie vergrendeld"
+          "featureLocked": "Functie vergrendeld",
+          "upgradeUltra": "Upgraden naar Ultra"
         },
         "conversations": {
           "columnCredits": "Credits",

@@ -2,7 +2,10 @@ import { Suspense } from 'react'
 import { getTranslations } from 'next-intl/server'
 
 import { getUserStores } from '@/lib/store-context'
+import { isCurrentUserPlatformAdmin } from '@/lib/platform-admin'
+import { canAccessMultiStoreDashboard } from '@/lib/dashboard/multi-store-access'
 import { getRequestFormatLocale } from '@/lib/i18n/format-locale.server'
+import { MultiStoreLocked } from './_components/multi-store-locked'
 import { MultiStorePageShell } from './_components/multi-store-page-shell'
 import {
   AggregateStatsSkeleton,
@@ -156,12 +159,32 @@ async function RevenueChartSection({
 }
 
 export default async function MultiStorePage({ searchParams }: MultiStorePageProps) {
-  const stores = await getUserStores()
-  const storeIds = stores.map((s) => s.id)
-  const params = await searchParams
-  const period = (params.period as Period) || '30d'
+  const [stores, isPlatformAdmin, params, t] = await Promise.all([
+    getUserStores(),
+    isCurrentUserPlatformAdmin(),
+    searchParams,
+    getTranslations('dashboard.multiStore'),
+  ])
+  const hasAccess = await canAccessMultiStoreDashboard(stores, isPlatformAdmin)
 
-  const t = await getTranslations('dashboard.multiStore')
+  if (!hasAccess) {
+    return (
+      <MultiStorePageShell
+        title={t('title')}
+        description={t('description', { count: stores.length })}
+      >
+        <MultiStoreLocked
+          title={t('locked.title')}
+          description={t('locked.description')}
+          upgradeLabel={t('locked.upgrade')}
+          backLabel={t('locked.backToStore')}
+        />
+      </MultiStorePageShell>
+    )
+  }
+
+  const storeIds = stores.map((s) => s.id)
+  const period = (params.period as Period) || '30d'
 
   return (
     <MultiStorePageShell

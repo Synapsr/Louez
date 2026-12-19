@@ -1222,6 +1222,12 @@
       "empty": {
         "title": "Pas encore de données",
         "description": "Les statistiques apparaîtront une fois que vos boutiques auront des réservations."
+      },
+      "locked": {
+        "title": "Vue multi-boutiques consolidée",
+        "description": "Suivez votre chiffre d’affaires agrégé et comparez vos boutiques en un coup d’œil. Nécessite au moins une boutique sur le plan Ultra.",
+        "upgrade": "Passer au plan Ultra",
+        "backToStore": "Retour à la boutique"
       }
     },
     "home": {
@@ -5211,10 +5217,31 @@
             "reviewBooster": "Booster d'avis",
             "smsPerMonth": "{count} SMS / mois",
             "aiCreditsPerMonth": "{count} crédits IA / mois",
-            "aiAssistant": "Assistant IA"
+            "aiAssistant": "Assistant IA",
+            "unlimitedCollaborators": "Comptes équipe illimités",
+            "aiPhone": "Standard téléphonique IA",
+            "multiStoreDashboard": "Vue multi-boutiques consolidée",
+            "upToReservations": "Jusqu’à {count} réservations par mois",
+            "unlimitedProductsAndCustomers": "Produits et clients illimités",
+            "youPlusCollaborators": "Vous + {count} comptes équipe",
+            "coreRental": "Planning, stocks, contrats et états des lieux",
+            "onlinePaymentDeposit": "Paiement et caution en ligne",
+            "ownCustomDomain": "Votre propre nom de domaine",
+            "automatedReviews": "Demandes d’avis automatiques après le retour",
+            "everythingInProWhiteLabel": "Tout Pro, sans marque Louez",
+            "aiPhoneCard": "Standard IA pour répondre à vos clients",
+            "priorityPhoneSupport": "Assistance prioritaire avec rappel",
+            "bonusAiCredits": "{count} crédits IA / mois (photos IA…)",
+            "bonusSms": "{count} SMS de rappel / mois"
           },
           "included": "Aussi inclus : {list}",
-          "ultraTagline": "Tout illimité"
+          "ultraTagline": "Tout illimité",
+          "noCommission": "Sans commission · Sans engagement",
+          "bonus": "En bonus",
+          "descriptions": {
+            "pro": "Un coût fixe pour les petites structures.",
+            "ultra": "La formule complète des loueurs à fort volume."
+          }
         },
         "usage": {
           "products": "Produits",
@@ -5763,7 +5790,12 @@
           "unlinkConfirmTitle": "Délier la fiche Google ?",
           "unlinkConfirmDescription": "Les demandes d'avis automatiques s'arrêtent, et les avis disparaissent de votre boutique en ligne et de l'espace client."
         },
-        "searchFailed": "La recherche n'a pas abouti. Réessayez dans un instant."
+        "searchFailed": "La recherche n'a pas abouti. Réessayez dans un instant.",
+        "lockedAutomation": {
+          "title": "Débloquez les relances automatiques d’avis",
+          "description": "Envoyez automatiquement un email ou un SMS après chaque retour de location avec le plan Pro ou Ultra.",
+          "upgrade": "Passer au plan Pro"
+        }
       },
       "notifications": {
         "tabs": {
@@ -7383,7 +7415,8 @@
         },
         "locked": {
           "upgrade": "Passer au plan Pro",
-          "featureLocked": "Fonctionnalité verrouillée"
+          "featureLocked": "Fonctionnalité verrouillée",
+          "upgradeUltra": "Passer au plan Ultra"
         },
         "conversations": {
           "columnCredits": "Crédits",

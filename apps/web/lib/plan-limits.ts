@@ -15,7 +15,14 @@ import {
 } from '@louez/db'
 import { eq, count, and, gte, sql } from 'drizzle-orm'
 import { isBillingEnabled } from '@/lib/billing/mode'
-import { getPlan, getDefaultPlan, getPayAsYouGoPlan, SMS_TOPUP_PRICING, type Plan } from '@/lib/plans'
+import {
+  getPlan,
+  getDefaultPlan,
+  getPayAsYouGoPlan,
+  getSelfHostedPlan,
+  SMS_TOPUP_PRICING,
+  type Plan,
+} from '@/lib/plans'
 import { owesPrepaidCredit, paidByPlan } from '@/lib/sms/credit-source'
 
 // ============================================================================
@@ -116,13 +123,13 @@ export async function lockPlanInForce(tx: Transaction, storeId: string): Promise
 export function storePlanOfRow(
   row: Pick<PlanRow, 'billingMode' | 'planSlug' | 'status'> | null | undefined,
 ): Plan {
-  // Pay-as-you-go stores get the unlimited PAYG plan regardless of plan slug.
+  // The billing mode takes precedence over a previous subscription slug.
   if (row?.billingMode === 'pay_as_you_go') {
     return getPayAsYouGoPlan()
   }
 
   // No subscription or a cancelled one → no paid tier active, fall back to the
-  // default plan (pay-as-you-go: unlimited, billed per rental, no monthly fee).
+  // default plan (pay-as-you-go: billed per rental, no monthly fee).
   if (!row || row.status === 'cancelled') {
     return getDefaultPlan()
   }
@@ -132,7 +139,7 @@ export function storePlanOfRow(
 
 /**
  * Get the current plan for a store. Without platform billing (LOUEZ_BILLING off) a store
- * has no plan to buy, so every store gets the unlimited pay-as-you-go plan, whatever row
+ * has no plan to buy, so every store gets the all-unlocked self-hosted plan, whatever row
  * an earlier version left: no limit, no blur and no upgrade prompt. `executor`: the
  * transaction to read it in, for a caller that holds locks.
  */
@@ -140,7 +147,7 @@ export async function getStorePlan(
   storeId: string,
   executor: Transaction | typeof db = db,
 ): Promise<Plan> {
-  if (!isBillingEnabled()) return getPayAsYouGoPlan()
+  if (!isBillingEnabled()) return getSelfHostedPlan()
 
   const subscription = await executor.query.subscriptions.findFirst({
     where: eq(subscriptions.storeId, storeId),

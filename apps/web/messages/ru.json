@@ -1222,6 +1222,12 @@
       "empty": {
         "title": "Данных пока нет",
         "description": "Статистика появится, как только в ваших магазинах появятся резервации."
+      },
+      "locked": {
+        "title": "Сводный обзор всех магазинов",
+        "description": "Отслеживайте общую выручку и сравнивайте магазины на одном экране. Требуется хотя бы один магазин на тарифе Ultra.",
+        "upgrade": "Перейти на тариф Ultra",
+        "backToStore": "Вернуться в магазин"
       }
     },
     "home": {
@@ -5210,10 +5216,31 @@
             "reviewBooster": "Ускоритель отзывов",
             "smsPerMonth": "{count} СМС/месяц",
             "aiCreditsPerMonth": "{count} ИИ-кредитов / месяц",
-            "aiAssistant": "ИИ-помощник"
+            "aiAssistant": "ИИ-помощник",
+            "unlimitedCollaborators": "Безлимитные сотрудники",
+            "aiPhone": "ИИ-телефонный секретарь",
+            "multiStoreDashboard": "Сводный обзор всех магазинов",
+            "upToReservations": "До {count} бронирований / мес.",
+            "unlimitedProductsAndCustomers": "Безлимитные товары и клиенты",
+            "youPlusCollaborators": "Вы + {count} сотрудника",
+            "coreRental": "Календарь, склад, договоры и акты осмотра",
+            "onlinePaymentDeposit": "Онлайн-оплата и залог",
+            "ownCustomDomain": "Собственный домен",
+            "automatedReviews": "Автоматические запросы отзывов после возврата",
+            "everythingInProWhiteLabel": "Всё из Pro, без бренда Louez",
+            "aiPhoneCard": "ИИ-телефония для ответов клиентам",
+            "priorityPhoneSupport": "Приоритетная поддержка с обратным звонком",
+            "bonusAiCredits": "{count} ИИ-кредитов / мес. (ИИ-фото…)",
+            "bonusSms": "{count} SMS-напоминаний / мес."
           },
           "included": "Также включено: {list}",
-          "ultraTagline": "Всё без ограничений"
+          "ultraTagline": "Всё без ограничений",
+          "noCommission": "Без комиссии с ваших аренд",
+          "bonus": "Включено ежемесячно",
+          "descriptions": {
+            "pro": "Фиксированная стоимость для небольших команд.",
+            "ultra": "Полный тариф для прокатов с большим объёмом."
+          }
         },
         "usage": {
           "products": "Оборудование",
@@ -5762,7 +5789,12 @@
           "unlinkConfirmTitle": "Отвязать карточку Google?",
           "unlinkConfirmDescription": "Автоматические запросы отзывов прекратятся, а отзывы исчезнут из вашего интернет-магазина и личного кабинета клиента."
         },
-        "searchFailed": "Не удалось выполнить поиск. Повторите попытку через минуту."
+        "searchFailed": "Не удалось выполнить поиск. Повторите попытку через минуту.",
+        "lockedAutomation": {
+          "title": "Разблокируйте автоматические запросы отзывов",
+          "description": "Автоматически отправляйте email или SMS после каждого возврата на тарифе Pro или Ultra.",
+          "upgrade": "Перейти на тариф Pro"
+        }
       },
       "notifications": {
         "tabs": {
@@ -7367,7 +7399,8 @@
         },
         "locked": {
           "upgrade": "Обновите до Pro",
-          "featureLocked": "Функция заблокирована"
+          "featureLocked": "Функция заблокирована",
+          "upgradeUltra": "Перейти на тариф Ultra"
         },
         "conversations": {
           "columnCredits": "Кредиты",

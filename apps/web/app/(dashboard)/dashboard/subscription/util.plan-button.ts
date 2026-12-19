@@ -30,5 +30,5 @@ export const planUpgradeHref = (planSlug: string) =>
 /** Ultra's confirmation: the way past any limit (only Pro has limits). */
 export const ULTRA_UPGRADE_HREF = planUpgradeHref("ultra");
 
-/** Pro's: the first plan with the features a store without a plan lacks (AI, review booster, team). */
+/** Pro includes automated review requests and the management assistant. */
 export const PRO_UPGRADE_HREF = planUpgradeHref("pro");

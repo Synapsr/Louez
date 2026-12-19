@@ -1222,6 +1222,12 @@
       "empty": {
         "title": "Belum ada datanya",
         "description": "Statistik akan muncul setelah toko Anda melakukan pemesanan."
+      },
+      "locked": {
+        "title": "Ringkasan multi-toko terkonsolidasi",
+        "description": "Pantau total pendapatan dan bandingkan toko Anda secara sekilas. Memerlukan setidaknya satu toko pada paket Ultra.",
+        "upgrade": "Upgrade ke Ultra",
+        "backToStore": "Kembali ke toko"
       }
     },
     "home": {
@@ -5210,10 +5216,31 @@
             "reviewBooster": "Tinjau penguat",
             "smsPerMonth": "{count} SMS / bulan",
             "aiCreditsPerMonth": "{count} kredit AI / bulan",
-            "aiAssistant": "Asisten AI"
+            "aiAssistant": "Asisten AI",
+            "unlimitedCollaborators": "Kolaborator tanpa batas",
+            "aiPhone": "Resepsionis telepon AI",
+            "multiStoreDashboard": "Tampilan multi-toko terkonsolidasi",
+            "upToReservations": "Hingga {count} pemesanan / bulan",
+            "unlimitedProductsAndCustomers": "Produk dan pelanggan tanpa batas",
+            "youPlusCollaborators": "Anda + {count} kolaborator",
+            "coreRental": "Kalender, stok, kontrak, dan inspeksi",
+            "onlinePaymentDeposit": "Pembayaran dan deposit online",
+            "ownCustomDomain": "Nama domain khusus Anda",
+            "automatedReviews": "Permintaan ulasan otomatis setelah pengembalian",
+            "everythingInProWhiteLabel": "Semua fitur Pro, tanpa merek Louez",
+            "aiPhoneCard": "Resepsionis telepon AI untuk pelanggan Anda",
+            "priorityPhoneSupport": "Dukungan prioritas dengan panggilan balik",
+            "bonusAiCredits": "{count} kredit AI / bulan (foto AI…)",
+            "bonusSms": "{count} SMS pengingat / bulan"
           },
           "included": "Juga termasuk: {list}",
-          "ultraTagline": "Semua tanpa batas"
+          "ultraTagline": "Semua tanpa batas",
+          "noCommission": "Tanpa komisi untuk penyewaan Anda",
+          "bonus": "Termasuk setiap bulan",
+          "descriptions": {
+            "pro": "Biaya tetap untuk tim kecil.",
+            "ultra": "Paket lengkap untuk bisnis rental bervolume tinggi."
+          }
         },
         "usage": {
           "products": "Produk",
@@ -5762,7 +5789,12 @@
           "unlinkConfirmTitle": "Lepaskan tautan profil Google?",
           "unlinkConfirmDescription": "Permintaan ulasan otomatis berhenti, dan ulasan hilang dari toko online serta portal pelanggan Anda."
         },
-        "searchFailed": "Pencarian gagal. Coba lagi sebentar lagi."
+        "searchFailed": "Pencarian gagal. Coba lagi sebentar lagi.",
+        "lockedAutomation": {
+          "title": "Buka permintaan ulasan otomatis",
+          "description": "Kirim email atau SMS secara otomatis setelah setiap pengembalian sewa dengan paket Pro atau Ultra.",
+          "upgrade": "Upgrade ke Pro"
+        }
       },
       "notifications": {
         "tabs": {
@@ -7367,7 +7399,8 @@
         },
         "locked": {
           "upgrade": "Tingkatkan ke Pro",
-          "featureLocked": "Fitur terkunci"
+          "featureLocked": "Fitur terkunci",
+          "upgradeUltra": "Upgrade ke Ultra"
         },
         "conversations": {
           "columnCredits": "Kredit",

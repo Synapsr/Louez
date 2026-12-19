@@ -91,9 +91,9 @@ Reflect.get(
 const OFFER_LABEL = "Offre de test";
 const PERIOD_END = new Date("2026-11-28T10:00:00Z");
 const features: Plan["features"] = {
-  maxProducts: 50,
+  maxProducts: null,
   maxReservationsPerMonth: 100,
-  maxCustomers: 500,
+  maxCustomers: null,
   maxCollaborators: 2,
   maxSmsPerMonth: 50,
   aiCreditsPerMonth: 0,
@@ -101,13 +101,15 @@ const features: Plan["features"] = {
   analytics: true,
   emailNotifications: true,
   whiteLabel: false,
-  customDomain: false,
+  customDomain: true,
   prioritySupport: false,
   customerPortal: true,
   reviewBooster: true,
+  reviewBoosterAutomation: true,
   aiAdvisor: true,
-  aiPhone: true,
-  apiAccess: false,
+  aiPhone: false,
+  multiStoreDashboard: false,
+  apiAccess: true,
   phoneSupport: false,
   dedicatedManager: false,
 };
@@ -116,7 +118,17 @@ const plan = (slug: string, name: string): Plan => ({
   name,
   description: `${name} description`,
   price: 10,
-  features,
+  features: slug === "ultra" ? {
+    ...features,
+    maxReservationsPerMonth: null,
+    maxCollaborators: null,
+    maxSmsPerMonth: 500,
+    whiteLabel: true,
+    aiPhone: true,
+    multiStoreDashboard: true,
+    prioritySupport: true,
+    phoneSupport: true,
+  } : features,
   stripePrices: { monthly: `price_${slug}_month`, yearly: `price_${slug}_year` },
 });
 const PLANS = [plan("pro", "Pro"), plan("ultra", "Ultra")];
@@ -209,6 +221,15 @@ describe("plan page views", () => {
         if (!PLAN_LABELS.has(label)) return [];
         return [`${label}:${/\sdisabled=""|data-disabled/.test(tag) ? "disabled" : "enabled"}`];
       });
+
+  test("the cards distinguish Pro follow-ups from Ultra voice and consolidated reporting", () => {
+    const html = grid({});
+    const labels = messages.dashboard.settings.subscription.plans.features;
+    for (const label of [labels.automatedReviews, labels.ownCustomDomain, labels.aiPhoneCard, labels.multiStoreDashboard]) {
+      assert.equal(html.split(label).length - 1, 1, label);
+    }
+    assert.equal(html.split(labels.unlimitedProductsAndCustomers).length - 1, 2);
+  });
 
   test("a new store on pay-as-you-go sees the service's offer, not Louez's pricing", () => {
     const html = grid({

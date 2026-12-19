@@ -37,7 +37,9 @@ const ULTRA = candidate("ultra");
 const FRANCE = EU_STANDARD_VAT_BPS.FR!;
 const PRO_FR = withVatMinor(PRO.monthlyPriceMinor, FRANCE);
 const ULTRA_FR = withVatMinor(ULTRA.monthlyPriceMinor, FRANCE);
-const PRO_RESERVATIONS = PRO.limits.reservationsPerMonth!;
+const PRO_RESERVATIONS = PRO.limits.reservationsPerMonth;
+const PRO_COLLABORATORS = PRO.limits.collaborators;
+assert.ok(PRO_RESERVATIONS !== null && PRO_COLLABORATORS !== null);
 
 const SMALL = { products: 12, reservationsThisMonth: 40, customers: 80, collaborators: 1 };
 
@@ -133,7 +135,7 @@ describe("decidePlanOffer", () => {
     assert.equal(
       decidePlanOffer(
         input({
-          standing: { ...SMALL, collaborators: PRO.limits.collaborators! + 1 },
+          standing: { ...SMALL, collaborators: PRO_COLLABORATORS + 1 },
           costs: paying(ULTRA_FR + 1),
         }),
       )?.plan,
@@ -158,7 +160,7 @@ describe("decidePlanOffer", () => {
       decidePlanOffer(
         input({
           plans: [PRO],
-          standing: { ...SMALL, products: PRO.limits.products! + 1 },
+          standing: { ...SMALL, collaborators: PRO_COLLABORATORS + 1 },
           costs: paying(ULTRA_FR * 2),
         }),
       ),
@@ -171,10 +173,15 @@ describe("decidePlanOffer", () => {
 
 describe("fitsPlan", () => {
   test("a store at a limit still fits; one past it does not", () => {
-    const atLimit = PRO.limits.products!;
-    assert.equal(fitsPlan({ ...SMALL, products: atLimit }, PRO), true);
-    assert.equal(fitsPlan({ ...SMALL, products: atLimit + 1 }, PRO), false);
-    assert.equal(fitsPlan({ ...SMALL, customers: PRO.limits.customers! + 1 }, PRO), false);
+    const atReservationsLimit = PRO_RESERVATIONS;
+    const atCollaboratorsLimit = PRO_COLLABORATORS;
+    assert.equal(
+      fitsPlan({ ...SMALL, products: 9999, customers: 9999, reservationsThisMonth: atReservationsLimit }, PRO),
+      true,
+    );
+    assert.equal(fitsPlan({ ...SMALL, reservationsThisMonth: atReservationsLimit + 1 }, PRO), false);
+    assert.equal(fitsPlan({ ...SMALL, collaborators: atCollaboratorsLimit }, PRO), true);
+    assert.equal(fitsPlan({ ...SMALL, collaborators: atCollaboratorsLimit + 1 }, PRO), false);
     assert.equal(
       fitsPlan(
         { products: 9999, reservationsThisMonth: 9999, customers: 9999, collaborators: 99 },

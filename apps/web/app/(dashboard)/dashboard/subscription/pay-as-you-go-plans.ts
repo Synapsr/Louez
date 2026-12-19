@@ -12,7 +12,7 @@ export interface PayAsYouGoPlanOffer {
   monthly: number | null;
   yearly: number | null;
   description: string;
-  /** The limits the card lists (planKeyLimits). */
+  /** The limits and features shown on the plan card. */
   features: PlanFeatures;
 }
 

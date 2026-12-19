@@ -4719,6 +4719,12 @@
       "empty": {
         "title": "Nessun dato ancora",
         "description": "Le statistiche appariranno quando i tuoi negozi avranno delle prenotazioni."
+      },
+      "locked": {
+        "title": "Panoramica multi-negozio consolidata",
+        "description": "Monitora il fatturato aggregato e confronta i tuoi negozi a colpo d’occhio. Richiede almeno un negozio sul piano Ultra.",
+        "upgrade": "Passa al piano Ultra",
+        "backToStore": "Torna al negozio"
       }
     },
     "settings": {
@@ -4855,10 +4861,31 @@
             "reviewBooster": "Booster recensioni",
             "smsPerMonth": "{count} SMS / mese",
             "aiCreditsPerMonth": "{count} crediti IA / mese",
-            "aiAssistant": "Assistente IA"
+            "aiAssistant": "Assistente IA",
+            "unlimitedCollaborators": "Collaboratori illimitati",
+            "aiPhone": "Centralino telefonico IA",
+            "multiStoreDashboard": "Vista multi-negozio consolidata",
+            "upToReservations": "Fino a {count} prenotazioni / mese",
+            "unlimitedProductsAndCustomers": "Prodotti e clienti illimitati",
+            "youPlusCollaborators": "Tu + {count} collaboratori",
+            "coreRental": "Calendario, magazzino, contratti e verbali",
+            "onlinePaymentDeposit": "Pagamento e cauzione online",
+            "ownCustomDomain": "Il tuo dominio personalizzato",
+            "automatedReviews": "Richieste automatiche di recensione dopo il reso",
+            "everythingInProWhiteLabel": "Tutto Pro, senza marchio Louez",
+            "aiPhoneCard": "Centralino IA per rispondere ai clienti",
+            "priorityPhoneSupport": "Supporto prioritario con richiamata",
+            "bonusAiCredits": "{count} crediti IA / mese (foto IA…)",
+            "bonusSms": "{count} SMS di promemoria / mese"
           },
           "included": "Incluso anche: {list}",
-          "ultraTagline": "Tutto illimitato"
+          "ultraTagline": "Tutto illimitato",
+          "noCommission": "Nessuna commissione sui tuoi noleggi",
+          "bonus": "Incluso ogni mese",
+          "descriptions": {
+            "pro": "Un costo fisso per le piccole realtà.",
+            "ultra": "Il piano completo per noleggiatori ad alto volume."
+          }
         },
         "usage": {
           "products": "Prodotti",
@@ -5407,7 +5434,12 @@
           "unlinkConfirmTitle": "Scollegare la scheda Google?",
           "unlinkConfirmDescription": "Le richieste automatiche di recensione si interrompono e le recensioni spariscono dal tuo negozio online e dall'area clienti."
         },
-        "searchFailed": "La ricerca non è andata a buon fine. Riprova tra un attimo."
+        "searchFailed": "La ricerca non è andata a buon fine. Riprova tra un attimo.",
+        "lockedAutomation": {
+          "title": "Sblocca le richieste automatiche di recensione",
+          "description": "Invia automaticamente un’email o un SMS dopo ogni restituzione con il piano Pro o Ultra.",
+          "upgrade": "Passa al piano Pro"
+        }
       },
       "notifications": {
         "tabs": {
@@ -7368,7 +7400,8 @@
         },
         "locked": {
           "upgrade": "Passa a Pro",
-          "featureLocked": "Funzione bloccata"
+          "featureLocked": "Funzione bloccata",
+          "upgradeUltra": "Passa al piano Ultra"
         },
         "conversations": {
           "columnCredits": "Crediti",

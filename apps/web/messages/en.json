@@ -1222,6 +1222,12 @@
       "empty": {
         "title": "No data yet",
         "description": "Statistics will appear once your stores have reservations."
+      },
+      "locked": {
+        "title": "Consolidated multi-store overview",
+        "description": "Track your aggregated revenue and compare your stores at a glance. Requires at least one store on the Ultra plan.",
+        "upgrade": "Upgrade to Ultra",
+        "backToStore": "Back to store"
       }
     },
     "home": {
@@ -5211,10 +5217,31 @@
             "reviewBooster": "Review booster",
             "smsPerMonth": "{count} SMS / month",
             "aiCreditsPerMonth": "{count} AI credits / month",
-            "aiAssistant": "AI Assistant"
+            "aiAssistant": "AI Assistant",
+            "unlimitedCollaborators": "Unlimited team accounts",
+            "aiPhone": "AI phone receptionist",
+            "multiStoreDashboard": "Consolidated multi-store view",
+            "upToReservations": "Up to {count} bookings per month",
+            "unlimitedProductsAndCustomers": "Unlimited products and customers",
+            "youPlusCollaborators": "You + {count} team accounts",
+            "coreRental": "Calendar, inventory, contracts and inspections",
+            "onlinePaymentDeposit": "Online payments and security deposits",
+            "ownCustomDomain": "Your own custom domain",
+            "automatedReviews": "Automated review requests after return",
+            "everythingInProWhiteLabel": "Everything in Pro, without Louez branding",
+            "aiPhoneCard": "AI phone receptionist for your customers",
+            "priorityPhoneSupport": "Priority support with callback",
+            "bonusAiCredits": "{count} AI credits / month (AI photos…)",
+            "bonusSms": "{count} reminder SMS / month"
           },
           "included": "Also included: {list}",
-          "ultraTagline": "All unlimited"
+          "ultraTagline": "All unlimited",
+          "noCommission": "No commission · Cancel anytime",
+          "bonus": "Included monthly",
+          "descriptions": {
+            "pro": "A fixed cost for small teams.",
+            "ultra": "The complete plan for high-volume rental businesses."
+          }
         },
         "usage": {
           "products": "Products",
@@ -5763,7 +5790,12 @@
           "unlinkConfirmTitle": "Unlink the Google listing?",
           "unlinkConfirmDescription": "Automatic review requests stop, and the reviews leave your online store and the customer portal."
         },
-        "searchFailed": "The search didn't go through. Try again in a moment."
+        "searchFailed": "The search didn't go through. Try again in a moment.",
+        "lockedAutomation": {
+          "title": "Unlock automated review requests",
+          "description": "Automatically send an email or SMS after each rental return with the Pro or Ultra plan.",
+          "upgrade": "Upgrade to Pro"
+        }
       },
       "notifications": {
         "tabs": {
@@ -7383,7 +7415,8 @@
         },
         "locked": {
           "upgrade": "Upgrade to Pro",
-          "featureLocked": "Feature locked"
+          "featureLocked": "Feature locked",
+          "upgradeUltra": "Upgrade to Ultra"
         },
         "conversations": {
           "columnCredits": "Credits",

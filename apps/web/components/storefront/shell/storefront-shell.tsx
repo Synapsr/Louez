@@ -26,6 +26,8 @@ interface StorefrontShellProps {
   advisorEnabled: boolean;
   /** The footer credit's trade page; null on a self-hosted instance. */
   louezCredit: LouezCreditTarget | null;
+  /** Ultra white-label storefronts omit the "Powered by Louez" footer signature. */
+  hideLouezBranding?: boolean;
   customerInitials?: string | null;
   customerIdentity?: { firstName: string; lastName: string; email: string } | null;
   /** Sales-channel badge for the marketplace header. */
@@ -48,6 +50,7 @@ export const StorefrontShell = ({
   variant,
   advisorEnabled,
   louezCredit,
+  hideLouezBranding = false,
   customerInitials,
   customerIdentity,
   channelBadge,
@@ -115,6 +118,7 @@ export const StorefrontShell = ({
         footerNote={store.settings?.footerNote}
         showAccount={!isMarketplace}
         louezCredit={louezCredit}
+        hideLouezBranding={hideLouezBranding}
       />
       <CartDrawer />
       {advisorEnabled ? <AdvisorWidget /> : null}

@@ -35,11 +35,12 @@ export interface Plan {
 }
 
 /**
- * Pseudo-plan for pay-as-you-go stores. Not purchasable as a subscription — it is
- * returned by `getStorePlan` when a store's billing mode is `pay_as_you_go`. PAYG
- * stores pay per rental, so every limit is unlimited and every feature is unlocked.
- * Exception: pay-as-you-go includes NO free SMS — unlike Pro/Ultra which bundle a
- * monthly allowance, PAYG stores pay for every SMS (via top-up credits).
+ * Pseudo-plan for pay-as-you-go stores on Louez Cloud. Not purchasable as a subscription —
+ * it is returned by `getStorePlan` when billing is enabled and a store is on `pay_as_you_go`.
+ * PAYG stores pay per rental with unlimited volume (products, rentals, customers, team),
+ * no included SMS or AI credits, passive Google reviews only (automated follow-ups require
+ * Pro or Ultra), and without Pro/Ultra exclusives (custom domain, AI phone, white label,
+ * consolidated multi-store overview, priority/phone support).
  */
 export const PAY_AS_YOU_GO_PLAN: Plan = {
   slug: "pay_as_you_go",
@@ -56,13 +57,50 @@ export const PAY_AS_YOU_GO_PLAN: Plan = {
     onlinePayment: true,
     analytics: true,
     emailNotifications: true,
+    whiteLabel: false,
+    customDomain: false,
+    prioritySupport: false,
+    customerPortal: true,
+    reviewBooster: true,
+    reviewBoosterAutomation: false,
+    aiAdvisor: true,
+    aiPhone: false,
+    multiStoreDashboard: false,
+    apiAccess: true,
+    phoneSupport: false,
+    dedicatedManager: false,
+  },
+};
+
+/**
+ * Pseudo-plan for self-hosted deployments (LOUEZ_BILLING off). Keeps the `pay_as_you_go`
+ * slug so callers and tests expecting no paid subscription work unchanged, while unlocking
+ * every product feature and removing every volume cap.
+ */
+export const SELF_HOSTED_PLAN: Plan = {
+  slug: "pay_as_you_go",
+  name: "Self-hosted",
+  description: "Toutes les fonctionnalités incluses",
+  price: 0,
+  features: {
+    maxProducts: null,
+    maxReservationsPerMonth: null,
+    maxCustomers: null,
+    maxCollaborators: null,
+    maxSmsPerMonth: null,
+    aiCreditsPerMonth: null,
+    onlinePayment: true,
+    analytics: true,
+    emailNotifications: true,
     whiteLabel: true,
     customDomain: true,
     prioritySupport: true,
     customerPortal: true,
     reviewBooster: true,
+    reviewBoosterAutomation: true,
     aiAdvisor: true,
     aiPhone: true,
+    multiStoreDashboard: true,
     apiAccess: true,
     phoneSupport: true,
     dedicatedManager: false,

@@ -17,8 +17,10 @@ import { DemoStorefrontGuide } from "@/components/storefront/shell/demo-storefro
 import { TestModeBanner } from "@/components/storefront/shell/test-mode-banner";
 import { env } from "@/env";
 import { isAdvisorActiveForStore } from "@/lib/ai/advisor/eligibility";
+import { isBillingEnabled } from "@/lib/billing/mode";
 import { getDemoStorefrontGuide } from "@/lib/demo/demo-storefront";
 import { isEmbedRequest } from "@/lib/embed/util.embed-request";
+import { getStorePlan } from "@/lib/plan-limits";
 import { getStoreBySlug } from "@/lib/storefront/get-store-by-slug";
 import { loadLouezCreditTarget } from "@/lib/storefront/louez-credit.queries";
 import { DEFAULT_STORE_THEME, type StoreThemeInput } from "@/lib/theme/util.store-theme";
@@ -61,19 +63,24 @@ export const StorefrontLayoutContent = async ({ children, params }: StorefrontLa
 
   // The advisor is opt-in per store and needs the platform AI config; the
   // customer session only matters where the account button is shown; the footer
-  // credit, wherever there is a footer.
-  const [messages, basePath, advisorEnabled, customerSession, louezCredit, demoGuide, tCommon] =
+  // credit, wherever there is a footer (unless the store is white-labeled on Ultra).
+  const checkWhiteLabel = variant === "store" && isBillingEnabled();
+  const [messages, basePath, advisorEnabled, customerSession, storePlan, demoGuide, tCommon] =
     await Promise.all([
       getMessages(),
       getStorefrontPathPrefix(store.slug),
       variant === "bare" ? Promise.resolve(false) : isAdvisorActiveForStore(store),
       variant === "store" ? getCustomerSession(store.slug) : Promise.resolve(null),
-      variant === "bare" ? Promise.resolve(null) : loadLouezCreditTarget(store),
+      checkWhiteLabel ? getStorePlan(store.id) : Promise.resolve(null),
       variant === "store" && store.demoVertical
         ? getDemoStorefrontGuide(store)
         : Promise.resolve(null),
       getTranslations("common"),
     ]);
+
+  const hideLouezBranding = Boolean(checkWhiteLabel && storePlan?.features.whiteLabel);
+  const louezCredit =
+    variant === "bare" || hideLouezBranding ? null : await loadLouezCreditTarget(store);
 
   const theme: StoreThemeInput = store.theme ?? DEFAULT_STORE_THEME;
   const customerInitials = customerSession ? getCustomerInitials(customerSession.customer) : null;
@@ -94,6 +101,7 @@ export const StorefrontLayoutContent = async ({ children, params }: StorefrontLa
           variant={variant}
           advisorEnabled={advisorEnabled}
           louezCredit={louezCredit}
+          hideLouezBranding={hideLouezBranding}
           customerInitials={customerInitials}
           customerIdentity={
             customerSession

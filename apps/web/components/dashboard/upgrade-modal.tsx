@@ -34,12 +34,12 @@ interface UpgradeModalProps {
 
 // What Ultra lifts, the limit just hit first (dashboard.settings.subscription.plans.features).
 const ULTRA_UNLIMITED: Record<LimitType, string[]> = {
-  reservations: ["unlimitedReservations", "unlimitedProducts", "unlimitedCustomers"],
-  products: ["unlimitedProducts", "unlimitedReservations", "unlimitedCustomers"],
-  customers: ["unlimitedCustomers", "unlimitedReservations", "unlimitedProducts"],
-  sms: ["unlimitedReservations", "unlimitedProducts", "unlimitedCustomers"],
+  reservations: ["unlimitedReservations", "unlimitedCollaborators"],
+  products: ["unlimitedProducts", "unlimitedReservations", "unlimitedCollaborators"],
+  customers: ["unlimitedCustomers", "unlimitedReservations", "unlimitedCollaborators"],
+  sms: ["unlimitedReservations", "unlimitedCollaborators"],
 };
-const ULTRA_EXTRAS = ["whiteLabel", "customDomain", "prioritySupport"];
+const ULTRA_EXTRAS = ["aiPhone", "whiteLabel", "prioritySupport"];
 
 /**
  * A creation refused at a plan limit. Only Pro has limits, so the way out is always

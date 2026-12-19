@@ -65,6 +65,7 @@ interface Store {
 interface ReviewBoosterFormProps {
   store: Store;
   hasFeatureAccess: boolean;
+  hasAutomationAccess: boolean;
   planSlug: string;
   storeLocale: EmailLocale;
 }
@@ -83,6 +84,7 @@ const placeFields = (place: GooglePlace | null) => ({
 export function ReviewBoosterForm({
   store,
   hasFeatureAccess,
+  hasAutomationAccess,
   storeLocale,
 }: ReviewBoosterFormProps) {
   const router = useRouter();
@@ -140,6 +142,8 @@ export function ReviewBoosterForm({
       ...settings,
       ...placeFields(null),
       enabled: false,
+      autoSendThankYouEmail: false,
+      autoSendThankYouSms: false,
       displayReviewsOnStorefront: false,
       showReviewPromptInPortal: false,
     });
@@ -269,8 +273,8 @@ export function ReviewBoosterForm({
 
   return (
     <div className="min-w-0 space-y-xl sm:space-y-xxl">
-      {/* Linked, no thank-you on yet: one step left. */}
-      {!anyMessageOn && (
+      {/* Linked, no thank-you on yet: one step left (when automated follow-ups are included). */}
+      {hasAutomationAccess && !anyMessageOn && (
         <div className="@container/feature min-w-0">
           <FeatureBanner
             tone="ok"
@@ -382,47 +386,91 @@ export function ReviewBoosterForm({
         />
       </SettingsSection>
 
-      <SettingsSection
-        title={t("automationSettings")}
-        description={t("automationSettingsDescription")}
-      >
-        <SettingsRow
-          layout="inline"
-          label={t("channels.email")}
-          htmlFor={`${fieldId}-autoSendThankYouEmail`}
-          control={channelControl(
-            settings.autoSendThankYouEmail,
-            "autoSendThankYouEmail",
-            "emailDelayHours",
-          )}
-        />
-        <SettingsRow
-          layout="inline"
-          label={t("channels.sms")}
-          description={t("channels.smsCredits")}
-          htmlFor={`${fieldId}-autoSendThankYouSms`}
-          control={channelControl(
-            settings.autoSendThankYouSms,
-            "autoSendThankYouSms",
-            "smsDelayHours",
-          )}
-        />
-        {/* One message, written once for both channels (the sheet has an email and an SMS tab). */}
-        <SettingsRow
-          label={t("templateLabel")}
-          description={<span className="line-clamp-2 italic">« {messageExcerpt} »</span>}
-          control={
-            <Button
-              variant="outline"
-              onClick={() => setTemplateOpen(true)}
-              className="w-full gap-m @md/section:w-auto"
-            >
-              <Pencil className="size-3.5" aria-hidden="true" />
-              {t("customizeTemplate")}
-            </Button>
-          }
-        />
-      </SettingsSection>
+      {hasAutomationAccess ? (
+        <SettingsSection
+          title={t("automationSettings")}
+          description={t("automationSettingsDescription")}
+        >
+          <SettingsRow
+            layout="inline"
+            label={t("channels.email")}
+            htmlFor={`${fieldId}-autoSendThankYouEmail`}
+            control={channelControl(
+              settings.autoSendThankYouEmail,
+              "autoSendThankYouEmail",
+              "emailDelayHours",
+            )}
+          />
+          <SettingsRow
+            layout="inline"
+            label={t("channels.sms")}
+            description={t("channels.smsCredits")}
+            htmlFor={`${fieldId}-autoSendThankYouSms`}
+            control={channelControl(
+              settings.autoSendThankYouSms,
+              "autoSendThankYouSms",
+              "smsDelayHours",
+            )}
+          />
+          {/* One message, written once for both channels (the sheet has an email and an SMS tab). */}
+          <SettingsRow
+            label={t("templateLabel")}
+            description={<span className="line-clamp-2 italic">« {messageExcerpt} »</span>}
+            control={
+              <Button
+                variant="outline"
+                onClick={() => setTemplateOpen(true)}
+                className="w-full gap-m @md/section:w-auto"
+              >
+                <Pencil className="size-3.5" aria-hidden="true" />
+                {t("customizeTemplate")}
+              </Button>
+            }
+          />
+        </SettingsSection>
+      ) : (
+        <div className="space-y-l">
+          <Card className="@container/section">
+            <CardContent className="p-xxl">
+              <div className="flex flex-col items-start justify-between gap-xl @lg/section:flex-row @lg/section:items-center">
+                <div className="min-w-0">
+                  <h3 className="text-body-l font-heavy">{t("lockedAutomation.title")}</h3>
+                  <p className="text-muted-foreground mt-xs text-body-m">
+                    {t("lockedAutomation.description")}
+                  </p>
+                </div>
+                <Button
+                  render={<Link href={PRO_UPGRADE_HREF} />}
+                  className="w-full shrink-0 @lg/section:w-auto"
+                >
+                  {t("lockedAutomation.upgrade")}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+
+          <div className="relative overflow-hidden corner-l">
+            <div inert className="pointer-events-none opacity-50">
+              <SettingsSection
+                title={t("automationSettings")}
+                description={t("automationSettingsDescription")}
+              >
+                <SettingsRow
+                  layout="inline"
+                  label={t("channels.email")}
+                  control={<Switch disabled checked={false} />}
+                />
+                <SettingsRow
+                  layout="inline"
+                  label={t("channels.sms")}
+                  description={t("channels.smsCredits")}
+                  control={<Switch disabled checked={false} />}
+                />
+              </SettingsSection>
+            </div>
+          </div>
+        </div>
+      )}
 
       <Dialog open={changeOpen} onOpenChange={setChangeOpen}>
         <DialogPopup className="sm:max-w-lg">

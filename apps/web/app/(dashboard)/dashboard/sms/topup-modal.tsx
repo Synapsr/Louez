@@ -30,7 +30,8 @@ import { cn } from '@louez/utils'
 
 import { InfoCallout } from '@/components/dashboard/info-callout'
 import { DashboardIconTile } from '@/components/dashboard/shared/dashboard-icon-tile'
-import { SMS_TOPUP_PACKAGES } from '@/lib/sms/sms-topup.constants'
+import { ULTRA_UPGRADE_HREF } from '@/app/(dashboard)/dashboard/subscription/util.plan-button'
+import { SMS_TOPUP_PACKAGES, SMS_TOPUP_PRICING, ULTRA_INCLUDED_SMS } from '@/lib/sms/sms-topup.constants'
 
 import { createTopupCheckout } from './actions'
 import { BillingFillIcon } from "@louez/ui/icons/fill";
@@ -40,12 +41,6 @@ interface TopupModalProps {
   onOpenChange: (open: boolean) => void
   priceCents: number
   planSlug: string
-}
-
-// Plan details for comparison
-const PLAN_DETAILS = {
-  pro: { smsIncluded: 50, topupPrice: '0,15€', price: 29 },
-  ultra: { smsIncluded: 500, topupPrice: '0,07€', price: 79 },
 }
 
 export function TopupModal({ open, onOpenChange, priceCents, planSlug }: TopupModalProps) {
@@ -58,7 +53,7 @@ export function TopupModal({ open, onOpenChange, priceCents, planSlug }: TopupMo
   const [showUpsell, setShowUpsell] = useState(true)
 
   const priceEuros = priceCents / 100
-  const isPro = planSlug === 'pro'
+  const showUltraSmsUpsell = planSlug === 'pro' || planSlug === 'pay_as_you_go'
   const planLabel =
     planSlug === 'pay_as_you_go'
       ? 'Pay as you go'
@@ -102,8 +97,7 @@ export function TopupModal({ open, onOpenChange, priceCents, planSlug }: TopupMo
 
         <DialogPanel>
           <div className="space-y-xl pt-m">
-            {/* Upsell banner for Pro users */}
-            {isPro && showUpsell && (
+            {showUltraSmsUpsell && showUpsell && (
               <div className="relative overflow-hidden corner-xl bg-muted p-xl">
                 <button
                   type="button"
@@ -129,14 +123,14 @@ export function TopupModal({ open, onOpenChange, priceCents, planSlug }: TopupMo
                     <p className="text-body-m font-medium text-primary">{t('upsell.didYouKnow')}</p>
                     <p className="text-body-s text-muted-foreground">
                       {t('upsell.ultraBenefit', {
-                        price: PLAN_DETAILS.ultra.topupPrice,
-                        count: PLAN_DETAILS.ultra.smsIncluded,
+                        price: formatPrice(SMS_TOPUP_PRICING.ultra),
+                        count: ULTRA_INCLUDED_SMS,
                       })}
                     </p>
                     <Button
                       variant="outline"
                       className="h-7 text-body-s"
-                      render={<Link href="/dashboard/settings/subscription" />}
+                      render={<Link href={ULTRA_UPGRADE_HREF} />}
                     >
                       {t('upsell.upgradeToUltra')}
                       <ArrowRight className="ml-s h-3 w-3" />

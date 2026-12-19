@@ -46,7 +46,6 @@ import { SettingsRow, SettingsSection } from "@/components/dashboard/settings-se
 import ultraStyles from "@/components/dashboard/ultra/ultra-look.module.css";
 import { UltraMark } from "@/components/dashboard/ultra/ultra-mark";
 import { readAffiliateReferral } from "@/lib/acquisition/klibon-browser";
-import { chatAccessOf } from "@/components/dashboard/ai-chat/util.chat-access";
 import {
   PAY_AS_YOU_GO_PLAN,
   formatPlanPrice,
@@ -63,9 +62,9 @@ import {
   openCustomerPortal,
   reactivateSubscription,
 } from "./actions";
+import { PlanCardFeatures } from "./plan-card-features";
 import { PlanChangeSummary } from "./plan-change-summary";
 import { PLAN_UPGRADE_PARAM, planButtonAction } from "./util.plan-button";
-import { planKeyLimits } from "./util.plan-key-limits";
 
 import { canConfirmPlanChange, planChangePreviewView } from "./util.plan-change-preview";
 import { useFormatLocale } from "@/hooks/use-format-locale";
@@ -433,25 +432,9 @@ export function SubscriptionManagement({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [upgradeSlug]);
 
-  // Get key limits to display prominently
-  const getKeyLimits = (plan: Plan): string[] =>
-    planKeyLimits(plan.features, (key, values) => t(key, values), aiCreditsEnabled);
-
-  // Get included extras (features that are true for this plan)
-  const getIncludedExtras = (plan: Plan): string[] => {
-    const features = plan.features;
-    const list: string[] = [];
-    if (features.onlinePayment) list.push(t("plans.features.onlinePayment"));
-    if (features.analytics) list.push(t("plans.features.analytics"));
-    if (features.customerPortal) list.push(t("plans.features.customerPortal"));
-    if (features.reviewBooster) list.push(t("plans.features.reviewBooster"));
-    // The dashboard's AI assistant (chat) comes with the plans that have chat limits.
-    if (chatAccessOf({ planSlug: plan.slug, billingEnabled: true }).available)
-      list.push(t("plans.features.aiAssistant"));
-    if (features.whiteLabel) list.push(t("plans.features.whiteLabel"));
-    if (features.customDomain) list.push(t("plans.features.customDomain"));
-    if (features.prioritySupport) list.push(t("plans.features.prioritySupport"));
-    return list;
+  const planDescription = (plan: Plan): string => {
+    const key = `plans.descriptions.${plan.slug}`;
+    return t.has(key) ? t(key) : plan.description;
   };
 
   // Get the current plan info. `plans` lists only the plans to buy, so a store on
@@ -576,7 +559,6 @@ export function SubscriptionManagement({
             }
             return t("selectPlan");
           };
-          const extras = getIncludedExtras(plan);
           // The top plan on a night card crossed by a beam of light (ultra-look.module.css).
           const ultra = plan.slug === "ultra";
 
@@ -598,7 +580,7 @@ export function SubscriptionManagement({
               <div className="flex items-start justify-between gap-m">
                 <div className="min-w-0">
                   <h3 className="text-body-l font-heavy">{plan.name}</h3>
-                  <p className="text-muted-foreground text-body-s">{plan.description}</p>
+                  <p className="text-muted-foreground text-body-s">{planDescription(plan)}</p>
                 </div>
                 {isCurrent ? (
                   <Badge variant={ultra ? "overlay" : "secondary"} className="corner-full px-m">
@@ -618,7 +600,7 @@ export function SubscriptionManagement({
                 )}
               </div>
 
-              <div>
+              <div className="space-y-xxs">
                 {planPrice === null ? (
                   <span className="text-muted-foreground text-display-xxs font-heavy">—</span>
                 ) : (
@@ -641,24 +623,12 @@ export function SubscriptionManagement({
                     )}
                   </div>
                 )}
+                {!isFree && (
+                  <p className={cn("text-body-s font-medium", ultra ? "text-white" : "text-foreground")}>
+                    {t("plans.noCommission")}
+                  </p>
+                )}
               </div>
-
-              <ul className="flex-1 space-y-s text-body-m">
-                {getKeyLimits(plan).map((feature) => (
-                  <li key={feature} className="flex items-start gap-m">
-                    <Check
-                      aria-hidden
-                      className={cn("mt-xxs size-4 shrink-0", ultra && "text-white/70")}
-                    />
-                    {feature}
-                  </li>
-                ))}
-              </ul>
-              {extras.length > 0 && (
-                <p className="text-muted-foreground text-body-s">
-                  {t("plans.included", { list: extras.join(", ") })}
-                </p>
-              )}
 
               <Button
                 className={cn(
@@ -683,6 +653,12 @@ export function SubscriptionManagement({
               >
                 {getButtonLabel()}
               </Button>
+
+              <PlanCardFeatures
+                features={plan.features}
+                aiCreditsEnabled={aiCreditsEnabled}
+                ultra={ultra}
+              />
             </div>
           );
         })}

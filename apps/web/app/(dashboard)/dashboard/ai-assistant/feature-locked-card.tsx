@@ -7,7 +7,10 @@ import { useTranslations } from "next-intl";
 import { Button, Card, CardPanel } from "@louez/ui";
 
 import { AiMascot } from "@/components/dashboard/ai-mascot/ai-mascot";
-import { PRO_UPGRADE_HREF } from "@/app/(dashboard)/dashboard/subscription/util.plan-button";
+import {
+  PRO_UPGRADE_HREF,
+  ULTRA_UPGRADE_HREF,
+} from "@/app/(dashboard)/dashboard/subscription/util.plan-button";
 
 interface FeatureLockedCardProps {
   variant: "advisor" | "voice" | "assistant";
@@ -43,10 +46,17 @@ export const FeatureLockedCard = ({
 
   const title = t("featureLocked");
   const body = variant === "assistant" ? tChat("upgradeRequired") : tHero(`${variant}.b1`);
-  // Straight to Pro's confirmation, the first plan with the AI.
+  // Voice receptionist is Ultra-only; advisor and dashboard assistant unlock on Pro.
+  const upgradeHref = variant === "voice" ? ULTRA_UPGRADE_HREF : PRO_UPGRADE_HREF;
+  const upgradeLabel =
+    variant === "assistant"
+      ? tChat("upgrade")
+      : variant === "voice"
+        ? t("upgradeUltra")
+        : t("upgrade");
   const upgrade = (className: string) => (
-    <Button render={<Link href={PRO_UPGRADE_HREF} onClick={onUpgrade} />} className={className}>
-      {variant === "assistant" ? tChat("upgrade") : t("upgrade")}
+    <Button render={<Link href={upgradeHref} onClick={onUpgrade} />} className={className}>
+      {upgradeLabel}
     </Button>
   );
 

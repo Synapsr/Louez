@@ -31,6 +31,8 @@ interface StoreFooterProps {
    * louez.io page. Null or absent (self-hosted, landing demos): the plain louez.io link.
    */
   louezCredit?: LouezCreditTarget | null;
+  /** Ultra white-label storefronts omit the "Powered by Louez" footer signature. */
+  hideLouezBranding?: boolean;
 }
 
 const LINK_CLASS_NAME =
@@ -57,6 +59,7 @@ export const StoreFooter = ({
   linkPrefetch,
   showLanguageSwitcher = true,
   louezCredit,
+  hideLouezBranding = false,
 }: StoreFooterProps) => {
   const t = useTranslations("storefront.footer");
   const locale = useLocale();
@@ -99,36 +102,38 @@ export const StoreFooter = ({
               variant="compact"
               className="text-foreground/60 hover:text-foreground"
             />
-            <span aria-hidden>·</span>
+            {!hideLouezBranding ? <span aria-hidden>·</span> : null}
           </>
         ) : null}
-        <p>
-          {t("poweredBy")}{" "}
-          {louezCredit ? (
-            // Followed, with the referrer (the storefront's origin, by the referrer policy) so
-            // louez.io's analytics count the visits each storefront sends.
-            <a
-              href={resolveLouezCreditHref(
-                louezCredit,
-                isSupportedLocale(locale) ? locale : louezCredit.fallbackLocale,
-              )}
-              target="_blank"
-              rel="noopener"
-              className="font-medium text-foreground hover:underline"
-            >
-              {t(`louezCredit.${louezCredit.trade ?? "home"}`)}
-            </a>
-          ) : (
-            <a
-              href="https://louez.io"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-medium text-foreground hover:underline"
-            >
-              Louez.io
-            </a>
-          )}
-        </p>
+        {!hideLouezBranding ? (
+          <p>
+            {t("poweredBy")}{" "}
+            {louezCredit ? (
+              // Followed, with the referrer (the storefront's origin, by the referrer policy) so
+              // louez.io's analytics count the visits each storefront sends.
+              <a
+                href={resolveLouezCreditHref(
+                  louezCredit,
+                  isSupportedLocale(locale) ? locale : louezCredit.fallbackLocale,
+                )}
+                target="_blank"
+                rel="noopener"
+                className="font-medium text-foreground hover:underline"
+              >
+                {t(`louezCredit.${louezCredit.trade ?? "home"}`)}
+              </a>
+            ) : (
+              <a
+                href="https://louez.io"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-foreground hover:underline"
+              >
+                Louez.io
+              </a>
+            )}
+          </p>
+        ) : null}
       </div>
     </div>
   );

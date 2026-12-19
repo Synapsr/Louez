@@ -6,8 +6,6 @@ import Link from "next/link";
 
 import { useLocale, useTranslations } from "next-intl";
 
-import { Check } from "lucide-react";
-
 import { Alert, AlertDescription, Badge, Button } from "@louez/ui";
 import { SegmentedControl, SegmentedControlItem } from "@louez/ui/components/segmented-control";
 import { cn } from "@louez/utils";
@@ -22,8 +20,8 @@ import { readAffiliateReferral } from "@/lib/acquisition/klibon-browser";
 import { formatPlanPrice, type Currency } from "@/lib/plans.shared";
 
 import type { PayAsYouGoPlanOffer } from "./pay-as-you-go-plans";
+import { PlanCardFeatures } from "./plan-card-features";
 import { PLAN_UPGRADE_PARAM } from "./util.plan-button";
-import { planKeyLimits } from "./util.plan-key-limits";
 
 import { createCheckoutSession, openBillingPortal } from "./actions";
 
@@ -441,46 +439,40 @@ export function PayAsYouGoSummary({
                   >
                     <div className="min-w-0">
                       <h3 className="text-body-l font-heavy">{plan.name}</h3>
-                      <p className="text-muted-foreground text-body-s">{plan.description}</p>
+                      <p className="text-muted-foreground text-body-s">
+                        {tPlan.has(`plans.descriptions.${plan.slug}`)
+                          ? tPlan(`plans.descriptions.${plan.slug}`)
+                          : plan.description}
+                      </p>
                     </div>
-                    <p className="flex flex-wrap items-baseline gap-x-m">
-                      {amount === null ? (
-                        <span className="text-display-xxs font-heavy">—</span>
-                      ) : (
-                        <>
-                          {hasDiscount && (
-                            <span className="text-muted-foreground text-body-m line-through">
-                              {formatPlanPrice(amount, planCurrency, locale)}
-                            </span>
-                          )}
-                          <span className="text-display-xxs font-heavy">
-                            {formatPlanPrice(
-                              hasDiscount ? discounted(amount) : amount,
-                              planCurrency,
-                              locale,
+                    <div className="space-y-xxs">
+                      <p className="flex flex-wrap items-baseline gap-x-m">
+                        {amount === null ? (
+                          <span className="text-display-xxs font-heavy">—</span>
+                        ) : (
+                          <>
+                            {hasDiscount && (
+                              <span className="text-muted-foreground text-body-m line-through">
+                                {formatPlanPrice(amount, planCurrency, locale)}
+                              </span>
                             )}
-                          </span>
-                        </>
-                      )}
-                      <span className="text-muted-foreground text-body-s">
-                        {tPlan("excludingTax")} / {isYearly ? tPlan("year") : tPlan("month")}
-                      </span>
-                    </p>
-                    <ul className="flex-1 space-y-s text-body-m">
-                      {planKeyLimits(
-                        plan.features,
-                        (key, values) => tPlan(key, values),
-                        aiCreditsEnabled,
-                      ).map((feature) => (
-                        <li key={feature} className="flex items-start gap-m">
-                          <Check
-                            aria-hidden
-                            className={cn("mt-xxs size-4 shrink-0", ultra && "text-white/70")}
-                          />
-                          {feature}
-                        </li>
-                      ))}
-                    </ul>
+                            <span className="text-display-xxs font-heavy">
+                              {formatPlanPrice(
+                                hasDiscount ? discounted(amount) : amount,
+                                planCurrency,
+                                locale,
+                              )}
+                            </span>
+                          </>
+                        )}
+                        <span className="text-muted-foreground text-body-s">
+                          {tPlan("excludingTax")} / {isYearly ? tPlan("year") : tPlan("month")}
+                        </span>
+                      </p>
+                      <p className={cn("text-body-s font-medium", ultra ? "text-white" : "text-foreground")}>
+                        {tPlan("plans.noCommission")}
+                      </p>
+                    </div>
                     {hasLiveSubscription ? (
                       // A live subscription changes plan in place, on the plan page.
                       <Button
@@ -507,6 +499,11 @@ export function PayAsYouGoSummary({
                         {label}
                       </Button>
                     )}
+                    <PlanCardFeatures
+                      features={plan.features}
+                      aiCreditsEnabled={aiCreditsEnabled}
+                      ultra={ultra}
+                    />
                   </div>
                 );
               })}

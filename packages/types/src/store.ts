@@ -727,10 +727,15 @@ export interface PlanFeatures {
   whiteLabel: boolean;
   onlinePayment: boolean;
   customerPortal: boolean;
+  /** Google Business listing link, storefront review display, and client portal review prompt. */
   reviewBooster: boolean;
+  /** Automated post-return review follow-ups (email & SMS, custom delays & templates). */
+  reviewBoosterAutomation: boolean;
   aiAdvisor: boolean;
   /** AI phone receptionist (inbound voice channel over the same AI agent). */
   aiPhone: boolean;
+  /** Consolidated multi-store overview dashboard (requires at least one owned Ultra store). */
+  multiStoreDashboard: boolean;
   phoneSupport: boolean;
   dedicatedManager: boolean;
 }

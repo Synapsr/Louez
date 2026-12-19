@@ -32,6 +32,7 @@ const RELEASE_AFTER_MS = 7 * 24 * 60 * 60 * 1000
 export type NumberRenewalStats = {
   scanned: number
   backfilled: number
+  excludedByPlan: number
   renewed: number
   warned: number
   failed: number
@@ -72,6 +73,7 @@ export async function processVoiceNumberRenewals(
   const stats: NumberRenewalStats = {
     scanned: 0,
     backfilled: 0,
+    excludedByPlan: 0,
     renewed: 0,
     warned: 0,
     failed: 0,
@@ -120,6 +122,32 @@ export async function processVoiceNumberRenewals(
       })
       if (!store) continue
 
+      const plan = await getStorePlan(store.id)
+      // A plan change stops calls immediately. Keep the provider binding intact,
+      // but never debit, notify or collect missed cycles when access returns.
+      if (!plan.features.aiPhone) {
+        stats.excludedByPlan += 1
+        if (binding.nextRenewalAt && binding.nextRenewalAt <= now) {
+          await db
+            .update(storePhoneNumbers)
+            .set({
+              nextRenewalAt: addOneMonthClamped(now, binding.createdAt.getDate()),
+              renewalWarnedAt: null,
+              renewalFailedAt: null,
+              renewalRemindedAt: null,
+              updatedAt: now,
+            })
+            .where(
+              and(
+                eq(storePhoneNumbers.id, binding.id),
+                eq(storePhoneNumbers.status, 'active'),
+                eq(storePhoneNumbers.nextRenewalAt, binding.nextRenewalAt),
+              ),
+            )
+        }
+        continue
+      }
+
       const settings = store.settings as StoreSettings | null
       const phoneSettings = store.aiPhoneSettings as AiPhoneSettings | null
       const locale = getLocaleFromCountry(settings?.country)
@@ -159,8 +187,6 @@ export async function processVoiceNumberRenewals(
         stats.backfilled += 1
         continue
       }
-
-      const plan = await getStorePlan(store.id)
 
       if (now < binding.nextRenewalAt) {
         // Inside the warn window, renewal not due yet: warn once per cycle if

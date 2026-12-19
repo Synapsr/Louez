@@ -4719,6 +4719,12 @@
       "empty": {
         "title": "Brak danych",
         "description": "Statystyki pojawią się, gdy Twoje sklepy będą miały rezerwacje."
+      },
+      "locked": {
+        "title": "Skonsolidowany widok wielu sklepów",
+        "description": "Śledź łączne przychody i porównuj swoje sklepy na jednym ekranie. Wymaga co najmniej jednego sklepu w planie Ultra.",
+        "upgrade": "Przejdź na plan Ultra",
+        "backToStore": "Powrót do sklepu"
       }
     },
     "settings": {
@@ -4855,10 +4861,31 @@
             "reviewBooster": "Booster opinii",
             "smsPerMonth": "{count} SMS / miesiąc",
             "aiCreditsPerMonth": "{count} kredytów AI / miesiąc",
-            "aiAssistant": "Asystent AI"
+            "aiAssistant": "Asystent AI",
+            "unlimitedCollaborators": "Nieograniczeni współpracownicy",
+            "aiPhone": "Centrala telefoniczna AI",
+            "multiStoreDashboard": "Skonsolidowany widok wielu sklepów",
+            "upToReservations": "Do {count} rezerwacji / mies.",
+            "unlimitedProductsAndCustomers": "Nielimitowane produkty i klienci",
+            "youPlusCollaborators": "Ty + {count} współpracowników",
+            "coreRental": "Kalendarz, magazyn, umowy i protokoły",
+            "onlinePaymentDeposit": "Płatność i kaucja online",
+            "ownCustomDomain": "Własna nazwa domeny",
+            "automatedReviews": "Automatyczne prośby o opinie po zwrocie",
+            "everythingInProWhiteLabel": "Wszystko z Pro, bez marki Louez",
+            "aiPhoneCard": "Centrala telefoniczna AI dla klientów",
+            "priorityPhoneSupport": "Priorytetowe wsparcie z oddzwonieniem",
+            "bonusAiCredits": "{count} kredytów AI / mies. (zdjęcia AI…)",
+            "bonusSms": "{count} SMS z przypomnieniem / mies."
           },
           "included": "W zestawie także: {list}",
-          "ultraTagline": "Wszystko bez limitu"
+          "ultraTagline": "Wszystko bez limitu",
+          "noCommission": "Bez prowizji od wypożyczeń",
+          "bonus": "W cenie co miesiąc",
+          "descriptions": {
+            "pro": "Stały koszt dla małych zespołów.",
+            "ultra": "Kompletny plan dla wypożyczalni o dużym wolumenie."
+          }
         },
         "usage": {
           "products": "Produkty",
@@ -5407,7 +5434,12 @@
           "unlinkConfirmTitle": "Odłączyć wizytówkę Google?",
           "unlinkConfirmDescription": "Automatyczne prośby o opinię zostaną wstrzymane, a opinie znikną z Twojego sklepu internetowego i panelu klienta."
         },
-        "searchFailed": "Wyszukiwanie nie powiodło się. Spróbuj ponownie za chwilę."
+        "searchFailed": "Wyszukiwanie nie powiodło się. Spróbuj ponownie za chwilę.",
+        "lockedAutomation": {
+          "title": "Odblokuj automatyczne prośby o opinie",
+          "description": "Automatycznie wysyłaj e-mail lub SMS po każdym zwrocie w planie Pro lub Ultra.",
+          "upgrade": "Przejdź na plan Pro"
+        }
       },
       "notifications": {
         "tabs": {
@@ -7368,7 +7400,8 @@
         },
         "locked": {
           "upgrade": "Przejdź na Pro",
-          "featureLocked": "Funkcja zablokowana"
+          "featureLocked": "Funkcja zablokowana",
+          "upgradeUltra": "Przejdź na plan Ultra"
         },
         "conversations": {
           "columnCredits": "Kredyty",

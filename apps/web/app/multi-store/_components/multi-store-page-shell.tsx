@@ -15,7 +15,7 @@ export const MultiStorePageShell = ({
 }: {
   title: string;
   description: string;
-  periodFilter: ReactNode;
+  periodFilter?: ReactNode;
   children: ReactNode;
 }) => (
   <div className="space-y-xl sm:space-y-xxl">

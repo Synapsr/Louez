@@ -1222,6 +1222,12 @@
       "empty": {
         "title": "还没有数据",
         "description": "一旦您的商店有预订，统计数据就会出现。"
+      },
+      "locked": {
+        "title": "多门店汇总概览",
+        "description": "一站式查看总营收并对比各门店表现。需要至少一家门店订阅 Ultra 方案。",
+        "upgrade": "升级到 Ultra 方案",
+        "backToStore": "返回门店"
       }
     },
     "home": {
@@ -5210,10 +5216,31 @@
             "reviewBooster": "评论助推器",
             "smsPerMonth": "{count}短信/月",
             "aiCreditsPerMonth": "{count} AI 积分/月",
-            "aiAssistant": "人工智能助手"
+            "aiAssistant": "人工智能助手",
+            "unlimitedCollaborators": "不限协作成员",
+            "aiPhone": "AI 电话总机",
+            "multiStoreDashboard": "多门店汇总视图",
+            "upToReservations": "每月最多 {count} 笔预订",
+            "unlimitedProductsAndCustomers": "不限商品与客户数",
+            "youPlusCollaborators": "您 + {count} 名协作成员",
+            "coreRental": "排期、库存、合同与交接检查",
+            "onlinePaymentDeposit": "在线支付与押金",
+            "ownCustomDomain": "绑定独立域名",
+            "automatedReviews": "归还后自动发送评价邀约",
+            "everythingInProWhiteLabel": "包含 Pro 全部功能，去除 Louez 品牌标识",
+            "aiPhoneCard": "AI 电话总机自动接听客户来电",
+            "priorityPhoneSupport": "优先支持与回电协助",
+            "bonusAiCredits": "每月 {count} AI 额度（AI 商品图等）",
+            "bonusSms": "每月 {count} 条提醒短信"
           },
           "included": "还包括：{list}",
-          "ultraTagline": "全部无限制"
+          "ultraTagline": "全部无限制",
+          "noCommission": "租赁订单免佣金",
+          "bonus": "每月赠送",
+          "descriptions": {
+            "pro": "适合小团队的固定月费方案。",
+            "ultra": "适合高单量租赁商家的全功能方案。"
+          }
         },
         "usage": {
           "products": "设备",
@@ -5762,7 +5789,12 @@
           "unlinkConfirmTitle": "要取消关联 Google 商家资料吗？",
           "unlinkConfirmDescription": "自动评价请求将停止，评价也会从您的网店和客户门户中移除。"
         },
-        "searchFailed": "搜索未成功，请稍后再试。"
+        "searchFailed": "搜索未成功，请稍后再试。",
+        "lockedAutomation": {
+          "title": "解锁自动评价邀约",
+          "description": "使用 Pro 或 Ultra 方案，在每次归还后自动发送邮件或短信邀请评价。",
+          "upgrade": "升级到 Pro 方案"
+        }
       },
       "notifications": {
         "tabs": {
@@ -7367,7 +7399,8 @@
         },
         "locked": {
           "upgrade": "升级到专业版",
-          "featureLocked": "功能已锁定"
+          "featureLocked": "功能已锁定",
+          "upgradeUltra": "升级到 Ultra 方案"
         },
         "conversations": {
           "columnCredits": "制作人员",

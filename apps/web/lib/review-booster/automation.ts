@@ -12,6 +12,7 @@ import { sendThankYouReviewSms } from "@/lib/sms/send";
 import { buildReviewUrl } from "@/lib/google-places";
 import { sendThankYouReviewEmail } from "@/lib/email/send";
 import { getLocaleFromCountry, type EmailLocale } from "@/lib/email/i18n";
+import { getStorePlan } from "@/lib/plan-limits";
 import { getStorefrontUrl } from "@/lib/storefront-url";
 import type { ReviewBoosterSettings } from "@louez/types";
 
@@ -55,6 +56,10 @@ export async function processReviewRequests(): Promise<ProcessResult> {
     for (const store of storesWithReviewBooster) {
       const settings = store.reviewBoosterSettings as ReviewBoosterSettings | null;
       if (!settings?.googlePlaceId) continue;
+      if (!settings.autoSendThankYouEmail && !settings.autoSendThankYouSms) continue;
+
+      const plan = await getStorePlan(store.id);
+      if (!plan.features.reviewBoosterAutomation) continue;
 
       // Full Google URL for emails (more trustworthy)
       const fullReviewUrl = buildReviewUrl(settings.googlePlaceId);

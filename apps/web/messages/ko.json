@@ -1222,6 +1222,12 @@
       "empty": {
         "title": "아직 데이터가 없습니다",
         "description": "매장 예약이 완료되면 통계가 표시됩니다."
+      },
+      "locked": {
+        "title": "통합 멀티 스토어 개요",
+        "description": "전체 매출을 집계하고 매장별 성과를 한눈에 비교하세요. Ultra 플랜 매장이 1개 이상 필요합니다.",
+        "upgrade": "Ultra 플랜으로 업그레이드",
+        "backToStore": "매장으로 돌아가기"
       }
     },
     "home": {
@@ -5210,10 +5216,31 @@
             "reviewBooster": "리뷰 부스터",
             "smsPerMonth": "{count} SMS/월",
             "aiCreditsPerMonth": "{count} AI 크레딧/월",
-            "aiAssistant": "AI 어시스턴트"
+            "aiAssistant": "AI 어시스턴트",
+            "unlimitedCollaborators": "무제한 팀원",
+            "aiPhone": "AI 전화 응대",
+            "multiStoreDashboard": "통합 멀티 스토어 대시보드",
+            "upToReservations": "월 최대 {count}건 예약",
+            "unlimitedProductsAndCustomers": "상품 및 고객 수 무제한",
+            "youPlusCollaborators": "소유자 + 팀원 {count}명",
+            "coreRental": "일정, 재고, 계약서 및 상태 점검",
+            "onlinePaymentDeposit": "온라인 결제 및 보증금",
+            "ownCustomDomain": "자체 맞춤 도메인",
+            "automatedReviews": "반납 후 자동 리뷰 요청",
+            "everythingInProWhiteLabel": "Pro의 모든 기능 + Louez 브랜딩 제거",
+            "aiPhoneCard": "고객 응대용 AI 전화 접수",
+            "priorityPhoneSupport": "콜백 포함 우선 지원",
+            "bonusAiCredits": "월 {count} AI 크레딧 (AI 사진 등)",
+            "bonusSms": "월 {count}건 알림 SMS"
           },
           "included": "추가 포함: {list}",
-          "ultraTagline": "모두 무제한"
+          "ultraTagline": "모두 무제한",
+          "noCommission": "대여 수수료 없음",
+          "bonus": "매월 기본 제공",
+          "descriptions": {
+            "pro": "소규모 팀을 위한 고정 요금제.",
+            "ultra": "대규모 렌탈 업체를 위한 올인원 플랜."
+          }
         },
         "usage": {
           "products": "대여 품목",
@@ -5762,7 +5789,12 @@
           "unlinkConfirmTitle": "Google 비즈니스 프로필 연결을 해제할까요?",
           "unlinkConfirmDescription": "자동 리뷰 요청이 중단되고, 온라인 스토어와 고객 포털에서 리뷰가 사라집니다."
         },
-        "searchFailed": "검색하지 못했습니다. 잠시 후 다시 시도해 주세요."
+        "searchFailed": "검색하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+        "lockedAutomation": {
+          "title": "자동 리뷰 요청 잠금 해제",
+          "description": "Pro 또는 Ultra 플랜에서 반납 완료 후 이메일이나 SMS를 자동으로 발송할 수 있습니다.",
+          "upgrade": "Pro 플랜으로 업그레이드"
+        }
       },
       "notifications": {
         "tabs": {
@@ -7367,7 +7399,8 @@
         },
         "locked": {
           "upgrade": "프로로 업그레이드",
-          "featureLocked": "기능이 잠겼습니다."
+          "featureLocked": "기능이 잠겼습니다.",
+          "upgradeUltra": "Ultra 플랜으로 업그레이드"
         },
         "conversations": {
           "columnCredits": "크레딧",

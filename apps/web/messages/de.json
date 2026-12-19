@@ -1222,6 +1222,12 @@
       "empty": {
         "title": "Noch keine Daten",
         "description": "Statistiken erscheinen, sobald Ihre Shops Reservierungen haben."
+      },
+      "locked": {
+        "title": "Konsolidierte Multi-Shop-Übersicht",
+        "description": "Verfolgen Sie Ihren Gesamtumsatz und vergleichen Sie Ihre Shops auf einen Blick. Erfordert mindestens einen Shop im Ultra-Tarif.",
+        "upgrade": "Auf Ultra upgraden",
+        "backToStore": "Zurück zum Shop"
       }
     },
     "home": {
@@ -4855,10 +4861,31 @@
             "reviewBooster": "Bewertungs-Booster",
             "smsPerMonth": "{count} SMS / Monat",
             "aiCreditsPerMonth": "{count} KI-Credits / Monat",
-            "aiAssistant": "KI-Assistent"
+            "aiAssistant": "KI-Assistent",
+            "unlimitedCollaborators": "Unbegrenzte Mitarbeiter",
+            "aiPhone": "KI-Telefonzentrale",
+            "multiStoreDashboard": "Konsolidierte Multi-Shop-Ansicht",
+            "upToReservations": "Bis zu {count} Buchungen / Monat",
+            "unlimitedProductsAndCustomers": "Unbegrenzte Produkte und Kunden",
+            "youPlusCollaborators": "Sie + {count} Mitarbeiter",
+            "coreRental": "Kalender, Bestand, Verträge und Übergaben",
+            "onlinePaymentDeposit": "Online-Zahlung und Kaution",
+            "ownCustomDomain": "Ihre eigene Domain",
+            "automatedReviews": "Automatische Bewertungsanfragen nach Rückgabe",
+            "everythingInProWhiteLabel": "Alles aus Pro, ohne Louez-Branding",
+            "aiPhoneCard": "KI-Telefonzentrale für Ihre Kunden",
+            "priorityPhoneSupport": "Priorisierter Support mit Rückruf",
+            "bonusAiCredits": "{count} KI-Credits / Monat (KI-Fotos…)",
+            "bonusSms": "{count} Erinnerungs-SMS / Monat"
           },
           "included": "Ebenfalls enthalten: {list}",
-          "ultraTagline": "Alles unbegrenzt"
+          "ultraTagline": "Alles unbegrenzt",
+          "noCommission": "Keine Provision auf Ihre Buchungen",
+          "bonus": "Monatlich inklusive",
+          "descriptions": {
+            "pro": "Fixe Kosten für kleine Teams.",
+            "ultra": "Das Komplettpaket für Vermieter mit hohem Volumen."
+          }
         },
         "usage": {
           "products": "Produkte",
@@ -5407,7 +5434,12 @@
           "unlinkConfirmTitle": "Google-Eintrag trennen?",
           "unlinkConfirmDescription": "Automatische Bewertungsanfragen werden beendet, und die Bewertungen verschwinden aus Ihrem Onlineshop und dem Kundenbereich."
         },
-        "searchFailed": "Die Suche ist fehlgeschlagen. Versuchen Sie es gleich noch einmal."
+        "searchFailed": "Die Suche ist fehlgeschlagen. Versuchen Sie es gleich noch einmal.",
+        "lockedAutomation": {
+          "title": "Automatische Bewertungsanfragen freischalten",
+          "description": "Senden Sie nach jeder Rückgabe automatisch eine E-Mail oder SMS mit dem Pro- oder Ultra-Tarif.",
+          "upgrade": "Auf Pro upgraden"
+        }
       },
       "notifications": {
         "tabs": {
@@ -7368,7 +7400,8 @@
         },
         "locked": {
           "upgrade": "Auf Pro upgraden",
-          "featureLocked": "Funktion gesperrt"
+          "featureLocked": "Funktion gesperrt",
+          "upgradeUltra": "Auf Ultra upgraden"
         },
         "conversations": {
           "columnCredits": "Credits",

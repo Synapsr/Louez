@@ -1222,6 +1222,12 @@
       "empty": {
         "title": "Sin datos aún",
         "description": "Las estadísticas aparecerán una vez que sus tiendas tengan reservas."
+      },
+      "locked": {
+        "title": "Vista multitienda consolidada",
+        "description": "Sigue tus ingresos agregados y compara tus tiendas de un vistazo. Requiere al menos una tienda en el plan Ultra.",
+        "upgrade": "Pasar al plan Ultra",
+        "backToStore": "Volver a la tienda"
       }
     },
     "home": {
@@ -4855,10 +4861,31 @@
             "reviewBooster": "Impulsor de reseñas",
             "smsPerMonth": "{count} SMS / mes",
             "aiCreditsPerMonth": "{count} créditos de IA / mes",
-            "aiAssistant": "Asistente IA"
+            "aiAssistant": "Asistente IA",
+            "unlimitedCollaborators": "Colaboradores ilimitados",
+            "aiPhone": "Centralita telefónica IA",
+            "multiStoreDashboard": "Vista multitienda consolidada",
+            "upToReservations": "Hasta {count} reservas / mes",
+            "unlimitedProductsAndCustomers": "Productos y clientes ilimitados",
+            "youPlusCollaborators": "Tú + {count} colaboradores",
+            "coreRental": "Calendario, stock, contratos e inspecciones",
+            "onlinePaymentDeposit": "Pago y fianza online",
+            "ownCustomDomain": "Tu propio dominio personalizado",
+            "automatedReviews": "Solicitudes automáticas de reseñas tras la devolución",
+            "everythingInProWhiteLabel": "Todo lo de Pro, sin marca Louez",
+            "aiPhoneCard": "Centralita IA para atender a tus clientes",
+            "priorityPhoneSupport": "Soporte prioritario con llamada de vuelta",
+            "bonusAiCredits": "{count} créditos IA / mes (fotos IA…)",
+            "bonusSms": "{count} SMS de recordatorio / mes"
           },
           "included": "También incluido: {list}",
-          "ultraTagline": "Todo ilimitado"
+          "ultraTagline": "Todo ilimitado",
+          "noCommission": "Sin comisión sobre tus alquileres",
+          "bonus": "Incluido cada mes",
+          "descriptions": {
+            "pro": "Un coste fijo para equipos pequeños.",
+            "ultra": "El plan completo para negocios con alto volumen."
+          }
         },
         "usage": {
           "products": "Productos",
@@ -5407,7 +5434,12 @@
           "unlinkConfirmTitle": "¿Desvincular la ficha de Google?",
           "unlinkConfirmDescription": "Las solicitudes automáticas de reseñas se detienen y las reseñas desaparecen de tu tienda online y del espacio de clientes."
         },
-        "searchFailed": "La búsqueda no se ha podido completar. Inténtalo de nuevo en un momento."
+        "searchFailed": "La búsqueda no se ha podido completar. Inténtalo de nuevo en un momento.",
+        "lockedAutomation": {
+          "title": "Desbloquea las solicitudes automáticas de reseñas",
+          "description": "Envía automáticamente un correo o SMS tras cada devolución con el plan Pro o Ultra.",
+          "upgrade": "Pasar al plan Pro"
+        }
       },
       "notifications": {
         "tabs": {
@@ -7368,7 +7400,8 @@
         },
         "locked": {
           "upgrade": "Actualizar a Pro",
-          "featureLocked": "Función bloqueada"
+          "featureLocked": "Función bloqueada",
+          "upgradeUltra": "Pasar al plan Ultra"
         },
         "conversations": {
           "columnCredits": "Créditos",
