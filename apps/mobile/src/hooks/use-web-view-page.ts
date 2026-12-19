@@ -1,4 +1,4 @@
-import { type RefObject, useCallback, useRef, useState } from "react";
+import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
 import { Platform } from "react-native";
 import type { WebView } from "react-native-webview";
 import type {
@@ -23,6 +23,7 @@ import {
 import { shellStore } from "../shell-store";
 import { tabWarmup } from "../tab-warmup";
 import { dropTransfersOf } from "../bridge/handlers";
+import { useOnline } from "./use-online";
 
 export interface WebViewPage {
   /** Key and first address of the WebView: a new key mounts a new one. */
@@ -57,15 +58,15 @@ function followSession(screen: ScreenKey, url: string): void {
   if (change?.action === "signed-in") signIn(change.path);
 }
 
-/** The first page on screen hides the splash and lets the other tabs warm. */
+/** The first page on screen (or its error view) hides the splash. */
 function markShownIfVisible(screen: ScreenKey): void {
   if (visibleScreen(shellStore.get()) === screen) shellStore.update(pageShown);
 }
 
 /**
  * The life of one WebView's pages: loads, errors (with a retry that mounts a
- * fresh WebView), pull to refresh, a lost web engine, and the session the
- * pages show.
+ * fresh WebView, also by itself when the phone is back online), pull to
+ * refresh, a lost web engine, and the session the pages show.
  */
 export function useWebViewPage(options: {
   screen: ScreenKey;
@@ -104,6 +105,15 @@ export function useWebViewPage(options: {
   );
 
   const retry = useCallback(() => remount(nav.current.url), [remount]);
+
+  // Back online: a page that failed loads again without a tap.
+  const online = useOnline();
+  const wasOnline = useRef(online);
+  useEffect(() => {
+    const cameBack = online && !wasOnline.current;
+    wasOnline.current = online;
+    if (cameBack && failed) retry();
+  }, [online, failed, retry]);
 
   const reload = useCallback(() => {
     if (nav.current.failed || !nav.current.loadedThisMount) remount(nav.current.url);

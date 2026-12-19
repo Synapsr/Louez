@@ -5,6 +5,9 @@
  *
  * - Never starts before `setEligible(true)` (signed in, first page shown,
  *   app in the foreground, online), and pauses as soon as that changes.
+ * - Never starts before a tab's page really loaded: after a failed first
+ *   page (offline, server down) the other tabs would fail too, or load
+ *   behind the error view.
  * - One tab at a time, so WebViews never compete for the network, the CPU or
  *   memory with the page being used.
  * - `markLoaded(tab)` moves on once a warming tab finished loading; a tab that
@@ -78,10 +81,14 @@ export class TabWarmup {
   /** The tab's WebView finished loading. */
   markLoaded(tab: NativeTabId): void {
     this.loaded.add(tab);
-    if (this.inFlight !== tab) return;
-    this.inFlight = null;
-    this.clearTimer();
-    if (this.eligible) this.scheduleNext(this.staggerDelayMs);
+    if (this.inFlight === tab) {
+      this.inFlight = null;
+      this.clearTimer();
+      if (this.eligible) this.scheduleNext(this.staggerDelayMs);
+      return;
+    }
+    // The first page that loads starts the warmup.
+    if (this.eligible && !this.started) this.scheduleNext(this.initialDelayMs);
   }
 
   /** Signed out, or the tabs were rebuilt: start over. */
@@ -99,7 +106,8 @@ export class TabWarmup {
   }
 
   private scheduleNext(delayMs: number): void {
-    if (!this.eligible || this.inFlight !== null || this.timer !== null || !this.next()) return;
+    if (!this.eligible || this.loaded.size === 0) return;
+    if (this.inFlight !== null || this.timer !== null || !this.next()) return;
     this.timer = this.timers.set(() => {
       this.timer = null;
       const target = this.eligible ? this.next() : null;

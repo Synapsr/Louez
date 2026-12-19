@@ -22,6 +22,7 @@ describe("TabWarmup", () => {
   it("waits until eligible, then warms one tab at a time", () => {
     const { timers, warmed, warmup } = setup();
     warmup.markWarmed("home");
+    warmup.markLoaded("home");
     timers.advance(5000);
     assert.deepEqual(warmed, []);
 
@@ -49,6 +50,7 @@ describe("TabWarmup", () => {
     const { timers, warmed, warmup } = setup();
     warmup.markWarmed("reservations");
     warmup.markWarmed("home");
+    warmup.markLoaded("home");
     warmup.setEligible(true);
     timers.advance(500);
     assert.deepEqual(warmed, ["customers"]);
@@ -57,6 +59,7 @@ describe("TabWarmup", () => {
   it("pauses when the app leaves the foreground or goes offline", () => {
     const { timers, warmed, warmup } = setup();
     warmup.markWarmed("home");
+    warmup.markLoaded("home");
     warmup.setEligible(true);
     timers.advance(400);
     warmup.setEligible(false);
@@ -70,14 +73,31 @@ describe("TabWarmup", () => {
   it("starts over after a reset", () => {
     const { timers, warmed, warmup } = setup();
     warmup.markWarmed("home");
+    warmup.markLoaded("home");
     warmup.setEligible(true);
     timers.advance(500);
     warmup.reset();
     timers.advance(10_000);
     assert.deepEqual(warmed, ["reservations"]);
     warmup.markWarmed("menu");
+    warmup.markLoaded("menu");
     warmup.setEligible(true);
     timers.advance(500);
     assert.deepEqual(warmed, ["reservations", "home"]);
+  });
+
+  it("waits for a page that really loaded: a failed first page warms nothing", () => {
+    const { timers, warmed, warmup } = setup();
+    warmup.markWarmed("home");
+    // The first page failed (offline): the splash hid on the error view.
+    warmup.setEligible(true);
+    timers.advance(10_000);
+    assert.deepEqual(warmed, []);
+    // Retried and loaded.
+    warmup.markLoaded("home");
+    timers.advance(499);
+    assert.deepEqual(warmed, []);
+    timers.advance(1);
+    assert.deepEqual(warmed, ["reservations"]);
   });
 });
