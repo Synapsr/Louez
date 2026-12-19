@@ -89,21 +89,30 @@ export async function printTransferFile(transfer: Transfer): Promise<void> {
 /**
  * Prints an HTML document. iOS prints it directly; Android renders it to a
  * PDF first (its print service handles a file more reliably), then prints
- * that and deletes it.
+ * that. Android answers once its dialog shows, and its print service reads
+ * the PDF afterwards: the PDF's address is returned for the caller to
+ * delete later (null on iOS).
  */
-export async function printHtml(html: string): Promise<void> {
+export async function printHtml(html: string): Promise<string | null> {
   if (Platform.OS === "ios") {
     await Print.printAsync({ html });
-    return;
+    return null;
   }
   const { uri } = await Print.printToFileAsync({ html });
   try {
     await Print.printAsync({ uri });
-  } finally {
-    try {
-      new File(uri).delete();
-    } catch {
-      // A leftover in the cache.
-    }
+  } catch (error) {
+    deleteRenderedFile(uri);
+    throw error;
+  }
+  return uri;
+}
+
+/** Deletes a PDF that printHtml rendered. */
+export function deleteRenderedFile(uri: string): void {
+  try {
+    new File(uri).delete();
+  } catch {
+    // A leftover in the cache.
   }
 }

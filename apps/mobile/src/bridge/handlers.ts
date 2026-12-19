@@ -25,6 +25,7 @@ import {
   appendToTransferFile,
   clearTransferFiles,
   createTransferFile,
+  deleteRenderedFile,
   deleteTransferFile,
   previewTransferFile,
   printHtml,
@@ -91,10 +92,19 @@ const fileCleanup = new FileCleanup<Transfer>({
   setTimer: (run, ms) => setTimeout(run, ms),
 });
 
+/** Pages Android printed, rendered to a PDF (files.ts `printHtml`): the same. */
+const renderedCleanup = new FileCleanup<string>({
+  remove: deleteRenderedFile,
+  isAppActive: () => AppState.currentState === "active",
+  setTimer: (run, ms) => setTimeout(run, ms),
+});
+
 // Android: back in front, the viewer or the share target is done with the file.
 if (Platform.OS === "android") {
   AppState.addEventListener("change", (state) => {
-    if (state === "active") fileCleanup.flush();
+    if (state !== "active") return;
+    fileCleanup.flush();
+    renderedCleanup.flush();
   });
 }
 
@@ -110,6 +120,7 @@ export function dropTransfersOf(owner: string): void {
 export function clearAllTransfers(): void {
   transfers.removeAll();
   fileCleanup.flush();
+  renderedCleanup.flush();
   clearTransferFiles();
 }
 onSessionEnd(clearAllTransfers);
@@ -262,7 +273,8 @@ async function print(
       afterUse(transfer, printed ? "print" : null);
     }
   } else {
-    await printHtml(sanitizePrintHtml(params.html, BACKEND_ORIGIN));
+    const rendered = await printHtml(sanitizePrintHtml(params.html, BACKEND_ORIGIN));
+    if (rendered) renderedCleanup.later(rendered);
   }
   return done({ printed: true });
 }
