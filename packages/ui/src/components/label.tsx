@@ -20,7 +20,8 @@ type LabelProps = useRender.ComponentProps<"label"> & {
 const Label = ({ children, className, helper, helperAriaLabel, render, ...props }: LabelProps) => {
   const defaultProps = {
     className: cn(
-      "inline-flex items-center gap-2 text-base/4.5 sm:text-sm/4 font-medium text-foreground",
+      "inline-flex items-center gap-m text-body-l sm:text-body-m font-medium text-foreground",
+      "data-[error=true]:text-destructive",
       className,
     ),
     "data-slot": "label",
@@ -41,7 +42,7 @@ const Label = ({ children, className, helper, helperAriaLabel, render, ...props 
     helperAriaLabel ?? (typeof helper === "string" ? helper : "More information");
 
   return (
-    <span className="inline-flex items-center gap-2" data-slot="label-with-helper">
+    <span className="inline-flex items-center gap-m" data-slot="label-with-helper">
       {label}
       <TooltipProvider delay={100}>
         <Tooltip>
@@ -49,7 +50,7 @@ const Label = ({ children, className, helper, helperAriaLabel, render, ...props 
             aria-label={accessibleHelperLabel}
             render={
               <button
-                className="focus-visible:ring-ring inline-flex shrink-0 cursor-help rounded-full outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+                className="focus-visible:ring-ring inline-flex shrink-0 cursor-help corner-full outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
                 type="button"
               />
             }

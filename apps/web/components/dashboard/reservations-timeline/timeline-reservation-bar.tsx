@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 
 import {
-  Badge,
   Button,
   Drawer,
   DrawerDescription,
@@ -28,10 +27,15 @@ import {
 import { cn, formatCurrency } from "@louez/utils";
 
 import { useFormatLocale } from "@/hooks/use-format-locale";
+import { ReservationStatusBadge } from "@/components/dashboard/reservation-status-badge";
 import { TestBadge } from "@/components/dashboard/test-reservation/test-badge";
 import { getReservationDetailHref } from "@/lib/product-analytics/reservation-analytics";
 
-import { TimelineReservationDetails } from "./timeline-reservation-details";
+import {
+  ON_TOOLTIP_MUTED,
+  ON_TOOLTIP_TEXT,
+  TimelineReservationDetails,
+} from "./timeline-reservation-details";
 import { getTimelineRentalAmount, type TimelineReservation } from "./timeline-utils";
 
 type KnownStatus =
@@ -46,21 +50,21 @@ type KnownStatus =
 
 const BAR_COLORS: Record<KnownStatus, string> = {
   pending:
-    "bg-reservation-pending-soft text-reservation-pending hover:brightness-[0.97] dark:hover:brightness-[1.2]",
+    "bg-reservation-pending-soft text-reservation-pending-text hover:brightness-[0.97] dark:hover:brightness-[1.2]",
   confirmed:
-    "bg-reservation-confirmed-soft text-reservation-confirmed hover:brightness-[0.97] dark:hover:brightness-[1.2]",
+    "bg-reservation-confirmed-soft text-reservation-confirmed-text hover:brightness-[0.97] dark:hover:brightness-[1.2]",
   ongoing:
-    "bg-reservation-ongoing-soft text-reservation-ongoing hover:brightness-[0.97] dark:hover:brightness-[1.2]",
+    "bg-reservation-ongoing-soft text-reservation-ongoing-text hover:brightness-[0.97] dark:hover:brightness-[1.2]",
   completed:
-    "bg-reservation-completed-soft text-reservation-completed hover:brightness-[0.97] dark:hover:brightness-[1.2]",
+    "bg-reservation-completed-soft text-reservation-completed-text hover:brightness-[0.97] dark:hover:brightness-[1.2]",
   cancelled:
-    "bg-reservation-cancelled-soft text-reservation-cancelled hover:brightness-[0.97] dark:hover:brightness-[1.2]",
+    "bg-reservation-cancelled-soft text-reservation-cancelled-text hover:brightness-[0.97] dark:hover:brightness-[1.2]",
   rejected:
-    "bg-reservation-rejected-soft text-reservation-rejected hover:brightness-[0.97] dark:hover:brightness-[1.2]",
+    "bg-reservation-rejected-soft text-reservation-rejected-text hover:brightness-[0.97] dark:hover:brightness-[1.2]",
   quote:
-    "bg-reservation-quote-soft text-reservation-quote hover:brightness-[0.97] dark:hover:brightness-[1.2]",
+    "bg-reservation-quote-soft text-reservation-quote-text hover:brightness-[0.97] dark:hover:brightness-[1.2]",
   declined:
-    "bg-reservation-declined-soft text-reservation-declined hover:brightness-[0.97] dark:hover:brightness-[1.2]",
+    "bg-reservation-declined-soft text-reservation-declined-text hover:brightness-[0.97] dark:hover:brightness-[1.2]",
 };
 
 const DOT_COLORS: Record<KnownStatus, string> = {
@@ -72,20 +76,6 @@ const DOT_COLORS: Record<KnownStatus, string> = {
   rejected: "bg-reservation-rejected",
   quote: "bg-reservation-quote",
   declined: "bg-reservation-declined",
-};
-
-const BADGE_VARIANTS: Record<
-  KnownStatus,
-  "pending" | "progress" | "submitted" | "success" | "failed" | "expired"
-> = {
-  pending: "pending",
-  confirmed: "success",
-  ongoing: "progress",
-  completed: "success",
-  cancelled: "failed",
-  rejected: "failed",
-  quote: "submitted",
-  declined: "expired",
 };
 
 export function getTimelineStatus(status: string | null): KnownStatus {
@@ -154,7 +144,7 @@ export function TimelineReservationBar({
   const barLabel = (
     <span
       className={cn(
-        "flex h-full w-fit max-w-full items-center gap-1 px-2",
+        "flex h-full w-fit max-w-full items-center gap-xs px-m",
         isLabelSticky && "sticky",
       )}
       style={isLabelSticky ? { left: stickyLabelOffset } : undefined}
@@ -177,16 +167,19 @@ export function TimelineReservationBar({
       )}
       <span className="truncate">{reservation.customerName}</span>
       {reservation.quantity > 1 && (
-        <span className="shrink-0 opacity-70">×{reservation.quantity}</span>
+        <span className="shrink-0 opacity-85">×{reservation.quantity}</span>
       )}
-      <span className="ms-auto hidden shrink-0 opacity-70 @min-[16rem]:inline">
+      <span className="ms-auto hidden shrink-0 opacity-85 @min-[16rem]:inline">
         · {rentalPrice}
       </span>
     </span>
   );
 
   const barClassName = cn(
-    "@container absolute z-5 overflow-hidden rounded-md text-xs font-medium transition-[filter]",
+    "@container absolute z-5 overflow-hidden",
+    "corner-s",
+    "text-body-s font-medium",
+    "transition-[filter]",
     isLabelSticky && "overflow-clip",
     "focus-visible:ring-ring focus-visible:z-10 focus-visible:ring-2 focus-visible:outline-none",
     "shadow-[0_0_0.5px_0.5px_currentColor] dark:shadow-[0_0_1px_0px_currentColor]",
@@ -214,33 +207,43 @@ export function TimelineReservationBar({
           {barLabel}
         </TooltipTrigger>
         <TooltipContent side="top" className="max-w-xs">
-          <div className="min-w-52 space-y-2 p-1.5">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0 space-y-0.5">
+          <div className="min-w-52 space-y-m p-s">
+            <div className="flex items-start justify-between gap-l">
+              <div className="min-w-0 space-y-xxs">
                 {reservation.customerId ? (
                   <a
                     href={`/dashboard/customers/${encodeURIComponent(reservation.customerId)}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-foreground hover:text-primary focus-visible:ring-ring group inline-flex max-w-full items-center gap-1 rounded-sm text-sm font-semibold focus-visible:ring-2 focus-visible:outline-none"
+                    className={cn(
+                      "text-foreground hover:text-primary focus-visible:ring-ring group inline-flex max-w-full items-center gap-xs corner-s text-body-m font-heavy focus-visible:ring-2 focus-visible:outline-none",
+                      ON_TOOLTIP_TEXT,
+                    )}
                   >
                     <span className="truncate">{reservation.customerName}</span>
                     <ExternalLinkIcon className="h-3 w-3 shrink-0 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
                   </a>
                 ) : (
-                  <p className="truncate text-sm font-semibold">{reservation.customerName}</p>
+                  <p className="truncate text-body-m font-heavy">{reservation.customerName}</p>
                 )}
-                <p className="text-muted-foreground/70 flex items-center gap-1.5 text-[11px]">
-                  <span className="font-mono">#{reservation.number}</span>
+                <p
+                  className={cn(
+                    "text-muted-foreground flex items-center gap-s text-body-s",
+                    ON_TOOLTIP_MUTED,
+                  )}
+                >
+                  <span className="font-data">#{reservation.number}</span>
                   {reservation.quantity > 1 && (
                     <span className="tabular-nums">×{reservation.quantity}</span>
                   )}
                   <TestBadge reservationId={reservation.id} />
                 </p>
               </div>
-              <Badge variant={BADGE_VARIANTS[status]} className="mt-0.5 shrink-0">
-                {t(`status.${status}`)}
-              </Badge>
+              <ReservationStatusBadge
+                status={status}
+                label={t(`status.${status}`)}
+                className="mt-xxs shrink-0"
+              />
             </div>
             <TimelineReservationDetails
               reservation={reservation}
@@ -266,23 +269,25 @@ export function TimelineReservationBar({
         </DrawerTrigger>
         <DrawerPopup showCloseButton>
           <DrawerHeader>
-            <div className="flex items-start justify-between gap-3 pe-8">
-              <div className="min-w-0 space-y-1">
+            <div className="flex items-start justify-between gap-l pe-[calc(var(--space-xxl)*4/3)]">
+              <div className="min-w-0 space-y-xs">
                 <DrawerTitle className="truncate">{reservation.customerName}</DrawerTitle>
-                <DrawerDescription className="flex items-center gap-1.5">
-                  <span className="font-mono">#{reservation.number}</span>
+                <DrawerDescription className="flex items-center gap-s">
+                  <span className="font-data">#{reservation.number}</span>
                   {reservation.quantity > 1 && (
                     <span className="tabular-nums">×{reservation.quantity}</span>
                   )}
                   <TestBadge reservationId={reservation.id} />
                 </DrawerDescription>
               </div>
-              <Badge variant={BADGE_VARIANTS[status]} className="shrink-0">
-                {t(`status.${status}`)}
-              </Badge>
+              <ReservationStatusBadge
+                status={status}
+                label={t(`status.${status}`)}
+                className="shrink-0"
+              />
             </div>
           </DrawerHeader>
-          <DrawerPanel className="space-y-2">
+          <DrawerPanel className="space-y-m">
             <TimelineReservationDetails
               reservation={reservation}
               currency={currency}

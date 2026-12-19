@@ -15,10 +15,14 @@ import {
 } from "@louez/db";
 import type { AvailabilityResponse, BookingAttributeAxis, StoreSettings } from "@louez/types";
 import {
+  getDaySchedule,
   getDeterministicCombinationSortValue,
   getProductCombinationAvailabilityKey,
+  isLegacyTimedClosure,
   matchesSelectedAttributes,
   normalizeDaySchedule,
+  subtractClosures,
+  toClosureDayKey,
 } from "@louez/utils";
 import type { BookingAvailabilityInput, BookingCalendarInput } from "@louez/validations";
 
@@ -495,18 +499,6 @@ function dateKeys(from: string, to: string): string[] {
   return dates;
 }
 
-function weekday(date: string): 0 | 1 | 2 | 3 | 4 | 5 | 6 {
-  return new Date(`${date}T12:00:00.000Z`).getUTCDay() as 0 | 1 | 2 | 3 | 4 | 5 | 6;
-}
-
-function hasClosure(date: string, settings: StoreSettings | null): boolean {
-  return Boolean(
-    settings?.businessHours?.closurePeriods?.some(
-      (period) => date >= period.startDate && date <= period.endDate,
-    ),
-  );
-}
-
 function calendarDayWindow(
   date: string,
   settings: StoreSettings | null,
@@ -527,11 +519,26 @@ function calendarDayWindow(
     };
   }
 
-  const schedule = normalizeDaySchedule(
-    businessHours.schedule[weekday(date)] as unknown as Record<string, unknown>,
+  // Noon on the store's clock names the day, seasonal hours included.
+  const schedule = getDaySchedule(zonedDateTime(date, "12:00", timezone), businessHours, timezone);
+  // A closure of part of the day only takes that part away; the day closes once nothing is left.
+  // An old timed closure (saved before the modes) closes its whole days here, as prod did.
+  const closures = businessHours.closurePeriods ?? [];
+  const legacyClosed = closures.some(
+    (period) =>
+      isLegacyTimedClosure(period) &&
+      date >= toClosureDayKey(period.startDate) &&
+      date <= toClosureDayKey(period.endDate),
   );
-  const ranges = schedule.ranges.filter((range) => range.openTime < range.closeTime);
-  if (!schedule.isOpen || ranges.length === 0 || hasClosure(date, settings)) {
+  const ranges =
+    schedule.isOpen && !legacyClosed
+      ? subtractClosures(
+          schedule.ranges.filter((range) => range.openTime < range.closeTime),
+          date,
+          closures.filter((period) => !isLegacyTimedClosure(period)),
+        )
+      : [];
+  if (ranges.length === 0) {
     return { date, open: false, closingTime: dayEnd, ranges: [], hours: [] };
   }
 

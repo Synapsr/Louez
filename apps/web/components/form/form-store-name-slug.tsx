@@ -9,8 +9,8 @@ import {
   InputGroupButton,
   InputGroupInput,
   InputGroupText,
-  Label,
 } from "@louez/ui";
+import { Field, FieldControl, FieldError, FieldLabel } from "@louez/ui/components/field";
 
 import { getFieldError } from "@/hooks/form/form-context";
 
@@ -90,45 +90,43 @@ export function FormStoreNameSlug({
   };
 
   return (
-    <div className="space-y-4">
-      <div className="space-y-2">
-        <Label htmlFor="name" data-error={nameErrors.length > 0}>
-          {label}
-        </Label>
-        <Input
-          id="name"
-          name="name"
-          placeholder={namePlaceholder}
-          value={nameValue}
-          onChange={(e) => handleStoreNameChange(e.target.value)}
-          onBlur={onNameBlur}
-          aria-invalid={nameErrors.length > 0}
+    <div className="space-y-xl">
+      <Field id="name" invalid={nameErrors.length > 0}>
+        <FieldLabel>{label}</FieldLabel>
+        <FieldControl
+          render={
+            <Input
+              name="name"
+              placeholder={namePlaceholder}
+              value={nameValue}
+              onChange={(e) => handleStoreNameChange(e.target.value)}
+              onBlur={onNameBlur}
+            />
+          }
         />
-        {nameErrors.length > 0 && (
-          <p className="text-destructive text-sm">{getFieldError(nameErrors[0])}</p>
-        )}
-      </div>
+        <FieldError>{nameErrors.length > 0 ? getFieldError(nameErrors[0]) : null}</FieldError>
+      </Field>
 
-      <div className="space-y-2">
-        <Label htmlFor="slug" data-error={slugErrors.length > 0}>
-          {slugLabel}
-        </Label>
+      <Field id="slug" invalid={slugErrors.length > 0}>
+        <FieldLabel>{slugLabel}</FieldLabel>
         <InputGroup>
-          <InputGroupAddon className="pr-2">
+          <InputGroupAddon className="pr-m">
             <Globe />
           </InputGroupAddon>
-          <InputGroupInput
-            id="slug"
-            name="slug"
-            value={slugValue}
-            onChange={(e) => handleSlugInputChange(e.target.value)}
-            placeholder={slugPlaceholder}
-            size={Math.max((slugValue || slugPlaceholder).length, 1)}
-            className="max-w-full flex-none font-medium field-sizing-content"
-            autoComplete="off"
-            autoCapitalize="none"
-            spellCheck={false}
-            aria-invalid={slugErrors.length > 0}
+          <FieldControl
+            render={
+              <InputGroupInput
+                name="slug"
+                value={slugValue}
+                onChange={(e) => handleSlugInputChange(e.target.value)}
+                placeholder={slugPlaceholder}
+                size={Math.max((slugValue || slugPlaceholder).length, 1)}
+                className="max-w-full flex-none font-medium field-sizing-content"
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
+              />
+            }
           />
           <InputGroupAddon align="inline-end" className="min-w-0 flex-1 justify-start">
             <InputGroupText className="select-none truncate">.{domain}</InputGroupText>
@@ -145,10 +143,8 @@ export function FormStoreNameSlug({
             )}
           </InputGroupAddon>
         </InputGroup>
-        {slugErrors.length > 0 && (
-          <p className="text-destructive text-sm">{getFieldError(slugErrors[0])}</p>
-        )}
-      </div>
+        <FieldError>{slugErrors.length > 0 ? getFieldError(slugErrors[0]) : null}</FieldError>
+      </Field>
     </div>
   );
 }

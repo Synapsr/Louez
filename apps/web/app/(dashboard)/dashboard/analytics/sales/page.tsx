@@ -2,13 +2,7 @@ import { cache, Suspense } from "react";
 
 import { redirect } from "next/navigation";
 
-import { Skeleton } from "@louez/ui";
-
-import { RevenueHero } from "@/app/(dashboard)/dashboard/analytics/sales/revenue-hero";
-import { RentalActivitySection } from "@/app/(dashboard)/dashboard/analytics/sales/rental-activity-section";
 import { SalesAnalyticsContent } from "@/app/(dashboard)/dashboard/analytics/sales/sales-analytics-content";
-import { SalesStatStripContent } from "@/app/(dashboard)/dashboard/analytics/sales/sales-stat-strip-content";
-import { StatStrip } from "@/app/(dashboard)/dashboard/analytics/sales/stat-strip";
 
 import { getRequestFormatLocale } from "@/lib/i18n/format-locale.server";
 import { getCurrentStore } from "@/lib/store-context";
@@ -33,6 +27,14 @@ import { parsePeriod } from "../period";
 import { RevenueChart } from "../revenue-chart";
 import { TopProductsTable } from "../top-products-table";
 import { PaymentMethodsBreakdown } from "./payment-methods-breakdown";
+import {
+  PaymentMethodsSkeleton,
+  RankingSkeleton,
+  RevenueChartSkeleton,
+  SalesMetricsSkeleton,
+  SideFactsSkeleton,
+} from "./sales-analytics-skeleton";
+import { type SalesFigures, SalesMetricStrip, SalesSideFacts } from "./sales-figures";
 import { TopCustomersTable } from "./top-customers-table";
 
 // TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
@@ -44,97 +46,43 @@ interface SalesAnalyticsPageProps {
 }
 
 /**
- * The hero and the stat strip sit in two Suspense boundaries but read the same
- * receipts aggregate — `cache` keeps that a single round trip per request.
+ * The strip and the facts beside the curve sit in two Suspense boundaries
+ * but read the same figures — `cache` keeps that one round trip per request.
  */
-const getPeriodPaymentStats = cache((store: SalesStore, window: SalesWindow) =>
-  getSalesPaymentStats(store, window),
+const getSalesFigures = cache(
+  async (store: SalesStore, window: SalesWindow): Promise<SalesFigures> => {
+    const [payments, reservationStats, duration, occupancy, upcoming] = await Promise.all([
+      getSalesPaymentStats(store, window),
+      getPeriodReservationStats(store.id, window),
+      getAverageRentalDuration(store.id, window),
+      getOccupancyStats(store.id, window),
+      getUpcomingRevenue(store, window.end),
+    ]);
+    return { payments, reservationStats, duration, occupancy, upcoming };
+  },
 );
 
-async function RevenueHeroSection({ store, window }: { store: SalesStore; window: SalesWindow }) {
-  const { intl: formatLocale } = await getRequestFormatLocale();
-  const stats = await getPeriodPaymentStats(store, window);
-  return <RevenueHero stats={stats} window={window} currency={store.currency} formatLocale={formatLocale} />;
-}
-
-function RevenueHeroSkeleton() {
-  return (
-    <div className="space-y-2">
-      <Skeleton className="h-8 w-40" />
-      <Skeleton className="h-4 w-56" />
-    </div>
-  );
-}
-
-function StatStripSkeleton() {
-  return (
-    <StatStrip>
-      {Array.from({ length: 3 }, (_, index) => (
-        <div key={index} className="flex flex-col gap-1 p-4 sm:p-5">
-          <Skeleton className="h-4 w-24" />
-          <Skeleton className="h-6 w-20" />
-          <Skeleton className="h-3 w-28" />
-        </div>
-      ))}
-    </StatStrip>
-  );
-}
-
-async function SalesStatStrip({ store, window }: { store: SalesStore; window: SalesWindow }) {
-  const { intl: formatLocale } = await getRequestFormatLocale();
-  const [reservationStats, duration, payments] = await Promise.all([
-    getPeriodReservationStats(store.id, window),
-    getAverageRentalDuration(store.id, window),
-    getPeriodPaymentStats(store, window),
+async function SalesMetrics({ store, window }: { store: SalesStore; window: SalesWindow }) {
+  const [{ intl: formatLocale }, figures] = await Promise.all([
+    getRequestFormatLocale(),
+    getSalesFigures(store, window),
   ]);
-
   return (
-    <SalesStatStripContent
-      reservationStats={reservationStats}
-      duration={duration}
-      totalRevenue={payments.totalRevenue}
+    <SalesMetricStrip
+      figures={figures}
       currency={store.currency}
       formatLocale={formatLocale}
+      window={window}
     />
   );
 }
 
-function RentalActivitySkeleton() {
-  return (
-    <div className="space-y-5">
-      <div className="space-y-2">
-        <Skeleton className="h-4 w-full max-w-64" />
-        <Skeleton className="h-2.5 w-full rounded-full" />
-        <Skeleton className="h-3 w-40" />
-      </div>
-      <div className="border-t pt-5">
-        <Skeleton className="h-9 w-full max-w-72" />
-      </div>
-    </div>
-  );
-}
-
-async function RentalActivityData({
-  store,
-  window,
-}: {
-  store: SalesStore;
-  window: SalesWindow;
-}) {
-  const { intl: formatLocale } = await getRequestFormatLocale();
-  const [occupancy, upcoming] = await Promise.all([
-    getOccupancyStats(store.id, window),
-    getUpcomingRevenue(store, window.end),
+async function SalesSide({ store, window }: { store: SalesStore; window: SalesWindow }) {
+  const [{ intl: formatLocale }, figures] = await Promise.all([
+    getRequestFormatLocale(),
+    getSalesFigures(store, window),
   ]);
-
-  return (
-    <RentalActivitySection
-      occupancy={occupancy}
-      upcoming={upcoming}
-      currency={store.currency}
-      formatLocale={formatLocale}
-    />
-  );
+  return <SalesSideFacts figures={figures} currency={store.currency} formatLocale={formatLocale} />;
 }
 
 async function RevenueChartSection({ store, window }: { store: SalesStore; window: SalesWindow }) {
@@ -218,38 +166,33 @@ export default async function SalesAnalyticsPage({ searchParams }: SalesAnalytic
 
   return (
     <SalesAnalyticsContent
-      revenueHero={
-        <Suspense fallback={<RevenueHeroSkeleton />}>
-          <RevenueHeroSection store={sales} window={window} />
+      metrics={
+        <Suspense fallback={<SalesMetricsSkeleton />}>
+          <SalesMetrics store={sales} window={window} />
         </Suspense>
       }
       revenueChart={
-        <Suspense fallback={<Skeleton className="h-64 w-full sm:h-72" />}>
+        <Suspense fallback={<RevenueChartSkeleton />}>
           <RevenueChartSection store={sales} window={window} />
         </Suspense>
       }
       paymentMethods={
-        <Suspense fallback={<Skeleton className="h-50 w-full" />}>
+        <Suspense fallback={<PaymentMethodsSkeleton />}>
           <PaymentMethodsSection store={sales} window={window} />
         </Suspense>
       }
-      stats={
-        <Suspense fallback={<StatStripSkeleton />}>
-          <SalesStatStrip store={sales} window={window} />
-        </Suspense>
-      }
-      rentalActivity={
-        <Suspense fallback={<RentalActivitySkeleton />}>
-          <RentalActivityData store={sales} window={window} />
+      sideFacts={
+        <Suspense fallback={<SideFactsSkeleton />}>
+          <SalesSide store={sales} window={window} />
         </Suspense>
       }
       topProducts={
-        <Suspense fallback={<Skeleton className="h-75 w-full" />}>
+        <Suspense fallback={<RankingSkeleton />}>
           <TopProductsByRevenueSection store={sales} window={window} />
         </Suspense>
       }
       topCustomers={
-        <Suspense fallback={<Skeleton className="h-75 w-full" />}>
+        <Suspense fallback={<RankingSkeleton />}>
           <TopCustomersByRevenueSection store={sales} window={window} />
         </Suspense>
       }

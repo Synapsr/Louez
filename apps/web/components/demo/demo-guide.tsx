@@ -1,15 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, ChevronDown, ExternalLink, ListChecks } from "lucide-react";
+import { ChevronDown, ExternalLink, ListChecks } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
+import { StepMarker } from "@louez/ui/components/step-marker";
 import { cn } from "@louez/utils";
 
 import type { DemoGuideLink } from "@/lib/demo/demo-dashboard";
-
-import { trackDemoStep } from "./track-demo-step";
 
 const STORAGE_KEY = "louez-demo-guide";
 
@@ -41,21 +40,13 @@ function writeMemory(storeId: string, memory: GuideMemory): void {
   }
 }
 
-const STEP_EVENTS = {
-  book: "storefront_opened",
-  see_booking: "booking_opened",
-  check_in: "check_in_opened",
-  deposit: "deposit_opened",
-  catalog: "guide_step_clicked",
-} as const;
-
 /**
  * « À essayer »: the few things that show the trade's day in Louez, each a
  * link into the demo store. A small card in a corner, folded until opened,
  * which folds away again when a step is opened; the steps opened are ticked,
  * in this browser only.
  */
-export function DemoGuide({ storeId, steps }: { storeId: string; steps: DemoGuideLink[] }) {
+export const DemoGuide = ({ storeId, steps }: { storeId: string; steps: DemoGuideLink[] }) => {
   const t = useTranslations("demo.guide");
   const [memory, setMemory] = useState<GuideMemory>({ open: false, done: [] });
 
@@ -69,7 +60,6 @@ export function DemoGuide({ storeId, steps }: { storeId: string; steps: DemoGuid
   };
 
   const markDone = (key: DemoGuideLink["key"]) => {
-    trackDemoStep(STEP_EVENTS[key], key);
     // The card folds away to leave the page it opens in view.
     update({ open: false, done: memory.done.includes(key) ? memory.done : [...memory.done, key] });
   };
@@ -78,18 +68,26 @@ export function DemoGuide({ storeId, steps }: { storeId: string; steps: DemoGuid
 
   return (
     <aside
-      className="fixed right-4 bottom-4 z-40 w-[calc(100vw-2rem)] max-w-sm rounded-2xl border bg-background shadow-lg"
+      className={cn(
+        "fixed right-(--space-xl) bottom-[calc(var(--dashboard-tabbar-h,0px)+var(--space-xl))] z-40 flex max-h-[calc(100dvh-var(--dashboard-tabbar-h,0px)-5rem)] w-[calc(100vw-2*var(--space-xl))] max-w-sm flex-col",
+        "corner-xl edge-s",
+        "bg-card shadow-raised",
+      )}
       aria-label={t("title")}
     >
       <button
         type="button"
-        className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold"
+        className={cn(
+          "flex w-full shrink-0 items-center gap-m",
+          "px-xl py-l",
+          "text-left text-body-m font-heavy",
+        )}
         aria-expanded={memory.open}
         onClick={() => update({ ...memory, open: !memory.open })}
       >
-        <ListChecks className="size-4 text-primary" aria-hidden />
+        <ListChecks className="size-4 text-foreground" aria-hidden />
         <span className="flex-1">{t("title")}</span>
-        <span className="text-xs font-normal text-muted-foreground">
+        <span className="text-body-s font-regular text-muted-foreground">
           {t("progress", { done: doneCount, total: steps.length })}
         </span>
         <ChevronDown
@@ -98,34 +96,35 @@ export function DemoGuide({ storeId, steps }: { storeId: string; steps: DemoGuid
         />
       </button>
       {memory.open ? (
-        <ol className="space-y-1 border-t px-2 py-2">
+        <ol className="space-y-xs overflow-y-auto overscroll-contain edge-t-s px-m py-m">
           {steps.map((step, index) => {
             const done = memory.done.includes(step.key);
             const content = (
               <>
-                <span
-                  className={cn(
-                    "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border text-[11px] font-semibold",
-                    done
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : "text-muted-foreground",
-                  )}
+                {/* A done step is ink, as in the steppers. The link's text names
+                    the step: the marker stays out of it. */}
+                <StepMarker
+                  state={done ? "done" : "upcoming"}
+                  size="sm"
+                  className="mt-xxs"
                   aria-hidden
                 >
-                  {done ? <Check className="size-3" /> : index + 1}
-                </span>
+                  {index + 1}
+                </StepMarker>
                 <span className="min-w-0 flex-1">
-                  <span className="flex items-center gap-1 text-sm font-medium">
+                  <span className="flex items-center gap-xs text-body-m font-medium">
                     {step.title}
                     {step.external ? (
                       <ExternalLink className="size-3 text-muted-foreground" aria-hidden />
                     ) : null}
                   </span>
-                  <span className="block text-xs text-muted-foreground">{step.description}</span>
+                  <span className="block text-body-s text-muted-foreground">
+                    {step.description}
+                  </span>
                 </span>
               </>
             );
-            const className = "flex gap-3 rounded-lg px-2 py-2 hover:bg-muted";
+            const className = "flex gap-l corner-m px-m py-m hover:bg-muted";
             return (
               <li key={step.key}>
                 {step.external ? (
@@ -150,4 +149,4 @@ export function DemoGuide({ storeId, steps }: { storeId: string; steps: DemoGuid
       ) : null}
     </aside>
   );
-}
+};

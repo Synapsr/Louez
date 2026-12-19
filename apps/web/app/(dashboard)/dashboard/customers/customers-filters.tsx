@@ -1,27 +1,27 @@
-'use client';
+"use client";
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState } from "react";
 
-import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from "next/navigation";
 
-import { Plus, Users } from 'lucide-react';
-import { useFormatter, useTranslations } from 'next-intl';
-import { useDebouncedCallback } from 'use-debounce';
+import { ArrowUpDown } from "lucide-react";
+import { useFormatter, useTranslations } from "next-intl";
+import { useDebouncedCallback } from "use-debounce";
 
-import { Button } from '@louez/ui';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@louez/ui';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@louez/ui";
 
-import { SearchInput } from '@/components/ui/search-input';
+import { cn } from "@louez/utils";
 
-import { CustomersActiveFilters } from './customers-active-filters';
-import { CustomersMoreFilters } from './customers-more-filters';
+import { ACTIVE_FILTER_CONTROL } from "@/components/dashboard/shared/filter-states";
+import { LIST_CONTROL, ListCount, ListToolbar } from "@/components/dashboard/shared/list-toolbar";
+import { SearchInput } from "@/components/ui/search-input";
+
+import { TimelineResetFiltersButton } from "../reservations/calendar/timeline-controls";
+
+import { CustomersActiveFilters } from "./customers-active-filters";
+import { CustomersFiltersSheet } from "./customers-filters-sheet";
+import { CustomersMoreFilters } from "./customers-more-filters";
+import { CUSTOMER_LIST_FILTER_KEYS, hasCustomerListFilters } from "./util.customer-list";
 
 interface CustomersFiltersProps {
   totalCount: number;
@@ -41,7 +41,7 @@ export type CustomersFilterValue = {
   sort: string;
 };
 
-const MORE_FILTER_KEYS = ['source', 'channel', 'createdFrom', 'createdTo'] as const;
+const MORE_FILTER_KEYS = ["source", "channel", "createdFrom", "createdTo"] as const;
 
 export const CustomersFilters = ({
   totalCount,
@@ -51,13 +51,12 @@ export const CustomersFilters = ({
 }: CustomersFiltersProps) => {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const t = useTranslations('dashboard.customers');
-  const tCommon = useTranslations('common');
+  const t = useTranslations("dashboard.customers");
   const format = useFormatter();
 
-  const currentType = localFilters?.value.type ?? (searchParams.get('type') || 'all');
-  const currentSort = localFilters?.value.sort ?? (searchParams.get('sort') || 'recent');
-  const currentSearch = localFilters?.value.search ?? (searchParams.get('search') || '');
+  const currentType = localFilters?.value.type ?? (searchParams.get("type") || "all");
+  const currentSort = localFilters?.value.sort ?? (searchParams.get("sort") || "recent");
+  const currentSearch = localFilters?.value.search ?? (searchParams.get("search") || "");
   const [searchQuery, setSearchQuery] = useState(currentSearch);
 
   useEffect(() => {
@@ -65,26 +64,26 @@ export const CustomersFilters = ({
   }, [currentSearch]);
 
   const typeOptions = [
-    { value: 'all', label: t('filter.all') },
-    { value: 'individual', label: t('customerType.individual') },
-    { value: 'business', label: t('customerType.business') },
+    { value: "all", label: t("filter.all") },
+    { value: "individual", label: t("customerType.individual") },
+    { value: "business", label: t("customerType.business") },
   ];
 
   const sortOptions = [
-    { value: 'recent', label: t('sort.recent') },
-    { value: 'name', label: t('sort.name') },
-    { value: 'reservations', label: t('sort.reservations') },
-    { value: 'spent', label: t('sort.spent') },
+    { value: "recent", label: t("sort.recent") },
+    { value: "name", label: t("sort.name") },
+    { value: "reservations", label: t("sort.reservations") },
+    { value: "spent", label: t("sort.spent") },
   ];
 
   const handleSearch = useDebouncedCallback((term: string) => {
     const params = new URLSearchParams(searchParams);
     if (term) {
-      params.set('search', term);
+      params.set("search", term);
     } else {
-      params.delete('search');
+      params.delete("search");
     }
-    params.delete('page');
+    params.delete("page");
     router.push(`?${params.toString()}`);
   }, 300);
 
@@ -99,15 +98,15 @@ export const CustomersFilters = ({
 
   const clearSearchQuery = () => {
     if (localFilters) {
-      localFilters.onChange({ ...localFilters.value, search: '' });
+      localFilters.onChange({ ...localFilters.value, search: "" });
       return;
     }
-    setSearchQuery('');
+    setSearchQuery("");
     handleSearch.cancel();
 
     const params = new URLSearchParams(searchParams);
-    params.delete('search');
-    params.delete('page');
+    params.delete("search");
+    params.delete("page");
     router.push(`?${params.toString()}`);
   };
 
@@ -118,12 +117,12 @@ export const CustomersFilters = ({
       return;
     }
     const params = new URLSearchParams(searchParams);
-    if (value && value !== 'recent') {
-      params.set('sort', value);
+    if (value && value !== "recent") {
+      params.set("sort", value);
     } else {
-      params.delete('sort');
+      params.delete("sort");
     }
-    params.delete('page');
+    params.delete("page");
     router.push(`?${params.toString()}`);
   };
 
@@ -134,20 +133,20 @@ export const CustomersFilters = ({
       return;
     }
     const params = new URLSearchParams(searchParams);
-    if (value && value !== 'all') {
-      params.set('type', value);
+    if (value && value !== "all") {
+      params.set("type", value);
     } else {
-      params.delete('type');
+      params.delete("type");
     }
-    params.delete('page');
+    params.delete("page");
     router.push(`?${params.toString()}`);
   };
 
   const moreFilters = {
-    source: searchParams.get('source') ?? '',
-    channel: searchParams.get('channel') ?? '',
-    createdFrom: searchParams.get('createdFrom') ?? '',
-    createdTo: searchParams.get('createdTo') ?? '',
+    source: searchParams.get("source") ?? "",
+    channel: searchParams.get("channel") ?? "",
+    createdFrom: searchParams.get("createdFrom") ?? "",
+    createdTo: searchParams.get("createdTo") ?? "",
   };
 
   const setParams = (changes: Record<string, string>) => {
@@ -156,118 +155,148 @@ export const CustomersFilters = ({
       if (value) params.set(key, value);
       else params.delete(key);
     }
-    params.delete('page');
+    params.delete("page");
     router.push(`?${params.toString()}`);
   };
 
+  const moreFiltersCount = Object.values(moreFilters).filter(Boolean).length;
+  const sheetActiveCount = (currentType !== "all" ? 1 : 0) + (localFilters ? 0 : moreFiltersCount);
+
+  // The sheet's reset brings back everything it holds; the search stays.
+  const resetSheet = () => {
+    if (localFilters) {
+      localFilters.onChange({ ...localFilters.value, type: "all", sort: "recent" });
+      return;
+    }
+    setParams({
+      type: "",
+      sort: "",
+      ...Object.fromEntries(MORE_FILTER_KEYS.map((key) => [key, ""])),
+    });
+  };
+
   const formatDay = (day: string) =>
-    format.dateTime(new Date(`${day}T00:00:00`), { dateStyle: 'medium' });
+    format.dateTime(new Date(`${day}T00:00:00`), { dateStyle: "medium" });
 
   const activeFilters = [
     moreFilters.createdFrom && {
-      key: 'createdFrom',
-      label: t('filter.from', { date: formatDay(moreFilters.createdFrom) }),
+      key: "createdFrom",
+      label: t("filter.from", { date: formatDay(moreFilters.createdFrom) }),
     },
     moreFilters.createdTo && {
-      key: 'createdTo',
-      label: t('filter.to', { date: formatDay(moreFilters.createdTo) }),
+      key: "createdTo",
+      label: t("filter.to", { date: formatDay(moreFilters.createdTo) }),
     },
-    moreFilters.source && { key: 'source', label: t(`sources.${moreFilters.source}`) },
-    moreFilters.channel && { key: 'channel', label: t(`channels.${moreFilters.channel}`) },
+    moreFilters.source && { key: "source", label: t(`sources.${moreFilters.source}`) },
+    moreFilters.channel && { key: "channel", label: t(`channels.${moreFilters.channel}`) },
   ].filter((filter): filter is { key: string; label: string } => Boolean(filter));
 
-  return (
-    <div className="space-y-3">
-    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-      <div className="text-muted-foreground flex items-center gap-2">
-        <Users className="h-4 w-4" />
-        <span className="text-sm">
-          {t('customerCount', { count: filteredCount ?? totalCount })}
-        </span>
-      </div>
+  const isNarrowed = !localFilters && hasCustomerListFilters(searchParams);
+  const resetFilters = () =>
+    setParams(Object.fromEntries(CUSTOMER_LIST_FILTER_KEYS.map((key) => [key, ""])));
 
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+  // One bar, as on every list: what narrows the list first (search, type,
+  // « Filtres », the way back), then how it shows (count, sort). « Ajouter »
+  // is the title row's. Narrower than the selects, type and sort go in the
+  // « Filtres » sheet, as on a phone.
+  return (
+    <div className="@container/toolbar space-y-l">
+      <ListToolbar
+        end={
+          <>
+            <ListCount>{t("customerCount", { count: filteredCount ?? totalCount })}</ListCount>
+            <div className="hidden @[42rem]/toolbar:contents">
+              <Select modal={!readOnly} value={currentSort} onValueChange={handleSortChange}>
+                <SelectTrigger aria-label={t("sort.sortBy")} className="w-[180px] shrink-0">
+                  <ArrowUpDown className="text-muted-foreground size-4 shrink-0" />
+                  <SelectValue placeholder={t("sort.sortBy")}>
+                    {sortOptions.find((o) => o.value === currentSort)?.label}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent finalFocus={readOnly ? false : undefined}>
+                  {sortOptions.map((option) => (
+                    <SelectItem key={option.value} value={option.value} label={option.label}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </>
+        }
+      >
         <div
-          className="relative"
+          className="relative min-w-0 flex-1 sm:w-64 sm:flex-none"
           onClickCapture={(event) => {
             // The shared search addons focus the input on click. Keep local previews focus-free.
             if (!readOnly || !(event.target instanceof Element)) return;
             if (!event.target.closest('[data-slot="input-group-addon"]')) return;
             event.preventDefault();
             event.stopPropagation();
-            if (event.target.closest('button')) clearSearchQuery();
+            if (event.target.closest("button")) clearSearchQuery();
           }}
         >
           <SearchInput
             data-demo-target="customers-search"
             autoFocus={false}
             enableShortcut={!readOnly}
-            placeholder={t('searchCustomers')}
-            groupClassName="w-full sm:w-[250px]"
+            placeholder={t("searchCustomers")}
+            maxLength={100}
+            groupClassName={cn("w-full", LIST_CONTROL)}
             value={localFilters ? currentSearch : searchQuery}
             onChange={(event) => updateSearchQuery(event.target.value)}
             onClear={clearSearchQuery}
-            clearLabel={t('clearSearch')}
+            clearLabel={t("clearSearch")}
           />
         </div>
 
-        <Select
-          modal={!readOnly}
-          value={currentType}
-          onValueChange={handleTypeChange}
-        >
-          <SelectTrigger className="w-full sm:w-[150px]">
-            <SelectValue placeholder={t('filter.type')}>
-              {typeOptions.find((o) => o.value === currentType)?.label}
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent finalFocus={readOnly ? false : undefined}>
-            {typeOptions.map((option) => (
-              <SelectItem key={option.value} value={option.value} label={option.label}>
-                {option.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        {/* A phone, or a page too narrow for the selects, gets one "Filtres" sheet. */}
+        <div className="@[42rem]/toolbar:hidden">
+          <CustomersFiltersSheet
+            typeOptions={typeOptions}
+            type={currentType}
+            onTypeChange={handleTypeChange}
+            sortOptions={sortOptions}
+            sort={currentSort}
+            onSortChange={handleSortChange}
+            moreFilters={localFilters ? undefined : { value: moreFilters, onChange: setParams }}
+            activeCount={sheetActiveCount}
+            onReset={resetSheet}
+            readOnly={readOnly}
+          />
+        </div>
 
-        <Select
-          modal={!readOnly}
-          value={currentSort}
-          onValueChange={handleSortChange}
-        >
-          <SelectTrigger className="w-full sm:w-[180px]">
-            <SelectValue placeholder={t('sort.sortBy')}>
-              {sortOptions.find((o) => o.value === currentSort)?.label}
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent finalFocus={readOnly ? false : undefined}>
-            {sortOptions.map((option) => (
-              <SelectItem key={option.value} value={option.value} label={option.label}>
-                {option.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <div className="hidden @[42rem]/toolbar:contents">
+          <Select modal={!readOnly} value={currentType} onValueChange={handleTypeChange}>
+            <SelectTrigger
+              aria-label={t("filter.type")}
+              className={cn("w-[160px] shrink-0", currentType !== "all" && ACTIVE_FILTER_CONTROL)}
+            >
+              <SelectValue placeholder={t("filter.type")}>
+                {typeOptions.find((o) => o.value === currentType)?.label}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent finalFocus={readOnly ? false : undefined}>
+              {typeOptions.map((option) => (
+                <SelectItem key={option.value} value={option.value} label={option.label}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
 
-        {/* The advanced filters live in the URL: the landing demos keep to search, type and sort. */}
-        {!localFilters && <CustomersMoreFilters value={moreFilters} onChange={setParams} />}
+          {/* The advanced filters live in the URL: the landing demos keep to search, type and sort. */}
+          {!localFilters && <CustomersMoreFilters value={moreFilters} onChange={setParams} />}
+        </div>
 
-        <Button
-          disabled={readOnly}
-          render={readOnly ? undefined : <Link href="/dashboard/customers/new?source=customers_page" />}
-        >
-          <Plus className="mr-2 h-4 w-4" />
-          {tCommon('add')}
-        </Button>
-      </div>
-    </div>
-    {!localFilters && (
-      <CustomersActiveFilters
-        filters={activeFilters}
-        onRemove={(key) => setParams({ [key]: '' })}
-        onReset={() => setParams(Object.fromEntries(MORE_FILTER_KEYS.map((key) => [key, ''])))}
-      />
-    )}
+        {isNarrowed && <TimelineResetFiltersButton onReset={resetFilters} />}
+      </ListToolbar>
+      {!localFilters && (
+        <CustomersActiveFilters
+          filters={activeFilters}
+          onRemove={(key) => setParams({ [key]: "" })}
+        />
+      )}
     </div>
   );
-}
+};

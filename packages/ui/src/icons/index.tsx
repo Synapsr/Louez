@@ -25,6 +25,7 @@ export {
   CheckCircle as CheckCircleIcon,
   CheckCircleSolid as SuccessSolidIcon,
   CheckSolid as CheckSolidIcon,
+  ChevronDown as ChevronDownIcon,
   ChevronsUpDown as ChevronsUpDownIcon,
   Circle as CircleIcon,
   CircleDashedSolid as ProgressSolidIcon,
@@ -106,6 +107,7 @@ export {
   TrendingUpSolid as TrendingUpSolidIcon,
   UserPlusSolid as UserPlusSolidIcon,
   UserSolid as UserSolidIcon,
+  UserCircle as UserCircleIcon,
   XCircleSolid as XCircleSolidIcon,
   ZapSolid as ZapSolidIcon,
 } from "@mynaui/icons-react";
@@ -169,3 +171,7 @@ export { Claude as ClaudeIcon } from "./icon.claude";
 export { Cursor as CursorIcon } from "./icon.cursor";
 export { Grok as GrokIcon } from "./icon.grok";
 export { LeChat as LeChatIcon } from "./icon.le-chat";
+
+// The navigation's line icons (Nucleo UI Outline 18), listed in their own
+// barrel so the nav's set stays readable at a glance.
+export * from "./line";

@@ -140,7 +140,8 @@ function withRuntimeSecurityHeaders(
 // Routes that should never be rewritten to storefront (dashboard/auth routes)
 const DASHBOARD_ROUTES = [
   "/login",
-  "/register",
+  "/signup",
+  "/register", // a redirect to /signup
   "/change-password", // a temporary password's mandatory change
   "/oauth", // the OAuth consent page of agent connections
   "/active-store", // the confirmation of a dashboard link naming another store
@@ -205,6 +206,11 @@ function routingHeaders(request: NextRequest, storefrontRewrite = false): Header
   headers.delete("x-sales-channel");
   headers.delete("x-storefront-path");
   headers.delete(EMBED_MODE_HEADER);
+  if (!storefrontRewrite && request.nextUrl.pathname === "/demo") {
+    headers.set(DEMO_ROUTE_HEADER, "browser");
+    const locale = request.nextUrl.searchParams.get("locale");
+    if (isLocale(locale)) headers.set(DEMO_LOCALE_HEADER, locale);
+  }
   if (isEmbedPath(request.nextUrl.pathname, storefrontRewrite)) {
     headers.set(EMBED_MODE_HEADER, "1");
   }

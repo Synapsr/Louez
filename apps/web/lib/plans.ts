@@ -1,10 +1,12 @@
-import { env } from '@/env';
-import { isBillingEnabled } from '@/lib/billing/mode';
-import { PAY_AS_YOU_GO_PLAN, type Plan } from '@/lib/plans.shared';
+import { ULTRA_INCLUDED_SMS } from "@/lib/sms/sms-topup.constants";
+import { env } from "@/env";
+import { isBillingEnabled } from "@/lib/billing/mode";
+import { PAY_AS_YOU_GO_PLAN, SELF_HOSTED_PLAN, type Plan } from "@/lib/plans.shared";
 
 export {
   DEFAULT_PLAN_CURRENCY,
   PAY_AS_YOU_GO_PLAN,
+  SELF_HOSTED_PLAN,
   codePlanPricing,
   findPlanPrice,
   formatPlanPrice,
@@ -13,14 +15,9 @@ export {
   type Plan,
   type PlanPrices,
   type PlanPricing,
-} from '@/lib/plans.shared';
+} from "@/lib/plans.shared";
 
-// SMS top-up pricing per plan (in cents)
-export const SMS_TOPUP_PRICING: Record<string, number | null> = {
-  pro: 15, // 0.15€ per SMS
-  ultra: 7, // 0.07€ per SMS
-  pay_as_you_go: 7, // 0.07€ per SMS (unlimited tier, Ultra parity)
-};
+export { SMS_TOPUP_PRICING } from "@/lib/sms/sms-topup.constants";
 
 // ── AI advisor credits ──────────────────────────────────────────────────────
 // Every commercial value below is read from env — nothing is hardcoded, so the
@@ -33,7 +30,7 @@ export const SMS_TOPUP_PRICING: Record<string, number | null> = {
  */
 export function areAiCreditsEnabled(): boolean {
   return (
-    isBillingEnabled() && (env.AI_CREDITS_ENABLED === 'true' || env.AI_CREDITS_ENABLED === '1')
+    isBillingEnabled() && (env.AI_CREDITS_ENABLED === "true" || env.AI_CREDITS_ENABLED === "1")
   );
 }
 
@@ -42,8 +39,8 @@ function getAiCreditsMonthlyIncluded(): Record<string, number> {
   const raw = env.AI_CREDIT_MONTHLY_INCLUDED;
   if (!raw) return {};
   try {
-    const parsed: unknown = typeof raw === 'string' ? JSON.parse(raw) : raw;
-    if (!parsed || typeof parsed !== 'object') return {};
+    const parsed: unknown = typeof raw === "string" ? JSON.parse(raw) : raw;
+    if (!parsed || typeof parsed !== "object") return {};
     const out: Record<string, number> = {};
     for (const [slug, v] of Object.entries(parsed as Record<string, unknown>)) {
       const n = Number(v);
@@ -65,14 +62,12 @@ export function getAiCreditPackages(): AiCreditPackage[] {
   const raw = env.AI_CREDIT_PACKAGES;
   if (!raw) return [];
   try {
-    const parsed: unknown = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    const parsed: unknown = typeof raw === "string" ? JSON.parse(raw) : raw;
     if (!Array.isArray(parsed)) return [];
     return parsed
       .map((p) => ({
         credits: Math.trunc(Number((p as { credits?: unknown })?.credits)),
-        priceCents: Math.trunc(
-          Number((p as { priceCents?: unknown })?.priceCents),
-        ),
+        priceCents: Math.trunc(Number((p as { priceCents?: unknown })?.priceCents)),
       }))
       .filter(
         (p) =>
@@ -89,17 +84,17 @@ export function getAiCreditPackages(): AiCreditPackage[] {
 /**
  * Base plan definitions (without Stripe IDs)
  */
-const BASE_PLANS: Record<string, Omit<Plan, 'stripePrices' | 'legacyStripePrices'>> = {
+const BASE_PLANS: Record<string, Omit<Plan, "stripePrices" | "legacyStripePrices">> = {
   pro: {
-    slug: 'pro',
-    name: 'Pro',
-    description: 'Pour les loueurs professionnels',
+    slug: "pro",
+    name: "Pro",
+    description: "Un coût fixe pour les petites structures.",
     price: 49,
     isPopular: true,
     features: {
-      maxProducts: 50,
+      maxProducts: null, // unlimited
       maxReservationsPerMonth: 100,
-      maxCustomers: 500,
+      maxCustomers: null, // unlimited
       maxCollaborators: 2,
       maxSmsPerMonth: 50,
       aiCreditsPerMonth: 0, // injected from env in getPlans()
@@ -107,28 +102,30 @@ const BASE_PLANS: Record<string, Omit<Plan, 'stripePrices' | 'legacyStripePrices
       analytics: true,
       emailNotifications: true,
       whiteLabel: false,
-      customDomain: false,
+      customDomain: true,
       prioritySupport: false,
       customerPortal: true,
       reviewBooster: true,
+      reviewBoosterAutomation: true,
       aiAdvisor: true,
-      aiPhone: true,
+      aiPhone: false,
+      multiStoreDashboard: false,
       apiAccess: true,
       phoneSupport: false,
       dedicatedManager: false,
     },
   },
   ultra: {
-    slug: 'ultra',
-    name: 'Ultra',
-    description: 'Pour les entreprises exigeantes',
+    slug: "ultra",
+    name: "Ultra",
+    description: "La formule complète des loueurs à fort volume.",
     price: 159,
     features: {
       maxProducts: null, // unlimited
       maxReservationsPerMonth: null, // unlimited
       maxCustomers: null, // unlimited
       maxCollaborators: null, // unlimited
-      maxSmsPerMonth: 500,
+      maxSmsPerMonth: ULTRA_INCLUDED_SMS,
       aiCreditsPerMonth: 0, // injected from env in getPlans()
       onlinePayment: true,
       analytics: true,
@@ -138,8 +135,10 @@ const BASE_PLANS: Record<string, Omit<Plan, 'stripePrices' | 'legacyStripePrices
       prioritySupport: true,
       customerPortal: true,
       reviewBooster: true,
+      reviewBoosterAutomation: true,
       aiAdvisor: true,
       aiPhone: true,
+      multiStoreDashboard: true,
       apiAccess: true,
       phoneSupport: true,
       dedicatedManager: false,
@@ -149,6 +148,10 @@ const BASE_PLANS: Record<string, Omit<Plan, 'stripePrices' | 'legacyStripePrices
 
 export function getPayAsYouGoPlan(): Plan {
   return { ...PAY_AS_YOU_GO_PLAN };
+}
+
+export function getSelfHostedPlan(): Plan {
+  return { ...SELF_HOSTED_PLAN };
 }
 
 /**
@@ -216,3 +219,18 @@ export function getDefaultPlan(): Plan {
   return getPayAsYouGoPlan();
 }
 
+/**
+ * The paid plans as the AI-credit surfaces sell them (name and monthly
+ * included credits), cheapest first. Empty when the credit layer is off.
+ */
+export function getAiCreditsOffers(): { slug: string; name: string; monthlyCredits: number }[] {
+  if (!areAiCreditsEnabled()) return [];
+  return getPlans()
+    .filter((plan) => plan.features.aiCreditsPerMonth !== null)
+    .sort((a, b) => a.price - b.price)
+    .map((plan) => ({
+      slug: plan.slug,
+      name: plan.name,
+      monthlyCredits: plan.features.aiCreditsPerMonth ?? 0,
+    }));
+}

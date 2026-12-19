@@ -21,7 +21,7 @@ export const ContractPageImage = ({ page }: { page: number }) => {
         height={1754}
         onLoad={() => setLoaded(true)}
         onError={() => setLoaded(false)}
-        className={cn("h-full w-full object-contain shadow-md", !loaded && "invisible")}
+        className={cn("h-full w-full object-contain shadow-raised", !loaded && "invisible")}
       />
       {page === 1 && (
         <>

@@ -49,10 +49,18 @@ export type DepositAuthorizationRequest = {
   readonly customerName: string | null;
 };
 
-/** What Stripe answered an authorization: the PaymentIntent it made, or why none came back. */
+/**
+ * What Stripe answered an authorization: the PaymentIntent it made, or why none came back.
+ * A refusal carries Stripe's codes when it gave them (`card_declined`, `insufficient_funds`…):
+ * no personal data, only what product analytics counts refusals by.
+ */
 export type DepositAuthorizationAnswer =
   | { readonly kind: "created"; readonly intent: DepositIntent }
-  | StripeRequestFailure;
+  | Exclude<StripeRequestFailure, { readonly kind: "refused" }>
+  | (Extract<StripeRequestFailure, { readonly kind: "refused" }> & {
+      readonly code?: string | null;
+      readonly declineCode?: string | null;
+    });
 
 /** The Stripe calls of a deposit hold. The app uses `stripeDepositHold`; tests fake it. */
 export type DepositHoldStripe = {
@@ -178,9 +186,15 @@ export const stripeDepositHold: DepositHoldStripe = {
           kind: "refused",
           paymentIntentId: null,
           message: "the platform has no access to the connected account (account_invalid)",
+          code: "account_invalid",
+          declineCode: null,
         };
       }
-      return classifyStripeFailure(error);
+      const failure = classifyStripeFailure(error);
+      if (failure.kind !== "refused" || !(error instanceof Stripe.errors.StripeError)) {
+        return failure;
+      }
+      return { ...failure, code: error.code ?? null, declineCode: error.decline_code ?? null };
     }
   },
 

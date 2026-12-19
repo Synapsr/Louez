@@ -5,7 +5,7 @@ Some of you live in Louez from morning to night, and every trip back to the mous
 | Shortcut     | Action                   |
 | ------------ | ------------------------ |
 | `⌘K`         | Open the command palette |
-| `⌘⇧K`        | Open the AI assistant    |
+| `⌘J`         | Open the AI assistant    |
 | `⌘B`         | Show or hide the sidebar |
 | `⌘F`         | Focus the search field   |
 | `⌘S`         | Save the form you are on |

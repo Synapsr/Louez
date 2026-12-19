@@ -3,13 +3,19 @@
 import { useTranslations } from "next-intl";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@louez/ui";
-import { ProductIcon } from "@louez/ui/icons";
 
+import { ProductFormCardNumber } from "./product-form-card-number";
 import { ProductInfoFields, type ProductInfoFieldsProps } from "./product-info-fields";
 import { ProductMediaFields, type ProductMediaFieldsProps } from "./product-media-fields";
 
 type ProductFormSectionProductProps = ProductInfoFieldsProps &
-  Omit<ProductMediaFieldsProps, "showPhotosLabel">;
+  Omit<ProductMediaFieldsProps, "showPhotosLabel"> & {
+    /**
+     * The section is the product page's Produit tab: the tab says what it
+     * holds, so the subtitle (« Nom, photos et description… ») is left out.
+     */
+    hideDescription?: boolean;
+  };
 
 export function ProductFormSectionProduct(props: ProductFormSectionProductProps) {
   const t = useTranslations("dashboard.products.form");
@@ -17,13 +23,15 @@ export function ProductFormSectionProduct(props: ProductFormSectionProductProps)
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <ProductIcon className="h-5 w-5 shrink-0" />
+        <CardTitle className="flex items-center gap-m">
+          <ProductFormCardNumber value={1} />
           {t("productSection")}
         </CardTitle>
-        <CardDescription>{t("productSectionDescription")}</CardDescription>
+        {props.hideDescription ? null : (
+          <CardDescription>{t("productSectionDescription")}</CardDescription>
+        )}
       </CardHeader>
-      <CardContent className="space-y-6">
+      <CardContent className="space-y-xxl">
         <ProductMediaFields
           form={props.form}
           imagesPreviews={props.imagesPreviews}

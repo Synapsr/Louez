@@ -23,6 +23,21 @@ interface ReservationActionAnalyticsProperties extends ReservationAnalyticsPrope
   action: ReservationAnalyticsAction;
 }
 
+interface ReservationActionEndProperties extends ReservationActionAnalyticsProperties {
+  /** What `captureReservationActionStarted` returned: the event then carries `duration_ms`. */
+  startedAt?: number;
+}
+
+interface ReservationActionFailedProperties extends ReservationActionEndProperties {
+  /**
+   * What failed: its `error_code` is the server's error key, or `exception:<code or
+   * name>` (`reservationActionErrorCode`). `errorCode` names a failure of the browser
+   * itself instead (`popup_blocked`, `clipboard_failed`).
+   */
+  error?: unknown;
+  errorCode?: string;
+}
+
 interface ReservationQuickActionsViewedProperties extends ReservationAnalyticsProperties {
   visibleActions: ReservationAnalyticsAction[];
 }
@@ -87,36 +102,76 @@ const getCommonProperties = ({
   ...properties,
 });
 
+/**
+ * The failure of a reservation action as product analytics counts it: the server's
+ * error key (`errors.stripe.authorizationFailed`), or `exception:` and the error's code
+ * (`FORBIDDEN`, `INTERNAL_SERVER_ERROR`) or name (`TypeError` for a lost connection).
+ * Never the message of an error that is not a key: it may name a person.
+ */
+export const reservationActionErrorCode = (error: unknown): string => {
+  if (error instanceof Error) {
+    if (error.message.startsWith("errors.")) return error.message;
+    const code = (error as { code?: unknown }).code;
+    return `exception:${typeof code === "string" && code ? code : error.name}`;
+  }
+  return "exception:unknown";
+};
+
+const now = () => (typeof performance === "undefined" ? Date.now() : performance.now());
+
+const durationSince = (startedAt: number | undefined) =>
+  startedAt === undefined ? {} : { duration_ms: Math.round(now() - startedAt) };
+
+/** Installed app (`standalone`) or browser tab: popups and downloads differ on iOS. */
+const getDisplayMode = (): "standalone" | "browser" | "unknown" => {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return "unknown";
+  const standalone =
+    window.matchMedia("(display-mode: standalone)").matches ||
+    (window.navigator as { standalone?: boolean }).standalone === true;
+  return standalone ? "standalone" : "browser";
+};
+
 export const captureReservationViewed = (properties: ReservationAnalyticsProperties) => {
   posthog.capture(productAnalyticsEvents.reservationViewed, getCommonProperties(properties));
 };
 
+/** Returns when the action started, for the `startedAt` of the event that ends it. */
 export const captureReservationActionStarted = ({
   action,
   ...properties
-}: ReservationActionAnalyticsProperties) => {
+}: ReservationActionAnalyticsProperties): number => {
   posthog.capture(productAnalyticsEvents.reservationActionStarted, {
     ...getCommonProperties(properties),
     action,
   });
+  return now();
 };
 
 export const captureReservationActionSucceeded = ({
   action,
+  startedAt,
   ...properties
-}: ReservationActionAnalyticsProperties) => {
+}: ReservationActionEndProperties) => {
   posthog.capture(productAnalyticsEvents.reservationActionSucceeded, {
     ...getCommonProperties(properties),
+    ...durationSince(startedAt),
     action,
   });
 };
 
 export const captureReservationActionFailed = ({
   action,
+  startedAt,
+  error,
+  errorCode,
   ...properties
-}: ReservationActionAnalyticsProperties) => {
+}: ReservationActionFailedProperties) => {
+  const code = errorCode ?? (error === undefined ? undefined : reservationActionErrorCode(error));
   posthog.capture(productAnalyticsEvents.reservationActionFailed, {
     ...getCommonProperties(properties),
+    ...durationSince(startedAt),
+    ...(code === undefined ? {} : { error_code: code }),
+    display_mode: getDisplayMode(),
     action,
   });
 };

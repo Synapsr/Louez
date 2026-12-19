@@ -31,7 +31,7 @@ export const CatalogSortSelect = ({ value, onChange, className }: CatalogSortSel
     >
       <SelectTrigger
         aria-label={t("label")}
-        className={cn("h-11 w-auto min-w-0 shrink-0 gap-1.5 px-3 sm:h-9", className)}
+        className={cn("h-11 w-auto min-w-0 shrink-0 gap-s px-l sm:h-9", className)}
       >
         <ArrowUpDownIcon className="size-4 text-muted-foreground" aria-hidden />
         <SelectValue className="hidden sm:flex">{t(value)}</SelectValue>

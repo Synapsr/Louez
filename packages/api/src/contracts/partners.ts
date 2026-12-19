@@ -191,6 +191,8 @@ export const getPartnerStatementInput = z.object({
 export const getPartnerStatementOutput = partnerStatementSchema.extend({
   /** The months the picker offers, most recent first (`PARTNER_STATEMENT_MONTHS`). */
   months: z.array(partnerMonthSchema),
+  /** Among `months`, those that still owe the partner something (`remaining` above 0). */
+  dueMonths: z.array(partnerMonthSchema),
   /** The partner's page of the dashboard. */
   links: resourceLinksSchema,
 });

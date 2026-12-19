@@ -1,17 +1,23 @@
-import { connection } from 'next/server';
-import { redirect } from 'next/navigation';
+import { connection } from "next/server";
+import { redirect } from "next/navigation";
 
-import { getTranslations } from 'next-intl/server';
+import { getTranslations } from "next-intl/server";
 
-import { requireLegacyBilling, requirePlatformBilling } from '@/lib/billing/require-billing';
-import { getCurrentStore } from '@/lib/store-context';
+import {
+  PageHeader,
+  PageHeaderContent,
+  PageHeaderDescription,
+  PageHeaderTitle,
+} from "@louez/ui/components/page-header";
 
-import { getReferralData } from './actions';
-import { ReferralHowItWorks } from './referral-how-it-works';
-import { ReferralHubViewedTracker } from './referral-hub-viewed-tracker';
-import { ReferralLink } from './referral-link';
-import { ReferralStats } from './referral-stats';
-import { ReferralsList } from './referrals-list';
+import { requireLegacyBilling, requirePlatformBilling } from "@/lib/billing/require-billing";
+import { getCurrentStore } from "@/lib/store-context";
+
+import { getReferralData } from "./actions";
+import { ReferralHowItWorks } from "./referral-how-it-works";
+import { ReferralHubViewedTracker } from "./referral-hub-viewed-tracker";
+import { ReferralLink } from "./referral-link";
+import { ReferralsList } from "./referrals-list";
 
 // TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
 // See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
@@ -23,17 +29,17 @@ export default async function ReferralsPage() {
   await connection();
   requirePlatformBilling();
   const store = await getCurrentStore();
-  if (!store) redirect('/onboarding');
+  if (!store) redirect("/onboarding");
   // The rewards are credits on Louez's own billing (maybeGrantReferrerReward).
   await requireLegacyBilling(store.id);
 
-  const t = await getTranslations('dashboard.referrals');
+  const t = await getTranslations("dashboard.referrals");
   const data = await getReferralData();
 
-  if (!data) redirect('/onboarding');
+  if (!data) redirect("/onboarding");
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="mx-auto max-w-4xl space-y-xxl">
       <ReferralHubViewedTracker
         storeId={data.storeId}
         totalReferrals={data.stats.total}
@@ -48,18 +54,20 @@ export default async function ReferralsPage() {
         currency={data.program.currency}
       />
 
-      <div>
-        <div className="flex items-center gap-2">
-          <h1 className="text-2xl font-bold tracking-tight">{t('title')}</h1>
-          <ReferralHowItWorks
-            referrerReward={data.program.referrerReward}
-            referrerRewardKind={data.program.referrerRewardKind}
-            minQualifyingAmountCents={data.program.minQualifyingAmountCents}
-            currency={data.program.currency}
-          />
-        </div>
-        <p className="text-muted-foreground mt-1">{t('description')}</p>
-      </div>
+      <PageHeader>
+        <PageHeaderContent>
+          <div className="flex items-center gap-m">
+            <PageHeaderTitle>{t("title")}</PageHeaderTitle>
+            <ReferralHowItWorks
+              referrerReward={data.program.referrerReward}
+              referrerRewardKind={data.program.referrerRewardKind}
+              minQualifyingAmountCents={data.program.minQualifyingAmountCents}
+              currency={data.program.currency}
+            />
+          </div>
+          <PageHeaderDescription>{t("description")}</PageHeaderDescription>
+        </PageHeaderContent>
+      </PageHeader>
 
       <ReferralLink
         storeId={data.storeId}
@@ -69,8 +77,8 @@ export default async function ReferralsPage() {
         rewardKind={data.program.referrerRewardKind}
         rewardValueCents={data.program.rewardValueCents}
         currency={data.program.currency}
+        stats={data.stats}
       />
-      <ReferralStats stats={data.stats} />
       <ReferralsList referrals={data.referrals} />
     </div>
   );

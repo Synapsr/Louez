@@ -27,7 +27,7 @@ export const StoreLocationView = ({
 
   return (
     <StorefrontSection id={id} aria-labelledby="store-location-title">
-      <div className="grid gap-6 lg:grid-cols-2 lg:gap-8">
+      <div className="grid gap-xxl lg:grid-cols-2 lg:gap-[calc(var(--space-xxl)*4/3)]">
         <div>
           <SectionHeader id="store-location-title" title={t("findUs")} />
           <StoreContactDetails

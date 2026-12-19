@@ -55,8 +55,16 @@ const actionsUrl = stub(
 );
 const navigationUrl = stub(
   "navigation",
-  "exports.useRouter = () => ({ push() {}, replace() {}, refresh() {} });",
+  [
+    "exports.useRouter = () => ({ push() {}, replace() {}, refresh() {} });",
+    "exports.usePathname = () => '/dashboard/settings/subscription';",
+    "exports.useSearchParams = () => new URLSearchParams();",
+  ].join("\n"),
 );
+// The SMS top-up dialog buys through its own server actions: it opens on a click only.
+const topupModalUrl = stub("topup-modal", "exports.TopupModal = () => null;");
+// Node reads no CSS: Ultra's looks (a CSS module) come back as empty class names.
+const cssModuleUrl = stub("ultra-look-css", "module.exports = new Proxy({}, { get: () => '' });");
 Reflect.get(
   nodeModule,
   "registerHooks",
@@ -71,6 +79,9 @@ Reflect.get(
     // The plan change preview's query factory imports the actions by their path.
     if (specifier === "@/app/(dashboard)/dashboard/subscription/actions")
       return { url: actionsUrl, shortCircuit: true };
+    if (specifier === "@/app/(dashboard)/dashboard/sms/topup-modal")
+      return { url: topupModalUrl, shortCircuit: true };
+    if (specifier.endsWith(".module.css")) return { url: cssModuleUrl, shortCircuit: true };
     if (fromThisFolder && specifier === "next/navigation")
       return { url: navigationUrl, shortCircuit: true };
     return next(specifier, context);
@@ -80,9 +91,9 @@ Reflect.get(
 const OFFER_LABEL = "Offre de test";
 const PERIOD_END = new Date("2026-11-28T10:00:00Z");
 const features: Plan["features"] = {
-  maxProducts: 50,
+  maxProducts: null,
   maxReservationsPerMonth: 100,
-  maxCustomers: 500,
+  maxCustomers: null,
   maxCollaborators: 2,
   maxSmsPerMonth: 50,
   aiCreditsPerMonth: 0,
@@ -90,13 +101,15 @@ const features: Plan["features"] = {
   analytics: true,
   emailNotifications: true,
   whiteLabel: false,
-  customDomain: false,
+  customDomain: true,
   prioritySupport: false,
   customerPortal: true,
   reviewBooster: true,
+  reviewBoosterAutomation: true,
   aiAdvisor: true,
-  aiPhone: true,
-  apiAccess: false,
+  aiPhone: false,
+  multiStoreDashboard: false,
+  apiAccess: true,
   phoneSupport: false,
   dedicatedManager: false,
 };
@@ -105,7 +118,20 @@ const plan = (slug: string, name: string): Plan => ({
   name,
   description: `${name} description`,
   price: 10,
-  features,
+  features:
+    slug === "ultra"
+      ? {
+          ...features,
+          maxReservationsPerMonth: null,
+          maxCollaborators: null,
+          maxSmsPerMonth: 500,
+          whiteLabel: true,
+          aiPhone: true,
+          multiStoreDashboard: true,
+          prioritySupport: true,
+          phoneSupport: true,
+        }
+      : features,
   stripePrices: { monthly: `price_${slug}_month`, yearly: `price_${slug}_year` },
 });
 const PLANS = [plan("pro", "Pro"), plan("ultra", "Ultra")];
@@ -199,13 +225,28 @@ describe("plan page views", () => {
         return [`${label}:${/\sdisabled=""|data-disabled/.test(tag) ? "disabled" : "enabled"}`];
       });
 
+  test("the cards distinguish Pro follow-ups from Ultra voice and consolidated reporting", () => {
+    const html = grid({});
+    const labels = messages.dashboard.settings.subscription.plans.features;
+    for (const label of [
+      labels.automatedReviews,
+      labels.ownCustomDomain,
+      labels.aiPhoneCard,
+      labels.multiStoreDashboard,
+    ]) {
+      assert.equal(html.split(label).length - 1, 1, label);
+    }
+    assert.equal(html.split(labels.unlimitedProductsAndCustomers).length - 1, 2);
+  });
+
   test("a new store on pay-as-you-go sees the service's offer, not Louez's pricing", () => {
     const html = grid({
       offerLabel: OFFER_LABEL,
       billingSettingsHref: "/dashboard/settings/billing",
     });
-    assert.ok(html.includes("Votre offre Louez"));
+    // The offer reads beside the plan's name, as a price would.
     assert.ok(html.includes(OFFER_LABEL));
+    assert.ok(!html.includes("Votre offre Louez"));
     assert.match(html, /href="\/dashboard\/settings\/billing"[^>]*>.*Gérer la facturation/);
     for (const legacy of [
       "À la location",
@@ -221,7 +262,7 @@ describe("plan page views", () => {
 
   test("before any policy, the card says the offer is coming; without access, no link", () => {
     const html = grid({ offerLabel: null, subscription: PAYG_ROW });
-    assert.ok(html.includes("Votre offre s'affichera ici"));
+    assert.ok(html.includes("Tarif en préparation"));
     assert.ok(!html.includes("/dashboard/settings/billing"));
     assert.ok(!html.includes("À la location"));
   });
@@ -241,9 +282,13 @@ describe("plan page views", () => {
     // its price: a leftover of the free plan, which used to come first.
     const html = grid({ subscription: PAYG_ROW, showBackToPayAsYouGo: true });
     assert.ok(html.includes("Pay as you go"));
-    assert.ok(html.includes("À la location"));
     assert.ok(html.includes("Retour à l'usage"));
-    for (const absent of ["Votre offre Louez", "Passer au paiement à la location"]) {
+    // Its name says it: no second « pay as you go » beside it.
+    for (const absent of [
+      "À la location",
+      "Votre offre Louez",
+      "Passer au paiement à la location",
+    ]) {
       assert.ok(!html.includes(absent), absent);
     }
     assert.deepEqual(planButtons(html), ["Choisir ce plan:enabled", "Choisir ce plan:enabled"]);
@@ -298,7 +343,9 @@ describe("plan page views", () => {
   });
 
   test("a plan with no amount in the currency shows none and cannot be bought", () => {
-    const html = grid({ pricing: { currency: "eur", amounts: { pro: { monthly: 10, yearly: 100 } } } });
+    const html = grid({
+      pricing: { currency: "eur", amounts: { pro: { monthly: 10, yearly: 100 } } },
+    });
     assert.ok(html.includes("—"));
     assert.ok(html.includes("Non disponible"));
     assert.deepEqual(planButtons(html), ["Choisir ce plan:enabled"]);
@@ -383,9 +430,12 @@ describe("plan page views", () => {
     assert.match(dialog, /<PlanChangeSummary\b[\s\S]*?\bpreview=\{changePreview\}[\s\S]*?\/>/);
     assert.match(
       dialog,
-      /error=\{\s*changePreview\.status === 'error'\s*\? errorText\(changePreview\.error\)\s*: changeError && errorText\(changeError\)\s*\}/,
+      /error=\{\s*changePreview\.status === ['"]error['"]\s*\? errorText\(changePreview\.error\)\s*: changeError && errorText\(changeError\)\s*\}/,
     );
-    assert.match(dialog, /disabled=\{loading !== null \|\| !canConfirmPlanChange\(changePreview\)\}/);
+    assert.match(
+      dialog,
+      /disabled=\{loading !== null \|\| !canConfirmPlanChange\(changePreview\)\}/,
+    );
     assert.match(
       page,
       /useQuery\(\s*subscriptionQueries\.planChangePreview\(\s*pendingChange && \{/,
@@ -403,7 +453,10 @@ describe("plan page views", () => {
     assert.ok(pending.includes("Pro jusqu’au 28 novembre 2026, puis Ultra annuel."), pending);
     assert.match(pending, /<button[^>]*><span[^>]*>Garder Pro<\/span><\/button>/);
 
-    const none = grid({ subscription: { ...PRO_SUBSCRIPTION, pendingPlanChange: null }, hasLiveSubscription: true });
+    const none = grid({
+      subscription: { ...PRO_SUBSCRIPTION, pendingPlanChange: null },
+      hasLiveSubscription: true,
+    });
     assert.ok(!none.includes("puis Ultra"));
     assert.ok(!none.includes("Garder Pro"));
   });

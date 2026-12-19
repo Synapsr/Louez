@@ -39,8 +39,8 @@ export const CustomerFieldDuplicateHint = ({
   const name = duplicate.companyName ?? `${duplicate.firstName} ${duplicate.lastName}`;
 
   return (
-    <p className="flex items-start gap-1.5 text-sm">
-      <TriangleAlert aria-hidden className="text-badge-warning-foreground mt-0.5 size-4 shrink-0" />
+    <p className="flex items-start gap-s text-body-m">
+      <TriangleAlert aria-hidden className="text-warning-ink mt-xxs size-4 shrink-0" />
       <span>
         {t("duplicate", { name })}{" "}
         <Link

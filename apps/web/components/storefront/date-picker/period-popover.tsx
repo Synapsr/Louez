@@ -3,6 +3,7 @@
 import type { SeasonalCalendarPricing } from "@/lib/utils/util.storefront-seasonal-pricing";
 
 import { useContext, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
 
 import { Popover, PopoverPopup } from "@louez/ui";
 
@@ -38,10 +39,12 @@ export const PeriodPopover = ({
   children,
 }: PeriodPopoverProps) => {
   const { autoFocus } = useContext(PeriodInteractionContext);
+  const t = useTranslations("storefront.dateSelection");
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
       {children}
       <PopoverPopup
+        aria-label={t("chooseDates")}
         initialFocus={autoFocus}
         finalFocus={autoFocus}
         align="start"

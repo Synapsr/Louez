@@ -16,17 +16,13 @@ export const DemoOwnerSideCard = async ({ reservationId }: { reservationId: stri
   return (
     <div
       data-slot="demo-owner-side"
-      className="flex flex-col gap-3 rounded-2xl bg-neutral-950 p-4 text-white sm:flex-row sm:items-center sm:gap-6 sm:p-6"
+      className="flex flex-col gap-l corner-xl bg-inverse p-xl text-inverse-foreground sm:flex-row sm:items-center sm:gap-xxl sm:p-xxl"
     >
       <div className="min-w-0 flex-1">
-        <p className="text-base font-medium leading-snug">{t("title")}</p>
-        <p className="text-sm text-white/70">{t("description")}</p>
+        <p className="text-body-l font-medium">{t("title")}</p>
+        <p className="text-body-m text-inverse-foreground/70">{t("description")}</p>
       </div>
-      <Button
-        size="lg"
-        className="h-11 w-full bg-white text-neutral-950 hover:bg-white/90 sm:w-auto lg:h-9"
-        render={<a href={href} />}
-      >
+      <Button variant="inverse" touch className="w-full sm:w-auto" render={<a href={href} />}>
         {t("cta")}
         <ArrowUpRight data-slot="icon" />
       </Button>

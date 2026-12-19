@@ -31,7 +31,9 @@ export const CustomerFieldSheetMenu = ({ fieldId, label }: CustomerFieldSheetMen
             type="button"
             variant="ghost"
             size="icon-sm"
+            touch
             aria-label={t("builder.field.actions", { label })}
+            // Beside the phone's 44px close button: the same comfortable target.
             className="text-muted-foreground"
           />
         }

@@ -39,7 +39,7 @@ export const StripeRefundRepeatPrompt = ({
           type="button"
           variant="outline"
           size="sm"
-          className="mt-2"
+          className="mt-m"
           disabled={disabled}
           onClick={onConfirm}
         >

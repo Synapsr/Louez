@@ -12,16 +12,24 @@ interface SectionHeaderProps {
   action?: ReactNode;
   /** Heading element and its step on the type scale; `h2` for a page section. */
   level?: SectionHeadingLevel;
+  /**
+   * `subtitle` sets the heading at `text-body-l` whatever its level: a
+   * sub-section inside a page or a card keeps its outline level without the
+   * page title's size.
+   */
+  size?: "default" | "subtitle";
   align?: "start" | "center";
   id?: string;
   className?: string;
 }
 
 const HEADING_CLASS_NAMES: Record<SectionHeadingLevel, string> = {
-  h1: "text-2xl font-semibold leading-tight tracking-tight sm:text-3xl",
-  h2: "text-xl font-semibold leading-tight tracking-tight sm:text-2xl",
-  h3: "text-lg font-semibold leading-snug",
+  h1: "text-body-xxl font-heavy sm:text-display-xs",
+  h2: "text-body-xl font-heavy sm:text-body-xxl",
+  h3: "text-body-l font-heavy",
 };
+
+const SUBTITLE_CLASS_NAME = "text-body-l font-heavy";
 
 /**
  * Title row of a section: heading on the type scale, optional one-line
@@ -33,6 +41,7 @@ export const SectionHeader = ({
   description,
   action,
   level = "h2",
+  size = "default",
   align = "start",
   id,
   className,
@@ -42,18 +51,25 @@ export const SectionHeader = ({
   return (
     <div
       className={cn(
-        "mb-4 flex gap-4 sm:mb-6",
+        "mb-xl flex gap-xl sm:mb-xxl",
         align === "center" ? "flex-col items-center text-center" : "items-end justify-between",
         className,
       )}
       data-slot="section-header"
+      data-size={size}
     >
       <div className="min-w-0">
-        <Heading id={id} className={cn("text-balance", HEADING_CLASS_NAMES[level])}>
+        <Heading
+          id={id}
+          className={cn(
+            "text-balance",
+            size === "subtitle" ? SUBTITLE_CLASS_NAME : HEADING_CLASS_NAMES[level],
+          )}
+        >
           {title}
         </Heading>
         {description ? (
-          <p className="mt-1 text-sm text-muted-foreground sm:text-base">{description}</p>
+          <p className="mt-xs text-body-m text-muted-foreground sm:text-body-l">{description}</p>
         ) : null}
       </div>
       {action ? <div className="shrink-0">{action}</div> : null}

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages } from "next-intl/server";
 
+import { LagonThemeRoot } from "@/components/dashboard/lagon-theme-root";
 import { PostHogProvider } from "@/components/posthog-provider";
 import { ThemeProvider } from "@/components/theme-provider";
 
@@ -50,9 +51,12 @@ export const AdminLayoutContent = async ({ children }: { children: React.ReactNo
           enableSystem
           disableTransitionOnChange
         >
-          <div className="bg-muted/30 min-h-screen">
+          <LagonThemeRoot />
+          <div className="theme-lagon bg-muted min-h-screen">
             <AdminHeader userEmail={session.user.email || ""} userImage={session.user.image} />
-            <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">{children}</main>
+            <main className="mx-auto max-w-7xl px-xl py-[calc(var(--space-xxl)*4/3)] sm:px-xxl lg:px-[calc(var(--space-xxl)*4/3)]">
+              {children}
+            </main>
           </div>
         </ThemeProvider>
       </PostHogProvider>

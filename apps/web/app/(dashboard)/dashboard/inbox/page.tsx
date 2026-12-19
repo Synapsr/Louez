@@ -2,6 +2,12 @@ import { redirect } from "next/navigation";
 
 import { getTranslations } from "next-intl/server";
 
+import {
+  PageHeader,
+  PageHeaderContent,
+  PageHeaderDescription,
+  PageHeaderTitle,
+} from "@louez/ui/components/page-header";
 import { hasPermission } from "@louez/utils";
 
 import { serverApi } from "@/lib/api/server-api";
@@ -25,11 +31,13 @@ const NeedsALookPage = async () => {
   ]);
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">{t("title")}</h1>
-        <p className="text-muted-foreground mt-1">{t("description")}</p>
-      </div>
+    <div className="mx-auto max-w-4xl space-y-xxl">
+      <PageHeader>
+        <PageHeaderContent>
+          <PageHeaderTitle>{t("title")}</PageHeaderTitle>
+          <PageHeaderDescription>{t("description")}</PageHeaderDescription>
+        </PageHeaderContent>
+      </PageHeader>
       <NeedsALookList
         items={needsALook.items}
         incomplete={needsALook.incomplete}

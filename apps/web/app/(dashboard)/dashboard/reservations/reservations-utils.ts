@@ -1,67 +1,57 @@
-import { getRentalRemaining, getReservationRentalAmount } from '@louez/utils';
+import { storeDayKey } from "@/lib/dashboard/util.store-day";
+import { getRentalRemaining, getReservationRentalAmount } from "@louez/utils";
 
-import type {
-  PaymentStatusType,
-  Reservation,
-  ReservationStatus,
-} from './reservations-types';
+import type { PaymentStatusType, Reservation, ReservationStatus } from "./reservations-types";
 
 export const STATUS_CONFIG: Record<
   ReservationStatus,
   {
     badgeVariant: "pending" | "progress" | "submitted" | "success" | "failed" | "expired";
-    className: string;
-    bgClass: string;
-    borderClass: string;
   }
 > = {
+  pending: { badgeVariant: "pending" },
+  confirmed: { badgeVariant: "success" },
+  ongoing: { badgeVariant: "progress" },
+  completed: { badgeVariant: "success" },
+  cancelled: { badgeVariant: "failed" },
+  rejected: { badgeVariant: "failed" },
+  quote: { badgeVariant: "submitted" },
+  declined: { badgeVariant: "expired" },
+};
+
+/** Each status's colours: its text and its soft background. */
+export const STATUS_CLASSES: Record<ReservationStatus, { text: string; background: string }> = {
   pending: {
-    badgeVariant: 'pending',
-    className: 'text-reservation-pending-text',
-    bgClass: 'bg-reservation-pending-soft',
-    borderClass: 'border-l-reservation-pending',
+    text: "text-reservation-pending-text",
+    background: "bg-reservation-pending-soft",
   },
   confirmed: {
-    badgeVariant: 'success',
-    className: 'text-reservation-confirmed-text',
-    bgClass: 'bg-reservation-confirmed-soft',
-    borderClass: 'border-l-reservation-confirmed',
+    text: "text-reservation-confirmed-text",
+    background: "bg-reservation-confirmed-soft",
   },
   ongoing: {
-    badgeVariant: 'progress',
-    className: 'text-reservation-ongoing-text',
-    bgClass: 'bg-reservation-ongoing-soft',
-    borderClass: 'border-l-reservation-ongoing',
+    text: "text-reservation-ongoing-text",
+    background: "bg-reservation-ongoing-soft",
   },
   completed: {
-    badgeVariant: 'success',
-    className: 'text-reservation-completed-text',
-    bgClass: 'bg-reservation-completed-soft',
-    borderClass: 'border-l-reservation-completed',
+    text: "text-reservation-completed-text",
+    background: "bg-reservation-completed-soft",
   },
   cancelled: {
-    badgeVariant: 'failed',
-    className: 'text-reservation-cancelled-text',
-    bgClass: 'bg-reservation-cancelled-soft',
-    borderClass: 'border-l-reservation-cancelled',
+    text: "text-reservation-cancelled-text",
+    background: "bg-reservation-cancelled-soft",
   },
   rejected: {
-    badgeVariant: 'failed',
-    className: 'text-reservation-rejected-text',
-    bgClass: 'bg-reservation-rejected-soft',
-    borderClass: 'border-l-reservation-rejected',
+    text: "text-reservation-rejected-text",
+    background: "bg-reservation-rejected-soft",
   },
   quote: {
-    badgeVariant: 'submitted',
-    className: 'text-reservation-quote-text',
-    bgClass: 'bg-reservation-quote-soft',
-    borderClass: 'border-l-reservation-quote',
+    text: "text-reservation-quote-text",
+    background: "bg-reservation-quote-soft",
   },
   declined: {
-    badgeVariant: 'expired',
-    className: 'text-reservation-declined-text',
-    bgClass: 'bg-reservation-declined-soft',
-    borderClass: 'border-l-reservation-declined',
+    text: "text-reservation-declined-text",
+    background: "bg-reservation-declined-soft",
   },
 };
 
@@ -78,24 +68,51 @@ export function getPaymentStatus(reservation: Reservation): {
   const rentalPaid = Number(reservation.rentalPaid);
 
   const depositCollected = reservation.payments
-    .filter((p) => p.type === 'deposit' && p.status === 'completed')
+    .filter((p) => p.type === "deposit" && p.status === "completed")
     .reduce((sum, p) => sum + parseFloat(p.amount), 0);
 
   const totalPaid = rentalPaid;
 
-  let status: PaymentStatusType = 'unpaid';
+  let status: PaymentStatusType = "unpaid";
   if (getRentalRemaining(reservation, rentalPaid, reservation.currency) === 0) {
-    status = 'paid';
+    status = "paid";
   } else if (totalPaid > 0) {
-    status = 'partial';
+    status = "partial";
   }
 
   return { status, rentalPaid, depositCollected, totalDue, totalPaid };
 }
 
-export const PAYMENT_STATUS_VARIANTS: Record<PaymentStatusType, 'success' | 'pending' | 'failed'> =
-  {
-    paid: 'success',
-    partial: 'pending',
-    unpaid: 'failed',
-  }
+export type TodayOperation = "departure" | "return";
+
+/** Statuses with a hand-over or a return to do, or done. */
+const OPERATION_STATUSES: readonly ReservationStatus[] = [
+  "pending",
+  "confirmed",
+  "ongoing",
+  "completed",
+];
+
+/**
+ * What brings a reservation into the "today" list, on the store's clock: it
+ * leaves or comes back today. Out and back the same day, the return once it
+ * is out. Neither date today, it was picked up or returned today, late or
+ * early: its status tells which.
+ */
+export function getTodayOperation(
+  reservation: Pick<Reservation, "status" | "startDate" | "endDate">,
+  now: Date,
+  timezone: string,
+): TodayOperation | null {
+  const status = reservation.status ?? "pending";
+  if (!OPERATION_STATUSES.includes(status)) return null;
+  const today = storeDayKey(now, timezone);
+  const departsToday = storeDayKey(reservation.startDate, timezone) === today;
+  const returnsToday = storeDayKey(reservation.endDate, timezone) === today;
+  const isOut = status === "ongoing" || status === "completed";
+  if (returnsToday && (isOut || !departsToday)) return "return";
+  if (departsToday) return "departure";
+  if (status === "completed") return "return";
+  if (status === "ongoing") return "departure";
+  return null;
+}

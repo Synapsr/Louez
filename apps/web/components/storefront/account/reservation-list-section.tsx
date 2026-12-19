@@ -1,9 +1,12 @@
 import type { ReactNode } from "react";
 
+import { Badge } from "@louez/ui";
+
 import {
   ReservationListCard,
   type ReservationListItem,
 } from "@/components/storefront/account/reservation-list-card";
+import { SectionHeader } from "@/components/storefront/ui/section-header";
 
 interface ReservationListSectionProps {
   title: ReactNode;
@@ -22,14 +25,20 @@ export const ReservationListSection = ({
   if (reservations.length === 0) return null;
 
   return (
-    <section className="flex flex-col gap-3">
-      <h2 className="flex items-center gap-2 text-lg font-semibold leading-snug">
-        {title}
-        <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
-          {reservations.length}
-        </span>
-      </h2>
-      <ul className="flex flex-col gap-2 sm:gap-3">
+    <section className="flex flex-col gap-l">
+      <SectionHeader
+        title={
+          <span className="flex items-center gap-m">
+            {title}
+            <Badge variant="tertiary" className="tabular-nums">
+              {reservations.length}
+            </Badge>
+          </span>
+        }
+        size="subtitle"
+        className="mb-zero sm:mb-zero"
+      />
+      <ul className="flex flex-col gap-m sm:gap-l">
         {reservations.map((reservation) => (
           <li key={reservation.id}>
             <ReservationListCard

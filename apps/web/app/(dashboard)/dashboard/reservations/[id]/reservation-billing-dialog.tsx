@@ -102,14 +102,14 @@ export const ReservationBillingDialog = ({
           <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>
         <DialogPanel>
-          <div className="space-y-4">
-            <Label className="flex min-h-11 items-center justify-between gap-3">
+          <div className="space-y-xl">
+            <Label className="flex min-h-11 items-center justify-between gap-l">
               <span>{t("business")}</span>
               <Switch checked={isBusiness} onCheckedChange={setIsBusiness} />
             </Label>
             {isBusiness && (
               <>
-                <div className="space-y-2">
+                <div className="space-y-m">
                   <Label htmlFor="reservation-billing-company-name">{t("companyName")}</Label>
                   <Input
                     id="reservation-billing-company-name"
@@ -118,7 +118,7 @@ export const ReservationBillingDialog = ({
                     autoFocus
                   />
                 </div>
-                <div className="space-y-2">
+                <div className="space-y-m">
                   <Label htmlFor="reservation-billing-company-number">{t("companyNumber")}</Label>
                   <Input
                     id="reservation-billing-company-number"
@@ -126,7 +126,7 @@ export const ReservationBillingDialog = ({
                     onChange={(event) => setCompanyNumber(event.target.value)}
                   />
                 </div>
-                <div className="space-y-2">
+                <div className="space-y-m">
                   <Label htmlFor="reservation-billing-vat-number">{t("vatNumber")}</Label>
                   <Input
                     id="reservation-billing-vat-number"
@@ -139,7 +139,7 @@ export const ReservationBillingDialog = ({
           </div>
         </DialogPanel>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
+          <Button data-dismiss variant="ghost" onClick={onClose}>
             {tCommon("cancel")}
           </Button>
           <Button onClick={handleSave} isPending={updateBillingMutation.isPending}>

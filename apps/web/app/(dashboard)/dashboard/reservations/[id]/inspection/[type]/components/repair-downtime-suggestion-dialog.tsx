@@ -1,14 +1,16 @@
-'use client';
+"use client";
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from "react";
 
-import Link from 'next/link';
+import Link from "next/link";
 
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, Wrench } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Wrench } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 import {
+  Alert,
+  AlertDescription,
   Button,
   Checkbox,
   Dialog,
@@ -19,11 +21,12 @@ import {
   DialogPopup,
   DialogTitle,
   toastManager,
-} from '@louez/ui';
+} from "@louez/ui";
+import { TriangleAlertIcon } from "@louez/ui/icons";
 
-import { getApiErrorMessage } from '@/app/(dashboard)/dashboard/products/[id]/components/inventory/util.inventory-format';
-import { invalidateProductInventory } from '@/lib/orpc/invalidation';
-import { orpc } from '@/lib/orpc/react';
+import { getApiErrorMessage } from "@/app/(dashboard)/dashboard/products/[id]/components/inventory/util.inventory-format";
+import { invalidateProductInventory } from "@/lib/orpc/invalidation";
+import { orpc } from "@/lib/orpc/react";
 
 interface RepairDowntimeSuggestionUnit {
   id: string;
@@ -53,22 +56,16 @@ export const RepairDowntimeSuggestionDialog = ({
   reservationLinesOfUnit,
   onDone,
 }: RepairDowntimeSuggestionDialogProps) => {
-  const t = useTranslations(
-    'dashboard.settings.inspection.wizard.repairDowntime',
-  );
-  const tErrors = useTranslations('errors');
+  const t = useTranslations("dashboard.settings.inspection.wizard.repairDowntime");
+  const tErrors = useTranslations("errors");
   const queryClient = useQueryClient();
-  const declareMutation = useMutation(
-    orpc.dashboard.products.declareDowntime.mutationOptions(),
-  );
+  const declareMutation = useMutation(orpc.dashboard.products.declareDowntime.mutationOptions());
   const [selectedUnitIds, setSelectedUnitIds] = useState<Set<string>>(
     () => new Set(units.map((unit) => unit.id)),
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [conflictsDetected, setConflictsDetected] = useState(false);
-  const [conflictedProducts, setConflictedProducts] = useState<
-    ConflictedProduct[]
-  >([]);
+  const [conflictedProducts, setConflictedProducts] = useState<ConflictedProduct[]>([]);
 
   useEffect(() => {
     if (!open) {
@@ -100,12 +97,12 @@ export const RepairDowntimeSuggestionDialog = ({
 
   const handleSubmit = async () => {
     if (selectedUnits.length === 0) {
-      toastManager.add({ title: t('noneSelected'), type: 'warning' });
+      toastManager.add({ title: t("noneSelected"), type: "warning" });
       return;
     }
 
     const startsAt = new Date();
-    const note = t('note', { reservationNumber });
+    const note = t("note", { reservationNumber });
     const remainingUnitIds = new Set(selectedUnitIds);
     const conflictedUnits: RepairDowntimeSuggestionUnit[] = [];
 
@@ -117,7 +114,7 @@ export const RepairDowntimeSuggestionDialog = ({
         try {
           result = await declareMutation.mutateAsync({
             unitId: unit.id,
-            reason: 'repair',
+            reason: "repair",
             startsAt,
             endsAt: null,
             note,
@@ -126,7 +123,7 @@ export const RepairDowntimeSuggestionDialog = ({
         } catch (error) {
           toastManager.add({
             title: getApiErrorMessage(error, tErrors),
-            type: 'error',
+            type: "error",
           });
           setSelectedUnitIds(remainingUnitIds);
           await invalidateProductInventory(queryClient);
@@ -140,8 +137,8 @@ export const RepairDowntimeSuggestionDialog = ({
       }
 
       toastManager.add({
-        title: t('createdToast', { count: selectedUnits.length }),
-        type: 'success',
+        title: t("createdToast", { count: selectedUnits.length }),
+        type: "success",
       });
       await invalidateProductInventory(queryClient);
 
@@ -158,13 +155,13 @@ export const RepairDowntimeSuggestionDialog = ({
         setConflictsDetected(true);
         setConflictedProducts(distinctProducts);
         setSelectedUnitIds(new Set());
-        toastManager.add({ title: t('conflictsToast'), type: 'warning' });
+        toastManager.add({ title: t("conflictsToast"), type: "warning" });
         return;
       }
 
       onDone();
     } catch {
-      toastManager.add({ title: tErrors('generic'), type: 'error' });
+      toastManager.add({ title: tErrors("generic"), type: "error" });
     } finally {
       setIsSubmitting(false);
     }
@@ -174,7 +171,7 @@ export const RepairDowntimeSuggestionDialog = ({
     return null;
   }
 
-  const firstUnitIdentifier = units[0]?.identifier ?? '';
+  const firstUnitIdentifier = units[0]?.identifier ?? "";
 
   return (
     <Dialog
@@ -187,38 +184,34 @@ export const RepairDowntimeSuggestionDialog = ({
     >
       <DialogPopup className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>{t('title')}</DialogTitle>
-          <DialogDescription>{t('description')}</DialogDescription>
+          <DialogTitle>{t("title")}</DialogTitle>
+          <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>
         <DialogPanel>
-          <div className="space-y-4">
-            <div className="bg-muted/40 flex gap-3 rounded-lg border p-3">
-              <Wrench className="text-muted-foreground mt-0.5 h-4 w-4 shrink-0" />
-              <p className="text-sm font-medium">
+          <div className="space-y-xl">
+            <div className="bg-muted flex gap-l corner-m edge-s p-l">
+              <Wrench className="text-muted-foreground mt-xxs h-4 w-4 shrink-0" />
+              <p className="text-body-m font-medium">
                 {units.length === 1
-                  ? t('singleQuestion', { identifier: firstUnitIdentifier })
-                  : t('multipleQuestion', { count: units.length })}
+                  ? t("singleQuestion", { identifier: firstUnitIdentifier })
+                  : t("multipleQuestion", { count: units.length })}
               </p>
             </div>
 
-            <div className="space-y-2">
+            <div className="space-y-m">
               {units.map((unit) => (
                 <label
                   key={unit.id}
-                  className="flex cursor-pointer items-start gap-3 rounded-lg border p-3"
+                  className="flex cursor-pointer items-start gap-l corner-m edge-s p-l"
                 >
                   <Checkbox
                     checked={selectedUnitIds.has(unit.id)}
                     disabled={isSubmitting || conflictsDetected}
-                    onCheckedChange={(checked) =>
-                      handleCheckedChange(unit.id, checked === true)
-                    }
+                    onCheckedChange={(checked) => handleCheckedChange(unit.id, checked === true)}
                   />
-                  <span className="min-w-0 space-y-1">
-                    <span className="block text-sm font-medium">
-                      {unit.identifier}
-                    </span>
-                    <span className="text-muted-foreground block text-xs">
+                  <span className="min-w-0 space-y-xs">
+                    <span className="block text-body-m font-medium">{unit.identifier}</span>
+                    <span className="text-muted-foreground block text-body-s">
                       {unit.productName}
                     </span>
                   </span>
@@ -227,11 +220,11 @@ export const RepairDowntimeSuggestionDialog = ({
             </div>
 
             {conflictsDetected ? (
-              <div className="flex gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-                <div className="space-y-1 text-sm">
-                  <p>{t('conflictsDescription')}</p>
-                  <div className="flex flex-col items-start gap-0.5">
+              <Alert variant="warning">
+                <TriangleAlertIcon />
+                <AlertDescription>
+                  <p>{t("conflictsDescription")}</p>
+                  <div className="flex flex-col items-start gap-xxs">
                     {conflictedProducts.map((product) => (
                       <Link
                         key={product.productId}
@@ -242,20 +235,20 @@ export const RepairDowntimeSuggestionDialog = ({
                       </Link>
                     ))}
                   </div>
-                </div>
-              </div>
+                </AlertDescription>
+              </Alert>
             ) : null}
           </div>
         </DialogPanel>
         <DialogFooter>
-          <Button variant="outline" onClick={onDone} disabled={isSubmitting}>
-            {t('skip')}
+          <Button data-dismiss variant="ghost" onClick={onDone} disabled={isSubmitting}>
+            {t("skip")}
           </Button>
           {conflictsDetected ? (
-            <Button onClick={onDone}>{t('done')}</Button>
+            <Button onClick={onDone}>{t("done")}</Button>
           ) : (
             <Button onClick={handleSubmit} isPending={isSubmitting}>
-              {t('submit')}
+              {t("submit")}
             </Button>
           )}
         </DialogFooter>

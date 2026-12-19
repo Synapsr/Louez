@@ -472,6 +472,148 @@ test("sweeps calendar reservations in memory with buffer, closures, notice, and 
   assert.match(result.days[0]?.hours?.[0]?.open ?? "", /^\d{2}:\d{2}$/u);
 });
 
+test("a closure of part of a day takes only its hours away, read in the store's time zone", async () => {
+  const calendarSettings = settings({
+    timezone: "Europe/Paris",
+    businessHours: {
+      ...businessHours(),
+      closurePeriods: [
+        {
+          id: "move",
+          name: "Moving",
+          startDate: "2026-09-01",
+          endDate: "2026-09-03",
+          startTime: "16:00",
+          endTime: "11:00",
+          timeMode: "continuous",
+        },
+        {
+          id: "lunch",
+          name: "Lunch",
+          startDate: "2026-09-04",
+          endDate: "2026-09-04",
+          startTime: "12:00",
+          endTime: "14:00",
+          timeMode: "daily",
+        },
+      ],
+    },
+  });
+
+  const result = await calendarMarketplaceBooking(
+    { input: { storeId, productId, from: "2026-08-31", to: "2026-09-04" } },
+    dependencies({
+      loadStore: async () => store({ settings: calendarSettings }),
+      loadCalendarInventory: async () => ({
+        product: { id: productId, quantity: 3, trackUnits: false, bookingAttributeAxes: null },
+        units: [],
+        unitInfo: new Map(),
+        reservations: [],
+      }),
+    }),
+  );
+
+  assert.deepEqual(
+    result.days.map((day) => [day.date, day.open, day.hours]),
+    [
+      ["2026-08-31", true, [{ open: "09:00", close: "18:00" }]],
+      ["2026-09-01", true, [{ open: "09:00", close: "16:00" }]],
+      ["2026-09-02", false, []],
+      ["2026-09-03", true, [{ open: "11:00", close: "18:00" }]],
+      [
+        "2026-09-04",
+        true,
+        [
+          { open: "09:00", close: "12:00" },
+          { open: "14:00", close: "18:00" },
+        ],
+      ],
+    ],
+  );
+});
+
+test("an old timed closure (no mode) closes its whole days, as prod did", async () => {
+  const calendarSettings = settings({
+    timezone: "Europe/Paris",
+    businessHours: {
+      ...businessHours(),
+      closurePeriods: [
+        {
+          id: "old",
+          name: "Inventaire",
+          startDate: "2026-09-01",
+          endDate: "2026-09-03",
+          startTime: "14:00",
+          endTime: "10:00",
+        },
+      ],
+    },
+  });
+
+  const result = await calendarMarketplaceBooking(
+    { input: { storeId, productId, from: "2026-08-31", to: "2026-09-04" } },
+    dependencies({
+      loadStore: async () => store({ settings: calendarSettings }),
+      loadCalendarInventory: async () => ({
+        product: { id: productId, quantity: 3, trackUnits: false, bookingAttributeAxes: null },
+        units: [],
+        unitInfo: new Map(),
+        reservations: [],
+      }),
+    }),
+  );
+
+  assert.deepEqual(
+    result.days.map((day) => [day.date, day.open]),
+    [
+      ["2026-08-31", true],
+      ["2026-09-01", false],
+      ["2026-09-02", false],
+      ["2026-09-03", false],
+      ["2026-09-04", true],
+    ],
+  );
+});
+
+test("a seasonal schedule sets the hours of the days it covers", async () => {
+  const summer = { isOpen: true, ranges: [{ openTime: "08:00", closeTime: "20:00" }] };
+  const calendarSettings = settings({
+    businessHours: {
+      ...businessHours(),
+      seasonalSchedules: [
+        {
+          id: "summer",
+          name: "Summer",
+          startDate: "2026-09-01",
+          endDate: "2026-09-01",
+          schedule: { 0: summer, 1: summer, 2: summer, 3: summer, 4: summer, 5: summer, 6: summer },
+        },
+      ],
+    },
+  });
+
+  const result = await calendarMarketplaceBooking(
+    { input: { storeId, productId, from: "2026-08-31", to: "2026-09-01" } },
+    dependencies({
+      loadStore: async () => store({ settings: calendarSettings }),
+      loadCalendarInventory: async () => ({
+        product: { id: productId, quantity: 3, trackUnits: false, bookingAttributeAxes: null },
+        units: [],
+        unitInfo: new Map(),
+        reservations: [],
+      }),
+    }),
+  );
+
+  assert.deepEqual(
+    result.days.map((day) => [day.date, day.hours]),
+    [
+      ["2026-08-31", [{ open: "09:00", close: "18:00" }]],
+      ["2026-09-01", [{ open: "08:00", close: "20:00" }]],
+    ],
+  );
+});
+
 test("rejects calendar ranges longer than 93 days before loading data", async () => {
   let storeCalls = 0;
 

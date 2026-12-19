@@ -37,13 +37,13 @@ export const PartnerSpaceNotifications = ({ token, initial }: PartnerSpaceNotifi
 
   return (
     <form
-      className="space-y-4"
+      className="space-y-xl"
       onSubmit={(event) => {
         event.preventDefault();
         save.mutate();
       }}
     >
-      <div className="space-y-2">
+      <div className="space-y-m">
         <Label htmlFor="partner-notify-email">{t("email")}</Label>
         <Input
           id="partner-notify-email"
@@ -53,9 +53,12 @@ export const PartnerSpaceNotifications = ({ token, initial }: PartnerSpaceNotifi
           onChange={(event) => setValue({ ...value, email: event.target.value })}
         />
       </div>
-      <div className="divide-y rounded-lg border">
+      <div className="divide-y corner-m edge-s">
         {KINDS.map((kind) => (
-          <label key={kind} className="flex items-center justify-between gap-4 px-3 py-3 text-sm">
+          <label
+            key={kind}
+            className="flex items-center justify-between gap-xl px-l py-l text-body-m"
+          >
             <span>
               <span className="block font-medium">{t(`${kind}.title`)}</span>
               <span className="text-muted-foreground block">{t(`${kind}.description`)}</span>

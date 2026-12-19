@@ -1,6 +1,10 @@
 /**
  * Store theme → CSS variables, computed on the server so the first paint
  * already carries the tenant's primary colour (no platform-blue flash).
+ *
+ * The text colour on the primary follows WCAG contrast (see
+ * `getContrastForeground`); text painted in the store colour goes through
+ * its ink (see `getStoreInkColor`).
  */
 
 export type StoreThemeMode = "light" | "dark";
@@ -26,6 +30,8 @@ export const STORE_THEME_VIEWPORT_COLORS: Record<StoreThemeMode, string> = {
 export interface StoreThemeVariables {
   "--primary": string;
   "--primary-foreground": string;
+  /** The primary as text, links and focus ring: AA on the store's ground. */
+  "--primary-ink": string;
   "--ring": string;
 }
 
@@ -47,6 +53,8 @@ const DARK_FOREGROUND = "oklch(0.205 0 0)";
 const LIGHT_FOREGROUND = "oklch(0.985 0 0)";
 /** Relative luminance of `oklch(0.985 0 0)` (~#fafafa) in WCAG 2.1 linear sRGB. */
 const LIGHT_FOREGROUND_LUMINANCE = 0.956;
+/** Relative luminance of `oklch(0.205 0 0)`: a grey of OKLCH lightness L has L³. */
+const DARK_FOREGROUND_LUMINANCE = 0.205 ** 3;
 /**
  * Below 3.0:1 against white, light text is unreadable on buttons and dark text
  * achieves >= 5.8:1. At or above 3.0:1 (including mid-tone brand hues such as
@@ -176,6 +184,17 @@ export const hexToOklch = (hexColor: string): string | null => {
  * near-black on bright backgrounds where white becomes unreadable.
  */
 export const getContrastForeground = (hexColor: string): string | null => {
+  const light = prefersLightForeground(hexColor);
+  return light === null ? null : light ? LIGHT_FOREGROUND : DARK_FOREGROUND;
+};
+
+/**
+ * Light text on this colour, or dark: light whenever it reaches 3.0:1. The one
+ * rule for text on the store colour, shared by the storefront, the online
+ * store editor's sketch, the e-mails and the PDFs, so all show the same button.
+ * `null` for a colour that isn't a hex.
+ */
+export const prefersLightForeground = (hexColor: string): boolean | null => {
   const rgb = parseHexColor(hexColor);
 
   if (!rgb) {
@@ -183,7 +202,7 @@ export const getContrastForeground = (hexColor: string): string | null => {
   }
 
   const whiteContrast = getContrastRatio(getRelativeLuminance(rgb), LIGHT_FOREGROUND_LUMINANCE);
-  return whiteContrast >= MIN_LIGHT_FOREGROUND_CONTRAST ? LIGHT_FOREGROUND : DARK_FOREGROUND;
+  return whiteContrast >= MIN_LIGHT_FOREGROUND_CONTRAST;
 };
 
 /**
@@ -206,16 +225,60 @@ const ensureWhiteTextContrast = (oklch: OklchColor): OklchColor => {
   return { ...oklch, lightness };
 };
 
+/** Text has to read on a white page (light store) or a dark card (dark store, oklch(0.205 0 0)). */
+const INK_GROUND_LUMINANCE: Record<StoreThemeMode, number> = {
+  light: 1,
+  dark: DARK_FOREGROUND_LUMINANCE,
+};
+const INK_MIN_CONTRAST = 4.5;
+
+const toHex = ({ r, g, b }: RgbColor): string =>
+  `#${[r, g, b].map((channel) => channel.toString(16).padStart(2, "0")).join("")}`;
+
 /**
- * The three variables a store overrides. `null` when the stored colour is
+ * The store colour as an ink (« Total », links, focus ring): the same hue,
+ * taken towards black on a light store or towards white on a dark one, just
+ * far enough to read at 4.5:1 (WCAG AA). A colour that already reads stays
+ * as it is: the default blue on white (4.8:1) does not move. A light green
+ * #16a34a (3.2:1 on white) becomes a deeper green. (Audit AA 2026-11-30.)
+ */
+export const getStoreInkColor = (hexColor: string, mode: StoreThemeMode): string | null => {
+  const rgb = parseHexColor(hexColor);
+
+  if (!rgb) {
+    return null;
+  }
+
+  const ground = INK_GROUND_LUMINANCE[mode];
+  const target = mode === "dark" ? 255 : 0;
+
+  for (let step = 0; step <= 50; step++) {
+    const t = step / 50;
+    const mixed = {
+      r: Math.round(rgb.r + (target - rgb.r) * t),
+      g: Math.round(rgb.g + (target - rgb.g) * t),
+      b: Math.round(rgb.b + (target - rgb.b) * t),
+    };
+
+    if (getContrastRatio(getRelativeLuminance(mixed), ground) >= INK_MIN_CONTRAST) {
+      return step === 0 ? hexToOklch(hexColor) : hexToOklch(toHex(mixed));
+    }
+  }
+
+  return mode === "dark" ? LIGHT_FOREGROUND : DARK_FOREGROUND;
+};
+
+/**
+ * The variables a store overrides. `null` when the stored colour is
  * unusable, so callers fall back to the platform palette instead of
  * emitting `oklch(NaN …)`.
  */
 export const getStoreThemeVariables = (theme: StoreThemeInput): StoreThemeVariables | null => {
   const rgb = parseHexColor(theme.primaryColor);
   const primaryForeground = getContrastForeground(theme.primaryColor);
+  const primaryInk = getStoreInkColor(theme.primaryColor, theme.mode);
 
-  if (!rgb || !primaryForeground) {
+  if (!rgb || !primaryForeground || !primaryInk) {
     return null;
   }
 
@@ -227,7 +290,9 @@ export const getStoreThemeVariables = (theme: StoreThemeInput): StoreThemeVariab
   return {
     "--primary": primary,
     "--primary-foreground": primaryForeground,
-    "--ring": primary,
+    "--primary-ink": primaryInk,
+    // The focus ring has to stand out from the page too (3:1): the ink does.
+    "--ring": primaryInk,
   };
 };
 
@@ -238,7 +303,9 @@ export const getStoreThemeVariables = (theme: StoreThemeInput): StoreThemeVariab
  * `globals.css` redefine `--primary` under each of those selectors, and the
  * tenant colour has to win in every mode. Render the tag after the global
  * stylesheet (anywhere in `<body>` does), as the tie on specificity is
- * broken by source order. Empty string when the colour is invalid.
+ * broken by source order. A second rule sends `text-primary` to the ink, so
+ * store-coloured text reads at 4.5:1 (only the storefront and the partner
+ * space render this tag). Empty string when the colour is invalid.
  */
 export const buildStoreThemeStyle = (theme: StoreThemeInput): string => {
   const variables = getStoreThemeVariables(theme);
@@ -251,7 +318,10 @@ export const buildStoreThemeStyle = (theme: StoreThemeInput): string => {
     .map(([name, value]) => `${name}:${value}`)
     .join(";");
 
-  return `:root,.dark,.light{${declarations}}`;
+  // Text painted in the store colour reads through its ink (« Total », links). In
+  // Tailwind's utilities layer, after its own `.text-primary`: a state variant
+  // (`hover:`, `data-[…]:`) still wins, as it would over any utility.
+  return `:root,.dark,.light{${declarations}}@layer utilities{.text-primary{color:var(--primary-ink)}}`;
 };
 
 /** Class the theme root carries; `.dark` flips every token in `globals.css`. */

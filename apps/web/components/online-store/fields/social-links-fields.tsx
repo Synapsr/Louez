@@ -1,6 +1,7 @@
 "use client";
 
 import { STORE_SOCIAL_NETWORKS, type StoreSocialNetwork } from "@louez/types";
+import { IconTile } from "@louez/ui/components/icon-tile";
 
 import { SOCIAL_NETWORK_LABELS, SocialNetworkIcon } from "@/components/shared/social-network-icon";
 import { withForm } from "@/hooks/form/form";
@@ -23,17 +24,15 @@ const SOCIAL_PROFILES = STORE_SOCIAL_NETWORKS.filter((network) => network !== "w
 export const SocialLinksFields = withForm({
   ...onlineStoreFormOptions,
   render: ({ form }) => (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-m">
       {SOCIAL_PROFILES.map((network) => (
         <form.AppField key={network} name={`contact.social.${network}`}>
           {(field) => (
-            <div className="flex items-start gap-2">
-              <span
-                aria-hidden
-                className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"
-              >
+            <div className="flex items-start gap-m">
+              {/* The input's height, the icon in the muted ink it had. */}
+              <IconTile size="md" className="text-muted-foreground">
                 <SocialNetworkIcon network={network} className="size-4" />
-              </span>
+              </IconTile>
               <div className="min-w-0 flex-1">
                 <field.Input
                   aria-label={SOCIAL_NETWORK_LABELS[network]}

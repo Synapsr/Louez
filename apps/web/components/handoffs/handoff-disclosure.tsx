@@ -10,10 +10,10 @@ interface HandoffDisclosureProps {
  * fields inside it are posted whether it was opened or not.
  */
 export const HandoffDisclosure = ({ label, children }: HandoffDisclosureProps) => (
-  <details className="group/disclosure rounded-lg border">
-    <summary className="text-muted-foreground hover:text-foreground cursor-pointer px-3 py-2 text-sm font-medium select-none">
+  <details className="group/disclosure corner-m edge-s">
+    <summary className="text-muted-foreground hover:text-foreground cursor-pointer px-l py-m text-body-m font-medium select-none">
       {label}
     </summary>
-    <div className="space-y-3 border-t px-3 py-3">{children}</div>
+    <div className="space-y-l edge-t-s px-l py-l">{children}</div>
   </details>
 );

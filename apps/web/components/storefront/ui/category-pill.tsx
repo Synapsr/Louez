@@ -22,10 +22,10 @@ interface CategoryPillProps {
 const sizeClasses = {
   // Filter chip in a horizontal `snap-x` row: 36 px with a mouse, 44 px on a
   // coarse pointer.
-  default: "h-9 px-4 text-sm pointer-coarse:h-11",
+  default: "h-9 px-xl text-body-m pointer-coarse:h-11",
   // A category that only labels the page it sits on: still tappable, but it
   // stops eating the space above the title.
-  sm: "h-7 px-3 text-xs pointer-coarse:h-9",
+  sm: "h-7 px-l text-body-s pointer-coarse:h-9",
 } as const;
 
 /** Category chip. Selected = primary (one of the three uses primary keeps). */
@@ -40,7 +40,7 @@ export const CategoryPill = ({
 }: CategoryPillProps) => (
   <Button
     variant={selected ? "default" : "outline"}
-    className={cn("shrink-0 snap-start rounded-full font-medium", sizeClasses[size], className)}
+    className={cn("shrink-0 snap-start corner-full font-medium", sizeClasses[size], className)}
     render={
       href ? <StorefrontLink href={href} aria-current={selected ? "page" : undefined} /> : undefined
     }
@@ -49,7 +49,7 @@ export const CategoryPill = ({
   >
     {children}
     {count != null ? (
-      <span className="tabular-nums text-xs opacity-70" data-slot="category-pill-count">
+      <span className="tabular-nums text-body-s opacity-70" data-slot="category-pill-count">
         {count}
       </span>
     ) : null}

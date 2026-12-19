@@ -61,3 +61,6 @@ overrides:
   "socket.io-parser@>=4.0.0 <4.2.7": 4.2.7
   "source-map-js@>=1.0.0 <1.2.2": 1.2.2
   "ws@>=8.0.0 <8.21.0": 8.21.0
+
+patchedDependencies:
+  "@graphical/editor@1.0.4": patches/@graphical__editor@1.0.4.patch

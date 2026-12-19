@@ -1,10 +1,27 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import {
+  type ReactNode,
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { createPortal } from "react-dom";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { PencilSolidIcon, SpinnerSolidIcon, TrashSolidIcon } from "@louez/ui/icons";
-import { ChevronDown, Loader2, MoreHorizontal, Pencil, Plus, Trash2, Undo2 } from "lucide-react";
+import { PencilSolidIcon, TrashSolidIcon } from "@louez/ui/icons";
+import {
+  ChevronDown,
+  ChevronLeft,
+  MoreHorizontal,
+  Pencil,
+  Plus,
+  Trash2,
+  Undo2,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import {
@@ -14,21 +31,17 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogIcon,
+  AlertDialogPanel,
   AlertDialogTitle,
   Badge,
   Button,
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
-  Dialog,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogPanel,
-  DialogPopup,
-  DialogTitle,
   Drawer,
   DrawerDescription,
+  DrawerFooter,
   DrawerHeader,
   DrawerPanel,
   DrawerPopup,
@@ -38,8 +51,12 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
   Input,
+  Spinner,
   Switch,
   toastManager,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
 } from "@louez/ui";
 import { cn, findMatchingVariant } from "@louez/utils";
 
@@ -49,6 +66,11 @@ import { invalidateProductInventory, invalidateVariantCatalog } from "@/lib/orpc
 import { orpc } from "@/lib/orpc/react";
 import { productsQueries } from "@/lib/queries/products.queries";
 import { type ResolvedVariantPreset, resolveVariantPresets } from "@/lib/variant-presets";
+
+/** A value chip's edit and delete icons: quiet at rest, a round tint and full
+ * ink on hover and focus, so the pointer is not the only sign they act. */
+const VALUE_ACTION_CLASS =
+  "text-muted-foreground hover:bg-foreground/10 hover:text-foreground focus-visible:bg-foreground/10 corner-full p-xxs transition-colors disabled:pointer-events-none disabled:opacity-50";
 
 interface VariantManagerValue {
   id: string;
@@ -123,6 +145,69 @@ export interface WithdrawnVariant {
   label: string;
 }
 
+/**
+ * Where a create or edit form of the drawer shows: in place of the list, in
+ * the same drawer (no dialog on top of it). A form registers its way back,
+ * which « ‹ Variantes », Cancel and Escape take.
+ */
+interface DrawerFormSlot {
+  node: HTMLDivElement | null;
+  open: (back: () => void) => void;
+  close: () => void;
+}
+const DrawerFormSlotContext = createContext<DrawerFormSlot | null>(null);
+
+/** A form shown in the drawer in place of the list, while it is mounted. */
+function VariantDrawerForm({
+  title,
+  description,
+  onBack,
+  children,
+  footer,
+}: {
+  title: string;
+  description: string;
+  onBack: () => void;
+  children: ReactNode;
+  footer: ReactNode;
+}) {
+  const t = useTranslations("dashboard.products.form.unitTracking");
+  const slot = useContext(DrawerFormSlotContext);
+  const backRef = useRef(onBack);
+  backRef.current = onBack;
+
+  useEffect(() => {
+    slot?.open(() => backRef.current());
+    return () => slot?.close();
+    // Registered once per form; the latest « back » is read through the ref.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  if (!slot?.node) return null;
+  return createPortal(
+    <>
+      <DrawerHeader>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          touch
+          className="text-muted-foreground -ms-m self-start"
+          onClick={() => backRef.current()}
+        >
+          <ChevronLeft className="size-4" />
+          {t("managerTitle")}
+        </Button>
+        <DrawerTitle>{title}</DrawerTitle>
+        <DrawerDescription>{description}</DrawerDescription>
+      </DrawerHeader>
+      <DrawerPanel>{children}</DrawerPanel>
+      <DrawerFooter>{footer}</DrawerFooter>
+    </>,
+    slot.node,
+  );
+}
+
 export const VariantManagerDrawer = ({
   open,
   onOpenChange,
@@ -136,17 +221,46 @@ export const VariantManagerDrawer = ({
   canDelete?: boolean;
 }) => {
   const t = useTranslations("dashboard.products.form.unitTracking");
+  const [formNode, setFormNode] = useState<HTMLDivElement | null>(null);
+  const [formBack, setFormBack] = useState<(() => void) | null>(null);
+  const slot = useMemo<DrawerFormSlot>(
+    () => ({
+      node: formNode,
+      open: (back) => setFormBack(() => back),
+      close: () => setFormBack(null),
+    }),
+    [formNode],
+  );
 
   return (
-    <Drawer position="right" open={open} onOpenChange={onOpenChange}>
+    <Drawer
+      position="right"
+      open={open}
+      onOpenChange={(next, details) => {
+        if (!next && formBack) {
+          // Escape steps back to the list; the close button leaves the drawer.
+          formBack();
+          if (details.reason === "escape-key") return;
+        }
+        onOpenChange(next);
+      }}
+    >
       <DrawerPopup variant="inset" className="max-w-xl" showCloseButton>
-        <DrawerHeader>
-          <DrawerTitle>{t("managerTitle")}</DrawerTitle>
-          <DrawerDescription>{t("managerDescription")}</DrawerDescription>
-        </DrawerHeader>
-        <DrawerPanel>
-          <VariantManager onWithdrawn={onWithdrawn} canDelete={canDelete} />
-        </DrawerPanel>
+        <DrawerFormSlotContext.Provider value={slot}>
+          <div className={cn("flex min-h-0 flex-1 flex-col", formBack && "hidden")}>
+            <DrawerHeader>
+              <DrawerTitle>{t("managerTitle")}</DrawerTitle>
+              <DrawerDescription>{t("managerDescription")}</DrawerDescription>
+            </DrawerHeader>
+            <DrawerPanel>
+              <VariantManager onWithdrawn={onWithdrawn} canDelete={canDelete} />
+            </DrawerPanel>
+          </div>
+          <div
+            ref={setFormNode}
+            className={cn("flex min-h-0 flex-1 flex-col", !formBack && "hidden")}
+          />
+        </DrawerFormSlotContext.Provider>
       </DrawerPopup>
     </Drawer>
   );
@@ -417,16 +531,16 @@ const VariantManager = ({
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <div className="space-y-0.5">
-          <p className="text-muted-foreground text-sm">
+    <div className="space-y-xl">
+      <div className="flex items-center justify-between gap-l">
+        <div className="space-y-xxs">
+          <p className="text-muted-foreground text-body-m">
             {t("activeVariantsCount", {
               active: activeCount,
               total: managedVariants.length,
             })}
           </p>
-          <p className="text-muted-foreground text-xs">{t("variantsInactiveHint")}</p>
+          <p className="text-muted-foreground text-body-s">{t("variantsInactiveHint")}</p>
         </div>
         <Button type="button" size="sm" onClick={() => setNewDialogOpen(true)}>
           <Plus className="size-4" />
@@ -435,11 +549,11 @@ const VariantManager = ({
       </div>
 
       {catalogQuery.isLoading ? (
-        <div className="flex justify-center py-12">
-          <Loader2 className="text-muted-foreground size-5 animate-spin" />
+        <div className="flex justify-center py-[calc(var(--space-xxl)*2)]">
+          <Spinner className="text-muted-foreground size-5" />
         </div>
       ) : (
-        <div className="divide-y overflow-hidden rounded-xl border">
+        <div className="divide-y overflow-hidden corner-l edge-s">
           {managedVariants.map((variant) => (
             <VariantDefinitionRow
               key={variant.key}
@@ -477,83 +591,91 @@ const VariantManager = ({
         </div>
       )}
 
-      {/* Create */}
-      <Dialog open={newDialogOpen} onOpenChange={setNewDialogOpen}>
-        <DialogPopup>
-          <DialogHeader>
-            <DialogTitle>{t("newVariant")}</DialogTitle>
-            <DialogDescription>{t("newVariantDescription")}</DialogDescription>
-          </DialogHeader>
-          <DialogPanel>
-            <Input
-              autoFocus
-              placeholder={t("variantPlaceholder")}
-              value={newLabel}
-              onChange={(event) => setNewLabel(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") {
-                  event.preventDefault();
-                  void handleCreate();
-                }
-              }}
-            />
-          </DialogPanel>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setNewDialogOpen(false)}>
-              {tCommon("cancel")}
-            </Button>
-            <Button
-              type="button"
-              onClick={() => void handleCreate()}
-              isPending={ensureDefinitionMutation.isPending}
-              disabled={isMutating}
-            >
-              {tCommon("create")}
-            </Button>
-          </DialogFooter>
-        </DialogPopup>
-      </Dialog>
+      {/* Create, in the drawer in place of the list */}
+      {newDialogOpen ? (
+        <VariantDrawerForm
+          title={t("newVariant")}
+          description={t("newVariantDescription")}
+          onBack={() => {
+            setNewDialogOpen(false);
+            setNewLabel("");
+          }}
+          footer={
+            <>
+              <Button
+                data-dismiss
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setNewDialogOpen(false);
+                  setNewLabel("");
+                }}
+              >
+                {tCommon("cancel")}
+              </Button>
+              <Button
+                type="button"
+                onClick={() => void handleCreate()}
+                isPending={ensureDefinitionMutation.isPending}
+                disabled={isMutating}
+              >
+                {tCommon("create")}
+              </Button>
+            </>
+          }
+        >
+          <Input
+            autoFocus
+            aria-label={t("newVariant")}
+            placeholder={t("variantPlaceholder")}
+            value={newLabel}
+            onChange={(event) => setNewLabel(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                void handleCreate();
+              }
+            }}
+          />
+        </VariantDrawerForm>
+      ) : null}
 
-      {/* Rename */}
-      <Dialog
-        open={editing !== null}
-        onOpenChange={(open) => {
-          if (!open) setEditing(null);
-        }}
-      >
-        <DialogPopup>
-          <DialogHeader>
-            <DialogTitle>{t("editVariant")}</DialogTitle>
-            <DialogDescription>{t("editVariantDescription")}</DialogDescription>
-          </DialogHeader>
-          <DialogPanel>
-            <Input
-              autoFocus
-              value={editLabel}
-              onChange={(event) => setEditLabel(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") {
-                  event.preventDefault();
-                  void handleRename();
-                }
-              }}
-            />
-          </DialogPanel>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setEditing(null)}>
-              {tCommon("cancel")}
-            </Button>
-            <Button
-              type="button"
-              onClick={() => void handleRename()}
-              isPending={updateDefinitionMutation.isPending}
-              disabled={isMutating}
-            >
-              {tCommon("save")}
-            </Button>
-          </DialogFooter>
-        </DialogPopup>
-      </Dialog>
+      {/* Rename, in the drawer in place of the list */}
+      {editing ? (
+        <VariantDrawerForm
+          title={t("editVariant")}
+          description={t("editVariantDescription")}
+          onBack={() => setEditing(null)}
+          footer={
+            <>
+              <Button data-dismiss type="button" variant="outline" onClick={() => setEditing(null)}>
+                {tCommon("cancel")}
+              </Button>
+              <Button
+                type="button"
+                onClick={() => void handleRename()}
+                isPending={updateDefinitionMutation.isPending}
+                disabled={isMutating}
+              >
+                {tCommon("save")}
+              </Button>
+            </>
+          }
+        >
+          <Input
+            autoFocus
+            aria-label={t("editVariant")}
+            value={editLabel}
+            onChange={(event) => setEditLabel(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                void handleRename();
+              }
+            }}
+          />
+        </VariantDrawerForm>
+      ) : null}
 
       {/* Withdraw from products */}
       <AlertDialog
@@ -564,6 +686,9 @@ const VariantManager = ({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
+            <AlertDialogIcon tone="destructive">
+              <Undo2 />
+            </AlertDialogIcon>
             <AlertDialogTitle>
               {t("withdrawVariantTitle", {
                 name: toWithdraw?.label ?? "",
@@ -575,19 +700,22 @@ const VariantManager = ({
             </AlertDialogDescription>
           </AlertDialogHeader>
           {toWithdraw && (
-            <ul className="text-muted-foreground max-h-48 list-disc space-y-1 overflow-y-auto pl-5 text-sm">
-              {productsUsing(toWithdraw).map((product) => (
-                <li key={product.id}>{product.name}</li>
-              ))}
-            </ul>
+            <AlertDialogPanel>
+              <ul className="text-muted-foreground max-h-48 list-disc space-y-xs overflow-y-auto pl-xxl text-body-m">
+                {productsUsing(toWithdraw).map((product) => (
+                  <li key={product.id}>{product.name}</li>
+                ))}
+              </ul>
+            </AlertDialogPanel>
           )}
-          <AlertDialogFooter>
-            <AlertDialogClose render={<Button type="button" variant="outline" />}>
+          <AlertDialogFooter variant="stacked">
+            <AlertDialogClose render={<Button type="button" variant="ghost" size="lg" />}>
               {tCommon("cancel")}
             </AlertDialogClose>
             <Button
               type="button"
               variant="destructive"
+              size="xl"
               onClick={() => void handleWithdraw()}
               isPending={withdrawMutation.isPending}
               disabled={isMutating}
@@ -607,18 +735,22 @@ const VariantManager = ({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
+            <AlertDialogIcon tone="destructive">
+              <Trash2 />
+            </AlertDialogIcon>
             <AlertDialogTitle>{t("deleteVariantTitle")}</AlertDialogTitle>
             <AlertDialogDescription>
               {t("deleteVariantDescription", { name: toDelete?.label ?? "" })}
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogClose render={<Button type="button" variant="outline" />}>
+          <AlertDialogFooter variant="stacked">
+            <AlertDialogClose render={<Button type="button" variant="ghost" size="lg" />}>
               {tCommon("cancel")}
             </AlertDialogClose>
             <Button
               type="button"
               variant="destructive"
+              size="xl"
               onClick={() => void handleDelete()}
               isPending={deleteDefinitionMutation.isPending}
               disabled={isMutating}
@@ -823,13 +955,15 @@ const VariantDefinitionRow = ({
     <Collapsible open={open} onOpenChange={setOpen}>
       <div
         className={cn(
-          "flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 transition-opacity",
+          "flex flex-wrap items-center gap-x-l gap-y-m",
+          "px-xl py-l",
+          "transition-opacity",
           !variant.isActive && "opacity-60",
         )}
       >
         <CollapsibleTrigger
           render={
-            <button type="button" className="flex min-w-44 flex-1 items-center gap-2 text-left" />
+            <button type="button" className="flex min-w-44 flex-1 items-center gap-m text-left" />
           }
         >
           <ChevronDown
@@ -839,11 +973,11 @@ const VariantDefinitionRow = ({
             )}
           />
           <span className="min-w-0 flex-1 truncate font-medium">{variant.label}</span>
-          <Badge variant="expired" className="shrink-0">
+          <Badge variant="secondary" className="shrink-0">
             {t("valuesCount", { count: variant.values.length })}
           </Badge>
         </CollapsibleTrigger>
-        <div className="ml-auto flex shrink-0 items-center gap-2">
+        <div className="ml-auto flex shrink-0 items-center gap-m">
           <Badge variant={variant.isActive ? "success" : "expired"} className="shrink-0">
             {variant.isActive ? t("variantActive") : t("variantInactive")}
           </Badge>
@@ -911,48 +1045,62 @@ const VariantDefinitionRow = ({
         </div>
       </div>
       <CollapsibleContent>
-        <div className="space-y-3 px-4 pt-1 pb-4">
+        <div className="space-y-l px-xl pt-xs pb-xl">
           {variant.values.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-s">
               {variant.values.map((value) => {
                 const valueId = value.id;
                 const isOptimistic = valueId?.startsWith(OPTIMISTIC_VALUE_ID_PREFIX) ?? false;
                 return (
                   <Badge
                     key={valueId ?? `${variant.key}-${value.label}`}
-                    variant="expired"
-                    className="gap-1 pr-1"
+                    variant="secondary"
+                    className="gap-xs pr-xs"
                   >
                     {value.colorHex && (
                       <span
-                        className="h-2 w-2 rounded-full ring-1 ring-black/15 ring-inset"
+                        className="size-2 corner-full ring-1 ring-black/15 ring-inset"
                         style={{ backgroundColor: value.colorHex }}
                       />
                     )}
                     {value.label}
                     {isOptimistic ? (
-                      <SpinnerSolidIcon className="size-3 animate-spin" />
+                      <Spinner aria-hidden className="size-3" />
                     ) : (
                       <>
-                        <button
-                          type="button"
-                          className="rounded-sm p-0.5 hover:bg-black/10 dark:hover:bg-white/10"
-                          onClick={() => void handleStartEditValue(value)}
-                          disabled={disabled || updateValueMutation.isPending}
-                          aria-label={`${tCommon("edit")} ${value.label}`}
-                        >
-                          <PencilSolidIcon className="size-3" />
-                        </button>
-                        {onDelete && (
-                          <button
-                            type="button"
-                            className="rounded-sm p-0.5 hover:bg-black/10 dark:hover:bg-white/10"
-                            onClick={() => void handleDeleteValue(value)}
-                            disabled={disabled || deleteValueMutation.isPending}
-                            aria-label={`${tCommon("delete")} ${value.label}`}
+                        <Tooltip>
+                          <TooltipTrigger
+                            render={
+                              <button
+                                type="button"
+                                className={VALUE_ACTION_CLASS}
+                                onClick={() => void handleStartEditValue(value)}
+                                disabled={disabled || updateValueMutation.isPending}
+                                aria-label={`${tCommon("edit")} ${value.label}`}
+                              />
+                            }
                           >
-                            <TrashSolidIcon className="size-3" />
-                          </button>
+                            <PencilSolidIcon className="size-3" />
+                          </TooltipTrigger>
+                          <TooltipContent>{tCommon("edit")}</TooltipContent>
+                        </Tooltip>
+                        {onDelete && (
+                          <Tooltip>
+                            <TooltipTrigger
+                              render={
+                                <button
+                                  type="button"
+                                  className={cn(VALUE_ACTION_CLASS, "hover:text-destructive")}
+                                  onClick={() => void handleDeleteValue(value)}
+                                  disabled={disabled || deleteValueMutation.isPending}
+                                  aria-label={`${tCommon("delete")} ${value.label}`}
+                                />
+                              }
+                            >
+                              <TrashSolidIcon className="size-3" />
+                            </TooltipTrigger>
+                            <TooltipContent>{tCommon("delete")}</TooltipContent>
+                          </Tooltip>
                         )}
                       </>
                     )}
@@ -961,7 +1109,7 @@ const VariantDefinitionRow = ({
               })}
             </div>
           )}
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-s">
             {variant.kind === "color" && (
               <VariantColorPicker value={newColor} onChange={setNewColor} disabled={disabled} />
             )}
@@ -980,63 +1128,67 @@ const VariantDefinitionRow = ({
             <Button
               type="button"
               variant="outline"
+              size="icon"
               onClick={() => void handleAddValue()}
               disabled={disabled || !newValue.trim()}
+              aria-label={tCommon("add")}
             >
               <Plus data-slot="icon" />
             </Button>
           </div>
         </div>
       </CollapsibleContent>
-      <Dialog
-        open={editingValue !== null}
-        onOpenChange={(dialogOpen) => {
-          if (!dialogOpen) setEditingValue(null);
-        }}
-      >
-        <DialogPopup>
-          <DialogHeader>
-            <DialogTitle>{t("editValue")}</DialogTitle>
-            <DialogDescription>{t("editValueDescription")}</DialogDescription>
-          </DialogHeader>
-          <DialogPanel>
-            <div className="flex items-center gap-2">
-              {variant.kind === "color" && (
-                <VariantColorPicker
-                  value={editValueColor}
-                  onChange={setEditValueColor}
-                  disabled={updateValueMutation.isPending}
-                  className="h-10 w-11"
-                />
-              )}
-              <Input
-                autoFocus
-                value={editValueLabel}
-                onChange={(event) => setEditValueLabel(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") {
-                    event.preventDefault();
-                    void handleUpdateValue();
-                  }
-                }}
+      {/* Edit a value, in the drawer in place of the list */}
+      {editingValue ? (
+        <VariantDrawerForm
+          title={t("editValue")}
+          description={t("editValueDescription")}
+          onBack={() => setEditingValue(null)}
+          footer={
+            <>
+              <Button
+                data-dismiss
+                type="button"
+                variant="outline"
+                onClick={() => setEditingValue(null)}
+              >
+                {tCommon("cancel")}
+              </Button>
+              <Button
+                type="button"
+                onClick={() => void handleUpdateValue()}
+                isPending={updateValueMutation.isPending}
+                disabled={!editValueLabel.trim()}
+              >
+                {tCommon("save")}
+              </Button>
+            </>
+          }
+        >
+          <div className="flex items-center gap-m">
+            {variant.kind === "color" && (
+              <VariantColorPicker
+                value={editValueColor}
+                onChange={setEditValueColor}
+                disabled={updateValueMutation.isPending}
+                className="size-10"
               />
-            </div>
-          </DialogPanel>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setEditingValue(null)}>
-              {tCommon("cancel")}
-            </Button>
-            <Button
-              type="button"
-              onClick={() => void handleUpdateValue()}
-              isPending={updateValueMutation.isPending}
-              disabled={!editValueLabel.trim()}
-            >
-              {tCommon("save")}
-            </Button>
-          </DialogFooter>
-        </DialogPopup>
-      </Dialog>
+            )}
+            <Input
+              autoFocus
+              aria-label={t("editValue")}
+              value={editValueLabel}
+              onChange={(event) => setEditValueLabel(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  void handleUpdateValue();
+                }
+              }}
+            />
+          </div>
+        </VariantDrawerForm>
+      ) : null}
     </Collapsible>
   );
 };

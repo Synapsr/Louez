@@ -17,10 +17,9 @@ import {
   DialogTitle,
   toastManager,
 } from "@louez/ui";
-import { NotificationsGlassIcon } from "@louez/ui/icons/glass";
 
 import { PromptBenefits } from "@/components/dashboard/prompt-benefits";
-import { SidebarPromptItem } from "@/components/dashboard/sidebar-prompt-item";
+import { PushNotificationPreview } from "@/components/dashboard/push-notification-preview";
 
 import { usePushSubscription } from "@/hooks/use-push-subscription";
 
@@ -28,12 +27,13 @@ const DISMISS_KEY = "louez:push-primer-dismissed-at";
 const DISMISS_TTL_MS = 30 * 24 * 60 * 60 * 1000; // ~30 days
 
 /**
- * Sidebar nudge to enable push notifications when the current device supports
- * them and is not subscribed yet. The row is one line; the case for turning
- * them on lives in the dialog it opens. Pairs with the manage card in
- * Settings → Notifications.
+ * The offer to enable push notifications when the current device supports
+ * them and is not subscribed yet: a footer row of the sidebar with its dot and
+ * its × (prod), and an entry of the account menu. The entry is one line; the case for turning them on lives in
+ * the dialog it opens, returned apart so it outlives the menu. Pairs with the
+ * Push card of « Vos canaux » in Settings → Notifications.
  */
-export const PushPrimer = () => {
+export const usePushPrimerEntry = () => {
   const t = useTranslations("dashboard.settings.notifications.push");
   const tInstall = useTranslations("dashboard.installPrompt");
   const tErrors = useTranslations("errors");
@@ -51,9 +51,9 @@ export const PushPrimer = () => {
     }
   }, []);
 
-  // Only nudge when push can be enabled here and now (not iOS-needs-install,
-  // not denied, not already on). Null until resolved to avoid any flash.
-  if (state !== "prompt" || dismissed !== false) return null;
+  // Only offer when push can be enabled here and now (not iOS-needs-install,
+  // not denied, not already on). Hidden until resolved to avoid any flash.
+  const visible = state === "prompt" && dismissed === false;
 
   const handleEnable = async () => {
     const ok = await enable();
@@ -85,45 +85,47 @@ export const PushPrimer = () => {
     setDismissed(true);
   };
 
-  return (
-    <>
-      <SidebarPromptItem
-        icon={NotificationsGlassIcon}
-        label={t("sidebarLabel")}
-        onOpen={() => setOpen(true)}
-        onDismiss={handleDismiss}
-        dismissLabel={tInstall("close")}
-      />
-
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogPopup className="max-w-sm">
-          <DialogHeader>
-            <DialogTitle>{t("title")}</DialogTitle>
-            <DialogDescription>{t("description")}</DialogDescription>
-          </DialogHeader>
-          <DialogPanel>
-            <PromptBenefits
-              items={[
-                { icon: BellRing, label: t("benefits.instant") },
-                { icon: PowerOff, label: t("benefits.closed") },
-                { icon: MonitorSmartphone, label: t("benefits.device") },
-              ]}
-            />
-          </DialogPanel>
-          {/* No toolbar band on a promo sheet: the actions sit on the sheet
-              surface. Mobile stacks them full-width (DialogFooter); desktop
-              keeps dismiss-left / commit-right. */}
-          <DialogFooter variant="bare" className="sm:justify-between">
-            <DialogClose render={<Button variant="tertiary" />} onClick={handleDismiss}>
-              {tInstall("later")}
-            </DialogClose>
-            <Button onClick={handleEnable} isPending={busy}>
-              <BellRing />
-              {t("enable")}
-            </Button>
-          </DialogFooter>
-        </DialogPopup>
-      </Dialog>
-    </>
+  const dialog = (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogPopup className="max-w-sm">
+        {/* What it will look like: the notification, as the phone shows it,
+              centred on the sky like the install sheet's key. */}
+        <DialogHeader sky="lagon" layout="hero" heroArt={<PushNotificationPreview />}>
+          <DialogTitle>{t("title")}</DialogTitle>
+          <DialogDescription>{t("description")}</DialogDescription>
+        </DialogHeader>
+        <DialogPanel>
+          <PromptBenefits
+            items={[
+              { icon: BellRing, label: t("benefits.instant") },
+              { icon: PowerOff, label: t("benefits.closed") },
+              { icon: MonitorSmartphone, label: t("benefits.device") },
+            ]}
+          />
+        </DialogPanel>
+        {/* No toolbar band on a promo sheet: the actions sit on the sheet
+              surface, stacked full-width, the commit on top. */}
+        <DialogFooter variant="stacked">
+          <DialogClose render={<Button variant="ghost" size="lg" />} onClick={handleDismiss}>
+            {tInstall("later")}
+          </DialogClose>
+          <Button size="xl" onClick={handleEnable} isPending={busy}>
+            <BellRing />
+            {t("enable")}
+          </Button>
+        </DialogFooter>
+      </DialogPopup>
+    </Dialog>
   );
+
+  return {
+    visible,
+    label: t("sidebarLabel"),
+    open: () => setOpen(true),
+    /** The footer row's ×: puts the offer away for a month, as « Plus tard » does. */
+    dismiss: handleDismiss,
+    dismissLabel: tInstall("close"),
+    // Kept while open: enabling push flips the state before the dialog closes.
+    dialog: visible || open ? dialog : null,
+  };
 };

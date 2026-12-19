@@ -727,6 +727,14 @@ export interface NewStorePort {
    * later store.
    */
   onboardingCookies: (input: { activeStoreId: string; spendReferral: boolean }) => string[];
+  /**
+   * Once the creation has committed: sends the new store to the billing service
+   * at once and fetches the policy it answers with, within seconds rather than
+   * at the next minute's cron. Until that policy is cached, a new store's
+   * reservations stay paused (fail closed), and the dashboard says so. Never
+   * throws; does nothing outside service mode.
+   */
+  syncBillingSoon: (storeId: string) => void;
 }
 
 /** What a new store pays Louez, as the billing code says it (see `NewStorePort.terms`). */

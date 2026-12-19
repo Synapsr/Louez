@@ -92,7 +92,6 @@ describe("plan offer senders", () => {
       to: "owner@example.test",
       storeName: "Brest Surf",
       country: "FR",
-      primaryColor: undefined,
       onPlan: false,
       hasAdminDiscount: false,
     };

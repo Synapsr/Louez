@@ -26,18 +26,18 @@ export const CatalogAttributeFilter = ({
   const idPrefix = useId();
 
   return (
-    <ul className="flex flex-col gap-1" data-slot="catalog-attribute-filter">
+    <ul className="flex flex-col gap-xs" data-slot="catalog-attribute-filter">
       {axis.values.map((value) => {
         const id = `${idPrefix}-${value}`;
         const isSelected = selected.includes(value);
         return (
-          <li key={value} className="flex min-h-9 items-center gap-2.5 lg:min-h-8">
+          <li key={value} className="flex min-h-9 items-center gap-l lg:min-h-8">
             <Checkbox
               id={id}
               checked={isSelected}
               onCheckedChange={(checked) => onToggle(value, checked === true)}
             />
-            <Label htmlFor={id} className="min-w-0 flex-1 truncate text-sm font-normal">
+            <Label htmlFor={id} className="min-w-0 flex-1 truncate text-body-m font-regular">
               {value}
             </Label>
           </li>

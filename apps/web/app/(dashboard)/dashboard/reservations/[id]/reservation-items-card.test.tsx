@@ -1,3 +1,6 @@
+// The shared UI package loads with the classic JSX runtime: the DOM setup gives it React.
+import "@/lib/testing/install-dom";
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { NextIntlClientProvider } from "next-intl";
@@ -27,6 +30,8 @@ const render = (reservation: ReservationItemsDisplay, rental = 115) =>
           rental={rental}
           insuredProductIds={new Set(["bike"])}
           renderUnitAssignment={(item) => <button>Affecter {item.id}</button>}
+          // The line's pencil opened: its unit assignment shows under it.
+          unitEditorItemId="line-1"
         />
       </NextIntlClientProvider>
     </PublicEnvProvider>,
@@ -80,8 +85,6 @@ test("shared reservation card preserves taxes, promotion, delivery, deposit and 
     "120,00",
     "115,00",
     "300,00",
-    "09:00",
-    "18:00",
     "Affecter line-1",
   ])
     assert.ok(html.includes(text), text);
@@ -222,6 +225,26 @@ test("a reservation that recorded no mode is read from its amounts", () => {
 test("prices with tax: the subtotal tax included has a line of its own", () => {
   const html = render(reservation);
   assert.match(html, /Sous-total TTC/);
+});
+
+test("a discount typed by hand is a « Remise »; « Réduction promo » stays a promo code's", () => {
+  assert.match(render({ ...reservation, promoCodeSnapshot: null }), /Remise/);
+  assert.doesNotMatch(render({ ...reservation, promoCodeSnapshot: null }), /Réduction promo/);
+  assert.match(render(reservation), /Réduction promo/);
+});
+
+test("a line billed longer than the rental says so", () => {
+  const html = render({
+    ...reservation,
+    items: [
+      {
+        ...reservation.items![0]!,
+        // 9 hours billed as one day.
+        pricingBreakdown: { duration: 1, pricingMode: "day" },
+      },
+    ],
+  });
+  assert.match(html, /9 heures facturés 1 jour/);
 });
 
 test("a helmet booked without a size shows its size to be chosen, not a size", () => {

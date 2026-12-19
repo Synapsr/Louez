@@ -32,11 +32,7 @@ interface ExtrasListProps {
  * their price (or an "Included" badge at 0 €), and a shortage badge if stock
  * runs short for the requested quantity.
  */
-export const ExtrasList = ({
-  accessories,
-  quantity,
-  showHeading = true,
-}: ExtrasListProps) => {
+export const ExtrasList = ({ accessories, quantity, showHeading = true }: ExtrasListProps) => {
   const t = useTranslations("storefront.product");
   const formatPeriodLabel = usePeriodLabel();
   const required = selectRequiredAccessories(accessories);
@@ -57,26 +53,26 @@ export const ExtrasList = ({
         };
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-s">
       {showHeading ? (
-        <p className="text-xs font-medium text-muted-foreground">
+        <p className="text-body-s font-medium text-muted-foreground">
           {t("booking.includedWithRental")}
         </p>
       ) : null}
-      <ul className="flex flex-col gap-1.5" aria-label={t("booking.includedWithRental")}>
+      <ul className="flex flex-col gap-s" aria-label={t("booking.includedWithRental")}>
         {required.map((accessory) => {
           const units = getRequiredAccessoryUnitQuantity(accessory) * quantity;
           const isShort = accessory.quantity !== null && accessory.quantity < units;
           const unitPrice = parseStorefrontDecimal(accessory.price) ?? 0;
           return (
-            <li key={accessory.id} className="flex min-h-9 items-center gap-3 text-sm">
+            <li key={accessory.id} className="flex min-h-9 items-center gap-l text-body-m">
               <ProductImage
                 src={accessory.images?.[0] ?? null}
                 alt=""
                 sizes="40px"
                 containerClassName="size-10 shrink-0 rounded-lg"
               />
-              <span className="flex min-w-0 flex-1 items-center gap-1">
+              <span className="flex min-w-0 flex-1 items-center gap-xs">
                 <span className="min-w-0 truncate">
                   {accessory.name}
                   {units > 1 ? <span className="text-muted-foreground"> ×{units}</span> : null}
@@ -84,7 +80,7 @@ export const ExtrasList = ({
                 <Tooltip>
                   <TooltipTrigger
                     aria-label={t("booking.requiredHelp")}
-                    className="inline-flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="inline-flex size-6 shrink-0 items-center justify-center corner-full text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <CircleHelp aria-hidden="true" className="size-3.5" />
                   </TooltipTrigger>

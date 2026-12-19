@@ -1,0 +1,636 @@
+/* Status palettes to compare (development only): written by status-palettes.generate.mjs
+   from status-palettes.ts, do not edit by hand. Loaded by status-palette-switcher.tsx, which
+   app/layout.tsx mounts only when NODE_ENV is development; `?statuts=<id>` on any page sets
+   data-statuts on <html>, `?statuts=actuel` clears it. Badges, planning bars, list edges,
+   status dots, the revenue chart and status covers read these tokens. */
+
+/* Ciels */
+
+:root[data-statuts="ciels"],
+:root[data-statuts="ciels"] .light:not(.theme-lagon) {
+  --reservation-pending: oklch(0.66 0.13 70);
+  --reservation-pending-soft: oklch(0.96 0.026 70);
+  --reservation-pending-text: oklch(0.46 0.13 70);
+  --reservation-quote: oklch(0.56 0.17 296);
+  --reservation-quote-soft: oklch(0.96 0.034 296);
+  --reservation-quote-text: oklch(0.46 0.16 296);
+  --reservation-confirmed: oklch(0.6 0.1 177);
+  --reservation-confirmed-soft: oklch(0.96 0.02 177);
+  --reservation-confirmed-text: oklch(0.46 0.1 177);
+  --reservation-ongoing: oklch(0.62 0.15 250);
+  --reservation-ongoing-soft: oklch(0.96 0.03 250);
+  --reservation-ongoing-text: oklch(0.46 0.15 250);
+  --reservation-completed: oklch(0.6 0.035 249);
+  --reservation-completed-soft: oklch(0.96 0.007 249);
+  --reservation-completed-text: oklch(0.46 0.035 249);
+  --reservation-cancelled: oklch(0.6 0.14 12);
+  --reservation-cancelled-soft: oklch(0.96 0.028 12);
+  --reservation-cancelled-text: oklch(0.46 0.14 12);
+  --reservation-rejected: oklch(0.6 0.13 42);
+  --reservation-rejected-soft: oklch(0.96 0.026 42);
+  --reservation-rejected-text: oklch(0.46 0.13 42);
+  --reservation-declined: oklch(0.6 0.12 336);
+  --reservation-declined-soft: oklch(0.96 0.024 336);
+  --reservation-declined-text: oklch(0.46 0.12 336);
+  --status-dot-pending: oklch(0.62 0.13 70);
+  --status-dot-quote: oklch(0.52 0.17 296);
+  --status-dot-confirmed: oklch(0.6 0.1 177);
+  --status-dot-ongoing: oklch(0.6 0.15 250);
+  --status-dot-done: oklch(0.6 0.035 249);
+  --status-dot-cancelled: oklch(0.6 0.14 12);
+}
+
+:root[data-statuts="ciels"].dark,
+:root[data-statuts="ciels"] .dark:not(.theme-lagon) {
+  --reservation-pending: oklch(0.756 0.117 70);
+  --reservation-pending-soft: oklch(0.33 0.059 70 / 65%);
+  --reservation-pending-text: oklch(0.85 0.072 70);
+  --reservation-quote: oklch(0.696 0.153 296);
+  --reservation-quote-soft: oklch(0.33 0.077 296 / 65%);
+  --reservation-quote-text: oklch(0.85 0.094 296);
+  --reservation-confirmed: oklch(0.72 0.09 177);
+  --reservation-confirmed-soft: oklch(0.33 0.045 177 / 65%);
+  --reservation-confirmed-text: oklch(0.85 0.055 177);
+  --reservation-ongoing: oklch(0.732 0.135 250);
+  --reservation-ongoing-soft: oklch(0.33 0.068 250 / 65%);
+  --reservation-ongoing-text: oklch(0.85 0.083 250);
+  --reservation-completed: oklch(0.72 0.032 249);
+  --reservation-completed-soft: oklch(0.33 0.016 249 / 65%);
+  --reservation-completed-text: oklch(0.85 0.019 249);
+  --reservation-cancelled: oklch(0.72 0.126 12);
+  --reservation-cancelled-soft: oklch(0.33 0.063 12 / 65%);
+  --reservation-cancelled-text: oklch(0.85 0.077 12);
+  --reservation-rejected: oklch(0.72 0.117 42);
+  --reservation-rejected-soft: oklch(0.33 0.059 42 / 65%);
+  --reservation-rejected-text: oklch(0.85 0.072 42);
+  --reservation-declined: oklch(0.72 0.108 336);
+  --reservation-declined-soft: oklch(0.33 0.054 336 / 65%);
+  --reservation-declined-text: oklch(0.85 0.066 336);
+  --status-dot-pending: oklch(0.756 0.117 70);
+  --status-dot-quote: oklch(0.676 0.153 296);
+  --status-dot-confirmed: oklch(0.74 0.09 177);
+  --status-dot-ongoing: oklch(0.74 0.135 250);
+  --status-dot-done: oklch(0.74 0.032 249);
+  --status-dot-cancelled: oklch(0.74 0.126 12);
+}
+
+:root[data-statuts="ciels"].theme-lagon,
+:root[data-statuts="ciels"] .theme-lagon {
+  --reservation-pending: oklch(0.66 0.13 70);
+  --reservation-pending-soft: oklch(0.96 0.026 70);
+  --reservation-pending-text: oklch(0.46 0.13 70);
+  --reservation-quote: oklch(0.56 0.17 296);
+  --reservation-quote-soft: oklch(0.96 0.034 296);
+  --reservation-quote-text: oklch(0.46 0.16 296);
+  --reservation-confirmed: oklch(0.6 0.1 177);
+  --reservation-confirmed-soft: oklch(0.96 0.02 177);
+  --reservation-confirmed-text: oklch(0.46 0.1 177);
+  --reservation-ongoing: oklch(0.62 0.15 250);
+  --reservation-ongoing-soft: oklch(0.96 0.03 250);
+  --reservation-ongoing-text: oklch(0.46 0.15 250);
+  --reservation-completed: oklch(0.6 0.035 249);
+  --reservation-completed-soft: oklch(0.96 0.007 249);
+  --reservation-completed-text: oklch(0.46 0.035 249);
+  --reservation-cancelled: oklch(0.6 0.14 12);
+  --reservation-cancelled-soft: oklch(0.96 0.028 12);
+  --reservation-cancelled-text: oklch(0.46 0.14 12);
+  --reservation-rejected: oklch(0.6 0.13 42);
+  --reservation-rejected-soft: oklch(0.96 0.026 42);
+  --reservation-rejected-text: oklch(0.46 0.13 42);
+  --reservation-declined: oklch(0.6 0.12 336);
+  --reservation-declined-soft: oklch(0.96 0.024 336);
+  --reservation-declined-text: oklch(0.46 0.12 336);
+  --status-dot-pending: oklch(0.62 0.13 70);
+  --status-dot-quote: oklch(0.52 0.17 296);
+  --status-dot-confirmed: oklch(0.6 0.1 177);
+  --status-dot-ongoing: oklch(0.6 0.15 250);
+  --status-dot-done: oklch(0.6 0.035 249);
+  --status-dot-cancelled: oklch(0.6 0.14 12);
+}
+
+:root[data-statuts="ciels"].dark.theme-lagon,
+:root[data-statuts="ciels"].dark .theme-lagon,
+:root[data-statuts="ciels"] .dark .theme-lagon,
+:root[data-statuts="ciels"] .dark.theme-lagon {
+  --reservation-pending: oklch(0.756 0.117 70);
+  --reservation-pending-soft: oklch(0.33 0.059 70 / 65%);
+  --reservation-pending-text: oklch(0.85 0.072 70);
+  --reservation-quote: oklch(0.696 0.153 296);
+  --reservation-quote-soft: oklch(0.33 0.077 296 / 65%);
+  --reservation-quote-text: oklch(0.85 0.094 296);
+  --reservation-confirmed: oklch(0.72 0.09 177);
+  --reservation-confirmed-soft: oklch(0.33 0.045 177 / 65%);
+  --reservation-confirmed-text: oklch(0.85 0.055 177);
+  --reservation-ongoing: oklch(0.732 0.135 250);
+  --reservation-ongoing-soft: oklch(0.33 0.068 250 / 65%);
+  --reservation-ongoing-text: oklch(0.85 0.083 250);
+  --reservation-completed: oklch(0.72 0.032 249);
+  --reservation-completed-soft: oklch(0.33 0.016 249 / 65%);
+  --reservation-completed-text: oklch(0.85 0.019 249);
+  --reservation-cancelled: oklch(0.72 0.126 12);
+  --reservation-cancelled-soft: oklch(0.33 0.063 12 / 65%);
+  --reservation-cancelled-text: oklch(0.85 0.077 12);
+  --reservation-rejected: oklch(0.72 0.117 42);
+  --reservation-rejected-soft: oklch(0.33 0.059 42 / 65%);
+  --reservation-rejected-text: oklch(0.85 0.072 42);
+  --reservation-declined: oklch(0.72 0.108 336);
+  --reservation-declined-soft: oklch(0.33 0.054 336 / 65%);
+  --reservation-declined-text: oklch(0.85 0.066 336);
+  --status-dot-pending: oklch(0.756 0.117 70);
+  --status-dot-quote: oklch(0.676 0.153 296);
+  --status-dot-confirmed: oklch(0.74 0.09 177);
+  --status-dot-ongoing: oklch(0.74 0.135 250);
+  --status-dot-done: oklch(0.74 0.032 249);
+  --status-dot-cancelled: oklch(0.74 0.126 12);
+}
+
+:root[data-statuts="ciels"] [data-status-cover="pending"] {
+  --sky-image: url("/images/textures/ciels/ambre.webp");
+}
+:root[data-statuts="ciels"] [data-status-cover="quote"] {
+  --sky-image: url("/images/textures/ciels/violet.webp");
+}
+:root[data-statuts="ciels"] [data-status-cover="confirmed"] {
+  --sky-image: url("/images/textures/ciels/jade.webp");
+}
+:root[data-statuts="ciels"] [data-status-cover="ongoing"] {
+  --sky-image: url("/images/textures/ciels/bleu.webp");
+}
+:root[data-statuts="ciels"] [data-status-cover="completed"] {
+  --sky-image: url("/images/textures/ciels/ardoise.webp");
+}
+:root[data-statuts="ciels"] [data-status-cover="cancelled"] {
+  --sky-image: url("/images/textures/ciels/grenat.webp");
+}
+:root[data-statuts="ciels"] [data-status-cover="rejected"] {
+  --sky-image: url("/images/textures/ciels/terre-cuite.webp");
+}
+:root[data-statuts="ciels"] [data-status-cover="declined"] {
+  --sky-image: url("/images/textures/ciels/prune.webp");
+}
+
+/* Graphical */
+
+:root[data-statuts="graphical"],
+:root[data-statuts="graphical"] .light:not(.theme-lagon) {
+  --reservation-pending: color-mix(in oklab, var(--warning) 75%, black);
+  --reservation-pending-soft: color-mix(in oklab, var(--warning) 12%, var(--card));
+  --reservation-pending-text: var(--warning-ink);
+  --reservation-quote: color-mix(in oklab, var(--info) 65%, var(--destructive));
+  --reservation-quote-soft: color-mix(
+    in oklab,
+    color-mix(in oklab, var(--info) 65%, var(--destructive)) 12%,
+    var(--card)
+  );
+  --reservation-quote-text: color-mix(
+    in oklab,
+    color-mix(in oklab, var(--info) 65%, var(--destructive)) 75%,
+    black
+  );
+  --reservation-confirmed: var(--success);
+  --reservation-confirmed-soft: color-mix(in oklab, var(--success) 12%, var(--card));
+  --reservation-confirmed-text: var(--success-ink);
+  --reservation-ongoing: var(--info);
+  --reservation-ongoing-soft: color-mix(in oklab, var(--info) 12%, var(--card));
+  --reservation-ongoing-text: color-mix(in oklab, var(--info-ink) 85%, black);
+  --reservation-completed: var(--muted-foreground);
+  --reservation-completed-soft: var(--muted);
+  --reservation-completed-text: var(--muted-foreground);
+  --reservation-cancelled: var(--destructive);
+  --reservation-cancelled-soft: color-mix(in oklab, var(--destructive) 12%, var(--card));
+  --reservation-cancelled-text: var(--destructive-ink);
+  --reservation-rejected: color-mix(in oklab, var(--destructive) 55%, var(--warning));
+  --reservation-rejected-soft: color-mix(
+    in oklab,
+    color-mix(in oklab, var(--destructive) 55%, var(--warning)) 12%,
+    var(--card)
+  );
+  --reservation-rejected-text: color-mix(
+    in oklab,
+    color-mix(in oklab, var(--destructive) 55%, var(--warning)) 75%,
+    black
+  );
+  --reservation-declined: color-mix(
+    in oklab,
+    color-mix(in oklab, var(--info) 65%, var(--destructive)) 35%,
+    var(--muted-foreground)
+  );
+  --reservation-declined-soft: color-mix(
+    in oklab,
+    color-mix(
+        in oklab,
+        color-mix(in oklab, var(--info) 65%, var(--destructive)) 35%,
+        var(--muted-foreground)
+      )
+      12%,
+    var(--card)
+  );
+  --reservation-declined-text: color-mix(
+    in oklab,
+    color-mix(
+        in oklab,
+        color-mix(in oklab, var(--info) 65%, var(--destructive)) 35%,
+        var(--muted-foreground)
+      )
+      75%,
+    black
+  );
+  --status-dot-pending: color-mix(in oklab, var(--warning) 75%, black);
+  --status-dot-quote: color-mix(in oklab, var(--info) 65%, var(--destructive));
+  --status-dot-confirmed: var(--success);
+  --status-dot-ongoing: var(--info);
+  --status-dot-done: var(--muted-foreground);
+  --status-dot-cancelled: var(--destructive);
+}
+
+:root[data-statuts="graphical"].dark,
+:root[data-statuts="graphical"] .dark:not(.theme-lagon) {
+  --reservation-pending: var(--warning);
+  --reservation-pending-soft: color-mix(in oklab, var(--warning) 20%, var(--card));
+  --reservation-pending-text: var(--warning-ink);
+  --reservation-quote: color-mix(in oklab, var(--info) 65%, var(--destructive));
+  --reservation-quote-soft: color-mix(
+    in oklab,
+    color-mix(in oklab, var(--info) 65%, var(--destructive)) 20%,
+    var(--card)
+  );
+  --reservation-quote-text: color-mix(
+    in oklab,
+    color-mix(in oklab, var(--info) 65%, var(--destructive)) 55%,
+    white
+  );
+  --reservation-confirmed: var(--success);
+  --reservation-confirmed-soft: color-mix(in oklab, var(--success) 20%, var(--card));
+  --reservation-confirmed-text: var(--success-ink);
+  --reservation-ongoing: var(--info);
+  --reservation-ongoing-soft: color-mix(in oklab, var(--info) 20%, var(--card));
+  --reservation-ongoing-text: color-mix(in oklab, var(--info-ink) 70%, white);
+  --reservation-completed: var(--muted-foreground);
+  --reservation-completed-soft: var(--muted);
+  --reservation-completed-text: var(--foreground);
+  --reservation-cancelled: var(--destructive);
+  --reservation-cancelled-soft: color-mix(in oklab, var(--destructive) 20%, var(--card));
+  --reservation-cancelled-text: var(--destructive-ink);
+  --reservation-rejected: color-mix(in oklab, var(--destructive) 55%, var(--warning));
+  --reservation-rejected-soft: color-mix(
+    in oklab,
+    color-mix(in oklab, var(--destructive) 55%, var(--warning)) 20%,
+    var(--card)
+  );
+  --reservation-rejected-text: color-mix(
+    in oklab,
+    color-mix(in oklab, var(--destructive) 55%, var(--warning)) 55%,
+    white
+  );
+  --reservation-declined: color-mix(
+    in oklab,
+    color-mix(in oklab, var(--info) 65%, var(--destructive)) 35%,
+    var(--muted-foreground)
+  );
+  --reservation-declined-soft: color-mix(
+    in oklab,
+    color-mix(
+        in oklab,
+        color-mix(in oklab, var(--info) 65%, var(--destructive)) 35%,
+        var(--muted-foreground)
+      )
+      20%,
+    var(--card)
+  );
+  --reservation-declined-text: color-mix(
+    in oklab,
+    color-mix(
+        in oklab,
+        color-mix(in oklab, var(--info) 65%, var(--destructive)) 35%,
+        var(--muted-foreground)
+      )
+      55%,
+    white
+  );
+  --status-dot-pending: var(--warning);
+  --status-dot-quote: color-mix(in oklab, var(--info) 65%, var(--destructive));
+  --status-dot-confirmed: var(--success);
+  --status-dot-ongoing: var(--info);
+  --status-dot-done: var(--muted-foreground);
+  --status-dot-cancelled: var(--destructive);
+}
+
+:root[data-statuts="graphical"].theme-lagon,
+:root[data-statuts="graphical"] .theme-lagon {
+  --reservation-pending: color-mix(in oklab, var(--warning) 75%, black);
+  --reservation-pending-soft: color-mix(in oklab, var(--warning) 12%, var(--card));
+  --reservation-pending-text: var(--warning-ink);
+  --reservation-quote: color-mix(in oklab, var(--color-1) 65%, var(--error));
+  --reservation-quote-soft: color-mix(
+    in oklab,
+    color-mix(in oklab, var(--color-1) 65%, var(--error)) 12%,
+    var(--card)
+  );
+  --reservation-quote-text: color-mix(
+    in oklab,
+    color-mix(in oklab, var(--color-1) 65%, var(--error)) 75%,
+    black
+  );
+  --reservation-confirmed: var(--success);
+  --reservation-confirmed-soft: color-mix(in oklab, var(--success) 12%, var(--card));
+  --reservation-confirmed-text: var(--success-ink);
+  --reservation-ongoing: var(--color-1);
+  --reservation-ongoing-soft: color-mix(in oklab, var(--color-1) 12%, var(--card));
+  --reservation-ongoing-text: var(--info-ink);
+  --reservation-completed: var(--neutral-7);
+  --reservation-completed-soft: var(--neutral-3);
+  --reservation-completed-text: var(--neutral-8);
+  --reservation-cancelled: var(--error);
+  --reservation-cancelled-soft: color-mix(in oklab, var(--error) 12%, var(--card));
+  --reservation-cancelled-text: var(--destructive-ink);
+  --reservation-rejected: color-mix(in oklab, var(--error) 55%, var(--warning));
+  --reservation-rejected-soft: color-mix(
+    in oklab,
+    color-mix(in oklab, var(--error) 55%, var(--warning)) 12%,
+    var(--card)
+  );
+  --reservation-rejected-text: color-mix(
+    in oklab,
+    color-mix(in oklab, var(--error) 55%, var(--warning)) 75%,
+    black
+  );
+  --reservation-declined: color-mix(
+    in oklab,
+    color-mix(in oklab, var(--color-1) 65%, var(--error)) 35%,
+    var(--neutral-7)
+  );
+  --reservation-declined-soft: color-mix(
+    in oklab,
+    color-mix(in oklab, color-mix(in oklab, var(--color-1) 65%, var(--error)) 35%, var(--neutral-7))
+      12%,
+    var(--card)
+  );
+  --reservation-declined-text: color-mix(
+    in oklab,
+    color-mix(in oklab, color-mix(in oklab, var(--color-1) 65%, var(--error)) 35%, var(--neutral-7))
+      75%,
+    black
+  );
+  --status-dot-pending: color-mix(in oklab, var(--warning) 75%, black);
+  --status-dot-quote: color-mix(in oklab, var(--color-1) 65%, var(--error));
+  --status-dot-confirmed: var(--success);
+  --status-dot-ongoing: var(--color-1);
+  --status-dot-done: var(--neutral-7);
+  --status-dot-cancelled: var(--error);
+}
+
+:root[data-statuts="graphical"].dark.theme-lagon,
+:root[data-statuts="graphical"].dark .theme-lagon,
+:root[data-statuts="graphical"] .dark .theme-lagon,
+:root[data-statuts="graphical"] .dark.theme-lagon {
+  --reservation-pending: var(--warning);
+  --reservation-pending-soft: color-mix(in oklab, var(--warning) 20%, var(--card));
+  --reservation-pending-text: var(--warning-ink);
+  --reservation-quote: color-mix(in oklab, var(--color-1) 65%, var(--error));
+  --reservation-quote-soft: color-mix(
+    in oklab,
+    color-mix(in oklab, var(--color-1) 65%, var(--error)) 20%,
+    var(--card)
+  );
+  --reservation-quote-text: color-mix(
+    in oklab,
+    color-mix(in oklab, var(--color-1) 65%, var(--error)) 55%,
+    white
+  );
+  --reservation-confirmed: var(--success);
+  --reservation-confirmed-soft: color-mix(in oklab, var(--success) 20%, var(--card));
+  --reservation-confirmed-text: var(--success-ink);
+  --reservation-ongoing: var(--color-1);
+  --reservation-ongoing-soft: color-mix(in oklab, var(--color-1) 20%, var(--card));
+  --reservation-ongoing-text: var(--info-ink);
+  --reservation-completed: var(--neutral-8);
+  --reservation-completed-soft: var(--neutral-4);
+  --reservation-completed-text: var(--neutral-9);
+  --reservation-cancelled: var(--error);
+  --reservation-cancelled-soft: color-mix(in oklab, var(--error) 20%, var(--card));
+  --reservation-cancelled-text: var(--destructive-ink);
+  --reservation-rejected: color-mix(in oklab, var(--error) 55%, var(--warning));
+  --reservation-rejected-soft: color-mix(
+    in oklab,
+    color-mix(in oklab, var(--error) 55%, var(--warning)) 20%,
+    var(--card)
+  );
+  --reservation-rejected-text: color-mix(
+    in oklab,
+    color-mix(in oklab, var(--error) 55%, var(--warning)) 55%,
+    white
+  );
+  --reservation-declined: color-mix(
+    in oklab,
+    color-mix(in oklab, var(--color-1) 65%, var(--error)) 35%,
+    var(--neutral-7)
+  );
+  --reservation-declined-soft: color-mix(
+    in oklab,
+    color-mix(in oklab, color-mix(in oklab, var(--color-1) 65%, var(--error)) 35%, var(--neutral-7))
+      20%,
+    var(--card)
+  );
+  --reservation-declined-text: color-mix(
+    in oklab,
+    color-mix(in oklab, color-mix(in oklab, var(--color-1) 65%, var(--error)) 35%, var(--neutral-7))
+      55%,
+    white
+  );
+  --status-dot-pending: var(--warning);
+  --status-dot-quote: color-mix(in oklab, var(--color-1) 65%, var(--error));
+  --status-dot-confirmed: var(--success);
+  --status-dot-ongoing: var(--color-1);
+  --status-dot-done: var(--neutral-8);
+  --status-dot-cancelled: var(--error);
+}
+
+:root[data-statuts="graphical"] [data-status-cover="pending"] {
+  --sky-image: url("/images/textures/ciels/ambre.webp");
+}
+:root[data-statuts="graphical"] [data-status-cover="quote"] {
+  --sky-image: url("/images/textures/ciels/violet.webp");
+}
+:root[data-statuts="graphical"] [data-status-cover="confirmed"] {
+  --sky-image: url("/images/textures/ciels/jade.webp");
+}
+:root[data-statuts="graphical"] [data-status-cover="ongoing"] {
+  --sky-image: url("/images/textures/ciels/outremer.webp");
+}
+:root[data-statuts="graphical"] [data-status-cover="completed"] {
+  --sky-image: url("/images/textures/ciels/ardoise.webp");
+}
+:root[data-statuts="graphical"] [data-status-cover="cancelled"] {
+  --sky-image: url("/images/textures/ciels/corail.webp");
+}
+:root[data-statuts="graphical"] [data-status-cover="rejected"] {
+  --sky-image: url("/images/textures/ciels/terre-cuite.webp");
+}
+:root[data-statuts="graphical"] [data-status-cover="declined"] {
+  --sky-image: url("/images/textures/ciels/prune.webp");
+}
+
+/* Contraste */
+
+:root[data-statuts="contraste"],
+:root[data-statuts="contraste"] .light:not(.theme-lagon) {
+  --reservation-pending: oklch(0.675 0.16 68);
+  --reservation-pending-soft: oklch(0.9 0.08 68);
+  --reservation-pending-text: oklch(0.42 0.16 68);
+  --reservation-quote: oklch(0.6 0.15 345);
+  --reservation-quote-soft: oklch(0.9 0.068 345);
+  --reservation-quote-text: oklch(0.42 0.15 345);
+  --reservation-confirmed: oklch(0.6 0.13 168);
+  --reservation-confirmed-soft: oklch(0.9 0.059 168);
+  --reservation-confirmed-text: oklch(0.4 0.13 168);
+  --reservation-ongoing: oklch(0.5 0.14 245);
+  --reservation-ongoing-soft: oklch(0.88 0.063 245);
+  --reservation-ongoing-text: oklch(0.36 0.14 245);
+  --reservation-completed: oklch(0.66 0 90);
+  --reservation-completed-soft: oklch(0.955 0 90);
+  --reservation-completed-text: oklch(0.44 0 90);
+  --reservation-cancelled: oklch(0.56 0.17 35);
+  --reservation-cancelled-soft: oklch(0.91 0.068 35);
+  --reservation-cancelled-text: oklch(0.42 0.16 35);
+  --reservation-rejected: oklch(0.56 0.17 35);
+  --reservation-rejected-soft: oklch(0.91 0.068 35);
+  --reservation-rejected-text: oklch(0.42 0.16 35);
+  --reservation-declined: oklch(0.64 0.03 345);
+  --reservation-declined-soft: oklch(0.94 0.006 345);
+  --reservation-declined-text: oklch(0.42 0.03 345);
+  --status-dot-pending: oklch(0.64 0.16 68);
+  --status-dot-quote: oklch(0.52 0.15 345);
+  --status-dot-confirmed: oklch(0.58 0.13 168);
+  --status-dot-ongoing: oklch(0.5 0.14 245);
+  --status-dot-done: oklch(0.48 0 90);
+  --status-dot-cancelled: oklch(0.53 0.17 35);
+}
+
+:root[data-statuts="contraste"].dark,
+:root[data-statuts="contraste"] .dark:not(.theme-lagon) {
+  --reservation-pending: oklch(0.765 0.144 68);
+  --reservation-pending-soft: oklch(0.33 0.072 68 / 65%);
+  --reservation-pending-text: oklch(0.85 0.088 68);
+  --reservation-quote: oklch(0.72 0.135 345);
+  --reservation-quote-soft: oklch(0.33 0.068 345 / 65%);
+  --reservation-quote-text: oklch(0.85 0.083 345);
+  --reservation-confirmed: oklch(0.72 0.117 168);
+  --reservation-confirmed-soft: oklch(0.33 0.059 168 / 65%);
+  --reservation-confirmed-text: oklch(0.85 0.072 168);
+  --reservation-ongoing: oklch(0.66 0.126 245);
+  --reservation-ongoing-soft: oklch(0.33 0.063 245 / 65%);
+  --reservation-ongoing-text: oklch(0.85 0.077 245);
+  --reservation-completed: oklch(0.756 0 90);
+  --reservation-completed-soft: oklch(0.33 0 90 / 65%);
+  --reservation-completed-text: oklch(0.85 0 90);
+  --reservation-cancelled: oklch(0.696 0.153 35);
+  --reservation-cancelled-soft: oklch(0.33 0.077 35 / 65%);
+  --reservation-cancelled-text: oklch(0.85 0.094 35);
+  --reservation-rejected: oklch(0.696 0.153 35);
+  --reservation-rejected-soft: oklch(0.33 0.077 35 / 65%);
+  --reservation-rejected-text: oklch(0.85 0.094 35);
+  --reservation-declined: oklch(0.744 0.027 345);
+  --reservation-declined-soft: oklch(0.33 0.014 345 / 65%);
+  --reservation-declined-text: oklch(0.85 0.017 345);
+  --status-dot-pending: oklch(0.772 0.144 68);
+  --status-dot-quote: oklch(0.676 0.135 345);
+  --status-dot-confirmed: oklch(0.724 0.117 168);
+  --status-dot-ongoing: oklch(0.66 0.126 245);
+  --status-dot-done: oklch(0.644 0 90);
+  --status-dot-cancelled: oklch(0.684 0.153 35);
+}
+
+:root[data-statuts="contraste"].theme-lagon,
+:root[data-statuts="contraste"] .theme-lagon {
+  --reservation-pending: oklch(0.675 0.16 68);
+  --reservation-pending-soft: oklch(0.9 0.08 68);
+  --reservation-pending-text: oklch(0.42 0.16 68);
+  --reservation-quote: oklch(0.6 0.15 345);
+  --reservation-quote-soft: oklch(0.9 0.068 345);
+  --reservation-quote-text: oklch(0.42 0.15 345);
+  --reservation-confirmed: oklch(0.6 0.13 168);
+  --reservation-confirmed-soft: oklch(0.9 0.059 168);
+  --reservation-confirmed-text: oklch(0.4 0.13 168);
+  --reservation-ongoing: oklch(0.5 0.14 245);
+  --reservation-ongoing-soft: oklch(0.88 0.063 245);
+  --reservation-ongoing-text: oklch(0.36 0.14 245);
+  --reservation-completed: oklch(0.66 0 90);
+  --reservation-completed-soft: oklch(0.955 0 90);
+  --reservation-completed-text: oklch(0.44 0 90);
+  --reservation-cancelled: oklch(0.56 0.17 35);
+  --reservation-cancelled-soft: oklch(0.91 0.068 35);
+  --reservation-cancelled-text: oklch(0.42 0.16 35);
+  --reservation-rejected: oklch(0.56 0.17 35);
+  --reservation-rejected-soft: oklch(0.91 0.068 35);
+  --reservation-rejected-text: oklch(0.42 0.16 35);
+  --reservation-declined: oklch(0.64 0.03 345);
+  --reservation-declined-soft: oklch(0.94 0.006 345);
+  --reservation-declined-text: oklch(0.42 0.03 345);
+  --status-dot-pending: oklch(0.64 0.16 68);
+  --status-dot-quote: oklch(0.52 0.15 345);
+  --status-dot-confirmed: oklch(0.58 0.13 168);
+  --status-dot-ongoing: oklch(0.5 0.14 245);
+  --status-dot-done: oklch(0.48 0 90);
+  --status-dot-cancelled: oklch(0.53 0.17 35);
+}
+
+:root[data-statuts="contraste"].dark.theme-lagon,
+:root[data-statuts="contraste"].dark .theme-lagon,
+:root[data-statuts="contraste"] .dark .theme-lagon,
+:root[data-statuts="contraste"] .dark.theme-lagon {
+  --reservation-pending: oklch(0.765 0.144 68);
+  --reservation-pending-soft: oklch(0.33 0.072 68 / 65%);
+  --reservation-pending-text: oklch(0.85 0.088 68);
+  --reservation-quote: oklch(0.72 0.135 345);
+  --reservation-quote-soft: oklch(0.33 0.068 345 / 65%);
+  --reservation-quote-text: oklch(0.85 0.083 345);
+  --reservation-confirmed: oklch(0.72 0.117 168);
+  --reservation-confirmed-soft: oklch(0.33 0.059 168 / 65%);
+  --reservation-confirmed-text: oklch(0.85 0.072 168);
+  --reservation-ongoing: oklch(0.66 0.126 245);
+  --reservation-ongoing-soft: oklch(0.33 0.063 245 / 65%);
+  --reservation-ongoing-text: oklch(0.85 0.077 245);
+  --reservation-completed: oklch(0.756 0 90);
+  --reservation-completed-soft: oklch(0.33 0 90 / 65%);
+  --reservation-completed-text: oklch(0.85 0 90);
+  --reservation-cancelled: oklch(0.696 0.153 35);
+  --reservation-cancelled-soft: oklch(0.33 0.077 35 / 65%);
+  --reservation-cancelled-text: oklch(0.85 0.094 35);
+  --reservation-rejected: oklch(0.696 0.153 35);
+  --reservation-rejected-soft: oklch(0.33 0.077 35 / 65%);
+  --reservation-rejected-text: oklch(0.85 0.094 35);
+  --reservation-declined: oklch(0.744 0.027 345);
+  --reservation-declined-soft: oklch(0.33 0.014 345 / 65%);
+  --reservation-declined-text: oklch(0.85 0.017 345);
+  --status-dot-pending: oklch(0.772 0.144 68);
+  --status-dot-quote: oklch(0.676 0.135 345);
+  --status-dot-confirmed: oklch(0.724 0.117 168);
+  --status-dot-ongoing: oklch(0.66 0.126 245);
+  --status-dot-done: oklch(0.644 0 90);
+  --status-dot-cancelled: oklch(0.684 0.153 35);
+}
+
+:root[data-statuts="contraste"] [data-status-cover="pending"] {
+  --sky-image: url("/images/textures/ciels/ambre.webp");
+}
+:root[data-statuts="contraste"] [data-status-cover="quote"] {
+  --sky-image: url("/images/textures/ciels/prune.webp");
+}
+:root[data-statuts="contraste"] [data-status-cover="confirmed"] {
+  --sky-image: url("/images/textures/ciels/jade.webp");
+}
+:root[data-statuts="contraste"] [data-status-cover="ongoing"] {
+  --sky-image: url("/images/textures/ciels/bleu.webp");
+}
+:root[data-statuts="contraste"] [data-status-cover="completed"] {
+  --sky-image: url("/images/textures/ciels/ardoise.webp");
+}
+:root[data-statuts="contraste"] [data-status-cover="cancelled"] {
+  --sky-image: url("/images/textures/ciels/corail.webp");
+}
+:root[data-statuts="contraste"] [data-status-cover="rejected"] {
+  --sky-image: url("/images/textures/ciels/corail.webp");
+}
+:root[data-statuts="contraste"] [data-status-cover="declined"] {
+  --sky-image: url("/images/textures/ciels/ardoise.webp");
+}

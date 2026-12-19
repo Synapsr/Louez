@@ -1,6 +1,5 @@
 "use client";
 
-import { AlertTriangle } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { shortfallChoice, type CapacityShortfall } from "@louez/api/contracts/reservations";
@@ -14,6 +13,7 @@ import {
   DialogPopup,
   DialogTitle,
 } from "@louez/ui";
+import { WarningFillIcon } from "@louez/ui/icons/fill";
 
 type ReservationOverbookingDialogProps = {
   open: boolean;
@@ -96,15 +96,12 @@ export const ReservationOverbookingDialog = ({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup className="sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <AlertTriangle className="text-destructive h-5 w-5" />
-            {t(WORDING[intent].title)}
-          </DialogTitle>
+        <DialogHeader sky="lagon" layout="hero" heroKey={<WarningFillIcon />}>
+          <DialogTitle>{t(WORDING[intent].title)}</DialogTitle>
           <DialogDescription>{t(WORDING[intent].description)}</DialogDescription>
         </DialogHeader>
         <DialogPanel>
-          <div className="space-y-2">
+          <div className="space-y-m">
             {shortfalls.map((shortfall, index) => {
               // The combination, or what a line open on it chose (a confirmation's).
               const choice = shortfallChoice(shortfall);
@@ -116,15 +113,15 @@ export const ReservationOverbookingDialog = ({
                     shortfall.reservationItemId ??
                     `${shortfall.productId}:${shortfall.combinationKey || "product"}:${index}`
                   }
-                  className="rounded-md border p-3"
+                  className="corner-s edge-s p-l"
                 >
-                  <p className="text-sm font-medium">{shortfall.productName}</p>
+                  <p className="text-body-m font-medium">{shortfall.productName}</p>
                   {choice && (
-                    <p className="text-muted-foreground mt-1 text-xs">
+                    <p className="text-muted-foreground mt-xs text-body-s">
                       {t("combination", { combination: choice })}
                     </p>
                   )}
-                  <p className="text-muted-foreground mt-1 text-sm">
+                  <p className="text-muted-foreground mt-xs text-body-m">
                     {t(WORDING[intent].shortfall, {
                       requested: shortfall.requested,
                       available: shortfall.available,
@@ -135,8 +132,8 @@ export const ReservationOverbookingDialog = ({
             })}
           </div>
         </DialogPanel>
-        <DialogFooter className="flex-col gap-2 sm:flex-row">
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+        <DialogFooter>
+          <Button data-dismiss type="button" variant="ghost" onClick={() => onOpenChange(false)}>
             {tCommon("cancel")}
           </Button>
           <Button type="button" variant="destructive" isPending={isPending} onClick={onConfirm}>

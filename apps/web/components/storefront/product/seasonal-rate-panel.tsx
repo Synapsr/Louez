@@ -48,8 +48,8 @@ export const SeasonalRatePanel = ({ rate }: SeasonalRatePanelProps) => {
 
   return (
     <Drawer open={isOpen} onOpenChange={setIsOpen} position={isSidePanel ? "right" : "bottom"}>
-      <div className="flex flex-col gap-2 pt-3">
-        <p className="text-xs text-muted-foreground">{dateRangeLabel}</p>
+      <div className="flex flex-col gap-m pt-l">
+        <p className="text-body-s text-muted-foreground">{dateRangeLabel}</p>
         <RateRows rows={visibleRows} comparisonPeriodMinutes={base?.periodMinutes} />
         {hasHiddenRows ? (
           <DrawerTrigger
@@ -65,7 +65,7 @@ export const SeasonalRatePanel = ({ rate }: SeasonalRatePanelProps) => {
           <DrawerTitle>{seasonLabel}</DrawerTitle>
         </DrawerHeader>
         <DrawerPanel>
-          <p className="mb-3 text-xs text-muted-foreground">{dateRangeLabel}</p>
+          <p className="mb-l text-body-s text-muted-foreground">{dateRangeLabel}</p>
           <RateRows rows={rate.rows} comparisonPeriodMinutes={base?.periodMinutes} />
         </DrawerPanel>
       </DrawerPopup>

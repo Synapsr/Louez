@@ -579,7 +579,15 @@ describe("deposit hold (database)", { skip: skipWithoutTestDatabase() }, () => {
 
     const refused = await request(reservationId, stripe);
 
-    assert.deepEqual(refused, { ok: false, error: "errors.stripe.authorizationFailed" });
+    assert.deepEqual(refused, {
+      ok: false,
+      error: "errors.stripe.authorizationFailed",
+      stripe: {
+        code: "card_declined",
+        declineCode: "generic_decline",
+        intentStatus: "requires_payment_method",
+      },
+    });
     assert.equal((await readDeposit(reservationId))?.status, "failed");
     // The attempt keeps its row, which names the PaymentIntent Stripe made and says
     // it holds nothing: no other PaymentIntent can pass for that attempt's.
@@ -614,6 +622,7 @@ describe("deposit hold (database)", { skip: skipWithoutTestDatabase() }, () => {
     assert.deepEqual(await request(reservationId, stripe), {
       ok: false,
       error: "errors.stripe.authorizationFailed",
+      stripe: { code: null, declineCode: null, intentStatus: "requires_action" },
     });
     assert.equal((await readDeposit(reservationId))?.status, "failed");
     assert.deepEqual(await holdStates(reservationId), [["failed", stripe.intents[0].id]]);
@@ -629,6 +638,7 @@ describe("deposit hold (database)", { skip: skipWithoutTestDatabase() }, () => {
     assert.deepEqual(await request(reservationId, stripe), {
       ok: false,
       error: "errors.stripe.authorizationFailed",
+      stripe: { code: null, declineCode: null, intentStatus: null },
     });
     assert.equal((await readDeposit(reservationId))?.status, "failed");
     // Kept, closed, with what it was sent with.
@@ -1337,6 +1347,7 @@ describe("deposit hold (database)", { skip: skipWithoutTestDatabase() }, () => {
       assert.deepEqual(await request(reservationId, stripe, { accountId: NEXT_ACCOUNT }), {
         ok: false,
         error: "errors.stripe.authorizationFailed",
+        stripe: { code: null, declineCode: null, intentStatus: null },
       });
       // Never left `card_saved` on a card nothing can hold.
       assert.equal((await readDeposit(reservationId))?.status, "failed");
@@ -1795,6 +1806,7 @@ describe("deposit hold (database)", { skip: skipWithoutTestDatabase() }, () => {
       assert.deepEqual(await request(reservationId, stripe), {
         ok: false,
         error: "errors.stripe.authorizationFailed",
+        stripe: { code: null, declineCode: null, intentStatus: null },
       });
       assert.deepEqual(await holdStates(reservationId), [["failed", null]]);
       assert.equal((await readDeposit(reservationId))?.status, "failed");

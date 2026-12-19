@@ -1,41 +1,24 @@
 "use client";
 
-import Link from "next/link";
-
-import { formatDistanceToNow } from "date-fns";
-import {
-  ArrowLeft,
-  Building2,
-  CalendarDays,
-  CreditCard,
-  History,
-  Pencil,
-  Plus,
-  Receipt,
-} from "lucide-react";
-import { useTranslations } from "next-intl";
-
 import type { CustomerFieldValues } from "@louez/types";
-import { Badge, Button } from "@louez/ui";
-import { formatCurrency } from "@louez/utils";
 import { type CustomerFormLayoutItem, resolveStoreCustomerFormLayout } from "@louez/validations";
 
 import { DashboardBreadcrumbLabel } from "@/components/dashboard/dashboard-breadcrumbs-context";
-import { DashboardSectionCard } from "@/components/dashboard/shared/dashboard-section-card";
-import { DashboardStatCard } from "@/components/dashboard/shared/dashboard-stat-card";
-import { UserAvatar } from "@/components/dashboard/shared/user-avatar";
 import { useFormatLocale } from "@/hooks/use-format-locale";
-import { formatStoreDate } from "@/lib/utils/store-date";
 
 import type {
   CustomerDetail,
   CustomerHistoryReservation,
   CustomerStats,
 } from "./customer-detail.types";
+import { CustomerDetailHeader } from "./customer-detail-header";
 import { CustomerNotes } from "./customer-notes";
+import { CustomerRecordEditor } from "./customer-record-editor";
 import { CustomerRecordSide } from "./customer-record-side";
+import type { CustomerRecord } from "./customer-record.types";
 import { CustomerReservationsCard } from "./customer-reservations-card";
-import { getLastReservationDate } from "./util.customer-stats";
+import { CustomerSummaryCard } from "./customer-summary-card";
+import { getLastRentalStart } from "./util.customer-stats";
 
 interface CustomerDetailViewProps {
   customer: CustomerDetail;
@@ -61,6 +44,12 @@ const DEFAULT_ITEMS = resolveStoreCustomerFormLayout({
   definitions: [],
 });
 
+/**
+ * The customer's record: the figures across the top, then the record as its
+ * own form (a customer is opened to fill in or correct them) with the
+ * history beside it, under it on a phone.
+ * Flat sections, no cards, as on the reservation page.
+ */
 export const CustomerDetailView = ({
   customer,
   reservations,
@@ -75,154 +64,91 @@ export const CustomerDetailView = ({
   onOpenReservation,
   getReservationHref,
 }: CustomerDetailViewProps) => {
-  const t = useTranslations("dashboard.customers");
-  const { intl: formatLocale, dateFns: dateLocale } = useFormatLocale();
-
+  const { intl: formatLocale } = useFormatLocale();
+  const record: CustomerRecord = {
+    id: customer.id,
+    customerType: customer.customerType,
+    email: customer.email,
+    firstName: customer.firstName,
+    lastName: customer.lastName,
+    companyName: customer.companyName,
+    companyNumber: customer.companyNumber,
+    vatNumber: customer.vatNumber,
+    phone: customer.phone,
+    address: customer.address,
+    city: customer.city,
+    postalCode: customer.postalCode,
+    country: customer.country,
+    birthDate: customer.birthDate ?? null,
+    acquisitionSource: customer.acquisitionSource ?? null,
+    acquisitionSourceDetail: customer.acquisitionSourceDetail ?? null,
+    socialLinks: customer.socialLinks ?? null,
+    notes: customer.notes,
+    createdVia: customer.createdVia ?? null,
+  };
+  // The history, under the notes in the side column.
+  const history = (
+    <CustomerReservationsCard
+      reservations={reservations}
+      customer={customer}
+      currency={currency}
+      timezone={timezone}
+      formatLocale={formatLocale}
+      readOnly={readOnly}
+      onOpenReservation={onOpenReservation}
+      getReservationHref={getReservationHref}
+    />
+  );
   const isBusiness = customer.customerType === "business" && Boolean(customer.companyName);
   const fullName = `${customer.firstName} ${customer.lastName}`.trim();
   const displayName = isBusiness ? (customer.companyName ?? fullName) : fullName;
-  const lastReservationAt = getLastReservationDate(reservations);
 
   return (
-    <div className="space-y-4 sm:space-y-6">
+    <div className="space-y-xl sm:space-y-xxl">
       <DashboardBreadcrumbLabel label={displayName} />
 
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex min-w-0 items-center gap-3">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="-ml-2 shrink-0"
-            disabled={readOnly && !onBack}
-            render={readOnly ? undefined : <Link href="/dashboard/customers" />}
-            onClick={onBack}
-          >
-            <ArrowLeft className="size-4" />
-          </Button>
-          <UserAvatar seed={customer.email} size={44} />
-          <div className="min-w-0 space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="truncate text-xl font-bold tracking-tight sm:text-2xl">
-                {displayName}
-              </h1>
-              <Badge variant="expired" className="font-normal">
-                {isBusiness && <Building2 className="size-3" />}
-                {t(`customerType.${customer.customerType}`)}
-              </Badge>
-            </div>
-            <p className="text-muted-foreground text-sm">
-              {isBusiness && `${t("contact")} : ${fullName} · `}
-              {t("customerSince")}{" "}
-              {formatStoreDate(customer.createdAt, timezone, "MEDIUM_DATE", formatLocale)}
-              {customer.createdVia &&
-                ` · ${t("detail.createdVia", { channel: t(`channels.${customer.createdVia}`) })}`}
-            </p>
-          </div>
-        </div>
-        <div className="flex shrink-0 gap-2">
-          <Button
-            variant="outline"
-            disabled={readOnly}
-            render={readOnly ? undefined : <Link href={`/dashboard/customers/${customer.id}/edit`} />}
-          >
-            <Pencil className="size-4" />
-            {t("detail.edit")}
-          </Button>
-          <Button
-            disabled={readOnly}
-            render={
-              readOnly ? undefined : (
-                <Link href={`/dashboard/reservations/new?customerId=${customer.id}`} />
-              )
-            }
-          >
-            <Plus className="size-4" />
-            {t("detail.newReservation")}
-          </Button>
-        </div>
-      </div>
+      <CustomerDetailHeader
+        customer={customer}
+        displayName={displayName}
+        contactName={isBusiness ? fullName : null}
+        reservationCount={reservations.length}
+        timezone={timezone}
+        formatLocale={formatLocale}
+        readOnly={readOnly}
+        onBack={onBack}
+      />
 
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <DashboardStatCard
-          title={t("totalReservations")}
-          value={stats.totalReservations}
-          subtitle={t("completedCount", { count: stats.completedReservations })}
-          icon={CalendarDays}
-          accent="primary"
+      {/* The figures across the page; under them, the record as its own form
+          (read only in the landing demos) and, beside it, the notes then the
+          history. */}
+      <div className="@container/detail flex flex-col gap-xxl">
+        <CustomerSummaryCard
+          stats={stats}
+          lastRentalStart={getLastRentalStart(reservations)}
+          currency={currency}
         />
-        <DashboardStatCard
-          title={t("totalSpent")}
-          value={formatCurrency(stats.totalSpent, currency, formatLocale)}
-          icon={CreditCard}
-          accent="success"
-        />
-        <DashboardStatCard
-          title={t("averageOrder")}
-          value={formatCurrency(stats.avgOrderValue, currency, formatLocale)}
-          icon={Receipt}
-          accent="neutral"
-        />
-        <DashboardStatCard
-          title={t("detail.lastRental")}
-          value={
-            lastReservationAt
-              ? formatDistanceToNow(lastReservationAt, { addSuffix: true, locale: dateLocale })
-              : t("detail.never")
-          }
-          icon={History}
-          accent="progress"
-        />
-      </div>
-
-      <div className="grid gap-4 sm:gap-6 lg:grid-cols-3">
-        <div className="min-w-0 space-y-4 sm:space-y-6 lg:col-span-2">
-          <CustomerReservationsCard
-            reservations={reservations}
-            customer={customer}
-            currency={currency}
-            timezone={timezone}
-            formatLocale={formatLocale}
-            readOnly={readOnly}
-            onOpenReservation={onOpenReservation}
-            getReservationHref={getReservationHref}
-          />
-          <DashboardSectionCard title={t("notes.title")}>
-            <CustomerNotes
-              customerId={customer.id}
-              initialNotes={customer.notes || ""}
-              readOnly={readOnly}
+        {readOnly ? (
+          <div className="flex flex-col gap-xxl @min-[64rem]/detail:grid @min-[64rem]/detail:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] @min-[64rem]/detail:items-start @min-[64rem]/detail:gap-x-[calc(var(--space-xxl)*4/3)]">
+            <CustomerRecordSide
+              customer={record}
+              items={items}
+              customFields={customFields}
+              storeCountry={storeCountry}
+              locale={formatLocale}
             />
-          </DashboardSectionCard>
-        </div>
-
-        <CustomerRecordSide
-          customer={{
-            id: customer.id,
-            customerType: customer.customerType,
-            email: customer.email,
-            firstName: customer.firstName,
-            lastName: customer.lastName,
-            companyName: customer.companyName,
-            companyNumber: customer.companyNumber,
-            vatNumber: customer.vatNumber,
-            phone: customer.phone,
-            address: customer.address,
-            city: customer.city,
-            postalCode: customer.postalCode,
-            country: customer.country,
-            birthDate: customer.birthDate ?? null,
-            acquisitionSource: customer.acquisitionSource ?? null,
-            acquisitionSourceDetail: customer.acquisitionSourceDetail ?? null,
-            socialLinks: customer.socialLinks ?? null,
-            notes: customer.notes,
-            createdVia: customer.createdVia ?? null,
-          }}
-          items={items}
-          customFields={customFields}
-          storeCountry={storeCountry}
-          locale={formatLocale}
-          readOnly={readOnly}
-        />
+            <div className="flex min-w-0 flex-col gap-xxl">
+              <CustomerNotes notes={customer.notes || ""} />
+              {history}
+            </div>
+          </div>
+        ) : (
+          <CustomerRecordEditor
+            customer={record}
+            items={items}
+            customFields={customFields}
+            aside={history}
+          />
+        )}
       </div>
     </div>
   );

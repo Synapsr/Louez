@@ -32,6 +32,7 @@ const sound: CustomItem = {
   deposit: 150,
   quantity: 1,
   pricingMode: "day",
+  pricingKind: "duration",
   basePeriodMinutes: 1440,
 };
 
@@ -131,7 +132,8 @@ test("editing opens on the item's values, under its own title, with Save", async
   assert.equal(field("unitPrice").value, "33.33");
   assert.equal(
     document.querySelector("#custom-item-pricing-mode")?.textContent,
-    messages.dashboard.reservations.manualForm.perDay,
+    // The period in full words, as the store's settings name it ("Per day").
+    messages.dashboard.settings.reservationSettings.pricingDay,
   );
   assert.ok(dialogText().includes("3 days × 1 unit(s)"));
   button(messages.common.save);
@@ -182,6 +184,7 @@ test("an edit saves its name, total and quantity, priced as when adding", async 
       deposit: 150,
       quantity: 2,
       pricingMode: "day",
+      pricingKind: "duration",
       basePeriodMinutes: 1440,
     },
   ]);
@@ -243,6 +246,7 @@ test("adding checks the same way, then adds", async () => {
       deposit: 0,
       quantity: 1,
       pricingMode: "day",
+      pricingKind: "duration",
       basePeriodMinutes: 1440,
     },
   ]);
@@ -270,4 +274,40 @@ test("editing without a period asks for a period even when only the name changes
   assert.deepEqual(opened.saves, []);
   assert.equal(toasts.at(-1)?.title, words.selectPeriodFirst);
   assert.ok(isOpen());
+});
+
+test("a flat price counts once whatever the length, needing no period", async () => {
+  const opened = open(null, { dated: false });
+  await tick(500);
+
+  typeInto(field("name"), "Delivery to the stage");
+  const flatChoice = [
+    ...document.querySelectorAll<HTMLElement>(
+      '[role="dialog"] [data-slot="segmented-control-item"]',
+    ),
+  ].find((candidate) => candidate.textContent?.trim() === words.priceFixed);
+  const flatRadio = flatChoice?.querySelector<HTMLElement>('[role="radio"]');
+  assert.ok(flatRadio, "the flat price choice");
+  act(() => flatRadio.click());
+  await tick(0);
+  typeInto(field("totalPrice"), "60");
+  typeInto(field("quantity"), "2");
+  await tick(0);
+  // The total stays; per unit, it is half of it, whatever the length.
+  assert.equal(field("unitPrice").value, "30.00");
+  assert.ok(dialogText().includes(messages.dashboard.products.form.pricingKindFixedDescription));
+  await press(words.addButton);
+
+  assert.deepEqual(opened.saves, [
+    {
+      name: "Delivery to the stage",
+      description: "",
+      unitPrice: 30,
+      deposit: 0,
+      quantity: 2,
+      pricingMode: "day",
+      pricingKind: "fixed",
+      basePeriodMinutes: 1440,
+    },
+  ]);
 });

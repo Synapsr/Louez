@@ -46,7 +46,7 @@ const EmbedPage = async ({ params }: EmbedPageProps) => {
     // Hosts often drop the iframe in a full-width container; the widget keeps
     // its own width so the calendar never stretches across the page.
     <div className="mx-auto w-full max-w-[35rem]">
-      <Suspense fallback={<div className="h-52 animate-pulse rounded-2xl bg-muted" />}>
+      <Suspense fallback={<div className="h-52 animate-pulse corner-xl bg-muted" />}>
         <EmbedPeriodWidget
           rentalUrl={getStorefrontUrl(slug, "/catalog")}
           pricingMode="day"

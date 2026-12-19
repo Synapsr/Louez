@@ -1,20 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { isLiveVoice } from "@louez/voice/catalog";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { revalidateLogic, useStore } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { z } from "zod";
-import {
-  ClockIcon,
-  CreditCardIcon,
-  PhoneCallIcon,
-  TriangleAlertIcon,
-  VoicemailIcon,
-  WalletIcon,
-} from "@louez/ui/icons";
+import { PhoneCallIcon, TriangleAlertIcon, VoicemailIcon } from "@louez/ui/icons";
+import { PhoneOffIcon } from "lucide-react";
 
 import {
   Alert,
@@ -25,13 +20,17 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogIcon,
+  AlertDialogPanel,
   AlertDialogTitle,
   AlertTitle,
   Badge,
   Button,
-  Card,
-  CardPanel,
+  Select,
+  SelectContent,
   SelectItem,
+  SelectTrigger,
+  SelectValue,
   Switch,
   toastManager,
 } from "@louez/ui";
@@ -44,16 +43,26 @@ import type { AiPhoneSettings } from "@louez/types";
 
 import { updateAiPhoneSettings } from "./phone-actions";
 import { FeatureLockedCard } from "./feature-locked-card";
-import { FeaturePresentation } from "./feature-presentation";
 import { VoiceNumberProvisioning } from "./voice-number-provisioning";
 import { VoicePicker } from "./voice-picker";
-import { openAiCreditsTopup } from "@/components/dashboard/ai-credits-topup-host";
+import { compactPhoneNumber, hasChangedValues, voicePageView } from "./voice/util.voice-agent";
+import { VoiceNumberDetails } from "./voice/voice-number-section";
+import { VoiceNumberRelease } from "./voice/voice-number-release";
+import { VoiceOpeningHoursReminder } from "./voice/voice-opening-hours-reminder";
+import { VoiceSetupStep } from "./voice/voice-setup-step";
+import { VoiceStatusCard } from "./voice/voice-status-card";
+import { VoiceStopDialogNotes } from "./voice/voice-stop-dialog-notes";
+import { VoiceStoreKnowledge } from "./voice/voice-store-knowledge";
 import { FloatingSaveBar } from "@/components/dashboard/floating-save-bar";
-import { DashboardIconTile } from "@/components/dashboard/shared/dashboard-icon-tile";
+import { SettingsRow, SettingsSection } from "@/components/dashboard/settings-section";
+import { FeatureIntro } from "@/components/dashboard/shared/feature-intro/feature-intro";
+import { VoiceVisual } from "@/components/dashboard/shared/feature-intro/voice-visual";
 import { FormRadioCardGroup } from "@/components/form/form-radio-card-group";
 import { RootError } from "@/components/form/root-error";
 import { useAppForm } from "@/hooks/form/form";
+import { useLeaveGuard } from "@/hooks/use-leave-guard";
 import { localeFlags, localeNames } from "@/i18n/config";
+import { phoneStrings } from "@/lib/ai/phone/messages";
 
 // Light client-side format check; the server does the authoritative E.164
 // validation (libphonenumber) so we don't ship that metadata to the browser.
@@ -78,7 +87,7 @@ const createAiPhoneSettingsSchema = (
       ),
     transferNumber: z
       .string()
-      .refine((value) => value === "" || E164_RE.test(value), t("phoneFormat")),
+      .refine((value) => value === "" || E164_RE.test(compactPhoneNumber(value)), t("phoneFormat")),
   });
 
 interface VoiceAgentFormProps {
@@ -87,6 +96,10 @@ interface VoiceAgentFormProps {
   phoneConfigured: boolean;
   voicePreviewConfigured: boolean;
   boundNumber: string | null;
+  /** The bound number formatted for reading (+33 2 19 12 15 71). */
+  boundNumberDisplay: string | null;
+  /** The store's opening hours, for the answering-service reminder. */
+  openingHours: { enabled: boolean; lines: string[] };
   isProvisioned: boolean;
   webhookUrl: string;
   defaultCountry: string;
@@ -105,6 +118,8 @@ export const VoiceAgentForm = ({
   phoneConfigured,
   voicePreviewConfigured,
   boundNumber,
+  boundNumberDisplay,
+  openingHours,
   isProvisioned,
   webhookUrl,
   defaultCountry,
@@ -117,6 +132,11 @@ export const VoiceAgentForm = ({
   const t = useTranslations("dashboard.settings.aiVoiceAgent");
   const tValidation = useTranslations("validation");
   const tCommon = useTranslations("common");
+  const tErrors = useTranslations("errors");
+  const tIntro = useTranslations("dashboard.aiAssistant.intro.voice");
+  // The advisor's « Désactivable à tout moment · voir mon solde » line, shared.
+  const tAdvisorIntro = useTranslations("dashboard.aiAssistant.intro.advisor");
+  const tPages = useTranslations("dashboard.aiAssistant.pages");
 
   const schema = createAiPhoneSettingsSchema(t, tValidation);
   const current = store.aiPhoneSettings || defaultAiPhoneSettings;
@@ -124,6 +144,9 @@ export const VoiceAgentForm = ({
   const [rootError, setRootError] = useState<string | null>(null);
   // Turning the agent off detaches the bound number — confirmed via a dialog.
   const [confirmDisableOpen, setConfirmDisableOpen] = useState(false);
+  // A failed disable is said inside the dialog, next to the click, not at the
+  // top of the page behind it.
+  const [disableError, setDisableError] = useState<string | null>(null);
   const updateMutation = useMutation({ mutationFn: updateAiPhoneSettings });
 
   const form = useAppForm({
@@ -144,29 +167,362 @@ export const VoiceAgentForm = ({
       mode: "submit",
       modeAfterSubmission: "change",
     }),
-    onSubmit: async ({ value }) => {
-      setRootError(null);
-      const result = await updateMutation.mutateAsync(value);
-      if (result.error) {
-        setRootError(result.error);
-        return;
-      }
-      if (result.warning === "numberReleaseFailed") {
-        // Saved, but the number could not be handed back: tell the owner it is
-        // still attached (the daily job retries the cleanup).
-        toastManager.add({ title: t("numberReleaseFailed"), type: "warning" });
-      }
-      toastManager.add({ title: t("saved"), type: "success" });
-      form.options.defaultValues = value;
-      form.reset();
-      router.refresh();
-    },
+    onSubmit: ({ value }) => submit(value),
   });
 
-  const isDirty = useStore(form.store, (s) => s.isDirty);
-  const isEnabled = useStore(form.store, (s) => s.values.enabled);
+  type VoiceAgentValues = typeof form.state.values;
+
+  /** An 'errors.*' key from the action, in words. */
+  const errorMessage = (key: string): string => {
+    const short = key.replace(/^errors\./, "");
+    return tErrors.has(short) ? tErrors(short) : tErrors("generic");
+  };
+
+  /**
+   * The one save path: the save bar, and the disable dialog's confirm.
+   * Returns the error to show (null once saved); each caller shows it where
+   * the owner clicked.
+   */
+  const save = async (value: VoiceAgentValues): Promise<string | null> => {
+    const result = await updateMutation.mutateAsync({
+      ...value,
+      transferNumber: compactPhoneNumber(value.transferNumber),
+    });
+    if (result.error) return errorMessage(result.error);
+    if (result.warning === "numberReleaseFailed") {
+      // Saved, but the number could not be handed back: tell the owner it is
+      // still attached (the daily job retries the cleanup).
+      toastManager.add({ title: t("numberReleaseFailed"), type: "warning" });
+    }
+    toastManager.add({ title: t("saved"), type: "success" });
+    form.options.defaultValues = value;
+    form.reset();
+    router.refresh();
+    return null;
+  };
+
+  // Saving with the agent off detaches a bound number (updateAiPhoneSettings).
+  // The page only ever does that through the disable dialog, which says so:
+  // the save bar leads there too rather than releasing the number silently.
+  const submit = async (value: VoiceAgentValues) => {
+    if (boundNumber && !value.enabled) {
+      setConfirmDisableOpen(true);
+      return;
+    }
+    setRootError(null);
+    setRootError(await save(value));
+  };
+
+  // Disabling takes effect at once, saved together with the edits still
+  // pending (as in prod): nothing typed on the page is lost by switching off.
+  // The number is detached server-side.
+  const disableNow = async () => {
+    setDisableError(null);
+    let error: string | null;
+    try {
+      error = await save({ ...form.state.values, enabled: false });
+    } catch {
+      error = tErrors("generic");
+    }
+    // Failed: the dialog stays, with the reason, so the owner can try again
+    // or cancel knowing the agent still answers.
+    if (error) {
+      setDisableError(error);
+      return;
+    }
+    setConfirmDisableOpen(false);
+  };
+
+  // Values against the saved ones, not TanStack's sticky `isDirty`: putting a
+  // switch back must hide the save bar again.
+  const isDirty = useStore(form.store, (s) =>
+    hasChangedValues(s.values, form.options.defaultValues),
+  );
+  // Edits not saved yet: the opening hours' « Modifier », the other links and
+  // closing the tab ask first.
+  const leaveGuard = useLeaveGuard(isDirty);
   // The voice preview is generated in the currently selected language.
   const selectedLanguage = useStore(form.store, (s) => s.values.language);
+  const recordCalls = useStore(form.store, (s) => s.values.recordCalls);
+  const answerMode = useStore(form.store, (s) => s.values.answerMode);
+  const transferNumber = useStore(form.store, (s) => s.values.transferNumber);
+  const view = voicePageView({ hasNumber: Boolean(boundNumber) });
+  const displayNumber = boundNumber ? (boundNumberDisplay ?? boundNumber) : null;
+  // The rental only applies to a number provisioned for the agent.
+  const rentalTariff =
+    isProvisioned && numberRentalCredits !== null
+      ? t("setup.boundRental", { credits: numberRentalCredits })
+      : null;
+  const perMinuteTariff =
+    voiceCreditsPerMinute !== null
+      ? t("setup.perMinuteChip", { credits: voiceCreditsPerMinute })
+      : null;
+
+  // Right after provisioning or linking a number, the switch turns on in the
+  // form (`handleBound`), so "Save" puts the agent online. An agent saved off
+  // keeps its switch off on later visits: the page shows what is saved.
+  // Once a number is bound the page turns into the agent's page: it opens on
+  // its top (the status block), not where step 1's list was scrolled to.
+  const openAgentPageOnTop = useRef(false);
+  const handleBound = () => {
+    openAgentPageOnTop.current = true;
+    form.setFieldValue("enabled", true);
+  };
+  useEffect(() => {
+    if (view !== "manage" || !openAgentPageOnTop.current) return;
+    openAgentPageOnTop.current = false;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const behavior = reduceMotion ? "auto" : "smooth";
+    document.querySelector("[data-dashboard-content]")?.scrollTo({ top: 0, behavior });
+    window.scrollTo({ top: 0, behavior });
+  }, [view]);
+
+  // The number is gone: back to choosing one, without edits made for it (its
+  // settings are no longer on screen, the save bar would show nothing).
+  const handleReleased = () => form.reset();
+
+  // The presentation alone first; its action opens the line's choice in its
+  // place, so the page never shows both at once.
+  const [setupOpen, setSetupOpen] = useState(false);
+  const goToSetup = () => {
+    setSetupOpen(true);
+    requestAnimationFrame(() => {
+      const step = document.getElementById("voice-setup-step-1");
+      if (!step) return;
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      step.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+      document.getElementById(`${step.id}-title`)?.focus({ preventScroll: true });
+    });
+  };
+
+  // The agent's on/off switch. Turning off an agent that is answering
+  // detaches its number: confirmed, then saved at once. Otherwise (never
+  // saved on) the switch is an ordinary field of the form.
+  const statusCard = (number: string, emphasis: boolean, line?: ReactNode) => (
+    <VoiceStatusCard
+      online={current.enabled}
+      displayNumber={number}
+      emphasis={emphasis}
+      line={line}
+      control={
+        <form.Field name="enabled">
+          {(field) => (
+            <Switch
+              aria-label={t("enabled")}
+              checked={field.state.value}
+              onCheckedChange={(next) =>
+                !next && form.options.defaultValues?.enabled
+                  ? setConfirmDisableOpen(true)
+                  : field.handleChange(next)
+              }
+            />
+          )}
+        </form.Field>
+      }
+    />
+  );
+
+  // The settings, in the order a merchant asks about them — when the agent
+  // answers (its role, and who takes over), how it sounds, what it says, and
+  // what it may do. Step 2 of the
+  // setup and the body of the management page.
+  const settingsSections = (
+    <>
+      <SettingsSection title={t("sections.role")}>
+        <form.Field name="answerMode">
+          {(field) => (
+            <SettingsRow
+              layout="stack"
+              label={t("answerMode")}
+              labelId="voice-answer-mode-label"
+              description={t("answerModeDescription")}
+              control={
+                <FormRadioCardGroup
+                  value={field.state.value}
+                  onChange={(next) => field.handleChange(next)}
+                  labelledBy="voice-answer-mode-label"
+                  options={[
+                    {
+                      value: "always",
+                      label: t("answerModeAlways"),
+                      description: t("answerModeAlwaysDescription"),
+                      icon: <PhoneCallIcon className="h-4 w-4" />,
+                    },
+                    {
+                      value: "after_hours",
+                      label: t("answerModeAfterHours"),
+                      description: t("answerModeAfterHoursDescription"),
+                      icon: <VoicemailIcon className="h-4 w-4" />,
+                    },
+                  ]}
+                  errors={field.state.meta.errors}
+                />
+              }
+            />
+          )}
+        </form.Field>
+
+        <form.AppField name="transferNumber">
+          {(field) => (
+            <SettingsRow
+              layout="stack"
+              label={
+                answerMode === "after_hours" ? (
+                  <span className="flex flex-wrap items-center gap-x-m gap-y-xs">
+                    {t("transferNumber")}
+                    <Badge variant={transferNumber.trim() ? "secondary" : "warning"}>
+                      {t("transferRequired")}
+                    </Badge>
+                  </span>
+                ) : (
+                  `${t("transferNumber")} (${tCommon("optional")})`
+                )
+              }
+              description={t("transferNumberDescription")}
+              htmlFor={field.name}
+              control={
+                <field.Input
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="off"
+                  placeholder="+33 1 23 45 67 89"
+                />
+              }
+            >
+              {answerMode === "after_hours" && (
+                <VoiceOpeningHoursReminder
+                  hoursEnabled={openingHours.enabled}
+                  lines={openingHours.lines}
+                  hasTransferNumber={Boolean(transferNumber.trim())}
+                />
+              )}
+            </SettingsRow>
+          )}
+        </form.AppField>
+      </SettingsSection>
+
+      <SettingsSection title={t("sections.voiceLanguage")}>
+        <form.Field name="language">
+          {(field) => (
+            <SettingsRow
+              label={t("language")}
+              description={t("languageDescription")}
+              htmlFor={field.name}
+              control={
+                <Select
+                  items={AI_PHONE_LANGUAGES.map((code) => ({
+                    value: code,
+                    label: `${localeFlags[code]} ${localeNames[code]}`,
+                  }))}
+                  value={field.state.value}
+                  onValueChange={(value) => value && field.handleChange(value)}
+                >
+                  <SelectTrigger id={field.name}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {AI_PHONE_LANGUAGES.map((code) => (
+                      <SelectItem key={code} value={code}>
+                        {localeFlags[code]} {localeNames[code]}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              }
+            />
+          )}
+        </form.Field>
+
+        <form.Field name="voice">
+          {(field) => (
+            <SettingsRow
+              layout="stack"
+              label={t("voice")}
+              labelId="voice-agent-voice-label"
+              description={t("voiceDescription")}
+              control={
+                <VoicePicker
+                  labelledBy="voice-agent-voice-label"
+                  defaultVoice={defaultVoice}
+                  previewEnabled={voicePreviewConfigured}
+                  value={field.state.value}
+                  onChange={(id) => field.handleChange(id)}
+                  language={selectedLanguage}
+                />
+              }
+            >
+              {current.voice && !isLiveVoice(current.voice) && (
+                <p role="status" className="text-muted-foreground text-body-m">
+                  {t("voiceMigrated")}
+                </p>
+              )}
+            </SettingsRow>
+          )}
+        </form.Field>
+      </SettingsSection>
+
+      {/* What a caller hears, in order: the recording notice (only when
+        calls are recorded, in the agent's language — the exact line of
+        api/voice/incoming), then the greeting. */}
+      <SettingsSection title={t("sections.pickup")}>
+        {recordCalls && (
+          <SettingsRow
+            layout="stack"
+            label={t("pickup.notice", { setting: t("recordCalls") })}
+            control={
+              <p className="bg-muted w-fit corner-l px-l py-m text-body-m">
+                {phoneStrings(selectedLanguage).recordingNotice}
+              </p>
+            }
+          />
+        )}
+
+        <form.AppField name="greeting">
+          {(field) => (
+            <SettingsRow
+              layout="stack"
+              label={`${t("greeting")} (${tCommon("optional")})`}
+              description={t("greetingDescription")}
+              htmlFor={field.name}
+              control={
+                <field.Input
+                  placeholder={t("greetingPlaceholder")}
+                  maxLength={AI_PHONE_GREETING_MAX_LENGTH}
+                />
+              }
+            />
+          )}
+        </form.AppField>
+
+        <div>
+          <VoiceStoreKnowledge />
+        </div>
+      </SettingsSection>
+
+      <SettingsSection title={t("sections.permissions")}>
+        <form.AppField name="canTakeReservations">
+          {(field) => (
+            <field.Switch
+              variant="row"
+              label={t("canTakeReservations")}
+              description={t("canTakeReservationsDescription")}
+            />
+          )}
+        </form.AppField>
+
+        {/* Call recording (opt-in; caller is told at pickup) */}
+        <form.AppField name="recordCalls">
+          {(field) => (
+            <field.Switch
+              variant="row"
+              label={t("recordCalls")}
+              description={t("recordCallsDescription")}
+            />
+          )}
+        </form.AppField>
+      </SettingsSection>
+    </>
+  );
 
   // Locked state for plans without access — reuses the advisor upgrade copy.
   if (!hasFeatureAccess) {
@@ -175,7 +531,7 @@ export const VoiceAgentForm = ({
 
   return (
     <form.AppForm>
-      <form.Form className="space-y-6">
+      <form.Form className="space-y-xxl">
         <RootError error={rootError} />
 
         {!phoneConfigured && (
@@ -186,312 +542,162 @@ export const VoiceAgentForm = ({
           </Alert>
         )}
 
-        {/* The page owns the heading; the card is just the surface the form sits on. */}
-        <Card className="flex min-w-0 flex-col">
-          <CardPanel className="flex-1 space-y-6 p-4 sm:p-5">
-            {/* Enabled switch — turning OFF with a bound number asks for
-                confirmation, because saving then detaches the number. */}
-            <form.Field name="enabled">
-              {(field) => (
-                <>
-                  <div className="flex items-center justify-between gap-4 rounded-lg border p-3">
-                    <div className="space-y-0.5">
-                      <p className="text-sm font-medium">{t("enabled")}</p>
-                      <p className="text-muted-foreground text-sm">{t("enabledDescription")}</p>
-                    </div>
-                    <Switch
-                      checked={field.state.value}
-                      onCheckedChange={(next) => {
-                        if (!next && boundNumber) {
-                          setConfirmDisableOpen(true);
-                          return;
-                        }
-                        field.handleChange(next);
-                      }}
-                    />
-                  </div>
-
-                  <AlertDialog open={confirmDisableOpen} onOpenChange={setConfirmDisableOpen}>
-                    <AlertDialogContent>
-                      <AlertDialogHeader>
-                        <AlertDialogTitle>{t("disableConfirm.title")}</AlertDialogTitle>
-                        <AlertDialogDescription>
-                          {t("disableConfirm.description", {
-                            number: boundNumber ?? "",
-                          })}
-                        </AlertDialogDescription>
-                      </AlertDialogHeader>
-                      <AlertDialogFooter>
-                        <AlertDialogClose>{tCommon("cancel")}</AlertDialogClose>
-                        <Button
-                          variant="destructive"
-                          onClick={() => {
-                            field.handleChange(false);
-                            setConfirmDisableOpen(false);
-                          }}
-                        >
-                          {t("disableConfirm.confirm")}
-                        </Button>
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
-                </>
-              )}
-            </form.Field>
-
-            {/* What the voice agent does — sell it before it is turned on,
-                with the tariffs stated as plain facts. */}
-            {!isEnabled && (
-              <FeaturePresentation
-                variant="voice"
-                chips={[
-                  ...(numberRentalCredits !== null
-                    ? [t("setup.rentalChip", { credits: numberRentalCredits })]
-                    : []),
-                  ...(voiceCreditsPerMinute !== null
-                    ? [
-                        t("setup.perMinuteChip", {
-                          credits: voiceCreditsPerMinute,
-                        }),
-                      ]
-                    : []),
-                ]}
-                onActivate={() => form.setFieldValue("enabled", true)}
-              />
-            )}
-
-            {/* Step 1 of 2 — the agent needs a line before anything else: pick
-                (or link) the number, with the rental terms stated upfront. */}
-            {isEnabled && !boundNumber && (
-              <div className="space-y-4 border-t pt-6">
-                <div className="flex flex-wrap items-center gap-2 text-sm">
-                  <span className="bg-primary text-primary-foreground flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold">
-                    1
-                  </span>
-                  <span className="font-medium">{t("setup.step1")}</span>
-                  <span className="text-muted-foreground/60 mx-1">—</span>
-                  <span className="bg-muted text-muted-foreground flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold">
-                    2
-                  </span>
-                  <span className="text-muted-foreground">{t("setup.step2")}</span>
-                </div>
-
-                <div className="bg-muted/40 space-y-3 rounded-lg border p-4">
-                  <div className="flex items-start gap-3">
-                    <DashboardIconTile icon={PhoneCallIcon} accent="success" />
-                    <div className="space-y-1">
-                      <p className="text-sm font-medium">{t("setup.title")}</p>
-                      <p className="text-muted-foreground text-sm">{t("setup.why")}</p>
-                    </div>
-                  </div>
-
-                  {(numberRentalCredits !== null || voiceCreditsPerMinute !== null) && (
-                    <div className="flex flex-wrap gap-2">
-                      {numberRentalCredits !== null && (
-                        <Badge variant="secondary" className="gap-1.5 tabular-nums">
-                          <WalletIcon className="h-3 w-3" />
-                          {t("setup.rentalChip", {
-                            credits: numberRentalCredits,
-                          })}
-                        </Badge>
-                      )}
-                      {voiceCreditsPerMinute !== null && (
-                        <Badge variant="secondary" className="gap-1.5 tabular-nums">
-                          <ClockIcon className="h-3 w-3" />
-                          {t("setup.perMinuteChip", {
-                            credits: voiceCreditsPerMinute,
-                          })}
-                        </Badge>
-                      )}
-                    </div>
-                  )}
-
-                  {numberRentalCredits !== null && !hasRentalFunds && (
-                    <Alert variant="warning">
-                      <TriangleAlertIcon />
-                      <AlertTitle>{t("setup.insufficientTitle")}</AlertTitle>
-                      <AlertDescription className="space-y-2">
-                        <p>
-                          {t("setup.insufficientBody", {
-                            credits: numberRentalCredits,
-                          })}
-                        </p>
-                        <Button
-                          type="button"
-                          size="sm"
-                          className="gap-1.5 transition-transform duration-150 ease-out active:scale-[0.96]"
-                          onClick={openAiCreditsTopup}
-                        >
-                          <CreditCardIcon className="h-3.5 w-3.5" />
-                          {t("setup.insufficientCta")}
-                        </Button>
-                      </AlertDescription>
-                    </Alert>
-                  )}
-                </div>
-
+        {view === "setup" ? (
+          <>
+            {/* The presentation first; its action opens the line's choice
+                in its place. */}
+            {setupOpen ? (
+              <VoiceSetupStep
+                id="voice-setup-step-1"
+                title={t("setup.step1")}
+                onBack={() => setSetupOpen(false)}
+                backLabel={tCommon("back")}
+              >
                 <VoiceNumberProvisioning
-                  boundNumber={boundNumber}
-                  isProvisioned={isProvisioned}
                   webhookUrl={webhookUrl}
                   defaultCountry={defaultCountry}
                   disabled={!phoneConfigured}
+                  numberRentalCredits={numberRentalCredits}
+                  voiceCreditsPerMinute={voiceCreditsPerMinute}
+                  hasRentalFunds={hasRentalFunds}
+                  onBound={handleBound}
                 />
-
-                <p className="text-muted-foreground text-sm">{t("setup.step2Hint")}</p>
-              </div>
-            )}
-
-            {isEnabled && boundNumber && (
-              <div className="space-y-6 border-t pt-6">
-                {/* Inbound number: provision, link or release — part of the agent */}
-                <VoiceNumberProvisioning
-                  boundNumber={boundNumber}
-                  isProvisioned={isProvisioned}
-                  webhookUrl={webhookUrl}
-                  defaultCountry={defaultCountry}
-                  disabled={!phoneConfigured}
-                />
-
-                {(numberRentalCredits !== null || voiceCreditsPerMinute !== null) && (
-                  <div className="text-muted-foreground -mt-3 flex flex-wrap items-center gap-1.5 text-xs tabular-nums">
-                    <WalletIcon className="h-3 w-3" />
+              </VoiceSetupStep>
+            ) : (
+              <FeatureIntro
+                title={tIntro("title")}
+                description={tIntro("description")}
+                // As the advisor's: how it works, numbered, as the copy's one list.
+                inlineSteps={(["number", "brief", "follow"] as const).map((key) => ({
+                  title: tIntro(`steps.${key}.title`),
+                  description: tIntro(`steps.${key}.description`, {
+                    page: tPages("conversations.title"),
+                  }),
+                }))}
+                cta={
+                  <Button type="button" onClick={goToSetup}>
+                    {tIntro("cta")}
+                  </Button>
+                }
+                // As the advisor's: what it costs and that it stays reversible, in
+                // one quiet line under the action, not chips beside it.
+                note={
+                  <>
                     {[
                       numberRentalCredits !== null
-                        ? t("setup.boundRental", {
-                            credits: numberRentalCredits,
-                          })
+                        ? t("setup.rentalChip", { credits: numberRentalCredits })
                         : null,
                       voiceCreditsPerMinute !== null
-                        ? t("setup.perMinuteChip", {
-                            credits: voiceCreditsPerMinute,
-                          })
+                        ? t("setup.perMinuteChip", { credits: voiceCreditsPerMinute })
                         : null,
                     ]
                       .filter(Boolean)
-                      .join(" · ")}
-                  </div>
-                )}
-
-                {/* Language */}
-                <form.AppField name="language">
-                  {(field) => (
-                    <field.Select
-                      label={t("language")}
-                      description={t("languageDescription")}
-                      items={AI_PHONE_LANGUAGES.map((code) => ({
-                        value: code,
-                        label: `${localeFlags[code]} ${localeNames[code]}`,
-                      }))}
-                    >
-                      {AI_PHONE_LANGUAGES.map((code) => (
-                        <SelectItem key={code} value={code}>
-                          {localeFlags[code]} {localeNames[code]}
-                        </SelectItem>
-                      ))}
-                    </field.Select>
-                  )}
-                </form.AppField>
-
-                {current.voice && !isLiveVoice(current.voice) && (
-                  <p role="status" className="text-muted-foreground text-sm">
-                    {t("voiceMigrated")}
-                  </p>
-                )}
-                {/* Voice — choose a GPT-Live preset and preview it */}
-                <form.Field name="voice">
-                  {(field) => (
-                    <VoicePicker
-                      defaultVoice={defaultVoice}
-                      previewEnabled={voicePreviewConfigured}
-                      value={field.state.value}
-                      onChange={(id) => field.handleChange(id)}
-                      language={selectedLanguage}
-                    />
-                  )}
-                </form.Field>
-
-                {/* Can take reservations */}
-                <form.AppField name="canTakeReservations">
-                  {(field) => (
-                    <field.Switch
-                      label={t("canTakeReservations")}
-                      description={t("canTakeReservationsDescription")}
-                    />
-                  )}
-                </form.AppField>
-
-                {/* Answer mode */}
-                <form.Field name="answerMode">
-                  {(field) => (
-                    <FormRadioCardGroup
-                      value={field.state.value}
-                      onChange={(next) => field.handleChange(next)}
-                      label={t("answerMode")}
-                      helpText={t("answerModeDescription")}
-                      options={[
-                        {
-                          value: "always",
-                          label: t("answerModeAlways"),
-                          description: t("answerModeAlwaysDescription"),
-                          icon: <PhoneCallIcon className="h-4 w-4" />,
-                        },
-                        {
-                          value: "after_hours",
-                          label: t("answerModeAfterHours"),
-                          description: t("answerModeAfterHoursDescription"),
-                          icon: <VoicemailIcon className="h-4 w-4" />,
-                        },
-                      ]}
-                      errors={field.state.meta.errors}
-                      className="grid-cols-1 sm:grid-cols-2"
-                    />
-                  )}
-                </form.Field>
-
-                {/* Call recording (opt-in; caller is told at pickup) */}
-                <form.AppField name="recordCalls">
-                  {(field) => (
-                    <field.Switch
-                      label={t("recordCalls")}
-                      description={t("recordCallsDescription")}
-                    />
-                  )}
-                </form.AppField>
-
-                {/* Personalization */}
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <form.AppField name="greeting">
-                    {(field) => (
-                      <field.Input
-                        label={`${t("greeting")} (${tCommon("optional")})`}
-                        description={t("greetingDescription")}
-                        placeholder={t("greetingPlaceholder")}
-                        maxLength={AI_PHONE_GREETING_MAX_LENGTH}
-                      />
-                    )}
-                  </form.AppField>
-
-                  <form.AppField name="transferNumber">
-                    {(field) => (
-                      <field.Input
-                        label={`${t("transferNumber")} (${tCommon("optional")})`}
-                        description={t("transferNumberDescription")}
-                        placeholder="+33123456789"
-                      />
-                    )}
-                  </form.AppField>
-                </div>
-              </div>
+                      .map((part) => `${part} · `)}
+                    {tAdvisorIntro.rich("trust.cost", {
+                      link: (chunks) => (
+                        <Link
+                          href="/dashboard/ai-credits"
+                          className="text-foreground font-medium underline-offset-2 hover:underline"
+                        >
+                          {chunks}
+                        </Link>
+                      ),
+                    })}
+                  </>
+                }
+                visual={<VoiceVisual />}
+              />
             )}
-          </CardPanel>
-        </Card>
+          </>
+        ) : (
+          boundNumber &&
+          displayNumber && (
+            <>
+              {/* The agent's page once it has a line: one block for "is it
+                  answering?", its line (forwarding included) and its credits —
+                  framed while it is not online yet — then its settings, and
+                  the release at the very end. */}
+              {statusCard(
+                displayNumber,
+                !current.enabled,
+                <VoiceNumberDetails
+                  number={boundNumber}
+                  displayNumber={displayNumber}
+                  rentalTariff={rentalTariff}
+                  perMinuteTariff={perMinuteTariff}
+                />,
+              )}
+
+              {settingsSections}
+
+              <div className="flex justify-end">
+                <VoiceNumberRelease
+                  displayNumber={displayNumber}
+                  isProvisioned={isProvisioned}
+                  disabled={!phoneConfigured}
+                  onReleased={handleReleased}
+                />
+              </div>
+            </>
+          )
+        )}
+
+        {boundNumber && (
+          <AlertDialog
+            open={confirmDisableOpen}
+            // Stays open while the agent is being stopped: closing it then
+            // would leave the outcome to a message elsewhere on the page.
+            onOpenChange={(open) => {
+              if (!open && updateMutation.isPending) return;
+              setConfirmDisableOpen(open);
+              // Cancelled after a failure: the next try starts clean.
+              if (!open) setDisableError(null);
+            }}
+          >
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogIcon tone="destructive">
+                  <PhoneOffIcon />
+                </AlertDialogIcon>
+                <AlertDialogTitle>{t("disableConfirm.title")}</AlertDialogTitle>
+                <AlertDialogDescription>
+                  {t("disableConfirm.description", { number: displayNumber ?? boundNumber })}
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogPanel>
+                <VoiceStopDialogNotes isProvisioned={isProvisioned} />
+                {disableError && (
+                  <Alert variant="error" className="mt-l">
+                    <TriangleAlertIcon />
+                    <AlertDescription>{disableError}</AlertDescription>
+                  </Alert>
+                )}
+              </AlertDialogPanel>
+              <AlertDialogFooter variant="stacked">
+                <AlertDialogClose
+                  render={<Button variant="ghost" size="lg" disabled={updateMutation.isPending} />}
+                >
+                  {tCommon("cancel")}
+                </AlertDialogClose>
+                <Button
+                  variant="destructive"
+                  size="xl"
+                  isPending={updateMutation.isPending}
+                  onClick={disableNow}
+                >
+                  {t("disableConfirm.confirm")}
+                </Button>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        )}
 
         <FloatingSaveBar
           isDirty={isDirty}
           isLoading={updateMutation.isPending}
           onReset={() => form.reset()}
         />
+        {leaveGuard.dialog}
       </form.Form>
     </form.AppForm>
   );

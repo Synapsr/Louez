@@ -7,6 +7,14 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { partnerMonthSchema } from "@louez/api/contracts/partners";
 import { getPartnerSpace } from "@louez/api/services/partner-space";
 import { Badge, Card, CardPanel, Logo } from "@louez/ui";
+import { Chip } from "@louez/ui/components/chip";
+import {
+  DescriptionDetails,
+  DescriptionItem,
+  DescriptionList,
+  DescriptionTerm,
+} from "@louez/ui/components/description-list";
+import { Stat, StatDescription, StatLabel, StatValue } from "@louez/ui/components/stat";
 import { cn, formatCurrency } from "@louez/utils";
 
 import { PartnerSpaceHeader } from "@/components/partners/partner-space-header";
@@ -99,6 +107,9 @@ export default async function PartnerSpacePage({
       )}
     >
       {themeStyle ? <style>{themeStyle}</style> : null}
+      {/* As on the storefront: the store's mode on <html> too, so what opens
+          above the page (the poster dialog, the toasts) wears it as well. */}
+      <script>{`document.documentElement.classList.toggle("dark",${theme.mode === "dark"})`}</script>
       <PartnerSpaceHeader
         storeName={space.store.name}
         storeUrl={storeUrl}
@@ -113,42 +124,41 @@ export default async function PartnerSpacePage({
         actions={space.partner.archived ? undefined : <PartnerSpaceQuickActions {...poster} />}
       />
 
-      <main className="mx-auto max-w-2xl space-y-8 px-4 pt-8 pb-12">
+      <main className="mx-auto max-w-2xl space-y-[calc(var(--space-xxl)*4/3)] px-xl pt-[calc(var(--space-xxl)*4/3)] pb-[calc(var(--space-xxl)*2)]">
         {space.partner.archived && (
           <Card>
-            <CardPanel className="p-4 text-sm">{t("archived")}</CardPanel>
+            <CardPanel className="p-xl text-body-m">{t("archived")}</CardPanel>
           </Card>
         )}
 
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-3 gap-l">
           {tiles.map((tile) => (
             <Card
               key={tile.key}
               className={cn(
-                "shadow-sm",
+                "shadow-card",
                 tile.strong && "bg-primary text-primary-foreground border-primary",
               )}
             >
-              <CardPanel className="space-y-1 p-3 sm:p-4">
-                <p className={cn("text-xs", tile.strong ? "opacity-85" : "text-muted-foreground")}>
-                  {t(`overview.${tile.key}.label`)}
-                </p>
-                <p
-                  className={cn(
-                    "font-semibold tabular-nums",
-                    tile.strong ? "text-xl sm:text-2xl" : "text-lg sm:text-xl",
-                  )}
-                >
-                  {money(tile.amount)}
-                </p>
-                <p
-                  className={cn(
-                    "hidden text-xs sm:block",
-                    tile.strong ? "opacity-85" : "text-muted-foreground",
-                  )}
-                >
-                  {t(`overview.${tile.key}.hint`)}
-                </p>
+              <CardPanel className="p-l sm:p-xl">
+                <Stat className="gap-xs" density={tile.strong ? "default" : "compact"}>
+                  {/* On the store's colour the label keeps the full foreground: at 85 % it fell
+                      under 4.5:1 (4.25:1 on #0F766E, 3.75:1 on the default blue). */}
+                  <StatLabel
+                    className={cn("font-regular sm:text-body-s", tile.strong && "text-current")}
+                  >
+                    {t(`overview.${tile.key}.label`)}
+                  </StatLabel>
+                  <StatValue>{money(tile.amount)}</StatValue>
+                  <StatDescription
+                    className={cn(
+                      "hidden whitespace-normal sm:block",
+                      tile.strong && "text-current",
+                    )}
+                  >
+                    {t(`overview.${tile.key}.hint`)}
+                  </StatDescription>
+                </Stat>
               </CardPanel>
             </Card>
           ))}
@@ -156,13 +166,18 @@ export default async function PartnerSpacePage({
 
         <PartnerSpaceSection title={t("activity.title")}>
           {space.activity.length === 0 ? (
-            <p className="text-muted-foreground text-sm">{t("activity.empty")}</p>
+            <p className="text-muted-foreground text-body-m">{t("activity.empty")}</p>
           ) : (
             <ul className="divide-y">
               {space.activity.map((entry, index) => (
                 <li
                   key={`${entry.kind}-${entry.at.getTime()}-${index}`}
-                  className="flex items-center justify-between gap-3 py-2.5 text-sm first:pt-0 last:pb-0"
+                  className={cn(
+                    "flex items-center justify-between gap-l",
+                    "py-l",
+                    "text-body-m",
+                    "first:pt-zero last:pb-zero",
+                  )}
                 >
                   <span className="min-w-0">
                     <span className="block font-medium">
@@ -179,7 +194,7 @@ export default async function PartnerSpacePage({
                         : t("activity.payoutWhen", { date: day(entry.at) })}
                     </span>
                   </span>
-                  <span className="flex shrink-0 items-center gap-2">
+                  <span className="flex shrink-0 items-center gap-m">
                     <span
                       className={cn(
                         "font-medium tabular-nums",
@@ -209,50 +224,52 @@ export default async function PartnerSpacePage({
         )}
 
         <PartnerSpaceSection title={t("months.title")}>
-          <div className="space-y-4">
-            <nav className="-mx-1 flex gap-1 overflow-x-auto pb-1" aria-label={t("months.title")}>
+          <div className="space-y-xl">
+            <nav
+              className="-mx-xs flex gap-xs overflow-x-auto pb-xs"
+              aria-label={t("months.title")}
+            >
               {space.months.map((value) => (
-                <Link
+                <Chip
                   key={value}
-                  href={`?month=${value}`}
-                  scroll={false}
-                  className={cn(
-                    "shrink-0 rounded-full border px-3 py-1 text-sm whitespace-nowrap first-letter:uppercase",
-                    value === space.month
-                      ? "bg-primary text-primary-foreground border-primary"
-                      : "hover:bg-muted",
-                  )}
+                  render={<Link href={`?month=${value}`} scroll={false} />}
+                  size="sm"
+                  selected={value === space.month}
+                  className="shrink-0"
                   aria-current={value === space.month ? "page" : undefined}
                 >
-                  {monthLabel(value)}
-                </Link>
+                  {/* A flex item: the chip itself is a flex box, where ::first-letter does not apply. */}
+                  <span className="first-letter:uppercase">{monthLabel(value)}</span>
+                </Chip>
               ))}
             </nav>
-            <dl className="grid grid-cols-3 gap-3">
+            <DescriptionList layout="grid" className="grid-cols-3 gap-l sm:grid-cols-3">
               {(["due", "paid", "remaining"] as const).map((key) => (
-                <div key={key}>
-                  <dt className="text-muted-foreground text-xs">{t(`months.${key}`)}</dt>
-                  <dd className="text-lg font-semibold tabular-nums">{money(space.totals[key])}</dd>
-                </div>
+                <DescriptionItem key={key} className="gap-zero">
+                  <DescriptionTerm className="text-body-s">{t(`months.${key}`)}</DescriptionTerm>
+                  <DescriptionDetails className="text-body-l font-heavy tabular-nums">
+                    {money(space.totals[key])}
+                  </DescriptionDetails>
+                </DescriptionItem>
               ))}
-            </dl>
+            </DescriptionList>
             {space.totals.upcoming > 0 && (
-              <p className="text-muted-foreground text-sm">
+              <p className="text-muted-foreground text-body-m">
                 {t("months.upcoming", { amount: money(space.totals.upcoming) })}
               </p>
             )}
             {space.bookings.length === 0 ? (
-              <p className="text-muted-foreground text-sm">{t("months.empty")}</p>
+              <p className="text-muted-foreground text-body-m">{t("months.empty")}</p>
             ) : (
-              <ul className="divide-y border-t">
+              <ul className="divide-y edge-t-s">
                 {space.bookings.map((booking, index) => (
                   // No id here on purpose: nothing on this page names a reservation.
                   <li
                     key={`${booking.endDate.getTime()}-${index}`}
-                    className="flex items-center justify-between gap-3 py-2.5 text-sm"
+                    className="flex items-center justify-between gap-l py-l text-body-m"
                   >
                     <span>{t("months.rentalEnds", { date: day(booking.endDate) })}</span>
-                    <span className="flex items-center gap-2">
+                    <span className="flex items-center gap-m">
                       <span
                         className={cn(
                           "font-medium tabular-nums",
@@ -279,8 +296,8 @@ export default async function PartnerSpacePage({
           <PartnerSpaceNotifications token={token} initial={space.notifications} />
         </PartnerSpaceSection>
 
-        <footer className="text-muted-foreground space-y-4 text-xs">
-          <div className="space-y-1">
+        <footer className="text-muted-foreground space-y-xl text-body-s">
+          <div className="space-y-xs">
             <p>{t("rules")}</p>
             <p>{t("paidBy", { store: space.store.name })}</p>
           </div>
@@ -295,7 +312,7 @@ export default async function PartnerSpacePage({
             </a>
             {space.store.address && ` · ${space.store.address}`}
           </p>
-          <p className="flex items-center gap-1.5">
+          <p className="flex items-center gap-s">
             {t("poweredBy")}
             <Logo className="h-3.5 w-auto" />
           </p>

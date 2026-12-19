@@ -6,6 +6,7 @@ import {
   CustomersFilters,
   type CustomersFilterValue,
 } from "@/app/(dashboard)/dashboard/customers/customers-filters";
+import { CustomersNoResults } from "@/app/(dashboard)/dashboard/customers/customers-no-results";
 import { CustomersPageHeading } from "@/app/(dashboard)/dashboard/customers/customers-page-heading";
 import { CustomersTable } from "@/app/(dashboard)/dashboard/customers/customers-table";
 import { DashboardSceneFrame } from "@/components/landing-demos/dashboard-scene-frame";
@@ -56,7 +57,7 @@ export const CustomersSearchScene = ({ period, booking, onOpenReservation }: Fea
           />
         ) : (
           <div className="space-y-6">
-            <CustomersPageHeading />
+            <CustomersPageHeading readOnly />
             <KeyboardShortcutsProvider initialShortcuts={{}}>
               <CustomersFilters
                 totalCount={customers.length}
@@ -64,12 +65,24 @@ export const CustomersSearchScene = ({ period, booking, onOpenReservation }: Fea
                 readOnly
               />
             </KeyboardShortcutsProvider>
-            <CustomersTable
-              customers={visibleCustomers}
-              readOnly
-              onOpenCustomer={(customer) => setCustomerId(customer.id)}
-              getCustomerHref={() => "#"}
-            />
+            {visibleCustomers.length === 0 && customers.length > 0 ? (
+              <CustomersNoResults
+                readOnly
+                onClearSearch={
+                  filters.search ? () => setFilters({ ...filters, search: "" }) : undefined
+                }
+                onResetFilters={
+                  filters.type !== "all" ? () => setFilters({ ...filters, type: "all" }) : undefined
+                }
+              />
+            ) : (
+              <CustomersTable
+                customers={visibleCustomers}
+                readOnly
+                onOpenCustomer={(customer) => setCustomerId(customer.id)}
+                getCustomerHref={() => "#"}
+              />
+            )}
           </div>
         )}
       </div>

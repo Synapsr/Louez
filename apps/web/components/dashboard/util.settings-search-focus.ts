@@ -124,6 +124,8 @@ const resolveContainers = (elements: HTMLElement[]): HTMLElement[] => {
 export const findSettingsSearchTargets = (
   root: HTMLElement,
   query: string,
+  /** Only the whole query, not its words one by one. */
+  { exact = false }: { exact?: boolean } = {},
 ): SettingsSearchTargets | null => {
   const normalizedQuery = normalizeSettingsSearchText(query);
   if (!normalizedQuery) {
@@ -134,6 +136,10 @@ export const findSettingsSearchTargets = (
   const fullQueryMatch = candidates
     .filter((candidate) => candidate.normalizedText.includes(normalizedQuery))
     .sort(sortCandidates)[0];
+
+  if (!fullQueryMatch && exact) {
+    return null;
+  }
 
   const textElements = fullQueryMatch
     ? [fullQueryMatch.element]
@@ -160,6 +166,45 @@ export const findSettingsSearchTargets = (
     scrollTarget: containers[0] ?? textElements[0],
     textElements,
   };
+};
+
+/**
+ * A match can sit in a folded SettingsSection (an accordion): its content is in
+ * the page but hidden. Opens the first folded card whose content holds the
+ * query, so the regular search can then highlight it. Returns whether it did.
+ */
+export const openFoldedSettingsSection = (
+  root: HTMLElement,
+  query: string,
+  { exact = false }: { exact?: boolean } = {},
+): boolean => {
+  const normalizedQuery = normalizeSettingsSearchText(query);
+  if (!normalizedQuery) {
+    return false;
+  }
+
+  const tokens = normalizedQuery.split(/\s+/);
+  const panels = root.querySelectorAll<HTMLElement>("[data-slot='collapsible-panel'][hidden]");
+
+  for (const panel of panels) {
+    const text = normalizeSettingsSearchText(panel.textContent ?? "");
+    const matches = exact
+      ? text.includes(normalizedQuery)
+      : text.includes(normalizedQuery) || tokens.every((token) => text.includes(token));
+    if (!matches) {
+      continue;
+    }
+
+    const trigger = panel
+      .closest<HTMLElement>("[data-slot='collapsible']")
+      ?.querySelector<HTMLElement>("[data-slot='collapsible-trigger']");
+    if (trigger) {
+      trigger.click();
+      return true;
+    }
+  }
+
+  return false;
 };
 
 export const buildSettingsSearchHref = ({

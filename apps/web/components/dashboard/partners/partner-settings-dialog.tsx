@@ -23,6 +23,7 @@ import {
   SelectValue,
   toastManager,
 } from "@louez/ui";
+import { TimeWindowFillIcon } from "@louez/ui/icons/fill";
 
 import { apiErrorKey } from "@/lib/orpc/errors";
 import { partnersMutations, partnersQueries } from "@/lib/queries/partners.queries";
@@ -70,14 +71,15 @@ export const PartnerSettingsDialog = ({
       }}
     >
       <DialogPopup className="sm:max-w-sm">
-        <DialogHeader>
+        <DialogHeader sky="lagon" layout="hero" heroKey={<TimeWindowFillIcon />}>
           <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>
-        <DialogPanel className="space-y-2">
+        <DialogPanel className="space-y-m">
           <Label>{t("window")}</Label>
           <Select items={items} value={days} onValueChange={(value) => value && setDays(value)}>
-            <SelectTrigger>
+            {/* The label above is not tied to the trigger: name it, a combobox takes none from its value. */}
+            <SelectTrigger aria-label={t("window")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -90,7 +92,7 @@ export const PartnerSettingsDialog = ({
           </Select>
         </DialogPanel>
         <DialogFooter>
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>
+          <Button data-dismiss variant="ghost" onClick={() => onOpenChange(false)}>
             {t("cancel")}
           </Button>
           <Button

@@ -16,20 +16,23 @@ interface LoginEmailStepProps {
   storeSlug: string;
   requestCode?: typeof requestLoginCode;
   errorCode: LoginErrorCode | null;
+  defaultEmail?: string;
   onCodeSent: (email: string) => void;
 }
-
-const emailFormSchema = z.object({ email: z.email() });
 
 /** One field, one button. Errors from the action show inline, not in a toast. */
 export const LoginEmailStep = ({
   storeSlug,
   errorCode,
+  defaultEmail = "",
   onCodeSent,
   requestCode = requestLoginCode,
 }: LoginEmailStepProps) => {
   const t = useTranslations("storefront.account");
   const tErrors = useTranslations("errors");
+  const tValidation = useTranslations("validation");
+  // Built here so zod's English default ("Invalid email address") never reaches the page.
+  const emailFormSchema = z.object({ email: z.email(tValidation("email")) });
 
   const sendCode = useMutation({
     mutationFn: async (email: string) => {
@@ -41,7 +44,7 @@ export const LoginEmailStep = ({
   });
 
   const form = useAppForm({
-    defaultValues: { email: "" },
+    defaultValues: { email: defaultEmail },
     validators: { onSubmit: emailFormSchema },
     onSubmit: async ({ value }) => {
       await sendCode.mutateAsync(value.email).catch(() => undefined);
@@ -58,7 +61,7 @@ export const LoginEmailStep = ({
 
   return (
     <form.AppForm>
-      <form.Form data-demo-target="portal-email" className="flex flex-col gap-4">
+      <form.Form data-demo-target="portal-email" className="flex flex-col gap-xl">
         {inlineError ? (
           <Alert variant="error">
             <AlertCircleIcon />
@@ -74,7 +77,7 @@ export const LoginEmailStep = ({
               inputMode="email"
               autoComplete="email"
               placeholder={t("emailPlaceholder")}
-              className="h-12 items-center text-base [&_input]:h-full [&_input]:leading-normal"
+              className="h-12 items-center text-body-l [&_input]:h-full [&_input]:leading-normal"
             />
           )}
         </form.AppField>

@@ -43,16 +43,16 @@ export const QuickAddVariantView = ({
   const t = useTranslations("storefront");
   return (
     <>
-      <DialogPanel className="flex flex-col gap-5">
-        <div className="flex items-center gap-3">
+      <DialogPanel className="flex flex-col gap-xxl">
+        <div className="flex items-center gap-l">
           <ProductImage
             src={product.images?.[0]}
             alt=""
             sizes="64px"
             containerClassName="w-16 shrink-0 rounded-lg"
           />
-          <div className="flex min-w-0 flex-col gap-0.5">
-            <p className="truncate font-medium text-sm">{product.name}</p>
+          <div className="flex min-w-0 flex-col gap-xxs">
+            <p className="truncate font-medium text-body-m">{product.name}</p>
             <Price
               amount={pricing.amount}
               compareAt={pricing.compareAt}
@@ -63,7 +63,7 @@ export const QuickAddVariantView = ({
           </div>
         </div>
 
-        <p className="text-muted-foreground text-sm">{t("quickAdd.optionsIntro")}</p>
+        <p className="text-muted-foreground text-body-m">{t("quickAdd.optionsIntro")}</p>
 
         <BookingAttributeSelects
           axes={axes}

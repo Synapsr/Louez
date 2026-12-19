@@ -46,7 +46,7 @@ export const ProfileSocialLinksInput = ({
       role="group"
       aria-labelledby={labelId}
       aria-describedby={error ? hintsId : undefined}
-      className="flex min-w-0 flex-col gap-2"
+      className="flex min-w-0 flex-col gap-m"
       onBlur={onBlur}
     >
       {/* A group has no single control to point a <label> at: same look, as a paragraph. */}

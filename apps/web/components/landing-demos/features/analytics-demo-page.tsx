@@ -6,10 +6,12 @@ import { AnalyticsLayoutContent } from "@/app/(dashboard)/dashboard/analytics/an
 import type { Period } from "@/app/(dashboard)/dashboard/analytics/period";
 import { RevenueChart } from "@/app/(dashboard)/dashboard/analytics/revenue-chart";
 import { PaymentMethodsBreakdown } from "@/app/(dashboard)/dashboard/analytics/sales/payment-methods-breakdown";
-import { RentalActivitySection } from "@/app/(dashboard)/dashboard/analytics/sales/rental-activity-section";
-import { RevenueHero } from "@/app/(dashboard)/dashboard/analytics/sales/revenue-hero";
 import { SalesAnalyticsContent } from "@/app/(dashboard)/dashboard/analytics/sales/sales-analytics-content";
-import { SalesStatStripContent } from "@/app/(dashboard)/dashboard/analytics/sales/sales-stat-strip-content";
+import {
+  type SalesFigures,
+  SalesMetricStrip,
+  SalesSideFacts,
+} from "@/app/(dashboard)/dashboard/analytics/sales/sales-figures";
 import { TopCustomersTable } from "@/app/(dashboard)/dashboard/analytics/sales/top-customers-table";
 import { TopProductsTable } from "@/app/(dashboard)/dashboard/analytics/top-products-table";
 import { UnifiedPeriodFilter } from "@/app/(dashboard)/dashboard/analytics/unified-period-filter";
@@ -27,6 +29,13 @@ export const AnalyticsDemoPage = ({ period }: Pick<FeatureSceneProps, "period">)
     [selectedPeriod, locale, period],
   );
   const { intl: formatLocale } = resolveFormatLocale(locale);
+  const figures: SalesFigures = {
+    payments: data.stats,
+    reservationStats: data.reservationStats,
+    duration: data.duration,
+    occupancy: data.occupancy,
+    upcoming: data.upcoming,
+  };
 
   return (
     <DashboardSceneFrame
@@ -44,10 +53,9 @@ export const AnalyticsDemoPage = ({ period }: Pick<FeatureSceneProps, "period">)
         }
       >
         <SalesAnalyticsContent
-          revenueHero={
-            <RevenueHero
-              stats={data.stats}
-              window={data.window}
+          metrics={
+            <SalesMetricStrip
+              figures={figures}
               currency={data.currency}
               formatLocale={formatLocale}
             />
@@ -60,19 +68,9 @@ export const AnalyticsDemoPage = ({ period }: Pick<FeatureSceneProps, "period">)
             />
           }
           paymentMethods={<PaymentMethodsBreakdown data={data.methods} currency={data.currency} />}
-          stats={
-            <SalesStatStripContent
-              reservationStats={data.reservationStats}
-              duration={data.duration}
-              totalRevenue={data.stats.totalRevenue}
-              currency={data.currency}
-              formatLocale={formatLocale}
-            />
-          }
-          rentalActivity={
-            <RentalActivitySection
-              occupancy={data.occupancy}
-              upcoming={data.upcoming}
+          sideFacts={
+            <SalesSideFacts
+              figures={figures}
               currency={data.currency}
               formatLocale={formatLocale}
             />

@@ -1,7 +1,7 @@
 "use client";
 import { ShoppingBagIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Button } from "@louez/ui";
+import { Badge, Button } from "@louez/ui";
 import { cn } from "@louez/utils";
 export const CartTriggerView = ({
   count,
@@ -19,17 +19,14 @@ export const CartTriggerView = ({
       variant="ghost"
       size="icon-lg"
       aria-label={count > 0 ? t("openWithCount", { count }) : t("open")}
-      className={cn("relative size-12 rounded-full", className)}
+      className={cn("relative size-12 corner-full", className)}
       onClick={open}
     >
       <ShoppingBagIcon aria-hidden className="size-5" />
       {count > 0 ? (
-        <span
-          aria-hidden
-          className="absolute -top-0.5 -right-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-xs font-semibold tabular-nums text-primary-foreground"
-        >
+        <Badge aria-hidden variant="default" size="count" className="absolute -top-0.5 -right-0.5">
           {count > 99 ? "99+" : count}
-        </span>
+        </Badge>
       ) : null}
     </Button>
   );

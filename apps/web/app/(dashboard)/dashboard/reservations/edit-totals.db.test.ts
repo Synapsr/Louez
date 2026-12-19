@@ -724,6 +724,9 @@ describe(
       /** A reservation the store creates: a product line, a custom line, insurance. */
       async function created() {
         const taxed = await product();
+        await louezDb.db
+          .insert(louezDb.productsTulip)
+          .values({ productId: taxed, tulipProductId: `tulip-${taxed}` });
         Reflect.set(globalThis, INSURANCE_QUOTE_KEY, 12.5);
         try {
           const result = await actions.createManualReservation({

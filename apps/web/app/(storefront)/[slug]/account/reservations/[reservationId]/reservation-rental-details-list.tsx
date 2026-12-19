@@ -21,12 +21,12 @@ export const ReservationRentalDetailsList = ({ items }: ReservationRentalDetails
   const tFields = useTranslations("storefront.customerFields");
 
   return (
-    <ul className="grid gap-4 md:grid-cols-2">
+    <ul className="grid gap-xl md:grid-cols-2">
       {items.flatMap((item) =>
         item.units.map((unit) => (
           <li
             key={toRentalUnitKey(item.reservationItemId, unit.unitIndex)}
-            className="flex min-w-0 items-start gap-3"
+            className="flex min-w-0 items-start gap-l"
           >
             <ProductImage
               src={item.productImage}
@@ -34,11 +34,11 @@ export const ReservationRentalDetailsList = ({ items }: ReservationRentalDetails
               sizes="64px"
               containerClassName="w-16 shrink-0 rounded-lg bg-muted"
             />
-            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                <p className="truncate text-base font-medium leading-snug">{item.productName}</p>
+            <div className="flex min-w-0 flex-1 flex-col gap-xxs">
+              <div className="flex min-w-0 flex-wrap items-center gap-x-m gap-y-xs">
+                <p className="truncate text-body-l font-medium">{item.productName}</p>
                 {item.quantity > 1 && (
-                  <span className="text-xs tabular-nums text-muted-foreground">
+                  <span className="text-body-s tabular-nums text-muted-foreground">
                     {tFields("unitCounter", { index: unit.unitIndex + 1, count: item.quantity })}
                   </span>
                 )}

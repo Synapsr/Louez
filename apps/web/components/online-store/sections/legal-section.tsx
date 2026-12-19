@@ -76,6 +76,7 @@ export const LegalSection = withForm({
               <form.Field name="legal.cgv">
                 {(field) => (
                   <RichTextEditor
+                    ariaLabel={t("cgv")}
                     value={field.state.value}
                     onChange={(value) => field.handleChange(value)}
                     placeholder={t("cgvPlaceholder")}
@@ -89,6 +90,7 @@ export const LegalSection = withForm({
               <form.Field name="legal.legalNotice">
                 {(field) => (
                   <RichTextEditor
+                    ariaLabel={t("legalNotice")}
                     value={field.state.value}
                     onChange={(value) => field.handleChange(value)}
                     placeholder={t("legalNoticePlaceholder")}
@@ -99,7 +101,7 @@ export const LegalSection = withForm({
             </TabsPanel>
           </Tabs>
 
-          <div className="-mt-1 flex items-center justify-between gap-2">
+          <div className="-mt-xs flex items-center justify-between gap-m">
             <Button type="button" variant="ghost" size="sm" onClick={applyTemplate}>
               <AccentSparklesIcon aria-hidden className="size-4 text-primary" />
               {t("useTemplate")}

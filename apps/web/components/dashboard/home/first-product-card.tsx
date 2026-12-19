@@ -1,17 +1,18 @@
 "use client";
 
+import { useState } from "react";
+
 import Link from "next/link";
 
-import { ArrowRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@louez/ui";
-import { ProductSolidIcon } from "@louez/ui/icons";
-import { cn } from "@louez/utils";
 
-import { AgentAssistantOption } from "@/components/agent-connections/agent-assistant-option";
-import { DashboardIconTile } from "@/components/dashboard/shared/dashboard-icon-tile";
+import { ConnectAgentDialog } from "@/components/agent-connections/connect-agent-dialog";
 import type { McpEndpoint } from "@/lib/agent-connections/mcp-endpoint";
+
+import { HomeOfferTile } from "./home-offer-tile";
+import { FirstProductVignette } from "./home-offer-vignettes";
 
 interface FirstProductCardProps {
   /** Where an assistant connects, when the home still offers one; null otherwise. */
@@ -20,32 +21,45 @@ interface FirstProductCardProps {
 }
 
 /**
- * The home's next step while the store has nothing to rent: add a product,
- * or let an AI assistant set the store up.
+ * The home's next step while the store has nothing to rent: "Ajouter un
+ * produit" (short, so the second button fits beside it on a half-width card)
+ * and, while the home offers one, letting an AI assistant set the store up
+ * instead.
  */
 export const FirstProductCard = ({ assistant, className }: FirstProductCardProps) => {
   const t = useTranslations("dashboard.home");
+  const tProducts = useTranslations("dashboard.products");
+  const [guideOpen, setGuideOpen] = useState(false);
 
   return (
-    <div className={cn("bg-card ring-border rounded-2xl p-4 ring-1 ring-inset", className)}>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex min-w-0 items-start gap-3">
-          <DashboardIconTile icon={ProductSolidIcon} accent="primary" />
-          <div className="min-w-0 space-y-1">
-            <p className="font-medium">{t("nextStep.firstProduct.title")}</p>
-            <p className="text-muted-foreground text-sm">
-              {t("nextStep.firstProduct.description")}
-            </p>
-          </div>
-        </div>
-        <Button className="shrink-0 max-sm:self-end" render={<Link href="/dashboard/products/new" />}>
-          {t("header.cta.addFirstProduct")}
-          <ArrowRight />
-        </Button>
-      </div>
+    <>
+      <HomeOfferTile
+        tone="louez"
+        vignette={<FirstProductVignette />}
+        title={t("nextStep.firstProduct.title")}
+        text={t("nextStep.firstProduct.text")}
+        actions={
+          <>
+            <Button size="sm" render={<Link href="/dashboard/products/new" />}>
+              {tProducts("addProduct")}
+            </Button>
+            {assistant && (
+              <Button size="sm" variant="ghost" onClick={() => setGuideOpen(true)}>
+                {t("nextStep.firstProduct.withAssistant")}
+              </Button>
+            )}
+          </>
+        }
+        className={className}
+      />
       {assistant && (
-        <AgentAssistantOption {...assistant} className="mt-3 border-t pt-3" />
+        <ConnectAgentDialog
+          open={guideOpen}
+          onOpenChange={setGuideOpen}
+          mcpUrl={assistant.mcpUrl}
+          oauthAvailable={assistant.oauthAvailable}
+        />
       )}
-    </div>
+    </>
   );
 };

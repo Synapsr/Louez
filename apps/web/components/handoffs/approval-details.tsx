@@ -1,6 +1,12 @@
 import { useFormatter, useTranslations } from "next-intl";
 
 import type { ShownDetail, ShownValue } from "@louez/api/services/approval-page";
+import {
+  DescriptionDetails,
+  DescriptionItem,
+  DescriptionList,
+  DescriptionTerm,
+} from "@louez/ui/components/description-list";
 
 interface ApprovalDetailsProps {
   entries: ShownDetail[];
@@ -36,7 +42,11 @@ export const ApprovalDetails = ({ entries, timeZone }: ApprovalDetailsProps) => 
       case "date":
         return value.dateOnly
           ? format.dateTime(new Date(value.iso), { dateStyle: "medium", timeZone: "UTC" })
-          : format.dateTime(new Date(value.iso), { dateStyle: "medium", timeStyle: "short", timeZone });
+          : format.dateTime(new Date(value.iso), {
+              dateStyle: "medium",
+              timeStyle: "short",
+              timeZone,
+            });
       case "yes":
       case "no":
         return t(value.kind);
@@ -44,35 +54,38 @@ export const ApprovalDetails = ({ entries, timeZone }: ApprovalDetailsProps) => 
   };
 
   return (
-    <dl className="space-y-2.5 text-sm">
+    <DescriptionList layout="inline">
       {entries.map(({ label, value }, index) =>
         value.kind === "group" && value.entries.length > 0 ? (
-          <div key={`${index}-${label}`} className="space-y-2">
-            {label && (
-              <dt className="text-foreground overflow-hidden font-medium wrap-break-word">
-                <bdi>{label}</bdi>
-              </dt>
-            )}
-            <dd className="border-border min-w-0 border-l-2 pl-3">
-              <ApprovalDetails entries={value.entries} timeZone={timeZone} />
-            </dd>
-          </div>
-        ) : (
-          <div
+          // A titled block: the heading over its own list, set in by a rule.
+          <DescriptionItem
             key={`${index}-${label}`}
-            className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5"
+            className="flex-col items-stretch justify-start gap-m"
           >
             {label && (
-              <dt className="text-muted-foreground min-w-0 overflow-hidden wrap-break-word">
+              <DescriptionTerm className="text-foreground overflow-hidden font-medium wrap-break-word">
                 <bdi>{label}</bdi>
-              </dt>
+              </DescriptionTerm>
             )}
-            <dd className="text-foreground min-w-0 max-w-full overflow-hidden font-medium wrap-break-word">
+            {/* The nested list sets its own weights and alignment. */}
+            <DescriptionDetails className="border-border min-w-0 edge-l-m pl-l text-start font-regular">
+              <ApprovalDetails entries={value.entries} timeZone={timeZone} />
+            </DescriptionDetails>
+          </DescriptionItem>
+        ) : (
+          // One line when both fit, the value under its label otherwise.
+          <DescriptionItem key={`${index}-${label}`} className="min-w-0 flex-wrap gap-y-xxs">
+            {label && (
+              <DescriptionTerm className="min-w-0 overflow-hidden wrap-break-word">
+                <bdi>{label}</bdi>
+              </DescriptionTerm>
+            )}
+            <DescriptionDetails className="min-w-0 max-w-full overflow-hidden text-start wrap-break-word">
               <bdi>{value.kind === "group" ? t("none") : written(value)}</bdi>
-            </dd>
-          </div>
+            </DescriptionDetails>
+          </DescriptionItem>
         ),
       )}
-    </dl>
+    </DescriptionList>
   );
 };

@@ -4,6 +4,7 @@ import { test } from "node:test";
 import {
   buildStoreThemeStyle,
   getContrastForeground,
+  getStoreInkColor,
   getStoreThemeClassName,
   getStoreThemeVariables,
   hexToOklch,
@@ -90,10 +91,13 @@ test("getContrastForeground uses WCAG 2.1 luminance while preserving white on mi
   assert.equal(getContrastForeground("#2ca58d"), "oklch(0.205 0 0)");
   assert.equal(getContrastForeground("#000000"), "oklch(0.985 0 0)");
   assert.equal(getContrastForeground("#0066ff"), "oklch(0.985 0 0)");
+  assert.equal(getContrastForeground("#0f766e"), "oklch(0.985 0 0)");
   // Bicyk'land forest green keeps crisp white text.
   assert.equal(getContrastForeground("#548A68"), "oklch(0.985 0 0)");
   // Medium pink stays on white text.
   assert.equal(getContrastForeground("#e0559b"), "oklch(0.985 0 0)");
+  // Cyan: white reads under 3:1 on it, so the text goes dark.
+  assert.equal(getContrastForeground("#06b6d4"), "oklch(0.205 0 0)");
   assert.equal(getContrastForeground("nope"), null);
 });
 
@@ -109,18 +113,20 @@ test("getStoreThemeVariables gently deepens mid-tone white-text primaries to mee
   const green = getStoreThemeVariables({ mode: "light", primaryColor: "#548A68" });
   assert.ok(green);
   assert.equal(green["--primary-foreground"], "oklch(0.985 0 0)");
-  assert.equal(green["--ring"], green["--primary"]);
+  assert.equal(green["--ring"], green["--primary-ink"]);
   const adjustedGreen = parseOklch(green["--primary"]);
   assert.ok(adjustedGreen.l < rawGreen.l, "expected slightly darker lightness for WCAG AA");
   assertClose(adjustedGreen.c, rawGreen.c, 0.001, "preserved chroma");
   assertClose(adjustedGreen.h, rawGreen.h, 0.1, "preserved hue");
 });
 
-test("getStoreThemeVariables mirrors the primary onto the ring", () => {
+test("getStoreThemeVariables puts the ink on the ring", () => {
   const variables = getStoreThemeVariables({ mode: "light", primaryColor: "#0066FF" });
 
   assert.ok(variables);
-  assert.equal(variables["--ring"], variables["--primary"]);
+  // The default blue already reads on white: its ink is the colour itself.
+  assert.equal(variables["--primary-ink"], variables["--primary"]);
+  assert.equal(variables["--ring"], variables["--primary-ink"]);
   assert.equal(variables["--primary-foreground"], "oklch(0.985 0 0)");
   // "bad" would be a legal 3-digit hex; use something that cannot parse.
   assert.equal(getStoreThemeVariables({ mode: "light", primaryColor: "nope" }), null);
@@ -133,8 +139,22 @@ test("buildStoreThemeStyle emits one rule that wins in every mode", () => {
   assert.ok(css.endsWith("}"));
   assert.match(css, /--primary:oklch\([^)]+\);/);
   assert.match(css, /--primary-foreground:oklch\(0\.985 0 0\);/);
+  assert.match(css, /--primary-ink:oklch\([^)]+\);/);
   assert.match(css, /--ring:oklch\([^)]+\)}/);
+  assert.ok(css.endsWith("@layer utilities{.text-primary{color:var(--primary-ink)}}"));
   assert.equal(css.includes("\n"), false);
+});
+
+test("getStoreInkColor darkens a light store colour just enough to read", () => {
+  // #16a34a reads 3.2:1 on white: its ink is a deeper green.
+  const ink = getStoreInkColor("#16a34a", "light");
+  assert.ok(ink && ink !== hexToOklch("#16a34a"));
+  // A colour that already reads keeps its value, on light and dark stores.
+  assert.equal(getStoreInkColor("#0066ff", "light"), hexToOklch("#0066ff"));
+  assert.equal(getStoreInkColor("#ffd500", "dark"), hexToOklch("#ffd500"));
+  // A dark teal on a dark store is lifted towards white.
+  assert.notEqual(getStoreInkColor("#0f766e", "dark"), hexToOklch("#0f766e"));
+  assert.equal(getStoreInkColor("nope", "light"), null);
 });
 
 test("buildStoreThemeStyle stays silent on an invalid colour", () => {

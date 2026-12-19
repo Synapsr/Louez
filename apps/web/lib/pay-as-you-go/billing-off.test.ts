@@ -263,6 +263,11 @@ describe("billing off", () => {
     assert.equal(plan.features.maxReservationsPerMonth, null);
     assert.equal(plan.features.maxCollaborators, null);
     assert.equal(plan.features.aiAdvisor, true);
+    assert.equal(plan.features.aiPhone, true);
+    assert.equal(plan.features.reviewBoosterAutomation, true);
+    assert.equal(plan.features.whiteLabel, true);
+    assert.equal(plan.features.customDomain, true);
+    assert.equal(plan.features.multiStoreDashboard, true);
     assert.equal(await stripeSubscriptions.getCurrentPlanSlug("store"), "pay_as_you_go");
     assert.deepEqual(await multiStore.getStoresApproachingLimits(["store"]), []);
     // The operator pays its own AI provider: abuse limits only, never an upgrade prompt.

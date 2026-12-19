@@ -1,71 +1,101 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { Check, ChevronDown, Copy, Loader2, MapPin, Phone, Search } from "lucide-react";
+import { Check, Copy, MapPin, RefreshCw, Search } from "lucide-react";
 
 import {
-  AlertDialog,
-  AlertDialogClose,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-  Badge,
+  Alert,
+  AlertAction,
+  AlertDescription,
+  AlertTitle,
   Button,
-  Input,
   Label,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Spinner,
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
   toastManager,
 } from "@louez/ui";
-import { InfoCircleIcon } from "@louez/ui/icons";
+import { CreditCardIcon, InfoCircleIcon, TriangleAlertIcon } from "@louez/ui/icons";
 import { CountryFlag } from "@louez/ui/icons/flags";
+import {
+  RadioCard,
+  RadioCardContent,
+  RadioCardDescription,
+  RadioCardGroup,
+  RadioCardTitle,
+} from "@louez/ui/components/radio-card";
+import { useCopyToClipboard } from "@louez/ui/hooks/use-copy-to-clipboard";
+import { cn } from "@louez/utils";
 
 import {
   linkVoiceNumber,
   provisionVoiceNumber,
-  releaseVoiceNumber,
   searchVoiceNumbers,
 } from "./voice-provisioning-actions";
+import { VoiceTariffChip } from "./voice/voice-tariff-chip";
+import { openAiCreditsTopup } from "@/components/dashboard/ai-credits-topup-host";
 import { PhoneInput } from "@/components/ui/phone-input";
+import { SearchInput } from "@/components/ui/search-input";
 import { getCountryName } from "@louez/utils/countries";
+import { formatPhoneForDisplay } from "@/lib/sms/phone";
 import { supportsAreaCodeFilter } from "@/lib/voice/number-filter";
 import type { AvailableNumber } from "@/lib/voice/types";
 
 // Countries the operator's telephony account most commonly serves. Extend as
 // needed — the server accepts any ISO-3166 alpha-2 code.
+const FIRST_NUMBERS = 6;
+
 const COUNTRIES = ["FR", "BE", "LU", "CH", "ES", "IT", "DE", "NL", "PT", "GB", "US", "CA"] as const;
 
+/** The two ways to give the agent a line. */
+type NumberPath = "rent" | "link";
+
+/**
+ * Step 1 of the voice agent: two cards for the two ways to get a line — a
+ * number provisioned for the agent, or one the store already owns — each with
+ * its tariff. Under the chosen card, its form: the available numbers to pick
+ * from (one action takes the selected one), or the webhook and the number to
+ * link. Once a number is bound, the setup's step 2 shows it instead.
+ */
 interface VoiceNumberProvisioningProps {
-  boundNumber: string | null;
-  /** True when the active number was provisioned by us (vs. manually linked). */
-  isProvisioned: boolean;
   webhookUrl: string;
   defaultCountry: string;
   disabled: boolean;
+  /** Monthly number rental in credits (null = free / not configured). */
+  numberRentalCredits: number | null;
+  /** Flat voice tariff in credits per minute (null = not configured). */
+  voiceCreditsPerMinute: number | null;
+  /** Whether the balance covers one rental cycle. */
+  hasRentalFunds: boolean;
+  /** A number was provisioned or linked (before the page refreshes). */
+  onBound?: () => void;
 }
 
 export const VoiceNumberProvisioning = ({
-  boundNumber,
-  isProvisioned,
   webhookUrl,
   defaultCountry,
   disabled,
+  numberRentalCredits,
+  voiceCreditsPerMinute,
+  hasRentalFunds,
+  onBound,
 }: VoiceNumberProvisioningProps) => {
   const t = useTranslations("dashboard.settings.aiVoiceAgent.number");
+  const tSetup = useTranslations("dashboard.settings.aiVoiceAgent.setup");
   const te = useTranslations("errors");
+  const tProducts = useTranslations("dashboard.products");
+  const tCustomerFields = useTranslations("dashboard.customers.fields");
+  const tPaymentModal = useTranslations("dashboard.reservations.requestPaymentModal");
   const locale = useLocale();
   const router = useRouter();
 
@@ -88,9 +118,8 @@ export const VoiceNumberProvisioning = ({
   const [filterInput, setFilterInput] = useState("");
   const [appliedFilter, setAppliedFilter] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [showManual, setShowManual] = useState(false);
-  const [showWebhook, setShowWebhook] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [path, setPath] = useState<NumberPath>("rent");
+  const [selectedNumber, setSelectedNumber] = useState<string | null>(null);
   const [manualNumber, setManualNumber] = useState("");
 
   /** Translate an 'errors.*' key, falling back to the raw key. */
@@ -103,15 +132,12 @@ export const VoiceNumberProvisioning = ({
   // instead of failing silently.
   const onError = () => setError(showError("errors.unexpected"));
 
-  const copyWebhook = () => {
-    void navigator.clipboard?.writeText(webhookUrl).then(
-      () => {
-        setCopied(true);
-        setTimeout(() => setCopied(false), 1500);
-      },
-      () => {},
-    );
-  };
+  // The label says « Copié » too, not only the icon; a refused clipboard
+  // (permissions, insecure context) says so instead of doing nothing.
+  const { copy, copied } = useCopyToClipboard({
+    timeout: 1500,
+    onError: () => toastManager.add({ title: tPaymentModal("copyFailed"), type: "error" }),
+  });
 
   // Selecting a country (and optionally an area code) loads the available
   // numbers directly — no separate "search" step. Results are cached per query.
@@ -122,7 +148,7 @@ export const VoiceNumberProvisioning = ({
         country,
         numberFilter: appliedFilter || undefined,
       }),
-    enabled: !disabled && !boundNumber,
+    enabled: !disabled,
     staleTime: 5 * 60 * 1000,
     retry: false,
   });
@@ -137,10 +163,22 @@ export const VoiceNumberProvisioning = ({
   const numbers: AvailableNumber[] =
     numbersResult && "numbers" in numbersResult ? numbersResult.numbers : [];
 
+  // Six numbers to choose from at first (most pick the first one); the
+  // rest on demand, folded again by a new country or search.
+  const [showAll, setShowAll] = useState(false);
+  const shownNumbers = showAll ? numbers : numbers.slice(0, FIRST_NUMBERS);
+
+  const clearFilter = () => {
+    setFilterInput("");
+    setAppliedFilter("");
+    setShowAll(false);
+  };
+
   const selectCountry = (value: string) => {
     setCountry(value);
     setFilterInput("");
     setAppliedFilter("");
+    setShowAll(false);
   };
 
   const provisionMutation = useMutation({
@@ -152,6 +190,7 @@ export const VoiceNumberProvisioning = ({
         return;
       }
       toastManager.add({ title: t("provisioned"), type: "success" });
+      onBound?.();
       router.refresh();
     },
   });
@@ -165,99 +204,104 @@ export const VoiceNumberProvisioning = ({
         return;
       }
       toastManager.add({ title: t("linked"), type: "success" });
+      onBound?.();
       router.refresh();
     },
   });
 
-  const releaseMutation = useMutation({
-    mutationFn: releaseVoiceNumber,
-    onError,
-    onSuccess: (result) => {
-      if ("error" in result) {
-        setError(showError(result.error));
-        return;
-      }
-      toastManager.add({ title: t("released"), type: "success" });
-      router.refresh();
-    },
-  });
+  // The server refuses a purchase the balance can't cover: the numbers and
+  // the action are shown, but not usable, until the balance is topped up.
+  const lacksFunds = numberRentalCredits !== null && !hasRentalFunds;
+  // The first number is preselected; a new search keeps the choice only if
+  // the number is still listed.
+  const chosenNumber =
+    numbers.find((number) => number.phoneNumber === selectedNumber)?.phoneNumber ??
+    numbers[0]?.phoneNumber ??
+    null;
 
-  const busyNumber = provisionMutation.isPending ? provisionMutation.variables?.phoneNumber : null;
+  const perMinuteChip =
+    voiceCreditsPerMinute !== null ? (
+      <VoiceTariffChip>
+        {tSetup("perMinuteChip", { credits: voiceCreditsPerMinute })}
+      </VoiceTariffChip>
+    ) : null;
+
+  const choiceCard = (value: NumberPath, title: string, description: string, chips: ReactNode) => (
+    // The text leads, left-aligned; the radio ends the card, centred on its height.
+    <RadioCard value={value} className="min-w-0 [&>[data-slot=radio-card-indicator]]:order-last">
+      <RadioCardContent className="gap-m">
+        <span className="space-y-xxs">
+          <RadioCardTitle>{title}</RadioCardTitle>
+          <RadioCardDescription>{description}</RadioCardDescription>
+        </span>
+        {chips && <span className="flex flex-wrap gap-s">{chips}</span>}
+      </RadioCardContent>
+    </RadioCard>
+  );
 
   return (
-    <div className="space-y-4 rounded-lg border p-4">
-      <div>
-        <p className="text-sm font-medium">{t("title")}</p>
-        <p className="text-muted-foreground text-sm">{t("description")}</p>
-      </div>
+    <div className="space-y-xl">
+      <p className="text-muted-foreground text-body-m">{tSetup("why")}</p>
+
+      <RadioCardGroup
+        aria-label={tSetup("step1")}
+        value={path}
+        onValueChange={(value) => {
+          setError(null);
+          setPath(value as NumberPath);
+        }}
+        columns={2}
+        className="gap-m"
+      >
+        {choiceCard(
+          "rent",
+          t("title"),
+          t("costNote"),
+          <>
+            {numberRentalCredits !== null && (
+              <VoiceTariffChip>
+                {tSetup("rentalChip", { credits: numberRentalCredits })}
+              </VoiceTariffChip>
+            )}
+            {perMinuteChip}
+          </>,
+        )}
+        {choiceCard("link", t("advanced"), t("manualSetup"), perMinuteChip)}
+      </RadioCardGroup>
 
       {error && (
-        <div className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</div>
+        <Alert variant="error">
+          <TriangleAlertIcon />
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
       )}
 
-      {boundNumber ? (
-        // Active number: keep it clean — the number and a guarded release, no
-        // technical details (webhook, etc.) once a number is in place.
-        <div className="flex flex-col gap-3 rounded-lg border bg-muted/30 p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <div className="bg-primary/10 text-primary flex h-10 w-10 shrink-0 items-center justify-center rounded-full">
-              <Phone className="h-5 w-5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <p className="font-mono text-base font-semibold">{boundNumber}</p>
-                <Badge variant="success">{t("active")}</Badge>
-              </div>
-              <p className="text-muted-foreground text-xs">{t("activeHint")}</p>
-            </div>
-          </div>
-          <AlertDialog>
-            <AlertDialogTrigger
-              render={
+      {path === "rent" && (
+        <div className="space-y-xl">
+          {lacksFunds && (
+            <Alert variant="warning">
+              <TriangleAlertIcon />
+              <AlertTitle>{tSetup("insufficientTitle")}</AlertTitle>
+              <AlertDescription className="space-y-m">
+                <p>{tSetup("insufficientBody", { credits: numberRentalCredits })}</p>
                 <Button
-                  variant="outline"
+                  type="button"
                   size="sm"
-                  className="text-destructive"
-                  disabled={disabled || releaseMutation.isPending}
-                />
-              }
-            >
-              {isProvisioned ? t("release") : t("unlink")}
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>
-                  {isProvisioned ? t("releaseConfirmTitle") : t("unlinkConfirmTitle")}
-                </AlertDialogTitle>
-                <AlertDialogDescription>
-                  {isProvisioned
-                    ? t("releaseConfirmBody", { number: boundNumber })
-                    : t("unlinkConfirmBody", { number: boundNumber })}
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogClose render={<Button variant="outline" />}>
-                  {t("cancel")}
-                </AlertDialogClose>
-                <AlertDialogClose
-                  render={<Button variant="destructive" />}
-                  onClick={() => {
-                    setError(null);
-                    releaseMutation.mutate();
-                  }}
+                  touch
+                  className="gap-s self-start transition-transform duration-150 ease-out active:scale-[0.96]"
+                  onClick={openAiCreditsTopup}
                 >
-                  {isProvisioned ? t("release") : t("unlink")}
-                </AlertDialogClose>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-        </div>
-      ) : (
-        <div className="space-y-4">
-          {/* Pick a country — numbers load right away. Area code is an optional
-              refinement applied on top. */}
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="grid gap-1.5">
+                  <CreditCardIcon className="h-3.5 w-3.5" />
+                  {tSetup("insufficientCta")}
+                </Button>
+              </AlertDescription>
+            </Alert>
+          )}
+
+          {/* Pick a country — numbers load right away. The digits are an
+              optional refinement applied on top. */}
+          <div className="grid gap-l sm:grid-cols-2">
+            <div className="grid gap-s">
               <Label htmlFor="voice-number-country">{t("country")}</Label>
               <Select value={country} onValueChange={(value) => value && selectCountry(value)}>
                 <SelectTrigger id="voice-number-country">
@@ -266,11 +310,11 @@ export const VoiceNumberProvisioning = ({
                       if (typeof value !== "string" || !value) return null;
                       const name = getCountryName(value, locale);
                       return (
-                        <span className="inline-flex items-center gap-2">
+                        <span className="inline-flex items-center gap-m">
                           <CountryFlag
                             country={value}
                             countryName={name}
-                            className="h-4 w-6 shrink-0 rounded-md [&_img]:size-full [&_svg]:size-full"
+                            className="h-4 w-6 shrink-0 corner-s [&_img]:size-full [&_svg]:size-full"
                           />
                           <span>{name}</span>
                         </span>
@@ -282,11 +326,11 @@ export const VoiceNumberProvisioning = ({
                   {countries.map(({ code, name }) => (
                     <SelectItem key={code} value={code} label={name}>
                       <span className="sr-only">{name}</span>
-                      <span aria-hidden className="inline-flex items-center gap-2">
+                      <span aria-hidden className="inline-flex items-center gap-m">
                         <CountryFlag
                           country={code}
                           countryName={name}
-                          className="h-4 w-6 shrink-0 rounded-md [&_img]:size-full [&_svg]:size-full"
+                          className="h-4 w-6 shrink-0 corner-s [&_img]:size-full [&_svg]:size-full"
                         />
                         <span>{name}</span>
                       </span>
@@ -295,8 +339,8 @@ export const VoiceNumberProvisioning = ({
                 </SelectContent>
               </Select>
             </div>
-            <div className="grid gap-1.5">
-              <div className="flex items-center gap-1.5">
+            <div className="grid gap-s">
+              <div className="flex items-center gap-s">
                 <Label htmlFor="voice-number-filter">
                   {isAreaCodeCountry ? t("areaCode") : t("contains")}
                 </Label>
@@ -313,30 +357,39 @@ export const VoiceNumberProvisioning = ({
                   </Tooltip>
                 </TooltipProvider>
               </div>
-              <div className="flex gap-2">
-                <Input
+              <div className="flex gap-m">
+                <SearchInput
                   id="voice-number-filter"
+                  // The dashboard's search shortcut stays with the page search.
+                  enableShortcut={false}
+                  clearLabel={tProducts("clearSearch")}
+                  onClear={clearFilter}
                   value={filterInput}
                   onChange={(event) => setFilterInput(event.target.value)}
                   onKeyDown={(event) => {
                     if (event.key === "Enter") {
                       event.preventDefault();
                       setAppliedFilter(filterInput.trim());
+                      setShowAll(false);
                     }
                   }}
                   placeholder={
                     isAreaCodeCountry ? t("areaCodePlaceholder") : t("containsPlaceholder")
                   }
                   inputMode="numeric"
-                  className="flex-1"
+                  groupClassName="flex-1"
                 />
                 <Button
                   type="button"
                   variant="outline"
                   size="icon"
+                  touch
                   aria-label={t("search")}
                   disabled={disabled || numbersQuery.isFetching}
-                  onClick={() => setAppliedFilter(filterInput.trim())}
+                  onClick={() => {
+                    setAppliedFilter(filterInput.trim());
+                    setShowAll(false);
+                  }}
                 >
                   <Search className="h-4 w-4" />
                 </Button>
@@ -345,126 +398,172 @@ export const VoiceNumberProvisioning = ({
           </div>
 
           {listError ? (
-            <div className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
-              {listError}
-            </div>
+            // retry: false on the query, so the way to try again is here.
+            <Alert variant="error">
+              <TriangleAlertIcon />
+              <AlertDescription>{listError}</AlertDescription>
+              <AlertAction>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  touch
+                  isPending={numbersQuery.isFetching}
+                  onClick={() => void numbersQuery.refetch()}
+                >
+                  <RefreshCw data-slot="icon" />
+                  {te("tryAgain")}
+                </Button>
+              </AlertAction>
+            </Alert>
           ) : numbersQuery.isFetching ? (
-            <div className="text-muted-foreground flex items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-sm">
-              <Loader2 className="h-4 w-4 animate-spin" />
+            <div
+              className={cn(
+                "flex items-center justify-center gap-m",
+                "corner-m edge-s border-dashed py-[calc(var(--space-xxl)*4/3)]",
+                "text-body-m",
+                "text-muted-foreground",
+              )}
+            >
+              <Spinner aria-hidden className="size-4" />
               {t("searching")}
             </div>
           ) : !numbersResult ? (
-            <div className="text-muted-foreground rounded-lg border border-dashed px-4 py-8 text-center text-sm">
+            <div
+              className={cn(
+                "corner-m edge-s border-dashed px-xl py-[calc(var(--space-xxl)*4/3)]",
+                "text-center text-body-m",
+                "text-muted-foreground",
+              )}
+            >
               {t("searchHint")}
             </div>
           ) : numbers.length === 0 ? (
-            <div className="text-muted-foreground rounded-lg border border-dashed px-4 py-8 text-center text-sm">
-              {t("noResults")}
+            <div
+              className={cn(
+                "flex flex-col items-center gap-l",
+                "corner-m edge-s border-dashed px-xl py-[calc(var(--space-xxl)*4/3)]",
+                "text-center text-body-m",
+                "text-muted-foreground",
+              )}
+            >
+              <p>{t("noResults")}</p>
+              {/* Digits narrowed the list to nothing: one click back to the
+                  country's numbers. */}
+              {appliedFilter && (
+                <Button type="button" variant="outline" size="sm" touch onClick={clearFilter}>
+                  {tProducts("clearSearch")}
+                </Button>
+              )}
             </div>
           ) : (
-            <div className="space-y-2">
-              <div className="divide-y rounded-lg border">
-                {numbers.map((number) => (
-                  <div
+            <>
+              <RadioCardGroup
+                aria-label={t("title")}
+                value={chosenNumber}
+                onValueChange={(value) => setSelectedNumber(String(value))}
+                disabled={disabled || lacksFunds || provisionMutation.isPending}
+                density="row"
+                columns={2}
+              >
+                {shownNumbers.map((number) => (
+                  <RadioCard
                     key={number.phoneNumber}
-                    className="flex items-center justify-between gap-3 p-3"
+                    value={number.phoneNumber}
+                    className="min-h-14 min-w-0 gap-l py-l"
                   >
-                    <div className="min-w-0">
-                      <p className="font-mono text-sm font-semibold">{number.phoneNumber}</p>
+                    <RadioCardContent className="gap-zero">
+                      <RadioCardTitle className="tabular-nums">
+                        {formatPhoneForDisplay(number.phoneNumber)}
+                      </RadioCardTitle>
                       {(number.locality || number.region) && (
-                        <p className="text-muted-foreground flex items-center gap-1 text-xs">
-                          <MapPin className="h-3 w-3 shrink-0" />
-                          {[number.locality, number.region].filter(Boolean).join(", ")}
-                        </p>
+                        <RadioCardDescription className="flex items-center gap-xs text-body-s">
+                          <MapPin className="h-3 w-3 shrink-0" aria-hidden />
+                          <span className="truncate">
+                            {[number.locality, number.region].filter(Boolean).join(", ")}
+                          </span>
+                        </RadioCardDescription>
                       )}
-                    </div>
-                    <Button
-                      size="sm"
-                      isPending={busyNumber === number.phoneNumber}
-                      disabled={disabled || provisionMutation.isPending}
-                      onClick={() => {
-                        setError(null);
-                        provisionMutation.mutate({
-                          phoneNumber: number.phoneNumber,
-                        });
-                      }}
-                      className="gap-2"
-                    >
-                      <Check data-slot="icon" />
-                      {t("provision")}
-                    </Button>
-                  </div>
+                    </RadioCardContent>
+                  </RadioCard>
                 ))}
-              </div>
-              <p className="text-muted-foreground text-xs">{t("costNote")}</p>
-            </div>
-          )}
+              </RadioCardGroup>
 
-          {/* Advanced, tucked away: link a number the merchant already owns */}
-          <div className="border-t pt-3">
-            <button
-              type="button"
-              onClick={() => setShowManual((value) => !value)}
-              className="text-muted-foreground hover:text-foreground flex items-center gap-1 text-sm"
-            >
-              <ChevronDown
-                className={`h-4 w-4 transition-transform ${showManual ? "rotate-180" : ""}`}
-              />
-              {t("advanced")}
-            </button>
-            {showManual && (
-              <div className="mt-3 space-y-3">
-                <div className="space-y-1.5">
-                  <Label htmlFor="voice-manual-number">{t("manualNumber")}</Label>
-                  <div className="flex flex-col gap-2 sm:flex-row">
-                    <PhoneInput
-                      id="voice-manual-number"
-                      value={manualNumber}
-                      onChange={setManualNumber}
-                      defaultCountry={defaultCountry}
-                      className="min-w-0 flex-1"
-                    />
-                    <Button
-                      type="button"
-                      variant="outline"
-                      isPending={linkMutation.isPending}
-                      disabled={disabled || manualNumber.trim().length === 0}
-                      onClick={() => {
-                        setError(null);
-                        linkMutation.mutate({ phoneNumber: manualNumber.trim() });
-                      }}
-                    >
-                      {t("link")}
-                    </Button>
-                  </div>
-                </div>
-
-                {/* Webhook is a technical detail — hidden until asked for. */}
-                <button
-                  type="button"
-                  onClick={() => setShowWebhook((value) => !value)}
-                  className="text-muted-foreground hover:text-foreground text-xs underline underline-offset-2"
-                >
-                  {t("manualSetup")}
-                </button>
-                {showWebhook && (
-                  <div className="space-y-1.5">
-                    <p className="text-muted-foreground text-xs">{t("manualHint")}</p>
-                    <div className="bg-muted/40 flex items-center gap-2 rounded-md border px-2 py-1.5">
-                      <code className="flex-1 truncate text-xs">{webhookUrl}</code>
-                      <button
-                        type="button"
-                        onClick={copyWebhook}
-                        aria-label={t("copy")}
-                        className="text-muted-foreground hover:text-foreground shrink-0"
-                      >
-                        {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                      </button>
-                    </div>
-                  </div>
+              {/* A few numbers first: the rest on demand. */}
+              <div className="flex flex-wrap items-center justify-between gap-m">
+                {numbers.length > shownNumbers.length ? (
+                  <Button type="button" variant="ghost" touch onClick={() => setShowAll(true)}>
+                    {t("showMore", { count: numbers.length - shownNumbers.length })}
+                  </Button>
+                ) : (
+                  <span />
                 )}
+                <Button
+                  type="button"
+                  touch
+                  className="shrink-0 gap-m max-sm:w-full"
+                  isPending={provisionMutation.isPending}
+                  disabled={disabled || lacksFunds || !chosenNumber || provisionMutation.isPending}
+                  onClick={() => {
+                    if (!chosenNumber) return;
+                    setError(null);
+                    provisionMutation.mutate({ phoneNumber: chosenNumber });
+                  }}
+                >
+                  <Check data-slot="icon" />
+                  {t("provision")}
+                </Button>
               </div>
-            )}
+            </>
+          )}
+        </div>
+      )}
+
+      {/* A number the store already owns: point its webhook here, then link it. */}
+      {path === "link" && (
+        <div className="space-y-xl">
+          <div className="space-y-s">
+            <p className="text-muted-foreground text-body-m">{t("manualHint")}</p>
+            {/* A pill like the Copy button inside it: concentric corners. */}
+            <div className="bg-muted flex min-w-0 items-center gap-m corner-full edge-s py-xs ps-xl pe-xs">
+              <code className="min-w-0 flex-1 truncate text-body-s">{webhookUrl}</code>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                touch
+                className="shrink-0"
+                onClick={() => void copy(webhookUrl)}
+              >
+                {copied ? <Check data-slot="icon" /> : <Copy data-slot="icon" />}
+                {copied ? tCustomerFields("copied") : t("copy")}
+              </Button>
+            </div>
+          </div>
+
+          <div className="space-y-s">
+            <Label htmlFor="voice-manual-number">{t("manualNumber")}</Label>
+            <div className="flex flex-col gap-m sm:flex-row">
+              <PhoneInput
+                id="voice-manual-number"
+                value={manualNumber}
+                onChange={setManualNumber}
+                defaultCountry={defaultCountry}
+                className="min-w-0 flex-1"
+              />
+              <Button
+                type="button"
+                touch
+                isPending={linkMutation.isPending}
+                disabled={disabled || manualNumber.trim().length === 0}
+                onClick={() => {
+                  setError(null);
+                  linkMutation.mutate({ phoneNumber: manualNumber.trim() });
+                }}
+              >
+                {t("link")}
+              </Button>
+            </div>
           </div>
         </div>
       )}

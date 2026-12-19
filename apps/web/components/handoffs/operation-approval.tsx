@@ -115,13 +115,13 @@ export const OperationApproval = ({ action, approval, email, note }: OperationAp
           ...(approval.deliberate ? { acknowledge: t("acknowledge") } : {}),
         }}
       >
-        <div className="space-y-1">
+        <div className="space-y-xs">
           {approval.display ? (
             <ApprovalDisplay display={approval.display} timeZone={approval.store.timeZone} />
           ) : (
             <ApprovalPreviewSummary preview={approval.preview} />
           )}
-          <p className="text-muted-foreground text-xs">{t("trustShort")}</p>
+          <p className="text-muted-foreground text-body-s">{t("trustShort")}</p>
         </div>
         {stakes.length > 0 && (
           <Alert variant="warning" role="note">
@@ -136,44 +136,44 @@ export const OperationApproval = ({ action, approval, email, note }: OperationAp
           </Alert>
         )}
         {lapsesSoon && (
-          <p className="text-sm">
+          <p className="text-body-m">
             {t("lapsesSoon", { when: format.relativeTime(approval.expiresAt, approval.now) })}
           </p>
         )}
         <HandoffDisclosure label={t("details")}>
-          <section className="space-y-1">
-            <h2 className="text-muted-foreground text-xs font-medium">{t("askedBy")}</h2>
+          <section className="space-y-xs">
+            <h2 className="text-muted-foreground text-body-s font-medium">{t("askedBy")}</h2>
             <ApprovalAgentName agent={approval.agent} />
-            <p className="text-muted-foreground text-sm wrap-break-word">
+            <p className="text-muted-foreground text-body-m wrap-break-word">
               {t("forAccount", { email, store: approval.store.name })}
             </p>
           </section>
           {approval.display && (
-            <section className="space-y-1">
-              <h2 className="text-muted-foreground text-xs font-medium">{t("display.told")}</h2>
-              <p className="text-muted-foreground overflow-hidden text-sm wrap-break-word">
+            <section className="space-y-xs">
+              <h2 className="text-muted-foreground text-body-s font-medium">{t("display.told")}</h2>
+              <p className="text-muted-foreground overflow-hidden text-body-m wrap-break-word">
                 {approval.preview.summary}
               </p>
             </section>
           )}
           {approval.preview.details.length > 0 && (
-            <section className="space-y-1">
-              <h2 className="text-muted-foreground text-xs font-medium">{t("checked")}</h2>
+            <section className="space-y-xs">
+              <h2 className="text-muted-foreground text-body-s font-medium">{t("checked")}</h2>
               <ApprovalDetails
                 entries={approval.preview.details}
                 timeZone={approval.store.timeZone}
               />
               {/* A caller who may not read customers was shown no address: the page says where it goes. */}
               {approval.display?.facts.some((fact) => fact.key === "messageToCustomer") && (
-                <p className="text-muted-foreground text-sm">{t("messageDestinationOnFile")}</p>
+                <p className="text-muted-foreground text-body-m">{t("messageDestinationOnFile")}</p>
               )}
             </section>
           )}
-          <p className="text-muted-foreground text-sm">
+          <p className="text-muted-foreground text-body-m">
             {t("computedAt", { when: format.relativeTime(approval.computedAt, approval.now) })}{" "}
             {t("expires", { when: format.relativeTime(approval.expiresAt, approval.now) })}
           </p>
-          <p className="text-muted-foreground text-sm">{t("trust")}</p>
+          <p className="text-muted-foreground text-body-m">{t("trust")}</p>
         </HandoffDisclosure>
       </HandoffDecisionForm>
     </HandoffCard>

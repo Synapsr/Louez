@@ -51,21 +51,32 @@ export const PrimaryColorField = ({ value, onChange }: PrimaryColorFieldProps) =
   };
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-4">
-        <Label htmlFor="primary-color-hex" className="font-normal">
+    <div className="flex flex-col gap-l">
+      <div className="flex items-center justify-between gap-xl">
+        <Label htmlFor="primary-color-hex" className="font-regular">
           {t("primaryColor")}
         </Label>
-        <div className="flex h-8 w-28 shrink-0 items-center gap-1.5 rounded-lg border bg-background pr-2 pl-1">
+        <div
+          className={cn(
+            "flex h-8 w-28 shrink-0 items-center gap-s",
+            "corner-m edge-s pr-m pl-xs",
+            "bg-background",
+          )}
+        >
           <input
             disabled={controlsDisabled}
             type="color"
             value={value}
             onChange={(event) => onChange(event.target.value)}
             aria-label={t("customColor")}
-            className="size-6 shrink-0 cursor-pointer overflow-hidden rounded-md border-0 bg-transparent p-0 [&::-webkit-color-swatch-wrapper]:p-0 [&::-webkit-color-swatch]:rounded-md [&::-webkit-color-swatch]:border-0 [&::-moz-color-swatch]:rounded-md [&::-moz-color-swatch]:border-0"
+            className={cn(
+              "size-6 shrink-0 overflow-hidden",
+              "corner-s edge-none p-zero",
+              "cursor-pointer bg-transparent",
+              "[&::-webkit-color-swatch-wrapper]:p-zero [&::-webkit-color-swatch]:corner-s [&::-webkit-color-swatch]:edge-none [&::-moz-color-swatch]:corner-s [&::-moz-color-swatch]:edge-none",
+            )}
           />
-          <span aria-hidden className="text-muted-foreground text-xs">
+          <span aria-hidden className="text-muted-foreground text-body-s">
             #
           </span>
           <input
@@ -81,11 +92,11 @@ export const PrimaryColorField = ({ value, onChange }: PrimaryColorFieldProps) =
             placeholder="2563EB"
             maxLength={7}
             spellCheck={false}
-            className="w-full min-w-0 bg-transparent font-mono text-xs uppercase outline-none"
+            className="w-full min-w-0 bg-transparent font-data text-body-s uppercase outline-none"
           />
         </div>
       </div>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-m">
         {PRESET_COLORS.map((color) => {
           const selected = value === color.value;
           return (
@@ -97,7 +108,10 @@ export const PrimaryColorField = ({ value, onChange }: PrimaryColorFieldProps) =
               aria-label={t(`colors.${color.key}`)}
               aria-pressed={selected}
               className={cn(
-                "flex size-7 items-center justify-center rounded-full transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+                "flex size-7 items-center justify-center",
+                "corner-full",
+                "transition-transform",
+                "hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
                 selected && "ring-2 ring-foreground ring-offset-2 ring-offset-background",
               )}
               style={{ backgroundColor: color.value }}

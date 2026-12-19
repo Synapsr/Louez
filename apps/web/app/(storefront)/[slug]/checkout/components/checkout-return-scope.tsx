@@ -45,7 +45,7 @@ export const CheckoutReturnScope = ({
   const t = useTranslations("storefront.checkout");
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-m">
       <RadioGroup
         name="fulfillment-return-scope"
         aria-label={t("returnTitle")}
@@ -53,7 +53,7 @@ export const CheckoutReturnScope = ({
         onValueChange={(value) => {
           if (isReturnScope(value)) onScopeChange(value);
         }}
-        className="flex-col gap-1.5 sm:flex-row sm:flex-wrap"
+        className="flex-col gap-s sm:flex-row sm:flex-wrap"
       >
         <CheckoutMethodOption
           value="same"
@@ -84,7 +84,7 @@ export const CheckoutReturnScope = ({
       </RadioGroup>
 
       {scope === "same" && sameAsPickupSummary ? (
-        <p className="text-xs text-muted-foreground">{sameAsPickupSummary}</p>
+        <p className="text-body-s text-muted-foreground">{sameAsPickupSummary}</p>
       ) : null}
     </div>
   );

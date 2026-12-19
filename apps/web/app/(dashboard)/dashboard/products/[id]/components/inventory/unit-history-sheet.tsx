@@ -92,8 +92,8 @@ export const UnitHistorySheet = ({ open, unit, onOpenChange }: UnitHistorySheetP
           ) : null}
 
           {historyQuery.isError ? (
-            <div className="flex min-h-32 flex-col items-center justify-center gap-3 text-center">
-              <p className="text-muted-foreground text-sm">{tErrors("generic")}</p>
+            <div className="flex min-h-32 flex-col items-center justify-center gap-l text-center">
+              <p className="text-muted-foreground text-body-m">{tErrors("generic")}</p>
               <Button onClick={() => void historyQuery.refetch()} size="sm" variant="outline">
                 <RepeatSolidIcon />
                 {tCommon("refresh")}
@@ -102,20 +102,20 @@ export const UnitHistorySheet = ({ open, unit, onOpenChange }: UnitHistorySheetP
           ) : null}
 
           {hasNoHistory ? (
-            <div className="rounded-lg border border-dashed p-6 text-center">
+            <div className="corner-m edge-s border-dashed p-xxl text-center">
               <ProductSolidIcon className="text-muted-foreground mx-auto size-8" />
-              <p className="mt-2 text-sm font-medium">{t("empty")}</p>
+              <p className="mt-m text-body-m font-medium">{t("empty")}</p>
             </div>
           ) : null}
 
           {historyQuery.isSuccess && !hasNoHistory ? (
-            <div className="space-y-8">
-              <section className="space-y-3">
-                <h3 className="text-sm font-semibold">{t("downtimes.title")}</h3>
+            <div className="space-y-[calc(var(--space-xxl)*4/3)]">
+              <section className="space-y-l">
+                <h3 className="text-body-m font-heavy">{t("downtimes.title")}</h3>
                 {downtimes.length === 0 ? (
-                  <p className="text-muted-foreground text-sm">{t("downtimes.empty")}</p>
+                  <p className="text-muted-foreground text-body-m">{t("downtimes.empty")}</p>
                 ) : (
-                  <div className="space-y-3">
+                  <div className="space-y-l">
                     {downtimes.map((downtime) => {
                       const config = DOWNTIME_STATUS_CONFIG[downtime.status];
                       const StatusIcon = config.icon;
@@ -123,17 +123,17 @@ export const UnitHistorySheet = ({ open, unit, onOpenChange }: UnitHistorySheetP
                       return (
                         <div
                           key={downtime.id}
-                          className="flex items-start gap-3 rounded-lg border p-3 text-sm"
+                          className="flex items-start gap-l corner-m edge-s p-l text-body-m"
                         >
                           <Badge
                             aria-hidden="true"
-                            className="mt-0.5 size-6 min-w-0 rounded-full p-0"
+                            className="mt-xxs size-6 min-w-0 corner-full p-zero"
                             variant={config.variant}
                           >
                             <StatusIcon />
                           </Badge>
-                          <div className="min-w-0 flex-1 space-y-1">
-                            <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div className="min-w-0 flex-1 space-y-xs">
+                            <div className="flex flex-wrap items-start justify-between gap-m">
                               <p className="font-medium">{tReasons(downtime.reason)}</p>
                               <Badge variant={config.variant}>
                                 {t(`downtimes.status.${downtime.status}`)}
@@ -146,7 +146,7 @@ export const UnitHistorySheet = ({ open, unit, onOpenChange }: UnitHistorySheetP
                                 : tDowntime("openEnded")}
                             </p>
                             {downtime.note ? (
-                              <p className="text-muted-foreground pt-1">{downtime.note}</p>
+                              <p className="text-muted-foreground pt-xs">{downtime.note}</p>
                             ) : null}
                           </div>
                         </div>
@@ -156,7 +156,7 @@ export const UnitHistorySheet = ({ open, unit, onOpenChange }: UnitHistorySheetP
                 )}
               </section>
 
-              <ol className="space-y-4">
+              <ol className="space-y-xl">
                 {timeline.map((entry) => {
                   const config = UNIT_EVENT_CONFIG[entry.type];
                   const Icon = config.icon;
@@ -176,30 +176,32 @@ export const UnitHistorySheet = ({ open, unit, onOpenChange }: UnitHistorySheetP
                       : returnEventReservationId(entry);
 
                   return (
-                    <li key={`${entry.kind}-${entry.id}`} className="flex gap-3">
+                    <li key={`${entry.kind}-${entry.id}`} className="flex gap-l">
                       <Badge
                         aria-hidden="true"
-                        className="mt-0.5 size-7 min-w-0 rounded-full p-0"
+                        className="mt-xxs size-7 min-w-0 corner-full p-zero"
                         variant={config.variant}
                       >
                         <Icon />
                       </Badge>
-                      <div className="min-w-0 flex-1 space-y-1">
-                        <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="min-w-0 flex-1 space-y-xs">
+                        <div className="flex flex-col gap-xs sm:flex-row sm:items-center sm:justify-between">
                           <p className="font-medium">{label}</p>
-                          <p className="text-muted-foreground shrink-0 text-xs">
+                          <p className="text-muted-foreground shrink-0 text-body-s">
                             {formatRelativeTime(entry.createdAt, locale)}
                           </p>
                         </div>
-                        <p className="text-muted-foreground text-sm">{t("byActor", { actor })}</p>
-                        <p className="text-muted-foreground text-xs">
-                          <ClockSolidIcon className="mr-1 inline size-3" />
+                        <p className="text-muted-foreground text-body-m">
+                          {t("byActor", { actor })}
+                        </p>
+                        <p className="text-muted-foreground text-body-s">
+                          <ClockSolidIcon className="mr-xs inline size-3" />
                           {formatDateTime(entry.createdAt, formatLocale)}
                         </p>
                         {reservationId ? (
                           <Link
                             href={`/dashboard/reservations/${reservationId}`}
-                            className="text-primary inline-flex text-sm hover:underline"
+                            className="text-primary inline-flex text-body-m hover:underline"
                           >
                             {t("viewReservation")}
                           </Link>

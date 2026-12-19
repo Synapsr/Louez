@@ -5,7 +5,8 @@ import { useState } from "react";
 import { EyeOff } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput, Label } from "@louez/ui";
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@louez/ui";
+import { Field, FieldControl, FieldError, FieldLabel } from "@louez/ui/components/field";
 import { EyeIcon } from "@louez/ui/icons";
 
 import { getFieldError, useFieldContext } from "@/hooks/form/form-context";
@@ -45,28 +46,29 @@ export const FormPassword = ({
   const error = errors[0];
 
   return (
-    <div className="flex min-w-0 flex-col gap-2">
-      {label && (
-        <Label htmlFor={field.name} data-error={errors.length > 0}>
-          {label}
-        </Label>
-      )}
+    <Field id={field.name} invalid={errors.length > 0}>
+      {label && <FieldLabel>{label}</FieldLabel>}
       <InputGroup className={className}>
-        <InputGroupInput
-          id={field.name}
-          name={field.name}
-          type={isVisible ? "text" : "password"}
-          value={field.state.value}
-          onChange={(event) => field.handleChange(event.target.value)}
-          onBlur={field.handleBlur}
-          placeholder={placeholder}
-          autoComplete={autoComplete}
-          autoFocus={autoFocus}
-          aria-invalid={errors.length > 0}
+        <FieldControl
+          render={
+            <InputGroupInput
+              name={field.name}
+              type={isVisible ? "text" : "password"}
+              value={field.state.value}
+              onChange={(event) => field.handleChange(event.target.value)}
+              onBlur={field.handleBlur}
+              placeholder={placeholder}
+              autoComplete={autoComplete}
+              autoFocus={autoFocus}
+            />
+          }
         />
-        <InputGroupAddon align="inline-end">
+        {/* The toggle fills the field's inner box, an xs inset on every side (the addon already
+            keeps it on the right), its corner concentric with the field's. */}
+        <InputGroupAddon align="inline-end" className="self-stretch py-xs">
           <InputGroupButton
             size="icon-xs"
+            className="size-auto aspect-square self-stretch rounded-[calc(var(--radius-m)-var(--border-s)-var(--space-xs))] p-zero in-[.theme-lagon]:px-zero"
             aria-label={isVisible ? t("hidePassword") : t("showPassword")}
             aria-pressed={isVisible}
             onClick={() => setIsVisible((visible) => !visible)}
@@ -76,7 +78,7 @@ export const FormPassword = ({
         </InputGroupAddon>
       </InputGroup>
       {showRules && <PasswordRulesChecklist password={field.state.value} />}
-      {error && <p className="text-destructive text-sm">{getFieldError(error)}</p>}
-    </div>
+      <FieldError>{error ? getFieldError(error) : null}</FieldError>
+    </Field>
   );
 };

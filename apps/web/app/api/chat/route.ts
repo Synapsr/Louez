@@ -2,7 +2,7 @@ import { stepCountIs, streamText } from "ai";
 import { isTrustedAuthOrigin } from "@louez/auth";
 import { db, aiChats, aiChatMessages } from "@louez/db";
 import type { ApiKeyPermissions } from "@louez/db/schema";
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 
 import { auth } from "@/lib/auth";
@@ -21,6 +21,8 @@ import { notifyAiChatStarted } from "@/lib/discord/platform-notifications";
 
 import { env } from "@/env";
 
+import { userMessageToSave } from "./util.user-message-to-save";
+
 const chatRequestSchema = z.object({
   messages: z
     .array(
@@ -34,6 +36,8 @@ const chatRequestSchema = z.object({
     )
     .min(1),
   chatId: z.string().max(30).optional(),
+  /** The AI SDK's reason for the request: a retry is `regenerate-message`. */
+  trigger: z.string().max(40).optional(),
 });
 
 // Map dashboard member role to full AI permissions
@@ -100,7 +104,7 @@ export async function POST(req: Request) {
     return new Response("Invalid request body", { status: 400 });
   }
 
-  const { messages: rawMessages, chatId } = body.data;
+  const { messages: rawMessages, chatId, trigger } = body.data;
 
   // Normalize UIMessage parts to plain content strings
   const messages = rawMessages.map((m) => ({
@@ -170,13 +174,24 @@ export async function POST(req: Request) {
     }
   }
 
-  // Save the user message
-  const lastUserMessage = messages[messages.length - 1];
-  if (lastUserMessage?.role === "user") {
+  // Save the user message. A retry's question may be stored already, or not
+  // (a limit refused the first try before it was saved).
+  const lastStoredQuestion =
+    trigger === "regenerate-message"
+      ? ((
+          await db.query.aiChatMessages.findFirst({
+            where: and(eq(aiChatMessages.chatId, activeChatId), eq(aiChatMessages.role, "user")),
+            orderBy: [desc(aiChatMessages.createdAt)],
+            columns: { content: true },
+          })
+        )?.content ?? null)
+      : null;
+  const userContent = userMessageToSave(messages, trigger, lastStoredQuestion);
+  if (userContent !== null) {
     await db.insert(aiChatMessages).values({
       chatId: activeChatId,
       role: "user",
-      content: lastUserMessage.content,
+      content: userContent,
     });
   }
 

@@ -3,6 +3,9 @@
 import { createContext, useCallback, useMemo, useRef, useState } from "react";
 
 import { log } from "evlog/next/client";
+import { useTranslations } from "next-intl";
+
+import { toastManager } from "@louez/ui";
 
 import {
   dismissWhatsNewFeature,
@@ -25,8 +28,9 @@ export const WhatsNewContext = createContext<WhatsNewContextValue | null>(null);
  * Holds the current user's What's New reading state for the whole dashboard:
  * the sidebar counter, the changelog cards and every contextual
  * `NewFeatureBadge` read from here. Writes land in the UI first and are
- * persisted in the background — a read marker is not worth blocking on, and a
- * failed write only means the entry shows up unread again on the next load.
+ * persisted in the background — a read marker is not worth blocking on. A
+ * failed "seen" write puts the entries back to unread at once and says so,
+ * rather than showing them read until the next load brings them back.
  */
 export const WhatsNewProvider = ({
   children,
@@ -41,6 +45,7 @@ export const WhatsNewProvider = ({
   // changelog marks everything read from an effect, which must not fire a
   // second write when React re-runs it.
   const progressRef = useRef(initialProgress);
+  const tErrors = useTranslations("errors");
 
   const commit = useCallback((next: WhatsNewProgress) => {
     progressRef.current = next;
@@ -58,11 +63,25 @@ export const WhatsNewProvider = ({
         seenIds: [...progressRef.current.seenIds, ...missing],
       });
 
-      void markWhatsNewAnnouncementsSeen(missing).catch((error: unknown) => {
+      const rollBack = (error: unknown) => {
         log.warn({ action: "whats_new_mark_seen_failed", error: String(error) });
-      });
+        // Only the entries this write marked go back to unread: another write
+        // may have landed meanwhile.
+        const failed = new Set(missing);
+        commit({
+          ...progressRef.current,
+          seenIds: progressRef.current.seenIds.filter((id) => !failed.has(id)),
+        });
+        toastManager.add({ title: tErrors("generic"), type: "error" });
+      };
+
+      void markWhatsNewAnnouncementsSeen(missing)
+        .then((result) => {
+          if (!result.success) rollBack(result.error);
+        })
+        .catch(rollBack);
     },
-    [commit],
+    [commit, tErrors],
   );
 
   const dismissFeature = useCallback(

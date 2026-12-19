@@ -1,38 +1,24 @@
 "use client";
 
-import { DisabledControlsProvider } from "@louez/ui";
-
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { Globe, Pencil } from "lucide-react";
+import { Pencil } from "lucide-react";
 import { toastManager } from "@louez/ui";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@louez/ui";
-import {
-  CalendarCheckIcon,
-  ChatIcon,
-  ClockIcon,
-  ExternalLinkIcon,
-  FastPaymentIcon,
-  MobileIcon,
-  SuccessSolidIcon,
-  WarningIcon,
-} from "@louez/ui/icons";
+import { WarningIcon } from "@louez/ui/icons";
 import { Button } from "@louez/ui";
-import { Input } from "@louez/ui";
 import { Switch } from "@louez/ui";
 import { Alert, AlertDescription, AlertTitle } from "@louez/ui";
-import { Badge } from "@louez/ui";
-import { Separator } from "@louez/ui";
+import { Tabs, TabsList, TabsPanel, TabsTab } from "@louez/ui";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@louez/ui";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@louez/ui";
-import { PhoneInput } from "@/components/ui/phone-input";
 import { NotificationTemplateSheet } from "@/components/dashboard/notification-template-sheet";
-import { PushManageCard } from "@/components/dashboard/push-manage-card";
+import { SettingsRow, SettingsSection } from "@/components/dashboard/settings-section";
 import { useStoreCountry } from "@/contexts/store-context";
 import { orpc } from "@/lib/orpc/react";
 import { updateDiscordWebhook, updateOwnerPhone, testDiscordWebhook } from "./actions";
+import { NotificationChannels } from "./notification-channels";
 import {
   DEFAULT_NOTIFICATION_SETTINGS,
   NOTIFICATION_EVENTS_WITH_OWNER_EMAIL,
@@ -47,6 +33,7 @@ import {
   customerNotificationOffersTemplate,
 } from "@louez/types";
 import type { EmailLocale } from "@/lib/email/i18n";
+import { cn } from "@louez/utils";
 
 // Hours of the day offered for the daily digest send time.
 const DIGEST_HOURS = Array.from({ length: 24 }, (_, i) => i);
@@ -131,7 +118,7 @@ export const NotificationsForm = ({
   renderSmsPreview,
 }: NotificationsFormProps) => {
   const t = useTranslations("dashboard.settings.notifications");
-  const tc = useTranslations("common");
+  const fieldId = useId();
   const storeCountry = useStoreCountry();
   const queryClient = useQueryClient();
 
@@ -160,12 +147,13 @@ export const NotificationsForm = ({
     mutationFn: updateOwnerPhone,
   });
 
-  // Admin notification state
+  // Admin notification state. The phone and the Discord webhook are edited
+  // in their channel's drawer, which saves them on its own.
   const [settings, setSettings] = useState(initialSettings);
-  const [discordWebhookUrl, setDiscordWebhookUrl] = useState(initialWebhookUrl || "");
   const [ownerPhone, setOwnerPhone] = useState(initialOwnerPhone || "");
-  const [isDiscordConnected, setIsDiscordConnected] = useState(!!initialWebhookUrl);
-  const [isSmsConfigured, setIsSmsConfigured] = useState(!!initialOwnerPhone);
+  const [discordWebhookUrl, setDiscordWebhookUrl] = useState(initialWebhookUrl || "");
+  const isSmsConfigured = ownerPhone !== "";
+  const isDiscordConnected = discordWebhookUrl !== "";
 
   // Customer notification state
   const [customerSettings, setCustomerSettings] = useState(initialCustomerSettings);
@@ -203,6 +191,14 @@ export const NotificationsForm = ({
     smsQuota.planUsed >= smsQuota.limit * 0.8;
   const isTogglePending =
     updateSinglePreferenceMutation.isPending || updateCustomerPreferenceMutation.isPending;
+  // Why a channel can't be used yet: its cells show the saved switch greyed out, this in a tooltip.
+  const smsReason = !isSmsConfigured
+    ? t("phone.required")
+    : smsLimitReached
+      ? t("sms.limitReached")
+      : undefined;
+  const discordReason = !isDiscordConnected ? t("discord.required") : undefined;
+  const customerSmsReason = smsLimitReached ? t("sms.limitReached") : undefined;
 
   // Admin toggle handler
   const handleToggle = async (
@@ -222,6 +218,8 @@ export const NotificationsForm = ({
 
     try {
       await updateSinglePreferenceMutation.mutateAsync({ eventType, channel, enabled });
+      // A switch saves on its own: say so, as the reminder selects do.
+      toastManager.add({ title: t("saved"), type: "success" });
     } catch {
       setSettings((prev) => ({
         ...prev,
@@ -252,6 +250,7 @@ export const NotificationsForm = ({
 
     try {
       await updateCustomerPreferenceMutation.mutateAsync({ eventType, channel, enabled });
+      toastManager.add({ title: t("saved"), type: "success" });
     } catch {
       setCustomerSettings((prev) => ({
         ...prev,
@@ -264,21 +263,23 @@ export const NotificationsForm = ({
     }
   };
 
-  const handleSaveWebhook = async () => {
+  const handleSaveWebhook = async (url: string) => {
     if (readOnly) {
-      setIsDiscordConnected(!!discordWebhookUrl);
-      return;
+      setDiscordWebhookUrl(url);
+      return true;
     }
     try {
-      const result = await updateDiscordWebhookMutation.mutateAsync(discordWebhookUrl || null);
+      const result = await updateDiscordWebhookMutation.mutateAsync(url || null);
       if (result.error) {
         toastManager.add({ title: t("discord.invalidUrl"), type: "error" });
-        return;
+        return false;
       }
-      setIsDiscordConnected(!!discordWebhookUrl);
+      setDiscordWebhookUrl(url);
       toastManager.add({ title: t("discord.saved"), type: "success" });
+      return true;
     } catch {
       toastManager.add({ title: t("discord.invalidUrl"), type: "error" });
+      return false;
     }
   };
 
@@ -296,25 +297,23 @@ export const NotificationsForm = ({
     }
   };
 
-  const handleSavePhone = async () => {
+  const handleSavePhone = async (phone: string) => {
     if (readOnly) {
-      setIsSmsConfigured(!!ownerPhone);
-      return;
+      setOwnerPhone(phone);
+      return true;
     }
     try {
-      const result = await updateOwnerPhoneMutation.mutateAsync(ownerPhone || null);
+      const result = await updateOwnerPhoneMutation.mutateAsync(phone || null);
       if (result.error) {
         toastManager.add({ title: t("phone.invalidNumber"), type: "error" });
-        return;
+        return false;
       }
-      const hasPhone = !!result.phone;
-      setIsSmsConfigured(hasPhone);
-      if (result.phone) {
-        setOwnerPhone(result.phone);
-      }
+      setOwnerPhone(result.phone ?? "");
       toastManager.add({ title: t("phone.saved"), type: "success" });
+      return true;
     } catch {
       toastManager.add({ title: t("phone.invalidNumber"), type: "error" });
+      return false;
     }
   };
 
@@ -459,695 +458,268 @@ export const NotificationsForm = ({
     (e) => e.category === "reminder",
   );
 
+  const adminRow = (event: NotificationEvent, group: "reservation" | "payment" | "reminder") => (
+    <NotificationRow
+      key={event.type}
+      eventType={event.type}
+      label={t(`events.${group}.${event.type}.label`)}
+      description={t(`events.${group}.${event.type}.description`)}
+      config={channelConfig(event.type)}
+      showEmail={group === "reminder" || NOTIFICATION_EVENTS_WITH_OWNER_EMAIL.includes(event.type)}
+      showPush={group !== "reminder"}
+      onToggle={handleToggle}
+      smsUnavailable={smsReason}
+      discordUnavailable={discordReason}
+      isPending={isTogglePending}
+    />
+  );
+
+  const customerRow = (event: CustomerNotificationEvent) => {
+    // The partial return's receipt goes by e-mail only.
+    const offersSms = customerNotificationOffersSms(event.type);
+    return (
+      <CustomerNotificationRow
+        key={event.type}
+        eventType={event.type}
+        label={t(`customerEvents.${event.type}.label`)}
+        description={t(`customerEvents.${event.type}.description`)}
+        config={customerSettings[event.type]}
+        onToggle={handleCustomerToggle}
+        onEditTemplate={templateEditor(event.type)}
+        editTemplateLabel={t("customerTemplates.title")}
+        smsUnavailable={!offersSms ? t("customerEvents.emailOnly") : customerSmsReason}
+        isPending={isTogglePending}
+      />
+    );
+  };
+
+  const smsLink = (
+    <Link
+      href="/dashboard/sms"
+      prefetch={readOnly ? false : undefined}
+      onClick={readOnly ? (event) => event.preventDefault() : undefined}
+    />
+  );
+
   return (
     <TooltipProvider>
-      <div className="space-y-8">
-        {/* ================================================================ */}
-        {/* ADMIN NOTIFICATIONS SECTION */}
-        {/* ================================================================ */}
-        <div className="space-y-6">
-          <div className="space-y-1">
-            <h2 className="text-base font-semibold">{t("adminSection.title")}</h2>
-            <p className="text-sm text-muted-foreground">{t("adminSection.description")}</p>
-          </div>
-
-          {/* Push notifications for this device */}
-          {!readOnly && (
-            <DisabledControlsProvider disabled={false}>
-              <PushManageCard />
-            </DisabledControlsProvider>
-          )}
-
-          {/* Phone & Discord Cards - Side by side on large screens */}
-          <div className="grid gap-6 lg:grid-cols-2">
-            {/* Phone Number Card */}
-            <Card className="flex flex-col">
-              <CardHeader className="pb-4">
-                <div className="flex items-center gap-3">
-                  <div className="min-w-0 flex-1">
-                    <CardTitle className="flex items-center gap-2">
-                      <MobileIcon className="shrink-0" />
-                      {t("phone.title")}
-                    </CardTitle>
-                    <CardDescription>{t("phone.description")}</CardDescription>
-                  </div>
-                  {isSmsConfigured && (
-                    <Badge variant="success" size="sm">
-                      <SuccessSolidIcon className="h-3 w-3" />
-                      {t("phone.configured")}
-                    </Badge>
-                  )}
-                </div>
-              </CardHeader>
-              <CardContent className="flex-1 flex flex-col">
-                <div className="flex gap-2 items-start">
-                  <PhoneInput
-                    placeholder={t("phone.placeholder")}
-                    value={ownerPhone}
-                    onChange={setOwnerPhone}
-                    defaultCountry={storeCountry}
-                    className="flex-1"
-                  />
-                  <Button onClick={handleSavePhone} isPending={updateOwnerPhoneMutation.isPending}>
-                    {tc("save")}
-                  </Button>
-                </div>
-
-                {/* SMS Quota Section */}
-                <div className="mt-4 pt-4 border-t flex-1">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-medium text-muted-foreground">
-                      {t("sms.quotaLabel")}
-                    </span>
-                    <Button
-                      variant="ghost"
-                      className="h-7 text-xs"
-                      render={<Link href="/dashboard/sms" prefetch={readOnly ? false : undefined} onClick={readOnly ? (event) => event.preventDefault() : undefined} />}
-                    >
-                      {t("sms.manage")}
-                      <ExternalLinkIcon className="ml-1 h-3 w-3" />
-                    </Button>
-                  </div>
-                  {smsLimitReached ? (
-                    <Alert variant="error">
-                      <WarningIcon className="h-4 w-4" />
-                      <AlertTitle>{t("sms.noCreditsLeft")}</AlertTitle>
-                      <AlertDescription>
-                        <p>{t("sms.noCreditsDescription")}</p>
-                        <Button
-                          variant="destructive"
-                          className="w-full"
-                          render={<Link href="/dashboard/sms" prefetch={readOnly ? false : undefined} onClick={readOnly ? (event) => event.preventDefault() : undefined} />}
-                        >
-                          {t("sms.buyCredits")}
-                        </Button>
-                      </AlertDescription>
-                    </Alert>
-                  ) : (
-                    <div className="rounded-lg border bg-muted/30 p-3">
-                      <div className="flex items-baseline gap-1">
-                        <span className="text-2xl font-bold">
-                          {smsQuota.remaining}
-                        </span>
-                        <span className="text-sm text-muted-foreground">
-                          / {smsQuota.totalAvailable}
-                        </span>
-                        <span className="text-xs text-muted-foreground ml-1">
-                          {t("sms.remaining")}
-                        </span>
-                      </div>
-                      {smsLow && (
-                        <p className="mt-1 text-xs text-warning flex items-center gap-1">
-                          <WarningIcon className="h-3 w-3" />
-                          {t("sms.lowWarning")}
-                        </p>
-                      )}
-                    </div>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Discord Card */}
-            <Card className="flex flex-col">
-              <CardHeader className="pb-4">
-                <div className="flex items-center gap-3">
-                  <div className="min-w-0 flex-1">
-                    <CardTitle className="flex items-center gap-2">
-                      <ChatIcon className="shrink-0" />
-                      {t("discord.title")}
-                    </CardTitle>
-                    <CardDescription>{t("discord.description")}</CardDescription>
-                  </div>
-                  {isDiscordConnected && (
-                    <Badge variant="success" size="sm">
-                      <SuccessSolidIcon className="h-3 w-3" />
-                      {t("discord.connected")}
-                    </Badge>
-                  )}
-                </div>
-              </CardHeader>
-              <CardContent className="flex-1">
-                <div className="space-y-3">
-                  <div className="flex gap-2">
-                    <Input
-                      type="url"
-                      placeholder={t("discord.placeholder")}
-                      value={discordWebhookUrl}
-                      onChange={(e) => setDiscordWebhookUrl(e.target.value)}
-                      className="flex-1 text-sm"
-                    />
-                    <Button
-                      onClick={handleSaveWebhook}
-                      isPending={updateDiscordWebhookMutation.isPending}
-                    >
-                      {tc("save")}
-                    </Button>
-                  </div>
-                  {isDiscordConnected && (
-                    <Button
-                      variant="outline"
-                      onClick={handleTestDiscord}
-                      isPending={testDiscordWebhookMutation.isPending}
-                      className="w-full"
-                    >
-                      {t("discord.test")}
-                    </Button>
-                  )}
-                  <a
-                    onClick={readOnly ? (event) => event.preventDefault() : undefined}
-                    href="https://support.discord.com/hc/en-us/articles/228383668-Intro-to-Webhooks"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-xs text-muted-foreground hover:text-primary flex items-center gap-1"
-                  >
-                    {t("discord.howTo")}
-                    <ExternalLinkIcon className="h-3 w-3" />
-                  </a>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Admin Reservation Events */}
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2">
-                <CalendarCheckIcon className="shrink-0" />
-                {t("events.reservation.title")}
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-1">
-                <div className="flex items-center justify-between py-2 text-xs text-muted-foreground border-b">
-                  <span>{t("events.event")}</span>
-                  <div className="flex items-center gap-6">
-                    <span className="w-10 text-center">Email</span>
-                    <span className="w-10 text-center">SMS</span>
-                    <span className="w-10 text-center">Discord</span>
-                    <span className="w-10 text-center">Push</span>
-                  </div>
-                </div>
-                {reservationEvents.map((event) => (
-                  <NotificationRow
-                    key={event.type}
-                    eventType={event.type}
-                    label={t(`events.reservation.${event.type}.label`)}
-                    description={t(`events.reservation.${event.type}.description`)}
-                    config={channelConfig(event.type)}
-                    showEmail={NOTIFICATION_EVENTS_WITH_OWNER_EMAIL.includes(event.type)}
-                    showPush
-                    onToggle={handleToggle}
-                    smsDisabled={!isSmsConfigured || smsLimitReached}
-                    smsTooltip={
-                      !isSmsConfigured
-                        ? t("phone.required")
-                        : smsLimitReached
-                          ? t("sms.limitReached")
-                          : undefined
-                    }
-                    discordDisabled={!isDiscordConnected}
-                    discordTooltip={!isDiscordConnected ? t("discord.required") : undefined}
-                    isPending={isTogglePending}
-                  />
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Admin Payment Events */}
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2">
-                <FastPaymentIcon className="shrink-0" />
-                {t("events.payment.title")}
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-1">
-                <div className="flex items-center justify-between py-2 text-xs text-muted-foreground border-b">
-                  <span>{t("events.event")}</span>
-                  <div className="flex items-center gap-6">
-                    <span className="w-10 text-center">Email</span>
-                    <span className="w-10 text-center">SMS</span>
-                    <span className="w-10 text-center">Discord</span>
-                    <span className="w-10 text-center">Push</span>
-                  </div>
-                </div>
-                {paymentEvents.map((event) => (
-                  <NotificationRow
-                    key={event.type}
-                    eventType={event.type}
-                    label={t(`events.payment.${event.type}.label`)}
-                    description={t(`events.payment.${event.type}.description`)}
-                    config={channelConfig(event.type)}
-                    showEmail={NOTIFICATION_EVENTS_WITH_OWNER_EMAIL.includes(event.type)}
-                    showPush
-                    onToggle={handleToggle}
-                    smsDisabled={!isSmsConfigured || smsLimitReached}
-                    smsTooltip={
-                      !isSmsConfigured
-                        ? t("phone.required")
-                        : smsLimitReached
-                          ? t("sms.limitReached")
-                          : undefined
-                    }
-                    discordDisabled={!isDiscordConnected}
-                    discordTooltip={!isDiscordConnected ? t("discord.required") : undefined}
-                    isPending={isTogglePending}
-                  />
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Admin Reminders */}
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2">
-                <ClockIcon className="shrink-0" />
-                {t("events.reminder.title")}
-              </CardTitle>
-              <CardDescription>{t("events.reminder.description")}</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              {/* Delivery mode: per-reservation reminders vs. a daily digest */}
-              <div className="space-y-2 sm:max-w-sm">
-                <label className="text-sm font-medium">{t("adminReminderMode.label")}</label>
-                <Select
-                  value={adminReminderMode}
-                  onValueChange={(value) => {
-                    if (value === "per_reservation" || value === "daily_digest")
-                      handleAdminModeChange(value);
-                  }}
-                  disabled={updateAdminReminderSettingsMutation.isPending}
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue>{t(`adminReminderMode.${adminReminderMode}`)}</SelectValue>
-                  </SelectTrigger>
-                  <SelectContent alignItemWithTrigger={false}>
-                    <SelectItem
-                      value="per_reservation"
-                      label={t("adminReminderMode.per_reservation")}
-                    >
-                      {t("adminReminderMode.per_reservation")}
-                    </SelectItem>
-                    <SelectItem value="daily_digest" label={t("adminReminderMode.daily_digest")}>
-                      {t("adminReminderMode.daily_digest")}
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-                <p className="text-xs text-muted-foreground">
-                  {adminReminderMode === "daily_digest"
-                    ? t("adminReminderMode.daily_digestDescription")
-                    : t("adminReminderMode.per_reservationDescription")}
-                </p>
-              </div>
-
-              {/* Timing: per-reservation lead times, or the daily digest send time */}
-              {adminReminderMode === "per_reservation" ? (
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium">
-                      {t("adminReminderTiming.pickupLabel")}
-                    </label>
-                    <Select
-                      value={adminPickupReminderHours.toString()}
-                      onValueChange={(value) => {
-                        if (value !== null)
-                          handleAdminReminderTimingChange("pickup", parseInt(value, 10));
-                      }}
-                      disabled={updateAdminReminderSettingsMutation.isPending}
-                    >
-                      <SelectTrigger className="w-full">
-                        <SelectValue>
-                          {t("reminderTiming.hours", { count: adminPickupReminderHours })}
-                        </SelectValue>
-                      </SelectTrigger>
-                      <SelectContent alignItemWithTrigger={false}>
-                        <SelectItem value="1" label={t("reminderTiming.hours", { count: 1 })}>
-                          {t("reminderTiming.hours", { count: 1 })}
-                        </SelectItem>
-                        <SelectItem value="2" label={t("reminderTiming.hours", { count: 2 })}>
-                          {t("reminderTiming.hours", { count: 2 })}
-                        </SelectItem>
-                        <SelectItem value="4" label={t("reminderTiming.hours", { count: 4 })}>
-                          {t("reminderTiming.hours", { count: 4 })}
-                        </SelectItem>
-                        <SelectItem value="6" label={t("reminderTiming.hours", { count: 6 })}>
-                          {t("reminderTiming.hours", { count: 6 })}
-                        </SelectItem>
-                        <SelectItem value="12" label={t("reminderTiming.hours", { count: 12 })}>
-                          {t("reminderTiming.hours", { count: 12 })}
-                        </SelectItem>
-                        <SelectItem value="24" label={t("reminderTiming.hours", { count: 24 })}>
-                          {t("reminderTiming.hours", { count: 24 })}
-                        </SelectItem>
-                        <SelectItem value="48" label={t("reminderTiming.hours", { count: 48 })}>
-                          {t("reminderTiming.hours", { count: 48 })}
-                        </SelectItem>
-                        <SelectItem value="72" label={t("reminderTiming.hours", { count: 72 })}>
-                          {t("reminderTiming.hours", { count: 72 })}
-                        </SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <p className="text-xs text-muted-foreground">
-                      {t("adminReminderTiming.pickupDescription")}
-                    </p>
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium">
-                      {t("adminReminderTiming.returnLabel")}
-                    </label>
-                    <Select
-                      value={adminReturnReminderHours.toString()}
-                      onValueChange={(value) => {
-                        if (value !== null)
-                          handleAdminReminderTimingChange("return", parseInt(value, 10));
-                      }}
-                      disabled={updateAdminReminderSettingsMutation.isPending}
-                    >
-                      <SelectTrigger className="w-full">
-                        <SelectValue>
-                          {t("reminderTiming.hours", { count: adminReturnReminderHours })}
-                        </SelectValue>
-                      </SelectTrigger>
-                      <SelectContent alignItemWithTrigger={false}>
-                        <SelectItem value="1" label={t("reminderTiming.hours", { count: 1 })}>
-                          {t("reminderTiming.hours", { count: 1 })}
-                        </SelectItem>
-                        <SelectItem value="2" label={t("reminderTiming.hours", { count: 2 })}>
-                          {t("reminderTiming.hours", { count: 2 })}
-                        </SelectItem>
-                        <SelectItem value="4" label={t("reminderTiming.hours", { count: 4 })}>
-                          {t("reminderTiming.hours", { count: 4 })}
-                        </SelectItem>
-                        <SelectItem value="6" label={t("reminderTiming.hours", { count: 6 })}>
-                          {t("reminderTiming.hours", { count: 6 })}
-                        </SelectItem>
-                        <SelectItem value="12" label={t("reminderTiming.hours", { count: 12 })}>
-                          {t("reminderTiming.hours", { count: 12 })}
-                        </SelectItem>
-                        <SelectItem value="24" label={t("reminderTiming.hours", { count: 24 })}>
-                          {t("reminderTiming.hours", { count: 24 })}
-                        </SelectItem>
-                        <SelectItem value="48" label={t("reminderTiming.hours", { count: 48 })}>
-                          {t("reminderTiming.hours", { count: 48 })}
-                        </SelectItem>
-                        <SelectItem value="72" label={t("reminderTiming.hours", { count: 72 })}>
-                          {t("reminderTiming.hours", { count: 72 })}
-                        </SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <p className="text-xs text-muted-foreground">
-                      {t("adminReminderTiming.returnDescription")}
-                    </p>
-                  </div>
-                </div>
-              ) : (
-                <div className="space-y-2 sm:max-w-sm">
-                  <label className="text-sm font-medium">
-                    {t("adminReminderMode.digestTimeLabel")}
-                  </label>
-                  <Select
-                    value={String(adminDigestHour)}
-                    onValueChange={(value) => {
-                      if (value !== null) handleAdminDigestHourChange(parseInt(value, 10));
-                    }}
-                    disabled={updateAdminReminderSettingsMutation.isPending}
-                  >
-                    <SelectTrigger className="w-full">
-                      <SelectValue>{formatHour(adminDigestHour)}</SelectValue>
-                    </SelectTrigger>
-                    <SelectContent alignItemWithTrigger={false}>
-                      {DIGEST_HOURS.map((h) => (
-                        <SelectItem key={h} value={String(h)} label={formatHour(h)}>
-                          {formatHour(h)}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <p className="text-xs text-muted-foreground">
-                    {t("adminReminderMode.digestTimeDescription")}
-                  </p>
-                </div>
-              )}
-
-              <Separator />
-
-              {/* Reminder Channel Configuration */}
-              <div className="space-y-1">
-                <div className="flex items-center justify-between py-2 text-xs text-muted-foreground border-b">
-                  <span>{t("events.event")}</span>
-                  <div className="flex items-center gap-6">
-                    <span className="w-10 text-center">Email</span>
-                    <span className="w-10 text-center">SMS</span>
-                    <span className="w-10 text-center">Discord</span>
-                  </div>
-                </div>
-                {adminReminderEvents.map((event) => (
-                  <NotificationRow
-                    key={event.type}
-                    eventType={event.type}
-                    label={t(`events.reminder.${event.type}.label`)}
-                    description={t(`events.reminder.${event.type}.description`)}
-                    config={channelConfig(event.type)}
-                    onToggle={handleToggle}
-                    smsDisabled={!isSmsConfigured || smsLimitReached}
-                    smsTooltip={
-                      !isSmsConfigured
-                        ? t("phone.required")
-                        : smsLimitReached
-                          ? t("sms.limitReached")
-                          : undefined
-                    }
-                    discordDisabled={!isDiscordConnected}
-                    discordTooltip={!isDiscordConnected ? t("discord.required") : undefined}
-                    isPending={isTogglePending}
-                  />
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        <Separator />
-
-        {/* ================================================================ */}
-        {/* CUSTOMER NOTIFICATIONS SECTION */}
-        {/* ================================================================ */}
-        <div className="space-y-6" data-demo-target="customer-notifications">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0 flex-1 space-y-1">
-              <h2 className="text-base font-semibold">{t("customerSection.title")}</h2>
-              <p className="text-sm text-muted-foreground">{t("customerSection.description")}</p>
-            </div>
-            <div className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground bg-muted px-2.5 py-1.5 rounded-md">
-              <Globe className="h-3.5 w-3.5" />
-              <span>{storeLanguageName}</span>
-            </div>
-          </div>
-
-          {/* Customer Reservation Events */}
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2">
-                <CalendarCheckIcon className="shrink-0" />
-                {t("customerEvents.reservationTitle")}
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-1">
-                <div className="flex items-center justify-between py-2 text-xs text-muted-foreground border-b">
-                  <span>{t("events.event")}</span>
-                  <div className="flex items-center gap-4">
-                    <span className="w-10 text-center">Email</span>
-                    <span className="w-10 text-center">SMS</span>
-                    <span className="w-8"></span>
-                  </div>
-                </div>
-                {customerReservationEvents.map((event) => {
-                  // The partial return's receipt goes by e-mail only.
-                  const offersSms = customerNotificationOffersSms(event.type);
-                  return (
-                    <CustomerNotificationRow
-                      key={event.type}
-                      eventType={event.type}
-                      label={t(`customerEvents.${event.type}.label`)}
-                      description={t(`customerEvents.${event.type}.description`)}
-                      config={customerSettings[event.type]}
-                      onToggle={handleCustomerToggle}
-                      onEditTemplate={templateEditor(event.type)}
-                      smsDisabled={!offersSms || smsLimitReached}
-                      smsTooltip={
-                        !offersSms
-                          ? t("customerEvents.emailOnly")
-                          : smsLimitReached
-                            ? t("sms.limitReached")
-                            : undefined
-                      }
-                      isPending={isTogglePending}
-                    />
-                  );
-                })}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Customer Reminder Events */}
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2">
-                <ClockIcon className="shrink-0" />
-                {t("customerEvents.reminderTitle")}
-              </CardTitle>
-              <CardDescription>{t("customerEvents.reminderDescription")}</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              {/* Reminder Timing Configuration */}
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">{t("reminderTiming.pickupLabel")}</label>
-                  <Select
-                    value={pickupReminderHours.toString()}
-                    onValueChange={(value) => {
-                      if (value !== null) handleReminderTimingChange("pickup", parseInt(value, 10));
-                    }}
-                    disabled={updateReminderSettingsMutation.isPending}
-                  >
-                    <SelectTrigger className="w-full">
-                      <SelectValue>
-                        {t("reminderTiming.hours", { count: pickupReminderHours })}
-                      </SelectValue>
-                    </SelectTrigger>
-                    <SelectContent alignItemWithTrigger={false}>
-                      <SelectItem value="1" label={t("reminderTiming.hours", { count: 1 })}>
-                        {t("reminderTiming.hours", { count: 1 })}
-                      </SelectItem>
-                      <SelectItem value="2" label={t("reminderTiming.hours", { count: 2 })}>
-                        {t("reminderTiming.hours", { count: 2 })}
-                      </SelectItem>
-                      <SelectItem value="4" label={t("reminderTiming.hours", { count: 4 })}>
-                        {t("reminderTiming.hours", { count: 4 })}
-                      </SelectItem>
-                      <SelectItem value="6" label={t("reminderTiming.hours", { count: 6 })}>
-                        {t("reminderTiming.hours", { count: 6 })}
-                      </SelectItem>
-                      <SelectItem value="12" label={t("reminderTiming.hours", { count: 12 })}>
-                        {t("reminderTiming.hours", { count: 12 })}
-                      </SelectItem>
-                      <SelectItem value="24" label={t("reminderTiming.hours", { count: 24 })}>
-                        {t("reminderTiming.hours", { count: 24 })}
-                      </SelectItem>
-                      <SelectItem value="48" label={t("reminderTiming.hours", { count: 48 })}>
-                        {t("reminderTiming.hours", { count: 48 })}
-                      </SelectItem>
-                      <SelectItem value="72" label={t("reminderTiming.hours", { count: 72 })}>
-                        {t("reminderTiming.hours", { count: 72 })}
-                      </SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <p className="text-xs text-muted-foreground">
-                    {t("reminderTiming.pickupDescription")}
-                  </p>
-                </div>
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">{t("reminderTiming.returnLabel")}</label>
-                  <Select
-                    value={returnReminderHours.toString()}
-                    onValueChange={(value) => {
-                      if (value !== null) handleReminderTimingChange("return", parseInt(value, 10));
-                    }}
-                    disabled={updateReminderSettingsMutation.isPending}
-                  >
-                    <SelectTrigger className="w-full">
-                      <SelectValue>
-                        {t("reminderTiming.hours", { count: returnReminderHours })}
-                      </SelectValue>
-                    </SelectTrigger>
-                    <SelectContent alignItemWithTrigger={false}>
-                      <SelectItem value="1" label={t("reminderTiming.hours", { count: 1 })}>
-                        {t("reminderTiming.hours", { count: 1 })}
-                      </SelectItem>
-                      <SelectItem value="2" label={t("reminderTiming.hours", { count: 2 })}>
-                        {t("reminderTiming.hours", { count: 2 })}
-                      </SelectItem>
-                      <SelectItem value="4" label={t("reminderTiming.hours", { count: 4 })}>
-                        {t("reminderTiming.hours", { count: 4 })}
-                      </SelectItem>
-                      <SelectItem value="6" label={t("reminderTiming.hours", { count: 6 })}>
-                        {t("reminderTiming.hours", { count: 6 })}
-                      </SelectItem>
-                      <SelectItem value="12" label={t("reminderTiming.hours", { count: 12 })}>
-                        {t("reminderTiming.hours", { count: 12 })}
-                      </SelectItem>
-                      <SelectItem value="24" label={t("reminderTiming.hours", { count: 24 })}>
-                        {t("reminderTiming.hours", { count: 24 })}
-                      </SelectItem>
-                      <SelectItem value="48" label={t("reminderTiming.hours", { count: 48 })}>
-                        {t("reminderTiming.hours", { count: 48 })}
-                      </SelectItem>
-                      <SelectItem value="72" label={t("reminderTiming.hours", { count: 72 })}>
-                        {t("reminderTiming.hours", { count: 72 })}
-                      </SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <p className="text-xs text-muted-foreground">
-                    {t("reminderTiming.returnDescription")}
-                  </p>
-                </div>
-              </div>
-
-              <Separator />
-
-              {/* Reminder Channel Configuration */}
-              <div className="space-y-1">
-                <div className="flex items-center justify-between py-2 text-xs text-muted-foreground border-b">
-                  <span>{t("events.event")}</span>
-                  <div className="flex items-center gap-4">
-                    <span className="w-10 text-center">Email</span>
-                    <span className="w-10 text-center">SMS</span>
-                    <span className="w-8"></span>
-                  </div>
-                </div>
-                {customerReminderEvents.map((event) => (
-                  <CustomerNotificationRow
-                    key={event.type}
-                    eventType={event.type}
-                    label={t(`customerEvents.${event.type}.label`)}
-                    description={t(`customerEvents.${event.type}.description`)}
-                    config={customerSettings[event.type]}
-                    onToggle={handleCustomerToggle}
-                    onEditTemplate={templateEditor(event.type)}
-                    smsDisabled={smsLimitReached}
-                    smsTooltip={smsLimitReached ? t("sms.limitReached") : undefined}
-                    isPending={isTogglePending}
-                  />
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* SMS Warning */}
-        {(smsLimitReached || smsLow) && (
-          <Alert variant={smsLimitReached ? "error" : "default"}>
+      <div className="space-y-xxl">
+        {/* SMS credits concern both tabs: said once, above them. */}
+        {smsLimitReached ? (
+          <Alert variant="error">
             <WarningIcon className="h-4 w-4" />
-            <AlertDescription className="flex items-center justify-between">
-              <span>
-                {smsLimitReached
-                  ? t("sms.limitReachedMessage")
-                  : t("sms.lowCredits", {
-                      current: smsQuota.remaining,
-                      limit: smsQuota.limit ?? 0,
-                    })}
+            <AlertTitle>{t("sms.noCreditsLeft")}</AlertTitle>
+            <AlertDescription className="flex flex-col gap-l sm:flex-row sm:items-center sm:justify-between">
+              <span className="min-w-0">{t("sms.noCreditsDescription")}</span>
+              <Button variant="destructive" className="w-full shrink-0 sm:w-auto" render={smsLink}>
+                {t("sms.buyCredits")}
+              </Button>
+            </AlertDescription>
+          </Alert>
+        ) : smsLow ? (
+          <Alert variant="default">
+            <WarningIcon className="h-4 w-4" />
+            <AlertDescription className="flex flex-col gap-l sm:flex-row sm:items-center sm:justify-between">
+              <span className="min-w-0">
+                {t("sms.lowCredits", { current: smsQuota.remaining, limit: smsQuota.limit ?? 0 })}
               </span>
-              <Button variant="outline" render={<Link href="/dashboard/sms" prefetch={readOnly ? false : undefined} onClick={readOnly ? (event) => event.preventDefault() : undefined} />}>
+              <Button variant="outline" className="w-full shrink-0 sm:w-auto" render={smsLink}>
                 {t("sms.buyMore")}
               </Button>
             </AlertDescription>
           </Alert>
-        )}
+        ) : null}
+
+        {/* What reaches the team, and what reaches the customers: two tabs
+            rather than one long page. The landing demo plays in the second. */}
+        <Tabs defaultValue={readOnly ? "customers" : "team"} className="gap-xxl">
+          <TabsList variant="underline">
+            <TabsTab value="team">{t("tabs.team")}</TabsTab>
+            <TabsTab value="customers">{t("tabs.customers")}</TabsTab>
+          </TabsList>
+
+          <TabsPanel value="team" keepMounted className="space-y-xxl">
+            {/* SMS and Discord follow the page's read-only state (a member without
+                « manage settings » sees them, can't change them); only Push, a
+                device setting, is exempt, inside the channels (prod). */}
+            <NotificationChannels
+              readOnly={readOnly}
+              smsQuota={smsQuota}
+              smsLimitReached={smsLimitReached}
+              smsLow={smsLow}
+              ownerPhone={ownerPhone}
+              onSavePhone={handleSavePhone}
+              isSavingPhone={updateOwnerPhoneMutation.isPending}
+              discordWebhookUrl={discordWebhookUrl}
+              onSaveWebhook={handleSaveWebhook}
+              isSavingWebhook={updateDiscordWebhookMutation.isPending}
+              onTestDiscord={() => void handleTestDiscord()}
+              isTestingDiscord={testDiscordWebhookMutation.isPending}
+              storeCountry={storeCountry}
+            />
+
+            {/* One table for every event, grouped, instead of three folds. */}
+            <SettingsSection title={t("events.title")}>
+              <div>
+                <ChannelHeader label={t("events.event")} channels={ADMIN_CHANNEL_HEADERS} />
+                <EventGroup title={t("events.reservation.title")} />
+                {reservationEvents.map((event) => adminRow(event, "reservation"))}
+                <EventGroup title={t("events.payment.title")} />
+                {paymentEvents.map((event) => adminRow(event, "payment"))}
+                <EventGroup title={t("events.reminder.title")} />
+                {adminReminderEvents.map((event) => adminRow(event, "reminder"))}
+              </div>
+
+              {/* When the reminders go out: one per reservation, or a daily summary. */}
+              <SettingsRow
+                label={t("adminReminderMode.label")}
+                description={
+                  adminReminderMode === "daily_digest"
+                    ? t("adminReminderMode.daily_digestDescription")
+                    : t("adminReminderMode.per_reservationDescription")
+                }
+                htmlFor={`${fieldId}-admin-mode`}
+                control={
+                  <Select
+                    value={adminReminderMode}
+                    onValueChange={(value) => {
+                      if (value === "per_reservation" || value === "daily_digest")
+                        handleAdminModeChange(value);
+                    }}
+                    disabled={updateAdminReminderSettingsMutation.isPending}
+                  >
+                    <SelectTrigger id={`${fieldId}-admin-mode`} className="w-full">
+                      <SelectValue>{t(`adminReminderMode.${adminReminderMode}`)}</SelectValue>
+                    </SelectTrigger>
+                    <SelectContent alignItemWithTrigger={false}>
+                      <SelectItem
+                        value="per_reservation"
+                        label={t("adminReminderMode.per_reservation")}
+                      >
+                        {t("adminReminderMode.per_reservation")}
+                      </SelectItem>
+                      <SelectItem value="daily_digest" label={t("adminReminderMode.daily_digest")}>
+                        {t("adminReminderMode.daily_digest")}
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                }
+              />
+              {adminReminderMode === "per_reservation" ? (
+                <>
+                  <SettingsRow
+                    label={t("adminReminderTiming.pickupLabel")}
+                    description={t("adminReminderTiming.pickupDescription")}
+                    htmlFor={`${fieldId}-admin-pickup`}
+                    control={
+                      <HoursSelect
+                        id={`${fieldId}-admin-pickup`}
+                        value={adminPickupReminderHours}
+                        onChange={(hours) => handleAdminReminderTimingChange("pickup", hours)}
+                        disabled={updateAdminReminderSettingsMutation.isPending}
+                        format={(count) => t("reminderTiming.hours", { count })}
+                      />
+                    }
+                  />
+                  <SettingsRow
+                    label={t("adminReminderTiming.returnLabel")}
+                    description={t("adminReminderTiming.returnDescription")}
+                    htmlFor={`${fieldId}-admin-return`}
+                    control={
+                      <HoursSelect
+                        id={`${fieldId}-admin-return`}
+                        value={adminReturnReminderHours}
+                        onChange={(hours) => handleAdminReminderTimingChange("return", hours)}
+                        disabled={updateAdminReminderSettingsMutation.isPending}
+                        format={(count) => t("reminderTiming.hours", { count })}
+                      />
+                    }
+                  />
+                </>
+              ) : (
+                <SettingsRow
+                  label={t("adminReminderMode.digestTimeLabel")}
+                  description={t("adminReminderMode.digestTimeDescription")}
+                  htmlFor={`${fieldId}-admin-digest`}
+                  control={
+                    <Select
+                      value={String(adminDigestHour)}
+                      onValueChange={(value) => {
+                        if (value !== null) handleAdminDigestHourChange(parseInt(value, 10));
+                      }}
+                      disabled={updateAdminReminderSettingsMutation.isPending}
+                    >
+                      <SelectTrigger id={`${fieldId}-admin-digest`} className="w-full">
+                        <SelectValue>{formatHour(adminDigestHour)}</SelectValue>
+                      </SelectTrigger>
+                      <SelectContent alignItemWithTrigger={false}>
+                        {DIGEST_HOURS.map((h) => (
+                          <SelectItem key={h} value={String(h)} label={formatHour(h)}>
+                            {formatHour(h)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  }
+                />
+              )}
+            </SettingsSection>
+          </TabsPanel>
+
+          <TabsPanel
+            value="customers"
+            keepMounted
+            className="space-y-xxl"
+            data-demo-target="customer-notifications"
+          >
+            <SettingsSection
+              title={t("customerSection.title")}
+              // The messages follow the store's language, not the customer's: said here.
+              description={`${t("customerSection.description")} · ${t("customerSection.language", { language: storeLanguageName })}`}
+            >
+              <div>
+                <ChannelHeader
+                  label={t("events.event")}
+                  channels={CUSTOMER_CHANNEL_HEADERS}
+                  trailingSpacer
+                />
+                <EventGroup title={t("customerEvents.reservationTitle")} />
+                {customerReservationEvents.map(customerRow)}
+                <EventGroup title={t("customerEvents.reminderTitle")} />
+                {customerReminderEvents.map(customerRow)}
+              </div>
+
+              <SettingsRow
+                label={t("reminderTiming.pickupLabel")}
+                description={t("reminderTiming.pickupDescription")}
+                htmlFor={`${fieldId}-customer-pickup`}
+                control={
+                  <HoursSelect
+                    id={`${fieldId}-customer-pickup`}
+                    value={pickupReminderHours}
+                    onChange={(hours) => handleReminderTimingChange("pickup", hours)}
+                    disabled={updateReminderSettingsMutation.isPending}
+                    format={(count) => t("reminderTiming.hours", { count })}
+                  />
+                }
+              />
+              <SettingsRow
+                label={t("reminderTiming.returnLabel")}
+                description={t("reminderTiming.returnDescription")}
+                htmlFor={`${fieldId}-customer-return`}
+                control={
+                  <HoursSelect
+                    id={`${fieldId}-customer-return`}
+                    value={returnReminderHours}
+                    onChange={(hours) => handleReminderTimingChange("return", hours)}
+                    disabled={updateReminderSettingsMutation.isPending}
+                    format={(count) => t("reminderTiming.hours", { count })}
+                  />
+                }
+              />
+            </SettingsSection>
+          </TabsPanel>
+        </Tabs>
 
         {/* Template Sheet */}
         {editingEventType && (
@@ -1170,6 +742,143 @@ export const NotificationsForm = ({
 };
 
 // ============================================================================
+// Reminder lead time
+// ============================================================================
+
+const REMINDER_HOURS = [1, 2, 4, 6, 12, 24, 48, 72];
+
+/** How long before a pickup or a return a reminder goes out. */
+const HoursSelect = ({
+  id,
+  value,
+  onChange,
+  disabled,
+  format,
+}: {
+  id: string;
+  value: number;
+  onChange: (hours: number) => void;
+  disabled?: boolean;
+  format: (count: number) => string;
+}) => (
+  <Select
+    value={value.toString()}
+    onValueChange={(next) => {
+      if (next !== null) onChange(parseInt(next, 10));
+    }}
+    disabled={disabled}
+  >
+    <SelectTrigger id={id} className="w-full">
+      <SelectValue>{format(value)}</SelectValue>
+    </SelectTrigger>
+    <SelectContent alignItemWithTrigger={false}>
+      {REMINDER_HOURS.map((hours) => (
+        <SelectItem key={hours} value={String(hours)} label={format(hours)}>
+          {format(hours)}
+        </SelectItem>
+      ))}
+    </SelectContent>
+  </Select>
+);
+
+// ============================================================================
+// Channel grid (shared by the admin and customer tables)
+// ============================================================================
+
+// Channel names are product names, identical in every locale.
+const ADMIN_CHANNEL_HEADERS = ["Email", "SMS", "Discord", "Push"];
+const CUSTOMER_CHANNEL_HEADERS = ["Email", "SMS"];
+
+/**
+ * Column headings, shown from `sm` up; below, each switch carries its own
+ * caption. Why a channel can't be used is said by its card above and by the
+ * tooltip of its cells, so the headings stay one word each.
+ */
+const ChannelHeader = ({
+  label,
+  channels,
+  trailingSpacer = false,
+}: {
+  label: string;
+  channels: string[];
+  trailingSpacer?: boolean;
+}) => (
+  <div
+    aria-hidden="true"
+    className="text-muted-foreground hidden items-center justify-between gap-xl edge-b-s pb-m text-body-s font-medium sm:flex"
+  >
+    <span>{label}</span>
+    <div className="flex shrink-0 items-center gap-xxl">
+      {channels.map((channel) => (
+        <span key={channel} className="w-14 text-center">
+          {channel}
+        </span>
+      ))}
+      {trailingSpacer && <span className="w-10" />}
+    </div>
+  </div>
+);
+
+/** A group's name inside the one table: Reservations, Payments, Reminders. */
+const EventGroup = ({ title }: { title: string }) => (
+  <p className="text-muted-foreground pt-xl pb-xs text-body-s font-heavy">{title}</p>
+);
+
+/** One switch cell: a caption above the switch on phones, a fixed column from `sm` up. */
+const ChannelCell = ({ channel, children }: { channel: string; children?: ReactNode }) => (
+  <div className="flex min-h-11 flex-col items-start justify-start gap-s sm:w-14 sm:items-center sm:justify-center">
+    {children && (
+      <span aria-hidden="true" className="text-body-s text-muted-foreground sm:hidden">
+        {channel}
+      </span>
+    )}
+    {children}
+  </div>
+);
+
+/**
+ * A channel that can't be used for this event yet: its saved switch, greyed
+ * out (so the owner still sees which events keep it on, as in prod), the
+ * reason in a tooltip.
+ */
+const UnavailableChannel = ({
+  reason,
+  ariaLabel,
+  checked,
+}: {
+  reason: string;
+  ariaLabel: string;
+  checked: boolean;
+}) => (
+  <Tooltip>
+    <TooltipTrigger
+      render={
+        <span
+          tabIndex={0}
+          aria-label={`${ariaLabel} (${reason})`}
+          className="flex items-center outline-none focus-visible:ring-2 focus-visible:ring-ring corner-s"
+        />
+      }
+    >
+      <Switch aria-hidden tabIndex={-1} checked={checked} disabled />
+    </TooltipTrigger>
+    <TooltipContent>
+      <p>{reason}</p>
+    </TooltipContent>
+  </Tooltip>
+);
+
+const EventLabel = ({ label, description }: { label: string; description: string }) => (
+  <div className="min-w-0 flex-1 space-y-xxs">
+    <p className="text-body-m font-medium">{label}</p>
+    <p className="text-body-m text-muted-foreground">{description}</p>
+  </div>
+);
+
+const rowClassName =
+  "flex flex-col gap-m edge-b-s py-l last:edge-none sm:flex-row sm:items-center sm:justify-between sm:gap-xl";
+
+// ============================================================================
 // Admin Notification Row
 // ============================================================================
 
@@ -1185,10 +894,10 @@ interface NotificationRowProps {
   showEmail?: boolean;
   /** Whether the row has a push column: every event but the reminders. */
   showPush?: boolean;
-  smsDisabled?: boolean;
-  smsTooltip?: string;
-  discordDisabled?: boolean;
-  discordTooltip?: string;
+  /** Why SMS can't be used yet; the cell shows its saved switch, greyed out. */
+  smsUnavailable?: string;
+  /** Why Discord can't be used yet; the cell shows its saved switch, greyed out. */
+  discordUnavailable?: string;
   isPending?: boolean;
 }
 
@@ -1200,72 +909,70 @@ const NotificationRow = ({
   onToggle,
   showEmail = true,
   showPush = false,
-  smsDisabled,
-  smsTooltip,
-  discordDisabled,
-  discordTooltip,
+  smsUnavailable,
+  discordUnavailable,
   isPending,
 }: NotificationRowProps) => {
   return (
-    <div className="flex items-center justify-between py-2.5 border-b last:border-0">
-      <div className="space-y-0.5 flex-1 min-w-0 pr-4">
-        <p className="text-sm font-medium truncate">{label}</p>
-        <p className="text-xs text-muted-foreground truncate">{description}</p>
-      </div>
-      <div className="flex items-center gap-6 flex-shrink-0">
-        <div className="w-10 flex justify-center">
+    <div className={rowClassName}>
+      <EventLabel label={label} description={description} />
+      <div
+        className={cn(
+          "grid shrink-0 gap-x-xl sm:flex sm:items-center sm:gap-xxl",
+          showPush ? "grid-cols-4" : "grid-cols-3",
+        )}
+      >
+        <ChannelCell channel="Email">
           {showEmail && (
             <Switch
+              aria-label={`${label} · Email`}
               checked={config.email}
               onCheckedChange={(checked) => onToggle(eventType, "email", checked)}
               disabled={isPending}
             />
           )}
-        </div>
-        <div className="w-10 flex justify-center">
-          {smsDisabled && smsTooltip ? (
-            <Tooltip>
-              <TooltipTrigger render={<div />}>
-                <Switch checked={config.sms} disabled />
-              </TooltipTrigger>
-              <TooltipContent>
-                <p>{smsTooltip}</p>
-              </TooltipContent>
-            </Tooltip>
+        </ChannelCell>
+        <ChannelCell channel="SMS">
+          {smsUnavailable ? (
+            <UnavailableChannel
+              reason={smsUnavailable}
+              ariaLabel={`${label} · SMS`}
+              checked={config.sms}
+            />
           ) : (
             <Switch
+              aria-label={`${label} · SMS`}
               checked={config.sms}
               onCheckedChange={(checked) => onToggle(eventType, "sms", checked)}
-              disabled={isPending || smsDisabled}
+              disabled={isPending}
             />
           )}
-        </div>
-        <div className="w-10 flex justify-center">
-          {discordDisabled && discordTooltip ? (
-            <Tooltip>
-              <TooltipTrigger render={<div />}>
-                <Switch checked={config.discord} disabled />
-              </TooltipTrigger>
-              <TooltipContent>
-                <p>{discordTooltip}</p>
-              </TooltipContent>
-            </Tooltip>
+        </ChannelCell>
+        <ChannelCell channel="Discord">
+          {discordUnavailable ? (
+            <UnavailableChannel
+              reason={discordUnavailable}
+              ariaLabel={`${label} · Discord`}
+              checked={config.discord}
+            />
           ) : (
             <Switch
+              aria-label={`${label} · Discord`}
               checked={config.discord}
               onCheckedChange={(checked) => onToggle(eventType, "discord", checked)}
-              disabled={isPending || discordDisabled}
+              disabled={isPending}
             />
           )}
-        </div>
+        </ChannelCell>
         {showPush && (
-          <div className="w-10 flex justify-center">
+          <ChannelCell channel="Push">
             <Switch
+              aria-label={`${label} · Push`}
               checked={config.push}
               onCheckedChange={(checked) => onToggle(eventType, "push", checked)}
               disabled={isPending}
             />
-          </div>
+          </ChannelCell>
         )}
       </div>
     </div>
@@ -1288,8 +995,9 @@ interface CustomerNotificationRowProps {
   ) => void;
   /** Absent for a message the store cannot customize. */
   onEditTemplate?: () => void;
-  smsDisabled?: boolean;
-  smsTooltip?: string;
+  editTemplateLabel: string;
+  /** Why SMS can't be used for this message; the cell shows its saved switch, greyed out. */
+  smsUnavailable?: string;
   isPending?: boolean;
 }
 
@@ -1300,56 +1008,58 @@ const CustomerNotificationRow = ({
   config,
   onToggle,
   onEditTemplate,
-  smsDisabled,
-  smsTooltip,
+  editTemplateLabel,
+  smsUnavailable,
   isPending,
 }: CustomerNotificationRowProps) => {
   return (
-    <div className="flex items-center justify-between py-2.5 border-b last:border-0">
-      <div className="space-y-0.5 flex-1 min-w-0 pr-4">
-        <p className="text-sm font-medium truncate">{label}</p>
-        <p className="text-xs text-muted-foreground truncate">{description}</p>
-      </div>
-      <div className="flex items-center gap-4 flex-shrink-0">
-        <div className="w-10 flex justify-center">
+    <div className={rowClassName}>
+      <EventLabel label={label} description={description} />
+      <div className="flex shrink-0 items-center gap-xxl">
+        <ChannelCell channel="Email">
           <Switch
             data-demo-target={`${eventType}-email`}
+            aria-label={`${label} · Email`}
             checked={config.email}
             onCheckedChange={(checked) => onToggle(eventType, "email", checked)}
             disabled={isPending}
           />
-        </div>
-        <div className="w-10 flex justify-center">
-          {smsDisabled && smsTooltip ? (
-            <Tooltip>
-              <TooltipTrigger render={<div />}>
-                <Switch checked={config.sms} disabled />
-              </TooltipTrigger>
-              <TooltipContent>
-                <p>{smsTooltip}</p>
-              </TooltipContent>
-            </Tooltip>
+        </ChannelCell>
+        <ChannelCell channel="SMS">
+          {smsUnavailable ? (
+            <UnavailableChannel
+              reason={smsUnavailable}
+              ariaLabel={`${label} · SMS`}
+              checked={config.sms}
+            />
           ) : (
             <Switch
               data-demo-target={`${eventType}-sms`}
+              aria-label={`${label} · SMS`}
               checked={config.sms}
               onCheckedChange={(checked) => onToggle(eventType, "sms", checked)}
-              disabled={isPending || smsDisabled}
+              disabled={isPending}
             />
           )}
-        </div>
-        <div className="w-8 flex justify-center">
+        </ChannelCell>
+        <div className="ml-auto flex sm:ml-zero sm:w-10 sm:justify-center">
           {onEditTemplate && (
-            <Button
-              data-demo-target={`${eventType}-template`}
-              variant="ghost"
-              size="icon"
-              className="h-7 w-7"
-              onClick={onEditTemplate}
-              title="Customize template"
-            >
-              <Pencil className="h-3.5 w-3.5" />
-            </Button>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    data-demo-target={`${eventType}-template`}
+                    variant="ghost"
+                    size="icon"
+                    onClick={onEditTemplate}
+                    aria-label={`${editTemplateLabel} · ${label}`}
+                  />
+                }
+              >
+                <Pencil className="size-4" aria-hidden="true" />
+              </TooltipTrigger>
+              <TooltipContent>{editTemplateLabel}</TooltipContent>
+            </Tooltip>
           )}
         </div>
       </div>

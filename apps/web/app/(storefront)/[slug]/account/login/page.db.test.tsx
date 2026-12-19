@@ -65,7 +65,9 @@ Reflect.get(
     const stub = STUBBED[specifier];
     const stubbedHere =
       specifier === "next/headers"
-        ? parent.endsWith("/lib/customer-auth/session.ts")
+        ? // The session, and the checkout's pass the page reads for the e-mail typed there.
+          parent.endsWith("/lib/customer-auth/session.ts") ||
+          parent.endsWith("/lib/customer-auth/checkout-confirmation.ts")
         : parent.endsWith("/account/login/page.tsx");
     if (stub && stubbedHere) {
       return { url: pathToFileURL(join(directory, `${stub}.cjs`)).href, shortCircuit: true };

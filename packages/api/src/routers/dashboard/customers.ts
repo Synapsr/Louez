@@ -3,24 +3,34 @@ import {
   customers,
   excludeTestCustomers,
   excludeTestReservations,
+  isStripeRefundPaymentSql,
+  payments,
   reservations,
+  stores,
 } from "@louez/db";
 import { CUSTOMER_ACQUISITION_SOURCES, CUSTOMER_CREATED_VIA } from "@louez/types";
 import { customerFieldDefinitionSchema, customerFieldValuesSchema } from "@louez/validations";
 import { and, count, desc, eq, exists, gte, lt, or, sql } from "drizzle-orm";
+import type { SQL, SQLWrapper } from "drizzle-orm";
+import { alias } from "drizzle-orm/mysql-core";
 import { z } from "zod";
 
+import { apiError } from "../../platform/errors";
 import { dashboardProcedure } from "../../procedures";
 import {
-  customerFieldSearchCondition,
   getCustomerFieldValuesByCustomer,
   listCustomerFieldDefinitions,
 } from "../../services/customer-fields";
+import { customerSearchCondition } from "../../services/customer-search";
 
 const DEFAULT_PAGE_SIZE = 25;
 
 const listInputSchema = z.object({
-  search: z.string().optional(),
+  // A longer query (a pasted paragraph) is cut, not refused: « no results » rather than an error.
+  search: z
+    .string()
+    .transform((value) => value.slice(0, 100))
+    .optional(),
   sort: z.enum(["recent", "name", "reservations", "spent"]).optional(),
   type: z.enum(["all", "individual", "business"]).optional(),
   source: z.enum(CUSTOMER_ACQUISITION_SOURCES).optional(),
@@ -45,6 +55,7 @@ const listOutputSchema = z.object({
       city: z.string().nullable(),
       createdAt: z.date(),
       reservationCount: z.number(),
+      /** The rental payments received, refunds subtracted (`rentalPaidByReservation`). */
       totalSpent: z.string(),
       lastReservation: z.date().nullable(),
       /** Values of the fields flagged "show in list". */
@@ -61,6 +72,95 @@ const listOutputSchema = z.object({
   pageSize: z.number(),
 });
 
+/**
+ * What each reservation of the store has received for its rental, as
+ * `getRentalPaid` (@louez/utils) reads it: the completed rental payments in
+ * the reservation's currency, net of the completed refunds linked to them,
+ * never below zero. A customer's "Total dépensé" is their sum, here and on
+ * their record (`util.customer-stats.ts`): change one, change the other.
+ */
+const rentalPaidByReservation = (storeId: string, storeCurrency: string) => {
+  const original = alias(payments, "original_payment");
+  const reservationCurrency = sql`UPPER(COALESCE(NULLIF(${reservations.currency}, ''), ${storeCurrency}))`;
+  // `isPaymentInCurrency`: only a Stripe payment states its own currency.
+  const inCurrency = (row: { method: SQLWrapper; currency: SQLWrapper }) =>
+    sql`(${row.method} <> 'stripe' OR NULLIF(${row.currency}, '') IS NULL OR UPPER(${row.currency}) = ${reservationCurrency})`;
+  return db
+    .select({
+      reservationId: payments.reservationId,
+      amount: sql<string>`GREATEST(0, SUM(CASE
+        WHEN ${isStripeRefundPaymentSql()} THEN 0
+        WHEN ${payments.refundOfPaymentId} IS NULL THEN CASE
+          WHEN ${payments.type} = 'rental' AND ${inCurrency(payments)} THEN ${payments.amount}
+          ELSE 0 END
+        WHEN ${original.type} = 'rental' AND ${original.status} = 'completed'
+          AND ${inCurrency(original)} THEN -${payments.amount}
+        ELSE 0 END))`.as("rental_paid_amount"),
+    })
+    .from(payments)
+    .innerJoin(reservations, eq(payments.reservationId, reservations.id))
+    .leftJoin(
+      original,
+      and(
+        eq(payments.refundOfPaymentId, original.id),
+        eq(payments.reservationId, original.reservationId),
+      ),
+    )
+    .where(and(eq(reservations.storeId, storeId), eq(payments.status, "completed")))
+    .groupBy(payments.reservationId)
+    .as("rental_paid");
+};
+
+/** The store's currency, which a reservation without one of its own was taken in. */
+const storeCurrency = async (storeId: string) => {
+  const store = await db.query.stores.findFirst({
+    where: eq(stores.id, storeId),
+    columns: { settings: true },
+  });
+  return store?.settings?.currency ?? "EUR";
+};
+
+/**
+ * The customers that match `where`, one row each, with their reservations
+ * counted and what those received summed. The list and the one-customer read
+ * share it, so a customer's figures are the same in both.
+ */
+const selectCustomersWithStats = (storeId: string, currency: string, where: SQL | undefined) => {
+  const rentalPaid = rentalPaidByReservation(storeId, currency);
+  const totalSpent = sql<string>`COALESCE(SUM(${rentalPaid.amount}), 0)`;
+  const query = db
+    .select({
+      id: customers.id,
+      customerType: customers.customerType,
+      email: customers.email,
+      firstName: customers.firstName,
+      lastName: customers.lastName,
+      companyName: customers.companyName,
+      phone: customers.phone,
+      city: customers.city,
+      createdAt: customers.createdAt,
+      reservationCount: count(reservations.id),
+      totalSpent,
+      // The column reads "Dernière réservation": when the last one was made.
+      lastReservation: sql<Date | null>`MAX(${reservations.createdAt})`,
+    })
+    .from(customers)
+    .leftJoin(
+      reservations,
+      and(
+        eq(reservations.customerId, customers.id),
+        eq(reservations.storeId, storeId),
+        // A test reservation counts only on its test customer.
+        or(eq(customers.isTest, true), excludeTestReservations()),
+      ),
+    )
+    .leftJoin(rentalPaid, eq(rentalPaid.reservationId, reservations.id))
+    .where(where)
+    .groupBy(customers.id)
+    .$dynamic();
+  return { query, totalSpent };
+};
+
 const list = dashboardProcedure
   .input(listInputSchema)
   .output(listOutputSchema)
@@ -70,17 +170,9 @@ const list = dashboardProcedure
 
     const search = input.search?.trim();
     if (search) {
-      const searchLower = `%${search.toLowerCase()}%`;
-      const nativeMatch = sql`(
-        LOWER(${customers.firstName}) LIKE ${searchLower} OR
-        LOWER(${customers.lastName}) LIKE ${searchLower} OR
-        LOWER(${customers.email}) LIKE ${searchLower} OR
-        LOWER(${customers.phone}) LIKE ${searchLower} OR
-        LOWER(${customers.companyName}) LIKE ${searchLower}
-      )`;
-      // Searchable custom fields: typing an ID number finds its customer.
-      const customMatch = customerFieldSearchCondition(storeId, search);
-      conditions.push(customMatch ? sql`(${nativeMatch} OR ${customMatch})` : nativeMatch);
+      // Name in any order, phone however typed, email, company, searchable custom fields.
+      const match = customerSearchCondition(storeId, search);
+      if (match) conditions.push(match);
     }
 
     // A customer counts as business when that is their default identity or
@@ -112,47 +204,26 @@ const list = dashboardProcedure
     const pageSize = input.pageSize ?? DEFAULT_PAGE_SIZE;
     const page = input.page ?? 1;
 
-    let query = db
-      .select({
-        id: customers.id,
-        customerType: customers.customerType,
-        email: customers.email,
-        firstName: customers.firstName,
-        lastName: customers.lastName,
-        companyName: customers.companyName,
-        phone: customers.phone,
-        city: customers.city,
-        createdAt: customers.createdAt,
-        reservationCount: count(reservations.id),
-        totalSpent: sql<string>`COALESCE(SUM(${reservations.totalAmount}), 0)`,
-        lastReservation: sql<Date | null>`MAX(${reservations.createdAt})`,
-      })
-      .from(customers)
-      .leftJoin(
-        reservations,
-        and(
-          eq(reservations.customerId, customers.id),
-          eq(reservations.storeId, storeId),
-          // A test reservation counts only on its test customer.
-          or(eq(customers.isTest, true), excludeTestReservations()),
-        ),
-      )
-      .where(whereClause)
-      .groupBy(customers.id)
-      .$dynamic();
+    const stats = selectCustomersWithStats(storeId, await storeCurrency(storeId), whereClause);
+    const { totalSpent } = stats;
+    let query = stats.query;
 
     switch (input.sort) {
       case "name":
-        query = query.orderBy(customers.lastName, customers.firstName);
+        query = query.orderBy(customers.lastName, customers.firstName, customers.id);
         break;
       case "reservations":
-        query = query.orderBy(desc(count(reservations.id)));
+        query = query.orderBy(
+          desc(count(reservations.id)),
+          desc(customers.createdAt),
+          desc(customers.id),
+        );
         break;
       case "spent":
-        query = query.orderBy(desc(sql`COALESCE(SUM(${reservations.totalAmount}), 0)`));
+        query = query.orderBy(desc(totalSpent), desc(customers.createdAt), desc(customers.id));
         break;
       default:
-        query = query.orderBy(desc(customers.createdAt));
+        query = query.orderBy(desc(customers.createdAt), desc(customers.id));
     }
 
     const [customerRows, filteredCountResult, totalCountResult, definitions] = await Promise.all([
@@ -188,6 +259,61 @@ const list = dashboardProcedure
     };
   });
 
+const getInputSchema = z.object({ id: z.string().min(1).max(64) });
+
+const getOutputSchema = z.object({
+  id: z.string(),
+  customerType: z.enum(["individual", "business"]),
+  email: z.string(),
+  firstName: z.string(),
+  lastName: z.string(),
+  companyName: z.string().nullable(),
+  phone: z.string().nullable(),
+  createdAt: z.date(),
+  reservationCount: z.number(),
+  /** As in the list: the rental payments received, refunds subtracted. */
+  totalSpent: z.string(),
+});
+
+/**
+ * One customer of the store with the figures the list shows for them: what a
+ * reservation's customer preview reads on hover. An id the store does not
+ * have answers `CUSTOMER_NOT_FOUND`.
+ */
+const get = dashboardProcedure
+  .input(getInputSchema)
+  .output(getOutputSchema)
+  .handler(async ({ context, input }) => {
+    const storeId = context.store.id;
+    const { query } = selectCustomersWithStats(
+      storeId,
+      await storeCurrency(storeId),
+      and(eq(customers.storeId, storeId), eq(customers.id, input.id)),
+    );
+    const [row] = await query.limit(1);
+    if (!row) {
+      throw apiError("NOT_FOUND", "CUSTOMER_NOT_FOUND", {
+        message: `This store has no customer ${input.id}.`,
+        i18nKey: "errors.customerNotFound",
+        details: { id: input.id },
+      });
+    }
+
+    return {
+      id: row.id,
+      customerType: row.customerType,
+      email: row.email,
+      firstName: row.firstName,
+      lastName: row.lastName,
+      companyName: row.companyName,
+      phone: row.phone,
+      createdAt: row.createdAt,
+      reservationCount: row.reservationCount,
+      totalSpent: String(row.totalSpent),
+    };
+  });
+
 export const dashboardCustomersRouter = {
   list,
+  get,
 };

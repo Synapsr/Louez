@@ -1,25 +1,24 @@
-'use client';
+"use client";
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState } from "react";
 
-import { revalidateLogic } from '@tanstack/react-form';
-import { useMutation } from '@tanstack/react-query';
-import { useTranslations } from 'next-intl';
-import { z } from 'zod';
+import { revalidateLogic } from "@tanstack/react-form";
+import { useMutation } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
+import { z } from "zod";
 
-import { authClient } from '@louez/auth/client';
+import { authClient } from "@louez/auth/client";
 
 import {
   createAuthMutationError,
   getAuthErrorCode,
   getMutationAuthCode,
   resolveAuthErrorMessage,
-} from '@/lib/utils/util.auth-error';
+} from "@/lib/utils/util.auth-error";
 
-import { useAppForm } from '@/hooks/form/form';
+import { useAppForm } from "@/hooks/form/form";
 
-import { useCallbackUrl } from './use-callback-url';
-import { rememberLastSignInMethod } from './util.last-sign-in-method';
+import { useCallbackUrl } from "./use-callback-url";
 
 /**
  * What a valid code does. Signing in consumes it on the spot; a password
@@ -27,8 +26,8 @@ import { rememberLastSignInMethod } from './util.last-sign-in-method';
  * together with the new password, on the next screen.
  */
 export type OtpStepFlow =
-  | { purpose: 'sign-in' }
-  | { purpose: 'forget-password'; onVerified: (otp: string) => void };
+  | { purpose: "sign-in" }
+  | { purpose: "forget-password"; onVerified: (otp: string) => void };
 
 interface UseOtpStepParams {
   email: string;
@@ -36,19 +35,19 @@ interface UseOtpStepParams {
 }
 
 export const useOtpStep = ({ email, flow }: UseOtpStepParams) => {
-  const t = useTranslations('auth');
+  const t = useTranslations("auth");
   const callbackUrl = useCallbackUrl();
   const [rootError, setRootError] = useState<string | null>(null);
 
   const verifyOtpMutation = useMutation({
     mutationFn: async (otp: string) => {
       const result =
-        flow.purpose === 'sign-in'
+        flow.purpose === "sign-in"
           ? await authClient.signIn.emailOtp({ email, otp })
           : await authClient.emailOtp.checkVerificationOtp({
               email,
               otp,
-              type: 'forget-password',
+              type: "forget-password",
             });
 
       if (result.error) {
@@ -60,18 +59,18 @@ export const useOtpStep = ({ email, flow }: UseOtpStepParams) => {
   const otpSchema = useMemo(
     () =>
       z.object({
-        otp: z.string().length(6, t('errors.default')),
+        otp: z.string().length(6, t("errors.default")),
       }),
     [t],
   );
 
   const form = useAppForm({
     defaultValues: {
-      otp: '',
+      otp: "",
     },
     validationLogic: revalidateLogic({
-      mode: 'submit',
-      modeAfterSubmission: 'change',
+      mode: "submit",
+      modeAfterSubmission: "change",
     }),
     validators: {
       onSubmit: otpSchema,
@@ -86,12 +85,10 @@ export const useOtpStep = ({ email, flow }: UseOtpStepParams) => {
         return;
       }
 
-      if (flow.purpose === 'forget-password') {
+      if (flow.purpose === "forget-password") {
         flow.onVerified(value.otp);
         return;
       }
-
-      rememberLastSignInMethod('emailOtp');
       window.location.href = callbackUrl;
     },
   });

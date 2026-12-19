@@ -14,7 +14,7 @@ export const ReservationFulfillmentSummary = ({
   pickupDateLabel,
   returnDateLabel,
 }: ReservationFulfillmentSummaryProps) => (
-  <div className="grid gap-3 sm:grid-cols-2">
+  <div className="grid gap-l sm:grid-cols-2">
     <ReservationFulfillmentLeg
       leg="pickup"
       place={fulfillment.pickup}

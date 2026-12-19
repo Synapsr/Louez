@@ -2,8 +2,15 @@ import type { ReactNode } from "react";
 
 import Link from "next/link";
 
-import { ChevronRight } from "lucide-react";
-
+import {
+  ListItem,
+  ListItemChevron,
+  ListItemContent,
+  ListItemDescription,
+  ListItemLeading,
+  ListItemTitle,
+  ListItemTrailing,
+} from "@louez/ui/components/list";
 import { cn } from "@louez/utils";
 
 interface DashboardListRowProps {
@@ -19,7 +26,8 @@ interface DashboardListRowProps {
 }
 
 /**
- * The single row shape of the dashboard lists.
+ * The single row shape of the dashboard lists: an interactive `ListItem`
+ * rendered as a link, or as a button when the row selects instead.
  *
  * The affordance is a chevron that is always rendered (rows used to reveal
  * their action on `:hover` only, which never fired on touch devices) and
@@ -33,34 +41,24 @@ export const DashboardListRow = ({
   subtitle,
   meta,
   className,
-}: DashboardListRowProps) => {
-  const rowClassName = cn(
-    "group hover:bg-muted/60 focus-visible:ring-ring flex min-w-0 items-center gap-3 rounded-xl px-2 py-2.5 transition-colors focus-visible:ring-2 focus-visible:outline-none sm:px-3",
-    className,
-  );
-  const content = (
-    <>
-      {leading}
-      <div className="min-w-0 flex-1 space-y-0.5">
-        <div className="flex min-w-0 items-center gap-2">{title}</div>
-        <div className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-sm">
-          {subtitle}
-        </div>
-      </div>
-      {meta && <div className="shrink-0 text-sm font-medium tabular-nums">{meta}</div>}
-      <ChevronRight className="text-muted-foreground/60 group-hover:text-muted-foreground size-4 shrink-0 transition-transform group-hover:translate-x-0.5" />
-    </>
-  );
-  if (onSelect) {
-    return (
-      <button type="button" onClick={onSelect} className={cn(rowClassName, "w-full text-left")}>
-        {content}
-      </button>
-    );
-  }
-  return (
-    <Link href={href} className={rowClassName}>
-      {content}
-    </Link>
-  );
-};
+}: DashboardListRowProps) => (
+  <ListItem
+    interactive
+    render={onSelect ? <button type="button" onClick={onSelect} /> : <Link href={href} />}
+    className={cn(onSelect && "w-full text-left", className)}
+  >
+    {/* A row without a picture (`leading={null}`) gets no empty slot and no
+        extra gap. The slot runs the row's full height and spaces its children
+        as the row does, so a leading made of several parts (the agenda's hour
+        and its day thread) lays out as when they sat in the row itself. */}
+    {leading != null && leading !== false && leading !== "" && (
+      <ListItemLeading className="flex items-center gap-l self-stretch">{leading}</ListItemLeading>
+    )}
+    <ListItemContent>
+      <ListItemTitle>{title}</ListItemTitle>
+      <ListItemDescription>{subtitle}</ListItemDescription>
+    </ListItemContent>
+    {meta && <ListItemTrailing>{meta}</ListItemTrailing>}
+    <ListItemChevron />
+  </ListItem>
+);

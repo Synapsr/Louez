@@ -21,7 +21,7 @@ export const HeroLayoutField = ({ value, onChange }: HeroLayoutFieldProps) => {
   const t = useTranslations("dashboard.settings.appearanceSettings.heroLayout");
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-m">
       <Label id="hero-layout-label">{t("title")}</Label>
       <PanelTilePicker
         aria-labelledby="hero-layout-label"
@@ -30,7 +30,7 @@ export const HeroLayoutField = ({ value, onChange }: HeroLayoutFieldProps) => {
         options={LAYOUTS.map((layout) => ({
           value: layout,
           label: t(layout),
-          preview: <HeroLayoutSketch layout={layout} className="rounded-lg border-0" />,
+          preview: <HeroLayoutSketch layout={layout} className="corner-m edge-none" />,
         }))}
       />
     </div>

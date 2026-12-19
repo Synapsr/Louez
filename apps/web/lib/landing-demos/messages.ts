@@ -77,9 +77,10 @@ const RESERVATION_FILE_PATHS = [
   "dashboard.reservations",
   // The card gate's dialog under the file's actions reads its text even while closed.
   "dashboard.reservationGate",
+  "dashboard.addressContact",
+  "dashboard.testReservation",
   "dashboard.emailContact",
   "dashboard.phoneContact",
-  "dashboard.referrals.nudge",
   "dashboard.settings.inspection",
   "dashboard.settings.aiAdvisor.conversations",
 ];
@@ -145,6 +146,8 @@ const FEATURE_PATHS: Partial<Record<FeatureDemoScene, string[]>> = {
     "dashboard.inventory",
     "dashboard.calendar",
     "dashboard.reservations",
+    // The product card's base price reads its period with the storefront's unit words.
+    "storefront.product.pricingUnit",
   ],
   // A product's timeline bar opens the reservation file, as in the products list.
   "products-filter": [
@@ -154,6 +157,7 @@ const FEATURE_PATHS: Partial<Record<FeatureDemoScene, string[]>> = {
     "dashboard.inventory",
     "dashboard.calendar",
     "dashboard.reservations",
+    "storefront.product.pricingUnit",
   ],
   "products-list": [
     ...FRAME_PATHS,
@@ -162,6 +166,7 @@ const FEATURE_PATHS: Partial<Record<FeatureDemoScene, string[]>> = {
     "dashboard.inventory",
     "dashboard.calendar",
     "dashboard.reservations",
+    "storefront.product.pricingUnit",
   ],
   "analytics-fleet": [...FRAME_PATHS, "dashboard.analytics", "dashboard.statistics"],
   "analytics-sales": [...FRAME_PATHS, "dashboard.analytics", "dashboard.statistics"],
@@ -180,9 +185,10 @@ export const getDemoMessages = (scene: DemoScene, messages: DemoMessages) => {
     products: { form: messages.dashboard.products.form },
     reservations: messages.dashboard.reservations,
     reservationGate: messages.dashboard.reservationGate,
+    addressContact: messages.dashboard.addressContact,
+    testReservation: messages.dashboard.testReservation,
     emailContact: messages.dashboard.emailContact,
     phoneContact: messages.dashboard.phoneContact,
-    referrals: { nudge: messages.dashboard.referrals.nudge },
     settings: {
       inspection: messages.dashboard.settings.inspection,
       aiAdvisor: { conversations: messages.dashboard.settings.aiAdvisor.conversations },

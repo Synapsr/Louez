@@ -1,12 +1,27 @@
-const LEGACY_INSURANCE_LABELS = ['garantie casse/vol', 'breakage/theft coverage'];
+/**
+ * A reservation line the Tulip contract may cover: a catalog product the
+ * team did not leave out. `tulipInsured` is chosen line by line on a manual
+ * reservation; null (older lines, the storefront) follows the reservation's
+ * opt-in, every line as before. Whether the product is mapped to Tulip is
+ * the coverage's to say (contracts-coverage.ts).
+ */
+export function isTulipInsuranceCandidateItem(item: {
+  productId: string | null;
+  isCustomItem: boolean;
+  tulipInsured?: boolean | null;
+}): boolean {
+  return Boolean(item.productId) && !item.isCustomItem && item.tulipInsured !== false;
+}
+
+const LEGACY_INSURANCE_LABELS = ["garantie casse/vol", "breakage/theft coverage"];
 
 function getNormalizedInsuranceItemName(productSnapshot: unknown): string {
   const snapshotName =
-    productSnapshot && typeof productSnapshot === 'object'
+    productSnapshot && typeof productSnapshot === "object"
       ? (productSnapshot as { name?: unknown }).name
       : null;
 
-  return typeof snapshotName === 'string' ? snapshotName.trim().toLowerCase() : '';
+  return typeof snapshotName === "string" ? snapshotName.trim().toLowerCase() : "";
 }
 
 export function isLegacyTulipInsuranceItem(item: {
@@ -17,9 +32,7 @@ export function isLegacyTulipInsuranceItem(item: {
     return false;
   }
 
-  return LEGACY_INSURANCE_LABELS.includes(
-    getNormalizedInsuranceItemName(item.productSnapshot),
-  );
+  return LEGACY_INSURANCE_LABELS.includes(getNormalizedInsuranceItemName(item.productSnapshot));
 }
 
 function getLegacyTulipInsuranceAmount(
@@ -62,7 +75,7 @@ export function getReservationInsuranceSelection(reservation: {
     };
   }
 
-  const parsedAmount = Number(reservation.tulipInsuranceAmount ?? '0');
+  const parsedAmount = Number(reservation.tulipInsuranceAmount ?? "0");
   return {
     optIn: reservation.tulipInsuranceOptIn === true,
     amount: Number.isFinite(parsedAmount) && parsedAmount > 0 ? parsedAmount : 0,

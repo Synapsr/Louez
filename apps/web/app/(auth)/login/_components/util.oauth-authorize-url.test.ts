@@ -33,3 +33,16 @@ test("an agent's sign-in goes back to the authorization endpoint, without the si
     assert.equal(parsed.searchParams.has(name), false, name);
   }
 });
+
+test("an agent that asked for a sign-up does not land back on the sign-up page", () => {
+  const signed = { client_id: "https://claude.ai/oauth/client.json", sig: "signature" };
+  const withConsent = oauthAuthorizeUrl(
+    new URLSearchParams({ ...signed, prompt: "create consent" }),
+  );
+  assert.equal(
+    new URL(withConsent ?? "", "https://app.example.com").searchParams.get("prompt"),
+    "consent",
+  );
+  const alone = oauthAuthorizeUrl(new URLSearchParams({ ...signed, prompt: "create" }));
+  assert.equal(new URL(alone ?? "", "https://app.example.com").searchParams.has("prompt"), false);
+});

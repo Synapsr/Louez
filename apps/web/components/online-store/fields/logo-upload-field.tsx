@@ -62,17 +62,19 @@ export const LogoUploadField = ({
   });
 
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex items-center gap-l">
       <label
         htmlFor={id}
         className={cn(
-          "relative flex shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-lg border transition-colors",
+          "relative flex shrink-0 items-center justify-center overflow-hidden",
+          "corner-m edge-s",
+          "cursor-pointer transition-colors",
           SHAPE_CLASS_NAMES[shape],
           value
             ? surface === "white"
               ? "bg-white"
-              : "bg-muted/50"
-            : "border-dashed hover:border-primary/50 hover:bg-muted/40",
+              : "bg-muted"
+            : "border-dashed hover:border-foreground/30 hover:bg-muted/40",
         )}
       >
         {value ? (
@@ -81,7 +83,7 @@ export const LogoUploadField = ({
             alt=""
             className={cn(
               "h-full w-full",
-              shape === "wide" ? "object-cover" : "object-contain p-1.5",
+              shape === "wide" ? "object-cover" : "object-contain p-s",
             )}
           />
         ) : (
@@ -95,12 +97,12 @@ export const LogoUploadField = ({
       </label>
 
       <div className="min-w-0 flex-1">
-        <Label htmlFor={id} helper={helper} className="font-normal">
+        <Label htmlFor={id} helper={helper} className="font-regular">
           {label}
         </Label>
       </div>
 
-      <div className="flex shrink-0 items-center gap-0.5">
+      <div className="flex shrink-0 items-center gap-xxs">
         {value && !isUploading ? (
           <Button
             type="button"

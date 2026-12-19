@@ -12,13 +12,21 @@ import type { StoreStripeAccountView } from "@/lib/stripe/store-account-view";
 import { publicEnvSchema } from "@/lib/validators/validator.public-env";
 import messages from "@/messages/en.json";
 
-// The payment settings of a store whose Stripe account takes payments: its balance,
-// payouts and dashboard for a member who may see the account whole; for an account
+// The payment settings of a store whose Stripe account takes payments: its balance
+// (on the card), payouts and dashboard for a member who may see the account whole; for an account
 // other stores the member does not manage share, a note instead, and no dashboard
 // button; none either for an account Stripe gives no dashboard. The server actions are
 // replaced, and nothing is fetched.
 
 mock.module("next/navigation", { namedExports: { useRouter: () => ({ refresh: () => {} }) } });
+// The booking mode's "Edit" link: a plain anchor, without Next's prefetching.
+mock.module("next/link", {
+  defaultExport: ({ href, children, ...props }: { href: string; children?: unknown }) => (
+    <a {...props} href={href}>
+      {children as never}
+    </a>
+  ),
+});
 mock.module("./actions", {
   namedExports: {
     startStripeOnboarding: async () => ({}),

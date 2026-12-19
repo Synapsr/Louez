@@ -3,50 +3,38 @@
 import type { MouseEventHandler } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { FolderOpen, Lock, Plus } from "lucide-react";
+import { Lock, Plus } from "lucide-react";
 import { Button } from "@louez/ui";
+import {
+  PageHeader,
+  PageHeaderActions,
+  PageHeaderContent,
+  PageHeaderDescription,
+  PageHeaderTitle,
+} from "@louez/ui/components/page-header";
 import { NewFeatureBadge } from "@/components/dashboard/new-feature-badge";
 
 export const ProductsPageHeading = ({
   readOnly = false,
   isAtLimit = false,
-  onManageCategories,
   onUpgrade,
   onAddProduct,
 }: {
   readOnly?: boolean;
   isAtLimit?: boolean;
-  onManageCategories?: () => void;
   onUpgrade?: () => void;
   onAddProduct?: MouseEventHandler<HTMLAnchorElement>;
 }) => {
   const t = useTranslations("dashboard.products");
   return (
-    <div className="flex items-start justify-between gap-3">
-      <div className="min-w-0 flex-1">
-        <h1 className="text-xl sm:text-2xl font-bold tracking-tight">{t("title")}</h1>
-        <p className="text-sm sm:text-base text-muted-foreground">{t("description")}</p>
-      </div>
-      <div className="flex shrink-0 items-center gap-2">
-        <Button
-          disabled={readOnly}
-          variant="outline"
-          size="icon"
-          className="sm:hidden"
-          title={t("manageCategories")}
-          onClick={onManageCategories}
-        >
-          <FolderOpen className="h-4 w-4" />
-        </Button>
-        <Button
-          disabled={readOnly}
-          variant="outline"
-          className="hidden sm:inline-flex"
-          onClick={onManageCategories}
-        >
-          <FolderOpen className="mr-2 h-4 w-4" />
-          {t("manageCategories")}
-        </Button>
+    // The title and its action stay on one row, the add button shrinking to
+    // an icon on a phone, as before the PageHeader.
+    <PageHeader className="flex-nowrap">
+      <PageHeaderContent>
+        <PageHeaderTitle>{t("title")}</PageHeaderTitle>
+        <PageHeaderDescription className="sm:text-body-l">{t("description")}</PageHeaderDescription>
+      </PageHeaderContent>
+      <PageHeaderActions className="flex-nowrap">
         {isAtLimit ? (
           <>
             <Button
@@ -59,7 +47,7 @@ export const ProductsPageHeading = ({
               <Lock className="h-4 w-4" />
             </Button>
             <Button disabled={readOnly} className="hidden sm:inline-flex" onClick={onUpgrade}>
-              <Lock className="mr-2 h-4 w-4" />
+              <Lock className="mr-m h-4 w-4" />
               {t("addProduct")}
             </Button>
           </>
@@ -98,7 +86,7 @@ export const ProductsPageHeading = ({
                 )
               }
             >
-              <Plus className="mr-2 h-4 w-4" />
+              <Plus className="mr-m h-4 w-4" />
               {t("addProduct")}
               {!readOnly && (
                 <NewFeatureBadge
@@ -109,7 +97,7 @@ export const ProductsPageHeading = ({
             </Button>
           </>
         )}
-      </div>
-    </div>
+      </PageHeaderActions>
+    </PageHeader>
   );
 };

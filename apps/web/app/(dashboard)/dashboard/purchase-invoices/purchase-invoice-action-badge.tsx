@@ -1,4 +1,4 @@
-import { getTranslations } from "next-intl/server";
+import { useTranslations } from "next-intl";
 
 import { Badge } from "@louez/ui";
 
@@ -12,10 +12,8 @@ type PurchaseInvoiceActionBadgeProps = {
 };
 
 /** What the store itself has already declared to the PDP network. */
-export const PurchaseInvoiceActionBadge = async ({
-  ourAction,
-}: PurchaseInvoiceActionBadgeProps) => {
-  const t = await getTranslations("dashboard.purchaseInvoices.ourActions");
+export const PurchaseInvoiceActionBadge = ({ ourAction }: PurchaseInvoiceActionBadgeProps) => {
+  const t = useTranslations("dashboard.purchaseInvoices.ourActions");
 
   return <Badge variant={resolveReceivedInvoiceActionVariant(ourAction)}>{t(ourAction)}</Badge>;
 };

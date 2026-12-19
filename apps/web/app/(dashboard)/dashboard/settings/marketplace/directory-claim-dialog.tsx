@@ -18,6 +18,7 @@ import {
   toastManager,
 } from "@louez/ui";
 import { LinkIcon, MapPinIcon } from "@louez/ui/icons";
+import { LinkFillIcon, LocationFillIcon } from "@louez/ui/icons/fill";
 
 import type { MarketplaceMatchCandidate } from "@/lib/marketplace-match";
 
@@ -105,46 +106,43 @@ export const DirectoryClaimDialog = ({
       </Button>
 
       <DialogPopup className="sm:max-w-xl">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            {isLinked ? (
-              <LinkIcon className="size-5 shrink-0" />
-            ) : (
-              <MapPinIcon className="size-5 shrink-0" />
-            )}
-            {t(isLinked ? "linkedTitle" : "title")}
-          </DialogTitle>
+        <DialogHeader
+          sky="lagon"
+          layout="hero"
+          heroKey={isLinked ? <LinkFillIcon /> : <LocationFillIcon />}
+        >
+          <DialogTitle>{t(isLinked ? "linkedTitle" : "title")}</DialogTitle>
           <DialogDescription>{t(isLinked ? "linkedDescription" : "description")}</DialogDescription>
         </DialogHeader>
 
         <DialogPanel>
           {isLinked ? (
-            <div className="rounded-lg border p-3">
-              <p className="truncate text-sm font-medium">
+            <div className="corner-m edge-s p-l">
+              <p className="truncate text-body-m font-medium">
                 {linkedCandidate?.name ?? t("linkedFallback")}
               </p>
-              <code className="text-muted-foreground block truncate text-xs">
+              <code className="text-muted-foreground block truncate text-body-s">
                 {linkedCandidate?.slug ?? claimedBusinessId}
               </code>
-              <p className="text-muted-foreground mt-1 text-xs">{t("mergeHint")}</p>
+              <p className="text-muted-foreground mt-xs text-body-s">{t("mergeHint")}</p>
             </div>
           ) : (
-            <ul className="divide-y rounded-lg border">
+            <ul className="divide-y corner-m edge-s">
               {candidates.map((candidate) => {
                 const distanceLabel = formatDistance(candidate.distanceM);
 
                 return (
                   <li
                     key={candidate.businessId}
-                    className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between"
+                    className="flex flex-col gap-l p-l sm:flex-row sm:items-center sm:justify-between"
                   >
-                    <div className="min-w-0 space-y-1">
-                      <p className="truncate text-sm font-medium">{candidate.name}</p>
+                    <div className="min-w-0 space-y-xs">
+                      <p className="truncate text-body-m font-medium">{candidate.name}</p>
                       {candidate.address !== "" && (
-                        <p className="text-muted-foreground text-sm">{candidate.address}</p>
+                        <p className="text-muted-foreground text-body-m">{candidate.address}</p>
                       )}
                       {distanceLabel !== null && (
-                        <p className="text-muted-foreground text-xs">{distanceLabel}</p>
+                        <p className="text-muted-foreground text-body-s">{distanceLabel}</p>
                       )}
                     </div>
                     <Button

@@ -1,9 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ArrowUpDown } from "lucide-react";
-import { useTranslations } from "next-intl";
-import { Button } from "@louez/ui";
 import { ProductsPageHeading } from "@/app/(dashboard)/dashboard/products/products-page-heading";
 import { ProductsFiltersView } from "@/app/(dashboard)/dashboard/products/products-filters-view";
 import { ProductsTable } from "@/app/(dashboard)/dashboard/products/products-table";
@@ -15,7 +12,6 @@ import { useDemoLocale } from "@/components/landing-demos/use-demo-locale";
 
 export const ProductsCatalog = ({ onOpenProduct }: { onOpenProduct?: (id: string) => void }) => {
   const locale = useDemoLocale();
-  const t = useTranslations("dashboard.products");
   const products = useMemo(() => getDemoProductList(locale), [locale]);
   const [categoryIds, setCategoryIds] = useState<string[]>([]);
   const [status, setStatus] = useState<ProductStatusFilter>("all");
@@ -43,10 +39,6 @@ export const ProductsCatalog = ({ onOpenProduct }: { onOpenProduct?: (id: string
             />
           </KeyboardShortcutsProvider>
         </div>
-        <Button disabled variant="outline" className="hidden shrink-0 sm:inline-flex">
-          <ArrowUpDown className="mr-2 h-4 w-4" />
-          {t("reorder")}
-        </Button>
       </div>
       <ProductsTable
         products={filtered}

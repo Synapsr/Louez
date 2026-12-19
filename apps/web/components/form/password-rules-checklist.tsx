@@ -18,12 +18,12 @@ export const PasswordRulesChecklist = ({ password }: PasswordRulesChecklistProps
   const t = useTranslations("auth.passwordRules");
 
   return (
-    <ul className="space-y-1" aria-live="polite">
+    <ul className="space-y-xs" aria-live="polite">
       {evaluatePasswordRules(password).map((rule) => (
         <li
           key={rule.id}
           className={cn(
-            "flex items-center gap-2 text-sm transition-colors",
+            "flex items-center gap-m text-body-m transition-colors",
             rule.met ? "text-success" : "text-muted-foreground",
           )}
         >

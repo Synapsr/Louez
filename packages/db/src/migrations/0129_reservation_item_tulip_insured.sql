@@ -1,0 +1,1 @@
+ALTER TABLE `reservation_items` ADD `tulip_insured` boolean;

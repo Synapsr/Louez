@@ -1,13 +1,14 @@
 import { Link } from "@react-email/components";
 import { BaseLayout } from "./base-layout";
-import { EmailHeading, EmailText, FooterNote, InfoCard, emailTheme } from "./components";
 import {
-  getEmailTranslations,
-  getDateFormatPatterns,
-  getCurrencyFormatter,
-  type EmailLocale,
-} from "../i18n";
-import { formatEmailDateInStoreTimezone, getStoreTimezoneLabel } from "../date-time";
+  EmailHeading,
+  EmailText,
+  FooterNote,
+  InfoCardItem,
+  ReservationPeriod,
+  emailTheme,
+} from "./components";
+import { getEmailTranslations, getCurrencyFormatter, type EmailLocale } from "../i18n";
 
 interface ReservationCompletedEmailProps {
   storeName: string;
@@ -51,16 +52,7 @@ export function ReservationCompletedEmail({
   const t = getEmailTranslations(locale);
   const messages = t.reservationCompleted;
   const tc = t.common;
-  const datePatterns = getDateFormatPatterns(locale);
   const formatCurrency = getCurrencyFormatter(locale, currency);
-  const timezoneLabel = getStoreTimezoneLabel(startDate, storeTimezone, storeCountry);
-  const timezoneLine =
-    typeof tc.timezone === "string"
-      ? tc.timezone.replace("{timezone}", timezoneLabel)
-      : `Timezone: ${timezoneLabel}`;
-
-  const formatDate = (date: Date) =>
-    formatEmailDateInStoreTimezone(date, locale, datePatterns.full, storeTimezone, storeCountry);
 
   return (
     <BaseLayout
@@ -73,41 +65,42 @@ export function ReservationCompletedEmail({
       storeAddress={storeAddress}
       locale={locale}
     >
-      <EmailHeading>{messages.title}</EmailHeading>
+      <EmailHeading
+        status={{ value: "completed", locale }}
+        subtitle={tc.reservationNumber.replace("{number}", reservationNumber)}
+      >
+        {messages.title}
+      </EmailHeading>
 
       <EmailText>{tc.greeting.replace("{name}", customerFirstName)}</EmailText>
 
       <EmailText>{messages.body.replace("{number}", reservationNumber)}</EmailText>
 
-      <InfoCard
-        label={messages.rentalPeriod}
-        value={
-          <>
-            {tc.periodFrom.replace("{startDate}", formatDate(startDate))}
-            <br />
-            {tc.periodTo.replace("{endDate}", formatDate(endDate))}
-          </>
-        }
-        footnote={timezoneLine}
-      />
-
-      {/* Deposit status */}
-      {depositAmount != null && depositAmount > 0 && (
-        <InfoCard
-          label={tc.deposit}
-          value={
-            depositReturned
-              ? messages.depositReturned.replace("{amount}", formatCurrency(depositAmount))
-              : messages.depositPending.replace("{amount}", formatCurrency(depositAmount))
-          }
-        />
-      )}
+      <ReservationPeriod
+        startDate={startDate}
+        endDate={endDate}
+        locale={locale}
+        storeTimezone={storeTimezone}
+        storeCountry={storeCountry}
+      >
+        {depositAmount != null && depositAmount > 0 && (
+          <InfoCardItem
+            label={tc.deposit}
+            quiet
+            value={
+              depositReturned
+                ? messages.depositReturned.replace("{amount}", formatCurrency(depositAmount))
+                : messages.depositPending.replace("{amount}", formatCurrency(depositAmount))
+            }
+          />
+        )}
+      </ReservationPeriod>
 
       <EmailText>{messages.thankYouMessage}</EmailText>
 
       {/* Quiet link to the storefront */}
       {storefrontUrl && (
-        <EmailText center>
+        <EmailText>
           <Link href={storefrontUrl} style={quietLink}>
             {messages.rentAgain}
           </Link>

@@ -31,7 +31,12 @@ export interface CustomerFormCustomer {
   notes: string | null;
 }
 
-/** What the customer form holds: strings, blank when empty. */
+/**
+ * What the customer form holds: strings, blank when empty, and the customer
+ * type as stored. The type only changes when the owner ticks or unticks
+ * « Ajouter une entreprise »: a person with a company name on file stays a
+ * person.
+ */
 export interface CustomerFormValues {
   customerType: "individual" | "business";
   email: string;
@@ -54,13 +59,19 @@ export interface CustomerFormValues {
 }
 
 /**
- * Where the form saves. The new-customer page and dialog create; the edit
- * page writes the whole record; the record's Sheet only the items it shows.
+ * Where the form saves. The new-customer page and dialog create; the record,
+ * which is its own form, writes everything but its notes (they save on their
+ * own, `updateCustomerNotes`).
  */
-export type CustomerFormSave =
-  | { kind: "create" }
-  | { kind: "update"; customerId: string }
-  | { kind: "record"; customerId: string };
+export type CustomerFormSave = { kind: "create" } | { kind: "update"; customerId: string };
+
+/** Who already has the e-mail the server refused, to point at their record. */
+export interface CustomerEmailOwner {
+  id: string;
+  name: string;
+  /** The e-mail as it was sent: the notice goes once it is changed. */
+  email: string;
+}
 
 /** Values a search already typed, to start a new customer from (the quick-create dialog). */
 export type CustomerFormPrefill = Partial<

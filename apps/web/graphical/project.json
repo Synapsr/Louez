@@ -1,0 +1,12 @@
+{
+  "format": "graphical-project-v1",
+  "active": "graphical",
+  "themes": [
+    {
+      "id": "graphical",
+      "name": "Louez",
+      "path": "themes/graphical.json"
+    }
+  ],
+  "id": "3336c37f-8d85-4282-8bc1-71789b459206"
+}

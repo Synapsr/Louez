@@ -16,11 +16,12 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogIcon,
   AlertDialogTitle,
   AlertTitle,
   Button,
 } from "@louez/ui";
-import { ArrowRightIcon, InfoCircleIcon } from "@louez/ui/icons";
+import { ArrowRightIcon, InfoCircleIcon, TriangleAlertIcon } from "@louez/ui/icons";
 
 import { getReservationDetailHref } from "@/lib/product-analytics/reservation-analytics";
 
@@ -48,22 +49,25 @@ interface ProductFormStockChoiceProps {
   onChosen: () => void;
 }
 
+interface UseStockOptionChooserOptions {
+  form: ProductFormComponentApi;
+  watchedValues: ProductFormValues;
+  stockKindChangeBlockers: StockKindChangeBlocker[];
+  onChosen?: () => void;
+}
+
 /**
- * How the product's stock is followed, as four cards. Each card says, before the
- * click, what the choice changes elsewhere: a consumable moves pricing to a flat
- * rate, leaving unit tracking deletes the registered units, and confirmed or
- * ongoing reservations keep the stock kind as it is.
+ * Choosing how the stock is followed, wherever it is chosen (the four cards of
+ * a new product, the header menu once answered): what each option changes
+ * elsewhere, the options held by reservations, and the confirmation before the
+ * registered units are deleted. Render `confirmDialog` next to the control.
  */
-export const ProductFormStockChoice = ({
+export const useStockOptionChooser = ({
   form,
   watchedValues,
-  productId,
   stockKindChangeBlockers,
-  showCurrent,
-  disabled = false,
-  invalid = false,
   onChosen,
-}: ProductFormStockChoiceProps) => {
+}: UseStockOptionChooserOptions) => {
   const t = useTranslations("dashboard.products.form");
   const [pendingOption, setPendingOption] = useState<StockOption | null>(null);
 
@@ -86,7 +90,7 @@ export const ProductFormStockChoice = ({
     if (impact.switchesToFixedPrice) form.setFieldValue("pricingKind", "fixed");
     form.setFieldValue("stockKind", fields.stockKind);
     form.setFieldValue("trackUnits", fields.trackUnits);
-    onChosen();
+    onChosen?.();
   };
 
   const choose = (option: StockOption) => {
@@ -99,33 +103,104 @@ export const ProductFormStockChoice = ({
     apply(option);
   };
 
-  const cardProps = (option: StockOption) => {
+  /** What choosing `option` changes elsewhere, or why it is out of reach.
+   *  Deleting the registered units is said in the confirmation dialog; with
+   *  `withRemovals`, on the option too (a new product's stock choice says
+   *  every consequence in words, before the click). */
+  const noteFor = (option: StockOption, { withRemovals = false } = {}) => {
     const impact = getStockOptionImpact(option, context);
     const notes = impact.blockedByReservations
       ? [t("stockOptionBlocked")]
       : [
-          impact.removesUnits ? t("stockOptionRemovesUnits", { count: unitCount }) : null,
+          withRemovals && impact.removesUnits
+            ? t("stockOptionRemovesUnits", { count: unitCount })
+            : null,
           impact.switchesToFixedPrice ? t("stockKindConsumableSwitchesPricing") : null,
         ].filter((note): note is string => note !== null);
-
-    return {
-      note: notes.length > 0 ? notes.join(" ") : undefined,
-      isCurrent: showCurrent && current === option,
-      disabled: disabled || impact.blockedByReservations,
-      invalid,
-      onSelect: () => choose(option),
-    };
+    return notes.length > 0 ? notes.join(" ") : undefined;
   };
 
+  const isBlocked = (option: StockOption) =>
+    getStockOptionImpact(option, context).blockedByReservations;
+
+  const confirmDialog = (
+    <AlertDialog
+      open={pendingOption !== null}
+      onOpenChange={(open) => {
+        if (!open) setPendingOption(null);
+      }}
+    >
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogIcon tone="warning">
+            <TriangleAlertIcon />
+          </AlertDialogIcon>
+          <AlertDialogTitle>{t("unitTracking.disableConfirm")}</AlertDialogTitle>
+          <AlertDialogDescription>
+            {t("stockOptionRemovesUnits", { count: unitCount })}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter variant="stacked">
+          <AlertDialogClose render={<Button variant="ghost" size="lg" />}>
+            {t("unitTracking.cancel")}
+          </AlertDialogClose>
+          <AlertDialogClose
+            render={<Button size="xl" />}
+            onClick={() => {
+              if (pendingOption) apply(pendingOption);
+            }}
+          >
+            {t("unitTracking.confirm")}
+          </AlertDialogClose>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+
+  return { current, choose, noteFor, isBlocked, confirmDialog };
+};
+
+/**
+ * How the product's stock is followed, as four cards. Each card says, before the
+ * click, what the choice changes elsewhere: a consumable moves pricing to a flat
+ * rate, leaving unit tracking deletes the registered units, and confirmed or
+ * ongoing reservations keep the stock kind as it is.
+ */
+export const ProductFormStockChoice = ({
+  form,
+  watchedValues,
+  productId,
+  stockKindChangeBlockers,
+  showCurrent,
+  disabled = false,
+  invalid = false,
+  onChosen,
+}: ProductFormStockChoiceProps) => {
+  const t = useTranslations("dashboard.products.form");
+  const { current, choose, noteFor, isBlocked, confirmDialog } = useStockOptionChooser({
+    form,
+    watchedValues,
+    stockKindChangeBlockers,
+    onChosen,
+  });
+
+  const cardProps = (option: StockOption) => ({
+    note: noteFor(option),
+    isCurrent: showCurrent && current === option,
+    disabled: disabled || isBlocked(option),
+    invalid,
+    onSelect: () => choose(option),
+  });
+
   return (
-    <div className="space-y-3">
+    <div className="space-y-l">
       {stockKindChangeBlockers.length > 0 ? (
         <Alert>
           <InfoCircleIcon />
           <AlertTitle>{t("stockKindChangeBlockedTitle")}</AlertTitle>
           <AlertDescription>
             <p>{t("stockKindChangeBlocked")}</p>
-            <ul className="flex flex-wrap gap-1.5">
+            <ul className="flex flex-wrap gap-s">
               {stockKindChangeBlockers.map((reservation) => (
                 <li key={reservation.id}>
                   <Button
@@ -136,7 +211,7 @@ export const ProductFormStockChoice = ({
                         href={getReservationDetailHref(
                           reservation.id,
                           "product_detail",
-                          productId ? `/dashboard/products/${productId}/edit` : undefined,
+                          productId ? `/dashboard/products/${productId}?tab=stock` : undefined,
                         )}
                       />
                     }
@@ -151,7 +226,11 @@ export const ProductFormStockChoice = ({
         </Alert>
       ) : null}
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div
+        role="radiogroup"
+        aria-label={t("stockKindQuestion")}
+        className="grid gap-l sm:grid-cols-2"
+      >
         <ProductFormChoiceCard
           icon={<STOCK_OPTION_ICONS.quantity />}
           title={t("unitTracking.modeQuantity")}
@@ -162,9 +241,8 @@ export const ProductFormStockChoice = ({
         <ProductFormChoiceCard
           icon={<STOCK_OPTION_ICONS.units />}
           title={t("unitTracking.modeUnits")}
-          badge={t("unitTracking.advancedBadge")}
           description={t("unitTracking.modeUnitsDescription")}
-          titleInfo={<ProductFormUnitsLearnMore />}
+          link={<ProductFormUnitsLearnMore />}
           action={<ProductFormKindExamplesDialog axis="stock" value="units" />}
           {...cardProps("units")}
         />
@@ -184,34 +262,7 @@ export const ProductFormStockChoice = ({
         />
       </div>
 
-      <AlertDialog
-        open={pendingOption !== null}
-        onOpenChange={(open) => {
-          if (!open) setPendingOption(null);
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t("unitTracking.disableConfirm")}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {t("stockOptionRemovesUnits", { count: unitCount })}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogClose render={<Button variant="outline" />}>
-              {t("unitTracking.cancel")}
-            </AlertDialogClose>
-            <AlertDialogClose
-              render={<Button />}
-              onClick={() => {
-                if (pendingOption) apply(pendingOption);
-              }}
-            >
-              {t("unitTracking.confirm")}
-            </AlertDialogClose>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {confirmDialog}
     </div>
   );
 };

@@ -12,7 +12,6 @@ import { apiErrorKey } from "@/lib/orpc/errors";
 import { orpcClient } from "@/lib/orpc/client";
 import { productsQueries } from "@/lib/queries/products.queries";
 
-
 interface UseProductFormMutationsParams {
   productId?: string;
   initialImages?: string[];
@@ -50,8 +49,11 @@ export function useProductFormMutations({
       // A refused save throws: freshly uploaded files stay available for a
       // retry. The media hook deletes one when the user removes it from the
       // form; leaving the form keeps them (see use-product-form-media).
+      // An existing product's status is changed from the edit page's header,
+      // which saves it at once: the form's copy, read when the page opened,
+      // must not write the old status back.
       const result = productId
-        ? await orpcClient.dashboard.products.update({ ...value, id: productId })
+        ? await orpcClient.dashboard.products.update({ ...value, status: undefined, id: productId })
         : await orpcClient.dashboard.products.create(value);
       void queryClient.invalidateQueries({ queryKey: productsQueries.key() });
 

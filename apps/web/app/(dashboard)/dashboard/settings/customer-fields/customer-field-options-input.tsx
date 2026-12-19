@@ -2,9 +2,17 @@
 
 import { useState } from "react";
 
-import { X } from "lucide-react";
+import { Plus, X } from "lucide-react";
+import { useTranslations } from "next-intl";
 
-import { Badge, Input, useControlsDisabled } from "@louez/ui";
+import {
+  Badge,
+  Button,
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  useControlsDisabled,
+} from "@louez/ui";
 
 interface CustomerFieldOptionsInputProps {
   id: string;
@@ -22,6 +30,7 @@ export const CustomerFieldOptionsInput = ({
   invalid,
   onChange,
 }: CustomerFieldOptionsInputProps) => {
+  const tCommon = useTranslations("common");
   const [draft, setDraft] = useState("");
   // The chips' remove buttons are plain buttons: read-only settings must hide them too.
   const readOnly = useControlsDisabled();
@@ -33,18 +42,22 @@ export const CustomerFieldOptionsInput = ({
   };
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-m">
       {value.length > 0 && (
-        <ul className="flex flex-wrap gap-1.5">
+        <ul className="flex flex-wrap gap-s">
           {value.map((option) => (
             <li key={option}>
-              <Badge variant="secondary" className="gap-1 pr-1">
-                {option}
+              {/* A long choice wraps inside its chip instead of running off a phone screen. */}
+              <Badge
+                variant="secondary"
+                className="h-auto max-w-full gap-xs pr-xs text-left whitespace-normal"
+              >
+                <span className="min-w-0 [overflow-wrap:anywhere]">{option}</span>
                 {!readOnly && (
                   <button
                     type="button"
-                    aria-label={option}
-                    className="hover:bg-background/60 rounded-lg p-0.5"
+                    aria-label={`${tCommon("remove")} ${option}`}
+                    className="hover:bg-background/60 focus-visible:ring-ring shrink-0 corner-m p-xxs outline-none focus-visible:ring-2"
                     onClick={() => onChange(value.filter((entry) => entry !== option))}
                   >
                     <X className="size-3" />
@@ -55,20 +68,40 @@ export const CustomerFieldOptionsInput = ({
           ))}
         </ul>
       )}
-      <Input
-        id={id}
-        value={draft}
-        placeholder={placeholder}
-        aria-invalid={invalid}
-        onChange={(event) => setDraft(event.target.value)}
-        onBlur={commit}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" || event.key === ",") {
-            event.preventDefault();
-            commit();
-          }
-        }}
-      />
+      {/* Enter adds the choice; the button inside the field does the same for
+          whoever does not think of it. */}
+      <InputGroup>
+        <InputGroupInput
+          id={id}
+          value={draft}
+          placeholder={placeholder}
+          aria-invalid={invalid}
+          onChange={(event) => setDraft(event.target.value)}
+          onBlur={commit}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" || event.key === ",") {
+              event.preventDefault();
+              commit();
+            }
+          }}
+        />
+        {!readOnly && (
+          <InputGroupAddon align="inline-end">
+            <Button
+              type="button"
+              size="xs"
+              variant="secondary"
+              disabled={!draft.trim()}
+              // Kept from blurring the field first: the click adds what is typed.
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={commit}
+            >
+              <Plus aria-hidden />
+              {tCommon("add")}
+            </Button>
+          </InputGroupAddon>
+        )}
+      </InputGroup>
     </div>
   );
 };

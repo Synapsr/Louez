@@ -373,6 +373,7 @@ describe("analytics procedures (database)", { skip: skipWithoutTestDatabase() },
     assert.equal(stats.today.revenue, money(home.todaysRevenue));
     assert.equal(stats.revenue.monthToDate, money(home.monthlyRevenue));
     assert.equal(stats.revenue.lastMonth, money(home.lastMonthRevenue));
+    assert.equal(stats.revenue.lastMonthToDate, money(home.previousPeriodRevenue));
     assert.equal(stats.revenue.allTime, "120.00");
     assert.equal(stats.revenue.allTime, money(home.allTimeRevenue));
     assert.ok(Number(stats.revenue.monthToDate) >= 20);
@@ -380,11 +381,16 @@ describe("analytics procedures (database)", { skip: skipWithoutTestDatabase() },
     assert.equal(stats.today.returns, home.todaysReturns);
     assert.deepEqual(stats.reservations, {
       total: 2,
+      thisMonth: 2,
       pending: 0,
       confirmed: 0,
       ongoing: 1,
       completed: 1,
+      // The rental out now is due back tomorrow: nothing is left over.
+      overdue: { departures: 0, returns: 0 },
     });
+    assert.equal(stats.reservations.thisMonth, home.reservationsThisMonth);
+    assert.equal(stats.reservations.pending, home.pendingReservations);
     assert.deepEqual(stats.catalog, { products: 2, activeProducts: 2, draftProducts: 0 });
     assert.equal(stats.customers.total, 1);
     assert.equal(stats.timezone, TIMEZONE);

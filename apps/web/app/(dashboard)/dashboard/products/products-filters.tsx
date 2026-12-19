@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 
 import {
   debounce,
@@ -12,14 +12,8 @@ import {
 
 import { ProductsFiltersView } from "./products-filters-view";
 
-import {
-  type CategoryFilterOption,
-} from "./category-filter-combobox";
-import {
-  PRODUCT_STATUS_FILTERS,
-  type ProductCounts,
-  type ProductStatusFilter,
-} from "./types";
+import { type CategoryFilterOption } from "./category-filter-combobox";
+import { PRODUCT_STATUS_FILTERS, type ProductCounts, type ProductStatusFilter } from "./types";
 
 /**
  * Products list filters, kept in the URL so links stay shareable.
@@ -66,9 +60,40 @@ interface ProductsFiltersProps {
   categories: CategoryFilterOption[];
   counts: ProductCounts;
   isLoadingCategories?: boolean;
+  mobileTabsAction?: ReactNode;
+  onManageCategories?: () => void;
+  onCategoryAction?: (action: "edit" | "delete", categoryId: string) => void;
+  /** The toolbar's end group: how the list shows. */
+  toolbarEnd?: ReactNode;
+  /** A column sorts the list: the reset brings the catalogue order back too. */
+  isSorted?: boolean;
+  onResetSort?: () => void;
 }
 
-export const ProductsFilters = ({ categories, counts, isLoadingCategories }: ProductsFiltersProps) => {
+export const ProductsFilters = ({
+  categories,
+  counts,
+  isLoadingCategories,
+  mobileTabsAction,
+  onManageCategories,
+  onCategoryAction,
+  toolbarEnd,
+  isSorted,
+  onResetSort,
+}: ProductsFiltersProps) => {
   const filters = useProductsFilters();
-  return <ProductsFiltersView categories={categories} counts={counts} isLoadingCategories={isLoadingCategories} {...filters} />;
+  return (
+    <ProductsFiltersView
+      categories={categories}
+      counts={counts}
+      isLoadingCategories={isLoadingCategories}
+      mobileTabsAction={mobileTabsAction}
+      onManageCategories={onManageCategories}
+      onCategoryAction={onCategoryAction}
+      toolbarEnd={toolbarEnd}
+      isSorted={isSorted}
+      onResetSort={onResetSort}
+      {...filters}
+    />
+  );
 };

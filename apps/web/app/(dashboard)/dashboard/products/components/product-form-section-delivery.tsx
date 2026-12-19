@@ -14,9 +14,14 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-  Label,
-  Radio,
 } from "@louez/ui";
+import {
+  RadioCard,
+  RadioCardContent,
+  RadioCardDescription,
+  RadioCardGroup,
+  RadioCardTitle,
+} from "@louez/ui/components/radio-card";
 import { TriangleAlertIcon } from "@louez/ui/icons";
 import { resolveProductDeliveryMode, type DeliveryAvailability } from "@louez/utils";
 
@@ -43,6 +48,8 @@ interface ProductFormSectionDeliveryProps {
    */
   storeDelivery: DeliveryAvailability;
   disabled?: boolean;
+  /** Inside a new product's folded section: the choice alone, no card nor title. */
+  bare?: boolean;
 }
 
 /**
@@ -54,8 +61,80 @@ export function ProductFormSectionDelivery({
   form,
   storeDelivery,
   disabled,
+  bare = false,
 }: ProductFormSectionDeliveryProps) {
   const t = useTranslations("dashboard.products.form.deliveryMode");
+
+  const content = (
+    <>
+      <form.Field name="deliveryMode">
+        {(field) => {
+          const value: ProductDeliveryMode = field.state.value;
+          const { deliveryUnavailable } = resolveProductDeliveryMode(value, storeDelivery);
+
+          return (
+            <>
+              <RadioCardGroup<ProductDeliveryMode>
+                aria-label={t("title")}
+                value={value}
+                disabled={disabled}
+                onValueChange={(next) => {
+                  if (isProductDeliveryMode(next)) field.handleChange(next);
+                }}
+                columns={2}
+                className="gap-m"
+              >
+                {PRODUCT_DELIVERY_MODES.map((mode) => {
+                  const needsAddress =
+                    !storeDelivery.addressDelivery &&
+                    (mode === "delivery_only" || mode === "optional");
+                  return (
+                    <RadioCard key={mode} value={mode}>
+                      <RadioCardContent className="gap-xxs">
+                        <RadioCardTitle>{t(`options.${OPTION_KEYS[mode]}.label`)}</RadioCardTitle>
+                        <RadioCardDescription className="text-body-s">
+                          {t(`options.${OPTION_KEYS[mode]}.description`)}
+                        </RadioCardDescription>
+                        {needsAddress ? (
+                          <span className="text-body-s text-muted-foreground">
+                            {t("needsAddress")}
+                          </span>
+                        ) : null}
+                      </RadioCardContent>
+                    </RadioCard>
+                  );
+                })}
+              </RadioCardGroup>
+
+              {deliveryUnavailable ? (
+                <Alert variant="warning">
+                  <TriangleAlertIcon />
+                  <AlertDescription>{t("unavailableWarning")}</AlertDescription>
+                </Alert>
+              ) : null}
+            </>
+          );
+        }}
+      </form.Field>
+
+      {storeDelivery.addressDelivery ? null : (
+        <div>
+          <Button variant="outline" size="sm" render={<Link href={STORE_ADDRESS_HREF} />}>
+            {t("addressLink")}
+          </Button>
+        </div>
+      )}
+    </>
+  );
+
+  if (bare) {
+    return (
+      <div className="flex flex-col gap-l">
+        <p className="text-muted-foreground text-body-m">{t("description")}</p>
+        {content}
+      </div>
+    );
+  }
 
   return (
     <Card>
@@ -63,70 +142,7 @@ export function ProductFormSectionDelivery({
         <CardTitle>{t("title")}</CardTitle>
         <CardDescription>{t("description")}</CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        <form.Field name="deliveryMode">
-          {(field) => {
-            const value: ProductDeliveryMode = field.state.value;
-            const { deliveryUnavailable } = resolveProductDeliveryMode(value, storeDelivery);
-
-            return (
-              <>
-                <form.RadioGroup
-                  aria-label={t("title")}
-                  value={value}
-                  disabled={disabled}
-                  onValueChange={(next) => {
-                    if (isProductDeliveryMode(next)) field.handleChange(next);
-                  }}
-                  className="gap-2 sm:grid-cols-2"
-                >
-                  {PRODUCT_DELIVERY_MODES.map((mode) => {
-                    const needsAddress =
-                      !storeDelivery.addressDelivery &&
-                      (mode === "delivery_only" || mode === "optional");
-                    return (
-                      <Label
-                        key={mode}
-                        className="flex items-start gap-2 rounded-lg border bg-background p-3 hover:bg-accent/50 has-data-checked:border-primary/48 has-data-checked:bg-background"
-                      >
-                        <Radio value={mode} />
-                        <div className="min-w-0 flex-1">
-                          <p className="text-sm font-semibold">
-                            {t(`options.${OPTION_KEYS[mode]}.label`)}
-                          </p>
-                          <p className="mt-1 text-xs text-muted-foreground">
-                            {t(`options.${OPTION_KEYS[mode]}.description`)}
-                          </p>
-                          {needsAddress ? (
-                            <p className="mt-1 text-xs text-muted-foreground">
-                              {t("needsAddress")}
-                            </p>
-                          ) : null}
-                        </div>
-                      </Label>
-                    );
-                  })}
-                </form.RadioGroup>
-
-                {deliveryUnavailable ? (
-                  <Alert variant="warning">
-                    <TriangleAlertIcon />
-                    <AlertDescription>{t("unavailableWarning")}</AlertDescription>
-                  </Alert>
-                ) : null}
-              </>
-            );
-          }}
-        </form.Field>
-
-        {storeDelivery.addressDelivery ? null : (
-          <div>
-            <Button variant="outline" size="sm" render={<Link href={STORE_ADDRESS_HREF} />}>
-              {t("addressLink")}
-            </Button>
-          </div>
-        )}
-      </CardContent>
+      <CardContent className="flex flex-col gap-l">{content}</CardContent>
     </Card>
   );
 }

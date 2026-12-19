@@ -19,11 +19,7 @@ import {
 import { useAppForm } from "@/hooks/form/form";
 
 import { DEFAULT_ONLINE_SETTINGS } from "./util.customer-field-online";
-import {
-  type CustomerFieldFormValues,
-  type CustomerFieldSettingsValues,
-  buildDraftValues,
-} from "./util.customer-fields-builder";
+import { type CustomerFieldFormValues, buildDraftValues } from "./util.customer-fields-builder";
 
 /** Stable across renders: `useAppForm` resets an untouched form whenever its defaults change. */
 const BLANK_VALUES = buildDraftValues({
@@ -38,7 +34,7 @@ interface UseCustomerFieldFormParams {
 }
 
 /**
- * The field being created in the Sheet. One form for the page: each new
+ * The field being created in "Ajouter un champ". One form for the page: each new
  * draft resets it with its type, scope and starting settings, keeping these
  * blank defaults so a re-render never resets it behind the owner's back.
  */
@@ -79,29 +75,3 @@ export const useCustomerFieldForm = ({ messages, onSubmit }: UseCustomerFieldFor
 };
 
 export type CustomerFieldForm = ReturnType<typeof useCustomerFieldForm>;
-
-/** Writes the Sheet's changes into the draft form, key by key so each keeps its type. */
-export const setDraftValues = (
-  form: CustomerFieldForm,
-  changes: Partial<CustomerFieldSettingsValues>,
-) => {
-  if (changes.label !== undefined) form.setFieldValue("label", changes.label);
-  if (changes.helpText !== undefined) form.setFieldValue("helpText", changes.helpText);
-  if (changes.options !== undefined) form.setFieldValue("options", changes.options);
-  if (changes.unit !== undefined) form.setFieldValue("unit", changes.unit);
-  if (changes.format !== undefined) form.setFieldValue("format", changes.format);
-  if (changes.appliesTo !== undefined) form.setFieldValue("appliesTo", changes.appliesTo);
-  if (changes.isRequired !== undefined) form.setFieldValue("isRequired", changes.isRequired);
-  if (changes.isSensitive !== undefined) form.setFieldValue("isSensitive", changes.isSensitive);
-  if (changes.showOnContract !== undefined) {
-    form.setFieldValue("showOnContract", changes.showOnContract);
-  }
-  if (changes.isSearchable !== undefined) form.setFieldValue("isSearchable", changes.isSearchable);
-  if (changes.showInList !== undefined) form.setFieldValue("showInList", changes.showInList);
-  if (changes.collectMode !== undefined) form.setFieldValue("collectMode", changes.collectMode);
-  if (changes.targetMode !== undefined) form.setFieldValue("targetMode", changes.targetMode);
-  if (changes.targets !== undefined) form.setFieldValue("targets", changes.targets);
-  if (changes.customerEditable !== undefined) {
-    form.setFieldValue("customerEditable", changes.customerEditable);
-  }
-};

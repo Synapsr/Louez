@@ -45,7 +45,7 @@ export const CustomerFieldsPreviewProductPicker = ({
   const selected = options.find((option) => option.value === (value ?? ALL_PRODUCTS)) ?? null;
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-m">
       <Label htmlFor={inputId}>{t("previewFor")}</Label>
       <Combobox
         items={options}
@@ -55,7 +55,7 @@ export const CustomerFieldsPreviewProductPicker = ({
           onChange(next && next.value !== ALL_PRODUCTS ? next.value : null)
         }
       >
-        <ComboboxInput id={inputId} showTrigger size="sm" placeholder={tCalendar("allProducts")} />
+        <ComboboxInput id={inputId} showTrigger placeholder={tCalendar("allProducts")} />
         <ComboboxPopup>
           <ComboboxEmpty>{t("noProduct")}</ComboboxEmpty>
           <ComboboxList>

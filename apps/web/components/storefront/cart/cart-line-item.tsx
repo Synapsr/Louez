@@ -5,6 +5,7 @@ import { Trash2Icon } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button, InputQuantity } from "@louez/ui";
+import { FieldError } from "@louez/ui/components/field";
 import { cn, isFixedPriceProduct, type StockQuantityLimit } from "@louez/utils";
 
 import { ProductImage } from "@/components/product/product-image";
@@ -72,14 +73,14 @@ export const CartLineItem = ({
 
   return (
     <div
-      className={cn("flex gap-3 py-4", isUnavailable && "opacity-70")}
+      className={cn("flex gap-l py-xl", isUnavailable && "opacity-70")}
       data-slot="cart-line-item"
       data-line-id={item.lineId}
     >
       <StorefrontLink
         href={productHref}
         onClick={onNavigate}
-        className="shrink-0 self-start rounded-lg focus-visible:outline-ring focus-visible:outline-2 focus-visible:outline-offset-2"
+        className="shrink-0 self-start corner-m focus-visible:outline-ring focus-visible:outline-2 focus-visible:outline-offset-2"
       >
         <ProductImage
           src={item.productImage}
@@ -89,25 +90,25 @@ export const CartLineItem = ({
         />
       </StorefrontLink>
 
-      <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <div className="flex items-start justify-between gap-3">
+      <div className="flex min-w-0 flex-1 flex-col gap-m">
+        <div className="flex items-start justify-between gap-l">
           <div className="min-w-0">
             <StorefrontLink
               href={productHref}
               onClick={onNavigate}
-              className="line-clamp-2 text-sm font-medium leading-snug hover:underline focus-visible:underline sm:text-base"
+              className="line-clamp-2 text-body-m font-medium hover:underline focus-visible:underline sm:text-body-l"
             >
               {item.productName}
             </StorefrontLink>
             {attributes ? (
-              <p className="truncate text-xs text-muted-foreground">{attributes}</p>
+              <p className="truncate text-body-s text-muted-foreground">{attributes}</p>
             ) : null}
             {parent ? (
-              <p className="truncate text-xs text-muted-foreground">
+              <p className="truncate text-body-s text-muted-foreground">
                 {t("requiredWith", { name: parent.name })}
               </p>
             ) : null}
-            <ProductDeliveryBadge deliveryMode={item.deliveryMode} className="mt-1" />
+            <ProductDeliveryBadge deliveryMode={item.deliveryMode} className="mt-xs" />
           </div>
           <Price
             amount={subtotal}
@@ -118,17 +119,17 @@ export const CartLineItem = ({
           />
         </div>
 
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center justify-between gap-l">
           <InputQuantity
             value={item.quantity}
             onChange={(quantity) => onQuantityChange(item.lineId, quantity)}
             min={minimumQuantity}
             max={stepperMax}
-            editable={false}
+            bare
             ariaLabel={t("quantityOf", { name: item.productName })}
-            className="*:h-11 lg:*:h-9 [&_[data-slot=button]]:size-11 lg:[&_[data-slot=button]]:size-9"
+            touch
           />
-          <p className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
+          <p className="min-w-0 flex-1 truncate text-body-s text-muted-foreground">
             {subtotal === 0 && isRequiredLine
               ? t("included")
               : subtotal === 0
@@ -156,9 +157,11 @@ export const CartLineItem = ({
         <SeasonalPriceBreakdown segments={seasonalSegments} seasons={item.seasonalPricings} />
 
         {item.unavailableReason ? (
-          <p className="text-xs text-destructive">{t(`unavailable.${item.unavailableReason}`)}</p>
+          <FieldError className="text-body-s">
+            {t(`unavailable.${item.unavailableReason}`)}
+          </FieldError>
         ) : maximumQuantity !== null && item.quantity >= maximumQuantity ? (
-          <p className="text-xs text-muted-foreground">{t("maxReached")}</p>
+          <p className="text-body-s text-muted-foreground">{t("maxReached")}</p>
         ) : null}
       </div>
     </div>

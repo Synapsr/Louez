@@ -16,6 +16,7 @@ import {
   DialogPopup,
   DialogTitle,
 } from "@louez/ui";
+import { AiFillIcon } from "@louez/ui/icons/fill";
 
 import { WhatsNewLinkCard } from "@/components/dashboard/whats-new-link-card";
 
@@ -55,40 +56,41 @@ export function ProductImageEnhancePromoDialog({
       }}
     >
       <DialogPopup className="max-w-md">
-        <DialogHeader>
+        <DialogHeader sky="nuit" layout="hero" heroKey={<AiFillIcon />}>
           <DialogTitle>{t("aiEnhancePromoTitle")}</DialogTitle>
           <DialogDescription>{t("aiEnhancePromoDescription")}</DialogDescription>
         </DialogHeader>
 
         <DialogPanel>
-          <ul className="space-y-2.5">
+          <ul className="space-y-l">
             {BENEFIT_KEYS.map((key) => (
-              <li key={key} className="flex items-start gap-2.5 text-sm">
-                <span className="bg-primary/10 text-primary mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full">
+              <li key={key} className="flex items-start gap-l text-body-m">
+                <span className="bg-muted text-foreground mt-xxs flex size-5 shrink-0 items-center justify-center corner-full">
                   <Check className="size-3" />
                 </span>
                 {t(key)}
               </li>
             ))}
           </ul>
-          <p className="text-muted-foreground mt-4 text-xs">
+          <p className="text-muted-foreground mt-xl text-body-s">
             {creditsRequired
               ? t("aiCreditsLearnMoreCost", { count: creditsPerImage })
               : t("aiEnhancePromoNote")}
           </p>
           <WhatsNewLinkCard
             announcementId="product-image-ai"
-            className="mt-4"
+            className="mt-xl"
             onMediaViewerOpenChange={setIsDemoViewerOpen}
           />
         </DialogPanel>
 
         <DialogFooter>
           <Button
+            data-dismiss
             type="button"
             variant="ghost"
             onClick={onClose}
-            className="text-muted-foreground hover:text-foreground sm:mr-auto"
+            className="text-muted-foreground hover:text-foreground"
           >
             {t("aiEnhancePromoClose")}
           </Button>

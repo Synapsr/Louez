@@ -31,12 +31,13 @@ export function useDurationFormat() {
   const t = useTranslations("common");
 
   const short = useCallback(
-    (minutes: number): string => {
+    /** `weeks: false` keeps days (« 7 j »): on a chart axis « 1 s » reads as a second. */
+    (minutes: number, { weeks = true }: { weeks?: boolean } = {}): string => {
       const abbrev = (unit: UnitName, count: number) =>
         `${count} ${t(UNIT_KEY[unit], { count }).charAt(0).toLowerCase()}`;
 
       if (minutes <= 0) return "—";
-      if (minutes >= MINUTES.week && minutes % MINUTES.week === 0) {
+      if (weeks && minutes >= MINUTES.week && minutes % MINUTES.week === 0) {
         return abbrev("week", minutes / MINUTES.week);
       }
       if (minutes >= MINUTES.day) {

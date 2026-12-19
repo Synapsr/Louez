@@ -8,110 +8,118 @@ import type { PreparationLine } from "@louez/api/contracts/reservation-preparati
 import { getUnitPosition } from "@/app/(dashboard)/dashboard/reservations/[id]/util.reservation-item-details";
 
 import { PreparationSheetFieldValue } from "./preparation-sheet-field-value";
+import { PreparationSheetTickBox } from "./preparation-sheet-tick-box";
 
 interface PreparationSheetLineProps {
   line: PreparationLine;
+  /** Whether the table has a units column (some line of the sheet has units). */
+  showUnits: boolean;
 }
 
-/** One line to take out of the stock: what, how many, which units, and what goes with it. */
-export const PreparationSheetLine = ({ line }: PreparationSheetLineProps) => {
+/**
+ * One line to take out of the stock, as rows of the sheet's table: what (with
+ * its options and accessories), which units, how many; then, under it, what
+ * was recorded for each unit. One `tbody` per line, so a line never splits
+ * across two printed pages.
+ */
+export const PreparationSheetLine = ({ line, showUnits }: PreparationSheetLineProps) => {
   const t = useTranslations("dashboard.reservations.preparationSheet");
   const tReservations = useTranslations("dashboard.reservations");
 
   return (
-    <li className="flex gap-3 py-4 break-inside-avoid">
-      {/* A box to tick on paper once the line is ready. */}
-      <span aria-hidden="true" className="mt-0.5 size-5 shrink-0 rounded-sm border-2" />
-      <div className="min-w-0 flex-1 space-y-2">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="font-semibold break-words">{line.name}</p>
-            {line.options.length > 0 ? (
-              <p className="text-sm text-muted-foreground">
-                {line.options
-                  .map(
-                    (option) => `${option.label}: ${option.value ?? tReservations("openChoice")}`,
-                  )
-                  .join(" · ")}
-              </p>
-            ) : null}
-          </div>
-          <p className="shrink-0 text-lg font-semibold tabular-nums">
-            {t("quantity", { count: line.quantity })}
-          </p>
-        </div>
-
-        {line.units ? (
-          <div className="flex flex-wrap items-center gap-1.5 text-sm">
-            <span className="text-muted-foreground">{t("units")}</span>
-            {line.units.assigned.map((unit) => (
-              <span key={unit.id} className="rounded-md border px-1.5 py-0.5 font-mono text-xs">
-                {unit.identifier}
-              </span>
-            ))}
-            {line.units.deleted.map((unit) => (
-              <span
-                key={unit.id}
-                className="rounded-md border border-dashed px-1.5 py-0.5 font-mono text-xs text-muted-foreground"
-              >
-                {t("deletedUnit", { identifier: unit.identifier })}
-              </span>
-            ))}
-            {line.units.missing > 0 ? (
-              <span className="inline-flex items-center gap-1 font-medium text-destructive">
-                <TriangleAlert aria-hidden="true" className="h-3.5 w-3.5" />
-                {t("unitsToAssign", { count: line.units.missing })}
-              </span>
-            ) : null}
-          </div>
-        ) : null}
-
-        {line.accessories.length > 0 ? (
-          <div className="flex flex-wrap gap-x-1.5 text-sm">
-            <span className="text-muted-foreground">{t("accessories")}</span>
-            <ul className="flex flex-wrap gap-x-4 gap-y-0.5">
+    <tbody className="edge-b-s break-inside-avoid">
+      <tr className="align-top">
+        <td className="py-m pe-m">
+          <PreparationSheetTickBox className="mt-xxs size-4" />
+        </td>
+        <td className="py-m pe-l">
+          <p className="font-medium break-words">{line.name}</p>
+          {line.options.length > 0 ? (
+            <p className="text-body-s text-muted-foreground">
+              {line.options
+                .map((option) => `${option.label}: ${option.value ?? tReservations("openChoice")}`)
+                .join(" · ")}
+            </p>
+          ) : null}
+          {line.accessories.length > 0 ? (
+            <ul className="mt-xxs flex flex-wrap gap-x-m text-body-s text-muted-foreground">
               {line.accessories.map((accessory) => (
                 <li key={accessory.productId}>
-                  <span className="font-medium">{accessory.name}</span>{" "}
-                  <span className="text-muted-foreground">
-                    (
-                    {accessory.required
-                      ? t("requiredAccessory", {
-                          perUnit: accessory.quantityPerUnit,
-                          booked: accessory.booked,
-                        })
-                      : t("optionalAccessory", { booked: accessory.booked })}
-                    )
-                  </span>
+                  + <span className="font-medium text-foreground">{accessory.name}</span> (
+                  {accessory.required
+                    ? t("requiredAccessory", {
+                        perUnit: accessory.quantityPerUnit,
+                        booked: accessory.booked,
+                      })
+                    : t("optionalAccessory", { booked: accessory.booked })}
+                  )
                 </li>
               ))}
             </ul>
-          </div>
+          ) : null}
+        </td>
+        {showUnits ? (
+          <td className="py-m pe-l">
+            {line.units ? (
+              <div className="flex flex-wrap items-center gap-xs">
+                {line.units.assigned.map((unit) => (
+                  <span
+                    key={unit.id}
+                    className="inline-flex items-center gap-xs corner-s edge-s px-xs py-xxs font-mono text-body-s"
+                  >
+                    <PreparationSheetTickBox className="size-2.5" />
+                    {unit.identifier}
+                  </span>
+                ))}
+                {line.units.deleted.map((unit) => (
+                  <span
+                    key={unit.id}
+                    className="corner-s edge-s border-dashed px-xs py-xxs font-mono text-body-s text-muted-foreground"
+                  >
+                    {t("deletedUnit", { identifier: unit.identifier })}
+                  </span>
+                ))}
+                {line.units.missing > 0 ? (
+                  <span className="inline-flex items-center gap-xs text-body-s font-medium text-destructive">
+                    <TriangleAlert aria-hidden="true" className="size-3.5" />
+                    {t("unitsToAssign", { count: line.units.missing })}
+                  </span>
+                ) : null}
+              </div>
+            ) : null}
+          </td>
         ) : null}
-
-        {line.details.length > 0 ? (
-          <ul className="space-y-1.5 rounded-lg border p-3 text-sm">
-            {line.details.map((unit) => {
-              const position = getUnitPosition(unit.unitIndex, line.quantity);
-              const title = [position && t("unit", { position }), unit.participantName]
-                .filter(Boolean)
-                .join(" · ");
-              return (
-                <li key={unit.unitIndex} className="space-y-0.5">
-                  {title ? <p className="font-medium">{title}</p> : null}
-                  {unit.fields.length > 0 ? (
-                    <dl className="flex flex-wrap gap-x-5 gap-y-0.5">
-                      {unit.fields.map((field) => (
-                        <PreparationSheetFieldValue key={field.id} field={field} />
-                      ))}
-                    </dl>
-                  ) : null}
-                </li>
-              );
-            })}
-          </ul>
-        ) : null}
-      </div>
-    </li>
+        <td className="py-m text-right text-body-l font-medium whitespace-nowrap tabular-nums">
+          {t("quantity", { count: line.quantity })}
+        </td>
+      </tr>
+      {line.details.length > 0 ? (
+        <tr>
+          <td />
+          <td colSpan={showUnits ? 3 : 2} className="pb-m">
+            <ul className="space-y-xxs text-body-s">
+              {line.details.map((unit) => {
+                const position = getUnitPosition(unit.unitIndex, line.quantity);
+                const title = [position && t("unit", { position }), unit.participantName]
+                  .filter(Boolean)
+                  .join(" · ");
+                return (
+                  <li key={unit.unitIndex} className="flex flex-wrap gap-x-l gap-y-xxs">
+                    {title ? <span className="font-medium">{title}</span> : null}
+                    {unit.fields.length > 0 ? (
+                      <dl className="flex flex-wrap gap-x-l gap-y-xxs">
+                        {unit.fields.map((field) => (
+                          <PreparationSheetFieldValue key={field.id} field={field} />
+                        ))}
+                      </dl>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+          </td>
+        </tr>
+      ) : null}
+    </tbody>
   );
 };

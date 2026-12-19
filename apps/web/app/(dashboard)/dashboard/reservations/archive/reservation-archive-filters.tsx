@@ -5,6 +5,10 @@ import { useTranslations } from "next-intl";
 import { RESERVATION_SEARCH_MAX } from "@louez/api/contracts/reservations";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@louez/ui";
 
+import { cn } from "@louez/utils";
+
+import { ACTIVE_FILTER_CONTROL } from "@/components/dashboard/shared/filter-states";
+import { LIST_CONTROL, ListToolbar } from "@/components/dashboard/shared/list-toolbar";
 import { SearchInput } from "@/components/ui/search-input";
 
 interface ReservationArchiveFiltersProps {
@@ -31,25 +35,28 @@ export const ReservationArchiveFilters = ({
   const options = year !== null && !years.includes(year) ? [year, ...years] : years;
 
   return (
-    <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
-      <div className="relative min-w-0 flex-1 sm:max-w-sm">
-        <SearchInput
-          value={search}
-          onChange={(event) => onSearchChange(event.target.value)}
-          onClear={() => onSearchChange("")}
-          placeholder={t("searchPlaceholder")}
-          clearLabel={t("clearSearch")}
-          aria-label={t("searchPlaceholder")}
-          maxLength={RESERVATION_SEARCH_MAX}
-        />
-      </div>
+    <ListToolbar>
+      <SearchInput
+        groupClassName={cn("min-w-0 flex-1 sm:w-72 sm:flex-none", LIST_CONTROL)}
+        value={search}
+        onChange={(event) => onSearchChange(event.target.value)}
+        onClear={() => onSearchChange("")}
+        placeholder={t("searchPlaceholder")}
+        clearLabel={t("clearSearch")}
+        aria-label={t("searchPlaceholder")}
+        maxLength={RESERVATION_SEARCH_MAX}
+      />
       <Select
         value={year === null ? ALL_YEARS : String(year)}
         onValueChange={(value: string | null) =>
           onYearChange(value === null || value === ALL_YEARS ? null : Number(value))
         }
       >
-        <SelectTrigger className="w-full sm:w-44" aria-label={t("yearLabel")}>
+        <SelectTrigger
+          touch
+          className={cn("w-full sm:w-44", year !== null && ACTIVE_FILTER_CONTROL)}
+          aria-label={t("yearLabel")}
+        >
           <SelectValue>{year === null ? t("allYears") : String(year)}</SelectValue>
         </SelectTrigger>
         <SelectContent>
@@ -63,6 +70,6 @@ export const ReservationArchiveFilters = ({
           ))}
         </SelectContent>
       </Select>
-    </div>
+    </ListToolbar>
   );
 };

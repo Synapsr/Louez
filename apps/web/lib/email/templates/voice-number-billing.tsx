@@ -1,5 +1,6 @@
 import { Section } from "@react-email/components";
-import { BaseLayout } from "./base-layout";
+import { BaseLayoutSimple } from "./base-layout-simple";
+import { LOUEZ_BRAND_COLOR } from "./components/theme";
 import {
   CtaButton,
   DetailRow,
@@ -16,7 +17,6 @@ export type VoiceNumberBillingVariant = "warning" | "failed" | "released";
 interface VoiceNumberBillingEmailProps {
   variant: VoiceNumberBillingVariant;
   storeName: string;
-  primaryColor?: string;
   e164: string;
   /** Monthly rental in AI credits. */
   credits: number;
@@ -35,7 +35,6 @@ interface VoiceNumberBillingEmailProps {
 export function VoiceNumberBillingEmail({
   variant,
   storeName,
-  primaryColor,
   e164,
   credits,
   deadlineText,
@@ -53,13 +52,7 @@ export function VoiceNumberBillingEmail({
     .replace("{date}", deadlineText ?? "");
 
   return (
-    <BaseLayout
-      preview={variantMessages.subject.replace("{number}", e164)}
-      storeName="Louez.io"
-      logoUrl={null}
-      primaryColor={primaryColor}
-      locale={locale}
-    >
+    <BaseLayoutSimple preview={variantMessages.subject.replace("{number}", e164)} locale={locale}>
       <EmailHeading>{variantMessages.title}</EmailHeading>
 
       <EmailText>{body}</EmailText>
@@ -78,11 +71,11 @@ export function VoiceNumberBillingEmail({
       <CtaButton
         href={ctaUrl}
         label={variant === "released" ? messages.ctaOpen : messages.ctaRecharge}
-        primaryColor={primaryColor}
+        primaryColor={LOUEZ_BRAND_COLOR}
       />
 
       <FooterNote>{messages.footer}</FooterNote>
-    </BaseLayout>
+    </BaseLayoutSimple>
   );
 }
 

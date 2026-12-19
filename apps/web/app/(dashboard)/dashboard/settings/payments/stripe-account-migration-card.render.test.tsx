@@ -107,7 +107,9 @@ const buttonNamed = (name: string) =>
 test("the offer: what changes, and the button to the store's own account; counted from settings", async () => {
   await render(false);
   assert.ok(text().includes(words.title));
-  assert.ok(text().includes(words.description));
+  // What changes, as three short lines (the home banner keeps the sentence).
+  for (const benefit of Object.values(words.benefits)) assert.ok(text().includes(benefit));
+  assert.ok(text().includes(words.verifyNote));
   assert.ok(buttonNamed(words.start));
   assert.equal(buttonNamed(words.cancel), undefined);
   assert.ok(!text().includes(words.onboardingStatus));

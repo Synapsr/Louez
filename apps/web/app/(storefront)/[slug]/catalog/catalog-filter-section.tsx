@@ -15,7 +15,7 @@ interface CatalogFilterSectionProps {
 /** One foldable block of the catalog sidebar: a heading row and its controls. */
 export const CatalogFilterSection = ({ title, children }: CatalogFilterSectionProps) => (
   <Collapsible defaultOpen data-slot="catalog-filter-section">
-    <CollapsibleTrigger className="group flex w-full items-center justify-between gap-2 py-2 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background">
+    <CollapsibleTrigger className="group flex w-full items-center justify-between gap-m py-m text-left text-body-s font-heavy uppercase text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background">
       {title}
       <ChevronDownIcon
         aria-hidden
@@ -23,7 +23,7 @@ export const CatalogFilterSection = ({ title, children }: CatalogFilterSectionPr
       />
     </CollapsibleTrigger>
     <CollapsiblePanel>
-      <div className="pb-2 pt-1">{children}</div>
+      <div className="pb-m pt-xs">{children}</div>
     </CollapsiblePanel>
   </Collapsible>
 );

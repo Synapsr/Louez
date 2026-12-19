@@ -10,7 +10,7 @@ import { env } from "@/env";
 import type { DemoVerticalKey } from "./verticals/types";
 
 /**
- * The demo's own funnel in PostHog: `demo_started`, `demo_step` and
+ * Remaining events from expiring demo stores: `demo_step` and
  * `demo_signup_clicked`, each with the trade (`vertical`). They are the only
  * events a demo store sends: its business events (bookings, payments…) are
  * left out by the product analytics (lib/product-analytics/analytics.ts).
@@ -21,7 +21,6 @@ import type { DemoVerticalKey } from "./verticals/types";
  * page and button the visitor came from (`site_ref_page`, `site_ref_cta`).
  */
 export const demoAnalyticsEvents = {
-  started: "demo_started",
   step: "demo_step",
   signupClicked: "demo_signup_clicked",
 } as const;

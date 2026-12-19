@@ -6,16 +6,20 @@ import { useRouter } from "next/navigation";
 
 import { revalidateLogic, useStore } from "@tanstack/react-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, ChevronDown, Copy } from "lucide-react";
+import { Check, Copy } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import type { PricingKind, PricingMode, StockKind } from "@louez/types";
 import {
   Button,
-  DropdownMenu,
+  Dialog,
+  DialogFooter,
+  DialogHeader,
+  DialogPanel,
+  DialogPopup,
+  DialogTitle,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuTrigger,
   StepActions,
   toastManager,
 } from "@louez/ui";
@@ -33,29 +37,53 @@ import {
   createProductSchema,
 } from "@louez/validations";
 
+import {
+  PageHeader,
+  PageHeaderActions,
+  PageHeaderContent,
+  PageHeaderDescription,
+  PageHeaderTitle,
+} from "@louez/ui/components/page-header";
+
 import { FloatingSaveBar } from "@/components/dashboard/floating-save-bar";
+import { SplitButton } from "@/components/shared/split-button";
 
 import { useAppForm } from "@/hooks/form/form";
+import { useLeaveGuard } from "@/hooks/use-leave-guard";
 import { apiErrorKey } from "@/lib/orpc/errors";
 import { orpc } from "@/lib/orpc/react";
 import { categoriesQueries } from "@/lib/queries/categories.queries";
 import { productsQueries } from "@/lib/queries/products.queries";
 
 import { ProductAssuranceSection } from "./components/product-assurance-section";
-import { ProductFormEditToc } from "./components/product-form-edit-toc";
+import { ProductFormCreateCard } from "./components/product-form-create-card";
+import {
+  ProductFormHelpPanel,
+  type ProductFormHelpTopic,
+} from "./components/product-form-help-panel";
+import { ProductFormPublicationCard } from "./components/product-form-publication-card";
 import { ProductFormSectionAccessories } from "./components/product-form-section-accessories";
 import { ProductFormSectionProduct } from "./components/product-form-section-product";
 import { ProductFormSectionDelivery } from "./components/product-form-section-delivery";
 import { ProductFormSectionStock } from "./components/product-form-section-stock";
 import { ProductFormStepPricing } from "./components/product-form-step-pricing";
 import { ProductFormSummaryPanel } from "./components/product-form-summary-panel";
+import { productFormFieldPlace } from "./utils/util.product-form-field-section";
 import { ProductImageCropDialog } from "./components/product-image-crop-dialog";
 import { ProductImageEnhanceDialog } from "./components/product-image-enhance-dialog";
 import { ProductImageEnhancePromoDialog } from "./components/product-image-enhance-promo-dialog";
+import { ProductFormTemplatesDialog } from "./components/product-form-templates-dialog";
+import {
+  type ProductFormSectionId,
+  useProductFormAnalytics,
+} from "./hooks/use-product-form-analytics";
 import { useProductFormMedia } from "./hooks/use-product-form-media";
 import { useProductFormMutations } from "./hooks/use-product-form-mutations";
+import { getStockOption } from "./utils/util.product-kind-choices";
+import { PRODUCT_TEMPLATES, type ProductTemplateId } from "./utils/util.product-templates";
 import { toProductSaveInput } from "./utils/util.product-save-input";
 import type {
+  ProductFormSectionKey,
   BookingAttributeAxisData,
   Category,
   ProductFormComponentApi,
@@ -63,7 +91,7 @@ import type {
   ProductFormValues,
   SeasonalPricingData,
 } from "./types";
-import { useFirstProductToast } from "@/components/dashboard/test-reservation/use-first-product-toast";
+import { FirstProductDialog } from "@/components/dashboard/test-reservation/first-product-dialog";
 
 type ProductFormSubmitIntent = "save" | "save-and-duplicate";
 const PRODUCT_COPY_DRAFT_STORAGE_KEY = "louez:product-copy-draft";
@@ -145,25 +173,57 @@ export function ProductForm({
   currency = "EUR",
   storeTaxSettings,
   storeTimezone,
+  storeTheme,
   availableAccessories = [],
   showAiContext = false,
   imageEnhanceEnabled = false,
   imageBackgroundRemovalEnabled = false,
   canDelete = false,
+  visibleSection,
+  stockDialog,
+  onRevealField,
   isFirstProduct = false,
   storeDelivery,
+  pageHeader,
 }: ProductFormProps) {
   const router = useRouter();
   const t = useTranslations("dashboard.products.form");
+  const tDetail = useTranslations("dashboard.products.detail");
   const tCommon = useTranslations("common");
   const tValidation = useTranslations("validation");
   const tErrors = useTranslations("errors");
   const currencySymbol = getCurrencySymbol(currency);
 
   const isEditMode = !!product;
+  // A saved product is edited on its page, in place, one card per tab.
+  const isInPlace = isEditMode;
+  const hideSection = (key: ProductFormSectionKey) => isInPlace && visibleSection !== key;
+
+  // The right column of a new product is sticky with the page's own scroll:
+  // its top offset keeps its bottom on screen when it is taller than the
+  // window, so it never needs a scrollbar of its own.
+  const asideRef = useRef<HTMLElement>(null);
+  const [asideTop, setAsideTop] = useState(16);
+  // A new product's help column speaks to the part being filled.
+  const [helpTopic, setHelpTopic] = useState<ProductFormHelpTopic>("product");
+  useEffect(() => {
+    const aside = asideRef.current;
+    if (!aside) return;
+    const update = () => setAsideTop(Math.min(16, window.innerHeight - aside.offsetHeight - 16));
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(aside);
+    window.addEventListener("resize", update);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", update);
+    };
+  }, []);
+  // The store's first live product, just created: its dialog offers the test
+  // reservation, then the product list opens.
+  const [firstProductId, setFirstProductId] = useState<string | null>(null);
   // The product's delivery mode, only where the store lets products set their own.
   const showsDeliveryMode = storeDelivery.perProductMode;
-  const showFirstProductToast = useFirstProductToast();
   const queryClient = useQueryClient();
   const {
     isSaving,
@@ -340,18 +400,24 @@ export function ProductForm({
     [t],
   );
 
+  const onRevealFieldRef = useRef(onRevealField);
+  onRevealFieldRef.current = onRevealField;
+
   const scrollToFirstError = useCallback(() => {
     if (typeof window === "undefined") return;
     window.setTimeout(() => {
-      const firstInvalidElement = document.querySelector<HTMLElement>(
-        '[aria-invalid="true"], [data-invalid="true"], p.text-destructive',
-      );
+      // The first one on screen: a hidden tab's fields have no box.
+      const firstInvalidElement = Array.from(
+        document.querySelectorAll<HTMLElement>(
+          '[aria-invalid="true"], [data-invalid="true"], p.text-destructive',
+        ),
+      ).find((element) => element.getClientRects().length > 0);
       firstInvalidElement?.scrollIntoView({
         behavior: "smooth",
         block: "center",
       });
       firstInvalidElement?.focus({ preventScroll: true });
-    }, 50);
+    }, 120);
   }, []);
 
   const initialBasePriceDuration = (() => {
@@ -431,6 +497,13 @@ export function ProductForm({
         description: validationDetails.slice(0, 3).join(" · ") || undefined,
         type: "error",
       });
+      // In place, the faulty field may sit on another tab (or in the stock
+      // dialog): open it first, so the field brought into view is on screen.
+      const firstIssue = validationResult.success ? undefined : validationResult.error.issues[0];
+      const place = firstIssue ? productFormFieldPlace(String(firstIssue.path[0] ?? "")) : null;
+      if (isInPlace && place && onRevealFieldRef.current) {
+        onRevealFieldRef.current(place);
+      }
       scrollToFirstError();
     },
     onSubmit: async ({ value, meta }) => {
@@ -444,13 +517,17 @@ export function ProductForm({
       }
 
       try {
-        await submitProduct(toProductSaveInput(value, showsDeliveryMode));
+        const saved = await submitProduct(toProductSaveInput(value, showsDeliveryMode));
+        analyticsRef.current?.submitted(meta.intent);
         markMediaUploadsPersistedRef.current();
         setDuplicateRateTierIndexes([]);
         setPendingDuplicateRateTierIndexes(null);
 
         if (copyDraft) {
-          form.reset(copyDraft);
+          // Keep the empty defaults: replacing them with the copy would make the
+          // next render's options look changed, and TanStack Form would reset
+          // the untouched form back to them, emptying the copy.
+          form.reset(copyDraft, { keepDefaultValues: true });
           toastManager.add({
             title: t("productCreated"),
             description: t("productCreatedCopyReady"),
@@ -466,15 +543,26 @@ export function ProductForm({
           return;
         }
 
-        if (!product && isFirstProduct && value.status === "active") {
-          showFirstProductToast(t("productCreated"));
-        } else {
-          toastManager.add({
-            title: product ? t("productUpdated") : t("productCreated"),
-            type: "success",
-          });
+        if (product) {
+          toastManager.add({ title: t("productUpdated"), type: "success" });
+          // Stay on the tab: what was saved becomes the new baseline, and
+          // the page around it (figures, inventory) reloads. Saved from the
+          // stock dialog, it closes on the inventory.
+          form.reset(value);
+          stockDialogRef.current?.onOpenChange(false);
+          router.refresh();
+          return;
         }
-        router.push(product ? `/dashboard/products/${product.id}` : "/dashboard/products");
+
+        // As on main: the store's first live product gets its dialog, which
+        // offers the test reservation; any other product a plain toast. Both
+        // then return to the product list.
+        if (isFirstProduct && value.status === "active") {
+          setFirstProductId(saved.id);
+          return;
+        }
+        toastManager.add({ title: t("productCreated"), type: "success" });
+        router.push("/dashboard/products");
       } catch (error) {
         if (copyDraft) {
           clearProductCopyDraft();
@@ -515,6 +603,66 @@ export function ProductForm({
     Boolean(s.fieldMeta.units?.errorMap?.onSubmit),
   );
   const isDirty = useStore(form.store, (s) => s.isDirty);
+  // Unsaved changes, on the product page as in creation: closing the tab,
+  // a link out of the page (back arrow, sidebar) and « Annuler » ask first.
+  const leaveGuard = useLeaveGuard(isDirty);
+
+  // The form's events (docs/analytics/product-form.md): codes and seconds only.
+  const analytics = useProductFormAnalytics({
+    mode: isEditMode ? "product_page" : "create",
+    isDirty: () => form.state.isDirty,
+  });
+  const { pricingKindChanged, stockKindChanged } = analytics;
+  const analyticsRef = useRef(analytics);
+  analyticsRef.current = analytics;
+  // A change the person made, not one a template or a restored copy made.
+  const silentChangeRef = useRef(false);
+  const stockOption = getStockOption(watchedValues);
+  const trackedKindsRef = useRef({ pricingKind: watchedValues.pricingKind, stockOption });
+  useEffect(() => {
+    const previous = trackedKindsRef.current;
+    trackedKindsRef.current = { pricingKind: watchedValues.pricingKind, stockOption };
+    if (silentChangeRef.current) {
+      silentChangeRef.current = false;
+      return;
+    }
+    if (watchedValues.pricingKind && watchedValues.pricingKind !== previous.pricingKind) {
+      pricingKindChanged(watchedValues.pricingKind);
+    }
+    if (stockOption !== previous.stockOption) stockKindChanged(stockOption);
+  }, [pricingKindChanged, stockKindChanged, stockOption, watchedValues.pricingKind]);
+
+  const handleTemplateApplied = useCallback(
+    (id: ProductTemplateId) => {
+      const template = PRODUCT_TEMPLATES.find((candidate) => candidate.id === id);
+      // The template's own event says what it set: no kind change on top.
+      if (
+        template &&
+        (template.pricingKind !== (watchedValues.pricingKind ?? "duration") ||
+          template.stock !== stockOption)
+      ) {
+        silentChangeRef.current = true;
+      }
+      analytics.templateApplied(id);
+    },
+    [analytics, stockOption, watchedValues.pricingKind],
+  );
+
+  // A new product's folded sections holding a field the last submit refused.
+  const sectionErrorKey = useStore(form.store, (s) => {
+    const hasError = (name: string) =>
+      ((s.fieldMeta as Record<string, { errors?: unknown[] } | undefined>)[name]?.errors?.length ??
+        0) > 0;
+    const sections: ProductFormSectionId[] = [];
+    if (hasError("promotion")) sections.push("promotion");
+    if (hasError("accessories")) sections.push("accessories");
+    if (hasError("deliveryMode")) sections.push("delivery");
+    return sections.join(",");
+  });
+  const sectionsWithErrors = useMemo(
+    () => (sectionErrorKey ? (sectionErrorKey.split(",") as ProductFormSectionId[]) : []),
+    [sectionErrorKey],
+  );
   const imagesPreviews = useStore(form.store, (s) => s.values.images ?? []);
   const imageHistory = useStore(form.store, (s) => s.values.imageHistory ?? []);
   const media = useProductFormMedia({
@@ -545,7 +693,8 @@ export function ProductForm({
         return;
       }
 
-      form.reset(validationResult.data);
+      silentChangeRef.current = true;
+      form.reset(validationResult.data, { keepDefaultValues: true });
       markImagesPersisted(validationResult.data.images, validationResult.data.imageHistory);
       markMediaUploadsPersistedRef.current();
       clearProductCopyDraft();
@@ -556,6 +705,40 @@ export function ProductForm({
 
   const handleReset = useCallback(() => {
     form.reset();
+  }, [form]);
+
+  // The stock dialog's Annuler (or Échap) undoes what changed while it was
+  // open, and only that: unsaved changes made in other tabs before it stay.
+  const stockDialogRef = useRef(stockDialog);
+  stockDialogRef.current = stockDialog;
+  const stockSnapshotRef = useRef<{
+    values: Record<string, unknown>;
+    wasDirty: boolean;
+  } | null>(null);
+  const isStockDialogOpen = stockDialog?.open ?? false;
+  useEffect(() => {
+    stockSnapshotRef.current = isStockDialogOpen
+      ? {
+          values: { ...(form.state.values as Record<string, unknown>) },
+          wasDirty: form.state.isDirty,
+        }
+      : null;
+  }, [form, isStockDialogOpen]);
+  const cancelStockDialog = useCallback(() => {
+    const snapshot = stockSnapshotRef.current?.values;
+    if (stockSnapshotRef.current && !stockSnapshotRef.current.wasDirty) {
+      // Nothing was pending when it opened: back to what is saved, and the
+      // save bar stays away.
+      form.reset();
+    } else if (snapshot) {
+      const current = form.state.values as Record<string, unknown>;
+      for (const key of Object.keys({ ...snapshot, ...current })) {
+        if (current[key] !== snapshot[key]) {
+          form.setFieldValue(key as never, snapshot[key] as never);
+        }
+      }
+    }
+    stockDialogRef.current?.onOpenChange(false);
   }, [form]);
 
   const handleCreateCategory = useCallback(
@@ -687,21 +870,42 @@ export function ProductForm({
         : t("pricePerWeek");
   const priceLabel =
     watchedValues.pricingKind === "fixed" ? t("fixedPriceLabel") : durationPriceLabel;
+  const stockSection = product ? (
+    <ProductFormSectionStock
+      form={form as unknown as ProductFormComponentApi}
+      canDelete={canDelete}
+      productId={product.id}
+      stockKindChangeBlockers={stockKindChangeBlockers}
+      watchedValues={watchedValues}
+      currency={currency}
+      disabled={isSaving}
+      showValidationErrors={hasUnitsSubmitError || submissionAttempts > 0}
+      prominentMode={isInPlace}
+      // With a stock dialog, the section only ever renders inside it.
+      inDialog={Boolean(stockDialog)}
+    />
+  ) : null;
+
   const accessoriesSection = (
-    <div id="section-accessories" className="scroll-mt-8">
+    <div id="section-accessories" className="scroll-mt-8" hidden={hideSection("accessories")}>
       <ProductFormSectionAccessories
         form={form as unknown as ProductFormComponentApi}
         availableAccessories={availableAccessories}
         currency={currency}
         disabled={isSaving}
+        asTab={isInPlace}
       />
     </div>
+  );
+
+  const publicationCard = (
+    <ProductFormPublicationCard form={form as unknown as ProductFormComponentApi} />
   );
 
   // Hidden, no section or table of contents entry says anything of it, and
   // the save leaves the mode to the server (`toProductSaveInput`).
   const deliverySection = showsDeliveryMode ? (
-    <div id="section-delivery" className="scroll-mt-8">
+    <div id="section-delivery" className="scroll-mt-8" hidden={hideSection("stock")}>
       <ProductFormSectionDelivery
         form={form as unknown as ProductFormComponentApi}
         storeDelivery={storeDelivery}
@@ -710,18 +914,17 @@ export function ProductForm({
     </div>
   ) : null;
 
-  // Edit mode: single column with sticky TOC on desktop
+  // A saved product: its cards, one per tab of its page.
   if (isEditMode) {
     return (
       <>
         <form.AppForm>
           <form.Form>
-            <div className="relative flex gap-10">
-              <ProductFormEditToc />
-
-              <div className="min-w-0 flex-1 space-y-6">
-                <div id="section-product" className="scroll-mt-8">
+            <div className="relative flex gap-[calc(var(--space-xxl)*5/3)]">
+              <div className="min-w-0 flex-1 space-y-xxl">
+                <div id="section-product" className="scroll-mt-8" hidden={hideSection("product")}>
                   <ProductFormSectionProduct
+                    hideDescription={isInPlace}
                     form={form as unknown as ProductFormComponentApi}
                     showAiContext={showAiContext}
                     categories={allCategories}
@@ -753,7 +956,7 @@ export function ProductForm({
                   />
                 </div>
 
-                <div id="section-pricing" className="scroll-mt-8">
+                <div id="section-pricing" className="scroll-mt-8" hidden={hideSection("pricing")}>
                   <ProductFormStepPricing
                     form={form as unknown as ProductFormComponentApi}
                     watchedValues={watchedValues}
@@ -765,11 +968,7 @@ export function ProductForm({
                     stockKindLocked={stockKindChangeBlockers.length > 0}
                     storeTaxSettings={storeTaxSettings}
                     storeTimezone={storeTimezone}
-                    availableAccessories={availableAccessories}
-                    showAccessories={false}
-                    showStock={false}
                     showValidationErrors={submissionAttempts > 0}
-                    showUnitValidationErrors={hasUnitsSubmitError || submissionAttempts > 0}
                     productId={product?.id}
                     seasonalPricings={seasonalPricings}
                     selectedSeasonalPeriodId={selectedSeasonalPeriodId}
@@ -777,31 +976,79 @@ export function ProductForm({
                     onSeasonalPricingsChange={setSeasonalPricings}
                     isLoadingSeasonalPricings={isLoadingSeasonalPricings}
                     canDeleteSeasons={canDelete}
+                    // On the product page: the shared settings in a column of
+                    // their own, the insurance closing it.
+                    layout={isInPlace ? "columns" : "stack"}
+                    asideExtra={
+                      isInPlace && product?.id ? (
+                        <ProductAssuranceSection productId={product.id} />
+                      ) : undefined
+                    }
                   />
                 </div>
 
-                <div id="section-stock" className="scroll-mt-8">
-                  <ProductFormSectionStock
-                    form={form as unknown as ProductFormComponentApi}
-                    canDelete={canDelete}
-                    productId={product.id}
-                    stockKindChangeBlockers={stockKindChangeBlockers}
-                    watchedValues={watchedValues}
-                    currency={currency}
-                    disabled={isSaving}
-                    showValidationErrors={hasUnitsSubmitError || submissionAttempts > 0}
-                  />
-                </div>
+                {stockDialog ? null : (
+                  <div id="section-stock" className="scroll-mt-8" hidden={hideSection("stock")}>
+                    {stockSection}
+                  </div>
+                )}
 
                 {deliverySection}
 
                 {accessoriesSection}
-
-                {product?.id ? <ProductAssuranceSection productId={product.id} /> : null}
               </div>
             </div>
 
-            <FloatingSaveBar isDirty={isDirty} isLoading={isSaving} onReset={handleReset} />
+            {/* Under the stock dialog the bar would be out of reach: the
+                dialog has its own buttons. */}
+            <FloatingSaveBar
+              isDirty={isDirty && !isStockDialogOpen}
+              isLoading={isSaving}
+              onReset={handleReset}
+            />
+            {leaveGuard.dialog}
+
+            {stockDialog ? (
+              <Dialog
+                open={stockDialog.open}
+                onOpenChange={(open) =>
+                  open ? stockDialog.onOpenChange(true) : cancelStockDialog()
+                }
+              >
+                <DialogPopup className="sm:max-w-4xl">
+                  {/* A dense data dialog (the stock mode, every unit, the
+                      series): a plain header, no Ciel nor key (DA.md, « En-tête
+                      héros des dialogues »), so the table starts high. */}
+                  <DialogHeader>
+                    <DialogTitle>{tDetail("inventory.manageStock")}</DialogTitle>
+                  </DialogHeader>
+                  {/* The stock section as the dialog's content: no card nor
+                      frame of its own, no title repeating the dialog's. */}
+                  <DialogPanel>
+                    <div id="section-stock">{stockSection}</div>
+                  </DialogPanel>
+                  <DialogFooter>
+                    <Button
+                      data-dismiss
+                      type="button"
+                      variant="outline"
+                      onClick={cancelStockDialog}
+                      disabled={isSaving}
+                    >
+                      {tCommon("cancel")}
+                    </Button>
+                    <Button
+                      type="button"
+                      isPending={isSaving}
+                      disabled={!isDirty}
+                      onClick={() => form.handleSubmit()}
+                    >
+                      {tCommon("save")}
+                    </Button>
+                  </DialogFooter>
+                </DialogPopup>
+              </Dialog>
+            ) : null}
           </form.Form>
         </form.AppForm>
 
@@ -821,9 +1068,7 @@ export function ProductForm({
           onSelectIndex={media.setSelectedCropIndex}
           onPrevious={media.goToPreviousCropItem}
           onNext={media.goToNextCropItem}
-          onCropChange={media.setCropRect}
-          onCropComplete={media.setCropAreaPixels}
-          onCropSizeChange={media.setCropSizePercent}
+          onCropChange={media.setCropValue}
           onApplyCrop={media.applyCurrentCropAndProceed}
           onSkipCrop={media.keepCurrentCropOriginalAndProceed}
           onStartAi={media.startAiOnCurrentCropImage}
@@ -854,121 +1099,142 @@ export function ProductForm({
   // Create mode: single page with form sections + sticky summary panel
   return (
     <>
+      {pageHeader ? (
+        <PageHeader>
+          <PageHeaderContent>
+            <PageHeaderTitle>{pageHeader.title}</PageHeaderTitle>
+            {/* From sm up the products page's size, near the body size it had. */}
+            <PageHeaderDescription className="sm:text-body-l">
+              {pageHeader.description}
+            </PageHeaderDescription>
+          </PageHeaderContent>
+          {/* Starting from what the product is like: the pricing and the stock set. */}
+          <PageHeaderActions>
+            <ProductFormTemplatesDialog
+              form={form as unknown as ProductFormComponentApi}
+              watchedValues={watchedValues}
+              disabled={isSaving}
+              onOpened={analytics.templatesOpened}
+              onApplied={handleTemplateApplied}
+            />
+          </PageHeaderActions>
+        </PageHeader>
+      ) : null}
       <form.AppForm>
-        <form.Form className="space-y-6">
-          <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
-            <div className="min-w-0 flex-1 space-y-6">
-              <div id="section-product" className="scroll-mt-8">
-                <ProductFormSectionProduct
-                  form={form as unknown as ProductFormComponentApi}
-                  showAiContext={showAiContext}
-                  categories={allCategories}
-                  onCreateCategory={handleCreateCategory}
-                  isCreatingCategory={isCreatingCategory}
-                  onNameInputChange={(event, handleChange) => {
-                    form.setFieldMeta("name", (prev) => ({
-                      ...prev,
-                      errorMap: { ...prev?.errorMap, onSubmit: undefined },
-                    }));
-                    handleChange(event.target.value);
-                  }}
-                  imagesPreviews={imagesPreviews}
-                  isDragging={media.isDragging}
-                  isUploadingImages={media.isUploadingImages}
-                  handleImageUpload={media.handleImageUpload}
-                  handleDragOver={media.handleDragOver}
-                  handleDragEnter={media.handleDragEnter}
-                  handleDragLeave={media.handleDragLeave}
-                  handleDrop={media.handleDrop}
-                  removeImage={media.removeImage}
-                  reorderImages={media.reorderImages}
-                  recropImage={media.recropImage}
-                  canRecrop={false}
-                  imageEnhance={media.imageEnhance}
-                  imageHistory={imageHistory}
-                  selectImageVersion={media.selectImageVersion}
-                  deleteImageVersion={media.deleteImageVersion}
-                />
-              </div>
-
-              <div id="section-pricing" className="scroll-mt-8">
-                <ProductFormStepPricing
-                  form={form as unknown as ProductFormComponentApi}
-                  watchedValues={watchedValues}
-                  currency={currency}
-                  currencySymbol={currencySymbol}
-                  isSaving={isSaving}
-                  duplicateRateTierIndexes={effectiveDuplicateRateTierIndexes}
-                  onRateTiersEdit={clearDuplicateRateTierErrors}
-                  storeTaxSettings={storeTaxSettings}
-                  storeTimezone={storeTimezone}
-                  availableAccessories={availableAccessories}
-                  showAccessories={false}
-                  showValidationErrors={submissionAttempts > 0}
-                  showUnitValidationErrors={hasUnitsSubmitError || submissionAttempts > 0}
-                />
-              </div>
-
-              {deliverySection}
-
-              {accessoriesSection}
+        <form.Form className="space-y-xxl">
+          <div className="flex flex-col gap-xxl lg:flex-row lg:items-start">
+            <div className="min-w-0 flex-1">
+              <ProductFormCreateCard
+                form={form as unknown as ProductFormComponentApi}
+                watchedValues={watchedValues}
+                currency={currency}
+                currencySymbol={currencySymbol}
+                isSaving={isSaving}
+                storeTaxSettings={storeTaxSettings}
+                storeTimezone={storeTimezone}
+                availableAccessories={availableAccessories}
+                storeDelivery={showsDeliveryMode ? storeDelivery : null}
+                showValidationErrors={submissionAttempts > 0}
+                showUnitValidationErrors={hasUnitsSubmitError || submissionAttempts > 0}
+                canDelete={canDelete}
+                duplicateRateTierIndexes={effectiveDuplicateRateTierIndexes}
+                onRateTiersEdit={clearDuplicateRateTierErrors}
+                sectionsWithErrors={sectionsWithErrors}
+                onSectionOpened={analytics.sectionOpened}
+                onHelpTopicChange={setHelpTopic}
+                showAiContext={showAiContext}
+                categories={allCategories}
+                onCreateCategory={handleCreateCategory}
+                isCreatingCategory={isCreatingCategory}
+                onNameInputChange={(event, handleChange) => {
+                  form.setFieldMeta("name", (prev) => ({
+                    ...prev,
+                    errorMap: { ...prev?.errorMap, onSubmit: undefined },
+                  }));
+                  handleChange(event.target.value);
+                }}
+                imagesPreviews={imagesPreviews}
+                isDragging={media.isDragging}
+                isUploadingImages={media.isUploadingImages}
+                handleImageUpload={media.handleImageUpload}
+                handleDragOver={media.handleDragOver}
+                handleDragEnter={media.handleDragEnter}
+                handleDragLeave={media.handleDragLeave}
+                handleDrop={media.handleDrop}
+                removeImage={media.removeImage}
+                reorderImages={media.reorderImages}
+                recropImage={media.recropImage}
+                canRecrop={false}
+                imageEnhance={media.imageEnhance}
+                imageHistory={imageHistory}
+                selectImageVersion={media.selectImageVersion}
+                deleteImageVersion={media.deleteImageVersion}
+              />
             </div>
 
-            <aside className="w-full shrink-0 lg:sticky lg:top-4 lg:w-80 xl:w-88">
+            {/* Publication first, then the product as the catalog shows it. On a
+                computer the column stays in view with the page's one scroll:
+                pinned at the top when it fits, else once its bottom is
+                reached. On a phone it closes the form, above the create button. */}
+            <aside
+              ref={asideRef}
+              style={{ top: asideTop }}
+              className="w-full shrink-0 space-y-xxl lg:sticky lg:w-80 xl:w-88"
+            >
+              {publicationCard}
               <ProductFormSummaryPanel
-                form={form as unknown as ProductFormComponentApi}
+                storeTheme={storeTheme}
                 watchedValues={watchedValues}
                 imagesPreviews={imagesPreviews}
                 selectedCategories={selectedCategories}
                 priceLabel={priceLabel}
                 currency={currency}
+                help={
+                  <ProductFormHelpPanel
+                    topic={helpTopic}
+                    form={form as unknown as ProductFormComponentApi}
+                    watchedValues={watchedValues}
+                    currency={currency}
+                    showAiContext={showAiContext}
+                  />
+                }
               />
             </aside>
           </div>
 
-          {/* Actions */}
-          <StepActions>
+          {/* Actions. The bar reaches the frame's edges: it bleeds by the
+              dashboard's own gutter (16px), not the stepper's default 32px,
+              which overflowed the page sideways. */}
+          <StepActions className="-mx-(--dashboard-gutter) sm:-mx-(--dashboard-gutter) sm:px-(--dashboard-gutter) lg:-mx-(--dashboard-gutter) lg:px-(--dashboard-gutter)">
             <div>
               <Button
                 type="button"
                 variant="outline"
                 size="lg"
-                onClick={() => {
-                  clearProductCopyDraft();
-                  router.push("/dashboard/products");
-                }}
+                onClick={() =>
+                  leaveGuard.guard(() => {
+                    clearProductCopyDraft();
+                    router.push("/dashboard/products");
+                  })
+                }
               >
                 {tCommon("cancel")}
               </Button>
+              {leaveGuard.dialog}
             </div>
 
-            <div className="inline-flex">
-              {/* `!`: the StepActions mobile rule rounds every button with a
-                  higher-specificity descendant selector — the split seam must
-                  stay flat. */}
-              <Button
-                type="submit"
-                size="lg"
-                className="rounded-r-none max-sm:rounded-r-none!"
-                isPending={isSaving}
-              >
-                <Check data-slot="icon" />
-                {t("createProduct")}
-              </Button>
-              <DropdownMenu>
-                <DropdownMenuTrigger
-                  render={
-                    <Button
-                      type="button"
-                      size="lg"
-                      className="rounded-l-none border-l-primary-foreground/20 px-2.5 max-sm:rounded-l-none!"
-                      aria-label={t("createAndDuplicate")}
-                      disabled={isSaving}
-                    />
-                  }
-                >
-                  <ChevronDown data-slot="icon" />
-                </DropdownMenuTrigger>
+            {/* The main action says what the click does: publish the
+                product, or keep it as a draft, as the Publication card says. */}
+            <SplitButton
+              type="submit"
+              size="lg"
+              isPending={isSaving}
+              // Always clickable, as before: a click with something missing
+              // marks the fields, says what is missing in a toast and brings
+              // the first one into view (`onSubmitInvalid`).
+              menuLabel={t("createAndDuplicate")}
+              className="max-sm:h-12 max-sm:corner-l"
+              menu={
                 <DropdownMenuContent align="end" className="w-56">
                   <DropdownMenuItem
                     onClick={() => form.handleSubmit({ intent: "save-and-duplicate" })}
@@ -977,8 +1243,11 @@ export function ProductForm({
                     {t("createAndDuplicate")}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
+              }
+            >
+              {!isSaving && <Check className="size-4" />}
+              {watchedValues.status === "draft" ? t("saveAsDraft") : t("createProduct")}
+            </SplitButton>
           </StepActions>
         </form.Form>
       </form.AppForm>
@@ -999,9 +1268,7 @@ export function ProductForm({
         onSelectIndex={media.setSelectedCropIndex}
         onPrevious={media.goToPreviousCropItem}
         onNext={media.goToNextCropItem}
-        onCropChange={media.setCropRect}
-        onCropComplete={media.setCropAreaPixels}
-        onCropSizeChange={media.setCropSizePercent}
+        onCropChange={media.setCropValue}
         onApplyCrop={media.applyCurrentCropAndProceed}
         onSkipCrop={media.keepCurrentCropOriginalAndProceed}
         onStartAi={media.startAiOnCurrentCropImage}
@@ -1024,6 +1291,12 @@ export function ProductForm({
         onClose={media.closeEnhancePromo}
         reason={media.enhancePromoReason ?? "feature-unavailable"}
         creditsPerImage={media.imageEnhance.credits.enhanceCredits}
+      />
+
+      <FirstProductDialog
+        open={firstProductId !== null}
+        onClose={() => router.push("/dashboard/products")}
+        onExistingTest={(reservationId) => router.push(`/dashboard/reservations/${reservationId}`)}
       />
     </>
   );

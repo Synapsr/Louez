@@ -30,21 +30,24 @@ export const CatalogLayout = ({
   activeFilters: ReactNode;
   children: ReactNode;
 }) => (
-  <StorefrontSection spacing="tight" className="pb-8 sm:pb-12">
-    <div className="flex flex-col gap-6 lg:flex-row lg:gap-10">
+  <StorefrontSection
+    spacing="tight"
+    className="pb-[calc(var(--space-xxl)*4/3)] sm:pb-[calc(var(--space-xxl)*2)]"
+  >
+    <div className="flex flex-col gap-xxl lg:flex-row lg:gap-[calc(var(--space-xxl)*5/3)]">
       {showSidebar ? (
         <aside className="hidden w-60 shrink-0 lg:sticky lg:top-20 lg:block lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto">
           {sidebar}
         </aside>
       ) : null}
-      <div className="flex min-w-0 flex-1 flex-col gap-4 sm:gap-6">
-        <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="flex min-w-0 flex-1 flex-col gap-xl sm:gap-xxl">
+        <div className="flex flex-wrap items-end justify-between gap-l">
           <CatalogHeader title={title} count={count} />
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-m">
             <CatalogFiltersDrawer
               activeCount={activeCount}
               resultCount={count}
-              className={cn("h-11 shrink-0 gap-1.5 px-3 sm:h-9", showSidebar && "lg:hidden")}
+              className={cn("h-11 shrink-0 gap-s px-l sm:h-9", showSidebar && "lg:hidden")}
             >
               {sidebar}
             </CatalogFiltersDrawer>

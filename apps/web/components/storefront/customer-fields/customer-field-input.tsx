@@ -42,8 +42,8 @@ export const CustomerFieldInput = ({
 
   if (field.type === "checkbox") {
     return (
-      <div className="flex flex-col gap-1">
-        <div className="flex min-h-11 items-center gap-3">
+      <div className="flex flex-col gap-xs">
+        <div className="flex min-h-11 items-center gap-l">
           <Checkbox
             id={id}
             checked={value === "true"}
@@ -51,7 +51,7 @@ export const CustomerFieldInput = ({
             aria-invalid={Boolean(error)}
             aria-describedby={describedBy}
           />
-          <Label htmlFor={id} className="text-sm font-normal">
+          <Label htmlFor={id} className="text-body-m font-regular">
             {label}
           </Label>
           {field.isSensitive && <CustomerFieldSensitiveLock />}
@@ -62,8 +62,8 @@ export const CustomerFieldInput = ({
   }
 
   return (
-    <div className="flex min-w-0 flex-col gap-2">
-      <div className="flex items-center gap-1">
+    <div className="flex min-w-0 flex-col gap-m">
+      <div className="flex items-center gap-xs">
         <Label htmlFor={id} data-error={Boolean(error)}>
           {label}
         </Label>

@@ -13,6 +13,7 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogIcon,
   AlertDialogTitle,
   Badge,
   Button,
@@ -66,7 +67,7 @@ export const ProductImageHistoryDrawer = ({
             <DrawerTitle>{t("imageHistoryTitle")}</DrawerTitle>
             <DrawerDescription>{t("imageHistoryDescription")}</DrawerDescription>
           </DrawerHeader>
-          <DrawerPanel className="space-y-3">
+          <DrawerPanel className="space-y-l">
             {versions.map((version) => {
               const isCurrent = version.url === currentUrl;
               const label =
@@ -82,7 +83,7 @@ export const ProductImageHistoryDrawer = ({
                 <div
                   key={version.id}
                   className={cn(
-                    "group/history flex w-full items-stretch rounded-xl border transition-colors",
+                    "group/history flex w-full items-stretch corner-l edge-s transition-colors",
                     isCurrent
                       ? "border-primary bg-primary/5"
                       : "border-border hover:border-muted-foreground/40 hover:bg-accent/50",
@@ -92,9 +93,9 @@ export const ProductImageHistoryDrawer = ({
                     type="button"
                     aria-pressed={isCurrent}
                     onClick={() => onSelect(version.url)}
-                    className="focus-visible:ring-ring grid min-w-0 flex-1 grid-cols-[7rem_1fr] gap-3 rounded-xl p-2 text-left focus-visible:ring-2 focus-visible:outline-none"
+                    className="focus-visible:ring-ring grid min-w-0 flex-1 grid-cols-[7rem_1fr] gap-l corner-l p-m text-left focus-visible:ring-2 focus-visible:outline-none"
                   >
-                    <span className="bg-muted relative aspect-4/3 overflow-hidden rounded-lg border">
+                    <span className="bg-muted relative aspect-4/3 overflow-hidden corner-m edge-s">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={version.url}
@@ -102,9 +103,9 @@ export const ProductImageHistoryDrawer = ({
                         className="h-full w-full object-cover transition-transform duration-200 group-hover/history:scale-[1.02] motion-reduce:transition-none"
                       />
                     </span>
-                    <span className="flex min-w-0 flex-col justify-center gap-1.5 py-1">
-                      <span className="flex items-center justify-between gap-2">
-                        <span className="flex min-w-0 items-center gap-2 text-sm font-medium">
+                    <span className="flex min-w-0 flex-col justify-center gap-s py-xs">
+                      <span className="flex items-center justify-between gap-m">
+                        <span className="flex min-w-0 items-center gap-m text-body-m font-medium">
                           {version.kind === "cropped" ? (
                             <Crop className="text-muted-foreground size-4 shrink-0" />
                           ) : version.kind === "ai-enhanced" ? (
@@ -117,13 +118,13 @@ export const ProductImageHistoryDrawer = ({
                           <span className="truncate">{label}</span>
                         </span>
                         {isCurrent ? (
-                          <Badge variant="secondary" className="shrink-0 gap-1">
+                          <Badge variant="secondary" className="shrink-0 gap-xs">
                             <Check className="size-3" />
                             {t("imageHistoryCurrent")}
                           </Badge>
                         ) : null}
                       </span>
-                      <span className="text-muted-foreground text-xs">
+                      <span className="text-muted-foreground text-body-s">
                         {version.createdAt
                           ? format.dateTime(new Date(version.createdAt), {
                               dateStyle: "medium",
@@ -132,7 +133,7 @@ export const ProductImageHistoryDrawer = ({
                           : t("imageHistoryInitialVersion")}
                       </span>
                       {!isCurrent ? (
-                        <span className="text-primary text-xs font-medium">
+                        <span className="text-primary text-body-s font-medium">
                           {t("imageHistoryUseVersion")}
                         </span>
                       ) : null}
@@ -145,7 +146,7 @@ export const ProductImageHistoryDrawer = ({
                       variant="ghost"
                       aria-label={`${t("imageHistoryDeleteVersion")} — ${label}`}
                       onClick={() => setVersionToDeleteId(version.id)}
-                      className="text-muted-foreground hover:text-destructive my-auto mr-2 shrink-0"
+                      className="text-muted-foreground hover:text-destructive my-auto mr-m shrink-0"
                     >
                       <Trash2 data-slot="icon" />
                     </Button>
@@ -163,14 +164,17 @@ export const ProductImageHistoryDrawer = ({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
+            <AlertDialogIcon tone="destructive">
+              <Trash2 />
+            </AlertDialogIcon>
             <AlertDialogTitle>{t("imageHistoryDeleteTitle")}</AlertDialogTitle>
             <AlertDialogDescription>{t("imageHistoryDeleteDescription")}</AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogClose render={<Button type="button" variant="outline" />}>
+          <AlertDialogFooter variant="stacked">
+            <AlertDialogClose render={<Button type="button" variant="ghost" size="lg" />}>
               {t("imageHistoryDeleteCancel")}
             </AlertDialogClose>
-            <Button type="button" variant="destructive" onClick={handleDelete}>
+            <Button type="button" variant="destructive" size="xl" onClick={handleDelete}>
               {t("imageHistoryDeleteConfirm")}
             </Button>
           </AlertDialogFooter>

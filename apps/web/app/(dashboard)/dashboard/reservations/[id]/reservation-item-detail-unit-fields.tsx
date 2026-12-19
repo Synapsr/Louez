@@ -59,21 +59,21 @@ export const ReservationItemDetailUnitFields = ({
   return (
     <section
       aria-label={position ? `${productName} · ${position}` : productName}
-      className="space-y-4 rounded-2xl border p-4"
+      className="space-y-xl corner-xl edge-s p-xl"
     >
-      <header className="flex items-center gap-3">
+      <header className="flex items-center gap-l">
         {productImage ? (
           // Product photos come from any storage host the store used.
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={productImage}
             alt=""
-            className="bg-muted size-9 shrink-0 rounded-lg object-cover"
+            className="bg-muted size-9 shrink-0 corner-m object-cover"
           />
         ) : null}
         {/* Wraps rather than truncating: the sheet is narrow on a phone. */}
-        <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          <p className="min-w-0 text-sm">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-l gap-y-xs">
+          <p className="min-w-0 text-body-m">
             <span className="font-medium">{productName}</span>
             {position && <span className="text-muted-foreground"> · {position}</span>}
           </p>
@@ -92,7 +92,7 @@ export const ReservationItemDetailUnitFields = ({
         )}
       </form.AppField>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-xl sm:grid-cols-2">
         {fields.map((definition) => {
           const issue =
             fieldIssues[getItemDetailIssueKey(reservationItemId, unit.unitIndex, definition.id)];

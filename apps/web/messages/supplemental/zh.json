@@ -4,7 +4,6 @@
   "reservation_modified_messagesByLocale_body": "您的预订#{number} 已更新。您可以从您的客户帐户查看最新详细信息。",
   "reservation_modified_messagesByLocale_scheduleChanged": "您的预订时间表已更改。",
   "reservation_modified_messagesByLocale_previousSchedule": "之前的日程",
-  "reservation_modified_messagesByLocale_newSchedule": "新时间表",
   "reservation_modified_messagesByLocale_fromTo": "从 {startDate} 到 {endDate}",
   "dispatcher_ADMIN_SMS_TEMPLATES_reservation_new": "[{value0}] 来自 {value2} 的新请求#{value1}。金额：{value3}",
   "dispatcher_ADMIN_SMS_TEMPLATES_reservation_confirmed": "[{value0}] 已确认 {value2} 的预订 #{value1}",

@@ -22,27 +22,27 @@ export function FounderNotePanel() {
   const t = useTranslations("onboarding.source.panel");
 
   return (
-    <div className="animate-in fade-in slide-in-from-bottom-2 space-y-6 duration-500">
-      <div className="space-y-4">
-        <h2 className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
+    <div className="animate-in fade-in slide-in-from-bottom-2 space-y-xxl duration-500">
+      <div className="space-y-xl">
+        <h2 className="text-muted-foreground text-body-s font-medium tracking-wider uppercase">
           {t("title")}
         </h2>
-        <p className="text-sm leading-relaxed">{t("p1")}</p>
-        <p className="text-sm leading-relaxed">{t("p2")}</p>
+        <p className="text-body-xl text-pretty">{t("p1")}</p>
+        <p className="text-body-xl text-pretty">{t("p2")}</p>
       </div>
 
-      <div className="flex items-center gap-1.5">
-        <div className="flex -space-x-2">
+      <div className="flex items-center gap-l">
+        <div className="flex -space-x-l">
           {FOUNDERS.map((founder) => (
-            <Avatar key={founder.name} className="border-background size-7 border-2">
+            <Avatar key={founder.name} className="border-background size-11 edge-m">
               <AvatarImage src={founder.image} alt={founder.name} />
-              <AvatarFallback className="text-[8px] font-semibold">
+              <AvatarFallback className="text-body-s font-heavy">
                 {founder.name.charAt(0)}
               </AvatarFallback>
             </Avatar>
           ))}
         </div>
-        <p className="text-muted-foreground text-sm">{t("signature")}</p>
+        <p className="text-body-l font-medium">{t("signature")}</p>
       </div>
     </div>
   );

@@ -44,8 +44,8 @@ export const ContractSignatureBadge = ({
       <TooltipTrigger
         render={
           <Badge
-            variant={signedAt ? "success" : "warning"}
-            className={cn("gap-1 text-xs", className)}
+            variant={signedAt ? "tertiary" : "warning"}
+            className={cn("gap-xs text-body-s", className)}
           />
         }
       >
@@ -53,7 +53,7 @@ export const ContractSignatureBadge = ({
         {signedAt ? t("signedBadge") : t("unsignedBadge")}
       </TooltipTrigger>
       <TooltipContent>
-        <div className="text-xs">
+        <div className="text-body-s">
           {signedAt ? (
             <>
               {signatureMethod && <p>{t(`methods.${signatureMethod}`)}</p>}

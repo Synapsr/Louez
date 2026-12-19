@@ -1,5 +1,7 @@
 import {
+  BLOCKING_RESERVATION_STATUSES,
   categories,
+  customers,
   db,
   effectiveProductQuantitySql,
   excludeTestReservations,
@@ -16,6 +18,7 @@ import {
   productPricingTiers,
   productSeasonalPricing,
   productSeasonalPricingTiers,
+  productUnitDowntimes,
   productUnits,
   products,
   reservationItemUnits,
@@ -23,6 +26,7 @@ import {
   reservationStillHoldsUnitsSql,
   reservations,
   retryOnceOnDeadlock,
+  type BlockingReservationStatus,
   type Transaction,
 } from "@louez/db";
 import type { BookingAttributeAxis, UnitAttributes } from "@louez/types";
@@ -69,6 +73,7 @@ import type { z } from "zod";
 
 import {
   PRODUCT_PAGE_DEFAULT,
+  UPCOMING_RESERVATIONS_MAX,
   productErrors,
   type CreateProductInput,
   type Product,
@@ -660,6 +665,26 @@ export async function listProductUnits(storeId: string, id: string) {
 const listPosition = sql<number>`COALESCE(${products.displayOrder}, 0)`.mapWith(Number);
 
 /**
+ * For a product that tracks units, its active units no downtime holds at
+ * `now` (one begun and not ended); null for any other product. The product
+ * page's Stock tile counts the same way.
+ */
+const unitsInServiceSql = (now: Date) =>
+  sql<number | null>`case when ${products.trackUnits} then (
+    select count(*)
+    from ${productUnits}
+    where ${productUnits.productId} = ${products.id}
+      and ${productUnits.lifecycleStatus} = 'active'
+      and not exists (
+        select 1
+        from ${productUnitDowntimes}
+        where ${productUnitDowntimes.productUnitId} = ${productUnits.id}
+          and ${productUnitDowntimes.startsAt} <= ${now}
+          and (${productUnitDowntimes.endsAt} is null or ${productUnitDowntimes.endsAt} > ${now})
+      )
+  ) end`;
+
+/**
  * One page of the store's products in the catalog's order: position, newest
  * first, then id, so the order is total and a cursor (the id of the page's
  * last product) never skips or repeats. The counts per status cover the
@@ -753,12 +778,37 @@ export async function listProducts(
             stockKind: products.stockKind,
             deliveryMode: products.deliveryMode,
             quantity: effectiveProductQuantitySql(),
+            unitsInService: unitsInServiceSql(new Date()),
             categoryId: products.categoryId,
             categoryName: categories.name,
           })
           .from(products)
           .leftJoin(categories, eq(products.categoryId, categories.id))
           .where(inArray(products.id, pageIds));
+  // The categories after the main one, in the product's own order.
+  const links =
+    pageIds.length === 0
+      ? []
+      : await db
+          .select({
+            productId: productCategories.productId,
+            id: categories.id,
+            name: categories.name,
+          })
+          .from(productCategories)
+          .innerJoin(categories, eq(productCategories.categoryId, categories.id))
+          .where(inArray(productCategories.productId, pageIds))
+          .orderBy(
+            asc(productCategories.productId),
+            asc(productCategories.position),
+            asc(categories.id),
+          );
+  const linksByProduct = new Map<string, { id: string; name: string }[]>();
+  for (const { productId, id, name } of links) {
+    const list = linksByProduct.get(productId) ?? [];
+    list.push({ id, name });
+    linksByProduct.set(productId, list);
+  }
   const byId = new Map(rows.map((row) => [row.id, row]));
   const items: ProductListItem[] = pageIds.flatMap((id) => {
     const row = byId.get(id);
@@ -768,7 +818,9 @@ export async function listProducts(
       {
         ...item,
         quantity: Number(item.quantity),
+        unitsInService: item.unitsInService === null ? null : Number(item.unitsInService),
         category: categoryId && categoryName ? { id: categoryId, name: categoryName } : null,
+        otherCategories: (linksByProduct.get(id) ?? []).filter((link) => link.id !== categoryId),
       },
     ];
   });
@@ -917,6 +969,12 @@ export async function createProduct(actor: ProductActor, input: CreateProductInp
       base_period_minutes: pricing.basePeriodMinutes,
       pricing_mode: pricing.legacyPricingMode,
       booking_attribute_axis_count: axes.length,
+      pricing_kind: pricing.pricingKind,
+      stock_kind: pricing.stockKind,
+      // Rich text: an empty editor still sends its markup.
+      has_description: Boolean(data.description?.replace(/<[^>]*>/g, "").trim()),
+      accessory_count: data.accessories?.length ?? 0,
+      has_promotion: Boolean(data.promotion),
     },
   });
 
@@ -1767,6 +1825,57 @@ export async function updateProductStatus(
   return { id: input.id, status: input.status, previousStatus, slug };
 }
 
+const isUpcomingStatus = (status: string): status is BlockingReservationStatus =>
+  BLOCKING_RESERVATION_STATUSES.some((upcoming) => upcoming === status);
+
+/**
+ * The pending, confirmed or ongoing reservations with a line of the product
+ * that have not ended yet, by start date: what archiving or deleting it
+ * leaves behind. The first `UPCOMING_RESERVATIONS_MAX`, and how many in all.
+ */
+export async function listUpcomingProductReservations(storeId: string, id: string) {
+  await assertOwnedProduct(storeId, id);
+  const upcoming = and(
+    eq(reservationItems.productId, id),
+    eq(reservations.storeId, storeId),
+    inArray(reservations.status, [...BLOCKING_RESERVATION_STATUSES]),
+    gte(reservations.endDate, new Date()),
+  );
+  const [rows, [{ total }]] = await Promise.all([
+    db
+      .selectDistinct({
+        id: reservations.id,
+        number: reservations.number,
+        status: reservations.status,
+        startDate: reservations.startDate,
+        endDate: reservations.endDate,
+        firstName: customers.firstName,
+        lastName: customers.lastName,
+      })
+      .from(reservationItems)
+      .innerJoin(reservations, eq(reservationItems.reservationId, reservations.id))
+      .leftJoin(customers, eq(reservations.customerId, customers.id))
+      .where(upcoming)
+      .orderBy(asc(reservations.startDate), asc(reservations.id))
+      .limit(UPCOMING_RESERVATIONS_MAX),
+    db
+      .select({
+        total: sql<number>`COUNT(DISTINCT ${reservationItems.reservationId})`.mapWith(Number),
+      })
+      .from(reservationItems)
+      .innerJoin(reservations, eq(reservationItems.reservationId, reservations.id))
+      .where(upcoming),
+  ]);
+  return {
+    items: rows.flatMap(({ firstName, lastName, status, ...row }) =>
+      isUpcomingStatus(status)
+        ? [{ ...row, status, customerName: [firstName, lastName].filter(Boolean).join(" ") || "—" }]
+        : [],
+    ),
+    total,
+  };
+}
+
 // --- Delete ------------------------------------------------------------------
 
 export interface ProductDeletionPreview {
@@ -1882,11 +1991,16 @@ export async function deleteProduct(
 // --- Duplicate ---------------------------------------------------------------
 
 /**
- * Copies a product as a draft named "<name> (copy)", with its categories and,
- * for duration pricing, its tiers. Units are not copied (their identifiers
- * are unique): the copy does not track units and keeps the stock count.
+ * Copies a product as a draft named `name`, "<name> (copy)" by default (the
+ * dashboard sends it in the user's language), with its categories and, for
+ * duration pricing, its tiers. Units are not copied (their identifiers are
+ * unique): the copy does not track units and keeps the stock count.
  */
-export async function duplicateProduct(actor: ProductActor, id: string) {
+export async function duplicateProduct(
+  actor: ProductActor,
+  id: string,
+  options: { name?: string } = {},
+) {
   const { storeId } = actor;
   const newId = nanoid();
 
@@ -1906,7 +2020,7 @@ export async function duplicateProduct(actor: ProductActor, id: string) {
     const quantity = product.trackUnits
       ? ((await getEffectiveProductQuantities(tx, [product.id])).get(product.id) ?? 0)
       : product.quantity;
-    const name = `${product.name} (copy)`;
+    const name = options.name ?? `${product.name} (copy)`;
 
     await tx.insert(products).values({
       id: newId,

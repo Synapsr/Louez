@@ -90,23 +90,25 @@ export const ReservationUpdatesCard = ({ updates }: ReservationUpdatesCardProps)
         {updates.map((update) => {
           const tone = TONE[update.kind] ?? "neutral";
           return (
-            <li key={update.id} className="flex gap-3 py-3 first:pt-0 last:pb-0">
+            <li key={update.id} className="flex gap-l py-l first:pt-zero last:pb-zero">
               <span
                 aria-hidden
-                className={cn("mt-2 size-2 shrink-0 rounded-full", DOT_CLASS[tone])}
+                className={cn("mt-m size-2 shrink-0 corner-full", DOT_CLASS[tone])}
               />
               <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-                  <p className="text-sm font-medium leading-5">{label(update)}</p>
-                  <time className="text-xs text-muted-foreground">{update.dateLabel}</time>
+                <div className="flex flex-wrap items-baseline justify-between gap-x-l gap-y-xxs">
+                  <p className="text-body-m font-medium">{label(update)}</p>
+                  <time className="text-body-s text-muted-foreground">{update.dateLabel}</time>
                 </div>
                 {update.periodLabel ? (
-                  <p className="text-sm text-muted-foreground">
+                  <p className="text-body-m text-muted-foreground">
                     {t("newPeriod", { period: update.periodLabel })}
                   </p>
                 ) : null}
                 {update.note ? (
-                  <p className="whitespace-pre-line text-sm text-muted-foreground">{update.note}</p>
+                  <p className="whitespace-pre-line text-body-m text-muted-foreground">
+                    {update.note}
+                  </p>
                 ) : null}
               </div>
             </li>

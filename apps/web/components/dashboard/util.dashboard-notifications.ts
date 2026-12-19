@@ -24,6 +24,8 @@ export interface NeedsALookBellRow {
   line: string[];
   /** Where the item is fixed, as the page's row opens it; the page when nowhere else. */
   href: string;
+  /** How much it presses, as the page's row tints it (and marks "Urgent"). */
+  severity: NeedsALook["items"][number]["severity"];
 }
 
 /**
@@ -49,6 +51,7 @@ export function needsALookInBell(
         title: display.title,
         line: display.line,
         href: display.action?.href ?? NEEDS_A_LOOK_PAGE,
+        severity: item.severity,
       };
     });
   return { count: read.data.items.length, rows };
@@ -57,17 +60,20 @@ export function needsALookInBell(
 /**
  * The bell's badge: the polled counts (pending requests, supplier invoices)
  * as soon as the poll gives them, plus the items to check once read
- * (`needsALookInBell`'s count: none while loading, paused or failed). The
+ * (`needsALookInBell`'s count: none while loading, paused or failed), plus
+ * the account alerts the bell lists on top (AI credits running out). The
  * inbox never holds the badge back.
  */
 export function notificationsBadge({
   polled,
   toCheck,
+  alerts = 0,
 }: {
   polled: number;
   toCheck: number;
+  alerts?: number;
 }): string | null {
-  const total = polled + toCheck;
+  const total = polled + toCheck + alerts;
   if (total <= 0) return null;
   return total > 9 ? "9+" : String(total);
 }

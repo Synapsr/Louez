@@ -34,29 +34,29 @@ export const ReservationLineReturns = ({
   // return wraps on its own and stacks its button under the details, so
   // "Annuler le retour" stays in view at the start of the line.
   return (
-    <ul className="mt-2 space-y-1.5 whitespace-normal" aria-label={t("returnsTitle")}>
+    <ul className="mt-m space-y-xs whitespace-normal" aria-label={t("returnsTitle")}>
       {returns.map((entry) => {
         const cancelled = entry.cancelledAt !== null;
         return (
           <li
             key={entry.id}
-            className="bg-muted/40 flex flex-col items-start gap-x-3 gap-y-1 rounded-md px-2.5 py-1.5 text-xs sm:flex-row sm:items-center sm:justify-between"
+            className="flex flex-col items-start gap-x-l gap-y-xs corner-s bg-muted px-m py-s text-body-s sm:flex-row sm:items-center sm:justify-between"
             data-return-cancelled={cancelled || undefined}
           >
-            <div className="min-w-0 space-y-0.5">
+            <div className="min-w-0 space-y-xxs">
               <p className={cn("font-medium", cancelled && "text-muted-foreground line-through")}>
                 {t("returnedOn", { quantity: entry.quantity, date: at(entry.returnedAt) })}
               </p>
               {entry.units.length > 0 && (
-                <p className="text-muted-foreground flex flex-wrap items-center gap-1">
+                <p className="flex flex-wrap items-center gap-xs text-muted-foreground">
                   {entry.units.map((unit) => (
                     <span
                       key={`${unit.productUnitId ?? ""}${unit.identifier}`}
-                      className="inline-flex items-center gap-1"
+                      className="inline-flex items-center gap-xs"
                     >
                       <span className="font-mono">{unit.identifier}</span>
                       {unit.downtimeId && (
-                        <Badge variant="warning" className="h-4 px-1.5 py-0 text-[10px]">
+                        <Badge variant="warning" size="xs">
                           {t("maintenance")}
                         </Badge>
                       )}
@@ -73,9 +73,9 @@ export const ReservationLineReturns = ({
             {!cancelled && onCancel && (
               <Button
                 type="button"
-                variant="ghost"
+                variant="destructive-ghost"
                 size="sm"
-                className="text-muted-foreground hover:text-destructive h-8 shrink-0"
+                className="shrink-0"
                 onClick={() => onCancel(entry)}
               >
                 {t("cancelReturn")}

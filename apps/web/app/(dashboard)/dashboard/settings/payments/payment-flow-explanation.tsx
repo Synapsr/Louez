@@ -2,50 +2,31 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { Lightbulb } from "lucide-react";
 
-import {
-  Alert,
-  AlertAction,
-  AlertDescription,
-  AlertTitle,
-  Badge,
-  Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@louez/ui";
-import {
-  CheckCircleIcon,
-  ClockIcon,
-  CreditCardIcon,
-  CreditCardSolidIcon,
-  FastPaymentIcon,
-  FileCheckIcon,
-  FileCheckSolidIcon,
-  MailIcon,
-  ReviewSolidIcon,
-  WarningIcon,
-  ZapSolidIcon,
-} from "@louez/ui/icons";
+import { Alert, AlertDescription, AlertTitle, Badge, Button } from "@louez/ui";
+import { FileCheckSolidIcon, ReviewSolidIcon, WarningIcon } from "@louez/ui/icons";
 
-import { FlowStep } from "./flow-step";
-import { useStepAnimation } from "./use-step-animation";
+import { SettingsRow, SettingsSection } from "@/components/dashboard/settings-section";
 
 interface PaymentFlowExplanationProps {
   reservationMode: "payment" | "request";
   stripeChargesEnabled: boolean;
-  onConnectStripe?: () => Promise<void>;
-  isConnecting?: boolean;
+  /**
+   * A Stripe account is linked. Unfinished, the Stripe card above already
+   * warns, with « Terminer la configuration », and nothing shows here.
+   */
+  stripeAccountConnected: boolean;
 }
 
+/**
+ * What the customers live through. Setting Stripe up is one button, in the
+ * Stripe card above ("Connecter Stripe" or "Terminer la configuration"): this
+ * card only explains, it never offers a second way to the same place.
+ */
 export const PaymentFlowExplanation = ({
   reservationMode,
   stripeChargesEnabled,
-  onConnectStripe,
-  isConnecting = false,
+  stripeAccountConnected,
 }: PaymentFlowExplanationProps) => {
   const t = useTranslations("dashboard.settings.payments.flowExplanation");
 
@@ -53,168 +34,97 @@ export const PaymentFlowExplanation = ({
   const isRequestMode = reservationMode === "request";
   const hasStripe = stripeChargesEnabled;
 
-  // Animation: cycle through steps every 2 seconds (only rendered pre-Stripe)
-  const activeStep = useStepAnimation(4, 2000);
+  // The booking mode is a fact about the store, not a state that ended.
+  const requestBadge = (
+    <Badge variant="secondary" className="gap-xs">
+      <FileCheckSolidIcon className="h-3 w-3" />
+      {t("modes.request")}
+    </Badge>
+  );
 
-  // Scenario: Stripe connected. The full walkthrough has done its onboarding
-  // job, so shrink to a summary and keep only the actionable nudge.
+  // Scenario: Stripe connected. The Stripe card above already says how
+  // customers book; only a request-mode store has something to do here: the
+  // one-line case for instant payment, and the way there.
   if (hasStripe) {
+    if (!isRequestMode) return null;
     return (
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between gap-4">
-            <div className="space-y-1">
-              <CardTitle className="flex items-center gap-2">
-                {isRequestMode ? (
-                  <ClockIcon className="h-5 w-5 shrink-0 text-primary" />
-                ) : (
-                  <FastPaymentIcon className="h-5 w-5 shrink-0 text-primary" />
-                )}
-                {t("title")}
-              </CardTitle>
-              <CardDescription>
-                {isRequestMode ? t("info.requestWithStripe") : t("info.instantPayment")}
-              </CardDescription>
-            </div>
-            <div className="flex shrink-0 gap-2">
-              {isRequestMode ? (
-                <Badge variant="expired" className="gap-1">
-                  <FileCheckSolidIcon className="h-3 w-3" />
-                  {t("modes.request")}
-                </Badge>
-              ) : (
-                <Badge variant="progress" className="gap-1">
-                  <ZapSolidIcon className="h-3 w-3" />
-                  {t("modes.instant")}
-                </Badge>
-              )}
-              <Badge variant="progress" className="gap-1">
-                <CreditCardSolidIcon className="h-3 w-3" />
-                {t("modes.stripeActive")}
-              </Badge>
-            </div>
-          </div>
-        </CardHeader>
-        {isRequestMode && (
-          <CardContent>
-            <Alert variant="info">
-              <Lightbulb />
-              <AlertTitle>{t("suggestions.instantPayment.title")}</AlertTitle>
-              <AlertDescription>{t("suggestions.instantPayment.description")}</AlertDescription>
-              <AlertAction>
-                <Button variant="outline" render={<Link href="/dashboard/settings/reservations" />}>
-                  {t("suggestions.instantPayment.action")}
-                </Button>
-              </AlertAction>
-            </Alert>
-          </CardContent>
-        )}
-      </Card>
+      <SettingsSection>
+        <SettingsRow
+          label={t("suggestions.instantPayment.title")}
+          description={t("suggestions.instantPayment.description")}
+          control={
+            <Button
+              variant="outline"
+              className="w-full"
+              render={<Link href="/dashboard/settings/reservations" />}
+            >
+              {t("suggestions.instantPayment.action")}
+            </Button>
+          }
+        />
+      </SettingsSection>
     );
   }
 
-  // Scenario: Request mode without Stripe
+  // Scenario: Request mode without Stripe. The four steps, still, side by
+  // side when there is room: a reading, not an animation.
   if (isRequestMode) {
+    const steps = [
+      t("steps.requestSubmitted"),
+      t("steps.youReview"),
+      t("steps.acceptOrReject"),
+      t("steps.paymentOnSite"),
+    ];
     return (
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <div className="space-y-1">
-              <CardTitle className="flex items-center gap-2">
-                <ClockIcon className="h-5 w-5 shrink-0 text-primary" />
-                {t("title")}
-              </CardTitle>
-              <CardDescription>{t("subtitle")}</CardDescription>
-            </div>
-            <Badge variant="expired" className="gap-1">
-              <FileCheckSolidIcon className="h-3 w-3" />
-              {t("modes.request")}
-            </Badge>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          {/* Current flow */}
-          <div className="space-y-3">
-            <h4 className="text-sm font-medium text-muted-foreground">{t("currentFlow")}</h4>
-            <div className="flex flex-col gap-2">
-              <FlowStep
-                number={1}
-                icon={FileCheckIcon}
-                text={t("steps.requestSubmitted")}
-                isActive={activeStep === 1}
-              />
-              <FlowStep
-                number={2}
-                icon={MailIcon}
-                text={t("steps.youReview")}
-                isActive={activeStep === 2}
-              />
-              <FlowStep
-                number={3}
-                icon={CheckCircleIcon}
-                text={t("steps.acceptOrReject")}
-                isActive={activeStep === 3}
-              />
-              <FlowStep
-                number={4}
-                icon={CreditCardIcon}
-                text={t("steps.paymentOnSite")}
-                isActive={activeStep === 4}
-              />
-            </div>
-          </div>
+      <SettingsSection title={t("title")} description={t("subtitle")} action={requestBadge}>
+        <div>
+          <ol className="grid gap-x-xl gap-y-l @md/section:grid-cols-2 @2xl/section:grid-cols-4">
+            {steps.map((step, index) => (
+              <li key={step} className="border-border space-y-xs border-t-2 pt-m">
+                <span className="text-muted-foreground block text-body-s font-heavy tabular-nums">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+                <p className="text-body-m">{step}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
 
-          {/* Suggestion */}
-          <Alert variant="info">
-            <Lightbulb />
-            <AlertTitle>{t("suggestions.enableStripe.title")}</AlertTitle>
-            <AlertDescription>{t("suggestions.enableStripe.description")}</AlertDescription>
-            {onConnectStripe && (
-              <AlertAction>
-                <Button onClick={onConnectStripe} isPending={isConnecting}>
-                  {t("suggestions.enableStripe.action")}
-                </Button>
-              </AlertAction>
-            )}
-          </Alert>
-        </CardContent>
-      </Card>
+        {/* What Stripe would add, as a row: its button is the Stripe card's. */}
+        <SettingsRow
+          label={t("suggestions.enableStripe.title")}
+          description={t("suggestions.enableStripe.description")}
+        />
+      </SettingsSection>
     );
   }
 
-  // Scenario: Payment mode without Stripe (should not happen, but handle it)
+  // Scenario: Payment mode, Stripe started but unfinished: the Stripe card
+  // holds the warning, what it costs and its button. Nothing to add here.
+  if (stripeAccountConnected) return null;
+
+  // Never connected: the Stripe card only invites, so the alert stays here,
+  // without a button of its own (« Connecter Stripe » is just above).
   return (
-    <Card className="border-destructive/50">
-      <CardHeader>
-        <div className="flex items-center justify-between">
-          <div className="space-y-1">
-            <CardTitle className="flex items-center gap-2">
-              <WarningIcon className="h-5 w-5 shrink-0 text-destructive" />
-              {t("title")}
-            </CardTitle>
-            <CardDescription>{t("subtitle")}</CardDescription>
-          </div>
-          <Badge variant="failed" className="gap-1">
-            <ReviewSolidIcon className="h-3 w-3" />
-            {t("modes.configRequired")}
-          </Badge>
-        </div>
-      </CardHeader>
-      <CardContent className="space-y-6">
-        {/* Warning */}
+    <SettingsSection
+      title={t("title")}
+      description={t("subtitle")}
+      action={
+        <Badge variant="failed" className="gap-xs">
+          <ReviewSolidIcon className="h-3 w-3" />
+          {t("modes.configRequired")}
+        </Badge>
+      }
+    >
+      {/* Wrapped: a row of the section gets the rows' padding, which would
+          override the alert's own. */}
+      <div>
         <Alert variant="error">
           <WarningIcon />
           <AlertTitle>{t("warnings.noStripeWithPayment.title")}</AlertTitle>
           <AlertDescription>{t("warnings.noStripeWithPayment.description")}</AlertDescription>
-          {onConnectStripe && (
-            <AlertAction>
-              <Button onClick={onConnectStripe} isPending={isConnecting}>
-                {t("suggestions.enableStripe.action")}
-              </Button>
-            </AlertAction>
-          )}
         </Alert>
-      </CardContent>
-    </Card>
+      </div>
+    </SettingsSection>
   );
 };

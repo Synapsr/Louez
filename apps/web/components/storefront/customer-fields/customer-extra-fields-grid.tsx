@@ -23,7 +23,7 @@ export const CustomerExtraFieldsGrid = <TProfileField, TCustomField>({
   renderItem,
   className,
 }: CustomerExtraFieldsGridProps<TProfileField, TCustomField>) => (
-  <div className={cn("grid items-start gap-x-3 gap-y-4 sm:grid-cols-2", className)}>
+  <div className={cn("grid items-start gap-x-l gap-y-xl sm:grid-cols-2", className)}>
     {items.map((item) => (
       <div
         key={`${item.kind}:${item.key}`}

@@ -1,4 +1,5 @@
 import type { StoreSettings } from "@louez/types";
+import type { ReservationLegFields } from "@louez/utils";
 
 import type { Transport } from "./platform/actor";
 import type { ErrorScope } from "./platform/error-reporting";
@@ -176,6 +177,8 @@ export interface BaseContext {
           depositPerUnit: number;
           isManualPrice?: boolean;
           pricingMode?: "hour" | "day" | "week";
+          pricingKind?: "duration" | "fixed";
+          tulipInsured?: boolean;
           productSnapshot: {
             name: string;
             description?: string | null;
@@ -281,6 +284,8 @@ export interface BaseContext {
         quantity: number;
         selectedAttributes?: Record<string, string>;
         priceOverride?: { unitPrice: number };
+        /** Covered by the Tulip contract, chosen line by line. */
+        tulipInsured?: boolean;
       }>;
       customItems?: Array<{
         name: string;
@@ -289,6 +294,8 @@ export interface BaseContext {
         deposit: number;
         quantity: number;
         pricingMode: "hour" | "day" | "week";
+        /** One amount per unit whatever the length ("fixed"), or per period. */
+        pricingKind?: "duration" | "fixed";
       }>;
       delivery?: {
         outbound: {
@@ -309,6 +316,8 @@ export interface BaseContext {
           latitude?: number;
           longitude?: number;
         };
+        /** Past the maximum distance, accepted by the owner: the whole delivery fee. */
+        beyondRangeFee?: number;
       };
       internalNotes?: string;
       discountAmount?: number;
@@ -419,6 +428,12 @@ export interface BaseContext {
          * (`fallbackLinkSent`), or not, the link for the store to send itself.
          */
         depositAuthorizationRequest?: { fallbackLinkSent: boolean; authorizationUrl: string };
+        /** What Stripe said of a hold it refused: its codes, the PaymentIntent's status. */
+        stripeCause?: {
+          code: string | null;
+          declineCode: string | null;
+          intentStatus: string | null;
+        };
       } & Record<string, unknown>
     >;
     captureDepositHold?: (
@@ -457,7 +472,7 @@ export interface BaseContext {
             } | null;
           };
           customer: { firstName: string; lastName: string; email: string };
-          reservation: {
+          reservation: ReservationLegFields & {
             id: string;
             number: string;
             startDate: string;
@@ -465,12 +480,25 @@ export interface BaseContext {
             totalAmount: string;
             depositAmount: string;
             currency?: string | null;
-            items: { name: string; quantity: number; totalPrice: string }[];
+            placesRecorded?: boolean;
+            items: {
+              name: string;
+              quantity: number;
+              totalPrice: string;
+              imageUrl?: string | null;
+            }[];
+            locale?: string | null;
           };
           reservationUrl: string;
           logoUrl: string | null;
           showPaymentCta: boolean;
           contractSigned: boolean;
+          notificationContent?: {
+            requestRejected?: EmailContentOverride;
+            partialReturn?: EmailContentOverride;
+            paymentRequested?: EmailContentOverride;
+            depositAuthorizationRequested?: EmailContentOverride;
+          } | null;
         }
       | { error: string }
     >;

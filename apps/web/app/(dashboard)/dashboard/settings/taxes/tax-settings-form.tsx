@@ -4,29 +4,25 @@ import { useRouter } from "next/navigation";
 import { useStore } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { z } from "zod";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
   InputGroupText,
-  Label,
   toastManager,
 } from "@louez/ui";
-import { InfoCircleIcon, PercentageIcon } from "@louez/ui/icons";
+import { FieldError } from "@louez/ui/components/field";
 
 import { apiErrorKey } from "@/lib/orpc/errors";
 import { orpc } from "@/lib/orpc/react";
 import { FloatingSaveBar } from "@/components/dashboard/floating-save-bar";
+import { SettingsRow, SettingsSection } from "@/components/dashboard/settings-section";
 import { FormRadioCardGroup } from "@/components/form/form-radio-card-group";
 import type { StoreSettings, TaxSettings } from "@louez/types";
 import { useAppForm } from "@/hooks/form/form";
+import { useUnsavedChanges } from "@/hooks/form/use-unsaved-changes";
 import { RootError } from "@/components/form/root-error";
 import { getFieldError } from "@/hooks/form/form-context";
 
@@ -59,7 +55,9 @@ export function TaxSettingsForm({ store }: TaxSettingsFormProps) {
   const tErrors = useTranslations("errors");
   const t = useTranslations("dashboard.settings.taxes");
   const tValidation = useTranslations("validation");
-  const tCommon = useTranslations("common");
+  const format = useFormatter();
+  // The VAT rate as typed ("5,"), until the field is left.
+  const [rateDraft, setRateDraft] = useState<string | null>(null);
 
   const taxSettingsSchema = createTaxSettingsSchema(tValidation);
 
@@ -101,168 +99,178 @@ export function TaxSettingsForm({ store }: TaxSettingsFormProps) {
     },
   });
 
-  const isDirty = useStore(form.store, (s) => s.isDirty);
+  const { isDirty, changeCount } = useUnsavedChanges(form);
   const isEnabled = useStore(form.store, (s) => s.values.enabled);
   const displayMode = useStore(form.store, (s) => s.values.displayMode);
   const defaultRate = useStore(form.store, (s) => s.values.defaultRate);
 
-  // Calculate example values for the hint
-  const getExample = () => {
-    const rate = defaultRate || 20;
-    if (displayMode === "inclusive") {
-      const ht = (100 / (1 + rate / 100)).toFixed(2);
-      const tva = (100 - parseFloat(ht)).toFixed(2);
-      return { price: "100", ht, tva, ttc: "100" };
-    } else {
-      const tva = ((100 * rate) / 100).toFixed(2);
-      const ttc = (100 + parseFloat(tva)).toFixed(2);
-      return { price: "100", ht: "100", tva, ttc };
-    }
-  };
+  const taxLabel = useStore(form.store, (s) => s.values.taxLabel);
+
+  // A worked example in the store's currency, so the choice reads as money,
+  // not as a definition of TTC and HT.
+  const money = (amount: number) =>
+    format.number(amount, { style: "currency", currency: store.settings?.currency || "EUR" });
+  const rate = defaultRate || 0;
+  const label = taxLabel.trim() || t("taxLabelPlaceholder");
+  const incl = t("displayModeInclusive");
+  const excl = t("displayModeExclusive");
+  const example =
+    displayMode === "inclusive"
+      ? t("exampleInclusive", {
+          price: money(100),
+          net: money(100 / (1 + rate / 100)),
+          tax: money(100 - 100 / (1 + rate / 100)),
+          label,
+          incl,
+          excl,
+        })
+      : t("exampleExclusive", {
+          price: money(100),
+          total: money(100 + rate),
+          tax: money(rate),
+          label,
+          incl,
+          excl,
+        });
 
   return (
     <form.AppForm>
-      <form.Form className="space-y-6">
+      <form.Form className="space-y-xl sm:space-y-xxl">
         <RootError error={rootError} />
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <PercentageIcon className="h-5 w-5 shrink-0" />
-              {t("enableSection")}
-            </CardTitle>
-            <CardDescription>{t("enableSectionDescription")}</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            {/* Enable Switch */}
-            <form.AppField name="enabled">
+        <SettingsSection>
+          <form.AppField name="enabled">
+            {(field) => (
+              <field.Switch
+                variant="row"
+                label={t("enabled")}
+                description={t("enabledDescription")}
+              />
+            )}
+          </form.AppField>
+
+          {isEnabled && (
+            <form.Field name="defaultRate">
               {(field) => (
-                <field.Switch label={t("enabled")} description={t("enabledDescription")} />
+                <SettingsRow
+                  label={t("defaultRate")}
+                  description={t("defaultRateDescription")}
+                  htmlFor={field.name}
+                  control={
+                    // A plain field, no browser arrows: figures and one decimal
+                    // separator (a comma or a point, 5,5 or 5.5), at most two
+                    // decimals, kept as typed until the field is left.
+                    <InputGroup>
+                      <InputGroupInput
+                        id={field.name}
+                        inputMode="decimal"
+                        autoComplete="off"
+                        className="tabular-nums"
+                        value={
+                          rateDraft ??
+                          format.number(field.state.value, {
+                            maximumFractionDigits: 2,
+                            useGrouping: false,
+                          })
+                        }
+                        onChange={(event) => {
+                          const typed = event.target.value.replace(/[^\d.,]/g, "");
+                          const match = typed.match(/^(\d{0,3})(?:([.,])(\d{0,2}))?/);
+                          const draft = match ? match[0] : "";
+                          setRateDraft(draft);
+                          const rate = Number.parseFloat(draft.replace(",", "."));
+                          field.handleChange(Number.isNaN(rate) ? 0 : Math.min(100, rate));
+                        }}
+                        onBlur={() => {
+                          setRateDraft(null);
+                          field.handleBlur();
+                        }}
+                        aria-invalid={field.state.meta.errors.length > 0}
+                      />
+                      <InputGroupAddon align="inline-end">
+                        <InputGroupText>%</InputGroupText>
+                      </InputGroupAddon>
+                    </InputGroup>
+                  }
+                >
+                  {field.state.meta.errors.length > 0 && (
+                    <FieldError>{getFieldError(field.state.meta.errors[0])}</FieldError>
+                  )}
+                </SettingsRow>
+              )}
+            </form.Field>
+          )}
+
+          {isEnabled && (
+            <form.Field name="displayMode">
+              {(field) => (
+                <SettingsRow
+                  layout="stack"
+                  label={t("displayModeSection")}
+                  labelId="tax-display-mode-label"
+                  control={
+                    // Two cards side by side, each with its own legend, so
+                    // both options are compared at a glance.
+                    <FormRadioCardGroup
+                      value={field.state.value}
+                      onChange={field.handleChange}
+                      labelledBy="tax-display-mode-label"
+                      options={[
+                        {
+                          value: "inclusive",
+                          label: incl,
+                          description: t("displayModeInclusiveDescription"),
+                        },
+                        {
+                          value: "exclusive",
+                          label: excl,
+                          description: t("displayModeExclusiveDescription"),
+                        },
+                      ]}
+                      columns={2}
+                      indicatorPosition="end"
+                      errors={field.state.meta.errors}
+                    />
+                  }
+                >
+                  <p className="bg-muted text-foreground/80 corner-m px-l py-m text-body-m tabular-nums">
+                    {example}
+                  </p>
+                </SettingsRow>
+              )}
+            </form.Field>
+          )}
+        </SettingsSection>
+
+        {isEnabled && (
+          <SettingsSection title={t("documentsSection")}>
+            <form.AppField name="taxNumber">
+              {(field) => (
+                <SettingsRow
+                  label={t("taxNumber")}
+                  description={t("taxNumberDescription")}
+                  htmlFor={field.name}
+                  control={<field.Input placeholder={t("taxNumberPlaceholder")} />}
+                />
               )}
             </form.AppField>
 
-            {/* Configuration - Only when enabled */}
-            {isEnabled && (
-              <div className="space-y-6 border-t pt-6">
-                {/* Rate + Display Mode */}
-                <div className="grid gap-6 lg:grid-cols-2">
-                  {/* Default Rate */}
-                  <form.Field name="defaultRate">
-                    {(field) => (
-                      <div className="grid gap-2">
-                        <Label htmlFor={field.name}>{t("defaultRate")}</Label>
-                        <InputGroup className="w-fit">
-                          <InputGroupInput
-                            id={field.name}
-                            type="number"
-                            min={0}
-                            max={100}
-                            step={0.1}
-                            value={field.state.value}
-                            onChange={(e) => field.handleChange(parseFloat(e.target.value) || 0)}
-                            onBlur={field.handleBlur}
-                            aria-invalid={field.state.meta.errors.length > 0}
-                            className="w-24 flex-none"
-                          />
-                          <InputGroupAddon align="inline-end">
-                            <InputGroupText>%</InputGroupText>
-                          </InputGroupAddon>
-                        </InputGroup>
-                        <p className="text-muted-foreground text-sm">
-                          {t("defaultRateDescription")}
-                        </p>
-                        {field.state.meta.errors.length > 0 && (
-                          <p className="text-destructive text-sm">
-                            {getFieldError(field.state.meta.errors[0])}
-                          </p>
-                        )}
-                      </div>
-                    )}
-                  </form.Field>
-
-                  {/* Display Mode */}
-                  <form.Field name="displayMode">
-                    {(field) => (
-                      <FormRadioCardGroup
-                        value={field.state.value}
-                        onChange={field.handleChange}
-                        label={t("displayModeSection")}
-                        options={[
-                          {
-                            value: "inclusive",
-                            label: t("displayModeInclusive"),
-                            description: t("displayModeInclusiveDescription"),
-                          },
-                          {
-                            value: "exclusive",
-                            label: t("displayModeExclusive"),
-                            description: t("displayModeExclusiveDescription"),
-                          },
-                        ]}
-                        columns={1}
-                        errors={field.state.meta.errors}
-                      />
-                    )}
-                  </form.Field>
-                </div>
-
-                {/* Example calculation */}
-                <div className="flex items-start gap-3 rounded-lg bg-muted/50 p-4 text-sm">
-                  <InfoCircleIcon className="h-4 w-4 mt-0.5 text-muted-foreground shrink-0" />
-                  <div className="text-muted-foreground">
-                    <p>
-                      {displayMode === "inclusive"
-                        ? t("exampleInclusive", {
-                            price: getExample().price,
-                            ht: getExample().ht,
-                            tva: getExample().tva,
-                            rate: defaultRate || 20,
-                          })
-                        : t("exampleExclusive", {
-                            price: getExample().price,
-                            tva: getExample().tva,
-                            ttc: getExample().ttc,
-                            rate: defaultRate || 20,
-                          })}
-                    </p>
-                    <p className="text-xs mt-1 opacity-75">{t("depositNoTaxInfo")}</p>
-                  </div>
-                </div>
-
-                {/* Optional Settings */}
-                <div className="border-t pt-6">
-                  <p className="text-sm font-medium mb-4 text-muted-foreground">
-                    {t("optionalSection")}
-                  </p>
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <form.AppField name="taxLabel">
-                      {(field) => (
-                        <field.Input
-                          label={`${t("taxLabel")} (${tCommon("optional")})`}
-                          placeholder={t("taxLabelPlaceholder")}
-                          description={t("taxLabelDescription")}
-                        />
-                      )}
-                    </form.AppField>
-
-                    <form.AppField name="taxNumber">
-                      {(field) => (
-                        <field.Input
-                          label={`${t("taxNumber")} (${tCommon("optional")})`}
-                          placeholder={t("taxNumberPlaceholder")}
-                          description={t("taxNumberDescription")}
-                        />
-                      )}
-                    </form.AppField>
-                  </div>
-                </div>
-              </div>
-            )}
-          </CardContent>
-        </Card>
+            <form.AppField name="taxLabel">
+              {(field) => (
+                <SettingsRow
+                  label={t("taxLabel")}
+                  description={t("taxLabelDescription")}
+                  htmlFor={field.name}
+                  control={<field.Input placeholder={t("taxLabelPlaceholder")} />}
+                />
+              )}
+            </form.AppField>
+          </SettingsSection>
+        )}
 
         <FloatingSaveBar
           isDirty={isDirty}
+          changeCount={changeCount}
           isLoading={updateTaxes.isPending}
           onReset={() => form.reset()}
         />

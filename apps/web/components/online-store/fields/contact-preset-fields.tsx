@@ -35,7 +35,7 @@ export const ContactPresetFields = withForm({
 
     return (
       <>
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-m">
           <PanelTilePicker
             aria-label={t("title")}
             columns={3}
@@ -46,11 +46,11 @@ export const ContactPresetFields = withForm({
             options={CONTACT_LAYOUTS.map((layout) => ({
               value: layout,
               label: t(`options.${layout}.label`),
-              preview: <ContactLayoutSketch layout={layout} className="rounded-lg border-0" />,
+              preview: <ContactLayoutSketch layout={layout} className="corner-m edge-none" />,
             }))}
           />
           {detected === null ? (
-            <p className="text-muted-foreground text-xs">
+            <p className="text-muted-foreground text-body-s">
               {t("custom", { layout: t(`options.${channels.layout}.label`) })}
             </p>
           ) : null}

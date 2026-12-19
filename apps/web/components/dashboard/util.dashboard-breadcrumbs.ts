@@ -1,6 +1,11 @@
 type StaticBreadcrumbRoute = {
   href: string;
   translationKey: string;
+  /**
+   * The pages a page sits under when its URL does not say so: they lead its
+   * trail, before the URL's own segments.
+   */
+  parents?: string[];
 };
 
 export type DashboardBreadcrumbItem =
@@ -49,7 +54,12 @@ const staticBreadcrumbRoutes = [
   { href: "/dashboard/analytics/ai", translationKey: "analyticsAi" },
   { href: "/dashboard/team", translationKey: "team" },
   { href: "/dashboard/referrals", translationKey: "referrals" },
-  { href: "/dashboard/sms", translationKey: "sms" },
+  {
+    href: "/dashboard/sms",
+    translationKey: "sms",
+    // Reached from the plan's page (its SMS row), not from the menu.
+    parents: ["/dashboard/settings", "/dashboard/settings/subscription"],
+  },
   { href: "/dashboard/subscription", translationKey: "subscription" },
   { href: "/dashboard/account", translationKey: "account" },
   { href: "/dashboard/whats-new", translationKey: "whatsNew" },
@@ -147,7 +157,10 @@ export const getDashboardBreadcrumbItems = (
   pathname: string,
   labels: Record<string, string>,
 ): DashboardBreadcrumbItem[] => {
-  return getDashboardPathPrefixes(pathname).flatMap<DashboardBreadcrumbItem>((href) => {
+  const prefixes = getDashboardPathPrefixes(pathname);
+  const parents = staticBreadcrumbRoutesByHref.get(prefixes[0] ?? "")?.parents ?? [];
+
+  return [...parents, ...prefixes].flatMap<DashboardBreadcrumbItem>((href) => {
     const staticRoute = staticBreadcrumbRoutesByHref.get(href);
 
     if (staticRoute) {

@@ -1,3 +1,4 @@
+import type { BrowserCatalog } from "@/lib/demo/browser-catalog";
 import type { ComponentProps } from "react";
 import type { ReservationLocationSnapshot } from "@louez/types";
 import type { ReservationStatus } from "@/app/(dashboard)/dashboard/reservations/reservations-types";
@@ -24,8 +25,18 @@ export const createDemoReservationDetail = (
   index: number,
   status: ReservationStatus,
   locale?: Locale,
+  catalog?: BrowserCatalog,
 ) => {
-  const items = getDemoReservationItems(booking, locale);
+  const items = getDemoReservationItems(booking, locale, catalog?.products);
+  const pickup = catalog
+    ? {
+        ...location,
+        name: catalog.name,
+        address: catalog.address,
+        city: catalog.city,
+        postalCode: catalog.postalCode,
+      }
+    : location;
   const text = getDemoText(locale);
   const paid = status !== "pending";
   const date = new Date(Math.min(Date.now(), period.start.getTime()));
@@ -35,6 +46,27 @@ export const createDemoReservationDetail = (
     Number(items.depositAmount),
     locale,
   );
+  const returned = status === "completed";
+  if (status === "ongoing" || returned) {
+    activity.unshift({
+      id: "demo-pickup",
+      activityType: "picked_up",
+      description: null,
+      metadata: null,
+      createdAt: new Date(date.getTime() - 30_000),
+      user: null,
+    });
+  }
+  if (returned) {
+    activity.unshift({
+      id: "demo-return",
+      activityType: "returned",
+      description: null,
+      metadata: null,
+      createdAt: date,
+      user: null,
+    });
+  }
   // Shaped as `reservations.get` gives a row, the fields a demo does not use left empty.
   const unset = {
     currency: null,
@@ -67,7 +99,7 @@ export const createDemoReservationDetail = (
           amount: items.depositAmount,
           type: "deposit_hold",
           method: "stripe",
-          status: "authorized",
+          status: returned ? "cancelled" : "authorized",
           createdAt: new Date(date.getTime() - 60_000),
           paidAt: null,
           notes: null,
@@ -107,15 +139,16 @@ export const createDemoReservationDetail = (
       refunds: [],
       disputes: [],
       activity: paid ? activity : activity.slice(-1),
-      depositStatus: paid ? "authorized" : "pending",
-      depositAuthorizationExpiresAt: paid ? new Date(period.end.getTime() + 86_400_000) : null,
+      depositStatus: returned ? "released" : paid ? "authorized" : "pending",
+      depositAuthorizationExpiresAt:
+        paid && !returned ? new Date(period.end.getTime() + 86_400_000) : null,
       stripePaymentMethodId: null,
       outboundMethod: "pickup",
       returnMethod: "pickup",
-      pickupLocationSnapshot: location,
-      returnLocationSnapshot: location,
+      pickupLocationSnapshot: pickup,
+      returnLocationSnapshot: pickup,
       customerNotes: text.customerNotes,
-      internalNotes: text.internalNotes,
+      internalNotes: catalog ? null : text.internalNotes,
       insuredProductIds: [],
       sentEmails: paid ? ["confirmation"] : [],
     },

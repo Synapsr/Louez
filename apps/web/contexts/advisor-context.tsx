@@ -16,6 +16,7 @@ import type { UIMessage } from "@ai-sdk/react";
 import { useQuery } from "@tanstack/react-query";
 import { DefaultChatTransport, lastAssistantMessageIsCompleteWithToolCalls } from "ai";
 
+import type { AiAdvisorLauncherStyle } from "@louez/types";
 import type { AdvisorCartSnapshot } from "@louez/validations";
 
 import { useCartActions, useCartState } from "@/contexts/cart-context";
@@ -44,6 +45,8 @@ export type AdvisorIntent = "checkout" | null;
 interface AdvisorControlValue {
   /** Whether the advisor is enabled for this store (widget rendered). */
   enabled: boolean;
+  /** Storefront launcher: icon + label (default) or the icon alone. */
+  launcherStyle: AiAdvisorLauncherStyle;
   isOpen: boolean;
   open: (options?: { intent?: "checkout" }) => void;
   close: () => void;
@@ -119,6 +122,7 @@ interface AdvisorProviderProps {
   enabled: boolean;
   displayName?: string;
   welcomeMessage?: string;
+  launcherStyle?: AiAdvisorLauncherStyle;
 }
 
 export const AdvisorProvider = ({
@@ -127,6 +131,8 @@ export const AdvisorProvider = ({
   enabled,
   displayName,
   welcomeMessage,
+  // Prod showed the round icon; the « Demander conseil » pill is the owner's choice.
+  launcherStyle = "icon",
 }: AdvisorProviderProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const [intent, setIntent] = useState<AdvisorIntent>(null);
@@ -171,7 +177,9 @@ export const AdvisorProvider = ({
   const open = useCallback(
     (options?: { intent?: "checkout" }) => {
       if (!enabled) return;
-      if (options?.intent) setIntent(options.intent);
+      // Opened from the launcher, the panel offers the general suggestions
+      // again, even if a checkout opening was left without a pick.
+      setIntent(options?.intent ?? null);
       setIsOpen(true);
     },
     [enabled],
@@ -416,6 +424,7 @@ export const AdvisorProvider = ({
   const control = useMemo<AdvisorControlValue>(
     () => ({
       enabled,
+      launcherStyle,
       isOpen,
       open,
       close,
@@ -430,6 +439,7 @@ export const AdvisorProvider = ({
     }),
     [
       enabled,
+      launcherStyle,
       isOpen,
       open,
       close,

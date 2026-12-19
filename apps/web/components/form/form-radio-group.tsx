@@ -1,7 +1,16 @@
-'use client';
+"use client";
 
-import { getFieldError } from '@/hooks/form/form-context';
-import { Label, RadioGroup } from '@louez/ui';
+import { useId } from "react";
+
+import { getFieldError } from "@/hooks/form/form-context";
+import { RadioGroup } from "@louez/ui";
+import {
+  Field,
+  FieldControl,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from "@louez/ui/components/field";
 
 export type FormRadioGroupProps = React.ComponentProps<typeof RadioGroup> & {
   label?: string;
@@ -16,14 +25,25 @@ export const FormRadioGroup = ({
   children,
   ...radioGroupProps
 }: FormRadioGroupProps) => {
+  const labelId = useId();
+
   return (
-    <div className="grid gap-2">
-      {label && <Label>{label}</Label>}
-      <RadioGroup {...radioGroupProps}>{children}</RadioGroup>
-      {helpText && <p className="text-muted-foreground text-sm">{helpText}</p>}
-      {errors.length > 0 && (
-        <p className="text-destructive text-sm">{getFieldError(errors[0])}</p>
+    <Field invalid={errors.length > 0} className="grid content-start gap-m">
+      {/* A group is named by its label's id: `for` cannot point at it. */}
+      {label && (
+        <FieldLabel id={labelId} htmlFor={undefined}>
+          {label}
+        </FieldLabel>
       )}
-    </div>
+      <FieldControl
+        render={
+          <RadioGroup aria-labelledby={label ? labelId : undefined} {...radioGroupProps}>
+            {children}
+          </RadioGroup>
+        }
+      />
+      {helpText && <FieldDescription>{helpText}</FieldDescription>}
+      <FieldError>{errors.length > 0 ? getFieldError(errors[0]) : null}</FieldError>
+    </Field>
   );
 };

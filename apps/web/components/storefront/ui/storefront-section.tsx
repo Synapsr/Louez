@@ -21,9 +21,9 @@ interface StorefrontSectionProps {
 }
 
 const SPACING_CLASS_NAMES: Record<StorefrontSectionSpacing, string> = {
-  default: "py-4 sm:py-12",
-  tight: "py-4 sm:py-6",
-  none: "py-0",
+  default: "py-xl sm:py-[calc(var(--space-xxl)*2)]",
+  tight: "py-xl sm:py-xxl",
+  none: "py-zero",
 };
 
 const WIDTH_CLASS_NAMES: Record<StorefrontSectionWidth, string> = {
@@ -54,7 +54,7 @@ export const StorefrontSection = ({
   >
     <div
       className={cn(
-        "mx-auto w-full px-4 sm:px-6 lg:px-8",
+        "mx-auto w-full px-xl sm:px-xxl lg:px-[calc(var(--space-xxl)*4/3)]",
         WIDTH_CLASS_NAMES[width],
         contentClassName,
       )}

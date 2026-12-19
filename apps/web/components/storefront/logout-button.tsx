@@ -38,7 +38,7 @@ export const LogoutButton = ({ menuItem = false }: { menuItem?: boolean }) => {
   if (menuItem)
     return (
       <MenuItem
-        className="min-h-11 px-3 sm:min-h-11 [&>svg]:mx-0"
+        className="min-h-11 px-l sm:min-h-11 [&>svg]:mx-zero"
         disabled={signOut.isPending}
         onClick={() => signOut.mutate()}
       >

@@ -21,7 +21,7 @@ export const CustomerFieldSensitiveLock = () => {
       <TooltipTrigger
         type="button"
         aria-label={note}
-        className="-my-1 inline-flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        className="-my-xs inline-flex size-6 shrink-0 items-center justify-center corner-full text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
       >
         <Lock aria-hidden className="size-3.5" />
       </TooltipTrigger>

@@ -1,5 +1,6 @@
 import { Section, Text } from "@react-email/components";
-import { BaseLayout } from "./base-layout";
+import { BaseLayoutSimple } from "./base-layout-simple";
+import { LOUEZ_BRAND_COLOR } from "./components/theme";
 import {
   CtaButton,
   DetailRow,
@@ -13,7 +14,6 @@ import { getEmailTranslations, type EmailLocale } from "../i18n";
 
 interface PhoneCallbackLandlordEmailProps {
   storeName: string;
-  primaryColor?: string;
   callerPhone: string;
   message: string;
   conversationUrl: string;
@@ -28,7 +28,6 @@ interface PhoneCallbackLandlordEmailProps {
  */
 export function PhoneCallbackLandlordEmail({
   storeName,
-  primaryColor,
   callerPhone,
   message,
   conversationUrl,
@@ -38,13 +37,7 @@ export function PhoneCallbackLandlordEmail({
   const messages = t.phoneCallbackLandlord;
 
   return (
-    <BaseLayout
-      preview={messages.subject.replace("{store}", storeName)}
-      storeName="Louez.io"
-      logoUrl={null}
-      primaryColor={primaryColor}
-      locale={locale}
-    >
+    <BaseLayoutSimple preview={messages.subject.replace("{store}", storeName)} locale={locale}>
       <EmailHeading>{messages.title}</EmailHeading>
 
       <EmailText>{messages.body.replace("{storeName}", storeName)}</EmailText>
@@ -57,10 +50,10 @@ export function PhoneCallbackLandlordEmail({
         <Text style={messageText}>{message}</Text>
       </Section>
 
-      <CtaButton href={conversationUrl} label={messages.listen} primaryColor={primaryColor} />
+      <CtaButton href={conversationUrl} label={messages.listen} primaryColor={LOUEZ_BRAND_COLOR} />
 
       <FooterNote>{messages.footer}</FooterNote>
-    </BaseLayout>
+    </BaseLayoutSimple>
   );
 }
 

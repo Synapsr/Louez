@@ -10,6 +10,7 @@ import { db, stores } from "@louez/db";
 import { isEmailConfigured } from "@louez/email";
 
 import { sendPlatformReservationStatus } from "@/lib/discord/platform-notifications";
+import { getEmailItemImageUrl } from "@/lib/email/util.email-item-image";
 import { toReservationEmailDetails } from "@/lib/email/util.reservation-email-details";
 import { sendCustomerNotificationChannel } from "@/lib/notifications/customer-dispatcher";
 import { isSmsConfigured } from "@/lib/sms/client";
@@ -144,6 +145,7 @@ export function createReservationEffectSenders(
           quantity: item.quantity,
           unitPrice: parseFloat(item.unitPrice),
           totalPrice: parseFloat(item.totalPrice),
+          imageUrl: getEmailItemImageUrl(item.image),
         }));
 
         if (payload.notification === "customer_reservation_cancelled") {

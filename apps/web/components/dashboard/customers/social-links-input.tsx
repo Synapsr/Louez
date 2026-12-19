@@ -12,6 +12,7 @@ import {
   DropdownMenuTrigger,
   Input,
 } from "@louez/ui";
+import { IconTile } from "@louez/ui/components/icon-tile";
 import {
   formatCustomerSocialLink,
   getCustomerSocialLinkUrl,
@@ -58,15 +59,15 @@ export const SocialLinksInput = ({ value, onChange }: SocialLinksInputProps) => 
     );
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-m">
       {added.map((network) => {
         const link = value[network] ?? "";
         const stored = normalizeCustomerSocialLink(network, link);
         return (
-          <div key={network} className="flex items-start gap-2">
-            <span className="bg-muted text-muted-foreground flex size-9 shrink-0 items-center justify-center rounded-lg">
+          <div key={network} className="flex items-start gap-m">
+            <IconTile size="md" tone="muted">
               <SocialNetworkIcon network={network} className="size-4" />
-            </span>
+            </IconTile>
             <div className="min-w-0 flex-1">
               <Input
                 aria-label={SOCIAL_NETWORK_LABELS[network]}
@@ -82,7 +83,7 @@ export const SocialLinksInput = ({ value, onChange }: SocialLinksInputProps) => 
                   href={getCustomerSocialLinkUrl(network, stored)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-muted-foreground hover:text-foreground mt-1 inline-block truncate text-xs underline-offset-2 hover:underline"
+                  className="text-muted-foreground hover:text-foreground mt-xs inline-block truncate text-body-s underline-offset-2 hover:underline"
                 >
                   {formatCustomerSocialLink(network, stored)}
                 </a>

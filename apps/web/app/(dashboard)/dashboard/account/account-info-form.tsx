@@ -1,16 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useRouter } from "next/navigation";
 
-import { revalidateLogic } from "@tanstack/react-form";
+import { revalidateLogic, useStore } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { z } from "zod";
 
 import { toastManager } from "@louez/ui";
 
+import { FloatingSaveBar } from "@/components/dashboard/floating-save-bar";
 import { UserAvatar } from "@/components/dashboard/shared/user-avatar";
 
 import { useAppForm } from "@/hooks/form/form";
@@ -43,6 +44,13 @@ export const AccountInfoForm = ({
   const tErrors = useTranslations("errors");
 
   const { uploadImage, deleteImage, isUploading } = useImageUpload("avatar");
+  // What the account holds now: the page's values until a save succeeds, then
+  // the saved ones. Kept here rather than resetting the form, whose defaults
+  // follow the props and would bring back the old name until the refresh lands.
+  const [saved, setSaved] = useState<AccountInfoFormValues>({
+    name: initialName,
+    image: initialImage,
+  });
   const selectedImageFile = useRef<File | null>(null);
   const localPreviewUrl = useRef<string | null>(null);
 
@@ -111,6 +119,7 @@ export const AccountInfoForm = ({
     onSubmit: async ({ value }) => {
       try {
         await mutation.mutateAsync(value);
+        setSaved(value);
         toastManager.add({ title: tSettings("settingsSaved"), type: "success" });
         router.refresh();
       } catch (error) {
@@ -122,6 +131,21 @@ export const AccountInfoForm = ({
       }
     },
   });
+
+  // The settings' one way to save: the floating bar shows once something
+  // differs from the account, and leaving with an unsaved change asks first.
+  const isDirty = useStore(
+    form.store,
+    (state) => state.values.name !== saved.name || state.values.image !== saved.image,
+  );
+  const isSubmitting = useStore(form.store, (state) => state.isSubmitting);
+
+  // Annuler: back to what the account holds, the picked photo dropped.
+  const handleReset = useCallback(() => {
+    selectedImageFile.current = null;
+    releaseLocalPreview();
+    form.reset(saved, { keepDefaultValues: true });
+  }, [form, releaseLocalPreview, saved]);
 
   const handleImageSelected = useCallback(
     (file: File) => {
@@ -142,7 +166,7 @@ export const AccountInfoForm = ({
 
   return (
     <form.AppForm>
-      <form.Form className="space-y-4">
+      <form.Form className="space-y-xl">
         <form.AppField name="image">
           {(field) => (
             <field.ImageUpload
@@ -151,6 +175,7 @@ export const AccountInfoForm = ({
               uploadLabel={tCommon("upload")}
               removeLabel={tCommon("remove")}
               kind="avatar"
+              shape="circle"
               isUploading={isUploading}
               messages={{
                 invalidType: t("photoError"),
@@ -167,7 +192,13 @@ export const AccountInfoForm = ({
           {(field) => <field.Input label={t("name")} placeholder={t("namePlaceholder")} />}
         </form.AppField>
 
-        <form.SubscribeButton>{tSettings("saveChanges")}</form.SubscribeButton>
+        {/* The card is not the end of the page: no room kept under it. */}
+        <FloatingSaveBar
+          isDirty={isDirty}
+          isLoading={isSubmitting || isUploading}
+          onReset={handleReset}
+          reserveSpace={false}
+        />
       </form.Form>
     </form.AppForm>
   );

@@ -1,11 +1,11 @@
-'use client';
+"use client";
 
-import { useTranslations } from 'next-intl';
+import { useTranslations } from "next-intl";
 
-import { Button } from '@louez/ui';
+import { Button } from "@louez/ui";
 
-import { LoginErrorAlert } from './login-error-alert';
-import { type OtpStepFlow, useOtpStep } from './use-otp-step';
+import { LoginErrorAlert } from "./login-error-alert";
+import { type OtpStepFlow, useOtpStep } from "./use-otp-step";
 
 interface LoginOtpStepProps {
   email: string;
@@ -14,32 +14,28 @@ interface LoginOtpStepProps {
   onUseDifferentEmail: () => void;
 }
 
-const SIGN_IN_FLOW: OtpStepFlow = { purpose: 'sign-in' };
+const SIGN_IN_FLOW: OtpStepFlow = { purpose: "sign-in" };
 
 export const LoginOtpStep = ({
   email,
   flow = SIGN_IN_FLOW,
   onUseDifferentEmail,
 }: LoginOtpStepProps) => {
-  const t = useTranslations('auth');
+  const t = useTranslations("auth");
   const { form, isPending, rootError } = useOtpStep({ email, flow });
 
   return (
-    <div className="space-y-8">
-      <div className="space-y-4 text-center">
-        <div className="space-y-2">
-          <h2 className="text-2xl font-semibold">{t('verifyEmailTitle')}</h2>
-          <p className="text-muted-foreground mx-auto max-w-sm text-sm leading-relaxed text-balance">
+    <div className="space-y-[calc(var(--space-xxl)*4/3)]">
+      <div className="space-y-xl text-center">
+        <div className="space-y-m">
+          <h1 className="text-body-xxl font-heavy">{t("verifyEmailTitle")}</h1>
+          <p className="text-muted-foreground mx-auto max-w-sm text-body-m text-balance">
             {t.rich(
-              flow.purpose === 'sign-in'
-                ? 'codeSentDescription'
-                : 'resetCodeSentDescription',
+              flow.purpose === "sign-in" ? "codeSentDescription" : "resetCodeSentDescription",
               {
                 email,
                 strong: (chunks) => (
-                  <strong className="text-foreground font-semibold">
-                    {chunks}
-                  </strong>
+                  <strong className="text-foreground font-heavy">{chunks}</strong>
                 ),
               },
             )}
@@ -47,25 +43,24 @@ export const LoginOtpStep = ({
         </div>
       </div>
 
-      <div className="space-y-4">
-        <div className="space-y-2">
+      <div className="space-y-xl">
+        <div className="space-y-m">
           <form.AppForm>
             <form.Form
-              className="space-y-6"
-              formName={
-                flow.purpose === 'sign-in'
-                  ? 'auth.login.otp'
-                  : 'auth.login.reset-code'
-              }
+              className="space-y-xxl"
+              formName={flow.purpose === "sign-in" ? "auth.login.otp" : "auth.login.reset-code"}
             >
               <form.AppField name="otp">
                 {(field) => (
                   <>
                     <field.Otp
                       autoFocus
+                      ariaLabel={t("code")}
                       disabled={isPending}
                       separatorAt={3}
-                      containerClassName="justify-center gap-3"
+                      // Under 360 px the six 40 px boxes overflowed by 24 px (reflow at 320).
+                      slotClassName="w-9 min-[360px]:w-10"
+                      containerClassName="justify-center gap-2 min-[360px]:gap-3"
                       onComplete={() => {
                         void form.handleSubmit();
                       }}
@@ -75,7 +70,7 @@ export const LoginOtpStep = ({
                       className="w-full"
                       disabled={field.state.value.length !== 6}
                     >
-                      {t('verify')}
+                      {t("verify")}
                     </form.SubscribeButton>
                   </>
                 )}
@@ -90,7 +85,7 @@ export const LoginOtpStep = ({
             className="w-full"
             disabled={isPending}
           >
-            {t('tryDifferentEmail')}
+            {t("tryDifferentEmail")}
           </Button>
         </div>
 

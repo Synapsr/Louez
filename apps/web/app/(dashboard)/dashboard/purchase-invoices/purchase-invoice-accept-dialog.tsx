@@ -11,6 +11,7 @@ import {
   AlertDialogTitle,
   Button,
 } from "@louez/ui";
+import { DoneFillIcon } from "@louez/ui/icons/fill";
 
 type PurchaseInvoiceAcceptDialogProps = {
   invoiceNumber: string;
@@ -37,7 +38,7 @@ export const PurchaseInvoiceAcceptDialog = ({
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogPopup className="sm:max-w-[460px]">
-        <AlertDialogHeader>
+        <AlertDialogHeader sky="ambre" layout="hero" heroKey={<DoneFillIcon />}>
           <AlertDialogTitle>{t("title")}</AlertDialogTitle>
           <AlertDialogDescription>
             {t("description", { number: invoiceNumber })}
@@ -46,8 +47,9 @@ export const PurchaseInvoiceAcceptDialog = ({
 
         <AlertDialogFooter>
           <Button
+            data-dismiss
             type="button"
-            variant="outline"
+            variant="ghost"
             onClick={() => onOpenChange(false)}
             disabled={isPending}
           >

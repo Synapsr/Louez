@@ -1,3 +1,6 @@
+import { Alert, AlertDescription } from "@louez/ui";
+import { TriangleAlertIcon } from "@louez/ui/icons";
+
 interface EditReservationDeliveryPolicyAlertProps {
   /** Why the products refuse the legs as edited; nothing when they take them. */
   message: string | null;
@@ -8,7 +11,8 @@ export const EditReservationDeliveryPolicyAlert = ({
   message,
 }: EditReservationDeliveryPolicyAlertProps) =>
   message ? (
-    <div role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
-      {message}
-    </div>
+    <Alert variant="error">
+      <TriangleAlertIcon />
+      <AlertDescription>{message}</AlertDescription>
+    </Alert>
   ) : null;

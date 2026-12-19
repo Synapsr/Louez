@@ -2,6 +2,7 @@ import type {
   CustomerFieldCollectMode,
   CustomerFieldDefinition,
   CustomerFieldScope,
+  CustomerFieldTarget,
   CustomerFormLayout,
   CustomerProfileFieldKey,
   CustomerProfileFieldSettings,
@@ -16,8 +17,6 @@ import {
 } from "@louez/validations";
 
 import { describeTargeting } from "./util.customer-field-online";
-
-export type CustomerType = "individual" | "business";
 
 const toCustomItem = <TDefinition extends CustomerFieldDefinition>(
   definition: TDefinition,
@@ -87,19 +86,24 @@ export const joinCustomerFormItems = <TDefinition extends CustomerFieldDefinitio
   return [...items, ...created];
 };
 
+/** What « Fiche client » reads as: every field, or the form one customer type gets. */
+export type CustomerFormPreview = "all" | "individual" | "business";
+
 /**
- * What a tab shows: every item of the customer form for the customer type
- * being previewed (hidden ones included, greyed in place), every per-item field.
+ * The customer form as the builder shows it: one list in the forms' order,
+ * business fields among the others where the owner put them (as in prod).
+ * « Particulier » / « Professionnel » read it as that customer gets it;
+ * hidden items stay, greyed in place.
  */
-export const selectBuilderItems = <
+export const selectPreviewItems = <
   TItem extends Pick<CustomerFormLayoutItem, "appliesTo" | "hidden">,
 >(
   items: readonly TItem[],
-  { scope, customerType }: { scope: CustomerFieldScope; customerType: CustomerType },
+  preview: CustomerFormPreview,
 ): TItem[] =>
-  scope === "customer"
-    ? selectCustomerFormItems(items, { customerType, includeHidden: true })
-    : [...items];
+  preview === "all"
+    ? [...items]
+    : selectCustomerFormItems(items, { customerType: preview, includeHidden: true });
 
 /**
  * The full list once a shown item was dropped from `from` to `to` (indexes in
@@ -131,7 +135,12 @@ export interface CustomerFormItemFlags {
   collectMode: CustomerFieldCollectMode;
   /** "Selon les produits" with nothing picked: the field concerns no reservation. */
   noTarget: boolean;
+  /** The categories and products it is limited to; empty when it is for every booking. */
+  targets: CustomerFieldTarget[];
 }
+
+const targetsOf = (targeting: ReturnType<typeof describeTargeting>): CustomerFieldTarget[] =>
+  targeting.kind === "targets" ? targeting.targets : [];
 
 const HIDDEN_FLAGS: CustomerFormItemFlags = {
   hidden: true,
@@ -139,6 +148,7 @@ const HIDDEN_FLAGS: CustomerFormItemFlags = {
   sensitive: false,
   collectMode: "never",
   noTarget: false,
+  targets: [],
 };
 
 const customFieldFlags = (definition: CustomerFieldDefinition): CustomerFormItemFlags =>
@@ -149,6 +159,7 @@ const customFieldFlags = (definition: CustomerFieldDefinition): CustomerFormItem
         sensitive: definition.isSensitive,
         collectMode: definition.collectMode,
         noTarget: describeTargeting(definition).kind === "empty",
+        targets: targetsOf(describeTargeting(definition)),
       }
     : HIDDEN_FLAGS;
 
@@ -161,6 +172,7 @@ const profileFieldFlags = (settings: CustomerProfileFieldSettings): CustomerForm
         sensitive: false,
         collectMode: settings.collectMode,
         noTarget: describeTargeting({ scope: "customer", ...settings }).kind === "empty",
+        targets: targetsOf(describeTargeting({ scope: "customer", ...settings })),
       };
 
 /**

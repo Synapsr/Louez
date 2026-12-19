@@ -57,7 +57,10 @@ export function ProductImageCreditsChip({
       <Tooltip>
         <TooltipTrigger
           className={cn(
-            "bg-badge-gray-background text-badge-gray-foreground inline-flex h-5 shrink-0 cursor-help items-center gap-1 rounded-sm px-1.5 text-[10px] font-semibold whitespace-nowrap",
+            "inline-flex h-5 shrink-0 items-center gap-xs",
+            "corner-s px-s",
+            "text-body-xs font-heavy whitespace-nowrap",
+            "bg-muted text-muted-foreground cursor-help",
             "focus-visible:ring-ring outline-none focus-visible:ring-2",
             className,
           )}
@@ -88,14 +91,14 @@ function CreditsTooltipContent({
   const cost = isBackgroundRemoval ? credits.bgRemovalCredits : credits.enhanceCredits;
 
   return (
-    <TooltipContent className="max-w-64 p-2.5">
-      <p className="text-foreground text-xs font-medium">
+    <TooltipContent className="max-w-64 p-l">
+      <p className="text-foreground text-body-s font-medium">
         {t(isBackgroundRemoval ? "aiCreditsTooltipBgTitle" : "aiCreditsTooltipTitle")}
       </p>
-      <p className="text-muted-foreground mt-1 text-xs leading-relaxed">
+      <p className="text-muted-foreground mt-xs text-body-s">
         {t(isBackgroundRemoval ? "aiCreditsTooltipBgWhat" : "aiCreditsTooltipWhat")}
       </p>
-      <p className="text-muted-foreground mt-1.5 text-xs">
+      <p className="text-muted-foreground mt-s text-body-s">
         {cost > 0 ? t("aiCreditsTooltipCost", { count: cost }) : t("aiCreditsTooltipFree")}
       </p>
     </TooltipContent>

@@ -5,7 +5,7 @@ import type { NewStorePort, NewStoreTerms } from "./ports";
  * stores pay `terms` (pay-as-you-go by default), in the preview and once
  * created, with no subscription row written, no welcome credits, no referred
  * reward, requests that carry no sign-up attribution unless the test says so,
- * and onboarding cookies named after what they would set.
+ * onboarding cookies named after what they would set, and no billing sync.
  */
 export function createTestNewStores(
   overrides: Partial<NewStorePort> & { terms?: NewStoreTerms } = {},
@@ -31,6 +31,7 @@ export function createTestNewStores(
       `louez_active_store=${activeStoreId}`,
       ...(spendReferral ? ["louez_referral=; Max-Age=0"] : []),
     ],
+    syncBillingSoon: () => {},
     ...rest,
   };
 }

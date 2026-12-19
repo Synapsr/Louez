@@ -33,22 +33,22 @@ test("customer histories cover the shared bookings once, with totals and reserva
       assert.ok(record.customer.createdAt < getDemoToday(period));
       assert.equal(record.customer.city, "Nantes");
       assert.equal(record.listCustomer.reservationCount, record.history.length);
-      assert.equal(
-        record.listCustomer.totalSpent,
-        record.reservations
-          .reduce((sum, reservation) => sum + Number(reservation.totalAmount), 0)
-          .toFixed(2),
+      // The demo pays each rental that began in full: the list and the record agree.
+      const begun = record.reservations.filter(
+        (reservation) => reservation.status === "completed" || reservation.status === "ongoing",
       );
+      const paidTotal = begun.reduce(
+        (sum, reservation) => sum + Number(reservation.totalAmount),
+        0,
+      );
+      assert.equal(record.listCustomer.totalSpent, paidTotal.toFixed(2));
+      assert.equal(record.stats.totalSpent, paidTotal);
       assert.equal(record.stats.totalReservations, record.reservations.length);
       assert.equal(
         record.stats.completedReservations,
         record.history.filter((entry) => entry.status === "completed").length,
       );
-      assert.equal(
-        record.stats.avgOrderValue,
-        record.reservations.reduce((sum, reservation) => sum + Number(reservation.totalAmount), 0) /
-          record.reservations.length,
-      );
+      assert.equal(record.stats.avgOrderValue, begun.length > 0 ? paidTotal / begun.length : 0);
 
       for (const entry of record.history) {
         const source = shared.rows[entry.index];
@@ -77,14 +77,23 @@ test("customer histories cover the shared bookings once, with totals and reserva
   }
 });
 
-test("customer totals retain the product rules for pending, ongoing and completed rentals", () => {
+test("customer totals count the rental payments received", () => {
+  const paid = (rentalPaid: number) => ({
+    rentalAmount: 80,
+    rentalPaid,
+    rentalRemaining: 80 - rentalPaid,
+    depositAmount: 0,
+    depositCollected: 0,
+    depositReturned: 0,
+  });
   assert.deepEqual(
     getCustomerStats([
-      { status: "completed", totalAmount: "40.00" },
-      { status: "ongoing", totalAmount: "60.00" },
-      { status: "pending", totalAmount: "80.00" },
+      { status: "completed", balance: paid(40) },
+      { status: "ongoing", balance: paid(60) },
+      { status: "pending", balance: paid(0) },
+      { status: "confirmed" },
     ]),
-    { totalReservations: 3, completedReservations: 1, totalSpent: 100, avgOrderValue: 60 },
+    { totalReservations: 4, completedReservations: 1, totalSpent: 100, avgOrderValue: 50 },
   );
   assert.deepEqual(getCustomerStats([]), {
     totalReservations: 0,

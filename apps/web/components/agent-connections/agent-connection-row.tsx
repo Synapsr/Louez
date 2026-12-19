@@ -3,92 +3,60 @@
 import { useFormatter, useTranslations } from "next-intl";
 
 import type { AgentConnection } from "@louez/api/contracts/agent-connections";
-import { Badge, Button, Card, CardContent, Label, Switch } from "@louez/ui";
+import { Button } from "@louez/ui";
 
 import { AgentClientIdentity } from "./agent-client-identity";
 
 interface AgentConnectionRowProps {
   connection: AgentConnection;
-  onToggleConfirm: (confirmSensitive: boolean) => void;
-  onEdit: () => void;
-  onRevoke: () => void;
+  onManage: () => void;
   pending: boolean;
 }
 
-export const AgentConnectionRow = ({
-  connection,
-  onToggleConfirm,
-  onEdit,
-  onRevoke,
-  pending,
-}: AgentConnectionRowProps) => {
+/**
+ * A connected assistant in one line of the list: who it is, then what it may
+ * do in a sentence (its stores · its rights · whether it asks first) and its
+ * last action. Everything else (stores, rights, tools, confirmation, the way
+ * to disconnect it) is one click away, behind « Gérer ».
+ */
+export const AgentConnectionRow = ({ connection, onManage, pending }: AgentConnectionRowProps) => {
   const t = useTranslations("agentConnections");
   const format = useFormatter();
-  const date = (value: Date) => format.dateTime(new Date(value), { dateStyle: "medium" });
+  // Two stores read by name; past that, their count (the names are in « Gérer »).
   const stores = connection.stores.all
     ? t("list.allStores")
-    : connection.stores.items.map((store) => store.name).join(", ");
+    : connection.stores.items.length <= 2
+      ? connection.stores.items.map((store) => store.name).join(", ")
+      : t("list.storeCount", { count: connection.stores.items.length });
+  const summary = [
+    stores,
+    t(`presets.${connection.preset}.label`),
+    t(connection.confirmSensitive ? "list.confirmOn" : "list.confirmOff"),
+  ].join(" · ");
 
   return (
-    <Card>
-      <CardContent className="space-y-4 py-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <AgentClientIdentity client={connection.client} />
-          <div className="flex shrink-0 gap-2">
-            <Button variant="outline" size="sm" onClick={onEdit} disabled={pending}>
-              {t("list.edit")}
-            </Button>
-            <Button
-              variant="ghost"
-              className="text-destructive hover:text-destructive"
-              size="sm"
-              onClick={onRevoke}
-              disabled={pending}
-            >
-              {t("list.revoke")}
-            </Button>
-          </div>
-        </div>
-
-        <dl className="grid gap-2 text-sm sm:grid-cols-2">
-          <div className="min-w-0">
-            <dt className="text-muted-foreground text-xs">{t("storesTitle")}</dt>
-            <dd className="truncate">{stores}</dd>
-          </div>
-          <div>
-            <dt className="text-muted-foreground text-xs">{t("presetsTitle")}</dt>
-            <dd>{t(`presets.${connection.preset}.label`)}</dd>
-          </div>
-          <div className="sm:col-span-2">
-            <dt className="text-muted-foreground text-xs">{t("bundlesTitle")}</dt>
-            <dd className="mt-1 flex flex-wrap gap-1">
-              {connection.bundles.map((bundle) => (
-                <Badge key={bundle} variant="secondary">
-                  {t(`bundles.${bundle}.label`)}
-                </Badge>
-              ))}
-            </dd>
-          </div>
-        </dl>
-
-        <div className="flex flex-col gap-3 border-t pt-3 sm:flex-row sm:items-center sm:justify-between">
-          <Label className="flex items-center gap-2 text-sm font-normal">
-            <Switch
-              checked={connection.confirmSensitive}
-              disabled={pending}
-              onCheckedChange={onToggleConfirm}
-            />
-            {t("confirm.label")}
-          </Label>
-          <p className="text-muted-foreground text-xs">
-            {connection.lastActionAt
-              ? t("list.lastAction", { date: date(connection.lastActionAt) })
-              : t("list.noAction")}
-            {" · "}
-            {t("list.connectedOn", { date: date(connection.createdAt) })}
-          </p>
-        </div>
-      </CardContent>
-    </Card>
+    <li className="flex min-w-0 flex-col gap-l p-xl sm:flex-row sm:items-center sm:justify-between">
+      <div className="min-w-0 space-y-s">
+        <AgentClientIdentity client={connection.client} />
+        <p className="text-muted-foreground text-body-s ps-[calc(2.25rem+var(--space-l))]">
+          <span className="text-foreground">{summary}</span>
+          <br />
+          {connection.lastActionAt
+            ? t("list.lastAction", {
+                date: format.dateTime(new Date(connection.lastActionAt), { dateStyle: "medium" }),
+              })
+            : t("list.noAction")}
+        </p>
+      </div>
+      <Button
+        variant="outline"
+        size="sm"
+        className="shrink-0 self-start sm:self-center"
+        onClick={onManage}
+        disabled={pending}
+      >
+        {t("list.manage")}
+      </Button>
+    </li>
   );
 };

@@ -3,12 +3,12 @@ import { test } from "node:test";
 
 import { resolveStoreHeroPresentation } from "./util.store-hero";
 
-test("a store that never chose gets the cover layout, centred at the bottom", () => {
+test("a store that never chose gets the photo beside, text on the right, vertically centred", () => {
   assert.deepEqual(resolveStoreHeroPresentation({ theme: null, imageCount: 2 }), {
-    shape: "cover",
-    align: "center",
-    verticalAlign: "end",
-    textOnPhoto: true,
+    shape: "split",
+    align: "end",
+    verticalAlign: "center",
+    textOnPhoto: false,
   });
 });
 

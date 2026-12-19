@@ -4,6 +4,7 @@ import type { ChangeEvent, DragEvent } from "react";
 import { useTranslations } from "next-intl";
 
 import type { ProductImageHistory, ProductImageVersionKind } from "@louez/types";
+import type { CropValue } from "@zriz/core";
 import { toastManager } from "@louez/ui";
 import {
   addProductImageHistory,
@@ -19,15 +20,10 @@ import { getImageUploadIssue } from "@/lib/uploads/image-upload";
 
 import type { ProductFormComponentApi } from "../types";
 import {
-  createMaxCenteredAspectCropPercent,
-  createCroppedDataUrl,
-  getCropSizePercentFromRect,
-  getImageSizeFromSource,
-  getPixelCropFromPercentRect,
+  dataUrlToBlob,
+  exportProductImageCrop,
   isCropSupportedMime,
-  type ProductImagePercentCropRect,
-  type ProductImagePixelCropRect,
-  type ProductImageSize,
+  readBlobAsDataUrl,
   readFileAsDataUrl,
 } from "../utils/product-image-crop";
 import {
@@ -86,10 +82,8 @@ export interface ProductImageCropQueueItem {
   order: number;
   mimeType: string;
   originalDataUrl: string;
-  imageSize: ProductImageSize;
-  crop: ProductImagePercentCropRect;
-  cropSizePercent: number;
-  croppedAreaPixels: ProductImagePixelCropRect | null;
+  /** The editor's last committed crop; `null` until the photo is touched. */
+  crop: CropValue | null;
   resultMode: "cropped" | "original";
   /** Present for a recrop so the new file joins the existing lineage. */
   sourceUrl?: string;
@@ -99,27 +93,10 @@ function createCandidateId(index: number) {
   return `product-image-${Date.now()}-${index}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
-// Decode locally: fetch(dataUrl) is blocked by connect-src in production and
-// can also be intercepted by third-party network instrumentation.
 const dataUrlToFile = (dataUrl: string, filename: string) => {
-  const [header = "", payload = ""] = dataUrl.split(",");
-  const mimeType = header.match(/^data:([^;,]+)/)?.[1] || "image/jpeg";
-
-  let bytes: Uint8Array<ArrayBuffer>;
-  if (header.includes(";base64")) {
-    const binary = atob(payload);
-    bytes = new Uint8Array(new ArrayBuffer(binary.length));
-    for (let index = 0; index < binary.length; index += 1) {
-      bytes[index] = binary.charCodeAt(index);
-    }
-  } else {
-    const encoded = new TextEncoder().encode(decodeURIComponent(payload));
-    bytes = new Uint8Array(new ArrayBuffer(encoded.length));
-    bytes.set(encoded);
-  }
-
-  const extension = mimeType === "image/jpeg" ? "jpg" : mimeType.replace("image/", "");
-  return new File([bytes], `${filename}.${extension}`, { type: mimeType });
+  const blob = dataUrlToBlob(dataUrl);
+  const extension = blob.type === "image/jpeg" ? "jpg" : blob.type.replace("image/", "");
+  return new File([blob], `${filename}.${extension}`, { type: blob.type });
 };
 
 export function useProductFormMedia({
@@ -368,17 +345,12 @@ export function useProductFormMedia({
           const mimeType = file.type.toLowerCase();
 
           if (isCropSupportedMime(mimeType)) {
-            const imageSize = await getImageSizeFromSource(dataUrl);
-            const initialCrop = createMaxCenteredAspectCropPercent(imageSize);
             nextCropQueueItems.push({
               id: candidateId,
               order: index,
               mimeType,
               originalDataUrl: dataUrl,
-              imageSize,
-              crop: initialCrop,
-              cropSizePercent: 100,
-              croppedAreaPixels: getPixelCropFromPercentRect(initialCrop, imageSize),
+              crop: null,
               resultMode: "original",
             });
           } else {
@@ -585,41 +557,11 @@ export function useProductFormMedia({
     keepGeneratedImage: keepGeneratedImageInHistory,
   });
 
-  const setCropRect = useCallback((itemId: string, crop: ProductImagePercentCropRect) => {
+  const setCropValue = useCallback((itemId: string, crop: CropValue) => {
     setCropQueueItems((prev) =>
-      prev.map((item) => {
-        if (item.id !== itemId) return item;
-
-        return {
-          ...item,
-          crop,
-          cropSizePercent: getCropSizePercentFromRect(crop, item.imageSize),
-        };
-      }),
+      prev.map((item) => (item.id === itemId ? { ...item, crop } : item)),
     );
   }, []);
-
-  const setCropSizePercent = useCallback((itemId: string, cropSizePercent: number) => {
-    setCropQueueItems((prev) =>
-      prev.map((item) => (item.id === itemId ? { ...item, cropSizePercent } : item)),
-    );
-  }, []);
-
-  const setCropAreaPixels = useCallback(
-    (itemId: string, croppedAreaPixels: ProductImagePixelCropRect) => {
-      setCropQueueItems((prev) =>
-        prev.map((item) =>
-          item.id === itemId
-            ? {
-                ...item,
-                croppedAreaPixels,
-              }
-            : item,
-        ),
-      );
-    },
-    [],
-  );
 
   const goToPreviousCropItem = useCallback(() => {
     if (!canGoToPreviousCropItem) return;
@@ -726,6 +668,7 @@ export function useProductFormMedia({
         if (!dataUrl) {
           throw new Error("Missing source image data");
         }
+        if (controller.signal.aborted) return;
 
         if (!isCropSupportedMime(mimeType)) {
           resetCropSession();
@@ -736,21 +679,13 @@ export function useProductFormMedia({
           return;
         }
 
-        const imageSize = await getImageSizeFromSource(dataUrl);
-        if (controller.signal.aborted) return;
-
-        const initialCrop = createMaxCenteredAspectCropPercent(imageSize);
-
         setCropQueueItems([
           {
             id: createCandidateId(index),
             order: 0,
             mimeType,
             originalDataUrl: dataUrl,
-            imageSize,
-            crop: initialCrop,
-            cropSizePercent: 100,
-            croppedAreaPixels: getPixelCropFromPercentRect(initialCrop, imageSize),
+            crop: null,
             resultMode: "cropped",
             sourceUrl: imageUrl,
           },
@@ -784,12 +719,14 @@ export function useProductFormMedia({
         for (const item of queueItems) {
           let preparedDataUrl = item.originalDataUrl;
 
-          if (item.resultMode === "cropped" && item.croppedAreaPixels) {
-            preparedDataUrl = await createCroppedDataUrl({
-              imageSrc: item.originalDataUrl,
-              croppedAreaPixels: item.croppedAreaPixels,
-              mimeType: item.mimeType,
-            });
+          if (item.resultMode === "cropped") {
+            preparedDataUrl = await readBlobAsDataUrl(
+              await exportProductImageCrop({
+                source: dataUrlToBlob(item.originalDataUrl),
+                crop: item.crop,
+                mimeType: item.mimeType,
+              }),
+            );
           }
 
           preparedCropImages.push({
@@ -985,9 +922,6 @@ export function useProductFormMedia({
       setIsPreparingSession(true);
       try {
         const dataUrl = await readFileAsDataUrl(file);
-        const imageSize = await getImageSizeFromSource(dataUrl);
-        const initialCrop = createMaxCenteredAspectCropPercent(imageSize);
-        const initialPixels = getPixelCropFromPercentRect(initialCrop, imageSize);
 
         setCropQueueItems((prev) =>
           prev.map((item, index) =>
@@ -996,10 +930,7 @@ export function useProductFormMedia({
                   ...item,
                   mimeType,
                   originalDataUrl: dataUrl,
-                  imageSize,
-                  crop: initialCrop,
-                  cropSizePercent: 100,
-                  croppedAreaPixels: initialPixels,
+                  crop: null,
                   resultMode: "cropped",
                 }
               : item,
@@ -1049,9 +980,7 @@ export function useProductFormMedia({
     deleteImageVersion,
     recropImage,
     setSelectedCropIndex,
-    setCropRect,
-    setCropSizePercent,
-    setCropAreaPixels,
+    setCropValue,
     applyCurrentCropAndProceed,
     keepCurrentCropOriginalAndProceed,
     enhanceCurrentCropImageAndProceed,

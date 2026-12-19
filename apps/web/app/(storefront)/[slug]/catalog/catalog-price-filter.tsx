@@ -64,7 +64,7 @@ export const CatalogPriceFilter = ({
   };
 
   return (
-    <div className="flex flex-col gap-3" data-slot="catalog-price-filter">
+    <div className="flex flex-col gap-l" data-slot="catalog-price-filter">
       <Slider
         aria-label={t("price")}
         min={bounds.min}
@@ -73,13 +73,13 @@ export const CatalogPriceFilter = ({
         value={[low, high]}
         onValueChange={(value) => setDragged(toRange(value, [low, high]))}
         onValueCommitted={(value) => handleCommit(toRange(value, [low, high]))}
-        className="px-1"
+        className="px-xs"
       />
-      <div className="flex flex-col gap-0.5">
-        <p className="text-sm tabular-nums text-foreground">
+      <div className="flex flex-col gap-xxs">
+        <p className="text-body-m tabular-nums text-foreground">
           {t("priceRange", { min: formatWhole(low), max: formatWhole(high) })}
         </p>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-body-s text-muted-foreground">
           {hasPeriod ? t("pricePeriodHint") : t("priceBaseHint")}
         </p>
       </div>

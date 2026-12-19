@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 
 import { and, eq } from "drizzle-orm";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 
 import { db, storePhoneNumbers } from "@louez/db";
 
@@ -11,10 +11,13 @@ import { isLiveConfigured } from "@/lib/voice/config";
 import { hasNumberRentalFunds } from "@/lib/ai/phone/number-billing";
 import { getNumberRentalCredits, getPhoneCreditsPerMinute } from "@/lib/ai/pricing";
 import { getStorePlan } from "@/lib/plan-limits";
+import { formatPhoneForDisplay } from "@/lib/sms/phone";
 import { getCurrentStore } from "@/lib/store-context";
+import { buildOpeningHoursRows } from "@/lib/utils/util.opening-hours";
 
 import { AiAssistantSettingsChrome } from "../settings-chrome";
 import { VoiceAgentForm } from "../voice-agent-form";
+import { formatOpeningHoursLines } from "./util.voice-agent";
 
 // TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
 // See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
@@ -35,10 +38,11 @@ export default async function AiVoiceAgentPage({
     redirect("/onboarding");
   }
 
-  const [{ topup }, t, plan] = await Promise.all([
+  const [{ topup }, t, plan, locale] = await Promise.all([
     searchParams,
     getTranslations("dashboard.aiAssistant.pages"),
     getStorePlan(store.id),
+    getLocale(),
   ]);
 
   const [phoneBinding, rentalFundsOk] = await Promise.all([
@@ -53,6 +57,16 @@ export default async function AiVoiceAgentPage({
   const numberRentalCredits = getNumberRentalCredits();
   const voiceCreditsPerMinute = getPhoneCreditsPerMinute();
 
+  // The answering service follows the store's hours: recalled beside the
+  // choice, read even while they are switched off (the reminder says so).
+  const businessHours = store.settings?.businessHours;
+  const openingHours = {
+    enabled: Boolean(businessHours?.enabled),
+    lines: businessHours
+      ? formatOpeningHoursLines(buildOpeningHoursRows({ ...businessHours, enabled: true }, locale))
+      : [],
+  };
+
   return (
     <AiAssistantSettingsChrome
       topup={topup}
@@ -65,6 +79,8 @@ export default async function AiVoiceAgentPage({
         phoneConfigured={isVoiceAgentConfigured()}
         voicePreviewConfigured={isLiveConfigured()}
         boundNumber={phoneBinding?.e164 ?? null}
+        boundNumberDisplay={phoneBinding ? formatPhoneForDisplay(phoneBinding.e164) : null}
+        openingHours={openingHours}
         isProvisioned={Boolean(phoneBinding?.providerNumberId)}
         webhookUrl={`${env.NEXT_PUBLIC_APP_URL}/api/voice/incoming`}
         defaultCountry={store.settings?.country ?? "FR"}

@@ -5,6 +5,12 @@ import { FileTextIcon } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 
 import { Button } from "@louez/ui";
+import {
+  DescriptionDetails,
+  DescriptionItem,
+  DescriptionList,
+  DescriptionTerm,
+} from "@louez/ui/components/description-list";
 
 import { LegalPageShell } from "@/components/storefront/shell/legal-page-shell";
 import { LegalSection } from "@/components/storefront/shell/legal-section";
@@ -88,34 +94,36 @@ const TermsPage = async ({ params }: TermsPageProps) => {
 
       {hasContact ? (
         <LegalSection title={t("contact")}>
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
+          <DescriptionList layout="stacked">
             {store.email ? (
-              <>
-                <dt className="font-medium text-foreground">{t("legalNotice.email")}</dt>
-                <dd>
+              <DescriptionItem>
+                <DescriptionTerm>{t("legalNotice.email")}</DescriptionTerm>
+                <DescriptionDetails>
                   <a href={`mailto:${store.email}`} className="underline underline-offset-4">
                     {store.email}
                   </a>
-                </dd>
-              </>
+                </DescriptionDetails>
+              </DescriptionItem>
             ) : null}
             {store.phone ? (
-              <>
-                <dt className="font-medium text-foreground">{t("legalNotice.phone")}</dt>
-                <dd>
+              <DescriptionItem>
+                <DescriptionTerm>{t("legalNotice.phone")}</DescriptionTerm>
+                <DescriptionDetails>
                   <a href={`tel:${store.phone}`} className="underline underline-offset-4">
                     {store.phone}
                   </a>
-                </dd>
-              </>
+                </DescriptionDetails>
+              </DescriptionItem>
             ) : null}
             {store.address ? (
-              <>
-                <dt className="font-medium text-foreground">{t("legalNotice.address")}</dt>
-                <dd className="whitespace-pre-line">{store.address}</dd>
-              </>
+              <DescriptionItem>
+                <DescriptionTerm>{t("legalNotice.address")}</DescriptionTerm>
+                <DescriptionDetails className="whitespace-pre-line">
+                  {store.address}
+                </DescriptionDetails>
+              </DescriptionItem>
             ) : null}
-          </dl>
+          </DescriptionList>
         </LegalSection>
       ) : null}
     </LegalPageShell>

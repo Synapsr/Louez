@@ -33,14 +33,12 @@ mock.module("@/lib/product-analytics/reservation-analytics-client", {
       "captureReservationQuickActionClicked",
       "captureStripeRefundRequested",
       "captureStripeRefundBalanceBlocked",
+      "reservationActionErrorCode",
     ].map((name) => [name, noop]),
   ),
 });
 mock.module("@/lib/product-analytics/stripe-account-migration-client", {
   namedExports: { captureStripeAccountMigrationPromptViewed: noop },
-});
-mock.module("@/components/dashboard/referral-nudge", {
-  namedExports: { ReferralNudge: () => null },
 });
 
 setFetchHandler(
@@ -105,7 +103,7 @@ afterEach(() => {
   unmount = null;
 });
 
-const render = async (payments: Payment[]) => {
+const render = async (payments: Payment[], { status = "completed" }: { status?: string } = {}) => {
   const { UnifiedPaymentSection } = await loadSection();
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: Infinity } },
@@ -140,7 +138,7 @@ const render = async (payments: Payment[]) => {
                 dashboardKindByAccount: {},
                 sharedAccountIds: [],
               }}
-              status="completed"
+              status={status}
               currency="EUR"
               depositStatus="captured"
               depositAuthorizationExpiresAt={null}
@@ -150,6 +148,7 @@ const render = async (payments: Payment[]) => {
               defaultPaymentMethod="cash"
               paymentModalOpen={false}
               onPaymentModalOpenChange={() => {}}
+              ledgerOpen
             />
           </QueryClientProvider>
         </StoreProvider>
@@ -158,25 +157,38 @@ const render = async (payments: Payment[]) => {
   );
   unmount = mounted.unmount;
   await settle();
-  return mounted.container;
+  // The payments open in their panel, rendered in a portal on the body.
+  return document.body;
 };
+
+/** The deposit block's "Amount to return" row: its label, then the amount. */
+const amountToReturnRow = (container: HTMLElement) =>
+  Array.from(container.querySelectorAll("div")).find((row) => {
+    const cells = Array.from(row.children);
+    return cells.length === 2 && cells[0]?.textContent === words.amountToReturn;
+  });
 
 /** Opens the return dialog from its button, and reads the amount it is filled with. */
 const openReturn = async (container: HTMLElement) => {
-  const button = container.querySelector<HTMLButtonElement>(
-    `button[aria-label="${words.returnDeposit}"]`,
+  const button = Array.from(container.querySelectorAll<HTMLButtonElement>("button")).find(
+    (candidate) => candidate.textContent?.trim() === words.returnDeposit,
   );
   assert.ok(button, "the Return deposit button");
+  assert.equal(button.disabled, false, "the Return deposit button is usable");
   act(() => button.click());
   await settle();
-  const input = document.querySelector<HTMLInputElement>('[role="dialog"] input[type="number"]');
+  const input = document.querySelector<HTMLInputElement>(
+    `[role="dialog"] input[aria-label="${words.amountToReturn}"]`,
+  );
   assert.ok(input, "the amount to return");
   return input.value;
 };
 
 test("a deposit taken by capturing the card hold can be given back, the dialog filled with it", async () => {
   const container = await render(CAPTURED);
-  assert.match(container.textContent ?? "", new RegExp(`${words.toReturn}: €100\\.00`));
+  const row = amountToReturnRow(container);
+  assert.ok(row, "the amount still to return");
+  assert.equal(row.children[1]?.textContent, "€100.00");
   assert.equal(await openReturn(container), "100.00");
 });
 
@@ -193,4 +205,24 @@ test("the damages taken off it are those in the reservation's currency", async (
     }),
   ]);
   assert.equal(await openReturn(container), "70.00");
+});
+
+test("damages that reach the deposit leave a part to give back, as the server allows", async () => {
+  const container = await render([...CAPTURED, payment({ type: "damage", amount: "100.00" })]);
+  // Nothing is suggested once the damages take it all, but the return stays open.
+  assert.equal(await openReturn(container), "");
+});
+
+test("a request records money and its deposit like a booking (prod)", async () => {
+  const container = await render([], { status: "pending" });
+  const labels = Array.from(container.querySelectorAll<HTMLElement>("button")).map(
+    (button) => button.getAttribute("aria-label") ?? button.textContent?.trim() ?? "",
+  );
+  assert.ok(labels.includes(words.recordRental), "the rental's record button");
+  assert.ok(labels.includes(words.recordDeposit), "the deposit's record button");
+  const footer = container.querySelector<HTMLButtonElement>(
+    '[data-attr="reservation-detail.ledger-record-payment"]',
+  );
+  assert.ok(footer, "the panel's Record a payment");
+  assert.equal(footer.disabled, false);
 });

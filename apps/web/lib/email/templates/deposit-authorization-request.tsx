@@ -1,4 +1,4 @@
-import { Hr, Section, Text } from "@react-email/components";
+import { Section } from "@react-email/components";
 import { BaseLayout } from "./base-layout";
 import {
   CtaButton,
@@ -7,8 +7,10 @@ import {
   EmailText,
   FooterNote,
   StoreNote,
+  resolveCustomContent,
   styles,
 } from "./components";
+import type { EmailCustomContent } from "@louez/types";
 import { getEmailTranslations, getCurrencyFormatter, type EmailLocale } from "../i18n";
 
 interface DepositAuthorizationRequestEmailProps {
@@ -23,6 +25,8 @@ interface DepositAuthorizationRequestEmailProps {
   depositAmount: number;
   authorizationUrl: string;
   customMessage?: string;
+  /** The store's template for this email: its message goes above the rest. */
+  customContent?: EmailCustomContent;
   locale?: EmailLocale;
   currency?: string;
 }
@@ -39,6 +43,7 @@ export function DepositAuthorizationRequestEmail({
   depositAmount,
   authorizationUrl,
   customMessage,
+  customContent,
   locale = "fr",
   currency = "EUR",
 }: DepositAuthorizationRequestEmailProps) {
@@ -46,6 +51,12 @@ export function DepositAuthorizationRequestEmail({
   const messages = t.depositAuthorizationRequest;
   const tc = t.common;
   const formatCurrency = getCurrencyFormatter(locale, currency);
+
+  const { greeting, message } = resolveCustomContent(
+    customContent,
+    { greeting: tc.greeting, signature: "" },
+    { name: customerFirstName, number: reservationNumber },
+  );
 
   return (
     <BaseLayout
@@ -58,9 +69,11 @@ export function DepositAuthorizationRequestEmail({
       storeAddress={storeAddress}
       locale={locale}
     >
-      <EmailHeading>{messages.title}</EmailHeading>
+      <EmailHeading subtitle={tc.reservationNumber.replace("{number}", reservationNumber)}>
+        {messages.title}
+      </EmailHeading>
 
-      <EmailText>{tc.greeting.replace("{name}", customerFirstName)}</EmailText>
+      <EmailText>{greeting}</EmailText>
 
       <EmailText>
         {messages.body
@@ -68,6 +81,10 @@ export function DepositAuthorizationRequestEmail({
           .replace("{amount}", formatCurrency(depositAmount))
           .replace("{number}", reservationNumber)}
       </EmailText>
+
+      <StoreNote message={message} primaryColor={primaryColor} />
+
+      <StoreNote message={customMessage} primaryColor={primaryColor} />
 
       {/* How it works, condensed */}
       <EmailText small>
@@ -79,17 +96,8 @@ export function DepositAuthorizationRequestEmail({
 
       {/* Deposit details */}
       <Section style={styles.card}>
-        <Text style={{ ...styles.label, margin: "0 0 12px 0" }}>{tc.summary}</Text>
-
-        <DetailRow label={tc.reservationNumber.replace("{number}", reservationNumber)} />
-
-        <Hr style={styles.hr} />
-
         <DetailRow label={tc.deposit} value={formatCurrency(depositAmount)} emphasis="amount" />
       </Section>
-
-      {/* Custom message from store owner */}
-      <StoreNote message={customMessage} />
 
       {/* CTA */}
       <CtaButton
@@ -98,10 +106,8 @@ export function DepositAuthorizationRequestEmail({
         primaryColor={primaryColor}
       />
 
-      <EmailText small center>
-        {messages.linkFallback}
-      </EmailText>
-      <EmailText small center style={{ wordBreak: "break-all" }}>
+      <EmailText small>{messages.linkFallback}</EmailText>
+      <EmailText small style={{ wordBreak: "break-all" }}>
         {authorizationUrl}
       </EmailText>
 

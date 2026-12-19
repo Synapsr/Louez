@@ -2,8 +2,9 @@
 
 import { useTranslations } from "next-intl";
 
+import { DrawerPanel } from "@louez/ui";
+
 import type { CustomerProfileFieldKey, CustomerProfileFieldSettings } from "@louez/types";
-import { SheetPanel } from "@louez/ui";
 import type { CustomerFormBuiltInItem } from "@louez/validations";
 
 import { CustomerFieldLayoutGroup } from "./customer-field-layout-group";
@@ -47,7 +48,7 @@ export const CustomerFieldSheetProfile = ({
         status={autosave.status}
         onClose={closeSheet}
       />
-      <SheetPanel className="p-4 sm:p-5">
+      <DrawerPanel className="p-xl sm:p-xxl">
         <CustomerProfileFieldSettingsBody
           field={field}
           label={label}
@@ -62,7 +63,7 @@ export const CustomerFieldSheetProfile = ({
           onChange={autosave.change}
           errorFor={autosave.errorFor}
         />
-      </SheetPanel>
+      </DrawerPanel>
     </>
   );
 };

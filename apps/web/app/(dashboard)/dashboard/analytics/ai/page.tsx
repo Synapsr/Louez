@@ -3,27 +3,19 @@ import { redirect } from "next/navigation";
 
 import { getTranslations } from "next-intl/server";
 
-import { Button, Card } from "@louez/ui";
-import {
-  CartSolidIcon,
-  ChartColumnIcon,
-  EyeIcon,
-  ParticipantsSolidIcon,
-  PercentageIcon,
-  SparklesIcon,
-} from "@louez/ui/icons";
+import { Button } from "@louez/ui";
 
-import { DashboardEmptyState } from "@/components/dashboard/shared/dashboard-empty-state";
-import { DashboardSectionCard } from "@/components/dashboard/shared/dashboard-section-card";
-import { DashboardStatCard } from "@/components/dashboard/shared/dashboard-stat-card";
 import { AiAssistantTable } from "@/components/dashboard/visibility/ai-assistant-table";
 import { canUseAiVisibility } from "@/lib/ai-visibility/entitlement";
 import { serverApi } from "@/lib/api/server-api";
 import { getRequestFormatLocale } from "@/lib/i18n/format-locale.server";
 import { getCurrentStore } from "@/lib/store-context";
 
+import { AnalyticsEmpty } from "../analytics-empty";
+import { AnalyticsSection } from "../analytics-section";
+import { MetricSelectionProvider } from "../metric-selection";
+import { MetricStrip } from "../metric-strip";
 import { parsePeriod } from "../period";
-import { STATS_GRID_CLASS_NAME } from "../stats-grid";
 import { TrendChart } from "../trend-chart";
 import { AiTrafficNote } from "./ai-traffic-note";
 import { AiTrafficViewed } from "./ai-traffic-viewed";
@@ -46,16 +38,15 @@ export default async function AiTrafficPage({ searchParams }: AiTrafficPageProps
   const store = await getCurrentStore();
   if (!store) redirect("/onboarding");
   const t = await getTranslations("dashboard.analytics.ai");
+  const tVisibility = await getTranslations("dashboard.visibility.ai");
 
   if (!(await canUseAiVisibility(store))) {
     return (
-      <Card className="items-center pb-8">
-        <DashboardEmptyState
-          icon={SparklesIcon}
-          title={t("notIncluded.title")}
-          description={t("notIncluded.description")}
-        />
-      </Card>
+      <AnalyticsEmpty
+        illustration="assistants"
+        title={t("notIncluded.title")}
+        description={t("notIncluded.description")}
+      />
     );
   }
 
@@ -64,80 +55,98 @@ export default async function AiTrafficPage({ searchParams }: AiTrafficPageProps
   const view = await api.visibility.getAiTraffic({ period });
   const share = shareOf(view.visits.total, view.visits.all);
 
+  const improve = (
+    <Button variant="outline" render={<Link href="/dashboard/visibility/ai" />}>
+      {t("improve")}
+    </Button>
+  );
+
+  // Nothing came from the assistants yet, not even their robots: one empty
+  // state for the page rather than four zeros and two empty blocks.
+  if (view.visits.total === 0 && view.crawls.total === 0) {
+    return (
+      <div className="flex flex-col gap-xxl">
+        <AiTrafficViewed storeId={store.id} aiVisits={0} aiCrawls={0} />
+        <AnalyticsEmpty
+          illustration="assistants"
+          title={t("empty.title")}
+          description={tVisibility("empty")}
+          action={improve}
+        />
+        <AiTrafficNote />
+      </div>
+    );
+  }
+
   return (
-    <div className="space-y-4 sm:space-y-6">
-      <AiTrafficViewed
-        storeId={store.id}
-        aiVisits={view.visits.total}
-        aiCrawls={view.crawls.total}
-      />
+    <MetricSelectionProvider initial="visitors">
+      <div className="@container/ai-traffic flex flex-col gap-xxl sm:gap-[calc(var(--space-xxl)*1.5)]">
+        <AiTrafficViewed
+          storeId={store.id}
+          aiVisits={view.visits.total}
+          aiCrawls={view.crawls.total}
+        />
 
-      <div className={STATS_GRID_CLASS_NAME}>
-        <DashboardStatCard
-          title={t("stats.visits")}
-          value={view.visits.total.toLocaleString(intl)}
-          icon={ParticipantsSolidIcon}
-          accent="progress"
-          trend={percentChange(view.visits.total, view.visits.previous)}
-          subtitle={t("stats.vsPrevious")}
+        {/* Visits and bookings are the curve's tabs. */}
+        <MetricStrip
+          metrics={[
+            {
+              key: "visitors",
+              label: t("stats.visits"),
+              value: view.visits.total.toLocaleString(intl),
+              trend: percentChange(view.visits.total, view.visits.previous),
+              detail: t("stats.vsPrevious"),
+              charted: true,
+            },
+            {
+              key: "share",
+              label: t("stats.share"),
+              value:
+                share === null
+                  ? "—"
+                  : new Intl.NumberFormat(intl, {
+                      style: "percent",
+                      maximumFractionDigits: 1,
+                    }).format(share / 100),
+              detail: t("stats.shareOf", { count: view.visits.all }),
+            },
+            {
+              key: "conversions",
+              label: t("stats.bookings"),
+              value: view.bookings.total.toLocaleString(intl),
+              detail: t("stats.bookingsSubtitle"),
+              charted: true,
+            },
+            {
+              key: "crawls",
+              label: t("stats.crawls"),
+              value: view.crawls.total.toLocaleString(intl),
+              detail: t("stats.llmsTxt", { count: view.crawls.llmsTxt }),
+            },
+          ]}
         />
-        <DashboardStatCard
-          title={t("stats.share")}
-          value={
-            share === null
-              ? "—"
-              : new Intl.NumberFormat(intl, { style: "percent", maximumFractionDigits: 1 }).format(
-                  share / 100,
-                )
-          }
-          icon={PercentageIcon}
-          accent="submitted"
-          subtitle={t("stats.shareOf", { count: view.visits.all })}
-        />
-        <DashboardStatCard
-          title={t("stats.bookings")}
-          value={view.bookings.total.toLocaleString(intl)}
-          icon={CartSolidIcon}
-          accent="success"
-          subtitle={t("stats.bookingsSubtitle")}
-        />
-        <DashboardStatCard
-          title={t("stats.crawls")}
-          value={view.crawls.total.toLocaleString(intl)}
-          icon={EyeIcon}
-          accent="neutral"
-          subtitle={t("stats.llmsTxt", { count: view.crawls.llmsTxt })}
-        />
+
+        {/* Side by side once the page itself is 64rem wide (the sidebar and
+            the assistant panel take their share of the screen): narrower,
+            the assistants' table ran its headings together. */}
+        <div className="grid gap-xxl @5xl/ai-traffic:grid-cols-3 @5xl/ai-traffic:gap-[calc(var(--space-xxl)*1.5)]">
+          {/* The strip's chosen tab names the curve, it needs no title. */}
+          <div className="min-w-0 @5xl/ai-traffic:col-span-2">
+            <TrendChart
+              data={toAiTrendPoints(view, intl)}
+              labels={{ visitors: t("trend.visits"), conversions: t("trend.bookings") }}
+              emptyTitle={t("empty.title")}
+            />
+          </div>
+
+          <AnalyticsSection title={t("byAssistant.title")}>
+            <AiAssistantTable rows={view.byAssistant} />
+            <div>{improve}</div>
+          </AnalyticsSection>
+        </div>
+
+        <AiTrafficNote />
       </div>
-
-      <div className="grid gap-4 lg:grid-cols-3">
-        <DashboardSectionCard
-          title={t("trend.title")}
-          description={t("trend.description")}
-          icon={ChartColumnIcon}
-          accent="progress"
-          className="lg:col-span-2"
-        >
-          <TrendChart
-            data={toAiTrendPoints(view, intl)}
-            labels={{ visitors: t("trend.visits"), conversions: t("trend.bookings") }}
-          />
-        </DashboardSectionCard>
-
-        <DashboardSectionCard
-          title={t("byAssistant.title")}
-          icon={SparklesIcon}
-          accent="success"
-          contentClassName="space-y-4"
-        >
-          <AiAssistantTable rows={view.byAssistant} />
-          <Button variant="outline" size="sm" render={<Link href="/dashboard/visibility/ai" />}>
-            {t("improve")}
-          </Button>
-        </DashboardSectionCard>
-      </div>
-
-      <AiTrafficNote />
-    </div>
+    </MetricSelectionProvider>
   );
 }

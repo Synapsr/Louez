@@ -30,7 +30,7 @@ export const ReservationGateOwnerBanner = async ({ storeId }: ReservationGateOwn
     <div
       data-slot="reservation-gate-owner-banner"
       role="status"
-      className="border-b border-warning/32 bg-warning/8 px-4 py-2 text-center text-sm text-balance"
+      className="edge-b-s border-warning/32 bg-warning/8 px-xl py-m text-center text-body-m text-balance"
     >
       <span className="font-medium">{t("pausedTitle")}</span> {t("storefrontDescription")}{" "}
       <a href={`${env.NEXT_PUBLIC_APP_URL}/dashboard`} className="underline underline-offset-4">

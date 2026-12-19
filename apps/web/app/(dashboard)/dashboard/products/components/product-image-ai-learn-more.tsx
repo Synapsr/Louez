@@ -30,23 +30,28 @@ import { HelpCircleIcon } from "@louez/ui/icons";
  */
 const ASSET_BASE = "/images/ai-image-examples";
 
-const ENHANCE_HERO_SRC = `${ASSET_BASE}/enhance-hero-transparent.webp`;
+/**
+ * Real enhancer runs (dev benchmark suite), not mock-ups: each "after" is what
+ * the pipeline returned for that very "before". Varied on purpose — rental
+ * shops are not all bike shops.
+ */
+const ENHANCE_HERO_SRC = `${ASSET_BASE}/enhance-tent-after.webp`;
 
 const ENHANCE_EXAMPLES = [
   {
-    id: "example-1",
-    before: `${ASSET_BASE}/enhance-example-1-before.webp`,
-    after: `${ASSET_BASE}/enhance-example-1-after.webp`,
+    id: "kayak",
+    before: `${ASSET_BASE}/enhance-kayak-before.webp`,
+    after: `${ASSET_BASE}/enhance-kayak-after.webp`,
   },
   {
-    id: "example-2",
-    before: `${ASSET_BASE}/enhance-example-2-before.webp`,
-    after: `${ASSET_BASE}/enhance-example-2-after.webp`,
+    id: "speaker",
+    before: `${ASSET_BASE}/enhance-speaker-before.webp`,
+    after: `${ASSET_BASE}/enhance-speaker-after.webp`,
   },
   {
-    id: "example-3",
-    before: `${ASSET_BASE}/enhance-example-3-before.webp`,
-    after: `${ASSET_BASE}/enhance-example-3-after.webp`,
+    id: "stove",
+    before: `${ASSET_BASE}/enhance-stove-before.webp`,
+    after: `${ASSET_BASE}/enhance-stove-after.webp`,
   },
 ] as const;
 
@@ -64,7 +69,7 @@ const ENHANCE_BENEFIT_KEYS = [
  * comparison column have to start on the same vertical line, or the two
  * proofs read as two unrelated blocks.
  */
-const BG_REMOVAL_ROW = "lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:items-center lg:gap-6";
+const BG_REMOVAL_ROW = "lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:items-center lg:gap-xxl";
 
 const BG_REMOVAL_BENEFIT_KEYS = [
   "removeBackgroundLearnMoreBenefit1",
@@ -118,9 +123,9 @@ export function BeforeAfterFigure({
   const t = useTranslations("dashboard.products.form");
 
   return (
-    <figure className={cn("grid grid-cols-2 gap-2", className)}>
-      <div className="space-y-1">
-        <div className="bg-muted/40 relative aspect-4/3 overflow-hidden rounded-lg border">
+    <figure className={cn("grid grid-cols-2 gap-m", className)}>
+      <div className="space-y-xs">
+        <div className="bg-muted relative aspect-4/3 overflow-hidden corner-m edge-s">
           <AssetImage
             src={beforeSrc}
             alt={alt}
@@ -129,14 +134,14 @@ export function BeforeAfterFigure({
             onUnavailable={onUnavailable}
           />
         </div>
-        <figcaption className="text-muted-foreground text-[10px] font-medium">
+        <figcaption className="text-muted-foreground text-body-xs font-medium">
           {t("aiEnhanceBefore")}
         </figcaption>
       </div>
 
-      <div className="space-y-1">
+      <div className="space-y-xs">
         <div
-          className="bg-muted/40 ring-primary/25 relative aspect-4/3 overflow-hidden rounded-lg border border-primary/50 ring-2"
+          className="bg-muted ring-primary/25 relative aspect-4/3 overflow-hidden corner-m edge-s border-primary/50 ring-2"
           style={afterTransparent ? AI_PREVIEW_CHECKERBOARD_STYLE : undefined}
         >
           <AssetImage
@@ -147,7 +152,7 @@ export function BeforeAfterFigure({
             onUnavailable={onUnavailable}
           />
         </div>
-        <figcaption className="text-primary text-[10px] font-medium">
+        <figcaption className="text-primary text-body-xs font-medium">
           {t("aiEnhanceAfter")}
         </figcaption>
       </div>
@@ -159,10 +164,16 @@ function BenefitList({ keys }: { keys: readonly string[] }) {
   const t = useTranslations("dashboard.products.form");
 
   return (
-    <ul className="space-y-2.5">
+    <ul className="space-y-l">
       {keys.map((key) => (
-        <li key={key} className="flex items-start gap-2.5 text-sm">
-          <span className="bg-primary/10 text-primary mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full">
+        <li key={key} className="flex items-start gap-l text-body-m">
+          <span
+            className={cn(
+              "flex size-5 shrink-0 items-center justify-center",
+              "mt-xxs corner-full",
+              "bg-muted text-foreground",
+            )}
+          >
             <Check className="size-3" />
           </span>
           {t(key)}
@@ -209,8 +220,10 @@ export function ProductImageAiLearnMoreDialog({
   return (
     <Dialog open={open} onOpenChange={(nextOpen) => !nextOpen && onClose()}>
       <DialogPopup className="max-w-4xl">
+        {/* A plain header: the pitch is already big and dense, a sky on top
+            would only push the proof below the fold. */}
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
+          <DialogTitle>
             {t(isBackgroundRemoval ? "removeBackgroundLearnMoreTitle" : "aiEnhanceLearnMoreTitle")}
           </DialogTitle>
           <DialogDescription>
@@ -224,10 +237,10 @@ export function ProductImageAiLearnMoreDialog({
 
         <DialogPanel>
           {isBackgroundRemoval ? (
-            <div className="space-y-5">
+            <div className="space-y-xxl">
               {/* The pitch reads next to its proof once there is room; the
                   columns collapse as soon as an asset is missing. */}
-              <div className={cn("grid gap-5", !isBgDemoMissing && BG_REMOVAL_ROW)}>
+              <div className={cn("grid gap-xxl", !isBgDemoMissing && BG_REMOVAL_ROW)}>
                 <BenefitList keys={BG_REMOVAL_BENEFIT_KEYS} />
 
                 {!isBgDemoMissing && (
@@ -244,16 +257,16 @@ export function ProductImageAiLearnMoreDialog({
               {/* The whole argument in one glance: the same cutout sitting on
                   the storefront's light and dark surfaces. */}
               {!isBgDemoMissing && (
-                <div className={cn("grid gap-3", BG_REMOVAL_ROW)}>
-                  <div className="space-y-1.5">
-                    <p className="text-sm font-medium">
+                <div className={cn("grid gap-l", BG_REMOVAL_ROW)}>
+                  <div className="space-y-s">
+                    <p className="text-body-m font-medium">
                       {t("removeBackgroundLearnMoreThemeTitle")}
                     </p>
-                    <p className="text-muted-foreground text-xs leading-relaxed">
+                    <p className="text-muted-foreground text-body-s">
                       {t("removeBackgroundLearnMoreThemeDescription")}
                     </p>
                   </div>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-2 gap-m">
                     <ThemeSurfacePreview
                       tone="light"
                       label={t("removeBackgroundLearnMoreThemeLight")}
@@ -271,16 +284,16 @@ export function ProductImageAiLearnMoreDialog({
               )}
             </div>
           ) : (
-            <div className="space-y-5">
+            <div className="space-y-xxl">
               {/* Same rule as above: no hero, no second column to fill. */}
               <div
                 className={cn(
-                  "grid gap-5",
-                  !isHeroMissing && "lg:grid-cols-2 lg:items-center lg:gap-6",
+                  "grid gap-xxl",
+                  !isHeroMissing && "lg:grid-cols-2 lg:items-center lg:gap-xxl",
                 )}
               >
                 {!isHeroMissing && (
-                  <div className="bg-muted/40 relative aspect-16/10 w-full overflow-hidden rounded-xl border">
+                  <div className="bg-muted relative aspect-16/10 w-full overflow-hidden corner-l edge-s">
                     <AssetImage
                       src={ENHANCE_HERO_SRC}
                       alt={t("aiEnhanceLearnMoreHeroAlt")}
@@ -295,11 +308,11 @@ export function ProductImageAiLearnMoreDialog({
               </div>
 
               {visibleExamples.length > 0 && (
-                <div className="space-y-2">
-                  <p className="text-sm font-medium">{t("aiEnhanceLearnMoreGalleryTitle")}</p>
+                <div className="space-y-m">
+                  <p className="text-body-m font-medium">{t("aiEnhanceLearnMoreGalleryTitle")}</p>
                   {/* One example per column instead of a tall stack: the whole
                       gallery then lands in the first screenful. */}
-                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  <div className="grid gap-l sm:grid-cols-2 lg:grid-cols-3">
                     {visibleExamples.map((example, index) => (
                       <BeforeAfterFigure
                         key={example.id}
@@ -318,10 +331,11 @@ export function ProductImageAiLearnMoreDialog({
 
         <DialogFooter>
           <Button
+            data-dismiss
             type="button"
             variant="ghost"
             onClick={onClose}
-            className="text-muted-foreground hover:text-foreground sm:mr-auto"
+            className="text-muted-foreground hover:text-foreground"
           >
             {tCommon("close")}
           </Button>
@@ -357,13 +371,13 @@ function ThemeSurfacePreview({
   onUnavailable: () => void;
 }) {
   return (
-    <div className="space-y-1">
+    <div className="space-y-xs">
       {/* The real storefront surface, not an approximation: the product card
           lays its image on `bg-muted`, and scoping the theme class here makes
           both previews truthful whatever theme the dashboard itself is in. */}
       <div
         className={cn(
-          "bg-muted relative aspect-4/3 overflow-hidden rounded-lg border",
+          "bg-muted relative aspect-4/3 overflow-hidden corner-m edge-s",
           tone === "light" ? "light" : "dark",
         )}
       >
@@ -371,11 +385,11 @@ function ThemeSurfacePreview({
           src={BG_REMOVAL_AFTER_SRC}
           alt={alt}
           sizes="(max-width: 640px) 45vw, 240px"
-          className="object-contain p-2"
+          className="object-contain p-m"
           onUnavailable={onUnavailable}
         />
       </div>
-      <p className="text-muted-foreground text-[10px] font-medium">{label}</p>
+      <p className="text-muted-foreground text-body-xs font-medium">{label}</p>
     </div>
   );
 }
@@ -405,12 +419,14 @@ export function ProductImageAiLearnMoreLink({
         onClick={() => setIsOpen(true)}
         type="button"
         size="icon-sm"
-        variant="tertiary"
-        // Icon-only: the label still has to reach assistive tech.
+        variant="ghost"
+        touch
+        // Icon-only: the label still has to reach assistive tech. A blue icon
+        // alone, no tile: help, not an action.
         aria-label={t("aiCreditsLearnMore")}
-        className={className}
+        className={cn("text-primary hover:text-primary hover:bg-transparent", className)}
       >
-        <HelpCircleIcon data-slot="icon" />
+        <HelpCircleIcon data-slot="icon" strokeWidth={2.25} />
       </Button>
 
       <ProductImageAiLearnMoreDialog

@@ -17,11 +17,11 @@ export const ProductGridSkeleton = ({ count = 8, className }: ProductGridSkeleto
     data-slot="product-grid-skeleton"
   >
     {Array.from({ length: count }, (_, index) => (
-      <div key={index} className="flex flex-col gap-2 rounded-2xl bg-card shadow-card">
-        <div className="p-1 pb-0">
-          <Skeleton className="aspect-4/3 w-full rounded-xl" />
+      <div key={index} className="flex flex-col gap-m corner-xl bg-card shadow-card">
+        <div className="p-xs pb-zero">
+          <Skeleton className="aspect-4/3 w-full corner-l" />
         </div>
-        <div className="flex flex-col gap-1 px-2 pb-2">
+        <div className="flex flex-col gap-xs px-m pb-m">
           <Skeleton className="h-5 w-3/4 sm:h-6" />
           <Skeleton className="h-6 w-2/3" />
         </div>

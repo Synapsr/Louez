@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useFormatter, useTranslations } from "next-intl";
 import { EyeOff, Plus, Trash2 } from "lucide-react";
@@ -9,16 +9,12 @@ import {
   AlertDescription,
   Badge,
   Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
   Dialog,
   DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogIcon,
   DialogPanel,
   DialogTitle,
   Input,
@@ -41,10 +37,11 @@ import {
 } from "@louez/api/contracts/api-keys";
 import type { ApiKeyPermissions } from "@louez/db/schema";
 import { EyeIcon, KeyIcon, TerminalIcon, WarningIcon } from "@louez/ui/icons";
+import { KeyFillIcon } from "@louez/ui/icons/fill";
 
 import { usePublicEnv } from "@/components/shared/public-env-provider";
 import { CopyButton } from "@/components/ui/copy-button";
-import { EmptyState } from "@/components/ui/empty-state";
+import { DashboardEmptyState } from "@/components/dashboard/shared/dashboard-empty-state";
 import { apiErrorKey } from "@/lib/orpc/errors";
 import { orpc } from "@/lib/orpc/react";
 
@@ -116,6 +113,9 @@ export function ApiKeysPageContent({
   readOnly?: boolean;
 } = {}) {
   const t = useTranslations("dashboard.settings.api");
+  const tCommon = useTranslations("common");
+  // The landing demos render this component too: ids stay unique per instance.
+  const fieldId = useId();
   const tErrors = useTranslations("errors");
   const format = useFormatter();
   const { NEXT_PUBLIC_APP_URL: appUrl } = usePublicEnv();
@@ -202,153 +202,190 @@ export function ApiKeysPageContent({
   const keys = suppliedKeys ?? ((keysQuery.data ?? []) as ApiKeyItem[]);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-[calc(var(--space-xxl)*4/3)]">
       {/* ── API Keys ──────────────────────────────────────────────────── */}
       {/* The connect guide's developer section links here. */}
-      <div id="api-keys" className="scroll-mt-8 space-y-4">
-        <div className="flex items-center justify-between">
-          <div className="space-y-1">
-            <h3 className="text-sm font-medium">{t("keysTitle")}</h3>
-            <p className="text-muted-foreground text-sm">{t("keysDescription")}</p>
+      <div id="api-keys" className="scroll-mt-8 space-y-xl">
+        <div className="flex flex-col gap-l sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0 space-y-xs">
+            <h3 className="text-body-m font-medium">{t("keysTitle")}</h3>
+            <p className="text-muted-foreground text-body-m">{t("keysDescription")}</p>
           </div>
-          <Button size="sm" data-api-key-create onClick={() => setShowCreate(true)}>
-            <Plus className="mr-1.5 h-3.5 w-3.5" />
+          <Button
+            size="sm"
+            className="w-full shrink-0 sm:w-auto"
+            data-api-key-create
+            onClick={() => setShowCreate(true)}
+          >
+            <Plus className="mr-s h-3.5 w-3.5" aria-hidden="true" />
             {t("createKey")}
           </Button>
         </div>
 
         {!suppliedKeys && keysQuery.isLoading ? (
-          <div className="space-y-2">
+          <div className="space-y-m">
             {[1, 2].map((i) => (
-              <Skeleton key={i} className="h-16 w-full rounded-lg" />
+              <Skeleton key={i} className="h-16 w-full corner-m" />
             ))}
           </div>
         ) : keys.length === 0 ? (
-          <EmptyState icon={KeyIcon} title={t("noKeys")} className="rounded-lg border py-10" />
+          <DashboardEmptyState
+            icon={KeyIcon}
+            description={t("noKeys")}
+            className="corner-l edge-s py-[calc(var(--space-xxl)*5/3)]"
+          />
         ) : (
-          <div className="space-y-2">
-            {keys.map((apiKey) => (
-              <Card key={apiKey.id}>
-                <CardContent className="flex items-center justify-between py-3">
-                  <div className="flex items-center gap-3">
-                    <KeyIcon className="text-muted-foreground h-4 w-4 shrink-0" />
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium">{apiKey.name}</p>
-                      <p className="text-muted-foreground font-mono text-xs">
-                        {apiKey.keyPrefix}...
-                      </p>
-                      <Label className="text-muted-foreground mt-1.5 flex items-center gap-2 text-xs font-normal">
-                        <Switch
-                          checked={apiKey.confirmSensitive}
-                          disabled={readOnly || confirmationMutation.isPending}
-                          onCheckedChange={(checked) =>
-                            confirmationMutation.mutate({
-                              keyId: apiKey.id,
-                              confirmSensitive: checked,
-                            })
-                          }
-                        />
-                        {t("confirmSensitive")}
-                      </Label>
+          // One frame, the keys split by hairlines: no card per key.
+          <ul className="bg-card divide-border/70 divide-y corner-l edge-s">
+            {keys.map((apiKey) => {
+              const grantedDomains = API_KEY_DOMAINS.filter(
+                (d) => levelOf(apiKey.permissions, d) !== "none",
+              );
+              return (
+                <li key={apiKey.id} className="min-w-0 space-y-l p-xl">
+                  <div className="flex items-start justify-between gap-l">
+                    <div className="flex min-w-0 flex-1 items-start gap-l">
+                      <KeyIcon
+                        className="text-muted-foreground mt-xxs h-4 w-4 shrink-0"
+                        aria-hidden="true"
+                      />
+                      <div className="min-w-0 space-y-xs">
+                        <p className="text-body-m font-medium break-words">{apiKey.name}</p>
+                        <p className="text-muted-foreground text-body-s break-all">
+                          <span className="font-data">{apiKey.keyPrefix}...</span>
+                          {apiKey.lastUsedAt && (
+                            <>
+                              {" · "}
+                              {t("lastUsed")}{" "}
+                              {format.dateTime(new Date(apiKey.lastUsedAt), {
+                                dateStyle: "medium",
+                              })}
+                            </>
+                          )}
+                        </p>
+                        {/* What the key may do, in words, on every width. */}
+                        {grantedDomains.length > 0 && (
+                          <div className="flex flex-wrap gap-xs pt-xs">
+                            {grantedDomains.map((d) => (
+                              <Badge key={d} variant="secondary">
+                                {t(`domains.${d}`)} ·{" "}
+                                {t(`levels.${levelOf(apiKey.permissions, d)}`)}
+                              </Badge>
+                            ))}
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <div className="hidden flex-wrap gap-1 sm:flex">
-                      {API_KEY_DOMAINS.filter(
-                        (d) => levelOf(apiKey.permissions, d) !== "none",
-                      ).map((d) => (
-                        <Badge key={d} variant="expired" className="text-xs">
-                          {d}:{levelOf(apiKey.permissions, d)}
-                        </Badge>
-                      ))}
-                    </div>
-                    {apiKey.lastUsedAt && (
-                      <span className="text-muted-foreground hidden text-xs lg:block">
-                        {t("lastUsed")}{" "}
-                        {format.dateTime(new Date(apiKey.lastUsedAt), { dateStyle: "medium" })}
-                      </span>
-                    )}
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="text-destructive hover:text-destructive h-8 w-8"
+                      className="text-destructive hover:text-destructive shrink-0"
+                      aria-label={`${t("revokeConfirm")} – ${apiKey.name}`}
                       disabled={readOnly}
                       onClick={() => setConfirmRevoke(apiKey.id)}
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
                     </Button>
                   </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+                  <div className="flex items-center justify-between gap-xl sm:ps-[calc(var(--space-xxl)*1.25)]">
+                    <Label
+                      id={`${fieldId}-confirm-${apiKey.id}-label`}
+                      htmlFor={`${fieldId}-confirm-${apiKey.id}`}
+                      className="text-muted-foreground min-w-0 text-body-m font-regular"
+                    >
+                      {t("confirmSensitive")}
+                    </Label>
+                    <Switch
+                      id={`${fieldId}-confirm-${apiKey.id}`}
+                      aria-labelledby={`${fieldId}-confirm-${apiKey.id}-label`}
+                      className="shrink-0"
+                      checked={apiKey.confirmSensitive}
+                      disabled={readOnly || confirmationMutation.isPending}
+                      onCheckedChange={(checked) =>
+                        confirmationMutation.mutate({
+                          keyId: apiKey.id,
+                          confirmSensitive: checked,
+                        })
+                      }
+                    />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
         )}
       </div>
 
       <Separator />
 
       {/* ── Endpoints ─────────────────────────────────────────────────── */}
-      <div className="space-y-4">
-        <div className="space-y-1">
-          <h3 className="text-sm font-medium">{t("endpointsTitle")}</h3>
-          <p className="text-muted-foreground text-sm">{t("endpointsDescription")}</p>
+      <div className="space-y-xl">
+        <div className="space-y-xs">
+          <h3 className="text-body-m font-medium">{t("endpointsTitle")}</h3>
+          <p className="text-muted-foreground text-body-m">{t("endpointsDescription")}</p>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="flex items-center gap-2 text-sm">
-                <TerminalIcon className="h-4 w-4 shrink-0" />
-                {t("mcpServerTitle")}
-              </CardTitle>
-              <CardDescription className="text-xs">{t("mcpDescription")}</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <code className="bg-muted rounded px-2 py-1 text-xs">
-                {mcpUrl}
-              </code>
-            </CardContent>
-          </Card>
+        {/* Both servers in one frame, then the client configuration. */}
+        <ul className="bg-card divide-border/70 divide-y corner-l edge-s">
+          <li className="min-w-0 space-y-m p-xl">
+            <p className="flex items-center gap-m text-body-m font-medium">
+              <TerminalIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+              {t("mcpServerTitle")}
+            </p>
+            <p className="text-muted-foreground text-body-m">{t("mcpDescription")}</p>
+            <code className="bg-muted block corner-s px-m py-xs text-body-s break-all">
+              {mcpUrl}
+            </code>
+          </li>
+          <li className="min-w-0 space-y-m p-xl">
+            <p className="flex items-center gap-m text-body-m font-medium">
+              <TerminalIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+              {t("stdioTitle")}
+            </p>
+            <p className="text-muted-foreground text-body-m">{t("stdioDescription")}</p>
+            <code className="bg-muted block corner-s px-m py-xs text-body-s break-all">
+              npx tsx packages/mcp/bin/louez-mcp.ts
+            </code>
+          </li>
+          <li className="min-w-0 space-y-l p-xl">
+            <Button
+              variant="outline"
+              size="sm"
+              className="w-full sm:w-auto"
+              aria-expanded={showMcpConfig}
+              aria-controls={`${fieldId}-mcp-config`}
+              onClick={() => setShowMcpConfig(!showMcpConfig)}
+            >
+              {showMcpConfig ? (
+                <EyeOff className="mr-s h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <EyeIcon className="mr-s h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              {t("showMcpConfig")}
+            </Button>
 
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="flex items-center gap-2 text-sm">
-                <TerminalIcon className="h-4 w-4 shrink-0" />
-                {t("stdioTitle")}
-              </CardTitle>
-              <CardDescription className="text-xs">{t("stdioDescription")}</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <code className="bg-muted rounded px-2 py-1 text-xs">
-                npx tsx packages/mcp/bin/louez-mcp.ts
-              </code>
-            </CardContent>
-          </Card>
-        </div>
-
-        <Button variant="outline" size="sm" onClick={() => setShowMcpConfig(!showMcpConfig)}>
-          {showMcpConfig ? (
-            <EyeOff className="mr-1.5 h-3.5 w-3.5" />
-          ) : (
-            <EyeIcon className="mr-1.5 h-3.5 w-3.5" />
-          )}
-          {t("showMcpConfig")}
-        </Button>
-
-        {showMcpConfig && (
-          <Card>
-            <CardContent className="relative pt-4">
-              <p className="text-muted-foreground mb-2 text-xs">{t("mcpConfigHint")}</p>
-              <pre className="bg-muted overflow-x-auto rounded-lg p-4 text-xs">{mcpConfig}</pre>
-              <CopyButton
-                value={mcpConfig}
-                variant="ghost"
-                size="icon-xs"
-                className="absolute right-6 top-6"
-              />
-            </CardContent>
-          </Card>
-        )}
+            {showMcpConfig && (
+              <div id={`${fieldId}-mcp-config`} className="space-y-l">
+                <div className="flex flex-col gap-m sm:flex-row sm:items-start sm:justify-between">
+                  <p className="text-muted-foreground min-w-0 text-body-m break-words">
+                    {t("mcpConfigHint")}
+                  </p>
+                  <CopyButton
+                    value={mcpConfig}
+                    label={tCommon("copy")}
+                    variant="outline"
+                    size="sm"
+                    className="shrink-0 self-start"
+                  />
+                </div>
+                {/* Wraps instead of scrolling sideways; the copy button takes the exact text. */}
+                <pre className="bg-muted corner-m p-xl text-body-s whitespace-pre-wrap [overflow-wrap:anywhere]">
+                  {mcpConfig}
+                </pre>
+              </div>
+            )}
+          </li>
+        </ul>
       </div>
 
       {/* ── Create Key Dialog ─────────────────────────────────────────── */}
@@ -369,22 +406,23 @@ export function ApiKeysPageContent({
         >
           {createdKey ? (
             <>
-              <DialogHeader>
+              <DialogHeader sky="lagon" layout="hero" heroKey={<KeyFillIcon />}>
                 <DialogTitle>{t("keyCreatedTitle")}</DialogTitle>
                 <DialogDescription>{t("keyCreatedDescription")}</DialogDescription>
               </DialogHeader>
-              <DialogPanel className="space-y-3">
-                <div className="bg-muted flex items-center gap-2 rounded-lg p-3">
-                  <code className="flex-1 break-all text-sm">{createdKey}</code>
+              <DialogPanel className="space-y-l">
+                <div className="bg-muted flex items-center gap-m corner-m p-l">
+                  <code className="min-w-0 flex-1 text-body-m break-all">{createdKey}</code>
                   <CopyButton
                     value={createdKey}
+                    label={tCommon("copy")}
                     variant="ghost"
-                    size="icon-sm"
+                    size="sm"
                     className="shrink-0"
                   />
                 </div>
                 <Alert variant="error">
-                  <WarningIcon className="mt-0.5 h-4 w-4 shrink-0" />
+                  <WarningIcon className="mt-xxs h-4 w-4 shrink-0" />
                   <AlertDescription>{t("keyCreatedWarning")}</AlertDescription>
                 </Alert>
               </DialogPanel>
@@ -401,14 +439,15 @@ export function ApiKeysPageContent({
             </>
           ) : (
             <>
-              <DialogHeader>
+              <DialogHeader sky="lagon" layout="hero" heroKey={<KeyFillIcon />}>
                 <DialogTitle>{t("createKeyTitle")}</DialogTitle>
                 <DialogDescription>{t("createKeyDescription")}</DialogDescription>
               </DialogHeader>
-              <DialogPanel className="space-y-4">
-                <div className="space-y-2">
-                  <Label>{t("keyName")}</Label>
+              <DialogPanel className="space-y-xl">
+                <div className="space-y-m">
+                  <Label htmlFor={`${fieldId}-name`}>{t("keyName")}</Label>
                   <Input
+                    id={`${fieldId}-name`}
                     placeholder={t("keyNamePlaceholder")}
                     value={newKeyName}
                     onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
@@ -418,15 +457,15 @@ export function ApiKeysPageContent({
                   />
                 </div>
 
-                <div className="space-y-2">
-                  <Label>{t("permissionsPreset")}</Label>
+                <div className="space-y-m">
+                  <Label htmlFor={`${fieldId}-preset`}>{t("permissionsPreset")}</Label>
                   <Select
                     value={selectedPreset}
                     onValueChange={(value) => {
                       if (isPresetKey(value)) setPermissions(API_KEY_PERMISSION_PRESETS[value]);
                     }}
                   >
-                    <SelectTrigger data-api-key-preset>
+                    <SelectTrigger id={`${fieldId}-preset`} data-api-key-preset>
                       <SelectValue>
                         {t(
                           selectedPreset === "full"
@@ -465,15 +504,17 @@ export function ApiKeysPageContent({
                   </Select>
                 </div>
 
-                <div className="space-y-2">
-                  <Label>{t("permissionsDetail")}</Label>
-                  <div className="grid grid-cols-1 gap-1.5">
+                <div role="group" aria-labelledby={`${fieldId}-permissions`} className="space-y-m">
+                  <p id={`${fieldId}-permissions`} className="text-body-m font-medium">
+                    {t("permissionsDetail")}
+                  </p>
+                  <div className="grid grid-cols-1 gap-s">
                     {API_KEY_DOMAINS.map((domain) => (
                       <div
                         key={domain}
-                        className="flex items-center justify-between gap-3 rounded-md border px-3 py-1.5"
+                        className="flex items-center justify-between gap-l corner-s edge-s px-l py-s"
                       >
-                        <span className="text-sm">{t(`domains.${domain}`)}</span>
+                        <span className="min-w-0 text-body-m">{t(`domains.${domain}`)}</span>
                         <Select
                           value={levelOf(permissions, domain)}
                           onValueChange={(value) => {
@@ -484,7 +525,7 @@ export function ApiKeysPageContent({
                         >
                           <SelectTrigger
                             size="sm"
-                            className="w-44 shrink-0"
+                            className="w-40 shrink-0 sm:w-44"
                             aria-label={t(`domains.${domain}`)}
                             data-api-key-domain={domain}
                           >
@@ -509,7 +550,7 @@ export function ApiKeysPageContent({
                 </div>
               </DialogPanel>
               <DialogFooter>
-                <Button variant="outline" onClick={() => setShowCreate(false)}>
+                <Button data-dismiss variant="ghost" onClick={() => setShowCreate(false)}>
                   {t("cancel")}
                 </Button>
                 <Button
@@ -533,15 +574,19 @@ export function ApiKeysPageContent({
       <Dialog open={!!confirmRevoke} onOpenChange={() => setConfirmRevoke(null)}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
+            <DialogIcon tone="destructive">
+              <Trash2 />
+            </DialogIcon>
             <DialogTitle>{t("revokeTitle")}</DialogTitle>
             <DialogDescription>{t("revokeDescription")}</DialogDescription>
           </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setConfirmRevoke(null)}>
+          <DialogFooter variant="stacked">
+            <Button variant="ghost" size="lg" onClick={() => setConfirmRevoke(null)}>
               {t("cancel")}
             </Button>
             <Button
               variant="destructive"
+              size="xl"
               onClick={() => {
                 if (confirmRevoke) revokeMutation.mutate({ keyId: confirmRevoke });
               }}

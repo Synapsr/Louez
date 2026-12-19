@@ -24,7 +24,7 @@ export const keyboardShortcutDefinitions = {
     kind: "hotkey",
   },
   aiAssistant: {
-    defaultBinding: "Mod+Shift+K",
+    defaultBinding: "Mod+J",
     kind: "hotkey",
   },
   toggleTheme: {

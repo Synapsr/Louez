@@ -72,7 +72,7 @@ export const CustomerProfileForm = ({
 
   return (
     <form.AppForm>
-      <form.Form className="flex flex-col gap-4">
+      <form.Form className="flex flex-col gap-xl">
         <form.AppField name="email">
           {(field) => (
             <field.Input
@@ -80,20 +80,20 @@ export const CustomerProfileForm = ({
               type="email"
               inputMode="email"
               autoComplete="email"
-              className="h-11 text-base sm:h-9 sm:text-sm"
+              className="h-11 text-body-l sm:h-9 sm:text-body-m"
               readOnly
               description={t("storefront.account.profile.emailHelp")}
             />
           )}
         </form.AppField>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-l sm:grid-cols-2">
           <form.AppField name="firstName">
             {(field) => (
               <field.Input
                 label={t("storefront.checkout.firstName")}
                 placeholder={t("storefront.checkout.firstNamePlaceholder")}
                 autoComplete="given-name"
-                className="h-11 text-base sm:h-9 sm:text-sm"
+                className="h-11 text-body-l sm:h-9 sm:text-body-m"
               />
             )}
           </form.AppField>
@@ -103,7 +103,7 @@ export const CustomerProfileForm = ({
                 label={t("storefront.checkout.lastName")}
                 placeholder={t("storefront.checkout.lastNamePlaceholder")}
                 autoComplete="family-name"
-                className="h-11 text-base sm:h-9 sm:text-sm"
+                className="h-11 text-body-l sm:h-9 sm:text-body-m"
               />
             )}
           </form.AppField>
@@ -122,7 +122,7 @@ export const CustomerProfileForm = ({
           {(field) => (
             <field.Checkbox
               label={t("storefront.checkout.isBusinessCustomer")}
-              className="flex min-h-11 items-center gap-2"
+              className="flex min-h-11 items-center gap-m"
             />
           )}
         </form.AppField>

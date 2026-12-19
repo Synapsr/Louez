@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { Trash2Icon } from "lucide-react";
 
 import type { CustomerFieldDefinition } from "@louez/types";
 
@@ -10,6 +11,7 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogIcon,
   AlertDialogPopup,
   AlertDialogTitle,
   Button,
@@ -45,6 +47,9 @@ export const CustomerFieldDeleteDialog = ({
     <AlertDialog open={field !== null} onOpenChange={onOpenChange}>
       <AlertDialogPopup className="sm:max-w-xl">
         <AlertDialogHeader>
+          <AlertDialogIcon tone="destructive">
+            <Trash2Icon />
+          </AlertDialogIcon>
           <AlertDialogTitle>{t("title", { label: field?.label ?? "" })}</AlertDialogTitle>
           <AlertDialogDescription>
             {t(isItem ? "descriptionItem" : "description")}
@@ -53,15 +58,23 @@ export const CustomerFieldDeleteDialog = ({
               : ""}
           </AlertDialogDescription>
         </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogClose render={<Button variant="outline" />}>{t("cancel")}</AlertDialogClose>
+        <AlertDialogFooter variant="stacked">
+          <AlertDialogClose render={<Button variant="ghost" size="lg" />}>
+            {t("cancel")}
+          </AlertDialogClose>
           {field && field.valueCount > 0 && field.isActive && (
-            <Button variant="secondary" disabled={isPending} onClick={() => onHide(field.id)}>
+            <Button
+              variant="secondary"
+              size="xl"
+              disabled={isPending}
+              onClick={() => onHide(field.id)}
+            >
               {t("hideInstead")}
             </Button>
           )}
           <Button
             variant="destructive"
+            size="xl"
             isPending={isPending}
             onClick={() => field && onConfirm(field.id)}
           >

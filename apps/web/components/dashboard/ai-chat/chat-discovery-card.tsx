@@ -1,8 +1,13 @@
 "use client";
 
-import { MessagesSquare, PhoneCall } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { AdvisorLineIcon, VoiceAgentLineIcon } from "@louez/ui/icons";
+
+import {
+  PRO_UPGRADE_HREF,
+  ULTRA_UPGRADE_HREF,
+} from "@/app/(dashboard)/dashboard/subscription/util.plan-button";
 import { DashboardIconTile } from "@/components/dashboard/shared/dashboard-icon-tile";
 import { DashboardListRow } from "@/components/dashboard/shared/dashboard-list-row";
 
@@ -22,12 +27,14 @@ interface ChatDiscoveryCardProps {
  */
 export const ChatDiscoveryCard = ({ variant, hasAccess }: ChatDiscoveryCardProps) => {
   const t = useTranslations("dashboard.aiAssistant.hero");
-  const icon = variant === "voice" ? PhoneCall : MessagesSquare;
+  const icon = variant === "voice" ? VoiceAgentLineIcon : AdvisorLineIcon;
   const href = hasAccess
     ? variant === "voice"
       ? "/dashboard/ai-assistant/voice"
       : "/dashboard/ai-assistant/advisor"
-    : "/dashboard/subscription";
+    : variant === "voice"
+      ? ULTRA_UPGRADE_HREF
+      : PRO_UPGRADE_HREF;
 
   return (
     <DashboardListRow
@@ -38,7 +45,7 @@ export const ChatDiscoveryCard = ({ variant, hasAccess }: ChatDiscoveryCardProps
       // Phones have no room for the gate label next to a truncated pitch; the
       // chevron carries the affordance there.
       meta={
-        <span className="text-muted-foreground text-xs font-medium max-sm:hidden">
+        <span className="text-muted-foreground text-body-s font-medium max-sm:hidden">
           {hasAccess ? t("activate") : t("upgrade")}
         </span>
       }

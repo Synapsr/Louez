@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { type PlanRow, planInForce, planInForceSlug, storePlanOfRow } from "./plan-limits";
+import { PAY_AS_YOU_GO_PLAN, SELF_HOSTED_PLAN, SMS_TOPUP_PRICING, getPlan } from "./plans";
 
 // When a Louez plan is in force on a store's row (louez-billing docs/api, README §8.7):
 // the rule the store snapshot sends, beside the plan getStorePlan gives.
@@ -63,4 +64,74 @@ test("the plan in force is its slug, or null: a status that keeps it in force do
   assert.equal(planInForceSlug({ ...PRO_IN_FORCE, status: "cancelled" }), null);
   assert.equal(planInForceSlug({ ...PRO_IN_FORCE, stripeSubscriptionId: null }), null);
   assert.equal(planInForceSlug(undefined), null);
+});
+
+test("V3 pricing limits, SMS top-up rates and feature gates across Pay-as-you-go, Pro, Ultra and Self-hosted", () => {
+  assert.deepEqual(SMS_TOPUP_PRICING, {
+    pro: 12,
+    ultra: 7,
+    pay_as_you_go: 12,
+  });
+
+  // Cloud pay-as-you-go: unlimited volume, 0 included SMS/AI credits, passive Google reviews only.
+  assert.equal(PAY_AS_YOU_GO_PLAN.features.maxProducts, null);
+  assert.equal(PAY_AS_YOU_GO_PLAN.features.maxReservationsPerMonth, null);
+  assert.equal(PAY_AS_YOU_GO_PLAN.features.maxCustomers, null);
+  assert.equal(PAY_AS_YOU_GO_PLAN.features.maxCollaborators, null);
+  assert.equal(PAY_AS_YOU_GO_PLAN.features.maxSmsPerMonth, 0);
+  assert.equal(PAY_AS_YOU_GO_PLAN.features.aiCreditsPerMonth, 0);
+  assert.equal(PAY_AS_YOU_GO_PLAN.features.reviewBooster, true);
+  assert.equal(PAY_AS_YOU_GO_PLAN.features.reviewBoosterAutomation, false);
+  assert.equal(PAY_AS_YOU_GO_PLAN.features.aiPhone, false);
+  assert.equal(PAY_AS_YOU_GO_PLAN.features.customDomain, false);
+  assert.equal(PAY_AS_YOU_GO_PLAN.features.whiteLabel, false);
+  assert.equal(PAY_AS_YOU_GO_PLAN.features.multiStoreDashboard, false);
+  assert.equal(PAY_AS_YOU_GO_PLAN.features.prioritySupport, false);
+  assert.equal(PAY_AS_YOU_GO_PLAN.features.phoneSupport, false);
+
+  // Pro: unlimited products & customers, 100 rentals/mo, 2 collaborators, custom domain & automated reviews, no AI phone.
+  const pro = getPlan("pro");
+  assert.ok(pro);
+  assert.equal(pro.price, 49);
+  assert.equal(pro.features.maxProducts, null);
+  assert.equal(pro.features.maxCustomers, null);
+  assert.equal(pro.features.maxReservationsPerMonth, 100);
+  assert.equal(pro.features.maxCollaborators, 2);
+  assert.equal(pro.features.maxSmsPerMonth, 50);
+  assert.equal(pro.features.customDomain, true);
+  assert.equal(pro.features.reviewBooster, true);
+  assert.equal(pro.features.reviewBoosterAutomation, true);
+  assert.equal(pro.features.aiPhone, false);
+  assert.equal(pro.features.whiteLabel, false);
+  assert.equal(pro.features.multiStoreDashboard, false);
+  assert.equal(pro.features.prioritySupport, false);
+  assert.equal(pro.features.phoneSupport, false);
+
+  // Ultra: unlimited volumes, 500 SMS/mo, AI phone, white label, consolidated multi-store & priority/phone support.
+  const ultra = getPlan("ultra");
+  assert.ok(ultra);
+  assert.equal(ultra.price, 159);
+  assert.equal(ultra.features.maxProducts, null);
+  assert.equal(ultra.features.maxReservationsPerMonth, null);
+  assert.equal(ultra.features.maxCustomers, null);
+  assert.equal(ultra.features.maxCollaborators, null);
+  assert.equal(ultra.features.maxSmsPerMonth, 500);
+  assert.equal(ultra.features.customDomain, true);
+  assert.equal(ultra.features.reviewBooster, true);
+  assert.equal(ultra.features.reviewBoosterAutomation, true);
+  assert.equal(ultra.features.aiPhone, true);
+  assert.equal(ultra.features.whiteLabel, true);
+  assert.equal(ultra.features.multiStoreDashboard, true);
+  assert.equal(ultra.features.prioritySupport, true);
+  assert.equal(ultra.features.phoneSupport, true);
+  assert.equal(ultra.features.dedicatedManager, false);
+
+  // Self-hosted: all limits null and all product features unlocked.
+  assert.equal(SELF_HOSTED_PLAN.features.maxProducts, null);
+  assert.equal(SELF_HOSTED_PLAN.features.maxSmsPerMonth, null);
+  assert.equal(SELF_HOSTED_PLAN.features.aiPhone, true);
+  assert.equal(SELF_HOSTED_PLAN.features.reviewBoosterAutomation, true);
+  assert.equal(SELF_HOSTED_PLAN.features.customDomain, true);
+  assert.equal(SELF_HOSTED_PLAN.features.whiteLabel, true);
+  assert.equal(SELF_HOSTED_PLAN.features.multiStoreDashboard, true);
 });

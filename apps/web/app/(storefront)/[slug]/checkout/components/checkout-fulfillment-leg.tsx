@@ -83,7 +83,7 @@ export const CheckoutFulfillmentLeg = ({
   const isOutbound = leg === "outbound";
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-l">
       {showMethodChoice ? (
         <RadioGroup
           name={`fulfillment-${leg}-method`}
@@ -92,7 +92,7 @@ export const CheckoutFulfillmentLeg = ({
           onValueChange={(value) => {
             if (isLegMethod(value)) onMethodChange(value);
           }}
-          className="flex-col gap-1.5 sm:flex-row sm:flex-wrap"
+          className="flex-col gap-s sm:flex-row sm:flex-wrap"
         >
           <CheckoutMethodOption
             value="store"

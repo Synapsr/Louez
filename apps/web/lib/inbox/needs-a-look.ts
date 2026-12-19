@@ -27,6 +27,28 @@ export const NEEDS_A_LOOK_TYPES = [
 
 export type NeedsALookType = (typeof NEEDS_A_LOOK_TYPES)[number];
 
+/**
+ * The page's filter: the kinds read in a few families, by what they are
+ * about. Every kind belongs to exactly one.
+ */
+export const NEEDS_A_LOOK_GROUPS = {
+  payments: ["refund_unconfirmed", "refund_undone", "dispute_open"],
+  deposits: ["deposit_unconfirmed", "deposit_release_failed", "deposit_return_overdue"],
+  invoicing: ["credit_note_not_issued", "einvoice_rejected"],
+  messages: ["message_not_sent", "invitation_not_sent"],
+  other: ["partner_payout_due", "operation_unknown"],
+} as const satisfies Record<string, readonly NeedsALookType[]>;
+
+export type NeedsALookGroup = keyof typeof NEEDS_A_LOOK_GROUPS;
+
+/** The families, in the filter's order. */
+export const NEEDS_A_LOOK_GROUP_NAMES = Object.keys(NEEDS_A_LOOK_GROUPS) as NeedsALookGroup[];
+
+export const needsALookGroupOf = (type: NeedsALookType): NeedsALookGroup =>
+  NEEDS_A_LOOK_GROUP_NAMES.find((group) =>
+    (NEEDS_A_LOOK_GROUPS[group] as readonly string[]).includes(type),
+  ) ?? "other";
+
 export type NeedsALookItem = InboxItem & { type: NeedsALookType };
 
 export const isNeedsALookItem = (item: InboxItem): item is NeedsALookItem =>

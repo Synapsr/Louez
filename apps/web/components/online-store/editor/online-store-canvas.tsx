@@ -14,7 +14,7 @@ interface OnlineStoreCanvasProps {
 }
 
 /**
- * The muted surface the sketch sits on. It re-renders on every keystroke,
+ * The well the sketch sits on. It re-renders on every keystroke,
  * which is the point: the sketch is the editor's feedback. It does not
  * scroll: the sketch zooms its frame to fit the space it gets here and the
  * page scrolls inside the frame.
@@ -25,7 +25,10 @@ export const OnlineStoreCanvas = ({ section, className }: OnlineStoreCanvasProps
 
   return (
     <div
-      className={cn("min-w-0 flex-1 overflow-hidden bg-muted/60 p-4 sm:p-6 lg:p-8", className)}
+      className={cn(
+        "min-w-0 flex-1 overflow-hidden bg-muted p-xl sm:p-xxl lg:p-[calc(var(--space-xxl)*4/3)]",
+        className,
+      )}
       data-slot="online-store-canvas"
     >
       <StorefrontSketch

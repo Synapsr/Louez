@@ -48,7 +48,9 @@ export function ContractEmail({
       storeAddress={storeAddress}
       locale={locale}
     >
-      <EmailHeading>{messages.title}</EmailHeading>
+      <EmailHeading subtitle={tc.reservationNumber.replace("{number}", reservationNumber)}>
+        {messages.title}
+      </EmailHeading>
 
       <EmailText>{tc.greeting.replace("{name}", customerFirstName)}</EmailText>
 
@@ -59,7 +61,7 @@ export function ContractEmail({
         )}
       </EmailText>
 
-      <StoreNote message={additionalMessage} />
+      <StoreNote message={additionalMessage} primaryColor={primaryColor} />
 
       {contractSignatureUrl ? (
         <CtaButton

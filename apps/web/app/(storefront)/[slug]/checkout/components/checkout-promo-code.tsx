@@ -6,8 +6,9 @@ import { Tag, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Badge, Button, Collapsible, CollapsiblePanel, CollapsibleTrigger, Input } from "@louez/ui";
+import { FieldError } from "@louez/ui/components/field";
 
-import { useFormatMoney } from "@/hooks/use-format-money";
+import { Price } from "@/components/storefront/ui/price";
 
 import type { CheckoutPromo } from "../checkout.types";
 import type { PromoValidationError } from "../hooks/use-checkout-promo";
@@ -34,7 +35,6 @@ export const CheckoutPromoCode = ({
 }: CheckoutPromoCodeProps) => {
   const t = useTranslations("storefront.checkout.promoCode");
   const tErrors = useTranslations("errors");
-  const formatMoney = useFormatMoney();
   const [code, setCode] = useState("");
 
   // Validation keys come from the server as `errors.{errorType}`, so they
@@ -47,11 +47,11 @@ export const CheckoutPromoCode = ({
 
   if (promo) {
     return (
-      <div className="flex items-center justify-between gap-3 rounded-lg bg-success/12 px-3 py-2 text-sm text-success">
-        <div className="flex min-w-0 items-center gap-2">
+      <div className="flex items-center justify-between gap-l corner-m bg-success/12 px-l py-m text-body-m text-success">
+        <div className="flex min-w-0 items-center gap-m">
           <Tag aria-hidden className="size-4 shrink-0" />
           <Badge variant="promo">{promo.source === "code" ? promo.code : t("partnerPerk")}</Badge>
-          <span className="font-medium tabular-nums">-{formatMoney(discountAmount)}</span>
+          <Price amount={-discountAmount} size="sm" className="text-success" />
         </div>
         <Button
           type="button"
@@ -73,13 +73,13 @@ export const CheckoutPromoCode = ({
 
   return (
     <Collapsible>
-      <CollapsibleTrigger className="flex items-center gap-1.5 text-sm text-muted-foreground transition-colors duration-200 hover:text-foreground">
+      <CollapsibleTrigger className="flex items-center gap-s text-body-m text-muted-foreground transition-colors duration-200 hover:text-foreground">
         <Tag aria-hidden className="size-4" />
         {t("haveCode")}
       </CollapsibleTrigger>
       <CollapsiblePanel>
-        <div className="flex flex-col gap-2 pt-3">
-          <div className="flex gap-2">
+        <div className="flex flex-col gap-m pt-l">
+          <div className="flex gap-m">
             <Input
               placeholder={t("placeholder")}
               value={code}
@@ -96,7 +96,7 @@ export const CheckoutPromoCode = ({
                   submit();
                 }
               }}
-              className="flex-1 font-mono uppercase"
+              className="flex-1 font-data uppercase"
               disabled={isValidating}
             />
             <Button
@@ -110,7 +110,7 @@ export const CheckoutPromoCode = ({
               {t("apply")}
             </Button>
           </div>
-          {errorMessage && <p className="text-xs text-destructive">{errorMessage}</p>}
+          {errorMessage && <FieldError className="text-body-s">{errorMessage}</FieldError>}
         </div>
       </CollapsiblePanel>
     </Collapsible>

@@ -21,6 +21,7 @@ import { detectCountryFromBrowser } from "@/lib/utils/util.browser-country-detec
 
 import { useAppForm } from "@/hooks/form/form";
 
+import { resolveDraftColor } from "./_lib/brand-colors";
 import { useOnboardingErrorToast } from "./_lib/onboarding-error-toast";
 import { useOnboardingPreview } from "./_lib/preview-context";
 import { useOnboardingDraft } from "./_lib/use-onboarding-draft";
@@ -129,8 +130,12 @@ export const useStoreStep = ({
   const { updatePreview } = useOnboardingPreview();
 
   useEffect(() => {
-    updatePreview({ storeName: formValues.name, slug: formValues.slug });
-  }, [formValues.name, formValues.slug, updatePreview]);
+    updatePreview({
+      storeName: formValues.name,
+      slug: formValues.slug,
+      currency: formValues.currency,
+    });
+  }, [formValues.name, formValues.slug, formValues.currency, updatePreview]);
 
   const hasSeededBrandingPreview = useRef(false);
 
@@ -143,7 +148,7 @@ export const useStoreStep = ({
     updatePreview({
       logoUrl:
         branding.logoUrl && isValidImageUrlClient(branding.logoUrl) ? branding.logoUrl : null,
-      primaryColor: branding.primaryColor || "#0066FF",
+      primaryColor: resolveDraftColor(branding.primaryColor),
       theme: branding.theme === "dark" ? "dark" : "light",
     });
 

@@ -1,54 +1,52 @@
 "use client";
 
-import { ReviewSolidIcon, SuccessSolidIcon, XCircleSolidIcon } from "@louez/ui/icons";
-import { useState, useEffect } from "react";
+import { useEffect, useMemo, useOptimistic, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { useTranslations, useLocale } from "next-intl";
-import { format } from "date-fns";
-import { resolveFormatLocale } from "@/lib/i18n/format-locale";
-import { formatStoreDate } from "@/lib/utils/store-date";
-import { useFormatLocale } from "@/hooks/use-format-locale";
-import { useStoreTimezone } from "@/contexts/store-context";
-import {
-  MessageSquare,
-  CheckCircle2,
-  XCircle,
-  Phone,
-  User,
-  Clock,
-  Eye,
-  CalendarDays,
-  ChevronDown,
-  Plus,
-  Sparkles,
-} from "lucide-react";
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@louez/ui";
-import { Badge } from "@louez/ui";
-import { Progress } from "@louez/ui";
-import { Button } from "@louez/ui";
-import { Alert, AlertDescription } from "@louez/ui";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@louez/ui";
+import { addMonths, format, startOfMonth } from "date-fns";
+import { CalendarDays, Check, ChevronDown, Plus } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+
 import {
-  Dialog,
-  DialogDescription,
-  DialogHeader,
-  DialogPanel,
-  DialogPopup,
-  DialogTitle,
-} from "@louez/ui";
-import {
+  Alert,
+  AlertAction,
+  AlertDescription,
+  AlertTitle,
+  Badge,
+  Button,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetPanel,
+  SheetTitle,
 } from "@louez/ui";
+import { Chip } from "@louez/ui/components/chip";
+import {
+  PageHeader,
+  PageHeaderActions,
+  PageHeaderContent,
+  PageHeaderDescription,
+  PageHeaderTitle,
+} from "@louez/ui/components/page-header";
 import { cn } from "@louez/utils";
 
-import type { SmsLog, SmsMonthStats, TopupTransaction } from "./actions";
+import { HomeEmptyState } from "@/components/dashboard/home/home-empty-state";
+import { LIST_TABLE_FRAME, ListToolbar } from "@/components/dashboard/shared/list-toolbar";
+import { SearchInput } from "@/components/ui/search-input";
+import { useStoreTimezone } from "@/contexts/store-context";
+import { useFormatLocale } from "@/hooks/use-format-locale";
+import { resolveFormatLocale } from "@/lib/i18n/format-locale";
 import type { SmsQuotaStatus } from "@/lib/plan-limits";
+import { formatStoreDate } from "@/lib/utils/store-date";
+
+import type { SmsLog, SmsMonthStats, TopupTransaction } from "./actions";
+import { TopupHistorySheet } from "./topup-history";
 import { TopupModal } from "./topup-modal";
-import { TopupHistory } from "./topup-history";
 
 interface SmsContentProps {
   quotaStatus: SmsQuotaStatus;
@@ -74,6 +72,17 @@ const TEMPLATE_TYPE_LABELS: Record<string, string> = {
   thank_you_review: "thankYouReview",
 };
 
+const typeKey = (templateType: string) => TEMPLATE_TYPE_LABELS[templateType] ?? "custom";
+
+/** What the list shows: every SMS, or the failed ones only. */
+type LogFilter = "all" | "failed";
+
+/**
+ * The SMS page, flat: what the store can still send this month (one gauge in
+ * two parts, the plan's SMS and the bought credits), then the month's SMS,
+ * searchable, each opening in a drawer. The top-ups, looked up now and then,
+ * open in their own drawer from the gauge's legend.
+ */
 export function SmsContent({
   quotaStatus,
   smsLogs,
@@ -91,12 +100,20 @@ export function SmsContent({
   const { intl: formatLocale } = useFormatLocale();
   const router = useRouter();
   const timezone = useStoreTimezone();
+  const dateLocale = resolveFormatLocale(locale).dateFns;
+
   const [selectedSms, setSelectedSms] = useState<SmsLog | null>(null);
+  const [showTopups, setShowTopups] = useState(false);
   const [showTopupModal, setShowTopupModal] = useState(false);
   const [showSuccessAlert, setShowSuccessAlert] = useState(topupSuccess);
   const [showCancelledAlert, setShowCancelledAlert] = useState(topupCancelled);
-
-  const dateLocale = resolveFormatLocale(locale).dateFns;
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState<LogFilter>("all");
+  const [type, setType] = useState<string | null>(null);
+  // A month change waits on the server: the chosen month shows at once in the
+  // selector while the figures below dim until its page arrives.
+  const [isMonthPending, startMonthTransition] = useTransition();
+  const [shownMonth, setShownMonth] = useOptimistic({ year: selectedYear, month: selectedMonth });
 
   // Clear URL params after showing alerts
   useEffect(() => {
@@ -123,428 +140,428 @@ export function SmsContent({
     }
   }, [showCancelledAlert]);
 
-  // Every SMS sent in the selected month, from the plan and the prepaid balance alike.
-  const sentInMonth = monthStats.sent;
   // The live quota (current month only): plan SMS count against the plan, prepaid ones
   // only in the balance (lib/plan-limits.ts).
-  const planUsed = quotaStatus.planUsed;
   const planLimit = quotaStatus.planLimit;
+  const planUsed = planLimit === null ? 0 : Math.min(quotaStatus.planUsed, planLimit);
+  const planLeft = planLimit === null ? 0 : planLimit - planUsed;
   // What the store can still spend: credits SMS already sent still owe are not (lib/plan-limits.ts).
   const prepaidBalance = quotaStatus.prepaidBalance;
-  const prepaidUsedThisMonth = Math.max(0, sentInMonth - planUsed);
+  const showsQuota = isCurrentMonth && planLimit !== null;
 
-  // What this month allows: the SMS sent so far and those the store can still send.
-  const monthCapacity = planLimit !== null ? sentInMonth + quotaStatus.remaining : null;
-
-  // Calculate percentage based on plan limit only (prepaid is bonus)
-  const percentUsed = planLimit ? Math.min(100, Math.round((planUsed / planLimit) * 100)) : 0;
-
-  const isNearLimit = isCurrentMonth && planLimit && percentUsed >= 80 && prepaidBalance === 0;
   const isAtLimit = isCurrentMonth && !quotaStatus.allowed;
+  // Boolean: a plan of 0 SMS otherwise renders a stray "0" under the quota.
+  const isNearLimit =
+    showsQuota &&
+    !isAtLimit &&
+    Boolean(planLimit) &&
+    planUsed / (planLimit ?? 1) >= 0.8 &&
+    prepaidBalance === 0;
 
-  // Check if plan limit is exhausted but prepaid credits are available
-  const usingPrepaid =
-    isCurrentMonth && planLimit !== null && planUsed >= planLimit && prepaidBalance > 0;
-
-  // Format month for display
-  const formatMonthYear = (year: number, month: number) => {
-    const date = new Date(year, month, 1);
-    return format(date, "MMMM yyyy", { locale: dateLocale });
-  };
+  const formatMonthYear = (year: number, month: number) =>
+    format(new Date(year, month, 1), "MMMM yyyy", { locale: dateLocale });
+  const monthName = format(new Date(selectedYear, selectedMonth, 1), "MMMM", {
+    locale: dateLocale,
+  });
+  // The plan's SMS come back on the 1st of next month.
+  const renewsOn = format(startOfMonth(addMonths(new Date(), 1)), "d MMMM", {
+    locale: dateLocale,
+  });
 
   const handleMonthChange = (year: number, month: number) => {
     const now = new Date();
-    if (year === now.getFullYear() && month === now.getMonth()) {
-      router.push("/dashboard/sms");
-    } else {
-      router.push(`/dashboard/sms?year=${year}&month=${month}`);
-    }
+    setSearch("");
+    setFilter("all");
+    setType(null);
+    startMonthTransition(() => {
+      setShownMonth({ year, month });
+      if (year === now.getFullYear() && month === now.getMonth()) {
+        router.push("/dashboard/sms");
+      } else {
+        router.push(`/dashboard/sms?year=${year}&month=${month}`);
+      }
+    });
   };
 
+  const typeLabel = (templateType: string) => t(`types.${typeKey(templateType)}`);
+  const sentDay = (log: SmsLog) => format(new Date(log.sentAt), "d MMM", { locale: dateLocale });
+  const sentTime = (log: SmsLog) =>
+    formatStoreDate(new Date(log.sentAt), timezone, "TIME_ONLY", formatLocale);
+
+  // The types this month's SMS are of, for the type filter.
+  const typesInMonth = useMemo(
+    () => [...new Set(smsLogs.map((log) => typeKey(log.templateType)))],
+    [smsLogs],
+  );
+
+  const shownLogs = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    const digits = query.replace(/\D/g, "");
+    return smsLogs.filter((log) => {
+      if (filter === "failed" && log.status === "sent") return false;
+      if (type && typeKey(log.templateType) !== type) return false;
+      if (!query) return true;
+      return (
+        log.customerName?.toLowerCase().includes(query) ||
+        log.message.toLowerCase().includes(query) ||
+        (digits.length > 0 && log.to.replace(/\D/g, "").includes(digits))
+      );
+    });
+  }, [smsLogs, search, filter, type]);
+
+  // The gauge's parts, in SMS: the plan's used and left, then the bought credits.
+  const gauge = [
+    { key: "used", value: planUsed, className: isAtLimit ? "bg-destructive" : "bg-foreground/15" },
+    { key: "plan", value: planLeft, className: isNearLimit ? "bg-warning" : "bg-foreground" },
+    { key: "prepaid", value: prepaidBalance, className: "bg-brand-outremer" },
+  ].filter((part) => part.value > 0);
+
   return (
-    <div className="space-y-6">
-      {/* Success Alert */}
+    <div className="space-y-xxl">
       {showSuccessAlert && (
         <Alert variant="success">
-          <CheckCircle2 className="h-4 w-4" />
-          <AlertDescription>{t("topup.success")}</AlertDescription>
+          <AlertTitle>{t("topup.success")}</AlertTitle>
         </Alert>
       )}
-
-      {/* Cancelled Alert */}
       {showCancelledAlert && (
         <Alert variant="error">
-          <XCircle className="h-4 w-4" />
-          <AlertDescription>{t("topup.cancelled")}</AlertDescription>
+          <AlertTitle>{t("topup.cancelled")}</AlertTitle>
         </Alert>
       )}
 
-      {/* Header with title and month selector */}
-      <div className="flex items-start justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">{t("title")}</h1>
-          <p className="text-muted-foreground">{t("description")}</p>
-        </div>
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={<Button variant="outline" className="min-w-[180px] justify-between" />}
-          >
-            <div className="flex items-center gap-2">
-              <CalendarDays className="h-4 w-4" />
-              <span className="capitalize">{formatMonthYear(selectedYear, selectedMonth)}</span>
-            </div>
-            <ChevronDown className="h-4 w-4 opacity-50" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-[180px]">
-            {availableMonths.map(({ year, month }) => {
-              const isSelected = year === selectedYear && month === selectedMonth;
-              return (
-                <DropdownMenuItem
-                  key={`${year}-${month}`}
-                  onClick={() => handleMonthChange(year, month)}
-                  className={cn("capitalize", isSelected && "bg-muted")}
-                >
-                  {formatMonthYear(year, month)}
-                </DropdownMenuItem>
-              );
-            })}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
+      {/* The selector and « Recharger » go under the title when they do not fit
+          side by side (a phone). */}
+      <PageHeader>
+        {/* Wide enough for its title: on a phone the two actions drop under it. */}
+        <PageHeaderContent className="min-w-[15rem]">
+          <PageHeaderTitle>{t("title")}</PageHeaderTitle>
+          <PageHeaderDescription>{t("description")}</PageHeaderDescription>
+        </PageHeaderContent>
+        <PageHeaderActions>
+          <DropdownMenu>
+            <DropdownMenuTrigger render={<Button variant="outline" className="justify-between" />}>
+              <CalendarDays aria-hidden className="size-4" />
+              <span className="capitalize">
+                {formatMonthYear(shownMonth.year, shownMonth.month)}
+              </span>
+              <ChevronDown aria-hidden className="size-4 opacity-50" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-[180px]">
+              {availableMonths.map(({ year, month }) => {
+                const isSelected = year === shownMonth.year && month === shownMonth.month;
+                return (
+                  <DropdownMenuItem
+                    key={`${year}-${month}`}
+                    onClick={() => handleMonthChange(year, month)}
+                    className={cn("capitalize", isSelected && "font-medium")}
+                  >
+                    {formatMonthYear(year, month)}
+                  </DropdownMenuItem>
+                );
+              })}
+            </DropdownMenuContent>
+          </DropdownMenu>
+          {isCurrentMonth && quotaStatus.canTopup && (
+            <Button onClick={() => setShowTopupModal(true)}>
+              <Plus aria-hidden className="size-4" />
+              {t("quota.topup")}
+            </Button>
+          )}
+        </PageHeaderActions>
+      </PageHeader>
 
-      {/* SMS Quota Card */}
-      <Card>
-        <CardHeader className="pb-2">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-primary/10">
-                <MessageSquare className="h-5 w-5 text-primary" />
-              </div>
-              <div>
-                <CardTitle className="text-lg">
-                  {isCurrentMonth ? t("quota.title") : t("quota.titlePastMonth")}
-                </CardTitle>
-                <CardDescription>
-                  {isCurrentMonth
-                    ? t("quota.description")
-                    : t("quota.descriptionPastMonth", {
-                        month: formatMonthYear(selectedYear, selectedMonth),
-                      })}
-                </CardDescription>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              {isAtLimit && (
-                <Badge variant="failed" className="flex items-center gap-1">
-                  <ReviewSolidIcon className="h-3 w-3" />
-                  {t("quota.limitReached")}
-                </Badge>
+      {/* The month's figures, dimmed while another month loads. */}
+      <div
+        aria-busy={isMonthPending}
+        className={cn(
+          "space-y-xxl transition-opacity duration-200",
+          isMonthPending && "pointer-events-none opacity-60",
+        )}
+      >
+        <section aria-label={t("summary.label")} className="space-y-m">
+          <div className="flex flex-wrap items-end gap-x-m gap-y-xs">
+            <p className="text-display-s font-heavy leading-none tabular-nums">
+              {showsQuota ? quotaStatus.remaining : monthStats.sent}
+            </p>
+            <p className="text-muted-foreground text-body-m">
+              {showsQuota ? t("summary.available") : t("summary.sentIn", { month: monthName })}
+            </p>
+            <p className="text-muted-foreground ms-auto text-body-s">
+              {showsQuota && t("summary.sent", { count: monthStats.sent })}
+              {monthStats.failed > 0 && (
+                <span className="text-destructive-ink">
+                  {showsQuota && " · "}
+                  {t("quota.failed", { count: monthStats.failed })}
+                </span>
               )}
-              {isCurrentMonth && quotaStatus.canTopup && (
-                <Button onClick={() => setShowTopupModal(true)}>
-                  <Plus className="mr-1.5 h-4 w-4" />
-                  {t("quota.topup")}
-                </Button>
-              )}
-            </div>
+            </p>
           </div>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex items-end justify-between">
-            <div>
-              <p className="text-4xl font-bold">
-                {sentInMonth}
-                {isCurrentMonth && monthCapacity !== null && (
-                  <span className="text-lg font-normal text-muted-foreground">
-                    /{monthCapacity}
+
+          {showsQuota && (
+            <>
+              {/* One gauge in parts, each as wide as its SMS. */}
+              <div
+                role="img"
+                aria-label={t("summary.gaugeLabel", {
+                  left: planLeft,
+                  limit: planLimit ?? 0,
+                  credits: prepaidBalance,
+                })}
+                className="bg-muted flex h-2 gap-[2px] overflow-hidden corner-full"
+              >
+                {gauge.map((part) => (
+                  <span
+                    key={part.key}
+                    className={cn("h-full", part.className)}
+                    style={{ flexGrow: part.value, flexBasis: 0 }}
+                  />
+                ))}
+              </div>
+              <div className="flex flex-wrap items-center gap-x-xl gap-y-xs text-body-s">
+                <span className="flex items-center gap-s">
+                  <span aria-hidden className="bg-foreground size-2 shrink-0 corner-full" />
+                  {t("summary.plan")}
+                  <span className="text-muted-foreground">
+                    {t("summary.planDetail", {
+                      left: planLeft,
+                      limit: planLimit ?? 0,
+                      date: renewsOn,
+                    })}
+                  </span>
+                </span>
+                {(quotaStatus.canTopup || prepaidBalance > 0) && (
+                  <span className="flex items-center gap-s">
+                    <span aria-hidden className="bg-brand-outremer size-2 shrink-0 corner-full" />
+                    {t("summary.prepaid")}
+                    <span className="text-muted-foreground">
+                      {t("summary.prepaidDetail", { count: prepaidBalance })}
+                    </span>
                   </span>
                 )}
-                {isCurrentMonth && monthCapacity === null && (
-                  <span className="text-lg font-normal text-muted-foreground">/∞</span>
+                {topupHistory.length > 0 && (
+                  <button
+                    type="button"
+                    aria-haspopup="dialog"
+                    onClick={() => setShowTopups(true)}
+                    className="decoration-border hover:decoration-foreground focus-visible:ring-ring/50 ms-auto corner-xs underline underline-offset-4 outline-none focus-visible:ring-[3px]"
+                  >
+                    {t("summary.topups", { count: topupHistory.length })}
+                  </button>
                 )}
-              </p>
-              <p className="text-sm text-muted-foreground mt-1">
-                {isCurrentMonth ? t("quota.smsThisMonth") : t("quota.smsSentThisMonth")}
-              </p>
-            </div>
-            {!isCurrentMonth && monthStats.failed > 0 && (
-              <div className="text-right">
-                <p className="text-sm text-destructive">
-                  {t("quota.failed", { count: monthStats.failed })}
-                </p>
               </div>
-            )}
-          </div>
-
-          {/* Credits breakdown */}
-          {isCurrentMonth && planLimit !== null && (
-            <div className="flex items-center gap-4">
-              <div className="flex-1 rounded-lg border bg-muted/30 px-3 py-2">
-                <p className="text-xs text-muted-foreground">{t("quota.planIncluded")}</p>
-                <p className="text-sm font-medium">
-                  {Math.min(planUsed, planLimit)}/{planLimit} SMS
-                </p>
-              </div>
-              <div className="flex-1 rounded-lg border bg-muted/30 px-3 py-2">
-                <div className="flex items-center gap-1">
-                  <p className="text-xs text-muted-foreground">{t("quota.prepaidCredits")}</p>
-                  {usingPrepaid && <Sparkles className="h-3 w-3 text-amber-500" />}
-                </div>
-                <p className="text-sm font-medium">
-                  {prepaidBalance} SMS
-                  {usingPrepaid && prepaidUsedThisMonth > 0 && (
-                    <span className="text-xs text-amber-600 ml-1">
-                      (-{prepaidUsedThisMonth} {t("quota.used").toLowerCase()})
-                    </span>
-                  )}
-                </p>
-              </div>
-            </div>
+            </>
           )}
 
-          {isCurrentMonth && planLimit !== null && (
-            <div className="space-y-2">
-              <Progress
-                value={percentUsed}
-                className={cn(
-                  "h-2",
-                  isAtLimit && "[&>div]:bg-destructive",
-                  isNearLimit && !isAtLimit && "[&>div]:bg-amber-500",
-                )}
-              />
-              <div className="flex justify-between text-xs text-muted-foreground">
-                <span>
-                  {percentUsed}% {t("quota.used")}
-                </span>
-                <span>{t("quota.resetsMonthly")}</span>
-              </div>
-            </div>
-          )}
-
-          {/* At limit CTA - shows topup modal (top up credits or prompt to upgrade) */}
           {isAtLimit && (
-            <div className="flex items-center justify-between rounded-lg border border-amber-500/20 bg-amber-500/5 p-3">
-              <p className="text-sm text-amber-700 dark:text-amber-400">
+            <Alert variant="warning">
+              <AlertTitle>
                 {quotaStatus.canTopup ? t("quota.topupMessage") : t("quota.upgradeMessage")}
-              </p>
-              <Button variant="outline" onClick={() => setShowTopupModal(true)}>
-                {quotaStatus.canTopup ? t("quota.topupNow") : t("quota.upgradePlan")}
-                <Plus className="ml-1 h-3 w-3" />
-              </Button>
-            </div>
+              </AlertTitle>
+              <AlertAction>
+                <Button size="sm" className="corner-full!" onClick={() => setShowTopupModal(true)}>
+                  {quotaStatus.canTopup ? t("quota.topupNow") : t("quota.upgradePlan")}
+                </Button>
+              </AlertAction>
+            </Alert>
           )}
-
-          {/* Near limit warning with top-up option */}
-          {isNearLimit && !isAtLimit && (
-            <div className="flex items-center justify-between rounded-lg border border-amber-500/20 bg-amber-500/5 p-3">
-              <p className="text-sm text-amber-700 dark:text-amber-400">
-                {t("quota.nearLimit", { count: quotaStatus.remaining })}
-              </p>
-              <Button variant="ghost" onClick={() => setShowTopupModal(true)}>
-                {t("quota.topup")}
-                <Plus className="ml-1 h-3 w-3" />
-              </Button>
-            </div>
+          {isNearLimit && (
+            <Alert variant="warning">
+              <AlertTitle>{t("quota.nearLimit", { count: quotaStatus.remaining })}</AlertTitle>
+              {quotaStatus.canTopup && (
+                <AlertAction>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="corner-full!"
+                    onClick={() => setShowTopupModal(true)}
+                  >
+                    {t("quota.topup")}
+                  </Button>
+                </AlertAction>
+              )}
+            </Alert>
           )}
-        </CardContent>
-      </Card>
+        </section>
 
-      {/* Top-up History */}
-      {quotaStatus.canTopup && topupHistory.length > 0 && (
-        <TopupHistory transactions={topupHistory} />
-      )}
+        <section aria-labelledby="sms-log-title" className="space-y-l">
+          <h2 id="sms-log-title" className="text-body-l font-medium">
+            {t("log.title")}
+          </h2>
 
-      {/* SMS History */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">{t("history.title")}</CardTitle>
-          <CardDescription>
-            {isCurrentMonth
-              ? t("history.description")
-              : t("history.descriptionMonth", {
-                  month: formatMonthYear(selectedYear, selectedMonth),
-                })}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
           {smsLogs.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-12 text-center">
-              <div className="p-3 rounded-full bg-muted mb-4">
-                <MessageSquare className="h-6 w-6 text-muted-foreground" />
-              </div>
-              <p className="text-muted-foreground">
-                {isCurrentMonth ? t("history.empty") : t("history.emptyMonth")}
-              </p>
+            <div className={LIST_TABLE_FRAME}>
+              <HomeEmptyState
+                illustration="list"
+                title={isCurrentMonth ? t("history.empty") : t("history.emptyMonth")}
+              />
             </div>
           ) : (
-            <div className="rounded-md border">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-[140px]">{t("history.date")}</TableHead>
-                    <TableHead>{t("history.recipient")}</TableHead>
-                    <TableHead>{t("history.type")}</TableHead>
-                    <TableHead className="w-[100px] text-center">{t("history.status")}</TableHead>
-                    <TableHead className="w-[80px]"></TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {smsLogs.map((log) => (
-                    <TableRow
-                      key={log.id}
-                      className="cursor-pointer hover:bg-muted/50"
-                      onClick={() => setSelectedSms(log)}
+            <>
+              <ListToolbar>
+                <SearchInput
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  onClear={() => setSearch("")}
+                  placeholder={t("log.search")}
+                  aria-label={t("log.search")}
+                  clearLabel={t("log.clear")}
+                  groupClassName="sm:max-w-sm"
+                  showShortcutHint={false}
+                />
+                <Chip
+                  render={<button type="button" />}
+                  aria-pressed={filter === "all"}
+                  selected={filter === "all"}
+                  onClick={() => setFilter("all")}
+                >
+                  {t("log.all")}
+                  <span className="tabular-nums opacity-60">{smsLogs.length}</span>
+                </Chip>
+                <Chip
+                  render={<button type="button" />}
+                  aria-pressed={filter === "failed"}
+                  selected={filter === "failed"}
+                  onClick={() => setFilter("failed")}
+                >
+                  {t("log.failed")}
+                  <span className="tabular-nums opacity-60">{monthStats.failed}</span>
+                </Chip>
+                {typesInMonth.length > 1 && (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger
+                      render={<Chip render={<button type="button" />} selected={type !== null} />}
                     >
-                      <TableCell className="font-medium">
-                        <div className="flex items-center gap-2 text-sm">
-                          <Clock className="h-3.5 w-3.5 text-muted-foreground" />
-                          {format(new Date(log.sentAt), "dd MMM yyyy", { locale: dateLocale })}
-                        </div>
-                        <div className="text-xs text-muted-foreground mt-0.5">
-                          {formatStoreDate(
-                            new Date(log.sentAt),
-                            timezone,
-                            "TIME_ONLY",
-                            formatLocale,
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="space-y-1">
-                          {log.customerName && (
-                            <div className="flex items-center gap-2 text-sm">
-                              <User className="h-3.5 w-3.5 text-muted-foreground" />
-                              <span>{log.customerName}</span>
-                            </div>
-                          )}
-                          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                            <Phone className="h-3.5 w-3.5" />
-                            <span className="font-mono text-xs">{log.to}</span>
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="expired" className="font-normal">
-                          {t(`types.${TEMPLATE_TYPE_LABELS[log.templateType] || "custom"}`)}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-center">
-                        {log.status === "sent" ? (
-                          <div className="flex items-center justify-center gap-1 text-green-600">
-                            <CheckCircle2 className="h-4 w-4" />
-                            <span className="text-xs">{t("status.sent")}</span>
-                          </div>
-                        ) : (
-                          <div className="flex items-center justify-center gap-1 text-destructive">
-                            <XCircle className="h-4 w-4" />
-                            <span className="text-xs">{t("status.failed")}</span>
-                          </div>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <Button
-                          variant="ghost"
-                          className="h-8 w-8 p-0"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setSelectedSms(log);
-                          }}
+                      {type ? t(`types.${type}`) : t("log.type")}
+                      <ChevronDown aria-hidden className="size-4 opacity-60" />
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="start">
+                      {[null, ...typesInMonth].map((key) => (
+                        <DropdownMenuItem
+                          key={key ?? "all"}
+                          onClick={() => setType(key)}
+                          className="justify-between gap-l"
                         >
-                          <Eye className="h-4 w-4" />
-                          <span className="sr-only">{t("history.view")}</span>
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
+                          {key ? t(`types.${key}`) : t("log.allTypes")}
+                          {key === type && <Check aria-hidden className="size-4" />}
+                        </DropdownMenuItem>
+                      ))}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                )}
+              </ListToolbar>
+
+              {shownLogs.length === 0 ? (
+                <p className="text-muted-foreground py-xl text-center text-body-m">
+                  {t("log.noResults")}
+                </p>
+              ) : (
+                <ul className={cn(LIST_TABLE_FRAME, "divide-border/70 divide-y")}>
+                  {shownLogs.map((log) => {
+                    const failed = log.status !== "sent";
+                    return (
+                      <li key={log.id}>
+                        <button
+                          type="button"
+                          aria-haspopup="dialog"
+                          onClick={() => setSelectedSms(log)}
+                          className="hover:bg-accent/50 focus-visible:ring-ring/50 grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-xl px-xl py-l text-start outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-inset md:grid-cols-[minmax(0,13rem)_9rem_minmax(0,1fr)_auto]"
+                        >
+                          <span className="min-w-0">
+                            <span className="block truncate text-body-m font-medium">
+                              {log.customerName ?? log.to}
+                            </span>
+                            <span className="text-muted-foreground block truncate text-body-s tabular-nums">
+                              <span className="md:hidden">{typeLabel(log.templateType)}</span>
+                              {log.customerName && (
+                                <>
+                                  <span className="md:hidden"> · </span>
+                                  {log.to}
+                                </>
+                              )}
+                            </span>
+                          </span>
+                          <span className="text-muted-foreground hidden truncate text-body-m md:block">
+                            {typeLabel(log.templateType)}
+                          </span>
+                          <span className="text-muted-foreground hidden truncate text-body-m md:block">
+                            {log.message}
+                          </span>
+                          <span
+                            className={cn(
+                              "text-end text-body-s whitespace-nowrap tabular-nums",
+                              failed ? "text-destructive-ink font-medium" : "text-muted-foreground",
+                            )}
+                          >
+                            {sentDay(log)} · {failed ? t("status.failed") : sentTime(log)}
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </>
           )}
-        </CardContent>
-      </Card>
+        </section>
+      </div>
 
-      {/* SMS Detail Modal */}
-      <Dialog open={!!selectedSms} onOpenChange={() => setSelectedSms(null)}>
-        <DialogPopup className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <MessageSquare className="h-5 w-5" />
-              {t("detail.title")}
-            </DialogTitle>
-            <DialogDescription>
-              {selectedSms &&
-                formatStoreDate(
-                  new Date(selectedSms.sentAt),
-                  timezone,
-                  "FULL_DATETIME",
-                  formatLocale,
-                )}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogPanel>
-            {selectedSms && (
-              <div className="space-y-4">
-                {/* Recipient info */}
-                <div className="space-y-2">
-                  <p className="text-sm font-medium text-muted-foreground">
-                    {t("detail.recipient")}
-                  </p>
-                  <div className="rounded-lg border bg-muted/30 p-3 space-y-1">
-                    {selectedSms.customerName && (
-                      <div className="flex items-center gap-2 text-sm">
-                        <User className="h-4 w-4 text-muted-foreground" />
-                        <span className="font-medium">{selectedSms.customerName}</span>
-                      </div>
-                    )}
-                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                      <Phone className="h-4 w-4" />
-                      <span className="font-mono">{selectedSms.to}</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Status and Type */}
-                <div className="flex items-center gap-3">
-                  <Badge variant="expired">
-                    {t(`types.${TEMPLATE_TYPE_LABELS[selectedSms.templateType] || "custom"}`)}
-                  </Badge>
-                  {selectedSms.status === "sent" ? (
-                    <Badge variant="success">
-                      <SuccessSolidIcon className="mr-1 h-3 w-3" />
-                      {t("status.sent")}
-                    </Badge>
-                  ) : (
-                    <Badge variant="failed">
-                      <XCircleSolidIcon className="mr-1 h-3 w-3" />
-                      {t("status.failed")}
-                    </Badge>
+      {/* One SMS: who got it, what it said, as the customer read it. */}
+      <Sheet open={selectedSms !== null} onOpenChange={(open) => !open && setSelectedSms(null)}>
+        <SheetContent side="right" variant="inset" className="sm:max-w-md">
+          {selectedSms && (
+            <>
+              <SheetHeader>
+                <SheetTitle>{selectedSms.customerName ?? selectedSms.to}</SheetTitle>
+                <SheetDescription>
+                  {formatStoreDate(
+                    new Date(selectedSms.sentAt),
+                    timezone,
+                    "FULL_DATETIME",
+                    formatLocale,
                   )}
+                </SheetDescription>
+              </SheetHeader>
+              <SheetPanel className="space-y-xl">
+                <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-xl gap-y-m text-body-m">
+                  <dt className="text-muted-foreground">{t("detail.recipient")}</dt>
+                  <dd className="tabular-nums">{selectedSms.to}</dd>
+                  <dt className="text-muted-foreground">{t("history.type")}</dt>
+                  <dd>{typeLabel(selectedSms.templateType)}</dd>
+                  <dt className="text-muted-foreground">{t("history.status")}</dt>
+                  <dd>
+                    <Badge variant={selectedSms.status === "sent" ? "success" : "failed"}>
+                      {selectedSms.status === "sent" ? t("status.sent") : t("status.failed")}
+                    </Badge>
+                  </dd>
+                </dl>
+
+                <div className="space-y-s">
+                  <p className="text-muted-foreground text-body-s font-medium">
+                    {t("detail.message")}
+                  </p>
+                  <p className="bg-muted max-w-[92%] corner-xl rounded-bl-[4px] px-l py-m text-body-m whitespace-pre-wrap">
+                    {selectedSms.message}
+                  </p>
                 </div>
 
-                {/* Message content */}
-                <div className="space-y-2">
-                  <p className="text-sm font-medium text-muted-foreground">{t("detail.message")}</p>
-                  <div className="rounded-lg border bg-muted/30 p-4">
-                    <p className="text-sm whitespace-pre-wrap">{selectedSms.message}</p>
-                  </div>
-                </div>
-
-                {/* Error message if failed */}
-                {selectedSms.status === "failed" && selectedSms.error && (
-                  <div className="space-y-2">
-                    <p className="text-sm font-medium text-destructive">{t("detail.error")}</p>
-                    <div className="rounded-lg border border-destructive/20 bg-destructive/5 p-3">
-                      <p className="text-sm text-destructive">{selectedSms.error}</p>
-                    </div>
-                  </div>
+                {selectedSms.status !== "sent" && selectedSms.error && (
+                  <Alert variant="error">
+                    <AlertTitle>{t("detail.error")}</AlertTitle>
+                    <AlertDescription>{selectedSms.error}</AlertDescription>
+                  </Alert>
                 )}
-              </div>
-            )}
-          </DialogPanel>
-        </DialogPopup>
-      </Dialog>
+              </SheetPanel>
+            </>
+          )}
+        </SheetContent>
+      </Sheet>
 
-      {/* Top-up Modal */}
+      <TopupHistorySheet
+        open={showTopups}
+        onOpenChange={setShowTopups}
+        transactions={topupHistory}
+      />
+
       <TopupModal
         open={showTopupModal}
         onOpenChange={setShowTopupModal}

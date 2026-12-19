@@ -12,6 +12,8 @@ import {
 
 import { useTheme } from "next-themes";
 
+import { ONBOARDING_DEFAULT_COLOR } from "./brand-colors";
+
 export interface OnboardingPreviewState {
   storeName: string;
   slug: string;
@@ -19,6 +21,8 @@ export interface OnboardingPreviewState {
   primaryColor: string;
   theme: "light" | "dark";
   reservationMode: "request" | "payment";
+  /** ISO 4217 code of the store's prices, shown on the preview's products. */
+  currency: string;
   userName: string;
   userImage: string | null;
   userSeed: string;
@@ -28,9 +32,10 @@ const DEFAULT_PREVIEW: OnboardingPreviewState = {
   storeName: "",
   slug: "",
   logoUrl: null,
-  primaryColor: "#0066FF",
+  primaryColor: ONBOARDING_DEFAULT_COLOR,
   theme: "light",
   reservationMode: "payment",
+  currency: "EUR",
   userName: "",
   userImage: null,
   userSeed: "louez",

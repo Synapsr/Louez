@@ -1,4 +1,5 @@
 "use client";
+import { useStore } from "@/contexts/store-context";
 import { useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import {
@@ -13,6 +14,7 @@ import { DashboardBreadcrumbs } from "@/components/dashboard/dashboard-breadcrum
 import { DashboardBreadcrumbsProvider } from "@/components/dashboard/dashboard-breadcrumbs-context";
 import { DashboardContentFrame } from "@/components/dashboard/dashboard-content-frame";
 import { DashboardNavigation } from "@/components/dashboard/dashboard-navigation";
+import { LagonThemeRoot } from "@/components/dashboard/lagon-theme-root";
 import { UserAvatar } from "@/components/dashboard/shared/user-avatar";
 import { getDemoText } from "@/lib/landing-demos/text";
 import { useDemoLocale } from "./use-demo-locale";
@@ -51,12 +53,14 @@ export const DashboardSceneFrame = ({
   breadcrumbs?: ReactNode;
   children: ReactNode;
 }) => {
+  const { storeName } = useStore();
   const [open, setOpen] = useState(true);
   const t = useTranslations("dashboard.navigation");
   const text = getDemoText(useDemoLocale());
   return (
     <DashboardBreadcrumbsProvider pathname={pathname ?? PAGES[page].href}>
-      <div className="dashboard relative h-svh overflow-hidden">
+      <LagonThemeRoot />
+      <div className="dashboard theme-lagon relative h-svh overflow-hidden">
         <SidebarProvider
           open={open}
           onOpenChange={setOpen}
@@ -66,9 +70,9 @@ export const DashboardSceneFrame = ({
             <SidebarHeader className="border-sidebar-border gap-3 border-b px-4 py-3">
               <Logo className="h-5 w-auto self-start group-data-[collapsible=icon]:hidden" />
               <div className="flex items-center gap-2 py-2">
-                <UserAvatar seed="maison-du-velo" size={28} />
+                <UserAvatar seed={storeName} size={28} />
                 <span className="truncate text-sm font-medium group-data-[collapsible=icon]:hidden">
-                  Maison du Vélo
+                  {storeName}
                 </span>
               </div>
             </SidebarHeader>
@@ -86,10 +90,11 @@ export const DashboardSceneFrame = ({
             />
             <SidebarFooter className="border-sidebar-border flex-row items-center gap-2 border-t p-3">
               <UserAvatar seed="demo-loueur" size={28} />
-              <span className="text-sm group-data-[collapsible=icon]:hidden">Maison du Vélo</span>
+              <span className="text-sm group-data-[collapsible=icon]:hidden">{storeName}</span>
             </SidebarFooter>
           </Sidebar>
           <DashboardContentFrame
+            mobileTrigger={<SidebarTrigger className="md:hidden" aria-label={text.toggleMenu} />}
             trigger={<SidebarTrigger aria-label={text.toggleMenu} />}
             breadcrumbs={
               breadcrumbs ??

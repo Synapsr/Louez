@@ -15,13 +15,13 @@ export const PreparationSheetToolbar = ({ reservationId }: PreparationSheetToolb
   const t = useTranslations("dashboard.reservations.preparationSheet");
 
   return (
-    <div className="mx-auto mb-4 flex max-w-3xl items-center justify-between gap-3 print:hidden">
+    <div className="mx-auto mb-l flex max-w-3xl items-center justify-between gap-l print:hidden">
       <Button variant="ghost" render={<Link href={`/dashboard/reservations/${reservationId}`} />}>
-        <ArrowLeft className="mr-2 h-4 w-4" />
+        <ArrowLeft className="size-4" />
         {t("back")}
       </Button>
       <Button onClick={() => window.print()}>
-        <Printer className="mr-2 h-4 w-4" />
+        <Printer className="size-4" />
         {t("print")}
       </Button>
     </div>

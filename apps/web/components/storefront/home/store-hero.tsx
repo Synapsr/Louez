@@ -105,7 +105,7 @@ export const StoreHero = ({
   const heading = (
     <h1
       id="store-hero-title"
-      className="text-balance text-2xl font-semibold leading-tight tracking-tight sm:text-3xl lg:text-4xl"
+      className="text-balance text-body-xxl font-heavy sm:text-display-xs lg:text-display-s"
     >
       {name}
     </h1>
@@ -130,24 +130,26 @@ export const StoreHero = ({
       >
         <div
           className={cn(
-            "mx-auto grid w-full max-w-7xl gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-12 lg:px-8 lg:py-12",
+            "grid w-full max-w-7xl gap-xxl",
+            "mx-auto px-xl py-xxl",
+            "sm:px-xxl lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-[calc(var(--space-xxl)*2)] lg:px-[calc(var(--space-xxl)*4/3)] lg:py-[calc(var(--space-xxl)*2)]",
             SPLIT_VERTICAL_ALIGN_ITEMS[verticalAlign],
           )}
         >
           <div
             className={cn(
-              "relative aspect-[16/10] overflow-hidden rounded-2xl bg-muted lg:aspect-[5/4]",
+              "relative aspect-[16/10] overflow-hidden corner-xl bg-muted lg:aspect-[5/4]",
               align === "end" ? "lg:order-first" : "lg:order-last",
             )}
           >
             <HeroImageSlider images={backgroundImages} />
           </div>
 
-          <div className="flex max-w-2xl flex-col gap-4">
-            {badges ? <div className="flex flex-wrap items-center gap-2">{badges}</div> : null}
+          <div className="flex max-w-2xl flex-col gap-xl">
+            {badges ? <div className="flex flex-wrap items-center gap-m">{badges}</div> : null}
             {heading}
             {lead}
-            {children ? <div className="mt-2 flex w-full">{children}</div> : null}
+            {children ? <div className="mt-m flex w-full">{children}</div> : null}
             {footer}
           </div>
         </div>
@@ -181,13 +183,18 @@ export const StoreHero = ({
 
       <div
         className={cn(
-          "relative mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 sm:px-6 lg:px-8",
-          cover ? "pt-24 pb-16 md:pb-10" : "py-10 sm:py-14",
+          "relative flex w-full max-w-7xl flex-col gap-xxl",
+          "mx-auto px-xl",
+          "sm:px-xxl lg:px-[calc(var(--space-xxl)*4/3)]",
+          cover
+            ? // The text clears the header it sits under, then some air.
+              "[--hero-header-clearance:calc(var(--space-xxl)*4)] pt-(--hero-header-clearance) pb-[calc(var(--space-xxl)*8/3)] md:pb-[calc(var(--space-xxl)*5/3)]"
+            : "py-[calc(var(--space-xxl)*5/3)] sm:py-[calc(var(--space-xxl)*7/3)]",
           ALIGN_ITEMS[align],
         )}
       >
-        <div className={cn("flex max-w-3xl flex-col gap-3", ALIGN_ITEMS[align])}>
-          {badges ? <div className="flex flex-wrap items-center gap-2">{badges}</div> : null}
+        <div className={cn("flex max-w-3xl flex-col gap-l", ALIGN_ITEMS[align])}>
+          {badges ? <div className="flex flex-wrap items-center gap-m">{badges}</div> : null}
           {heading}
           {lead}
         </div>

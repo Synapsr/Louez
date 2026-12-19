@@ -10,6 +10,13 @@ export const reservationsQueries = {
   /** One reservation with everything its page shows. */
   detail: (id: string) => orpc.dashboard.reservations.get.queryOptions({ input: { id } }),
   detailKey: (id: string) => orpc.dashboard.reservations.get.key({ input: { id } }),
+  /** The stock check Accept would run, read ahead without locks (requests and quotes). */
+  confirmationStock: (reservationId: string) =>
+    orpc.dashboard.reservations.previewConfirmationStock.queryOptions({
+      input: { reservationId },
+    }),
+  confirmationStockKey: (reservationId: string) =>
+    orpc.dashboard.reservations.previewConfirmationStock.key({ input: { reservationId } }),
   /** The counters the dashboard polls: pending requests, the newest one. */
   poll: () => orpc.dashboard.reservations.poll.queryOptions({ input: {} }),
   pollKey: () => orpc.dashboard.reservations.poll.key(),

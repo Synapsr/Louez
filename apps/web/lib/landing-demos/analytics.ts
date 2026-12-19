@@ -5,9 +5,7 @@ import { formatInTimeZone, fromZonedTime, toZonedTime } from "date-fns-tz";
 import type { Period } from "@/app/(dashboard)/dashboard/analytics/period";
 import type { RevenueChart } from "@/app/(dashboard)/dashboard/analytics/revenue-chart";
 import type { PaymentMethodKey, PaymentMethodTotal } from "@louez/api/services/sales-analytics";
-import type { RevenueHero } from "@/app/(dashboard)/dashboard/analytics/sales/revenue-hero";
-import type { RentalActivitySection } from "@/app/(dashboard)/dashboard/analytics/sales/rental-activity-section";
-import type { SalesStatStripContent } from "@/app/(dashboard)/dashboard/analytics/sales/sales-stat-strip-content";
+import type { SalesFigures } from "@/app/(dashboard)/dashboard/analytics/sales/sales-figures";
 import type { TopCustomersTable } from "@/app/(dashboard)/dashboard/analytics/sales/top-customers-table";
 import type { TopProductsTable } from "@/app/(dashboard)/dashboard/analytics/top-products-table";
 import {
@@ -26,13 +24,13 @@ export interface DemoSalesAnalytics {
   /** The demo store's currency, as a store's settings give it. */
   currency: string;
   window: SalesWindow;
-  stats: ComponentProps<typeof RevenueHero>["stats"];
+  stats: SalesFigures["payments"];
   revenue: ComponentProps<typeof RevenueChart>["data"];
   methods: PaymentMethodTotal[];
-  reservationStats: ComponentProps<typeof SalesStatStripContent>["reservationStats"];
-  duration: ComponentProps<typeof SalesStatStripContent>["duration"];
-  occupancy: ComponentProps<typeof RentalActivitySection>["occupancy"];
-  upcoming: ComponentProps<typeof RentalActivitySection>["upcoming"];
+  reservationStats: SalesFigures["reservationStats"];
+  duration: SalesFigures["duration"];
+  occupancy: SalesFigures["occupancy"];
+  upcoming: SalesFigures["upcoming"];
   topProducts: Omit<ComponentProps<typeof TopProductsTable>, "readOnly" | "currency">;
   customers: ComponentProps<typeof TopCustomersTable>["customers"];
 }

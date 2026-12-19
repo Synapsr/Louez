@@ -39,6 +39,7 @@ export default async function ReviewBoosterPage() {
       <ReviewBoosterForm
         store={storeWithCurrentPlaceDetails}
         hasFeatureAccess={plan.features.reviewBooster}
+        hasAutomationAccess={plan.features.reviewBoosterAutomation}
         planSlug={plan.slug}
         storeLocale={storeLocale}
       />

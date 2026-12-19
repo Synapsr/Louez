@@ -33,6 +33,7 @@ describe("proxy billing gate", () => {
     for (const path of [
       "/dashboard/settings/subscription",
       "/dashboard/subscription?plans=1",
+      "/dashboard/billing",
       "/dashboard/settings/billing",
       "/dashboard/settings/billing/statements",
       "/dashboard/settings/referrals",
@@ -43,6 +44,17 @@ describe("proxy billing gate", () => {
     ]) {
       const response = await visit(path);
       assert.equal(response.status, 404, path);
+    }
+  });
+
+  test("neither billing URL reaches the storefront of a standalone instance", async () => {
+    process.env.LOUEZ_MODE = "standalone";
+    try {
+      for (const path of ["/dashboard/billing", "/dashboard/settings/billing"]) {
+        assert.equal((await visit(path)).status, 404, path);
+      }
+    } finally {
+      process.env.LOUEZ_MODE = "platform";
     }
   });
 
@@ -104,6 +116,28 @@ describe("proxy billing gate", () => {
     const on = await visit(`/login?ref=${REFERRAL_CODE}`);
     assert.equal(on.cookies.get("louez_referral")?.value, REFERRAL_CODE);
   });
+
+  test("the sign-up page captures a referral code too", async () => {
+    process.env.LOUEZ_BILLING = "cloud";
+    const response = await visit(`/signup?ref=${REFERRAL_CODE}`);
+    assert.equal(response.cookies.get("louez_referral")?.value, REFERRAL_CODE);
+  });
+
+  test("on a standalone instance, /signup is the app's page, not the store's", async () => {
+    const realFetch = globalThis.fetch;
+    process.env.LOUEZ_MODE = "standalone";
+    try {
+      globalThis.fetch = async () => Response.json({ slug: "solo" });
+      for (const path of ["/signup", "/login"]) {
+        const response = await visit(path);
+        assert.equal(response.headers.get("x-middleware-rewrite"), null, path);
+      }
+    } finally {
+      globalThis.fetch = realFetch;
+      process.env.LOUEZ_MODE = "platform";
+    }
+  });
+
   test("a link from the site keeps its page and button, and nothing else does", async () => {
     const fromSite = await visit(
       "/signup?ref_page=%2Ffr%2Ftarifs&ref_cta=home_hero&utm_source=google&utm_medium=cpc&other=1",

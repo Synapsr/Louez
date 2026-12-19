@@ -7,14 +7,16 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { format } from "date-fns";
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@louez/ui";
-import { Alert, AlertDescription } from "@louez/ui";
-import { Button } from "@louez/ui";
-import { Badge } from "@louez/ui";
-import { Separator } from "@louez/ui";
-import { CalendarIcon, MailIcon } from "@louez/ui/icons";
+import { Alert, AlertDescription, Badge, Button } from "@louez/ui";
+import {
+  PageHeader,
+  PageHeaderContent,
+  PageHeaderDescription,
+  PageHeaderTitle,
+} from "@louez/ui/components/page-header";
 import { canRemovePassword } from "@louez/auth/password";
 
+import { SettingsRow, SettingsSection } from "@/components/dashboard/settings-section";
 import { getAccountDeletionPreview } from "@/lib/account-deletion/account-deletion";
 import { accountDeletionRepository } from "@/lib/account-deletion/database-repository";
 import { getInstanceConfig, isStandaloneMode } from "@/lib/deployment";
@@ -65,55 +67,47 @@ export default async function AccountSettingsPage({
   const instance = getInstanceConfig();
 
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">{t("accountSettings.title")}</h1>
-        <p className="text-muted-foreground">{t("accountSettings.description")}</p>
-      </div>
+    // One readable column, laid out as the settings (`#settings-content`): flat
+    // sections of rows, no cards, no tiles.
+    <div id="settings-content" className="mx-auto w-full max-w-3xl space-y-xxl">
+      <PageHeader>
+        <PageHeaderContent>
+          <PageHeaderTitle size="page">{t("accountSettings.title")}</PageHeaderTitle>
+          <PageHeaderDescription className="sm:text-body-l">
+            {t("accountSettings.description")}
+          </PageHeaderDescription>
+        </PageHeaderContent>
+      </PageHeader>
 
-      {/* User Info */}
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("accountSettings.accountInfo")}</CardTitle>
-          <CardDescription>{t("accountSettings.personalInfo")}</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-6">
+      {/* Who you are: the editable photo and name, then what the account states. */}
+      <SettingsSection title={t("accountSettings.sections.profile")}>
+        <div>
           <AccountInfoForm
             initialName={user.name || ""}
             initialImage={user.image}
             avatarSeed={user.id}
           />
-
-          <Separator />
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <MailIcon className="h-4 w-4" />
-                {t("accountSettings.email")}
-              </div>
-              <p className="font-medium">{user.email}</p>
-              {user.emailVerified && (
-                <Badge variant="success">{t("accountSettings.emailVerified")}</Badge>
-              )}
-            </div>
-
-            <div className="space-y-2">
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <CalendarIcon className="h-4 w-4" />
-                {t("accountSettings.memberSince")}
-              </div>
-              <p className="font-medium">
-                {format(user.createdAt, "dd MMMM yyyy", { locale: dateLocale })}
-              </p>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      <KeyboardShortcutsSettings
-        initialShortcuts={parseKeyboardShortcutOverrides(user.keyboardShortcuts)}
-      />
+        </div>
+        <SettingsRow
+          layout="inline"
+          label={t("accountSettings.email")}
+          description={user.email}
+          control={
+            user.emailVerified ? (
+              <Badge variant="success">{t("accountSettings.emailVerified")}</Badge>
+            ) : undefined
+          }
+        />
+        <SettingsRow
+          layout="inline"
+          label={t("accountSettings.memberSince")}
+          control={
+            <span className="text-muted-foreground text-body-m">
+              {format(user.createdAt, "dd MMMM yyyy", { locale: dateLocale })}
+            </span>
+          }
+        />
+      </SettingsSection>
 
       {linkError && (
         <Alert variant="error">
@@ -121,6 +115,7 @@ export default async function AccountSettingsPage({
         </Alert>
       )}
 
+      {/* How you sign in, the passkeys among the methods. */}
       <SignInMethodsCard
         email={user.email}
         emailCodeAvailable={instance.emailConfigured}
@@ -128,42 +123,41 @@ export default async function AccountSettingsPage({
         passwordSetAt={signInOverview.passwordSetAt}
         canRemovePassword={canRemovePassword()}
         activeSessionCount={signInOverview.activeSessionCount}
+        passkeys={<PasskeySettings userId={user.id} email={user.email} />}
       />
 
-      <PasskeySettings userId={user.id} email={user.email} />
+      <SettingsSection title={t("accountSettings.sections.preferences")}>
+        <KeyboardShortcutsSettings
+          initialShortcuts={parseKeyboardShortcutOverrides(user.keyboardShortcuts)}
+        />
+      </SettingsSection>
 
-      {/* Danger Zone */}
-      <Card className="border-destructive/50">
-        <CardHeader>
-          <CardTitle className="text-destructive">{t("accountSettings.dangerZone")}</CardTitle>
-          <CardDescription>{t("accountSettings.dangerZoneDescription")}</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex items-center justify-between rounded-lg border border-destructive/20 p-4">
-            <div>
-              <p className="font-medium">{t("accountSettings.deleteAccount")}</p>
-              <p className="text-sm text-muted-foreground">
-                {t("accountSettings.deleteAccountDescription")}
-              </p>
-            </div>
+      {/* Leaving: signing out of this device, or deleting the account, each a real row. */}
+      <SettingsSection title={t("accountSettings.sections.account")}>
+        <SettingsRow
+          layout="inline"
+          label={t("accountSettings.signOut")}
+          description={t("accountSettings.signOutDescription")}
+          control={
+            <form action="/api/auth/signout" method="POST">
+              <Button variant="outline" type="submit">
+                {t("accountSettings.signOut")}
+              </Button>
+            </form>
+          }
+        />
+        <SettingsRow
+          layout="inline"
+          label={t("accountSettings.deleteAccount")}
+          description={t("accountSettings.deleteAccountDescription")}
+          control={
             <AccountDeletionDialog
               preview={accountDeletionPreview}
               verification={isStandaloneMode() ? "password" : "email"}
             />
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Sign Out */}
-      <Card>
-        <CardContent className="pt-6">
-          <form action="/api/auth/signout" method="POST">
-            <Button variant="outline" type="submit" className="w-full sm:w-auto">
-              {t("accountSettings.signOut")}
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
+          }
+        />
+      </SettingsSection>
     </div>
   );
 }

@@ -85,10 +85,10 @@ export const AdaptiveHeader = ({
   const primaryCTA = getPrimaryCTA();
 
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-      <div className="min-w-0 space-y-1">
-        <h1 className="truncate text-xl font-bold tracking-tight sm:text-2xl">{greeting}</h1>
-        <p className="text-muted-foreground text-sm sm:text-base">{getSubtitle()}</p>
+    <div className="flex flex-col gap-l sm:flex-row sm:items-center sm:justify-between sm:gap-xl">
+      <div className="min-w-0 space-y-xs">
+        <h1 className="truncate text-body-xl font-heavy sm:text-body-xxl">{greeting}</h1>
+        <p className="text-muted-foreground text-body-m sm:text-body-l">{getSubtitle()}</p>
       </div>
       {primaryCTA && <div className="shrink-0">{primaryCTA}</div>}
     </div>

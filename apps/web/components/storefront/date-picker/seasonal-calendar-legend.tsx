@@ -21,16 +21,16 @@ export const SeasonalCalendarLegend = ({ pricing }: { pricing: SeasonalCalendarP
   return (
     <ul
       aria-label={t("title")}
-      className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t pt-3 text-xs"
+      className="flex flex-wrap items-center gap-x-xl gap-y-m edge-t-s pt-l text-body-s"
       data-slot="seasonal-calendar-legend"
     >
-      <li className="flex items-center gap-2">
+      <li className="flex items-center gap-m">
         <SeasonSwatch toneIndex={null} />
         <span className="text-muted-foreground">{t("baseSeason")}</span>
         <span className="tabular-nums">{`${formatMoney(pricing.basePrice)} / ${period}`}</span>
       </li>
       {pricing.seasons.map((season) => (
-        <li key={season.id} className="flex items-center gap-2">
+        <li key={season.id} className="flex items-center gap-m">
           <SeasonSwatch toneIndex={season.toneIndex} />
           <span className="text-muted-foreground">{season.name}</span>
           <span className="tabular-nums">{`${formatMoney(season.basePrice)} / ${period}`}</span>

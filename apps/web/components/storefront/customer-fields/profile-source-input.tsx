@@ -57,8 +57,8 @@ export const ProfileSourceInput = ({
   }));
 
   return (
-    <div className="flex min-w-0 flex-col gap-4">
-      <div className="flex min-w-0 flex-col gap-2">
+    <div className="flex min-w-0 flex-col gap-xl">
+      <div className="flex min-w-0 flex-col gap-m">
         <Label htmlFor={id} data-error={Boolean(error)}>
           {collectMode === "required" ? label : t("optionalLabel", { label })}
         </Label>
@@ -86,7 +86,7 @@ export const ProfileSourceInput = ({
         <CustomerFieldHints id={hintsId} field={NO_PROFILE_FIELD_HINTS} value="" error={error} />
       </div>
       {acquisitionSourceTakesDetail(value.source) && (
-        <div className="flex min-w-0 flex-col gap-2">
+        <div className="flex min-w-0 flex-col gap-m">
           <Label htmlFor={detailId}>{t("optionalLabel", { label: detailLabel })}</Label>
           <Input
             id={detailId}

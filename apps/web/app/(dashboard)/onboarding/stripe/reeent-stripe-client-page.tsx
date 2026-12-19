@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Info } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { Button } from "@louez/ui";
+import { Button, Card } from "@louez/ui";
 
 import { OnboardingStepHeader } from "../_components/step-header";
 import { useStripeConnectStart } from "../_lib/use-stripe-connect-start";
@@ -31,27 +31,25 @@ export const ReeentStripeClientPage = () => {
     <>
       <OnboardingStepHeader title={t("reeent.title")} description={t("reeent.description")} />
       <form.AppForm>
-        <form.Form className="space-y-6">
+        <form.Form className="space-y-xxl">
           {/* The right panel expands on all of this, but it is hidden below lg:
               the reasoning has to survive on its own here. */}
-          <section className="bg-muted/40 space-y-2 rounded-xl border p-4">
-            <h2 className="text-sm font-medium">{t("reeent.whyTitle")}</h2>
-            <p className="text-muted-foreground text-sm leading-relaxed">{t("reeent.why1")}</p>
-            <p className="text-muted-foreground text-sm leading-relaxed">{t("reeent.why2")}</p>
-          </section>
+          <Card variant="inset" render={<section />} className="gap-m corner-l p-xl">
+            <h2 className="text-body-m font-medium">{t("reeent.whyTitle")}</h2>
+            <p className="text-muted-foreground text-body-m">{t("reeent.why1")}</p>
+            <p className="text-muted-foreground text-body-m">{t("reeent.why2")}</p>
+          </Card>
 
-          <div className="flex gap-3">
-            <Info className="text-muted-foreground mt-0.5 size-4 shrink-0" />
-            <p className="text-muted-foreground text-sm leading-relaxed">
-              {t("reeent.withoutStripe")}
-            </p>
+          <div className="flex gap-l">
+            <Info className="text-muted-foreground mt-xxs size-4 shrink-0" />
+            <p className="text-muted-foreground text-body-m">{t("reeent.withoutStripe")}</p>
           </div>
 
           {/* One action group: the primary row and its "later" escape hatch sit
               tight together, and "later" stays a ghost so the screen keeps a
               single primary CTA. */}
-          <div className="space-y-2 pt-2">
-            <div className="flex items-center gap-3">
+          <div className="space-y-m pt-m">
+            <div className="flex items-center gap-l">
               <Button
                 type="button"
                 variant="ghost"
@@ -78,7 +76,7 @@ export const ReeentStripeClientPage = () => {
             >
               {t("reeent.later")}
             </form.SubscribeButton>
-            <p className="text-muted-foreground text-xs leading-relaxed">{t("reeent.laterNote")}</p>
+            <p className="text-muted-foreground text-body-s">{t("reeent.laterNote")}</p>
           </div>
         </form.Form>
       </form.AppForm>

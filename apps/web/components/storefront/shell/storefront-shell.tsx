@@ -8,6 +8,7 @@ import { AnnouncementBar } from "@/components/storefront/shell/announcement-bar"
 import type { StorefrontShellVariant } from "@/components/storefront/shell/storefront-providers";
 import { StoreFooter } from "@/components/storefront/store-footer";
 import { StoreHeader } from "@/components/storefront/store-header";
+import { getEffectiveReservationMode } from "@/lib/reservation-mode";
 import type { StorefrontStore } from "@/lib/storefront/get-store-by-slug";
 import type { LouezCreditTarget } from "@/lib/storefront/util.louez-credit";
 import {
@@ -25,6 +26,8 @@ interface StorefrontShellProps {
   advisorEnabled: boolean;
   /** The footer credit's trade page; null on a self-hosted instance. */
   louezCredit: LouezCreditTarget | null;
+  /** Ultra white-label storefronts omit the "Powered by Louez" footer signature. */
+  hideLouezBranding?: boolean;
   customerInitials?: string | null;
   customerIdentity?: { firstName: string; lastName: string; email: string } | null;
   /** Sales-channel badge for the marketplace header. */
@@ -47,6 +50,7 @@ export const StorefrontShell = ({
   variant,
   advisorEnabled,
   louezCredit,
+  hideLouezBranding = false,
   customerInitials,
   customerIdentity,
   channelBadge,
@@ -101,6 +105,8 @@ export const StorefrontShell = ({
         channelBadge={channelBadge}
         periodRules={periodRules}
         showAccount={!isMarketplace}
+        // A request is sent, not paid: no "secure payment" promise then.
+        showSecurePayment={getEffectiveReservationMode(store) === "payment"}
       />
       <main className="flex-1 pb-[env(safe-area-inset-bottom,0px)]">{children}</main>
       <StoreFooter
@@ -112,6 +118,7 @@ export const StorefrontShell = ({
         footerNote={store.settings?.footerNote}
         showAccount={!isMarketplace}
         louezCredit={louezCredit}
+        hideLouezBranding={hideLouezBranding}
       />
       <CartDrawer />
       {advisorEnabled ? <AdvisorWidget /> : null}

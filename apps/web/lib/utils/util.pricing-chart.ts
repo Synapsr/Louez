@@ -19,6 +19,7 @@ export interface ChartDataPoint {
 }
 
 export const ONE_WEEK_MINUTES = 10080;
+const ONE_DAY_MINUTES = 1440;
 
 /** Step sizes that produce round durations on the axis. */
 const CLEAN_STEPS = [15, 30, 60, 120, 240, 360, 720, 1440, 2880, 4320, 10080];
@@ -61,7 +62,12 @@ export function buildChartData(
   const defaultChartMax = !hasAdditionalRates
     ? Math.max(basePeriod * 2, ONE_WEEK_MINUTES)
     : last + pickStep(last - prevAnchor || last) * 3;
-  const targetChartMax = Math.max(defaultChartMax, chartMaxMinutes ?? 0);
+  // Past a day the axis ends on a whole day: « 9 j », never « 8 j 12 h ».
+  const roundedChartMax =
+    defaultChartMax >= ONE_DAY_MINUTES
+      ? Math.ceil(defaultChartMax / ONE_DAY_MINUTES) * ONE_DAY_MINUTES
+      : defaultChartMax;
+  const targetChartMax = Math.max(roundedChartMax, chartMaxMinutes ?? 0);
   const extensionStep = pickStep(targetChartMax - last || last);
   const extensionStart = Math.ceil((last + 1) / extensionStep) * extensionStep;
 

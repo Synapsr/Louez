@@ -29,8 +29,8 @@ export const MaskedValue = ({
   const [revealed, setRevealed] = useState(false);
 
   return (
-    <span className="inline-flex min-w-0 items-center gap-1">
-      <span className="truncate font-mono text-sm tabular-nums" data-openreplay-obscured>
+    <span className="inline-flex min-w-0 items-center gap-xs">
+      <span className="truncate font-data text-body-m tabular-nums" data-openreplay-obscured>
         {revealed ? value : mask(value, visibleTail)}
       </span>
       <Button

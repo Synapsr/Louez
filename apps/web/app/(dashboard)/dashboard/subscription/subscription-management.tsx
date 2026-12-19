@@ -1,71 +1,58 @@
-'use client';
+"use client";
 
-import { CheckSolidIcon, SparklesSolidIcon } from '@louez/ui/icons'
+import { useEffect, useId, useState } from "react";
 
-import { useEffect, useState } from 'react'
+import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
-import { useQuery } from '@tanstack/react-query'
-
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-
-import { format } from 'date-fns';
-
+import { useQuery } from "@tanstack/react-query";
+import { format } from "date-fns";
 import {
-  AlertCircle,
   AlertTriangle,
-  Calendar,
-  CalendarDays,
   Check,
-  CheckCircle,
   ChevronRight,
   CreditCard,
-  Crown,
   ExternalLink,
   FileText,
   Gift,
-  MessageSquare,
-  Package,
-  Sparkles,
-  Users,
   X,
-  Zap,
-} from 'lucide-react';
-import { useLocale, useTranslations } from 'next-intl';
+} from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 
-import { Button } from '@louez/ui';
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@louez/ui';
-import { Badge } from '@louez/ui';
-import { Alert, AlertDescription, AlertTitle } from '@louez/ui';
-import { Switch } from '@louez/ui';
-import { Label } from '@louez/ui';
-import { Separator } from '@louez/ui';
-import {
+  Alert,
+  AlertAction,
+  AlertDescription,
+  AlertTitle,
+  Badge,
+  Button,
+  Collapsible,
+  CollapsiblePanel,
   Dialog,
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
-} from '@louez/ui';
-import { cn } from '@louez/utils';
+} from "@louez/ui";
+import { Meter, MeterIndicator, MeterTrack } from "@louez/ui/components/meter";
+import { SegmentedControl, SegmentedControlItem } from "@louez/ui/components/segmented-control";
+import { cn } from "@louez/utils";
 
-import { readAffiliateReferral } from '@/lib/acquisition/klibon-browser';
+import { TopupModal } from "@/app/(dashboard)/dashboard/sms/topup-modal";
+import { SettingsRow, SettingsSection } from "@/components/dashboard/settings-section";
+import ultraStyles from "@/components/dashboard/ultra/ultra-look.module.css";
+import { UltraMark } from "@/components/dashboard/ultra/ultra-mark";
+import { readAffiliateReferral } from "@/lib/acquisition/klibon-browser";
 import {
   PAY_AS_YOU_GO_PLAN,
   formatPlanPrice,
   type Currency,
   type Plan,
   type PlanPricing,
-} from '@/lib/plans.shared';
+} from "@/lib/plans.shared";
 
 import {
   cancelSubscription,
@@ -74,23 +61,25 @@ import {
   keepCurrentPlan,
   openCustomerPortal,
   reactivateSubscription,
-} from './actions';
-import { PlanChangeSummary } from './plan-change-summary';
-import { planButtonAction } from './util.plan-button';
-import { canConfirmPlanChange, planChangePreviewView } from './util.plan-change-preview';
-import { useFormatLocale } from '@/hooks/use-format-locale';
-import { subscriptionQueries } from '@/lib/queries/subscription.queries';
+} from "./actions";
+import { PlanCardFeatures } from "./plan-card-features";
+import { PlanChangeSummary } from "./plan-change-summary";
+import { PLAN_UPGRADE_PARAM, planButtonAction } from "./util.plan-button";
+
+import { canConfirmPlanChange, planChangePreviewView } from "./util.plan-change-preview";
+import { useFormatLocale } from "@/hooks/use-format-locale";
+import { subscriptionQueries } from "@/lib/queries/subscription.queries";
 
 interface Subscription {
   id: string;
   planSlug: string;
-  status: 'active' | 'cancelled' | 'past_due' | 'trialing';
+  status: "active" | "cancelled" | "past_due" | "trialing";
   currentPeriodEnd: Date | null;
   cancelAtPeriodEnd: boolean | null;
   stripeSubscriptionId?: string | null;
   stripeCustomerId?: string | null;
   plan: Plan | undefined;
-  billingInterval: 'monthly' | 'yearly' | null;
+  billingInterval: "monthly" | "yearly" | null;
   billingCurrency: Currency | null;
   /**
    * The plan change that starts at the end of the paid period, read from Stripe's
@@ -98,7 +87,7 @@ interface Subscription {
    */
   pendingPlanChange?: {
     planSlug: string;
-    interval: 'monthly' | 'yearly';
+    interval: "monthly" | "yearly";
     at: Date;
   } | null;
 }
@@ -146,12 +135,21 @@ export interface SubscriptionManagementProps {
   offerLabel?: string | null;
   /** The billing settings page, when the viewer may open the billing pages. */
   billingSettingsHref?: string;
+  /** The platform sells AI credits: plans list the credits they include. */
+  aiCreditsEnabled?: boolean;
+  /** The store's SMS credits beyond the plan, and whether more can be bought here. */
+  sms?: {
+    prepaidBalance: number;
+    canTopup: boolean;
+    topupPriceCents: number | null;
+    planSlug: string;
+  };
 }
 
 /** A plan change waiting for the owner's confirmation, as its card showed it. */
 interface PendingPlanChange {
   plan: Plan;
-  interval: 'monthly' | 'yearly';
+  interval: "monthly" | "yearly";
   currency: Currency;
   /** The card's price, discount included. */
   price: number;
@@ -178,6 +176,8 @@ export function SubscriptionManagement({
   hasLiveSubscription = false,
   offerLabel,
   billingSettingsHref,
+  aiCreditsEnabled = false,
+  sms,
 }: SubscriptionManagementProps) {
   const locale = useLocale();
   const [loading, setLoading] = useState<string | null>(null);
@@ -189,6 +189,10 @@ export function SubscriptionManagement({
     formatPlanPrice(amount, priceCurrency, locale);
   const storeCurrencyCode = storeCurrency.toLowerCase();
   const [showCancelModal, setShowCancelModal] = useState(false);
+  // A store on a plan sees its plan first; the other plans open on « Change plan ».
+  const [plansOpen, setPlansOpen] = useState(false);
+  const plansPanelId = useId();
+  const [showTopup, setShowTopup] = useState(false);
   const [pendingChange, setPendingChange] = useState<PendingPlanChange | null>(null);
   // Why the plan change failed, shown in its dialog, where the owner is looking.
   const [changeError, setChangeError] = useState<string | null>(null);
@@ -204,24 +208,38 @@ export function SubscriptionManagement({
     ),
   );
   const changePreview = planChangePreviewView(previewQuery);
-  const t = useTranslations('dashboard.settings.subscription');
+  const t = useTranslations("dashboard.settings.subscription");
   const { dateFns: dateLocale } = useFormatLocale();
-  const tCommon = useTranslations('common');
-  const tBilling = useTranslations('dashboard.settings.billing');
-  const tErrors = useTranslations('errors');
+  const tCommon = useTranslations("common");
+  const tBilling = useTranslations("dashboard.settings.billing");
+  const tErrors = useTranslations("errors");
 
   const hasDiscount = discountPercent > 0;
 
   /** An action's `errors.*` key in the owner's language, the generic error otherwise. */
   const errorText = (key: string) => {
-    const name = key.replace(/^errors\./, '');
-    return tErrors.has(name) ? tErrors(name) : tErrors('generic');
+    const name = key.replace(/^errors\./, "");
+    return tErrors.has(name) ? tErrors(name) : tErrors("generic");
   };
+
+  // The return from Checkout, until the owner closes it or the page drops its query.
+  const [returnDismissed, setReturnDismissed] = useState(false);
+  const dismissButton = (
+    <Button
+      variant="ghost"
+      size="icon-sm"
+      aria-label={tCommon("close")}
+      onClick={() => setReturnDismissed(true)}
+    >
+      <X />
+    </Button>
+  );
+  const longDate = (date: Date) => format(date, "dd MMMM yyyy", { locale: dateLocale });
 
   useEffect(() => {
     if (showSuccess || showCanceled) {
       const timeout = setTimeout(() => {
-        router.replace('/dashboard/settings/subscription');
+        router.replace("/dashboard/settings/subscription");
       }, 5000);
       return () => clearTimeout(timeout);
     }
@@ -233,17 +251,17 @@ export function SubscriptionManagement({
     try {
       const result = await createCheckoutSession({
         planSlug,
-        interval: isYearly ? 'yearly' : 'monthly',
+        interval: isYearly ? "yearly" : "monthly",
         affiliateReferral: readAffiliateReferral(),
       });
 
       if (result.url) {
         window.location.href = result.url;
-      } else if ('error' in result) {
+      } else if ("error" in result) {
         setError(result.error);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Une erreur est survenue');
+      setError(err instanceof Error ? err.message : "errors.generic");
     } finally {
       setLoading(null);
     }
@@ -271,10 +289,10 @@ export function SubscriptionManagement({
         },
         readAffiliateReferral(),
       );
-      if ('error' in result) {
+      if ("error" in result) {
         setChangeError(result.error);
         router.refresh();
-      } else if ('url' in result && result.url) {
+      } else if ("url" in result && result.url) {
         // Stripe had ended the subscription: the plan is bought through Checkout.
         closeChangeDialog();
         window.location.href = result.url;
@@ -283,14 +301,14 @@ export function SubscriptionManagement({
         router.refresh();
       }
     } catch {
-      setChangeError('errors.generic');
+      setChangeError("errors.generic");
     } finally {
       setLoading(null);
     }
   };
 
   const handleOpenPortal = async () => {
-    setLoading('portal');
+    setLoading("portal");
     setError(null);
     try {
       const result = await openCustomerPortal();
@@ -298,18 +316,14 @@ export function SubscriptionManagement({
         window.location.href = result.url;
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Une erreur est survenue');
+      setError(err instanceof Error ? err.message : "errors.generic");
     } finally {
       setLoading(null);
     }
   };
 
-  const handleCancelClick = () => {
-    setShowCancelModal(true);
-  };
-
   const handleCancelConfirm = async () => {
-    setLoading('cancel');
+    setLoading("cancel");
     setError(null);
     try {
       await cancelSubscription();
@@ -317,35 +331,35 @@ export function SubscriptionManagement({
       router.refresh();
     } catch (err) {
       setShowCancelModal(false);
-      setError(err instanceof Error ? err.message : 'Une erreur est survenue');
+      setError(err instanceof Error ? err.message : "errors.generic");
     } finally {
       setLoading(null);
     }
   };
 
   const handleKeepCurrentPlan = async () => {
-    setLoading('keep');
+    setLoading("keep");
     setError(null);
     try {
       const result = await keepCurrentPlan();
-      if ('error' in result) setError(result.error);
+      if ("error" in result) setError(result.error);
       // On an error too: the page shows the plan as it is, such as one that has started.
       router.refresh();
     } catch {
-      setError('errors.generic');
+      setError("errors.generic");
     } finally {
       setLoading(null);
     }
   };
 
   const handleReactivate = async () => {
-    setLoading('reactivate');
+    setLoading("reactivate");
     setError(null);
     try {
       await reactivateSubscription();
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Une erreur est survenue');
+      setError(err instanceof Error ? err.message : "errors.generic");
     } finally {
       setLoading(null);
     }
@@ -353,14 +367,14 @@ export function SubscriptionManagement({
 
   const getStatusBadge = (status: string) => {
     switch (status) {
-      case 'active':
-        return <Badge variant="success">{t('status.active')}</Badge>
-      case 'trialing':
-        return <Badge variant="progress">{t('status.trialing')}</Badge>
-      case 'past_due':
-        return <Badge variant="failed">{t('status.pastDue')}</Badge>
-      case 'cancelled':
-        return <Badge variant="expired">{t('status.cancelled')}</Badge>
+      case "active":
+        return <Badge variant="success">{t("status.active")}</Badge>;
+      case "trialing":
+        return <Badge variant="progress">{t("status.trialing")}</Badge>;
+      case "past_due":
+        return <Badge variant="failed">{t("status.pastDue")}</Badge>;
+      case "cancelled":
+        return <Badge variant="expired">{t("status.cancelled")}</Badge>;
       default:
         return <Badge variant="expired">{status}</Badge>;
     }
@@ -382,179 +396,364 @@ export function SubscriptionManagement({
   // on the same plan.
   const canChangePlan = (plan: Plan) => plan.price > 0 && getPrice(plan) !== null;
 
-  // Get key limits to display prominently
-  const getKeyLimits = (plan: Plan): string[] => {
-    const features = plan.features;
-    const list: string[] = [];
-
-    if (features.maxProducts === null) {
-      list.push(t('plans.features.unlimitedProducts'));
-    } else {
-      list.push(
-        t('plans.features.maxProducts', { count: features.maxProducts }),
-      );
+  // Sent by a limit banner (`?upgrade=ultra`): the plans unfold and, on a live
+  // subscription, the plan's confirmation opens with Stripe's preview, in the store's
+  // current interval. Without one, Checkout waits for the owner's click on the card.
+  // Read once, then dropped from the URL so a refresh does not open it again.
+  const searchParams = useSearchParams();
+  const pathname = usePathname();
+  const upgradeSlug = searchParams.get(PLAN_UPGRADE_PARAM);
+  useEffect(() => {
+    if (!upgradeSlug) return;
+    const plan = plans.find((candidate) => candidate.slug === upgradeSlug);
+    const params = new URLSearchParams(searchParams);
+    params.delete(PLAN_UPGRADE_PARAM);
+    router.replace(params.size ? `${pathname}?${params}` : pathname, { scroll: false });
+    if (!plan) return;
+    const yearly = subscription?.billingInterval === "yearly";
+    setIsYearly(yearly);
+    setPlansOpen(true);
+    const price = getPrice(plan, yearly);
+    const action = planButtonAction({
+      isFree: plan.price === 0,
+      isAvailable: canChangePlan(plan),
+      isExactCurrentPlan: isCurrentPlan(plan),
+      hasLiveSubscription,
+    });
+    if (action === "change" && price !== null) {
+      setPendingChange({
+        plan,
+        interval: yearly ? "yearly" : "monthly",
+        currency,
+        price: hasDiscount ? applyDiscount(price, discountPercent) : price,
+      });
     }
+    // Once, for the URL the page opened on.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [upgradeSlug]);
 
-    if (features.maxReservationsPerMonth === null) {
-      list.push(t('plans.features.unlimitedReservations'));
-    } else {
-      list.push(
-        t('plans.features.maxReservations', {
-          count: features.maxReservationsPerMonth,
-        }),
-      );
-    }
-
-    if (features.maxCustomers === null) {
-      list.push(t('plans.features.unlimitedCustomers'));
-    } else {
-      list.push(
-        t('plans.features.maxCustomers', { count: features.maxCustomers }),
-      );
-    }
-
-    if (features.maxCollaborators !== null && features.maxCollaborators > 0) {
-      list.push(
-        t('plans.features.collaborators', { count: features.maxCollaborators }),
-      );
-    }
-
-    // Add SMS limit
-    if (features.maxSmsPerMonth !== null && features.maxSmsPerMonth > 0) {
-      list.push(
-        t('plans.features.smsPerMonth', { count: features.maxSmsPerMonth }),
-      );
-    }
-
-    return list;
-  };
-
-  // Get included extras (features that are true for this plan)
-  const getIncludedExtras = (plan: Plan): string[] => {
-    const features = plan.features;
-    const list: string[] = [];
-    if (features.onlinePayment) list.push(t('plans.features.onlinePayment'));
-    if (features.analytics) list.push(t('plans.features.analytics'));
-    if (features.customerPortal) list.push(t('plans.features.customerPortal'));
-    if (features.reviewBooster) list.push(t('plans.features.reviewBooster'));
-    if (features.whiteLabel) list.push(t('plans.features.whiteLabel'));
-    if (features.customDomain) list.push(t('plans.features.customDomain'));
-    if (features.prioritySupport)
-      list.push(t('plans.features.prioritySupport'));
-    return list;
-  };
-
-  // Get not included features (features that are false for this plan)
-  const getNotIncludedFeatures = (plan: Plan): string[] => {
-    const features = plan.features;
-    const list: string[] = [];
-    if (!features.onlinePayment) list.push(t('plans.features.onlinePayment'));
-    if (!features.analytics) list.push(t('plans.features.analytics'));
-    if (!features.customerPortal) list.push(t('plans.features.customerPortal'));
-    if (!features.reviewBooster) list.push(t('plans.features.reviewBooster'));
-    if (!features.whiteLabel) list.push(t('plans.features.whiteLabel'));
-    if (!features.customDomain) list.push(t('plans.features.customDomain'));
-    if (!features.prioritySupport)
-      list.push(t('plans.features.prioritySupport'));
-    return list;
+  const planDescription = (plan: Plan): string => {
+    const key = `plans.descriptions.${plan.slug}`;
+    return t.has(key) ? t(key) : plan.description;
   };
 
   // Get the current plan info. `plans` lists only the plans to buy, so a store on
   // pay-as-you-go, or with no row, falls back to the pay-as-you-go pseudo-plan.
-  const currentPlanSlug = subscription?.planSlug || 'pay_as_you_go';
+  const currentPlanSlug = subscription?.planSlug || "pay_as_you_go";
   const currentPlan =
     subscription?.plan ||
     plans.find((p) => p.slug === currentPlanSlug) ||
-    (currentPlanSlug === 'pay_as_you_go' ? PAY_AS_YOU_GO_PLAN : plans[0]);
+    (currentPlanSlug === "pay_as_you_go" ? PAY_AS_YOU_GO_PLAN : plans[0]);
   const showsOfferLabel = offerLabel !== undefined && currentPlan?.price === 0;
-  const hasPaidSubscription =
-    subscription?.stripeSubscriptionId && currentPlan?.price !== 0;
+  const hasPaidSubscription = subscription?.stripeSubscriptionId && currentPlan?.price !== 0;
   // Why the plans are not sold in the store's currency: its live subscription's, or the
   // fallback while the store's currency has no plan prices.
   const currencyNote =
     currency === storeCurrencyCode
       ? null
       : hasLiveSubscription && subscription?.billingCurrency === currency
-        ? t('currencyNote.subscription', { currency: currency.toUpperCase() })
-        : t('currencyNote.fallback', {
+        ? t("currencyNote.subscription", { currency: currency.toUpperCase() })
+        : t("currencyNote.fallback", {
             currency: currency.toUpperCase(),
             storeCurrency: storeCurrency.toUpperCase(),
           });
   const currentPlanPrice = currentPlan
-    ? getPrice(currentPlan, subscription?.billingInterval === 'yearly')
+    ? getPrice(currentPlan, subscription?.billingInterval === "yearly")
     : 0;
   const pendingPlanChange = subscription?.pendingPlanChange ?? null;
   const pendingPlanName = pendingPlanChange
-    ? (plans.find((p) => p.slug === pendingPlanChange.planSlug)?.name ??
-      pendingPlanChange.planSlug)
+    ? (plans.find((p) => p.slug === pendingPlanChange.planSlug)?.name ?? pendingPlanChange.planSlug)
     : null;
 
+  /** A usage figure: what is used, of what the plan allows, and a meter when it has a limit. */
+  const usageFigures = [
+    {
+      label: t("usage.products"),
+      used: usage.products,
+      limit: currentPlan?.features.maxProducts ?? null,
+    },
+    {
+      label: t("usage.reservations"),
+      used: usage.reservations,
+      limit: currentPlan?.features.maxReservationsPerMonth ?? null,
+    },
+    { label: t("usage.collaborators"), used: usage.collaborators, limit: usage.collaboratorsLimit },
+    { label: t("usage.sms"), used: usage.sms, limit: usage.smsLimit },
+  ];
+  const canSwitchToPayAsYouGo =
+    !showBackToPayAsYouGo && currentPlan?.price !== 0 && pendingBillingMode !== "pay_as_you_go";
+
+  const plansSection = (
+    <section className="border-border space-y-xl border-t pt-xl sm:pt-xxl">
+      <div className="flex flex-col gap-l sm:flex-row sm:items-end sm:justify-between">
+        <div className="space-y-xs">
+          <h2 className="text-display-xxs font-heavy">
+            {hasPaidSubscription ? t("changePlan") : t("noSubscription.title")}
+          </h2>
+          <p className="text-muted-foreground text-body-m">
+            {hasPaidSubscription ? t("changePlanDescription") : t("noSubscription.description")}
+          </p>
+          {currencyNote && <p className="text-muted-foreground text-body-s">{currencyNote}</p>}
+        </div>
+        <SegmentedControl
+          aria-label={t("billingInterval")}
+          value={isYearly ? "yearly" : "monthly"}
+          onValueChange={(value) => setIsYearly(value === "yearly")}
+          className="shrink-0 self-start sm:self-auto"
+        >
+          <SegmentedControlItem value="monthly">{t("monthly")}</SegmentedControlItem>
+          <SegmentedControlItem value="yearly">
+            {t("yearly")}
+            <Badge variant="success" size="sm" className="ms-s align-middle">
+              −17 %
+            </Badge>
+          </SegmentedControlItem>
+        </SegmentedControl>
+      </div>
+
+      {hasDiscount && (
+        <Alert variant="success">
+          <Gift />
+          <AlertTitle>
+            {discountDurationMonths === 0
+              ? t("discount.permanent", { percent: discountPercent })
+              : t("discount.limited", {
+                  percent: discountPercent,
+                  months: discountDurationMonths,
+                })}
+          </AlertTitle>
+        </Alert>
+      )}
+
+      <div className="grid gap-l md:grid-cols-2">
+        {plans.map((plan) => {
+          // Null: no amount in this currency, and the plan is not available.
+          const planPrice = getPrice(plan);
+          const originalPrice = planPrice ?? 0;
+          const discountedPrice = hasDiscount
+            ? applyDiscount(originalPrice, discountPercent)
+            : originalPrice;
+          const isFree = plan.price === 0;
+          const isAvailable = canChangePlan(plan);
+          const isCurrent = isCurrentPlan(plan);
+
+          // Check if user is on this exact plan + billing interval
+          const currentBillingInterval = subscription?.billingInterval;
+          const selectedInterval = isYearly ? "yearly" : "monthly";
+          const isExactCurrentPlan = isCurrent && currentBillingInterval === selectedInterval;
+          const action = planButtonAction({
+            isFree,
+            isAvailable,
+            isExactCurrentPlan,
+            hasLiveSubscription,
+          });
+
+          const getButtonLabel = () => {
+            if (loading === plan.slug) return t("processing");
+            if (isFree) return t("freePlan");
+            if (!isAvailable) return t("notAvailable");
+            if (isExactCurrentPlan) return t("currentPlanBadge");
+            if (isCurrent) {
+              // Current plan but different billing cycle
+              return isYearly ? t("switchToYearly") : t("switchToMonthly");
+            }
+            return t("selectPlan");
+          };
+          // The top plan on a night card crossed by a beam of light (ultra-look.module.css).
+          const ultra = plan.slug === "ultra";
+
+          return (
+            <div
+              key={plan.slug}
+              className={cn(
+                "relative isolate flex flex-col gap-l overflow-hidden corner-l p-xl shadow-card",
+                ultra
+                  ? cn(
+                      ultraStyles.prisme,
+                      ultraStyles.grain,
+                      "[&_.text-muted-foreground]:text-white/65",
+                    )
+                  : "bg-card",
+                isCurrent && !ultra && "ring-foreground ring-1",
+              )}
+            >
+              <div className="flex items-start justify-between gap-m">
+                <div className="min-w-0">
+                  <h3 className="text-body-l font-heavy">{plan.name}</h3>
+                  <p className="text-muted-foreground text-body-s">{planDescription(plan)}</p>
+                </div>
+                {isCurrent ? (
+                  <Badge variant={ultra ? "overlay" : "secondary"} className="corner-full px-m">
+                    {t("currentPlanBadge")}
+                  </Badge>
+                ) : plan.isPopular ? (
+                  <Badge>{t("popular")}</Badge>
+                ) : (
+                  ultra && (
+                    <Badge
+                      variant="overlay"
+                      className="corner-full bg-white/12 px-m text-white shadow-none ring-1 ring-white/20 ring-inset"
+                    >
+                      {t("plans.ultraTagline")}
+                    </Badge>
+                  )
+                )}
+              </div>
+
+              <div className="space-y-xxs">
+                {planPrice === null ? (
+                  <span className="text-muted-foreground text-display-xxs font-heavy">—</span>
+                ) : (
+                  <div className="flex flex-wrap items-baseline gap-x-m">
+                    {hasDiscount && !isFree && (
+                      <span className="text-muted-foreground text-body-m line-through">
+                        {formatPrice(originalPrice, currency)}
+                      </span>
+                    )}
+                    <span className="text-display-xxs font-heavy">
+                      {formatPrice(
+                        hasDiscount && !isFree ? discountedPrice : originalPrice,
+                        currency,
+                      )}
+                    </span>
+                    {!isFree && (
+                      <span className="text-muted-foreground text-body-s">
+                        {t("excludingTax")} / {isYearly ? t("year") : t("month")}
+                      </span>
+                    )}
+                  </div>
+                )}
+                {!isFree && (
+                  <p
+                    className={cn(
+                      "text-body-s font-medium",
+                      ultra ? "text-white" : "text-foreground",
+                    )}
+                  >
+                    {t("plans.noCommission")}
+                  </p>
+                )}
+              </div>
+
+              <Button
+                className={cn(
+                  "w-full",
+                  ultra && "border-transparent bg-white text-neutral-950 hover:bg-white/90",
+                )}
+                variant={!isCurrent && plan.isPopular ? "default" : "outline"}
+                size="lg"
+                onClick={() => {
+                  if (action === "change") {
+                    setPendingChange({
+                      plan,
+                      interval: selectedInterval,
+                      currency,
+                      price: discountedPrice,
+                    });
+                  } else {
+                    void handleSubscribe(plan.slug);
+                  }
+                }}
+                disabled={loading !== null || action === "none"}
+              >
+                {getButtonLabel()}
+              </Button>
+
+              <PlanCardFeatures
+                features={plan.features}
+                aiCreditsEnabled={aiCreditsEnabled}
+                ultra={ultra}
+              />
+            </div>
+          );
+        })}
+      </div>
+
+      <p className="text-muted-foreground text-body-s">{t("pricesExcludingTax")}</p>
+    </section>
+  );
+
   return (
-    <div className="space-y-8">
+    <div className="space-y-xl sm:space-y-xxl">
       {/* Pay-as-you-go store here only to pick a subscription plan. */}
       {showBackToPayAsYouGo && (
         <Link
           href="/dashboard/settings/subscription"
-          className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-sm"
+          className="text-muted-foreground hover:text-foreground inline-flex items-center gap-xs text-body-m"
         >
-          <ChevronRight className="h-4 w-4 rotate-180" />
-          {t('payAsYouGo.backToUsage')}
+          <ChevronRight className="size-4 rotate-180" />
+          {t("payAsYouGo.backToUsage")}
         </Link>
       )}
 
-      {/* Alerts */}
+      {/* Alerts: what happened or will happen, in a sentence, and what to do about it. */}
       {error && (
         <Alert variant="error">
-          <AlertCircle className="h-4 w-4" />
-          <AlertTitle>{tCommon('error')}</AlertTitle>
+          <AlertTitle>{tCommon("error")}</AlertTitle>
           <AlertDescription>{errorText(error)}</AlertDescription>
         </Alert>
       )}
 
-      {showSuccess && (
+      {showSuccess && !returnDismissed && (
         <Alert variant="success">
-          <CheckCircle className="h-4 w-4" />
-          <AlertTitle>{t('alerts.successTitle')}</AlertTitle>
-          <AlertDescription>{t('alerts.successDescription')}</AlertDescription>
+          <AlertTitle>{t("alerts.successTitle")}</AlertTitle>
+          <AlertDescription>{t("alerts.successDescription")}</AlertDescription>
+          <AlertAction>{dismissButton}</AlertAction>
         </Alert>
       )}
 
-      {showCanceled && (
+      {showCanceled && !returnDismissed && (
+        <Alert variant="neutral">
+          <AlertTitle>{t("alerts.canceledTitle")}</AlertTitle>
+          <AlertDescription>{t("alerts.canceledDescription")}</AlertDescription>
+          <AlertAction>{dismissButton}</AlertAction>
+        </Alert>
+      )}
+
+      {subscription?.status === "past_due" && (
         <Alert variant="error">
-          <AlertCircle className="h-4 w-4" />
-          <AlertTitle>{t('alerts.canceledTitle')}</AlertTitle>
-          <AlertDescription>{t('alerts.canceledDescription')}</AlertDescription>
+          <AlertTitle>{t("alerts.pastDueTitle")}</AlertTitle>
+          <AlertDescription>
+            {t("alerts.pastDueConsequence", { plan: currentPlan?.name ?? "" })}
+          </AlertDescription>
+          <AlertAction>
+            <Button
+              size="sm"
+              className="corner-full!"
+              onClick={handleOpenPortal}
+              disabled={loading !== null}
+            >
+              {t("updatePayment")}
+            </Button>
+          </AlertAction>
         </Alert>
       )}
 
       {subscription?.cancelAtPeriodEnd && subscription.currentPeriodEnd && (
-        <Alert
-          variant={pendingBillingMode === 'pay_as_you_go' ? 'warning' : 'error'}
-        >
-          <AlertCircle className="h-4 w-4" />
+        <Alert variant={pendingBillingMode === "pay_as_you_go" ? "info" : "warning"}>
+          <AlertTitle>
+            {pendingBillingMode === "pay_as_you_go"
+              ? t("payAsYouGo.switchingAt", { date: longDate(subscription.currentPeriodEnd) })
+              : t("alerts.cancellingAt", { date: longDate(subscription.currentPeriodEnd) })}
+          </AlertTitle>
           <AlertDescription>
-            {pendingBillingMode === 'pay_as_you_go'
-              ? t('payAsYouGo.switchingAt', {
-                  date: format(subscription.currentPeriodEnd, 'dd MMMM yyyy', {
-                    locale: dateLocale,
-                  }),
-                })
-              : t('alerts.cancellingAt', {
-                  date: format(subscription.currentPeriodEnd, 'dd MMMM yyyy', {
-                    locale: dateLocale,
-                  }),
-                })}
+            {pendingBillingMode === "pay_as_you_go"
+              ? t("alerts.switchingDescription", { plan: currentPlan?.name ?? "" })
+              : t("alerts.cancellingDescription", { plan: currentPlan?.name ?? "" })}
+          </AlertDescription>
+          <AlertAction>
             <Button
-              variant="link"
-              className="ml-2 h-auto p-0"
+              size="sm"
+              variant="outline"
+              className="corner-full!"
               onClick={handleReactivate}
               disabled={loading !== null}
             >
-              {pendingBillingMode === 'pay_as_you_go'
-                ? t('payAsYouGo.cancelSwitch')
-                : t('reactivate')}
+              {pendingBillingMode === "pay_as_you_go"
+                ? t("payAsYouGo.cancelSwitch")
+                : t("reactivate")}
             </Button>
-          </AlertDescription>
+          </AlertAction>
         </Alert>
       )}
 
@@ -562,542 +761,246 @@ export function SubscriptionManagement({
           period; until then the store keeps its plan, and may keep it for good. */}
       {pendingPlanChange && pendingPlanName && (
         <Alert variant="info">
-          <CalendarDays className="h-4 w-4" />
-          <AlertDescription>
-            {t('pendingPlanChange', {
-              currentPlan: currentPlan?.name ?? '',
-              date: format(pendingPlanChange.at, 'dd MMMM yyyy', {
-                locale: dateLocale,
-              }),
+          <AlertTitle>
+            {t("pendingPlanChange", {
+              currentPlan: currentPlan?.name ?? "",
+              date: longDate(pendingPlanChange.at),
               newPlan: pendingPlanName,
               interval: pendingPlanChange.interval,
             })}
+          </AlertTitle>
+          <AlertAction>
             <Button
-              variant="link"
-              className="ml-2 h-auto p-0"
+              size="sm"
+              variant="outline"
+              className="corner-full!"
               onClick={handleKeepCurrentPlan}
               disabled={loading !== null}
             >
-              {t('keepCurrentPlan', { plan: currentPlan?.name ?? '' })}
+              {t("keepCurrentPlan", { plan: currentPlan?.name ?? "" })}
             </Button>
-          </AlertDescription>
+          </AlertAction>
         </Alert>
       )}
 
-      {subscription?.status === 'past_due' && (
-        <Alert variant="error">
-          <AlertCircle className="h-4 w-4" />
-          <AlertDescription>
-            {t('alerts.pastDue')}
-            <Button
-              variant="link"
-              className="ml-2 h-auto p-0"
-              onClick={handleOpenPortal}
-              disabled={loading !== null}
-            >
-              {t('updatePayment')}
-            </Button>
-          </AlertDescription>
-        </Alert>
-      )}
-
-      {/* Current Plan Overview */}
-      <Card className="overflow-hidden pt-0">
-        <div
-          className={cn(
-            'h-2',
-            currentPlanSlug === 'ultra' &&
-              'bg-gradient-to-r from-amber-400 to-orange-500',
-            currentPlanSlug === 'pro' &&
-              'from-primary bg-gradient-to-r to-blue-600',
-            currentPlanSlug === 'pay_as_you_go' &&
-              'bg-gradient-to-r from-emerald-400 to-teal-500',
-          )}
-        />
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
+      {/* The plan the store is on: what it costs, when it bills, what it uses. */}
+      <SettingsSection>
+        <div className="min-w-0 space-y-xl">
+          <div className="flex flex-col gap-l @xl/section:flex-row @xl/section:items-start @xl/section:justify-between">
+            <div className="min-w-0 space-y-xs">
+              <p className="text-muted-foreground text-body-s font-medium">
+                {t("currentPlan.title")}
+              </p>
               <div
                 className={cn(
-                  'rounded-lg p-2',
-                  currentPlanSlug === 'ultra' && 'bg-amber-500/10',
-                  currentPlanSlug === 'pro' && 'bg-primary/10',
-                  currentPlanSlug === 'pay_as_you_go' && 'bg-emerald-500/10',
+                  "flex flex-wrap gap-x-m gap-y-xs",
+                  currentPlan?.slug === "ultra" ? "items-center" : "items-baseline",
                 )}
               >
-                {currentPlanSlug === 'ultra' ? (
-                  <Crown className="h-6 w-6 text-amber-500" />
-                ) : currentPlanSlug === 'pro' ? (
-                  <Sparkles className="text-primary h-6 w-6" />
+                {/* The top plan names itself as in the menu (UltraMark). */}
+                <h2 className="text-display-xxs font-heavy">
+                  {currentPlan?.slug === "ultra" ? (
+                    <UltraMark size="lg">{currentPlan.name}</UltraMark>
+                  ) : (
+                    currentPlan?.name || "Pay as you go"
+                  )}
+                </h2>
+                {/* What the plan costs: the price in the billing currency and interval, the
+                    billing service's offer for a store it bills, nothing more to say for an
+                    old pay-as-you-go store (its name says it). */}
+                {currentPlan?.price !== 0 ? (
+                  <span className="text-muted-foreground text-body-l">
+                    <span>
+                      {currentPlanPrice === null ? "—" : formatPrice(currentPlanPrice, currency)}
+                    </span>{" "}
+                    / {subscription?.billingInterval === "yearly" ? t("year") : t("month")}
+                  </span>
                 ) : (
-                  <Zap className="h-6 w-6 text-emerald-500" />
+                  showsOfferLabel && (
+                    <span className="text-muted-foreground text-body-l">
+                      {offerLabel ?? t("currentPlan.offerPending")}
+                    </span>
+                  )
                 )}
+                {hasPaidSubscription &&
+                  subscription?.status &&
+                  subscription.status !== "active" &&
+                  getStatusBadge(subscription.status)}
               </div>
-              <div>
-                <CardTitle className="text-2xl">
-                  {currentPlan?.name || 'Pay as you go'}
-                </CardTitle>
-                <CardDescription>{currentPlan?.description}</CardDescription>
-              </div>
-            </div>
-            {hasPaidSubscription &&
-              getStatusBadge(subscription?.status || 'active')}
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          {/* The billing service's words for pay-as-you-go, for a store it bills;
-              otherwise the price, in the actual billing currency and interval. */}
-          {showsOfferLabel ? (
-            <div className="space-y-1">
-              <p className="text-muted-foreground text-sm">{tBilling('offerTitle')}</p>
-              {offerLabel ? (
-                <p className="text-2xl font-bold">{offerLabel}</p>
-              ) : (
-                <p className="text-muted-foreground text-sm">{tBilling('offerPending')}</p>
+              {hasPaidSubscription && subscription?.currentPeriodEnd && (
+                <p className="text-muted-foreground text-body-s">
+                  {t("currentPlan.nextBilling", {
+                    date: format(subscription.currentPeriodEnd, "dd MMMM yyyy", {
+                      locale: dateLocale,
+                    }),
+                  })}
+                </p>
               )}
             </div>
-          ) : (
-            <div className="flex items-baseline gap-1">
-              <span className="text-4xl font-bold">
-                {currentPlanPrice === null ? '—' : formatPrice(currentPlanPrice, currency)}
-              </span>
-              {currentPlan?.price !== 0 && (
-                <span className="text-muted-foreground">
-                  /{' '}
-                  {subscription?.billingInterval === 'yearly'
-                    ? t('year')
-                    : t('month')}
-                </span>
-              )}
-              {currentPlan?.price === 0 && (
-                <span className="text-muted-foreground ml-2">
-                  {t('payAsYouGo.badge')}
-                </span>
-              )}
-            </div>
-          )}
 
-          {/* Billing period */}
-          {hasPaidSubscription && subscription?.currentPeriodEnd && (
-            <div className="text-muted-foreground flex items-center gap-2 text-sm">
-              <Calendar className="h-4 w-4" />
-              <span>
-                {t('currentPlan.nextBilling', {
-                  date: format(subscription.currentPeriodEnd, 'dd MMMM yyyy', {
-                    locale: dateLocale,
-                  }),
-                })}
-              </span>
-            </div>
-          )}
-
-          {/* Usage indicators */}
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            {/* Products */}
-            <div className="bg-muted/30 flex items-center gap-3 rounded-lg border px-3 py-2">
-              <Package className="text-muted-foreground h-4 w-4 flex-shrink-0" />
-              <div className="min-w-0">
-                <p className="text-muted-foreground truncate text-xs">
-                  {t('usage.products')}
-                </p>
-                <p className="text-sm font-medium">
-                  {usage.products}
-                  <span className="text-muted-foreground font-normal">
-                    /{currentPlan?.features.maxProducts ?? '∞'}
-                  </span>
-                </p>
-              </div>
-            </div>
-
-            {/* Reservations */}
-            <div className="bg-muted/30 flex items-center gap-3 rounded-lg border px-3 py-2">
-              <CalendarDays className="text-muted-foreground h-4 w-4 flex-shrink-0" />
-              <div className="min-w-0">
-                <p className="text-muted-foreground truncate text-xs">
-                  {t('usage.reservations')}
-                </p>
-                <p className="text-sm font-medium">
-                  {usage.reservations}
-                  <span className="text-muted-foreground font-normal">
-                    /{currentPlan?.features.maxReservationsPerMonth ?? '∞'}
-                  </span>
-                </p>
-              </div>
-            </div>
-
-            {/* Collaborators */}
-            <div className="bg-muted/30 flex items-center gap-3 rounded-lg border px-3 py-2">
-              <Users className="text-muted-foreground h-4 w-4 flex-shrink-0" />
-              <div className="min-w-0">
-                <p className="text-muted-foreground truncate text-xs">
-                  {t('usage.collaborators')}
-                </p>
-                <p className="text-sm font-medium">
-                  {usage.collaborators}
-                  <span className="text-muted-foreground font-normal">
-                    /{usage.collaboratorsLimit ?? '∞'}
-                  </span>
-                </p>
-              </div>
-            </div>
-
-            {/* SMS - with link to SMS page */}
-            <Link
-              href="/dashboard/sms"
-              className="bg-muted/30 hover:bg-muted/50 group flex items-center gap-3 rounded-lg border px-3 py-2 transition-colors"
-            >
-              <MessageSquare className="text-muted-foreground h-4 w-4 flex-shrink-0" />
-              <div className="min-w-0 flex-1">
-                <p className="text-muted-foreground truncate text-xs">
-                  {t('usage.sms')}
-                </p>
-                <p className="text-sm font-medium">
-                  {usage.sms}
-                  <span className="text-muted-foreground font-normal">
-                    /{usage.smsLimit ?? '∞'}
-                  </span>
-                </p>
-              </div>
-              <ChevronRight className="text-muted-foreground h-4 w-4 flex-shrink-0 opacity-0 transition-opacity group-hover:opacity-100" />
-            </Link>
-          </div>
-
-          <Separator />
-
-          {/* Actions */}
-          <div className="flex flex-wrap gap-3">
-            {canAccessBillingPortal && (
-              <Button
-                variant="outline"
-                onClick={handleOpenPortal}
-                disabled={loading === 'portal'}
-              >
-                <FileText className="mr-2 h-4 w-4" />
-                {t('billingPortal.openPortal')}
-                <ExternalLink className="ml-2 h-3 w-3" />
-              </Button>
-            )}
-
-            {billingSettingsHref && (
-              <Button variant="outline" render={<Link href={billingSettingsHref} />}>
-                <CreditCard className="mr-2 h-4 w-4" />
-                {tBilling('manage')}
-              </Button>
-            )}
-
-            {hasPaidSubscription && !subscription?.cancelAtPeriodEnd && (
-              <Button
-                variant="ghost"
-                className="text-destructive hover:text-destructive hover:bg-destructive/10"
-                onClick={handleCancelClick}
-                disabled={loading === 'cancel'}
-              >
-                {t('cancelSubscription')}
-              </Button>
-            )}
-
-            {/* Owner-autonomous switch to pay-as-you-go — links to the tariffs
-                preview first (hidden when already scheduled or when the store is
-                on pay-as-you-go already). */}
-            {!showBackToPayAsYouGo &&
-              currentPlan?.price !== 0 &&
-              pendingBillingMode !== 'pay_as_you_go' && (
+            <div className="flex shrink-0 flex-wrap gap-m">
+              {canAccessBillingPortal && (
                 <Button
                   variant="outline"
-                  render={
-                    <Link href="/dashboard/settings/subscription?payg=1" />
-                  }
+                  onClick={handleOpenPortal}
+                  disabled={loading === "portal"}
                 >
-                  <Zap className="mr-2 h-4 w-4" />
-                  {t('payAsYouGo.switchCta')}
+                  <FileText />
+                  {t("billingPortal.openPortal")}
+                  <ExternalLink className="size-3" />
                 </Button>
               )}
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Plans Section */}
-      <div className="space-y-4">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h2 className="flex items-center gap-2 text-xl font-semibold">
-              <Crown className="h-5 w-5" />
-              {hasPaidSubscription
-                ? t('changePlan')
-                : t('noSubscription.title')}
-            </h2>
-            <p className="text-muted-foreground mt-1 text-sm">
-              {hasPaidSubscription
-                ? t('changePlanDescription')
-                : t('noSubscription.description')}
-            </p>
-            {currencyNote && (
-              <p className="text-muted-foreground mt-1 text-xs">{currencyNote}</p>
-            )}
-          </div>
-
-          {/* Billing Toggle */}
-          <div className="flex flex-wrap items-center gap-3">
-            {/* Billing Toggle */}
-            <div className="bg-muted/50 flex items-center gap-2 rounded-full px-3 py-1.5">
-              <Label
-                htmlFor="billing-toggle"
-                className={cn(
-                  'cursor-pointer text-sm',
-                  !isYearly && 'font-semibold',
-                )}
-              >
-                {t('monthly')}
-              </Label>
-              <Switch
-                id="billing-toggle"
-                checked={isYearly}
-                onCheckedChange={setIsYearly}
-              />
-              <Label
-                htmlFor="billing-toggle"
-                className={cn(
-                  'flex cursor-pointer items-center gap-1.5 text-sm',
-                  isYearly && 'font-semibold',
-                )}
-              >
-                {t('yearly')}
-                <Badge variant="success" className="text-xs">
-                  -17%
-                </Badge>
-              </Label>
+              {billingSettingsHref && (
+                <Button variant="outline" render={<Link href={billingSettingsHref} />}>
+                  <CreditCard />
+                  {tBilling("manage")}
+                </Button>
+              )}
+              {hasPaidSubscription && (
+                <Button
+                  onClick={() => setPlansOpen((open) => !open)}
+                  aria-expanded={plansOpen}
+                  aria-controls={plansPanelId}
+                >
+                  {t("changePlan")}
+                </Button>
+              )}
             </div>
           </div>
-        </div>
 
-        {/* Discount Banner - integrated into plans section */}
-        {hasDiscount && (
-          <div className="mb-8 flex justify-center">
-            <div className="inline-flex items-center gap-2 rounded-lg border border-green-500/20 bg-green-500/10 px-3 py-2 text-sm">
-              <Gift className="h-4 w-4 flex-shrink-0 text-green-600" />
-              <span className="text-green-700 dark:text-green-400">
-                {discountDurationMonths === 0
-                  ? t('discount.permanent', { percent: discountPercent })
-                  : t('discount.limited', {
-                      percent: discountPercent,
-                      months: discountDurationMonths,
-                    })}
-              </span>
-            </div>
-          </div>
-        )}
-
-        {/* Plan Cards */}
-        <div className="grid gap-4 md:grid-cols-2">
-          {plans.map((plan) => {
-            // Null: no amount in this currency, and the plan is not available.
-            const planPrice = getPrice(plan);
-            const originalPrice = planPrice ?? 0;
-            const discountedPrice = hasDiscount
-              ? applyDiscount(originalPrice, discountPercent)
-              : originalPrice;
-            const isFree = plan.price === 0;
-            const isAvailable = canChangePlan(plan);
-            const isCurrent = isCurrentPlan(plan);
-
-            // Check if user is on this exact plan + billing interval
-            const currentBillingInterval = subscription?.billingInterval;
-            const selectedInterval = isYearly ? 'yearly' : 'monthly';
-            const isExactCurrentPlan =
-              isCurrent && currentBillingInterval === selectedInterval;
-            const action = planButtonAction({
-              isFree,
-              isAvailable,
-              isExactCurrentPlan,
-              hasLiveSubscription,
-            });
-
-            // Determine button label
-            const getButtonLabel = () => {
-              if (loading === plan.slug) return t('processing');
-              if (isFree) return t('freePlan');
-              if (!isAvailable) return t('notAvailable');
-              if (isExactCurrentPlan) return t('currentPlanBadge');
-              if (isCurrent) {
-                // Current plan but different billing cycle
-                return isYearly ? t('switchToYearly') : t('switchToMonthly');
-              }
-              return t('selectPlan');
-            };
-
-            return (
-              <Card
-                key={plan.slug}
-                className={cn(
-                  'relative flex flex-col transition-all duration-200',
-                  plan.isPopular &&
-                    !isCurrent &&
-                    'border-primary scale-[1.02] shadow-lg',
-                  isCurrent && 'ring-primary bg-primary/5 ring-2',
-                )}
-              >
-                {plan.isPopular && !isCurrent && (
-                  <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                    <Badge className="flex items-center gap-1 px-3 py-1 shadow-md">
-                      <SparklesSolidIcon className="h-3 w-3" />
-                      {t('popular')}
-                    </Badge>
-                  </div>
-                )}
-
-                {isCurrent && (
-                  <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                    <Badge variant="expired" className="flex items-center gap-1 px-3 py-1">
-                      <CheckSolidIcon className="h-3 w-3" />
-                      {t('currentPlanBadge')}
-                    </Badge>
-                  </div>
-                )}
-
-                <CardHeader className="pt-6 pb-0 text-center">
-                  {/* Plan icon */}
-                  <div
-                    className={cn(
-                      'mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-full',
-                      plan.slug === 'pro' && 'bg-primary/10',
-                      plan.slug === 'ultra' &&
-                        'bg-gradient-to-br from-amber-400/20 to-orange-500/20',
-                    )}
-                  >
-                    {plan.slug === 'pro' && (
-                      <Sparkles className="text-primary h-5 w-5" />
-                    )}
-                    {plan.slug === 'ultra' && (
-                      <Crown className="h-5 w-5 text-amber-500" />
-                    )}
-                  </div>
-                  <CardTitle className="text-lg">{plan.name}</CardTitle>
-                  <CardDescription className="text-xs">
-                    {plan.description}
-                  </CardDescription>
-                </CardHeader>
-
-                <CardContent className="flex-1 pt-3">
-                  {/* Pricing with discount */}
-                  <div className="mb-4 text-center">
-                    {planPrice === null ? (
-                      <span className="text-muted-foreground text-3xl font-bold">—</span>
-                    ) : hasDiscount && !isFree ? (
-                      <div className="space-y-0.5">
-                        <div className="flex items-center justify-center gap-2">
-                          <span className="text-muted-foreground text-lg line-through">
-                            {formatPrice(originalPrice, currency)}
-                          </span>
-                          <Badge variant="success" className="text-xs">
-                            -{discountPercent}%
-                          </Badge>
-                        </div>
-                        <div>
-                          <span className="text-3xl font-bold text-green-600">
-                            {formatPrice(discountedPrice, currency)}
-                          </span>
-                          <span className="text-muted-foreground ml-1 text-sm">
-                            {t('excludingTax')} /{' '}
-                            {isYearly ? t('year') : t('month')}
-                          </span>
-                        </div>
-                      </div>
-                    ) : (
-                      <div>
-                        <span className="text-3xl font-bold">
-                          {formatPrice(originalPrice, currency)}
-                        </span>
-                        {!isFree && (
-                          <span className="text-muted-foreground ml-1 text-sm">
-                            {t('excludingTax')} /{' '}
-                            {isYearly ? t('year') : t('month')}
-                          </span>
+          {/* Usage: four across only when the card is wide enough for each label in full. */}
+          <dl className="grid grid-cols-2 gap-x-xl gap-y-l @2xl/section:grid-cols-4">
+            {usageFigures.map((figure) => {
+              // Amber from 80 % of the limit, red once it is reached.
+              const tone =
+                figure.limit === null || figure.limit <= 0
+                  ? "default"
+                  : figure.used >= figure.limit
+                    ? "error"
+                    : figure.used >= figure.limit * 0.8
+                      ? "warning"
+                      : "default";
+              return (
+                <div key={figure.label} className="min-w-0 space-y-xs">
+                  <dt className="text-muted-foreground truncate text-body-s">{figure.label}</dt>
+                  <dd className="space-y-xs">
+                    <p className="text-body-m tabular-nums">
+                      <span
+                        className={cn(
+                          "font-heavy",
+                          tone === "error" && "text-destructive-ink",
+                          tone === "warning" && "text-warning-ink",
                         )}
-                      </div>
+                      >
+                        {figure.used}
+                      </span>
+                      <span className="text-muted-foreground">
+                        {" "}
+                        / {figure.limit ?? t("usage.unlimited")}
+                      </span>
+                    </p>
+                    {figure.limit !== null && figure.limit > 0 && (
+                      <Meter
+                        aria-label={figure.label}
+                        min={0}
+                        max={figure.limit}
+                        value={Math.min(figure.used, figure.limit)}
+                        size="sm"
+                        tone={tone}
+                      >
+                        <MeterTrack>
+                          <MeterIndicator className="corner-full" />
+                        </MeterTrack>
+                      </Meter>
                     )}
-                  </div>
-
-                  {/* All included features */}
-                  <ul className="space-y-2">
-                    {/* Key limits */}
-                    {getKeyLimits(plan).map((feature, index) => (
-                      <li
-                        key={`limit-${index}`}
-                        className="flex items-start gap-2"
-                      >
-                        <Check className="text-primary mt-0.5 h-4 w-4 flex-shrink-0" />
-                        <span className="text-sm">{feature}</span>
-                      </li>
-                    ))}
-                    {/* Included extras */}
-                    {getIncludedExtras(plan).map((feature, index) => (
-                      <li
-                        key={`extra-${index}`}
-                        className="flex items-start gap-2"
-                      >
-                        <Check className="text-primary mt-0.5 h-4 w-4 flex-shrink-0" />
-                        <span className="text-sm">{feature}</span>
-                      </li>
-                    ))}
-                  </ul>
-
-                  {/* Separator and not included features (only show if there are some) */}
-                  {getNotIncludedFeatures(plan).length > 0 && (
-                    <>
-                      <Separator className="my-3" />
-                      <ul className="space-y-2">
-                        {getNotIncludedFeatures(plan).map((feature, index) => (
-                          <li
-                            key={`not-${index}`}
-                            className="flex items-start gap-2"
-                          >
-                            <X className="text-muted-foreground/40 mt-0.5 h-4 w-4 flex-shrink-0" />
-                            <span className="text-muted-foreground/60 text-sm">
-                              {feature}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    </>
-                  )}
-                </CardContent>
-
-                <CardFooter className="pt-3">
-                  <Button
-                    className="w-full"
-                    variant={
-                      isCurrent
-                        ? 'outline'
-                        : plan.isPopular
-                          ? 'default'
-                          : 'outline'
-                    }
-                    size="lg"
-                    onClick={() =>
-                      action === 'change'
-                        ? setPendingChange({
-                            plan,
-                            interval: selectedInterval,
-                            currency,
-                            price: discountedPrice,
-                          })
-                        : handleSubscribe(plan.slug)
-                    }
-                    disabled={loading !== null || action === 'none'}
-                  >
-                    {getButtonLabel()}
-                  </Button>
-                </CardFooter>
-              </Card>
-            );
-          })}
+                  </dd>
+                </div>
+              );
+            })}
+          </dl>
         </div>
+      </SettingsSection>
 
-        {/* Prices excluding tax note */}
-        <p className="text-muted-foreground text-center text-xs">
-          {t('pricesExcludingTax')}
-        </p>
-      </div>
+      {/* What comes with the plan, set here rather than on pages of their own. */}
+      <SettingsSection>
+        <SettingsRow
+          layout="inline"
+          label={t("smsRow.title")}
+          description={[
+            usage.smsLimit === null
+              ? t("smsRow.unlimited")
+              : t("smsRow.included", { count: usage.smsLimit }),
+            sms ? t("smsRow.prepaid", { count: sms.prepaidBalance }) : null,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+          control={
+            <div className="flex flex-wrap justify-end gap-m">
+              <Button variant="ghost" render={<Link href="/dashboard/sms" />}>
+                {t("smsRow.history")}
+              </Button>
+              {sms?.canTopup && (
+                <Button variant="outline" onClick={() => setShowTopup(true)}>
+                  {t("smsRow.topUp")}
+                </Button>
+              )}
+            </div>
+          }
+        />
+        {/* Owner-autonomous switch to pay-as-you-go: the tariffs first. */}
+        {canSwitchToPayAsYouGo && (
+          <SettingsRow
+            layout="inline"
+            label={t("payAsYouGo.title")}
+            description={t("paygRow.description")}
+            control={
+              <Button
+                variant="outline"
+                render={<Link href="/dashboard/settings/subscription?payg=1" />}
+              >
+                {t("payAsYouGo.switchCta")}
+              </Button>
+            }
+          />
+        )}
+      </SettingsSection>
+
+      {/* The plans: on the page for a store with no paid plan; for one on a plan, they
+          unfold under « Change plan » (kept in the page, folded). */}
+      {hasPaidSubscription ? (
+        <Collapsible open={plansOpen} onOpenChange={setPlansOpen}>
+          {/* The panel hides what overflows while it unfolds: a margin of room, given back
+              by padding, keeps the cards' edges and shadows inside it. */}
+          <CollapsiblePanel id={plansPanelId} keepMounted className="-mx-l -mb-xxl px-l pb-xxl">
+            {plansSection}
+          </CollapsiblePanel>
+        </Collapsible>
+      ) : (
+        plansSection
+      )}
+
+      {hasPaidSubscription && !subscription?.cancelAtPeriodEnd && (
+        <div className="flex justify-end">
+          {/* Its label on the page's right edge, like the buttons above it. */}
+          <Button
+            variant="destructive-ghost"
+            className="-me-l in-[.theme-lagon]:-me-xl"
+            onClick={() => setShowCancelModal(true)}
+            disabled={loading === "cancel"}
+          >
+            {t("cancelSubscription")}
+          </Button>
+        </div>
+      )}
+
+      {sms?.canTopup && (
+        <TopupModal
+          open={showTopup}
+          onOpenChange={setShowTopup}
+          priceCents={sms.topupPriceCents ?? 0}
+          planSlug={sms.planSlug}
+        />
+      )}
 
       {/* Plan change on the live subscription: confirmed first, with the plan's price and
           what Stripe says the change does, once it has said it. */}
@@ -1109,7 +1012,7 @@ export function SubscriptionManagement({
       >
         <DialogPopup className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>{t('changePlan')}</DialogTitle>
+            <DialogTitle>{t("changePlan")}</DialogTitle>
           </DialogHeader>
           <DialogPanel>
             {pendingChange && (
@@ -1120,68 +1023,66 @@ export function SubscriptionManagement({
                 interval={pendingChange.interval}
                 preview={changePreview}
                 error={
-                  changePreview.status === 'error'
+                  changePreview.status === "error"
                     ? errorText(changePreview.error)
                     : changeError && errorText(changeError)
                 }
               />
             )}
           </DialogPanel>
-          <DialogFooter className="flex-col gap-2 sm:flex-col">
+          <DialogFooter>
             <Button
-              onClick={handleChangePlan}
-              disabled={loading !== null || !canConfirmPlanChange(changePreview)}
-              className="w-full"
-            >
-              {loading !== null ? t('processing') : tCommon('confirm')}
-            </Button>
-            <Button
+              data-dismiss
               variant="ghost"
               onClick={closeChangeDialog}
               disabled={loading !== null}
-              className="w-full"
             >
-              {tCommon('cancel')}
+              {tCommon("cancel")}
+            </Button>
+            <Button
+              onClick={handleChangePlan}
+              disabled={loading !== null || !canConfirmPlanChange(changePreview)}
+            >
+              {loading !== null ? t("processing") : tCommon("confirm")}
             </Button>
           </DialogFooter>
         </DialogPopup>
       </Dialog>
 
       {/* Cancel Subscription Modal */}
-      <Dialog open={showCancelModal} onOpenChange={setShowCancelModal}>
+      {/* Like the plan change: the dialog stays until the cancellation has answered. */}
+      <Dialog
+        open={showCancelModal}
+        onOpenChange={(open) => {
+          if (!open && loading === "cancel") return;
+          setShowCancelModal(open);
+        }}
+      >
         <DialogPopup className="sm:max-w-md">
-          <DialogHeader className="space-y-4">
-            <div className="bg-destructive/10 mx-auto flex h-12 w-12 items-center justify-center rounded-full">
-              <AlertTriangle className="text-destructive h-6 w-6" />
-            </div>
-            <DialogTitle className="text-center text-xl">
-              {t('cancelModal.title')}
-            </DialogTitle>
-            <DialogDescription className="text-center">
-              {t('cancelModal.description')}
-            </DialogDescription>
+          <DialogHeader>
+            <DialogIcon tone="destructive">
+              <AlertTriangle />
+            </DialogIcon>
+            <DialogTitle>{t("cancelModal.title")}</DialogTitle>
+            <DialogDescription>{t("cancelModal.description")}</DialogDescription>
           </DialogHeader>
 
           <DialogPanel>
-            <div className="space-y-3 py-4">
-              <div className="border-destructive/20 bg-destructive/5 flex items-center gap-3 rounded-lg border p-3">
-                <Package className="text-destructive/70 h-5 w-5" />
-                <span className="text-sm">{t('cancelModal.limit1')}</span>
-              </div>
-              <div className="border-destructive/20 bg-destructive/5 flex items-center gap-3 rounded-lg border p-3">
-                <CalendarDays className="text-destructive/70 h-5 w-5" />
-                <span className="text-sm">{t('cancelModal.limit2')}</span>
-              </div>
-              <div className="border-destructive/20 bg-destructive/5 flex items-center gap-3 rounded-lg border p-3">
-                <Users className="text-destructive/70 h-5 w-5" />
-                <span className="text-sm">{t('cancelModal.limit3')}</span>
-              </div>
-            </div>
+            <ul className="space-y-m py-l text-body-m">
+              {[t("cancelModal.limit1"), t("cancelModal.limit2"), t("cancelModal.limit3")].map(
+                (line) => (
+                  <li key={line} className="flex items-start gap-m">
+                    <Check aria-hidden className="text-muted-foreground mt-xxs size-4 shrink-0" />
+                    {line}
+                  </li>
+                ),
+              )}
+            </ul>
 
             {subscription?.currentPeriodEnd && (
-              <div className="bg-muted text-muted-foreground rounded-lg p-3 text-center text-sm">
-                {t('cancelModal.keepAccess', {
-                  date: format(subscription.currentPeriodEnd, 'dd MMMM yyyy', {
+              <div className="bg-muted text-muted-foreground corner-m p-l text-center text-body-m">
+                {t("cancelModal.keepAccess", {
+                  date: format(subscription.currentPeriodEnd, "dd MMMM yyyy", {
                     locale: dateLocale,
                   }),
                 })}
@@ -1189,24 +1090,22 @@ export function SubscriptionManagement({
             )}
           </DialogPanel>
 
-          <DialogFooter className="flex-col gap-2 sm:flex-col">
-            <Button
-              variant="destructive"
-              onClick={handleCancelConfirm}
-              disabled={loading === 'cancel'}
-              className="w-full"
-            >
-              {loading === 'cancel'
-                ? t('processing')
-                : t('cancelModal.confirm')}
-            </Button>
+          <DialogFooter variant="stacked">
             <Button
               variant="ghost"
+              size="lg"
               onClick={() => setShowCancelModal(false)}
-              disabled={loading === 'cancel'}
-              className="w-full"
+              disabled={loading === "cancel"}
             >
-              {t('cancelModal.cancel')}
+              {t("cancelModal.cancel")}
+            </Button>
+            <Button
+              variant="destructive"
+              size="xl"
+              onClick={handleCancelConfirm}
+              isPending={loading === "cancel"}
+            >
+              {t("cancelModal.confirm")}
             </Button>
           </DialogFooter>
         </DialogPopup>

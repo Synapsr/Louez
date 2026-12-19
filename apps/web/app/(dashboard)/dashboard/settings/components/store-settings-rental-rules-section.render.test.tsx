@@ -12,8 +12,7 @@ import { locales } from "@/i18n/config";
 import { mount, settle } from "@/lib/testing/dom";
 import messages from "@/messages/en.json";
 
-import { useStoreSettingsUnits } from "../hooks/use-store-settings-units";
-import { StoreSettingsRentalRulesSection } from "./store-settings-rental-rules-section";
+import { StoreSettingsBookingSection } from "./store-settings-rental-rules-section";
 
 // The reservation rules card says when stock is taken: a quote never holds
 // it, a pending request holds it as the switch says, a confirmed reservation
@@ -45,15 +44,13 @@ const renderRules = (initial: {
       form.store,
       (state) => state.values.pendingBlocksAvailability,
     );
-    const units = useStoreSettingsUnits({ minRentalMinutes: 0, advanceNoticeMinutes: 0 });
     return (
-      <StoreSettingsRentalRulesSection
+      <StoreSettingsBookingSection
         form={form}
         stripeChargesEnabled
         reservationMode={reservationMode}
         pendingBlocksAvailability={pendingBlocksAvailability}
         onStripeRequired={() => {}}
-        units={units}
       />
     );
   };

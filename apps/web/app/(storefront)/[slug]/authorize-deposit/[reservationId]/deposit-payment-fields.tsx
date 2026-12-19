@@ -107,7 +107,7 @@ export const DepositPaymentFields = ({
 
   return (
     <form
-      className="flex flex-col gap-4"
+      className="flex flex-col gap-xl"
       onSubmit={(event) => {
         event.preventDefault();
         submit.mutate();
@@ -137,7 +137,7 @@ export const DepositPaymentFields = ({
         {t("authorizeButton", { amount: formatMoney(depositAmount, { currency }) })}
       </Button>
 
-      <p className="text-center text-xs text-muted-foreground">{t("securePayment")}</p>
+      <p className="text-center text-body-s text-muted-foreground">{t("securePayment")}</p>
     </form>
   );
 };

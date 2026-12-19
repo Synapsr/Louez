@@ -2,21 +2,23 @@
 
 import { useState } from "react";
 
-import { RotateCcw } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import type { CancellationPolicy } from "@louez/types";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-  Label,
+  InputGroup,
+  InputGroupInput,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
   Switch,
   Textarea,
   useControlsDisabled,
 } from "@louez/ui";
+
+import { SettingsRow } from "@/components/dashboard/settings-section";
 
 type WindowUnit = "hours" | "days";
 
@@ -29,16 +31,15 @@ const inferInitialUnit = (hours: number | null): WindowUnit =>
   hours !== null && hours >= 72 && hours % 24 === 0 ? "days" : "hours";
 
 /**
- * Dashboard card to configure the store's structured cancellation policy
- * (`StoreSettings.cancellationPolicy`).
+ * The store's structured cancellation policy
+ * (`StoreSettings.cancellationPolicy`), as rows of the booking rules'
+ * "During and after the rental" section.
  */
 export const CancellationPolicyCard = ({ value, onChange }: CancellationPolicyCardProps) => {
   const t = useTranslations("dashboard.settings.cancellationPolicy");
   const tCommon = useTranslations("common");
   const controlsDisabled = useControlsDisabled();
-  const [unit, setUnit] = useState<WindowUnit>(() =>
-    inferInitialUnit(value.freeCancellationHours),
-  );
+  const [unit, setUnit] = useState<WindowUnit>(() => inferInitialUnit(value.freeCancellationHours));
 
   const displayAmount =
     value.freeCancellationHours === null
@@ -67,32 +68,37 @@ export const CancellationPolicyCard = ({ value, onChange }: CancellationPolicyCa
     }
   };
 
+  const unitOptions: { value: WindowUnit; label: string }[] = [
+    { value: "hours", label: tCommon("hourUnit", { count: 2 }) },
+    { value: "days", label: tCommon("dayUnit", { count: 2 }) },
+  ];
+
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-start justify-between gap-4">
-          <div className="space-y-1">
-            <CardTitle className="flex items-center gap-2">
-              <RotateCcw className="h-5 w-5 shrink-0" />
-              {t("title")}
-            </CardTitle>
-            <CardDescription>{t("description")}</CardDescription>
-          </div>
+    <>
+      <SettingsRow
+        layout="inline"
+        label={t("title")}
+        description={t("description")}
+        control={
           <Switch
             checked={value.enabled}
             disabled={controlsDisabled}
             onCheckedChange={(checked) => onChange({ ...value, enabled: Boolean(checked) })}
             aria-label={t("enableLabel")}
           />
-        </div>
-      </CardHeader>
+        }
+      />
 
       {value.enabled ? (
-        <CardContent className="grid gap-4">
-          <div className="grid max-w-sm gap-2">
-            <Label htmlFor="free-cancellation-window">{t("freeWindowLabel")}</Label>
-            <div className="border-input dark:bg-input/30 has-[:focus]:border-ring has-[:focus]:ring-ring/50 flex h-9 rounded-md border bg-transparent shadow-xs has-[:focus]:ring-[3px]">
-              <input
+        <SettingsRow
+          label={t("freeWindowLabel")}
+          description={t("freeWindowHelp")}
+          htmlFor="free-cancellation-window"
+          control={
+            // The amount and its unit in one field, drawn like InputDuration
+            // (an empty amount stays "no window", not 0).
+            <InputGroup className="w-full">
+              <InputGroupInput
                 id="free-cancellation-window"
                 type="number"
                 min={0}
@@ -101,23 +107,43 @@ export const CancellationPolicyCard = ({ value, onChange }: CancellationPolicyCa
                 disabled={controlsDisabled}
                 value={displayAmount}
                 onChange={(event) => handleAmountChange(event.target.value)}
-                className="min-w-0 flex-1 [appearance:textfield] rounded-l-md bg-transparent px-3 text-base outline-none md:text-sm [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                className="min-w-12 [appearance:textfield] tabular-nums [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
               />
-              <select
-                disabled={controlsDisabled}
+              <Select
                 value={unit}
-                onChange={(event) => handleUnitChange(event.target.value as WindowUnit)}
-                className="border-input bg-muted/50 text-muted-foreground h-full cursor-pointer rounded-r-md border-l px-2.5 text-sm outline-none"
+                onValueChange={(next) => {
+                  if (next !== null) handleUnitChange(next as WindowUnit);
+                }}
+                disabled={controlsDisabled}
               >
-                <option value="hours">{tCommon("hourUnit", { count: 2 })}</option>
-                <option value="days">{tCommon("dayUnit", { count: 2 })}</option>
-              </select>
-            </div>
-            <p className="text-muted-foreground text-xs">{t("freeWindowHelp")}</p>
-          </div>
+                <SelectTrigger
+                  data-slot="input-group-control"
+                  className="bg-muted/50 text-muted-foreground min-h-0 w-auto min-w-0 shrink gap-s self-stretch corner-zero rounded-r-[calc(var(--radius-lg)-1px)] edge-none edge-l-s px-l text-body-m before:hidden focus-visible:ring-0 sm:text-body-m [&_svg]:me-zero [&_svg]:size-3.5"
+                >
+                  <SelectValue>
+                    {unitOptions.find((option) => option.value === unit)?.label}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {unitOptions.map((option) => (
+                    <SelectItem key={option.value} value={option.value} label={option.label}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </InputGroup>
+          }
+        />
+      ) : null}
 
-          <div className="grid gap-2">
-            <Label htmlFor="cancellation-custom-note">{t("customNoteLabel")}</Label>
+      {value.enabled ? (
+        <SettingsRow
+          layout="stack"
+          label={t("customNoteLabel")}
+          description={t("customNoteHelp")}
+          htmlFor="cancellation-custom-note"
+          control={
             <Textarea
               id="cancellation-custom-note"
               rows={2}
@@ -132,10 +158,9 @@ export const CancellationPolicyCard = ({ value, onChange }: CancellationPolicyCa
                 })
               }
             />
-            <p className="text-muted-foreground text-xs">{t("customNoteHelp")}</p>
-          </div>
-        </CardContent>
+          }
+        />
       ) : null}
-    </Card>
+    </>
   );
 };

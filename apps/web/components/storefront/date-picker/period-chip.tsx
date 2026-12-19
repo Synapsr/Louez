@@ -30,7 +30,11 @@ export const PeriodChip = ({ period, timezone, render, className, ...props }: Pe
     <Button
       variant="outline"
       className={cn(
-        "h-9 gap-2 rounded-full bg-background px-3 text-sm font-medium pointer-coarse:h-11",
+        "h-9 gap-m",
+        "corner-full px-l",
+        "text-body-m font-medium",
+        "bg-background",
+        "pointer-coarse:h-11",
         !period && "text-muted-foreground",
         className,
       )}

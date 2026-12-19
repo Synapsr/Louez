@@ -62,7 +62,7 @@ export const AvailabilityBadge = ({
   return (
     <Badge
       variant={VARIANT_BY_STATUS[status]}
-      className={cn("px-1.5", className)}
+      className={cn("px-s", className)}
       data-slot="availability-badge"
       data-status={status}
     >

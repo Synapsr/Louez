@@ -65,7 +65,7 @@ import type { Transport } from "../platform/actor";
 import { analyticsEventIdentity, enqueueEffects } from "../platform/effects";
 import { platformErrors } from "../platform/errors";
 import type { ApiEventStore, ApiPorts } from "../platform/ports";
-import { customerFieldSearchCondition } from "./customer-fields";
+import { customerNameSearchCondition, customerSearchCondition } from "./customer-search";
 import { depositReturnFollowUp, type DepositReturnDeadline } from "./deposit-returns";
 import { readArchiveBlockers } from "./reservation-archive";
 import { preparationToken } from "./reservation-preparation";
@@ -75,6 +75,8 @@ import {
   listReservationPaymentDisputes,
 } from "./reservation-refunds";
 import { resolveTimezone } from "./sales-window";
+import { overdueDepartureSql, overdueReturnSql } from "./store-metrics";
+import { storeTodayBounds, TODAY_OPERATION_DATES } from "./util.reservation-period";
 
 /**
  * The reservations follow-up reads: the list, the detail, the counters, the
@@ -88,7 +90,7 @@ export interface ReservationReader {
   storeId: string;
   /** The store's currency, for reservations created before they kept their own. */
   currency: string;
-  /** The store's time zone (IANA), where a rental year starts; UTC when it has none. */
+  /** The store's time zone (IANA), where a rental year and the list's "today" start; UTC when it has none. */
   timezone: string | null;
   /** The member's role, cut down to the connection's scopes, allows reading customers. */
   customers: boolean;
@@ -308,15 +310,8 @@ const reservationStatusIndex = (status: string) =>
     status as (typeof reservations.status.enumValues)[number],
   ) + 1;
 
-/** The bounds of today, this week (Monday to Sunday) or this month, in the server's time. */
-function periodBounds(period: "today" | "week" | "month", now = new Date()) {
-  if (period === "today") {
-    const start = new Date(now);
-    start.setHours(0, 0, 0, 0);
-    const end = new Date(now);
-    end.setHours(23, 59, 59, 999);
-    return { start, end };
-  }
+/** The bounds of this week (Monday to Sunday) or this month, in the server's time. */
+function periodBounds(period: "week" | "month", now = new Date()) {
   if (period === "week") {
     const start = new Date(now);
     start.setDate(now.getDate() - ((now.getDay() + 6) % 7));
@@ -405,7 +400,28 @@ export async function listReservations(reader: ReservationReader, input: ListRes
     // closed ones only, and shows them all.
     conditions.push(notInArray(reservations.status, [...CLOSED_STATUSES]));
   }
-  if (input.period) {
+  if (input.period === "overdue") {
+    // Left over from a previous day of the store, as the home counts it: never
+    // handed over, or never brought back. What falls due today is today's.
+    const { start: todayStart } = storeTodayBounds(new Date(), reader.timezone);
+    const lateDeparture = overdueDepartureSql(todayStart);
+    const lateReturn = overdueReturnSql(todayStart);
+    conditions.push(
+      input.operation === "departure"
+        ? lateDeparture
+        : input.operation === "return"
+          ? lateReturn
+          : or(lateDeparture, lateReturn)!,
+    );
+  } else if (input.period === "today") {
+    // On the store's clock. Without an operation, one list: what leaves or
+    // comes back today, and what was handed over or returned today.
+    const { start, end } = storeTodayBounds(new Date(), reader.timezone);
+    const columns = input.operation
+      ? [input.operation === "return" ? reservations.endDate : reservations.startDate]
+      : TODAY_OPERATION_DATES.map((key) => reservations[key]);
+    conditions.push(or(...columns.map((column) => and(gte(column, start), lt(column, end))))!);
+  } else if (input.period) {
     const { start, end } = periodBounds(input.period);
     const column = input.operation === "return" ? reservations.endDate : reservations.startDate;
     conditions.push(gte(column, start), lte(column, end));
@@ -480,6 +496,8 @@ export async function listReservations(reader: ReservationReader, input: ListRes
             subtotalAmount: true,
             depositAmount: true,
             totalAmount: true,
+            depositStatus: true,
+            depositAuthorizationExpiresAt: true,
             signedAt: true,
             signatureMethod: true,
             archivedAt: true,
@@ -497,7 +515,7 @@ export async function listReservations(reader: ReservationReader, input: ListRes
                 productSnapshot: true,
                 selectedAttributes: true,
               },
-              with: { product: { columns: { id: true, name: true } } },
+              with: { product: { columns: { id: true, name: true, images: true } } },
             },
             payments: {
               columns: {
@@ -713,9 +731,10 @@ export async function getReservation(
   const productIds = row.items.flatMap((item) =>
     !item.isCustomItem && item.productId ? [item.productId] : [],
   );
-  const insured =
+  const currency = row.currency ?? reader.currency;
+  const [insured, refunds, disputes, archiveBlockers] = await Promise.all([
     hasReservationInsuranceCoverage(row) && productIds.length > 0
-      ? await executor
+      ? executor
           .selectDistinct({ productId: productsTulip.productId })
           .from(productsTulip)
           .innerJoin(products, eq(productsTulip.productId, products.id))
@@ -726,26 +745,28 @@ export async function getReservation(
               sql`${productsTulip.tulipProductId} IS NOT NULL AND ${productsTulip.tulipProductId} <> ''`,
             ),
           )
-      : [];
-
-  // What the payment rows cannot say: whether Stripe has given a refund's final word, who
-  // asked or approved it, and the disputes that stop a refund.
-  const refunds = reader.payments
-    ? await listReservationOnlineRefunds(executor, reader.storeId, row.id, row.payments)
-    : [];
-  const disputes = reader.payments
-    ? await listReservationPaymentDisputes(executor, row.id, row.payments)
-    : [];
-
-  const currency = row.currency ?? reader.currency;
-  const archiveBlockers = await readArchiveBlockers(executor, {
-    id: row.id,
-    status: row.status,
-    totalAmount: row.totalAmount,
-    currency,
-    depositStatus: row.depositStatus,
-    depositAuthorizationExpiresAt: row.depositAuthorizationExpiresAt,
-  });
+      : Promise.resolve([]),
+    // What the payment rows cannot say: whether Stripe has given a refund's final word, who
+    // asked or approved it, and the disputes that stop a refund.
+    reader.payments
+      ? listReservationOnlineRefunds(executor, reader.storeId, row.id, row.payments)
+      : Promise.resolve([]),
+    reader.payments
+      ? listReservationPaymentDisputes(executor, row.id, row.payments)
+      : Promise.resolve([]),
+    readArchiveBlockers(
+      executor,
+      {
+        id: row.id,
+        status: row.status,
+        totalAmount: row.totalAmount,
+        currency,
+        depositStatus: row.depositStatus,
+        depositAuthorizationExpiresAt: row.depositAuthorizationExpiresAt,
+      },
+      { payments: row.payments, activity: row.activity },
+    ),
+  ]);
 
   const { preparedByUser, detailsRevision: _detailsRevision, ...stored } = row;
 
@@ -955,6 +976,27 @@ export async function pollReservations(reader: ReservationReader): Promise<Reser
       countReservationsByTab(reader),
     ]);
 
+  // The photo that says what each request takes: its first product with one,
+  // as the home's pending row picks it.
+  const photoRows =
+    pendingRows.length > 0
+      ? await db
+          .select({ reservationId: reservationItems.reservationId, images: products.images })
+          .from(reservationItems)
+          .innerJoin(products, eq(products.id, reservationItems.productId))
+          .where(
+            inArray(
+              reservationItems.reservationId,
+              pendingRows.map((row) => row.id),
+            ),
+          )
+      : [];
+  const photoOf = new Map<string, string>();
+  for (const { reservationId, images } of photoRows) {
+    const first = images?.[0];
+    if (first && !photoOf.has(reservationId)) photoOf.set(reservationId, first);
+  }
+
   return {
     pendingCount: pendingCount?.count ?? 0,
     pendingSupplierInvoices: supplierInvoices?.count ?? 0,
@@ -967,6 +1009,7 @@ export async function pollReservations(reader: ReservationReader): Promise<Reser
       createdAt: row.createdAt.toISOString(),
       startDate: row.startDate.toISOString(),
       customerName: reader.customers ? customerName(row) || "Client" : null,
+      photo: photoOf.get(row.id) ?? null,
     })),
     latestReservation: latest
       ? {
@@ -1020,6 +1063,8 @@ export async function listCalendarPeriod(
       returnCity: true,
       returnPostalCode: true,
       returnCountry: true,
+      pickupLocationSnapshot: true,
+      returnLocationSnapshot: true,
     },
     with: {
       customer: { columns: { id: true, firstName: true, lastName: true } },
@@ -1314,19 +1359,10 @@ export async function globalSearch(
 ): Promise<z.infer<typeof globalSearchSchema>> {
   const { storeId } = reader;
   const term = `%${query}%`;
-  // Searchable custom fields: a value the store keeps on file finds its customer.
-  const customFieldMatch = reader.customers
-    ? customerFieldSearchCondition(storeId, query, { sensitive: reader.sensitiveFields })
-    : null;
 
+  // The customer list's search (services/customer-search.ts).
   const reservationMatch = reader.customers
-    ? or(
-        like(reservations.number, term),
-        like(customers.firstName, term),
-        like(customers.lastName, term),
-        sql`CONCAT(${customers.firstName}, ' ', ${customers.lastName}) LIKE ${term}`,
-        like(customers.companyName, term),
-      )
+    ? or(like(reservations.number, term), customerNameSearchCondition(query))
     : like(reservations.number, term);
 
   const [productRows, reservationRows, customerRows] = await Promise.all([
@@ -1374,15 +1410,7 @@ export async function globalSearch(
               eq(customers.storeId, storeId),
               // A test customer is seen by whoever sees test reservations.
               reader.testReservations ? undefined : excludeTestCustomers(),
-              or(
-                like(customers.firstName, term),
-                like(customers.lastName, term),
-                sql`CONCAT(${customers.firstName}, ' ', ${customers.lastName}) LIKE ${term}`,
-                like(customers.companyName, term),
-                like(customers.email, term),
-                like(customers.phone, term),
-                ...(customFieldMatch ? [customFieldMatch] : []),
-              ),
+              customerSearchCondition(storeId, query, { sensitive: reader.sensitiveFields }),
             ),
           )
           .orderBy(desc(customers.createdAt), desc(customers.id))

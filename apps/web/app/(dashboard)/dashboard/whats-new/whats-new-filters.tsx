@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 
-import { Badge, Tabs, TabsList, TabsTab } from "@louez/ui";
+import { Tabs, TabsList, TabsTab } from "@louez/ui";
 
 import { WHATS_NEW_CATEGORIES } from "@/lib/whats-new.constants";
 
@@ -14,25 +14,36 @@ interface WhatsNewFiltersProps {
   value: WhatsNewFilter;
 }
 
-/** Underlined tabs: the filter narrows the feed rather than relaying it out. */
+/**
+ * A segmented control: the filter narrows the feed. The counts read as quiet
+ * figures beside their label rather than coloured chips — four chips in a row
+ * were the loudest thing above the feed.
+ */
 export const WhatsNewFilters = ({ counts, onValueChange, value }: WhatsNewFiltersProps) => {
   const t = useTranslations("dashboard.whatsNew");
 
   return (
-    <div className="-mx-1 max-w-full min-w-0 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    // The row bleeds 4px each side (room for the focus ring), so its cap is
+    // the parent's width plus that bleed: capped at `max-w-full` it came out
+    // 8px short and scrolled by 4px on every screen.
+    <div className="-mx-xs max-w-[calc(100%+0.5rem)] min-w-0 overflow-x-auto px-xs [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       <Tabs
         onValueChange={(next) => {
           if (isWhatsNewFilter(next)) onValueChange(next);
         }}
         value={value}
       >
-        <TabsList variant="underline">
+        <TabsList className="bg-muted max-sm:w-max max-sm:min-w-full max-sm:justify-start">
           {WHATS_NEW_FILTERS.map((filter) => (
-            <TabsTab key={filter} value={filter}>
+            <TabsTab
+              className="px-m text-body-m sm:h-8 sm:px-l sm:text-body-m"
+              key={filter}
+              value={filter}
+            >
               {filter === "all" ? t("filters.all") : t(WHATS_NEW_CATEGORIES[filter].labelKey)}
-              <Badge size="sm" variant={value === filter ? "progress" : "expired"}>
+              <span className="text-muted-foreground dark:in-data-active:text-foreground/80 text-body-s font-medium tabular-nums">
                 {counts[filter]}
-              </Badge>
+              </span>
             </TabsTab>
           ))}
         </TabsList>

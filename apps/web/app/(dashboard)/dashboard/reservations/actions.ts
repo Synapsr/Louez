@@ -96,6 +96,7 @@ import {
   productUnitEvents,
   productUnits,
   products,
+  productsTulip,
   type Transaction,
   reservationActivity,
   reservationItemDetails,
@@ -141,6 +142,7 @@ import {
 } from "@louez/validations";
 
 import { auth } from "@/lib/auth";
+import { getEmailItemImageUrl } from "@/lib/email/util.email-item-image";
 import { runReservationEffects } from "@/lib/billing/reservation-effects";
 import { checkReservationGate, logReservationGateRefusal } from "@/lib/billing/reservation-gate";
 import { notifyNewReservation, notifyPaymentReceived } from "@/lib/discord/platform-notifications";
@@ -173,6 +175,7 @@ import { dispatchCustomerNotification } from "@/lib/notifications/customer-dispa
 import { toReservationEmailDetails } from "@/lib/email/util.reservation-email-details";
 import {
   captureProductServerEvent,
+  captureReservationActionFailed,
   captureReservationActionSucceeded,
   toAnalyticsAmountCents,
 } from "@/lib/product-analytics/analytics";
@@ -200,6 +203,7 @@ import {
   captureDepositHold as captureReferencedDepositHold,
   releaseDepositHold as releaseReferencedDepositHold,
   resolveSavedCardAccount,
+  type DepositHoldStripeCause,
 } from "@/lib/reservations/deposit-hold";
 import {
   type DepositAuthorizationMessage,
@@ -229,7 +233,14 @@ import { sendReservationModificationEmailForStore } from "@/lib/reservations/mod
 import { getStorefrontUrl } from "@/lib/storefront-url";
 import { creationTotals } from "./new/utils/creation-totals";
 import { typedLineSubtotal } from "./new/utils/product-line-pricing";
+import { acceptsDeliveryDistance, resolveDeliveryFee } from "./util.delivery-beyond-range";
 import { lacksChosenPlace } from "./util.delivery-leg-choice";
+import {
+  isStoredLineInsured,
+  resolveEditLineInsurance,
+  resolveManualLineInsurance,
+} from "./util.tulip-line-insurance";
+import { buildTulipEstimateRenter } from "./util.tulip-estimate-renter";
 import { tryGenerateInvoiceForPayment } from "@/lib/invoicing/service";
 import { trySendInitialInvoicePaymentConfirmation } from "@/lib/invoicing/delivery";
 import { sendForReservation } from "@/lib/test-reservations/message-policy";
@@ -560,6 +571,8 @@ interface CreateReservationData {
     priceOverride?: {
       unitPrice: number;
     };
+    /** Covered by the Tulip contract, chosen line by line; absent: the reservation's choice. */
+    tulipInsured?: boolean;
   }>;
   customItems?: Array<{
     name: string;
@@ -568,6 +581,8 @@ interface CreateReservationData {
     deposit: number;
     quantity: number;
     pricingMode: PricingMode;
+    /** One amount per unit whatever the length ("fixed"), or per period. */
+    pricingKind?: PricingKind;
   }>;
   delivery?: {
     outbound: {
@@ -590,6 +605,8 @@ interface CreateReservationData {
       latitude?: number;
       longitude?: number;
     };
+    /** Past the maximum distance, accepted by the owner: the whole delivery fee. */
+    beyondRangeFee?: number;
   };
   internalNotes?: string;
   /** Flat commercial discount in currency units; clamped to the subtotal. */
@@ -731,7 +748,8 @@ export async function createManualReservation(data: CreateReservationData) {
   let bookedCustomerId: string = customerId;
 
   const tulipMode = await getDashboardTulipInsuranceMode(store.id);
-  const tulipInsuranceOptIn = resolveTulipInsuranceOptIn({
+  // The whole reservation's choice, for a client that does not choose line by line.
+  const requestedTulipInsuranceOptIn = resolveTulipInsuranceOptIn({
     mode: tulipMode,
     requested: data.tulipInsuranceOptIn,
     defaultOptional: true,
@@ -748,6 +766,7 @@ export async function createManualReservation(data: CreateReservationData) {
         where: and(eq(products.id, item.productId), eq(products.storeId, store.id)),
         with: {
           pricingTiers: true,
+          tulipMapping: { columns: { tulipProductId: true } },
         },
       });
 
@@ -861,9 +880,14 @@ export async function createManualReservation(data: CreateReservationData) {
     }),
   );
 
-  // Process custom items (no tiered pricing for custom items)
+  // Process custom items (no tiered pricing for custom items). A flat one
+  // counts once whatever the length, as a fixed product does.
   const customItemDetails = (data.customItems || []).map((item) => {
-    const duration = calculateDuration(data.startDate, data.endDate, item.pricingMode);
+    const pricingKind = toPricingKind(item.pricingKind);
+    const duration =
+      pricingKind === "fixed"
+        ? 1
+        : calculateDuration(data.startDate, data.endDate, item.pricingMode);
     const totalPrice = item.unitPrice * duration * item.quantity;
     const totalDeposit = item.deposit * item.quantity;
 
@@ -882,6 +906,7 @@ export async function createManualReservation(data: CreateReservationData) {
         effectivePrice: item.unitPrice,
         duration,
         pricingMode: item.pricingMode,
+        pricingKind,
         discountPercent: null,
         discountAmount: 0,
         tierApplied: null,
@@ -895,10 +920,29 @@ export async function createManualReservation(data: CreateReservationData) {
     };
   });
 
-  const tulipQuoteItems = productDetails.map((detail) => ({
-    productId: detail.product.id,
-    quantity: detail.quantity,
-  }));
+  // The lines the Tulip contract covers: chosen one by one in the form
+  // (util.tulip-line-insurance.ts), all insurable ones in required mode.
+  const lineInsurance = resolveManualLineInsurance({
+    mode: tulipMode,
+    lines: productDetails.map((detail, index) => ({
+      insurable: Boolean(detail.product.tulipMapping?.tulipProductId),
+      requested: data.items[index]?.tulipInsured,
+    })),
+    reservationOptIn: requestedTulipInsuranceOptIn,
+  });
+  if (lineInsurance.error) {
+    return { error: lineInsurance.error };
+  }
+  const tulipInsuranceOptIn = lineInsurance.optIn;
+  const tulipInsuredByDetail = new Map(
+    productDetails.map((detail, index) => [detail, lineInsurance.flags[index] ?? null]),
+  );
+  const tulipQuoteItems = productDetails
+    .filter((detail) => tulipInsuredByDetail.get(detail) === true)
+    .map((detail) => ({
+      productId: detail.product.id,
+      quantity: detail.quantity,
+    }));
   let appliedTulipInsuranceOptIn = tulipInsuranceOptIn;
   let tulipInsuranceAmount = 0;
   let tulipQuoteError: string | null = null;
@@ -922,7 +966,8 @@ export async function createManualReservation(data: CreateReservationData) {
     appliedTulipInsuranceOptIn =
       quote.quoteUnavailable && tulipMode === "required" ? tulipInsuranceOptIn : quote.appliedOptIn;
     tulipInsuranceAmount = quote.amount;
-  } else if (!tulipInsuranceOptIn) {
+  } else {
+    // Nothing chosen, or nothing insurable: no cover, so no Tulip contract to try.
     appliedTulipInsuranceOptIn = false;
   }
 
@@ -937,6 +982,8 @@ export async function createManualReservation(data: CreateReservationData) {
 
   const outboundLeg = data.delivery?.outbound;
   const returnLeg = data.delivery?.return;
+  // A delivery past the maximum distance the owner accepted, with the fee they set.
+  const beyondRangeFee = data.delivery?.beyondRangeFee;
   const hasOutboundDelivery = outboundLeg?.method === "address";
   const hasReturnDelivery = returnLeg?.method === "address";
   const hasAnyDelivery = hasOutboundDelivery || hasReturnDelivery;
@@ -990,7 +1037,7 @@ export async function createManualReservation(data: CreateReservationData) {
       deliveryDistanceKm = outboundDistance.distanceKm;
 
       const validation = validateDelivery(deliveryDistanceKm, storeDeliverySettings);
-      if (!validation.valid) {
+      if (!acceptsDeliveryDistance(validation, beyondRangeFee)) {
         return { error: validation.errorKey || "errors.deliveryTooFar" };
       }
     }
@@ -1010,7 +1057,7 @@ export async function createManualReservation(data: CreateReservationData) {
       returnDistanceKm = inboundDistance.distanceKm;
 
       const returnValidation = validateDelivery(returnDistanceKm, storeDeliverySettings);
-      if (!returnValidation.valid) {
+      if (!acceptsDeliveryDistance(returnValidation, beyondRangeFee)) {
         return { error: "errors.returnAddressTooFar" };
       }
     }
@@ -1150,16 +1197,19 @@ export async function createManualReservation(data: CreateReservationData) {
       // The delivery fee, from the routes measured above and the delivery
       // settings the store holds now.
       const lockedDelivery = availabilityRules?.settings?.delivery;
-      const deliveryFeeUnderLocks = !hasAnyDelivery
-        ? 0
-        : !lockedDelivery?.enabled || lockedDelivery.mode === "included"
-          ? 0
-          : calculateTotalDeliveryFee(
-              deliveryDistanceKm,
-              returnDistanceKm,
-              lockedDelivery,
-              lockedSubtotal,
-            ).totalFee;
+      const deliveryFeeUnderLocks = resolveDeliveryFee({
+        hasAnyDelivery,
+        beyondRangeFee,
+        computedFee: () =>
+          !lockedDelivery?.enabled || lockedDelivery.mode === "included"
+            ? 0
+            : calculateTotalDeliveryFee(
+                deliveryDistanceKm,
+                returnDistanceKm,
+                lockedDelivery,
+                lockedSubtotal,
+              ).totalFee,
+      });
 
       // The totals: the tax engine over the lines as priced here, the
       // insurance (exempt), the delivery fee and the discount, as the checkout
@@ -1355,6 +1405,7 @@ export async function createManualReservation(data: CreateReservationData) {
               )),
           combinationKey: choice.combinationKey,
           selectedAttributes: choice.selectedAttributes,
+          tulipInsured: tulipInsuredByDetail.get(detail) ?? null,
           productSnapshot: {
             name: detail.product.name,
             description: detail.product.description,
@@ -1454,6 +1505,7 @@ export async function createManualReservation(data: CreateReservationData) {
           quantity: detail.quantity,
           unitPrice: lockedLines[lineIndex]!.taxed.unitPrice,
           totalPrice: lockedLines[lineIndex]!.taxed.subtotal,
+          imageUrl: getEmailItemImageUrl(lockedProductsById.get(detail.product.id)?.images?.[0]),
         })),
       };
     })
@@ -1702,6 +1754,10 @@ interface UpdateReservationItem {
   depositPerUnit: number;
   isManualPrice?: boolean;
   pricingMode?: PricingMode;
+  /** A custom line's kind (one amount, or a price per period); its stored kind when unset. */
+  pricingKind?: PricingKind;
+  /** Covered by the Tulip contract, chosen line by line; absent: the line keeps its choice. */
+  tulipInsured?: boolean;
   productSnapshot: {
     name: string;
     description?: string | null;
@@ -1784,6 +1840,7 @@ type ReservationItemUpdateValues = Pick<
   | "depositPerUnit"
   | "totalPrice"
   | "pricingBreakdown"
+  | "tulipInsured"
 >;
 
 type ReservationItemTaxValues = Pick<
@@ -1850,10 +1907,13 @@ function hasReservationItemChanges(
     depositPerUnit: string;
     totalPrice: string;
     pricingBreakdown: PricingBreakdown | null;
+    tulipInsured?: boolean | null;
   },
   next: ReservationItemUpdateValues,
 ) {
   return (
+    // Unset: the edit leaves the line's insurance choice as it is.
+    (next.tulipInsured !== undefined && (current.tulipInsured ?? null) !== next.tulipInsured) ||
     current.productId !== next.productId ||
     current.isCustomItem !== next.isCustomItem ||
     current.quantity !== next.quantity ||
@@ -2097,6 +2157,19 @@ export async function previewManualReservationTulipQuote(
     };
   }
 
+  // No customer chosen yet: the cover's price, estimated with the store as
+  // the renter (the premium follows the products and the dates). The
+  // creation quotes again with the real customer.
+  if (!customer) {
+    customer = buildTulipEstimateRenter({
+      name: store.name,
+      email: store.email,
+      phone: store.phone,
+      address: store.address,
+      country: store.settings?.country || "FR",
+    });
+  }
+
   if (!customer) {
     return createEmptyReservationTulipQuotePreview(mode, {
       requestedOptIn,
@@ -2319,9 +2392,53 @@ export async function updateReservation(
   const tulipMode: TulipPublicMode = reservation.isTest
     ? "no_public"
     : await getDashboardTulipInsuranceMode(store.id);
+  // The product lines the contract covers: chosen one by one by the edit
+  // form (util.tulip-line-insurance.ts); a client without line choices
+  // leaves each line as it was.
+  const submittedProductLines = (data.items ?? []).filter(
+    (item): item is UpdateReservationItem & { productId: string } => Boolean(item.productId),
+  );
+  const tulipMappedProductIds =
+    tulipMode !== "no_public" &&
+    submittedProductLines.some((item) => typeof item.tulipInsured === "boolean")
+      ? new Set(
+          (
+            await db.query.productsTulip.findMany({
+              where: inArray(productsTulip.productId, [
+                ...new Set(submittedProductLines.map((item) => item.productId)),
+              ]),
+              columns: { productId: true },
+            })
+          ).map((mapping) => mapping.productId),
+        )
+      : new Set<string>();
+  const editLineInsurance = resolveEditLineInsurance({
+    mode: tulipMode,
+    lines: submittedProductLines.map((item) => ({
+      insurable: tulipMappedProductIds.has(item.productId),
+      requested: item.tulipInsured,
+      stored: item.id
+        ? reservation.items.find((stored) => stored.id === item.id)?.tulipInsured
+        : undefined,
+    })),
+    reservationOptIn: Boolean(data.tulipInsuranceOptIn),
+    storedReservationOptIn: reservation.tulipInsuranceOptIn,
+  });
+  if (editLineInsurance.error) {
+    return { error: editLineInsurance.error };
+  }
+  const lineInsuranceByItem = new Map<
+    UpdateReservationItem,
+    { quoted: boolean; flag: boolean | null | undefined }
+  >(
+    submittedProductLines.map((item, index) => [
+      item,
+      { quoted: editLineInsurance.quoted[index] ?? false, flag: editLineInsurance.flags[index] },
+    ]),
+  );
   const requestedTulipInsuranceOptIn = resolveTulipInsuranceOptIn({
     mode: tulipMode,
-    requested: data.tulipInsuranceOptIn,
+    requested: editLineInsurance.optIn ?? data.tulipInsuranceOptIn,
     current: reservation.tulipInsuranceOptIn,
     defaultOptional: true,
   });
@@ -2464,6 +2581,16 @@ export async function updateReservation(
           product: manualPriceProduct,
           pricingBreakdown: item.id ? existingItemsById.get(item.id)?.pricingBreakdown : null,
         });
+        duration = manualPricingKind === "fixed" ? 1 : duration;
+        totalPrice = item.unitPrice * duration * item.quantity;
+      } else if (!item.productId) {
+        // A custom line is one amount or a price per period, as typed; an
+        // older client sends no kind, and the line keeps the one it recorded.
+        manualPricingKind =
+          item.pricingKind ??
+          linePricingKind({
+            pricingBreakdown: item.id ? existingItemsById.get(item.id)?.pricingBreakdown : null,
+          });
         duration = manualPricingKind === "fixed" ? 1 : duration;
         totalPrice = item.unitPrice * duration * item.quantity;
       }
@@ -2620,7 +2747,10 @@ export async function updateReservation(
       }
       const itemDeposit = item.depositPerUnit * item.quantity;
       newDepositAmount += itemDeposit;
-      if (item.productId) {
+      // Quoted as the line is insured: its choice in the form, or, from a
+      // client without one, as at creation (a line left out stays out).
+      const lineInsurance = lineInsuranceByItem.get(item);
+      if (item.productId && lineInsurance?.quoted) {
         insuranceQuoteItems.push({
           productId: item.productId,
           quantity: item.quantity,
@@ -2634,6 +2764,7 @@ export async function updateReservation(
         depositPerUnit: item.depositPerUnit.toFixed(2),
         totalPrice: totalPrice.toFixed(2),
         pricingBreakdown,
+        ...(lineInsurance?.flag !== undefined ? { tulipInsured: lineInsurance.flag } : {}),
       } satisfies ReservationItemUpdateValues;
       const productSnapshot = {
         name: item.productSnapshot.name,
@@ -2647,6 +2778,10 @@ export async function updateReservation(
       const typedPrice = Boolean(item.isManualPrice) || !item.productId;
       if (
         !storedLine ||
+        // Insured, or taken out of the contract: the insurance is priced again.
+        (lineInsurance?.flag !== undefined &&
+          isStoredLineInsured(storedLine.tulipInsured, reservation.tulipInsuranceOptIn) !==
+            (lineInsurance.flag === true)) ||
         storedLine.quantity !== item.quantity ||
         toCents(storedLine.depositPerUnit) !== toCents(item.depositPerUnit) ||
         (pricingBasisOf(storedLine.pricingBreakdown)?.isManualOverride === true) !==
@@ -2889,7 +3024,8 @@ export async function updateReservation(
         promotionPercentage,
       });
       newDepositAmount += parseFloat(item.depositPerUnit) * item.quantity;
-      if (item.productId) {
+      // A line left out of the contract at creation stays out of its quote.
+      if (item.productId && item.tulipInsured !== false) {
         insuranceQuoteItems.push({
           productId: item.productId,
           quantity: item.quantity,
@@ -4664,11 +4800,41 @@ async function sendDepositAuthorizationEmail(
  * says so (`depositAuthorizationRequest`), with the link for the store to send itself
  * when no email went out.
  */
-export async function createDepositHold(reservationId: string) {
+type CreateDepositHoldResult =
+  | { success: true; paymentIntentId: string; error?: undefined }
+  | {
+      success?: undefined;
+      error: string;
+      /** What Stripe said of a hold it refused, for the dashboard's analytics. */
+      stripeCause?: DepositHoldStripeCause;
+      depositAuthorizationRequest?: { fallbackLinkSent: boolean; authorizationUrl: string };
+    };
+
+export async function createDepositHold(reservationId: string): Promise<CreateDepositHoldResult> {
   const store = await getStoreForUser();
-  if (!store || !store.stripeAccountId) {
-    return { error: "errors.noStripeAccount" };
-  }
+  if (!store) return { error: "errors.noStripeAccount" };
+  // Every refusal is counted with its key, from the dashboard, the API or an agent.
+  const refused = async (
+    error: string,
+    stripe?: DepositHoldStripeCause,
+  ): Promise<CreateDepositHoldResult> => {
+    await captureReservationActionFailed({
+      distinctId: store.userId,
+      storeId: store.id,
+      reservationId,
+      action: reservationAnalyticsActions.createDepositHold,
+      errorCode: error,
+      properties: stripe
+        ? {
+            stripe_code: stripe.code,
+            decline_code: stripe.declineCode,
+            intent_status: stripe.intentStatus,
+          }
+        : undefined,
+    });
+    return stripe ? { error, stripeCause: stripe } : { error };
+  };
+  if (!store.stripeAccountId) return await refused("errors.noStripeAccount");
   if (!isRecordId(reservationId)) return { error: "errors.reservationNotFound" };
   const actorUserId = await getActorUserId();
 
@@ -4695,8 +4861,23 @@ export async function createDepositHold(reservationId: string) {
     if (request.requested) {
       revalidatePath("/dashboard/reservations");
       revalidatePath(`/dashboard/reservations/${reservationId}`);
+      // Not a failure: the customer was asked to authorize the deposit again.
+      await captureReservationActionSucceeded({
+        distinctId: store.userId,
+        storeId: store.id,
+        reservationId,
+        action: reservationAnalyticsActions.requestDepositAuthorization,
+        properties: {
+          outcome: request.emailSent ? "authorization_link_emailed" : "authorization_link_shown",
+          hold_error_code: result.error,
+          stripe_code: result.stripe?.code ?? null,
+          decline_code: result.stripe?.declineCode ?? null,
+          intent_status: result.stripe?.intentStatus ?? null,
+        },
+      });
       return {
         error: result.error,
+        ...(result.stripe ? { stripeCause: result.stripe } : {}),
         depositAuthorizationRequest: {
           fallbackLinkSent: request.emailSent,
           authorizationUrl: request.authorizationUrl,
@@ -4708,7 +4889,7 @@ export async function createDepositHold(reservationId: string) {
   revalidatePath("/dashboard/reservations");
   revalidatePath(`/dashboard/reservations/${reservationId}`);
   if (!result.ok) {
-    return { error: result.error };
+    return await refused(result.error, result.stripe);
   }
 
   await captureReservationActionSucceeded({

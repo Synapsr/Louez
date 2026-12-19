@@ -19,8 +19,18 @@ import {
   DialogTitle,
   Label,
 } from "@louez/ui";
-import { CheckCircleIcon, CircleIcon, ListCheckIcon } from "@louez/ui/icons";
+import {
+  CreditCardIcon,
+  FileTextIcon,
+  ListCheckIcon,
+  MapPinIcon,
+  PackageIcon,
+  SearchIcon,
+} from "@louez/ui/icons";
+import { ChecklistFillIcon } from "@louez/ui/icons/fill";
 import { cn } from "@louez/utils";
+
+import { ChecklistRow } from "@/components/dashboard/shared/checklist-card";
 
 interface PublicationChecklistDialogProps {
   checklist: MarketplaceChannelState["checklist"];
@@ -32,11 +42,11 @@ interface PublicationChecklistDialogProps {
 
 /** Checklist rows whose remedy lives on another settings/dashboard page. */
 const CHECKLIST_ITEMS = [
-  { key: "addressAndGeolocation", href: "/online-store/contact" },
-  { key: "activeProductWithImageAndPrice", href: "/dashboard/products" },
-  { key: "stripeChargesEnabled", href: "/dashboard/settings/payments" },
-  { key: "cgvPresent", href: "/online-store/legal" },
-  { key: "searchIndexingAllowed", href: "/online-store/seo" },
+  { key: "addressAndGeolocation", href: "/online-store/contact", icon: MapPinIcon },
+  { key: "activeProductWithImageAndPrice", href: "/dashboard/products", icon: PackageIcon },
+  { key: "stripeChargesEnabled", href: "/dashboard/settings/payments", icon: CreditCardIcon },
+  { key: "cgvPresent", href: "/online-store/legal", icon: FileTextIcon },
+  { key: "searchIndexingAllowed", href: "/online-store/seo", icon: SearchIcon },
 ] as const;
 
 /**
@@ -70,67 +80,60 @@ export const PublicationChecklistDialog = ({
       </Button>
 
       <DialogPopup className="sm:max-w-xl">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <ListCheckIcon className="size-5 shrink-0" />
-            {t("title")}
-          </DialogTitle>
+        <DialogHeader sky="lagon" layout="hero" heroKey={<ChecklistFillIcon />}>
+          <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>
 
         <DialogPanel>
-          <ul className="space-y-2">
-            {CHECKLIST_ITEMS.map((item) => {
+          {/* The five items read as one path (the checklist rows of « Se faire
+              connaître »), bleeding to the dialog's edges so their text lines
+              up with the header's. The terms keep their own box: a checkbox to
+              tick here, not a page to visit. */}
+          <ul className="-mx-xl sm:-mx-xxl">
+            {CHECKLIST_ITEMS.map((item, index) => {
               const done = checklist[item.key];
 
               return (
-                <li
-                  key={item.key}
-                  className={cn(
-                    "flex flex-wrap items-start justify-between gap-3 rounded-lg border p-3 transition-colors",
-                    done && "border-badge-success-foreground/30 bg-badge-success-background/40",
-                  )}
-                >
-                  <div className="flex min-w-0 items-start gap-3">
-                    {done ? (
-                      <CheckCircleIcon className="text-badge-success-foreground mt-0.5 size-5 shrink-0" />
-                    ) : (
-                      <CircleIcon className="text-muted-foreground mt-0.5 size-5 shrink-0" />
-                    )}
-                    <div className="min-w-0 space-y-0.5">
-                      <p className="text-sm font-medium">{t(`items.${item.key}.label`)}</p>
-                      <p className="text-muted-foreground text-sm">
-                        {t(`items.${item.key}.description`)}
-                      </p>
-                    </div>
-                  </div>
-                  {done ? (
-                    <span className="text-muted-foreground shrink-0 text-xs">{t("doneLabel")}</span>
-                  ) : (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="shrink-0"
-                      render={<Link href={item.href} />}
-                    >
-                      {t("fixAction")}
-                    </Button>
-                  )}
+                <li key={item.key}>
+                  <ChecklistRow
+                    icon={item.icon}
+                    status={done ? "done" : "todo"}
+                    title={t(`items.${item.key}.label`)}
+                    description={t(`items.${item.key}.description`)}
+                    isFirst={index === 0}
+                    isLast={index === CHECKLIST_ITEMS.length - 1}
+                    action={
+                      done ? (
+                        <span className="text-muted-foreground shrink-0 text-body-s">
+                          {t("doneLabel")}
+                        </span>
+                      ) : (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="shrink-0 self-start sm:self-center"
+                          render={<Link href={item.href} />}
+                        >
+                          {t("fixAction")}
+                        </Button>
+                      )
+                    }
+                  />
                 </li>
               );
             })}
 
             <li
               className={cn(
-                "rounded-lg border p-3 transition-colors",
-                termsAccepted &&
-                  "border-badge-success-foreground/30 bg-badge-success-background/40",
+                "mx-xl mt-m corner-m edge-s p-l transition-colors sm:mx-xxl",
+                termsAccepted && "border-reservation-confirmed/30 bg-reservation-confirmed-soft/40",
               )}
             >
-              <div className="flex items-start gap-3">
+              <div className="flex items-start gap-l">
                 <Checkbox
                   id="marketplace-terms"
-                  className="mt-0.5"
+                  className="mt-xxs"
                   checked={termsAccepted}
                   disabled={termsAccepted || isPending}
                   onCheckedChange={(checked) => {
@@ -139,15 +142,15 @@ export const PublicationChecklistDialog = ({
                     }
                   }}
                 />
-                <div className="min-w-0 space-y-0.5">
-                  <Label htmlFor="marketplace-terms" className="text-sm font-medium">
+                <div className="min-w-0 space-y-xxs">
+                  <Label htmlFor="marketplace-terms" className="text-body-m font-medium">
                     {t("items.marketplaceTermsAccepted.label")}
                   </Label>
-                  <p className="text-muted-foreground text-sm">
+                  <p className="text-muted-foreground text-body-m">
                     {t("items.marketplaceTermsAccepted.description")}
                   </p>
                   {termsAcceptedAt && (
-                    <p className="text-muted-foreground text-xs">
+                    <p className="text-muted-foreground text-body-s">
                       {t("items.marketplaceTermsAccepted.acceptedAt", {
                         date: format.dateTime(new Date(termsAcceptedAt), { dateStyle: "medium" }),
                       })}

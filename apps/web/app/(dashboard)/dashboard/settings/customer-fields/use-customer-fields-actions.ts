@@ -32,8 +32,8 @@ interface UseCustomerFieldsActionsParams {
   fields: CustomerFieldWithUsage[];
   /** Each tab's full list, in order: what a move or a resize rearranges. */
   items: Record<CustomerFieldScope, BuilderItem[]>;
-  /** The page's reactions to what the server answered. */
-  onCreated: () => void;
+  /** The page's reactions to what the server answered. `created` is the new field, to open. */
+  onCreated: (created: CustomerFieldWithUsage | null) => void;
   onItemTemplateAdopted: (params: { name: string; fieldIds: string[] }) => void;
   onDeleted: (fieldId: string) => void;
 }
@@ -107,9 +107,10 @@ export const useCustomerFieldsActions = ({
   /** The draft's "Ajouter". A refusal leaves the draft as typed, with the reason in a toast. */
   const createField = async (values: CustomerFieldFormValues) => {
     try {
-      await create.mutateAsync(toCustomerFieldPayload(values));
+      const known = new Set(fields.map((field) => field.id));
+      const list = await create.mutateAsync(toCustomerFieldPayload(values));
       toastManager.add({ title: t("toasts.created"), type: "success" });
-      onCreated();
+      onCreated(list.find((field) => !known.has(field.id)) ?? null);
     } catch (error) {
       showError(error);
     }

@@ -49,26 +49,28 @@ export const CheckoutFulfillmentMapPanel = ({
   return (
     <div
       hidden={isHidden}
-      className={cn(isExpanded && "fixed inset-0 z-50 bg-background p-3", isHidden && "hidden")}
+      className={cn(isExpanded && "fixed inset-0 z-50 bg-background p-l", isHidden && "hidden")}
     >
       <CheckoutFulfillmentMap
-        className={cn(
-          "rounded-2xl border bg-muted",
-          isExpanded ? "h-full" : "h-64 sm:h-72 lg:h-80",
-        )}
+        className={cn("corner-xl edge-s bg-muted", isExpanded ? "h-full" : "h-64 sm:h-72 lg:h-80")}
         pins={pins}
         selectedId={selectedId}
         onSelect={onSelect}
         radius={radius}
         link={link}
         overlay={
-          <div className="flex h-full flex-col justify-between gap-2 p-2">
+          <div className="flex h-full flex-col justify-between gap-m p-m">
             <div className="flex justify-end">
               <button
                 type="button"
                 onClick={() => onExpandedChange(!isExpanded)}
                 aria-label={isExpanded ? t("mapCollapse") : t("mapExpand")}
-                className="pointer-events-auto flex size-8 shrink-0 items-center justify-center rounded-full bg-background/95 shadow-raised backdrop-blur hover:bg-accent"
+                className={cn(
+                  "flex size-8 shrink-0 items-center justify-center",
+                  "corner-full",
+                  "pointer-events-auto bg-background/95 shadow-raised backdrop-blur",
+                  "hover:bg-accent",
+                )}
               >
                 {isExpanded ? (
                   <X aria-hidden className="size-4" />
@@ -78,7 +80,7 @@ export const CheckoutFulfillmentMapPanel = ({
               </button>
             </div>
 
-            <div className="flex items-end justify-between gap-2">
+            <div className="flex items-end justify-between gap-m">
               {summary ? (
                 <CheckoutDeliveryLegSummary summary={summary} />
               ) : directionsHref ? (
@@ -86,7 +88,13 @@ export const CheckoutFulfillmentMapPanel = ({
                   href={directionsHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full bg-background/95 px-3 py-1.5 text-xs font-medium shadow-raised backdrop-blur hover:bg-accent"
+                  className={cn(
+                    "inline-flex items-center gap-s",
+                    "corner-full px-l py-s",
+                    "text-body-s font-medium",
+                    "pointer-events-auto bg-background/95 shadow-raised backdrop-blur",
+                    "hover:bg-accent",
+                  )}
                 >
                   <Navigation aria-hidden className="size-3.5" />
                   {t("getDirections")}

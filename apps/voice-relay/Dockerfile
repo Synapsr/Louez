@@ -7,6 +7,8 @@ RUN corepack enable pnpm
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
 COPY packages/voice/package.json ./packages/voice/
 COPY apps/voice-relay/package.json ./apps/voice-relay/
+# pnpm reads every patchedDependencies file, even for a filtered install.
+COPY patches/@graphical__editor@1.0.4.patch ./patches/
 RUN pnpm install --frozen-lockfile --filter @louez/voice-relay...
 COPY packages/voice ./packages/voice
 COPY apps/voice-relay ./apps/voice-relay

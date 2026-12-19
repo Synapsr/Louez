@@ -64,18 +64,18 @@ export const ReservationPartnerCard = ({ storeId, reservationId }: ReservationPa
 
   return (
     <Card>
-      <CardHeader className="pb-3">
-        <CardTitle className="flex items-center gap-2 text-base">
+      <CardHeader className="pb-l">
+        <CardTitle className="flex items-center gap-m text-body-l">
           <Handshake className="h-4 w-4" />
           {t("title")}
         </CardTitle>
       </CardHeader>
-      <CardContent className="space-y-3">
+      <CardContent className="space-y-l">
         {current && (
-          <div className="flex items-start justify-between gap-2">
+          <div className="flex items-start justify-between gap-m">
             <div className="min-w-0">
               <p className="truncate font-medium">{current.name}</p>
-              <p className="text-muted-foreground text-sm">
+              <p className="text-muted-foreground text-body-m">
                 {t(`origin.${current.origin}`)} ·{" "}
                 {t("commission", {
                   amount: formatCurrency(current.commission, currency),
@@ -88,6 +88,7 @@ export const ReservationPartnerCard = ({ storeId, reservationId }: ReservationPa
               size="icon"
               className="size-8 shrink-0"
               aria-label={t("remove")}
+              data-attr="reservation-detail.partner-remove"
               disabled={!canManage || setPartner.isPending}
               onClick={() => setPartner.mutate({ reservationId, partnerId: null })}
             >
@@ -105,7 +106,10 @@ export const ReservationPartnerCard = ({ storeId, reservationId }: ReservationPa
               }
             }}
           >
-            <SelectTrigger disabled={!canManage || setPartner.isPending}>
+            <SelectTrigger
+              aria-label={current ? t("change") : t("attribute")}
+              disabled={!canManage || setPartner.isPending}
+            >
               <SelectValue placeholder={current ? t("change") : t("attribute")} />
             </SelectTrigger>
             <SelectContent>

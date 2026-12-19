@@ -73,7 +73,7 @@ export const StripePayoutsDrawer = ({ initialPage }: StripePayoutsDrawerProps) =
   return (
     <DisabledControlsProvider disabled={false}>
       <Drawer position={isMobile ? "bottom" : "right"} open={open} onOpenChange={setOpen}>
-        <DrawerTrigger render={<Button size="sm" variant="ghost" />}>
+        <DrawerTrigger render={<Button size="sm" variant="outline" className="w-fit" />}>
           {t("viewMore")}
           <ArrowRightIcon />
         </DrawerTrigger>
@@ -88,7 +88,7 @@ export const StripePayoutsDrawer = ({ initialPage }: StripePayoutsDrawerProps) =
             <DrawerDescription>{t("drawerDescription")}</DrawerDescription>
           </DrawerHeader>
           <DrawerPanel>
-            <div className="space-y-3">
+            <div className="space-y-l">
               <StripePayoutList payouts={payouts} />
 
               {query.hasNextPage ? (
@@ -101,7 +101,7 @@ export const StripePayoutsDrawer = ({ initialPage }: StripePayoutsDrawerProps) =
                   ) : query.isFetchingNextPage ? (
                     <span
                       aria-label={t("loadingMore")}
-                      className="text-muted-foreground inline-flex items-center gap-2 text-sm"
+                      className="text-muted-foreground inline-flex items-center gap-m text-body-m"
                       role="status"
                     >
                       <SpinnerSolidIcon aria-hidden="true" className="size-4 animate-spin" />

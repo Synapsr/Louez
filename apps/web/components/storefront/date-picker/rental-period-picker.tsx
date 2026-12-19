@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 
 import { Button, PopoverTrigger } from "@louez/ui";
 import { useDialogDrawerMediaQuery } from "@louez/ui/hooks/use-dialog-mode";
+import { FieldError } from "@louez/ui/components/field";
 import { cn } from "@louez/utils";
 
 import { useBrowserTimezoneCity } from "@/hooks/use-browser-timezone-city";
@@ -54,9 +55,9 @@ export interface RentalPeriodPickerProps {
   className?: string;
 }
 
-const fieldsRowClassName = "grid w-full grid-cols-2 gap-2 sm:gap-3";
+const fieldsRowClassName = "grid w-full grid-cols-2 gap-m sm:gap-l";
 const fieldTriggerClassName =
-  "min-w-0 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "min-w-0 corner-m text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 /**
  * The one period picker of the storefront. A bottom sheet under `sm`, a
@@ -170,7 +171,7 @@ export const RentalPeriodPicker = ({
   ) : null;
 
   const timezoneNotice = timezoneCity ? (
-    <p className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
+    <p className="flex items-center justify-center gap-s text-body-s text-muted-foreground">
       <GlobeIcon className="size-3.5 shrink-0" aria-hidden />
       {t("timezoneNotice", { city: timezoneCity })}
     </p>
@@ -212,7 +213,7 @@ export const RentalPeriodPicker = ({
   }
 
   return (
-    <div className={cn("flex flex-col gap-3", className)}>
+    <div className={cn("flex flex-col gap-l", className)}>
       {isPhone ? (
         <>
           <div className={fieldsRowClassName}>{fields}</div>
@@ -233,9 +234,9 @@ export const RentalPeriodPicker = ({
         </PeriodPopover>
       )}
       {committedMessage ? (
-        <p role="status" className="text-xs text-destructive">
+        <FieldError role="status" className="text-body-s">
           {committedMessage}
-        </p>
+        </FieldError>
       ) : null}
       {cta}
       {timezoneNotice}

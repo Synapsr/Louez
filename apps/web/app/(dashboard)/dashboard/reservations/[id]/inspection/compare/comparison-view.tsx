@@ -1,97 +1,102 @@
-'use client'
+"use client";
 
-import { useState } from 'react'
-import Link from 'next/link'
-import { useTranslations } from 'next-intl'
+import { useCallback, useRef, useState, type ReactNode } from "react";
+
+import Link from "next/link";
+
+import { AlertTriangle, ArrowLeft, ArrowRight, CircleCheck } from "lucide-react";
+import { useTranslations } from "next-intl";
+
+import { Alert, AlertDescription, AlertTitle, Badge, Button, MediaLightbox } from "@louez/ui";
 import {
-  ArrowLeft,
-  CheckCircle,
-  AlertTriangle,
-  FileText,
-  ImageIcon,
-  ChevronLeft,
-  ChevronRight,
-  X,
-} from 'lucide-react'
-import { cn } from '@louez/utils'
-import { Button } from '@louez/ui'
-import { Badge } from '@louez/ui'
-import { Card, CardContent, CardHeader, CardTitle } from '@louez/ui'
-import { formatStoreDate } from '@/lib/utils/store-date'
-import { useFormatLocale } from '@/hooks/use-format-locale'
-import { useStoreTimezone } from '@/contexts/store-context'
-import {
-  Dialog,
-  DialogPopup,
-  DialogHeader,
-  DialogTitle,
-} from '@louez/ui'
-import type { ConditionRating } from '@louez/types'
+  PageHeader,
+  PageHeaderActions,
+  PageHeaderBack,
+  PageHeaderContent,
+  PageHeaderDescription,
+  PageHeaderTitle,
+} from "@louez/ui/components/page-header";
+import { SegmentedControl, SegmentedControlItem } from "@louez/ui/components/segmented-control";
+import type { ConditionRating } from "@louez/types";
+import { cn } from "@louez/utils";
+
+import { useStoreTimezone } from "@/contexts/store-context";
+import { useFormatLocale } from "@/hooks/use-format-locale";
+import { formatStoreDate } from "@/lib/utils/store-date";
 
 interface InspectionPhoto {
-  id: string
-  url: string
-  thumbnailUrl: string | null
-  caption: string | null
+  id: string;
+  url: string;
+  thumbnailUrl: string | null;
+  caption: string | null;
 }
 
 interface InspectionItem {
-  id: string
-  productName: string
-  unitIdentifier: string | null
-  condition: ConditionRating
-  notes: string | null
-  photos: InspectionPhoto[]
+  id: string;
+  productName: string;
+  unitIdentifier: string | null;
+  condition: ConditionRating;
+  notes: string | null;
+  photos: InspectionPhoto[];
 }
 
 interface InspectionData {
-  id: string
-  type: 'departure' | 'return'
-  status: 'draft' | 'completed' | 'signed'
-  hasDamage: boolean
-  notes: string | null
-  createdAt: Date
-  signedAt: Date | null
-  hasSignature: boolean
-  items: InspectionItem[]
+  id: string;
+  type: "departure" | "return";
+  status: "draft" | "completed" | "signed";
+  hasDamage: boolean;
+  notes: string | null;
+  createdAt: Date;
+  signedAt: Date | null;
+  hasSignature: boolean;
+  items: InspectionItem[];
 }
 
 interface ComparisonViewProps {
-  reservationId: string
-  reservationNumber: string
-  customerName: string
-  departure: InspectionData | null
-  return_: InspectionData | null
-  readOnly?: boolean
+  reservationId: string;
+  reservationNumber: string;
+  customerName: string;
+  departure: InspectionData | null;
+  return_: InspectionData | null;
+  /** A demo (landing page): nothing links out. */
+  readOnly?: boolean;
+  /** Beside the title (development: the page's dev states). */
+  actions?: ReactNode;
 }
 
-const CONDITION_VARIANTS: Record<ConditionRating, 'success' | 'progress' | 'review' | 'failed'> = {
-  excellent: 'success',
-  good: 'progress',
-  fair: 'review',
-  damaged: 'failed',
+type Side = "departure" | "return";
+
+const DEFAULT_PHOTO_ASPECT_RATIO = 4 / 3;
+
+const CONDITION_VARIANTS: Record<ConditionRating, "success" | "progress" | "review" | "failed"> = {
+  excellent: "success",
+  good: "progress",
+  fair: "review",
+  damaged: "failed",
+};
+
+const itemsMatch = (a: InspectionItem, b: InspectionItem) =>
+  a.productName === b.productName &&
+  (a.unitIdentifier === null && b.unitIdentifier === null
+    ? true
+    : a.unitIdentifier === b.unitIdentifier);
+
+/** One item across the two inspections (a side is missing when it was not inspected there). */
+interface Row {
+  key: string;
+  departure?: InspectionItem;
+  return?: InspectionItem;
 }
 
-const formatInspectionItemName = (item: InspectionItem) =>
-  item.unitIdentifier
-    ? `${item.productName} — ${item.unitIdentifier}`
-    : item.productName
-
-const inspectionItemsMatch = (
-  departureItem: InspectionItem,
-  returnItem: InspectionItem
-) => {
-  if (departureItem.productName !== returnItem.productName) {
-    return false
-  }
-
-  if (departureItem.unitIdentifier !== null || returnItem.unitIdentifier !== null) {
-    return departureItem.unitIdentifier === returnItem.unitIdentifier
-  }
-
-  return true
-}
-
+/**
+ * The departure and return inspections of a reservation, compared item by
+ * item. Under the title, each side's date and state (or the way to do it).
+ * Then a list of the items, a dot on each (red: its condition changed or it
+ * came back damaged; green: as it left), and the item chosen shown large
+ * beside it: its condition, the photos of the departure and the return side
+ * by side, or one side alone to look closer. It opens on the first item that
+ * needs a look. Flat on the page, no card.
+ */
 export function ComparisonView({
   reservationId,
   reservationNumber,
@@ -99,298 +104,441 @@ export function ComparisonView({
   departure,
   return_,
   readOnly = false,
+  actions,
 }: ComparisonViewProps) {
-  const t = useTranslations('dashboard.settings.inspection')
-  const { intl: formatLocale } = useFormatLocale()
-  const timezone = useStoreTimezone()
-  const [activeTab, setActiveTab] = useState<'departure' | 'return'>(
-    departure ? 'departure' : 'return'
-  )
-  const [previewPhoto, setPreviewPhoto] = useState<InspectionPhoto | null>(null)
+  const t = useTranslations("dashboard.settings.inspection");
+  const tCommon = useTranslations("common");
+  const { intl: formatLocale } = useFormatLocale();
+  const timezone = useStoreTimezone();
+  // `viewer` outlives `isViewerOpen`: the closing animation flies back to the
+  // thumbnail of the photo on screen.
+  const [viewer, setViewer] = useState<{
+    photos: InspectionPhoto[];
+    index: number;
+    side: Side;
+  } | null>(null);
+  const [isViewerOpen, setIsViewerOpen] = useState(false);
+  const [aspectRatios, setAspectRatios] = useState<Record<string, number>>({});
+  // The same demo photo id can sit on both sides: the key carries the side.
+  const thumbnailsRef = useRef(new Map<string, HTMLElement>());
 
-  // Find condition changes between departure and return
-  const getConditionChanges = () => {
-    if (!departure || !return_) return []
+  const resolveViewerSource = useCallback(
+    (_index: number, photo: InspectionPhoto) =>
+      viewer ? (thumbnailsRef.current.get(`${viewer.side}:${photo.id}`) ?? null) : null,
+    [viewer],
+  );
+  const getViewerAspectRatio = useCallback(
+    (photo: InspectionPhoto) => aspectRatios[photo.url] ?? DEFAULT_PHOTO_ASPECT_RATIO,
+    [aspectRatios],
+  );
+  const rememberAspectRatio = (url: string, node: HTMLImageElement) => {
+    if (!node.naturalWidth || !node.naturalHeight) return;
+    setAspectRatios((current) =>
+      current[url] ? current : { ...current, [url]: node.naturalWidth / node.naturalHeight },
+    );
+  };
 
-    const changes: Array<{
-      productName: string
-      departureCondition: ConditionRating
-      returnCondition: ConditionRating
-    }> = []
-
-    for (const returnItem of return_.items) {
-      const departureItem = departure.items.find(
-        (departureCandidate) =>
-          inspectionItemsMatch(departureCandidate, returnItem)
-      )
-      if (departureItem && departureItem.condition !== returnItem.condition) {
-        changes.push({
-          productName: formatInspectionItemName(returnItem),
-          departureCondition: departureItem.condition,
-          returnCondition: returnItem.condition,
-        })
-      }
-    }
-
-    return changes
+  // One row per item: the return's items matched to the departure's, then
+  // what only one side holds.
+  const rows: Row[] = [];
+  for (const item of departure?.items ?? []) rows.push({ key: item.id, departure: item });
+  for (const item of return_?.items ?? []) {
+    const row = rows.find(
+      (candidate) =>
+        candidate.departure && !candidate.return && itemsMatch(candidate.departure, item),
+    );
+    if (row) row.return = item;
+    else rows.push({ key: item.id, return: item });
   }
+  const bothDone = Boolean(departure && return_);
+  /** Its condition moved between the two, or it came back damaged. */
+  const needsALook = (row: Row) =>
+    Boolean(
+      row.return &&
+      (row.return.condition === "damaged" ||
+        (row.departure && row.departure.condition !== row.return.condition)),
+    );
+  // The item on show: the first one that needs a look, else the first one.
+  const [selectedKey, setSelectedKey] = useState(
+    () => (rows.find(needsALook) ?? rows[0])?.key ?? null,
+  );
+  const selected = rows.find((row) => row.key === selectedKey) ?? rows[0] ?? null;
+  // Both sides at once while both exist; one at a time to look closer.
+  const [mode, setMode] = useState<"both" | Side>("both");
+  const shownSides: Side[] = !bothDone
+    ? [departure ? "departure" : "return"]
+    : mode === "both"
+      ? ["departure", "return"]
+      : [mode];
 
-  const conditionChanges = getConditionChanges()
-  const hasChanges = conditionChanges.length > 0 || return_?.hasDamage
+  const nameOf = (item: InspectionItem) => item.productName;
+  const dateOf = (date: Date) =>
+    formatStoreDate(new Date(date), timezone, "DATE_AT_TIME", formatLocale);
+  const conditionOf = (item: InspectionItem) => t(`conditions.${item.condition}`);
 
-  const renderInspectionCard = (inspection: InspectionData | null, type: 'departure' | 'return') => {
+  const openPhoto = (photos: InspectionPhoto[], index: number, side: Side) => {
+    setViewer({ photos, index, side });
+    setIsViewerOpen(true);
+  };
+
+  /** A photo that opens the viewer; the thumbnail the viewer flies back to. */
+  const photoButton = (
+    photo: InspectionPhoto,
+    photos: InspectionPhoto[],
+    index: number,
+    side: Side,
+    className: string,
+  ) => (
+    <button
+      key={photo.id}
+      data-demo-photo={`${side}-${photo.id}`}
+      type="button"
+      aria-label={t("wizard.photoPreview")}
+      ref={(node) => {
+        const key = `${side}:${photo.id}`;
+        if (node) thumbnailsRef.current.set(key, node);
+        else thumbnailsRef.current.delete(key);
+      }}
+      onClick={() => openPhoto(photos, index, side)}
+      className={cn(
+        "bg-muted shrink-0 overflow-hidden edge-s transition-shadow hover:ring-2 hover:ring-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+        className,
+      )}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={photo.thumbnailUrl || photo.url}
+        alt=""
+        onLoad={
+          photo.thumbnailUrl
+            ? undefined
+            : (event) => rememberAspectRatio(photo.url, event.currentTarget)
+        }
+        className="h-full w-full object-cover"
+      />
+    </button>
+  );
+
+  /** Under the title: a side's date and state, or the way to do it. */
+  const sideMeta = (inspection: InspectionData | null, side: Side) => {
+    const label = side === "departure" ? t("comparison.departure") : t("comparison.return");
     if (!inspection) {
       return (
-        <Card className="h-full">
-          <CardContent className="flex flex-col items-center justify-center h-64 text-center">
-            <FileText className="h-12 w-12 text-muted-foreground/30 mb-4" />
-            <p className="text-sm text-muted-foreground">
-              {type === 'departure'
-                ? t('comparison.noDepartureInspection')
-                : t('comparison.noReturnInspection')}
-            </p>
-          </CardContent>
-        </Card>
-      )
-    }
-
-    return (
-      <Card className="h-full">
-        <CardHeader className="pb-3">
-          <div className="flex items-center justify-between">
-            <CardTitle className="text-base">
-              {type === 'departure' ? t('comparison.departure') : t('comparison.return')}
-            </CardTitle>
-            <Badge
-              variant={
-                inspection.hasDamage
-                  ? 'failed'
-                  : inspection.status === 'signed'
-                    ? 'success'
-                    : 'expired'
-              }
+        <div className="flex flex-wrap items-center gap-m">
+          <span className="text-muted-foreground text-body-m">
+            {side === "departure"
+              ? t("comparison.noDepartureInspection")
+              : t("comparison.noReturnInspection")}
+          </span>
+          {!readOnly && (
+            <Button
+              size="sm"
+              variant="outline"
+              render={<Link href={`/dashboard/reservations/${reservationId}/inspection/${side}`} />}
             >
-              {inspection.hasDamage
-                ? t('wizard.damageDetected')
-                : t(`status.${inspection.status}`)}
-            </Badge>
-          </div>
-          <p className="text-xs text-muted-foreground">
-            {formatStoreDate(
-              new Date(inspection.createdAt),
-              timezone,
-              'DATE_AT_TIME',
-              formatLocale,
+              {side === "departure" ? t("comparison.startDeparture") : t("comparison.startReturn")}
+              <ArrowRight />
+            </Button>
+          )}
+        </div>
+      );
+    }
+    return (
+      <div className="flex flex-wrap items-center gap-s text-body-m">
+        <span className="font-medium">{label}</span>
+        <span className="text-muted-foreground">{dateOf(inspection.createdAt)}</span>
+        <Badge
+          size="sm"
+          variant={
+            inspection.hasDamage ? "failed" : inspection.status === "signed" ? "success" : "expired"
+          }
+        >
+          {inspection.hasDamage ? t("wizard.damageDetected") : t(`status.${inspection.status}`)}
+        </Badge>
+      </div>
+    );
+  };
+
+  /** One side of an item that needs a look: its condition, its photos large, its note. */
+  const reviewSide = (item: InspectionItem | undefined, side: Side) => {
+    const label = side === "departure" ? t("comparison.departure") : t("comparison.return");
+    if (!item) return <div className="text-muted-foreground text-body-m">{label} · —</div>;
+    const [first, ...rest] = item.photos;
+    return (
+      <div className="min-w-0 space-y-s">
+        <p className="text-muted-foreground text-body-s">
+          {label} · {conditionOf(item)}
+        </p>
+        {first ? (
+          <>
+            {photoButton(
+              first,
+              item.photos,
+              0,
+              side,
+              cn(
+                "block aspect-[4/3] w-full corner-l",
+                side === "return" && item.condition === "damaged" && "ring-destructive/60 ring-2",
+              ),
             )}
-          </p>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {inspection.items.map((item) => {
-            const matchingDepartureItem = departure?.items.find(
-              (departureItem) => inspectionItemsMatch(departureItem, item)
-            )
-            const hasConditionChange =
-              type === 'return' &&
-              departure &&
-              matchingDepartureItem?.condition !== item.condition
-
-            return (
-              <div
-                key={item.id}
-                className={cn(
-                  'p-3 rounded-lg border',
-                  hasConditionChange && 'border-amber-200 bg-amber-50/50 dark:border-amber-800 dark:bg-amber-950/20'
-                )}
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <span className="font-medium text-sm">{formatInspectionItemName(item)}</span>
-                  <Badge variant={CONDITION_VARIANTS[item.condition]}>
-                    {t(`conditions.${item.condition}`)}
-                  </Badge>
-                </div>
-
-                {hasConditionChange && (
-                  <div className="flex items-center gap-1 text-xs text-amber-600 dark:text-amber-400 mb-2">
-                    <AlertTriangle className="h-3 w-3" />
-                    {t('comparison.conditionChanged')}
-                  </div>
-                )}
-
-                {item.notes && (
-                  <p className="text-xs text-muted-foreground mb-2">{item.notes}</p>
-                )}
-
-                {item.photos.length > 0 && (
-                  <div className="grid grid-cols-4 gap-1.5">
-                    {item.photos.map((photo) => (
-                      <button
-                        key={photo.id}
-                        data-demo-photo={`${type}-${photo.id}`}
-                        type="button"
-                        onClick={() => setPreviewPhoto(photo)}
-                        className="aspect-square rounded-md overflow-hidden border hover:ring-2 hover:ring-primary transition-all"
-                      >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={photo.thumbnailUrl || photo.url}
-                          alt=""
-                          className="h-full w-full object-cover"
-                        />
-                      </button>
-                    ))}
-                  </div>
-                )}
-
-                {item.photos.length === 0 && (
-                  <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                    <ImageIcon className="h-3 w-3" />
-                    {t('comparison.noPhotos')}
-                  </div>
+            {rest.length > 0 && (
+              <div className="flex flex-wrap gap-xs">
+                {rest.map((photo, index) =>
+                  photoButton(photo, item.photos, index + 1, side, "size-12 corner-s"),
                 )}
               </div>
-            )
-          })}
+            )}
+          </>
+        ) : (
+          <div className="bg-muted text-muted-foreground flex aspect-[4/3] items-center justify-center corner-l text-body-s">
+            {t("comparison.noPhotos")}
+          </div>
+        )}
+        {item.notes && <p className="text-body-m text-pretty">{item.notes}</p>}
+      </div>
+    );
+  };
 
-          {inspection.notes && (
-            <div className="p-3 rounded-lg bg-muted/50">
-              <p className="text-xs font-medium mb-1">{t('wizard.globalNotes')}</p>
-              <p className="text-xs text-muted-foreground">{inspection.notes}</p>
-            </div>
-          )}
+  const notes = [
+    { side: "departure" as const, note: departure?.notes },
+    { side: "return" as const, note: return_?.notes },
+  ].filter((entry): entry is { side: Side; note: string } => Boolean(entry.note));
+  const signed = [departure, return_].filter((inspection): inspection is InspectionData =>
+    Boolean(inspection?.hasSignature),
+  );
 
-          {inspection.hasSignature && (
-            <div className="flex items-center gap-2 text-xs text-emerald-600 dark:text-emerald-400">
-              <CheckCircle className="h-3.5 w-3.5" />
-              {t('wizard.signatureComplete')}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-    )
-  }
+  // Everything that needs a look, listed at once (prod's summary): each opens its item.
+  const flaggedRows = bothDone ? rows.filter(needsALook) : [];
+  const showsChanges = flaggedRows.length > 0 || Boolean(return_?.hasDamage);
+  const reservationHref = `/dashboard/reservations/${reservationId}`;
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" disabled={readOnly} render={readOnly ? undefined : <Link href={`/dashboard/reservations/${reservationId}`} />}>
-              <ArrowLeft className="h-4 w-4" />
-          </Button>
-          <div>
-            <h1 className="text-xl font-semibold">{t('comparison.title')}</h1>
-            <p className="text-sm text-muted-foreground">
-              {t('wizard.reservation')} #{reservationNumber} • {customerName}
-            </p>
-          </div>
-        </div>
+    <div className="space-y-xxl">
+      {/* The way back to the reservation, above the title (prod's arrow). */}
+      {!readOnly && (
+        <PageHeaderBack
+          data-attr="inspection-compare.back"
+          className="-mb-l"
+          render={<Link href={reservationHref} />}
+        >
+          <ArrowLeft aria-hidden className="size-4" />
+          {t("wizard.reservation")} #{reservationNumber}
+        </PageHeaderBack>
+      )}
+      <PageHeader>
+        <PageHeaderContent>
+          <PageHeaderTitle>{t("comparison.title")}</PageHeaderTitle>
+          <PageHeaderDescription>
+            {t("wizard.reservation")} #{reservationNumber} · {customerName}
+          </PageHeaderDescription>
+        </PageHeaderContent>
+        {actions && <PageHeaderActions>{actions}</PageHeaderActions>}
+      </PageHeader>
+
+      <div className="space-y-s">
+        {sideMeta(departure, "departure")}
+        {sideMeta(return_, "return")}
       </div>
 
-      {/* Changes Summary */}
-      {hasChanges && (
-        <Card className="border-amber-200 bg-amber-50/50 dark:border-amber-800 dark:bg-amber-950/20">
-          <CardContent className="p-4">
-            <div className="flex items-center gap-2">
-              <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400" />
-              <span className="font-medium text-amber-800 dark:text-amber-300">
-                {t('comparison.changes')}
-              </span>
-            </div>
-            {conditionChanges.length > 0 && (
-              <ul className="mt-2 space-y-1">
-                {conditionChanges.map((change, i) => (
-                  <li key={i} className="text-sm text-amber-700 dark:text-amber-400">
-                    {change.productName}: {t(`conditions.${change.departureCondition}`)} → {t(`conditions.${change.returnCondition}`)}
-                  </li>
-                ))}
+      {showsChanges && (
+        <Alert variant="warning" data-attr="inspection-compare.changes">
+          <AlertTriangle />
+          <AlertTitle>{t("comparison.changes")}</AlertTitle>
+          <AlertDescription>
+            {flaggedRows.length > 0 && (
+              <ul className="space-y-xxs">
+                {flaggedRows.map((row) => {
+                  const item = row.return!;
+                  return (
+                    <li key={row.key}>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedKey(row.key)}
+                        className="text-start underline-offset-2 hover:underline focus-visible:underline focus-visible:outline-none"
+                      >
+                        {nameOf(item)}
+                        {item.unitIdentifier ? ` ${item.unitIdentifier}` : ""}
+                        {" · "}
+                        {row.departure && row.departure.condition !== item.condition
+                          ? `${conditionOf(row.departure)} → ${conditionOf(item)}`
+                          : conditionOf(item)}
+                      </button>
+                    </li>
+                  );
+                })}
               </ul>
             )}
-            {return_?.hasDamage && (
-              <p className="mt-2 text-sm text-red-600 dark:text-red-400">
-                {t('wizard.damageDetected')}
-              </p>
-            )}
-          </CardContent>
-        </Card>
+            {return_?.hasDamage && flaggedRows.length === 0 && <p>{t("wizard.damageDetected")}</p>}
+          </AlertDescription>
+        </Alert>
       )}
 
-      {/* Desktop: Side by Side */}
-      <div data-demo-target="inspection-comparison-desktop" className="hidden md:grid md:grid-cols-2 gap-6">
-        {renderInspectionCard(departure, 'departure')}
-        {renderInspectionCard(return_, 'return')}
-      </div>
+      <div
+        data-demo-target="inspection-comparison-desktop"
+        className="grid gap-xl md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] md:gap-xxl"
+      >
+        {/* The items: a dot for each (red: changed or damaged, green: as it left). */}
+        {/* On a phone, a row that scrolls sideways, so the photos stay in view. */}
+        <ul
+          aria-label={t("comparison.items")}
+          className="-mx-l flex gap-xs overflow-x-auto px-l md:mx-zero md:block md:space-y-xxs md:overflow-visible md:px-zero"
+        >
+          {rows.map((row) => {
+            const item = row.return ?? row.departure!;
+            const flagged = bothDone && needsALook(row);
+            const isSelected = row.key === selected?.key;
+            return (
+              <li key={row.key} className="shrink-0 md:shrink">
+                <button
+                  type="button"
+                  aria-current={isSelected || undefined}
+                  onClick={() => setSelectedKey(row.key)}
+                  className={cn(
+                    "hover:bg-accent/50 focus-visible:bg-accent/50 flex w-full items-center gap-m corner-m px-m py-s text-start transition-colors outline-none",
+                    isSelected && "bg-accent hover:bg-accent",
+                  )}
+                >
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "size-2 shrink-0 corner-full",
+                      !bothDone
+                        ? "bg-muted-foreground/40"
+                        : flagged
+                          ? "bg-destructive"
+                          : "bg-success",
+                    )}
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className={cn("block truncate text-body-m", isSelected && "font-medium")}>
+                      {nameOf(item)}
+                    </span>
+                    {item.unitIdentifier && (
+                      <span className="text-muted-foreground block truncate text-body-s">
+                        {item.unitIdentifier}
+                      </span>
+                    )}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
 
-      {/* Mobile: Tabs */}
-      <div className="md:hidden space-y-4">
-        <div className="flex items-center justify-center gap-2 p-1 bg-muted rounded-lg">
-          <button
-            onClick={() => setActiveTab('departure')}
-            className={cn(
-              'flex-1 py-2 px-4 text-sm font-medium rounded-md transition-colors',
-              activeTab === 'departure'
-                ? 'bg-background shadow-sm'
-                : 'text-muted-foreground hover:text-foreground'
-            )}
-          >
-            {t('comparison.departure')}
-          </button>
-          <button
-            onClick={() => setActiveTab('return')}
-            className={cn(
-              'flex-1 py-2 px-4 text-sm font-medium rounded-md transition-colors',
-              activeTab === 'return'
-                ? 'bg-background shadow-sm'
-                : 'text-muted-foreground hover:text-foreground'
-            )}
-          >
-            {t('comparison.return')}
-          </button>
-        </div>
-
-        {/* Swipe hint */}
-        <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
-          <ChevronLeft className="h-3 w-3" />
-          {t('comparison.swipeHint')}
-          <ChevronRight className="h-3 w-3" />
-        </div>
-
-        {activeTab === 'departure' && renderInspectionCard(departure, 'departure')}
-        {activeTab === 'return' && renderInspectionCard(return_, 'return')}
-      </div>
-
-      {/* Photo Preview Dialog */}
-      <Dialog modal={!readOnly} open={!!previewPhoto} onOpenChange={() => setPreviewPhoto(null)}>
-        <DialogPopup initialFocus={readOnly ? false : undefined} finalFocus={readOnly ? false : undefined} className="max-w-2xl p-0">
-          <DialogHeader className="sr-only">
-            <DialogTitle>{t('wizard.photoPreview')}</DialogTitle>
-          </DialogHeader>
-          {previewPhoto && (
-            <div className="relative">
-              <div className="relative aspect-[4/3] w-full bg-black">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={previewPhoto.url}
-                  alt=""
-                  className="h-full w-full object-contain"
-                />
+        {/* The item on show, large: its condition, then the photos of each side. */}
+        {selected && (
+          <section className="min-w-0 space-y-l">
+            <div className="flex flex-wrap items-center justify-between gap-m">
+              <div className="flex flex-wrap items-center gap-s">
+                <h2 className="text-body-l font-medium">
+                  {nameOf(selected.return ?? selected.departure!)}
+                  {(selected.return ?? selected.departure!).unitIdentifier && (
+                    <span className="text-muted-foreground">
+                      {" "}
+                      {(selected.return ?? selected.departure!).unitIdentifier}
+                    </span>
+                  )}
+                </h2>
+                {(() => {
+                  const item = selected.return ?? selected.departure!;
+                  return (
+                    <Badge variant={CONDITION_VARIANTS[item.condition]}>
+                      {selected.departure &&
+                      selected.return &&
+                      selected.departure.condition !== selected.return.condition
+                        ? `${conditionOf(selected.departure)} → ${conditionOf(selected.return)}`
+                        : conditionOf(item)}
+                    </Badge>
+                  );
+                })()}
               </div>
-              {previewPhoto.caption && (
-                <div className="p-4 bg-background">
-                  <p className="text-sm text-muted-foreground">{previewPhoto.caption}</p>
-                </div>
+              {bothDone && (
+                <SegmentedControl
+                  size="sm"
+                  aria-label={t("comparison.title")}
+                  value={mode}
+                  onValueChange={(value) => setMode(value as typeof mode)}
+                >
+                  <SegmentedControlItem value="departure">
+                    {t("comparison.departure")}
+                  </SegmentedControlItem>
+                  <SegmentedControlItem value="return">
+                    {t("comparison.return")}
+                  </SegmentedControlItem>
+                  <SegmentedControlItem value="both">
+                    {t("comparison.sideBySide")}
+                  </SegmentedControlItem>
+                </SegmentedControl>
               )}
-              <button
-                type="button"
-                data-demo-target="inspection-photo-close"
-                onClick={() => setPreviewPhoto(null)}
-                className="absolute right-4 top-4 rounded-full bg-black/50 p-2 text-white transition-colors hover:bg-black/70"
-              >
-                <X className="h-5 w-5" />
-              </button>
             </div>
+            <div className={cn("grid gap-l md:gap-xl", shownSides.length === 2 && "grid-cols-2")}>
+              {shownSides.map((side) => (
+                <div key={side} className={cn(shownSides.length === 1 && "max-w-2xl")}>
+                  {reviewSide(side === "departure" ? selected.departure : selected.return, side)}
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
+
+      {(notes.length > 0 || signed.length > 0) && (
+        <div className="space-y-s edge-t-s border-border/70 pt-l text-body-m">
+          {notes.map(({ side, note }) => (
+            <p key={side} className="text-pretty">
+              <span className="text-muted-foreground">
+                {t("wizard.globalNotes")} ·{" "}
+                {side === "departure" ? t("comparison.departure") : t("comparison.return")}
+              </span>{" "}
+              {note}
+            </p>
+          ))}
+          {signed.length > 0 && (
+            <p className="text-muted-foreground flex items-center gap-xs">
+              {t("wizard.signatureComplete")}
+              <CircleCheck aria-hidden className="text-success-ink size-4" />
+            </p>
           )}
-        </DialogPopup>
-      </Dialog>
+        </div>
+      )}
+
+      {viewer && (
+        <MediaLightbox
+          items={viewer.photos}
+          initialIndex={viewer.index}
+          open={isViewerOpen}
+          getItemKey={(photo) => photo.id}
+          getAspectRatio={getViewerAspectRatio}
+          resolveSource={resolveViewerSource}
+          onOpenChange={(next) => {
+            if (!next) setIsViewerOpen(false);
+          }}
+          onClosed={() => setViewer(null)}
+          labels={{
+            dialog: t("wizard.photoPreview"),
+            close: tCommon("close"),
+            previous: tCommon("previous"),
+            next: tCommon("next"),
+          }}
+          renderItem={({ item }) => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={item.url}
+              alt=""
+              draggable={false}
+              onLoad={(event) => rememberAspectRatio(item.url, event.currentTarget)}
+              className="h-full w-full object-contain"
+            />
+          )}
+          renderToolbar={({ item }) =>
+            item.caption ? (
+              <p className="corner-m bg-background px-xl py-m text-body-m text-muted-foreground">
+                {item.caption}
+              </p>
+            ) : null
+          }
+        />
+      )}
     </div>
-  )
+  );
 }

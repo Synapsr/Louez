@@ -1,190 +1,180 @@
-'use client'
+"use client";
 
-import { useRouter } from 'next/navigation'
-import { Card, CardContent, CardHeader, CardTitle } from '@louez/ui'
-import { Button } from '@louez/ui'
-import { Avatar, AvatarFallback, AvatarImage } from '@louez/ui'
-import { cn, formatCurrency } from '@louez/utils'
+import { useRouter } from "next/navigation";
+import { useLocale } from "next-intl";
 import {
-  ArrowUpRight,
-  ArrowDownRight,
-  Minus,
-  ExternalLink,
-  Crown,
-  Sparkles,
-  AlertTriangle,
-  Zap,
-} from 'lucide-react'
-import { useInstanceConfig } from '@/components/instance-provider'
-import type { StorePerformance } from '@/lib/dashboard/multi-store-metrics'
-import { setCurrentStoreAction } from '../actions'
+  Badge,
+  Button,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@louez/ui";
+import { Avatar, AvatarFallback, AvatarImage } from "@louez/ui";
+import { StoreIcon } from "@louez/ui/icons";
+import { formatCurrency } from "@louez/utils";
+import { ExternalLink, Crown, Sparkles, AlertTriangle, Zap } from "lucide-react";
+import { DashboardSectionCard } from "@/components/dashboard/shared/dashboard-section-card";
+import { DashboardTrendBadge } from "@/components/dashboard/shared/dashboard-trend-badge";
+import { useInstanceConfig } from "@/components/instance-provider";
+import type { StorePerformance } from "@/lib/dashboard/multi-store-metrics";
+import { setCurrentStoreAction } from "../actions";
+import { formatCount } from "./format";
 
 interface StoresTableProps {
-  stores: StorePerformance[]
+  stores: StorePerformance[];
   translations: {
-    title: string
-    store: string
-    plan: string
-    revenue: string
-    change: string
-    reservations: string
-    pending: string
-    customers: string
-    goToStore: string
-  }
-  limitsMap?: Record<string, boolean>
-  readOnly?: boolean
+    title: string;
+    store: string;
+    plan: string;
+    revenue: string;
+    change: string;
+    reservations: string;
+    pending: string;
+    customers: string;
+    goToStore: string;
+  };
+  limitsMap?: Record<string, boolean>;
+  readOnly?: boolean;
 }
+
+/** Plan pills in the dashboard's badge palette; never wraps. */
+const PLAN_BADGES: Record<
+  string,
+  { variant: "progress" | "review" | "success"; icon: React.ReactNode }
+> = {
+  pro: { variant: "progress", icon: <Sparkles /> },
+  ultra: { variant: "review", icon: <Crown /> },
+  pay_as_you_go: { variant: "success", icon: <Zap /> },
+};
 
 function PlanBadge({ planSlug, planName }: { planSlug: string; planName: string }) {
-  const planConfig: Record<string, { className: string; icon: React.ReactNode }> = {
-    pro: {
-      className: 'bg-primary/10 text-primary',
-      icon: <Sparkles className="h-3 w-3" />,
-    },
-    ultra: {
-      className: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-      icon: <Crown className="h-3 w-3" />,
-    },
-    pay_as_you_go: {
-      className: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-      icon: <Zap className="h-3 w-3" />,
-    },
-  }
-
-  const config = planConfig[planSlug] || planConfig.pay_as_you_go
+  const config = PLAN_BADGES[planSlug] || PLAN_BADGES.pay_as_you_go;
 
   return (
-    <span
-      className={cn(
-        'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium',
-        config.className
-      )}
-    >
+    <Badge variant={config.variant} className="max-w-full max-sm:text-body-s">
       {config.icon}
-      {planName}
-    </span>
-  )
+      <span className="truncate">{planName}</span>
+    </Badge>
+  );
 }
 
-function ChangeIndicator({ change }: { change: number }) {
-  const isPositive = change > 0
-  const isNegative = change < 0
-  const isNeutral = change === 0
-
-  return (
-    <div
-      className={cn(
-        'flex items-center gap-0.5 text-xs font-medium',
-        isPositive && 'text-emerald-600 dark:text-emerald-400',
-        isNegative && 'text-red-600 dark:text-red-400',
-        isNeutral && 'text-muted-foreground'
-      )}
-    >
-      {isPositive && <ArrowUpRight className="h-3 w-3" />}
-      {isNegative && <ArrowDownRight className="h-3 w-3" />}
-      {isNeutral && <Minus className="h-3 w-3" />}
-      <span>{isNeutral ? '0' : `${isPositive ? '+' : ''}${change.toFixed(1)}`}%</span>
-    </div>
-  )
-}
-
-export function StoresTable({ stores, translations, limitsMap = {}, readOnly = false }: StoresTableProps) {
-  const router = useRouter()
+export function StoresTable({
+  stores,
+  translations,
+  limitsMap = {},
+  readOnly = false,
+}: StoresTableProps) {
+  const router = useRouter();
+  const locale = useLocale();
   // Plans only exist on an instance that bills its stores.
-  const { billingEnabled } = useInstanceConfig()
+  const { billingEnabled } = useInstanceConfig();
 
   const handleStoreClick = async (storeId: string) => {
-    if (readOnly) return
-    await setCurrentStoreAction(storeId)
-    router.push('/dashboard')
-    router.refresh()
-  }
+    if (readOnly) return;
+    await setCurrentStoreAction(storeId);
+    router.push("/dashboard");
+    router.refresh();
+  };
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-lg font-semibold">{translations.title}</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b text-left text-sm text-muted-foreground">
-                <th className="pb-3 font-medium">{translations.store}</th>
-                {billingEnabled && <th className="pb-3 font-medium">{translations.plan}</th>}
-                <th className="pb-3 font-medium text-right">{translations.revenue}</th>
-                <th className="pb-3 font-medium text-right hidden sm:table-cell">{translations.reservations}</th>
-                <th className="pb-3 font-medium text-right hidden md:table-cell">{translations.customers}</th>
-                <th className="pb-3 font-medium text-right"></th>
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {stores.map((store) => (
-                <tr
-                  key={store.storeId}
-                  data-demo-store={store.storeId}
-                  className="group transition-colors hover:bg-accent/50"
-                >
-                  <td className="py-4">
-                    <div className="flex items-center gap-3">
-                      <Avatar className="h-10 w-10 shrink-0 border-2 border-border">
-                        <AvatarImage src={store.logoUrl || undefined} alt={store.storeName} />
-                        <AvatarFallback className="bg-primary/10 text-primary text-sm font-semibold">
-                          {store.storeName.slice(0, 2).toUpperCase()}
-                        </AvatarFallback>
-                      </Avatar>
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span className="font-medium truncate">{store.storeName}</span>
+    <DashboardSectionCard title={translations.title} icon={StoreIcon} accent="primary">
+      {/* Phones: the plan moves under the store name and the amounts tighten,
+          so every remaining column fits without sideways scrolling. */}
+      <div className="-mx-xs overflow-x-auto px-xs">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{translations.store}</TableHead>
+              {billingEnabled && (
+                <TableHead className="hidden sm:table-cell">{translations.plan}</TableHead>
+              )}
+              <TableHead className="text-right">{translations.revenue}</TableHead>
+              <TableHead className="hidden text-right sm:table-cell">
+                {translations.reservations}
+              </TableHead>
+              <TableHead className="hidden text-right md:table-cell">
+                {translations.customers}
+              </TableHead>
+              <TableHead className="text-right"></TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {stores.map((store) => (
+              <TableRow key={store.storeId} data-demo-store={store.storeId}>
+                <TableCell className="w-full max-w-0">
+                  <div className="flex items-center gap-l sm:gap-l">
+                    <Avatar className="size-8 shrink-0 sm:size-9">
+                      <AvatarImage src={store.logoUrl || undefined} alt={store.storeName} />
+                      <AvatarFallback className="bg-primary/10 text-primary-ink text-body-s font-heavy">
+                        {store.storeName.slice(0, 2).toUpperCase()}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="min-w-0 space-y-xs">
+                      <div className="flex min-w-0 items-center gap-s">
+                        <span className="truncate font-medium" title={store.storeName}>
+                          {store.storeName}
+                        </span>
                         {limitsMap[store.storeId] && (
-                          <AlertTriangle className="h-4 w-4 shrink-0 text-amber-500" />
+                          <AlertTriangle className="text-reservation-pending-text size-4 shrink-0" />
                         )}
                       </div>
-                    </div>
-                  </td>
-                  {billingEnabled && (
-                    <td className="py-4">
-                      <PlanBadge planSlug={store.planSlug} planName={store.planName} />
-                    </td>
-                  )}
-                  <td className="py-4 text-right">
-                    <div className="space-y-1">
-                      <span className="font-medium">{formatCurrency(store.revenue)}</span>
-                      <div className="flex justify-end">
-                        <ChangeIndicator change={store.revenueChange} />
-                      </div>
-                    </div>
-                  </td>
-                  <td className="py-4 text-right hidden sm:table-cell">
-                    <div className="space-y-0.5">
-                      <span className="font-medium">{store.reservations}</span>
-                      {store.pendingReservations > 0 && (
-                        <p className="text-xs text-muted-foreground">
-                          ({store.pendingReservations} {translations.pending})
-                        </p>
+                      {billingEnabled && (
+                        <div className="flex min-w-0 sm:hidden">
+                          <PlanBadge planSlug={store.planSlug} planName={store.planName} />
+                        </div>
                       )}
                     </div>
-                  </td>
-                  <td className="py-4 text-right hidden md:table-cell">
-                    <span className="font-medium">{store.customers}</span>
-                  </td>
-                  <td className="py-4 text-right">
-                    <Button
-                      variant="outline"
-                      disabled={readOnly}
-                      onClick={() => handleStoreClick(store.storeId)}
-                      className="group/btn border-primary/20 text-primary hover:bg-primary hover:text-primary-foreground"
-                    >
-                      {translations.goToStore}
-                      <ExternalLink className="ml-1.5 h-3.5 w-3.5 transition-transform group-hover/btn:translate-x-0.5" />
-                    </Button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </CardContent>
-    </Card>
-  )
+                  </div>
+                </TableCell>
+                {billingEnabled && (
+                  <TableCell className="hidden sm:table-cell">
+                    <PlanBadge planSlug={store.planSlug} planName={store.planName} />
+                  </TableCell>
+                )}
+                <TableCell className="text-right">
+                  <div className="flex flex-col items-end gap-xs">
+                    <span className="font-medium whitespace-nowrap tabular-nums">
+                      {formatCurrency(store.revenue)}
+                    </span>
+                    <DashboardTrendBadge trend={store.revenueChange} />
+                  </div>
+                </TableCell>
+                <TableCell className="hidden text-right sm:table-cell">
+                  <div className="space-y-xxs">
+                    <span className="font-medium tabular-nums">
+                      {formatCount(store.reservations, locale)}
+                    </span>
+                    {store.pendingReservations > 0 && (
+                      <p className="text-muted-foreground text-body-s whitespace-nowrap">
+                        ({formatCount(store.pendingReservations, locale)} {translations.pending})
+                      </p>
+                    )}
+                  </div>
+                </TableCell>
+                <TableCell className="hidden text-right md:table-cell">
+                  <span className="font-medium tabular-nums">
+                    {formatCount(store.customers, locale)}
+                  </span>
+                </TableCell>
+                <TableCell className="text-right">
+                  <Button
+                    variant="outline"
+                    disabled={readOnly}
+                    onClick={() => handleStoreClick(store.storeId)}
+                    className="group/btn text-primary-ink max-sm:px-l"
+                  >
+                    {translations.goToStore}
+                    <ExternalLink className="hidden h-3.5 w-3.5 transition-transform group-hover/btn:translate-x-0.5 sm:block" />
+                  </Button>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+    </DashboardSectionCard>
+  );
 }

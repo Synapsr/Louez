@@ -266,6 +266,10 @@ export const dashboardReservationGetPaymentMethodInputSchema = z.object({
   reservationId: z.string().length(21),
 });
 
+export const dashboardReservationPreviewConfirmationStockInputSchema = z.object({
+  reservationId: z.string().length(21),
+});
+
 export const dashboardReservationRecordPaymentInputSchema = z.object({
   reservationId: z.string().length(21),
   payload: z.object({
@@ -408,6 +412,10 @@ export const dashboardReservationUpdateReservationInputSchema = z.object({
           depositPerUnit: z.number().min(0),
           isManualPrice: z.boolean().optional(),
           pricingMode: z.enum(["hour", "day", "week"]).optional(),
+          /** A custom line's kind: one amount ("fixed") or a price per period. */
+          pricingKind: z.enum(["duration", "fixed"]).optional(),
+          // Covered by the Tulip contract, chosen line by line; absent: the line keeps its choice.
+          tulipInsured: z.boolean().optional(),
           productSnapshot: z.object({
             name: z.string().trim().min(1).max(500),
             description: z.string().max(100000).nullable().optional(),
@@ -484,6 +492,8 @@ export const dashboardReservationCreateManualReservationInputSchema = z.object({
             unitPrice: z.number().min(0),
           })
           .optional(),
+        // Covered by the Tulip contract, chosen line by line (dashboard).
+        tulipInsured: z.boolean().optional(),
       }),
     ),
     customItems: z
@@ -495,6 +505,8 @@ export const dashboardReservationCreateManualReservationInputSchema = z.object({
           deposit: z.number().min(0),
           quantity: z.number().int().min(1),
           pricingMode: z.enum(["hour", "day", "week"]),
+          /** One amount per unit whatever the length ("fixed"), or per period. */
+          pricingKind: z.enum(["duration", "fixed"]).optional(),
         }),
       )
       .optional(),
@@ -520,6 +532,9 @@ export const dashboardReservationCreateManualReservationInputSchema = z.object({
           latitude: z.number().min(-90).max(90).optional(),
           longitude: z.number().min(-180).max(180).optional(),
         }),
+        // Past the store's maximum distance, delivered anyway on the owner's
+        // word: the whole delivery fee they set (dashboard only).
+        beyondRangeFee: z.number().min(0).max(1_000_000).optional(),
       })
       .optional(),
     internalNotes: z.string().max(100000).optional(),

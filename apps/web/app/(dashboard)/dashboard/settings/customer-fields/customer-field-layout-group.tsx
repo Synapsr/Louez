@@ -4,9 +4,9 @@ import { useTranslations } from "next-intl";
 
 import type { CustomerFieldWidth } from "@louez/types";
 import { DisabledControlsProvider, Label, useControlsDisabled } from "@louez/ui";
+import { SegmentedControl, SegmentedControlItem } from "@louez/ui/components/segmented-control";
 
 import { PanelGroup } from "@/components/online-store/panel/panel-group";
-import { PanelSegmentedControl } from "@/components/online-store/panel/panel-segmented-control";
 
 interface CustomerFieldLayoutGroupProps {
   width: CustomerFieldWidth;
@@ -26,21 +26,21 @@ export const CustomerFieldLayoutGroup = ({
 
   return (
     <PanelGroup title={t("layout.title")}>
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-m">
         <Label render={<p />}>{t("width.label")}</Label>
         <DisabledControlsProvider disabled={readOnly || fixed}>
-          <PanelSegmentedControl<CustomerFieldWidth>
+          {/* Narrow to wide, as on the row's own toggle. */}
+          <SegmentedControl<CustomerFieldWidth>
+            fullWidth
             aria-label={t("width.label")}
             value={width}
-            onChange={onChange}
-            // Narrow to wide, as on the row's own toggle.
-            options={[
-              { value: "half", label: t("width.half") },
-              { value: "full", label: t("width.full") },
-            ]}
-          />
+            onValueChange={(next) => onChange(next)}
+          >
+            <SegmentedControlItem value="half">{t("width.half")}</SegmentedControlItem>
+            <SegmentedControlItem value="full">{t("width.full")}</SegmentedControlItem>
+          </SegmentedControl>
         </DisabledControlsProvider>
-        <p className="text-muted-foreground text-xs">
+        <p className="text-muted-foreground text-body-s">
           {fixed ? t("width.fixed") : t("width.hint")}
         </p>
       </div>

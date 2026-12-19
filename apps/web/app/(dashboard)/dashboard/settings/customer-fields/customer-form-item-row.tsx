@@ -2,10 +2,11 @@
 
 import { KeyboardSensor, PointerSensor } from "@dnd-kit/react";
 import { useSortable } from "@dnd-kit/react/sortable";
-import { GripVertical } from "lucide-react";
+import { GripVertical, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import type { CustomerFieldScope } from "@louez/types";
+import { Tooltip, TooltipPopup, TooltipTrigger } from "@louez/ui";
 
 import { CustomerFieldBadges } from "./customer-field-badges";
 import { type BuilderItem, useCustomerFieldsBuilder } from "./customer-fields-builder-context";
@@ -38,11 +39,13 @@ const ROW_SENSORS = [
 
 /**
  * One field of a tab: a click opens its settings, a drag moves it, the
- * corner switches it between half and full row. Read-only members only open it.
+ * corner switches it between half and full row, the bin deletes a store field
+ * (after confirming). Read-only members only open it.
  */
 export const CustomerFormItemRow = ({ scope, item, index }: CustomerFormItemRowProps) => {
   const t = useTranslations("dashboard.settings.customerFields");
-  const { readOnly, selection, selectItem, profileSettings, actions } = useCustomerFieldsBuilder();
+  const { readOnly, selection, selectItem, profileSettings, requestDelete, actions } =
+    useCustomerFieldsBuilder();
   const labelOf = useCustomerFormItemLabel();
   const label = labelOf(item);
   const { ref, handleRef, isDragging } = useSortable({
@@ -68,7 +71,12 @@ export const CustomerFormItemRow = ({ scope, item, index }: CustomerFormItemRowP
       }
       dragging={isDragging}
       preview={<CustomerFormItemPreview field={item} />}
-      badges={<CustomerFieldBadges flags={customerFormItemFlags(item, profileSettings)} />}
+      badges={
+        <CustomerFieldBadges
+          flags={customerFormItemFlags(item, profileSettings)}
+          appliesTo={scope === "customer" ? item.appliesTo : "all"}
+        />
+      }
       action={{
         label: t("builder.field.select", { label }),
         onClick: () => selectItem(scope, item.key),
@@ -80,7 +88,7 @@ export const CustomerFormItemRow = ({ scope, item, index }: CustomerFormItemRowP
               ref={handleRef}
               type="button"
               aria-label={t("field.drag")}
-              className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring flex size-6 cursor-grab touch-none items-center justify-center rounded-md outline-none focus-visible:ring-2 active:cursor-grabbing"
+              className="text-muted-foreground hover:bg-well-hover hover:text-foreground focus-visible:ring-ring flex size-6 pointer-coarse:size-8 cursor-grab touch-none items-center justify-center corner-s outline-none focus-visible:ring-2 active:cursor-grabbing"
             >
               <GripVertical className="size-4" />
             </button>
@@ -92,6 +100,25 @@ export const CustomerFormItemRow = ({ scope, item, index }: CustomerFormItemRowP
                   onChange={(width) => actions.setWidth(scope, item.key, width)}
                 />
               </div>
+            )}
+            {/* A store field goes in one move from the list; the dialog still confirms it. */}
+            {item.kind === "custom" && (
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <button
+                      type="button"
+                      data-no-drag
+                      aria-label={t("field.delete")}
+                      onClick={() => requestDelete(item.definition.id)}
+                      className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:ring-ring flex size-6 pointer-coarse:size-8 items-center justify-center rounded-full outline-none focus-visible:ring-2"
+                    />
+                  }
+                >
+                  <Trash2 className="size-3.5" />
+                </TooltipTrigger>
+                <TooltipPopup>{t("field.delete")}</TooltipPopup>
+              </Tooltip>
             )}
           </>
         )

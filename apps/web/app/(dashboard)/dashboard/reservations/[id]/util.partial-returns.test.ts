@@ -12,6 +12,7 @@ import {
   maintenanceConflictNumbers,
   newReturnActionKey,
   partialReturnEmailOption,
+  partialReturnReceipt,
   returnableLines,
   returnedSummary,
   selectedCount,
@@ -217,5 +218,61 @@ test("the bookings of a unit put into maintenance are each named once", () => {
       { reservationNumber: "2030-0007" },
     ]),
     "#2030-0007, #2030-0009",
+  );
+});
+
+test("the receipt a selection makes: what comes back by identifier, then what the returnable lines still have out", () => {
+  const tent: PartialReturnItem = {
+    ...chairs,
+    id: "line_tent",
+    quantity: 1,
+    productSnapshot: { name: "Tent" },
+    assignedUnits: [],
+  };
+  const gas: PartialReturnItem = {
+    ...chairs,
+    id: "line_gas",
+    quantity: 2,
+    productSnapshot: { name: "Gas" },
+    product: { name: "Gas", stockKind: "consumable" },
+    assignedUnits: [],
+  };
+  const returnedAt = new Date("2030-06-02T10:00:00Z");
+  const endDate = new Date("2030-06-05T18:00:00Z");
+  const selection = toggleUnit(
+    setBulk(EMPTY_SELECTION, "line_chairs", 1),
+    "line_chairs",
+    "u2",
+    true,
+  );
+
+  assert.deepEqual(
+    partialReturnReceipt({
+      items: [chairs, tent, gas],
+      selection,
+      endDate,
+      depositHeld: true,
+      returnedAt,
+    }),
+    {
+      returnedAt,
+      returned: [{ name: "Chair", quantity: 2, units: ["C-02"] }],
+      stillOut: [
+        { name: "Chair", quantity: 3 },
+        { name: "Tent", quantity: 1 },
+      ],
+      endDate,
+      depositHeld: true,
+    },
+  );
+  assert.equal(
+    partialReturnReceipt({
+      items: [chairs],
+      selection: EMPTY_SELECTION,
+      endDate,
+      depositHeld: false,
+      returnedAt,
+    }),
+    null,
   );
 });

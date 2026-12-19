@@ -79,7 +79,16 @@ const paymentTypeSchema = z.enum([
   "deposit_capture",
   "adjustment",
 ]);
-const paymentMethodSchema = z.enum(["cash", "card", "transfer", "check", "other", "stripe"]);
+export const RESERVATION_PAYMENT_METHODS = [
+  "cash",
+  "card",
+  "transfer",
+  "check",
+  "other",
+  "stripe",
+] as const;
+export type ReservationPaymentMethod = (typeof RESERVATION_PAYMENT_METHODS)[number];
+const paymentMethodSchema = z.enum(RESERVATION_PAYMENT_METHODS);
 const paymentStatusSchema = z.enum([
   "pending",
   "completed",
@@ -99,6 +108,10 @@ const paymentStatusSchema = z.enum([
  * `depositPaymentIntentId`.
  */
 const releaseOwedAtSchema = z.date().nullable();
+/** Where the reservation's deposit hold stands; `authorized` holds until its expiry. */
+const depositStatusSchema = z
+  .enum(["none", "pending", "card_saved", "authorized", "captured", "released", "failed"])
+  .nullable();
 const attributesSchema = z.record(z.string(), z.string());
 /** A JSON column kept as stored (pricing breakdowns, snapshots, activity details). */
 const jsonObjectSchema = z.record(z.string(), z.unknown());
@@ -120,7 +133,8 @@ const customerSummaryOutput = customerSummarySchema.extend(linksShape);
 
 // --- List --------------------------------------------------------------------
 
-const LIST_STATUSES = [
+/** The list's `status` filter: `all`, or one status (`cancelled` covers the refusals too). */
+export const RESERVATION_LIST_STATUSES = [
   "all",
   "pending",
   "confirmed",
@@ -132,10 +146,13 @@ const LIST_STATUSES = [
 ] as const;
 
 export const RESERVATION_SORTS = ["startDate", "amount", "status", "number"] as const;
+export const RESERVATION_SORT_DIRECTIONS = ["asc", "desc"] as const;
+export const RESERVATION_LIST_PERIODS = ["today", "week", "month", "overdue"] as const;
+export const RESERVATION_LIST_OPERATIONS = ["departure", "return"] as const;
 
 export const listReservationsInput = z.object({
   status: z
-    .enum(LIST_STATUSES)
+    .enum(RESERVATION_LIST_STATUSES)
     .optional()
     .describe(
       "Only this status. cancelled also covers rejected and declined. Default all, which leaves out cancelled, rejected and declined reservations unless `search` is set or `archived` is only.",
@@ -156,15 +173,17 @@ export const listReservationsInput = z.object({
       "Only reservations whose rental starts in this calendar year, in the store's time zone.",
     ),
   period: z
-    .enum(["today", "week", "month"])
+    .enum(RESERVATION_LIST_PERIODS)
     .optional()
     .describe(
-      "Only reservations that start (or end, with operation return) today, this week (Monday to Sunday) or this month.",
+      "today: on the store's clock, what starts or ends today and what was picked up or returned today; with an operation, only what starts (departure) or ends (return) today. week (Monday to Sunday) and month: what starts in it, or ends with operation return. overdue: left over from a previous day of the store, a hand-over never recorded (confirmed, its start before today) or a return never recorded (ongoing, its end before today), the figures get_dashboard_stats gives; operation keeps one of the two.",
     ),
   operation: z
-    .enum(["departure", "return"])
+    .enum(RESERVATION_LIST_OPERATIONS)
     .optional()
-    .describe("Which date `period` reads: departure (the start, default) or return (the end)."),
+    .describe(
+      "Narrows `period` to departures (the start) or returns (the end). Without it, today and overdue hold both, week and month read the start.",
+    ),
   paymentMethod: paymentMethodSchema
     .optional()
     .describe(
@@ -182,7 +201,7 @@ export const listReservationsInput = z.object({
     .enum(RESERVATION_SORTS)
     .optional()
     .describe("startDate (default), amount (the total), status or number."),
-  sortDirection: z.enum(["asc", "desc"]).optional().describe("Default desc."),
+  sortDirection: z.enum(RESERVATION_SORT_DIRECTIONS).optional().describe("Default desc."),
   cursor: z
     .string()
     .max(512)
@@ -263,6 +282,9 @@ const reservationListItemSchema = z.object({
   subtotalAmount: moneySchema,
   depositAmount: moneySchema,
   totalAmount: moneySchema,
+  /** The deposit hold, read with its expiry: a live one stands for the deposit. */
+  depositStatus: depositStatusSchema,
+  depositAuthorizationExpiresAt: z.date().nullable(),
   ...contractSignatureShape,
   /** When the store archived it; null while it is not archived. */
   archivedAt: z.date().nullable(),
@@ -278,7 +300,10 @@ const reservationListItemSchema = z.object({
       quantity: z.number().int(),
       isCustomItem: z.boolean(),
       productSnapshot: z.object({ name: z.string() }),
-      product: z.object({ id: z.string(), name: z.string() }).nullable(),
+      /** `images`: the product's photo URLs, the first shown on the list's row. */
+      product: z
+        .object({ id: z.string(), name: z.string(), images: z.array(z.string()).nullable() })
+        .nullable(),
       selectedAttributes: attributesSchema.nullable(),
     }),
   ),
@@ -341,7 +366,7 @@ export const listReservationsOutput = reservationsPageSchema.extend({
 
 export const getReservationInput = z.object({ id: idSchema });
 
-const locationSnapshotSchema = z.object({
+export const locationSnapshotSchema = z.object({
   type: z.enum(["primary", "additional"]),
   name: z.string(),
   address: z.string().nullable(),
@@ -444,9 +469,7 @@ export const reservationSchema = z.object({
   promoCodeSnapshot: z
     .object({ code: z.string(), type: z.enum(["percentage", "fixed"]), value: z.number() })
     .nullable(),
-  depositStatus: z
-    .enum(["none", "pending", "card_saved", "authorized", "captured", "released", "failed"])
-    .nullable(),
+  depositStatus: depositStatusSchema,
   depositAuthorizationExpiresAt: z.date().nullable(),
   /** The card saved for the deposit, by its Stripe id; null when none, or without payments read. */
   stripePaymentMethodId: z.string().nullable(),
@@ -698,6 +721,8 @@ export const reservationPollSchema = z.object({
       startDate: z.string().datetime(),
       /** Null when the caller may not read customers. */
       customerName: z.string().nullable(),
+      /** The first product photo of the request, as the home's row shows it. */
+      photo: z.string().nullable(),
     }),
   ),
   /** The newest pending request made online, for the dashboard's new-request sound. */
@@ -764,6 +789,9 @@ export const calendarEntrySchema = z.object({
   returnCity: z.string().nullable(),
   returnPostalCode: z.string().nullable(),
   returnCountry: z.string().nullable(),
+  /** The store's places each leg was booked at, as frozen at booking; null on a delivered leg. */
+  pickupLocationSnapshot: locationSnapshotSchema.nullable(),
+  returnLocationSnapshot: locationSnapshotSchema.nullable(),
   customer: z.object({ id: z.string(), firstName: z.string(), lastName: z.string() }).nullable(),
   items: z.array(
     z.object({

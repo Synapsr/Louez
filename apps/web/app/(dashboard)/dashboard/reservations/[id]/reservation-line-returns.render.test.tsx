@@ -119,10 +119,15 @@ test("only a standing return can be cancelled, and only while the page allows it
 
 test("on a phone, a return wraps in its cell and stacks its cancel button under the details", () => {
   const html = render(true);
-  // The table's cells never wrap: the list lets its text wrap again.
-  assert.match(html, /<ul class="[^"]*whitespace-normal[^"]*" aria-label=/);
-  // Stacked at the start of the line on a phone, side by side from `sm` up.
-  const rows = html.match(/<li class="[^"]*"/g) ?? [];
+  // The card's line may not wrap: the returns' list lets its text wrap again.
+  const title = messages.dashboard.reservations.partialReturn.returnsTitle;
+  const list = html.match(
+    new RegExp(`<ul class="[^"]*whitespace-normal[^"]*" aria-label="${title}">.*?</ul>`),
+  )?.[0];
+  assert.ok(list, "the line's returns");
+  // Stacked at the start of the line on a phone, side by side from `sm` up. Only
+  // the returns' rows: the card's own lines are list items too.
+  const rows = list.match(/<li class="[^"]*"/g) ?? [];
   assert.equal(rows.length, 2);
   for (const row of rows) {
     assert.match(row, /\bflex-col items-start\b/);

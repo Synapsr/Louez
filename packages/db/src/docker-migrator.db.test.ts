@@ -25,7 +25,7 @@ import {
 const DOCKER_MIGRATOR = fileURLToPath(new URL("../../../docker/migrate.mjs", import.meta.url));
 const execFileAsync = promisify(execFile);
 
-/** The release's migrations, after main's 0091. */
+/** Migrations expected since the app's original 0091 baseline. */
 const LAST_BEFORE = "0091_reservation_contract_signatures";
 const RELEASE = [
   "0092_agent_api_operations",
@@ -64,6 +64,8 @@ const RELEASE = [
   "0125_partial_returns",
   "0126_reservation_preparation",
   "0127_deposit_return_deadline",
+  "0128_documents_reservation_idx",
+  "0129_reservation_item_tulip_insured",
 ];
 
 interface Journal {
@@ -89,7 +91,7 @@ describe(
 
     before(async () => {
       before0092 = await migrationsUpTo(LAST_BEFORE);
-      // Production before this release: main's migrations, applied by the app at startup.
+      // Start from a database migrated by the app at startup.
       database = await createTestDatabase("docker_migrator", { migrationsFolder: before0092 });
       connection = await database.connect();
     });
@@ -116,7 +118,7 @@ describe(
       return rows.length === 1;
     };
 
-    test("applies 0092-0097 on a database the app migrated, then has nothing left", async () => {
+    test("applies every migration after 0091 on a database the app migrated, then has nothing left", async () => {
       const recorded = await recordedHashes();
       const firstReleaseWhen = (
         JSON.parse(await readFile(path.join(MIGRATIONS, "meta", "_journal.json"), "utf8")) as {
@@ -171,6 +173,19 @@ describe(
       ] as const) {
         assert.ok(await columnExists(table, column), `${table}.${column} exists`);
       }
+
+      const [index] = await connection.query<RowDataPacket[]>(
+        `SELECT COLUMN_NAME, NON_UNIQUE FROM information_schema.STATISTICS
+         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'documents'
+         AND INDEX_NAME = 'documents_reservation_idx'`,
+      );
+      assert.deepEqual(index, [{ COLUMN_NAME: "reservation_id", NON_UNIQUE: 1 }]);
+      const [coverage] = await connection.query<RowDataPacket[]>(
+        `SELECT IS_NULLABLE, COLUMN_DEFAULT FROM information_schema.COLUMNS
+         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'reservation_items'
+         AND COLUMN_NAME = 'tulip_insured'`,
+      );
+      assert.deepEqual(coverage, [{ IS_NULLABLE: "YES", COLUMN_DEFAULT: null }]);
 
       const again = await runDockerMigrator({
         DATABASE_URL: database.url,

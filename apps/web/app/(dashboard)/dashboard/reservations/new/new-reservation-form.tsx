@@ -6,15 +6,14 @@ import { useRouter, useSearchParams } from "next/navigation";
 
 import { revalidateLogic, useStore } from "@tanstack/react-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, Calendar, Check, FileText, PenLine, ShieldCheckIcon } from "lucide-react";
+import { AlertTriangle, Check, FileText } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { usePostHog } from "posthog-js/react";
 
 import type { CapacityShortfall } from "@louez/api/contracts/reservations";
 import type { PricingMode, UnitAttributes } from "@louez/types";
-import { toastManager } from "@louez/ui";
+import { Alert, AlertDescription, AlertTitle, toastManager } from "@louez/ui";
 import { Button } from "@louez/ui";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@louez/ui";
 import { InputPrice, StepActions, Tabs, TabsList, TabsTrigger } from "@louez/ui";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@louez/ui";
 import {
@@ -43,32 +42,43 @@ import {
   dashboardReservationAnalyticsBaseProperties,
   productAnalyticsEvents,
 } from "@/lib/product-analytics/analytics-events";
-import { formatStoreDate } from "@/lib/utils/store-date";
 
 import { useAppForm } from "@/hooks/form/form";
-import { useFormatLocale } from "@/hooks/use-format-locale";
+import { useLeaveGuard } from "@/hooks/use-leave-guard";
 import { useMediaQuery } from "@/hooks/use-media-query";
+import { useHideMobileTabBar } from "@/hooks/use-mobile-tab-bar-hidden";
 
 import { useStoreTimezone } from "@/contexts/store-context";
 
 import { getManualReservationAvailability } from "../actions";
 import { NewReservationConfirmDrawer } from "./components/new-reservation-confirm-drawer";
 import { NewReservationCustomItemDialog } from "./components/new-reservation-custom-item-dialog";
+import {
+  firstBookableHalfHour,
+  quickDurationEnd,
+  ReservationPeriodFields,
+} from "./components/new-reservation-period-fields";
+import { ReservationBlock, ReservationFold } from "./components/new-reservation-section";
 import { NewReservationStepCustomer } from "./components/new-reservation-step-customer";
 import { NewReservationStepDelivery } from "./components/new-reservation-step-delivery";
 import { NewReservationStepProducts } from "./components/new-reservation-step-products";
+import type { NewReservationTulipInsurance } from "./components/new-reservation-tulip-insurance";
 import {
   NewReservationSummaryPanel,
   type ReservationSectionId,
 } from "./components/new-reservation-summary-panel";
 import { useNewReservationDelivery } from "./hooks/use-new-reservation-delivery";
 import { useNewReservationPricing } from "./hooks/use-new-reservation-pricing";
-import { usePricingModeLabels } from "./hooks/use-pricing-mode-labels";
 import {
   getPeriodAvailability,
   useNewReservationWarnings,
 } from "./hooks/use-new-reservation-warnings";
 import { useReservationDurationLabel } from "./hooks/use-reservation-duration-label";
+import { useTulipLineInsurance } from "./hooks/use-tulip-line-insurance";
+import {
+  type ReservationQuickDuration,
+  useReservationFormAnalytics,
+} from "./hooks/use-reservation-form-analytics";
 import type {
   Customer,
   CustomItem,
@@ -81,6 +91,11 @@ import type {
 import { buildRecapDeliveryLeg, buildRecapItemLines } from "./utils/recap-lines";
 import { creationTotals } from "./utils/creation-totals";
 import type { CustomItemValues } from "./utils/custom-item-form";
+import {
+  insuredQuoteItems,
+  newReservationInsuranceDefault,
+  tulipInsuranceDisplay,
+} from "./utils/tulip-line-insurance";
 import { buildProductCombinations, getLineQuantityConstraints } from "./utils/variant-lines";
 import { createManualReservationSchema } from "./validation";
 
@@ -100,6 +115,7 @@ export function NewReservationForm({
   customers,
   products,
   tulipInsuranceMode,
+  devTulipQuote,
   businessHours,
   advanceNoticeMinutes = 0,
   pendingBlocksAvailability = true,
@@ -122,8 +138,9 @@ export function NewReservationForm({
   const tCommon = useTranslations("common");
   const tErrors = useTranslations("errors");
   const tValidation = useTranslations("validation");
-  const { intl: formatLocale } = useFormatLocale();
   const posthog = usePostHog();
+  // On the phone the action bar below is the only bar: the tab bar steps aside.
+  useHideMobileTabBar();
 
   useEffect(() => {
     trackOpenReplayEvent(openReplayEvents.dashboardReservationCreationStarted, {
@@ -157,6 +174,8 @@ export function NewReservationForm({
   }, []);
 
   const [createdCustomers, setCreatedCustomers] = useState<Customer[]>([]);
+  // A new customer typed in the page: created by its own button, or by the
+  // reservation's buttons just before the reservation.
   const [gateDialogOpen, setGateDialogOpen] = useState(false);
   const [selectedProducts, setSelectedProducts] = useState<SelectedProduct[]>([]);
   const [customItems, setCustomItems] = useState<CustomItem[]>([]);
@@ -174,9 +193,13 @@ export function NewReservationForm({
   }>({ mode: "amount", value: null });
   const [depositOverride, setDepositOverride] = useState<number | null>(null);
   const sendAsQuoteRef = useRef(false);
-  const [tulipInsuranceOptIn, setTulipInsuranceOptIn] = useState(
-    tulipInsuranceMode === "required" || tulipInsuranceMode === "optional",
-  );
+  // Tulip insurance, product by product (piste A), or all at once.
+  const tulipInsurance = useTulipLineInsurance({
+    mode: tulipInsuranceMode,
+    defaultOptIn: newReservationInsuranceDefault(tulipInsuranceMode),
+    products,
+    selectedProducts,
+  });
   const [overbookingDialog, setOverbookingDialog] = useState<{
     isOpen: boolean;
     shortfalls: CapacityShortfall[];
@@ -185,8 +208,9 @@ export function NewReservationForm({
     shortfalls: [],
   });
 
-  // Below `lg` the summary aside stacks under every section, far from the
-  // sticky action bar — matches the `lg:flex-row` switch on the layout below.
+  // Below `lg` the summary column stacks under every section: the amounts are
+  // out of sight when its buttons are pressed — matches the `lg:flex-row`
+  // switch on the layout below.
   const isSummaryBelowFold = useMediaQuery("(max-width: 1023px)");
   const quoteStockHintId = useId();
   const [confirmDrawer, setConfirmDrawer] = useState<{ isOpen: boolean; asQuote: boolean }>({
@@ -200,22 +224,26 @@ export function NewReservationForm({
   // resolve to the same stored unit price.
   const [priceOverrideDialog, setPriceOverrideDialog] = useState<{
     isOpen: boolean;
-    lineId: string | null;
+    /** The product's lines the discount applies to, each with its own calculated price. */
+    lines: Array<{ lineId: string; calculatedPrice: number }>;
     currentPrice: number;
     pricingMode: PricingMode;
     duration: number;
     quantity: number;
     mode: PriceOverrideMode;
     value: number | null;
+    /** How the line's price is reached, as its product card says it. */
+    note: string | null;
   }>({
     isOpen: false,
-    lineId: null,
+    lines: [],
     currentPrice: 0,
     pricingMode: "day",
     duration: 0,
     quantity: 1,
     mode: "unit",
     value: null,
+    note: null,
   });
 
   // Liens partenaires: the partner who sent this customer, credited once it is created.
@@ -273,9 +301,15 @@ export function NewReservationForm({
   };
 
   const scrollToSection = (sectionId: ReservationSectionId) => {
-    document
-      .getElementById(`section-${sectionId}`)
-      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    const section = document.getElementById(`section-${sectionId}`);
+    if (!section) return;
+    section.scrollIntoView({ behavior: "smooth", block: "start" });
+    // The first control of the section takes the focus, without a second jump.
+    section
+      .querySelector<HTMLElement>(
+        "input:not([type=hidden]):not(:disabled), button:not(:disabled), textarea, [tabindex]:not([tabindex='-1'])",
+      )
+      ?.focus({ preventScroll: true });
   };
 
   const getSectionErrorMessage = (sectionId: ReservationSectionId) => {
@@ -283,7 +317,7 @@ export function NewReservationForm({
       case "customer":
         return t("selectCustomerError");
       case "period":
-        return t("selectDatesError");
+        return isPeriodReversed ? tErrors("endDateBeforeStart") : t("selectDatesError");
       case "products":
         return t("addItemError");
       case "delivery":
@@ -350,19 +384,17 @@ export function NewReservationForm({
     }
 
     try {
-      const effectiveTulipInsuranceOptIn =
-        tulipInsuranceMode === "required"
-          ? true
-          : tulipInsuranceMode === "optional"
-            ? tulipInsuranceOptIn
-            : false;
-
       const result = await createReservationMutation.mutateAsync({
         payload: {
           customerId: value.customerId,
           startDate: value.startDate,
           endDate: value.endDate,
-          items: selectedProducts,
+          // Each line says whether Tulip covers it (its product's choice).
+          items: selectedProducts.map((line) =>
+            tulipInsuranceMode === "no_public"
+              ? line
+              : { ...line, tulipInsured: tulipInsurance.isInsured(line.productId) },
+          ),
           customItems: customItems.map((item) => ({
             name: item.name,
             description: item.description,
@@ -370,6 +402,7 @@ export function NewReservationForm({
             deposit: item.deposit,
             quantity: item.quantity,
             pricingMode: item.pricingMode,
+            pricingKind: item.pricingKind,
           })),
           delivery: {
             outbound:
@@ -406,12 +439,14 @@ export function NewReservationForm({
                     method: "store" as const,
                     locationId: delivery.returnLocationId,
                   },
+            // Past the maximum distance, accepted by the owner: the fee they set.
+            beyondRangeFee: delivery.beyondRangeFee,
           },
           internalNotes: value.internalNotes || undefined,
           discountAmount:
             globalDiscountAmount > 0 ? Math.round(globalDiscountAmount * 100) / 100 : undefined,
           depositOverride: depositOverride ?? undefined,
-          tulipInsuranceOptIn: effectiveTulipInsuranceOptIn,
+          tulipInsuranceOptIn: tulipInsurance.insuredProductIds.length > 0,
           sendConfirmationEmail: sendAsQuoteRef.current ? true : sendConfirmationEmail,
           sendAsQuote: sendAsQuoteRef.current,
           allowOverbooking: options.allowOverbooking,
@@ -453,8 +488,16 @@ export function NewReservationForm({
         source: openReplaySource,
       });
 
+      // Says who was written to, so the call can end on it.
+      const recipient = selectedCustomer?.email;
       toastManager.add({
-        title: sendAsQuoteRef.current ? t("quoteSent") : t("reservationCreated"),
+        title: sendAsQuoteRef.current
+          ? recipient
+            ? t("quoteSentTo", { email: recipient })
+            : t("quoteSent")
+          : sendConfirmationEmail && recipient
+            ? t("reservationCreatedEmailSent", { email: recipient })
+            : t("reservationCreated"),
         type: "success",
       });
       if (partnerId && result.reservationId) {
@@ -463,8 +506,19 @@ export function NewReservationForm({
           .mutateAsync({ reservationId: result.reservationId, partnerId })
           .catch(() => toastManager.add({ title: t("partnerNotCredited"), type: "warning" }));
       }
+      analytics.submitted(
+        sendAsQuoteRef.current ? "quote" : "reservation",
+        selectedProducts.length + customItems.length,
+        createdCustomers.some((customer) => customer.id === value.customerId),
+      );
       onReservationCreated();
-      router.replace(`/dashboard/reservations/${result.reservationId}`);
+      // On the reservation (or the quote) just made: its page holds what comes
+      // next, the payment, the contract, the hand-over. The list without an id.
+      router.replace(
+        result.reservationId
+          ? `/dashboard/reservations/${result.reservationId}`
+          : "/dashboard/reservations",
+      );
     } catch (error) {
       posthog.capture(productAnalyticsEvents.dashboardReservationCreationFailed, {
         ...dashboardReservationAnalyticsBaseProperties,
@@ -495,9 +549,14 @@ export function NewReservationForm({
     [tValidation],
   );
 
+  // "Nouvelle réservation" from a customer's page (?customerId=): that customer,
+  // chosen from the start. One the page did not load (a test customer) is
+  // fetched below; an id this store does not have is dropped then.
+  const [prefilledCustomerId] = useState(() => searchParams.get("customerId")?.trim() ?? "");
+
   const form = useAppForm({
     defaultValues: {
-      customerId: "",
+      customerId: prefilledCustomerId,
       startDate: undefined as Date | undefined,
       endDate: undefined as Date | undefined,
       internalNotes: "",
@@ -521,8 +580,10 @@ export function NewReservationForm({
 
       // The recap is a confirmation, not a validation step: it only opens
       // once the payload is known-good, so confirming it can never bounce
-      // the user back into the form.
-      if (isSummaryBelowFold) {
+      // the user back into the form. A quote leaves for the customer: it is
+      // read over at every width; a reservation only where the summary is
+      // out of sight.
+      if (isSummaryBelowFold || sendAsQuoteRef.current) {
         pendingSubmitValuesRef.current = value;
         setConfirmDrawer({ isOpen: true, asQuote: sendAsQuoteRef.current });
         return;
@@ -538,19 +599,56 @@ export function NewReservationForm({
   const watchedValues = useStore(form.store, (s) => s.values as NewReservationFormValues);
   const isSaving = createReservationMutation.isPending;
 
-  // Customers created from the picker are live in DB but absent from the server-rendered list.
+  // Customers created from the picker are live in DB but absent from the server-rendered list,
+  // and so are the ones chosen by id that the page did not load (fetched below).
+  const [fetchedCustomers, setFetchedCustomers] = useState<Customer[]>([]);
   const allCustomers = useMemo(
-    () => [...createdCustomers, ...customers],
-    [createdCustomers, customers],
+    () => [...createdCustomers, ...fetchedCustomers, ...customers],
+    [createdCustomers, fetchedCustomers, customers],
   );
   const selectedCustomer = allCustomers.find((c) => c.id === watchCustomerId);
   const isNewCustomer = createdCustomers.some((c) => c.id === watchCustomerId);
 
   const handleCustomerCreated = (customer: Customer) => {
+    analytics.customerModeChosen("new");
     setCreatedCustomers((prev) => [customer, ...prev]);
     form.setFieldValue("customerId", customer.id);
     clearStepFieldError("customerId");
   };
+
+  // A customer chosen by id that the page's list lacks (a test customer, one
+  // created meanwhile in another tab): fetched, so it reads and books like
+  // any other. One the store does not have leaves the choice empty.
+  const ensureCustomerLoaded = async (customerId: string) => {
+    if (allCustomers.some((customer) => customer.id === customerId)) return;
+    try {
+      const customer = await queryClient.fetchQuery(
+        orpc.dashboard.customers.get.queryOptions({ input: { id: customerId } }),
+      );
+      setFetchedCustomers((current) =>
+        current.some((entry) => entry.id === customer.id) ? current : [...current, customer],
+      );
+    } catch {
+      if (form.getFieldValue("customerId") === customerId) {
+        form.setFieldValue("customerId", "");
+      }
+    }
+  };
+
+  const handleExistingCustomerChosen = (customerId: string) => {
+    form.setFieldValue("customerId", customerId);
+    clearStepFieldError("customerId");
+    void ensureCustomerLoaded(customerId);
+  };
+
+  // The prefilled customer, once: fetched when the page did not load it.
+  const prefilledCustomerCheckedRef = useRef(false);
+  useEffect(() => {
+    if (prefilledCustomerCheckedRef.current || !prefilledCustomerId) return;
+    prefilledCustomerCheckedRef.current = true;
+    void ensureCustomerLoaded(prefilledCustomerId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on mount
+  }, [prefilledCustomerId]);
 
   const hasSelectedPeriod = Boolean(watchStartDate && watchEndDate);
   const availabilityProductIds = useMemo(() => products.map((product) => product.id), [products]);
@@ -642,21 +740,11 @@ export function NewReservationForm({
     products,
   });
 
-  const effectiveTulipInsuranceOptInForPreview =
-    tulipInsuranceMode === "required"
-      ? true
-      : tulipInsuranceMode === "optional"
-        ? tulipInsuranceOptIn
-        : false;
+  const effectiveTulipInsuranceOptInForPreview = tulipInsurance.insuredProductIds.length > 0;
+  // Tulip quotes the insured products' lines only.
   const tulipInsuranceQuoteItems = useMemo(
-    () =>
-      selectedProducts
-        .filter((item) => item.productId && item.quantity > 0)
-        .map((item) => ({
-          productId: item.productId,
-          quantity: item.quantity,
-        })),
-    [selectedProducts],
+    () => insuredQuoteItems(selectedProducts, tulipInsurance.isInsured),
+    [selectedProducts, tulipInsurance.isInsured],
   );
   const tulipInsuranceQuoteRequest = useMemo(() => {
     if (
@@ -669,16 +757,13 @@ export function NewReservationForm({
       return null;
     }
 
-    if (!watchCustomerId?.trim()) {
-      return null;
-    }
-
+    // Without a customer yet, the server estimates with the store as the renter.
     return {
       startDate: watchStartDate.toISOString(),
       endDate: watchEndDate.toISOString(),
       tulipInsuranceOptIn: true,
       items: tulipInsuranceQuoteItems,
-      customerId: watchCustomerId,
+      customerId: watchCustomerId?.trim() ? watchCustomerId : undefined,
     };
   }, [
     effectiveTulipInsuranceOptInForPreview,
@@ -701,28 +786,48 @@ export function NewReservationForm({
     ...orpc.dashboard.reservations.previewManualTulipQuote.queryOptions({
       input: tulipInsuranceQuoteInput,
     }),
-    enabled: tulipInsuranceQuoteRequest !== null,
+    enabled: tulipInsuranceQuoteRequest !== null && !devTulipQuote,
     staleTime: Infinity,
     gcTime: 30 * 60 * 1000,
     refetchOnWindowFocus: false,
   });
   const isTulipInsuranceQuoteLoading =
+    !devTulipQuote &&
     tulipInsuranceQuoteRequest !== null &&
     (tulipInsuranceQuoteQuery.isLoading ||
       (tulipInsuranceQuoteQuery.isFetching && !tulipInsuranceQuoteQuery.data));
-  const tulipInsuranceQuotePreview = tulipInsuranceQuoteQuery.data;
+  // In development, a scenario may simulate the quote (components/dev).
+  const simulatedTulipQuote =
+    devTulipQuote && tulipInsuranceQuoteRequest ? devTulipQuote(tulipInsuranceQuoteItems) : null;
+  const tulipInsuranceQuotePreview = simulatedTulipQuote
+    ? { ...simulatedTulipQuote, appliedOptIn: true, quoteError: null }
+    : tulipInsuranceQuoteQuery.data;
   const isTulipInsuranceApplied =
     effectiveTulipInsuranceOptInForPreview && tulipInsuranceQuotePreview?.appliedOptIn === true;
+  // Included: the store bears the premium, the customer pays nothing for it.
+  const isTulipInsuranceIncluded =
+    isTulipInsuranceApplied && tulipInsuranceQuotePreview.inclusionEnabled === true;
   const tulipInsuranceAmount =
-    isTulipInsuranceApplied && tulipInsuranceQuotePreview.amount > 0
+    isTulipInsuranceApplied && !isTulipInsuranceIncluded && tulipInsuranceQuotePreview.amount > 0
       ? tulipInsuranceQuotePreview.amount
       : 0;
-  const tulipInsuranceQuoteErrorKey = tulipInsuranceQuoteQuery.isError
-    ? "errors.tulipQuoteFailed"
-    : (tulipInsuranceQuotePreview?.quoteError ?? null);
+  const tulipInsuranceQuoteErrorKey =
+    !simulatedTulipQuote && tulipInsuranceQuoteQuery.isError
+      ? "errors.tulipQuoteFailed"
+      : (tulipInsuranceQuotePreview?.quoteError ?? null);
   const tulipInsuranceQuoteErrorMessage = tulipInsuranceQuoteErrorKey
     ? tErrors(tulipInsuranceQuoteErrorKey.replace("errors.", ""))
     : null;
+  // What the insurance reads as, under the lines and in the summary.
+  const tulipInsuranceState = tulipInsuranceDisplay({
+    insuredCount: tulipInsurance.insuredProductIds.length,
+    hasCustomer: Boolean(watchCustomerId?.trim()),
+    isLoading: isTulipInsuranceQuoteLoading,
+    inclusionEnabled: isTulipInsuranceIncluded,
+    amount: tulipInsuranceAmount,
+    needsCustomer: tulipInsuranceQuoteErrorKey === "errors.customerRequired",
+  });
+
   // Every selected product, its delivery mode as the catalog read it.
   const deliveryProducts = useMemo(
     () =>
@@ -741,6 +846,98 @@ export function NewReservationForm({
     subtotal: subtotal + tulipInsuranceAmount,
     products: deliveryProducts,
   });
+
+  // What the recap counts and what a reservation needs: a customer, the
+  // period, at least one item, and the delivery when the store offers it.
+  // The buttons stay usable: pressed too early, they say what is missing and
+  // lead to it (handleInvalidSections), as in production.
+  const itemCount =
+    selectedProducts.reduce((sum, line) => sum + line.quantity, 0) +
+    customItems.reduce((sum, item) => sum + item.quantity, 0);
+  // Dates the wrong way round (or equal): said under the fields.
+  const isPeriodReversed = Boolean(
+    watchStartDate && watchEndDate && watchEndDate.getTime() <= watchStartDate.getTime(),
+  );
+  const hasCustomer = Boolean(selectedCustomer);
+  const isReady =
+    hasCustomer &&
+    Boolean(watchStartDate && watchEndDate) &&
+    !isPeriodReversed &&
+    itemCount > 0 &&
+    (!delivery.isDeliveryEnabled || delivery.canContinue);
+
+  // Until it is complete, the first piece still missing is said under them,
+  // in the section order and with the words the sections use.
+  const missingMessage = !hasCustomer
+    ? t("selectCustomerError")
+    : !(watchStartDate && watchEndDate)
+      ? t("selectDatesError")
+      : isPeriodReversed
+        ? tErrors("endDateBeforeStart")
+        : itemCount === 0
+          ? t("addItemError")
+          : delivery.isDeliveryEnabled && !delivery.canContinue
+            ? t("deliveryHasError")
+            : null;
+
+  // A customer picked, a date or an item set: leaving asks first. A customer
+  // prefilled from their page alone is not work to lose.
+  const isFormDirty = useStore(form.store, (s) => s.isDirty);
+  const { guard, dialog: leaveGuardDialog } = useLeaveGuard(isFormDirty || itemCount > 0);
+
+  const isWorkStarted = isFormDirty || itemCount > 0;
+  const isWorkStartedRef = useRef(isWorkStarted);
+  isWorkStartedRef.current = isWorkStarted;
+  const analytics = useReservationFormAnalytics({
+    source: openReplaySource,
+    isDirty: () => isWorkStartedRef.current,
+  });
+
+  // The insurance as the products' chips and the summary's control use it.
+  const insuranceControl: NewReservationTulipInsurance = {
+    canChoose: tulipInsurance.canChoose,
+    insurableCount: tulipInsurance.insurableProductIds.length,
+    isInsured: tulipInsurance.isInsured,
+    onToggle: (productId) => {
+      const insured = tulipInsurance.toggle(productId);
+      analytics.insuranceChanged(
+        insured ? "product_on" : "product_off",
+        tulipInsurance.insuredProductIds.length + (insured ? 1 : -1),
+        tulipInsurance.insurableProductIds.length,
+      );
+    },
+    onSetAll: (insured) => {
+      tulipInsurance.setAll(insured);
+      analytics.insuranceChanged(
+        insured ? "all_on" : "all_off",
+        insured ? tulipInsurance.insurableProductIds.length : 0,
+        tulipInsurance.insurableProductIds.length,
+      );
+    },
+    display: tulipInsuranceState,
+    quoteErrorMessage: tulipInsuranceQuoteErrorMessage,
+  };
+
+  // An existing customer picked (from the search, or as the e-mail's owner).
+  useEffect(() => {
+    if (watchCustomerId && !createdCustomers.some((customer) => customer.id === watchCustomerId)) {
+      analytics.customerModeChosen("existing");
+    }
+  }, [analytics, createdCustomers, watchCustomerId]);
+
+  const applyQuickDuration = (id: ReservationQuickDuration) => {
+    const start = watchStartDate ?? firstBookableHalfHour(advanceNoticeMinutes);
+    form.setFieldValue("startDate", start);
+    form.setFieldValue("endDate", quickDurationEnd(start, id));
+    clearStepFieldError("startDate");
+    clearStepFieldError("endDate");
+    analytics.quickDurationUsed(id);
+  };
+
+  /** Create or send as a quote: the button says which; the form sends it. */
+  const handleDecision = (asQuote: boolean) => {
+    sendAsQuoteRef.current = asQuote;
+  };
 
   // Commercial discount resolved in currency units; the % mode applies to the
   // pre-delivery subtotal (products + custom items + insurance), like the
@@ -846,10 +1043,10 @@ export function NewReservationForm({
         ? existingLine.quantity + 1
         : constraints.lineMaxQuantity === null
           ? existingLine.quantity + 1
-        : Math.min(
-            existingLine.quantity + 1,
-            Math.max(existingLine.quantity, constraints.lineMaxQuantity),
-          );
+          : Math.min(
+              existingLine.quantity + 1,
+              Math.max(existingLine.quantity, constraints.lineMaxQuantity),
+            );
 
       return prev.map((line) => {
         if (line.lineId !== existingLine.lineId) {
@@ -893,6 +1090,7 @@ export function NewReservationForm({
   }, []);
 
   const updateQuantity = (lineId: string, delta: number) => {
+    analytics.quantityChanged(delta);
     setSelectedProducts((prev) => {
       const currentLine = prev.find((line) => line.lineId === lineId);
       if (!currentLine) {
@@ -923,10 +1121,7 @@ export function NewReservationForm({
           ? Math.max(1, currentLine.quantity + delta)
           : Math.max(
               1,
-              Math.min(
-                currentLine.quantity + delta,
-                Math.max(1, constraints.lineMaxQuantity),
-              ),
+              Math.min(currentLine.quantity + delta, Math.max(1, constraints.lineMaxQuantity)),
             );
 
       if (nextQuantity === currentLine.quantity) {
@@ -1031,6 +1226,7 @@ export function NewReservationForm({
   };
 
   const updateCustomItemQuantity = (id: string, delta: number) => {
+    analytics.quantityChanged(delta);
     setCustomItems(
       customItems
         .map((item) => {
@@ -1055,7 +1251,11 @@ export function NewReservationForm({
 
   const resolveOverrideUnitPrice = (state: typeof priceOverrideDialog): number | null => {
     if (state.value == null) return null;
-    if (state.mode === "unit") return state.value;
+    // The calculated price, shown rounded, stays exact: 171,50 € over 3 days
+    // is 57,1666… a day, not 57,17 € (171,51 €), so the dialog and the line agree.
+    if (state.mode === "unit") {
+      return state.value === roundCurrency(state.currentPrice) ? state.currentPrice : state.value;
+    }
     if (state.mode === "total") {
       const divisor = state.duration * state.quantity;
       return divisor > 0 ? state.value / divisor : state.value;
@@ -1065,23 +1265,32 @@ export function NewReservationForm({
 
   const resolvedOverrideUnitPrice = resolveOverrideUnitPrice(priceOverrideDialog);
 
+  // A product's discount, from its "Ajouter une remise": it opens on the
+  // percentage and applies to every line (size) of the product.
   const openPriceOverrideDialog = (
-    lineId: string,
-    calculatedPrice: number,
+    lines: Array<{ lineId: string; calculatedPrice: number }>,
     pricingMode: PricingMode,
     duration: number,
     quantity: number,
+    pricingNote?: string,
   ) => {
-    const existingOverride = selectedProducts.find((line) => line.lineId === lineId)?.priceOverride;
+    const calculatedPrice = lines[0]?.calculatedPrice ?? 0;
+    const existingOverride = selectedProducts.find(
+      (line) => line.lineId === lines[0]?.lineId,
+    )?.priceOverride;
     setPriceOverrideDialog({
       isOpen: true,
-      lineId,
+      lines,
       currentPrice: calculatedPrice,
       pricingMode,
       duration,
       quantity: Math.max(1, quantity),
-      mode: "unit",
-      value: roundCurrency(existingOverride ? existingOverride.unitPrice : calculatedPrice),
+      mode: "percent",
+      value:
+        existingOverride && calculatedPrice > 0
+          ? roundCurrency((1 - existingOverride.unitPrice / calculatedPrice) * 100)
+          : 0,
+      note: pricingNote ?? null,
     });
   };
 
@@ -1119,18 +1328,19 @@ export function NewReservationForm({
   const closePriceOverrideDialog = () => {
     setPriceOverrideDialog({
       isOpen: false,
-      lineId: null,
+      lines: [],
       currentPrice: 0,
       pricingMode: "day",
       duration: 0,
       quantity: 1,
       mode: "unit",
       value: null,
+      note: null,
     });
   };
 
   const applyPriceOverride = () => {
-    if (!priceOverrideDialog.lineId) return;
+    if (priceOverrideDialog.lines.length === 0) return;
 
     const unitPrice = resolvedOverrideUnitPrice;
     if (unitPrice == null || Number.isNaN(unitPrice) || unitPrice < 0) {
@@ -1138,18 +1348,26 @@ export function NewReservationForm({
       return;
     }
 
+    // Each line keeps the same share of its own calculated price.
+    const ratio =
+      priceOverrideDialog.currentPrice > 0 ? unitPrice / priceOverrideDialog.currentPrice : null;
+    const calculatedByLine = new Map(
+      priceOverrideDialog.lines.map((entry) => [entry.lineId, entry.calculatedPrice]),
+    );
+
     setSelectedProducts((prev) =>
       prev.map((line) => {
-        if (line.lineId === priceOverrideDialog.lineId) {
-          // Removing the override when the price matches the calculated one.
-          if (Math.abs(unitPrice - priceOverrideDialog.currentPrice) < 0.01) {
-            const nextLine = { ...line };
-            delete nextLine.priceOverride;
-            return nextLine;
-          }
-          return { ...line, priceOverride: { unitPrice } };
+        const calculatedPrice = calculatedByLine.get(line.lineId);
+        if (calculatedPrice === undefined) return line;
+
+        const lineUnitPrice = ratio === null ? unitPrice : calculatedPrice * ratio;
+        // Removing the override when the price matches the calculated one.
+        if (Math.abs(lineUnitPrice - calculatedPrice) < 0.01) {
+          const nextLine = { ...line };
+          delete nextLine.priceOverride;
+          return nextLine;
         }
-        return line;
+        return { ...line, priceOverride: { unitPrice: lineUnitPrice } };
       }),
     );
 
@@ -1170,7 +1388,14 @@ export function NewReservationForm({
     }));
   };
 
-  const { perUnit: getPricingUnitLabel } = usePricingModeLabels();
+  const getPricingUnitLabel = useCallback(
+    (mode: PricingMode) => {
+      if (mode === "hour") return tCommon("hourUnit", { count: 1 });
+      if (mode === "week") return tCommon("weekUnit", { count: 1 });
+      return tCommon("dayUnit", { count: 1 });
+    },
+    [tCommon],
+  );
 
   const effectiveDeposit = depositOverride ?? deposit;
   // The total the creation writes: the tax engine, as the server computes it (slice 10).
@@ -1257,303 +1482,242 @@ export function NewReservationForm({
   return (
     <>
       <form.AppForm>
-        <form.Form className="space-y-6">
-          <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
-            <div className="min-w-0 flex-1 space-y-6">
-              <div id="section-customer" className="scroll-mt-8">
-                <NewReservationStepCustomer
-                  form={form as unknown as NewReservationFormComponentApi}
-                  customers={allCustomers}
-                  clearStepFieldError={clearStepFieldError}
-                  getFieldErrorMessage={getFieldErrorMessage}
-                  onCustomerCreated={handleCustomerCreated}
-                />
-              </div>
-
-              <div id="section-period" className="scroll-mt-8">
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <Calendar className="h-5 w-5" />
-                      {t("period")}
-                    </CardTitle>
-                    <CardDescription>{t("periodStepDescription")}</CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="grid gap-6 sm:grid-cols-2">
-                      <form.AppField name="startDate">
-                        {(field) => {
-                          const timeSlots = getTimeSlotsForDate(field.state.value);
-                          return (
-                            <field.ReservationDatePicker
-                              id="reservation-start-date"
-                              label={t("startDate")}
-                              minTime={timeSlots.minTime}
-                              maxTime={timeSlots.maxTime}
-                              timezone={timezone}
-                              onChange={() => clearStepFieldError("startDate")}
-                              defaultTime={defaultTimeSlot}
-                              range={{
-                                role: "start",
-                                otherValue: watchEndDate,
-                                onOtherChange: (date) => {
-                                  form.setFieldValue("endDate", date);
-                                  clearStepFieldError("endDate");
-                                },
-                              }}
-                            />
-                          );
-                        }}
-                      </form.AppField>
-                      <form.AppField name="endDate">
-                        {(field) => {
-                          const timeSlots = getTimeSlotsForDate(field.state.value);
-                          return (
-                            <field.ReservationDatePicker
-                              id="reservation-end-date"
-                              label={t("endDate")}
-                              minTime={timeSlots.minTime}
-                              maxTime={timeSlots.maxTime}
-                              timezone={timezone}
-                              referenceDate={watchStartDate}
-                              open={endDatePickerOpen}
-                              onOpenChange={setEndDatePickerOpen}
-                              onChange={() => clearStepFieldError("endDate")}
-                              defaultTime={defaultTimeSlot}
-                              range={{
-                                role: "end",
-                                otherValue: watchStartDate,
-                                onOtherChange: (date) => {
-                                  form.setFieldValue("startDate", date);
-                                  clearStepFieldError("startDate");
-                                },
-                              }}
-                            />
-                          );
-                        }}
-                      </form.AppField>
-                    </div>
-
-                    {watchStartDate && watchEndDate && duration > 0 && (
-                      <div className="mt-6 space-y-2.5">
-                        <div className="bg-card relative flex items-center justify-between gap-3 rounded-xl border px-4 py-3 sm:gap-4">
-                          <div className="min-w-0">
-                            <p className="text-xs font-medium tabular-nums">
-                              {formatStoreDate(
-                                watchStartDate,
-                                timezone,
-                                "d MMM yyyy",
-                                formatLocale,
-                              )}
-                            </p>
-                            <p className="text-muted-foreground text-[11px] tabular-nums">
-                              {formatStoreDate(
-                                watchStartDate,
-                                timezone,
-                                "HH:mm",
-                                formatLocale,
-                              )}
-                            </p>
-                          </div>
-
-                          {detailedDuration && (
-                            <span className="bg-card max-w-20 shrink-0 rounded-full border px-2 py-0.5 text-center text-[11px] leading-tight font-semibold text-balance tabular-nums sm:hidden">
-                              {[
-                                detailedDuration.days > 0 &&
-                                  `${detailedDuration.days} ${tCommon("dayUnit", { count: detailedDuration.days })}`,
-                                detailedDuration.hours > 0 && `${detailedDuration.hours}h`,
-                                detailedDuration.minutes > 0 && `${detailedDuration.minutes} min`,
-                              ]
-                                .filter(Boolean)
-                                .join(" · ") || `0 min`}
-                            </span>
-                          )}
-
-                          <div className="relative hidden h-3 flex-1 items-center justify-between sm:flex">
-                            <div className="timeline-dash-flow absolute inset-x-0 top-1/2 h-px -translate-y-1/2" />
-                            <div className="relative h-2 w-2 shrink-0">
-                              <span className="bg-primary timeline-dot-pulse absolute inset-0 rounded-full" />
-                              <span className="bg-primary ring-primary/15 relative block h-2 w-2 rounded-full ring-[3px]" />
-                            </div>
-                            <div className="relative h-2 w-2 shrink-0">
-                              <span className="bg-primary timeline-dot-pulse absolute inset-0 rounded-full [animation-delay:1.2s]" />
-                              <span className="bg-primary ring-primary/15 relative block h-2 w-2 rounded-full ring-[3px]" />
-                            </div>
-                            {detailedDuration && (
-                              <span className="bg-card absolute top-1/2 left-1/2 max-w-24 -translate-x-1/2 -translate-y-1/2 rounded-full border px-2 py-0.5 text-center text-[11px] leading-tight font-semibold text-balance tabular-nums">
-                                {[
-                                  detailedDuration.days > 0 &&
-                                    `${detailedDuration.days} ${tCommon("dayUnit", { count: detailedDuration.days })}`,
-                                  detailedDuration.hours > 0 && `${detailedDuration.hours}h`,
-                                  detailedDuration.minutes > 0 && `${detailedDuration.minutes} min`,
-                                ]
-                                  .filter(Boolean)
-                                  .join(" · ") || `0 min`}
-                              </span>
-                            )}
-                          </div>
-
-                          <div className="min-w-0 text-right">
-                            <p className="text-xs font-medium tabular-nums">
-                              {formatStoreDate(
-                                watchEndDate,
-                                timezone,
-                                "d MMM yyyy",
-                                formatLocale,
-                              )}
-                            </p>
-                            <p className="text-muted-foreground text-[11px] tabular-nums">
-                              {formatStoreDate(
-                                watchEndDate,
-                                timezone,
-                                "HH:mm",
-                                formatLocale,
-                              )}
-                            </p>
-                          </div>
-                        </div>
-
-                        {periodWarnings.length > 0 && (
-                          <div className="space-y-1.5">
-                            {periodWarnings.map((warning, index) => (
-                              <div
-                                key={`${warning.type}-${warning.field}-${index}`}
-                                className="bg-warning/10 flex items-start gap-2.5 rounded-lg px-3 py-2"
-                              >
-                                <AlertTriangle className="text-warning mt-0.5 h-3.5 w-3.5 shrink-0" />
-                                <div className="min-w-0 space-y-0.5">
-                                  <p className="text-foreground text-xs font-medium">
-                                    {warning.message}
-                                  </p>
-                                  {warning.details && (
-                                    <p className="text-muted-foreground text-[11px]">
-                                      {warning.details}
-                                    </p>
-                                  )}
-                                </div>
-                              </div>
-                            ))}
-                            <p className="text-muted-foreground flex items-center gap-1.5 px-1 pt-1 text-[11px]">
-                              <ShieldCheckIcon className="h-3 w-3" />
-                              {t("warnings.canContinue")}
-                            </p>
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-              </div>
-
-              <div id="section-products" className="scroll-mt-8">
-                <NewReservationStepProducts
-                  products={products}
-                  selectedProducts={selectedProducts}
-                  customItems={customItems}
-                  tulipInsuranceMode={tulipInsuranceMode}
-                  tulipInsuranceOptIn={tulipInsuranceOptIn}
-                  tulipInsuranceAmount={tulipInsuranceAmount}
-                  isTulipInsuranceQuoteLoading={isTulipInsuranceQuoteLoading}
-                  tulipInsuranceQuoteErrorMessage={tulipInsuranceQuoteErrorMessage}
+        <form.Form className="space-y-xxl">
+          <div className="flex flex-col gap-xxl lg:flex-row lg:items-start">
+            {/* Flat on the page, in the order that unlocks what follows:
+                when (the stock and the prices read it), what, for whom; what
+                fewer reservations need folded at the foot. */}
+            <div className="min-w-0 flex-1 space-y-xxl">
+              <ReservationBlock id="section-period" title={t("sections.when")} first>
+                <ReservationPeriodFields
+                  start={
+                    <form.AppField name="startDate">
+                      {(field) => {
+                        const timeSlots = getTimeSlotsForDate(field.state.value);
+                        return (
+                          <field.ReservationDatePicker
+                            id="reservation-start-date"
+                            label={t("startDate")}
+                            minTime={timeSlots.minTime}
+                            maxTime={timeSlots.maxTime}
+                            timezone={timezone}
+                            onChange={() => clearStepFieldError("startDate")}
+                            defaultTime={defaultTimeSlot}
+                            range={{
+                              role: "start",
+                              otherValue: watchEndDate,
+                              onOtherChange: (date) => {
+                                form.setFieldValue("endDate", date);
+                                clearStepFieldError("endDate");
+                              },
+                            }}
+                          />
+                        );
+                      }}
+                    </form.AppField>
+                  }
+                  end={
+                    <form.AppField name="endDate">
+                      {(field) => {
+                        const timeSlots = getTimeSlotsForDate(field.state.value);
+                        return (
+                          <field.ReservationDatePicker
+                            id="reservation-end-date"
+                            label={t("endDate")}
+                            minTime={timeSlots.minTime}
+                            maxTime={timeSlots.maxTime}
+                            timezone={timezone}
+                            referenceDate={watchStartDate}
+                            open={endDatePickerOpen}
+                            onOpenChange={setEndDatePickerOpen}
+                            onChange={() => clearStepFieldError("endDate")}
+                            defaultTime={defaultTimeSlot}
+                            range={{
+                              role: "end",
+                              otherValue: watchStartDate,
+                              onOtherChange: (date) => {
+                                form.setFieldValue("startDate", date);
+                                clearStepFieldError("startDate");
+                              },
+                            }}
+                          />
+                        );
+                      }}
+                    </form.AppField>
+                  }
                   startDate={watchStartDate}
                   endDate={watchEndDate}
-                  availabilityWarnings={availabilityWarnings}
-                  periodAvailability={periodAvailability}
-                  hasSelectedPeriod={hasSelectedPeriod}
-                  hasItems={hasItems}
-                  subtotal={subtotal}
-                  originalSubtotal={originalSubtotal}
-                  totalSavings={totalSavings}
-                  deposit={deposit}
-                  addProduct={addProduct}
-                  updateQuantity={updateQuantity}
-                  updateSelectedAttributes={updateSelectedAttributes}
-                  removeSelectedProductLine={removeSelectedProductLine}
-                  onAddCustomItem={() => openCustomItemDialog(null)}
-                  onEditCustomItem={openCustomItemDialog}
-                  updateCustomItemQuantity={updateCustomItemQuantity}
-                  removeCustomItem={removeCustomItem}
-                  onTulipInsuranceOptInChange={setTulipInsuranceOptIn}
-                  openPriceOverrideDialog={openPriceOverrideDialog}
-                  calculateDurationForMode={calculateDurationForMode}
-                  getProductPricingDetails={getProductPricingDetails}
-                  getCustomItemTotal={getCustomItemTotal}
+                  onQuickDuration={applyQuickDuration}
+                  duration={
+                    watchStartDate && watchEndDate && !isPeriodReversed && duration > 0
+                      ? durationLabel
+                      : null
+                  }
+                >
+                  {isPeriodReversed && (
+                    <p
+                      role="alert"
+                      className="text-destructive mt-l flex items-center gap-s text-body-m"
+                    >
+                      <AlertTriangle className="size-4 shrink-0" />
+                      {tErrors("endDateBeforeStart")}
+                    </p>
+                  )}
+
+                  {/* The period's warnings in one alert, the manager's leave to go on with
+                      them as its last line. The dates themselves are the fields above:
+                      no second picture of them. */}
+                  {watchStartDate &&
+                    watchEndDate &&
+                    !isPeriodReversed &&
+                    duration > 0 &&
+                    periodWarnings.length > 0 && (
+                      <Alert variant="warning" className="mt-xl">
+                        <AlertTriangle />
+                        <AlertTitle>
+                          {periodWarnings.length === 1
+                            ? periodWarnings[0].message
+                            : t("warnings.periodTitle", { count: periodWarnings.length })}
+                        </AlertTitle>
+                        <AlertDescription>
+                          {periodWarnings.length === 1 ? (
+                            periodWarnings[0].details && <p>{periodWarnings[0].details}</p>
+                          ) : (
+                            <ul className="list-disc space-y-xxs ps-l">
+                              {periodWarnings.map((warning, index) => (
+                                <li key={`${warning.type}-${warning.field}-${index}`}>
+                                  {warning.message}
+                                  {warning.details ? ` · ${warning.details}` : null}
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                          <p>{t("warnings.canContinue")}</p>
+                        </AlertDescription>
+                      </Alert>
+                    )}
+                </ReservationPeriodFields>
+              </ReservationBlock>
+
+              <NewReservationStepProducts
+                products={products}
+                selectedProducts={selectedProducts}
+                customItems={customItems}
+                tulipInsurance={insuranceControl}
+                startDate={watchStartDate}
+                endDate={watchEndDate}
+                availabilityWarnings={availabilityWarnings}
+                periodAvailability={periodAvailability}
+                hasSelectedPeriod={hasSelectedPeriod}
+                hasItems={hasItems}
+                addProduct={addProduct}
+                updateQuantity={updateQuantity}
+                updateSelectedAttributes={updateSelectedAttributes}
+                removeSelectedProductLine={removeSelectedProductLine}
+                onAddCustomItem={() => openCustomItemDialog(null)}
+                onEditCustomItem={openCustomItemDialog}
+                updateCustomItemQuantity={updateCustomItemQuantity}
+                removeCustomItem={removeCustomItem}
+                openPriceOverrideDialog={openPriceOverrideDialog}
+                calculateDurationForMode={calculateDurationForMode}
+                getProductPricingDetails={getProductPricingDetails}
+                getCustomItemTotal={getCustomItemTotal}
+              />
+
+              <NewReservationStepCustomer
+                form={form as unknown as NewReservationFormComponentApi}
+                customers={allCustomers}
+                clearStepFieldError={clearStepFieldError}
+                getFieldErrorMessage={getFieldErrorMessage}
+                onCustomerCreated={handleCustomerCreated}
+                onExistingCustomerChosen={handleExistingCustomerChosen}
+                onNewCustomerOpened={() => analytics.customerModeChosen("new")}
+              />
+
+              <div className="edge-t-s space-y-s pt-xxl">
+                {delivery.isDeliveryEnabled && (
+                  <div id="section-delivery" className="scroll-mt-8">
+                    <NewReservationStepDelivery
+                      deliverySettings={deliverySettings}
+                      deliveryPolicy={delivery.deliveryPolicy}
+                      isAddressDeliveryEnabled={delivery.isAddressDeliveryEnabled}
+                      pickupOnlyProducts={delivery.pickupOnlyProducts}
+                      subtotal={subtotal + tulipInsuranceAmount}
+                      currency="EUR"
+                      storeAddress={storeAddress}
+                      locations={storeLocations}
+                      isDeliveryForced={delivery.isDeliveryForced}
+                      isDeliveryIncluded={delivery.isDeliveryIncluded}
+                      outboundMethod={delivery.outboundMethod}
+                      pickupLocationId={delivery.pickupLocationId}
+                      outboundAddress={delivery.outboundAddress}
+                      outboundDistance={delivery.outboundDistance}
+                      outboundFee={delivery.outboundFee}
+                      outboundError={delivery.outboundError}
+                      onOutboundMethodChange={delivery.handleOutboundMethodChange}
+                      onPickupLocationChange={delivery.handlePickupLocationChange}
+                      onOutboundAddressChange={delivery.handleOutboundAddressChange}
+                      returnMethod={delivery.returnMethod}
+                      returnLocationId={delivery.returnLocationId}
+                      returnAddress={delivery.returnAddress}
+                      returnDistance={delivery.returnDistance}
+                      returnFee={delivery.returnFee}
+                      returnError={delivery.returnError}
+                      onReturnMethodChange={delivery.handleReturnMethodChange}
+                      onReturnLocationChange={delivery.handleReturnLocationChange}
+                      onReturnAddressChange={delivery.handleReturnAddressChange}
+                      totalFee={delivery.totalFee}
+                      onExpand={() => analytics.sectionOpened("delivery")}
+                      outboundTooFar={delivery.outboundTooFar}
+                      returnTooFar={delivery.returnTooFar}
+                      beyondRangeAccepted={delivery.beyondRangeAccepted}
+                      onBeyondRangeAcceptedChange={delivery.setBeyondRangeAccepted}
+                      outboundTariff={delivery.outboundTariff}
+                      returnTariff={delivery.returnTariff}
+                      manualOutboundFee={delivery.manualOutboundFee}
+                      onManualOutboundFeeChange={delivery.setManualOutboundFee}
+                      manualReturnFee={delivery.manualReturnFee}
+                      onManualReturnFeeChange={delivery.setManualReturnFee}
+                    />
+                  </div>
+                )}
+
+                <ReservationFold
+                  id="section-notes"
+                  title={t("internalNotes")}
+                  description={t("notesHint")}
+                  attr="reservation-section-notes"
+                  onOpenChange={(open) => {
+                    if (open) analytics.sectionOpened("notes");
+                  }}
+                >
+                  <form.AppField name="internalNotes">
+                    {(field) => (
+                      <field.Textarea
+                        aria-label={t("internalNotes")}
+                        placeholder={t("notesPlaceholder")}
+                        className="min-h-30 resize-none"
+                      />
+                    )}
+                  </form.AppField>
+                </ReservationFold>
+
+                <NewReservationPartnerCard
+                  partnerId={partnerId}
+                  onChange={setPartnerId}
+                  onOpen={() => analytics.sectionOpened("partner")}
                 />
-              </div>
-
-              {delivery.isDeliveryEnabled && (
-                <div id="section-delivery" className="scroll-mt-8">
-                  <NewReservationStepDelivery
-                    deliverySettings={deliverySettings}
-                    deliveryPolicy={delivery.deliveryPolicy}
-                    isAddressDeliveryEnabled={delivery.isAddressDeliveryEnabled}
-                    pickupOnlyProducts={delivery.pickupOnlyProducts}
-                    subtotal={subtotal + tulipInsuranceAmount}
-                    currency="EUR"
-                    storeAddress={storeAddress}
-                    locations={storeLocations}
-                    isDeliveryForced={delivery.isDeliveryForced}
-                    isDeliveryIncluded={delivery.isDeliveryIncluded}
-                    outboundMethod={delivery.outboundMethod}
-                    pickupLocationId={delivery.pickupLocationId}
-                    outboundAddress={delivery.outboundAddress}
-                    outboundDistance={delivery.outboundDistance}
-                    outboundFee={delivery.outboundFee}
-                    outboundError={delivery.outboundError}
-                    onOutboundMethodChange={delivery.handleOutboundMethodChange}
-                    onPickupLocationChange={delivery.handlePickupLocationChange}
-                    onOutboundAddressChange={delivery.handleOutboundAddressChange}
-                    returnMethod={delivery.returnMethod}
-                    returnLocationId={delivery.returnLocationId}
-                    returnAddress={delivery.returnAddress}
-                    returnDistance={delivery.returnDistance}
-                    returnFee={delivery.returnFee}
-                    returnError={delivery.returnError}
-                    onReturnMethodChange={delivery.handleReturnMethodChange}
-                    onReturnLocationChange={delivery.handleReturnLocationChange}
-                    onReturnAddressChange={delivery.handleReturnAddressChange}
-                    totalFee={delivery.totalFee}
-                  />
-                </div>
-              )}
-
-              <NewReservationPartnerCard partnerId={partnerId} onChange={setPartnerId} />
-
-              <div id="section-notes" className="scroll-mt-8">
-                <Card>
-                  <CardHeader>
-                    <CardTitle>{t("internalNotes")}</CardTitle>
-                    <CardDescription>{t("notesHint")}</CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <form.AppField name="internalNotes">
-                      {(field) => (
-                        <field.Textarea
-                          placeholder={t("notesPlaceholder")}
-                          className="min-h-30 resize-none"
-                        />
-                      )}
-                    </form.AppField>
-                  </CardContent>
-                </Card>
               </div>
             </div>
 
-            <aside className="w-full shrink-0 lg:sticky lg:top-16 lg:w-80 xl:w-88">
+            <aside className="w-full shrink-0 lg:sticky lg:top-6 lg:w-80 xl:w-88">
               <NewReservationSummaryPanel
-                selectedCustomer={selectedCustomer}
-                isNewCustomer={isNewCustomer}
-                startDate={watchStartDate}
-                endDate={watchEndDate}
-                duration={duration}
-                detailedDuration={detailedDuration}
-                timezone={timezone}
-                itemCount={selectedProducts.length + customItems.length}
-                isDeliveryEnabled={delivery.isDeliveryEnabled}
-                isDeliveryReady={delivery.canContinue}
+                itemLines={recapItemLines}
                 subtotal={subtotal}
+                originalSubtotal={originalSubtotal}
+                totalSavings={totalSavings}
                 tulipInsuranceAmount={tulipInsuranceAmount}
-                isTulipInsuranceQuoteLoading={isTulipInsuranceQuoteLoading}
+                tulipInsurance={insuranceControl}
                 deliveryFee={delivery.totalFee}
                 total={total}
                 taxDisplay={taxDisplay}
@@ -1565,81 +1729,117 @@ export function NewReservationForm({
                 onDepositOverrideChange={setDepositOverride}
                 sendConfirmationEmail={sendConfirmationEmail}
                 onSendConfirmationEmailChange={setSendConfirmationEmail}
-                onNavigateToSection={scrollToSection}
+                actions={
+                  <div className="space-y-s">
+                    {/* Below lg the two decisions live in the bar pinned at the
+                        bottom of the screen (below), always within reach. */}
+                    <div className="space-y-s max-lg:hidden">
+                      <Button
+                        type="submit"
+                        size="lg"
+                        className="w-full"
+                        data-attr="reservation-create"
+                        isPending={isSaving && !sendAsQuoteRef.current}
+                        disabled={isSaving}
+                        onClick={() => handleDecision(false)}
+                      >
+                        <Check data-slot="icon" />
+                        {t("create")}
+                      </Button>
+                      {/* A quote leaves for the customer: the hover says what it
+                          holds, and the button's description reads it to
+                          screen readers. */}
+                      <span id={quoteStockHintId} className="sr-only">
+                        {t("quoteStockHint")}
+                      </span>
+                      <Tooltip>
+                        <TooltipTrigger
+                          render={
+                            <Button
+                              type="submit"
+                              variant="outline"
+                              size="lg"
+                              className="w-full"
+                              data-attr="reservation-quote"
+                              isPending={isSaving && sendAsQuoteRef.current}
+                              disabled={isSaving}
+                              aria-describedby={quoteStockHintId}
+                              onClick={() => handleDecision(true)}
+                            />
+                          }
+                        >
+                          <FileText data-slot="icon" />
+                          {t("sendAsQuote")}
+                        </TooltipTrigger>
+                        <TooltipContent className="max-w-xs">{t("quoteStockHint")}</TooltipContent>
+                      </Tooltip>
+                      {!isReady && missingMessage && (
+                        <p className="text-muted-foreground text-center text-body-s">
+                          {missingMessage}
+                        </p>
+                      )}
+                    </div>
+                    <Button
+                      type="button"
+                      variant="link-muted"
+                      className="w-full"
+                      onClick={() => guard(() => router.push("/dashboard/reservations"))}
+                    >
+                      {tCommon("cancel")}
+                    </Button>
+                  </div>
+                }
               />
             </aside>
           </div>
 
-          {/* Actions */}
-          <StepActions>
-            <div>
-              {/* No cancel on the phone: the breadcrumb and the back gesture
-                  already cover leaving — the bar is for the two real decisions.
-                  The empty wrapper keeps justify-between pushing them right. */}
-              <Button
-                type="button"
-                variant="outline"
-                size="lg"
-                className="max-sm:hidden"
-                onClick={() => router.push("/dashboard/reservations")}
-              >
-                {tCommon("cancel")}
-              </Button>
-            </div>
-
-            {/* With the cancel gone on the phone, the two decisions share the
-                whole bar — flex-1 with a zero basis splits it evenly. */}
-            <div className="flex min-w-0 items-center gap-3 max-sm:flex-1 max-sm:gap-2">
-              {/* The stacked layout says it in the confirmation drawer; here,
-                  where the quote is sent straight away, the hover says it and
-                  the button's description reads it to screen readers. */}
-              <span id={quoteStockHintId} className="sr-only">
-                {t("quoteStockHint")}
-              </span>
-              <Tooltip>
-                <TooltipTrigger
-                  render={
-                    <Button
-                      type="submit"
-                      variant="outline"
-                      size="lg"
-                      isPending={isSaving && sendAsQuoteRef.current}
-                      disabled={isSaving}
-                      aria-describedby={quoteStockHintId}
-                      onClick={() => {
-                        sendAsQuoteRef.current = true;
-                      }}
-                      className="max-sm:flex-1 max-sm:px-4"
-                    />
-                  }
-                >
-                  <FileText data-slot="icon" className="max-sm:hidden" />
-                  {t("sendAsQuote")}
-                </TooltipTrigger>
-                <TooltipContent className="max-w-xs">{t("quoteStockHint")}</TooltipContent>
-              </Tooltip>
-              <Button
-                type="submit"
-                size="lg"
-                isPending={isSaving && !sendAsQuoteRef.current}
-                disabled={isSaving}
-                onClick={() => {
-                  sendAsQuoteRef.current = false;
-                }}
-                className="max-sm:flex-1 max-sm:px-4"
-              >
-                <Check data-slot="icon" className="max-sm:hidden" />
-                {t("create")}
-              </Button>
-            </div>
-          </StepActions>
+          {/* Below lg the summary sits under every section: the two decisions
+              stay pinned at the bottom of the screen, as in production, with
+              what is still missing said above them. */}
+          {isSummaryBelowFold && (
+            <StepActions className="lg:hidden">
+              <div className="flex w-full min-w-0 flex-col gap-s">
+                {!isReady && missingMessage && (
+                  <p className="text-muted-foreground text-center text-body-s">{missingMessage}</p>
+                )}
+                <div className="flex min-w-0 items-center gap-s">
+                  <Button
+                    type="submit"
+                    variant="outline"
+                    size="lg"
+                    className="min-w-0 flex-1 px-l"
+                    data-attr="reservation-quote"
+                    isPending={isSaving && sendAsQuoteRef.current}
+                    disabled={isSaving}
+                    onClick={() => handleDecision(true)}
+                  >
+                    {t("sendAsQuote")}
+                  </Button>
+                  <Button
+                    type="submit"
+                    size="lg"
+                    className="min-w-0 flex-1 px-l"
+                    data-attr="reservation-create"
+                    isPending={isSaving && !sendAsQuoteRef.current}
+                    disabled={isSaving}
+                    onClick={() => handleDecision(false)}
+                  >
+                    {t("create")}
+                  </Button>
+                </div>
+              </div>
+            </StepActions>
+          )}
         </form.Form>
       </form.AppForm>
+
+      {leaveGuardDialog}
 
       <NewReservationConfirmDrawer
         open={confirmDrawer.isOpen}
         onOpenChange={(open) => setConfirmDrawer((current) => ({ ...current, isOpen: open }))}
         asQuote={confirmDrawer.asQuote}
+        position={isSummaryBelowFold ? "bottom" : "right"}
         isSubmitting={isSaving}
         onConfirm={handleConfirmDrawerSubmit}
         customer={selectedCustomer}
@@ -1652,7 +1852,7 @@ export function NewReservationForm({
         outboundLeg={recapOutboundLeg}
         returnLeg={recapReturnLeg}
         subtotal={subtotal}
-        tulipInsuranceAmount={tulipInsuranceAmount}
+        tulipInsurance={tulipInsuranceState}
         deliveryFee={delivery.totalFee}
         discountAmount={globalDiscountAmount}
         deposit={effectiveDeposit}
@@ -1680,29 +1880,13 @@ export function NewReservationForm({
         open={priceOverrideDialog.isOpen}
         onOpenChange={(open) => !open && closePriceOverrideDialog()}
       >
-        <DialogPopup className="sm:max-w-sm">
+        <DialogPopup className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <PenLine className="h-5 w-5" />
-              {t("priceOverride.dialogTitle")}
-            </DialogTitle>
+            <DialogTitle>{t("priceOverride.dialogTitle")}</DialogTitle>
             <DialogDescription>{t("priceOverride.dialogDescription")}</DialogDescription>
           </DialogHeader>
           <DialogPanel>
-            <div className="space-y-4">
-              {/* Display calculated price for reference */}
-              <div className="bg-muted/50 rounded-lg p-3">
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground">
-                    {t("priceOverride.calculatedPrice")}
-                  </span>
-                  <span className="font-medium">
-                    {formatCurrency(priceOverrideDialog.currentPrice)}/
-                    {getPricingUnitLabel(priceOverrideDialog.pricingMode)}
-                  </span>
-                </div>
-              </div>
-
+            <div className="space-y-xl">
               {/* Edit mode: unit price, total for the period, or discount % */}
               <Tabs
                 value={priceOverrideDialog.mode}
@@ -1716,7 +1900,7 @@ export function NewReservationForm({
               </Tabs>
 
               {/* Value input */}
-              <div className="space-y-2">
+              <div className="space-y-m">
                 <Label htmlFor="override-price">{t("priceOverride.newPrice")} *</Label>
                 <InputPrice
                   value={priceOverrideDialog.value ?? 0}
@@ -1740,62 +1924,69 @@ export function NewReservationForm({
                 />
               </div>
 
-              {/* Live preview: resulting unit price + total, delta vs calculated */}
-              {resolvedOverrideUnitPrice != null && priceOverrideDialog.duration > 0 && (
-                <div className="space-y-1 rounded-lg border p-3 text-sm">
-                  <div className="flex items-center justify-between">
-                    <span className="text-muted-foreground">
-                      {t("priceOverride.resultingUnitPrice")}
-                    </span>
-                    <span className="font-medium tabular-nums">
-                      {formatCurrency(resolvedOverrideUnitPrice)}/
-                      {getPricingUnitLabel(priceOverrideDialog.pricingMode)}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-muted-foreground">
-                      {t("priceOverride.totalForPeriod")}
-                    </span>
-                    <span className="font-medium tabular-nums">
-                      {formatCurrency(resolvedOverrideUnitPrice * priceOverrideDivisor)}
-                    </span>
-                  </div>
-                  {Math.abs(resolvedOverrideUnitPrice - priceOverrideDialog.currentPrice) >=
-                    0.005 && (
-                    <div className="flex items-center justify-between text-xs">
+              {/* One reading of the line, before → after: the amount the rules give,
+                  struck once a new price is set, the new amount beside it in the
+                  colour of the change; how it is reached and the price per period
+                  under it. */}
+              {(() => {
+                const calculatedTotal = priceOverrideDialog.currentPrice * priceOverrideDivisor;
+                const changed =
+                  resolvedOverrideUnitPrice != null &&
+                  priceOverrideDialog.duration > 0 &&
+                  Math.abs(resolvedOverrideUnitPrice - priceOverrideDialog.currentPrice) >= 0.005;
+                const unitPrice = changed
+                  ? resolvedOverrideUnitPrice
+                  : priceOverrideDialog.currentPrice;
+                return (
+                  <div className="bg-muted space-y-xs corner-m p-l">
+                    <div className="flex items-baseline justify-between gap-l text-body-m">
                       <span className="text-muted-foreground">
-                        vs.{" "}
-                        {formatCurrency(priceOverrideDialog.currentPrice * priceOverrideDivisor)}
+                        {t("priceOverride.totalForPeriod")}
                       </span>
-                      <span
-                        className={cn(
-                          resolvedOverrideUnitPrice < priceOverrideDialog.currentPrice
-                            ? "text-green-600"
-                            : "text-orange-600",
+                      <span className="flex items-baseline gap-s tabular-nums">
+                        {changed && (
+                          <>
+                            <span className="text-muted-foreground line-through">
+                              {formatCurrency(calculatedTotal)}
+                            </span>
+                            <span aria-hidden className="text-muted-foreground">
+                              →
+                            </span>
+                          </>
                         )}
-                      >
-                        {resolvedOverrideUnitPrice < priceOverrideDialog.currentPrice ? "-" : "+"}
-                        {formatCurrency(
-                          Math.abs(resolvedOverrideUnitPrice - priceOverrideDialog.currentPrice) *
-                            priceOverrideDivisor,
-                        )}
+                        <span
+                          className={cn(
+                            "font-heavy",
+                            changed &&
+                              resolvedOverrideUnitPrice > priceOverrideDialog.currentPrice &&
+                              "text-warning-ink",
+                          )}
+                        >
+                          {formatCurrency(
+                            changed
+                              ? resolvedOverrideUnitPrice * priceOverrideDivisor
+                              : calculatedTotal,
+                          )}
+                        </span>
                       </span>
                     </div>
-                  )}
-                </div>
-              )}
+                    <div className="text-muted-foreground flex items-start justify-between gap-l text-body-s">
+                      <span>{priceOverrideDialog.note}</span>
+                      <span className="shrink-0 tabular-nums">
+                        {formatCurrency(unitPrice)}/
+                        {getPricingUnitLabel(priceOverrideDialog.pricingMode)}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
           </DialogPanel>
-          <DialogFooter className="flex-col gap-2 sm:flex-row">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={resetPriceOverride}
-              className="sm:mr-auto"
-            >
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={resetPriceOverride}>
               {t("priceOverride.reset")}
             </Button>
-            <Button type="button" variant="outline" onClick={closePriceOverrideDialog}>
+            <Button data-dismiss type="button" variant="ghost" onClick={closePriceOverrideDialog}>
               {tCommon("cancel")}
             </Button>
             <Button type="button" onClick={applyPriceOverride}>

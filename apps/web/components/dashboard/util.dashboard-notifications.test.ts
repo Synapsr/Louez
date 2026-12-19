@@ -80,6 +80,7 @@ describe("the bell's section of what needs a look", () => {
       title: { key: "refundUndone.title" },
       line: ["#R-6", "Camille Martin", "60.00 EUR"],
       href: "/dashboard/reservations/res_6#payment",
+      severity: "warning",
     });
     // "See all" leads to the page, for the rest, the details and "Mark as handled".
     assert.equal(NEEDS_A_LOOK_PAGE, "/dashboard/inbox");
@@ -117,6 +118,12 @@ describe("the bell's badge", () => {
     assert.equal(notificationsBadge({ polled: 6, toCheck: 3 }), "9");
     assert.equal(notificationsBadge({ polled: 7, toCheck: 3 }), "9+");
     assert.equal(notificationsBadge({ polled: 0, toCheck: 0 }), null);
+  });
+
+  test("an account alert (AI credits running out) counts in the badge on its own", () => {
+    assert.equal(notificationsBadge({ polled: 0, toCheck: 0, alerts: 1 }), "1");
+    assert.equal(notificationsBadge({ polled: 2, toCheck: 3, alerts: 1 }), "6");
+    assert.equal(notificationsBadge({ polled: 6, toCheck: 3, alerts: 1 }), "9+");
   });
 
   test("the inbox never holds the badge back: loading, paused, failed or refused, the polled counts show", () => {

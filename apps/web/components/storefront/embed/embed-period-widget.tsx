@@ -4,6 +4,8 @@ import { useMemo } from "react";
 import { useTranslations } from "next-intl";
 
 import type { BusinessHours } from "@louez/types";
+import { Card } from "@louez/ui";
+import { FieldError } from "@louez/ui/components/field";
 
 import type { PricingMode } from "@/lib/utils/duration";
 import type { RentalPeriodRules } from "@/lib/utils/util.rental-period";
@@ -83,12 +85,12 @@ export const EmbedPeriodWidget = ({
   return (
     // The padding lives here, not on the page, so the observed box is the
     // whole document and the reported height needs no correction.
-    <div ref={containerRef} className="w-full p-2">
-      <div className="@container flex flex-col gap-3 rounded-2xl bg-card p-3 text-card-foreground shadow-card sm:p-4">
-        <h2 className="text-center text-base font-semibold tracking-tight">{t("title")}</h2>
+    <div ref={containerRef} className="w-full p-m">
+      <Card variant="raised" className="@container gap-l p-l sm:p-xl">
+        <h2 className="text-center text-body-l font-heavy">{t("title")}</h2>
         {/* The panel belongs to the fields' block: folded, it costs no gap. */}
         <div className="flex flex-col">
-          <div className="grid grid-cols-2 gap-2 sm:gap-3">
+          <div className="grid grid-cols-2 gap-m sm:gap-l">
             <EmbedPeriodField
               label={tFields("startLabel")}
               day={labels.startDay ?? t("dayPlaceholder")}
@@ -111,9 +113,9 @@ export const EmbedPeriodWidget = ({
           <EmbedPeriodPanel period={period} slotIntervalMinutes={SLOT_INTERVAL_MINUTES} />
         </div>
         {period.message ? (
-          <p role="status" className="text-center text-xs text-destructive">
+          <FieldError role="status" className="text-center text-body-s">
             {period.message}
-          </p>
+          </FieldError>
         ) : null}
         <EmbedCta
           ready={core.canSubmit}
@@ -122,7 +124,7 @@ export const EmbedPeriodWidget = ({
           onClick={openRentalPage}
         />
         <EmbedReassurance items={reassurance} />
-      </div>
+      </Card>
     </div>
   );
 };

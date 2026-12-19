@@ -283,6 +283,16 @@ export type DepositHoldError =
    */
   | "errors.depositAttempt.needsStripe";
 
+/**
+ * What Stripe said of a hold it refused, for product analytics: its error codes when the
+ * request was refused, and the PaymentIntent's status when one exists. No personal data.
+ */
+export type DepositHoldStripeCause = {
+  readonly code: string | null;
+  readonly declineCode: string | null;
+  readonly intentStatus: string | null;
+};
+
 export type DepositHoldResult =
   | {
       readonly ok: true;
@@ -290,7 +300,12 @@ export type DepositHoldResult =
       readonly amount: number;
       readonly currency: string;
     }
-  | { readonly ok: false; readonly error: DepositHoldError };
+  | {
+      readonly ok: false;
+      readonly error: DepositHoldError;
+      /** Given on `errors.stripe.authorizationFailed` when Stripe said why. */
+      readonly stripe?: DepositHoldStripeCause;
+    };
 
 /**
  * The connected account a reservation's saved card lives on: the account of the first
@@ -364,6 +379,17 @@ type Attempt = {
 };
 
 const refusal = (error: DepositHoldError) => ({ ok: false as const, error });
+
+/** A hold Stripe refused, with what it said of it (`DepositHoldStripeCause`). */
+const stripeRefusal = (refused: StripeRefusalCodes | undefined, intentStatus: string | null) => ({
+  ok: false as const,
+  error: "errors.stripe.authorizationFailed" as const,
+  stripe: {
+    code: refused?.code ?? null,
+    declineCode: refused?.declineCode ?? null,
+    intentStatus,
+  },
+});
 
 const hours = (count: number) => sql.raw(String(count));
 
@@ -607,14 +633,34 @@ async function claimAttempt(
   });
 }
 
+/** Stripe's codes on a refused request, when it gave them. */
+type StripeRefusalCodes = { readonly code: string | null; readonly declineCode: string | null };
+
+const refusalCodesOf = (answer: {
+  readonly code?: string | null;
+  readonly declineCode?: string | null;
+}): StripeRefusalCodes => ({ code: answer.code ?? null, declineCode: answer.declineCode ?? null });
+
 type StripeVerdict =
-  /** The attempt's PaymentIntent, as Stripe has it now; `refusal` when Stripe said why it holds nothing. */
-  | { readonly kind: "intent"; readonly intent: DepositIntent; readonly refusal?: string }
+  /**
+   * The attempt's PaymentIntent, as Stripe has it now; `refusal` when Stripe said why it
+   * holds nothing, with its codes.
+   */
+  | {
+      readonly kind: "intent";
+      readonly intent: DepositIntent;
+      readonly refusal?: string;
+      readonly codes?: StripeRefusalCodes;
+    }
   /**
    * Stripe is proven never to have made a PaymentIntent for the attempt. `refusal`
-   * when it said no to the request.
+   * when it said no to the request, with its codes.
    */
-  | { readonly kind: "absent"; readonly refusal: string | null }
+  | {
+      readonly kind: "absent";
+      readonly refusal: string | null;
+      readonly codes?: StripeRefusalCodes;
+    }
   /** Stripe may hold an authorization for the attempt, or may yet: nobody can tell now. */
   | { readonly kind: "unknown" };
 
@@ -642,6 +688,7 @@ async function askStripe(
   }
 
   let refusedBecause: string | null = null;
+  let refusedCodes: StripeRefusalCodes | undefined;
   if (attempt.send && attempt.customerId) {
     let answer: DepositAuthorizationAnswer;
     try {
@@ -674,13 +721,21 @@ async function askStripe(
     if (answer.kind === "refused") {
       if (answer.paymentIntentId) {
         const intent = await stripe.readIntent(accountId, answer.paymentIntentId);
-        return { kind: "intent", intent, refusal: answer.message };
+        return {
+          kind: "intent",
+          intent,
+          refusal: answer.message,
+          codes: refusalCodesOf(answer),
+        };
       }
       // Stripe refused this very request, which made nothing.
-      if (attempt.fresh) return { kind: "absent", refusal: answer.message };
+      if (attempt.fresh) {
+        return { kind: "absent", refusal: answer.message, codes: refusalCodesOf(answer) };
+      }
       // A refusal of a request sent again says what Stripe answered, not what an
       // earlier request left: that is looked up.
       refusedBecause = answer.message;
+      refusedCodes = refusalCodesOf(answer);
     }
     if (answer.kind === "indeterminate") {
       log.error(
@@ -698,7 +753,9 @@ async function askStripe(
   });
   if (found.kind === "found") return { kind: "intent", intent: found.intent };
   if (found.kind === "absent") {
-    if (refusedBecause !== null) return { kind: "absent", refusal: refusedBecause };
+    if (refusedBecause !== null) {
+      return { kind: "absent", refusal: refusedBecause, codes: refusedCodes };
+    }
     if (!attempt.send && attempt.windowOver) return { kind: "absent", refusal: null };
   }
   return { kind: "unknown" };
@@ -883,7 +940,7 @@ async function runAttempt(
         await releaseClaim(database, claim);
         return refusal("errors.depositAttempt.needsStripe");
       }
-      return verdict.refusal === null ? "start_over" : refusal("errors.stripe.authorizationFailed");
+      return verdict.refusal === null ? "start_over" : stripeRefusal(verdict.codes, null);
     }
 
     const { intent } = verdict;
@@ -943,11 +1000,11 @@ async function runAttempt(
       case "captured":
         return refusal("errors.stripe.invalidDepositStatus");
       case "failed":
-        return refusal("errors.stripe.authorizationFailed");
+        return stripeRefusal(verdict.codes, intent.status);
       // Stripe cancelled what an earlier request got: the attempt is over with nothing
       // held, and its row says so. The request starts a new one.
       case "released":
-        return attempt.fresh ? refusal("errors.stripe.authorizationFailed") : "start_over";
+        return attempt.fresh ? stripeRefusal(verdict.codes, intent.status) : "start_over";
       case "pending":
       case "stale":
         return await unconfirmed();

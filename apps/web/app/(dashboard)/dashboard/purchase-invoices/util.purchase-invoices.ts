@@ -24,6 +24,12 @@ export type ReceivedInvoiceStatusSlug =
  * rather than mistranslated — these are legal lifecycle statuses.
  */
 const STATUS_SLUGS_BY_CODE: Record<string, ReceivedInvoiceStatusSlug> = {
+  // Before the buyer's platform hands it over (déposée, émise, reçue, mise à
+  // disposition): to the store, the invoice has arrived.
+  "fr:200": "received",
+  "fr:201": "received",
+  "fr:202": "received",
+  "fr:203": "received",
   "api:rejected": "rejected",
   "api:validated": "validated",
   "fr:204": "acknowledged",
@@ -124,3 +130,24 @@ export const parsePurchaseInvoicesPage = (rawPage: string | undefined): number =
 
   return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : 1;
 };
+
+/** The columns the inbox sorts by, on the server (the list is paged). */
+export const PURCHASE_INVOICE_SORTS = [
+  "seller",
+  "number",
+  "issueDate",
+  "total",
+  "status",
+  "response",
+] as const;
+
+export type PurchaseInvoiceSort = (typeof PURCHASE_INVOICE_SORTS)[number];
+
+/** `?sort=` and `?desc=`: an unknown column means the default order (newest first). */
+export const parsePurchaseInvoicesSort = (
+  rawSort: string | undefined,
+  rawDesc: string | undefined,
+): { sort: PurchaseInvoiceSort; desc: boolean } | null =>
+  (PURCHASE_INVOICE_SORTS as readonly string[]).includes(rawSort ?? "")
+    ? { sort: rawSort as PurchaseInvoiceSort, desc: rawDesc !== "false" }
+    : null;

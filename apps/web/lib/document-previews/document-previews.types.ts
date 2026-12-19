@@ -24,6 +24,8 @@ export interface DocumentPreviewStore {
 export interface DocumentPreviewContext {
   store: DocumentPreviewStore;
   locale: EmailLocale;
+  /** Adds the store's own words to every email that carries them (settings message, note sent by hand). */
+  storeNote?: boolean;
 }
 
 interface DocumentPreviewBase {

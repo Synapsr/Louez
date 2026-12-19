@@ -5,6 +5,7 @@ import { getTranslations } from "next-intl/server";
 
 import { PageTracker } from "@/components/storefront/page-tracker";
 import { StorefrontSection } from "@/components/storefront/ui/storefront-section";
+import { readCheckoutConfirmation } from "@/lib/customer-auth/checkout-confirmation";
 import { hasReservationCustomerSession } from "@/lib/customer-auth/reservation-session";
 import { getCustomerSession } from "@/lib/customer-auth/session";
 import {
@@ -69,13 +70,15 @@ export default async function LoginPage({ params, searchParams }: LoginPageProps
     (ownerReservationId === null ||
       (await hasReservationCustomerSession(store.id, ownerReservationId)));
   if (sessionOpensRedirect) storefrontRedirect(slug, redirectPath);
+  // Just after a request from the checkout: the e-mail typed there.
+  const checkoutPass = await readCheckoutConfirmation(store.id);
 
   return (
     <>
       <PageTracker page="account" />
       <StorefrontSection
         width="narrow"
-        className="bg-background sm:py-16"
+        className="bg-background sm:py-[calc(var(--space-xxl)*8/3)]"
         contentClassName="max-w-lg"
       >
         <LoginForm
@@ -83,6 +86,7 @@ export default async function LoginPage({ params, searchParams }: LoginPageProps
           storeSlug={slug}
           redirectPath={redirectPath}
           errorCode={errorCode}
+          defaultEmail={checkoutPass?.email}
         />
       </StorefrontSection>
     </>

@@ -5,13 +5,15 @@ import { useEffect, useRef } from "react";
 import Link from "next/link";
 
 import { useMutation } from "@tanstack/react-query";
-import { ArrowRight, Megaphone, X } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 
 import type { VisibilityView } from "@louez/api/contracts/visibility";
-import { Badge, Button, toastManager } from "@louez/ui";
-import { cn } from "@louez/utils";
+import { Button, toastManager } from "@louez/ui";
 
+import { HomeOfferDismiss } from "@/components/dashboard/home/home-offer-dismiss";
+import { HomeOfferTile } from "@/components/dashboard/home/home-offer-tile";
+import { VisibilityVignette } from "@/components/dashboard/home/home-offer-vignettes";
 import { apiErrorKey } from "@/lib/orpc/errors";
 import { accountMutations } from "@/lib/queries/account.queries";
 
@@ -35,8 +37,9 @@ interface VisibilityHomeCardProps {
 }
 
 /**
- * The home's way into "Se faire connaître": the next step only, and the
- * reeent launch offer under it while the store may take a seat. Gone once
+ * The home's way into "Se faire connaître": the next step only, why it
+ * matters, and a button naming it that opens the guide; the reeent launch
+ * offer as a small link under it while the store may take a seat. Gone once
  * every step is done or skipped, or once the user closes it for good.
  */
 export const VisibilityHomeCard = ({
@@ -72,47 +75,35 @@ export const VisibilityHomeCard = ({
   if (!next || dismissal.isSuccess) return null;
 
   return (
-    <div
-      className={cn("bg-card ring-border relative rounded-2xl p-4 ring-1 ring-inset", className)}
+    <HomeOfferTile
+      tone="louez"
+      vignette={<VisibilityVignette />}
+      title={t("homeCard.title")}
+      text={t(`steps.${next.key}.description`)}
+      actions={
+        <Button size="sm" render={<Link href="/dashboard/visibility" />}>
+          {t(`homeCard.actions.${next.key}`)}
+        </Button>
+      }
+      dismiss={
+        <HomeOfferDismiss
+          label={t("homeCard.dismiss")}
+          disabled={dismissal.isPending}
+          onDismiss={() => dismissal.mutate({ noticeId: VISIBILITY_GUIDE_NOTICE_ID })}
+        />
+      }
+      className={className}
     >
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex min-w-0 items-start gap-3 pr-8 sm:pr-0">
-          <span className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-lg">
-            <Megaphone className="size-4" />
-          </span>
-          <div className="min-w-0 space-y-1">
-            <p className="font-medium">{t("homeCard.title")}</p>
-            <p className="text-muted-foreground text-sm">
-              {t("homeCard.next", { step: t(`steps.${next.key}.title`) })}
-            </p>
-          </div>
-        </div>
-        <div className="flex shrink-0 items-center gap-1 max-sm:self-end">
-          <Button render={<Link href="/dashboard/visibility" />}>{t("homeCard.action")}</Button>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label={t("homeCard.dismiss")}
-            disabled={dismissal.isPending}
-            onClick={() => dismissal.mutate({ noticeId: VISIBILITY_GUIDE_NOTICE_ID })}
-            className="max-sm:absolute max-sm:top-3 max-sm:right-3"
-          >
-            <X />
-          </Button>
-        </div>
-      </div>
       {launchOfferSeats !== null && (
         <Link
           href="/dashboard/settings/marketplace"
-          className="group text-muted-foreground hover:text-foreground mt-3 block border-t pt-3 text-sm sm:ps-12"
+          // The line was written to follow a badge, in lower case: capitalised on its own.
+          className="group text-muted-foreground hover:text-foreground focus-visible:ring-ring block corner-s text-body-s first-letter:uppercase focus-visible:ring-2 focus-visible:outline-none"
         >
-          <Badge variant="success" className="me-2 align-middle">
-            {tCohort("incentiveBadge")}
-          </Badge>
           {tCohort("incentiveLine", { remaining: format.number(launchOfferSeats) })}
-          <ArrowRight className="ms-1 inline size-3.5 align-[-2px] transition-transform group-hover:translate-x-0.5" />
+          <ArrowRight className="ms-xs inline size-3.5 align-[-2px] transition-transform group-hover:translate-x-0.5" />
         </Link>
       )}
-    </div>
+    </HomeOfferTile>
   );
 };

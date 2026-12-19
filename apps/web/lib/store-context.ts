@@ -1,7 +1,8 @@
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { ACTIVE_STORE_COOKIE, activeStoreCookieOptions } from "@/lib/active-store-cookie";
 import { auth } from "@/lib/auth";
-import { db, excludeDemoStores } from "@louez/db";
+import { db, excludeDemoStores, isDemoStoreRow } from "@louez/db";
 import { stores, storeMembers } from "@louez/db";
 import { eq, and } from "drizzle-orm";
 import { isStandaloneMode } from "@/lib/deployment";
@@ -81,20 +82,70 @@ export type StoreWithFullData = {
   role: MemberRole;
 };
 
-/**
- * Get all stores the current user has access to
- * Platform admins get access to ALL stores with role 'platform_admin'
- */
-export async function getUserStores(): Promise<StoreWithRole[]> {
-  const session = await auth();
-  if (!session?.user?.id) return [];
+/** Request-scoped session deduplication across layout, page and helpers during an RSC render. */
+const getRequestSession = cache(() => auth());
 
-  const isAdmin = isPlatformAdmin(session.user.email);
+const loadUserStores = cache(
+  async (userId: string, email: string | null | undefined): Promise<StoreWithRole[]> => {
+    const isAdmin = isPlatformAdmin(email);
 
-  // Platform admins can access all stores
-  if (isAdmin) {
-    // First, get stores where user is a natural member
-    const memberStores = await db
+    // Platform admins can access all stores
+    if (isAdmin) {
+      const [memberStores, allStores] = await Promise.all([
+        db
+          .select({
+            id: stores.id,
+            name: stores.name,
+            slug: stores.slug,
+            logoUrl: stores.logoUrl,
+            onboardingCompleted: stores.onboardingCompleted,
+            role: storeMembers.role,
+          })
+          .from(stores)
+          .innerJoin(storeMembers, eq(stores.id, storeMembers.storeId))
+          .where(eq(storeMembers.userId, userId)),
+        db
+          .select({
+            id: stores.id,
+            name: stores.name,
+            slug: stores.slug,
+            logoUrl: stores.logoUrl,
+            onboardingCompleted: stores.onboardingCompleted,
+          })
+          .from(stores)
+          // Visitors' demo stores (lib/demo) are not stores platform staff look after.
+          .where(excludeDemoStores())
+          .orderBy(stores.name),
+      ]);
+
+      const memberStoresById = new Map(memberStores.map((s) => [s.id, s]));
+
+      // Combine: natural membership stores + admin-only stores
+      const result: StoreWithRole[] = [];
+
+      for (const store of allStores) {
+        const memberStore = memberStoresById.get(store.id);
+        if (memberStore) {
+          // User is a natural member - use their actual role
+          result.push({
+            ...memberStore,
+            onboardingCompleted: memberStore.onboardingCompleted === true,
+          } as StoreWithRole);
+        } else {
+          // Admin access only - mark with platform_admin role
+          result.push({
+            ...store,
+            onboardingCompleted: store.onboardingCompleted === true,
+            role: "platform_admin" as const,
+          });
+        }
+      }
+
+      return result;
+    }
+
+    // Regular users: only stores they are members of
+    const results = await db
       .select({
         id: stores.id,
         name: stores.name,
@@ -105,68 +156,24 @@ export async function getUserStores(): Promise<StoreWithRole[]> {
       })
       .from(stores)
       .innerJoin(storeMembers, eq(stores.id, storeMembers.storeId))
-      .where(eq(storeMembers.userId, session.user.id));
-
-    const memberStoreIds = new Set(memberStores.map((s) => s.id));
-
-    // Then get all other stores (where admin is not a natural member)
-    const allStores = await db
-      .select({
-        id: stores.id,
-        name: stores.name,
-        slug: stores.slug,
-        logoUrl: stores.logoUrl,
-        onboardingCompleted: stores.onboardingCompleted,
-      })
-      .from(stores)
-      // Visitors' demo stores (lib/demo) are not stores platform staff look after.
-      .where(excludeDemoStores())
+      .where(eq(storeMembers.userId, userId))
       .orderBy(stores.name);
 
-    // Combine: natural membership stores + admin-only stores
-    const result: StoreWithRole[] = [];
+    return results.map((store) => ({
+      ...store,
+      onboardingCompleted: store.onboardingCompleted === true,
+    })) as StoreWithRole[];
+  },
+);
 
-    for (const store of allStores) {
-      if (memberStoreIds.has(store.id)) {
-        // User is a natural member - use their actual role
-        const memberStore = memberStores.find((candidate) => candidate.id === store.id);
-        if (!memberStore) continue;
-        result.push({
-          ...memberStore,
-          onboardingCompleted: memberStore.onboardingCompleted === true,
-        } as StoreWithRole);
-      } else {
-        // Admin access only - mark with platform_admin role
-        result.push({
-          ...store,
-          onboardingCompleted: store.onboardingCompleted === true,
-          role: "platform_admin" as const,
-        });
-      }
-    }
-
-    return result;
-  }
-
-  // Regular users: only stores they are members of
-  const results = await db
-    .select({
-      id: stores.id,
-      name: stores.name,
-      slug: stores.slug,
-      logoUrl: stores.logoUrl,
-      onboardingCompleted: stores.onboardingCompleted,
-      role: storeMembers.role,
-    })
-    .from(stores)
-    .innerJoin(storeMembers, eq(stores.id, storeMembers.storeId))
-    .where(eq(storeMembers.userId, session.user.id))
-    .orderBy(stores.name);
-
-  return results.map((store) => ({
-    ...store,
-    onboardingCompleted: store.onboardingCompleted === true,
-  })) as StoreWithRole[];
+/**
+ * Get all stores the current user has access to
+ * Platform admins get access to ALL stores with role 'platform_admin'
+ */
+export async function getUserStores(): Promise<StoreWithRole[]> {
+  const session = await getRequestSession();
+  if (!session?.user?.id) return [];
+  return loadUserStores(session.user.id, session.user.email);
 }
 
 /**
@@ -294,41 +301,72 @@ export async function clearActiveStore(): Promise<void> {
   cookieStore.delete(ACTIVE_STORE_COOKIE);
 }
 
+const loadCurrentStore = cache(
+  async (
+    userId: string,
+    email: string | null | undefined,
+    activeStoreId: string | null,
+  ): Promise<StoreWithFullData | null> => {
+    const isAdmin = isPlatformAdmin(email);
+
+    // Fast path: active store cookie is set. Verify access and fetch the store
+    // directly in parallel instead of loading every store in the database.
+    if (activeStoreId) {
+      const [store, membership] = await Promise.all([
+        db.query.stores.findFirst({
+          where: eq(stores.id, activeStoreId),
+        }),
+        db.query.storeMembers.findFirst({
+          columns: { role: true },
+          where: and(eq(storeMembers.storeId, activeStoreId), eq(storeMembers.userId, userId)),
+        }),
+      ]);
+
+      if (store) {
+        if (isAdmin) {
+          // Platform staff never open demo stores, not even where they are a member.
+          if (!isDemoStoreRow(store)) {
+            return {
+              ...store,
+              role: (membership?.role as MemberRole | undefined) ?? "platform_admin",
+            } as StoreWithFullData;
+          }
+        } else if (membership) {
+          return {
+            ...store,
+            role: membership.role as MemberRole,
+          } as StoreWithFullData;
+        }
+      }
+    }
+
+    const userStores = await loadUserStores(userId, email);
+    if (userStores.length === 0) return null;
+
+    // Default to first store (cookie will be set via middleware or Server Action)
+    const fallbackStore = userStores[0];
+    const store = await db.query.stores.findFirst({
+      where: eq(stores.id, fallbackStore.id),
+    });
+
+    if (!store) return null;
+
+    return {
+      ...store,
+      role: fallbackStore.role,
+    } as StoreWithFullData;
+  },
+);
+
 /**
  * Get the current store for the user with validation
  * This replaces the old getStoreForUser() pattern
  * Note: This does NOT set cookies - use setActiveStoreId in Server Actions only
  */
 export async function getCurrentStore(): Promise<StoreWithFullData | null> {
-  const session = await auth();
+  const [session, activeStoreId] = await Promise.all([getRequestSession(), getActiveStoreId()]);
   if (!session?.user?.id) return null;
-
-  const userStores = await getUserStores();
-  if (userStores.length === 0) return null;
-
-  // Get active store from cookie
-  const activeStoreId = await getActiveStoreId();
-
-  // Validate that user has access to the active store
-  let activeStore = userStores.find((s) => s.id === activeStoreId);
-
-  // If no valid active store, default to first store (but don't set cookie here)
-  if (!activeStore) {
-    activeStore = userStores[0];
-    // Cookie will be set via middleware or Server Action
-  }
-
-  // Fetch full store data
-  const store = await db.query.stores.findFirst({
-    where: eq(stores.id, activeStore.id),
-  });
-
-  if (!store) return null;
-
-  return {
-    ...store,
-    role: activeStore.role,
-  } as StoreWithFullData;
+  return loadCurrentStore(session.user.id, session.user.email, activeStoreId);
 }
 
 /**
@@ -336,13 +374,12 @@ export async function getCurrentStore(): Promise<StoreWithFullData | null> {
  * Note: This does NOT set cookies - defaults to first store if no cookie
  */
 export async function getCurrentStoreId(): Promise<string | null> {
-  const session = await auth();
+  const [session, activeStoreId] = await Promise.all([getRequestSession(), getActiveStoreId()]);
   if (!session?.user?.id) return null;
 
-  const userStores = await getUserStores();
+  const userStores = await loadUserStores(session.user.id, session.user.email);
   if (userStores.length === 0) return null;
 
-  const activeStoreId = await getActiveStoreId();
   const activeStore = userStores.find((s) => s.id === activeStoreId);
 
   if (activeStore) return activeStore.id;
@@ -355,13 +392,12 @@ export async function getCurrentStoreId(): Promise<string | null> {
  * Get the current user's role in the active store
  */
 export async function getCurrentStoreRole(): Promise<MemberRole | null> {
-  const session = await auth();
+  const [session, activeStoreId] = await Promise.all([getRequestSession(), getActiveStoreId()]);
   if (!session?.user?.id) return null;
 
-  const userStores = await getUserStores();
+  const userStores = await loadUserStores(session.user.id, session.user.email);
   if (userStores.length === 0) return null;
 
-  const activeStoreId = await getActiveStoreId();
   const activeStore = userStores.find((s) => s.id === activeStoreId) || userStores[0];
 
   return activeStore.role;
@@ -384,21 +420,28 @@ export async function currentUserHasPermission(permission: Permission): Promise<
  * are a member of, with their role there.
  */
 export async function verifyStoreAccess(storeId: string): Promise<MemberRole | null> {
-  const session = await auth();
+  const session = await getRequestSession();
   if (!session?.user?.id) return null;
 
   const staff = isPlatformAdmin(session.user.email);
   if (staff) {
-    const store = await db.query.stores.findFirst({
-      where: and(eq(stores.id, storeId), excludeDemoStores()),
-      columns: { id: true },
-    });
+    const [store, membership] = await Promise.all([
+      db.query.stores.findFirst({
+        where: and(eq(stores.id, storeId), excludeDemoStores()),
+        columns: { id: true },
+      }),
+      db.query.storeMembers.findFirst({
+        columns: { role: true },
+        where: and(eq(storeMembers.storeId, storeId), eq(storeMembers.userId, session.user.id)),
+      }),
+    ]);
     if (!store) return null;
+    return (membership?.role as MemberRole | undefined) ?? "platform_admin";
   }
 
   const membership = await db.query.storeMembers.findFirst({
+    columns: { role: true },
     where: and(eq(storeMembers.storeId, storeId), eq(storeMembers.userId, session.user.id)),
   });
-  if (membership) return membership.role as MemberRole;
-  return staff ? "platform_admin" : null;
+  return (membership?.role as MemberRole | undefined) ?? null;
 }

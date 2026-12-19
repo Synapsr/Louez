@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { ShieldOffIcon } from "lucide-react";
 
 import {
   Button,
@@ -9,6 +10,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogIcon,
   DialogTitle,
 } from "@louez/ui";
 
@@ -30,16 +32,25 @@ export const AgentConnectionRevokeDialog = ({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
+          <DialogIcon tone="destructive">
+            <ShieldOffIcon />
+          </DialogIcon>
           <DialogTitle>
             {t("list.revokeTitle", { client: clientName ?? t("unknownClient") })}
           </DialogTitle>
           <DialogDescription>{t("list.revokeDescription")}</DialogDescription>
         </DialogHeader>
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
+        <DialogFooter variant="stacked">
+          <Button variant="ghost" size="lg" onClick={onClose}>
             {t("list.cancel")}
           </Button>
-          <Button variant="destructive" onClick={onConfirm} disabled={pending} isPending={pending}>
+          <Button
+            variant="destructive"
+            size="xl"
+            onClick={onConfirm}
+            disabled={pending}
+            isPending={pending}
+          >
             {t("list.revokeConfirm")}
           </Button>
         </DialogFooter>

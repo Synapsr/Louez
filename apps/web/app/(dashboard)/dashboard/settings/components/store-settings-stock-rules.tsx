@@ -35,17 +35,18 @@ export const StoreSettingsStockRules = ({
   ];
 
   return (
-    <section aria-labelledby={titleId} className="bg-muted/40 rounded-lg border p-4">
-      <h3 id={titleId} className="text-sm font-medium">
+    // A note inside the rules card, not a box of its own: one level of frames.
+    <section aria-labelledby={titleId} className="space-y-l">
+      <h4 id={titleId} className="text-body-m font-medium">
         {t("title")}
-      </h3>
-      <dl className="mt-3 grid gap-3">
+      </h4>
+      <dl className="grid gap-l">
         {rows.map(({ id, icon: Icon, label, description }) => (
-          <div key={id} data-stock-rule={id} className="flex items-start gap-3">
-            <Icon className="text-muted-foreground mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-            <div className="space-y-0.5">
-              <dt className="text-sm font-medium">{label}</dt>
-              <dd className="text-muted-foreground text-sm">{description}</dd>
+          <div key={id} data-stock-rule={id} className="flex items-start gap-m">
+            <Icon className="text-muted-foreground mt-xxs size-4 shrink-0" aria-hidden />
+            <div className="min-w-0 space-y-xxs">
+              <dt className="text-body-m font-medium">{label}</dt>
+              <dd className="text-muted-foreground max-w-prose text-body-m">{description}</dd>
             </div>
           </div>
         ))}

@@ -90,6 +90,7 @@ test("it says who joins, as what, how, and what a member sees", () => {
 
 test("a note says why the last answer was not applied", () => {
   const html = render({ note: "This request changed" });
-  assert.match(html, /role="alert"[^>]*>This request changed</);
+  // Announced: the note is an alert (its text sits in the alert's description).
+  assert.match(html, /role="alert"[^>]*>(?:(?!<\/div><\/div>)[\s\S])*?This request changed</);
   assert.doesNotMatch(render(), /role="alert"/);
 });

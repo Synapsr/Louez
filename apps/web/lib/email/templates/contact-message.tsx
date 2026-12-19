@@ -1,5 +1,6 @@
 import { Section, Text } from "@react-email/components";
-import { BaseLayout } from "./base-layout";
+import { BaseLayoutSimple } from "./base-layout-simple";
+import { LOUEZ_BRAND_COLOR } from "./components/theme";
 import {
   CtaButton,
   DetailRow,
@@ -13,7 +14,6 @@ import { getEmailTranslations, type EmailLocale } from "../i18n";
 
 interface ContactMessageEmailProps {
   storeName: string;
-  primaryColor?: string;
   senderName: string;
   senderEmail: string;
   senderPhone: string | null;
@@ -29,7 +29,6 @@ interface ContactMessageEmailProps {
  */
 export function ContactMessageEmail({
   storeName,
-  primaryColor,
   senderName,
   senderEmail,
   senderPhone,
@@ -40,11 +39,8 @@ export function ContactMessageEmail({
   const messages = t.contactMessage;
 
   return (
-    <BaseLayout
+    <BaseLayoutSimple
       preview={messages.subject.replace("{name}", senderName).replace("{store}", storeName)}
-      storeName="Louez.io"
-      logoUrl={null}
-      primaryColor={primaryColor}
       locale={locale}
     >
       <EmailHeading>{messages.title}</EmailHeading>
@@ -66,11 +62,11 @@ export function ContactMessageEmail({
       <CtaButton
         href={`mailto:${senderEmail}`}
         label={messages.reply}
-        primaryColor={primaryColor}
+        primaryColor={LOUEZ_BRAND_COLOR}
       />
 
       <FooterNote>{messages.footer}</FooterNote>
-    </BaseLayout>
+    </BaseLayoutSimple>
   );
 }
 

@@ -14,6 +14,7 @@ import {
   EMAIL_PREVIEW_LOCALES,
 } from "@/lib/document-previews/document-previews.fixtures";
 import { isDocumentPreviewEnabled } from "@/lib/document-previews/util.document-preview-access";
+import { readDocumentPreviewView } from "@/lib/document-previews/util.document-preview-view";
 
 import { DocumentPreviewSidebar } from "./document-preview-sidebar";
 import { DocumentPreviewViewer } from "./document-preview-viewer";
@@ -49,10 +50,17 @@ export default async function DocumentsDevPage({ searchParams }: DocumentsDevPag
     notFound();
   }
 
-  const parsedSearchParams = searchParamsSchema.safeParse(await searchParams);
+  const rawSearchParams = await searchParams;
+  const parsedSearchParams = searchParamsSchema.safeParse(rawSearchParams);
   if (!parsedSearchParams.success) {
     notFound();
   }
+  const view = readDocumentPreviewView({
+    get: (name) => {
+      const value = rawSearchParams[name];
+      return typeof value === "string" ? value : null;
+    },
+  });
   const { doc, store: storeId, locale: requestedLocale } = parsedSearchParams.data;
 
   const document = doc ? getDocumentPreview(doc) : DOCUMENT_PREVIEWS[0];
@@ -63,7 +71,10 @@ export default async function DocumentsDevPage({ searchParams }: DocumentsDevPag
 
   const locale =
     requestedLocale && document.locales.includes(requestedLocale) ? requestedLocale : "fr";
-  const subject = document.kind === "email" ? document.compose({ store, locale }).subject : null;
+  const subject =
+    document.kind === "email"
+      ? document.compose({ store, locale, storeNote: view.storeNote }).subject
+      : null;
 
   return (
     <main className="flex h-dvh bg-muted/20 text-foreground">
@@ -73,6 +84,7 @@ export default async function DocumentsDevPage({ searchParams }: DocumentsDevPag
         activeDocumentId={document.id}
         storeId={store.id}
         locale={locale}
+        view={view}
       />
       <DocumentPreviewViewer
         key={document.id}
@@ -87,6 +99,7 @@ export default async function DocumentsDevPage({ searchParams }: DocumentsDevPag
         stores={DOCUMENT_PREVIEW_STORES.map(({ id, label }) => ({ id, label }))}
         storeId={store.id}
         locale={locale}
+        view={view}
       />
     </main>
   );

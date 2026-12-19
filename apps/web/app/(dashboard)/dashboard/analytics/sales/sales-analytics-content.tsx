@@ -1,87 +1,66 @@
 "use client";
 
 import type { ReactNode } from "react";
+
 import { useTranslations } from "next-intl";
-import {
-  CalendarSolidIcon,
-  ChartColumnIcon,
-  CreditCardSolidIcon,
-  ParticipantsSolidIcon,
-  ProductSolidIcon,
-} from "@louez/ui/icons";
-import { DashboardSectionCard } from "@/components/dashboard/shared/dashboard-section-card";
+
+import { AnalyticsSection } from "../analytics-section";
+import { MetricSelectionProvider } from "../metric-selection";
 
 interface SalesAnalyticsContentProps {
-  revenueHero: ReactNode;
+  metrics: ReactNode;
   revenueChart: ReactNode;
   paymentMethods: ReactNode;
-  stats: ReactNode;
-  rentalActivity: ReactNode;
+  sideFacts: ReactNode;
   topProducts: ReactNode;
   topCustomers: ReactNode;
 }
 
+/**
+ * The sales page on the page's own sheet, no cards and no icon tiles: the
+ * figures in a strip, the receipts' curve with the payment methods and what
+ * is still to come beside it, then the two rankings.
+ */
 export const SalesAnalyticsContent = ({
-  revenueHero,
+  metrics,
   revenueChart,
   paymentMethods,
-  stats,
-  rentalActivity,
+  sideFacts,
   topProducts,
   topCustomers,
 }: SalesAnalyticsContentProps) => {
   const t = useTranslations("dashboard.statistics");
   return (
-    <div className="space-y-4 sm:space-y-6">
-      {/* Three columns only from `xl`: at `lg` the sidebar leaves the methods
-          card a ~240px column where its amounts cannot fit. */}
-      <div className="grid gap-4 xl:grid-cols-3">
-        <DashboardSectionCard
-          title={t("revenueChart")}
-          description={t("revenueChartDescription")}
-          icon={ChartColumnIcon}
-          accent="success"
-          className="xl:col-span-2"
-          contentClassName="space-y-4"
-        >
-          {revenueHero}
+    <MetricSelectionProvider initial="revenue">
+      <div className="flex flex-col gap-xxl sm:gap-[calc(var(--space-xxl)*1.5)]">
+        {metrics}
 
-          {revenueChart}
-        </DashboardSectionCard>
+        {/* Side by side once the page is 56rem wide: narrower, the methods'
+            amounts cannot fit beside their names. */}
+        <div className="grid gap-xxl @4xl/analytics:grid-cols-3 @4xl/analytics:gap-[calc(var(--space-xxl)*1.5)]">
+          {/* The strip's chosen tab names the curve: no title, only what it counts. */}
+          <div className="flex min-w-0 flex-col gap-m @4xl/analytics:col-span-2">
+            {revenueChart}
+            <p className="text-muted-foreground text-body-s">{t("revenueChartDescription")}</p>
+          </div>
 
-        <DashboardSectionCard
-          title={t("paymentMethods.title")}
-          description={t("paymentMethods.description")}
-          icon={CreditCardSolidIcon}
-          accent="primary"
+          <AnalyticsSection title={t("paymentMethods.title")}>
+            {paymentMethods}
+            {sideFacts}
+          </AnalyticsSection>
+        </div>
+
+        <AnalyticsSection title={t("topProducts.title")} description={t("topProducts.description")}>
+          {topProducts}
+        </AnalyticsSection>
+
+        <AnalyticsSection
+          title={t("topCustomers.title")}
+          description={t("topCustomers.description")}
         >
-          {paymentMethods}
-        </DashboardSectionCard>
+          {topCustomers}
+        </AnalyticsSection>
       </div>
-
-      {stats}
-
-      <DashboardSectionCard title={t("rentalActivity")} icon={CalendarSolidIcon} accent="progress">
-        {rentalActivity}
-      </DashboardSectionCard>
-
-      <DashboardSectionCard
-        title={t("topProducts.title")}
-        description={t("topProducts.description")}
-        icon={ProductSolidIcon}
-        accent="submitted"
-      >
-        {topProducts}
-      </DashboardSectionCard>
-
-      <DashboardSectionCard
-        title={t("topCustomers.title")}
-        description={t("topCustomers.description")}
-        icon={ParticipantsSolidIcon}
-        accent="progress"
-      >
-        {topCustomers}
-      </DashboardSectionCard>
-    </div>
+    </MetricSelectionProvider>
   );
 };

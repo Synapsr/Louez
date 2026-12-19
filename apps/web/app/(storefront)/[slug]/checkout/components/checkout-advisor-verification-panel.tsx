@@ -2,23 +2,24 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { CheckCircle2, Loader2, ShieldCheck } from "lucide-react";
+import { AlertCircle, CheckCircle2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import {
   Alert,
   AlertDescription,
   AlertTitle,
-  Badge,
   Button,
   Card,
   CardContent,
   Separator,
+  Spinner,
 } from "@louez/ui";
 import { cn } from "@louez/utils";
 
 import { AdvisorInput } from "@/components/storefront/advisor/advisor-input";
 import { AdvisorMessages } from "@/components/storefront/advisor/advisor-messages";
+import { AdvisorVerificationHeader } from "@/components/storefront/advisor/advisor-verification-header";
 import { useAdvisor, useAdvisorRuntime } from "@/contexts/advisor-context";
 import { useCart } from "@/contexts/cart-context";
 import { isVerificationKickoff } from "@/lib/ai/advisor/kickoff";
@@ -112,9 +113,14 @@ export const CheckoutAdvisorVerificationPanel = ({
     if (!showsSurface || gate.isValidated) return;
     const reduce = prefersReducedMotion();
     const scrollId = window.setTimeout(() => {
-      panelRef.current?.scrollIntoView({
+      const panel = panelRef.current;
+      if (!panel) return;
+      // Stop below the storefront's sticky header, so the title stays visible.
+      const header = document.querySelector('[data-slot="store-header"]');
+      const headerBottom = Math.max(header?.getBoundingClientRect().bottom ?? 0, 0);
+      window.scrollTo({
+        top: panel.getBoundingClientRect().top + window.scrollY - headerBottom - 12,
         behavior: reduce ? "auto" : "smooth",
-        block: "start",
       });
     }, 350);
     // Start the pulse only after the smooth scroll has essentially finished, so
@@ -162,18 +168,19 @@ export const CheckoutAdvisorVerificationPanel = ({
       </div>
 
       {gate.isValidated ? (
-        <Card className="mb-4 border-success/40">
-          <CardContent className="flex items-center gap-3 py-4">
+        <Card className="mb-xl edge-s border-success/40">
+          <CardContent className="flex items-center gap-l py-xl">
             <CheckCircle2 className="h-5 w-5 shrink-0 text-success" />
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-medium text-foreground">{t("validatedTitle")}</p>
-              <p className="text-xs text-muted-foreground">{t("validatedDescription")}</p>
+              <p className="text-body-m font-medium text-foreground">{t("validatedTitle")}</p>
+              <p className="text-body-s text-muted-foreground">{t("validatedDescription")}</p>
             </div>
+            {/* Phones already have the submit button stuck to the bottom. */}
             <Button
               type="button"
               variant="outline"
               size="sm"
-              className="border-success/40 text-success hover:bg-success/10 ml-auto shrink-0"
+              className="border-success/40 text-success hover:bg-success/10 ml-auto shrink-0 max-lg:hidden"
               onClick={scrollToSubmit}
             >
               {t("continueToPayment")}
@@ -181,33 +188,17 @@ export const CheckoutAdvisorVerificationPanel = ({
           </CardContent>
         </Card>
       ) : (
-        <Card className={cn("mb-4", isStale ? "border-warning/40" : "border-primary/30")}>
-          <CardContent className="space-y-4 pt-6">
-            {/* Header */}
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10">
-                <ShieldCheck className="h-4 w-4 text-primary" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-sm font-medium text-foreground">{t("requiredTitle")}</p>
-                <p className="text-xs text-muted-foreground">{t("requiredDescription")}</p>
-              </div>
-              <Badge variant="info" className="ml-auto shrink-0">
-                {t("badgeRequired")}
-              </Badge>
-            </div>
-
-            {/* Notice, or the re-verification prompt after a cart/date change */}
+        <Card className={cn("mb-xl edge-s", isStale ? "border-warning/40" : "border-primary/30")}>
+          <CardContent className="space-y-xl pt-xxl">
+            {/* One header: the notice is its description, or the
+                re-verification prompt takes its place after a cart/date change */}
+            <AdvisorVerificationHeader showDescription={!isStale} />
             {isStale ? (
               <Alert variant="warning">
                 <AlertTitle>{t("staleTitle")}</AlertTitle>
                 <AlertDescription>{t("staleDescription")}</AlertDescription>
               </Alert>
-            ) : (
-              <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm text-foreground">
-                {t("verifyNotice")}
-              </div>
-            )}
+            ) : null}
 
             <Separator />
 
@@ -219,11 +210,11 @@ export const CheckoutAdvisorVerificationPanel = ({
               aria-relevant="additions text"
               aria-label={t("transcriptLabel")}
               tabIndex={0}
-              className="max-h-[min(60vh,420px)] overflow-y-auto pr-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+              className="max-h-[min(60vh,420px)] overflow-y-auto pr-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
             >
               {isChecking ? (
-                <div className="flex items-center gap-2 py-6 text-sm text-muted-foreground">
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                <div className="flex items-center gap-m py-xxl text-body-m text-muted-foreground">
+                  <Spinner aria-hidden className="h-4 w-4" />
                   {t("statusChecking")}
                 </div>
               ) : (
@@ -238,23 +229,21 @@ export const CheckoutAdvisorVerificationPanel = ({
 
             {/* Error banner */}
             {errorMessage && (
-              <div
-                role="alert"
-                className="rounded-xl border border-destructive/20 bg-destructive/5 px-3 py-2.5 text-xs text-destructive"
-              >
-                {errorMessage}
-              </div>
+              <Alert variant="error">
+                <AlertCircle />
+                <AlertTitle>{errorMessage}</AlertTitle>
+              </Alert>
             )}
 
             {/* Composer + AI transparency note */}
             <AdvisorInput
               onSend={send}
               isLoading={isLoading}
-              className="mx-0"
+              className="mx-zero"
               placeholder={t("placeholder")}
               highlight={highlightInput}
             />
-            <p className="text-center text-[10px] text-muted-foreground/70">
+            <p className="text-center text-body-s text-muted-foreground">
               {tAdvisor("disclaimer")}
             </p>
           </CardContent>

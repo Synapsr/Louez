@@ -11,11 +11,11 @@ import { ASSISTANTS } from "./util.assistants";
  * badge, Mistral's included, so the stack reads as one group.
  */
 export const AgentLogos = ({ className }: { className?: string }) => (
-  <ul className={cn("flex shrink-0 -space-x-1.5", className)}>
+  <ul className={cn("flex shrink-0 -space-x-s", className)}>
     {ASSISTANTS.map(({ key, name, Icon }) => (
       <li
         key={key}
-        className="bg-background text-foreground border-border ring-background flex size-7 items-center justify-center rounded-full border ring-2"
+        className="bg-background text-foreground border-border ring-background flex size-7 items-center justify-center corner-full edge-s ring-2"
       >
         <Icon role="img" aria-label={name} className="size-3.5" />
       </li>

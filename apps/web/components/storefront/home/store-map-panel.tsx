@@ -34,7 +34,7 @@ export const StoreMapPanel = async ({
   const lng = toCoordinate(longitude);
 
   return (
-    <div className={cn("overflow-hidden rounded-2xl bg-muted", className)}>
+    <div className={cn("overflow-hidden corner-xl bg-muted", className)}>
       {lat !== null && lng !== null ? (
         <StoreMap
           latitude={lat}
@@ -49,10 +49,16 @@ export const StoreMapPanel = async ({
           href={buildSearchUrl(address)}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center transition-colors hover:bg-muted/70"
+          className={cn(
+            "flex h-full flex-col items-center justify-center gap-m",
+            "p-xxl",
+            "text-center",
+            "transition-colors",
+            "hover:bg-muted/70",
+          )}
         >
           <MapPinIcon aria-hidden className="size-8 text-muted-foreground" />
-          <span className="text-sm font-medium">{t("viewOnMap")}</span>
+          <span className="text-body-m font-medium">{t("viewOnMap")}</span>
         </a>
       )}
     </div>

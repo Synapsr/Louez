@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
+import { SectionHeader } from "@/components/storefront/ui/section-header";
 import { useStore } from "@/contexts/store-context";
 import { orpc } from "@/lib/orpc/react";
 
@@ -36,9 +37,12 @@ export const CustomerExtraFieldsSection = ({ initialData }: CustomerExtraFieldsS
   if (fields.length === 0 && profileFields.length === 0) return null;
 
   return (
-    <section className="border-t pt-6">
-      <h2 className="text-xl font-semibold">{t("title")}</h2>
-      <p className="mt-2 text-sm text-muted-foreground">{t("description", { store: storeName })}</p>
+    <section className="edge-t-s pt-xxl">
+      <SectionHeader
+        title={t("title")}
+        description={t("description", { store: storeName })}
+        className="mb-zero sm:mb-zero"
+      />
       <CustomerExtraFieldsForm
         profileFields={profileFields}
         profile={data.profile}

@@ -15,12 +15,14 @@ import { ProductActivityFeed } from "./components/product-activity-feed";
 import { ProductCustomerFieldsCard } from "./components/product-customer-fields-card";
 import { ProductHeader } from "./components/product-header";
 import { productPermissions } from "../util.product-permissions";
-import { ProductInfoSection } from "./components/product-info-section";
+import { ProductDetailTabs } from "./components/product-detail-tabs";
+import { HIDE_SECTION_TITLE } from "./components/product-detail-tabs.constants";
 import { ProductInventorySection } from "./components/product-inventory-section";
-import { ProductQuickFacts } from "./components/product-quick-facts";
 import { ProductReservationsSection } from "./components/product-reservations-section";
 import { ProductStatsSection } from "./components/product-stats-section";
+import { loadProductFormProps } from "./product-form-props";
 import {
+  getProductFigureSeries,
   getProductInventoryDetail,
   getProductReservationCounts,
   getProductReservationsPage,
@@ -103,25 +105,48 @@ export default async function ProductPage({ params }: ProductPageProps) {
         ? [product.category]
         : [];
 
-  const [revenueStats, reservationCounts, inventoryDetail, reservationsPage, unitActivity] =
-    await Promise.all([
-      getProductRevenueStats({ storeId: store.id, productId: id }),
-      getProductReservationCounts({ storeId: store.id, productId: id }),
-      getProductInventoryDetail({
-        storeId: store.id,
-        productId: id,
-        trackUnits: product.trackUnits,
-      }),
-      getProductReservationsPage({
-        storeId: store.id,
-        productId: id,
-        page: 0,
-        pageSize: RESERVATIONS_PAGE_SIZE,
-      }),
-      product.trackUnits
-        ? serverApi().then((api) => api.products.getActivity({ id }))
-        : Promise.resolve({ items: [], nextCursor: null }),
-    ]);
+  const [
+    revenueStats,
+    figureSeries,
+    reservationCounts,
+    inventoryDetail,
+    reservationsPage,
+    unitActivity,
+    formProps,
+  ] = await Promise.all([
+    getProductRevenueStats({
+      storeId: store.id,
+      productId: id,
+      timezone: store.settings?.timezone,
+    }),
+    getProductFigureSeries({
+      storeId: store.id,
+      productId: id,
+      timezone: store.settings?.timezone,
+    }),
+    getProductReservationCounts({ storeId: store.id, productId: id }),
+    getProductInventoryDetail({
+      storeId: store.id,
+      productId: id,
+      trackUnits: product.trackUnits,
+    }),
+    getProductReservationsPage({
+      storeId: store.id,
+      productId: id,
+      page: 0,
+      pageSize: RESERVATIONS_PAGE_SIZE,
+      storeCurrency: currency,
+    }),
+    product.trackUnits
+      ? serverApi().then((api) => api.products.getActivity({ id }))
+      : Promise.resolve({ items: [], nextCursor: null }),
+    // The tabs edit the product in place with the product form.
+    loadProductFormProps(store, id),
+  ]);
+
+  if (!formProps) {
+    notFound();
+  }
 
   const activeUnitCount =
     inventoryDetail.mode === "tracked"
@@ -139,7 +164,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
         });
 
   return (
-    <div className="space-y-4 sm:space-y-6">
+    <div className="space-y-xl sm:space-y-xxl">
       <DashboardBreadcrumbLabel label={product.name} />
 
       <ProductHeader
@@ -148,77 +173,103 @@ export default async function ProductPage({ params }: ProductPageProps) {
           name: product.name,
           images: product.images,
           status: product.status,
-          categories,
+          categories: categories.map((category) => ({ id: category.id, name: category.name })),
         }}
         storeSlug={store.slug}
         canDelete={productPermissions(store.role).canDelete}
-      />
-
-      {/* `min-w-0` on both columns: the timeline and the unit table are wider
-          than a phone viewport, and grid items default to `min-width: auto` —
-          without it their min-content pushes the whole page past the viewport
-          instead of scrolling inside their own container. */}
-      <div className="grid gap-4 sm:gap-6 lg:grid-cols-3">
-        <div className="min-w-0 space-y-4 sm:space-y-6 lg:col-span-2">
+        dates={{ createdAt: product.createdAt, updatedAt: product.updatedAt }}
+        figures={
           <ProductStatsSection
             revenueStats={revenueStats}
+            series={figureSeries}
             reservationCounts={reservationCounts}
             utilization={utilization}
             inventoryDetail={inventoryDetail}
             stockKind={product.stockKind}
             currency={currency}
+            layout="line"
           />
+        }
+      />
 
-          {product.stockKind !== "untracked" ? (
-            <ProductInventorySection
-              productId={product.id}
-              inventoryDetail={inventoryDetail}
-              stockKind={product.stockKind}
-            />
-          ) : null}
-
-          <ProductReservationsSection
-            reservationsPage={reservationsPage}
-            currency={currency}
-            timezone={store.settings?.timezone}
-            productId={product.id}
-            trackUnits={product.trackUnits}
-            stockKind={product.stockKind}
-            units={
-              inventoryDetail.mode === "tracked"
-                ? inventoryDetail.units
-                    .filter((unit) => unit.lifecycleStatus === "active")
-                    .map((unit) => ({
-                      id: unit.id,
-                      identifier: unit.identifier,
-                    }))
-                : []
-            }
-            quantity={product.quantity}
-          />
-
-          <ProductInfoSection
-            product={product}
-            currency={currency}
-            timezone={store.settings?.timezone}
-          />
-        </div>
-
-        <div className="min-w-0 space-y-4 sm:space-y-6">
-          <ProductQuickFacts product={product} currency={currency} />
-
-          <ProductCustomerFieldsCard productId={product.id} />
-
-          {product.trackUnits && (
+      <ProductDetailTabs
+        storeId={store.id}
+        productId={product.id}
+        formProps={formProps}
+        inventoryCount={inventoryDetail.mode === "tracked" ? inventoryDetail.units.length : 0}
+        history={
+          product.trackUnits ? (
             <ProductActivityFeed
               initialPage={unitActivity}
               locale={locale}
               productId={product.id}
               referenceDate={new Date().toISOString()}
+              embedded
             />
-          )}
-        </div>
-      </div>
+          ) : null
+        }
+        inventory={
+          product.trackUnits && product.stockKind !== "untracked" ? (
+            <ProductInventorySection
+              productId={product.id}
+              inventoryDetail={inventoryDetail}
+              stockKind={product.stockKind}
+              variantAxes={formProps.product.bookingAttributeAxes ?? []}
+              embedded
+            />
+          ) : null
+        }
+        reservations={
+          // The planning takes the page's width. `min-w-0`: the timeline is
+          // wider than a phone viewport, and a grid item defaults to
+          // `min-width: auto` — without it its min-content pushes the whole
+          // page past the viewport instead of scrolling inside its container.
+          // The custom fields asked when booking it follow.
+          <div className="grid gap-[calc(var(--space-xxl)*4/3)]">
+            <div data-tab-section className={`min-w-0 ${HIDE_SECTION_TITLE}`}>
+              <ProductReservationsSection
+                reservationsPage={reservationsPage}
+                currency={currency}
+                timezone={store.settings?.timezone}
+                productId={product.id}
+                trackUnits={product.trackUnits}
+                stockKind={product.stockKind}
+                units={
+                  inventoryDetail.mode === "tracked"
+                    ? inventoryDetail.units
+                        .filter((unit) => unit.lifecycleStatus === "active")
+                        .map((unit) => ({
+                          id: unit.id,
+                          identifier: unit.identifier,
+                        }))
+                    : []
+                }
+                quantity={product.quantity}
+                canCreate={product.status !== "archived"}
+                storeId={store.id}
+                calendarProduct={{
+                  id: product.id,
+                  name: product.name,
+                  quantity: product.quantity,
+                  images: product.images,
+                  trackUnits: product.trackUnits,
+                  stockKind: product.stockKind,
+                  units:
+                    inventoryDetail.mode === "tracked"
+                      ? inventoryDetail.units
+                          .filter((unit) => unit.lifecycleStatus === "active")
+                          .map((unit) => ({ id: unit.id, identifier: unit.identifier }))
+                      : [],
+                }}
+              />
+            </div>
+
+            <div data-tab-section>
+              <ProductCustomerFieldsCard productId={product.id} />
+            </div>
+          </div>
+        }
+      />
     </div>
   );
 }

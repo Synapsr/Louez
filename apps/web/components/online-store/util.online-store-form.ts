@@ -17,6 +17,12 @@ import { resolveStoreContactSettings } from "@/lib/storefront/util.store-contact
 import { stripHtml } from "@louez/utils";
 
 import type { OnlineStoreSection } from "./online-store.constants";
+import { getContrastColor as getWcagContrastColor } from "@/lib/utils/colors";
+import {
+  DEFAULT_HERO_ALIGN,
+  DEFAULT_HERO_LAYOUT,
+  DEFAULT_HERO_VERTICAL_ALIGN,
+} from "@/lib/utils/util.store-hero";
 
 export const MAX_HERO_IMAGES = 5;
 export const DEFAULT_PRIMARY_COLOR = "#2563eb";
@@ -264,9 +270,9 @@ export const buildOnlineStoreDefaults = (store: OnlineStoreEditorStore): OnlineS
     },
     home: {
       heroImages: theme?.heroImages ?? [],
-      heroLayout: theme?.heroLayout ?? "cover",
-      heroAlign: theme?.heroAlign ?? "center",
-      heroVerticalAlign: theme?.heroVerticalAlign ?? "end",
+      heroLayout: theme?.heroLayout ?? DEFAULT_HERO_LAYOUT,
+      heroAlign: theme?.heroAlign ?? DEFAULT_HERO_ALIGN,
+      heroVerticalAlign: theme?.heroVerticalAlign ?? DEFAULT_HERO_VERTICAL_ALIGN,
       catalogBrowseMode: theme?.catalogBrowseMode ?? "products",
       maxDiscountEnabled: theme?.maxDiscountPercent != null,
       maxDiscountPercent: theme?.maxDiscountPercent ?? 50,
@@ -512,18 +518,12 @@ export const listUnsavedImages = ({ value, baseline }: OnlineStoreDiff): string[
 // ---------------------------------------------------------------------------
 
 /**
- * Black or white text for a background, by WCAG relative luminance. The
- * 0.55 threshold favours white on medium-dark colours like pink or purple.
+ * Black or white text for a background, by the storefront's rule (white
+ * whenever it reaches 3.0:1, `prefersLightForeground`), so the sketch shows
+ * the button the customers will see.
  */
-export const getContrastColor = (hexColor: string): "black" | "white" => {
-  const hex = hexColor.replace("#", "");
-  const r = Number.parseInt(hex.slice(0, 2), 16);
-  const g = Number.parseInt(hex.slice(2, 4), 16);
-  const b = Number.parseInt(hex.slice(4, 6), 16);
-  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-
-  return luminance > 0.55 ? "black" : "white";
-};
+export const getContrastColor = (hexColor: string): "black" | "white" =>
+  getWcagContrastColor(hexColor);
 
 /** A typed or pasted hex, hash optional, once six digits are there; `null` while incomplete. */
 export const parseHexInput = (input: string): string | null => {

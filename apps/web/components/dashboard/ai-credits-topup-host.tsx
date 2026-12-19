@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { usePathname, useSearchParams } from "next/navigation";
 
 import { AiCreditsTopupModal } from "@/components/dashboard/ai-credits-topup-modal";
+import type { AiCreditsOffer } from "@/components/dashboard/ai-credits/util.ai-credits-offer";
 import type { AiCreditPackage } from "@/lib/plans";
 
 /**
@@ -19,11 +20,36 @@ export const openAiCreditsTopup = () => {
   window.dispatchEvent(new Event(OPEN_TOPUP_EVENT));
 };
 
+// How many hosts currently listen, so a call to action knows whether the modal
+// can open in place or has to send the merchant to the credits page.
+let listeningHosts = 0;
+const hostListeners = new Set<() => void>();
+const subscribeToHosts = (listener: () => void) => {
+  hostListeners.add(listener);
+  return () => {
+    hostListeners.delete(listener);
+  };
+};
+const countHost = (delta: 1 | -1) => {
+  listeningHosts += delta;
+  for (const listener of hostListeners) listener();
+};
+
+/** True while a mounted host can open the recharge modal on this page. */
+export const useAiCreditsTopupAvailable = (): boolean =>
+  useSyncExternalStore(
+    subscribeToHosts,
+    () => listeningHosts > 0,
+    () => false,
+  );
+
 interface AiCreditsTopupHostProps {
   /** Empty ⇒ nothing to sell: no modal, no listener. */
   packages: AiCreditPackage[];
   voiceCreditsPerMinute: number | null;
   numberRentalCredits: number | null;
+  /** A plan that includes more monthly credits than the store's (`nextAiCreditsOffer`). */
+  upgrade?: AiCreditsOffer | null;
 }
 
 /**
@@ -37,6 +63,7 @@ export const AiCreditsTopupHost = ({
   packages,
   voiceCreditsPerMinute,
   numberRentalCredits,
+  upgrade = null,
 }: AiCreditsTopupHostProps) => {
   // Stripe has to hand the merchant back to the page the recharge started from
   // — that page is the only one that will show the `?topup=` banner.
@@ -54,6 +81,12 @@ export const AiCreditsTopupHost = ({
     return () => window.removeEventListener(OPEN_TOPUP_EVENT, openModal);
   }, [canTopup, searchParams]);
 
+  useEffect(() => {
+    if (!canTopup) return;
+    countHost(1);
+    return () => countHost(-1);
+  }, [canTopup]);
+
   if (!canTopup) {
     return null;
   }
@@ -66,6 +99,7 @@ export const AiCreditsTopupHost = ({
       returnPath={pathname}
       voiceCreditsPerMinute={voiceCreditsPerMinute}
       numberRentalCredits={numberRentalCredits}
+      upgrade={upgrade}
     />
   );
 };

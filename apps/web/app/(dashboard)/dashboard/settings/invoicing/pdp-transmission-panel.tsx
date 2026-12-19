@@ -25,7 +25,7 @@ export const PdpTransmissionPanel = async ({ enrollment, view }: PdpTransmission
   const isLocked = view.lockReason !== null;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-xxl">
       {view.lockReason && (
         <Alert variant="info">
           <InfoCircleIcon />
@@ -42,10 +42,10 @@ export const PdpTransmissionPanel = async ({ enrollment, view }: PdpTransmission
             <AlertDescription>{t("deadlineDescription")}</AlertDescription>
           </Alert>
 
-          <ul className="text-muted-foreground space-y-2 text-sm">
+          <ul className="text-muted-foreground space-y-m text-body-m">
             {benefits.map((benefit) => (
-              <li key={benefit} className="flex items-start gap-2">
-                <SendIcon className="mt-0.5 size-4 shrink-0" />
+              <li key={benefit} className="flex items-start gap-m">
+                <SendIcon className="mt-xxs size-4 shrink-0" />
                 <span>{t(`benefits.${benefit}`)}</span>
               </li>
             ))}
@@ -80,7 +80,7 @@ export const PdpTransmissionPanel = async ({ enrollment, view }: PdpTransmission
           />
 
           {view.verificationStatus === "pending" && (
-            <p className="text-muted-foreground text-sm">{t("verificationPendingNote")}</p>
+            <p className="text-muted-foreground text-body-m">{t("verificationPendingNote")}</p>
           )}
 
           <Button variant="outline" size="sm" render={<a href="/dashboard/purchase-invoices" />}>

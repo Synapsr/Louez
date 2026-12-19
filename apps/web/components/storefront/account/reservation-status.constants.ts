@@ -48,18 +48,6 @@ export const RESERVATION_STATUS_BADGE_VARIANT: Record<
   declined: "expired",
 };
 
-/** Soft circle + text, on the `reservation-*` tokens. */
-export const RESERVATION_STATUS_TONE_CLASS: Record<ReservationStatus, string> = {
-  pending: "bg-reservation-pending-soft text-reservation-pending-text",
-  confirmed: "bg-reservation-confirmed-soft text-reservation-confirmed-text",
-  ongoing: "bg-reservation-ongoing-soft text-reservation-ongoing-text",
-  completed: "bg-reservation-completed-soft text-reservation-completed-text",
-  cancelled: "bg-reservation-cancelled-soft text-reservation-cancelled-text",
-  rejected: "bg-reservation-rejected-soft text-reservation-rejected-text",
-  quote: "bg-reservation-quote-soft text-reservation-quote-text",
-  declined: "bg-reservation-declined-soft text-reservation-declined-text",
-};
-
 const CLOSED_STATUSES: ReadonlySet<ReservationStatus> = new Set([
   "cancelled",
   "rejected",

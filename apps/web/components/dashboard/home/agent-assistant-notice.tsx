@@ -1,14 +1,20 @@
 "use client";
 
+import { useState } from "react";
+
 import { useMutation } from "@tanstack/react-query";
+
 import { useTranslations } from "next-intl";
 
-import { toastManager } from "@louez/ui";
+import { Button, toastManager } from "@louez/ui";
 
-import { AgentAssistantCard } from "@/components/agent-connections/agent-assistant-card";
+import { ConnectAgentDialog } from "@/components/agent-connections/connect-agent-dialog";
 import { apiErrorKey } from "@/lib/orpc/errors";
 import { accountMutations } from "@/lib/queries/account.queries";
 
+import { HomeOfferDismiss } from "./home-offer-dismiss";
+import { HomeOfferTile } from "./home-offer-tile";
+import { AssistantVignette } from "./home-offer-vignettes";
 import { AGENT_ASSISTANT_NOTICE_ID } from "./util.agent-assistant";
 
 interface AgentAssistantNoticeProps {
@@ -17,11 +23,15 @@ interface AgentAssistantNoticeProps {
 }
 
 /**
- * The home's offer to connect an AI assistant, closed for good by the user.
- * It stays until the close is saved: a failed save keeps it and says so.
+ * The home's offer to connect an AI assistant, as an offer tile: the
+ * assistants' marks on the Prune sky and what one does for the store; its
+ * button opens the connect guide. Closed for good by the user; it stays
+ * until the close is saved, and a failed save keeps it and says so.
  */
 export const AgentAssistantNotice = ({ mcpUrl, oauthAvailable }: AgentAssistantNoticeProps) => {
+  const t = useTranslations("agentConnections.assistantCard");
   const tErrors = useTranslations("errors");
+  const [guideOpen, setGuideOpen] = useState(false);
   const dismissal = useMutation({
     ...accountMutations.dismissNotice(),
     onError: (error) => {
@@ -33,12 +43,33 @@ export const AgentAssistantNotice = ({ mcpUrl, oauthAvailable }: AgentAssistantN
     },
   });
   if (dismissal.isSuccess) return null;
+
   return (
-    <AgentAssistantCard
-      mcpUrl={mcpUrl}
-      oauthAvailable={oauthAvailable}
-      onDismiss={() => dismissal.mutate({ noticeId: AGENT_ASSISTANT_NOTICE_ID })}
-      dismissing={dismissal.isPending}
-    />
+    <>
+      <HomeOfferTile
+        tone="agent"
+        vignette={<AssistantVignette />}
+        title={t("tileTitle")}
+        text={t("tileText")}
+        actions={
+          <Button size="sm" onClick={() => setGuideOpen(true)}>
+            {t("action")}
+          </Button>
+        }
+        dismiss={
+          <HomeOfferDismiss
+            label={t("dismiss")}
+            disabled={dismissal.isPending}
+            onDismiss={() => dismissal.mutate({ noticeId: AGENT_ASSISTANT_NOTICE_ID })}
+          />
+        }
+      />
+      <ConnectAgentDialog
+        open={guideOpen}
+        onOpenChange={setGuideOpen}
+        mcpUrl={mcpUrl}
+        oauthAvailable={oauthAvailable}
+      />
+    </>
   );
 };

@@ -65,26 +65,22 @@ export const QuickAddExtrasStepView = ({
 
   return (
     <>
-      <DialogPanel className="flex flex-col gap-4">
+      <DialogPanel className="flex flex-col gap-xl">
         {required.length > 0 ? (
-          <div className="flex flex-col gap-2">
-            <ExtrasList
-              accessories={required}
-              quantity={quantity}
-              showHeading={false}
-            />
-            <p className="text-muted-foreground text-xs">{t("requiredIncluded")}</p>
+          <div className="flex flex-col gap-m">
+            <ExtrasList accessories={required} quantity={quantity} showHeading={false} />
+            <p className="text-muted-foreground text-body-s">{t("requiredIncluded")}</p>
           </div>
         ) : null}
 
         {extras.length > 0 ? (
           <Carousel opts={{ align: "start", containScroll: "trimSnaps" }}>
-            <CarouselContent className="-ml-3">
+            <CarouselContent className="-ml-l">
               {extras.map((extra) => (
                 <CarouselItem
                   data-extra-id={extra.id}
                   key={extra.id}
-                  className="basis-1/2 pl-3 sm:basis-1/3"
+                  className="basis-1/2 pl-l sm:basis-1/3"
                 >
                   <ProductCard
                     period={period}

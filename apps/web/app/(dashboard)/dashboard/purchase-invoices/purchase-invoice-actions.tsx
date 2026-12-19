@@ -41,10 +41,19 @@ export const PurchaseInvoiceActions = ({
 }: PurchaseInvoiceActionsProps) => {
   const t = useTranslations("dashboard.purchaseInvoices.actions");
   const tErrors = useTranslations("errors");
+  const tOurActions = useTranslations("dashboard.purchaseInvoices.ourActions");
   const [isPending, startTransition] = useTransition();
   const [openDialog, setOpenDialog] = useState<"accept" | "refuse" | null>(null);
 
   const availability = getReceivedInvoiceActionAvailability(ourAction);
+  // A greyed entry says why: the answer already sent (« Réception confirmée »,
+  // « Acceptée », « Refusée ») is what closed it.
+  const closedBy =
+    ourAction === "none" ? null : (
+      <span className="text-muted-foreground ms-auto ps-xl text-body-s">
+        {tOurActions(ourAction)}
+      </span>
+    );
 
   const run = (
     perform: () => Promise<ReceivedInvoiceActionResult>,
@@ -68,19 +77,21 @@ export const PurchaseInvoiceActions = ({
   };
 
   return (
-    <div className="flex items-center justify-end gap-1">
+    <div className="flex items-center justify-end gap-xs">
+      {/* A quiet icon like the ⋯ beside it: one outlined button per row made
+          the column the loudest thing on the page. */}
       <Button
-        size="sm"
-        variant="outline"
+        size="icon-sm"
+        variant="ghost"
         render={
           <a
             href={`/api/purchase-invoices/${receivedInvoiceId}`}
             aria-label={t("downloadNamed", { number: invoiceNumber })}
+            title={t("download")}
           />
         }
       >
         <Download data-slot="icon" />
-        <span className="max-sm:sr-only">{t("download")}</span>
       </Button>
 
       <DropdownMenu>
@@ -104,12 +115,14 @@ export const PurchaseInvoiceActions = ({
             }
           >
             {t("acknowledge")}
+            {!availability.canAcknowledge && closedBy}
           </DropdownMenuItem>
           <DropdownMenuItem
             disabled={!availability.canAccept || isPending}
             onClick={() => setOpenDialog("accept")}
           >
             {t("accept")}
+            {!availability.canAccept && closedBy}
           </DropdownMenuItem>
           <DropdownMenuItem
             variant="destructive"
@@ -117,6 +130,7 @@ export const PurchaseInvoiceActions = ({
             onClick={() => setOpenDialog("refuse")}
           >
             {t("refuse")}
+            {!availability.canRefuse && closedBy}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

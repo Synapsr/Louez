@@ -74,7 +74,7 @@ export const CheckoutCustomerFields = withForm({
 
     return (
       <CustomerExtraFieldsGrid
-        className="pt-2"
+        className="pt-m"
         items={items}
         renderItem={(item) =>
           item.kind === "builtin" ? (

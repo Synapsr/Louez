@@ -94,9 +94,9 @@ export const DepositForm = ({
       : null;
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-col items-center gap-1 rounded-2xl bg-muted p-4 text-center">
-        <span className="text-xs text-muted-foreground">{t("depositAmount")}</span>
+    <div className="flex flex-col gap-xl">
+      <div className="flex flex-col items-center gap-xs corner-xl bg-muted p-xl text-center">
+        <span className="text-body-s text-muted-foreground">{t("depositAmount")}</span>
         <Price amount={depositAmount} size="xl" />
       </div>
 
@@ -106,10 +106,10 @@ export const DepositForm = ({
       </Alert>
 
       {intent.isPending ? (
-        <div className="flex flex-col gap-3" aria-busy>
-          <Skeleton className="h-11 w-full rounded-lg" />
-          <Skeleton className="h-11 w-full rounded-lg" />
-          <Skeleton className="h-12 w-full rounded-lg" />
+        <div className="flex flex-col gap-l" aria-busy>
+          <Skeleton className="h-11 w-full corner-m" />
+          <Skeleton className="h-11 w-full corner-m" />
+          <Skeleton className="h-12 w-full corner-m" />
         </div>
       ) : intentError ? (
         <Alert variant="error">

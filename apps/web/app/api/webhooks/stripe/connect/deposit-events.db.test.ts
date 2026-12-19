@@ -885,7 +885,11 @@ describe("deposit hold events (database)", { skip: skipWithoutTestDatabase() }, 
     });
     const first = await request(reservationId, stripe);
     // The lookup already saw the declined PaymentIntent.
-    assert.deepEqual(first, { ok: false, error: "errors.stripe.authorizationFailed" });
+    assert.deepEqual(first, {
+      ok: false,
+      error: "errors.stripe.authorizationFailed",
+      stripe: { code: null, declineCode: null, intentStatus: "requires_payment_method" },
+    });
     const [firstDeclined] = stripe.intents;
     assert.deepEqual(await holdStates(reservationId), [["failed", firstDeclined.id, ACCOUNT]]);
 

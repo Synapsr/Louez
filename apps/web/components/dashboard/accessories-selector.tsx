@@ -1,19 +1,24 @@
-'use client';
+"use client";
 
-import { useMemo } from 'react';
+import { useMemo } from "react";
 
-import { GripVertical, X } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import Link from "next/link";
 
-import { Button } from '@louez/ui';
-import { InputQuantity, Label, Switch } from '@louez/ui';
-import { formatCurrency } from '@louez/utils';
-import { cn } from '@louez/utils';
+import { DragDropProvider, type DragEndEvent } from "@dnd-kit/react";
+import { isSortable, useSortable } from "@dnd-kit/react/sortable";
+import { GripVertical, Trash2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 
-import { AccessoriesPickerDialog } from '@/components/dashboard/accessories-picker-dialog';
-import { ProductImage } from '@/components/product/product-image';
+import { Button, InputQuantity, Tooltip, TooltipContent, TooltipTrigger } from "@louez/ui";
+import { PlusIcon } from "@louez/ui/icons";
+import { SegmentedControl, SegmentedControlItem } from "@louez/ui/components/segmented-control";
+import { cn, formatCurrency } from "@louez/utils";
 
-import type { ProductAccessoryLinkInput } from '@louez/validations';
+import { AccessoriesPickerDialog } from "@/components/dashboard/accessories-picker-dialog";
+import { HomeEmptyState } from "@/components/dashboard/home/home-empty-state";
+import { ProductImage } from "@/components/product/product-image";
+
+import type { ProductAccessoryLinkInput } from "@louez/validations";
 
 interface Product {
   id: string;
@@ -28,16 +33,223 @@ interface AccessoriesSelectorProps {
   onChange: (links: ProductAccessoryLinkInput[]) => void;
   currency?: string;
   disabled?: boolean;
+  /**
+   * With nothing chosen: `line`, a light dashed line in a long form (creation);
+   * `page`, the empty state of a tab that holds only this list (the product
+   * page's Accessoires).
+   */
+  emptyPresentation?: "line" | "page";
+  /**
+   * The picker, opened by the empty state's own button here, or by
+   * `AccessoriesAddButton` in the section's title row once the list has a line.
+   */
+  pickerOpen: boolean;
+  onPickerOpenChange: (open: boolean) => void;
+  /** Each accessory's name opens its own product page (the product page's tab). */
+  getProductHref?: (productId: string) => string;
+}
+
+/**
+ * « Ajouter un accessoire », a real button as the other sections' actions
+ * (outline, small, the plus before the words): top right of the section's
+ * title row, or beside the « none chosen » line of the long form.
+ */
+export function AccessoriesAddButton({
+  onClick,
+  disabled,
+}: {
+  onClick: () => void;
+  disabled?: boolean;
+}) {
+  const t = useTranslations("dashboard.products.form");
+
+  return (
+    <Button type="button" variant="outline" size="sm" onClick={onClick} disabled={disabled}>
+      <PlusIcon data-slot="icon" />
+      {t("addAccessory")}
+    </Button>
+  );
+}
+
+/**
+ * One accessory on one line: the handle to reorder it (mouse, finger or
+ * keyboard), its picture, name and price, whether it is required (and then
+ * how many per rented unit), and the bin. On a phone the required controls
+ * take the line under the name.
+ */
+function AccessoryRow({
+  link,
+  product,
+  index,
+  currency,
+  disabled,
+  href,
+  onChange,
+  onRemove,
+}: {
+  link: ProductAccessoryLinkInput;
+  product: Product;
+  index: number;
+  currency: string;
+  disabled: boolean;
+  href?: string;
+  onChange: (patch: Partial<Omit<ProductAccessoryLinkInput, "accessoryId">>) => void;
+  onRemove: () => void;
+}) {
+  const t = useTranslations("dashboard.products.form");
+  const tProducts = useTranslations("dashboard.products");
+  const tCommon = useTranslations("common");
+  const { ref, handleRef, isDragging } = useSortable({
+    id: product.id,
+    index,
+    disabled,
+    transition: { duration: 160, easing: "cubic-bezier(0.25, 0.46, 0.45, 0.94)", idle: false },
+  });
+
+  return (
+    <div
+      ref={ref}
+      className={cn(
+        "flex flex-wrap items-center gap-x-l gap-y-m",
+        // One 16px inset all round, read on the handle's and the bin's
+        // glyphs (their 32px hit areas hang 8px into it).
+        "px-xl py-xl",
+        "bg-background transition-colors hover:bg-muted/40",
+        // Room under the stepper for « par unité louée », clear of the rule.
+        link.required && "sm:pb-[calc(var(--space-xxl)*1.25)]",
+        isDragging && "relative z-10 corner-m shadow-raised ring-2 ring-ring/25",
+      )}
+    >
+      <button
+        ref={handleRef}
+        type="button"
+        aria-label={`${tProducts("reorder")} — ${product.name}`}
+        disabled={disabled}
+        className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 -ms-m flex size-8 shrink-0 cursor-grab touch-none items-center justify-center corner-s outline-none focus-visible:ring-2 active:cursor-grabbing disabled:cursor-default"
+      >
+        <GripVertical className="size-4" />
+      </button>
+
+      {/* 4:3 as every product picture, 40px high whatever the line. */}
+      <ProductImage
+        src={product.images?.[0]}
+        alt={product.name}
+        sizes="56px"
+        containerClassName="h-10 shrink-0 rounded-md"
+      />
+
+      <div className="min-w-0 flex-1">
+        <p className="line-clamp-2 text-body-m font-medium sm:truncate">
+          {href ? (
+            <Link href={href} className="hover:underline focus-visible:underline outline-none">
+              {product.name}
+            </Link>
+          ) : (
+            product.name
+          )}
+        </p>
+        <p className="text-muted-foreground text-body-s tabular-nums">
+          {formatCurrency(parseFloat(product.price), currency)}
+        </p>
+      </div>
+
+      {/* How many, then whether it is suggested or required: one control that
+          names the state (each choice says what it means in a tooltip). On a
+          computer the quantity has a fixed slot, empty while suggested, so
+          every control sits at the same place. On a phone the controls wrap
+          under the name, past the handle and the photo. */}
+      <div className="flex min-h-9 flex-wrap items-center gap-x-l gap-y-m [--accessory-text-inset:calc(var(--space-xxl)+var(--space-l)*2+2.5rem*4/3)] max-sm:order-last max-sm:basis-full max-sm:ps-(--accessory-text-inset) sm:grid sm:grid-cols-[7rem_auto]">
+        <div className="flex justify-end max-sm:order-last">
+          {link.required ? (
+            // « par unité louée » hangs under the stepper without taking part
+            // in the line's centring: stepper, control and bin share one axis.
+            <div className="relative w-fit max-sm:mb-xl">
+              <InputQuantity
+                variant="field"
+                value={link.quantity}
+                onChange={(next) => onChange({ quantity: next })}
+                min={1}
+                disabled={disabled}
+                ariaLabel={t("accessoryQuantity")}
+              />
+              <span
+                className={cn(
+                  "absolute top-full left-1/2",
+                  "mt-xxs",
+                  "text-body-s whitespace-nowrap",
+                  "text-muted-foreground -translate-x-1/2",
+                )}
+              >
+                {t("accessoryQuantityPerUnit")}
+              </span>
+            </div>
+          ) : null}
+        </div>
+        <SegmentedControl
+          fullWidth
+          aria-label={product.name}
+          value={link.required ? "required" : "suggested"}
+          onValueChange={(next) => onChange({ required: next === "required" })}
+          disabled={disabled}
+        >
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <SegmentedControlItem value="suggested">
+                  {t("accessorySuggested")}
+                </SegmentedControlItem>
+              }
+            />
+            <TooltipContent>{t("accessoryOptionalHint")}</TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <SegmentedControlItem value="required">
+                  {t("accessoryRequired")}
+                </SegmentedControlItem>
+              }
+            />
+            <TooltipContent>{t("accessoryRequiredHint")}</TooltipContent>
+          </Tooltip>
+        </SegmentedControl>
+      </div>
+
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="text-muted-foreground hover:text-destructive -me-m size-8 shrink-0"
+              onClick={onRemove}
+              disabled={disabled}
+              aria-label={`${tCommon("remove")} — ${product.name}`}
+            />
+          }
+        >
+          <Trash2 className="size-4" />
+        </TooltipTrigger>
+        <TooltipContent>{tCommon("remove")}</TooltipContent>
+      </Tooltip>
+    </div>
+  );
 }
 
 export function AccessoriesSelector({
   availableProducts,
   value,
   onChange,
-  currency = 'EUR',
+  currency = "EUR",
   disabled = false,
+  emptyPresentation = "line",
+  pickerOpen,
+  onPickerOpenChange,
+  getProductHref,
 }: AccessoriesSelectorProps) {
-  const t = useTranslations('dashboard.products.form');
+  const t = useTranslations("dashboard.products.form");
+  const tDetail = useTranslations("dashboard.products.detail.info");
 
   // Pair each link with its catalog entry; links pointing at a product that is
   // no longer selectable (archived, deleted) are dropped from the display.
@@ -48,10 +260,7 @@ export function AccessoriesSelector({
     });
   }, [value, availableProducts]);
 
-  const selectedIds = useMemo(
-    () => value.map((link) => link.accessoryId),
-    [value],
-  );
+  const selectedIds = useMemo(() => value.map((link) => link.accessoryId), [value]);
 
   const handleRemove = (productId: string) => {
     onChange(value.filter((link) => link.accessoryId !== productId));
@@ -70,139 +279,75 @@ export function AccessoriesSelector({
 
   const handleLinkChange = (
     productId: string,
-    patch: Partial<Omit<ProductAccessoryLinkInput, 'accessoryId'>>,
+    patch: Partial<Omit<ProductAccessoryLinkInput, "accessoryId">>,
   ) => {
-    onChange(
-      value.map((link) =>
-        link.accessoryId === productId ? { ...link, ...patch } : link,
-      ),
-    );
+    onChange(value.map((link) => (link.accessoryId === productId ? { ...link, ...patch } : link)));
   };
 
-  const handleReorder = (fromIndex: number, toIndex: number) => {
-    const reordered = [...value];
-    const [removed] = reordered.splice(fromIndex, 1);
-    reordered.splice(toIndex, 0, removed);
-    onChange(reordered);
+  // Reordered among the links shown; links to products no longer offered
+  // (archived, deleted) keep their place after them.
+  const handleDragEnd = (event: DragEndEvent) => {
+    if (event.canceled) return;
+    const { source } = event.operation;
+    if (!isSortable(source) || source.initialIndex === source.index) return;
+    const shown = selectedLinks.map(({ link }) => link);
+    const [moved] = shown.splice(source.initialIndex, 1);
+    if (!moved) return;
+    shown.splice(source.index, 0, moved);
+    const shownIds = new Set(shown.map((link) => link.accessoryId));
+    onChange([...shown, ...value.filter((link) => !shownIds.has(link.accessoryId))]);
   };
 
+  const isEmpty = selectedLinks.length === 0;
+  const isEmptyPage = isEmpty && emptyPresentation === "page";
+
+  const cannotAdd = disabled || availableProducts.length === 0;
+  const openPicker = () => onPickerOpenChange(true);
+
+  // The dialog keeps one place in the tree in every state: choosing the first
+  // accessory turns the empty state into the list without closing it. Once
+  // the list has a line, its button sits in the section's title row.
   return (
-    <div className="space-y-4">
-      {/* Selected accessories */}
-      {selectedLinks.length > 0 && (
-        <div className="space-y-2">
-          {selectedLinks.map(({ link, product }, index) => (
-            <div
-              key={product.id}
-              className={cn(
-                'bg-card rounded-lg border transition-colors',
-                'hover:bg-muted/50',
-              )}
-            >
-              <div className="flex items-center gap-3 p-3">
-                <button
-                  type="button"
-                  className="text-muted-foreground hover:text-foreground cursor-grab"
-                  onMouseDown={(e) => {
-                    e.preventDefault();
-                    const startY = e.clientY;
-                    const startIndex = index;
-
-                    const handleMouseMove = (moveEvent: MouseEvent) => {
-                      const diff = moveEvent.clientY - startY;
-                      const itemHeight = 64; // approximate height of each item
-                      const indexDiff = Math.round(diff / itemHeight);
-                      const newIndex = Math.max(
-                        0,
-                        Math.min(selectedLinks.length - 1, startIndex + indexDiff),
-                      );
-                      if (newIndex !== startIndex) {
-                        handleReorder(startIndex, newIndex);
-                      }
-                    };
-
-                    const handleMouseUp = () => {
-                      document.removeEventListener('mousemove', handleMouseMove);
-                      document.removeEventListener('mouseup', handleMouseUp);
-                    };
-
-                    document.addEventListener('mousemove', handleMouseMove);
-                    document.addEventListener('mouseup', handleMouseUp);
-                  }}
-                >
-                  <GripVertical className="h-4 w-4" />
-                </button>
-
-                <ProductImage
-                  src={product.images?.[0]}
-                  alt={product.name}
-                  sizes="48px"
-                  containerClassName="aspect-square h-12 w-12 shrink-0 rounded-md"
-                />
-
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-medium">{product.name}</p>
-                  <p className="text-muted-foreground text-sm">
-                    {formatCurrency(parseFloat(product.price), currency)}
-                  </p>
-                </div>
-
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="text-muted-foreground hover:text-destructive h-8 w-8 flex-shrink-0"
-                  onClick={() => handleRemove(product.id)}
-                  disabled={disabled}
-                >
-                  <X className="h-4 w-4" />
-                </Button>
-              </div>
-
-              {/* Required accessories are booked with their parent, so the
-                  quantity only makes sense once the toggle is on. */}
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t px-3 py-2">
-                <div className="flex items-center gap-2">
-                  <Switch
-                    id={`accessory-required-${product.id}`}
-                    checked={link.required}
-                    onCheckedChange={(checked) =>
-                      handleLinkChange(product.id, { required: checked })
-                    }
-                    disabled={disabled}
-                  />
-                  <Label
-                    htmlFor={`accessory-required-${product.id}`}
-                    className="font-normal"
-                  >
-                    {t('accessoryRequired')}
-                  </Label>
-                </div>
-
-                {link.required ? (
-                  <div className="ml-auto flex items-center gap-2">
-                    <InputQuantity
-                      value={link.quantity}
-                      onChange={(next) =>
-                        handleLinkChange(product.id, { quantity: next })
-                      }
-                      min={1}
-                      disabled={disabled}
-                      ariaLabel={t('accessoryQuantity')}
-                    />
-                    <span className="text-muted-foreground text-xs">
-                      {t('accessoryQuantityPerUnit')}
-                    </span>
-                  </div>
-                ) : (
-                  <span className="text-muted-foreground ml-auto text-xs">
-                    {t('accessoryOptionalHint')}
-                  </span>
-                )}
-              </div>
-            </div>
-          ))}
+    <div className="space-y-l">
+      {isEmptyPage ? (
+        <HomeEmptyState
+          illustration="accessories"
+          title={tDetail("noAccessories")}
+          description={t("accessoriesDescription")}
+          action={
+            <Button type="button" onClick={openPicker} disabled={cannotAdd}>
+              <PlusIcon data-slot="icon" />
+              {t("addAccessory")}
+            </Button>
+          }
+        />
+      ) : isEmpty ? (
+        // In a long form: a light dashed line saying none is chosen yet, the
+        // button to add one beside it.
+        <div className="flex flex-wrap items-center justify-between gap-x-xl gap-y-xs corner-l edge-s border-dashed px-xl py-l">
+          <p className="text-muted-foreground text-body-m">
+            {t("accessoriesSelectedCount", { count: 0 })}
+          </p>
+          <AccessoriesAddButton onClick={openPicker} disabled={cannotAdd} />
         </div>
+      ) : (
+        <DragDropProvider onDragEnd={handleDragEnd}>
+          <div className="bg-background divide-y overflow-hidden corner-l edge-s">
+            {selectedLinks.map(({ link, product }, index) => (
+              <AccessoryRow
+                key={product.id}
+                link={link}
+                product={product}
+                index={index}
+                currency={currency}
+                disabled={disabled}
+                href={getProductHref?.(product.id)}
+                onChange={(patch) => handleLinkChange(product.id, patch)}
+                onRemove={() => handleRemove(product.id)}
+              />
+            ))}
+          </div>
+        </DragDropProvider>
       )}
 
       <AccessoriesPickerDialog
@@ -211,12 +356,9 @@ export function AccessoriesSelector({
         onToggle={handleToggle}
         currency={currency}
         disabled={disabled}
+        open={pickerOpen}
+        onOpenChange={onPickerOpenChange}
       />
-
-      {/* Helper text */}
-      {selectedLinks.length === 0 && (
-        <p className="text-muted-foreground text-xs">{t('accessoriesHelp')}</p>
-      )}
     </div>
   );
 }

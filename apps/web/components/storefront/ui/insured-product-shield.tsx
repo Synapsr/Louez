@@ -24,7 +24,9 @@ export const InsuredProductShield = ({
       type="button"
       aria-label={label}
       className={cn(
-        "inline-flex size-6 shrink-0 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "inline-flex size-6 shrink-0 items-center justify-center",
+        "corner-full",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         applied ? "text-success" : "text-muted-foreground",
         className,
       )}

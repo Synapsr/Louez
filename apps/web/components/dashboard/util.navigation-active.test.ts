@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { isNavigationItemActive, isSubItemActive } from "./util.navigation-active";
+import {
+  isNavigationItemActive,
+  isSubItemActive,
+  RESERVATIONS_NAV_HREF,
+} from "./util.navigation-active";
 
 const visibility = [{ href: "/dashboard/visibility" }, { href: "/dashboard/visibility/ai" }];
 
@@ -18,4 +22,11 @@ test("a sub-entry gives way to a deeper sibling that matches", () => {
   assert.equal(isSubItemActive("/dashboard/visibility", ai, visibility), false);
   assert.equal(isSubItemActive("/dashboard/visibility/ai", guide, visibility), false);
   assert.equal(isSubItemActive("/dashboard/visibility/ai", ai, visibility), true);
+});
+
+test("the nav's Réservations reopens the last view used and lights up on every view", () => {
+  const url = new URL(RESERVATIONS_NAV_HREF, "https://louez.test");
+  // No view forced: the page restores the one used last (prod).
+  assert.equal(url.searchParams.has("view"), false);
+  assert.equal(isNavigationItemActive(url.pathname, "/dashboard/reservations"), true);
 });

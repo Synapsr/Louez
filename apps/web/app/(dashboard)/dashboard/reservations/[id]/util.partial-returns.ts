@@ -1,6 +1,7 @@
 import type { recordReservationReturnInput } from "@louez/api/contracts/reservation-returns";
 import type { ReservationReturn } from "@louez/api/contracts/reservations";
 import { nanoid } from "nanoid";
+import type { PartialReturnDetails } from "@/lib/email/compose";
 import type { z } from "zod";
 
 /**
@@ -186,6 +187,57 @@ export function buildRecordReturnInput(params: {
     ...(maintenanceUnitIds.length > 0
       ? { maintenanceUnitIds, maintenanceReason: "repair" as const }
       : {}),
+  };
+}
+
+/**
+ * The receipt the customer would get for a selection, as the service writes it
+ * (packages/api services/reservation-returns.ts): the lines coming back in the
+ * request's order, each tracked unit by its identifier, then what the
+ * returnable lines still have out. Null while nothing is ticked.
+ */
+export function partialReturnReceipt(params: {
+  items: readonly PartialReturnItem[];
+  selection: PartialReturnSelection;
+  endDate: Date;
+  depositHeld: boolean;
+  returnedAt: Date;
+}): PartialReturnDetails | null {
+  const states = new Map(params.items.map((item) => [item.id, lineReturnState(item)]));
+  const { lines } = buildRecordReturnInput({
+    reservationId: "",
+    actionKey: "",
+    selection: params.selection,
+    notifyCustomer: false,
+  });
+  const returned = lines.flatMap((line) => {
+    const state = states.get(line.reservationItemId);
+    if (!state) return [];
+    const identifiers = new Map(
+      state.unitsOut.map((unit) => [unit.productUnitId, unit.identifier]),
+    );
+    const unitIds = line.unitIds ?? [];
+    return [
+      {
+        id: state.id,
+        name: state.name,
+        quantity: (line.quantity ?? 0) + unitIds.length,
+        units: unitIds.map((unitId) => identifiers.get(unitId) ?? unitId),
+      },
+    ];
+  });
+  if (returned.length === 0) return null;
+  const back = new Map(returned.map((line) => [line.id, line.quantity]));
+  const stillOut = [...states.values()].flatMap((state) => {
+    const quantity = state.outstanding - (back.get(state.id) ?? 0);
+    return state.returnable && quantity > 0 ? [{ name: state.name, quantity }] : [];
+  });
+  return {
+    returnedAt: params.returnedAt,
+    returned: returned.map(({ name, quantity, units }) => ({ name, quantity, units })),
+    stillOut,
+    endDate: params.endDate,
+    depositHeld: params.depositHeld,
   };
 }
 

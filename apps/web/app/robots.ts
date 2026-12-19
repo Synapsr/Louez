@@ -16,7 +16,7 @@ import { getRequestHost, isStorefrontHost, resolveStoreFromHost } from "@/lib/ut
 const PRIVATE_PATHS = [
   "/api/",
   // Storefront funnels (/checkout also covers /checkout/return,
-  // /checkout/paid and /checkout/cancelled; /confirmation/{id} is a redirect to /account)
+  // /checkout/paid and /checkout/cancelled; /confirmation/{id} is a request's confirmation)
   "/account",
   "/checkout",
   "/pay/",
@@ -28,6 +28,7 @@ const PRIVATE_PATHS = [
   // Dashboard/auth surface (path-routed in standalone mode)
   "/dashboard",
   "/login",
+  "/signup",
   "/register",
   "/onboarding",
   "/invitation",

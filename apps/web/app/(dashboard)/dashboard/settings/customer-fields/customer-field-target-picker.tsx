@@ -53,7 +53,7 @@ export const CustomerFieldTargetPicker = ({
   const { data: options } = useQuery(orpc.dashboard.customerFields.targetOptions.queryOptions());
   const readOnly = useControlsDisabled();
 
-  if (!options) return <Skeleton className="h-9 w-full rounded-lg" />;
+  if (!options) return <Skeleton className="h-9 w-full corner-m" />;
 
   const { categories, products } = buildTargetItems(options, value);
   const picked = selectTargetItems([...categories, ...products], value);
@@ -63,12 +63,12 @@ export const CustomerFieldTargetPicker = ({
     return (
       <ul
         aria-describedby={ariaDescribedBy}
-        className="bg-background flex min-h-9 flex-wrap items-center gap-1 rounded-lg border p-1 opacity-64"
+        className="bg-background flex min-h-9 flex-wrap items-center gap-xs corner-m edge-s p-xs opacity-64"
       >
         {picked.map((item) => (
           <li
             key={item.value}
-            className="bg-accent text-accent-foreground flex h-6 items-center rounded-[calc(var(--radius-md)-1px)] px-2 text-sm font-medium sm:text-xs"
+            className="bg-accent text-foreground flex h-6 items-center rounded-[calc(var(--radius-md)-1px)] px-m text-body-m font-medium sm:text-body-s"
           >
             <CustomerFieldTargetChipContent item={item} />
           </li>

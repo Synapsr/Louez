@@ -76,7 +76,6 @@ describe("the owner's e-mail about the store's own Stripe account", () => {
       to: "owner@store.test",
       storeName: "Rent & Ride",
       country: "DE",
-      primaryColor: "#123456",
     };
   });
 
@@ -107,7 +106,7 @@ describe("the owner's e-mail about the store's own Stripe account", () => {
   test("no store, no address: nothing to send", async () => {
     recipient = null;
     assert.deepEqual(await send({ payoutsEnabled: true }, context), { skipped: "store_gone" });
-    recipient = { to: null, storeName: "Rent & Ride", country: "FR", primaryColor: undefined };
+    recipient = { to: null, storeName: "Rent & Ride", country: "FR" };
     assert.deepEqual(await send({ payoutsEnabled: true }, context), { skipped: "no_address" });
     assert.deepEqual(sent, []);
   });

@@ -48,7 +48,7 @@ export const HandoffDecisionForm = ({
   children,
 }: HandoffDecisionFormProps) => {
   const reason = (
-    <div className="space-y-2">
+    <div className="space-y-m">
       <Label htmlFor="handoff-reason">{labels.reason}</Label>
       <Textarea
         id="handoff-reason"
@@ -57,14 +57,14 @@ export const HandoffDecisionForm = ({
         rows={2}
         aria-describedby="handoff-reason-hint"
       />
-      <p id="handoff-reason-hint" className="text-muted-foreground text-xs">
+      <p id="handoff-reason-hint" className="text-muted-foreground text-body-s">
         {labels.reasonHint}
       </p>
     </div>
   );
 
   return (
-    <form method="post" action={action} className="group w-full space-y-4">
+    <form method="post" action={action} className="group w-full space-y-xl">
       {children}
       <input type="hidden" name="revision" value={revision} />
       <input type="hidden" name="shown" value={shown} />
@@ -74,19 +74,19 @@ export const HandoffDecisionForm = ({
         reason
       )}
       {labels.acknowledge && (
-        <Label htmlFor="handoff-acknowledged" className="items-start font-normal">
+        <Label htmlFor="handoff-acknowledged" className="items-start font-regular">
           <input
             id="handoff-acknowledged"
             type="checkbox"
             name="acknowledged"
             value="yes"
             required
-            className="accent-primary mt-0.5 size-4 shrink-0"
+            className="accent-primary mt-xxs size-4 shrink-0"
           />
           <span>{labels.acknowledge}</span>
         </Label>
       )}
-      <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+      <div className="flex flex-col gap-m sm:flex-row sm:justify-end">
         <Button
           type="submit"
           name="decision"

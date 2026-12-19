@@ -2,6 +2,12 @@
 
 import { useTranslations } from "next-intl";
 
+import {
+  DescriptionDetails,
+  DescriptionItem,
+  DescriptionList,
+  DescriptionTerm,
+} from "@louez/ui/components/description-list";
 import { cn } from "@louez/utils";
 
 import { Price } from "@/components/storefront/ui/price";
@@ -24,39 +30,48 @@ export const CartTotals = ({ summary, className }: CartTotalsProps) => {
   const showSavings = savings > 0;
 
   return (
-    <dl className={cn("flex flex-col gap-1.5 text-sm", className)} data-slot="cart-totals">
+    // `data-slot="cart-totals"` stays: the landing demos point at it.
+    <DescriptionList className={cn("gap-s", className)} data-slot="cart-totals">
       {showSavings ? (
         <>
-          <div className="flex items-baseline justify-between gap-3 text-muted-foreground">
-            <dt>{t("subtotal")}</dt>
-            <dd className="tabular-nums line-through">{formatMoney(originalSubtotal)}</dd>
-          </div>
-          <div className="flex items-baseline justify-between gap-3 text-success">
-            <dt>{t("discount")}</dt>
-            <dd className="tabular-nums">−{formatMoney(savings)}</dd>
-          </div>
+          <DescriptionItem>
+            <DescriptionTerm>{t("subtotal")}</DescriptionTerm>
+            <DescriptionDetails className="text-muted-foreground line-through">
+              {formatMoney(originalSubtotal)}
+            </DescriptionDetails>
+          </DescriptionItem>
+          <DescriptionItem>
+            <DescriptionTerm className="text-success">{t("discount")}</DescriptionTerm>
+            <DescriptionDetails className="text-success">
+              −{formatMoney(savings)}
+            </DescriptionDetails>
+          </DescriptionItem>
         </>
       ) : (
-        <div className="flex items-baseline justify-between gap-3 text-muted-foreground">
-          <dt>{t("subtotal")}</dt>
-          <dd className="tabular-nums">{formatMoney(summary.subtotal)}</dd>
-        </div>
+        <DescriptionItem>
+          <DescriptionTerm>{t("subtotal")}</DescriptionTerm>
+          <DescriptionDetails className="text-muted-foreground">
+            {formatMoney(summary.subtotal)}
+          </DescriptionDetails>
+        </DescriptionItem>
       )}
       {summary.deposit > 0 ? (
-        <div className="flex items-baseline justify-between gap-3 text-muted-foreground">
-          <dt>
+        <DescriptionItem>
+          <DescriptionTerm>
             {t("deposit")}
-            <span className="ml-1 text-xs">· {t("depositHold")}</span>
-          </dt>
-          <dd className="tabular-nums">{formatMoney(summary.deposit)}</dd>
-        </div>
+            <span className="ml-xs text-body-s">· {t("depositHold")}</span>
+          </DescriptionTerm>
+          <DescriptionDetails className="text-muted-foreground">
+            {formatMoney(summary.deposit)}
+          </DescriptionDetails>
+        </DescriptionItem>
       ) : null}
-      <div className="mt-1 flex items-baseline justify-between gap-3 border-t pt-2">
-        <dt className="text-base font-medium">{t("total")}</dt>
-        <dd>
+      <DescriptionItem emphasis="total" className="mt-xs">
+        <DescriptionTerm className="text-body-l">{t("total")}</DescriptionTerm>
+        <DescriptionDetails>
           <Price amount={summary.total} size="lg" tone="primary" />
-        </dd>
-      </div>
-    </dl>
+        </DescriptionDetails>
+      </DescriptionItem>
+    </DescriptionList>
   );
 };

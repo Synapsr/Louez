@@ -88,7 +88,7 @@ export const StripeRefundBalanceBlock = ({
           })}
         </p>
         {accountMigration && <p>{t("balanceBlock.accountMigration")}</p>}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-m">
           {refundNow !== null && (
             <Button
               type="button"
@@ -104,7 +104,7 @@ export const StripeRefundBalanceBlock = ({
             <Button
               size="sm"
               variant="link"
-              className="h-auto px-0 whitespace-normal text-start"
+              className="h-auto px-zero whitespace-normal text-start"
               render={<Link href={PAYMENT_SETTINGS_PATH} onClick={accountMigration.onOpen} />}
             >
               {tMigration("start")}

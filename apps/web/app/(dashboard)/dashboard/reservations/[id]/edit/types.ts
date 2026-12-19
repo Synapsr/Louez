@@ -2,6 +2,7 @@ import type { PricingCatalogProduct } from "@louez/api/services/catalogue-line-p
 import type { EditedLineTax, StoredProductLine } from "@louez/api/services/edit-line-pricing";
 import type { DateChangeRequest } from "@louez/validations";
 import type {
+  BookingAttributeAxis,
   DeliverySettings,
   LegMethod,
   PricingBreakdown,
@@ -16,6 +17,8 @@ import type {
   TulipPublicMode,
 } from "@louez/types";
 import type { SeasonalPricingConfig } from "@louez/utils";
+
+import type { DashboardCustomer } from "@/components/dashboard/customer.types";
 
 export interface PricingTier {
   id: string;
@@ -43,6 +46,7 @@ export interface Product {
   taxSettings?: ProductTaxSettings | null;
   pricingTiers: PricingTier[];
   seasonalPricings?: SeasonalPricingConfig[];
+  bookingAttributeAxes?: BookingAttributeAxis[] | null;
   /** The product as the server's catalogue holds it: a line the edit adds is priced from it, as the server prices it. */
   catalogue: PricingCatalogProduct;
 }
@@ -58,6 +62,8 @@ export interface ReservationItem {
   taxRate: string | null;
   isCustomItem: boolean;
   pricingBreakdown: PricingBreakdown | null;
+  /** Covered by the Tulip contract; null for a line saved before the choice was recorded. */
+  tulipInsured?: boolean | null;
   productSnapshot: ProductSnapshot;
   product: Product | null;
 }
@@ -119,10 +125,7 @@ export interface Reservation {
   tulipInsuranceAmount: string | null;
   delivery: ReservationDelivery;
   items: ReservationItem[];
-  customer: {
-    firstName: string;
-    lastName: string;
-  };
+  customer: DashboardCustomer;
 }
 
 export interface EditableItem {
@@ -187,6 +190,14 @@ export interface EditReservationFormProps {
   storeDelivery: StoreDeliveryInfo | null;
   /** The server's instant when it read the reservation: a line the edit adds takes the promotion in force at it. */
   pricedAt: Date;
+  /**
+   * Development only (components/dev/new-reservation-scenarios.ts): the
+   * Tulip quote simulated for a store not connected to Tulip.
+   */
+  devTulipQuote?: (items: Array<{ productId: string; quantity: number }>) => {
+    inclusionEnabled: boolean;
+    amount: number;
+  };
 }
 
 export interface CalculatedEditableItem extends EditableItem {
@@ -207,7 +218,10 @@ export interface CalculatedEditableItem extends EditableItem {
 
 export interface ReservationCalculations {
   items: CalculatedEditableItem[];
+  /** The lines plus the insurance, as the reservation stores its subtotal. */
   subtotal: number;
+  /** The lines alone: the summary's « Sous-total », the insurance on a row of its own. */
+  linesSubtotal: number;
   deposit: number;
   totalSavings: number;
 }

@@ -1,353 +1,322 @@
 "use client";
 
+import { useState } from "react";
+
+import { useStore } from "@tanstack/react-form";
+
 import { useControlsDisabled } from "@louez/ui";
 
 import { useTranslations } from "next-intl";
 
-import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText, Label } from "@louez/ui";
+import { InputDuration } from "@louez/ui";
+import { FieldError } from "@louez/ui/components/field";
+import { ListItem } from "@louez/ui/components/list";
 import { Slider } from "@louez/ui";
-import { CalendarCheckIcon, InfoCircleIcon } from "@louez/ui/icons";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@louez/ui";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@louez/ui";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@louez/ui";
 
+import { SettingsRow, SettingsSection } from "@/components/dashboard/settings-section";
 import { getFieldError } from "@/hooks/form/form-context";
 
 import type { DurationUnit, StoreSettingsUnitsState } from "../hooks/use-store-settings-units";
 import { StoreSettingsStockRules } from "./store-settings-stock-rules";
 
-interface StoreSettingsRentalRulesSectionProps {
+/** The field's first error, for `FieldError` (which renders nothing without one). */
+const firstError = (errors: unknown[]) => (errors.length > 0 ? getFieldError(errors[0]) : null);
+
+type BufferUnit = "minutes" | "hours";
+
+/** The buffer is stored in minutes; a whole number of hours shows in hours. */
+const initialBufferUnit = (minutes: number): BufferUnit =>
+  minutes > 0 && minutes % 60 === 0 ? "hours" : "minutes";
+
+/** The longest buffer the rules accept: one week. */
+const MAX_BUFFER_MINUTES = 10080;
+
+interface StoreSettingsBookingSectionProps {
   form: any;
   stripeChargesEnabled: boolean;
   reservationMode: "payment" | "request";
   pendingBlocksAvailability: boolean;
   onStripeRequired: () => void;
-  units: StoreSettingsUnitsState;
 }
 
-export function StoreSettingsRentalRulesSection({
+/**
+ * "Booking and payment": how a customer books (payment or request), what they
+ * pay up front, and when each kind of reservation takes stock. The help that
+ * used to sit in "i" tooltips is the rows' description — a tooltip does not
+ * open on a phone.
+ */
+export function StoreSettingsBookingSection({
   form,
   stripeChargesEnabled,
   reservationMode,
   pendingBlocksAvailability,
   onStripeRequired,
-  units,
-}: StoreSettingsRentalRulesSectionProps) {
+}: StoreSettingsBookingSectionProps) {
+  const t = useTranslations("dashboard.settings");
+
+  return (
+    <SettingsSection
+      title={t("reservationSettings.sections.booking.title")}
+      description={t("reservationSettings.sections.booking.description")}
+    >
+      <form.Field name="reservationMode">
+        {(field: any) => (
+          <SettingsRow
+            label={t("reservationSettings.mode")}
+            description={
+              field.state.value === "payment"
+                ? t("reservationSettings.modePaymentDescription")
+                : t("reservationSettings.modeRequestDescription")
+            }
+            htmlFor={field.name}
+            control={
+              <Select
+                onValueChange={(value) => {
+                  if (value === null) return;
+                  if (value === "payment" && !stripeChargesEnabled) {
+                    onStripeRequired();
+                    return;
+                  }
+                  field.handleChange(value);
+                }}
+                value={field.state.value}
+              >
+                <SelectTrigger id={field.name} className="w-full">
+                  <SelectValue>
+                    {field.state.value === "payment"
+                      ? t("reservationSettings.modePayment")
+                      : t("reservationSettings.modeRequest")}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="payment" label={t("reservationSettings.modePayment")}>
+                    {t("reservationSettings.modePayment")}
+                  </SelectItem>
+                  <SelectItem value="request" label={t("reservationSettings.modeRequest")}>
+                    {t("reservationSettings.modeRequest")}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            }
+          >
+            <FieldError>{firstError(field.state.meta.errors)}</FieldError>
+          </SettingsRow>
+        )}
+      </form.Field>
+
+      {reservationMode === "request" && (
+        <form.AppField name="pendingBlocksAvailability">
+          {(field: any) => (
+            <field.Switch
+              variant="row"
+              label={t("reservationSettings.pendingBlocksAvailability")}
+              description={t("reservationSettings.pendingBlocksAvailabilityDescription")}
+            />
+          )}
+        </form.AppField>
+      )}
+
+      {reservationMode === "payment" && (
+        <form.Field name="onlinePaymentDepositPercentage">
+          {(field: any) => (
+            <SettingsRow
+              label={t("reservationSettings.depositPercentage")}
+              labelId={`${field.name}-label`}
+              description={
+                field.state.value === 100
+                  ? t("reservationSettings.depositPercentageFull")
+                  : t("reservationSettings.depositPercentagePartial", {
+                      percentage: field.state.value,
+                    })
+              }
+              control={
+                <div className="flex items-center gap-l">
+                  <Slider
+                    aria-labelledby={`${field.name}-label`}
+                    value={field.state.value}
+                    onValueChange={(value) =>
+                      field.handleChange(Array.isArray(value) ? value[0] : value)
+                    }
+                    min={10}
+                    max={100}
+                    step={5}
+                    className="min-w-0 flex-1"
+                  />
+                  <span className="w-11 shrink-0 text-right text-body-m font-medium tabular-nums">
+                    {field.state.value}%
+                  </span>
+                </div>
+              }
+            />
+          )}
+        </form.Field>
+      )}
+
+      <ListItem density="none" render={<div />} className="block min-w-0">
+        <StoreSettingsStockRules pendingBlocksAvailability={pendingBlocksAvailability} />
+      </ListItem>
+    </SettingsSection>
+  );
+}
+
+interface StoreSettingsTimingSectionProps {
+  form: any;
+  units: StoreSettingsUnitsState;
+}
+
+/** "Durations and timing": what can be booked, and how far ahead. */
+export function StoreSettingsTimingSection({ form, units }: StoreSettingsTimingSectionProps) {
   const controlsDisabled = useControlsDisabled();
   const t = useTranslations("dashboard.settings");
   const tCommon = useTranslations("common");
+  const [bufferUnit, setBufferUnit] = useState<BufferUnit>(() =>
+    initialBufferUnit(form.state.values.turnoverBufferMinutes ?? 0),
+  );
+  // Cancel (or a save) puts the form back to its stored values: the buffer's
+  // unit follows the stored figure again, rather than keep the one picked
+  // since (30 min must not read as "1 h").
+  const isPristine = useStore(form.store, (state) => (state as { isPristine: boolean }).isPristine);
+  const bufferMinutes = useStore(
+    form.store,
+    (state) =>
+      (state as { values: { turnoverBufferMinutes?: number } }).values.turnoverBufferMinutes ?? 0,
+  );
+  const [wasPristine, setWasPristine] = useState(isPristine);
+  if (isPristine !== wasPristine) {
+    setWasPristine(isPristine);
+    if (isPristine) setBufferUnit(initialBufferUnit(bufferMinutes));
+  }
 
-  const handleMinutesInputChange = (
-    rawValue: string,
-    currentUnit: DurationUnit,
-    onChange: (value: number) => void,
-  ) => {
-    if (rawValue === "") {
-      onChange(0);
-      return;
-    }
-
-    const parsed = parseInt(rawValue);
-    if (!isNaN(parsed)) {
-      onChange(units.fromDisplayValue(parsed, currentUnit));
-    }
-  };
+  /**
+   * A number with its unit (hours or days), for the durations below. Every
+   * keystroke reaches the form, so saving (Cmd+S included) keeps the figure
+   * being typed.
+   */
+  const renderDurationControl = (
+    field: any,
+    unit: DurationUnit,
+    setUnit: (unit: DurationUnit) => void,
+    label: string,
+  ) => (
+    <InputDuration<DurationUnit>
+      id={field.name}
+      commitOn="change"
+      className="w-full"
+      value={units.getDisplayValue(field.state.value, unit)}
+      onValueCommitted={(value) => field.handleChange(units.fromDisplayValue(value, unit))}
+      unit={unit}
+      onUnitChange={(next) => {
+        field.handleChange(units.normalizeForUnitSwitch(field.state.value, next));
+        setUnit(next);
+      }}
+      units={[
+        { value: "hours", label: tCommon("hourUnit", { count: 2 }) },
+        { value: "days", label: tCommon("dayUnit", { count: 2 }) },
+      ]}
+      ariaLabel={label}
+      unitAriaLabel={label}
+      aria-invalid={field.state.meta.errors.length > 0}
+      disabled={controlsDisabled}
+    />
+  );
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <CalendarCheckIcon className="h-5 w-5 shrink-0" />
-          {t("reservationSettings.title")}
-        </CardTitle>
-        <CardDescription>{t("reservationSettings.description")}</CardDescription>
-      </CardHeader>
-      <CardContent className="grid gap-4">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <form.Field name="reservationMode">
-            {(field: any) => (
-              <div className="grid gap-2">
-                <Label htmlFor={field.name}>{t("reservationSettings.mode")}</Label>
-                <Select
-                  onValueChange={(value) => {
-                    if (value === null) return;
-                    if (value === "payment" && !stripeChargesEnabled) {
-                      onStripeRequired();
-                      return;
-                    }
-                    field.handleChange(value);
-                  }}
-                  value={field.state.value}
-                >
-                  <SelectTrigger>
-                    <SelectValue>
-                      {field.state.value === "payment"
-                        ? t("reservationSettings.modePayment")
-                        : t("reservationSettings.modeRequest")}
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="payment" label={t("reservationSettings.modePayment")}>
-                      {t("reservationSettings.modePayment")}
-                    </SelectItem>
-                    <SelectItem value="request" label={t("reservationSettings.modeRequest")}>
-                      {t("reservationSettings.modeRequest")}
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-                <p className="text-muted-foreground text-sm">
-                  {field.state.value === "payment"
-                    ? t("reservationSettings.modePaymentDescription")
-                    : t("reservationSettings.modeRequestDescription")}
-                </p>
-                {field.state.meta.errors.length > 0 && (
-                  <p className="text-destructive text-sm">
-                    {getFieldError(field.state.meta.errors[0])}
-                  </p>
-                )}
-              </div>
+    <SettingsSection
+      title={t("reservationSettings.sections.timing.title")}
+      description={t("reservationSettings.sections.timing.description")}
+    >
+      <form.Field name="minRentalMinutes">
+        {(field: any) => (
+          <SettingsRow
+            label={t("reservationSettings.minRentalHours")}
+            description={t("reservationSettings.minRentalHoursHelp")}
+            htmlFor={field.name}
+            control={renderDurationControl(
+              field,
+              units.minDurationUnit,
+              units.setMinDurationUnit,
+              t("reservationSettings.minRentalHours"),
             )}
-          </form.Field>
-        </div>
+          >
+            <FieldError>{firstError(field.state.meta.errors)}</FieldError>
+          </SettingsRow>
+        )}
+      </form.Field>
 
-        {reservationMode === "request" && (
-          <form.AppField name="pendingBlocksAvailability">
-            {(field: any) => (
-              <field.Switch
-                label={t("reservationSettings.pendingBlocksAvailability")}
-                description={t("reservationSettings.pendingBlocksAvailabilityDescription")}
+      <form.Field name="advanceNoticeMinutes">
+        {(field: any) => (
+          <SettingsRow
+            label={t("reservationSettings.leadTime")}
+            description={t("reservationSettings.leadTimeHelp")}
+            htmlFor={field.name}
+            control={renderDurationControl(
+              field,
+              units.advanceNoticeUnit,
+              units.setAdvanceNoticeUnit,
+              t("reservationSettings.leadTime"),
+            )}
+          >
+            <FieldError>{firstError(field.state.meta.errors)}</FieldError>
+          </SettingsRow>
+        )}
+      </form.Field>
+
+      <form.Field name="turnoverBufferMinutes">
+        {(field: any) => (
+          <SettingsRow
+            label={t("reservationSettings.turnoverBuffer")}
+            description={`${t("reservationSettings.turnoverBufferDescription")} ${t("reservationSettings.turnoverBufferHelp")}`}
+            htmlFor={field.name}
+            control={
+              // Minutes or hours, the same control as the durations above
+              // (the browser's own up/down arrows were out of place here).
+              <InputDuration<BufferUnit>
+                id={field.name}
+                commitOn="change"
+                className="w-full"
+                value={
+                  bufferUnit === "hours" ? Math.round(field.state.value / 60) : field.state.value
+                }
+                onValueCommitted={(value) =>
+                  field.handleChange(
+                    Math.min(MAX_BUFFER_MINUTES, bufferUnit === "hours" ? value * 60 : value),
+                  )
+                }
+                unit={bufferUnit}
+                onUnitChange={(next) => {
+                  if (next === "hours") {
+                    field.handleChange(Math.round(field.state.value / 60) * 60);
+                  }
+                  setBufferUnit(next);
+                }}
+                units={[
+                  { value: "minutes", label: tCommon("minuteUnit", { count: 2 }) },
+                  { value: "hours", label: tCommon("hourUnit", { count: 2 }) },
+                ]}
+                ariaLabel={t("reservationSettings.turnoverBuffer")}
+                unitAriaLabel={t("reservationSettings.turnoverBuffer")}
+                aria-invalid={field.state.meta.errors.length > 0}
+                disabled={controlsDisabled}
               />
-            )}
-          </form.AppField>
+            }
+          >
+            <FieldError>{firstError(field.state.meta.errors)}</FieldError>
+          </SettingsRow>
         )}
+      </form.Field>
 
-        {reservationMode === "payment" && (
-          <form.Field name="onlinePaymentDepositPercentage">
-            {(field: any) => (
-              <div className="rounded-lg border p-4">
-                <div className="flex flex-row items-center justify-between">
-                  <div className="space-y-0.5">
-                    <Label htmlFor={field.name} className="text-base">
-                      {t("reservationSettings.depositPercentage")}
-                    </Label>
-                    <p className="text-muted-foreground text-sm">
-                      {field.state.value === 100
-                        ? t("reservationSettings.depositPercentageFull")
-                        : t("reservationSettings.depositPercentagePartial", {
-                            percentage: field.state.value,
-                          })}
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-3">
-                    <Slider
-                      value={field.state.value}
-                      onValueChange={(value) =>
-                        field.handleChange(Array.isArray(value) ? value[0] : value)
-                      }
-                      min={10}
-                      max={100}
-                      step={5}
-                      className="w-28"
-                    />
-                    <span className="w-12 text-right text-sm font-medium tabular-nums">
-                      {field.state.value}%
-                    </span>
-                  </div>
-                </div>
-              </div>
-            )}
-          </form.Field>
-        )}
-
-        <StoreSettingsStockRules pendingBlocksAvailability={pendingBlocksAvailability} />
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <form.Field name="minRentalMinutes">
-            {(field: any) => {
-              const displayValue = units.getDisplayValue(field.state.value, units.minDurationUnit);
-
-              return (
-                <div className="grid gap-2">
-                  <div className="flex items-center gap-1.5">
-                    <Label htmlFor={field.name}>{t("reservationSettings.minRentalHours")}</Label>
-                    <TooltipProvider>
-                      <Tooltip>
-                        <TooltipTrigger
-                          render={
-                            <InfoCircleIcon className="text-muted-foreground h-3.5 w-3.5 cursor-help" />
-                          }
-                        />
-                        <TooltipContent side="top" className="max-w-xs">
-                          <p>{t("reservationSettings.minRentalHoursHelp")}</p>
-                        </TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
-                  </div>
-                  <div className="border-input dark:bg-input/30 has-[:focus]:border-ring has-[:focus]:ring-ring/50 flex h-9 rounded-md border bg-transparent shadow-xs has-[:focus]:ring-[3px]">
-                    <input disabled={controlsDisabled}
-                      type="number"
-                      min={0}
-                      step={1}
-                      className="min-w-0 flex-1 [appearance:textfield] rounded-l-md bg-transparent px-3 text-base outline-none md:text-sm [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-                      value={displayValue || ""}
-                      onChange={(event) =>
-                        handleMinutesInputChange(
-                          event.target.value,
-                          units.minDurationUnit,
-                          field.handleChange,
-                        )
-                      }
-                    />
-                    <select disabled={controlsDisabled}
-                      className="border-input bg-muted/50 text-muted-foreground h-full cursor-pointer rounded-r-md border-l px-2.5 text-sm outline-none"
-                      value={units.minDurationUnit}
-                      onChange={(event) => {
-                        const nextUnit = event.target.value as DurationUnit;
-                        field.handleChange(
-                          units.normalizeForUnitSwitch(field.state.value, nextUnit),
-                        );
-                        units.setMinDurationUnit(nextUnit);
-                      }}
-                    >
-                      <option value="hours">{tCommon("hourUnit", { count: 2 })}</option>
-                      <option value="days">{tCommon("dayUnit", { count: 2 })}</option>
-                    </select>
-                  </div>
-                  {field.state.meta.errors.length > 0 && (
-                    <p className="text-destructive text-sm">
-                      {getFieldError(field.state.meta.errors[0])}
-                    </p>
-                  )}
-                </div>
-              );
-            }}
-          </form.Field>
-
-          <form.Field name="advanceNoticeMinutes">
-            {(field: any) => {
-              const displayValue = units.getDisplayValue(
-                field.state.value,
-                units.advanceNoticeUnit,
-              );
-
-              return (
-                <div className="grid gap-2">
-                  <div className="flex items-center gap-1.5">
-                    <Label htmlFor={field.name}>{t("reservationSettings.leadTime")}</Label>
-                    <TooltipProvider>
-                      <Tooltip>
-                        <TooltipTrigger
-                          render={
-                            <InfoCircleIcon className="text-muted-foreground h-3.5 w-3.5 cursor-help" />
-                          }
-                        />
-                        <TooltipContent side="top" className="max-w-xs">
-                          <p>{t("reservationSettings.leadTimeHelp")}</p>
-                        </TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
-                  </div>
-                  <div className="border-input dark:bg-input/30 has-[:focus]:border-ring has-[:focus]:ring-ring/50 flex h-9 rounded-md border bg-transparent shadow-xs has-[:focus]:ring-[3px]">
-                    <input disabled={controlsDisabled}
-                      type="number"
-                      min={0}
-                      step={1}
-                      className="min-w-0 flex-1 [appearance:textfield] rounded-l-md bg-transparent px-3 text-base outline-none md:text-sm [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-                      value={displayValue || ""}
-                      onChange={(event) =>
-                        handleMinutesInputChange(
-                          event.target.value,
-                          units.advanceNoticeUnit,
-                          field.handleChange,
-                        )
-                      }
-                    />
-                    <select disabled={controlsDisabled}
-                      className="border-input bg-muted/50 text-muted-foreground h-full cursor-pointer rounded-r-md border-l px-2.5 text-sm outline-none"
-                      value={units.advanceNoticeUnit}
-                      onChange={(event) => {
-                        const nextUnit = event.target.value as DurationUnit;
-                        field.handleChange(
-                          units.normalizeForUnitSwitch(field.state.value, nextUnit),
-                        );
-                        units.setAdvanceNoticeUnit(nextUnit);
-                      }}
-                    >
-                      <option value="hours">{tCommon("hourUnit", { count: 2 })}</option>
-                      <option value="days">{tCommon("dayUnit", { count: 2 })}</option>
-                    </select>
-                  </div>
-                  {field.state.meta.errors.length > 0 && (
-                    <p className="text-destructive text-sm">
-                      {getFieldError(field.state.meta.errors[0])}
-                    </p>
-                  )}
-                </div>
-              );
-            }}
-          </form.Field>
-        </div>
-
-        <form.Field name="turnoverBufferMinutes">
-          {(field: any) => (
-            <div className="grid gap-2">
-              <div className="flex items-center gap-1.5">
-                <Label htmlFor={field.name}>{t("reservationSettings.turnoverBuffer")}</Label>
-                <TooltipProvider>
-                  <Tooltip>
-                    <TooltipTrigger
-                      render={
-                        <InfoCircleIcon className="text-muted-foreground h-3.5 w-3.5 cursor-help" />
-                      }
-                    />
-                    <TooltipContent side="top" className="max-w-xs">
-                      <p>{t("reservationSettings.turnoverBufferHelp")}</p>
-                    </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
-              </div>
-              <InputGroup className="max-w-xs">
-                <InputGroupInput
-                  id={field.name}
-                  type="number"
-                  min={0}
-                  max={10080}
-                  step={1}
-                  value={field.state.value || ""}
-                  aria-invalid={field.state.meta.errors.length > 0}
-                  onChange={(event) => {
-                    const value = event.target.value;
-                    if (value === "") {
-                      field.handleChange(0);
-                      return;
-                    }
-
-                    const parsed = parseInt(value);
-                    if (!Number.isNaN(parsed)) {
-                      field.handleChange(Math.max(0, parsed));
-                    }
-                  }}
-                />
-                <InputGroupAddon align="inline-end">
-                  <InputGroupText>min</InputGroupText>
-                </InputGroupAddon>
-              </InputGroup>
-              <p className="text-muted-foreground text-sm">
-                {t("reservationSettings.turnoverBufferDescription")}
-              </p>
-              {field.state.meta.errors.length > 0 && (
-                <p className="text-destructive text-sm">
-                  {getFieldError(field.state.meta.errors[0])}
-                </p>
-              )}
-            </div>
-          )}
-        </form.Field>
-
-        <form.Field name="durationRounding">
-          {(field: any) => (
-            <div className="grid max-w-md gap-2">
-              <Label htmlFor={field.name}>{t("reservationSettings.durationRounding")}</Label>
+      <form.Field name="durationRounding">
+        {(field: any) => (
+          <SettingsRow
+            label={t("reservationSettings.durationRounding")}
+            description={
+              field.state.value === "ceil_day"
+                ? t("reservationSettings.durationRoundingCeilDayDescription")
+                : t("reservationSettings.durationRoundingExactDescription")
+            }
+            htmlFor={field.name}
+            control={
               <Select
                 onValueChange={(value) => {
                   if (value === null) return;
@@ -355,7 +324,7 @@ export function StoreSettingsRentalRulesSection({
                 }}
                 value={field.state.value}
               >
-                <SelectTrigger id={field.name}>
+                <SelectTrigger id={field.name} className="w-full">
                   <SelectValue>
                     {field.state.value === "ceil_day"
                       ? t("reservationSettings.durationRoundingCeilDay")
@@ -363,10 +332,7 @@ export function StoreSettingsRentalRulesSection({
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem
-                    value="exact"
-                    label={t("reservationSettings.durationRoundingExact")}
-                  >
+                  <SelectItem value="exact" label={t("reservationSettings.durationRoundingExact")}>
                     {t("reservationSettings.durationRoundingExact")}
                   </SelectItem>
                   <SelectItem
@@ -377,24 +343,10 @@ export function StoreSettingsRentalRulesSection({
                   </SelectItem>
                 </SelectContent>
               </Select>
-              <p className="text-muted-foreground text-sm">
-                {field.state.value === "ceil_day"
-                  ? t("reservationSettings.durationRoundingCeilDayDescription")
-                  : t("reservationSettings.durationRoundingExactDescription")}
-              </p>
-            </div>
-          )}
-        </form.Field>
-
-        <form.AppField name="requireCustomerAddress">
-          {(field: any) => (
-            <field.Switch
-              label={t("reservationSettings.requireAddress")}
-              description={t("reservationSettings.requireAddressDescription")}
-            />
-          )}
-        </form.AppField>
-      </CardContent>
-    </Card>
+            }
+          />
+        )}
+      </form.Field>
+    </SettingsSection>
   );
 }

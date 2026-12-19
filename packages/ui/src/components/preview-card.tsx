@@ -2,6 +2,7 @@
 
 import { PreviewCard as PreviewCardPrimitive } from "@base-ui/react/preview-card";
 
+import { POPUP_MOTION, POPUP_SURFACE } from "@louez/ui/lib/popup-styles";
 import { cn } from "@louez/utils";
 
 const PreviewCard = PreviewCardPrimitive.Root;
@@ -33,7 +34,11 @@ function PreviewCardPopup({
       >
         <PreviewCardPrimitive.Popup
           className={cn(
-            "relative flex w-64 origin-(--transform-origin) text-balance rounded-lg border bg-popover not-dark:bg-clip-padding p-4 text-popover-foreground text-sm shadow-lg/5 transition-[scale,opacity] before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--radius-lg)-1px)] before:shadow-[0_1px_--theme(--color-black/4%)] data-ending-style:scale-98 data-starting-style:scale-98 data-ending-style:opacity-0 data-starting-style:opacity-0 dark:before:shadow-[0_-1px_--theme(--color-white/6%)]",
+            // The same surface and motion as the app's menus: the sidebar's
+            // flyout opens next to them and has to read as one family.
+            "relative flex w-64 text-balance p-xl text-body-m",
+            POPUP_SURFACE,
+            POPUP_MOTION,
             className,
           )}
           data-slot="preview-card-content"

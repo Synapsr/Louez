@@ -23,7 +23,11 @@ import messages from "@/messages/en.json";
 // the modes products keep stop applying.
 
 mock.module("next/navigation", {
-  namedExports: { useRouter: () => ({ push() {}, replace() {}, refresh() {} }) },
+  namedExports: {
+    useRouter: () => ({ push() {}, replace() {}, refresh() {} }),
+    // The floating save bar reads the page it sits on.
+    usePathname: () => "/dashboard/settings/delivery",
+  },
 });
 
 const copy = messages.dashboard.settings.delivery;

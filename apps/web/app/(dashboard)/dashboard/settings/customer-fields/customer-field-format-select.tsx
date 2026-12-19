@@ -33,7 +33,7 @@ export const CustomerFieldFormatSelect = ({
   ];
 
   return (
-    <div className="flex min-w-0 flex-col gap-2">
+    <div className="flex min-w-0 flex-col gap-m">
       <Label htmlFor={id}>{t("format")}</Label>
       <Select
         items={items}
@@ -51,7 +51,9 @@ export const CustomerFieldFormatSelect = ({
           ))}
         </SelectContent>
       </Select>
-      <p className="text-muted-foreground text-xs">{t(value ? "formatHelp" : "formatFreeHelp")}</p>
+      <p className="text-muted-foreground text-body-s">
+        {t(value ? "formatHelp" : "formatFreeHelp")}
+      </p>
     </div>
   );
 };

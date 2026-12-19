@@ -762,6 +762,98 @@ describe("products procedures (database)", { skip: skipWithoutTestDatabase() }, 
     assert.equal(copy.trackUnits, false);
     assert.equal(copy.quantity, 2);
     assert.deepEqual(await tiersOf(copy.id), [{ period: 3 * 1440, price: "120.00" }]);
+
+    // The dashboard names the copy in the user's language.
+    const named = await run("duplicate", { id: created.id, name: "E-bike (copie)" }, session());
+    assert.equal(named.name, "E-bike (copie)");
+  });
+
+  test("the list counts a tracked product's units in service: a downtime under way holds one", async () => {
+    const created = await run(
+      "create",
+      {
+        name: "Tandem",
+        price: "50",
+        trackUnits: true,
+        units: [{ identifier: "T-1" }, { identifier: "T-2" }],
+      },
+      session(),
+    );
+    const plain = await run("create", { name: "Helmet", price: "5" }, session());
+    const [first, second] = created.units;
+    await louezDb.db.insert(louezDb.productUnitDowntimes).values([
+      {
+        storeId: STORE,
+        productUnitId: first.id,
+        reason: "repair",
+        startsAt: new Date("2020-01-01T00:00:00Z"),
+      },
+      // Not begun yet: the unit is still in service.
+      {
+        storeId: STORE,
+        productUnitId: second.id,
+        reason: "maintenance",
+        startsAt: new Date("2031-01-01T00:00:00Z"),
+      },
+    ]);
+    const { items } = await run("list", {}, session());
+    const byName = new Map(items.map((item) => [item.name, item]));
+    assert.equal(byName.get("Tandem")?.quantity, 2);
+    assert.equal(byName.get("Tandem")?.unitsInService, 1);
+    assert.equal(byName.get(plain.name)?.unitsInService, null);
+  });
+
+  test("the upcoming reservations of a product: not ended, still on, by start date", async () => {
+    const created = await run("create", { name: "Canoe", price: "30" }, session());
+    const book = async (
+      id: string,
+      status: "pending" | "confirmed" | "completed",
+      start: string,
+    ) => {
+      await louezDb.db.insert(louezDb.reservations).values({
+        id,
+        storeId: STORE,
+        customerId: "customer",
+        number: id.toUpperCase(),
+        status,
+        startDate: new Date(start),
+        endDate: new Date(new Date(start).getTime() + 2 * 86_400_000),
+        subtotalAmount: "60.00",
+        depositAmount: "0.00",
+        totalAmount: "60.00",
+      });
+      // Two lines of the product: the reservation is listed once.
+      for (const quantity of [1, 2]) {
+        await louezDb.db.insert(louezDb.reservationItems).values({
+          reservationId: id,
+          productId: created.id,
+          quantity,
+          unitPrice: "30.00",
+          depositPerUnit: "0.00",
+          totalPrice: "60.00",
+          combinationKey: "__default",
+          productSnapshot: { name: "Canoe", description: null, images: [] },
+        });
+      }
+    };
+    await book("pr_upcoming_late0001", "confirmed", "2031-03-10T09:00:00Z");
+    await book("pr_upcoming_soon0001", "pending", "2031-03-01T09:00:00Z");
+    await book("pr_upcoming_done0001", "completed", "2031-02-01T09:00:00Z");
+    await book("pr_upcoming_past0001", "confirmed", "2020-02-01T09:00:00Z");
+
+    const upcoming = await run("listUpcomingReservations", { id: created.id }, session());
+    assert.equal(upcoming.total, 2);
+    assert.deepEqual(
+      upcoming.items.map(({ id, status, customerName }) => ({ id, status, customerName })),
+      [
+        { id: "pr_upcoming_soon0001", status: "pending", customerName: "—" },
+        { id: "pr_upcoming_late0001", status: "confirmed", customerName: "—" },
+      ],
+    );
+    await rejects(
+      run("listUpcomingReservations", { id: "pr_missing_product01" }, session()),
+      "PRODUCT_NOT_FOUND",
+    );
   });
 
   test("a product's delivery mode: the store's by default, kept by a partial update, copied by a duplicate", async () => {

@@ -1,48 +1,38 @@
-import { Skeleton } from '@louez/ui'
-import { Card, CardContent } from '@louez/ui'
+import { Skeleton } from "@louez/ui";
+import { PageHeaderSkeleton } from "@louez/ui/components/page-header";
+import { cn } from "@louez/utils";
 
+import { LIST_CONTROL, ListToolbar } from "@/components/dashboard/shared/list-toolbar";
+
+import { CustomersListSkeleton } from "./customers-list-skeleton";
+
+/**
+ * The customers as they land (customers-page-content.tsx): the title and its
+ * add button (the tab bar's « + » on a phone); the bar, the search and the
+ * filters on one side, the count and the order on the other; then the list.
+ */
 export default function CustomersLoading() {
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="space-y-1">
-          <Skeleton className="h-8 w-32" />
-          <Skeleton className="h-4 w-48" />
-        </div>
-        <Skeleton className="h-10 w-40" />
-      </div>
+    <div aria-busy="true" className="space-y-xxl">
+      <PageHeaderSkeleton actions={["hidden w-24 sm:block"]} />
 
-      {/* Search */}
-      <div className="flex gap-4">
-        <Skeleton className="h-10 w-64" />
-      </div>
-
-      {/* Table */}
-      <Card>
-        <CardContent className="p-0">
-          <div className="border-b p-4">
-            <div className="grid grid-cols-5 gap-4">
-              <Skeleton className="h-4 w-16" />
-              <Skeleton className="h-4 w-20" />
+      <div className="@container/toolbar">
+        <ListToolbar
+          end={
+            <>
               <Skeleton className="h-4 w-24" />
-              <Skeleton className="h-4 w-20" />
-              <Skeleton className="h-4 w-16" />
-            </div>
-          </div>
-          {Array.from({ length: 10 }).map((_, i) => (
-            <div key={i} className="border-b p-4 last:border-0">
-              <div className="grid grid-cols-5 gap-4">
-                <Skeleton className="h-5 w-32" />
-                <Skeleton className="h-5 w-40" />
-                <Skeleton className="h-5 w-28" />
-                <Skeleton className="h-5 w-16" />
-                <Skeleton className="h-5 w-24" />
-              </div>
-            </div>
-          ))}
-        </CardContent>
-      </Card>
+              <Skeleton className={cn(LIST_CONTROL, "hidden w-[180px] @[42rem]/toolbar:block")} />
+            </>
+          }
+        >
+          <Skeleton className={cn(LIST_CONTROL, "min-w-0 flex-1 sm:w-64 sm:flex-none")} />
+          <Skeleton className={cn(LIST_CONTROL, "w-24 @[42rem]/toolbar:hidden")} />
+          <Skeleton className={cn(LIST_CONTROL, "hidden w-[160px] @[42rem]/toolbar:block")} />
+          <Skeleton className={cn(LIST_CONTROL, "hidden w-24 @[42rem]/toolbar:block")} />
+        </ListToolbar>
+      </div>
+
+      <CustomersListSkeleton />
     </div>
-  )
+  );
 }

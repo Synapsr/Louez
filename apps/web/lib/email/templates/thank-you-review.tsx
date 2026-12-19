@@ -1,7 +1,16 @@
 import { BaseLayout } from "./base-layout";
-import { CtaButton, EmailHeading, EmailText, FooterNote, InfoCard } from "./components";
-import { getEmailTranslations, getDateFormatPatterns, type EmailLocale } from "../i18n";
-import { formatEmailDateInStoreTimezone, getStoreTimezoneLabel } from "../date-time";
+import { Text } from "@react-email/components";
+import {
+  CtaButton,
+  EmailHeading,
+  EmailText,
+  FooterNote,
+  StoreNote,
+  resolveCustomContent,
+} from "./components";
+import type { EmailCustomContent } from "@louez/types";
+import { getEmailTranslations, type EmailLocale } from "../i18n";
+import { formatEmailDateRange } from "../date-time";
 
 interface ThankYouReviewEmailProps {
   storeName: string;
@@ -17,6 +26,8 @@ interface ThankYouReviewEmailProps {
   startDate: Date;
   endDate: Date;
   reviewUrl: string;
+  /** The store's Review Booster template: its message goes above the request. */
+  customContent?: EmailCustomContent;
   locale?: EmailLocale;
 }
 
@@ -34,19 +45,19 @@ export function ThankYouReviewEmail({
   startDate,
   endDate,
   reviewUrl,
+  customContent,
   locale = "fr",
 }: ThankYouReviewEmailProps) {
   const t = getEmailTranslations(locale);
   const messages = t.thankYouReview;
   const tc = t.common;
-  const datePatterns = getDateFormatPatterns(locale);
-  const timezoneLabel = getStoreTimezoneLabel(startDate, storeTimezone, storeCountry);
-  const timezoneLine =
-    typeof tc.timezone === "string"
-      ? tc.timezone.replace("{timezone}", timezoneLabel)
-      : `Timezone: ${timezoneLabel}`;
+  const period = formatEmailDateRange(startDate, endDate, locale, storeTimezone, storeCountry);
 
-  const greeting = tc.greeting.replace("{name}", customerFirstName);
+  const { greeting, message } = resolveCustomContent(
+    customContent,
+    { greeting: tc.greeting, signature: "" },
+    { name: customerFirstName, number: reservationNumber },
+  );
 
   return (
     <BaseLayout
@@ -59,40 +70,23 @@ export function ThankYouReviewEmail({
       storeAddress={storeAddress}
       locale={locale}
     >
-      <EmailHeading>{messages.title}</EmailHeading>
+      <EmailHeading
+        status={{ value: "completed", locale }}
+        subtitle={`${tc.reservationNumber.replace("{number}", reservationNumber)} · ${period}`}
+      >
+        {messages.title}
+      </EmailHeading>
+
+      {/* Five stars, as text: they show in every client, images or not. */}
+      <Text style={stars} aria-hidden>
+        ★★★★★
+      </Text>
 
       <EmailText>{greeting}</EmailText>
 
       <EmailText>{messages.body}</EmailText>
 
-      <InfoCard
-        label={tc.summary}
-        value={
-          <>
-            {tc.reservationNumber.replace("{number}", reservationNumber)}
-            <br />
-            {tc.periodFrom.replace(
-              "{startDate}",
-              formatEmailDateInStoreTimezone(
-                startDate,
-                locale,
-                datePatterns.short,
-                storeTimezone,
-                storeCountry,
-              ),
-            )}
-            {" - "}
-            {formatEmailDateInStoreTimezone(
-              endDate,
-              locale,
-              datePatterns.short,
-              storeTimezone,
-              storeCountry,
-            )}
-          </>
-        }
-        footnote={timezoneLine}
-      />
+      <StoreNote message={message} primaryColor={primaryColor} />
 
       <CtaButton href={reviewUrl} label={messages.cta} primaryColor={primaryColor} />
 
@@ -102,3 +96,11 @@ export function ThankYouReviewEmail({
 }
 
 export default ThankYouReviewEmail;
+
+const stars = {
+  fontSize: "24px",
+  lineHeight: "28px",
+  letterSpacing: "4px",
+  color: "#f2b200",
+  margin: "0 0 20px 0",
+};

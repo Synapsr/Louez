@@ -1,7 +1,12 @@
-/** The same distance/fee badge, with or without a map underneath it. */
+import { Badge } from "@louez/ui";
+
+/**
+ * The same distance/fee badge, with or without a map underneath it. On the map
+ * it sits beside the round map controls, so it takes their opaque pill surface.
+ */
 export const CheckoutDeliveryLegSummary = ({ summary }: { summary: string | null }) =>
   summary ? (
-    <span className="rounded-full bg-background/95 px-2.5 py-1 text-xs font-medium tabular-nums shadow-raised backdrop-blur">
+    <Badge variant="overlay" className="corner-full px-l py-xs text-body-s tabular-nums">
       {summary}
-    </span>
+    </Badge>
   ) : null;

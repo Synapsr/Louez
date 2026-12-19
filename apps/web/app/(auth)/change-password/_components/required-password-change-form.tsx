@@ -1,9 +1,10 @@
 "use client";
 
-import { AlertCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { Alert, AlertDescription, Button } from "@louez/ui";
+import { Button } from "@louez/ui";
+
+import { LoginErrorAlert } from "../../login/_components/login-error-alert";
 
 import { useRequiredPasswordChange } from "./use-required-password-change";
 
@@ -21,19 +22,19 @@ export const RequiredPasswordChangeForm = ({
   const { form, rootError, isPending, signOut } = useRequiredPasswordChange({ returnTo });
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-2 text-center">
-        <h1 className="text-2xl font-semibold">{t("passwordChange.title")}</h1>
-        <p className="text-muted-foreground mx-auto max-w-sm text-sm text-balance">
+    <div className="space-y-xxl">
+      <div className="space-y-m text-center">
+        <h1 className="text-body-xxl font-heavy">{t("passwordChange.title")}</h1>
+        <p className="text-muted-foreground mx-auto max-w-sm text-body-m text-balance">
           {t("passwordChange.description")}
         </p>
-        <p className="text-muted-foreground text-sm break-all">
+        <p className="text-muted-foreground text-body-m break-all">
           {t("passwordChange.signedInAs", { email })}
         </p>
       </div>
 
       <form.AppForm>
-        <form.Form className="space-y-4" formName="auth.change-password">
+        <form.Form className="space-y-xl" formName="auth.change-password">
           <form.AppField name="currentPassword">
             {(field) => (
               <field.Password
@@ -66,14 +67,14 @@ export const RequiredPasswordChangeForm = ({
             )}
           </form.AppField>
 
-          {rootError && (
-            <Alert variant="error">
-              <AlertCircle className="h-4 w-4" />
-              <AlertDescription>{rootError}</AlertDescription>
-            </Alert>
-          )}
+          <LoginErrorAlert message={rootError} />
 
-          <form.SubscribeButton size="xl" className="w-full" disabled={isPending}>
+          {/* The back office's XL button is 44 px: here it takes the 48 px of the fields. */}
+          <form.SubscribeButton
+            size="xl"
+            className="w-full in-[.theme-lagon]:h-12"
+            disabled={isPending}
+          >
             {t("passwordChange.submit")}
           </form.SubscribeButton>
         </form.Form>

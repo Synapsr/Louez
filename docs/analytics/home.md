@@ -9,9 +9,9 @@ Propriétés de base : `analytics_area: core_product`, `analytics_version: 1`,
 `feature: home_next_step`, `surface: dashboard`, `store_id` et le groupe `store`
 (`apps/web/components/dashboard/home/home-next-step-viewed.tsx`). Des codes seulement.
 
-| Événement               | Quand                                                                 | Propriétés propres |
-| ----------------------- | --------------------------------------------------------------------- | ------------------ |
-| `home_next_step_viewed` | L'accueil montre sa carte de prochaine étape (une fois par affichage) | `step`             |
+| Événement               | Quand                                                                                             | Propriétés propres |
+| ----------------------- | ------------------------------------------------------------------------------------------------- | ------------------ |
+| `home_next_step_viewed` | L'accueil montre une carte de prochaine étape (une fois par carte et par affichage, deux au plus) | `step`             |
 
 `step` : `reeentStripe`, `firstProduct`, `testReservation`, `planOffer`, `visibility`,
 `agentAssistant`, `cohort`. Rien ne part quand l'accueil n'a aucune carte à montrer. Depuis le

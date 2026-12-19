@@ -15,3 +15,20 @@ export const planButtonAction = (input: {
   if (input.isFree || !input.isAvailable || input.isExactCurrentPlan) return "none";
   return input.hasLiveSubscription ? "change" : "checkout";
 };
+
+/**
+ * `?upgrade=<plan>` on the plan page opens that plan's confirmation at once: the limit
+ * banners send there, one click from the price and Stripe's proration, one from paying.
+ * Without a live subscription the plans open instead, Checkout waiting for the click.
+ */
+export const PLAN_UPGRADE_PARAM = "upgrade";
+
+/** The plan page, opened on that plan's confirmation (or its card, without a subscription). */
+export const planUpgradeHref = (planSlug: string) =>
+  `/dashboard/settings/subscription?${PLAN_UPGRADE_PARAM}=${planSlug}`;
+
+/** Ultra's confirmation: the way past any limit (only Pro has limits). */
+export const ULTRA_UPGRADE_HREF = planUpgradeHref("ultra");
+
+/** Pro includes automated review requests and the management assistant. */
+export const PRO_UPGRADE_HREF = planUpgradeHref("pro");

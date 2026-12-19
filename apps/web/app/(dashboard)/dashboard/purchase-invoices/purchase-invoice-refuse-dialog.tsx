@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { CircleX } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import {
@@ -10,6 +11,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogIcon,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -51,15 +53,18 @@ export const PurchaseInvoiceRefuseDialog = ({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogPopup className="sm:max-w-[460px]">
         <DialogHeader>
+          <DialogIcon tone="destructive">
+            <CircleX />
+          </DialogIcon>
           <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription>{t("description", { number: invoiceNumber })}</DialogDescription>
         </DialogHeader>
 
         <DialogPanel>
-          <div className="space-y-2">
+          <div className="space-y-m">
             <Label htmlFor="purchase-invoice-refusal-reason">
               {t("reasonLabel")}{" "}
-              <span className="text-muted-foreground font-normal">({tCommon("optional")})</span>
+              <span className="text-muted-foreground font-regular">({tCommon("optional")})</span>
             </Label>
             <Textarea
               id="purchase-invoice-refusal-reason"
@@ -69,14 +74,15 @@ export const PurchaseInvoiceRefuseDialog = ({
               placeholder={t("reasonPlaceholder")}
               rows={3}
             />
-            <p className="text-muted-foreground text-sm">{t("reasonHelp")}</p>
+            <p className="text-muted-foreground text-body-m">{t("reasonHelp")}</p>
           </div>
         </DialogPanel>
 
-        <DialogFooter>
+        <DialogFooter variant="stacked">
           <Button
             type="button"
-            variant="outline"
+            variant="ghost"
+            size="lg"
             onClick={() => handleOpenChange(false)}
             disabled={isPending}
           >
@@ -85,6 +91,7 @@ export const PurchaseInvoiceRefuseDialog = ({
           <Button
             type="button"
             variant="destructive"
+            size="xl"
             onClick={() => onConfirm(reason.trim())}
             disabled={isPending}
             isPending={isPending}

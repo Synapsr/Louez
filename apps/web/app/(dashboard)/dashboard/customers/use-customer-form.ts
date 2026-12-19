@@ -22,27 +22,21 @@ import { z } from "zod";
 import { useAppForm } from "@/hooks/form/form";
 import { getErrorMessageKey } from "@/lib/utils/util.error-message";
 
-import { createCustomer, updateCustomer, updateCustomerSection } from "./actions";
+import { createCustomer, updateCustomer } from "./actions";
 import type {
+  CustomerEmailOwner,
   CustomerFormCustomer,
   CustomerFormPrefill,
   CustomerFormSave,
   CustomerFormValues,
 } from "./customer-form.types";
-import {
-  getCustomerFormDefaults,
-  toCustomerInput,
-  toCustomerRecordInput,
-} from "./util.customer-form";
+import { getCustomerFormDefaults, toCustomerInput } from "./util.customer-form";
 
 interface UseCustomerFormParams {
   customer?: CustomerFormCustomer;
   initialCustomFields: CustomerFieldValues;
   prefill?: CustomerFormPrefill;
-  /**
-   * The items the form shows, hidden ones already left out: they say which
-   * Louez fields the store requires, and what the record's Sheet sends.
-   */
+  /** The items the form shows, hidden ones already left out: they say which Louez fields the store requires. */
   items: readonly CustomerFormLayoutItem[];
   save: CustomerFormSave;
   /** Called once saved, with the customer's id (the new one for a creation). */
@@ -50,9 +44,9 @@ interface UseCustomerFormParams {
 }
 
 /**
- * One form for every place a customer is typed in: the new and edit pages,
- * the quick-create dialog and the record's Sheet. Only where it saves and
- * what happens next differ.
+ * One form for every place a customer is typed in: the new-customer page,
+ * the quick-create dialog and the record, which is its own form. Only where
+ * it saves and what happens next differ.
  */
 export const useCustomerForm = ({
   customer,
@@ -66,6 +60,7 @@ export const useCustomerForm = ({
   const tErrors = useTranslations("errors");
   const [rootError, setRootError] = useState<string | null>(null);
   const [fieldIssues, setFieldIssues] = useState<Record<string, CustomerFieldIssueCode>>({});
+  const [emailOwner, setEmailOwner] = useState<CustomerEmailOwner | null>(null);
 
   const isRequired = (key: "birthDate" | "acquisitionSource") =>
     items.some((item) => item.kind === "builtin" && item.key === key && item.required);
@@ -74,7 +69,12 @@ export const useCustomerForm = ({
   const schema = z
     .object({
       customerType: z.enum(["individual", "business"]),
-      email: z.email(tValidation("email")),
+      // Left blank, it is missing rather than invalid.
+      email: z
+        .string()
+        .trim()
+        .min(1, tValidation("required"))
+        .pipe(z.email(tValidation("email"))),
       firstName: z.string().trim().min(1, tValidation("required")).max(255),
       lastName: z.string().trim().min(1, tValidation("required")).max(255),
       companyName: z.string().max(255),
@@ -97,7 +97,12 @@ export const useCustomerForm = ({
       customFields: z.record(z.string(), z.string()),
     })
     .superRefine((values, ctx) => {
-      if (values.customerType === "business" && values.companyName.trim() === "") {
+      // A company number or VAT number belongs to a company: it needs its name.
+      const hasCompanyIdentifier =
+        values.companyNumber.trim() !== "" || values.vatNumber.trim() !== "";
+      // « Ajouter une entreprise » ticked: the company needs its name.
+      const needsCompanyName = hasCompanyIdentifier || values.customerType === "business";
+      if (needsCompanyName && values.companyName.trim() === "") {
         ctx.addIssue({
           code: "custom",
           message: tValidation("companyNameRequired"),
@@ -123,8 +128,6 @@ export const useCustomerForm = ({
           return createCustomer(toCustomerInput(values));
         case "update":
           return updateCustomer(save.customerId, toCustomerInput(values));
-        case "record":
-          return updateCustomerSection(save.customerId, toCustomerRecordInput(values, items));
       }
     },
   });
@@ -136,6 +139,7 @@ export const useCustomerForm = ({
     onSubmit: async ({ value }) => {
       setRootError(null);
       setFieldIssues({});
+      setEmailOwner(null);
 
       const result = await mutation.mutateAsync(value);
 
@@ -144,6 +148,9 @@ export const useCustomerForm = ({
           setFieldIssues(
             Object.fromEntries(result.fieldIssues.map((issue) => [issue.definitionId, issue.code])),
           );
+        }
+        if ("emailOwner" in result && result.emailOwner) {
+          setEmailOwner({ ...result.emailOwner, email: value.email });
         }
         const key = getErrorMessageKey(result.error);
         setRootError(tErrors.has(key) ? tErrors(key) : tErrors("generic"));
@@ -164,10 +171,15 @@ export const useCustomerForm = ({
     mutation.reset();
     setRootError(null);
     setFieldIssues({});
+    setEmailOwner(null);
     form.reset(getCustomerFormDefaults(customer, initialCustomFields, nextPrefill));
   };
 
-  return { form, rootError, fieldIssues, reset };
+  /**
+   * `rootError` always says what went wrong; `emailOwner` lets a form show a
+   * taken e-mail under its field, with a link to the record holding it.
+   */
+  return { form, rootError, fieldIssues, emailOwner, reset };
 };
 
 export type CustomerFormApi = ReturnType<typeof useCustomerForm>["form"];

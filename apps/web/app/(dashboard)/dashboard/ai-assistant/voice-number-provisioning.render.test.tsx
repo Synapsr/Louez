@@ -1,11 +1,14 @@
 import "@/lib/testing/install-dom";
 
 import assert from "node:assert/strict";
+import { createRequire } from "node:module";
 import { afterEach, before, mock, test } from "node:test";
+import { pathToFileURL } from "node:url";
 import { act } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { NextIntlClientProvider } from "next-intl";
 
+import { KeyboardShortcutsProvider } from "@/components/shared/keyboard-shortcuts-provider";
 import { mount } from "@/lib/testing/dom";
 import messages from "@/messages/en.json";
 
@@ -14,6 +17,15 @@ import messages from "@/messages/en.json";
 
 mock.module("next/navigation", {
   namedExports: { useRouter: () => ({ refresh: () => {} }) },
+});
+// Analytics are not sent: posthog's React entry is a directory the loader resolves
+// through CommonJS, so it is mocked at the file it resolves to.
+mock.module(pathToFileURL(createRequire(import.meta.url).resolve("posthog-js/react")).href, {
+  namedExports: { usePostHog: () => ({ capture: () => {} }) },
+});
+// The credits top-up reaches the auth server: out of this test.
+mock.module("@/components/dashboard/ai-credits-topup-host", {
+  namedExports: { openAiCreditsTopup: () => {} },
 });
 mock.module("./voice-provisioning-actions", {
   namedExports: {
@@ -42,21 +54,27 @@ test("a store in India links its own number starting on +91", () => {
   const view = mount(
     <QueryClientProvider client={queryClient}>
       <NextIntlClientProvider locale="en" messages={messages}>
-        <VoiceNumberProvisioning
-          boundNumber={null}
-          isProvisioned={false}
-          webhookUrl="https://app.louez.test/api/voice/incoming"
-          defaultCountry="IN"
-          disabled
-        />
+        <KeyboardShortcutsProvider initialShortcuts={{}}>
+          <VoiceNumberProvisioning
+            webhookUrl="https://app.louez.test/api/voice/incoming"
+            defaultCountry="IN"
+            disabled
+            numberRentalCredits={null}
+            voiceCreditsPerMinute={null}
+            hasRentalFunds
+          />
+        </KeyboardShortcutsProvider>
       </NextIntlClientProvider>
     </QueryClientProvider>,
   );
   unmount = view.unmount;
 
-  const advanced = [...view.container.querySelectorAll("button")].find(
-    (button) => button.textContent === messages.dashboard.settings.aiVoiceAgent.number.advanced,
-  ) as unknown as HTMLButtonElement | undefined;
+  // The radio of the "link my own number" choice card.
+  const advanced = [...view.container.querySelectorAll("[data-slot=radio-card]")]
+    .find((card) =>
+      card.textContent?.includes(messages.dashboard.settings.aiVoiceAgent.number.advanced),
+    )
+    ?.querySelector("[role=radio]") as unknown as HTMLButtonElement | undefined;
   assert.ok(advanced, "the manual link is offered");
   act(() => advanced.click());
 

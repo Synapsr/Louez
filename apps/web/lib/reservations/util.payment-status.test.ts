@@ -6,9 +6,12 @@ import { getSettledPaymentAmount } from "@louez/utils";
 import {
   getCustomerPaymentRows,
   getDamageFees,
+  getDepositStillToReturn,
   getDepositTotals,
   getRentalPaid,
+  getReservationMoneyBadge,
   getReservationPaymentStatus,
+  hasLiveDepositAuthorization,
   hasRentalPaymentInProgress,
   isFailedRefundRow,
   isRefundRow,
@@ -309,6 +312,139 @@ describe("getDamageFees", () => {
         { id: "c", type: "damage", status: "pending", amount: "99" },
       ]),
       20,
+    );
+  });
+});
+
+describe("getDepositStillToReturn", () => {
+  // #2026-0005: 950 collected, 80 of damages, 870 given back.
+  const deposit = { id: "d", type: "deposit", status: "completed", amount: "950" };
+  const damage = { id: "g", type: "damage", status: "completed", amount: "80" };
+
+  test("the deposit held, less the damages declared", () => {
+    assert.equal(getDepositStillToReturn([deposit]), 950);
+    assert.equal(getDepositStillToReturn([deposit, damage]), 870);
+  });
+
+  test("nothing is left once the suggested amount is returned", () => {
+    const back = { id: "r", type: "deposit_return", status: "completed", amount: "870" };
+    assert.equal(getDepositStillToReturn([deposit, damage, back]), 0);
+    // The held amount alone would still say 80.
+    assert.equal(getDepositTotals([deposit, damage, back]).held, 80);
+  });
+
+  test("never below zero when the damages exceed the deposit", () => {
+    const bigDamage = { id: "g", type: "damage", status: "completed", amount: "1200" };
+    assert.equal(getDepositStillToReturn([deposit, bigDamage]), 0);
+  });
+});
+
+describe("getReservationMoneyBadge", () => {
+  const reading = {
+    rentalAmount: 171.5,
+    rentalPaid: 0,
+    depositAmount: 950,
+    depositCollected: 0,
+    depositReturned: 0,
+    depositStillToReturn: 0,
+  };
+
+  test("a confirmed reservation reads the rental first, then the deposit to collect", () => {
+    assert.equal(getReservationMoneyBadge({ ...reading, status: "confirmed" }), "unpaid");
+    assert.equal(
+      getReservationMoneyBadge({ ...reading, status: "confirmed", rentalPaid: 60 }),
+      "partial",
+    );
+    assert.equal(
+      getReservationMoneyBadge({ ...reading, status: "confirmed", rentalPaid: 171.5 }),
+      "depositToCollect",
+    );
+  });
+
+  test("a deposit hold the card carries leaves no deposit to collect", () => {
+    const paid = { ...reading, rentalPaid: 171.5, depositAuthorized: true };
+    assert.equal(getReservationMoneyBadge({ ...paid, status: "confirmed" }), "paid");
+    assert.equal(getReservationMoneyBadge({ ...paid, status: "ongoing" }), "paid");
+    assert.equal(
+      getReservationMoneyBadge({ ...paid, status: "ongoing", rentalPaid: 60 }),
+      "partial",
+    );
+    const now = new Date("2026-12-09T12:00:00Z");
+    const hold = { depositStatus: "authorized", depositAuthorizationExpiresAt: "2026-12-12" };
+    assert.equal(hasLiveDepositAuthorization(hold, now), true);
+    assert.equal(hasLiveDepositAuthorization({ depositStatus: "authorized" }, now), true);
+    // Expired: the deposit is to collect again.
+    assert.equal(
+      hasLiveDepositAuthorization({ ...hold, depositAuthorizationExpiresAt: "2026-09-20" }, now),
+      false,
+    );
+    assert.equal(hasLiveDepositAuthorization({ ...hold, depositStatus: "released" }, now), false);
+  });
+
+  test("a deposit collected before the items are back is simply held", () => {
+    const paid = {
+      ...reading,
+      rentalPaid: 171.5,
+      depositCollected: 950,
+      depositStillToReturn: 950,
+    };
+    assert.equal(getReservationMoneyBadge({ ...paid, status: "confirmed" }), "paid");
+    assert.equal(getReservationMoneyBadge({ ...paid, status: "ongoing" }), "paid");
+    assert.equal(getReservationMoneyBadge({ ...paid, status: "completed" }), "depositToReturn");
+  });
+
+  test("a completed reservation whose deposit went back, damages kept, reads returned", () => {
+    assert.equal(
+      getReservationMoneyBadge({
+        ...reading,
+        status: "completed",
+        rentalPaid: 171.5,
+        depositCollected: 950,
+        depositReturned: 870,
+        depositStillToReturn: 0,
+      }),
+      "depositReturned",
+    );
+  });
+
+  test("a request or a quote asks for nothing", () => {
+    assert.equal(getReservationMoneyBadge({ ...reading, status: "pending" }), null);
+    assert.equal(getReservationMoneyBadge({ ...reading, status: "quote" }), null);
+    assert.equal(
+      getReservationMoneyBadge({ ...reading, status: "pending", rentalPaid: 171.5 }),
+      "paid",
+    );
+  });
+
+  test("a cancelled or refused reservation reads to refund while money is held", () => {
+    assert.equal(getReservationMoneyBadge({ ...reading, status: "cancelled" }), null);
+    assert.equal(getReservationMoneyBadge({ ...reading, status: "rejected" }), null);
+    // #2026-0007: 239.56 paid, half refunded.
+    assert.equal(
+      getReservationMoneyBadge({ ...reading, status: "cancelled", rentalPaid: 119.78 }),
+      "toRefund",
+    );
+    assert.equal(
+      getReservationMoneyBadge({
+        ...reading,
+        status: "declined",
+        depositCollected: 950,
+        depositStillToReturn: 950,
+      }),
+      "toRefund",
+    );
+  });
+
+  test("without a status, money is read as owed", () => {
+    assert.equal(getReservationMoneyBadge({ ...reading, rentalPaid: 171.5 }), "depositToCollect");
+    assert.equal(
+      getReservationMoneyBadge({
+        ...reading,
+        rentalPaid: 171.5,
+        depositCollected: 950,
+        depositStillToReturn: 950,
+      }),
+      "depositToReturn",
     );
   });
 });

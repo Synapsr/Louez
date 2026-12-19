@@ -98,7 +98,7 @@ export const PartnerAdjustDialog = ({
                   {t("description", { amount: formatCurrency(booking.computed, currency) })}
                 </DialogDescription>
               </DialogHeader>
-              <DialogPanel className="space-y-4">
+              <DialogPanel className="space-y-xl">
                 <form.AppField name="amount">
                   {(field) => (
                     <field.Input

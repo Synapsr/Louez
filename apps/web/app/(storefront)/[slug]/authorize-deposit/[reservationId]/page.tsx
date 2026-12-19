@@ -126,7 +126,7 @@ const AuthorizeDepositPage = async ({ params, searchParams }: AuthorizeDepositPa
         title={t("title")}
         description={t("subtitle", { number: reservation.number })}
       />
-      <div className="rounded-2xl bg-card p-4 shadow-card sm:p-6">
+      <div className="corner-xl bg-card p-xl shadow-card sm:p-xxl">
         <DepositForm
           slug={store.slug}
           reservationId={reservation.id}

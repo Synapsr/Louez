@@ -6,6 +6,7 @@ import { CreditCardIcon, DownloadIcon, PenLineIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@louez/ui";
+import { FieldError } from "@louez/ui/components/field";
 
 import { ReservationConfirmDialog } from "@/components/storefront/account/reservation-confirm-dialog";
 import { useReservationActions } from "@/components/storefront/account/use-reservation-actions";
@@ -66,8 +67,8 @@ export const ReservationActions = ({
   const closeDialog = () => setDialog(null);
 
   return (
-    <div className="flex flex-col gap-2 sm:shrink-0 sm:items-end">
-      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+    <div className="flex flex-col gap-m sm:shrink-0 sm:items-end">
+      <div className="flex flex-col gap-m sm:flex-row sm:flex-wrap">
         {actions.canCancelRequest ? (
           <Button
             size="xl"
@@ -135,7 +136,12 @@ export const ReservationActions = ({
             variant={actions.canPay ? "ghost" : "outline"}
             className="w-full sm:h-10 sm:w-auto"
             data-demo-target="portal-contract"
-            render={<a href={contractHref} onClick={readOnly ? (event) => event.preventDefault() : undefined} />}
+            render={
+              <a
+                href={contractHref}
+                onClick={readOnly ? (event) => event.preventDefault() : undefined}
+              />
+            }
           >
             <DownloadIcon data-slot="icon" />
             {t("downloadContract")}
@@ -144,9 +150,9 @@ export const ReservationActions = ({
       </div>
 
       {error ? (
-        <p role="alert" className="max-w-sm text-sm text-destructive">
+        <FieldError role="alert" className="max-w-sm">
           {error}
-        </p>
+        </FieldError>
       ) : null}
 
       <ReservationConfirmDialog

@@ -4,7 +4,6 @@
   "reservation_modified_messagesByLocale_body": "Ваше бронирование #{number} обновлено. Вы можете просмотреть последнюю информацию из своей учетной записи клиента.",
   "reservation_modified_messagesByLocale_scheduleChanged": "График бронирования изменился.",
   "reservation_modified_messagesByLocale_previousSchedule": "Предыдущее расписание",
-  "reservation_modified_messagesByLocale_newSchedule": "Новое расписание",
   "reservation_modified_messagesByLocale_fromTo": "От {startDate} до {endDate}",
   "dispatcher_ADMIN_SMS_TEMPLATES_reservation_new": "[{value0}] Новый запрос #{value1} от {value2}. Сумма: {value3}",
   "dispatcher_ADMIN_SMS_TEMPLATES_reservation_confirmed": "[{value0}] Резервирование #{value1} подтверждено для {value2}",

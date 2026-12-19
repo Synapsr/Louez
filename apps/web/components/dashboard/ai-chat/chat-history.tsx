@@ -4,12 +4,14 @@ import { useCallback, useEffect, useImperativeHandle, useState, useTransition } 
 import type { Ref } from "react";
 
 import { MessageSquare, PenSquare, Plus } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 
 import { Button, Skeleton } from "@louez/ui";
 import { cn } from "@louez/utils";
 
 import { listChats, type ChatSummary } from "@/app/(dashboard)/dashboard/ai-chat-actions";
+
+import { activityDay, isDefaultChatTitle } from "./util.chat-activity";
 
 export interface ChatHistoryHandle {
   refresh: () => void;
@@ -75,23 +77,33 @@ export const ChatHistory = ({
   className,
 }: ChatHistoryProps) => {
   const t = useTranslations("dashboard.aiChat");
+  const format = useFormatter();
   const [chats, setChats] = useState<ChatSummary[]>([]);
   const [isPending, startTransition] = useTransition();
 
   const fetchChats = useCallback(() => {
     startTransition(async () => {
       const result = await listChats();
-      if (result.chats) setChats(result.chats);
+      if (result.chats) {
+        setChats(result.chats);
+      }
     });
   }, []);
 
   // Expose refresh to parent
   useImperativeHandle(ref, () => ({ refresh: fetchChats }), [fetchChats]);
 
-  // Fetch on open
+  // Read each time the panel opens.
   useEffect(() => {
     if (open) fetchChats();
   }, [open, fetchChats]);
+
+  const now = new Date();
+  // The last activity: the time on recent days, the date further back.
+  const activityLabel = (updatedAt: Date) =>
+    activityDay(new Date(updatedAt), now) === "earlier"
+      ? format.dateTime(updatedAt, { day: "numeric", month: "short" })
+      : format.dateTime(updatedAt, { hour: "2-digit", minute: "2-digit" });
 
   const groups = groupByDate(chats, {
     today: t("history.today"),
@@ -104,19 +116,18 @@ export const ChatHistory = ({
     <div
       className={cn(
         "flex h-full flex-col",
-        variant === "modal" &&
-          "bg-muted/30 border-r transition-[width,opacity] duration-200 ease-out",
+        variant === "modal" && "bg-muted edge-r-s transition-[width,opacity] duration-200 ease-out",
         variant === "modal" && (open ? "w-64 opacity-100" : "w-0 overflow-hidden opacity-0"),
         className,
       )}
     >
       {/* Header */}
       {variant === "page" ? (
-        <div className="px-3 pt-3 pb-2">
+        <div className="px-l pt-l pb-m">
           <Button
             variant="outline"
             size="sm"
-            className="w-full justify-start gap-2"
+            className="w-full justify-start gap-m"
             onClick={onNewChat}
           >
             <PenSquare className="size-3.5" />
@@ -124,8 +135,10 @@ export const ChatHistory = ({
           </Button>
         </div>
       ) : (
-        <div className="flex items-center justify-between px-3 py-3">
-          <span className="text-muted-foreground text-xs font-medium">{t("history.title")}</span>
+        <div className="flex items-center justify-between px-l py-l">
+          <span className="text-muted-foreground text-body-s font-medium">
+            {t("history.title")}
+          </span>
           <Button
             variant="ghost"
             size="icon-xs"
@@ -139,41 +152,51 @@ export const ChatHistory = ({
       )}
 
       {/* List */}
-      <div className="flex-1 overflow-y-auto px-2 pb-3">
+      <div className="flex-1 overflow-y-auto px-m pb-l">
         {isPending && chats.length === 0 ? (
-          <div className="space-y-1 px-1 pt-1">
+          <div className="space-y-xs px-xs pt-xs">
             {Array.from({ length: 4 }, (_, index) => (
-              <Skeleton key={index} className="h-9 rounded-xl" />
+              <Skeleton key={index} className="h-9 corner-l" />
             ))}
           </div>
         ) : chats.length === 0 ? (
-          <div className="flex flex-col items-center justify-center px-4 py-8 text-center">
-            <MessageSquare className="text-muted-foreground/60 mb-2 size-5" />
-            <p className="text-muted-foreground text-xs">{t("history.empty")}</p>
+          <div className="flex flex-col items-center justify-center px-xl py-[calc(var(--space-xxl)*4/3)] text-center">
+            <MessageSquare className="text-muted-foreground/60 mb-m size-5" />
+            <p className="text-muted-foreground text-body-s">{t("history.empty")}</p>
           </div>
         ) : (
-          <div className="space-y-4">
+          <div className="space-y-xl">
             {groups.map((group) => (
               <div key={group.label}>
-                <p className="text-muted-foreground/60 mb-1 px-2 text-[10px] font-medium tracking-wider uppercase">
+                <p className="text-muted-foreground mb-xs px-m text-body-xs font-medium tracking-wider uppercase">
                   {group.label}
                 </p>
-                <div className="space-y-0.5">
+                <div className="space-y-xxs">
                   {group.items.map((chat) => (
                     <button
                       key={chat.id}
                       type="button"
+                      aria-current={chat.id === activeChatId ? "true" : undefined}
                       onClick={() => onSelectChat(chat.id)}
                       className={cn(
-                        "focus-visible:ring-ring flex w-full items-center gap-2 rounded-xl px-2 py-2 text-left text-sm transition-colors duration-200 focus-visible:ring-2 focus-visible:outline-none",
+                        "flex w-full items-center gap-m",
+                        "corner-l px-m py-m",
+                        "text-left text-body-m",
+                        "transition-colors duration-200",
+                        "focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none",
                         // Active reads as a raised chip (the sidebar pattern),
                         // never as a tinted surface.
                         chat.id === activeChatId
-                          ? "bg-background text-foreground font-medium shadow-[0_0_0_1px_var(--color-border)]"
+                          ? "bg-background text-foreground font-medium shadow-card"
                           : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
                       )}
                     >
-                      <span className="min-w-0 flex-1 truncate">{chat.title}</span>
+                      <span className="min-w-0 flex-1 truncate">
+                        {isDefaultChatTitle(chat.title) ? t("newConversation") : chat.title}
+                      </span>
+                      <span className="text-muted-foreground shrink-0 text-body-s font-regular tabular-nums">
+                        {activityLabel(chat.updatedAt)}
+                      </span>
                     </button>
                   ))}
                 </div>

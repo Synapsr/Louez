@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
+import { AsyncLocalStorage } from "node:async_hooks";
 import { before, test } from "node:test";
-import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
-import { NextRequest } from "next/server";
+import type { NextRequest as NextRequestType } from "next/server";
+
+// Next's server runtime puts AsyncLocalStorage on globalThis before any of its
+// modules load; without it, its stores fall back to a fake that throws once a
+// response touches them, after the test. So Next is loaded after this line.
+(globalThis as { AsyncLocalStorage?: typeof AsyncLocalStorage }).AsyncLocalStorage ??=
+  AsyncLocalStorage;
 
 process.env.NEXT_PUBLIC_APP_URL = "https://app.example.com";
 process.env.NEXT_PUBLIC_APP_DOMAIN = "example.com";
@@ -9,7 +15,11 @@ process.env.LOUEZ_MODE = "platform";
 
 let proxy: typeof import("./proxy").proxy;
 let config: typeof import("./proxy").config;
+let NextRequest: typeof NextRequestType;
+let unstable_doesMiddlewareMatch: typeof import("next/experimental/testing/server").unstable_doesMiddlewareMatch;
 before(async () => {
+  ({ unstable_doesMiddlewareMatch } = await import("next/experimental/testing/server"));
+  ({ NextRequest } = await import("next/server"));
   ({ proxy, config } = await import("./proxy"));
 });
 

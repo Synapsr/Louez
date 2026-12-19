@@ -40,7 +40,10 @@ export default async function AiConversationsPage({
       title={t("conversations.title")}
       description={t("conversations.description")}
     >
-      <AdvisorConversationsSection />
+      <AdvisorConversationsSection
+        advisorEnabled={store.aiAdvisorSettings?.enabled === true}
+        voiceEnabled={store.aiPhoneSettings?.enabled === true}
+      />
     </AiAssistantSettingsChrome>
   );
 }

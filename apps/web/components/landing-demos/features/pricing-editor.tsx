@@ -46,9 +46,6 @@ export const PricingEditor = ({ period }: Pick<FeatureSceneProps, "period">) => 
             currencySymbol="€"
             storeTimezone={DEMO_RULES.timezone}
             isSaving={false}
-            availableAccessories={[]}
-            showStock={false}
-            showAccessories={false}
             productId="demo-city-bike"
             seasonalPricings={seasons}
             selectedSeasonalPeriodId={selectedSeason}

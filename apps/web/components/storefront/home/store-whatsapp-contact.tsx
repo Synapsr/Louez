@@ -20,24 +20,31 @@ export const StoreWhatsAppContact = ({ number, iconClassName }: StoreWhatsAppCon
       href={`https://wa.me/${number}`}
       target="_blank"
       rel="noopener noreferrer"
-      className="group flex min-h-11 items-start gap-3 rounded-2xl px-3 py-2 transition-colors hover:bg-muted/40 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="group flex min-h-11 items-start gap-l corner-xl px-l py-m transition-colors hover:bg-muted/40 outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <span
         aria-hidden
         className={cn(
-          "flex size-11 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground",
+          "flex size-11 shrink-0 items-center justify-center",
+          "corner-full",
+          "bg-muted text-muted-foreground",
           iconClassName,
         )}
       >
         <MessageCircleIcon className="size-5" />
       </span>
-      <span className="flex min-w-0 flex-col gap-0.5">
-        <span className="text-xs text-muted-foreground">WhatsApp</span>
-        <span className="text-sm font-medium sm:text-base">{t("whatsappContact.open")}</span>
+      <span className="flex min-w-0 flex-col gap-xxs">
+        <span className="text-body-s text-muted-foreground">WhatsApp</span>
+        <span className="text-body-m font-medium sm:text-body-l">{t("whatsappContact.open")}</span>
       </span>
       <ArrowUpRightIcon
         aria-hidden
-        className="mt-3.5 ml-auto size-4 shrink-0 text-muted-foreground transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-visible:opacity-100"
+        className={cn(
+          "size-4 shrink-0",
+          "mt-xl ml-auto",
+          "text-muted-foreground transition-opacity",
+          "sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-visible:opacity-100",
+        )}
       />
     </a>
   );

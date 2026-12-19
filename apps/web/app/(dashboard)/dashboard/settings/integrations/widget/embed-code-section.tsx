@@ -3,9 +3,9 @@
 import { useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@louez/ui";
-import { CodeIcon, ExternalLinkIcon, EyeIcon } from "@louez/ui/icons";
+import { ExternalLinkIcon } from "@louez/ui/icons";
 
+import { SettingsRow, SettingsSection } from "@/components/dashboard/settings-section";
 import { CopyButton } from "@/components/ui/copy-button";
 import { EMBED_INITIAL_HEIGHT } from "@/lib/embed/embed-widget.constants";
 import { readEmbedResizeHeight } from "@/lib/embed/util.embed-messaging";
@@ -39,75 +39,68 @@ export function EmbedCodeSection({ embedUrl, storeName }: EmbedCodeSectionProps)
   });
 
   return (
-    <div className="space-y-6">
-      {/* Preview */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <EyeIcon className="h-5 w-5 shrink-0" />
-            {t("preview")}
-          </CardTitle>
-          <CardDescription>{t("previewDescription")}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="rounded-xl border bg-muted/30 p-6 flex justify-center">
-            <iframe
-              ref={previewIframeRef}
-              src={embedUrl}
-              width="100%"
-              height={EMBED_INITIAL_HEIGHT}
-              style={{
-                border: "none",
-                borderRadius: "16px",
-                maxWidth: "600px",
-                transition: "height 0.3s ease",
-              }}
-              title={t("iframeTitle", { storeName })}
-            />
-          </div>
-        </CardContent>
-      </Card>
+    <div className="space-y-xl sm:space-y-xxl">
+      <SettingsSection title={t("preview")} description={t("previewDescription")}>
+        {/* A subtle zone, not a frame inside the card. */}
+        <div className="bg-muted flex justify-center corner-l p-l sm:p-xxl">
+          <iframe
+            ref={previewIframeRef}
+            src={embedUrl}
+            width="100%"
+            height={EMBED_INITIAL_HEIGHT}
+            style={{
+              border: "none",
+              borderRadius: "var(--radius-xl)",
+              maxWidth: "600px",
+              transition: "height 0.3s ease",
+            }}
+            title={t("iframeTitle", { storeName })}
+          />
+        </div>
+      </SettingsSection>
 
-      {/* Code */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <CodeIcon className="h-5 w-5 shrink-0" />
-            {t("code")}
-          </CardTitle>
-          <CardDescription>{t("codeDescription")}</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {/* Code block */}
-          <div className="relative">
-            <pre className="rounded-lg bg-muted p-4 text-sm text-muted-foreground overflow-x-auto">
-              <code>{embedSnippet}</code>
-            </pre>
-            <CopyButton
-              value={embedSnippet}
-              label={t("copy")}
-              copiedLabel={t("copied")}
-              size="sm"
-              variant="secondary"
-              className="absolute top-2 right-2"
-            />
-          </div>
+      <SettingsSection
+        title={t("code")}
+        description={t("codeDescription")}
+        // Copying is what one comes here for: the button heads the card,
+        // above the code, never over it.
+        action={
+          <CopyButton
+            value={embedSnippet}
+            label={t("copy")}
+            copiedLabel={t("copied")}
+            size="sm"
+            variant="outline"
+            className="w-full @lg/section:w-auto"
+          />
+        }
+      >
+        {/* The snippet wraps (the long URL breaks where it must) rather than
+            scrolling sideways: it is read here and copied with the button. */}
+        <pre className="bg-muted text-muted-foreground corner-m p-xl text-body-s whitespace-pre-wrap [overflow-wrap:anywhere] sm:text-body-m">
+          <code>{embedSnippet}</code>
+        </pre>
 
-          {/* Direct link */}
-          <div className="flex items-center gap-2 pt-2">
-            <span className="text-sm text-muted-foreground">{t("directLink")}</span>
+        <SettingsRow
+          layout="stack"
+          label={t("directLink")}
+          description={t("directLinkDescription")}
+          control={
             <a
               href={embedUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-sm text-primary hover:underline inline-flex items-center gap-1"
+              className="text-primary-ink min-w-0 text-body-m break-all hover:underline"
             >
               {embedUrl}
-              <ExternalLinkIcon className="h-3 w-3" />
+              <ExternalLinkIcon
+                className="ms-xs inline h-3.5 w-3.5 align-[-2px]"
+                aria-hidden="true"
+              />
             </a>
-          </div>
-        </CardContent>
-      </Card>
+          }
+        />
+      </SettingsSection>
     </div>
   );
 }

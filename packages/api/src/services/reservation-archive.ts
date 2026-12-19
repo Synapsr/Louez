@@ -176,6 +176,16 @@ export type ArchiveReservationFacts = Pick<
   "status" | "totalAmount" | "currency" | "depositStatus" | "depositAuthorizationExpiresAt"
 > & { id: string };
 
+/** Rows already read by the caller (e.g. `getReservation`) so `readArchiveBlockers` skips reading them twice. */
+export interface PrefetchedArchiveRows {
+  payments?: readonly ArchivePaymentRow[];
+  activity?: readonly {
+    activityType: string;
+    metadata: Record<string, unknown> | null;
+    createdAt: Date;
+  }[];
+}
+
 /**
  * What keeps the reservation out of the archive (`archiveBlockers`), read
  * from its payments, its payment requests and its refunds. `executor`: the
@@ -185,26 +195,30 @@ export type ArchiveReservationFacts = Pick<
 export async function readArchiveBlockers(
   executor: Pick<Database, "select">,
   reservation: ArchiveReservationFacts,
+  prefetched?: PrefetchedArchiveRows,
 ): Promise<ReservationArchiveBlocker[]> {
   const { id } = reservation;
+  const prefetchedActivity = prefetched?.activity;
   const [paymentRows, [requests], [operations], [extensions], intentLines] = await Promise.all([
-    executor
-      .select({
-        id: payments.id,
-        type: payments.type,
-        status: payments.status,
-        amount: payments.amount,
-        method: payments.method,
-        currency: payments.currency,
-        refundOfPaymentId: payments.refundOfPaymentId,
-        stripeRefundId: payments.stripeRefundId,
-        stripePaymentIntentId: payments.stripePaymentIntentId,
-        stripeCheckoutSessionId: payments.stripeCheckoutSessionId,
-        releaseOwedAt: payments.releaseOwedAt,
-        authorizationExpiresAt: payments.authorizationExpiresAt,
-      })
-      .from(payments)
-      .where(eq(payments.reservationId, id)),
+    prefetched?.payments
+      ? Promise.resolve(prefetched.payments)
+      : executor
+          .select({
+            id: payments.id,
+            type: payments.type,
+            status: payments.status,
+            amount: payments.amount,
+            method: payments.method,
+            currency: payments.currency,
+            refundOfPaymentId: payments.refundOfPaymentId,
+            stripeRefundId: payments.stripeRefundId,
+            stripePaymentIntentId: payments.stripePaymentIntentId,
+            stripeCheckoutSessionId: payments.stripeCheckoutSessionId,
+            releaseOwedAt: payments.releaseOwedAt,
+            authorizationExpiresAt: payments.authorizationExpiresAt,
+          })
+          .from(payments)
+          .where(eq(payments.reservationId, id)),
     executor
       .select({ count: count() })
       .from(paymentRequests)
@@ -228,34 +242,60 @@ export async function readArchiveBlockers(
     // A rental extension keeps its attempt in its history row
     // (apps/web lib/reservations/extension-service.ts): `refund_pending` until
     // Stripe confirms the refund of a payment it could not apply.
-    executor
-      .select({ count: count() })
-      .from(reservationActivity)
-      .where(
-        and(
-          eq(reservationActivity.reservationId, id),
-          eq(reservationActivity.activityType, "modified"),
-          sql`JSON_UNQUOTE(JSON_EXTRACT(${reservationActivity.metadata}, '$.kind')) = 'rental_extension'`,
-          sql`JSON_UNQUOTE(JSON_EXTRACT(${reservationActivity.metadata}, '$.status')) = 'refund_pending'`,
-        ),
-      ),
+    prefetchedActivity
+      ? Promise.resolve([
+          {
+            count: prefetchedActivity.filter(
+              (entry) =>
+                entry.activityType === "modified" &&
+                entry.metadata?.kind === "rental_extension" &&
+                entry.metadata?.status === "refund_pending",
+            ).length,
+          },
+        ])
+      : executor
+          .select({ count: count() })
+          .from(reservationActivity)
+          .where(
+            and(
+              eq(reservationActivity.reservationId, id),
+              eq(reservationActivity.activityType, "modified"),
+              sql`JSON_UNQUOTE(JSON_EXTRACT(${reservationActivity.metadata}, '$.kind')) = 'rental_extension'`,
+              sql`JSON_UNQUOTE(JSON_EXTRACT(${reservationActivity.metadata}, '$.status')) = 'refund_pending'`,
+            ),
+          ),
     // The customer's own authorization of the deposit keeps the PaymentIntent Louez
     // handed them in a history line (apps/web lib/reservations/deposit-hold-writes.ts).
-    executor
-      .select({
-        paymentIntentId: sql<
-          string | null
-        >`JSON_UNQUOTE(JSON_EXTRACT(${reservationActivity.metadata}, '$.paymentIntentId'))`,
-        createdAt: reservationActivity.createdAt,
-      })
-      .from(reservationActivity)
-      .where(
-        and(
-          eq(reservationActivity.reservationId, id),
-          eq(reservationActivity.activityType, "payment_initiated"),
-          sql`JSON_UNQUOTE(JSON_EXTRACT(${reservationActivity.metadata}, '$.kind')) = 'deposit_customer_intent'`,
-        ),
-      ),
+    prefetchedActivity
+      ? Promise.resolve(
+          prefetchedActivity.flatMap((entry) => {
+            if (
+              entry.activityType !== "payment_initiated" ||
+              entry.metadata?.kind !== "deposit_customer_intent"
+            ) {
+              return [];
+            }
+            const paymentIntentId = entry.metadata.paymentIntentId;
+            return typeof paymentIntentId === "string" && paymentIntentId.length > 0
+              ? [{ paymentIntentId, createdAt: entry.createdAt }]
+              : [];
+          }),
+        )
+      : executor
+          .select({
+            paymentIntentId: sql<
+              string | null
+            >`JSON_UNQUOTE(JSON_EXTRACT(${reservationActivity.metadata}, '$.paymentIntentId'))`,
+            createdAt: reservationActivity.createdAt,
+          })
+          .from(reservationActivity)
+          .where(
+            and(
+              eq(reservationActivity.reservationId, id),
+              eq(reservationActivity.activityType, "payment_initiated"),
+              sql`JSON_UNQUOTE(JSON_EXTRACT(${reservationActivity.metadata}, '$.kind')) = 'deposit_customer_intent'`,
+            ),
+          ),
   ]);
   return archiveBlockers({
     ...reservation,

@@ -31,27 +31,27 @@ export const StripeMigrationReturnCard = async ({
       <div className="flex min-h-[50vh] items-center justify-center">
         <Card className="w-full max-w-md">
           <CardHeader className="text-center">
-            <CardTitle className="flex items-center justify-center gap-2 text-balance">
+            <CardTitle className="flex items-center justify-center gap-m text-balance">
               {switched ? (
-                <CheckCircleIcon className="size-5 shrink-0 text-green-500" />
+                <CheckCircleIcon className="size-5 shrink-0 text-success" />
               ) : (
                 <ClockIcon className="text-muted-foreground size-5 shrink-0" />
               )}
               {title}
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4 text-center">
+          <CardContent className="space-y-xl text-center">
             {switched ? (
               <>
-                <p className="text-muted-foreground text-sm">{t("switched.firstPayout")}</p>
+                <p className="text-muted-foreground">{t("switched.firstPayout")}</p>
                 {outcome.payoutsEnabled === false && (
-                  <p className="text-muted-foreground text-sm">{t("switched.payoutsPending")}</p>
+                  <p className="text-muted-foreground">{t("switched.payoutsPending")}</p>
                 )}
               </>
             ) : (
-              <p className="text-muted-foreground text-sm">{t("inProgress")}</p>
+              <p className="text-muted-foreground">{t("inProgress")}</p>
             )}
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-m">
               {!switched && (
                 // A plain link: the refresh page asks Stripe for a new link, never on prefetch.
                 <Button render={<a href={resumePath} />} className="w-full">

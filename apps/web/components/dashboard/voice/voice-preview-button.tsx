@@ -11,6 +11,7 @@ export const VoicePreviewButton = ({
   loading,
   disabled = false,
   onToggle,
+  className,
 }: {
   voiceId: string;
   label: string;
@@ -18,6 +19,7 @@ export const VoicePreviewButton = ({
   loading: boolean;
   disabled?: boolean;
   onToggle: (voiceId: string) => void;
+  className?: string;
 }) => {
   const t = useTranslations("dashboard.settings.aiVoiceAgent");
   return (
@@ -31,6 +33,7 @@ export const VoicePreviewButton = ({
       title={disabled ? t("voicePreviewUnavailable") : undefined}
       onClick={() => onToggle(voiceId)}
       isPending={loading}
+      className={className}
     >
       {playing ? <PauseIcon data-slot="icon" /> : <PlayIcon data-slot="icon" />}
     </Button>

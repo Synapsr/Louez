@@ -12,6 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@louez/ui";
+import { FieldError } from "@louez/ui/components/field";
 import { acquisitionSourceTakesDetail } from "@louez/validations";
 
 interface CustomerSourceInputProps {
@@ -42,8 +43,8 @@ export const CustomerSourceInput = ({
   const label = t("form.acquisitionSource");
 
   return (
-    <div className="flex min-w-0 flex-col gap-4">
-      <div className="flex min-w-0 flex-col gap-2">
+    <div className="flex min-w-0 flex-col gap-xl">
+      <div className="flex min-w-0 flex-col gap-m">
         <Label htmlFor={id} data-error={Boolean(error)}>
           {required ? `${label} *` : label}
         </Label>
@@ -66,10 +67,10 @@ export const CustomerSourceInput = ({
             ))}
           </SelectContent>
         </Select>
-        {error && <p className="text-destructive text-sm">{error}</p>}
+        <FieldError>{error}</FieldError>
       </div>
       {acquisitionSourceTakesDetail(source) && (
-        <div className="flex min-w-0 flex-col gap-2">
+        <div className="flex min-w-0 flex-col gap-m">
           <Label htmlFor={`${id}-detail`}>{t("form.acquisitionSourceDetail")}</Label>
           <Input
             id={`${id}-detail`}

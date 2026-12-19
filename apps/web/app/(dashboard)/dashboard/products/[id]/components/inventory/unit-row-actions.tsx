@@ -1,15 +1,7 @@
-'use client';
+"use client";
 
-import {
-  Archive,
-  History,
-  MoreHorizontal,
-  Pencil,
-  RotateCcw,
-  Wrench,
-  XCircle,
-} from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { Archive, History, MoreHorizontal, Pencil, RotateCcw, Wrench, XCircle } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 import {
   Button,
@@ -18,9 +10,9 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@louez/ui';
+} from "@louez/ui";
 
-import type { ProductInventoryUnit } from '../../queries';
+import type { ProductInventoryUnit } from "../../queries";
 
 interface UnitRowActionsProps {
   row: ProductInventoryUnit;
@@ -31,6 +23,8 @@ interface UnitRowActionsProps {
   onReinstate: (row: ProductInventoryUnit) => void;
   onRetire: (row: ProductInventoryUnit) => void;
   onViewHistory: (row: ProductInventoryUnit) => void;
+  /** A desktop table row: the smaller icon button, for a compact row. */
+  compact?: boolean;
 }
 
 export const UnitRowActions = ({
@@ -42,58 +36,63 @@ export const UnitRowActions = ({
   onReinstate,
   onRetire,
   onViewHistory,
+  compact = false,
 }: UnitRowActionsProps) => {
-  const t = useTranslations('dashboard.inventory.actions');
-  const tCommon = useTranslations('common');
-  const isRetired = row.lifecycleStatus === 'retired';
+  const t = useTranslations("dashboard.inventory.actions");
+  const tCommon = useTranslations("common");
+  const isRetired = row.lifecycleStatus === "retired";
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        render={<Button variant="ghost" size="icon" disabled={disabled} />}
+        render={<Button variant="ghost" size={compact ? "icon-sm" : "icon"} disabled={disabled} />}
       >
         <MoreHorizontal className="h-4 w-4" />
-        <span className="sr-only">{tCommon('actions')}</span>
+        <span className="sr-only">{tCommon("actions")}</span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuItem onClick={() => onDeclareDowntime(row)}>
           {row.currentDowntime ? (
             <>
-              <Pencil className="mr-2 h-4 w-4" />
-              {t('editDowntime')}
+              <Pencil className="mr-m h-4 w-4" />
+              {t("editDowntime")}
             </>
           ) : (
             <>
-              <Wrench className="mr-2 h-4 w-4" />
-              {t('declareDowntime')}
+              <Wrench className="mr-m h-4 w-4" />
+              {t("declareDowntime")}
             </>
           )}
         </DropdownMenuItem>
         {row.currentDowntime ? (
           <DropdownMenuItem onClick={() => onCloseDowntime(row)}>
-            <XCircle className="mr-2 h-4 w-4" />
-            {t('closeDowntime')}
+            <XCircle className="mr-m h-4 w-4" />
+            {/* Under way, it ends now: the unit is back in service. Still to
+                come, it is closed before it starts. */}
+            {new Date(row.currentDowntime.startsAt) <= new Date()
+              ? t("backInService")
+              : t("closeDowntime")}
           </DropdownMenuItem>
         ) : null}
         <DropdownMenuSeparator />
         {isRetired ? (
           <DropdownMenuItem onClick={() => onReinstate(row)}>
-            <RotateCcw className="mr-2 h-4 w-4" />
-            {t('reinstate')}
+            <RotateCcw className="mr-m h-4 w-4" />
+            {t("reinstate")}
           </DropdownMenuItem>
         ) : (
           <DropdownMenuItem onClick={() => onRetire(row)}>
-            <Archive className="mr-2 h-4 w-4" />
-            {t('retire')}
+            <Archive className="mr-m h-4 w-4" />
+            {t("retire")}
           </DropdownMenuItem>
         )}
         <DropdownMenuItem onClick={() => onEditDetails(row)}>
-          <Pencil className="mr-2 h-4 w-4" />
-          {t('editDetails')}
+          <Pencil className="mr-m h-4 w-4" />
+          {t("editDetails")}
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => onViewHistory(row)}>
-          <History className="mr-2 h-4 w-4" />
-          {t('viewHistory')}
+          <History className="mr-m h-4 w-4" />
+          {t("viewHistory")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

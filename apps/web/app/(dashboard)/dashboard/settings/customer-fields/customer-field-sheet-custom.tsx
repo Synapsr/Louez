@@ -2,8 +2,9 @@
 
 import { useTranslations } from "next-intl";
 
+import { DrawerPanel } from "@louez/ui";
+
 import type { CustomerFieldScope } from "@louez/types";
-import { SheetPanel } from "@louez/ui";
 import type { CustomerFormCustomItem } from "@louez/validations";
 
 import { CustomerFieldLayoutGroup } from "./customer-field-layout-group";
@@ -36,14 +37,13 @@ export const CustomerFieldSheetCustom = ({ scope, item }: CustomerFieldSheetCust
         menu={readOnly ? null : <CustomerFieldSheetMenu fieldId={field.id} label={field.label} />}
         onClose={closeSheet}
       />
-      <SheetPanel className="p-4 sm:p-5">
+      <DrawerPanel className="p-xl sm:p-xxl">
         <CustomerFieldSettingsBody
           idPrefix={`sheet-${field.id}`}
           scope={scope}
           type={field.type}
           values={toSettingsValues(field)}
           shown={field.isActive}
-          textMode="commit"
           layout={
             <CustomerFieldLayoutGroup
               width={item.width}
@@ -54,7 +54,7 @@ export const CustomerFieldSheetCustom = ({ scope, item }: CustomerFieldSheetCust
           onChange={autosave.change}
           errorFor={autosave.errorFor}
         />
-      </SheetPanel>
+      </DrawerPanel>
     </>
   );
 };

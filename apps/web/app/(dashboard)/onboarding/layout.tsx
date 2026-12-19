@@ -10,6 +10,7 @@ import { isReeentLoueur } from "@/lib/acquisition/signup-origin";
 import { auth } from "@/lib/auth";
 import { getUncreatedStorePolicy } from "@/lib/billing/policy";
 import { redirectIfPasswordChangeRequired } from "@/lib/password-change";
+import { isOnboardingReplay } from "@/lib/onboarding/onboarding-replay";
 import { isCurrentUserPlatformAdmin } from "@/lib/platform-admin";
 
 import { OnboardingShell } from "./_components/onboarding-shell";
@@ -39,19 +40,21 @@ export default async function OnboardingLayout({ children }: { children: React.R
   // sent there from here too, before any onboarding step shows.
   const session = await auth();
   if (!session) await redirectIfPasswordChangeRequired();
-  const [user, isPlatformAdmin] = await Promise.all([
+  const [user, isPlatformAdmin, replay] = await Promise.all([
     session?.user?.id
       ? db.query.users.findFirst({
           where: eq(users.id, session.user.id),
         })
       : null,
     isCurrentUserPlatformAdmin(),
+    isOnboardingReplay(),
   ]);
 
   // Needs the loaded user: the persisted origin outlives the cookie.
   const fromReeent = await isReeentLoueur(user);
 
-  const needsProfile = !isPlatformAdmin && !user?.profileCompletedAt;
+  // A development replay shows every step, whatever was already answered.
+  const needsProfile = replay || (!isPlatformAdmin && !user?.profileCompletedAt);
 
   // Live count, read on every render: the offer is the reason people finish
   // the reeent step, so a stale "places restantes" would be worse than none.
@@ -76,7 +79,7 @@ export default async function OnboardingLayout({ children }: { children: React.R
     // mid-flow, right after the user acknowledged the step.
     needsReeentIntro: fromReeent && needsProfile,
     needsProfile,
-    needsSource: !user?.acquisitionChannel,
+    needsSource: replay || !user?.acquisitionChannel,
   });
 
   return (

@@ -1,5 +1,7 @@
 "use client";
 
+import type { ReactNode } from "react";
+
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
@@ -12,6 +14,8 @@ interface PartialReturnEmailOptionProps {
   checked: boolean;
   onCheckedChange: (checked: boolean) => void;
   disabled?: boolean;
+  /** "See the e-mail", beside the option while it is ticked. */
+  emailPreview?: ReactNode;
 }
 
 /**
@@ -24,27 +28,31 @@ export const PartialReturnEmailOption = ({
   checked,
   onCheckedChange,
   disabled = false,
+  emailPreview,
 }: PartialReturnEmailOptionProps) => {
   const t = useTranslations("dashboard.reservations.partialReturn");
   const available = option === "available";
 
   return (
-    <div className="space-y-1 rounded-lg border p-3" data-email-option={option}>
-      <Label className="flex min-h-9 items-center gap-3">
-        <Checkbox
-          checked={available && checked}
-          disabled={!available || disabled}
-          onCheckedChange={(next) => onCheckedChange(next === true)}
-        />
-        <span className="text-sm font-medium">{t("notifyCustomer")}</span>
-      </Label>
-      <p className="text-muted-foreground pl-7 text-xs">
+    <div className="space-y-xxs corner-m edge-s p-l" data-email-option={option}>
+      <div className="flex items-center gap-m">
+        <Label className="flex min-h-9 flex-1 items-center gap-l">
+          <Checkbox
+            checked={available && checked}
+            disabled={!available || disabled}
+            onCheckedChange={(next) => onCheckedChange(next === true)}
+          />
+          <span className="text-body-m font-medium">{t("notifyCustomer")}</span>
+        </Label>
+        {available && checked ? emailPreview : null}
+      </div>
+      <p className="ps-[calc(1.125rem+var(--space-l))] text-body-s text-muted-foreground sm:ps-[calc(1rem+var(--space-l))]">
         {option === "turned_off" ? (
           <>
             {t("notifyTurnedOff")}{" "}
             <Link
               href="/dashboard/settings/notifications"
-              className="text-primary underline-offset-2 hover:underline"
+              className="text-foreground underline underline-offset-2"
             >
               {t("notifySettingsLink")}
             </Link>

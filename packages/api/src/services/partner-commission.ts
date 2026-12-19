@@ -125,3 +125,27 @@ export function monthTotals(
     visits,
   };
 }
+
+/**
+ * The months among `months` that still owe the partner something: each one's
+ * bookings (by the month their rental ends in) against what was paid for it.
+ */
+export function monthsStillDue(
+  months: readonly string[],
+  bookings: readonly (Pick<PartnerBooking, "commission" | "state"> & { endDate: Date })[],
+  payouts: readonly { month: string; amount: number }[],
+  timezone: string,
+  currency: string,
+): string[] {
+  return months.filter((month) => {
+    const range = monthRange(month, timezone);
+    const inMonth = bookings.filter(
+      (booking) => booking.endDate >= range.start && booking.endDate < range.end,
+    );
+    if (inMonth.length === 0) return false;
+    const paid = payouts
+      .filter((payout) => payout.month === month)
+      .reduce((sum, payout) => sum + payout.amount, 0);
+    return monthTotals(inMonth, paid, 0, currency).remaining > 0;
+  });
+}
