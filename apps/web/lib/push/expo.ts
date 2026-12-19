@@ -22,7 +22,7 @@ const ticketSchema = z.discriminatedUnion("status", [
   }),
 ]);
 
-type Device = Pick<typeof tokens.$inferSelect, "id" | "token" | "platform">;
+type Device = Pick<typeof tokens.$inferSelect, "token" | "platform">;
 type Message = { title: string; body: string; data: NativePushData };
 
 async function sendBatch(devices: Device[], message: Message) {
@@ -62,22 +62,19 @@ async function sendBatch(devices: Device[], message: Message) {
   }
 }
 
-async function recordTickets(
-  storeId: string,
-  devices: Device[],
-  tickets: z.infer<typeof ticketSchema>[],
-) {
+async function recordTickets(devices: Device[], tickets: z.infer<typeof ticketSchema>[]) {
   const accepted: string[] = [];
   const gone: string[] = [];
   const failed: string[] = [];
   for (const [index, ticket] of tickets.entries()) {
-    const id = devices[index].id;
-    if (ticket.status === "ok") accepted.push(id);
-    else if (ticket.details?.error === "DeviceNotRegistered") gone.push(id);
-    else failed.push(id);
+    const { token } = devices[index];
+    if (ticket.status === "ok") accepted.push(token);
+    else if (ticket.details?.error === "DeviceNotRegistered") gone.push(token);
+    else failed.push(token);
   }
 
-  const rows = (ids: string[]) => and(eq(tokens.storeId, storeId), inArray(tokens.id, ids));
+  // A ticket speaks for the phone: every store row of that token follows it.
+  const rows = (values: string[]) => inArray(tokens.token, values);
   if (accepted.length) {
     await db
       .update(tokens)
@@ -94,7 +91,11 @@ async function recordTickets(
   }
 }
 
-/** One store's registered phones, checked against current membership at send time. */
+/**
+ * The phones of the store's current members, like web push: once the app is
+ * allowed to notify, a phone gets the events of every store its user belongs
+ * to (the link's `?store=` opens the right one).
+ */
 export async function sendNativePush(
   message: Message,
   beforeSend: () => Promise<void>,
@@ -108,13 +109,10 @@ export async function sendNativePush(
   }
   const { storeId } = message.data;
   const devices = await db
-    .select({ id: tokens.id, token: tokens.token, platform: tokens.platform })
+    .selectDistinct({ token: tokens.token, platform: tokens.platform })
     .from(tokens)
-    .innerJoin(
-      storeMembers,
-      and(eq(storeMembers.userId, tokens.userId), eq(storeMembers.storeId, tokens.storeId)),
-    )
-    .where(eq(tokens.storeId, storeId));
+    .innerJoin(storeMembers, eq(storeMembers.userId, tokens.userId))
+    .where(eq(storeMembers.storeId, storeId));
 
   let sent = false;
   let error: string | undefined;
@@ -133,7 +131,7 @@ export async function sendNativePush(
       error = "Expo rejected one or more notifications";
     }
     try {
-      await recordTickets(storeId, batch, tickets);
+      await recordTickets(batch, tickets);
     } catch {
       // A retry after Expo accepted a push would notify the same phone twice.
       error = "Failed to record Expo push tickets";

@@ -85,6 +85,7 @@ describe("native push delivery", { skip: skipWithoutTestDatabase() }, () => {
     await db.insert(users).values([
       { id: "alice", email: "alice@example.test" },
       { id: "bob", email: "bob@example.test" },
+      { id: "carol", email: "carol@example.test" },
     ]);
     await db.insert(stores).values([
       { id: "store-a", name: "Vélos", slug: "velos", userId: "alice" },
@@ -94,6 +95,7 @@ describe("native push delivery", { skip: skipWithoutTestDatabase() }, () => {
       { userId: "alice", storeId: "store-a", role: "owner" },
       { userId: "bob", storeId: "store-a", role: "member" },
       { userId: "alice", storeId: "store-b", role: "owner" },
+      { userId: "carol", storeId: "store-b", role: "member" },
     ]);
     await db.insert(pushSubscriptions).values({
       userId: "alice",
@@ -127,14 +129,17 @@ describe("native push delivery", { skip: skipWithoutTestDatabase() }, () => {
   const outbox = (beforeSend = async () => {}) =>
     dispatcher.sendStoreNotificationChannel("reservation_new", context, "push", beforeSend);
 
-  test("with no VAPID keys, only phones registered in this store get its localized event", async () => {
-    await schema.db
-      .insert(schema.nativePushTokens)
-      .values([
-        device("owner"),
-        { ...device("member", "bob"), platform: "android" },
-        device("other", "alice", "store-b"),
-      ]);
+  test("with no VAPID keys, every member's phone gets the store's localized event once", async () => {
+    await schema.db.insert(schema.nativePushTokens).values([
+      device("owner"),
+      // The same phone registered from both of its user's stores gets one message.
+      { ...device("owner", "alice", "store-b"), id: "owner-b" },
+      { ...device("member", "bob"), platform: "android" },
+      // Registered from another store of a member: still a phone of this store's team.
+      device("other", "alice", "store-b"),
+      // Not a member of this store.
+      device("outsider", "carol", "store-b"),
+    ]);
     assert.equal((await dispatch()).push.sent, true);
     assert.equal(requests.length, 1);
     const { url, options, messages } = requests[0];
@@ -157,6 +162,7 @@ describe("native push delivery", { skip: skipWithoutTestDatabase() }, () => {
       messages.sort((a, b) => a.to.localeCompare(b.to)),
       [
         { ...shared, to: device("member").token, channelId: "reservations" },
+        { ...shared, to: device("other").token, threadId: "store-a" },
         { ...shared, to: device("owner").token, threadId: "store-a" },
       ],
     );
