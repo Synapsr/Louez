@@ -19,6 +19,7 @@ import {
   enterSignedOut,
   enterTabs,
   flagSignal,
+  openDestination,
   openFullScreen,
   openInTab,
   pageSignal,
@@ -71,40 +72,29 @@ export function pressTabBarItem(item: TabBarItem): void {
   }
 }
 
+/** Closes the full-screen page and the Create sheet, if they cover the tabs. */
+function uncoverTabs(): void {
+  const state = shellStore.get();
+  if (state.mode !== "tabs" || (!state.fullScreen && !state.createSheetOpen)) return;
+  shellStore.update(closeFullScreen);
+  dismissModals();
+}
+
 /** Opens a dashboard page in a tab (null: the tab on screen), closing what covers the tabs. */
 export function openPageInTab(tab: NativeTabId | null, path: string): void {
-  const state = shellStore.get();
-  if (state.mode !== "tabs") return;
-  if (state.fullScreen || state.createSheetOpen) {
-    shellStore.update(closeFullScreen);
-    dismissModals();
-  }
+  if (shellStore.get().mode !== "tabs") return;
+  uncoverTabs();
   shellStore.update((current) => openInTab(current, tab, path));
 }
 
-let pendingPage: { tab: NativeTabId | null; path: string } | null = null;
-
 /**
- * A notification or a link to a dashboard page: opened now, or once the user
- * is signed in again (the sign-in page shows first).
+ * A notification or a link to a dashboard page: opened now, and kept until
+ * its tab shows it signed in. At launch the tabs show before the session is
+ * known: when the sign-in page comes first, the page opens once signed in.
  */
 export function openPageWhenSignedIn(tab: NativeTabId | null, path: string): void {
-  if (shellStore.get().mode === "tabs") {
-    openPageInTab(tab, path);
-    return;
-  }
-  pendingPage = { tab, path };
-}
-
-/** Opens the page waiting for the sign-in once the tabs are back. */
-export function watchPendingPage(): () => void {
-  return shellStore.subscribe(() => {
-    const page = pendingPage;
-    if (!page || shellStore.get().mode !== "tabs") return;
-    pendingPage = null;
-    // After the change being announced, not inside it.
-    setTimeout(() => openPageInTab(page.tab, page.path), 0);
-  });
+  uncoverTabs();
+  shellStore.update((current) => openDestination(current, tab, path));
 }
 
 /** Loads a tab's own root page. */

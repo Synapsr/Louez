@@ -155,7 +155,10 @@ src/
   renderer dies, reload after a long time in the background. The status bar
   follows the page's theme.
 - **Push.** A notification's `data.url` (a dashboard path) opens in its
-  owner tab, also from a cold start. `push.received` tells the open pages.
+  owner tab, also from a cold start. The app opens on the tabs before it
+  knows the session (`session: "starting"`): when the sign-in page comes
+  first, the page (or a link's) opens once signed in. `push.received` tells
+  the open pages.
   The reservations badge is also the app icon badge.
 - **Strings.** The few native strings follow the dashboard's language
   (`page.locale`), and the device language before the first page.

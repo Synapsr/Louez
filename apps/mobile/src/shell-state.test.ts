@@ -6,11 +6,13 @@ import {
   type ShellState,
   badgeSignal,
   closeFullScreen,
+  dashboardLoaded,
   documentStarted,
   enterSignedOut,
   enterTabs,
   flagSignal,
   initialShellState,
+  openDestination,
   openFullScreen,
   openInTab,
   pageSignal,
@@ -40,9 +42,11 @@ function signedOut(): ShellState {
 }
 
 describe("initial state", () => {
-  it("starts on the Home tab, mounted alone", () => {
+  it("starts on the Home tab, mounted alone, before the session is known", () => {
     const state = initialShellState();
     assert.equal(state.mode, "tabs");
+    assert.equal(state.session, "starting");
+    assert.equal(state.destination, null);
     assert.equal(state.activeTab, "home");
     assert.deepEqual(state.mountedTabs, ["home"]);
     assert.equal(visibleScreen(state), "home");
@@ -270,5 +274,75 @@ describe("full-screen page", () => {
   it("does not open while signed out", () => {
     const state = signedOut();
     assert.equal(openFullScreen(state, "/onboarding", null), state);
+  });
+});
+
+describe("destination of a notification or a link", () => {
+  const RESERVATION = "/dashboard/reservations/r1";
+
+  it("opens at once, and is shown once its tab says signed in", () => {
+    let state = openDestination(initialShellState(), "reservations", RESERVATION);
+    assert.equal(state.activeTab, "reservations");
+    assert.equal(state.requests.reservations?.path, RESERVATION);
+    assert.deepEqual(state.destination, {
+      tab: "reservations",
+      path: RESERVATION,
+      openedIn: "reservations",
+    });
+    // Home, mounted at launch, says signed in first: the session is known.
+    state = pageSignal(state, "home", page());
+    assert.equal(state.session, "signed-in");
+    assert.ok(state.destination);
+    state = pageSignal(state, "reservations", page({ path: RESERVATION }));
+    assert.equal(state.destination, null);
+  });
+
+  it("survives the sign-in page at a cold start and opens once signed in", () => {
+    let state = openDestination(initialShellState(), "reservations", RESERVATION);
+    // Home redirected to the sign-in page before the reservation loaded.
+    state = enterSignedOut(state, "/login?callbackUrl=%2Fdashboard");
+    assert.equal(state.mode, "signed-out");
+    assert.deepEqual(state.requests, {});
+    assert.equal(state.destination?.path, RESERVATION);
+    state = pageSignal(state, "signed-out", page({ path: "/dashboard" }));
+    assert.equal(state.mode, "tabs");
+    assert.equal(state.session, "signed-in");
+    assert.equal(state.activeTab, "reservations");
+    assert.deepEqual(state.mountedTabs, ["reservations"]);
+    assert.equal(state.requests.reservations?.path, RESERVATION);
+    assert.equal(state.destination, null);
+  });
+
+  it("waits for the sign-in when it arrives signed out, then opens", () => {
+    let state = openDestination(signedOut(), "reservations", RESERVATION);
+    assert.equal(state.mode, "signed-out");
+    assert.deepEqual(state.destination, { tab: "reservations", path: RESERVATION, openedIn: null });
+    state = enterTabs(state, "/dashboard");
+    assert.equal(state.activeTab, "reservations");
+    assert.equal(state.requests.reservations?.path, RESERVATION);
+  });
+
+  it("opens a page without an owner tab in Home after the sign-in", () => {
+    let state = openDestination(signedOut(), null, "/dashboard/products/p1");
+    state = enterTabs(state, "/dashboard/reservations");
+    assert.equal(state.activeTab, "home");
+    assert.equal(state.requests.home?.path, "/dashboard/products/p1");
+  });
+
+  it("is shown when its dashboard page loaded without signals (an older web)", () => {
+    let state = openDestination(initialShellState(), "reservations", RESERVATION);
+    assert.equal(dashboardLoaded(state, "reservations", "/login"), state);
+    assert.equal(dashboardLoaded(state, "signed-out", RESERVATION), state);
+    state = dashboardLoaded(state, "home", "/dashboard");
+    assert.equal(state.session, "signed-in");
+    assert.ok(state.destination);
+    state = dashboardLoaded(state, "reservations", RESERVATION);
+    assert.equal(state.destination, null);
+    assert.equal(dashboardLoaded(state, "reservations", RESERVATION), state);
+  });
+
+  it("starts over after a sign-out: the next tabs are not known signed in", () => {
+    const state = enterSignedOut(pageSignal(initialShellState(), "home", page()), "/login");
+    assert.equal(state.session, "starting");
   });
 });

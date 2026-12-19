@@ -15,6 +15,7 @@ import { PageLoad } from "../page-load";
 import { signIn, signOut } from "../shell-actions";
 import {
   type ScreenKey,
+  dashboardLoaded,
   documentStarted,
   kindOf,
   pageShown,
@@ -93,11 +94,15 @@ export function useWebViewPage(options: {
   useEffect(() => () => load.reset(), [load]);
 
   /** No error followed the end of load: the page counts as loaded. */
-  const confirmLoaded = useCallback(() => {
-    nav.current.loadedThisMount = true;
-    const tab = tabOf(screen);
-    if (tab) tabWarmup.markLoaded(tab);
-  }, [screen]);
+  const confirmLoaded = useCallback(
+    (url: string) => {
+      nav.current.loadedThisMount = true;
+      const tab = tabOf(screen);
+      if (tab) tabWarmup.markLoaded(tab);
+      shellStore.update((state) => dashboardLoaded(state, screen, pageOfUrl(url, BACKEND_ORIGIN)));
+    },
+    [screen],
+  );
 
   const fail = useCallback(() => {
     nav.current.loadedThisMount = false;

@@ -10,7 +10,6 @@ import { ANDROID_SHEET_CORNER_RADIUS } from "../components/create-sheet";
 import { useForegroundEvents } from "../hooks/use-foreground-events";
 import { usePalette } from "../hooks/use-palette";
 import { setUpNotifications } from "../push";
-import { watchPendingPage } from "../shell-actions";
 import { pageShown } from "../shell-state";
 import { shellStore, useShell } from "../shell-store";
 
@@ -36,12 +35,7 @@ const Shell = () => {
   useEffect(() => {
     // Files of an earlier run (the app was closed mid-transfer).
     clearTransferFiles();
-    const stopNotifications = setUpNotifications();
-    const stopPending = watchPendingPage();
-    return () => {
-      stopNotifications();
-      stopPending();
-    };
+    return setUpNotifications();
   }, []);
 
   useForegroundEvents();

@@ -33,8 +33,28 @@ export interface TabRequest {
   seq: number;
 }
 
+/** A dashboard page a notification or a link asked for. */
+export interface Destination {
+  /** Its owner tab (null: the tab on screen, or Home after a sign-in). */
+  tab: NativeTabId | null;
+  path: string;
+  /** The tab it was opened in, while the tabs show (null: not opened yet). */
+  openedIn: NativeTabId | null;
+}
+
 export interface ShellState {
   mode: "tabs" | "signed-out";
+  /**
+   * What the tabs know of the session: "starting" until a page confirms
+   * someone is signed in (the app opens on the tabs; a signed-out session
+   * then shows up as a redirect to /login), then "signed-in".
+   */
+  session: "starting" | "signed-in";
+  /**
+   * The page a notification or a link asked for, kept until its tab showed
+   * it signed in: a sign-in page coming first replays it once signed in.
+   */
+  destination: Destination | null;
   /** The signed-out WebView's first page, and its key (a new value mounts it afresh). */
   signedOut: { path: string; generation: number };
   activeTab: NativeTabId;
@@ -72,6 +92,8 @@ const zeroGenerations = (): Record<NativeTabId, number> => ({
 export function initialShellState(): ShellState {
   return {
     mode: "tabs",
+    session: "starting",
+    destination: null,
     signedOut: { path: "/login", generation: 0 },
     activeTab: "home",
     mountedTabs: ["home"],
@@ -126,6 +148,42 @@ export function openInTab(state: ShellState, tab: NativeTabId | null, path: stri
   };
 }
 
+/**
+ * A notification or a link asks for a dashboard page: opened at once when
+ * the tabs show, and kept until its tab shows it signed in (or replayed
+ * after the sign-in, `enterTabs`).
+ */
+export function openDestination(
+  state: ShellState,
+  tab: NativeTabId | null,
+  path: string,
+): ShellState {
+  if (state.mode !== "tabs") return { ...state, destination: { tab, path, openedIn: null } };
+  const opened = openInTab(state, tab, path);
+  return { ...opened, destination: { tab, path, openedIn: opened.activeTab } };
+}
+
+/** A page of `key` showed signed in: the session is known, and a destination opened there was shown. */
+function confirmSession(state: ShellState, key: ScreenKey): ShellState {
+  const shown = state.destination !== null && state.destination.openedIn === key;
+  if (state.session === "signed-in" && !shown) return state;
+  return { ...state, session: "signed-in", destination: shown ? null : state.destination };
+}
+
+/**
+ * A dashboard page (`/dashboard…`) finished loading in a tab or the
+ * full-screen page, with no error: the server let the user in, which a
+ * dashboard without shell signals says no other way.
+ */
+export function dashboardLoaded(
+  state: ShellState,
+  key: ScreenKey,
+  page: string | null,
+): ShellState {
+  if (state.mode !== "tabs" || key === "signed-out" || page === null) return state;
+  return isDashboardPath(pathOf(page)) ? confirmSession(state, key) : state;
+}
+
 /** Mounts a tab's WebView afresh, at its root. */
 export function reloadTabs(state: ShellState, tabs: readonly NativeTabId[]): ShellState {
   if (tabs.length === 0) return state;
@@ -148,7 +206,8 @@ export function reloadTabs(state: ShellState, tabs: readonly NativeTabId[]): She
 
 /**
  * The session ended (a signed-out page showed up, or a page said so): the
- * tabs go away and a single WebView shows `path`.
+ * tabs go away and a single WebView shows `path`. A destination not shown
+ * yet stays, for after the sign-in.
  */
 export function enterSignedOut(state: ShellState, path: string): ShellState {
   // Every tab finds out on its own (warm tabs too): the first one decides.
@@ -158,6 +217,8 @@ export function enterSignedOut(state: ShellState, path: string): ShellState {
   return {
     ...state,
     mode: "signed-out",
+    session: "starting",
+    destination: state.destination && { ...state.destination, openedIn: null },
     signedOut: { path, generation: state.signedOut.generation + 1 },
     activeTab: "home",
     mountedTabs: [],
@@ -176,21 +237,25 @@ export function enterSignedOut(state: ShellState, path: string): ShellState {
 
 /**
  * The signed-out WebView reached a dashboard page (`/dashboard…`): the tabs
- * come back, with that page opened in its tab. Other pages (the first setup
+ * come back, with that page opened in its tab, or the destination a
+ * notification or a link asked for meanwhile. Other pages (the first setup
  * of a new account) stay in the signed-out WebView.
  */
 export function enterTabs(state: ShellState, path: string): ShellState {
   if (state.mode === "tabs" || !isDashboardPath(pathOf(path))) return state;
-  const owner = ownerTabForPath(pathOf(path)) ?? "home";
+  const page = state.destination?.path ?? path;
+  const owner = state.destination?.tab ?? ownerTabForPath(pathOf(page)) ?? "home";
   const seq = state.seq + 1;
-  const atRoot = pathOf(path) === NATIVE_TAB_ROOTS[owner] && !/[?#]/.test(path);
+  const atRoot = pathOf(page) === NATIVE_TAB_ROOTS[owner] && !/[?#]/.test(page);
   return {
     ...state,
     seq,
     mode: "tabs",
+    session: "signed-in",
+    destination: null,
     activeTab: owner,
     mountedTabs: [owner],
-    requests: atRoot ? {} : { [owner]: { path, seq } },
+    requests: atRoot ? {} : { [owner]: { path: page, seq } },
     pages: {},
   };
 }
@@ -234,7 +299,7 @@ export function pageSignal(state: ShellState, key: ScreenKey, page: PageInfo): S
     const path = isNativeSignedOutPath(pathOf(page.path)) ? page.path : "/login";
     return enterSignedOut({ ...state, latestPage: page }, path);
   }
-  const reloaded = reloadTabs(state, identityReloads(state, key, page));
+  const reloaded = confirmSession(reloadTabs(state, identityReloads(state, key, page)), key);
   return {
     ...reloaded,
     pages: { ...reloaded.pages, [key]: page },
