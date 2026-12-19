@@ -5,7 +5,6 @@ import { eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
-import { getMarketplaceChannelState } from "@louez/api/services";
 import { storeHasAgentConnection } from "@louez/api/services/agent-grants";
 import { db, users } from "@louez/db";
 import type { StoreSettings } from "@louez/types";
@@ -37,7 +36,7 @@ import { getMcpEndpoint } from "@/lib/agent-connections/mcp-endpoint";
 import { getNativeAppContext } from "@/lib/native/app-context.server";
 import { type OnlinePaymentsStep, getSetupProgressCounts } from "@/lib/dashboard/setup-progress";
 import { isStorefrontPublic } from "@louez/api/platform/links";
-import { buildMarketplaceListingUrl } from "@/lib/marketplace-listing-url";
+import { getMarketplaceListingUrl } from "@/lib/marketplace-listing-url.server";
 import { getIntendedReservationMode, isStripeChargeable } from "@/lib/reservation-mode";
 import { DashboardSaveShortcut } from "@/components/shared/dashboard-save-shortcut";
 import { KeyboardShortcutsProvider } from "@/components/shared/keyboard-shortcuts-provider";
@@ -95,23 +94,6 @@ const getSidebarAiCredits = async (
     credits: total,
     hasUsedCredits,
   };
-};
-
-/**
- * Public reeent listing of a store published on the marketplace, or null when
- * there is nothing to link to. The channel lookup runs on every dashboard
- * render, so a failure there degrades to "no link" instead of taking the whole
- * dashboard down with it.
- */
-const getMarketplaceListingUrl = async (storeId: string): Promise<string | null> => {
-  if (!env.MARKETPLACE_URL) return null;
-  try {
-    const { channel } = await getMarketplaceChannelState({ storeId });
-    if (channel?.status !== "published") return null;
-    return buildMarketplaceListingUrl(storeId);
-  } catch {
-    return null;
-  }
 };
 
 export default async function DashboardMainLayout({ children }: { children: React.ReactNode }) {
@@ -249,7 +231,7 @@ export default async function DashboardMainLayout({ children }: { children: Reac
             accentColor={store.theme?.primaryColor ?? null}
           >
             <ReservationPollingProvider interval={30000}>
-              {isNativeApp ? <NativeDashboardBridge /> : null}
+              {isNativeApp ? <NativeDashboardBridge userId={session.user.id} /> : null}
               <div
                 className={
                   demo

@@ -4,7 +4,9 @@ import { useEffect } from "react";
 
 import { usePathname } from "next/navigation";
 
+import { useNativeSession } from "@/hooks/use-native-session";
 import { sendShellSignal } from "@/lib/native/bridge";
+import { publishNativeSession } from "@/lib/native/session-store";
 import type { NativeSessionSummary } from "@/lib/native/session-summary";
 
 import { pageBackground, resolvedTheme } from "./util.native-page";
@@ -15,10 +17,20 @@ const TITLE_SETTLE_MS = 500;
 /**
  * `page` after the first load and every client navigation, again when the
  * title or the theme changes: the app knows the session, colours its chrome
- * and reloads its other tabs when the user or the store changed.
+ * and reloads its other tabs when the user or the store changed. The session
+ * is the newest the page said (lib/native/session-store.ts): the document's,
+ * or the dashboard's once it renders another store.
  */
-export function useNativePageSignal({ signedIn, userId, storeId, storeUrl }: NativeSessionSummary) {
+export function useNativePageSignal(
+  /** The session the root layout read for this document. */
+  loaded: NativeSessionSummary,
+) {
   const pathname = usePathname();
+
+  useEffect(() => {
+    publishNativeSession("document", loaded);
+  }, [loaded]);
+  const { signedIn, userId, storeId, storeUrl } = useNativeSession() ?? loaded;
 
   useEffect(() => {
     let last = "";

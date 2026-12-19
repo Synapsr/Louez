@@ -13,3 +13,7 @@ export const SIGNED_OUT_SESSION: NativeSessionSummary = Object.freeze({
   storeId: null,
   storeUrl: null,
 });
+
+/** The summary's identity, for comparing two of them. */
+export const nativeSessionFingerprint = (session: NativeSessionSummary): string =>
+  JSON.stringify([session.signedIn, session.userId, session.storeId, session.storeUrl]);
