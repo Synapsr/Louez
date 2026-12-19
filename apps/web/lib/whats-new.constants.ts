@@ -115,7 +115,7 @@ export const WHATS_NEW_ANNOUNCEMENTS: WhatsNewAnnouncement[] = [
     // The redesign as a whole. Set its date to the production release day.
     id: "a-calmer-dashboard",
     category: "improvement",
-    date: "2026-12-17",
+    date: "2026-12-20",
     titleKey: "announcements.a-calmer-dashboard.title",
     descriptionKey: "announcements.a-calmer-dashboard.description",
     href: "/dashboard",
