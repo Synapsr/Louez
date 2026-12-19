@@ -175,7 +175,14 @@ describe("readBridgeMessage: requests", () => {
     accepted("print", { html: "<h1>Bon de préparation</h1>", title: "Préparation" });
     accepted("print", { html: "<p>x</p>" });
     refused("print", { html: "" });
-    refused("print", { html: "x".repeat(MAX_PRINT_HTML_LENGTH + 1) });
+    assert.deepEqual(
+      readBridgeMessage(req("print", { html: "x".repeat(MAX_PRINT_HTML_LENGTH + 1) })),
+      {
+        kind: "invalid",
+        id: "req_1",
+        code: "too_large",
+      },
+    );
     refused("print", { transferId, html: "<p>x</p>" });
   });
 });

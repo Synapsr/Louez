@@ -13,6 +13,7 @@ import { getPushStatus, requestPushPermission } from "../push";
 import { openInAppBrowser } from "../shell-actions";
 import { parseUrl } from "../url";
 import { FileCleanup } from "./file-cleanup";
+import { sanitizePrintHtml } from "./print-html";
 import {
   appendToTransferFile,
   clearTransferFiles,
@@ -233,7 +234,7 @@ async function print(
       afterUse(transfer, printed ? "print" : null);
     }
   } else {
-    await printHtml(params.html);
+    await printHtml(sanitizePrintHtml(params.html, BACKEND_ORIGIN));
   }
   return done({ printed: true });
 }

@@ -33,7 +33,7 @@ export type BridgeMessage =
   | { kind: "request"; request: BridgeRequest }
   | { kind: "signal"; signal: ShellSignal }
   /** A request that cannot run. Answered with `code` when its id is readable. */
-  | { kind: "invalid"; id: string | null; code: "invalid_params" | "unsupported" };
+  | { kind: "invalid"; id: string | null; code: "invalid_params" | "unsupported" | "too_large" };
 
 export interface ValidateOptions {
   /**
@@ -301,6 +301,14 @@ export function readBridgeMessage(
   }
   // Unknown type: `unsupported`, so a newer page falls back to the web.
   if (!KNOWN_REQUESTS.has(value.type)) return { kind: "invalid", id, code: "unsupported" };
+  if (
+    value.type === "print" &&
+    isPlainObject(value.params) &&
+    typeof value.params.html === "string" &&
+    value.params.html.length > MAX_PRINT_HTML_LENGTH
+  ) {
+    return { kind: "invalid", id, code: "too_large" };
+  }
   const request = isPlainObject(value.params)
     ? readRequest(id, value.type, value.params, options)
     : null;

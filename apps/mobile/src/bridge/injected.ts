@@ -23,6 +23,7 @@
  *   dashboard's client-side router would otherwise keep it in this WebView.
  */
 import type { ScreenKind } from "../navigation";
+import { MAX_ENVELOPE_LENGTH } from "./envelope";
 import {
   LOUEZ_NATIVE_BOTTOM_INSET_VAR,
   LOUEZ_NATIVE_EVENT,
@@ -102,8 +103,13 @@ export function buildInjectedScript(options: {
   var dispatch = function (message) {
     window.dispatchEvent(new CustomEvent(EVENT, { detail: message }));
   };
+  var MAX_ENVELOPE_LENGTH = ${MAX_ENVELOPE_LENGTH};
   var send = function (text) {
-    post(JSON.stringify({ louezNonce: nonce, body: text }));
+    var envelope = JSON.stringify({ louezNonce: nonce, body: text });
+    // The app drops a longer envelope unread: never sent, so it is answered here.
+    if (envelope.length > MAX_ENVELOPE_LENGTH) return false;
+    post(envelope);
+    return true;
   };
   var postMessage = function (message) {
     var text = String(message);
@@ -111,22 +117,18 @@ export function buildInjectedScript(options: {
     try {
       parsed = JSON.parse(text);
     } catch (e) {}
-    if (
-      parsed && parsed.channel === 'louez' && typeof parsed.id === 'string' &&
-      GESTURE_REQUIRED[parsed.type] === true && !hasRecentGesture()
-    ) {
+    var isRequest = parsed && parsed.channel === 'louez' && typeof parsed.id === 'string';
+    var refuse = function (code, message) {
       var id = parsed.id;
       setTimeout(function () {
-        dispatch({
-          type: 'response',
-          id: id,
-          ok: false,
-          error: { code: 'not_allowed', message: parsed.type + ' needs a tap from the user' }
-        });
+        dispatch({ type: 'response', id: id, ok: false, error: { code: code, message: message } });
       }, 0);
+    };
+    if (isRequest && GESTURE_REQUIRED[parsed.type] === true && !hasRecentGesture()) {
+      refuse('not_allowed', parsed.type + ' needs a tap from the user');
       return;
     }
-    send(text);
+    if (!send(text) && isRequest) refuse('too_large', 'The message is too large for the app');
   };
   Object.defineProperty(window, 'LouezNative', {
     value: Object.freeze({

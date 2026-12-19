@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import vm from "node:vm";
 
-import { openEnvelope } from "./envelope";
+import { MAX_ENVELOPE_LENGTH, openEnvelope } from "./envelope";
 import { buildInjectedScript, deliverScript, navigateScript, setInsetsScript } from "./injected";
+import { MAX_PRINT_HTML_LENGTH } from "./validate";
 
 const origin = "https://app.louez.io";
 const nonce = "a".repeat(64);
@@ -213,6 +214,25 @@ describe("injected script", () => {
       p.run(`window.LouezNative.postMessage(${JSON.stringify(request(type))})`);
     }
     assert.equal(p.posted.length, 6);
+  });
+
+  it("answers too_large for a message the app would drop unread", async () => {
+    const p = page();
+    p.fire("pointerdown", { isTrusted: true });
+    // Quotes double at each JSON encoding: under the html limit, over the envelope's.
+    const html = '"'.repeat(Math.ceil(MAX_ENVELOPE_LENGTH / 4) + 10);
+    assert.ok(html.length < MAX_PRINT_HTML_LENGTH);
+    p.run(`window.LouezNative.postMessage(${JSON.stringify(request("print", { html }))})`);
+    await p.flush();
+    assert.equal(p.posted.length, 0);
+    assert.deepEqual(JSON.parse(JSON.stringify(p.received)), [
+      {
+        type: "response",
+        id: "r1",
+        ok: false,
+        error: { code: "too_large", message: "The message is too large for the app" },
+      },
+    ]);
   });
 
   it("never gates the other requests and signals", () => {
