@@ -1,0 +1,194 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import vm from "node:vm";
+
+import { openEnvelope } from "./envelope";
+import { buildInjectedScript, deliverScript, navigateScript, setInsetsScript } from "./injected";
+
+const origin = "https://app.louez.io";
+const nonce = "a".repeat(64);
+
+type Listener = (event: unknown) => void;
+
+/** A minimal page: just what the injected script touches. */
+function page(options: { origin?: string; framed?: boolean; platform?: "ios" | "android" } = {}) {
+  const posted: string[] = [];
+  const received: unknown[] = [];
+  const listeners = new Map<string, Listener[]>();
+  const attributes = new Map<string, string>();
+  const styles = new Map<string, string>();
+  const observers: (() => void)[] = [];
+  let reloads = 0;
+
+  const documentElement = {
+    getAttribute: (name: string) => attributes.get(name) ?? null,
+    setAttribute: (name: string, value: string) => void attributes.set(name, String(value)),
+    style: {
+      getPropertyValue: (name: string) => styles.get(name) ?? "",
+      setProperty: (name: string, value: string) => void styles.set(name, value),
+    },
+  };
+  const context: Record<string, unknown> = {
+    location: {
+      origin: options.origin ?? origin,
+      reload: () => {
+        reloads++;
+      },
+      assign: () => {},
+    },
+    document: { documentElement, addEventListener: () => {} },
+    navigator: {},
+    ReactNativeWebView: { postMessage: (text: string) => void posted.push(text) },
+    addEventListener: (type: string, listener: Listener) => {
+      listeners.set(type, [...(listeners.get(type) ?? []), listener]);
+    },
+    dispatchEvent: (event: { detail: unknown }) => {
+      received.push(event.detail);
+      return true;
+    },
+    CustomEvent: class {
+      readonly detail: unknown;
+      constructor(
+        readonly type: string,
+        init: { detail: unknown },
+      ) {
+        this.detail = init.detail;
+      }
+    },
+    MutationObserver: class {
+      constructor(callback: () => void) {
+        observers.push(callback);
+      }
+      observe() {}
+    },
+    setTimeout,
+    scrollY: 0,
+  };
+  context.window = context;
+  context.self = context;
+  context.top = options.framed ? {} : context;
+  vm.createContext(context);
+
+  const run = (code: string) => vm.runInContext(code, context);
+  run(buildInjectedScript({ origin, platform: options.platform ?? "ios", appVersion: "1.2.3", nonce, insets: { top: 47, bottom: 110.4 } }));
+
+  const fire = (type: string, event: unknown) => {
+    for (const listener of listeners.get(type) ?? []) listener(event);
+  };
+  const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+  return { context, run, posted, received, attributes, styles, observers, fire, flush, reloads: () => reloads };
+}
+
+const request = (type: string, params: unknown = {}) => JSON.stringify({ channel: "louez", id: "r1", type, params });
+
+describe("injected script", () => {
+  it("defines a frozen window.LouezNative and marks the page", () => {
+    const p = page();
+    assert.equal(p.run("Object.isFrozen(window.LouezNative)"), true);
+    assert.equal(p.run("window.LouezNative.platform"), "ios");
+    assert.equal(p.run("window.LouezNative.appVersion"), "1.2.3");
+    assert.equal(p.run("window.LouezNative.protocolVersion"), 1);
+    assert.equal(p.run("delete window.LouezNative"), false);
+    assert.equal(p.attributes.get("data-native-app"), "ios");
+    assert.equal(p.styles.get("--louez-native-top-inset"), "47px");
+    assert.equal(p.styles.get("--louez-native-bottom-inset"), "110px");
+  });
+
+  it("does nothing in a frame or on another origin", () => {
+    assert.equal(page({ framed: true }).run("typeof window.LouezNative"), "undefined");
+    assert.equal(page({ origin: "https://evil.example" }).run("typeof window.LouezNative"), "undefined");
+  });
+
+  it("is installed once", () => {
+    const p = page();
+    p.run(buildInjectedScript({ origin, platform: "ios", appVersion: "9", nonce: "b".repeat(64), insets: { top: 0, bottom: 0 } }));
+    assert.equal(p.run("window.LouezNative.appVersion"), "1.2.3");
+  });
+
+  it("wraps messages in this WebView's envelope", () => {
+    const p = page();
+    const message = request("haptics", { style: "light" });
+    p.run(`window.LouezNative.postMessage(${JSON.stringify(message)})`);
+    assert.equal(p.posted.length, 1);
+    assert.equal(openEnvelope(p.posted[0], nonce), message);
+    assert.equal(openEnvelope(p.posted[0], "c".repeat(64)), null);
+  });
+
+  it("refuses requests acting for the user without a recent real tap", async () => {
+    const p = page();
+    p.fire("click", { isTrusted: false });
+    p.run(`window.LouezNative.postMessage(${JSON.stringify(request("share", { url: "https://x.example" }))})`);
+    await p.flush();
+    assert.equal(p.posted.length, 0);
+    assert.deepEqual(JSON.parse(JSON.stringify(p.received)), [
+      { type: "response", id: "r1", ok: false, error: { code: "not_allowed", message: "share needs a tap from the user" } },
+    ]);
+  });
+
+  it("lets them through after a real tap", () => {
+    const p = page();
+    p.fire("pointerdown", { isTrusted: true });
+    for (const type of ["share", "browser.open", "browser.authSession", "push.requestPermission", "file.open", "print"]) {
+      p.run(`window.LouezNative.postMessage(${JSON.stringify(request(type))})`);
+    }
+    assert.equal(p.posted.length, 6);
+  });
+
+  it("never gates the other requests and signals", () => {
+    const p = page();
+    p.run(`window.LouezNative.postMessage(${JSON.stringify(request("push.getStatus"))})`);
+    p.run(`window.LouezNative.postMessage(${JSON.stringify(JSON.stringify({ channel: "louez-shell", type: "overlay", params: { open: true } }))})`);
+    assert.equal(p.posted.length, 2);
+  });
+
+  it("hands app messages to the page as louez:native events", () => {
+    const p = page();
+    p.run(deliverScript({ type: "tab.reselected" }, origin));
+    p.run(deliverScript({ type: "overlay.close" }, "https://other.example"));
+    assert.deepEqual(JSON.parse(JSON.stringify(p.received)), [{ type: "tab.reselected" }]);
+  });
+
+  it("does not deliver to a page whose LouezNative is not the app's", () => {
+    const p = page({ framed: true });
+    p.run("window.LouezNative = { receive: function () { throw new Error('reached'); } }");
+    p.run(deliverScript({ type: "tab.reselected" }, origin));
+  });
+
+  it("keeps the latest insets when the page rewrites its root style", () => {
+    const p = page();
+    p.run(setInsetsScript({ top: 47, bottom: 34 }));
+    for (const observer of p.observers) observer();
+    p.styles.clear();
+    for (const observer of p.observers) observer();
+    assert.equal(p.styles.get("--louez-native-bottom-inset"), "34px");
+    assert.equal(p.styles.get("--louez-native-top-inset"), "47px");
+  });
+
+  it("reloads a page restored from the back/forward cache", () => {
+    const p = page();
+    p.fire("pageshow", { persisted: false });
+    assert.equal(p.reloads(), 0);
+    p.fire("pageshow", { persisted: true });
+    assert.equal(p.reloads(), 1);
+  });
+
+  it("reports on Android whether the page is at its top", () => {
+    const p = page({ platform: "android" });
+    p.fire("scroll", { target: { scrollTop: 120 } });
+    p.fire("scroll", { target: { scrollTop: 300 } });
+    p.fire("scroll", { target: { scrollTop: 0 } });
+    const bodies = p.posted.map((raw) => JSON.parse(openEnvelope(raw, nonce) ?? "null"));
+    assert.deepEqual(bodies, [
+      { channel: "louez-shell", type: "scroll", params: { atTop: false } },
+      { channel: "louez-shell", type: "scroll", params: { atTop: true } },
+    ]);
+    assert.equal(page({ platform: "ios" }).posted.length, 0);
+  });
+});
+
+describe("small scripts", () => {
+  it("encode their values as JSON", () => {
+    assert.ok(navigateScript(`${origin}/dashboard?q="x"`).includes('"https://app.louez.io/dashboard?q=\\"x\\""'));
+    assert.ok(setInsetsScript({ top: Number.NaN, bottom: -4 }).includes('"0px"'));
+  });
+});
