@@ -76,12 +76,21 @@ export function isAllowedMimeType(value: unknown): value is string {
   );
 }
 
+/**
+ * Control characters (C0, C1, line separators) and the marks that reorder
+ * text, with which `invoice\u202Efdp.exe` reads as `invoiceexe.pdf`.
+ */
+const UNSAFE_NAME_CHARACTER =
+  // oxlint-disable-next-line no-control-regex
+  /[\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]/;
+const UNSAFE_NAME_CHARACTERS = new RegExp(UNSAFE_NAME_CHARACTER.source, "g");
+
 export function isValidFilename(value: unknown): value is string {
   if (typeof value !== "string") return false;
   const trimmed = value.trim();
   if (trimmed.length === 0 || trimmed.length > 200) return false;
-  if (/[\\/\0\r\n]/.test(trimmed) || trimmed.includes("..")) return false;
-  return true;
+  if (/[\\/]/.test(trimmed) || trimmed.includes("..")) return false;
+  return !UNSAFE_NAME_CHARACTER.test(trimmed);
 }
 
 const BASE64_PATTERN = /^[A-Za-z0-9+/]+={0,2}$/;
@@ -208,8 +217,10 @@ export function matchesFileSignature(bytes: Uint8Array, mimeType: string): boole
 export function safeFilename(raw: string, mimeType: string): string {
   const extension = MIME_EXTENSIONS[normalizeMimeType(mimeType)] ?? "";
   const base = raw
+    .replace(UNSAFE_NAME_CHARACTERS, "")
     .trim()
-    .replace(/[\\/\0\r\n:*?"<>|]/g, "-")
+    // `#` and `%` would end or escape the file's URI in the receiving app.
+    .replace(/[\\/:*?"<>|#%]/g, "-")
     .replace(/\.{2,}/g, ".")
     .replace(/^[.-]+/, "")
     .slice(0, 120);

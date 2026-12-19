@@ -28,6 +28,23 @@ describe("file helpers", () => {
     for (const name of ["", "a/b.pdf", "..", "x..pdf", "a\\b", "x".repeat(201), 3]) {
       assert.equal(isValidFilename(name), false, String(name));
     }
+    assert.equal(isValidFilename("Facture n°12 #3 (100%).pdf"), true);
+    for (const name of [
+      "a\u0000.pdf",
+      "a\r\nb.pdf",
+      "a\tb.pdf",
+      "a\u007f.pdf",
+      "a\u0085.pdf",
+      "a\u009b.pdf",
+      "invoice\u202efdp.exe",
+      "a\u200eb.pdf",
+      "a\u200fb.pdf",
+      "a\u2066b\u2069.pdf",
+      "a\u061cb.pdf",
+      "a\u2028b.pdf",
+    ]) {
+      assert.equal(isValidFilename(name), false, JSON.stringify(name));
+    }
   });
 
   it("decodes base64 like Buffer", () => {
@@ -68,6 +85,10 @@ describe("file helpers", () => {
     assert.equal(safeFilename("photo.jpeg", "image/jpeg"), "photo.jpeg");
     assert.equal(safeFilename("../a:b", "application/pdf"), "a-b.pdf");
     assert.equal(safeFilename("   ", "text/calendar"), "louez.ics");
+    assert.equal(safeFilename("Facture #12 (100%)", "application/pdf"), "Facture -12 (100-).pdf");
+    assert.equal(safeFilename("invoice\u202efdp.exe", "application/pdf"), "invoicefdp.exe.pdf");
+    assert.equal(safeFilename("a\u0000\u0085b\u2069", "text/csv"), "ab.csv");
+    assert.equal(safeFilename("\u202e\u200f", "text/csv"), "louez.csv");
     assert.equal(utiForMimeType("application/pdf"), "com.adobe.pdf");
   });
 });
