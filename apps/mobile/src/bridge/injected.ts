@@ -30,8 +30,10 @@ import {
   LOUEZ_NATIVE_HTML_ATTRIBUTE,
   LOUEZ_NATIVE_PROTOCOL_VERSION,
   LOUEZ_NATIVE_TOP_INSET_VAR,
+  NATIVE_APP_PAGE_ROOTS,
   NATIVE_DOWNLOAD_PATH_PATTERNS,
   NATIVE_FULL_SCREEN_PATHS,
+  NATIVE_RESOURCE_ROOTS,
   NATIVE_SIGNED_OUT_PATHS,
   NATIVE_TAB_ROOTS,
   type NativePlatform,
@@ -77,6 +79,23 @@ export function buildInjectedScript(options: {
   return `(function () {
   if (window.top !== window.self) return;
   if (location.origin !== ${json(options.origin)} || window.LouezNative) return;
+  var under = function (path, root) {
+    return path === root || path.indexOf(root + '/') === 0;
+  };
+  var underAny = function (path, roots) {
+    for (var i = 0; i < roots.length; i++) if (under(path, roots[i])) return true;
+    return false;
+  };
+  var APP_PAGES = ${json(NATIVE_APP_PAGE_ROOTS)};
+  var RESOURCES = ${json(NATIVE_RESOURCE_ROOTS)};
+  var pathOf = function (pathname) {
+    return pathname.replace(/\\/+$/, '') || '/';
+  };
+  var isAppPage = function (path) {
+    return path === '/' || underAny(path, APP_PAGES);
+  };
+  // A storefront or another page of the host that is no part of the app: no bridge.
+  if (!isAppPage(pathOf(location.pathname))) return;
   var nonce = ${json(options.nonce)};
   var platform = ${json(options.platform)};
   var transport = window.ReactNativeWebView;
@@ -184,13 +203,6 @@ export function buildInjectedScript(options: {
   var SIGNED_OUT = ${json(NATIVE_SIGNED_OUT_PATHS)};
   var FULL_SCREEN = ${json(NATIVE_FULL_SCREEN_PATHS)};
   var DOWNLOADS = [${NATIVE_DOWNLOAD_PATH_PATTERNS.map((pattern) => pattern.toString()).join(", ")}];
-  var under = function (path, root) {
-    return path === root || path.indexOf(root + '/') === 0;
-  };
-  var underAny = function (path, roots) {
-    for (var i = 0; i < roots.length; i++) if (under(path, roots[i])) return true;
-    return false;
-  };
   var ownerTab = function (path) {
     if (path === TAB_ROOTS.home) return 'home';
     if (under(path, TAB_ROOTS.reservations)) return 'reservations';
@@ -200,6 +212,8 @@ export function buildInjectedScript(options: {
   };
   var handledByApp = function (path) {
     for (var i = 0; i < DOWNLOADS.length; i++) if (DOWNLOADS[i].test(path)) return true;
+    // The in-app browser, never a client-side navigation of this WebView.
+    if (!isAppPage(path) && !underAny(path, RESOURCES)) return true;
     if (SCREEN === 'tab') {
       if (underAny(path, SIGNED_OUT) || underAny(path, FULL_SCREEN)) return true;
       var owner = ownerTab(path);
@@ -222,7 +236,7 @@ export function buildInjectedScript(options: {
       return;
     }
     if (url.origin !== location.origin) return;
-    if (!handledByApp(url.pathname.replace(/\\/+$/, '') || '/')) return;
+    if (!handledByApp(pathOf(url.pathname))) return;
     event.preventDefault();
     location.assign(url.href);
   }, true);

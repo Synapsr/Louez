@@ -75,6 +75,31 @@ describe("decideNavigation: dashboard pages in the tabs", () => {
       action: "load",
     });
     assert.deepEqual(decideNavigation(`${origin}/`, home), { action: "load" });
+    assert.deepEqual(decideNavigation(`${origin}/files/store/logo.png`, home), { action: "load" });
+    for (const path of ["/terms", "/privacy", "/handoffs/h1", "/account/delete", "/register"]) {
+      assert.deepEqual(decideNavigation(`${origin}${path}`, home), { action: "load" }, path);
+      assert.deepEqual(decideNavigation(`${origin}${path}`, signedOut), { action: "load" }, path);
+    }
+  });
+
+  it("opens the host's pages that are no part of the app in the in-app browser", () => {
+    for (const path of [
+      "/velo-brest",
+      "/velo-brest/catalog?x=1",
+      "/partner/p1",
+      "/admin",
+      "/demo",
+      "/dashboards",
+      "/account",
+    ]) {
+      for (const context of [home, signedOut, fullScreen]) {
+        assert.deepEqual(
+          decideNavigation(`${origin}${path}`, context),
+          { action: "in-app-browser", url: `${origin}${path}` },
+          `${context.screen} ${path}`,
+        );
+      }
+    }
   });
 });
 

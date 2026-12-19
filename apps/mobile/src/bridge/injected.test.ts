@@ -15,6 +15,7 @@ type Listener = (event: unknown) => void;
 function page(
   options: {
     origin?: string;
+    path?: string;
     framed?: boolean;
     platform?: "ios" | "android";
     screen?: "tab" | "signed-out" | "full-screen";
@@ -41,7 +42,8 @@ function page(
   const context: Record<string, unknown> = {
     location: {
       origin: options.origin ?? origin,
-      href: `${options.origin ?? origin}/dashboard`,
+      pathname: options.path ?? "/dashboard",
+      href: `${options.origin ?? origin}${options.path ?? "/dashboard"}`,
       reload: () => {
         reloads++;
       },
@@ -155,6 +157,15 @@ describe("injected script", () => {
       page({ origin: "https://evil.example" }).run("typeof window.LouezNative"),
       "undefined",
     );
+  });
+
+  it("is installed on the app's pages only", () => {
+    for (const path of ["/", "/dashboard/", "/login", "/onboarding/store", "/terms"]) {
+      assert.equal(page({ path }).run("typeof window.LouezNative"), "object", path);
+    }
+    for (const path of ["/velo-brest", "/velo-brest/catalog", "/partner/p1", "/admin", "/demo"]) {
+      assert.equal(page({ path }).run("typeof window.LouezNative"), "undefined", path);
+    }
   });
 
   it("is installed once", () => {
@@ -321,6 +332,20 @@ describe("small scripts", () => {
         assert.equal(event.defaultPrevented, false);
       }
       assert.deepEqual(p.assigned, []);
+    });
+
+    it("sends a link to a page that is no part of the app through a full navigation", () => {
+      const p = page({ tab: "home" });
+      for (const href of ["/velo-brest", "/velo-brest/catalog/", "/partner/p1"]) {
+        const event = click(href);
+        p.fire("click", event);
+        assert.equal(event.defaultPrevented, true, href);
+      }
+      assert.equal(p.assigned.length, 3);
+      const signedOut = page({ screen: "signed-out", tab: null, path: "/login" });
+      signedOut.fire("click", click("/velo-brest"));
+      signedOut.fire("click", click("/api/auth/callback/google"));
+      assert.deepEqual(signedOut.assigned, ["https://app.louez.io/velo-brest"]);
     });
 
     it("hands over full-screen, signed-out and download paths from a tab", () => {

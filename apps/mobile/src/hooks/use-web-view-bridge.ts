@@ -5,12 +5,12 @@ import type { WebView, WebViewMessageEvent } from "react-native-webview";
 import { type RequestContext, handleRequest } from "../bridge/handlers";
 import { createBridgeNonce, openEnvelope } from "../bridge/envelope";
 import { deliverScript } from "../bridge/injected";
-import type { NativeToWebMessage } from "../bridge/protocol";
+import { type NativeToWebMessage, isNativeAppPagePath } from "../bridge/protocol";
 import { readBridgeMessage } from "../bridge/validate";
 import { BACKEND_ORIGIN, DEV_HTTP_ORIGIN } from "../config";
 import { applySignal } from "../shell-actions";
 import type { ScreenKey } from "../shell-state";
-import { parseUrl } from "../url";
+import { normalizePath, parseUrl } from "../url";
 
 export interface WebViewBridge {
   /** Null when the phone gave no secure random value: no bridge at all then. */
@@ -43,8 +43,10 @@ export function useWebViewBridge(options: {
   const onMessage = useCallback(
     (event: WebViewMessageEvent) => {
       if (!nonce) return;
-      // The main frame's address when the message was sent.
-      if (parseUrl(event.nativeEvent.url)?.origin !== BACKEND_ORIGIN) return;
+      // The main frame's address when the message was sent: a page of the app only.
+      const sender = parseUrl(event.nativeEvent.url);
+      if (sender?.origin !== BACKEND_ORIGIN || !isNativeAppPagePath(normalizePath(sender.path)))
+        return;
       const body = openEnvelope(event.nativeEvent.data, nonce);
       if (body === null) return;
       const message = readBridgeMessage(body, { allowHttpOrigin: DEV_HTTP_ORIGIN });

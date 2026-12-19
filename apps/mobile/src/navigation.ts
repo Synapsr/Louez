@@ -9,8 +9,10 @@ import {
   NATIVE_PURCHASE_HOSTS,
   NATIVE_TAB_ROOTS,
   type NativeTabId,
+  isNativeAppPagePath,
   isNativeDownloadPath,
   isNativeFullScreenPath,
+  isNativeResourcePath,
   isNativeSignedOutPath,
   ownerTabForPath,
 } from "./bridge/protocol";
@@ -134,8 +136,14 @@ function decideSameOrigin(
     if (owner && owner !== context.tab) return { action: "switch-tab", tab: owner, path: page };
   }
 
-  // Other dashboard pages (products, settings…) and the origin's other
-  // pages stay in this WebView.
+  // A storefront, the partner space, the admin…: no part of the app, and
+  // never in a WebView with the bridge.
+  if (!isNativeAppPagePath(path) && !isNativeResourcePath(path)) {
+    return { action: "in-app-browser", url };
+  }
+
+  // Other dashboard pages (products, settings…), the app's other pages and
+  // the origin's APIs (sign-in callbacks) stay in this WebView.
   return { action: "load" };
 }
 
