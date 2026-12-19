@@ -77,6 +77,9 @@ eas build --profile production --platform all
 eas submit --profile production --platform ios
 ```
 
+The first store release (accounts, server settings, store listings, review
+notes, privacy labels) is described in [docs/RELEASE.md](docs/RELEASE.md).
+
 Before the first build, someone with the Expo, Apple and Google accounts
 must:
 
