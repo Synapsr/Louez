@@ -1,5 +1,7 @@
 import { ORPCError } from "@orpc/server";
 
+import type { HandoffKind } from "../contracts/handoffs";
+
 /**
  * No purchase inside the Louez app (App Store 3.1.1 and 3.1.3(f), Google Play
  * payments policy): a dashboard session calling from the app's web view is
@@ -30,8 +32,19 @@ export const NATIVE_APP_USER_AGENT_PATTERN =
 /** Mirrors `LOUEZ_NATIVE_COOKIE` (apps/web lib/native/protocol.ts); its value is the platform. */
 export const NATIVE_APP_COOKIE = "louez_native_app";
 
+/**
+ * Handoff kinds whose provider flow is a purchase: the card Louez bills. Their
+ * page shows no form inside the app and their `continue` route refuses them.
+ */
+export const NATIVE_APP_REFUSED_HANDOFF_KINDS: readonly HandoffKind[] = ["billing_card_setup"];
+
 const REFUSED = new Set(NATIVE_APP_REFUSED_PROCEDURES);
 const REFUSED_CAPABILITIES = new Set(NATIVE_APP_REFUSED_CAPABILITIES);
+
+/** Whether a handoff's provider flow is a purchase, refused inside the app. */
+export function isHandoffRefusedInNativeApp(kind: HandoffKind): boolean {
+  return NATIVE_APP_REFUSED_HANDOFF_KINDS.includes(kind);
+}
 
 /** Whether a procedure, by its router path or its capability, starts a purchase. */
 export function isRefusedInNativeApp(path: readonly string[], capability?: string): boolean {

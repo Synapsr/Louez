@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
+  isHandoffRefusedInNativeApp,
   isNativeAppRequest,
   isRefusedInNativeApp,
   nativeAppPurchaseRefusal,
@@ -19,6 +20,18 @@ test("reading the billing and the store's daily work stay allowed", () => {
   assert.equal(isRefusedInNativeApp(["dashboard", "billing", "getStatus"]), false);
   assert.equal(isRefusedInNativeApp(["dashboard", "reservations", "updateStatus"]), false);
   assert.equal(isRefusedInNativeApp(["dashboard", "payments", "startStripeOnboarding"]), false);
+});
+
+test("of the handoffs, only the billing card is refused", () => {
+  assert.equal(isHandoffRefusedInNativeApp("billing_card_setup"), true);
+  for (const kind of [
+    "stripe_connect_onboarding",
+    "stripe_dashboard",
+    "team_invitation",
+    "operation_approval",
+  ] as const) {
+    assert.equal(isHandoffRefusedInNativeApp(kind), false, kind);
+  }
 });
 
 test("the app is known by its user agent or its marker cookie", () => {
