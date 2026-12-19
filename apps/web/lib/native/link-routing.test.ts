@@ -45,6 +45,11 @@ test("files of the dashboard go to the app, by route or by download attribute", 
     url: `${origin}/api/export/reservations?format=csv`,
     filename: null,
   });
+  assert.deepEqual(route("/api/purchase-invoices/V1StGXR8_Z5jdHi6B-myT"), {
+    kind: "download",
+    url: `${origin}/api/purchase-invoices/V1StGXR8_Z5jdHi6B-myT`,
+    filename: null,
+  });
   assert.deepEqual(route("/files/report", "report.pdf"), {
     kind: "download",
     url: `${origin}/files/report`,

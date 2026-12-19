@@ -181,6 +181,7 @@ export const NATIVE_DOWNLOAD_PATH_PATTERNS: readonly RegExp[] = [
   /^\/api\/reservations\/[^/]+\/contract\/?$/,
   /^\/api\/reservations\/[^/]+\/invoices\/[^/]+\/?$/,
   /^\/api\/inspections\/[^/]+\/report\/?$/,
+  /^\/api\/purchase-invoices\/[^/]+\/?$/,
   /^\/api\/export(\/.*)?$/,
   /^\/api\/calendar\/ics\/?$/,
 ];
