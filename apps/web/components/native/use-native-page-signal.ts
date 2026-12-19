@@ -19,20 +19,28 @@ const TITLE_SETTLE_MS = 500;
  * title or the theme changes: the app knows the session, colours its chrome
  * and reloads its other tabs when the user or the store changed. The session
  * is the newest the page said (lib/native/session-store.ts): the document's,
- * or the dashboard's once it renders another store.
+ * or the dashboard's once it renders another store. A session nobody could
+ * read sends no `page` at all: the app keeps what it knows rather than hear
+ * "signed out".
  */
 export function useNativePageSignal(
-  /** The session the root layout read for this document. */
-  loaded: NativeSessionSummary,
+  /** The session the root layout read for this document; null when it could not. */
+  loaded: NativeSessionSummary | null,
 ) {
   const pathname = usePathname();
 
   useEffect(() => {
-    publishNativeSession("document", loaded);
+    if (loaded) publishNativeSession("document", loaded);
   }, [loaded]);
-  const { signedIn, userId, storeId, storeUrl } = useNativeSession() ?? loaded;
+  const session = useNativeSession() ?? loaded;
+  const known = session !== null;
+  const signedIn = session?.signedIn ?? false;
+  const userId = session?.userId ?? null;
+  const storeId = session?.storeId ?? null;
+  const storeUrl = session?.storeUrl ?? null;
 
   useEffect(() => {
+    if (!known) return;
     let last = "";
     const send = () => {
       const params = {
@@ -71,5 +79,5 @@ export function useNativePageSignal(
       titleObserver.disconnect();
       themeObserver.disconnect();
     };
-  }, [pathname, signedIn, userId, storeId, storeUrl]);
+  }, [known, pathname, signedIn, userId, storeId, storeUrl]);
 }

@@ -12,8 +12,12 @@ import { resolveStoreShareUrl } from "@/lib/util.store-share-url";
  * nobody is signed in, and reloads them when the user or the store changed.
  * Read once per document; the dashboard's own pages say it again as the
  * store changes (components/native/native-dashboard-bridge.tsx).
+ *
+ * Null when it could not be read (a brief database error): never "signed
+ * out", which would close the app's tabs. The page then says nothing of the
+ * session and the app keeps what it knows.
  */
-export async function getNativeSessionSummary(): Promise<NativeSessionSummary> {
+export async function getNativeSessionSummary(): Promise<NativeSessionSummary | null> {
   try {
     const session = await auth();
     const userId = session?.user?.id;
@@ -35,6 +39,6 @@ export async function getNativeSessionSummary(): Promise<NativeSessionSummary> {
     };
   } catch {
     // A failed lookup never breaks the page: the next document says it again.
-    return SIGNED_OUT_SESSION;
+    return null;
   }
 }

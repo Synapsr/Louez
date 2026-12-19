@@ -8,7 +8,8 @@ import type { NativeSessionSummary } from "@/lib/native/session-summary";
 import { NativePageBridge } from "./native-page-bridge";
 
 interface NativeShellBridgeProps {
-  session: NativeSessionSummary;
+  /** Null when the root layout could not read it (lib/native/session-summary.server.ts). */
+  session: NativeSessionSummary | null;
   /** Translated by the root layout, which has no translation provider of its own. */
   labels: { fileFailed: string };
 }

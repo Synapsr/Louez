@@ -15,7 +15,8 @@ import { useNativePageSignal } from "./use-native-page-signal";
 import { useNativeScrollSignal } from "./use-native-scroll-signal";
 
 interface NativePageBridgeProps {
-  session: NativeSessionSummary;
+  /** Null when the root layout could not read it (lib/native/session-summary.server.ts). */
+  session: NativeSessionSummary | null;
   /** Translated by the root layout, which has no translation provider of its own. */
   labels: { fileFailed: string };
 }
