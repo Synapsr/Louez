@@ -147,11 +147,18 @@ describe("native push delivery", { skip: skipWithoutTestDatabase() }, () => {
       Response.json({ data: messages.map(() => ({ status: "ok", id: `ticket-${ticket++}` })) });
     respondReceipts = () => Response.json({ data: {} });
     await schema.db.delete(schema.nativePushTokens);
+    await schema.db.delete(schema.apiEffects);
   });
 
   const dispatch = () => dispatcher.dispatchNotification("reservation_new", context, deps);
-  const outbox = (beforeSend = async () => {}) =>
-    dispatcher.sendStoreNotificationChannel("reservation_new", context, "push", beforeSend);
+  const outbox = (beforeSend = async () => {}, deliveryKey?: string) =>
+    dispatcher.sendStoreNotificationChannel(
+      "reservation_new",
+      context,
+      "push",
+      beforeSend,
+      deliveryKey,
+    );
 
   test("with no VAPID keys, every member's phone gets the store's localized event once", async () => {
     await schema.db.insert(schema.nativePushTokens).values([
@@ -273,7 +280,7 @@ describe("native push delivery", { skip: skipWithoutTestDatabase() }, () => {
     assert.equal((await db.select().from(schema.nativePushTickets)).length, 98);
   });
 
-  test("a failed batch can retry without expiring phones or duplicating a successful web push", async () => {
+  test("a failed batch is retried without expiring phones", async () => {
     const { db, nativePushTokens } = schema;
     await db.insert(nativePushTokens).values({ ...device("phone"), failureCount: 2 });
     respond = () => Response.json({ data: [] });
@@ -284,11 +291,53 @@ describe("native push delivery", { skip: skipWithoutTestDatabase() }, () => {
       throw new Error("private provider details");
     };
     Reflect.set(env, "VAPID_PRIVATE_KEY", "private");
-    await outbox();
+    // The browser got it, the phone is still owed it: the row is retried.
+    await assert.rejects(outbox(), /Expo push request failed/);
     assert.deepEqual(browsers, [buildAdminPushPayload("reservation_new", context, "fr")]);
     const [row] = await db.select().from(nativePushTokens).where(eq(nativePushTokens.id, "phone"));
     assert.equal(row.failureCount, 2);
     assert.equal(row.lastSuccessAt, null);
+  });
+
+  test("an outbox retry sends only to the provider that failed", async () => {
+    const { db, apiEffects, nativePushTokens } = schema;
+    await db.insert(nativePushTokens).values(device("phone"));
+    await db.insert(apiEffects).values({
+      id: "effect-1",
+      storeId: context.store.id,
+      type: "reservation.storeNotification",
+      payload: { channel: "push" },
+    });
+    Reflect.set(env, "VAPID_PRIVATE_KEY", "private");
+    respond = () => new Response("unavailable", { status: 503 });
+    await assert.rejects(outbox(undefined, "effect-1"), /Expo push request failed/);
+    assert.equal(browsers.length, 1);
+    respond = (messages) => Response.json({ data: messages.map(() => ({ status: "ok" })) });
+    await outbox(undefined, "effect-1");
+    assert.equal(browsers.length, 1, "the browser that got it is not sent it again");
+    assert.equal(requests.length, 2);
+    // Both reached: a further run sends nothing.
+    await outbox(undefined, "effect-1");
+    assert.equal(browsers.length, 1);
+    assert.equal(requests.length, 2);
+    // The other way round: the phone that got it is not sent it again.
+    await db.insert(apiEffects).values({
+      id: "effect-2",
+      storeId: context.store.id,
+      type: "reservation.storeNotification",
+      payload: { channel: "push" },
+    });
+    mock.method(webpush, "sendNotification", async () => {
+      throw Object.assign(new Error("unavailable"), { statusCode: 503 });
+    });
+    await assert.rejects(outbox(undefined, "effect-2"), /Push failed/);
+    assert.equal(requests.length, 3);
+    mock.method(webpush, "sendNotification", async (_target: unknown, payload: string) => {
+      browsers.push(JSON.parse(payload));
+    });
+    await outbox(undefined, "effect-2");
+    assert.equal(requests.length, 3);
+    assert.equal(browsers.length, 2);
   });
 
   test("a receipt removes a phone only when it says the phone is gone", async () => {
