@@ -1,0 +1,12 @@
+# This package is standalone (excluded from the repo's workspace, see the
+# root pnpm-workspace.yaml). pnpm 10 reads its patches and build settings here.
+
+# Expo and Metro need no package build scripts; sharp ships prebuilt binaries.
+ignoredBuiltDependencies:
+  - esbuild
+  - sharp
+
+# Android: a navigation whose JS decision times out is blocked, not allowed
+# (README, "Patches").
+patchedDependencies:
+  react-native-webview@14.0.1: patches/react-native-webview@14.0.1.patch

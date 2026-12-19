@@ -1,0 +1,285 @@
+diff --git a/android/src/main/java/com/reactnativecommunity/webview/NavigationDecisions.java b/android/src/main/java/com/reactnativecommunity/webview/NavigationDecisions.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..d8dff5246681e6efe5caf2f69bb24babc3426939
+--- /dev/null
++++ b/android/src/main/java/com/reactnativecommunity/webview/NavigationDecisions.java
+@@ -0,0 +1,121 @@
++package com.reactnativecommunity.webview;
++
++import java.util.HashMap;
++import java.util.Iterator;
++import java.util.LinkedHashMap;
++
++/**
++ * Louez patch: JS decisions for Android navigations (shouldOverrideUrlLoading).
++ *
++ * Upstream let a navigation through when the JS decision did not arrive in
++ * time. Here the UI thread BLOCKS it on timeout and keeps it as "expired"; the
++ * original decision, when it finally arrives, is the only one: if it allows a
++ * main-frame navigation, the caller loads it then.
++ *
++ * Atomicity: whether a decision finds the navigation live (UI thread still
++ * waiting) or expired is resolved under this object's monitor, and so is the
++ * expiry. A decision can therefore never update a lock that has just expired
++ * and be lost: either the UI thread sees it when expiring, or the decision
++ * consumes the expired entry. Lock order: this monitor, then a Live monitor;
++ * the UI thread never asks for this monitor while holding a Live monitor (it
++ * reads the volatile state inside its wait loop).
++ *
++ * Plain Java (no Android types) so it is tested with javac
++ * (apps/mobile/native-tests/NavigationDecisionsTest.java in Louez).
++ */
++final class NavigationDecisions<P> {
++    enum State { UNDECIDED, ALLOW, BLOCK }
++
++    /** A navigation the UI thread is waiting for. */
++    static final class Live {
++        final double id;
++        // Written only under the NavigationDecisions monitor; volatile so the
++        // waiting UI thread reads it without taking that monitor.
++        volatile State state = State.UNDECIDED;
++
++        Live(double id) {
++            this.id = id;
++        }
++    }
++
++    private static final int MAX_EXPIRED = 32;
++
++    private double nextId = 1;
++    private final HashMap<Double, Live> live = new HashMap<>();
++    private final LinkedHashMap<Double, P> expired = new LinkedHashMap<>();
++
++    /** Tests only: runs inside decide(), right after the lookup. */
++    volatile Runnable afterLookupForTests;
++
++    synchronized Live open() {
++        final Live navigation = new Live(nextId++);
++        live.put(navigation.id, navigation);
++        return navigation;
++    }
++
++    /**
++     * UI thread: waits for the decision up to timeoutMs. Returns ALLOW or
++     * BLOCK, or UNDECIDED when it timed out (the navigation is then recorded
++     * as expired with `payload` and must be blocked).
++     */
++    State await(Live navigation, long timeoutMs, P payload) {
++        boolean timedOut = false;
++        synchronized (navigation) {
++            final long deadline = System.nanoTime() + timeoutMs * 1_000_000L;
++            while (navigation.state == State.UNDECIDED) {
++                final long remainingMs = (deadline - System.nanoTime()) / 1_000_000L;
++                if (remainingMs <= 0) {
++                    timedOut = true;
++                    break;
++                }
++                try {
++                    navigation.wait(remainingMs);
++                } catch (InterruptedException e) {
++                    Thread.currentThread().interrupt();
++                    timedOut = true;
++                    break;
++                }
++            }
++        }
++        // Outside the Live monitor (lock order).
++        return timedOut ? expire(navigation, payload) : close(navigation);
++    }
++
++    private synchronized State close(Live navigation) {
++        live.remove(navigation.id);
++        return navigation.state;
++    }
++
++    /** Atomically: the decision if it arrived meanwhile, else record expiry. */
++    private synchronized State expire(Live navigation, P payload) {
++        live.remove(navigation.id);
++        if (navigation.state != State.UNDECIDED) return navigation.state;
++        expired.put(navigation.id, payload);
++        final Iterator<Double> oldest = expired.keySet().iterator();
++        while (expired.size() > MAX_EXPIRED) {
++            oldest.next();
++            oldest.remove();
++        }
++        return State.UNDECIDED;
++    }
++
++    /**
++     * JS decision for navigation `id`. Live → wakes the waiting UI thread and
++     * returns null. Expired → consumed; returns its payload when the decision
++     * allows it (the caller loads it), null otherwise. Unknown → null.
++     */
++    synchronized P decide(double id, boolean allow) {
++        final Live navigation = live.get(id);
++        final Runnable hook = afterLookupForTests;
++        if (hook != null) hook.run();
++        if (navigation != null) {
++            navigation.state = allow ? State.ALLOW : State.BLOCK;
++            synchronized (navigation) {
++                navigation.notifyAll();
++            }
++            return null;
++        }
++        final P payload = expired.remove(id);
++        return allow ? payload : null;
++    }
++}
+diff --git a/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewClient.java b/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewClient.java
+index 209b85525f0ceadae168b7575de00eafe4dba1d0..ceedda9e262d1ae6b942fbd4701e5e2d6b5ed097 100644
+--- a/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewClient.java
++++ b/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewClient.java
+@@ -83,51 +83,61 @@ public class RNCWebViewClient extends WebViewClient {
+       reactWebView.callInjectedJavaScriptBeforeContentLoaded();
+     }
+ 
++    /** Louez patch: a navigation blocked on timeout, waiting for its late JS decision. */
++    static final class ExpiredNavigation {
++        final java.lang.ref.WeakReference<WebView> webView;
++        final String url;
++        final boolean isMainFrame;
++
++        ExpiredNavigation(WebView webView, String url, boolean isMainFrame) {
++            this.webView = new java.lang.ref.WeakReference<>(webView);
++            this.url = url;
++            this.isMainFrame = isMainFrame;
++        }
++    }
++
+     @Override
+     public boolean shouldOverrideUrlLoading(WebView view, String url) {
++        return shouldOverrideUrlLoading(view, url, true);
++    }
++
++    private boolean shouldOverrideUrlLoading(WebView view, String url, boolean isMainFrame) {
+         final RNCWebView rncWebView = (RNCWebView) view;
+         final boolean isJsDebugging = rncWebView.getReactApplicationContext().getJavaScriptContextHolder().get() == 0;
+ 
+         if (!isJsDebugging && rncWebView.mMessagingJSModule != null) {
+-            final Pair<Double, AtomicReference<RNCWebViewModuleImpl.ShouldOverrideUrlLoadingLock.ShouldOverrideCallbackState>> lock = RNCWebViewModuleImpl.shouldOverrideUrlLoadingLock.getNewLock();
+-            final double lockIdentifier = lock.first;
+-            final AtomicReference<RNCWebViewModuleImpl.ShouldOverrideUrlLoadingLock.ShouldOverrideCallbackState> lockObject = lock.second;
++            // Louez patch: the decision is resolved atomically
++            // (NavigationDecisions). On timeout the navigation is BLOCKED
++            // (upstream let it through) and its late JS decision loads it if
++            // allowed (RNCWebViewModuleImpl), with no second JS event.
++            final NavigationDecisions.Live navigation = RNCWebViewModuleImpl.navigationDecisions.open();
+ 
+             final WritableMap event = createWebViewEvent(view, url);
+-            event.putDouble("lockIdentifier", lockIdentifier);
++            event.putDouble("lockIdentifier", navigation.id);
++            // Louez patch: the exact frame, as the iOS event already reports it.
++            event.putBoolean("isTopFrame", isMainFrame);
+             rncWebView.dispatchDirectShouldStartLoadWithRequest(event);
+ 
+-            try {
+-                assert lockObject != null;
+-                synchronized (lockObject) {
+-                    final long startTime = SystemClock.elapsedRealtime();
+-                    while (lockObject.get() == RNCWebViewModuleImpl.ShouldOverrideUrlLoadingLock.ShouldOverrideCallbackState.UNDECIDED) {
+-                        if (SystemClock.elapsedRealtime() - startTime > SHOULD_OVERRIDE_URL_LOADING_TIMEOUT) {
+-                            FLog.w(TAG, "Did not receive response to shouldOverrideUrlLoading in time, defaulting to allow loading.");
+-                            RNCWebViewModuleImpl.shouldOverrideUrlLoadingLock.removeLock(lockIdentifier);
+-                            return false;
+-                        }
+-                        lockObject.wait(SHOULD_OVERRIDE_URL_LOADING_TIMEOUT);
+-                    }
+-                }
+-            } catch (InterruptedException e) {
+-                FLog.e(TAG, "shouldOverrideUrlLoading was interrupted while waiting for result.", e);
+-                RNCWebViewModuleImpl.shouldOverrideUrlLoadingLock.removeLock(lockIdentifier);
+-                return false;
++            final NavigationDecisions.State state = RNCWebViewModuleImpl.navigationDecisions.await(
++                navigation,
++                SHOULD_OVERRIDE_URL_LOADING_TIMEOUT,
++                new ExpiredNavigation(view, url, isMainFrame));
++            if (state == NavigationDecisions.State.UNDECIDED) {
++                FLog.w(TAG, "Did not receive response to shouldOverrideUrlLoading in time, blocking until the late decision.");
++                return true;
+             }
+-
+-            final boolean shouldOverride = lockObject.get() == RNCWebViewModuleImpl.ShouldOverrideUrlLoadingLock.ShouldOverrideCallbackState.SHOULD_OVERRIDE;
+-            RNCWebViewModuleImpl.shouldOverrideUrlLoadingLock.removeLock(lockIdentifier);
+-
+-            return shouldOverride;
++            return state == NavigationDecisions.State.BLOCK;
+         } else {
+             FLog.w(TAG, "Couldn't use blocking synchronous call for onShouldStartLoadWithRequest due to debugging or missing Catalyst instance, falling back to old event-and-load.");
+             progressChangedFilter.setWaitingForCommandLoadUrl(true);
+ 
+             int reactTag = RNCWebViewWrapper.getReactTagFromWebView(view);
++            final WritableMap fallbackEvent = createWebViewEvent(view, url);
++            // Louez patch: the exact frame, as the iOS event already reports it.
++            fallbackEvent.putBoolean("isTopFrame", isMainFrame);
+             UIManagerHelper.getEventDispatcherForReactTag((ReactContext) view.getContext(), reactTag).dispatchEvent(new TopShouldStartLoadWithRequestEvent(
+                     reactTag,
+-                    createWebViewEvent(view, url)));
++                    fallbackEvent));
+             return true;
+         }
+     }
+@@ -135,7 +145,7 @@ public class RNCWebViewClient extends WebViewClient {
+     @Override
+     public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+         final String url = request.getUrl().toString();
+-        return this.shouldOverrideUrlLoading(view, url);
++        return this.shouldOverrideUrlLoading(view, url, request.isForMainFrame());
+     }
+ 
+     @Override
+diff --git a/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewModuleImpl.java b/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewModuleImpl.java
+index 89b0aeb19a945e13a40c282d0f6191d1316a349e..6c3d50479e2a19e63612da6384de18ae7c932d75 100644
+--- a/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewModuleImpl.java
++++ b/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewModuleImpl.java
+@@ -140,6 +140,11 @@ public class RNCWebViewModuleImpl implements ActivityEventListener {
+ 
+     protected static final ShouldOverrideUrlLoadingLock shouldOverrideUrlLoadingLock = new ShouldOverrideUrlLoadingLock();
+ 
++    // Louez patch: replaces shouldOverrideUrlLoadingLock for navigation
++    // decisions (atomic live / expired resolution, see NavigationDecisions).
++    static final NavigationDecisions<RNCWebViewClient.ExpiredNavigation> navigationDecisions =
++        new NavigationDecisions<>();
++
+     private enum MimeType {
+         DEFAULT("*/*"),
+         IMAGE("image"),
+@@ -175,13 +180,14 @@ public class RNCWebViewModuleImpl implements ActivityEventListener {
+     }
+ 
+     public void shouldStartLoadWithLockIdentifier(boolean shouldStart, double lockIdentifier) {
+-        final AtomicReference<ShouldOverrideUrlLoadingLock.ShouldOverrideCallbackState> lockObject = shouldOverrideUrlLoadingLock.getLock(lockIdentifier);
+-        if (lockObject != null) {
+-            synchronized (lockObject) {
+-                lockObject.set(shouldStart ? ShouldOverrideUrlLoadingLock.ShouldOverrideCallbackState.DO_NOT_OVERRIDE : ShouldOverrideUrlLoadingLock.ShouldOverrideCallbackState.SHOULD_OVERRIDE);
+-                lockObject.notify();
+-            }
+-        }
++        // Louez patch: atomic delivery. A live navigation is decided in place;
++        // one blocked on timeout is consumed here and loaded only if allowed
++        // and top-level (loadUrl does not go through the decision again).
++        final RNCWebViewClient.ExpiredNavigation navigation =
++            navigationDecisions.decide(lockIdentifier, shouldStart);
++        if (navigation == null || !navigation.isMainFrame) return;
++        final android.webkit.WebView webView = navigation.webView.get();
++        if (webView != null) webView.post(() -> webView.loadUrl(navigation.url));
+     }
+ 
+     public Uri[] getSelectedFiles(Intent data, int resultCode) {
+diff --git a/android/src/main/java/com/reactnativecommunity/webview/events/TopShouldStartLoadWithRequestEvent.kt b/android/src/main/java/com/reactnativecommunity/webview/events/TopShouldStartLoadWithRequestEvent.kt
+index da4eb96640cc550ab8f5b5dbeb2063f66610351c..4bca4e06c35dc0d4c6e9431eb2c3658317f3803e 100644
+--- a/android/src/main/java/com/reactnativecommunity/webview/events/TopShouldStartLoadWithRequestEvent.kt
++++ b/android/src/main/java/com/reactnativecommunity/webview/events/TopShouldStartLoadWithRequestEvent.kt
+@@ -14,8 +14,11 @@ class TopShouldStartLoadWithRequestEvent(viewId: Int, private val mData: Writabl
+ 
+   init {
+     mData.putString("navigationType", "other")
+-    // Android does not raise shouldOverrideUrlLoading for inner frames
+-    mData.putBoolean("isTopFrame", true)
++    // Louez patch: keep the frame the WebViewClient reported (inner frames do
++    // raise shouldOverrideUrlLoading); upstream default only when unknown.
++    if (!mData.hasKey("isTopFrame")) {
++      mData.putBoolean("isTopFrame", true)
++    }
+   }
+ 
+   override fun getEventName(): String = EVENT_NAME
