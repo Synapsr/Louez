@@ -25,7 +25,9 @@ interface ReservationPollingContextValue {
   pendingSupplierInvoices: number
   pendingReservations: ReservationPoll['pendingReservations']
   isPolling: boolean
+  /** When the counters were last read: null until the first poll answered. */
   lastUpdated: Date | null
+  /** Reads the counters from the server now. */
   refresh: () => Promise<void>
 }
 
@@ -84,10 +86,13 @@ export function ReservationPollingProvider({
     }
   }, [playSound])
 
-  const poll = useCallback(async () => {
+  const poll = useCallback(async (fresh = false) => {
     try {
       setIsPolling(true)
-      const data: ReservationPoll = await queryClient.fetchQuery(reservationsQueries.poll())
+      // A refresh asks the server again, even within the cache's few seconds.
+      const data: ReservationPoll = await queryClient.fetchQuery(
+        fresh ? { ...reservationsQueries.poll(), staleTime: 0 } : reservationsQueries.poll(),
+      )
 
       // Always update pending count
       setPendingCount(data.pendingCount)
@@ -153,7 +158,7 @@ export function ReservationPollingProvider({
   }, [queryClient, router, playNotificationSound, t])
 
   const refresh = useCallback(async () => {
-    await poll()
+    await poll(true)
   }, [poll])
 
   useEffect(() => {
@@ -161,7 +166,7 @@ export function ReservationPollingProvider({
     poll()
 
     // Set up interval
-    const intervalId = setInterval(poll, interval)
+    const intervalId = setInterval(() => poll(), interval)
 
     return () => {
       clearInterval(intervalId)
