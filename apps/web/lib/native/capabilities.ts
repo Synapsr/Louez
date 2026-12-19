@@ -261,7 +261,8 @@ export function shareFile(blob: Blob, filename: string): Promise<void> {
 
 /**
  * Prints: in the app, a PDF the page has, or else this page rendered by the
- * app from a self-contained copy; in a browser, the print dialog.
+ * app from a self-contained copy; in a browser, the print dialog. Throws when
+ * the app could not print, so the caller can say so.
  */
 export async function printDocument(options: { pdf?: Blob; title?: string } = {}): Promise<void> {
   if (supportsNativeRequest("print")) {
@@ -277,7 +278,9 @@ export async function printDocument(options: { pdf?: Blob; title?: string } = {}
       await nativeRequest("print", { html: buildPrintableHtml(), title: options.title });
       return;
     } catch (error) {
-      if (!isNativeUnavailable(error)) return;
+      // The person closed the print sheet: nothing to say.
+      if (error instanceof NativeBridgeError && error.code === "cancelled") return;
+      if (!isNativeUnavailable(error)) throw error;
     }
   }
   window.print();

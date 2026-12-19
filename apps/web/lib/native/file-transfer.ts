@@ -54,7 +54,15 @@ export async function transferFileToApp(blob: Blob, filename: string): Promise<s
   try {
     for (const { index, start, end } of chunkRanges(blob.size)) {
       const bytes = new Uint8Array(await blob.slice(start, end).arrayBuffer());
-      await nativeRequest("file.chunk.append", { transferId, index, data: bytesToBase64(bytes) });
+      const { receivedBytes } = await nativeRequest("file.chunk.append", {
+        transferId,
+        index,
+        data: bytesToBase64(bytes),
+      });
+      // The app counts every byte it wrote: a piece lost or written twice ends the transfer.
+      if (receivedBytes !== end) {
+        throw new NativeBridgeError("failed", `The app holds ${receivedBytes} of ${end} bytes`);
+      }
     }
   } catch (error) {
     await nativeRequest("file.chunk.abort", { transferId }).catch(() => null);
@@ -63,13 +71,16 @@ export async function transferFileToApp(blob: Blob, filename: string): Promise<s
   return transferId;
 }
 
-/** Sends `blob` to the app and opens it there: the preview (PDF, image) or the share sheet. */
+/**
+ * Sends `blob` to the app and opens it there: the preview (PDF, image) or the
+ * share sheet. Throws when the app could not show it.
+ */
 export async function openFileInApp(
   blob: Blob,
   filename: string,
   mode: NativeFileMode,
-): Promise<boolean> {
+): Promise<void> {
   const transferId = await transferFileToApp(blob, filename);
   const { opened } = await nativeRequest("file.open", { transferId, mode });
-  return opened;
+  if (!opened) throw new NativeBridgeError("failed", "The app could not open the file");
 }
