@@ -13,7 +13,11 @@ import type { ScreenKey } from "../shell-state";
 import { normalizePath, parseUrl } from "../url";
 
 export interface WebViewBridge {
-  /** Null when the phone gave no secure random value: no bridge at all then. */
+  /**
+   * This mount's nonce: a new WebView (a retry, a lost renderer) gets a new
+   * one, and messages of the previous one no longer open. Null when the
+   * phone gave no secure random value: no bridge at all then.
+   */
   nonce: string | null;
   deliver(message: NativeToWebMessage): void;
   onMessage(event: WebViewMessageEvent): void;
@@ -29,9 +33,19 @@ export function useWebViewBridge(options: {
   screen: ScreenKey;
   ref: RefObject<WebView<object> | null>;
   context: RequestContext;
+  /** The WebView's mount (its React key). */
+  mountKey: number;
 }): WebViewBridge {
-  const { screen, ref, context } = options;
-  const [nonce] = useState(() => createBridgeNonce(Crypto.randomUUID));
+  const { screen, ref, context, mountKey } = options;
+  const [mount, setMount] = useState(() => ({
+    key: mountKey,
+    nonce: createBridgeNonce(Crypto.randomUUID),
+  }));
+  let { nonce } = mount;
+  if (mount.key !== mountKey) {
+    nonce = createBridgeNonce(Crypto.randomUUID);
+    setMount({ key: mountKey, nonce });
+  }
 
   const deliver = useCallback(
     (message: NativeToWebMessage) => {
