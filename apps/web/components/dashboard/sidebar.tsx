@@ -1,15 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import Gleap from "gleap";
 import { useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
 
-import { authClient } from "@louez/auth/client";
 import {
-  Badge,
   Button,
   DropdownMenu,
   DropdownMenuContent,
@@ -28,7 +25,6 @@ import {
   Sidebar as UISidebar,
 } from "@louez/ui";
 import {
-  AccentSparklesIcon,
   AdminShieldIcon,
   BellIcon,
   DownloadIcon,
@@ -41,7 +37,6 @@ import {
 import { UserAvatar } from "@/components/dashboard/shared/user-avatar";
 import { useInstanceConfig } from "@/components/instance-provider";
 import { AppTile } from "@/components/dashboard/app-tile";
-import { UltraMark } from "@/components/dashboard/ultra/ultra-mark";
 import { useInstallPromptEntry } from "@/components/dashboard/install-prompt";
 import { SidebarPromptItem } from "@/components/dashboard/sidebar-prompt-item";
 import { SidebarSetupChecklist } from "@/components/dashboard/setup/sidebar-setup-checklist";
@@ -52,16 +47,19 @@ import { usePushPrimerEntry } from "@/components/dashboard/push-primer";
 import { ReservationsPausedSidebarItem } from "@/components/dashboard/reservations-paused-sidebar-item";
 import { SidebarLink } from "@/components/dashboard/sidebar-link";
 import { LouezLockup } from "@/components/shared/louez-lockup";
-import { StoreSwitcher, type StoreSwitcherStorefront } from "@/components/dashboard/store-switcher";
+import { StoreSwitcher } from "@/components/dashboard/store-switcher";
 import { ThemeMenuSub } from "@/components/dashboard/theme-toggle";
 import { WhatsNewSidebarItem } from "@/components/dashboard/whats-new-sidebar-item";
 import { LanguageMenuSub } from "@/components/ui/language-switcher";
 
 import { useReservationPolling } from "@/contexts/reservation-polling-context";
-import { useStorefrontUrl } from "@/hooks/use-storefront-url";
 import { aiCreditsQueries } from "@/lib/queries/ai-credits.queries";
 import { cn } from "@/lib/utils";
 import { DashboardNavigation } from "./dashboard-navigation";
+import { PlanBadge } from "./plan-badge";
+import { useStorefrontEntry } from "./use-storefront-entry";
+import { toNavigationAiCredits, type NavigationAiCredits } from "./util.navigation-menu";
+import { signOutToLogin } from "./util.sign-out";
 
 interface StoreWithRole {
   id: string;
@@ -72,7 +70,7 @@ interface StoreWithRole {
   role: "owner" | "member" | "platform_admin";
 }
 
-interface DashboardSidebarProps {
+export interface DashboardSidebarProps {
   stores: StoreWithRole[];
   currentStoreId: string;
   storeSlug?: string;
@@ -86,7 +84,7 @@ interface DashboardSidebarProps {
    * `credits` null = unlimited allowance (no count worth showing).
    * A zero count stays silent until the store has actually spent a credit.
    */
-  aiCredits?: { low: boolean; credits: number | null; hasUsedCredits: boolean } | null;
+  aiCredits?: NavigationAiCredits | null;
   /** Public reeent listing of the store, null while it is not published there. */
   marketplaceListingUrl: string | null;
   /** The store signed up from the reeent consumer marketplace (ADR 010). */
@@ -104,62 +102,6 @@ interface DashboardSidebarProps {
     assistant: McpEndpoint | null;
   };
 }
-
-/** "https://maison-pointure.louez.io/" → "maison-pointure.louez.io". */
-const toDisplayHost = (url: string) => {
-  try {
-    const { host, pathname } = new URL(url);
-    return `${host}${pathname === "/" ? "" : pathname}`;
-  } catch {
-    return url;
-  }
-};
-
-/**
- * The store's public page(s), as the switcher menu lists them and as the
- * row's "open" icon targets them. A store that came from reeent has no Louez
- * storefront to promote: its marketplace listing is its public page, and
- * there is nothing to open until that listing goes live.
- */
-const useStorefrontEntry = ({
-  storeSlug,
-  marketplaceListingUrl,
-  isFromReeent,
-}: {
-  storeSlug?: string;
-  marketplaceListingUrl: string | null;
-  isFromReeent: boolean;
-}): (StoreSwitcherStorefront & { primaryHref: string; primaryLabel: string }) | null => {
-  const t = useTranslations("dashboard.sidebar");
-  const { getAbsoluteUrl } = useStorefrontUrl(storeSlug ?? "");
-
-  if (isFromReeent) {
-    if (!marketplaceListingUrl) return null;
-    return {
-      host: null,
-      links: [{ label: t("openReeentListing"), href: marketplaceListingUrl }],
-      copyUrl: marketplaceListingUrl,
-      primaryHref: marketplaceListingUrl,
-      primaryLabel: t("viewOnReeent"),
-    };
-  }
-
-  if (!storeSlug) return null;
-  const storefrontUrl = getAbsoluteUrl();
-
-  return {
-    host: toDisplayHost(storefrontUrl),
-    links: [
-      { label: t("openStorefront"), href: storefrontUrl },
-      ...(marketplaceListingUrl
-        ? [{ label: t("openReeentListing"), href: marketplaceListingUrl }]
-        : []),
-    ],
-    copyUrl: storefrontUrl,
-    primaryHref: storefrontUrl,
-    primaryLabel: t("viewStore"),
-  };
-};
 
 /**
  * The store card: one compact row — the store you work in, an icon that opens
@@ -209,7 +151,7 @@ const StoreHeader = ({
             wordmarkClassName="group-data-[collapsible=icon]:hidden"
           />
         </SidebarLink>
-        <PlanBadge planSlug={planSlug} />
+        <PlanBadge planSlug={planSlug} className="group-data-[collapsible=icon]:hidden" />
       </div>
       {/* The store card, like « Mise en route »: a card of the ground
           itself, the stone a step darker edged by a line; on hover and while
@@ -404,15 +346,7 @@ const UserMenu = ({
           <DropdownMenuSeparator />
           <DropdownMenuItem
             variant="destructive"
-            onClick={() =>
-              authClient.signOut({
-                fetchOptions: {
-                  onSuccess: () => {
-                    window.location.href = "/login";
-                  },
-                },
-              })
-            }
+            onClick={() => signOutToLogin()}
             className="cursor-pointer"
           >
             <LogoutIcon />
@@ -463,15 +397,7 @@ export const DashboardSidebar = ({
     ...aiCreditsQueries.balance(),
     enabled: aiCredits !== null,
   });
-  const liveAiCredits = balanceQuery.data
-    ? balanceQuery.data.enabled
-      ? {
-          low: balanceQuery.data.low,
-          credits: balanceQuery.data.totalCredits,
-          hasUsedCredits: balanceQuery.data.hasUsedCredits,
-        }
-      : null
-    : aiCredits;
+  const liveAiCredits = toNavigationAiCredits(balanceQuery.data, aiCredits);
 
   return (
     <TooltipProvider>
@@ -551,47 +477,3 @@ export const DashboardSidebar = ({
     </TooltipProvider>
   );
 };
-
-function PlanBadge({ planSlug }: { planSlug?: string }) {
-  const plan = planSlug || "pay_as_you_go";
-
-  // The top plan wears its own mark (components/dashboard/ultra), as on the plan page.
-  if (plan === "ultra") {
-    return (
-      <Link
-        href="/dashboard/settings/subscription"
-        className="group-data-[collapsible=icon]:hidden"
-      >
-        <UltraMark />
-      </Link>
-    );
-  }
-
-  // Pro is the stone pill.
-  const planConfig: Record<
-    string,
-    { label: string; icon: React.ReactNode; variant: "secondary" | "promo" }
-  > = {
-    pro: {
-      label: "Pro",
-      icon: <AccentSparklesIcon />,
-      variant: "secondary",
-    },
-  };
-
-  // Pay-as-you-go (the default) shows no plan badge next to the logo — only the
-  // paid tiers get a badge.
-  const config = planConfig[plan];
-  if (!config) return null;
-
-  return (
-    <Badge
-      variant={config.variant}
-      render={<Link href="/dashboard/settings/subscription" />}
-      className="group-data-[collapsible=icon]:hidden"
-    >
-      {config.icon}
-      {config.label}
-    </Badge>
-  );
-}

@@ -27,7 +27,7 @@ import { MobileTabBar } from "@/components/dashboard/mobile-tab-bar";
 import { ReservationGateBanner } from "@/components/dashboard/reservation-gate-banner";
 import { ReservationPollingProvider } from "@/components/dashboard/reservation-polling-provider";
 import { SettingsSearchFocus } from "@/components/dashboard/settings-search-focus";
-import { DashboardSidebar } from "@/components/dashboard/sidebar";
+import { DashboardSidebar, type DashboardSidebarProps } from "@/components/dashboard/sidebar";
 import { ReviewPrompt } from "@/components/dashboard/review-prompt";
 import { isV3WelcomeReplay, shouldShowV3Welcome } from "@/components/dashboard/util.v3-welcome";
 import { V3WelcomeDialog } from "@/components/dashboard/v3-welcome-dialog";
@@ -60,6 +60,7 @@ import { REEENT_SIGNUP_ORIGIN } from "@/lib/utils/signup-origin";
 import { LOGIN_CALLBACK_PATH_HEADER } from "@/lib/utils/util.url";
 import { parseWhatsNewProgress } from "@/lib/whats-new.progress";
 
+import { DashboardSidebarDataProvider } from "@/contexts/dashboard-sidebar-data-context";
 import { StoreProvider } from "@/contexts/store-context";
 import { StoreShareProvider } from "@/contexts/store-share-context";
 
@@ -194,6 +195,28 @@ export default async function DashboardMainLayout({ children }: { children: Reac
     isDemo,
   );
   const showV3Welcome = replayV3Welcome || shouldShowV3Welcome(userPreferences, isDemo);
+  // The sidebar's content, which the Menu page (/dashboard/menu) lists too.
+  const sidebarData: DashboardSidebarProps = {
+    planSlug,
+    stores: userStores,
+    currentStoreId: store.id,
+    storeSlug: store.slug,
+    userId: session.user.id,
+    userEmail: session.user.email || "",
+    userImage: session.user.image,
+    isPlatformAdmin,
+    aiCredits,
+    marketplaceListingUrl,
+    isFromReeent,
+    setup: {
+      counts: setupCounts,
+      isOnline: isStorefrontPublic(store),
+      onlinePaymentsStep,
+      onlinePaymentsContext: isFromReeent ? "reeent" : "default",
+      assistant,
+    },
+    reservationsPaused: billingAccess !== null && !billingAccess.policy.acceptsReservations,
+  };
 
   return (
     <KeyboardShortcutsProvider
@@ -252,54 +275,34 @@ export default async function DashboardMainLayout({ children }: { children: Reac
                     }
                   >
                     <DashboardBreadcrumbsProvider>
-                      <DashboardSidebar
-                        planSlug={planSlug}
-                        stores={userStores}
-                        currentStoreId={store.id}
-                        storeSlug={store.slug}
-                        userId={session.user.id}
-                        userEmail={session.user.email || ""}
-                        userImage={session.user.image}
-                        isPlatformAdmin={isPlatformAdmin}
-                        aiCredits={aiCredits}
-                        marketplaceListingUrl={marketplaceListingUrl}
-                        isFromReeent={isFromReeent}
-                        setup={{
-                          counts: setupCounts,
-                          isOnline: isStorefrontPublic(store),
-                          onlinePaymentsStep,
-                          onlinePaymentsContext: isFromReeent ? "reeent" : "default",
-                          assistant,
-                        }}
-                        reservationsPaused={
-                          billingAccess !== null && !billingAccess.policy.acceptsReservations
-                        }
-                      />
-                      <DashboardContentFrame
-                        trigger={<DashboardSidebarTrigger />}
-                        breadcrumbs={<DashboardBreadcrumbs />}
-                        actions={
-                          <DashboardHeaderActions
-                            showAIChat={showAIChat}
-                            reservationLimits={limits.reservationsThisMonth}
-                            isPlatformAdmin={isPlatformAdmin}
-                            legacyBillingEnabled={legacyBillingEnabled}
-                            billingPagesEnabled={billingAccess !== null}
-                            electronicInvoicingEnabled={electronicInvoicingEnabled}
-                          />
-                        }
-                        bottomBar={
-                          <MobileTabBar reservationLimits={limits.reservationsThisMonth} />
-                        }
-                      >
-                        {/* The card gate's banner; nothing outside service mode. */}
-                        <Suspense fallback={null}>
-                          <ReservationGateBanner storeId={store.id} role={store.role} />
-                        </Suspense>
-                        {children}
-                      </DashboardContentFrame>
-                      {/* The copilot, beside the page from md, a sheet on a phone. */}
-                      {showAIChat && <ChatDock planSlug={planSlug} />}
+                      <DashboardSidebarDataProvider value={sidebarData}>
+                        <DashboardSidebar {...sidebarData} />
+                        <DashboardContentFrame
+                          trigger={<DashboardSidebarTrigger />}
+                          breadcrumbs={<DashboardBreadcrumbs />}
+                          actions={
+                            <DashboardHeaderActions
+                              showAIChat={showAIChat}
+                              reservationLimits={limits.reservationsThisMonth}
+                              isPlatformAdmin={isPlatformAdmin}
+                              legacyBillingEnabled={legacyBillingEnabled}
+                              billingPagesEnabled={billingAccess !== null}
+                              electronicInvoicingEnabled={electronicInvoicingEnabled}
+                            />
+                          }
+                          bottomBar={
+                            <MobileTabBar reservationLimits={limits.reservationsThisMonth} />
+                          }
+                        >
+                          {/* The card gate's banner; nothing outside service mode. */}
+                          <Suspense fallback={null}>
+                            <ReservationGateBanner storeId={store.id} role={store.role} />
+                          </Suspense>
+                          {children}
+                        </DashboardContentFrame>
+                        {/* The copilot, beside the page from md, a sheet on a phone. */}
+                        {showAIChat && <ChatDock planSlug={planSlug} />}
+                      </DashboardSidebarDataProvider>
                     </DashboardBreadcrumbsProvider>
                   </SidebarProvider>
                 </ChatDockProvider>
