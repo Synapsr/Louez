@@ -1,0 +1,204 @@
+/**
+ * Where a URL a WebView wants to open goes. Every navigation of every WebView
+ * (link, redirect, `window.open`, `target="_blank"`) and every notification
+ * tap goes through here. Pure (no React Native import) so it runs under
+ * `node --test`.
+ */
+import {
+  LOUEZ_NATIVE_RETURN_URL_PREFIX,
+  NATIVE_PURCHASE_HOSTS,
+  NATIVE_TAB_ROOTS,
+  type NativeTabId,
+  isNativeDownloadPath,
+  isNativeFullScreenPath,
+  isNativeSignedOutPath,
+  ownerTabForPath,
+} from "./bridge/protocol";
+import { normalizePath, parseUrl, pathOf, queryParam } from "./url";
+
+/** The kind of screen a WebView lives in. */
+export type ScreenKind =
+  /** One of the four tabs. */
+  | "tab"
+  /** The single full-screen WebView shown while signed out (`/login`…). */
+  | "signed-out"
+  /** A full-screen page over the tabs, with a native close button. */
+  | "full-screen";
+
+export interface NavigationContext {
+  /** Trusted dashboard origin, e.g. `https://app.louez.io`. */
+  origin: string;
+  screen: ScreenKind;
+  /** The tab this WebView is (null outside the tabs). */
+  tab: NativeTabId | null;
+  isTopFrame: boolean;
+}
+
+export type NavigationDecision =
+  /** Load it in this WebView. */
+  | { action: "load" }
+  /** Never loaded, nothing else happens. */
+  | { action: "block" }
+  /** A dashboard page owned by another tab: show that tab and open it there. */
+  | { action: "switch-tab"; tab: NativeTabId; path: string }
+  /** A signed-in dashboard page reached from a full-screen page: close it and open the page in a tab. */
+  | { action: "open-in-tab"; tab: NativeTabId | null; path: string }
+  /** A signed-out page reached from the tabs: the session ended. */
+  | { action: "signed-out"; path: string }
+  /** A full-screen page (onboarding, store editor…): open it over the tabs. */
+  | { action: "full-screen"; path: string }
+  /** A download path: never loaded, the page is asked to fetch it (`file.download`). */
+  | { action: "download"; url: string }
+  /** A purchase surface: blocked, the user is told it is not available in the app. */
+  | { action: "purchase" }
+  /** Another site (storefronts, docs, Stripe Express…): the in-app browser. */
+  | { action: "in-app-browser"; url: string }
+  /** Mail, phone, SMS, WhatsApp, calendar subscription: the system. */
+  | { action: "system"; url: string };
+
+/** Link schemes handed to the system apps. Nothing else ever leaves the app. */
+export const SYSTEM_SCHEMES: ReadonlySet<string> = new Set([
+  "mailto",
+  "tel",
+  "sms",
+  "whatsapp",
+  "webcal",
+]);
+
+/** https hosts opened by the system rather than the in-app browser. */
+export const SYSTEM_HOSTS: ReadonlySet<string> = new Set(["wa.me", "api.whatsapp.com"]);
+
+const PURCHASE_HOSTS: ReadonlySet<string> = new Set(NATIVE_PURCHASE_HOSTS);
+
+/** Schemes a frame may use for its own content (never the main frame). */
+const FRAME_SCHEMES: ReadonlySet<string> = new Set(["about", "data", "blob", "http", "https"]);
+
+/** `/dashboard` or one of its pages. */
+export function isDashboardPath(path: string): boolean {
+  const normalized = normalizePath(path);
+  return normalized === "/dashboard" || normalized.startsWith("/dashboard/");
+}
+
+export function decideNavigation(url: string, context: NavigationContext): NavigationDecision {
+  const parsed = parseUrl(url);
+  if (!parsed) return { action: "block" };
+  const origin = context.origin.toLowerCase();
+
+  if (!context.isTopFrame) {
+    // Frames (Stripe Elements, maps, videos) keep their content, except a
+    // purchase page and anything that is not web content.
+    if (PURCHASE_HOSTS.has(parsed.hostname)) return { action: "block" };
+    return FRAME_SCHEMES.has(parsed.scheme) ? { action: "load" } : { action: "block" };
+  }
+
+  if (SYSTEM_SCHEMES.has(parsed.scheme)) return { action: "system", url };
+  if (parsed.scheme !== "https" && parsed.scheme !== "http") return { action: "block" };
+
+  if (parsed.origin === origin) return decideSameOrigin(url, parsed.path, parsed.rest, context);
+
+  if (parsed.scheme !== "https") return { action: "block" };
+  if (PURCHASE_HOSTS.has(parsed.hostname)) return { action: "purchase" };
+  if (SYSTEM_HOSTS.has(parsed.hostname)) return { action: "system", url };
+  return { action: "in-app-browser", url };
+}
+
+function decideSameOrigin(
+  url: string,
+  rawPath: string,
+  rest: string,
+  context: NavigationContext,
+): NavigationDecision {
+  const path = normalizePath(rawPath);
+  const page = path + rest;
+
+  if (isNativeDownloadPath(path)) return { action: "download", url };
+
+  if (isNativeSignedOutPath(path)) {
+    return context.screen === "signed-out" ? { action: "load" } : { action: "signed-out", path: page };
+  }
+
+  if (isNativeFullScreenPath(path)) {
+    // Signed out, the only WebView already takes the whole screen (a new
+    // account's first setup runs in it).
+    return context.screen === "tab" ? { action: "full-screen", path: page } : { action: "load" };
+  }
+
+  if (isDashboardPath(path)) {
+    const owner = ownerTabForPath(path);
+    if (context.screen === "full-screen") return { action: "open-in-tab", tab: owner, path: page };
+    // Signed out, the page is loaded where it is: the shell opens the tabs
+    // once the dashboard actually shows (a refused session lands on /login).
+    if (context.screen === "signed-out") return { action: "load" };
+    if (owner && owner !== context.tab) return { action: "switch-tab", tab: owner, path: page };
+  }
+
+  // Other dashboard pages (products, settings…) and the origin's other
+  // pages stay in this WebView.
+  return { action: "load" };
+}
+
+/**
+ * What `window.open` / `target="_blank"` opens. Same rules as a navigation of
+ * the main frame; a blank popup (scripts writing into it) is ignored.
+ */
+export function decideNewWindow(url: string, context: Omit<NavigationContext, "isTopFrame">): NavigationDecision {
+  if (!url || /^about:blank/i.test(url.trim())) return { action: "block" };
+  return decideNavigation(url, { ...context, isTopFrame: true });
+}
+
+/**
+ * A dashboard page given by a notification, a return URL or the shell:
+ * `/dashboard…` (or the same page as an absolute URL of the dashboard's
+ * origin), never a download, never another site. Returns the page as
+ * `path?query#hash`, or null.
+ */
+export function readDashboardTarget(raw: unknown, origin: string): string | null {
+  if (typeof raw !== "string") return null;
+  const value = raw.trim();
+  if (!value || value.length > 2048 || /[\s\\]/.test(value)) return null;
+  let path: string;
+  let rest: string;
+  if (value.startsWith("/")) {
+    if (value.startsWith("//")) return null;
+    const cut = value.search(/[?#]/);
+    path = cut === -1 ? value : value.slice(0, cut);
+    rest = cut === -1 ? "" : value.slice(cut);
+  } else {
+    const parsed = parseUrl(value);
+    if (!parsed || parsed.origin !== origin.toLowerCase()) return null;
+    path = parsed.path;
+    rest = parsed.rest;
+  }
+  if (/(^|\/)\.\.?(\/|$)/.test(path) || /%2e|%2f|%5c/i.test(path)) return null;
+  const normalized = normalizePath(path);
+  if (!isDashboardPath(normalized) || isNativeDownloadPath(normalized)) return null;
+  return normalized + rest;
+}
+
+/** Where a notification tap opens: its page, in its owner tab (null: the current tab). */
+export function resolvePushTarget(
+  data: unknown,
+  origin: string,
+): { tab: NativeTabId | null; path: string } | null {
+  if (!data || typeof data !== "object" || !("url" in data)) return null;
+  const path = readDashboardTarget(data.url, origin);
+  if (!path) return null;
+  return { tab: ownerTabForPath(pathOf(path)), path };
+}
+
+/**
+ * The dashboard page a system browser session hands back:
+ * `louez://native-return?to=<dashboard path>`. Null for anything else.
+ */
+export function readReturnPath(returnUrl: unknown, origin: string): string | null {
+  if (typeof returnUrl !== "string" || !returnUrl.startsWith(LOUEZ_NATIVE_RETURN_URL_PREFIX)) return null;
+  const rest = returnUrl.slice(LOUEZ_NATIVE_RETURN_URL_PREFIX.length);
+  if (rest && !rest.startsWith("?") && !rest.startsWith("#") && !rest.startsWith("/?")) return null;
+  const query = rest.startsWith("/") ? rest.slice(1) : rest;
+  return readDashboardTarget(queryParam(query, "to"), origin);
+}
+
+/** True when `page` is the tab's own root page (re-tap there sends `tab.reselected`). */
+export function isOnTabRoot(page: string | null, tab: NativeTabId): boolean {
+  return page === null || pathOf(page) === NATIVE_TAB_ROOTS[tab];
+}

@@ -1,0 +1,285 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
+import {
+  type NavigationContext,
+  decideNavigation,
+  decideNewWindow,
+  isOnTabRoot,
+  readDashboardTarget,
+  readReturnPath,
+  resolvePushTarget,
+} from "./navigation";
+
+const origin = "https://app.louez.io";
+const home: NavigationContext = { origin, screen: "tab", tab: "home", isTopFrame: true };
+const reservations: NavigationContext = { ...home, tab: "reservations" };
+const menu: NavigationContext = { ...home, tab: "menu" };
+const signedOut: NavigationContext = { origin, screen: "signed-out", tab: null, isTopFrame: true };
+const fullScreen: NavigationContext = { origin, screen: "full-screen", tab: null, isTopFrame: true };
+const frame: NavigationContext = { ...home, isTopFrame: false };
+
+describe("decideNavigation: dashboard pages in the tabs", () => {
+  it("keeps a page of the current tab in place", () => {
+    assert.deepEqual(decideNavigation(`${origin}/dashboard/reservations/r1`, reservations), { action: "load" });
+    assert.deepEqual(decideNavigation(`${origin}/dashboard/reservations?status=pending`, reservations), {
+      action: "load",
+    });
+  });
+
+  it("opens a page owned by another tab in that tab", () => {
+    assert.deepEqual(decideNavigation(`${origin}/dashboard/reservations/r1?store=s1`, home), {
+      action: "switch-tab",
+      tab: "reservations",
+      path: "/dashboard/reservations/r1?store=s1",
+    });
+    assert.deepEqual(decideNavigation(`${origin}/dashboard/`, reservations), {
+      action: "switch-tab",
+      tab: "home",
+      path: "/dashboard",
+    });
+    assert.deepEqual(decideNavigation(`${origin}/dashboard/customers/c1`, menu), {
+      action: "switch-tab",
+      tab: "customers",
+      path: "/dashboard/customers/c1",
+    });
+  });
+
+  it("pushes pages without an owner tab on the current tab", () => {
+    assert.deepEqual(decideNavigation(`${origin}/dashboard/products/p1`, reservations), { action: "load" });
+    assert.deepEqual(decideNavigation(`${origin}/dashboard/settings`, menu), { action: "load" });
+  });
+
+  it("reads the origin without regard to case", () => {
+    assert.deepEqual(decideNavigation("HTTPS://APP.LOUEZ.IO/dashboard/products", home), { action: "load" });
+  });
+
+  it("loads the origin's other pages (auth callbacks, API redirects)", () => {
+    assert.deepEqual(decideNavigation(`${origin}/api/auth/callback/google?code=x`, home), { action: "load" });
+    assert.deepEqual(decideNavigation(`${origin}/`, home), { action: "load" });
+  });
+});
+
+describe("decideNavigation: session and screens", () => {
+  it("leaves the tabs when a signed-out page shows", () => {
+    assert.deepEqual(decideNavigation(`${origin}/login?callbackUrl=%2Fdashboard`, home), {
+      action: "signed-out",
+      path: "/login?callbackUrl=%2Fdashboard",
+    });
+    assert.deepEqual(decideNavigation(`${origin}/change-password`, menu), {
+      action: "signed-out",
+      path: "/change-password",
+    });
+  });
+
+  it("keeps signed-out pages and the dashboard in the signed-out WebView", () => {
+    assert.deepEqual(decideNavigation(`${origin}/signup`, signedOut), { action: "load" });
+    assert.deepEqual(decideNavigation(`${origin}/dashboard`, signedOut), { action: "load" });
+    assert.deepEqual(decideNavigation(`${origin}/onboarding`, signedOut), { action: "load" });
+  });
+
+  it("opens full-screen pages over the tabs", () => {
+    assert.deepEqual(decideNavigation(`${origin}/online-store/appearance`, menu), {
+      action: "full-screen",
+      path: "/online-store/appearance",
+    });
+    assert.deepEqual(decideNavigation(`${origin}/onboarding`, home), { action: "full-screen", path: "/onboarding" });
+    assert.deepEqual(decideNavigation(`${origin}/invitation/abc`, home), {
+      action: "full-screen",
+      path: "/invitation/abc",
+    });
+  });
+
+  it("closes a full-screen page when it reaches the dashboard", () => {
+    assert.deepEqual(decideNavigation(`${origin}/online-store/x`, fullScreen), { action: "load" });
+    assert.deepEqual(decideNavigation(`${origin}/dashboard/reservations`, fullScreen), {
+      action: "open-in-tab",
+      tab: "reservations",
+      path: "/dashboard/reservations",
+    });
+    assert.deepEqual(decideNavigation(`${origin}/dashboard/settings`, fullScreen), {
+      action: "open-in-tab",
+      tab: null,
+      path: "/dashboard/settings",
+    });
+    assert.deepEqual(decideNavigation(`${origin}/login`, fullScreen), { action: "signed-out", path: "/login" });
+  });
+});
+
+describe("decideNavigation: files, purchases and other sites", () => {
+  it("never loads a download path", () => {
+    for (const path of [
+      "/api/reservations/r1/contract",
+      "/api/reservations/r1/invoices/i1",
+      "/api/inspections/x/report",
+      "/api/export/customers.csv",
+      "/api/calendar/ics",
+    ]) {
+      assert.deepEqual(decideNavigation(`${origin}${path}?store=s1`, home), {
+        action: "download",
+        url: `${origin}${path}?store=s1`,
+      });
+    }
+  });
+
+  it("refuses purchase pages", () => {
+    assert.deepEqual(decideNavigation("https://checkout.stripe.com/c/pay/cs_1", home), { action: "purchase" });
+    assert.deepEqual(decideNavigation("https://billing.stripe.com/p/session/1", fullScreen), { action: "purchase" });
+  });
+
+  it("opens other https sites in the in-app browser", () => {
+    const url = "https://connect.stripe.com/express/x";
+    assert.deepEqual(decideNavigation(url, home), { action: "in-app-browser", url });
+    const lookalike = "https://app.louez.io.example.com/dashboard";
+    assert.deepEqual(decideNavigation(lookalike, home), { action: "in-app-browser", url: lookalike });
+  });
+
+  it("blocks plain http elsewhere and unknown schemes", () => {
+    for (const url of [
+      "http://example.com",
+      "javascript:alert(1)",
+      "intent://scan#Intent;scheme=zxing;end",
+      "file:///etc/hosts",
+      "data:text/html,<p>x</p>",
+      "louez://native-return?to=/dashboard",
+      "not a url",
+    ]) {
+      assert.deepEqual(decideNavigation(url, home), { action: "block" }, url);
+    }
+  });
+
+  it("hands mail, phone, messages and calendars to the system", () => {
+    for (const url of [
+      "mailto:hello@example.com",
+      "tel:+33123456789",
+      "sms:+33123456789",
+      "whatsapp://send?text=hi",
+      "webcal://app.louez.io/api/calendar/ics",
+      "https://wa.me/33123456789",
+    ]) {
+      assert.deepEqual(decideNavigation(url, home), { action: "system", url }, url);
+    }
+  });
+});
+
+describe("decideNavigation: frames", () => {
+  it("lets frames load web content", () => {
+    for (const url of ["https://js.stripe.com/v3/elements.html", "about:srcdoc", "blob:https://app.louez.io/1"]) {
+      assert.deepEqual(decideNavigation(url, frame), { action: "load" }, url);
+    }
+  });
+
+  it("never lets a frame open a purchase page or leave the web", () => {
+    assert.deepEqual(decideNavigation("https://checkout.stripe.com/c/pay", frame), { action: "block" });
+    assert.deepEqual(decideNavigation("javascript:alert(1)", frame), { action: "block" });
+    assert.deepEqual(decideNavigation("tel:+33123", frame), { action: "block" });
+  });
+});
+
+describe("decideNewWindow", () => {
+  it("ignores blank popups", () => {
+    assert.deepEqual(decideNewWindow("about:blank", home), { action: "block" });
+    assert.deepEqual(decideNewWindow("", home), { action: "block" });
+  });
+
+  it("applies the main-frame rules to target=_blank links", () => {
+    assert.deepEqual(decideNewWindow("https://example.com/help", home), {
+      action: "in-app-browser",
+      url: "https://example.com/help",
+    });
+    assert.deepEqual(decideNewWindow(`${origin}/dashboard/reservations/r1`, home), {
+      action: "switch-tab",
+      tab: "reservations",
+      path: "/dashboard/reservations/r1",
+    });
+  });
+});
+
+describe("readDashboardTarget", () => {
+  it("accepts dashboard paths and same-origin dashboard URLs", () => {
+    assert.equal(readDashboardTarget("/dashboard/reservations/r1?store=s1", origin), "/dashboard/reservations/r1?store=s1");
+    assert.equal(readDashboardTarget(`${origin}/dashboard/settings#team`, origin), "/dashboard/settings#team");
+    assert.equal(readDashboardTarget("/dashboard/", origin), "/dashboard");
+  });
+
+  it("refuses anything else", () => {
+    for (const value of [
+      null,
+      42,
+      "",
+      "dashboard",
+      "//evil.example/dashboard",
+      "https://evil.example/dashboard",
+      "http://app.louez.io/dashboard",
+      "/dashboard/../login",
+      "/dashboard/%2e%2e/login",
+      "/dashboard%2fx",
+      "/dashboard\\x",
+      "/dashboard x",
+      "/login",
+      "/api/export",
+      "/dashboardx",
+      "javascript:alert(1)",
+      `/dashboard/${"x".repeat(2100)}`,
+    ]) {
+      assert.equal(readDashboardTarget(value, origin), null, String(value));
+    }
+  });
+});
+
+describe("resolvePushTarget", () => {
+  it("opens the notification's page in its owner tab", () => {
+    assert.deepEqual(resolvePushTarget({ url: "/dashboard/reservations/r1?store=s1", storeId: "s1" }, origin), {
+      tab: "reservations",
+      path: "/dashboard/reservations/r1?store=s1",
+    });
+    assert.deepEqual(resolvePushTarget({ url: "/dashboard?store=s1" }, origin), { tab: "home", path: "/dashboard?store=s1" });
+  });
+
+  it("uses the current tab for pages without an owner", () => {
+    assert.deepEqual(resolvePushTarget({ url: "/dashboard/products/p1" }, origin), {
+      tab: null,
+      path: "/dashboard/products/p1",
+    });
+  });
+
+  it("ignores notifications without a valid dashboard page", () => {
+    for (const data of [null, undefined, "x", {}, { url: 1 }, { url: "https://evil.example" }, { url: "/login" }]) {
+      assert.equal(resolvePushTarget(data, origin), null);
+    }
+  });
+});
+
+describe("readReturnPath", () => {
+  it("reads the page a browser session hands back", () => {
+    assert.equal(
+      readReturnPath("louez://native-return?to=%2Fdashboard%2Fsettings%2Fpayments%3Fstripe%3Ddone", origin),
+      "/dashboard/settings/payments?stripe=done",
+    );
+    assert.equal(readReturnPath("louez://native-return/?to=/dashboard", origin), "/dashboard");
+  });
+
+  it("refuses other addresses and pages", () => {
+    for (const url of [
+      undefined,
+      "louez://native-return",
+      "louez://native-returned?to=/dashboard",
+      "louez://other?to=/dashboard",
+      "https://app.louez.io/api/native/return?to=/dashboard",
+      "louez://native-return?to=https://evil.example",
+      "louez://native-return?to=/login",
+    ]) {
+      assert.equal(readReturnPath(url, origin), null, String(url));
+    }
+  });
+});
+
+describe("isOnTabRoot", () => {
+  it("is true on the tab's own root only", () => {
+    assert.equal(isOnTabRoot("/dashboard/reservations?status=pending", "reservations"), true);
+    assert.equal(isOnTabRoot("/dashboard/reservations/r1", "reservations"), false);
+    assert.equal(isOnTabRoot("/dashboard", "home"), true);
+    assert.equal(isOnTabRoot("/dashboard/products", "home"), false);
+    assert.equal(isOnTabRoot(null, "menu"), true);
+  });
+});
