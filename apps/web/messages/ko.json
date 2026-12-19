@@ -8439,15 +8439,15 @@
     },
     "v3Welcome": {
       "title": "Louez V3에 오신 것을 환영합니다",
-      "intro": "지금 처리할 일을 한눈에 볼 수 있도록 대시보드를 새롭게 바꿨어요.",
-      "home": "홈에서 답변을 기다리는 요청과 오늘의 픽업 및 반납 일정을 함께 확인하세요.",
-      "booking": "예약을 만들 때는 날짜를 먼저 선택한 뒤 상품과 고객을 선택하세요.",
-      "mobile": "휴대폰에서는 화면 아래의 +를 눌러 예약, 상품 또는 고객을 추가할 수 있어요.",
+      "intro": "오늘의 요청, 대여, 반납을 한눈에 볼 수 있도록 홈 화면을 새롭게 바꿨어요.",
+      "bookingTitle": "예약할 때는 날짜부터",
+      "bookingDesktop": "<strong>{action}</strong>에서 날짜를 먼저 선택한 뒤 대여 물품과 고객을 선택하세요.",
+      "bookingMobile": "화면 하단의 <strong>+</strong>를 눌러 예약, 상품 또는 고객을 추가하세요.",
       "problem": "문제가 있거나 찾기 어려운 기능이 있나요?",
       "helpDesktop": "왼쪽 아래 <strong>{help}</strong>에서 메시지를 보내 주세요. 빠르게 해결해 드릴게요.",
       "helpMobile": "<strong>{menu}</strong>에서 <strong>{help}</strong>을 열고 메시지를 보내 주세요. 빠르게 해결해 드릴게요.",
       "details": "새 소식 보기",
-      "continue": "계속"
+      "finish": "완료"
     },
     "whatsNew": {
       "title": "새로운 소식",

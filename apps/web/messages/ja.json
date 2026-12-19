@@ -8439,15 +8439,15 @@
     },
     "v3Welcome": {
       "title": "Louez V3 へようこそ",
-      "intro": "今すぐ対応が必要なことがひと目でわかるよう、ダッシュボードを一新しました。",
-      "home": "ホームでは、回答待ちのリクエストと本日の受け渡し・返却をまとめて確認できます。",
-      "booking": "予約を作成するときは、日付、商品、お客様の順に選んでください。",
-      "mobile": "スマートフォンでは、画面下の「＋」から予約・商品・お客様を追加できます。",
+      "intro": "今日のリクエスト、貸し出し、返却がひと目でわかるように、ホーム画面を一新しました。",
+      "bookingTitle": "予約は日付の選択から",
+      "bookingDesktop": "「<strong>{action}</strong>」で日付を選び、次に商品とお客様を指定します。",
+      "bookingMobile": "画面下の「<strong>+</strong>」をタップすると、予約、商品、お客様を追加できます。",
       "problem": "不具合や見つからない機能はありませんか？",
       "helpDesktop": "左下の「<strong>{help}</strong>」からご連絡ください。すぐに対応します。",
       "helpMobile": "「<strong>{menu}</strong>」から「<strong>{help}</strong>」を開いてご連絡ください。すぐに対応します。",
       "details": "新着情報を見る",
-      "continue": "続ける"
+      "finish": "完了"
     },
     "whatsNew": {
       "title": "新機能",

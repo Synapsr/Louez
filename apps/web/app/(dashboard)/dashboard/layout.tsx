@@ -2,6 +2,7 @@ import { DashboardContentFrame } from "@/components/dashboard/dashboard-content-
 import { Suspense } from "react";
 
 import { eq } from "drizzle-orm";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { getMarketplaceChannelState } from "@louez/api/services";
@@ -28,7 +29,7 @@ import { ReservationPollingProvider } from "@/components/dashboard/reservation-p
 import { SettingsSearchFocus } from "@/components/dashboard/settings-search-focus";
 import { DashboardSidebar } from "@/components/dashboard/sidebar";
 import { ReviewPrompt } from "@/components/dashboard/review-prompt";
-import { shouldShowV3Welcome } from "@/components/dashboard/util.v3-welcome";
+import { isV3WelcomeReplay, shouldShowV3Welcome } from "@/components/dashboard/util.v3-welcome";
 import { V3WelcomeDialog } from "@/components/dashboard/v3-welcome-dialog";
 import { WelcomeOverlay } from "@/components/dashboard/welcome-overlay";
 import { getMcpEndpoint } from "@/lib/agent-connections/mcp-endpoint";
@@ -56,6 +57,7 @@ import { getCurrentStore, getUserStores } from "@/lib/store-context";
 import { redirectIfPasswordChangeRequired } from "@/lib/password-change";
 import { getCurrentPlanSlug } from "@/lib/stripe/subscriptions";
 import { REEENT_SIGNUP_ORIGIN } from "@/lib/utils/signup-origin";
+import { LOGIN_CALLBACK_PATH_HEADER } from "@/lib/utils/util.url";
 import { parseWhatsNewProgress } from "@/lib/whats-new.progress";
 
 import { StoreProvider } from "@/contexts/store-context";
@@ -185,7 +187,13 @@ export default async function DashboardMainLayout({ children }: { children: Reac
   // home's card does not take it out of the list: the list is the setup's
   // whole path, and it goes away on its own once the store is set up.
   const assistant = !store.demoVertical && !hasAgentConnection ? getMcpEndpoint() : null;
-  const showV3Welcome = shouldShowV3Welcome(userPreferences, Boolean(demo || store.demoVertical));
+  const isDemo = Boolean(demo || store.demoVertical);
+  const replayV3Welcome = isV3WelcomeReplay(
+    env.NEXT_PUBLIC_APP_URL,
+    (await headers()).get(LOGIN_CALLBACK_PATH_HEADER),
+    isDemo,
+  );
+  const showV3Welcome = replayV3Welcome || shouldShowV3Welcome(userPreferences, isDemo);
 
   return (
     <KeyboardShortcutsProvider
@@ -305,7 +313,9 @@ export default async function DashboardMainLayout({ children }: { children: Reac
                     firstName={session.user.name?.split(" ")[0] ?? ""}
                   />
                 )}
-                {showV3Welcome && <V3WelcomeDialog key={session.user.id} />}
+                {showV3Welcome && (
+                  <V3WelcomeDialog key={session.user.id} replay={replayV3Welcome} />
+                )}
                 <Suspense fallback={null}>
                   <SettingsSearchFocus />
                   {/* Self-hosted instances only: the cloud never asks. */}

@@ -8439,15 +8439,15 @@
     },
     "v3Welcome": {
       "title": "Willkommen bei Louez V3",
-      "intro": "Wir haben das Dashboard überarbeitet, damit Sie auf einen Blick sehen, was gerade wichtig ist.",
-      "home": "Auf der Startseite sehen Sie offene Anfragen und die heutigen Abholungen und Rückgaben.",
-      "booking": "Wählen Sie bei einer neuen Buchung zuerst den Zeitraum, dann die Produkte und den Kunden.",
-      "mobile": "Tippen Sie auf dem Handy unten auf +, um Buchungen, Produkte oder Kunden hinzuzufügen.",
+      "intro": "Auf der neuen Startseite sehen Sie die Anfragen, Abholungen und Rückgaben des Tages auf einen Blick.",
+      "bookingTitle": "Zuerst den Zeitraum wählen",
+      "bookingDesktop": "Wählen Sie unter <strong>{action}</strong> zuerst den Zeitraum, dann die Artikel und den Kunden.",
+      "bookingMobile": "Tippen Sie unten auf <strong>+</strong>, um eine Reservierung, ein Produkt oder einen Kunden anzulegen.",
       "problem": "Etwas funktioniert nicht oder fehlt?",
       "helpDesktop": "Schreiben Sie uns unten links über <strong>{help}</strong>. Wir kümmern uns schnell darum.",
       "helpMobile": "Öffnen Sie <strong>{menu}</strong> und dann <strong>{help}</strong>, um uns zu schreiben. Wir kümmern uns schnell darum.",
       "details": "Neuigkeiten ansehen",
-      "continue": "Weiter"
+      "finish": "Fertig"
     },
     "whatsNew": {
       "title": "Neuigkeiten",

@@ -8439,15 +8439,15 @@
     },
     "v3Welcome": {
       "title": "Welcome to Louez V3",
-      "intro": "We’ve redesigned the dashboard so you can see what needs your attention at a glance.",
-      "home": "Home brings together pending requests and today’s pickups and returns.",
-      "booking": "To create a booking, pick the dates first, then the products and the customer.",
-      "mobile": "On mobile, tap + at the bottom to add a booking, a product or a customer.",
+      "intro": "We redesigned your home screen so you can see today’s requests, pickups and returns at a glance.",
+      "bookingTitle": "Start with the dates",
+      "bookingDesktop": "In <strong>{action}</strong>, choose the dates, then the equipment and the customer.",
+      "bookingMobile": "Tap <strong>+</strong> at the bottom of the screen to add a reservation, product or customer.",
       "problem": "Something wrong or hard to find?",
       "helpDesktop": "Message us through <strong>{help}</strong> at the bottom left. We’ll get right on it.",
       "helpMobile": "Open <strong>{menu}</strong>, then <strong>{help}</strong> to message us. We’ll get right on it.",
       "details": "See what’s new",
-      "continue": "Continue"
+      "finish": "Finish"
     },
     "whatsNew": {
       "title": "What's new",

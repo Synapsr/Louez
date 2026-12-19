@@ -8439,15 +8439,15 @@
     },
     "v3Welcome": {
       "title": "欢迎使用 Louez V3",
-      "intro": "我们重新设计了控制面板，方便您一眼看出哪些事情需要优先处理。",
-      "home": "在首页，您可以集中查看待回复的请求和今天的取件与归还安排。",
-      "booking": "创建预订时，请先选择日期，再选择商品和客户。",
-      "mobile": "在手机上，点按屏幕底部的“+”即可添加预订、商品或客户。",
+      "intro": "我们重新设计了首页，让您一眼就能看到今天的申请、取件和归还安排。",
+      "bookingTitle": "预订时先选日期",
+      "bookingDesktop": "在“<strong>{action}</strong>”中先选日期，再选择设备和客户。",
+      "bookingMobile": "点按屏幕底部的 <strong>+</strong>，即可添加预订、商品或客户。",
       "problem": "遇到问题或找不到某项功能？",
       "helpDesktop": "请通过左下角的“<strong>{help}</strong>”联系我们，我们会尽快处理。",
       "helpMobile": "请打开“<strong>{menu}</strong>”，再点按“<strong>{help}</strong>”联系我们，我们会尽快处理。",
       "details": "查看新功能",
-      "continue": "继续"
+      "finish": "完成"
     },
     "whatsNew": {
       "title": "有什么新消息",
