@@ -66,7 +66,8 @@
   /* Fonts */
   --font-body: "Inter Variable", "Inter Variable Fallback", sans-serif;
   --font-display: "Inter Variable", "Inter Variable Fallback", sans-serif;
-  --font-data: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  --font-data:
+    ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
   --weight-body-regular: 420;
   --weight-body-medium: 500;
   --weight-body-heavy: 560;
@@ -165,10 +166,21 @@
   --shadow-s: 0px 1px 2px 0px #100e0b0d;
   --shadow-m: 0px 8px 24px -10px #100e0b24;
   --shadow-l: 0px 28px 70px -24px #100e0b47;
-  --surface-raised-image: linear-gradient(180deg, #ffffff00 0%, #ffffff00 48%, #100e0b00 100%);
-  --surface-raised-shadow: inset 0px 1px 0px 0px #ffffff00, inset 0px -1px 0px 0px #100e0b00;
-  --surface-recessed-image: linear-gradient(180deg, #100e0b00 0%, #100e0b00 55%);
-  --surface-recessed-shadow: inset 0px 1px 2px 0px #100e0b00, inset 0px -1px 0px 0px #ffffff00;
+  --surface-raised-image: linear-gradient(
+    180deg,
+    #ffffff00 0%,
+    #ffffff00 48%,
+    #100e0b00 100%
+  );
+  --surface-raised-shadow:
+    inset 0px 1px 0px 0px #ffffff00, inset 0px -1px 0px 0px #100e0b00;
+  --surface-recessed-image: linear-gradient(
+    180deg,
+    #100e0b00 0%,
+    #100e0b00 55%
+  );
+  --surface-recessed-shadow:
+    inset 0px 1px 2px 0px #100e0b00, inset 0px -1px 0px 0px #ffffff00;
 
   /* Motion */
   --motion-duration: 150ms;
@@ -203,7 +215,11 @@
   --icon-light-display: var(--theme-icon-light-display, none);
   --icon-regular-display: var(--theme-icon-regular-display, inline);
   --icon-bold-display: var(--theme-icon-bold-display, none);
-  --option-badge-background: color-mix(in srgb, var(--color-1) 10%, transparent);
+  --option-badge-background: color-mix(
+    in srgb,
+    var(--color-1) 10%,
+    transparent
+  );
   --option-badge-foreground: #4435f8;
   --navigation-active-foreground: #ffffff;
   --emphasis-chart-fill: #4435f833;
@@ -295,10 +311,21 @@
   --shadow-s: 0px 1px 2px 0px #1615130d;
   --shadow-m: 0px 8px 24px -10px #16151324;
   --shadow-l: 0px 28px 70px -24px #16151347;
-  --surface-raised-image: linear-gradient(180deg, #f3f1ed00 0%, #f3f1ed00 48%, #16151300 100%);
-  --surface-raised-shadow: inset 0px 1px 0px 0px #f3f1ed00, inset 0px -1px 0px 0px #16151300;
-  --surface-recessed-image: linear-gradient(180deg, #16151300 0%, #16151300 55%);
-  --surface-recessed-shadow: inset 0px 1px 2px 0px #16151300, inset 0px -1px 0px 0px #f3f1ed00;
+  --surface-raised-image: linear-gradient(
+    180deg,
+    #f3f1ed00 0%,
+    #f3f1ed00 48%,
+    #16151300 100%
+  );
+  --surface-raised-shadow:
+    inset 0px 1px 0px 0px #f3f1ed00, inset 0px -1px 0px 0px #16151300;
+  --surface-recessed-image: linear-gradient(
+    180deg,
+    #16151300 0%,
+    #16151300 55%
+  );
+  --surface-recessed-shadow:
+    inset 0px 1px 2px 0px #16151300, inset 0px -1px 0px 0px #f3f1ed00;
 
   /* Graphical components */
   --option-badge-foreground: #5d6aff;

@@ -13,6 +13,10 @@
     "**/*.generated.ts",
     "**/*.min.js",
     "**/*.matiere.json",
+    "apps/web/graphical/generated/**",
+    "apps/web/graphical/install/install-report.json",
+    "apps/web/graphical/install/install-report.md",
+    "apps/web/graphical/install/style-inventory.json",
     "packages/db/src/migrations/**"
   ]
 }
