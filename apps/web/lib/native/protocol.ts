@@ -192,6 +192,9 @@ export const NATIVE_PURCHASE_PATHS: readonly string[] = [
   "/dashboard/subscription",
   "/dashboard/ai-credits",
   "/dashboard/sms",
+  // The plan and the billing card live in the settings since the V3 dashboard.
+  "/dashboard/settings/subscription",
+  "/dashboard/settings/billing",
 ];
 
 export function isNativePurchasePath(pathname: string): boolean {
