@@ -117,5 +117,6 @@ describe("build profiles", () => {
       config.android?.blockedPermissions?.includes("android.permission.ACCESS_FINE_LOCATION"),
     );
     assert.ok(config.android?.blockedPermissions?.includes("android.permission.RECORD_AUDIO"));
+    assert.ok(config.android?.blockedPermissions?.includes("android.permission.USE_BIOMETRIC"));
   });
 });

@@ -77,6 +77,7 @@ const LAUNCHER_BADGE_PERMISSIONS = [
   "com.htc.launcher.permission.UPDATE_SHORTCUT",
   "com.sonyericsson.home.permission.BROADCAST_BADGE",
   "com.sonyericsson.home.permission.PROVIDER_INSERT_BADGE",
+  "com.sonymobile.home.permission.PROVIDER_INSERT_BADGE",
   "com.anddoes.launcher.permission.UPDATE_COUNT",
   "com.majeur.launcher.permission.UPDATE_BADGE",
   "com.huawei.android.launcher.permission.CHANGE_BADGE",
@@ -212,6 +213,9 @@ export function buildConfig(env: Record<string, string | undefined>): ExpoConfig
         "android.permission.ACCESS_MEDIA_LOCATION",
         "android.permission.ACCESS_WIFI_STATE",
         "android.permission.RECEIVE_BOOT_COMPLETED",
+        // expo-secure-store asks for them for biometric-protected items: the app stores none.
+        "android.permission.USE_BIOMETRIC",
+        "android.permission.USE_FINGERPRINT",
         "com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE",
         ...LAUNCHER_BADGE_PERMISSIONS,
       ],
