@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 
+import { LOUEZ_NATIVE_HTML_ATTRIBUTE } from "@/lib/native/protocol";
+
 interface PasskeyCapabilities {
   supported: boolean;
 }
@@ -13,6 +15,8 @@ export const usePasskeyCapabilities = (): PasskeyCapabilities => {
 
   useEffect(() => {
     if (
+      // The Louez app's web view: no passkey ceremony to run there.
+      document.documentElement.hasAttribute(LOUEZ_NATIVE_HTML_ATTRIBUTE) ||
       !window.isSecureContext ||
       !window.PublicKeyCredential ||
       !navigator.credentials?.create ||

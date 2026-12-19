@@ -16,6 +16,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@louez/ui";
 import { Input } from "@louez/ui";
 import { Label } from "@louez/ui";
 import { authClient } from "@louez/auth/client";
+import { forgetNativePushDevice } from "@/lib/native/sign-out";
 
 import { orpc } from "@/lib/orpc/react";
 
@@ -202,15 +203,17 @@ export function InvitationContent({
             <Button
               variant="outline"
               className="w-full"
-              onClick={() =>
-                authClient.signOut({
+              onClick={async () => {
+                // Inside the Louez app, this phone stops receiving the account's notifications.
+                await forgetNativePushDevice();
+                await authClient.signOut({
                   fetchOptions: {
                     onSuccess: () => {
                       window.location.href = "/login";
                     },
                   },
-                })
-              }
+                });
+              }}
             >
               {t("logout")}
             </Button>

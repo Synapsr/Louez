@@ -28,6 +28,8 @@ import { KeyboardShortcutsSettings } from "./keyboard-shortcuts-settings";
 import { getSignInOverview } from "./queries";
 import { SignInMethodsCard } from "./sign-in-methods-card";
 import { PasskeySettings } from "@/components/auth/passkey-settings";
+import { NativeSignOutButton } from "@/components/native/native-sign-out-button";
+import { getNativeAppContext } from "@/lib/native/app-context.server";
 import { getRequestFormatLocale } from "@/lib/i18n/format-locale.server";
 
 // TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
@@ -65,6 +67,7 @@ export default async function AccountSettingsPage({
     searchParams,
   ]);
   const instance = getInstanceConfig();
+  const { isNativeApp } = await getNativeAppContext();
 
   return (
     // One readable column, laid out as the settings (`#settings-content`): flat
@@ -119,7 +122,12 @@ export default async function AccountSettingsPage({
       <SignInMethodsCard
         email={user.email}
         emailCodeAvailable={instance.emailConfigured}
-        google={instance.googleAuthConfigured ? { linked: signInOverview.googleLinked } : null}
+        // Google refuses to sign in inside an app's web view.
+        google={
+          instance.googleAuthConfigured && !isNativeApp
+            ? { linked: signInOverview.googleLinked }
+            : null
+        }
         passwordSetAt={signInOverview.passwordSetAt}
         canRemovePassword={canRemovePassword()}
         activeSessionCount={signInOverview.activeSessionCount}
@@ -139,11 +147,15 @@ export default async function AccountSettingsPage({
           label={t("accountSettings.signOut")}
           description={t("accountSettings.signOutDescription")}
           control={
-            <form action="/api/auth/signout" method="POST">
-              <Button variant="outline" type="submit">
-                {t("accountSettings.signOut")}
-              </Button>
-            </form>
+            isNativeApp ? (
+              <NativeSignOutButton label={t("accountSettings.signOut")} />
+            ) : (
+              <form action="/api/auth/signout" method="POST">
+                <Button variant="outline" type="submit">
+                  {t("accountSettings.signOut")}
+                </Button>
+              </form>
+            )
           }
         />
         <SettingsRow

@@ -12,6 +12,7 @@ import {
   getMutationAuthCode,
   resolveAuthErrorMessage,
 } from "@/lib/utils/util.auth-error";
+import { forgetNativePushDevice } from "@/lib/native/sign-out";
 
 import { revokePasswordAccessAction } from "./actions";
 
@@ -21,6 +22,9 @@ export const useRevokePasswordAccess = () => {
 
   const mutation = useMutation({
     mutationFn: async () => {
+      // Every session ends, this one too: inside the Louez app the phone stops
+      // receiving the account's notifications while it still may ask.
+      await forgetNativePushDevice();
       const result = await revokePasswordAccessAction();
       if (!result.success) {
         throw createAuthMutationError(result.code);
