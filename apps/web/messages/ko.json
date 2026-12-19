@@ -11708,7 +11708,8 @@
       "lineHasReturns": "반납이 기록된 항목은 삭제할 수 없습니다. 먼저 반납을 취소하세요.",
       "unitReturned": "이 유닛은 이미 반납되어 제거하거나 교체할 수 없습니다. 먼저 반납을 취소하세요.",
       "tooManyUnits": "이 항목에서 아직 대여 중인 수량보다 많은 유닛이 지정되어 있습니다."
-    }
+    },
+    "nativeAppPurchaseUnavailable": "이 작업은 앱에서 사용할 수 없습니다."
   },
   "welcome": {
     "hello": "Louez에 오신 것을 환영합니다, {name}님",
@@ -12487,6 +12488,15 @@
       "title": "예약이 관리 화면에 표시됩니다",
       "description": "고객 정보와 준비할 장비, 결제 내역, 보증금을 확인하세요.",
       "cta": "관리 화면에서 보기"
+    }
+  },
+  "nativeApp": {
+    "fileFailed": "앱에서 이 파일을 열 수 없습니다. 다시 시도해 주세요.",
+    "planManagedOutside": "구독과 충전은 앱에서 관리할 수 없습니다.",
+    "push": {
+      "blocked": "이 휴대폰에서 차단됨",
+      "deniedDetail": "알림이 꺼져 있습니다. 알림을 받으려면 휴대폰 설정에서 허용해 주세요.",
+      "openSettings": "설정 열기"
     }
   }
 }

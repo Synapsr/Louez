@@ -11708,7 +11708,8 @@
       "lineHasReturns": "Una riga con restituzioni registrate non può essere rimossa. Annulla prima le sue restituzioni.",
       "unitReturned": "Questa unità è già stata restituita e non può essere rimossa né sostituita. Annulla prima la sua restituzione.",
       "tooManyUnits": "Sono assegnate più unità della quantità ancora fuori su questa riga."
-    }
+    },
+    "nativeAppPurchaseUnavailable": "Questa azione non è disponibile nell’app."
   },
   "welcome": {
     "hello": "Benvenuto su Louez, {name}",
@@ -12487,6 +12488,15 @@
       "title": "La prenotazione è nel pannello",
       "description": "Consulta i dati del cliente, il materiale da preparare, il pagamento e la cauzione.",
       "cta": "Apri nel pannello"
+    }
+  },
+  "nativeApp": {
+    "fileFailed": "Impossibile aprire questo file nell’app. Riprova.",
+    "planManagedOutside": "Abbonamento e ricariche non si gestiscono dall’app.",
+    "push": {
+      "blocked": "Bloccate su questo telefono",
+      "deniedDetail": "Le notifiche sono disattivate. Consentile nelle impostazioni del telefono per riceverle.",
+      "openSettings": "Apri impostazioni"
     }
   }
 }

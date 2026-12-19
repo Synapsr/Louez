@@ -11708,7 +11708,8 @@
       "lineHasReturns": "Una línea con devoluciones registradas no se puede eliminar. Anula primero sus devoluciones.",
       "unitReturned": "Esta unidad ya se devolvió y no se puede quitar ni sustituir. Anula primero su devolución.",
       "tooManyUnits": "Hay más unidades asignadas que la cantidad que sigue fuera en esta línea."
-    }
+    },
+    "nativeAppPurchaseUnavailable": "Esta acción no está disponible en la aplicación."
   },
   "welcome": {
     "hello": "Bienvenido a Louez, {name}",
@@ -12487,6 +12488,15 @@
       "title": "Tu reserva está en el panel",
       "description": "Consulta los datos del cliente, el material que debes preparar, el pago y la fianza.",
       "cta": "Ver en el panel"
+    }
+  },
+  "nativeApp": {
+    "fileFailed": "No se ha podido abrir este archivo en la aplicación. Inténtelo de nuevo.",
+    "planManagedOutside": "La suscripción y las recargas no se gestionan desde la aplicación.",
+    "push": {
+      "blocked": "Bloqueadas en este teléfono",
+      "deniedDetail": "Las notificaciones están desactivadas. Permítalas en los ajustes del teléfono para recibirlas.",
+      "openSettings": "Abrir ajustes"
     }
   }
 }

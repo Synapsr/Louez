@@ -11708,7 +11708,8 @@
       "lineHasReturns": "A line with recorded returns cannot be removed. Cancel its returns first.",
       "unitReturned": "This unit has already been returned and cannot be removed or replaced. Cancel its return first.",
       "tooManyUnits": "More units are assigned than the quantity still out on this line."
-    }
+    },
+    "nativeAppPurchaseUnavailable": "This action isn't available in the app."
   },
   "welcome": {
     "hello": "Welcome to Louez, {name}",
@@ -12487,6 +12488,15 @@
       "title": "Your booking is in the dashboard",
       "description": "See customer details, equipment to prepare, payment and security deposit.",
       "cta": "View in dashboard"
+    }
+  },
+  "nativeApp": {
+    "fileFailed": "This file couldn't be opened in the app. Please try again.",
+    "planManagedOutside": "Your plan and top-ups aren't managed from the app.",
+    "push": {
+      "blocked": "Blocked on this phone",
+      "deniedDetail": "Notifications are turned off. Allow them in your phone's settings to receive them.",
+      "openSettings": "Open settings"
     }
   }
 }

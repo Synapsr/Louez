@@ -11708,7 +11708,8 @@
       "lineHasReturns": "Uma linha com devoluções registadas não pode ser removida. Anule primeiro as suas devoluções.",
       "unitReturned": "Esta unidade já foi devolvida e não pode ser removida nem substituída. Anule primeiro a sua devolução.",
       "tooManyUnits": "Há mais unidades atribuídas do que a quantidade ainda fora nesta linha."
-    }
+    },
+    "nativeAppPurchaseUnavailable": "Esta ação não está disponível na aplicação."
   },
   "welcome": {
     "hello": "Bem-vindo à Louez, {name}",
@@ -12487,6 +12488,15 @@
       "title": "A sua reserva está no painel",
       "description": "Consulte os dados do cliente, o material a preparar, o pagamento e a caução.",
       "cta": "Ver no painel"
+    }
+  },
+  "nativeApp": {
+    "fileFailed": "Não foi possível abrir este ficheiro na aplicação. Tente novamente.",
+    "planManagedOutside": "A subscrição e os carregamentos não são geridos a partir da aplicação.",
+    "push": {
+      "blocked": "Bloqueadas neste telemóvel",
+      "deniedDetail": "As notificações estão desativadas. Autorize-as nas definições do telemóvel para as receber.",
+      "openSettings": "Abrir definições"
     }
   }
 }

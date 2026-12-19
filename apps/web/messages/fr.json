@@ -11708,7 +11708,8 @@
       "lineHasReturns": "Une ligne avec des retours enregistrés ne peut pas être supprimée. Annulez d'abord ses retours.",
       "unitReturned": "Cette unité a déjà été rendue et ne peut être ni retirée ni remplacée. Annulez d'abord son retour.",
       "tooManyUnits": "Plus d'unités sont affectées que la quantité encore sortie sur cette ligne."
-    }
+    },
+    "nativeAppPurchaseUnavailable": "Cette action n’est pas disponible dans l’application."
   },
   "welcome": {
     "hello": "Bienvenue sur Louez, {name}",
@@ -12487,6 +12488,15 @@
       "title": "Votre réservation est dans le tableau de bord",
       "description": "Retrouvez les coordonnées du client, le matériel à préparer, le paiement et la caution.",
       "cta": "Voir côté loueur"
+    }
+  },
+  "nativeApp": {
+    "fileFailed": "Impossible d’ouvrir ce fichier dans l’application. Réessayez.",
+    "planManagedOutside": "L’abonnement et les recharges ne se gèrent pas depuis l’application.",
+    "push": {
+      "blocked": "Bloqué sur ce téléphone",
+      "deniedDetail": "Les notifications sont refusées. Autorisez-les dans les réglages du téléphone pour les recevoir.",
+      "openSettings": "Ouvrir les réglages"
     }
   }
 }

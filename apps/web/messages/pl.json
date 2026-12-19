@@ -11708,7 +11708,8 @@
       "lineHasReturns": "Pozycji z zapisanymi zwrotami nie można usunąć. Najpierw anuluj jej zwroty.",
       "unitReturned": "Ten egzemplarz został już zwrócony i nie można go usunąć ani zastąpić. Najpierw anuluj jego zwrot.",
       "tooManyUnits": "Przypisano więcej egzemplarzy, niż jest jeszcze wydanych w tej pozycji."
-    }
+    },
+    "nativeAppPurchaseUnavailable": "Ta czynność nie jest dostępna w aplikacji."
   },
   "welcome": {
     "hello": "Witaj w Louez, {name}",
@@ -12487,6 +12488,15 @@
       "title": "Rezerwacja jest w panelu",
       "description": "Sprawdź dane klienta, sprzęt do przygotowania, płatność i kaucję.",
       "cta": "Pokaż w panelu"
+    }
+  },
+  "nativeApp": {
+    "fileFailed": "Nie udało się otworzyć tego pliku w aplikacji. Spróbuj ponownie.",
+    "planManagedOutside": "Subskrypcją i doładowaniami nie zarządza się w aplikacji.",
+    "push": {
+      "blocked": "Zablokowane na tym telefonie",
+      "deniedDetail": "Powiadomienia są wyłączone. Zezwól na nie w ustawieniach telefonu, aby je otrzymywać.",
+      "openSettings": "Otwórz ustawienia"
     }
   }
 }

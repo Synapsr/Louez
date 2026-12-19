@@ -11708,7 +11708,8 @@
       "lineHasReturns": "Eine Position mit erfassten Rückgaben kann nicht entfernt werden. Stornieren Sie zuerst ihre Rückgaben.",
       "unitReturned": "Diese Einheit wurde bereits zurückgegeben und kann weder entfernt noch ersetzt werden. Stornieren Sie zuerst ihre Rückgabe.",
       "tooManyUnits": "Es sind mehr Einheiten zugewiesen, als auf dieser Position noch draußen sind."
-    }
+    },
+    "nativeAppPurchaseUnavailable": "Diese Aktion ist in der App nicht verfügbar."
   },
   "welcome": {
     "hello": "Willkommen bei Louez, {name}",
@@ -12487,6 +12488,15 @@
       "title": "Ihre Buchung ist in der Verwaltung",
       "description": "Sehen Sie Kundendaten, Ausrüstung, Zahlung und Kaution ein.",
       "cta": "In der Verwaltung öffnen"
+    }
+  },
+  "nativeApp": {
+    "fileFailed": "Diese Datei konnte in der App nicht geöffnet werden. Bitte versuchen Sie es erneut.",
+    "planManagedOutside": "Abonnement und Aufladungen werden nicht in der App verwaltet.",
+    "push": {
+      "blocked": "Auf diesem Telefon blockiert",
+      "deniedDetail": "Benachrichtigungen sind deaktiviert. Erlauben Sie sie in den Einstellungen Ihres Telefons, um sie zu erhalten.",
+      "openSettings": "Einstellungen öffnen"
     }
   }
 }

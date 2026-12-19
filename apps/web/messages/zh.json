@@ -11708,7 +11708,8 @@
       "lineHasReturns": "已有归还记录的明细不能删除。请先取消其归还。",
       "unitReturned": "此单件已归还，不能移除或替换。请先取消其归还。",
       "tooManyUnits": "分配的单件多于此明细仍在外的数量。"
-    }
+    },
+    "nativeAppPurchaseUnavailable": "此操作在应用中不可用。"
   },
   "welcome": {
     "hello": "欢迎来到 Louez，{name}",
@@ -12487,6 +12488,15 @@
       "title": "预订已显示在商家后台",
       "description": "查看顾客信息、待准备的装备、付款情况和押金。",
       "cta": "在商家后台查看"
+    }
+  },
+  "nativeApp": {
+    "fileFailed": "无法在应用中打开此文件，请重试。",
+    "planManagedOutside": "订阅和充值无法在应用中管理。",
+    "push": {
+      "blocked": "已在此手机上屏蔽",
+      "deniedDetail": "通知已关闭。请在手机设置中允许通知以接收提醒。",
+      "openSettings": "打开设置"
     }
   }
 }

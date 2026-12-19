@@ -11708,7 +11708,8 @@
       "lineHasReturns": "Baris dengan pengembalian yang tercatat tidak bisa dihapus. Batalkan pengembaliannya dulu.",
       "unitReturned": "Unit ini sudah dikembalikan dan tidak bisa dilepas atau diganti. Batalkan pengembaliannya dulu.",
       "tooManyUnits": "Unit yang ditetapkan lebih banyak daripada jumlah yang masih keluar pada baris ini."
-    }
+    },
+    "nativeAppPurchaseUnavailable": "Tindakan ini tidak tersedia di aplikasi."
   },
   "welcome": {
     "hello": "Selamat datang di Louez, {name}",
@@ -12487,6 +12488,15 @@
       "title": "Pesanan Anda ada di dasbor",
       "description": "Lihat data pelanggan, perlengkapan yang perlu disiapkan, pembayaran, dan uang jaminan.",
       "cta": "Lihat di dasbor"
+    }
+  },
+  "nativeApp": {
+    "fileFailed": "File ini tidak dapat dibuka di aplikasi. Silakan coba lagi.",
+    "planManagedOutside": "Langganan dan isi ulang tidak dikelola dari aplikasi.",
+    "push": {
+      "blocked": "Diblokir di ponsel ini",
+      "deniedDetail": "Notifikasi dinonaktifkan. Izinkan di pengaturan ponsel Anda untuk menerimanya.",
+      "openSettings": "Buka pengaturan"
     }
   }
 }

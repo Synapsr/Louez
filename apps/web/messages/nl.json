@@ -11708,7 +11708,8 @@
       "lineHasReturns": "Een regel met geregistreerde retouren kan niet worden verwijderd. Annuleer eerst de retouren.",
       "unitReturned": "Deze eenheid is al geretourneerd en kan niet worden verwijderd of vervangen. Annuleer eerst de retour.",
       "tooManyUnits": "Er zijn meer eenheden toegewezen dan er op deze regel nog uit zijn."
-    }
+    },
+    "nativeAppPurchaseUnavailable": "Deze actie is niet beschikbaar in de app."
   },
   "welcome": {
     "hello": "Welkom bij Louez, {name}",
@@ -12487,6 +12488,15 @@
       "title": "Je boeking staat op het dashboard",
       "description": "Bekijk de klantgegevens, de benodigde spullen, de betaling en de borg.",
       "cta": "Bekijk op dashboard"
+    }
+  },
+  "nativeApp": {
+    "fileFailed": "Dit bestand kon niet in de app worden geopend. Probeer het opnieuw.",
+    "planManagedOutside": "Abonnement en opwaarderingen worden niet via de app beheerd.",
+    "push": {
+      "blocked": "Geblokkeerd op deze telefoon",
+      "deniedDetail": "Meldingen zijn uitgeschakeld. Sta ze toe in de instellingen van uw telefoon om ze te ontvangen.",
+      "openSettings": "Instellingen openen"
     }
   }
 }
