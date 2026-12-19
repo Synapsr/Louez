@@ -156,3 +156,40 @@ export function webViewBottomInset(params: {
     islandBottomOffset(params.safeAreaBottom, params.platform) + ISLAND_HEIGHT + CREATE_BUTTON_RISE
   );
 }
+
+/** The notch's centre sits this far below the island's top edge (the web's mask: `circle 34px at 50% 6px`). */
+export const NOTCH_CENTER_Y = 6;
+
+const round2 = (value: number) => Math.round(value * 100) / 100;
+
+/**
+ * Outline of the island (a capsule) with the notch cut into its top edge
+ * around the + disc, as an SVG path in the island's own coordinates.
+ */
+export function islandPath(width: number, height: number = ISLAND_HEIGHT): string {
+  const r = height / 2;
+  const notch = CREATE_NOTCH_SIZE / 2;
+  const cx = width / 2;
+  const half = Math.sqrt(notch * notch - NOTCH_CENTER_Y * NOTCH_CENTER_Y);
+  if (width < height || cx - half < r) {
+    // Too narrow for a notch: a plain capsule.
+    return `M${r},0 H${round2(width - r)} A${r},${r} 0 0 1 ${round2(width - r)},${height} H${r} A${r},${r} 0 0 1 ${r},0 Z`;
+  }
+  return [
+    `M${r},0`,
+    `H${round2(cx - half)}`,
+    // Under the top edge, around the disc: the long way round.
+    `A${notch},${notch} 0 1 0 ${round2(cx + half)},0`,
+    `H${round2(width - r)}`,
+    `A${r},${r} 0 0 1 ${round2(width - r)},${height}`,
+    `H${r}`,
+    `A${r},${r} 0 0 1 ${r},0`,
+    "Z",
+  ].join(" ");
+}
+
+/** "99+" past 99, nothing at 0. */
+export function badgeText(count: number): string | null {
+  if (!Number.isFinite(count) || count <= 0) return null;
+  return count > 99 ? "99+" : String(Math.floor(count));
+}

@@ -4,9 +4,11 @@ import { describe, it } from "node:test";
 import {
   ISLAND_MAX_WIDTH,
   activePillFrame,
+  badgeText,
   isTabBarShown,
   islandBottomOffset,
   islandLayout,
+  islandPath,
   webViewBottomInset,
 } from "./tab-bar-layout";
 
@@ -121,5 +123,28 @@ describe("tab bar visibility and insets", () => {
       }),
       0,
     );
+  });
+});
+
+describe("islandPath", () => {
+  it("cuts the notch around the + disc into the top edge", () => {
+    const path = islandPath(366);
+    assert.match(
+      path,
+      /^M32,0 H149\.53 A34,34 0 1 0 216\.47,0 H334 A32,32 0 0 1 334,64 H32 A32,32 0 0 1 32,0 Z$/,
+    );
+  });
+
+  it("falls back to a plain capsule when too narrow", () => {
+    assert.doesNotMatch(islandPath(100), /A34/);
+  });
+});
+
+describe("badgeText", () => {
+  it("shows counts up to 99, then 99+", () => {
+    assert.equal(badgeText(0), null);
+    assert.equal(badgeText(3), "3");
+    assert.equal(badgeText(120), "99+");
+    assert.equal(badgeText(Number.NaN), null);
   });
 });

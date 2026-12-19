@@ -1,0 +1,89 @@
+/**
+ * Colours of the native chrome, from the dashboard's V3 palette
+ * (packages/ui theme tokens): light and dark, picked from the page's theme.
+ * Pure (no React Native import) so it runs under `node --test`.
+ */
+
+export type ColorScheme = "light" | "dark";
+
+export interface Palette {
+  scheme: ColorScheme;
+  /** Page ground (`--background`) until the page reports its own. */
+  background: string;
+  /** Cards, the island, the sheet's rows (`--card`). */
+  surface: string;
+  /** The stone pill behind the active tab, the sheet's ground (`--muted`). */
+  muted: string;
+  /** Hairline edge of what floats. */
+  hairline: string;
+  text: string;
+  /** Icons and labels at rest (`--muted-foreground`). */
+  textMuted: string;
+  /** Outremer: the active tab (`--primary-ink`). */
+  accent: string;
+  /** The main action's ink disc and its icon. */
+  ink: string;
+  onInk: string;
+  /** Notification badge. */
+  badge: string;
+  onBadge: string;
+  shadowOpacity: number;
+}
+
+export const PALETTES: Readonly<Record<ColorScheme, Palette>> = {
+  light: {
+    scheme: "light",
+    background: "#ffffff",
+    surface: "#ffffff",
+    muted: "#f3f1ed",
+    hairline: "rgba(0, 0, 0, 0.32)",
+    text: "#100e0b",
+    textMuted: "#6e6b68",
+    accent: "#4435f8",
+    ink: "#100e0b",
+    onInk: "#ffffff",
+    badge: "#e40014",
+    onBadge: "#ffffff",
+    shadowOpacity: 0.08,
+  },
+  dark: {
+    scheme: "dark",
+    background: "#161513",
+    surface: "#1b1a18",
+    muted: "#24221f",
+    hairline: "rgba(255, 255, 255, 0.32)",
+    text: "#f3f1ed",
+    textMuted: "#a8a49e",
+    accent: "#5d6aff",
+    ink: "#f3f1ed",
+    onInk: "#161513",
+    badge: "#ff6467",
+    onBadge: "#161513",
+    shadowOpacity: 0.5,
+  },
+};
+
+const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
+const RGB =
+  /^rgba?\(\s*(\d{1,3})\s*[, ]\s*(\d{1,3})\s*[, ]\s*(\d{1,3})\s*(?:[,/]\s*(0|1|0?\.\d+|\d{1,3}%)\s*)?\)$/i;
+
+/**
+ * The page's background (`page.background`) as a colour React Native draws
+ * the same way: hex or rgb() only (no oklch, no names), opaque. Null for
+ * anything else: the palette's ground is used then.
+ */
+export function readPageBackground(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const color = value.trim();
+  if (HEX.test(color)) {
+    // Translucent hex (#rgba, #rrggbbaa): the alpha is dropped.
+    if (color.length === 5) return color.slice(0, 4).toLowerCase();
+    if (color.length === 9) return color.slice(0, 7).toLowerCase();
+    return color.toLowerCase();
+  }
+  const match = RGB.exec(color);
+  if (!match) return null;
+  const channels = [match[1], match[2], match[3]].map(Number);
+  if (channels.some((channel) => !(channel >= 0 && channel <= 255))) return null;
+  return `rgb(${channels.join(", ")})`;
+}

@@ -1,0 +1,298 @@
+/**
+ * The shell's state and every change it goes through: which screen shows
+ * (the tabs or the signed-out page), which tabs are mounted, what each page
+ * reported, and where a tab is asked to go. Pure (no React Native import) so
+ * it runs under `node --test`; shell-store.ts holds the live value.
+ */
+import {
+  NATIVE_TAB_ORDER,
+  NATIVE_TAB_ROOTS,
+  type NativeShellSignalMap,
+  type NativeTabId,
+  isNativeSignedOutPath,
+  ownerTabForPath,
+} from "./bridge/protocol";
+import { type ScreenKind, isDashboardPath } from "./navigation";
+import { pathOf } from "./url";
+
+export type PageInfo = NativeShellSignalMap["page"];
+
+/** Who reports: a tab, the signed-out page or the full-screen page. */
+export type ScreenKey = NativeTabId | "signed-out" | "full-screen";
+
+/** The tab a screen is, or null for the signed-out and full-screen pages. */
+export const tabOf = (key: ScreenKey): NativeTabId | null =>
+  key === "signed-out" || key === "full-screen" ? null : key;
+
+export const kindOf = (key: ScreenKey): ScreenKind =>
+  key === "signed-out" || key === "full-screen" ? key : "tab";
+
+export interface TabRequest {
+  path: string;
+  /** Increases with every request, so the same page asked twice is opened twice. */
+  seq: number;
+}
+
+export interface ShellState {
+  mode: "tabs" | "signed-out";
+  /** The signed-out WebView's first page, and its key (a new value mounts it afresh). */
+  signedOut: { path: string; generation: number };
+  activeTab: NativeTabId;
+  /** Tabs whose WebView exists (opened, or warmed in the background). */
+  mountedTabs: readonly NativeTabId[];
+  /** A new value mounts the tab's WebView afresh (a new session, a lost web engine). */
+  generations: Readonly<Record<NativeTabId, number>>;
+  /** Where a tab is asked to go next. */
+  requests: Readonly<Partial<Record<NativeTabId, TabRequest>>>;
+  pages: Readonly<Partial<Record<ScreenKey, PageInfo>>>;
+  tabBarHidden: Readonly<Partial<Record<ScreenKey, boolean>>>;
+  overlayOpen: Readonly<Partial<Record<ScreenKey, boolean>>>;
+  atTop: Readonly<Partial<Record<ScreenKey, boolean>>>;
+  /** The last page reported, whichever screen: theme, language, store. */
+  latestPage: PageInfo | null;
+  /** The signed-in user and store the tabs show. */
+  identity: { userId: string | null; storeId: string | null } | null;
+  pendingReservations: number;
+  /** The full-screen page over the tabs, and the tab it was opened from. */
+  fullScreen: { path: string; opener: NativeTabId; seq: number } | null;
+  createSheetOpen: boolean;
+  /** A page finished loading on screen (the splash is gone, the other tabs may warm). */
+  firstPageShown: boolean;
+  seq: number;
+}
+
+const zeroGenerations = (): Record<NativeTabId, number> => ({
+  home: 0,
+  reservations: 0,
+  customers: 0,
+  menu: 0,
+});
+
+/** The app starts on the tabs, Home first: a signed-out session shows up as a redirect to /login. */
+export function initialShellState(): ShellState {
+  return {
+    mode: "tabs",
+    signedOut: { path: "/login", generation: 0 },
+    activeTab: "home",
+    mountedTabs: ["home"],
+    generations: zeroGenerations(),
+    requests: {},
+    pages: {},
+    tabBarHidden: {},
+    overlayOpen: {},
+    atTop: {},
+    latestPage: null,
+    identity: null,
+    pendingReservations: 0,
+    fullScreen: null,
+    createSheetOpen: false,
+    firstPageShown: false,
+    seq: 0,
+  };
+}
+
+const mount = (tabs: readonly NativeTabId[], tab: NativeTabId) =>
+  tabs.includes(tab) ? tabs : NATIVE_TAB_ORDER.filter((t) => t === tab || tabs.includes(t));
+
+function forget<T>(record: Readonly<Partial<Record<ScreenKey, T>>>, keys: readonly ScreenKey[]) {
+  const next = { ...record };
+  for (const key of keys) delete next[key];
+  return next;
+}
+
+/** Shows a tab (mounting it the first time). */
+export function selectTab(state: ShellState, tab: NativeTabId): ShellState {
+  if (state.mode !== "tabs") return state;
+  return { ...state, activeTab: tab, mountedTabs: mount(state.mountedTabs, tab) };
+}
+
+/** Mounts a tab in the background (warmup). */
+export function warmTab(state: ShellState, tab: NativeTabId): ShellState {
+  if (state.mode !== "tabs" || state.mountedTabs.includes(tab)) return state;
+  return { ...state, mountedTabs: mount(state.mountedTabs, tab) };
+}
+
+/** Opens a dashboard page in a tab (its owner, or the tab on screen when it has none) and shows it. */
+export function openInTab(state: ShellState, tab: NativeTabId | null, path: string): ShellState {
+  if (state.mode !== "tabs") return state;
+  const target = tab ?? state.activeTab;
+  const seq = state.seq + 1;
+  return {
+    ...state,
+    seq,
+    activeTab: target,
+    mountedTabs: mount(state.mountedTabs, target),
+    requests: { ...state.requests, [target]: { path, seq } },
+  };
+}
+
+/** Mounts a tab's WebView afresh, at its root. */
+export function reloadTabs(state: ShellState, tabs: readonly NativeTabId[]): ShellState {
+  if (tabs.length === 0) return state;
+  const generations = { ...state.generations };
+  const requests = { ...state.requests };
+  for (const tab of tabs) {
+    generations[tab] += 1;
+    delete requests[tab];
+  }
+  return {
+    ...state,
+    generations,
+    requests,
+    pages: forget(state.pages, tabs),
+    overlayOpen: forget(state.overlayOpen, tabs),
+    tabBarHidden: forget(state.tabBarHidden, tabs),
+    atTop: forget(state.atTop, tabs),
+  };
+}
+
+/**
+ * The session ended (a signed-out page showed up, or a page said so): the
+ * tabs go away and a single WebView shows `path`.
+ */
+export function enterSignedOut(state: ShellState, path: string): ShellState {
+  // Every tab finds out on its own (warm tabs too): the first one decides.
+  if (state.mode === "signed-out") return state;
+  const generations = { ...state.generations };
+  for (const tab of NATIVE_TAB_ORDER) generations[tab] += 1;
+  return {
+    ...state,
+    mode: "signed-out",
+    signedOut: { path, generation: state.signedOut.generation + 1 },
+    activeTab: "home",
+    mountedTabs: [],
+    generations,
+    requests: {},
+    pages: {},
+    tabBarHidden: {},
+    overlayOpen: {},
+    atTop: {},
+    identity: null,
+    pendingReservations: 0,
+    fullScreen: null,
+    createSheetOpen: false,
+  };
+}
+
+/**
+ * The signed-out WebView reached a dashboard page (`/dashboard…`): the tabs
+ * come back, with that page opened in its tab. Other pages (the first setup
+ * of a new account) stay in the signed-out WebView.
+ */
+export function enterTabs(state: ShellState, path: string): ShellState {
+  if (state.mode === "tabs" || !isDashboardPath(pathOf(path))) return state;
+  const owner = ownerTabForPath(pathOf(path)) ?? "home";
+  const seq = state.seq + 1;
+  const atRoot = pathOf(path) === NATIVE_TAB_ROOTS[owner] && !/[?#]/.test(path);
+  return {
+    ...state,
+    seq,
+    mode: "tabs",
+    activeTab: owner,
+    mountedTabs: [owner],
+    requests: atRoot ? {} : { [owner]: { path, seq } },
+    pages: {},
+  };
+}
+
+/** The tabs the user or the store changed in: every other mounted tab reloads. */
+function identityReloads(state: ShellState, key: ScreenKey, page: PageInfo): NativeTabId[] {
+  if (!state.identity || !page.signedIn) return [];
+  if (state.identity.userId === page.userId && state.identity.storeId === page.storeId) return [];
+  return state.mountedTabs.filter((tab) => tab !== key);
+}
+
+/** A page reported itself (`page` signal). */
+export function pageSignal(state: ShellState, key: ScreenKey, page: PageInfo): ShellState {
+  if (state.mode === "signed-out") {
+    if (key !== "signed-out") return state;
+    const next = { ...state, pages: { ...state.pages, [key]: page }, latestPage: page };
+    if (!page.signedIn) return next;
+    const tabs = enterTabs(next, page.path);
+    return tabs === next
+      ? next
+      : { ...tabs, identity: { userId: page.userId, storeId: page.storeId } };
+  }
+  if (key === "signed-out") return state;
+  if (!page.signedIn) {
+    const path = isNativeSignedOutPath(pathOf(page.path)) ? page.path : "/login";
+    return enterSignedOut({ ...state, latestPage: page }, path);
+  }
+  const reloaded = reloadTabs(state, identityReloads(state, key, page));
+  return {
+    ...reloaded,
+    pages: { ...reloaded.pages, [key]: page },
+    latestPage: page,
+    identity: { userId: page.userId, storeId: page.storeId },
+  };
+}
+
+type FlagSignal = "tabBarHidden" | "overlayOpen" | "atTop";
+
+/** `chrome`, `overlay` and `scroll` signals, per screen. */
+export function flagSignal(
+  state: ShellState,
+  flag: FlagSignal,
+  key: ScreenKey,
+  value: boolean,
+): ShellState {
+  if (state[flag][key] === value) return state;
+  return { ...state, [flag]: { ...state[flag], [key]: value } };
+}
+
+/** A new document started in a screen: what its previous page reported no longer holds. */
+export function documentStarted(state: ShellState, key: ScreenKey): ShellState {
+  if (
+    state.overlayOpen[key] === undefined &&
+    state.tabBarHidden[key] === undefined &&
+    state.atTop[key] === undefined
+  ) {
+    return state;
+  }
+  return {
+    ...state,
+    overlayOpen: forget(state.overlayOpen, [key]),
+    tabBarHidden: forget(state.tabBarHidden, [key]),
+    atTop: forget(state.atTop, [key]),
+  };
+}
+
+export function badgeSignal(state: ShellState, count: number): ShellState {
+  return state.pendingReservations === count ? state : { ...state, pendingReservations: count };
+}
+
+export function openFullScreen(
+  state: ShellState,
+  path: string,
+  opener: NativeTabId | null,
+): ShellState {
+  if (state.mode !== "tabs") return state;
+  const seq = state.seq + 1;
+  return { ...state, seq, fullScreen: { path, opener: opener ?? state.activeTab, seq } };
+}
+
+export function closeFullScreen(state: ShellState): ShellState {
+  if (!state.fullScreen) return state;
+  return {
+    ...state,
+    fullScreen: null,
+    pages: forget(state.pages, ["full-screen"]),
+    overlayOpen: forget(state.overlayOpen, ["full-screen"]),
+    tabBarHidden: forget(state.tabBarHidden, ["full-screen"]),
+    atTop: forget(state.atTop, ["full-screen"]),
+  };
+}
+
+export function pageShown(state: ShellState): ShellState {
+  return state.firstPageShown ? state : { ...state, firstPageShown: true };
+}
+
+export function setCreateSheetOpen(state: ShellState, open: boolean): ShellState {
+  return state.createSheetOpen === open ? state : { ...state, createSheetOpen: open };
+}
+
+/** The screen on top: the full-screen page, the signed-out page or the active tab. */
+export function visibleScreen(state: ShellState): ScreenKey {
+  if (state.mode === "signed-out") return "signed-out";
+  return state.fullScreen ? "full-screen" : state.activeTab;
+}

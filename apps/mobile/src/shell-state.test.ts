@@ -1,0 +1,231 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
+import {
+  type PageInfo,
+  type ShellState,
+  badgeSignal,
+  closeFullScreen,
+  documentStarted,
+  enterSignedOut,
+  enterTabs,
+  flagSignal,
+  initialShellState,
+  openFullScreen,
+  openInTab,
+  pageSignal,
+  reloadTabs,
+  selectTab,
+  visibleScreen,
+  warmTab,
+} from "./shell-state";
+
+function page(overrides: Partial<PageInfo> = {}): PageInfo {
+  return {
+    path: "/dashboard",
+    title: "Louez",
+    signedIn: true,
+    userId: "u1",
+    storeId: "s1",
+    storeUrl: "https://demo.louez.io",
+    theme: "light",
+    locale: "fr",
+    background: "#ffffff",
+    ...overrides,
+  };
+}
+
+function signedOut(): ShellState {
+  return enterSignedOut(initialShellState(), "/login");
+}
+
+describe("initial state", () => {
+  it("starts on the Home tab, mounted alone", () => {
+    const state = initialShellState();
+    assert.equal(state.mode, "tabs");
+    assert.equal(state.activeTab, "home");
+    assert.deepEqual(state.mountedTabs, ["home"]);
+    assert.equal(visibleScreen(state), "home");
+  });
+});
+
+describe("tabs", () => {
+  it("mounts a tab the first time it is shown, in tab bar order", () => {
+    let state = selectTab(initialShellState(), "menu");
+    state = selectTab(state, "reservations");
+    assert.deepEqual(state.mountedTabs, ["home", "reservations", "menu"]);
+    assert.equal(state.activeTab, "reservations");
+  });
+
+  it("warms a tab without showing it", () => {
+    const state = warmTab(initialShellState(), "customers");
+    assert.equal(state.activeTab, "home");
+    assert.deepEqual(state.mountedTabs, ["home", "customers"]);
+    assert.equal(warmTab(state, "customers"), state);
+  });
+
+  it("opens a page in its owner tab, or in the tab on screen", () => {
+    let state = openInTab(initialShellState(), "reservations", "/dashboard/reservations/r1");
+    assert.equal(state.activeTab, "reservations");
+    assert.deepEqual(state.requests.reservations, { path: "/dashboard/reservations/r1", seq: 1 });
+    state = openInTab(state, null, "/dashboard/products");
+    assert.equal(state.activeTab, "reservations");
+    assert.deepEqual(state.requests.reservations, { path: "/dashboard/products", seq: 2 });
+  });
+
+  it("asks again for the same page", () => {
+    const once = openInTab(initialShellState(), "home", "/dashboard");
+    const twice = openInTab(once, "home", "/dashboard");
+    assert.notEqual(once.requests.home?.seq, twice.requests.home?.seq);
+  });
+
+  it("reloads a tab with a new WebView and forgets what its page said", () => {
+    let state = pageSignal(initialShellState(), "home", page());
+    state = flagSignal(state, "overlayOpen", "home", true);
+    state = reloadTabs(state, ["home"]);
+    assert.equal(state.generations.home, 1);
+    assert.equal(state.pages.home, undefined);
+    assert.equal(state.overlayOpen.home, undefined);
+  });
+});
+
+describe("session", () => {
+  it("closes the tabs when a signed-out page shows up", () => {
+    let state = selectTab(initialShellState(), "customers");
+    state = pageSignal(state, "customers", page());
+    state = openFullScreen(state, "/online-store", null);
+    state = enterSignedOut(state, "/login?callbackUrl=%2Fdashboard");
+    assert.equal(state.mode, "signed-out");
+    assert.equal(state.signedOut.path, "/login?callbackUrl=%2Fdashboard");
+    assert.deepEqual(state.mountedTabs, []);
+    assert.equal(state.fullScreen, null);
+    assert.equal(state.identity, null);
+    assert.equal(visibleScreen(state), "signed-out");
+    assert.ok(state.generations.home > 0 && state.generations.customers > 0);
+  });
+
+  it("is decided by the first tab that finds out", () => {
+    const state = signedOut();
+    assert.equal(enterSignedOut(state, "/login"), state);
+  });
+
+  it("closes the tabs when a page reports it is signed out", () => {
+    const state = pageSignal(
+      initialShellState(),
+      "home",
+      page({ signedIn: false, path: "/dashboard" }),
+    );
+    assert.equal(state.mode, "signed-out");
+    assert.equal(state.signedOut.path, "/login");
+    const onSignup = pageSignal(
+      initialShellState(),
+      "home",
+      page({ signedIn: false, path: "/signup" }),
+    );
+    assert.equal(onSignup.signedOut.path, "/signup");
+  });
+
+  it("brings the tabs back once the signed-out WebView reaches the dashboard", () => {
+    const state = pageSignal(
+      signedOut(),
+      "signed-out",
+      page({ path: "/dashboard/reservations?status=pending" }),
+    );
+    assert.equal(state.mode, "tabs");
+    assert.equal(state.activeTab, "reservations");
+    assert.deepEqual(state.mountedTabs, ["reservations"]);
+    assert.equal(state.requests.reservations?.path, "/dashboard/reservations?status=pending");
+    assert.deepEqual(state.identity, { userId: "u1", storeId: "s1" });
+  });
+
+  it("opens a tab's root without a request", () => {
+    const state = enterTabs(signedOut(), "/dashboard");
+    assert.equal(state.activeTab, "home");
+    assert.deepEqual(state.requests, {});
+  });
+
+  it("opens a page without an owner tab in Home", () => {
+    const state = enterTabs(signedOut(), "/dashboard/products");
+    assert.equal(state.activeTab, "home");
+    assert.equal(state.requests.home?.path, "/dashboard/products");
+  });
+
+  it("keeps the first setup and the password change in the signed-out WebView", () => {
+    const base = signedOut();
+    assert.equal(pageSignal(base, "signed-out", page({ path: "/onboarding" })).mode, "signed-out");
+    assert.equal(
+      pageSignal(base, "signed-out", page({ path: "/change-password" })).mode,
+      "signed-out",
+    );
+    assert.equal(enterTabs(base, "/onboarding/profile").mode, "signed-out");
+  });
+
+  it("ignores what tabs say while signed out, and the signed-out page while signed in", () => {
+    const out = signedOut();
+    assert.equal(pageSignal(out, "home", page()), out);
+    const tabs = initialShellState();
+    assert.equal(pageSignal(tabs, "signed-out", page()), tabs);
+  });
+
+  it("reloads the other tabs when the user or the store changes", () => {
+    let state = initialShellState();
+    for (const tab of ["reservations", "customers"] as const) state = warmTab(state, tab);
+    state = pageSignal(state, "home", page());
+    assert.deepEqual(state.generations, { home: 0, reservations: 0, customers: 0, menu: 0 });
+    state = pageSignal(state, "customers", page({ path: "/dashboard/customers" }));
+    assert.deepEqual(state.generations, { home: 0, reservations: 0, customers: 0, menu: 0 });
+    state = pageSignal(state, "customers", page({ path: "/dashboard/customers", storeId: "s2" }));
+    assert.deepEqual(state.generations, { home: 1, reservations: 1, customers: 0, menu: 0 });
+    assert.deepEqual(state.identity, { userId: "u1", storeId: "s2" });
+    assert.ok(state.pages.customers);
+    assert.equal(state.pages.home, undefined);
+  });
+
+  it("keeps the last page for the theme and the language", () => {
+    const state = pageSignal(initialShellState(), "home", page({ theme: "dark", locale: "de" }));
+    assert.equal(state.latestPage?.theme, "dark");
+    assert.equal(enterSignedOut(state, "/login").latestPage?.locale, "de");
+  });
+});
+
+describe("signals", () => {
+  it("stores chrome, overlay and scroll per screen, unchanged when equal", () => {
+    let state = flagSignal(initialShellState(), "tabBarHidden", "home", true);
+    assert.equal(state.tabBarHidden.home, true);
+    assert.equal(flagSignal(state, "tabBarHidden", "home", true), state);
+    state = flagSignal(state, "atTop", "reservations", false);
+    assert.equal(state.atTop.reservations, false);
+  });
+
+  it("forgets a page's overlay and chrome when a new document starts", () => {
+    let state = flagSignal(initialShellState(), "overlayOpen", "home", true);
+    state = documentStarted(state, "home");
+    assert.equal(state.overlayOpen.home, undefined);
+    assert.equal(documentStarted(state, "home"), state);
+  });
+
+  it("keeps the badge count", () => {
+    const state = badgeSignal(initialShellState(), 3);
+    assert.equal(state.pendingReservations, 3);
+    assert.equal(badgeSignal(state, 3), state);
+  });
+});
+
+describe("full-screen page", () => {
+  it("opens over the tab it came from and closes back to it", () => {
+    let state = selectTab(initialShellState(), "menu");
+    state = openFullScreen(state, "/online-store", null);
+    assert.deepEqual(state.fullScreen, { path: "/online-store", opener: "menu", seq: 1 });
+    assert.equal(visibleScreen(state), "full-screen");
+    state = flagSignal(state, "overlayOpen", "full-screen", true);
+    state = closeFullScreen(state);
+    assert.equal(state.fullScreen, null);
+    assert.equal(state.overlayOpen["full-screen"], undefined);
+    assert.equal(visibleScreen(state), "menu");
+  });
+
+  it("does not open while signed out", () => {
+    const state = signedOut();
+    assert.equal(openFullScreen(state, "/onboarding", null), state);
+  });
+});
