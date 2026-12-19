@@ -100,22 +100,15 @@ export const parseWhatsNewDate = (date: string) => {
   return new Date(year, month - 1, day);
 };
 
-/**
- * Newest first. Nothing sorts this array — the declaration order is the
- * changelog order, so dates must stay non-increasing from top to bottom.
- *
- * Every entry is commented out while its copy and its demo video are being
- * written. Uncomment one the day it is ready — nothing else to touch: the
- * sidebar counter, the changelog page and the contextual `NewFeatureBadge`
- * indicators all read this array, and each entry's write-up already waits in
- * `content/whats-new/<id>/<locale>.md`.
- */
+/** Keep the returning-user cutoff and the announcement in sync with the Paris rollout. */
+export const V3_RELEASE = { id: "a-calmer-dashboard", at: "2026-12-20T09:30:00+01:00" } as const;
+
+/** Newest first. Declaration order is the changelog order. */
 export const WHATS_NEW_ANNOUNCEMENTS: WhatsNewAnnouncement[] = [
   {
-    // The redesign as a whole. Set its date to the production release day.
-    id: "a-calmer-dashboard",
+    id: V3_RELEASE.id,
+    date: V3_RELEASE.at.slice(0, 10),
     category: "improvement",
-    date: "2026-12-20",
     titleKey: "announcements.a-calmer-dashboard.title",
     descriptionKey: "announcements.a-calmer-dashboard.description",
     href: "/dashboard",

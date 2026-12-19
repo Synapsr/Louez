@@ -8437,6 +8437,18 @@
       "aiCreditsLow": "Uw AI-tegoed raakt op",
       "aiCreditsEmpty": "AI-tegoed op"
     },
+    "v3Welcome": {
+      "title": "Welkom bij Louez V3",
+      "intro": "We hebben het dashboard vernieuwd zodat je in één oogopslag ziet wat je aandacht vraagt.",
+      "home": "Op de startpagina zie je openstaande aanvragen en wat er vandaag wordt opgehaald en teruggebracht.",
+      "booking": "Kies bij een nieuwe reservering eerst de datums, daarna de producten en de klant.",
+      "mobile": "Tik op je telefoon onderaan op + om een reservering, product of klant toe te voegen.",
+      "problem": "Werkt er iets niet of mis je een functie?",
+      "helpDesktop": "Stuur ons een bericht via <strong>{help}</strong> linksonder. We pakken het snel op.",
+      "helpMobile": "Open <strong>{menu}</strong> en dan <strong>{help}</strong> om ons te schrijven. We pakken het snel op.",
+      "details": "Bekijk wat er nieuw is",
+      "continue": "Doorgaan"
+    },
     "whatsNew": {
       "title": "Wat is er nieuw",
       "description": "De nieuwste verbeteringen van Louez",

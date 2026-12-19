@@ -8437,6 +8437,18 @@
       "aiCreditsLow": "Ihr KI-Guthaben geht zur Neige",
       "aiCreditsEmpty": "KI-Guthaben aufgebraucht"
     },
+    "v3Welcome": {
+      "title": "Willkommen bei Louez V3",
+      "intro": "Wir haben das Dashboard überarbeitet, damit Sie auf einen Blick sehen, was gerade wichtig ist.",
+      "home": "Auf der Startseite sehen Sie offene Anfragen und die heutigen Abholungen und Rückgaben.",
+      "booking": "Wählen Sie bei einer neuen Buchung zuerst den Zeitraum, dann die Produkte und den Kunden.",
+      "mobile": "Tippen Sie auf dem Handy unten auf +, um Buchungen, Produkte oder Kunden hinzuzufügen.",
+      "problem": "Etwas funktioniert nicht oder fehlt?",
+      "helpDesktop": "Schreiben Sie uns unten links über <strong>{help}</strong>. Wir kümmern uns schnell darum.",
+      "helpMobile": "Öffnen Sie <strong>{menu}</strong> und dann <strong>{help}</strong>, um uns zu schreiben. Wir kümmern uns schnell darum.",
+      "details": "Neuigkeiten ansehen",
+      "continue": "Weiter"
+    },
     "whatsNew": {
       "title": "Neuigkeiten",
       "description": "Die neuesten Verbesserungen von Louez",

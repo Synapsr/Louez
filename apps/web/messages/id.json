@@ -8437,6 +8437,18 @@
       "aiCreditsLow": "Kredit AI Anda hampir habis",
       "aiCreditsEmpty": "Kredit AI habis"
     },
+    "v3Welcome": {
+      "title": "Selamat datang di Louez V3",
+      "intro": "Kami mendesain ulang dasbor agar Anda langsung tahu apa yang perlu diprioritaskan.",
+      "home": "Beranda menampilkan permintaan yang menunggu jawaban serta jadwal pengambilan dan pengembalian hari ini.",
+      "booking": "Untuk membuat pemesanan, pilih tanggal terlebih dahulu, lalu produk dan pelanggan.",
+      "mobile": "Di ponsel, ketuk + di bagian bawah untuk menambahkan pemesanan, produk, atau pelanggan.",
+      "problem": "Ada kendala atau fitur yang sulit ditemukan?",
+      "helpDesktop": "Hubungi kami lewat <strong>{help}</strong> di kiri bawah. Kami akan segera menanganinya.",
+      "helpMobile": "Buka <strong>{menu}</strong>, lalu <strong>{help}</strong> untuk menghubungi kami. Kami akan segera menanganinya.",
+      "details": "Lihat yang baru",
+      "continue": "Lanjutkan"
+    },
     "whatsNew": {
       "title": "Apa yang baru",
       "description": "Peningkatan terbaru pada Louez",

@@ -8437,6 +8437,18 @@
       "aiCreditsLow": "You're running low on AI credits",
       "aiCreditsEmpty": "AI credits used up"
     },
+    "v3Welcome": {
+      "title": "Welcome to Louez V3",
+      "intro": "We’ve redesigned the dashboard so you can see what needs your attention at a glance.",
+      "home": "Home brings together pending requests and today’s pickups and returns.",
+      "booking": "To create a booking, pick the dates first, then the products and the customer.",
+      "mobile": "On mobile, tap + at the bottom to add a booking, a product or a customer.",
+      "problem": "Something wrong or hard to find?",
+      "helpDesktop": "Message us through <strong>{help}</strong> at the bottom left. We’ll get right on it.",
+      "helpMobile": "Open <strong>{menu}</strong>, then <strong>{help}</strong> to message us. We’ll get right on it.",
+      "details": "See what’s new",
+      "continue": "Continue"
+    },
     "whatsNew": {
       "title": "What's new",
       "description": "The latest improvements to Louez",

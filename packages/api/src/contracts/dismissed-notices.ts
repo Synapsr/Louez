@@ -14,6 +14,8 @@ import { z } from "zod";
  * closed when the user deletes the test's data.
  */
 export const DISMISSIBLE_NOTICE_IDS = [
+  // The redesign walkthrough, independent of reading the release notes.
+  "v3-welcome",
   "reeent-cohort-seats",
   // The home's "next step" tips (util.home-tip.ts).
   "home-tip-online-payments",

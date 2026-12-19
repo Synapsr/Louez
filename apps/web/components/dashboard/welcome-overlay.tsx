@@ -49,7 +49,7 @@ export function requestWelcome() {
  * up, and the one that stays would show nothing (`clearWelcome` runs on the
  * way out instead).
  */
-function isWelcomeDue(): boolean {
+export function isWelcomeDue(): boolean {
   try {
     return (
       sessionStorage.getItem(STORAGE_KEY) === "1" ||

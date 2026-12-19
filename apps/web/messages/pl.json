@@ -8437,6 +8437,18 @@
       "aiCreditsLow": "Twoje kredyty AI się kończą",
       "aiCreditsEmpty": "Kredyty AI wyczerpane"
     },
+    "v3Welcome": {
+      "title": "Witamy w Louez V3",
+      "intro": "Zmieniliśmy wygląd panelu, aby od razu było widać, co wymaga Twojej uwagi.",
+      "home": "Na stronie głównej znajdziesz oczekujące zapytania oraz dzisiejsze wydania i zwroty.",
+      "booking": "Tworząc rezerwację, wybierz najpierw daty, potem produkty i klienta.",
+      "mobile": "Na telefonie dotknij + u dołu ekranu, aby dodać rezerwację, produkt lub klienta.",
+      "problem": "Coś nie działa lub trudno znaleźć funkcję?",
+      "helpDesktop": "Napisz do nas przez <strong>{help}</strong> w lewym dolnym rogu. Zajmiemy się tym szybko.",
+      "helpMobile": "Otwórz <strong>{menu}</strong>, a następnie <strong>{help}</strong>, aby do nas napisać. Zajmiemy się tym szybko.",
+      "details": "Zobacz nowości",
+      "continue": "Dalej"
+    },
     "whatsNew": {
       "title": "Nowości",
       "description": "Najnowsze usprawnienia w Louez",

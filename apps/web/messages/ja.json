@@ -8437,6 +8437,18 @@
       "aiCreditsLow": "AIクレジットが残り少なくなっています",
       "aiCreditsEmpty": "AIクレジットがなくなりました"
     },
+    "v3Welcome": {
+      "title": "Louez V3 へようこそ",
+      "intro": "今すぐ対応が必要なことがひと目でわかるよう、ダッシュボードを一新しました。",
+      "home": "ホームでは、回答待ちのリクエストと本日の受け渡し・返却をまとめて確認できます。",
+      "booking": "予約を作成するときは、日付、商品、お客様の順に選んでください。",
+      "mobile": "スマートフォンでは、画面下の「＋」から予約・商品・お客様を追加できます。",
+      "problem": "不具合や見つからない機能はありませんか？",
+      "helpDesktop": "左下の「<strong>{help}</strong>」からご連絡ください。すぐに対応します。",
+      "helpMobile": "「<strong>{menu}</strong>」から「<strong>{help}</strong>」を開いてご連絡ください。すぐに対応します。",
+      "details": "新着情報を見る",
+      "continue": "続ける"
+    },
     "whatsNew": {
       "title": "新機能",
       "description": "Louez の最新の改善点",

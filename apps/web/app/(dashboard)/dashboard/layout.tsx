@@ -28,6 +28,8 @@ import { ReservationPollingProvider } from "@/components/dashboard/reservation-p
 import { SettingsSearchFocus } from "@/components/dashboard/settings-search-focus";
 import { DashboardSidebar } from "@/components/dashboard/sidebar";
 import { ReviewPrompt } from "@/components/dashboard/review-prompt";
+import { shouldShowV3Welcome } from "@/components/dashboard/util.v3-welcome";
+import { V3WelcomeDialog } from "@/components/dashboard/v3-welcome-dialog";
 import { WelcomeOverlay } from "@/components/dashboard/welcome-overlay";
 import { getMcpEndpoint } from "@/lib/agent-connections/mcp-endpoint";
 import { type OnlinePaymentsStep, getSetupProgressCounts } from "@/lib/dashboard/setup-progress";
@@ -154,6 +156,7 @@ export default async function DashboardMainLayout({ children }: { children: Reac
     isCurrentUserPlatformAdmin(),
     db.query.users.findFirst({
       columns: {
+        createdAt: true,
         keyboardShortcuts: true,
         whatsNewProgress: true,
         dismissedNotices: true,
@@ -182,6 +185,7 @@ export default async function DashboardMainLayout({ children }: { children: Reac
   // home's card does not take it out of the list: the list is the setup's
   // whole path, and it goes away on its own once the store is set up.
   const assistant = !store.demoVertical && !hasAgentConnection ? getMcpEndpoint() : null;
+  const showV3Welcome = shouldShowV3Welcome(userPreferences, Boolean(demo || store.demoVertical));
 
   return (
     <KeyboardShortcutsProvider
@@ -301,10 +305,11 @@ export default async function DashboardMainLayout({ children }: { children: Reac
                     firstName={session.user.name?.split(" ")[0] ?? ""}
                   />
                 )}
+                {showV3Welcome && <V3WelcomeDialog key={session.user.id} />}
                 <Suspense fallback={null}>
                   <SettingsSearchFocus />
                   {/* Self-hosted instances only: the cloud never asks. */}
-                  {isSelfHosted() && <ReviewPrompt />}
+                  {isSelfHosted() && !showV3Welcome && <ReviewPrompt />}
                 </Suspense>
               </div>
             </ReservationPollingProvider>

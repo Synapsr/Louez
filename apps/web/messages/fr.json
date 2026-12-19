@@ -8437,6 +8437,18 @@
       "aiCreditsLow": "Vos crédits IA s'épuisent",
       "aiCreditsEmpty": "Crédits IA épuisés"
     },
+    "v3Welcome": {
+      "title": "Bienvenue dans Louez V3",
+      "intro": "On a repensé le tableau de bord pour vous aider à repérer les priorités du jour.",
+      "home": "L’accueil réunit vos demandes, départs et retours.",
+      "booking": "Pour réserver, commencez par les dates.",
+      "mobile": "Sur mobile, touchez + en bas pour ajouter une réservation, un produit ou un client.",
+      "problem": "Un souci ou une fonction introuvable ?",
+      "helpDesktop": "Écrivez-nous via <strong>{help}</strong>, en bas à gauche. On s’en occupe rapidement.",
+      "helpMobile": "Ouvrez <strong>{menu}</strong>, puis <strong>{help}</strong> pour nous écrire. On s’en occupe rapidement.",
+      "details": "Voir les nouveautés",
+      "continue": "Continuer"
+    },
     "whatsNew": {
       "title": "Nouveautés",
       "description": "Les dernières améliorations de Louez",

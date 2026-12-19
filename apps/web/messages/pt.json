@@ -8437,6 +8437,18 @@
       "aiCreditsLow": "Os seus créditos IA estão a esgotar-se",
       "aiCreditsEmpty": "Créditos IA esgotados"
     },
+    "v3Welcome": {
+      "title": "Boas-vindas ao Louez V3",
+      "intro": "Redesenhámos o painel para que veja de imediato o que precisa da sua atenção.",
+      "home": "A página inicial reúne os pedidos pendentes e as entregas e devoluções de hoje.",
+      "booking": "Para criar uma reserva, escolha as datas, depois os produtos e o cliente.",
+      "mobile": "No telemóvel, toque no + em baixo para adicionar uma reserva, um produto ou um cliente.",
+      "problem": "Algo não funciona ou não encontra uma opção?",
+      "helpDesktop": "Escreva-nos em <strong>{help}</strong>, em baixo à esquerda. Vamos tratar disso rapidamente.",
+      "helpMobile": "Abra <strong>{menu}</strong> e depois <strong>{help}</strong> para nos escrever. Vamos tratar disso rapidamente.",
+      "details": "Ver novidades",
+      "continue": "Continuar"
+    },
     "whatsNew": {
       "title": "Novidades",
       "description": "As últimas melhorias do Louez",
