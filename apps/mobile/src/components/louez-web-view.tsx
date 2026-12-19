@@ -163,7 +163,9 @@ export const LouezWebView = ({ screen, initialPath }: LouezWebViewProps) => {
           allowsInlineMediaPlayback
           mediaCapturePermissionGrantType="deny"
           geolocationEnabled={false}
-          keyboardDisplayRequiresUserAction={false}
+          // keyboardDisplayRequiresUserAction keeps its default: turning it off
+          // replaces a private WebKit method on iOS (App Store guideline 2.5.1).
+          // A field focused by a script shows the keyboard once tapped.
           nestedScrollEnabled={Platform.OS === "android"}
           overScrollMode="content"
           // No file:// access from pages, no plain http inside https pages.
