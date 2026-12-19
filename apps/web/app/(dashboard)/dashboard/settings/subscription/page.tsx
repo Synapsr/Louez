@@ -11,6 +11,8 @@ import {
   type SubscriptionManagementProps,
 } from "@/app/(dashboard)/dashboard/subscription/subscription-management";
 import { SettingsPageShell } from "@/components/dashboard/settings-page-shell";
+import { NativePlanSummary } from "@/components/native/native-plan-summary";
+import { getNativeAppContext } from "@/lib/native/app-context.server";
 import { BILLING_SETTINGS_PATH } from "@/lib/billing/billing-routes";
 import { getBillingAccess } from "@/lib/billing/billing-access";
 import { getPlanPagePricing } from "@/lib/billing/plan-pricing";
@@ -71,6 +73,14 @@ const SettingsSubscriptionPage = async ({ searchParams }: SettingsSubscriptionPa
   }
 
   const t = await getTranslations("dashboard.settings.subscription");
+  // Inside the Louez app: the plan, and nothing to buy (lib/native/purchases.ts).
+  if ((await getNativeAppContext()).isNativeApp) {
+    return (
+      <SettingsPageShell title={t("label")}>
+        <NativePlanSummary storeId={store.id} />
+      </SettingsPageShell>
+    );
+  }
   const params = await searchParams;
   const now = new Date();
 

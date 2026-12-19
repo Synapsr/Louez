@@ -15,6 +15,7 @@ import {
 import { aiCreditsQueries } from "@/lib/queries/ai-credits.queries";
 
 import { aiCreditsLevel, creditsEquivalent } from "./util.ai-credits";
+import { PurchaseEntry } from "@/components/native/purchase-entry";
 
 const CREDITS_PAGE = "/dashboard/ai-credits";
 
@@ -109,15 +110,17 @@ export const AiCreditsMeter = ({ usage = "advisor", className }: AiCreditsMeterP
       {level === "low" && <Badge variant="warning">{t("lowBalance")}</Badge>}
       {level === "empty" && <Badge variant="failed">{t("emptyBalance")}</Badge>}
       {alert ? (
-        canOpenTopup ? (
-          <Button type="button" size="sm" touch onClick={openAiCreditsTopup}>
-            {t("recharge")}
-          </Button>
-        ) : (
-          <Button size="sm" touch render={<Link href={`${CREDITS_PAGE}?recharge=1`} />}>
-            {t("recharge")}
-          </Button>
-        )
+        <PurchaseEntry>
+          {canOpenTopup ? (
+            <Button type="button" size="sm" touch onClick={openAiCreditsTopup}>
+              {t("recharge")}
+            </Button>
+          ) : (
+            <Button size="sm" touch render={<Link href={`${CREDITS_PAGE}?recharge=1`} />}>
+              {t("recharge")}
+            </Button>
+          )}
+        </PurchaseEntry>
       ) : (
         <Link
           href={CREDITS_PAGE}

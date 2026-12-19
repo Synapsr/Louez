@@ -10,6 +10,7 @@ import { getEffectivePolicy } from "@/lib/billing/policy";
 import { BILLING_SETTINGS_PATH } from "@/lib/billing/billing-routes";
 import { canManageBilling, reservationGateBanner } from "@/lib/billing/reservation-gate-banner";
 import { log } from "@/lib/evlog";
+import { PurchaseEntry } from "@/components/native/purchase-entry";
 
 type ReservationGateBannerProps = {
   storeId: string;
@@ -57,11 +58,14 @@ export const ReservationGateBanner = async ({ storeId, role }: ReservationGateBa
           : (banner.label ?? t("noticeDescription"))}
       </AlertDescription>
       {canManageBilling(role) && (
-        <AlertAction>
-          <Button size="sm" render={<Link href={BILLING_SETTINGS_PATH} />}>
-            {paused ? t(`paused.${banner.reason}.action`) : t("manageBilling")}
-          </Button>
-        </AlertAction>
+        // The card is added outside the Louez app (lib/native/purchases.ts).
+        <PurchaseEntry>
+          <AlertAction>
+            <Button size="sm" render={<Link href={BILLING_SETTINGS_PATH} />}>
+              {paused ? t(`paused.${banner.reason}.action`) : t("manageBilling")}
+            </Button>
+          </AlertAction>
+        </PurchaseEntry>
       )}
     </Alert>
   );

@@ -7,6 +7,8 @@ import { Button } from "@louez/ui";
 
 import { SettingsPageShell } from "@/components/dashboard/settings-page-shell";
 import { SettingsSection } from "@/components/dashboard/settings-section";
+import { PlanManagedOutsideNotice } from "@/components/native/plan-managed-outside-notice";
+import { getNativeAppContext } from "@/lib/native/app-context.server";
 import { describeBillingOverview } from "@/lib/billing/billing-overview";
 import { withBillingReturnOutcome } from "@/lib/billing/billing-return";
 import { formatDay, formatPeriod } from "@/lib/billing/billing-format";
@@ -90,6 +92,20 @@ export default async function BillingSettingsPage({
   // being set up, but the policy (reservations paused, a platform admin's
   // notice), the details and the statements stay on the page, as in prod.
   const storeUnknown = !overview.ok && overview.reason === "store_unknown";
+
+  // Inside the Louez app: what the store pays, and no card to add (lib/native/purchases.ts).
+  if ((await getNativeAppContext()).isNativeApp) {
+    return (
+      <SettingsPageShell title={t("label")}>
+        <BillingSummary
+          policy={policy}
+          view={overview.ok ? overview.value : null}
+          locale={locale}
+        />
+        <PlanManagedOutsideNotice />
+      </SettingsPageShell>
+    );
+  }
 
   return (
     <SettingsPageShell title={t("label")} description={t("description")}>

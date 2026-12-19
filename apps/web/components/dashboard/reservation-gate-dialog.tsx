@@ -19,6 +19,7 @@ import { PausedFillIcon } from "@louez/ui/icons/fill";
 import { useStore } from "@/contexts/store-context";
 import { BILLING_SETTINGS_PATH } from "@/lib/billing/billing-routes";
 import { canManageBilling } from "@/lib/billing/reservation-gate-banner";
+import { PurchaseEntry } from "@/components/native/purchase-entry";
 
 type ReservationGateDialogProps = {
   open: boolean;
@@ -47,7 +48,9 @@ export const ReservationGateDialog = ({ open, onOpenChange }: ReservationGateDia
             {tCommon("close")}
           </AlertDialogClose>
           {canManageBilling(role) && (
-            <Button render={<Link href={BILLING_SETTINGS_PATH} />}>{t("manageBilling")}</Button>
+            <PurchaseEntry>
+              <Button render={<Link href={BILLING_SETTINGS_PATH} />}>{t("manageBilling")}</Button>
+            </PurchaseEntry>
           )}
         </AlertDialogFooter>
       </AlertDialogContent>

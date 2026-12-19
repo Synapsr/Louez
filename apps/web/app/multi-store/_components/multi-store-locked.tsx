@@ -8,6 +8,7 @@ import { cn } from "@louez/utils";
 import { ULTRA_UPGRADE_HREF } from "@/app/(dashboard)/dashboard/subscription/util.plan-button";
 import ultraStyles from "@/components/dashboard/ultra/ultra-look.module.css";
 import { UltraMark } from "@/components/dashboard/ultra/ultra-mark";
+import { PurchaseEntry } from "@/components/native/purchase-entry";
 
 interface MultiStoreLockedProps {
   title: string;
@@ -51,13 +52,15 @@ export const MultiStoreLocked = ({
           >
             {backLabel}
           </Button>
-          <Button
-            render={<Link href={ULTRA_UPGRADE_HREF} />}
-            variant="outline"
-            className="border-transparent bg-white text-neutral-950 hover:bg-white/90"
-          >
-            {upgradeLabel}
-          </Button>
+          <PurchaseEntry>
+            <Button
+              render={<Link href={ULTRA_UPGRADE_HREF} />}
+              variant="outline"
+              className="border-transparent bg-white text-neutral-950 hover:bg-white/90"
+            >
+              {upgradeLabel}
+            </Button>
+          </PurchaseEntry>
         </div>
       </div>
     </div>

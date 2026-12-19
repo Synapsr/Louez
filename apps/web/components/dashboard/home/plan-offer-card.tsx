@@ -33,6 +33,7 @@ import { billingMutations } from "@/lib/queries/billing.queries";
 import { HomeOfferDismiss } from "./home-offer-dismiss";
 import { HomeOfferTile } from "./home-offer-tile";
 import { PlanOfferVignette } from "./home-offer-vignettes";
+import { usePurchasesAllowed } from "@/hooks/use-purchases-allowed";
 
 export interface PlanOfferCardProps {
   /** The offer as the API gave it: counted as seen with these figures. */
@@ -86,6 +87,8 @@ export const PlanOfferCard = ({
   const t = useTranslations("dashboard.home.planOffer");
   const tCommon = useTranslations("common");
   const [detailsOpen, setDetailsOpen] = useState(false);
+  // An offer to buy: never inside the Louez app (lib/native/purchases.ts).
+  const purchasesAllowed = usePurchasesAllowed();
   const tErrors = useTranslations("errors");
   const showError = (error: unknown) => {
     const key = apiErrorKey(error);
@@ -122,7 +125,7 @@ export const PlanOfferCard = ({
     return () => observer.disconnect();
   }, [offer, markShown]);
 
-  if (dismissal.isSuccess) return null;
+  if (dismissal.isSuccess || !purchasesAllowed) return null;
 
   const startCheckout = () => checkout.mutate({ affiliateReferral: readAffiliateReferral() });
   const checkoutPending = checkout.isPending || checkout.isSuccess;

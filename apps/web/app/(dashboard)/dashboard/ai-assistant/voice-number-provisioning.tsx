@@ -50,6 +50,7 @@ import { getCountryName } from "@louez/utils/countries";
 import { formatPhoneForDisplay } from "@/lib/sms/phone";
 import { supportsAreaCodeFilter } from "@/lib/voice/number-filter";
 import type { AvailableNumber } from "@/lib/voice/types";
+import { PurchaseEntry } from "@/components/native/purchase-entry";
 
 // Countries the operator's telephony account most commonly serves. Extend as
 // needed — the server accepts any ISO-3166 alpha-2 code.
@@ -284,16 +285,18 @@ export const VoiceNumberProvisioning = ({
               <AlertTitle>{tSetup("insufficientTitle")}</AlertTitle>
               <AlertDescription className="space-y-m">
                 <p>{tSetup("insufficientBody", { credits: numberRentalCredits })}</p>
-                <Button
-                  type="button"
-                  size="sm"
-                  touch
-                  className="gap-s self-start transition-transform duration-150 ease-out active:scale-[0.96]"
-                  onClick={openAiCreditsTopup}
-                >
-                  <CreditCardIcon className="h-3.5 w-3.5" />
-                  {tSetup("insufficientCta")}
-                </Button>
+                <PurchaseEntry>
+                  <Button
+                    type="button"
+                    size="sm"
+                    touch
+                    className="gap-s self-start transition-transform duration-150 ease-out active:scale-[0.96]"
+                    onClick={openAiCreditsTopup}
+                  >
+                    <CreditCardIcon className="h-3.5 w-3.5" />
+                    {tSetup("insufficientCta")}
+                  </Button>
+                </PurchaseEntry>
               </AlertDescription>
             </Alert>
           )}

@@ -9,6 +9,7 @@ import { dashboardPath } from "@louez/api/platform/links";
 import { cn } from "@louez/utils";
 import { ULTRA_UPGRADE_HREF } from "@/app/(dashboard)/dashboard/subscription/util.plan-button";
 import type { StorePlanLimit } from "@/lib/dashboard/multi-store-metrics";
+import { PurchaseEntry } from "@/components/native/purchase-entry";
 
 interface PlanLimitsAlertProps {
   limits: StorePlanLimit[];
@@ -120,15 +121,17 @@ export function PlanLimitsAlert({ limits, translations }: PlanLimitsAlertProps) 
                     </div>
                   </div>
                   {/* That store, on Ultra's confirmation: `?store=` makes it the active one. */}
-                  <Button
-                    variant="outline"
-                    render={
-                      <Link href={dashboardPath({ id: limit.storeId }, ULTRA_UPGRADE_HREF)} />
-                    }
-                    className="shrink-0 max-sm:w-full"
-                  >
-                    {translations.upgrade}
-                  </Button>
+                  <PurchaseEntry>
+                    <Button
+                      variant="outline"
+                      render={
+                        <Link href={dashboardPath({ id: limit.storeId }, ULTRA_UPGRADE_HREF)} />
+                      }
+                      className="shrink-0 max-sm:w-full"
+                    >
+                      {translations.upgrade}
+                    </Button>
+                  </PurchaseEntry>
                 </div>
               ))}
             </div>

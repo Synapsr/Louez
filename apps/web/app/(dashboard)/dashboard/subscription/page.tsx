@@ -7,6 +7,8 @@ import { after, connection } from "next/server";
 import { legacyBillingApplies } from "@/lib/billing/policy";
 import { requirePlatformBilling } from "@/lib/billing/require-billing";
 import { getCurrentStore } from "@/lib/store-context";
+import { NativePlanSummary } from "@/components/native/native-plan-summary";
+import { getNativeAppContext } from "@/lib/native/app-context.server";
 import { hasLiveSubscription } from "@/lib/stripe/subscription-status";
 import { syncStorePaymentMethodStatus } from "@/lib/discord/platform-notifications";
 import {
@@ -70,6 +72,19 @@ export default async function SubscriptionPage({
   }
 
   const t = await getTranslations("dashboard.settings.subscription");
+  // Inside the Louez app: the plan, and nothing to buy (lib/native/purchases.ts).
+  if ((await getNativeAppContext()).isNativeApp) {
+    return (
+      <div className="space-y-[calc(var(--space-xxl)*4/3)]">
+        <PageHeader>
+          <PageHeaderContent>
+            <PageHeaderTitle>{t("label")}</PageHeaderTitle>
+          </PageHeaderContent>
+        </PageHeader>
+        <NativePlanSummary storeId={store.id} />
+      </div>
+    );
+  }
   const params = await searchParams;
 
   // Pay-as-you-go stores get a usage summary instead of the plan grid — unless they

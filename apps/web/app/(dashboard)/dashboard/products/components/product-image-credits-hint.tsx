@@ -24,6 +24,7 @@ import type {
   ProductImageEnhanceControls,
   ProductImageOperation,
 } from "../hooks/use-product-image-enhance";
+import { PurchaseEntry } from "@/components/native/purchase-entry";
 
 /** Where the merchant tops up — the AI credits page opens its recharge flow. */
 export const AI_CREDITS_RECHARGE_HREF = "/dashboard/ai-credits?recharge=1";
@@ -150,13 +151,15 @@ export function ProductImageCreditsAlert({ credits }: ProductImageCreditsAlertPr
       <AlertDescription>{t("aiCreditsExhaustedDescription")}</AlertDescription>
       <AlertAction>
         {/* New tab: topping up must not discard an unsaved product form. */}
-        <Button
-          size="sm"
-          render={<Link href={AI_CREDITS_RECHARGE_HREF} target="_blank" rel="noreferrer" />}
-        >
-          {t("aiCreditsRecharge")}
-          <ExternalLink data-slot="icon" />
-        </Button>
+        <PurchaseEntry>
+          <Button
+            size="sm"
+            render={<Link href={AI_CREDITS_RECHARGE_HREF} target="_blank" rel="noreferrer" />}
+          >
+            {t("aiCreditsRecharge")}
+            <ExternalLink data-slot="icon" />
+          </Button>
+        </PurchaseEntry>
         {/* Only the transient (server-refused) variant can be dismissed: while
             the balance is truly too low the controls stay blocked. */}
         {!credits.isExhausted && (

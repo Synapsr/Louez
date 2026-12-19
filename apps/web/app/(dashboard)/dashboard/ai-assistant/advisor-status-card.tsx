@@ -17,6 +17,7 @@ import { aiCreditsLevel } from "@/components/dashboard/ai-credits/util.ai-credit
 import { aiCreditsQueries } from "@/lib/queries/ai-credits.queries";
 
 import type { AdvisorStatus } from "./advisor-form-state";
+import { PurchaseEntry } from "@/components/native/purchase-entry";
 
 const CREDITS_PAGE = "/dashboard/ai-credits";
 
@@ -106,17 +107,19 @@ export const AdvisorStatusCard = ({
           <AlertDescription>
             {level === "empty" ? tCredits("emptyBalance") : tCredits("lowBalance")}
           </AlertDescription>
-          <AlertAction>
-            {canOpenTopup ? (
-              <Button type="button" size="sm" onClick={openAiCreditsTopup}>
-                {tCredits("recharge")}
-              </Button>
-            ) : (
-              <Button size="sm" render={<Link href={`${CREDITS_PAGE}?recharge=1`} />}>
-                {tCredits("recharge")}
-              </Button>
-            )}
-          </AlertAction>
+          <PurchaseEntry>
+            <AlertAction>
+              {canOpenTopup ? (
+                <Button type="button" size="sm" onClick={openAiCreditsTopup}>
+                  {tCredits("recharge")}
+                </Button>
+              ) : (
+                <Button size="sm" render={<Link href={`${CREDITS_PAGE}?recharge=1`} />}>
+                  {tCredits("recharge")}
+                </Button>
+              )}
+            </AlertAction>
+          </PurchaseEntry>
         </Alert>
       )}
     </div>

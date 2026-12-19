@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Button } from "@louez/ui";
 
 import { planUpgradeHref } from "@/app/(dashboard)/dashboard/subscription/util.plan-button";
+import { PurchaseEntry } from "@/components/native/purchase-entry";
 
 interface TeamLimitNoticeProps {
   title: string;
@@ -24,12 +25,14 @@ export const TeamLimitNotice = ({
       <p className="text-body-m font-medium">{title}</p>
       <p className="text-muted-foreground text-body-m">{description}</p>
     </div>
-    <Button
-      size="sm"
-      className="w-full shrink-0 @md/team:w-auto"
-      render={<Link href={planUpgradeHref(plan)} />}
-    >
-      {actionLabel}
-    </Button>
+    <PurchaseEntry>
+      <Button
+        size="sm"
+        className="w-full shrink-0 @md/team:w-auto"
+        render={<Link href={planUpgradeHref(plan)} />}
+      >
+        {actionLabel}
+      </Button>
+    </PurchaseEntry>
   </div>
 );

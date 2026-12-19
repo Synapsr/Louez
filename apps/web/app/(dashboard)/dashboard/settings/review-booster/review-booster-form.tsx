@@ -48,6 +48,7 @@ import type { EmailLocale } from "@/lib/email/i18n";
 
 import { updateReviewBoosterSettings, updateReviewBoosterTemplate } from "./actions";
 import { type GooglePlace, GooglePlaceSearch } from "./google-place-search";
+import { PurchaseEntry } from "@/components/native/purchase-entry";
 
 interface Store {
   id: string;
@@ -173,12 +174,14 @@ export function ReviewBoosterForm({
                 <p className="text-muted-foreground mt-xs text-body-m">{t("locked.description")}</p>
               </div>
               {/* Straight to Pro's confirmation, the first plan with the booster. */}
-              <Button
-                render={<Link href={PRO_UPGRADE_HREF} />}
-                className="w-full shrink-0 @lg/section:w-auto"
-              >
-                {t("locked.upgrade")}
-              </Button>
+              <PurchaseEntry>
+                <Button
+                  render={<Link href={PRO_UPGRADE_HREF} />}
+                  className="w-full shrink-0 @lg/section:w-auto"
+                >
+                  {t("locked.upgrade")}
+                </Button>
+              </PurchaseEntry>
             </div>
           </CardContent>
         </Card>
@@ -439,12 +442,14 @@ export function ReviewBoosterForm({
                     {t("lockedAutomation.description")}
                   </p>
                 </div>
-                <Button
-                  render={<Link href={PRO_UPGRADE_HREF} />}
-                  className="w-full shrink-0 @lg/section:w-auto"
-                >
-                  {t("lockedAutomation.upgrade")}
-                </Button>
+                <PurchaseEntry>
+                  <Button
+                    render={<Link href={PRO_UPGRADE_HREF} />}
+                    className="w-full shrink-0 @lg/section:w-auto"
+                  >
+                    {t("lockedAutomation.upgrade")}
+                  </Button>
+                </PurchaseEntry>
               </div>
             </CardContent>
           </Card>
