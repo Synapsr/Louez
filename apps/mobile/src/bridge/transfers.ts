@@ -147,6 +147,16 @@ export class TransferBook {
     return { ok: true, transfer };
   }
 
+  /**
+   * Takes a complete transfer of `owner` out of the book: its slot is free at
+   * once, and the caller owns its file (shown, printed, then deleted).
+   */
+  consume(owner: string, id: string): { ok: true; transfer: Transfer } | TransferFailure {
+    const complete = this.complete(owner, id);
+    if (complete.ok) this.transfers.delete(id);
+    return complete;
+  }
+
   get(owner: string, id: string): Transfer | null {
     return this.owned(owner, id);
   }
@@ -160,6 +170,11 @@ export class TransferBook {
   /** Drops every transfer of a WebView (it was unmounted or loaded another document). */
   removeOwner(owner: string): Transfer[] {
     return this.removeWhere((transfer) => transfer.owner === owner);
+  }
+
+  /** Drops every transfer (the session ended). */
+  removeAll(): Transfer[] {
+    return this.removeWhere(() => true);
   }
 
   /** Drops transfers left untouched for longer than the time limit. */

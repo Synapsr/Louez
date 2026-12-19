@@ -67,18 +67,18 @@ export async function shareTransferFile(transfer: Transfer): Promise<boolean> {
 
 /**
  * The system preview (Quick Look on iOS, the PDF or image viewer on Android)
- * for PDFs and images, else the share sheet.
+ * for PDFs and images, else the share sheet. Says which one showed, or null.
  */
-export async function previewTransferFile(transfer: Transfer): Promise<boolean> {
+export async function previewTransferFile(transfer: Transfer): Promise<"preview" | "share" | null> {
   const file = fileOf(transfer);
   if (PREVIEW_MIME_TYPES.has(transfer.mimeType)) {
     const options = { mimeType: transfer.mimeType };
     if (await file.canPreview(options).catch(() => false)) {
       await file.preview({ ...options, title: transfer.filename });
-      return true;
+      return "preview";
     }
   }
-  return shareTransferFile(transfer);
+  return (await shareTransferFile(transfer)) ? "share" : null;
 }
 
 /** Prints a PDF transfer. */

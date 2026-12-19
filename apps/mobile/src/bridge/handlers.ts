@@ -4,7 +4,7 @@
  */
 import * as Crypto from "expo-crypto";
 import * as WebBrowser from "expo-web-browser";
-import { Linking, Platform, Share } from "react-native";
+import { AppState, Linking, Platform, Share } from "react-native";
 
 import { BACKEND_ORIGIN } from "../config";
 import { playHaptic } from "../haptics";
@@ -12,8 +12,10 @@ import { readReturnPath } from "../navigation";
 import { getPushStatus, requestPushPermission } from "../push";
 import { openInAppBrowser } from "../shell-actions";
 import { parseUrl } from "../url";
+import { FileCleanup } from "./file-cleanup";
 import {
   appendToTransferFile,
+  clearTransferFiles,
   createTransferFile,
   deleteTransferFile,
   previewTransferFile,
@@ -27,7 +29,7 @@ import {
   type NativeErrorCode,
   type NativeRequestParams,
 } from "./protocol";
-import { TransferBook } from "./transfers";
+import { type Transfer, TransferBook } from "./transfers";
 import type { BridgeRequest } from "./validate";
 
 export type RequestOutcome =
@@ -56,9 +58,43 @@ export const transfers = new TransferBook({
   createId: () => Crypto.randomUUID().replace(/-/g, "").toLowerCase(),
 });
 
+/** Files shown, shared or printed: deleted once nothing reads them (file-cleanup.ts). */
+const fileCleanup = new FileCleanup<Transfer>({
+  remove: deleteTransferFile,
+  isAppActive: () => AppState.currentState === "active",
+  setTimer: (run, ms) => setTimeout(run, ms),
+});
+
+// Android: back in front, the viewer or the share target is done with the file.
+if (Platform.OS === "android") {
+  AppState.addEventListener("change", (state) => {
+    if (state === "active") fileCleanup.flush();
+  });
+}
+
 /** Drops what a WebView left behind (unmounted, or a new document). */
 export function dropTransfersOf(owner: string): void {
   for (const transfer of transfers.removeOwner(owner)) deleteTransferFile(transfer);
+}
+
+/**
+ * Deletes every file the pages handed over, whatever its state: for the
+ * shell to call when the session ends (sign-out).
+ */
+export function clearAllTransfers(): void {
+  transfers.removeAll();
+  fileCleanup.flush();
+  clearTransferFiles();
+}
+
+/**
+ * After a file was shown, shared or printed. The iOS share sheet and print
+ * dialog answer once closed; Quick Look and every Android handoff answer
+ * while the file may still be read.
+ */
+function afterUse(transfer: Transfer, shown: "preview" | "share" | "print" | null): void {
+  if (shown === null || (Platform.OS === "ios" && shown !== "preview")) fileCleanup.now(transfer);
+  else fileCleanup.later(transfer);
 }
 
 function dropExpiredTransfers(): void {
@@ -161,13 +197,19 @@ async function openFile(
   params: NativeRequestParams<"file.open">,
   context: RequestContext,
 ): Promise<RequestOutcome> {
-  const complete = transfers.complete(context.owner, params.transferId);
-  if (!complete.ok) return failed(complete.code, complete.message);
-  const opened =
-    params.mode === "preview"
-      ? await previewTransferFile(complete.transfer)
-      : await shareTransferFile(complete.transfer);
-  return opened ? done({ opened: true }) : failed("unsupported", "No app can open this file");
+  const consumed = transfers.consume(context.owner, params.transferId);
+  if (!consumed.ok) return failed(consumed.code, consumed.message);
+  const { transfer } = consumed;
+  // A tap opened this one: the viewer of an earlier file was closed.
+  fileCleanup.flush();
+  let shown: "preview" | "share" | null = null;
+  try {
+    if (params.mode === "preview") shown = await previewTransferFile(transfer);
+    else if (await shareTransferFile(transfer)) shown = "share";
+  } finally {
+    afterUse(transfer, shown);
+  }
+  return shown ? done({ opened: true }) : failed("unsupported", "No app can open this file");
 }
 
 async function print(
@@ -180,7 +222,16 @@ async function print(
     if (complete.transfer.mimeType !== "application/pdf") {
       return failed("invalid_params", "Only a PDF can be printed");
     }
-    await printTransferFile(complete.transfer);
+    const { transfer } = complete;
+    transfers.remove(transfer.id);
+    fileCleanup.flush();
+    let printed = false;
+    try {
+      await printTransferFile(transfer);
+      printed = true;
+    } finally {
+      afterUse(transfer, printed ? "print" : null);
+    }
   } else {
     await printHtml(params.html);
   }

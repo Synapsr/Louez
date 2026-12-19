@@ -109,6 +109,41 @@ describe("TransferBook", () => {
     );
   });
 
+  it("frees a slot as soon as a file is taken to be shown, so a fifth file still goes", () => {
+    const transfers = book();
+    for (let round = 0; round < 6; round++) {
+      const transfer = started(transfers);
+      const piece = transfers.takeChunk("tab-1", { transferId: transfer.id, index: 0, data: PDF });
+      assert.ok(piece.ok, `round ${round}`);
+      transfers.written(transfer.id, piece.bytes.byteLength);
+      const more = transfers.takeChunk("tab-1", { transferId: transfer.id, index: 1, data: MORE });
+      assert.ok(more.ok);
+      transfers.written(transfer.id, more.bytes.byteLength);
+      const consumed = transfers.consume("tab-1", transfer.id);
+      assert.ok(consumed.ok, `round ${round}`);
+      assert.equal(consumed.transfer.id, transfer.id);
+      // Taken once: the book no longer knows it.
+      assert.equal(transfers.consume("tab-1", transfer.id).ok, false);
+      assert.equal(transfers.get("tab-1", transfer.id), null);
+    }
+  });
+
+  it("only gives a complete transfer of its own WebView", () => {
+    const transfers = book();
+    const transfer = started(transfers);
+    assert.equal(transfers.consume("tab-1", transfer.id).ok, false);
+    assert.equal(transfers.consume("tab-2", transfer.id).ok, false);
+    assert.ok(transfers.get("tab-1", transfer.id));
+  });
+
+  it("drops every transfer at once", () => {
+    const transfers = book();
+    started(transfers, "tab-1");
+    started(transfers, "tab-2");
+    assert.equal(transfers.removeAll().length, 2);
+    assert.ok(started(transfers));
+  });
+
   it("drops the transfers of a WebView, and the ones left too long", () => {
     let now = 0;
     const transfers = book({ now: () => now });
