@@ -8,6 +8,7 @@ import {
   cssImportRule,
   sanitizePrintableTree,
   styleElementText,
+  usedCssRules,
 } from "./print-html";
 
 test("a stylesheet's addresses become absolute against the sheet", () => {
@@ -49,6 +50,55 @@ test("a cross-origin sheet's address stays one CSS string", () => {
   );
   assert.equal(cssImportRule("javascript:alert(1)"), null);
   assert.equal(cssImportRule("data:text/css,body{}"), null);
+});
+
+test("only the CSS rules that can style the page are copied", () => {
+  const onPage = new Set(["html", ".a", ".a:is(.b)"]);
+  const matches = (selector: string) => {
+    if (selector.includes("!")) throw new SyntaxError(selector);
+    return onPage.has(selector);
+  };
+  const style = (cssText: string) => ({
+    cssText,
+    selectorText: cssText.slice(0, cssText.indexOf("{")),
+  });
+  const group = (prelude: string, rules: ReturnType<typeof style>[]) => ({
+    cssText: `${prelude}{${rules.map((rule) => rule.cssText).join("")}}`,
+    cssRules: rules,
+  });
+
+  assert.deepEqual(
+    usedCssRules(
+      [
+        { cssText: "@layer theme, base;" },
+        group("@layer theme", [style("html{--x:1}"), style(".gone{--y:2}")]),
+        group("@layer base", [style(".gone{color:red}")]),
+        style(".a::before{content:''}"),
+        style(".a:is(.b){color:red}"),
+        style(".gone:hover{color:red}"),
+        style(".odd!{color:red}"),
+        group("@media print", [style(".a{display:none}"), style(".gone{display:none}")]),
+        group("@media (width >= 48rem)", [style(".gone{display:flex}")]),
+        { cssText: "@font-face{font-family:A}" },
+        {
+          cssText: "@keyframes spin{to{rotate:1turn}}",
+          cssRules: [{ cssText: "to{rotate:1turn}" }],
+        },
+      ],
+      matches,
+    ),
+    [
+      "@layer theme, base;",
+      "@layer theme {\nhtml{--x:1}\n}",
+      "@layer base {}",
+      ".a::before{content:''}",
+      ".a:is(.b){color:red}",
+      ".odd!{color:red}",
+      "@media print {\n.a{display:none}\n}",
+      "@font-face{font-family:A}",
+      "@keyframes spin{to{rotate:1turn}}",
+    ],
+  );
 });
 
 test("inlined styles cannot close their style element", () => {

@@ -43,12 +43,65 @@ export function styleElementText(css: string): string {
   return css.replace(/<\/(style)/gi, "<\\/$1");
 }
 
-/** The CSS of every stylesheet the page can read (same origin), URLs made absolute. */
+/** A CSS rule as the CSSOM gives it: a style rule has a selector, a group has rules. */
+export interface PrintableCssRule {
+  cssText: string;
+  selectorText?: string;
+  cssRules?: ArrayLike<PrintableCssRule>;
+}
+
+/** At-rules that only group other rules: theirs go through the same test. */
+const GROUPING_AT_RULE = /^@(media|supports|layer|container)\b/i;
+/** A pseudo-element styles its element: the selector is tested without it. */
+const PSEUDO_ELEMENT = /::[\w-]+(\([^)]*\))?/g;
+
+function selectorMatches(selector: string, matches: (selector: string) => boolean): boolean {
+  try {
+    return matches(selector.replace(PSEUDO_ELEMENT, "").trim() || "*");
+  } catch {
+    // A selector the browser cannot test may still apply.
+    return true;
+  }
+}
+
+/**
+ * The rules that can style the page: a style rule whose selector matches
+ * nothing in it is left out (the app takes a message of at most a megabyte,
+ * and the dashboard's stylesheet alone comes close). Fonts, keyframes and the
+ * order of the layers stay.
+ */
+export function usedCssRules(
+  rules: ArrayLike<PrintableCssRule>,
+  matches: (selector: string) => boolean,
+): string[] {
+  const used: string[] = [];
+  for (const rule of Array.from(rules)) {
+    if (rule.selectorText !== undefined) {
+      if (rule.cssRules?.length || selectorMatches(rule.selectorText, matches)) {
+        used.push(rule.cssText);
+      }
+      continue;
+    }
+    const prelude = rule.cssRules ? rule.cssText.slice(0, rule.cssText.indexOf("{")).trim() : "";
+    if (!rule.cssRules || !GROUPING_AT_RULE.test(prelude)) {
+      used.push(rule.cssText);
+      continue;
+    }
+    const inner = usedCssRules(rule.cssRules, matches);
+    if (inner.length > 0) used.push(`${prelude} {\n${inner.join("\n")}\n}`);
+    else if (/^@layer\b/i.test(prelude)) used.push(`${prelude} {}`);
+  }
+  return used;
+}
+
+const matchesPage = (selector: string) => document.querySelector(selector) !== null;
+
+/** The CSS of every stylesheet the page can read (same origin) that can style it, URLs made absolute. */
 function collectStyles(): string {
   const parts: string[] = [];
   for (const sheet of Array.from(document.styleSheets)) {
     try {
-      const css = Array.from(sheet.cssRules, (rule) => rule.cssText).join("\n");
+      const css = usedCssRules(sheet.cssRules, matchesPage).join("\n");
       parts.push(absolutizeCssUrls(css, sheet.href ?? document.baseURI));
     } catch {
       // A cross-origin sheet hides its rules: it is linked instead, below.
