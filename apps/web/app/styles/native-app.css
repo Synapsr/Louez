@@ -36,6 +36,11 @@
 [data-native-app] body:not(:has([data-dashboard-header])) .sticky.top-0 {
   top: var(--louez-native-top-inset, 0px);
 }
+/* Their screen-high blocks leave that room to the body: the page fits the
+   screen and never scrolls its top under the status bar. */
+[data-native-app] body:not(:has([data-dashboard-header])) :is(.min-h-screen, .min-h-svh) {
+  min-height: calc(100vh - var(--louez-native-top-inset, 0px));
+}
 
 /* Bars that stick to the scroll area's bottom stop above the native tab bar.
    While the page puts it aside, the bottom inset is the home indicator alone:
