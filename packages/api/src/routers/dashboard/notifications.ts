@@ -98,17 +98,20 @@ function nativePushError(error: unknown) {
 }
 
 // Register the Louez native app's push token of this phone for the current
-// store. Same delivery rules as web push: the store's notificationSettings
-// decide which events push.
+// user, whatever the store it is sent from, for as long as this session
+// lasts. Same delivery rules as web push: the phone gets the events of every
+// store the user belongs to, as each store's notificationSettings decide.
 const registerNativePush = dashboardProcedure
   .input(registerNativePushSchema)
   .output(successOutputSchema)
   .handler(async ({ context, input }) => {
     try {
+      const sessionId = context.session.sessionId;
+      if (!sessionId) throw new ApiServiceError("UNAUTHORIZED", "errors.unauthorized");
       return await registerNativePushToken({
         db,
         userId: getSessionUserId(context.session.user?.id),
-        storeId: context.store.id,
+        sessionId,
         input,
       });
     } catch (error) {

@@ -15,6 +15,7 @@ import {
 import { reconcileVoiceSessions } from "@/lib/ai/phone/live-reconciliation";
 import { processVoiceNumberRenewals } from "@/lib/ai/phone/number-renewals";
 import { processCalendarSyncQueue } from "@/lib/integrations/calendar/sync";
+import { collectNativePushReceipts } from "@/lib/push/expo";
 import { pollSuperPdpInvoiceEvents } from "@/lib/invoicing/superpdp-events";
 import { processInvoiceTransmissionQueue } from "@/lib/invoicing/superpdp-transmission";
 import { runMonthlyBillingCatchUp } from "@/lib/pay-as-you-go/legacy-run";
@@ -66,6 +67,9 @@ import { runIsolatedTasks } from "./isolated-tasks";
  *   GOOGLE_ADS_CONVERSIONS_ENABLED is "true". Uploads those whose ad click is 6 hours old
  *   through Google's Data Manager API; expires clicks past 90 days, retries failures,
  *   deletes finished rows after 30 days (lib/acquisition/google-ads-conversion-record.ts)
+ * - Native push receipts: every five minutes, at :03, :08…; reads Expo's receipts of
+ *   the app's pushes 15 minutes after they went out and removes a phone whose receipt
+ *   says it is no longer registered (lib/push/expo.ts)
  * - Invoice transmission: every minute (converts, validates, and sends due invoices)
  * - Super PDP lifecycle polling: every minute (outgoing statuses and received invoices)
  * - Analytics aggregation: daily at 2:00 AM UTC (aggregates yesterday's data)
@@ -205,6 +209,23 @@ async function handleCron(request: Request) {
       );
       tasks.push(...hourly.tasks);
       Object.assign(results, hourly.results);
+    }
+
+    // The Louez app's push receipts: every five minutes, 15 minutes after the
+    // pushes, at most 1000 a run; a phone Expo says is gone is removed (lib/push/expo.ts).
+    if (minute % 5 === 3) {
+      const receipts = await runIsolatedTasks(
+        [
+          {
+            task: "native-push-receipts",
+            key: "nativePushReceipts",
+            run: () => collectNativePushReceipts(),
+          },
+        ],
+        taskLogs,
+      );
+      tasks.push(...receipts.tasks);
+      Object.assign(results, receipts.results);
     }
 
     tasks.push("voice-sessions");

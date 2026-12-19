@@ -171,7 +171,9 @@ describe(
         ["reservations", "archived_at"],
         ["reservation_item_returns", "action_key"],
         ["reservation_item_return_units", "downtime_id"],
-        ["native_push_tokens", "installation_id"],
+        ["native_push_tokens", "session_id"],
+        ["native_push_tickets", "device_id"],
+        ["push_deliveries", "provider"],
       ] as const) {
         assert.ok(await columnExists(table, column), `${table}.${column} exists`);
       }

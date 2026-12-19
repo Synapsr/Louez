@@ -19,6 +19,8 @@ const phone: RegisterNativePushInput = {
   locale: "fr",
 };
 
+const DAY = 24 * 60 * 60 * 1000;
+
 describe("native push registrations", { skip: skipWithoutTestDatabase() }, () => {
   let database: TestDatabase;
   let schema: typeof import("@louez/db");
@@ -36,13 +38,20 @@ describe("native push registrations", { skip: skipWithoutTestDatabase() }, () =>
   });
 
   beforeEach(async () => {
-    const { db, users, stores, storeMembers } = schema;
+    const { db, users, sessions, stores, storeMembers } = schema;
     await db.delete(storeMembers);
     await db.delete(stores);
+    await db.delete(sessions);
     await db.delete(users);
     await db.insert(users).values([
       { id: "alice", email: "alice@example.test" },
       { id: "bob", email: "bob@example.test" },
+    ]);
+    const expiresAt = new Date(Date.now() + DAY);
+    await db.insert(sessions).values([
+      { id: "alice-1", token: "token-alice-1", userId: "alice", expiresAt },
+      { id: "alice-2", token: "token-alice-2", userId: "alice", expiresAt },
+      { id: "bob-1", token: "token-bob-1", userId: "bob", expiresAt },
     ]);
     await db.insert(stores).values([
       { id: "a", userId: "alice", name: "A", slug: "store-a" },
@@ -55,16 +64,23 @@ describe("native push registrations", { skip: skipWithoutTestDatabase() }, () =>
     ]);
   });
 
-  const register = (storeId: string, input = phone, userId = "alice") =>
-    service.registerNativePushToken({ db: schema.db, userId, storeId, input });
+  const register = (input = phone, userId = "alice", sessionId = `${userId}-1`) =>
+    service.registerNativePushToken({ db: schema.db, userId, sessionId, input });
   const rows = () =>
-    schema.db.select().from(schema.nativePushTokens).orderBy(schema.nativePushTokens.storeId);
+    schema.db
+      .select()
+      .from(schema.nativePushTokens)
+      .orderBy(schema.nativePushTokens.userId, schema.nativePushTokens.installationId);
 
-  test("refresh updates metadata and clears failures, rotation preserves each registered store", async () => {
-    assert.deepEqual(await register("a"), { success: true });
+  test("a phone is one row: a refresh updates it, a new token replaces it under a fresh id", async () => {
+    assert.deepEqual(await register(), { success: true });
     const [initial] = await rows();
     await schema.db.update(schema.nativePushTokens).set({ failureCount: 2 });
-    await register("a", { ...phone, deviceName: null, appVersion: "2", locale: "de" });
+    await register(
+      { ...phone, deviceName: null, appVersion: "2", locale: "de" },
+      "alice",
+      "alice-2",
+    );
     const registrations = await rows();
     assert.equal(registrations.length, 1);
     const [updated] = registrations;
@@ -73,29 +89,21 @@ describe("native push registrations", { skip: skipWithoutTestDatabase() }, () =>
     assert.equal(updated.deviceName, null);
     assert.equal(updated.appVersion, "2");
     assert.equal(updated.locale, "de");
-    await register("b");
+    assert.equal(updated.sessionId, "alice-2", "the row follows the session that registered it");
     const token = "ExpoPushToken[ABC12345]";
-    await register("a", { ...phone, token });
-    const refreshed = await rows();
+    await register({ ...phone, token });
+    const rotated = await rows();
     assert.deepEqual(
-      refreshed.map((r) => [r.storeId, r.token]),
-      [
-        ["a", token],
-        ["b", token],
-      ],
+      rotated.map((r) => r.token),
+      [token],
     );
-    assert.notEqual(refreshed[0].id, initial.id);
+    assert.notEqual(rotated[0].id, initial.id);
   });
 
-  test("sign-out is idempotent and only revokes the user's own installation across stores", async () => {
-    await register("a");
-    await register("b");
-    await register("a", {
-      ...phone,
-      installationId: "phone-002",
-      token: "ExpoPushToken[abcdefgh]",
-    });
-    await register("b", { ...phone, token: "ExpoPushToken[ijklmnop]" }, "bob");
+  test("unregistering is idempotent and only revokes the user's own installation", async () => {
+    await register();
+    await register({ ...phone, installationId: "phone-002", token: "ExpoPushToken[abcdefgh]" });
+    await register({ ...phone, token: "ExpoPushToken[ijklmnop]" }, "bob");
     for (let i = 0; i < 2; i++) {
       assert.deepEqual(
         await service.unregisterNativePushToken({
@@ -115,22 +123,23 @@ describe("native push registrations", { skip: skipWithoutTestDatabase() }, () =>
     );
   });
 
-  test("on account change a phone loses the previous user's subscriptions", async () => {
-    await register("a");
-    await register("b");
-    await register("b", phone, "bob");
+  test("on a shared phone, the token moves to the account that registers it", async () => {
+    await register();
+    await register(phone, "bob");
     assert.deepEqual(
-      (await rows()).map((r) => [r.storeId, r.userId]),
-      [["b", "bob"]],
+      (await rows()).map((r) => [r.userId, r.sessionId]),
+      [["bob", "bob-1"]],
     );
   });
 
-  test("the oldest rows fall off at 20, including concurrent registrations", async () => {
-    await register("a");
-    await schema.db.update(schema.nativePushTokens).set({ createdAt: new Date("2024-01-01") });
+  test("the oldest phones fall off at 10, including concurrent registrations", async () => {
+    await register();
+    await schema.db
+      .update(schema.nativePushTokens)
+      .set({ registeredAt: new Date("2024-01-01"), createdAt: new Date("2024-01-01") });
     await Promise.all(
-      Array.from({ length: 20 }, (_, i) =>
-        register("a", {
+      Array.from({ length: service.MAX_NATIVE_PUSH_PHONES }, (_, i) =>
+        register({
           ...phone,
           installationId: `another-${i}`,
           token: `ExpoPushToken[another-${i}]`,
@@ -138,26 +147,29 @@ describe("native push registrations", { skip: skipWithoutTestDatabase() }, () =>
       ),
     );
     const registrations = await rows();
-    assert.equal(registrations.length, 20);
+    assert.equal(registrations.length, service.MAX_NATIVE_PUSH_PHONES);
     assert.ok(registrations.every((r) => r.token !== phone.token));
   });
 
-  test("membership, store and account deletions cascade and a former member cannot register again", async () => {
-    const { db, users, stores, storeMembers } = schema;
-    await register("a");
-    await register("b");
-    await register("b", { ...phone, token: "ExpoPushToken[abcdefgh]" }, "bob");
+  test("the phone ends with its session, not with a membership or a store", async () => {
+    const { db, users, sessions, stores, storeMembers } = schema;
+    await register();
+    await register({ ...phone, installationId: "phone-002", token: "ExpoPushToken[other]" }, "bob");
+    // Leaving one store keeps the phone: the others still notify it.
     await db
       .delete(storeMembers)
       .where(and(eq(storeMembers.userId, "alice"), eq(storeMembers.storeId, "a")));
+    await db.delete(stores).where(eq(stores.id, "a"));
     assert.equal((await rows()).length, 2);
-    await assert.rejects(register("a"));
-    await db.delete(users).where(eq(users.id, "bob"));
+    // A sign-out deletes the session: its phone goes with it, whatever the phone answered.
+    await db.delete(sessions).where(eq(sessions.token, "token-alice-1"));
     assert.deepEqual(
-      (await rows()).map((r) => [r.storeId, r.userId]),
-      [["b", "alice"]],
+      (await rows()).map((r) => r.userId),
+      ["bob"],
     );
-    await db.delete(stores).where(eq(stores.id, "b"));
+    // A session that ended cannot register.
+    await assert.rejects(register());
+    await db.delete(users).where(eq(users.id, "bob"));
     assert.deepEqual(await rows(), []);
   });
 });

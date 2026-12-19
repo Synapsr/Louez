@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import * as nodeModule from "node:module";
 import { after, before, beforeEach, describe, mock, test } from "node:test";
 
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import webpush from "web-push";
 
 import { createTestDatabase, skipWithoutTestDatabase, type TestDatabase } from "@louez/db/testing";
@@ -49,11 +49,11 @@ const deps: DispatchNotificationDeps = {
   planDispatch: async () => ({ send: true, emailOnly: false, mark: null }),
 };
 
-function device(id: string, userId = "alice", storeId = "store-a") {
+function device(id: string, userId = "alice") {
   return {
     id,
     userId,
-    storeId,
+    sessionId: `${userId}-session`,
     installationId: `installation-${id}`,
     token: `ExpoPushToken[device-${id}]`,
     appVersion: "1.0",
@@ -61,9 +61,14 @@ function device(id: string, userId = "alice", storeId = "store-a") {
   };
 }
 
+const SEND_URL = "https://exp.host/--/api/v2/push/send";
+const RECEIPTS_URL = "https://exp.host/--/api/v2/push/getReceipts";
+
 type Message = { to: string; title: string; body: string; data: unknown };
 const requests: { url: string; options: RequestInit; messages: Message[] }[] = [];
+const receiptRequests: string[][] = [];
 let respond: (messages: Message[]) => Response;
+let respondReceipts: (ids: string[]) => Response;
 
 describe("native push delivery", { skip: skipWithoutTestDatabase() }, () => {
   let database: TestDatabase;
@@ -81,12 +86,23 @@ describe("native push delivery", { skip: skipWithoutTestDatabase() }, () => {
     });
     schema = await import("@louez/db");
     dispatcher = await import("./dispatcher");
-    const { db, users, stores, storeMembers, pushSubscriptions } = schema;
+    const { db, users, sessions, stores, storeMembers, pushSubscriptions } = schema;
     await db.insert(users).values([
       { id: "alice", email: "alice@example.test" },
       { id: "bob", email: "bob@example.test" },
       { id: "carol", email: "carol@example.test" },
+      { id: "dave", email: "dave@example.test" },
     ]);
+    const day = 24 * 60 * 60 * 1000;
+    await db.insert(sessions).values(
+      ["alice", "bob", "carol", "dave"].map((userId) => ({
+        id: `${userId}-session`,
+        token: `${userId}-token`,
+        userId,
+        // Dave's session expired without a sign-out.
+        expiresAt: new Date(Date.now() + (userId === "dave" ? -day : day)),
+      })),
+    );
     await db.insert(stores).values([
       { id: "store-a", name: "Vélos", slug: "velos", userId: "alice" },
       { id: "store-b", name: "Skis", slug: "skis", userId: "alice" },
@@ -96,6 +112,7 @@ describe("native push delivery", { skip: skipWithoutTestDatabase() }, () => {
       { userId: "bob", storeId: "store-a", role: "member" },
       { userId: "alice", storeId: "store-b", role: "owner" },
       { userId: "carol", storeId: "store-b", role: "member" },
+      { userId: "dave", storeId: "store-a", role: "member" },
     ]);
     await db.insert(pushSubscriptions).values({
       userId: "alice",
@@ -106,6 +123,11 @@ describe("native push delivery", { skip: skipWithoutTestDatabase() }, () => {
       auth: "auth",
     });
     mock.method(globalThis, "fetch", async (url: string, options: RequestInit) => {
+      if (url === RECEIPTS_URL) {
+        const { ids } = JSON.parse(String(options.body)) as { ids: string[] };
+        receiptRequests.push(ids);
+        return respondReceipts(ids);
+      }
       const messages: Message[] = JSON.parse(String(options.body));
       requests.push({ url, options, messages });
       return respond(messages);
@@ -119,9 +141,11 @@ describe("native push delivery", { skip: skipWithoutTestDatabase() }, () => {
   beforeEach(async () => {
     Reflect.set(env, "VAPID_PRIVATE_KEY", undefined);
     Reflect.set(env, "EXPO_ACCESS_TOKEN", "test-expo-access");
-    browsers.length = requests.length = 0;
+    browsers.length = requests.length = receiptRequests.length = 0;
+    let ticket = 0;
     respond = (messages) =>
-      Response.json({ data: messages.map(() => ({ status: "ok", id: "ticket" })) });
+      Response.json({ data: messages.map(() => ({ status: "ok", id: `ticket-${ticket++}` })) });
+    respondReceipts = () => Response.json({ data: {} });
     await schema.db.delete(schema.nativePushTokens);
   });
 
@@ -132,18 +156,18 @@ describe("native push delivery", { skip: skipWithoutTestDatabase() }, () => {
   test("with no VAPID keys, every member's phone gets the store's localized event once", async () => {
     await schema.db.insert(schema.nativePushTokens).values([
       device("owner"),
-      // The same phone registered from both of its user's stores gets one message.
-      { ...device("owner", "alice", "store-b"), id: "owner-b" },
       { ...device("member", "bob"), platform: "android" },
-      // Registered from another store of a member: still a phone of this store's team.
-      device("other", "alice", "store-b"),
+      // A second phone of the owner, registered from another store: phones are per user.
+      device("other"),
       // Not a member of this store.
-      device("outsider", "carol", "store-b"),
+      device("outsider", "carol"),
+      // A member whose session expired: the phone is signed out.
+      device("expired", "dave"),
     ]);
     assert.equal((await dispatch()).push.sent, true);
     assert.equal(requests.length, 1);
     const { url, options, messages } = requests[0];
-    assert.equal(url, "https://exp.host/--/api/v2/push/send");
+    assert.equal(url, SEND_URL);
     assert.equal(options.method, "POST");
     assert.equal(new Headers(options.headers).get("authorization"), "Bearer test-expo-access");
     assert.ok(options.signal instanceof AbortSignal);
@@ -211,7 +235,7 @@ describe("native push delivery", { skip: skipWithoutTestDatabase() }, () => {
     assert.equal(requests.length, 0);
   });
 
-  test("each outbox batch checks its claim and applies tickets in request order", async () => {
+  test("each outbox batch checks its claim and only an unregistered phone is removed", async () => {
     const { db, nativePushTokens } = schema;
     await db.insert(nativePushTokens).values(
       Array.from({ length: 101 }, (_, i) => ({
@@ -226,7 +250,7 @@ describe("native push delivery", { skip: skipWithoutTestDatabase() }, () => {
             return { status: "error", details: { error: "DeviceNotRegistered" } };
           if (to === device("1").token || to === device("2").token)
             return { status: "error", details: { error: "MessageRateExceeded" } };
-          return { status: "ok", id: "ticket" };
+          return { status: "ok", id: `ticket-${to}` };
         }),
       });
     let claims = 0;
@@ -239,10 +263,14 @@ describe("native push delivery", { skip: skipWithoutTestDatabase() }, () => {
       [100, 1],
     );
     const rows = await db.select().from(nativePushTokens);
-    assert.equal(rows.length, 99);
-    assert.ok(rows.every((r) => r.id !== "0" && r.id !== "1"));
+    // A rate limit says nothing about the phone: it stays, its refusal counted.
+    assert.equal(rows.length, 100);
+    assert.ok(rows.every((r) => r.id !== "0"));
+    assert.equal(rows.find((r) => r.id === "1")?.failureCount, 3);
     assert.equal(rows.find((r) => r.id === "2")?.failureCount, 2);
     assert.equal(rows.filter((r) => r.lastSuccessAt && r.failureCount === 0).length, 98);
+    // The accepted pushes wait for their receipts.
+    assert.equal((await db.select().from(schema.nativePushTickets)).length, 98);
   });
 
   test("a failed batch can retry without expiring phones or duplicating a successful web push", async () => {
@@ -261,6 +289,55 @@ describe("native push delivery", { skip: skipWithoutTestDatabase() }, () => {
     const [row] = await db.select().from(nativePushTokens).where(eq(nativePushTokens.id, "phone"));
     assert.equal(row.failureCount, 2);
     assert.equal(row.lastSuccessAt, null);
+  });
+
+  test("a receipt removes a phone only when it says the phone is gone", async () => {
+    const { db, nativePushTokens, nativePushTickets } = schema;
+    const age = (minutes: number) => sql`NOW(3) - INTERVAL ${minutes} MINUTE`;
+    const registeredAt = age(26 * 60);
+    await db.insert(nativePushTokens).values([
+      { ...device("gone"), registeredAt },
+      // Registered again after the push: the receipt is older than the phone's answer.
+      { ...device("back"), registeredAt: age(5) },
+      { ...device("limited"), registeredAt },
+      { ...device("waiting"), registeredAt },
+    ]);
+    await db.insert(nativePushTickets).values([
+      { id: "t-gone", deviceId: "gone", createdAt: age(20) },
+      { id: "t-back", deviceId: "back", createdAt: age(20) },
+      { id: "t-limited", deviceId: "limited", createdAt: age(20) },
+      // Not ready yet at Expo, and still in its day.
+      { id: "t-later", deviceId: "waiting", createdAt: age(20) },
+      // Expo no longer has it.
+      { id: "t-lost", deviceId: "waiting", createdAt: age(25 * 60) },
+      // Too recent to ask.
+      { id: "t-new", deviceId: "waiting", createdAt: age(1) },
+    ]);
+    const notRegistered = { status: "error", details: { error: "DeviceNotRegistered" } };
+    respondReceipts = () =>
+      Response.json({
+        data: {
+          "t-gone": notRegistered,
+          "t-back": notRegistered,
+          "t-limited": { status: "error", details: { error: "MessageRateExceeded" } },
+        },
+      });
+    const { collectNativePushReceipts } = await import("@/lib/push/expo");
+    assert.deepEqual(await collectNativePushReceipts(), { checked: 4, removed: 1, failed: 1 });
+    assert.deepEqual(
+      receiptRequests.map((ids) => ids.sort()),
+      [["t-back", "t-gone", "t-later", "t-limited", "t-lost"]],
+    );
+    assert.deepEqual(
+      (await db.select({ id: nativePushTokens.id }).from(nativePushTokens)).map((r) => r.id).sort(),
+      ["back", "limited", "waiting"],
+    );
+    assert.deepEqual(
+      (await db.select({ id: nativePushTickets.id }).from(nativePushTickets))
+        .map((r) => r.id)
+        .sort(),
+      ["t-later", "t-new"],
+    );
   });
 
   test("losing the claim before a send prevents the provider call", async () => {
