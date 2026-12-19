@@ -1,3 +1,38 @@
+diff --git a/android/src/main/java/com/reactnativecommunity/webview/BridgeSources.java b/android/src/main/java/com/reactnativecommunity/webview/BridgeSources.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..58e2b1b27b56539ad26f813fd6a5345f0b992283
+--- /dev/null
++++ b/android/src/main/java/com/reactnativecommunity/webview/BridgeSources.java
+@@ -0,0 +1,29 @@
++package com.reactnativecommunity.webview;
++
++/**
++ * Louez patch: which bridge messages reach the app (WebMessageListener).
++ *
++ * Only the main frame's: a message from an inner frame is dropped. The app is
++ * told the main frame's URL (upstream gave the sender's origin alone, so the
++ * app could not check the page), and only while that URL is still of the
++ * sender's origin: a message sent just before a navigation to another origin
++ * is dropped.
++ *
++ * Plain Java (no Android types) so it is tested with javac
++ * (apps/mobile/native-tests/BridgeSourcesTest.java in Louez).
++ */
++final class BridgeSources {
++    private BridgeSources() {}
++
++    /** The URL to report with the message, or null to drop it. */
++    static String reportedUrl(boolean isMainFrame, String sourceOrigin, String mainFrameUrl) {
++        if (!isMainFrame || sourceOrigin == null || mainFrameUrl == null) return null;
++        String origin = sourceOrigin;
++        while (origin.endsWith("/")) origin = origin.substring(0, origin.length() - 1);
++        if (origin.isEmpty() || "null".equals(origin) || !origin.contains("://")) return null;
++        if (!mainFrameUrl.regionMatches(true, 0, origin, 0, origin.length())) return null;
++        if (mainFrameUrl.length() == origin.length()) return mainFrameUrl;
++        final char next = mainFrameUrl.charAt(origin.length());
++        return next == '/' || next == '?' || next == '#' ? mainFrameUrl : null;
++    }
++}
 diff --git a/android/src/main/java/com/reactnativecommunity/webview/NavigationDecisions.java b/android/src/main/java/com/reactnativecommunity/webview/NavigationDecisions.java
 new file mode 100644
 index 0000000000000000000000000000000000000000..d8dff5246681e6efe5caf2f69bb24babc3426939
@@ -125,6 +160,214 @@ index 0000000000000000000000000000000000000000..d8dff5246681e6efe5caf2f69bb24bab
 +        return allow ? payload : null;
 +    }
 +}
+diff --git a/android/src/main/java/com/reactnativecommunity/webview/PopupWindows.java b/android/src/main/java/com/reactnativecommunity/webview/PopupWindows.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..72aaf73ccd3e03f889d55ca801b0c0462d11f790
+--- /dev/null
++++ b/android/src/main/java/com/reactnativecommunity/webview/PopupWindows.java
+@@ -0,0 +1,61 @@
++package com.reactnativecommunity.webview;
++
++/**
++ * Louez patch: the windows a page opens (onCreateWindow).
++ *
++ * A page gets a window only from a tap, and only when the app handles it
++ * (onOpenWindow). That window is never shown: its first navigation is
++ * reported to the app, then it is destroyed; one that never navigates is
++ * destroyed after UNUSED_MS. Upstream kept every such WebView alive.
++ *
++ * Plain Java (no Android types) so it is tested with javac
++ * (apps/mobile/native-tests/PopupWindowsTest.java in Louez). Main thread only.
++ */
++final class PopupWindows {
++    static final long UNUSED_MS = 10_000;
++
++    interface Scheduler {
++        void post(Runnable task, long delayMs);
++    }
++
++    private PopupWindows() {}
++
++    static boolean mayOpen(boolean isUserGesture, boolean hasOpenWindowHandler) {
++        return isUserGesture && hasOpenWindowHandler;
++    }
++
++    /** One window: its first navigation is reported, then it is released. */
++    static final class Popup {
++        private final Scheduler scheduler;
++        private final Runnable release;
++        private boolean reported;
++        private boolean released;
++
++        Popup(Scheduler scheduler, Runnable release) {
++            this.scheduler = scheduler;
++            this.release = release;
++            scheduler.post(this::releaseOnce, UNUSED_MS);
++        }
++
++        /**
++         * A navigation of the window. True for the first one (report it),
++         * false after; the window is released right after either way.
++         */
++        boolean navigate() {
++            final boolean first = !reported && !released;
++            reported = true;
++            scheduler.post(this::releaseOnce, 0);
++            return first;
++        }
++
++        boolean isReleased() {
++            return released;
++        }
++
++        private void releaseOnce() {
++            if (released) return;
++            released = true;
++            release.run();
++        }
++    }
++}
+diff --git a/android/src/main/java/com/reactnativecommunity/webview/RNCWebChromeClient.java b/android/src/main/java/com/reactnativecommunity/webview/RNCWebChromeClient.java
+index 1b5c4c9f83159f15f710851e52558944b592d113..0df93f1b0acd358eccccaa01e056841ae9ea04cd 100644
+--- a/android/src/main/java/com/reactnativecommunity/webview/RNCWebChromeClient.java
++++ b/android/src/main/java/com/reactnativecommunity/webview/RNCWebChromeClient.java
+@@ -4,6 +4,8 @@ import android.Manifest;
+ import android.app.Activity;
+ import android.content.pm.PackageManager;
+ import android.net.Uri;
++import android.os.Handler;
++import android.os.Looper;
+ import android.os.Message;
+ import android.view.Gravity;
+ import android.view.View;
+@@ -84,13 +86,28 @@ public class RNCWebChromeClient extends WebChromeClient implements LifecycleEven
+ 
+     @Override
+     public boolean onCreateWindow(WebView view, boolean isDialog, boolean isUserGesture, Message resultMsg) {
++        // Louez patch: a window only from a tap and only for the app's
++        // onOpenWindow; the window is never shown and is destroyed after its
++        // first navigation, or unused (see PopupWindows). Upstream kept it.
++        if (!PopupWindows.mayOpen(isUserGesture, mHasOnOpenWindowEvent)) {
++            return false;
++        }
+ 
+         final WebView newWebView = new WebView(view.getContext());
++        final Handler mainThread = new Handler(Looper.getMainLooper());
++        final PopupWindows.Popup popup = new PopupWindows.Popup(
++            (task, delayMs) -> mainThread.postDelayed(task, delayMs),
++            () -> {
++                newWebView.stopLoading();
++                newWebView.destroy();
++            });
+ 
+-        if(mHasOnOpenWindowEvent) {
+-            newWebView.setWebViewClient(new WebViewClient(){
++        newWebView.setWebViewClient(new WebViewClient(){
+             @Override
+             public boolean shouldOverrideUrlLoading (WebView subview, String url) {
++                if (!popup.navigate()) {
++                    return true;
++                }
+                 WritableMap event = Arguments.createMap();
+                 event.putString("targetUrl", url);
+ 
+@@ -101,8 +118,7 @@ public class RNCWebChromeClient extends WebChromeClient implements LifecycleEven
+ 
+                 return true;
+             }
+-            });
+-        }
++        });
+ 
+         final WebView.WebViewTransport transport = (WebView.WebViewTransport) resultMsg.obj;
+         transport.setWebView(newWebView);
+diff --git a/android/src/main/java/com/reactnativecommunity/webview/RNCWebView.java b/android/src/main/java/com/reactnativecommunity/webview/RNCWebView.java
+index 80c68034b193a47bedb56ca527352de9548e8ac6..2cafe84489b99e0b17d1a55bae6738fc11ba3b86 100644
+--- a/android/src/main/java/com/reactnativecommunity/webview/RNCWebView.java
++++ b/android/src/main/java/com/reactnativecommunity/webview/RNCWebView.java
+@@ -18,6 +18,7 @@ import android.webkit.WebViewClient;
+ import androidx.annotation.NonNull;
+ import androidx.annotation.Nullable;
+ import androidx.webkit.JavaScriptReplyProxy;
++import androidx.webkit.ScriptHandler;
+ import androidx.webkit.WebMessageCompat;
+ import androidx.webkit.WebViewCompat;
+ import androidx.webkit.WebViewFeature;
+@@ -253,7 +254,14 @@ public class RNCWebView extends WebView implements LifecycleEventListener {
+             this.bridgeListener = new WebViewCompat.WebMessageListener() {
+               @Override
+               public void onPostMessage(@NonNull WebView view, @NonNull WebMessageCompat message, @NonNull Uri sourceOrigin, boolean isMainFrame, @NonNull JavaScriptReplyProxy replyProxy) {
+-                RNCWebView.this.onMessage(message.getData(), sourceOrigin.toString());
++                // Louez patch: the main frame's messages only, reported with
++                // its URL while still of the sender's origin (BridgeSources).
++                final String url = BridgeSources.reportedUrl(isMainFrame, sourceOrigin.toString(), view.getUrl());
++                if (url == null) {
++                    FLog.w("RNCWebView", "Dropped a message from an inner frame or a page that has gone.");
++                    return;
++                }
++                RNCWebView.this.onMessage(message.getData(), url);
+               }
+             };
+             WebViewCompat.addWebMessageListener(
+@@ -312,11 +320,58 @@ public class RNCWebView extends WebView implements LifecycleEventListener {
+         if (getSettings().getJavaScriptEnabled() &&
+                 injectedJSBeforeContentLoaded != null &&
+                 !TextUtils.isEmpty(injectedJSBeforeContentLoaded)) {
++            // Louez patch: once registered (syncDocumentStartScript), the
++            // script ran at the start of this document: no late evaluation.
++            final boolean ranAtStart = documentStartScript != null;
++            syncDocumentStartScript();
++            if (ranAtStart) {
++                injectJavascriptObject();
++                return;
++            }
+             evaluateJavascriptWithFallback("(function() {\n" + injectedJSBeforeContentLoaded + ";\n})();");
+             injectJavascriptObject();  // re-inject the Javascript object in case it has been overwritten.
+         }
+     }
+ 
++    // Louez patch: the before-content script runs at the start of each
++    // main-frame document (DOCUMENT_START_SCRIPT), before the page's own
++    // scripts. Upstream evaluated it in onPageStarted, which can run after
++    // them, or in the previous document. Unsupported WebViews keep that path.
++    private ScriptHandler documentStartScript;
++    private String documentStartSource;
++
++    /** Registers the current script for the next documents, if it changed. */
++    void syncDocumentStartScript() {
++        final String source = getSettings().getJavaScriptEnabled() ? injectedJSBeforeContentLoaded : null;
++        if (TextUtils.equals(source, documentStartSource)) {
++            return;
++        }
++        if (documentStartScript != null) {
++            documentStartScript.remove();
++            documentStartScript = null;
++        }
++        documentStartSource = source;
++        if (TextUtils.isEmpty(source) || !WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
++            return;
++        }
++        documentStartScript = WebViewCompat.addDocumentStartJavaScript(
++            this,
++            "if (window === window.top) (function() {\n" + source + ";\n})();",
++            Set.of("*"));
++    }
++
++    @Override
++    public void loadUrl(@NonNull String url) {
++        syncDocumentStartScript();
++        super.loadUrl(url);
++    }
++
++    @Override
++    public void loadUrl(@NonNull String url, @NonNull Map<String, String> additionalHttpHeaders) {
++        syncDocumentStartScript();
++        super.loadUrl(url, additionalHttpHeaders);
++    }
++
+     protected String injectedJavaScriptObject = null;
+ 
+     public void setInjectedJavaScriptObject(String obj) {
 diff --git a/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewClient.java b/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewClient.java
 index 209b85525f0ceadae168b7575de00eafe4dba1d0..ceedda9e262d1ae6b942fbd4701e5e2d6b5ed097 100644
 --- a/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewClient.java
@@ -283,3 +526,19 @@ index da4eb96640cc550ab8f5b5dbeb2063f66610351c..4bca4e06c35dc0d4c6e9431eb2c36583
    }
  
    override fun getEventName(): String = EVENT_NAME
+diff --git a/apple/RNCWebViewImpl.m b/apple/RNCWebViewImpl.m
+index 38904266dc37b006274104f4680778ffbfece369..65b3e5c186c9116eb2fda76f539629ae3afaf1e8 100644
+--- a/apple/RNCWebViewImpl.m
++++ b/apple/RNCWebViewImpl.m
+@@ -796,6 +796,11 @@ RCTAutoInsetsProtocol>
+       _onLoadingFinish(event);
+     }
+   } else if ([message.name isEqualToString:MessageHandlerName]) {
++    // Louez patch: the main frame's messages only (the handler is reachable
++    // from every frame).
++    if (!message.frameInfo.isMainFrame) {
++      return;
++    }
+     if (_onMessage) {
+       NSMutableDictionary<NSString *, id> *event = [self baseEvent];
+       [event addEntriesFromDictionary: @{@"data": message.body}];
