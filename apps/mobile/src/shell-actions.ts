@@ -126,6 +126,16 @@ export function closeFullScreenPage(
   if (options.reloadOpener) webViews.get(page.opener)?.reload();
 }
 
+const sessionEndCleanups = new Set<() => void>();
+
+/**
+ * Adds what else goes when the session ends. The bridge registers its files
+ * in transit here: it imports this module, so this one cannot import it.
+ */
+export function onSessionEnd(cleanup: () => void): void {
+  sessionEndCleanups.add(cleanup);
+}
+
 /**
  * What the session left on the phone once it ended: the badge and its
  * notifications, the WebViews' cache and storage, files in transit. Runs
@@ -134,6 +144,7 @@ export function closeFullScreenPage(
 function forgetSession(): void {
   clearAppNotifications();
   webViews.clearData();
+  for (const cleanup of sessionEndCleanups) cleanup();
   clearTransferFiles();
 }
 

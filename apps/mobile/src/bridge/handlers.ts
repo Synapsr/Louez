@@ -10,7 +10,7 @@ import { BACKEND_ORIGIN } from "../config";
 import { playHaptic } from "../haptics";
 import { readReturnPath } from "../navigation";
 import { getPushStatus, requestPushPermission } from "../push";
-import { openInAppBrowser } from "../shell-actions";
+import { onSessionEnd, openInAppBrowser } from "../shell-actions";
 import { parseUrl } from "../url";
 import { FileCleanup } from "./file-cleanup";
 import { sanitizePrintHtml } from "./print-html";
@@ -112,6 +112,7 @@ export function clearAllTransfers(): void {
   fileCleanup.flush();
   clearTransferFiles();
 }
+onSessionEnd(clearAllTransfers);
 
 /**
  * After a file was shown, shared or printed. The iOS share sheet and print
