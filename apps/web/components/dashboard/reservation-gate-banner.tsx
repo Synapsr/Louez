@@ -10,6 +10,7 @@ import { getEffectivePolicy } from "@/lib/billing/policy";
 import { BILLING_SETTINGS_PATH } from "@/lib/billing/billing-routes";
 import { canManageBilling, reservationGateBanner } from "@/lib/billing/reservation-gate-banner";
 import { log } from "@/lib/evlog";
+import { isNativeAppRequest } from "@/lib/native/app-context.server";
 import { PurchaseEntry } from "@/components/native/purchase-entry";
 
 type ReservationGateBannerProps = {
@@ -39,6 +40,16 @@ export const ReservationGateBanner = async ({ storeId, role }: ReservationGateBa
 
   const t = await getTranslations("dashboard.reservationGate");
   const paused = banner.kind === "paused";
+  // Inside the Louez app, the reason without its fix (« add a card ») and no
+  // notice from the billing service, which may ask for one (lib/native/purchases.ts).
+  const inNativeApp = await isNativeAppRequest();
+  const description = paused
+    ? inNativeApp
+      ? t("pausedDescription")
+      : t(`paused.${banner.reason}.description`)
+    : inNativeApp
+      ? null
+      : (banner.label ?? t("noticeDescription"));
   return (
     // A strip across the top of the page, flush under the header and against
     // both edges (it takes the content's gutter back), striped end to end.
@@ -52,11 +63,7 @@ export const ReservationGateBanner = async ({ storeId, role }: ReservationGateBa
     >
       {paused ? <TriangleAlertIcon /> : <InfoCircleIcon />}
       <AlertTitle>{paused ? t(`paused.${banner.reason}.title`) : t("noticeTitle")}</AlertTitle>
-      <AlertDescription>
-        {paused
-          ? t(`paused.${banner.reason}.description`)
-          : (banner.label ?? t("noticeDescription"))}
-      </AlertDescription>
+      {description !== null && <AlertDescription>{description}</AlertDescription>}
       {canManageBilling(role) && (
         // The card is added outside the Louez app (lib/native/purchases.ts).
         <PurchaseEntry>

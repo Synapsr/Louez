@@ -8557,6 +8557,8 @@
       "description": "Tegoed voedt de AI-adviseur van je winkel.",
       "lowBalance": "Laag",
       "lowBalanceHint": "Je AI-tegoed raakt op. Waardeer op zodat de adviseur beschikbaar blijft voor je klanten.",
+      "lowBalanceHintInApp": "Je AI-tegoed raakt op.",
+      "emptyBalanceHintInApp": "Uw AI-tegoed is op: de adviseur en de spraakagent antwoorden uw klanten niet meer.",
       "topupSuccess": "Betaling geslaagd — je tegoed is toegevoegd.",
       "topupCancelled": "Betaling geannuleerd.",
       "unlimited": "Onbeperkt",

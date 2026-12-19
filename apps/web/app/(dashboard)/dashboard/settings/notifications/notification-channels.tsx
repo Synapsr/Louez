@@ -24,6 +24,7 @@ import { BellIcon, ExternalLinkIcon, WarningIcon } from "@louez/ui/icons";
 import { cn } from "@louez/utils";
 
 import { useInstallPromptEntry } from "@/components/dashboard/install-prompt";
+import { PurchaseEntry } from "@/components/native/purchase-entry";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { useNativeApp } from "@/hooks/use-native-app";
 import { usePushSubscription } from "@/hooks/use-push-subscription";
@@ -418,21 +419,24 @@ const SmsDrawer = ({
             {smsLimitReached ? t("sms.noCreditsLeft") : t("sms.lowWarning")}
           </span>
         )}
-        <Button
-          variant="ghost"
-          size="sm"
-          className="-my-xs ms-auto"
-          render={
-            <Link
-              href="/dashboard/sms"
-              prefetch={readOnly ? false : undefined}
-              onClick={readOnly ? (event) => event.preventDefault() : undefined}
-            />
-          }
-        >
-          {smsLimitReached ? t("sms.buyCredits") : t("sms.manage")}
-          <ExternalLinkIcon className="h-3.5 w-3.5" aria-hidden />
-        </Button>
+        {/* The SMS page sells top-ups: no way there from the Louez app. */}
+        <PurchaseEntry>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="-my-xs ms-auto"
+            render={
+              <Link
+                href="/dashboard/sms"
+                prefetch={readOnly ? false : undefined}
+                onClick={readOnly ? (event) => event.preventDefault() : undefined}
+              />
+            }
+          >
+            {smsLimitReached ? t("sms.buyCredits") : t("sms.manage")}
+            <ExternalLinkIcon className="h-3.5 w-3.5" aria-hidden />
+          </Button>
+        </PurchaseEntry>
       </div>
     </ChannelDrawer>
   );

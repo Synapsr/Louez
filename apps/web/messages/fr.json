@@ -8557,6 +8557,8 @@
       "description": "Les crédits alimentent le conseiller IA de votre boutique.",
       "lowBalance": "Bas",
       "lowBalanceHint": "Vos crédits IA s'épuisent. Rechargez pour que le conseiller reste disponible pour vos clients.",
+      "lowBalanceHintInApp": "Vos crédits IA s'épuisent.",
+      "emptyBalanceHintInApp": "Vos crédits IA sont épuisés : le conseiller et l'agent vocal ne répondent plus à vos clients.",
       "topupSuccess": "Paiement réussi — vos crédits ont été ajoutés.",
       "topupCancelled": "Paiement annulé.",
       "unlimited": "Illimité",

@@ -8557,6 +8557,8 @@
       "description": "크레딧은 매장 AI 조언자를 강화합니다.",
       "lowBalance": "낮음",
       "lowBalanceHint": "AI 크레딧이 부족합니다. 고객이 조언자를 계속 사용할 수 있도록 재충전하세요.",
+      "lowBalanceHintInApp": "AI 크레딧이 부족합니다.",
+      "emptyBalanceHintInApp": "AI 크레딧이 모두 소진되었습니다. 어드바이저와 음성 에이전트가 고객에게 응답하지 않습니다.",
       "topupSuccess": "결제 성공 — 크레딧이 추가되었습니다.",
       "topupCancelled": "결제가 취소되었습니다.",
       "unlimited": "무제한",

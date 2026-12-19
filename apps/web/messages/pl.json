@@ -8557,6 +8557,8 @@
       "description": "Kredyty zasilają doradcę AI Twojego sklepu.",
       "lowBalance": "Niski",
       "lowBalanceHint": "Kończą Ci się kredyty AI. Doładuj, aby doradca pozostał dostępny dla Twoich klientów.",
+      "lowBalanceHintInApp": "Kończą Ci się kredyty AI.",
+      "emptyBalanceHintInApp": "Twoje kredyty AI są wyczerpane: doradca i agent głosowy nie odpowiadają już klientom.",
       "topupSuccess": "Płatność powiodła się — kredyty zostały dodane.",
       "topupCancelled": "Płatność anulowana.",
       "unlimited": "Bez limitu",

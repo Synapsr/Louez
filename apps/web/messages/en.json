@@ -8557,6 +8557,8 @@
       "description": "Credits power your storefront AI advisor.",
       "lowBalance": "Low",
       "lowBalanceHint": "You're running low on AI credits. Recharge to keep the advisor available to your customers.",
+      "lowBalanceHintInApp": "You're running low on AI credits.",
+      "emptyBalanceHintInApp": "Your AI credits are used up: the advisor and the voice agent no longer answer your customers.",
       "topupSuccess": "Payment successful — your credits have been added.",
       "topupCancelled": "Payment cancelled.",
       "unlimited": "Unlimited",

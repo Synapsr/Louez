@@ -8557,6 +8557,8 @@
       "description": "クレジットは店頭 AI アドバイザーを強化します。",
       "lowBalance": "低い",
       "lowBalanceHint": "AI クレジットが不足しています。顧客がアドバイザーを利用できるようにするには、再充電してください。",
+      "lowBalanceHintInApp": "AI クレジットが不足しています。",
+      "emptyBalanceHintInApp": "AIクレジットがなくなりました。アドバイザーと音声エージェントはお客様に応答しません。",
       "topupSuccess": "支払いが成功しました — クレジットが追加されました。",
       "topupCancelled": "支払いがキャンセルされました。",
       "unlimited": "無制限",

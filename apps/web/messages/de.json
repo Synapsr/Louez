@@ -8557,6 +8557,8 @@
       "description": "Guthaben betreibt den KI-Berater Ihres Shops.",
       "lowBalance": "Niedrig",
       "lowBalanceHint": "Ihr KI-Guthaben wird knapp. Laden Sie auf, damit der Berater für Ihre Kunden verfügbar bleibt.",
+      "lowBalanceHintInApp": "Ihr KI-Guthaben wird knapp.",
+      "emptyBalanceHintInApp": "Ihr KI-Guthaben ist aufgebraucht: Berater und Sprachagent antworten Ihren Kunden nicht mehr.",
       "topupSuccess": "Zahlung erfolgreich — Ihr Guthaben wurde hinzugefügt.",
       "topupCancelled": "Zahlung abgebrochen.",
       "unlimited": "Unbegrenzt",

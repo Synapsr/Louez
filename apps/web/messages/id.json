@@ -8557,6 +8557,8 @@
       "description": "Kredit memperkuat penasihat AI etalase Anda.",
       "lowBalance": "Rendah",
       "lowBalanceHint": "Kredit AI Anda hampir habis. Isi ulang agar penasihat tetap tersedia bagi pelanggan Anda.",
+      "lowBalanceHintInApp": "Kredit AI Anda hampir habis.",
+      "emptyBalanceHintInApp": "Kredit AI Anda habis: penasihat dan agen suara tidak lagi menjawab pelanggan Anda.",
       "topupSuccess": "Pembayaran berhasil — kredit Anda telah ditambahkan.",
       "topupCancelled": "Pembayaran dibatalkan.",
       "unlimited": "Tidak terbatas",

@@ -8557,6 +8557,8 @@
       "description": "Los créditos alimentan el asesor IA de tu tienda.",
       "lowBalance": "Bajo",
       "lowBalanceHint": "Te quedan pocos créditos IA. Recarga para mantener el asesor disponible para tus clientes.",
+      "lowBalanceHintInApp": "Te quedan pocos créditos IA.",
+      "emptyBalanceHintInApp": "Tus créditos IA están agotados: el asesor y el agente de voz ya no responden a tus clientes.",
       "topupSuccess": "Pago realizado — tus créditos se han añadido.",
       "topupCancelled": "Pago cancelado.",
       "unlimited": "Ilimitado",

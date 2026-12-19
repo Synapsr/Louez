@@ -8557,6 +8557,8 @@
       "description": "积分为您的店面人工智能顾问提供支持。",
       "lowBalance": "低",
       "lowBalanceHint": "您的 AI 积分即将耗尽。充值以便让顾问随时为您的客户服务。",
+      "lowBalanceHintInApp": "您的 AI 积分即将耗尽。",
+      "emptyBalanceHintInApp": "您的 AI 额度已用完：顾问和语音代理将不再回复您的客户。",
       "topupSuccess": "付款成功 - 您的积分已添加。",
       "topupCancelled": "付款已取消。",
       "unlimited": "无限",
