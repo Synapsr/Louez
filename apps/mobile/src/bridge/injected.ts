@@ -5,13 +5,17 @@
  * sandbox (injected.test.ts).
  *
  * The injected script:
- * - defines `window.LouezNative` (the contract's `LouezNativeGlobal`), frozen;
- * - wraps every message in an envelope carrying this WebView's nonce, kept in
- *   its closure (envelope.ts);
+ * - runs on the app's pages of the dashboard's origin only
+ *   (`isNativeAppPagePath`), and never where a `LouezNative` already exists;
+ * - defines `window.LouezNative` (the contract's `LouezNativeGlobal`), frozen
+ *   and not configurable;
+ * - wraps every message in an envelope carrying this WebView mount's nonce
+ *   (envelope.ts), with JSON, String, Date and the native `postMessage`
+ *   captured before any page script, so no page hook ever sees the nonce;
  * - lets requests that act for the user (share, open a browser, print, show
  *   a file, ask a permission) through only within a minute of a real tap or
- *   key press: a third-party script or an injection in the page cannot use
- *   them on its own (answered `not_allowed`);
+ *   key press, as a first filter (answered `not_allowed`);
+ * - answers `too_large` for a message the app would drop unread;
  * - marks `<html data-native-app>` and sets the two inset CSS variables;
  * - Android: reports whether the page is scrolled to its top (pull to
  *   refresh), from the window or whichever element scrolls;
@@ -77,8 +81,25 @@ export function buildInjectedScript(options: {
   const json = JSON.stringify;
 
   return `(function () {
-  if (window.top !== window.self) return;
-  if (location.origin !== ${json(options.origin)} || window.LouezNative) return;
+  // Captured before any page script runs (the script runs at the start of
+  // the document), so the page cannot replace what carries the nonce: no
+  // JSON, toJSON, String or Date hook ever sees it.
+  var W = window;
+  var stringify = JSON.stringify;
+  var parse = JSON.parse;
+  var now = Date.now;
+  var toText = String;
+  var apply = Reflect.apply;
+  var defineProperty = Object.defineProperty;
+  var getOwnPropertyDescriptor = Object.getOwnPropertyDescriptor;
+  var getPrototypeOf = Object.getPrototypeOf;
+  var freeze = Object.freeze;
+  var functionText = Function.prototype.toString;
+  var later = setTimeout;
+  if (W.top !== W) return;
+  if (location.origin !== ${json(options.origin)}) return;
+  // Defined already (by the page, or a second copy of this script): never twice.
+  if ('LouezNative' in W) return;
   var under = function (path, root) {
     return path === root || path.indexOf(root + '/') === 0;
   };
@@ -96,50 +117,81 @@ export function buildInjectedScript(options: {
   };
   // A storefront or another page of the host that is no part of the app: no bridge.
   if (!isAppPage(pathOf(location.pathname))) return;
-  var nonce = ${json(options.nonce)};
   var platform = ${json(options.platform)};
-  var transport = window.ReactNativeWebView;
+  // iOS: the message handler itself, not the library's wrapper around it
+  // (which reads window.webkit and String when called).
+  var webkit = W.webkit;
+  var handlers = webkit && webkit.messageHandlers;
+  var handler = handlers && handlers.ReactNativeWebView;
+  var transport = handler && typeof handler.postMessage === 'function' ? handler : W.ReactNativeWebView;
   if (!transport || typeof transport.postMessage !== 'function') return;
-  var post = transport.postMessage.bind(transport);
+  var nativePost = transport.postMessage;
+  // A page script that ran first could have put its own function there.
+  try {
+    if (apply(functionText, nativePost, []).indexOf('[native code]') === -1) return;
+  } catch (e) {
+    return;
+  }
+  var post = function (text) {
+    apply(nativePost, transport, [text]);
+  };
   var EVENT = ${json(LOUEZ_NATIVE_EVENT)};
   var GESTURE_REQUIRED = ${json(gestureRequired)};
   var GESTURE_WINDOW_MS = ${GESTURE_WINDOW_MS};
   var lastGestureAt = 0;
   var noteGesture = function (event) {
-    if (event && event.isTrusted) lastGestureAt = Date.now();
+    if (event && event.isTrusted === true) lastGestureAt = now();
   };
   ['pointerdown', 'touchend', 'click', 'keydown'].forEach(function (type) {
-    window.addEventListener(type, noteGesture, { capture: true, passive: true });
+    W.addEventListener(type, noteGesture, { capture: true, passive: true });
   });
+  var activationIsActive = null;
+  try {
+    var activation = navigator.userActivation;
+    var activeGetter = activation && getOwnPropertyDescriptor(getPrototypeOf(activation), 'isActive');
+    if (activeGetter && typeof activeGetter.get === 'function') {
+      var readActive = activeGetter.get;
+      activationIsActive = function () {
+        return apply(readActive, activation, []) === true;
+      };
+    }
+  } catch (e) {}
   var hasRecentGesture = function () {
-    if (lastGestureAt && Date.now() - lastGestureAt <= GESTURE_WINDOW_MS) return true;
+    if (lastGestureAt && now() - lastGestureAt <= GESTURE_WINDOW_MS) return true;
     try {
-      return !!(navigator.userActivation && navigator.userActivation.isActive);
+      return activationIsActive !== null && activationIsActive();
     } catch (e) {
       return false;
     }
   };
   var dispatch = function (message) {
-    window.dispatchEvent(new CustomEvent(EVENT, { detail: message }));
+    W.dispatchEvent(new CustomEvent(EVENT, { detail: message }));
   };
   var MAX_ENVELOPE_LENGTH = ${MAX_ENVELOPE_LENGTH};
+  // The nonce only ever sits in this string: the body is a string, so
+  // stringify reads no toJSON, and joining strings runs no page code.
+  var ENVELOPE_START = '{"louezNonce":' + ${json(json(options.nonce))} + ',"body":';
   var send = function (text) {
-    var envelope = JSON.stringify({ louezNonce: nonce, body: text });
+    var envelope = ENVELOPE_START + stringify(text) + '}';
     // The app drops a longer envelope unread: never sent, so it is answered here.
     if (envelope.length > MAX_ENVELOPE_LENGTH) return false;
     post(envelope);
     return true;
   };
   var postMessage = function (message) {
-    var text = String(message);
-    var parsed = null;
+    var text = toText(message);
+    var parsed;
     try {
-      parsed = JSON.parse(text);
-    } catch (e) {}
-    var isRequest = parsed && parsed.channel === 'louez' && typeof parsed.id === 'string';
+      parsed = parse(text);
+    } catch (e) {
+      // Not JSON: never a message the app reads.
+      return;
+    }
+    if (!parsed || typeof parsed !== 'object') return;
+    var isRequest = parsed.channel === 'louez' && typeof parsed.id === 'string';
     var refuse = function (code, message) {
       var id = parsed.id;
-      setTimeout(function () {
+      later(function () {
         dispatch({ type: 'response', id: id, ok: false, error: { code: code, message: message } });
       }, 0);
     };
@@ -149,20 +201,24 @@ export function buildInjectedScript(options: {
     }
     if (!send(text) && isRequest) refuse('too_large', 'The message is too large for the app');
   };
-  Object.defineProperty(window, 'LouezNative', {
-    value: Object.freeze({
-      platform: platform,
-      appVersion: ${json(options.appVersion)},
-      protocolVersion: ${LOUEZ_NATIVE_PROTOCOL_VERSION},
-      postMessage: postMessage,
-      receive: function (message) {
-        dispatch(message);
-      }
-    }),
-    enumerable: true,
-    configurable: false,
-    writable: false
-  });
+  try {
+    defineProperty(W, 'LouezNative', {
+      value: freeze({
+        platform: platform,
+        appVersion: ${json(options.appVersion)},
+        protocolVersion: ${LOUEZ_NATIVE_PROTOCOL_VERSION},
+        postMessage: postMessage,
+        receive: function (message) {
+          dispatch(message);
+        }
+      }),
+      enumerable: true,
+      configurable: false,
+      writable: false
+    });
+  } catch (e) {
+    return;
+  }
 
   var insets = { top: ${json(px(options.insets.top))}, bottom: ${json(px(options.insets.bottom))} };
   var applyRoot = function () {
@@ -254,7 +310,7 @@ export function buildInjectedScript(options: {
       var atTop = top <= 0;
       if (atTop === lastAtTop) return;
       lastAtTop = atTop;
-      send(JSON.stringify({ channel: 'louez-shell', type: 'scroll', params: { atTop: atTop } }));
+      send(stringify({ channel: 'louez-shell', type: 'scroll', params: { atTop: atTop } }));
     };
     window.addEventListener('scroll', reportScroll, { capture: true, passive: true });
   }

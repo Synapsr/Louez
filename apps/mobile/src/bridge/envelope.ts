@@ -2,11 +2,11 @@
  * Transport envelope proving which frame sent a bridge message.
  *
  * The injected script (injected.ts) runs in the main frame only and wraps
- * every message in an envelope carrying a random nonce made for this
- * WebView, kept in a closure the page cannot enumerate. Embedded frames can
- * reach `window.ReactNativeWebView` too, but a cross-origin frame cannot read
- * the main frame's closure, so it cannot make a valid envelope. Pure (no
- * React Native import) for `node --test`.
+ * every message in an envelope carrying a random nonce made for this mount
+ * of the WebView, kept in a closure the page cannot enumerate. Embedded
+ * frames can reach the native message handler too, but a cross-origin frame
+ * cannot read the main frame's closure, so it cannot make a valid envelope.
+ * Pure (no React Native import) for `node --test`.
  */
 import { LOUEZ_NATIVE_FILE_CHUNK_BYTES } from "./protocol";
 

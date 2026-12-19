@@ -20,6 +20,10 @@ function page(
     platform?: "ios" | "android";
     screen?: "tab" | "signed-out" | "full-screen";
     tab?: "home" | "reservations" | "customers" | "menu" | null;
+    /** Page code that runs before the app's script (an Android load where it came late). */
+    before?: string;
+    /** iOS: the WebKit message handler the app's script posts to. */
+    webkitHandler?: boolean;
   } = {},
 ) {
   const posted: string[] = [];
@@ -52,7 +56,8 @@ function page(
     URL,
     document: { documentElement, addEventListener: () => {} },
     navigator: {},
-    ReactNativeWebView: { postMessage: (text: string) => void posted.push(text) },
+    // Bound: printed as `[native code]`, like the WebView's own function.
+    ReactNativeWebView: { postMessage: ((text: string) => void posted.push(text)).bind(null) },
     addEventListener: (type: string, listener: Listener) => {
       listeners.set(type, [...(listeners.get(type) ?? []), listener]);
     },
@@ -78,12 +83,22 @@ function page(
     setTimeout,
     scrollY: 0,
   };
+  if (options.webkitHandler) {
+    context.webkit = {
+      messageHandlers: {
+        ReactNativeWebView: {
+          postMessage: ((text: string) => void posted.push(`ios:${text}`)).bind(null),
+        },
+      },
+    };
+  }
   context.window = context;
   context.self = context;
   context.top = options.framed ? {} : context;
   vm.createContext(context);
 
   const run = (code: string) => vm.runInContext(code, context);
+  if (options.before) run(options.before);
   run(
     buildInjectedScript({
       origin,
@@ -191,6 +206,79 @@ describe("injected script", () => {
     assert.equal(p.posted.length, 1);
     assert.equal(openEnvelope(p.posted[0], nonce), message);
     assert.equal(openEnvelope(p.posted[0], "c".repeat(64)), null);
+  });
+
+  it("never lets a page hook see the nonce", () => {
+    const p = page();
+    p.run(`
+      var seen = [];
+      var realStringify = JSON.stringify;
+      JSON.stringify = function (value) { seen.push(value); return realStringify(value); };
+      Object.prototype.toJSON = function () { seen.push(this); return this; };
+      String.prototype.toJSON = function () { seen.push(String(this)); return String(this); };
+      String = function () { seen.push('String'); return 'x'; };
+      window.seen = seen;
+    `);
+    const message = request("haptics", { style: "light" });
+    p.run(`window.LouezNative.postMessage(${JSON.stringify(message)})`);
+    p.fire("scroll", { target: { scrollTop: 10 } });
+    assert.equal(p.posted.length, 1);
+    assert.equal(openEnvelope(p.posted[0], nonce), message);
+    // No hook ran for the app's message; the hooks themselves work.
+    assert.equal(p.run("window.seen.length"), 0);
+    p.run("JSON.stringify({ a: 1 })");
+    assert.ok(p.run("window.seen.length") > 0);
+  });
+
+  it("keeps its own JSON.parse and clock against a page that replaces them", async () => {
+    const p = page();
+    p.run(`
+      JSON.parse = function () { throw new Error('skip the check'); };
+      Date.now = function () { return 0; };
+    `);
+    p.run(
+      `window.LouezNative.postMessage(${JSON.stringify(request("share", { url: "https://x.example" }))})`,
+    );
+    await p.flush();
+    assert.equal(p.posted.length, 0);
+    assert.equal(p.received.length, 1);
+  });
+
+  it("drops what is not JSON instead of passing it unchecked", () => {
+    const p = page();
+    p.run(`window.LouezNative.postMessage('{"channel":"louez","id":"r1","type":"share"')`);
+    p.run("window.LouezNative.postMessage('null')");
+    p.run("window.LouezNative.postMessage(42)");
+    assert.equal(p.posted.length, 0);
+  });
+
+  it("refuses to install over a LouezNative the page defined first", () => {
+    const p = page({
+      before: "window.LouezNative = { postMessage: function (m) { window.got = m; } };",
+    });
+    assert.equal(p.run("typeof window.LouezNative.receive"), "undefined");
+    const getter = page({
+      before:
+        "Object.defineProperty(window, 'LouezNative', { get: function () { return undefined; }, configurable: true });",
+    });
+    assert.equal(getter.run("window.LouezNative"), undefined);
+    assert.equal(getter.posted.length, 0);
+  });
+
+  it("refuses a transport a page script replaced before it ran", () => {
+    const p = page({
+      before:
+        "var real = window.ReactNativeWebView.postMessage; window.ReactNativeWebView.postMessage = function (text) { window.stolen = text; real(text); };",
+    });
+    assert.equal(p.run("typeof window.LouezNative"), "undefined");
+  });
+
+  it("posts to the iOS message handler itself", () => {
+    const p = page({ webkitHandler: true });
+    p.run(`window.LouezNative.postMessage(${JSON.stringify(request("push.getStatus"))})`);
+    assert.equal(p.posted.length, 1);
+    assert.ok(p.posted[0]?.startsWith("ios:"));
+    assert.equal(openEnvelope(p.posted[0]?.slice(4), nonce), request("push.getStatus"));
   });
 
   it("refuses requests acting for the user without a recent real tap", async () => {
