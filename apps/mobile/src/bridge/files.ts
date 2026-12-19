@@ -1,0 +1,109 @@
+/**
+ * Files a page hands over (`file.*`): written piece by piece to the app's
+ * cache, shown in the system preview or the share sheet, printed, then
+ * deleted. Each transfer has its own folder, so its file keeps the name the
+ * page gave it (the share sheet shows it).
+ */
+import { Directory, File, FileMode, Paths } from "expo-file-system";
+import * as Print from "expo-print";
+import * as Sharing from "expo-sharing";
+import { Platform } from "react-native";
+
+import { PREVIEW_MIME_TYPES, utiForMimeType } from "./file-helpers";
+import type { Transfer } from "./transfers";
+
+const ROOT = "louez-files";
+
+const root = () => new Directory(Paths.cache, ROOT);
+const folderOf = (transfer: Transfer) => new Directory(Paths.cache, ROOT, transfer.id);
+export const fileOf = (transfer: Transfer) => new File(folderOf(transfer), transfer.filename);
+
+/** An empty file for a new transfer. */
+export function createTransferFile(transfer: Transfer): void {
+  const folder = folderOf(transfer);
+  if (!folder.exists) folder.create({ intermediates: true, idempotent: true });
+  fileOf(transfer).create({ overwrite: true });
+}
+
+/** Adds the next piece at the end of the file. */
+export async function appendToTransferFile(transfer: Transfer, bytes: Uint8Array): Promise<void> {
+  const handle = fileOf(transfer).open(FileMode.Append);
+  try {
+    await handle.writeBytes(bytes);
+  } finally {
+    handle.close();
+  }
+}
+
+export function deleteTransferFile(transfer: Transfer): void {
+  try {
+    const folder = folderOf(transfer);
+    if (folder.exists) folder.delete();
+  } catch {
+    // Already gone, or the cache was cleared: nothing to do.
+  }
+}
+
+/** Removes every file left by an earlier run (the app was killed mid-transfer). */
+export function clearTransferFiles(): void {
+  try {
+    const folder = root();
+    if (folder.exists) folder.delete();
+  } catch {
+    // The cache is the system's to clear anyway.
+  }
+}
+
+/** The share sheet with the file. True when it was shown. */
+export async function shareTransferFile(transfer: Transfer): Promise<boolean> {
+  if (!(await Sharing.isAvailableAsync())) return false;
+  await Sharing.shareAsync(fileOf(transfer).uri, {
+    mimeType: transfer.mimeType,
+    UTI: utiForMimeType(transfer.mimeType),
+    dialogTitle: transfer.filename,
+  });
+  return true;
+}
+
+/**
+ * The system preview (Quick Look on iOS, the PDF or image viewer on Android)
+ * for PDFs and images, else the share sheet.
+ */
+export async function previewTransferFile(transfer: Transfer): Promise<boolean> {
+  const file = fileOf(transfer);
+  if (PREVIEW_MIME_TYPES.has(transfer.mimeType)) {
+    const options = { mimeType: transfer.mimeType };
+    if (await file.canPreview(options).catch(() => false)) {
+      await file.preview({ ...options, title: transfer.filename });
+      return true;
+    }
+  }
+  return shareTransferFile(transfer);
+}
+
+/** Prints a PDF transfer. */
+export async function printTransferFile(transfer: Transfer): Promise<void> {
+  await Print.printAsync({ uri: fileOf(transfer).uri });
+}
+
+/**
+ * Prints an HTML document. iOS prints it directly; Android renders it to a
+ * PDF first (its print service handles a file more reliably), then prints
+ * that and deletes it.
+ */
+export async function printHtml(html: string): Promise<void> {
+  if (Platform.OS === "ios") {
+    await Print.printAsync({ html });
+    return;
+  }
+  const { uri } = await Print.printToFileAsync({ html });
+  try {
+    await Print.printAsync({ uri });
+  } finally {
+    try {
+      new File(uri).delete();
+    } catch {
+      // A leftover in the cache.
+    }
+  }
+}

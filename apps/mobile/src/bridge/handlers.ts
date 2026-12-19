@@ -1,0 +1,230 @@
+/**
+ * Runs each request a page sends, once validate.ts accepted it. Every handler
+ * answers with the contract's result or an error code; none throws.
+ */
+import * as Crypto from "expo-crypto";
+import * as WebBrowser from "expo-web-browser";
+import { Linking, Platform, Share } from "react-native";
+
+import { BACKEND_ORIGIN } from "../config";
+import { playHaptic } from "../haptics";
+import { readReturnPath } from "../navigation";
+import { getPushStatus, requestPushPermission } from "../push";
+import { openInAppBrowser } from "../shell-actions";
+import { parseUrl } from "../url";
+import {
+  appendToTransferFile,
+  createTransferFile,
+  deleteTransferFile,
+  previewTransferFile,
+  printHtml,
+  printTransferFile,
+  shareTransferFile,
+} from "./files";
+import {
+  LOUEZ_NATIVE_RETURN_URL_PREFIX,
+  NATIVE_PURCHASE_HOSTS,
+  type NativeErrorCode,
+  type NativeRequestParams,
+} from "./protocol";
+import { TransferBook } from "./transfers";
+import type { BridgeRequest } from "./validate";
+
+export type RequestOutcome =
+  | { ok: true; result: unknown }
+  | { ok: false; code: NativeErrorCode; message: string };
+
+export interface RequestContext {
+  /** The calling WebView (one mount of it): transfers belong to it. */
+  owner: string;
+  /** Loads a dashboard page in the calling WebView. */
+  openPage(path: string): void;
+}
+
+const done = (result: unknown): RequestOutcome => ({ ok: true, result });
+const failed = (code: NativeErrorCode, message: string): RequestOutcome => ({
+  ok: false,
+  code,
+  message,
+});
+
+/** Sites a system browser session may start on: the dashboard, and Stripe's account onboarding. */
+const AUTH_SESSION_HOSTS: ReadonlySet<string> = new Set(["connect.stripe.com"]);
+const PURCHASE_HOSTS: ReadonlySet<string> = new Set(NATIVE_PURCHASE_HOSTS);
+
+export const transfers = new TransferBook({
+  createId: () => Crypto.randomUUID().replace(/-/g, "").toLowerCase(),
+});
+
+/** Drops what a WebView left behind (unmounted, or a new document). */
+export function dropTransfersOf(owner: string): void {
+  for (const transfer of transfers.removeOwner(owner)) deleteTransferFile(transfer);
+}
+
+function dropExpiredTransfers(): void {
+  for (const transfer of transfers.removeExpired()) deleteTransferFile(transfer);
+}
+
+async function share(params: NativeRequestParams<"share">): Promise<RequestOutcome> {
+  const text = params.text ?? "";
+  // iOS shares `url` as a link (with a preview); Android only reads `message`.
+  const content =
+    Platform.OS === "ios"
+      ? params.url
+        ? { url: params.url, message: params.text }
+        : { message: text }
+      : { message: [params.text, params.url].filter(Boolean).join("\n"), title: params.title };
+  const result = await Share.share(content, {
+    subject: params.title,
+    dialogTitle: params.title,
+  });
+  return done({ shared: result.action === Share.sharedAction });
+}
+
+async function openBrowser(params: NativeRequestParams<"browser.open">): Promise<RequestOutcome> {
+  const host = parseUrl(params.url)?.hostname ?? "";
+  if (PURCHASE_HOSTS.has(host))
+    return failed("not_allowed", "Purchases are not available in the app");
+  if (params.presentation === "system") {
+    await Linking.openURL(params.url);
+  } else {
+    await openInAppBrowser(params.url);
+  }
+  return done({ opened: true });
+}
+
+async function authSession(
+  params: NativeRequestParams<"browser.authSession">,
+  context: RequestContext,
+): Promise<RequestOutcome> {
+  const parsed = parseUrl(params.url);
+  if (!parsed || (parsed.origin !== BACKEND_ORIGIN && !AUTH_SESSION_HOSTS.has(parsed.hostname))) {
+    return failed("not_allowed", "This site cannot start a browser session");
+  }
+  const result = await WebBrowser.openAuthSessionAsync(params.url, LOUEZ_NATIVE_RETURN_URL_PREFIX);
+  if (result.type !== "success") {
+    return done({ type: result.type === "cancel" ? "cancel" : "dismiss", returnPath: null });
+  }
+  const returnPath = readReturnPath(result.url, BACKEND_ORIGIN);
+  if (returnPath) context.openPage(returnPath);
+  return done({ type: "success", returnPath });
+}
+
+function startTransfer(
+  params: NativeRequestParams<"file.chunk.start">,
+  context: RequestContext,
+): RequestOutcome {
+  dropExpiredTransfers();
+  const started = transfers.start(context.owner, params);
+  if (!started.ok) return failed(started.code, started.message);
+  try {
+    createTransferFile(started.transfer);
+  } catch {
+    transfers.remove(started.transfer.id);
+    return failed("failed", "Could not create the file");
+  }
+  return done({ transferId: started.transfer.id });
+}
+
+async function appendChunk(
+  params: NativeRequestParams<"file.chunk.append">,
+  context: RequestContext,
+): Promise<RequestOutcome> {
+  const taken = transfers.takeChunk(context.owner, params);
+  if (!taken.ok) return failed(taken.code, taken.message);
+  try {
+    await appendToTransferFile(taken.transfer, taken.bytes);
+  } catch {
+    transfers.remove(taken.transfer.id);
+    deleteTransferFile(taken.transfer);
+    return failed("failed", "Could not write the file");
+  }
+  const transfer = transfers.written(taken.transfer.id, taken.bytes.byteLength);
+  return transfer
+    ? done({ receivedBytes: transfer.receivedBytes })
+    : failed("failed", "The transfer was dropped");
+}
+
+function abortTransfer(
+  params: NativeRequestParams<"file.chunk.abort">,
+  context: RequestContext,
+): RequestOutcome {
+  const transfer = transfers.get(context.owner, params.transferId);
+  if (transfer) {
+    transfers.remove(transfer.id);
+    deleteTransferFile(transfer);
+  }
+  return done(null);
+}
+
+async function openFile(
+  params: NativeRequestParams<"file.open">,
+  context: RequestContext,
+): Promise<RequestOutcome> {
+  const complete = transfers.complete(context.owner, params.transferId);
+  if (!complete.ok) return failed(complete.code, complete.message);
+  const opened =
+    params.mode === "preview"
+      ? await previewTransferFile(complete.transfer)
+      : await shareTransferFile(complete.transfer);
+  return opened ? done({ opened: true }) : failed("unsupported", "No app can open this file");
+}
+
+async function print(
+  params: NativeRequestParams<"print">,
+  context: RequestContext,
+): Promise<RequestOutcome> {
+  if ("transferId" in params) {
+    const complete = transfers.complete(context.owner, params.transferId);
+    if (!complete.ok) return failed(complete.code, complete.message);
+    if (complete.transfer.mimeType !== "application/pdf") {
+      return failed("invalid_params", "Only a PDF can be printed");
+    }
+    await printTransferFile(complete.transfer);
+  } else {
+    await printHtml(params.html);
+  }
+  return done({ printed: true });
+}
+
+async function run(request: BridgeRequest, context: RequestContext): Promise<RequestOutcome> {
+  switch (request.type) {
+    case "haptics":
+      playHaptic(request.params.style);
+      return done(null);
+    case "share":
+      return share(request.params);
+    case "browser.open":
+      return openBrowser(request.params);
+    case "browser.authSession":
+      return authSession(request.params, context);
+    case "push.getStatus":
+      return done(await getPushStatus());
+    case "push.requestPermission":
+      return done(await requestPushPermission());
+    case "app.openSettings":
+      await Linking.openSettings();
+      return done({ opened: true });
+    case "file.chunk.start":
+      return startTransfer(request.params, context);
+    case "file.chunk.append":
+      return appendChunk(request.params, context);
+    case "file.chunk.abort":
+      return abortTransfer(request.params, context);
+    case "file.open":
+      return openFile(request.params, context);
+    case "print":
+      return print(request.params, context);
+  }
+}
+
+export async function handleRequest(
+  request: BridgeRequest,
+  context: RequestContext,
+): Promise<RequestOutcome> {
+  try {
+    return await run(request, context);
+  } catch (error) {
+    return failed("failed", error instanceof Error ? error.message.slice(0, 200) : "Failed");
+  }
+}

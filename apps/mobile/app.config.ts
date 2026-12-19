@@ -254,6 +254,8 @@ export function buildConfig(env: Record<string, string | undefined>): ExpoConfig
     extra: {
       backendOrigin,
       buildProfile: profile,
+      // Chrome / Safari can inspect the WebViews (LOUEZ_WEBVIEW_DEBUG=1, never in store builds).
+      webViewDebugging: profile !== "production" && env.LOUEZ_WEBVIEW_DEBUG === "1",
       ...(env.EAS_PROJECT_ID?.trim() ? { eas: { projectId: env.EAS_PROJECT_ID.trim() } } : {}),
     },
   };
