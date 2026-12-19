@@ -20,6 +20,7 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { createLoginUrl, LOGIN_CALLBACK_PATH_HEADER } from "@/lib/utils/util.url";
 
 import { auth } from "@/lib/auth";
+import { isNativeAppRequest } from "@/lib/native/app-context.server";
 import { redirectIfPasswordChangeRequired } from "@/lib/password-change";
 import { isDemoStoreRow } from "@louez/db/demo-stores";
 import { getCurrentStore } from "@/lib/store-context";
@@ -67,6 +68,46 @@ export const DashboardLayoutContent = async ({ children }: { children: React.Rea
     );
   }
 
+  // Support (Gleap) and the dashboard itself, in a browser as in the Louez app.
+  const dashboard = (
+    <GleapProvider
+      user={
+        session.user?.id && session.user?.email
+          ? {
+              id: session.user.id,
+              email: session.user.email,
+              name: session.user.name,
+            }
+          : undefined
+      }
+      store={
+        store
+          ? {
+              id: store.id,
+              name: store.name,
+            }
+          : undefined
+      }
+    >
+      {/* The back-office art direction (`.theme-lagon`, a historic
+        name): stone, ink and Outremer, Inter, line icons in the
+        nav (packages/ui/src/styles/globals.css, docs/design/DA.md). */}
+      <LagonThemeRoot />
+      <div className="theme-lagon bg-background text-foreground min-h-screen">
+        <DialogCielProvider>{children}</DialogCielProvider>
+      </div>
+      <SwRegister />
+      <KlibonTag />
+      {/* The return from Stripe Checkout lands in the billing settings. */}
+      <BillingReturnToastSlot />
+    </GleapProvider>
+  );
+
+  // The Louez app (lib/native) records no session (OpenReplay) and feeds no CRM
+  // (fromHello): the stores ask it to declare every third-party tracker, and its
+  // pages share their scripts with the app's bridge.
+  const inNativeApp = await isNativeAppRequest();
+
   return (
     <NextIntlClientProvider messages={messages}>
       <UiLabelsProvider labels={uiLabels}>
@@ -87,49 +128,11 @@ export const DashboardLayoutContent = async ({ children }: { children: React.Rea
             enableSystem
             disableTransitionOnChange
           >
-            <OpenReplayProvider
-              surface="dashboard"
-              user={
-                session.user?.id && session.user?.email
-                  ? {
-                      id: session.user.id,
-                      email: session.user.email,
-                      name: session.user.name,
-                    }
-                  : undefined
-              }
-              store={
-                store
-                  ? {
-                      id: store.id,
-                      name: store.name,
-                    }
-                  : undefined
-              }
-            >
-              <FromHelloProvider
-                user={
-                  session.user?.id && session.user?.email
-                    ? {
-                        id: session.user.id,
-                        email: session.user.email,
-                        name: session.user.name,
-                      }
-                    : undefined
-                }
-                store={
-                  store
-                    ? {
-                        name: store.name,
-                        slug: store.slug,
-                        phone: store.phone,
-                        email: store.email,
-                        plan: planSlug,
-                      }
-                    : undefined
-                }
-              />
-              <GleapProvider
+            {inNativeApp ? (
+              dashboard
+            ) : (
+              <OpenReplayProvider
+                surface="dashboard"
                 user={
                   session.user?.id && session.user?.email
                     ? {
@@ -148,19 +151,31 @@ export const DashboardLayoutContent = async ({ children }: { children: React.Rea
                     : undefined
                 }
               >
-                {/* The back-office art direction (`.theme-lagon`, a historic
-                  name): stone, ink and Outremer, Inter, line icons in the
-                  nav (packages/ui/src/styles/globals.css, docs/design/DA.md). */}
-                <LagonThemeRoot />
-                <div className="theme-lagon bg-background text-foreground min-h-screen">
-                  <DialogCielProvider>{children}</DialogCielProvider>
-                </div>
-                <SwRegister />
-                <KlibonTag />
-                {/* The return from Stripe Checkout lands in the billing settings. */}
-                <BillingReturnToastSlot />
-              </GleapProvider>
-            </OpenReplayProvider>
+                <FromHelloProvider
+                  user={
+                    session.user?.id && session.user?.email
+                      ? {
+                          id: session.user.id,
+                          email: session.user.email,
+                          name: session.user.name,
+                        }
+                      : undefined
+                  }
+                  store={
+                    store
+                      ? {
+                          name: store.name,
+                          slug: store.slug,
+                          phone: store.phone,
+                          email: store.email,
+                          plan: planSlug,
+                        }
+                      : undefined
+                  }
+                />
+                {dashboard}
+              </OpenReplayProvider>
+            )}
           </ThemeProvider>
         </PostHogProvider>
       </UiLabelsProvider>

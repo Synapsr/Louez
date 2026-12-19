@@ -63,10 +63,13 @@ const assertNoStore = (response: NextResponse) => {
 const assertTracking = (response: NextResponse, embed: boolean) => {
   const headers = forwardedHeaders(response);
   assert.equal(headers.get(EMBED_MODE_HEADER), embed ? "1" : null);
-  assert.deepEqual(clientTrackingFor({ headers, isPublicDemo: false, inDemoStore: false }), {
-    productAnalytics: true,
-    marketingTrackers: !embed,
-  });
+  assert.deepEqual(
+    clientTrackingFor({ headers, isPublicDemo: false, inDemoStore: false, isNativeApp: false }),
+    {
+      productAnalytics: true,
+      marketingTrackers: !embed,
+    },
+  );
   const csp = response.headers.get("content-security-policy") ?? "";
   for (const origin of ["https://engagement.example.net", "https://stats.example.net"]) {
     for (const directive of ["script-src", "connect-src"]) {

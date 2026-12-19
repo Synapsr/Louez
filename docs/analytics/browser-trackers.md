@@ -25,11 +25,21 @@ serveur, les événements PostHog et le suivi des erreurs
 | Boutique, y compris par la marketplace  | oui                  | oui            | oui                   | oui        | oui                | non           |
 | Widget de la boutique (`/[slug]/embed`) | oui, sans pages vues | oui            | non                   | non        | **non**            | non           |
 | Handoffs, espace partenaire             | non                  | non            | non                   | non        | non                | non           |
+| Application Louez (WebView)             | oui                  | oui            | non                   | **non**    | **non**            | Gleap         |
 
 Sur `/demo`, seul le client PostHog dédié au parcours envoie des événements
 `demo_*`. Le SDK produit, les traceurs marketing et les enregistrements restent
 désactivés. Les scènes intégrées et les anciennes boutiques de démo conservent
 leurs règles propres. Voir [Démo par métier](../demo-par-metier.md).
+
+## L'application Louez ne charge aucun traceur tiers
+
+Dans les WebViews de l'application (`apps/web/lib/native`), `clientTrackingFor` ne charge
+aucun traceur marketing, et le tableau de bord ne monte ni OpenReplay ni l'identification
+fromHello (`dashboard-layout-content.tsx`) ; Klibon s'en exclut lui-même. Les stores demandent
+de déclarer chaque traceur tiers, et les scripts de la page partagent le contexte du pont
+natif. Restent PostHog (analytics produit) et Gleap (support), déclarés dans les fiches des
+stores. La CSP, elle, reste celle du navigateur.
 
 ## Le widget ne charge aucun traceur marketing
 

@@ -152,6 +152,15 @@ describe("root layout in the Louez app", async () => {
     assert.ok(elements.some(({ type }) => type === NativeShellBridge));
   });
 
+  test("the app's page loads PostHog and no marketing tracker", async () => {
+    const { MarketingTrackers } = await import("@/components/marketing-trackers");
+    const { PostHogBootstrap } = await import("@/components/shared/posthog-bootstrap");
+    const { elements } = await htmlFor(APP);
+    const tree = elements.map(({ type }) => type);
+    assert.equal(tree.includes(MarketingTrackers), false);
+    assert.ok(tree.includes(PostHogBootstrap));
+  });
+
   test("a store's own host gets no shell bridge, even in the app", async () => {
     const { elements, html } = await htmlFor({ ...APP, ...STOREFRONT });
     assert.equal(html?.props["data-native-app"], "android");

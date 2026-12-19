@@ -103,7 +103,13 @@ export default async function RootLayout({
   const browserDemo = requestHeaders.get(DEMO_ROUTE_HEADER) === "browser";
   const inDemoStore =
     browserDemo || (await isDemoRequest({ headers: requestHeaders, cookies: await cookies() }));
-  const tracking = clientTrackingFor({ headers: requestHeaders, isPublicDemo, inDemoStore });
+  const nativeApp = await getNativeAppContext();
+  const tracking = clientTrackingFor({
+    headers: requestHeaders,
+    isPublicDemo,
+    inDemoStore,
+    isNativeApp: nativeApp.isNativeApp,
+  });
   const instanceConfig = getInstanceConfig();
   const publicEnv = getPublicEnv();
   // Drives the document language for screen readers and translation tools.
@@ -119,7 +125,6 @@ export default async function RootLayout({
   // Loaded only there, so a browser request never pulls the session lookup in. Never
   // on a store's own host (the proxy names the store in `x-store-slug`): a storefront
   // is no page of the app, and the bridge itself keeps to the app's pages.
-  const nativeApp = await getNativeAppContext();
   let nativeShell: React.ReactNode = null;
   if (nativeApp.isNativeApp && !requestHeaders.has("x-store-slug")) {
     const { getNativeSessionSummary } = await import("@/lib/native/session-summary.server");
