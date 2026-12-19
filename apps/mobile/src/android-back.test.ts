@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
+import vm from "node:vm";
+
 import { type AndroidBackState, androidBackAction } from "./android-back";
+import { navigateScript } from "./bridge/injected";
+import { NATIVE_TAB_ROOTS, type NativeTabId } from "./bridge/protocol";
+import { isOnTabRoot } from "./navigation";
 
 const base: AndroidBackState = {
   screen: "tab",
@@ -54,5 +59,86 @@ describe("androidBackAction", () => {
       androidBackAction({ ...base, screen: "signed-out", tab: null, onTabRoot: false }),
       "pass",
     );
+  });
+});
+
+const origin = "https://app.louez.io";
+
+/** One tab's WebView history, moved by the scripts the shell injects. */
+class TabHistory {
+  entries: string[];
+  index: number;
+
+  constructor(...urls: string[]) {
+    this.entries = urls;
+    this.index = urls.length - 1;
+  }
+
+  get path(): string {
+    return new URL(this.entries[this.index] ?? origin).pathname;
+  }
+
+  run(script: string): void {
+    const location = {
+      assign: (url: string) => {
+        this.entries = [...this.entries.slice(0, this.index + 1), url];
+        this.index += 1;
+      },
+      replace: (url: string) => {
+        this.entries[this.index] = url;
+      },
+    };
+    vm.runInNewContext(script, { location });
+  }
+}
+
+/** Presses Back until the app lets the system have it, at most 10 times. */
+function pressBack(tabs: Partial<Record<NativeTabId, TabHistory>>, start: NativeTabId): string[] {
+  let tab = start;
+  const actions: string[] = [];
+  for (let press = 0; press < 10; press++) {
+    const history = tabs[tab];
+    if (!history) throw new Error(`no history for ${tab}`);
+    const action = androidBackAction({
+      ...base,
+      tab,
+      canGoBack: history.index > 0,
+      onTabRoot: isOnTabRoot(history.path, tab),
+    });
+    actions.push(action);
+    if (action === "pass") break;
+    if (action === "page-back") history.index -= 1;
+    if (action === "tab-root") history.run(navigateScript(`${origin}${NATIVE_TAB_ROOTS[tab]}`));
+    if (action === "home-tab") tab = "home";
+  }
+  return actions;
+}
+
+describe("several Back presses", () => {
+  it("leave a tab opened on an inner page: its root, then Home, then the system", () => {
+    const tabs = {
+      reservations: new TabHistory(`${origin}/dashboard/reservations/r1`),
+      home: new TabHistory(`${origin}/dashboard`),
+    };
+    assert.deepEqual(pressBack(tabs, "reservations"), ["tab-root", "home-tab", "pass"]);
+    // The root replaced the inner page: no way back to it, no loop.
+    assert.deepEqual(tabs.reservations.entries, [`${origin}/dashboard/reservations`]);
+  });
+
+  it("go back through the tab's history first", () => {
+    const tabs = {
+      customers: new TabHistory(
+        `${origin}/dashboard/customers`,
+        `${origin}/dashboard/customers/c1`,
+        `${origin}/dashboard/customers/c1/edit`,
+      ),
+      home: new TabHistory(`${origin}/dashboard`),
+    };
+    assert.deepEqual(pressBack(tabs, "customers"), ["page-back", "page-back", "home-tab", "pass"]);
+  });
+
+  it("from Home on an inner page with no history: its root, then the system", () => {
+    const tabs = { home: new TabHistory(`${origin}/dashboard/products/p1`) };
+    assert.deepEqual(pressBack(tabs, "home"), ["tab-root", "pass"]);
   });
 });

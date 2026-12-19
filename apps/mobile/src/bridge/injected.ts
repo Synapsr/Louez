@@ -28,6 +28,7 @@
  *   dashboard's client-side router would otherwise keep it in this WebView.
  */
 import type { ScreenKind } from "../navigation";
+import { normalizePath, parseUrl } from "../url";
 import { MAX_ENVELOPE_LENGTH } from "./envelope";
 import {
   LOUEZ_NATIVE_BOTTOM_INSET_VAR,
@@ -41,6 +42,7 @@ import {
   NATIVE_RESOURCE_ROOTS,
   NATIVE_SIGNED_OUT_PATHS,
   NATIVE_TAB_ROOTS,
+  isNativeTabRoot,
   type NativePlatform,
   type NativeRequestType,
   type NativeTabId,
@@ -336,7 +338,14 @@ export function setInsetsScript(insets: Insets): string {
   return `(function(){var r=document.documentElement;if(!r)return;r.style.setProperty(${JSON.stringify(LOUEZ_NATIVE_TOP_INSET_VAR)},${top});r.style.setProperty(${JSON.stringify(LOUEZ_NATIVE_BOTTOM_INSET_VAR)},${bottom});})();true;`;
 }
 
-/** Opens a page of the dashboard in this WebView (a full navigation). */
+/**
+ * Opens a page of the dashboard in this WebView (a full navigation). A tab's
+ * root page replaces the page on screen: Back from it then leaves the tab,
+ * where an added entry would go back to that page, then to the root again,
+ * and so on (Android's Back loads the root of a tab with no history).
+ */
 export function navigateScript(url: string): string {
-  return `(function(){location.assign(${JSON.stringify(url)});})();true;`;
+  const parsed = parseUrl(url);
+  const method = parsed && isNativeTabRoot(normalizePath(parsed.path)) ? "replace" : "assign";
+  return `(function(){location.${method}(${JSON.stringify(url)});})();true;`;
 }

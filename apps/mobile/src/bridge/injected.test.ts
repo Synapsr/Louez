@@ -399,6 +399,16 @@ describe("small scripts", () => {
     assert.ok(setInsetsScript({ top: Number.NaN, bottom: -4 }).includes('"0px"'));
   });
 
+  it("replace the page on screen with a tab's root, add any other page", () => {
+    for (const root of ["/dashboard", "/dashboard/reservations", "/dashboard/menu/"]) {
+      assert.ok(navigateScript(`${origin}${root}`).includes("location.replace("), root);
+    }
+    assert.ok(navigateScript(`${origin}/dashboard/customers?q=a`).includes("location.replace("));
+    for (const path of ["/dashboard/reservations/r1", "/dashboard/products", "/dashboard/menus"]) {
+      assert.ok(navigateScript(`${origin}${path}`).includes("location.assign("), path);
+    }
+  });
+
   describe("links the app handles", () => {
     it("sends a link to another tab through a full navigation", () => {
       const p = page({ tab: "home" });
