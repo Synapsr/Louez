@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Platform, StyleSheet, View } from "react-native";
 import WebView from "react-native-webview";
+import type { DataDetectorTypes } from "react-native-webview/lib/WebViewTypes";
 
 import { dropTransfersOf } from "../bridge/handlers";
 import { buildInjectedScript, setInsetsScript } from "../bridge/injected";
@@ -27,6 +28,12 @@ import { RefreshFrame } from "./refresh-frame";
 
 /** Every URL reaches the shell's own decision (the library would hand some to the system). */
 const ORIGIN_WHITELIST = ["*"];
+
+/**
+ * No phone-number or address links added by iOS (the page has its own).
+ * Always an array: Android's native props read it as one and crash on a string.
+ */
+const NO_DATA_DETECTORS: DataDetectorTypes[] = ["none"];
 
 interface LouezWebViewProps {
   screen: ScreenKey;
@@ -152,7 +159,7 @@ export const LouezWebView = ({ screen, initialPath }: LouezWebViewProps) => {
           contentInsetAdjustmentBehavior="never"
           automaticallyAdjustContentInsets={false}
           allowsLinkPreview={false}
-          dataDetectorTypes="none"
+          dataDetectorTypes={NO_DATA_DETECTORS}
           allowsInlineMediaPlayback
           mediaCapturePermissionGrantType="deny"
           geolocationEnabled={false}
