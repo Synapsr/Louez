@@ -56,6 +56,7 @@ import { startStripeOnboarding, getStripeDashboardUrl, disconnectStripe } from "
 import { StripeBalanceCard } from "./stripe-balance-card";
 import { StripePayoutList } from "./stripe-payout-list";
 import { StripePayoutsDrawer } from "./stripe-payouts-drawer";
+import { startAuthSession } from "@/lib/native/capabilities";
 
 /** The payouts listed on the page; the drawer holds them all. */
 const MAX_PAYOUTS_SHOWN = 3;
@@ -132,7 +133,8 @@ export function StripeConnectCard({
       if (result.error) {
         toastManager.add({ title: tErrors(result.error.replace("errors.", "")), type: "error" });
       } else if (result.url) {
-        window.location.href = result.url;
+        // The Louez app runs Stripe in a browser session; a browser simply goes there.
+        await startAuthSession(result.url);
       }
     } catch {
       toastManager.add({ title: tErrors("generic"), type: "error" });

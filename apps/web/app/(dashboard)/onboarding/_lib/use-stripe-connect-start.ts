@@ -20,6 +20,7 @@ import { getStripeKycReturnPath } from "./steps";
 import { useOnboardingSteps } from "./steps-context";
 import { useOnboardingDraft } from "./use-onboarding-draft";
 import { requestWelcome } from "@/components/dashboard/welcome-overlay";
+import { startAuthSession } from "@/lib/native/capabilities";
 
 /**
  * Leaves onboarding for the Stripe-hosted KYC flow, from wherever the step
@@ -68,7 +69,9 @@ export const useStripeConnectStart = ({ fromReeent }: { fromReeent: boolean }) =
         stripeReturnPath ? { next: stripeReturnPath } : undefined,
       );
       if (result.url) {
-        window.location.href = result.url;
+        // The Louez app runs Stripe in a browser session and opens the return
+        // page itself; a browser simply goes there.
+        if ((await startAuthSession(result.url)) === "cancelled") setIsConnecting(false);
         return;
       }
       toastManager.add({

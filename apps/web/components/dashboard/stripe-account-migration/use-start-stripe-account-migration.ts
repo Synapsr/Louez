@@ -8,6 +8,7 @@ import { toastManager } from "@louez/ui";
 import { startStripeAccountMigration } from "@/app/(dashboard)/dashboard/settings/payments/actions";
 import { useStore } from "@/contexts/store-context";
 import type { StripeAccountMigrationSurface } from "@/lib/product-analytics/analytics-events";
+import { startAuthSession } from "@/lib/native/capabilities";
 
 /**
  * Starts, or resumes, the move to its own Stripe account of the store the page shows,
@@ -24,8 +25,9 @@ export const useStartStripeAccountMigration = (surface: StripeAccountMigrationSu
     try {
       const result = await startStripeAccountMigration({ storeId, surface });
       if (result.url) {
-        // Pending until the browser has left for Stripe.
-        window.location.href = result.url;
+        // Pending until the browser has left for Stripe; the Louez app runs it
+        // in a browser session and opens the return page itself.
+        if ((await startAuthSession(result.url)) === "cancelled") setIsPending(false);
         return;
       }
       toastManager.add({
