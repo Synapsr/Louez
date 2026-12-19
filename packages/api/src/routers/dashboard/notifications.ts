@@ -3,6 +3,8 @@ import {
   customerNotificationTemplateSchema,
   getCustomerTemplateInputSchema,
   pushSubscriptionSchema,
+  registerNativePushSchema,
+  unregisterNativePushSchema,
   unsubscribePushSchema,
   updateAdminReminderSettingsInputSchema,
   updateCustomerPreferenceInputSchema,
@@ -34,6 +36,10 @@ import {
   subscribePush,
   unsubscribePush,
 } from "../../services/push-notifications";
+import {
+  registerNativePushToken,
+  unregisterNativePushToken,
+} from "../../services/native-push-notifications";
 import { toORPCError } from "../../utils/orpc-error";
 
 const successOutputSchema = z.object({ success: z.literal(true) });
@@ -75,6 +81,40 @@ const unsubscribe = dashboardProcedure
         db,
         userId: getSessionUserId(context.session.user?.id),
         endpoint: input.endpoint,
+      });
+    } catch (error) {
+      throw toORPCError(error);
+    }
+  });
+
+// Register the Louez native app's push token of this phone for the current
+// store. Same delivery rules as web push: the store's notificationSettings
+// decide which events push.
+const registerNativePush = dashboardProcedure
+  .input(registerNativePushSchema)
+  .output(successOutputSchema)
+  .handler(async ({ context, input }) => {
+    try {
+      return await registerNativePushToken({
+        db,
+        userId: getSessionUserId(context.session.user?.id),
+        storeId: context.store.id,
+        input,
+      });
+    } catch (error) {
+      throw toORPCError(error);
+    }
+  });
+
+const unregisterNativePush = dashboardProcedure
+  .input(unregisterNativePushSchema)
+  .output(successOutputSchema)
+  .handler(async ({ context, input }) => {
+    try {
+      return await unregisterNativePushToken({
+        db,
+        userId: getSessionUserId(context.session.user?.id),
+        installationId: input.installationId,
       });
     } catch (error) {
       throw toORPCError(error);
@@ -243,6 +283,8 @@ const updateAdminReminderSettings = requirePermission("manage_settings")
 export const dashboardNotificationsRouter = {
   subscribe,
   unsubscribe,
+  registerNativePush,
+  unregisterNativePush,
   list,
   updateSinglePreference,
   getCustomerPreferences,
