@@ -17,10 +17,10 @@ type BucketRow = { index: number | string; amount: number | string };
 
 /** Grouped rows, read in any order (MySQL sums come back as strings), one value per bucket. */
 export const sumPerBucket = (buckets: number, rows: BucketRow[]): number[] => {
-  const values = new Array<number>(buckets).fill(0);
+  const values = Array.from({ length: buckets }, () => 0);
   for (const row of rows) {
     const index = Number(row.index);
-    if (index >= 0 && index < buckets) values[index]! += Number(row.amount);
+    if (index >= 0 && index < buckets) values[index] = (values[index] ?? 0) + Number(row.amount);
   }
   return values;
 };
