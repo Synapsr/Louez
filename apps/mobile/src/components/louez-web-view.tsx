@@ -1,0 +1,196 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ActivityIndicator, Platform, StyleSheet, View } from "react-native";
+import WebView from "react-native-webview";
+
+import { dropTransfersOf } from "../bridge/handlers";
+import { buildInjectedScript, setInsetsScript } from "../bridge/injected";
+import {
+  APP_VERSION,
+  BACKEND_ORIGIN,
+  PLATFORM,
+  USER_AGENT_SUFFIX,
+  WEBVIEW_DEBUGGING,
+} from "../config";
+import { useNavigationPolicy } from "../hooks/use-navigation-policy";
+import { useOnline } from "../hooks/use-online";
+import { usePalette } from "../hooks/use-palette";
+import { useWebViewBridge } from "../hooks/use-web-view-bridge";
+import { useWebViewInsets } from "../hooks/use-web-view-insets";
+import { useWebViewPage } from "../hooks/use-web-view-page";
+import { useStrings } from "../i18n/use-strings";
+import { type ScreenKey, kindOf, tabOf } from "../shell-state";
+import { useShell } from "../shell-store";
+import { webViews } from "../webview-registry";
+import { ErrorView } from "./error-view";
+import { OfflineBanner } from "./offline-banner";
+import { RefreshFrame } from "./refresh-frame";
+
+/** Every URL reaches the shell's own decision (the library would hand some to the system). */
+const ORIGIN_WHITELIST = ["*"];
+
+interface LouezWebViewProps {
+  screen: ScreenKey;
+  /** The first page (`/dashboard…`). */
+  initialPath: string;
+}
+
+/**
+ * One dashboard WebView: a tab, the signed-out page or the full-screen page.
+ * It draws edge to edge; the page pads itself with the inset variables.
+ */
+export const LouezWebView = ({ screen, initialPath }: LouezWebViewProps) => {
+  const ref = useRef<WebView<object>>(null);
+  const [owner] = useState(() => `${screen}:${Math.random().toString(36).slice(2)}`);
+  const { palette, background } = usePalette();
+  const strings = useStrings();
+  const online = useOnline();
+  const insets = useWebViewInsets(screen);
+  const insetsRef = useRef(insets);
+  const atTop = useShell((state) => state.atTop[screen] !== false);
+  const overlayOpen = useShell((state) => state.overlayOpen[screen] === true);
+  const tab = tabOf(screen);
+  const request = useShell((state) => (tab ? state.requests[tab] : undefined));
+
+  const onPageLoaded = useCallback(() => {
+    ref.current?.injectJavaScript(setInsetsScript(insetsRef.current));
+  }, []);
+  const page = useWebViewPage({ screen, ref, initialPath, onPageLoaded, owner });
+  const { open } = page;
+  const context = useMemo(() => ({ owner, openPage: open }), [owner, open]);
+  const bridge = useWebViewBridge({ screen, ref, context });
+  const policy = useNavigationPolicy(screen, open);
+
+  const script = useMemo(
+    () =>
+      bridge.nonce
+        ? buildInjectedScript({
+            origin: BACKEND_ORIGIN,
+            platform: PLATFORM,
+            appVersion: APP_VERSION,
+            nonce: bridge.nonce,
+            insets: { top: insets.top, bottom: insets.bottom },
+            screen: kindOf(screen),
+            tab,
+          })
+        : undefined,
+    [bridge.nonce, insets.top, insets.bottom, screen, tab],
+  );
+
+  // The insets follow the tab bar, the keyboard and rotation, live.
+  useEffect(() => {
+    insetsRef.current = { top: insets.top, bottom: insets.bottom };
+    ref.current?.injectJavaScript(setInsetsScript(insetsRef.current));
+  }, [insets.top, insets.bottom]);
+
+  // A page asked for this tab (a link from another tab, a notification).
+  const handledRequest = useRef(request?.seq ?? 0);
+  useEffect(() => {
+    if (!request || request.seq <= handledRequest.current) return;
+    handledRequest.current = request.seq;
+    open(request.path);
+  }, [request, open]);
+
+  const { deliver } = bridge;
+  const { retry, reload, canGoBack, currentPath } = page;
+  useEffect(
+    () =>
+      webViews.register(screen, {
+        deliver,
+        open,
+        reload,
+        canGoBack,
+        goBack: () => ref.current?.goBack(),
+        currentPath,
+      }),
+    [screen, deliver, open, reload, canGoBack, currentPath],
+  );
+
+  // Files this WebView's pages handed over go with it.
+  useEffect(() => () => dropTransfersOf(owner), [owner]);
+
+  return (
+    <View style={[styles.fill, { backgroundColor: background }]}>
+      <RefreshFrame
+        enabled={atTop && !overlayOpen && page.loaded && !page.failed}
+        refreshing={page.refreshing}
+        onRefresh={page.refresh}
+        offset={insets.top}
+        color={palette.accent}
+        background={palette.surface}
+      >
+        <WebView
+          key={page.mount.key}
+          ref={ref}
+          source={{ uri: page.mount.url }}
+          style={[styles.fill, { backgroundColor: background }]}
+          containerStyle={{ backgroundColor: background }}
+          applicationNameForUserAgent={USER_AGENT_SUFFIX}
+          injectedJavaScriptBeforeContentLoaded={script}
+          injectedJavaScriptBeforeContentLoadedForMainFrameOnly
+          // Android runs the script above at the start of the page, which can
+          // come too early: this second copy (a no-op once installed) runs at its end.
+          injectedJavaScript={script}
+          injectedJavaScriptForMainFrameOnly
+          onMessage={bridge.onMessage}
+          originWhitelist={ORIGIN_WHITELIST}
+          onShouldStartLoadWithRequest={policy.onShouldStartLoadWithRequest}
+          setSupportMultipleWindows
+          javaScriptCanOpenWindowsAutomatically
+          onOpenWindow={policy.onOpenWindow}
+          onLoadStart={page.handlers.onLoadStart}
+          onLoadEnd={page.handlers.onLoadEnd}
+          onError={page.handlers.onError}
+          onNavigationStateChange={page.handlers.onNavigationStateChange}
+          onContentProcessDidTerminate={page.handlers.onContentProcessDidTerminate}
+          onRenderProcessGone={page.handlers.onRenderProcessGone}
+          // One cookie store for every WebView: one session.
+          sharedCookiesEnabled
+          thirdPartyCookiesEnabled
+          allowsBackForwardNavigationGestures
+          pullToRefreshEnabled={Platform.OS === "ios" && !overlayOpen}
+          refreshControlLightMode={palette.scheme === "dark"}
+          contentInsetAdjustmentBehavior="never"
+          automaticallyAdjustContentInsets={false}
+          allowsLinkPreview={false}
+          dataDetectorTypes="none"
+          allowsInlineMediaPlayback
+          mediaCapturePermissionGrantType="deny"
+          geolocationEnabled={false}
+          keyboardDisplayRequiresUserAction={false}
+          nestedScrollEnabled={Platform.OS === "android"}
+          overScrollMode="content"
+          // No file:// access from pages, no plain http inside https pages.
+          allowFileAccess={false}
+          allowFileAccessFromFileURLs={false}
+          allowUniversalAccessFromFileURLs={false}
+          mixedContentMode="never"
+          webviewDebuggingEnabled={WEBVIEW_DEBUGGING}
+          accessibilityElementsHidden={page.failed}
+          importantForAccessibility={page.failed ? "no-hide-descendants" : "auto"}
+        />
+      </RefreshFrame>
+      {!page.loaded && !page.failed && (
+        <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.center]}>
+          <ActivityIndicator color={palette.textMuted} />
+        </View>
+      )}
+      {page.failed && (
+        <ErrorView
+          offline={!online}
+          strings={strings}
+          palette={palette}
+          background={background}
+          onRetry={retry}
+        />
+      )}
+      {!online && !page.failed && (
+        <OfflineBanner title={strings.offlineTitle} palette={palette} top={insets.top} />
+      )}
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  center: { alignItems: "center", justifyContent: "center" },
+});

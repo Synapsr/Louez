@@ -1,0 +1,90 @@
+import * as Crypto from "expo-crypto";
+import { type RefObject, useCallback, useState } from "react";
+import type { WebView, WebViewMessageEvent } from "react-native-webview";
+
+import { type RequestContext, handleRequest } from "../bridge/handlers";
+import { createBridgeNonce, openEnvelope } from "../bridge/envelope";
+import { deliverScript } from "../bridge/injected";
+import type { NativeToWebMessage } from "../bridge/protocol";
+import { readBridgeMessage } from "../bridge/validate";
+import { BACKEND_ORIGIN, DEV_HTTP_ORIGIN } from "../config";
+import { applySignal } from "../shell-actions";
+import type { ScreenKey } from "../shell-state";
+import { parseUrl } from "../url";
+
+export interface WebViewBridge {
+  /** Null when the phone gave no secure random value: no bridge at all then. */
+  nonce: string | null;
+  deliver(message: NativeToWebMessage): void;
+  onMessage(event: WebViewMessageEvent): void;
+}
+
+/**
+ * The page ↔ app channel of one WebView: only messages of the dashboard's
+ * origin, in an envelope with this WebView's nonce, and valid to the letter
+ * reach the shell. A request is answered `accepted` at once, then with its
+ * `response`.
+ */
+export function useWebViewBridge(options: {
+  screen: ScreenKey;
+  ref: RefObject<WebView<object> | null>;
+  context: RequestContext;
+}): WebViewBridge {
+  const { screen, ref, context } = options;
+  const [nonce] = useState(() => createBridgeNonce(Crypto.randomUUID));
+
+  const deliver = useCallback(
+    (message: NativeToWebMessage) => {
+      ref.current?.injectJavaScript(deliverScript(message, BACKEND_ORIGIN));
+    },
+    [ref],
+  );
+
+  const onMessage = useCallback(
+    (event: WebViewMessageEvent) => {
+      if (!nonce) return;
+      // The main frame's address when the message was sent.
+      if (parseUrl(event.nativeEvent.url)?.origin !== BACKEND_ORIGIN) return;
+      const body = openEnvelope(event.nativeEvent.data, nonce);
+      if (body === null) return;
+      const message = readBridgeMessage(body, { allowHttpOrigin: DEV_HTTP_ORIGIN });
+      if (!message) return;
+      switch (message.kind) {
+        case "signal":
+          applySignal(screen, message.signal);
+          return;
+        case "invalid":
+          if (message.id) {
+            deliver({
+              type: "response",
+              id: message.id,
+              ok: false,
+              error: { code: message.code },
+            });
+          }
+          return;
+        case "request": {
+          const { id } = message.request;
+          deliver({ type: "accepted", id });
+          handleRequest(message.request, context)
+            .then((outcome) =>
+              deliver(
+                outcome.ok
+                  ? { type: "response", id, ok: true, result: outcome.result }
+                  : {
+                      type: "response",
+                      id,
+                      ok: false,
+                      error: { code: outcome.code, message: outcome.message },
+                    },
+              ),
+            )
+            .catch(() => {});
+        }
+      }
+    },
+    [nonce, screen, deliver, context],
+  );
+
+  return { nonce, deliver, onMessage };
+}
