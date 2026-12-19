@@ -144,7 +144,8 @@ export const LoginEmailStep = ({
                   type="button"
                   onClick={onUsePassword}
                   className={cn(
-                    "text-muted-foreground hover:text-primary inline-flex items-center gap-s underline underline-offset-4",
+                    // A 44px tap area on a touch screen, without moving the line.
+                    "text-muted-foreground hover:text-primary relative inline-flex items-center gap-s underline underline-offset-4 pointer-coarse:after:absolute pointer-coarse:after:-inset-x-2 pointer-coarse:after:-inset-y-3",
                     classNames.otherMethodButton,
                   )}
                 >

@@ -88,11 +88,9 @@ export const usePushPrimerEntry = () => {
   const dialog = (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogPopup className="max-w-sm">
-        <DialogHeader sky="lagon">
-          {/* What it will look like: the notification, as the phone shows it. */}
-          <div className="flex w-full justify-center pb-xs">
-            <PushNotificationPreview />
-          </div>
+        {/* What it will look like: the notification, as the phone shows it,
+              centred on the sky like the install sheet's key. */}
+        <DialogHeader sky="lagon" layout="hero" heroArt={<PushNotificationPreview />}>
           <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>

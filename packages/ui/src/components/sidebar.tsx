@@ -7,6 +7,12 @@ import { useRender } from "@base-ui/react/use-render";
 import { type VariantProps, cva } from "class-variance-authority";
 
 import { Button } from "@louez/ui/components/button";
+import {
+  Drawer,
+  DrawerDescription,
+  DrawerPopup,
+  DrawerTitle,
+} from "@louez/ui/components/drawer";
 import { Input } from "@louez/ui/components/input";
 import { Separator } from "@louez/ui/components/separator";
 import {
@@ -28,7 +34,9 @@ const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7;
 const SIDEBAR_STORAGE_KEY = SIDEBAR_COOKIE_NAME;
 const SIDEBAR_COMPACT_MEDIA_QUERY = "(min-width: 768px) and (max-width: 1279px)";
 const SIDEBAR_WIDTH = "16rem";
-const SIDEBAR_WIDTH_MOBILE = "18rem";
+const mobileSidebarStyle: React.CSSProperties & { "--sidebar-width": string } = {
+  "--sidebar-width": "18rem",
+};
 // A 40px icon square with a little room around it: the rail shows icons alone,
 // each named in its tooltip (labels under the icons were cut in several
 // locales). 3rem keeps the rail tight (about 12px each side of the 40px tiles).
@@ -229,6 +237,39 @@ function Sidebar({
     );
   }
 
+  if (isMobile && drawerSide === "bottom") {
+    // A drawer, not a sheet: a thumb swipes it away, from anywhere on it once
+    // its list is scrolled to the top (Base UI hands the gesture to the
+    // list while the list can still scroll up).
+    return (
+      <Drawer open={openMobile} onOpenChange={setOpenMobile} position="bottom">
+        <DrawerPopup
+          dir={dir}
+          data-sidebar="sidebar"
+          data-slot="sidebar"
+          data-mobile="true"
+          showHandle={false}
+          className="bg-sidebar text-foreground after:bg-sidebar max-h-[88svh] edge-t-none pb-[env(safe-area-inset-bottom,0px)]"
+          style={mobileSidebarStyle}
+        >
+          <DrawerTitle className="sr-only">{mobileTitle ?? "Sidebar"}</DrawerTitle>
+          {!mobileTitle && (
+            <DrawerDescription className="sr-only">Displays the mobile sidebar.</DrawerDescription>
+          )}
+          <span
+            aria-hidden
+            className="bg-sidebar-border mx-auto mt-m h-1.5 w-9 shrink-0 corner-full"
+          />
+          {/* One scroll for the whole sheet: the footer flows after the nav
+              instead of staying pinned and eating the scrollable height. */}
+          <div className="flex min-h-0 w-full flex-1 touch-auto flex-col overflow-y-auto overscroll-contain [&>[data-sidebar=content]]:flex-none [&>[data-sidebar=content]]:overflow-visible">
+            {children}
+          </div>
+        </DrawerPopup>
+      </Drawer>
+    );
+  }
+
   if (isMobile) {
     return (
       <Sheet open={openMobile} onOpenChange={setOpenMobile} {...props}>
@@ -237,38 +278,15 @@ function Sidebar({
           data-sidebar="sidebar"
           data-slot="sidebar"
           data-mobile="true"
-          className={cn(
-            "bg-sidebar text-foreground p-zero [&>button]:hidden",
-            drawerSide === "bottom"
-              ? "max-h-[88svh] corner-t-xl edge-t-none pb-[env(safe-area-inset-bottom,0px)]"
-              : "w-(--sidebar-width)",
-          )}
-          style={
-            {
-              "--sidebar-width": SIDEBAR_WIDTH_MOBILE,
-            } as React.CSSProperties
-          }
+          className="bg-sidebar text-foreground p-zero [&>button]:hidden w-(--sidebar-width)"
+          style={mobileSidebarStyle}
           side={drawerSide}
         >
           <SheetHeader className="sr-only">
             <SheetTitle>{mobileTitle ?? "Sidebar"}</SheetTitle>
             {!mobileTitle && <SheetDescription>Displays the mobile sidebar.</SheetDescription>}
           </SheetHeader>
-          {drawerSide === "bottom" ? (
-            <>
-              <span
-                aria-hidden
-                className="bg-sidebar-border mx-auto mt-m h-1.5 w-9 shrink-0 corner-full"
-              />
-              {/* One scroll for the whole sheet: the footer flows after the nav
-                  instead of staying pinned and eating the scrollable height. */}
-              <div className="flex min-h-0 w-full flex-1 flex-col overflow-y-auto overscroll-contain [&>[data-sidebar=content]]:flex-none [&>[data-sidebar=content]]:overflow-visible">
-                {children}
-              </div>
-            </>
-          ) : (
-            <div className="flex h-full w-full flex-col">{children}</div>
-          )}
+          <div className="flex h-full w-full flex-col">{children}</div>
         </SheetContent>
       </Sheet>
     );

@@ -1446,7 +1446,9 @@ function ReservationDetailView({
         {hasBar ? (
           <div
             data-phone-bar
-            className="fixed inset-x-0 bottom-0 z-30 edge-t-s border-border bg-background/95 px-xl py-l backdrop-blur @min-[40rem]/detail:hidden"
+            // Pills, and 24px at least under them: once Safari folds its
+            // toolbar the bar meets the screen's rounded corners.
+            className="fixed inset-x-0 bottom-0 z-30 edge-t-s border-border bg-background/95 px-xl pt-l pb-[calc(var(--space-l)+max(env(safe-area-inset-bottom,0px),var(--space-l)))] backdrop-blur @min-[40rem]/detail:hidden"
           >
             {/* Two buttons at most, side by side: money owed, then the transition. */}
             <div className="flex gap-s">
@@ -1456,7 +1458,7 @@ function ReservationDetailView({
                   size="lg"
                   touch="lg"
                   data-attr="reservation-detail.quick-record-payment"
-                  className="corner-l in-[.theme-lagon]:corner-l tabular-nums"
+                  className="corner-full in-[.theme-lagon]:corner-full tabular-nums"
                   onClick={() => {
                     captureReservationQuickActionClicked({
                       reservationId,
@@ -1479,7 +1481,7 @@ function ReservationDetailView({
                   size="lg"
                   touch="lg"
                   data-attr="reservation-detail.quick-partial-return"
-                  className="corner-l in-[.theme-lagon]:corner-l"
+                  className="corner-full in-[.theme-lagon]:corner-full"
                   onClick={() => {
                     captureReservationQuickActionClicked({
                       reservationId,

@@ -158,7 +158,7 @@ export const PrimaryTransition = ({
       isPending={primaryPending}
       groupClassName={cn("w-full", className)}
       mainClassName="min-w-0 flex-1"
-      shape={inBar ? "corner-l in-[.theme-lagon]:corner-l" : undefined}
+      shape={inBar ? "corner-full in-[.theme-lagon]:corner-full" : undefined}
       // The card's label starts at the start; the phone bar keeps it centred.
       className={cn(primary.warning && WARNING_TONE, !inBar && "justify-start")}
     >

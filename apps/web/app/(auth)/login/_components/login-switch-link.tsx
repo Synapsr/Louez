@@ -21,7 +21,8 @@ export const LoginSwitchLink = ({ mode }: { mode: AuthMode }) => {
       {t(mode === "login" ? "noAccountYet" : "alreadyHaveAccount")}{" "}
       <Link
         href={href}
-        className="text-foreground hover:text-primary font-medium underline underline-offset-4"
+        // A 44px tap area on a touch screen, without moving the line.
+        className="text-foreground hover:text-primary relative font-medium underline underline-offset-4 pointer-coarse:after:absolute pointer-coarse:after:-inset-x-2 pointer-coarse:after:-inset-y-3.5"
       >
         {t(mode === "login" ? "signupLink" : "login")}
       </Link>

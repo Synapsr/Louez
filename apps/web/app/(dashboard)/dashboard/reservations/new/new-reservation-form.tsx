@@ -46,6 +46,7 @@ import {
 import { useAppForm } from "@/hooks/form/form";
 import { useLeaveGuard } from "@/hooks/use-leave-guard";
 import { useMediaQuery } from "@/hooks/use-media-query";
+import { useHideMobileTabBar } from "@/hooks/use-mobile-tab-bar-hidden";
 
 import { useStoreTimezone } from "@/contexts/store-context";
 
@@ -138,6 +139,8 @@ export function NewReservationForm({
   const tErrors = useTranslations("errors");
   const tValidation = useTranslations("validation");
   const posthog = usePostHog();
+  // On the phone the action bar below is the only bar: the tab bar steps aside.
+  useHideMobileTabBar();
 
   useEffect(() => {
     trackOpenReplayEvent(openReplayEvents.dashboardReservationCreationStarted, {

@@ -44,15 +44,24 @@ export const NothingPlanned = ({
       description={nextActivity ? undefined : noneText}
       action={
         nextActivity ? (
-          <Button variant="outline" onClick={() => onGoToDay(nextActivity.date)}>
-            {t("today.quiet.nextLine", {
-              date: format.dateTime(nextActivity.date, {
-                weekday: "long",
-                day: "numeric",
-                month: "long",
-                timeZone,
-              }),
-            })}
+          // Never wider than the card: on a narrow phone the date gives way
+          // before the pill's round ends get cut off.
+          <Button
+            variant="outline"
+            touch
+            className="max-w-full"
+            onClick={() => onGoToDay(nextActivity.date)}
+          >
+            <span className="min-w-0 truncate">
+              {t("today.quiet.nextLine", {
+                date: format.dateTime(nextActivity.date, {
+                  weekday: "long",
+                  day: "numeric",
+                  month: "long",
+                  timeZone,
+                }),
+              })}
+            </span>
             <ArrowRight />
           </Button>
         ) : undefined

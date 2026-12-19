@@ -594,14 +594,15 @@ export const DashboardCommandPalette = ({
         </CommandDialogTrigger>
 
         {/* A narrow header keeps only the magnifier: the tooltip says what
-            it opens and its shortcut. */}
+            it opens and its shortcut. 40px, like the bell and the assistant
+            beside it. */}
         <Tooltip>
           <TooltipTrigger
             render={
               <CommandDialogTrigger
                 aria-label={t("commandPalette.title")}
                 render={
-                  <Button type="button" variant="outline" size="icon" className="@4xl/header:hidden" />
+                  <Button type="button" variant="outline" size="icon-lg" className="@4xl/header:hidden" />
                 }
               />
             }

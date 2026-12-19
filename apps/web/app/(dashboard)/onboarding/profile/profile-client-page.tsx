@@ -182,7 +182,7 @@ export function ProfileClientPage({
             )}
           </form.AppField>
 
-          <form.SubscribeButton className="mt-m w-full" isPending={isNavigating}>
+          <form.SubscribeButton touch className="mt-m w-full" isPending={isNavigating}>
             {tCommon("next")}
           </form.SubscribeButton>
         </form.Form>

@@ -30,7 +30,9 @@ interface PendingListItemProps {
  * One request waiting for an answer, built to stay readable in a narrow
  * card: who, in full, and how much on the first line; when, and how soon it
  * starts — or when it was asked, if nothing presses — on the second. The
- * photo of the first product says what before a word is read.
+ * photo of the first product says what before a word is read. On a phone the
+ * number gives its room to the name, and how soon goes under the dates
+ * instead of being cut off beside them.
  */
 export const PendingListItem = ({ reservation, timeZone, now }: PendingListItemProps) => {
   const t = useTranslations("dashboard.home.pending");
@@ -51,13 +53,13 @@ export const PendingListItem = ({ reservation, timeZone, now }: PendingListItemP
           <span className="truncate font-heavy">
             {reservation.customer.firstName} {reservation.customer.lastName}
           </span>
-          <Badge variant="tertiary" size="xs" className="shrink-0 font-mono">
+          <Badge variant="tertiary" size="xs" className="shrink-0 font-mono max-sm:hidden">
             #{reservation.number}
           </Badge>
         </>
       }
       subtitle={
-        <>
+        <span className="flex min-w-0 flex-1 items-center gap-s max-sm:flex-wrap max-sm:gap-y-xxs">
           <span className="shrink-0">
             {format.dateTimeRange(reservation.startDate, reservation.endDate, {
               day: "numeric",
@@ -65,21 +67,21 @@ export const PendingListItem = ({ reservation, timeZone, now }: PendingListItemP
               timeZone,
             })}
           </span>
-          <span aria-hidden className="text-muted-foreground/60">
+          <span aria-hidden className="text-muted-foreground/60 max-sm:hidden">
             ·
           </span>
           {urgency ? (
-            <span className={cn("truncate font-heavy", URGENCY_TONE[urgency.kind])}>
+            <span className={cn("truncate font-heavy max-sm:basis-full", URGENCY_TONE[urgency.kind])}>
               {urgency.kind === "soon"
                 ? t("urgency.soon", { count: urgency.days })
                 : t(`urgency.${urgency.kind}`)}
             </span>
           ) : (
-            <span className="truncate">
+            <span className="truncate max-sm:basis-full">
               {t("requested", { relative: format.relativeTime(reservation.createdAt, now) })}
             </span>
           )}
-        </>
+        </span>
       }
       // The amount in the currency frozen on the reservation (older rows: the
       // store's), in the reader's format, as prod did.

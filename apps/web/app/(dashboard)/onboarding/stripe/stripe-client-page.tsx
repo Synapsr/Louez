@@ -82,6 +82,7 @@ export function OnboardingStripeClientPage() {
           <div className="flex flex-wrap items-center gap-l pt-m">
             <Button
               type="button"
+              touch
               variant="ghost"
               onClick={() => router.push("/onboarding/branding")}
               disabled={isLeaving}
@@ -91,6 +92,7 @@ export function OnboardingStripeClientPage() {
             {reservationMode === "payment" ? (
               <>
                 <form.SubscribeButton
+                  touch
                   variant="outline"
                   disabled={isConnecting}
                   isPending={isNavigating}
@@ -99,6 +101,7 @@ export function OnboardingStripeClientPage() {
                 </form.SubscribeButton>
                 <Button
                   type="button"
+                  touch
                   className="flex-1"
                   onClick={startStripeConnect}
                   disabled={isPending}
@@ -108,7 +111,7 @@ export function OnboardingStripeClientPage() {
                 </Button>
               </>
             ) : (
-              <form.SubscribeButton className="flex-1" isPending={isNavigating}>
+              <form.SubscribeButton touch className="flex-1" isPending={isNavigating}>
                 {tCommon("next")}
               </form.SubscribeButton>
             )}

@@ -45,9 +45,14 @@ function useIsScrolledOut(ref: React.RefObject<HTMLElement | null>) {
     const element = ref.current;
     if (!element) return;
 
-    const observer = new IntersectionObserver(([entry]) => {
-      setIsScrolledOut(entry ? !entry.isIntersecting : false);
-    });
+    // The dashboard header (h-14) covers the top of the viewport: the title
+    // is out of sight once it passes under it.
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setIsScrolledOut(entry ? !entry.isIntersecting : false);
+      },
+      { rootMargin: "-56px 0px 0px 0px" },
+    );
     observer.observe(element);
 
     return () => observer.disconnect();
@@ -147,10 +152,11 @@ export const ProductHeader = ({
   return (
     <>
       {/* Compact sticky bar. The wrapper is zero-height and sticks to the top
-          of the dashboard scroll area; negative margins cancel the layout
+          of the dashboard scroll area (under the sticky header on a phone,
+          where the document scrolls); negative margins cancel the layout
           padding so the bar spans the full content width, flush with the top.
           `z-40` keeps it above the timeline's own sticky header (`z-30`). */}
-      <div className="sticky top-0 z-40 -mx-(--dashboard-gutter) -mt-(--dashboard-gutter) h-0">
+      <div className="sticky top-0 z-40 -mx-(--dashboard-gutter) -mt-(--dashboard-gutter) h-0 max-md:top-14">
         {/* A div, not the primitive's header: the page's own header is the
             landmark. Its h2 keeps the page's single h1. */}
         <DetailHeader

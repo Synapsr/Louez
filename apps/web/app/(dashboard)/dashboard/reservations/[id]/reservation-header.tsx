@@ -235,6 +235,7 @@ export function ReservationHeader({
               <Button
                 variant="ghost"
                 size="icon"
+                touch
                 aria-label={t("counter.queue.back")}
                 className="-ms-m shrink-0"
                 data-attr="reservation-detail.back"
@@ -326,6 +327,7 @@ export function ReservationHeader({
               <Button
                 variant="ghost"
                 size="icon"
+                touch
                 aria-label={tCommon("actions")}
                 disabled={readOnly}
                 className="-me-m"

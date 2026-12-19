@@ -392,13 +392,14 @@ export function ReservationsPageContent({
           ? "space-y-xxl"
           : cn(
               // Fills the dashboard content box exactly. The subtracted height
-              // mirrors the shell in app/(dashboard)/dashboard/layout.tsx:
-              //   mobile — 3.5rem header + 1.5rem wrapper (py-4 pb-2)
+              // mirrors the shell (components/dashboard/dashboard-content-frame.tsx):
+              //   mobile — 3.5rem header + the gutter above + the tab bar and
+              //            the 0.5rem left below it, so the calendar's last
+              //            rows end above the floating tab bar
               //   md+    — 3.5rem header + 3rem wrapper (py-6) + 1rem SidebarInset m-2
-              // svh, not dvh: the shell root is h-svh, so dvh would overflow it
-              // on mobile browsers whose URL bar collapses.
-              "flex h-[calc(100svh-5rem)] flex-col gap-l overflow-hidden md:h-[calc(100svh-7.5rem)] md:gap-xxl",
-              activeView === "calendar" ? "min-h-[34rem]" : "min-h-0",
+              // svh, not dvh: a collapsing URL bar would resize it mid-scroll.
+              "flex h-[calc(100svh-3.5rem-var(--dashboard-gutter)-var(--dashboard-tabbar-h,0px)-0.5rem)] flex-col gap-l overflow-hidden md:h-[calc(100svh-7.5rem)] md:gap-xxl",
+              activeView === "calendar" ? "md:min-h-[34rem]" : "min-h-0",
             ),
       )}
     >

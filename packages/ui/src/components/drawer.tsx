@@ -3,7 +3,8 @@
 import { Drawer as DrawerPrimitive } from "@base-ui/react/drawer";
 import { XIcon } from "lucide-react";
 import type React from "react";
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 import { cn } from "@louez/utils";
 import {
@@ -62,7 +63,10 @@ function DrawerBackdrop({ className, ...props }: DrawerPrimitive.Backdrop.Props)
   return (
     <DrawerPrimitive.Backdrop
       className={cn(
-        "fixed inset-0 z-50 bg-black/32 opacity-[calc(1-var(--drawer-swipe-progress))] backdrop-blur-sm transition-opacity duration-450 ease-[cubic-bezier(0.32,0.72,0,1)] data-ending-style:opacity-0 data-starting-style:opacity-0 data-ending-style:duration-[calc(var(--drawer-swipe-strength)*400ms)] data-swiping:duration-0 supports-[-webkit-touch-callout:none]:absolute",
+        // Fixed on iOS too: an `absolute` backdrop sits at the top of the
+        // document, so on a page scrolled down (the storefront, the phone
+        // dashboard) it dims only what is left of the first screen.
+        "fixed inset-0 z-50 bg-black/32 opacity-[calc(1-var(--drawer-swipe-progress))] backdrop-blur-sm transition-opacity duration-450 ease-[cubic-bezier(0.32,0.72,0,1)] data-ending-style:opacity-0 data-starting-style:opacity-0 data-ending-style:duration-[calc(var(--drawer-swipe-strength)*400ms)] data-swiping:duration-0",
         className,
       )}
       data-slot="drawer-backdrop"
@@ -197,6 +201,80 @@ function useVisualViewportBounds(enabled: boolean): VisualViewportBounds {
   return bounds;
 }
 
+/**
+ * Safari's floating toolbar (iOS 26) covers the foot of the screen with
+ * whatever lies in the document under it: fixed layers end at its top edge,
+ * so below a bottom drawer it showed the page, undimmed. While the drawer is
+ * open (the page's scroll is locked), a block of the drawer's own colour sits
+ * in the document right under the screen's edge, and the drawer reads as
+ * running on under the toolbar. Phones only, Safari's tab only: an
+ * installed app (standalone) has no toolbar to fill. It sits under the drawer
+ * (z-40): wherever a late measure leaves it, it can never cover the drawer.
+ */
+function DrawerToolbarFill({ popupRef }: { popupRef: React.RefObject<HTMLDivElement | null> }) {
+  const [fill, setFill] = useState<{ top: number; color: string } | null>(null);
+
+  useEffect(() => {
+    const standalone =
+      window.matchMedia("(display-mode: standalone)").matches ||
+      ("standalone" in navigator && navigator.standalone === true);
+    if (standalone || !window.CSS?.supports("-webkit-touch-callout", "none")) return;
+
+    let frame = 0;
+    const viewport = window.visualViewport;
+    // Under the visible area's foot, in document coordinates: below the
+    // toolbar, and with the keyboard up, between the drawer and the keyboard
+    // (where Safari floats its address bar).
+    const measure = () => {
+      const popup = popupRef.current;
+      if (!popup) return;
+      // `pageTop` is already in document coordinates: with the keyboard up,
+      // iOS counts the visible area's pan in `scrollY` too.
+      const bottom = viewport
+        ? viewport.pageTop + viewport.height
+        : window.scrollY + window.innerHeight;
+      const next = {
+        top: Math.round(bottom),
+        color: window.getComputedStyle(popup).backgroundColor,
+      };
+      setFill((current) =>
+        current?.top === next.top && current.color === next.color ? current : next,
+      );
+    };
+    // The keyboard going away moves the visible area and the document's
+    // scroll in separate events, some on the window: measure on all of them,
+    // once more on the next frame.
+    const remeasure = () => {
+      measure();
+      window.cancelAnimationFrame(frame);
+      frame = window.requestAnimationFrame(measure);
+    };
+    remeasure();
+    viewport?.addEventListener("resize", remeasure);
+    viewport?.addEventListener("scroll", remeasure);
+    window.addEventListener("resize", remeasure);
+    window.addEventListener("scroll", remeasure, { passive: true });
+    return () => {
+      window.cancelAnimationFrame(frame);
+      viewport?.removeEventListener("resize", remeasure);
+      viewport?.removeEventListener("scroll", remeasure);
+      window.removeEventListener("resize", remeasure);
+      window.removeEventListener("scroll", remeasure);
+    };
+  }, [popupRef]);
+
+  if (!fill || typeof document === "undefined") return null;
+  return createPortal(
+    <div
+      aria-hidden
+      className="pointer-events-none absolute inset-x-0 z-40 h-[50vh] sm:hidden"
+      style={{ top: fill.top, backgroundColor: fill.color }}
+      data-slot="drawer-toolbar-fill"
+    />,
+    document.body,
+  );
+}
+
 function DrawerPopup({
   className,
   children,
@@ -204,22 +282,64 @@ function DrawerPopup({
   showHandle = true,
   position: positionProp,
   variant = "default",
+  ref,
+  initialFocus,
   ...props
 }: DrawerPrimitive.Popup.Props & {
   showCloseButton?: boolean;
   showHandle?: boolean;
   position?: DrawerPosition;
   variant?: "default" | "straight" | "inset";
+  ref?: React.Ref<HTMLDivElement>;
 }) {
   const { position: contextPosition } = useContext(DrawerContext);
   const position = positionProp ?? contextPosition;
   const uiLabels = useUiLabels();
+  const popupRef = useRef<HTMLDivElement | null>(null);
+  const setPopupRef = useCallback(
+    (node: HTMLDivElement | null) => {
+      popupRef.current = node;
+      if (typeof ref === "function") {
+        const cleanup = ref(node);
+        if (cleanup) return () => {
+          popupRef.current = null;
+          cleanup();
+        };
+      } else if (ref) ref.current = node;
+    },
+    [ref],
+  );
+  // On a phone a drawer never opens on a text field: the keyboard would rise
+  // while the drawer slides in and leave it half placed. The drawer takes the
+  // focus instead, and the field gets it at the first tap.
+  const resolveInitialFocus = useCallback(
+    (openType: Parameters<Extract<typeof initialFocus, (...args: never[]) => unknown>>[0]) => {
+      const target =
+        typeof initialFocus === "function"
+          ? initialFocus(openType)
+          : initialFocus && typeof initialFocus === "object"
+            ? initialFocus.current
+            : initialFocus;
+      if (
+        target instanceof HTMLElement &&
+        isTextEntryElement(target) &&
+        window.matchMedia(VIRTUAL_KEYBOARD_MEDIA_QUERY).matches
+      ) {
+        return popupRef.current ?? false;
+      }
+      return target ?? true;
+    },
+    [initialFocus],
+  );
 
   return (
     <DrawerPortal>
       <DrawerBackdrop />
+      {position === "bottom" && <DrawerToolbarFill popupRef={popupRef} />}
       <DrawerViewport position={position} variant={variant}>
         <DrawerPrimitive.Popup
+          ref={setPopupRef}
+          initialFocus={initialFocus === undefined || typeof initialFocus === "boolean" ? initialFocus : resolveInitialFocus}
           className={cn(
             "relative flex max-h-full min-h-0 w-full min-w-0 flex-col bg-card text-foreground shadow-lg/5 outline-none transition-[transform,box-shadow,height,background-color] duration-450 ease-[cubic-bezier(0.32,0.72,0,1)] will-change-transform [--inset:--spacing(0)] before:pointer-events-none before:absolute before:inset-0 before:shadow-[0_1px_--theme(--color-black/4%)] after:pointer-events-none after:absolute after:bg-card data-swiping:select-none data-ending-style:shadow-transparent data-starting-style:shadow-transparent data-ending-style:duration-[calc(var(--drawer-swipe-strength)*400ms)] dark:before:shadow-[0_-1px_--theme(--color-white/6%)]",
             "touch-none max-sm:in-data-virtual-keyboard-open:!block max-sm:in-data-virtual-keyboard-open:overflow-y-auto max-sm:in-data-virtual-keyboard-open:overscroll-none max-sm:in-data-virtual-keyboard-open:touch-pan-y max-sm:in-data-virtual-keyboard-open:[&>form]:!contents",

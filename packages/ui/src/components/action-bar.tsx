@@ -33,7 +33,7 @@ const actionBarVariants = cva("", {
       floating: [
         "pointer-events-none fixed inset-x-0 bottom-(--action-bar-offset,0px) z-40 flex justify-center",
         "px-l pb-[max(var(--space-l),env(safe-area-inset-bottom))] sm:px-xl sm:pb-xxl",
-        "transition-[translate,opacity] duration-300 ease-lagon",
+        "transition-[translate,opacity,visibility] duration-300 ease-lagon",
       ],
     },
     tone: {
@@ -61,7 +61,11 @@ const actionBarVariants = cva("", {
     // slides away, so it can slide back.
     { placement: ["sticky", "fixed"], open: false, className: "hidden" },
     { placement: "floating", open: true, className: "translate-y-0 opacity-100" },
-    { placement: "floating", open: false, className: "translate-y-8 opacity-0" },
+    // `invisible` once it has slid away (visibility waits for the end of the
+    // transition): the pill keeps `pointer-events-auto`, and a merely
+    // transparent pill would still catch taps and keyboard focus over the
+    // page's last rows.
+    { placement: "floating", open: false, className: "invisible translate-y-8 opacity-0" },
   ],
 });
 

@@ -213,8 +213,13 @@ export default async function DashboardMainLayout({ children }: { children: Reac
               className={
                 demo
                   ? // The demo bar (h-10) sits above everything: the fixed sidebar starts below it.
-                    "dashboard relative flex h-svh flex-col overflow-hidden [&_[data-slot=sidebar-container]]:top-10 [&_[data-slot=sidebar-container]]:h-[calc(100svh-2.5rem)]"
-                  : "dashboard relative h-svh overflow-hidden"
+                    "dashboard relative flex flex-col max-md:min-h-svh md:h-svh md:overflow-hidden [&_[data-slot=sidebar-container]]:top-10 [&_[data-slot=sidebar-container]]:h-[calc(100svh-2.5rem)]"
+                  : // On a phone the document scrolls, not a box inside it:
+                    // Safari's floating toolbar (iOS 26) only lets the page
+                    // run on under itself when the page is the document. A
+                    // full-height box ends at the toolbar's top edge and
+                    // leaves a blank band below the tab bar.
+                    "dashboard relative max-md:min-h-svh md:h-svh md:overflow-hidden"
               }
             >
               {demo ? (
@@ -230,8 +235,8 @@ export default async function DashboardMainLayout({ children }: { children: Reac
               <SidebarProvider
                 className={
                   demo
-                    ? "sky-ground min-h-0 flex-1 overflow-hidden"
-                    : "sky-ground h-full min-h-0 overflow-hidden"
+                    ? "sky-ground min-h-0 flex-1 md:overflow-hidden"
+                    : "sky-ground min-h-0 md:h-full md:overflow-hidden"
                 }
               >
                 <DashboardBreadcrumbsProvider>

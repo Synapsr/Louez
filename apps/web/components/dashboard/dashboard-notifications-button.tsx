@@ -19,10 +19,10 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  Drawer,
+  DrawerPopup,
+  DrawerTitle,
   ScrollArea,
-  Sheet,
-  SheetContent,
-  SheetTitle,
   Spinner,
   Tabs,
   TabsList,
@@ -223,7 +223,7 @@ export const DashboardNotificationsButton = () => {
     );
     return (
       <>
-        {/* The sheet names itself with its SheetTitle. At the end of the
+        {/* The sheet names itself with its DrawerTitle. At the end of the
           title's row, the way to choose what Louez notifies. The panel's
           content column is 14px from its edges (the menu's own 4px, then
           10px): the title starts on it, the gear's glyph ends on it. */}
@@ -624,21 +624,21 @@ export const DashboardNotificationsButton = () => {
           </Badge>
         )}
       </Button>
-      <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
-        <SheetContent
-          side="bottom"
-          showCloseButton={false}
+      {/* A drawer: swiped down from anywhere once the list is at its top. */}
+      <Drawer open={sheetOpen} onOpenChange={setSheetOpen} position="bottom">
+        <DrawerPopup
+          showHandle={false}
           className="max-h-[85svh] corner-t-xl edge-t-none px-m pt-m pb-[calc(env(safe-area-inset-bottom,0px)+--spacing(3))] md:hidden"
         >
           <span aria-hidden className="bg-border mx-auto mb-xs h-1.5 w-9 shrink-0 corner-full" />
-          <SheetTitle className="px-l pt-s pb-m font-heavy tracking-xs">{t("title")}</SheetTitle>
+          <DrawerTitle className="px-l pt-s pb-m font-heavy tracking-xs">{t("title")}</DrawerTitle>
           {renderList(
             sheetParts(() => setSheetOpen(false)),
             "sheet",
-            "overscroll-contain",
+            "overscroll-contain touch-auto",
           )}
-        </SheetContent>
-      </Sheet>
+        </DrawerPopup>
+      </Drawer>
     </>
   );
 };

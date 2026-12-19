@@ -348,6 +348,7 @@ export function ReservationsCardView({
                           <Button
                             variant="outline"
                             className="gap-s"
+                            touch
                             onClick={(e) => openRejectDialog(e, reservation)}
                             disabled={isLoading}
                           >
@@ -357,6 +358,7 @@ export function ReservationsCardView({
                           <Button
                             variant="default"
                             className="gap-s"
+                            touch
                             onClick={(e) => handleStatusChange(e, reservation, "confirmed")}
                             disabled={isLoading}
                             isPending={loadingAction === `${reservation.id}-confirmed`}
@@ -380,6 +382,7 @@ export function ReservationsCardView({
                         <Button
                           variant="outline"
                           className="gap-s"
+                          touch
                           onClick={(e) => handleStatusChange(e, reservation, "confirmed")}
                           disabled={isLoading}
                           isPending={loadingAction === `${reservation.id}-confirmed`}
@@ -393,6 +396,7 @@ export function ReservationsCardView({
                         <Button
                           variant="outline"
                           className="gap-s"
+                          touch
                           onClick={(e) => handleStatusChange(e, reservation, "ongoing")}
                           disabled={isLoading}
                           isPending={loadingAction === `${reservation.id}-ongoing`}
@@ -406,6 +410,7 @@ export function ReservationsCardView({
                         <Button
                           variant="outline"
                           className="gap-s"
+                          touch
                           onClick={(e) => handleStatusChange(e, reservation, "completed")}
                           disabled={isLoading}
                           isPending={loadingAction === `${reservation.id}-completed`}
@@ -421,6 +426,7 @@ export function ReservationsCardView({
                         <Button
                           variant="outline"
                           className="gap-s"
+                          touch
                           onClick={(e) => {
                             e.preventDefault();
                             e.stopPropagation();

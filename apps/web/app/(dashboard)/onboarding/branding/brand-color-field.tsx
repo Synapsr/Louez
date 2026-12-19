@@ -119,7 +119,8 @@ export const BrandColorField = ({ value, onChange, onBlur }: BrandColorFieldProp
           aria-invalid={isInvalid}
           className={cn(
             "min-w-0 flex-1",
-            "font-data text-body-m tracking-xl uppercase",
+            // 16px on a phone: below it iOS zooms the page on focus.
+            "font-data text-body-l tracking-xl uppercase sm:text-body-m",
             "bg-transparent outline-none",
           )}
         />

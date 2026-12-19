@@ -11,6 +11,9 @@ import { useTranslations } from 'next-intl';
 import {
   Badge,
   Button,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
   Spinner,
   Table,
   TableBody,
@@ -18,9 +21,6 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
   toastManager,
 } from '@louez/ui';
 import type { UnitAttributes } from '@louez/types';
@@ -445,22 +445,31 @@ export const ProductUnitsTable = ({
   );
 }
 
-/** A downtime's note, behind an ⓘ: read on hover or focus. */
+/**
+ * A downtime's note, behind an ⓘ: read on hover, focus or a tap (a tooltip
+ * never opens under a finger, so a popover).
+ */
 function DowntimeNote({ note, label }: { note: string; label: string }) {
   return (
-    <Tooltip>
-      <TooltipTrigger
+    <Popover>
+      <PopoverTrigger
+        openOnHover
         render={
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="icon-xs"
+            touch
             aria-label={label}
-            className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 inline-flex size-5 items-center justify-center corner-full focus-visible:ring-2 focus-visible:outline-none"
+            className="text-muted-foreground hover:text-foreground"
           />
         }
       >
         <Info className="size-3.5" />
-      </TooltipTrigger>
-      <TooltipContent className="max-w-xs whitespace-pre-line">{note}</TooltipContent>
-    </Tooltip>
+      </PopoverTrigger>
+      <PopoverContent className="max-w-xs whitespace-pre-line text-body-m" side="top">
+        {note}
+      </PopoverContent>
+    </Popover>
   );
 }

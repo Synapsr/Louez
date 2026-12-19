@@ -171,9 +171,10 @@ export function StepActions({ children, className, position = "sticky" }: StepAc
         "z-20 justify-between p-l",
         "backdrop-blur-2xl transition-colors",
         "sm:px-xxl lg:px-[calc(var(--space-xxl)*4/3)]",
-        // Same mobile treatment as the drawer footers: comfortable tap targets
-        // ending above the home indicator, clear of the screen's rounded corners.
-        "max-sm:px-xl max-sm:pb-[max(calc(env(safe-area-inset-bottom,0px)+--spacing(4)),--spacing(5))]",
+        // Comfortable tap targets ending above the home indicator, clear of
+        // the screen's rounded corners (24px at least: once Safari folds its
+        // toolbar, the bar meets the bottom of the screen).
+        "max-sm:px-xl max-sm:pb-[max(calc(env(safe-area-inset-bottom,0px)+--spacing(4)),--spacing(6))]",
         // Above the dashboard's mobile tab bar, which already clears the home indicator.
         "max-sm:[:root:has([data-mobile-tabbar])_&]:pb-l",
         "max-sm:**:data-[slot=button]:h-12 max-sm:**:data-[slot=button]:corner-l in-[.theme-lagon]:max-sm:**:data-[slot=button]:corner-full",

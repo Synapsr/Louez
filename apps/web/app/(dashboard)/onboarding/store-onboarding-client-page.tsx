@@ -193,6 +193,7 @@ export function StoreOnboardingClientPage({
             {hasProfileStep && (
               <Button
                 type="button"
+                touch
                 variant="ghost"
                 disabled={isNavigating}
                 onClick={() => router.push("/onboarding/profile")}
@@ -200,7 +201,7 @@ export function StoreOnboardingClientPage({
                 {tCommon("back")}
               </Button>
             )}
-            <form.SubscribeButton className="flex-1" isPending={isNavigating}>
+            <form.SubscribeButton touch className="flex-1" isPending={isNavigating}>
               {tCommon("next")}
             </form.SubscribeButton>
           </div>

@@ -143,13 +143,14 @@ export function BrandingClientPage() {
           <div className="flex items-center gap-l pt-m">
             <Button
               type="button"
+              touch
               variant="ghost"
               onClick={() => router.push("/onboarding")}
               disabled={isBusy}
             >
               {tCommon("back")}
             </Button>
-            <form.SubscribeButton className="flex-1" disabled={isBusy} isPending={isNavigating}>
+            <form.SubscribeButton touch className="flex-1" disabled={isBusy} isPending={isNavigating}>
               {tCommon("next")}
             </form.SubscribeButton>
           </div>

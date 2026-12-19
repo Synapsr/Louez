@@ -10,7 +10,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Lock, PackagePlus, Plus, Share2, UserPlus } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { Badge, Sheet, SheetContent, SheetTitle, useSidebar } from "@louez/ui";
+import { Badge, Drawer, DrawerPopup, DrawerTitle, useSidebar } from "@louez/ui";
 import {
   CustomersLineIcon,
   HomeLineIcon,
@@ -134,8 +134,19 @@ export const MobileTabBar = ({
 
   return (
     <>
-      {/* A floating island: the page scrolls on under it and fades out at its
-          foot. The + sits in a notch cut into the island's top edge. */}
+      {/* The page fades out at the foot of the screen, under the island. A
+          fixed layer of its own, filled with the page's ground and faded by a
+          mask (not a gradient): Safari (iOS 26) paints the strip under its
+          floating toolbar with the `background-color` of the fixed element
+          on the screen's bottom edge, so a transparent one leaves it grey. */}
+      {!saveBarVisible && (
+        <span
+          aria-hidden
+          className="bg-background pointer-events-none fixed inset-x-0 bottom-0 z-30 h-(--dashboard-tabbar-h) [mask-image:linear-gradient(to_top,#000,rgb(0_0_0/0.9)_55%,transparent)] md:hidden"
+        />
+      )}
+      {/* A floating island, fixed above the screen's edge: the page scrolls
+          on under it. The + sits in a notch cut into the island's top edge. */}
       <nav
         // Without the attribute `--dashboard-tabbar-h` falls back to 0, so the
         // save bar and the page's bottom padding drop to the screen's edge.
@@ -143,17 +154,11 @@ export const MobileTabBar = ({
         hidden={saveBarVisible}
         aria-label={t("navigation.menu")}
         className={cn(
-          "absolute inset-x-0 bottom-0 z-30 flex h-(--dashboard-tabbar-h) items-end",
-          "px-l pb-[max(env(safe-area-inset-bottom,0px),10px)]",
-          "pointer-events-none",
+          "fixed inset-x-(--space-l) bottom-[max(env(safe-area-inset-bottom,0px),10px)] z-30 h-16",
           "md:hidden",
         )}
       >
-        <span
-          aria-hidden
-          className="from-background via-background/90 absolute inset-x-0 bottom-0 h-full bg-linear-to-t via-55% to-transparent"
-        />
-        <div className="pointer-events-auto relative h-16 w-full">
+        <div className="relative h-16 w-full">
           {/* The island: a white pill, notched for the +. Its edge is the
               hairline of the back office's white pills plus the soft neutral
               lift of what floats, drawn as drop-shadows on a wrapper so they
@@ -286,14 +291,13 @@ export const MobileTabBar = ({
 
       {/* The ⌄ menu of the desktop "Nouvelle réservation" button, same entries
           in the same order, as a sheet a thumb can reach. */}
-      <Sheet open={createOpen} onOpenChange={setCreateOpen}>
-        <SheetContent
-          side="bottom"
-          showCloseButton={false}
-          className="bg-sidebar corner-t-xl edge-t-none px-l pt-m pb-[calc(env(safe-area-inset-bottom,0px)+--spacing(6))] md:hidden"
+      <Drawer open={createOpen} onOpenChange={setCreateOpen} position="bottom">
+        <DrawerPopup
+          showHandle={false}
+          className="bg-sidebar after:bg-sidebar corner-t-xl edge-t-none px-l pt-m pb-[calc(env(safe-area-inset-bottom,0px)+--spacing(6))] md:hidden"
         >
           <span aria-hidden className="bg-border mx-auto mb-l h-1.5 w-9 corner-full" />
-          <SheetTitle className="px-s pb-m text-body-m font-heavy">{t("headerMenu.create")}</SheetTitle>
+          <DrawerTitle className="px-s pb-m text-body-m font-heavy">{t("headerMenu.create")}</DrawerTitle>
           <div className="grid gap-xs">
             <button
               type="button"
@@ -341,8 +345,8 @@ export const MobileTabBar = ({
               </>
             )}
           </div>
-        </SheetContent>
-      </Sheet>
+        </DrawerPopup>
+      </Drawer>
 
       <UpgradeModal
         open={showUpgradeModal}

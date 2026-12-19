@@ -161,6 +161,7 @@ export function FloatingSaveBar({
             type="button"
             variant="outline"
             size="sm"
+            touch
             onClick={onReset}
             disabled={isLoading}
             className={cn(
@@ -183,6 +184,7 @@ export function FloatingSaveBar({
             type={onSubmit || formId ? 'button' : 'submit'}
             variant="inverse"
             size="sm"
+            touch
             form={formId}
             isPending={isLoading}
             // Nothing to save, nothing for ⌘S to submit: the hidden bar stays in

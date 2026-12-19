@@ -67,10 +67,10 @@ export const OnlineStoreTopBar = ({
       <header className="flex min-h-14 shrink-0 flex-wrap items-center gap-m edge-b-s bg-background px-l py-m sm:h-14 sm:flex-nowrap sm:gap-l sm:px-xl sm:py-zero">
         <Link
           href={backHref}
-          className="flex h-9 shrink-0 items-center gap-s corner-s px-m text-body-m text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex h-9 shrink-0 items-center gap-s corner-s px-m text-body-m pointer-coarse:h-11 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <ArrowLeftIcon className="size-4" />
-          <span className="hidden sm:inline">{tCommon("back")}</span>
+          <span className="max-sm:sr-only">{tCommon("back")}</span>
         </Link>
 
         <Separator orientation="vertical" className="h-5 shrink-0" />
@@ -103,6 +103,7 @@ export const OnlineStoreTopBar = ({
             type="button"
             variant="outline"
             size="sm"
+            touch
             className="lg:hidden"
             onClick={onOpenPreview}
           >
@@ -112,14 +113,15 @@ export const OnlineStoreTopBar = ({
           <Button
             variant="outline"
             size="sm"
+            touch
             render={<a href={getAbsoluteUrl()} target="_blank" rel="noopener noreferrer" />}
           >
             <ExternalLinkIcon className="size-4" />
-            <span className="hidden sm:inline">{t("viewStore")}</span>
+            <span className="max-sm:sr-only">{t("viewStore")}</span>
           </Button>
 
           {isDirty ? (
-            <Button type="button" variant="ghost" size="sm" onClick={onReset} disabled={isSaving}>
+            <Button type="button" variant="ghost" size="sm" touch onClick={onReset} disabled={isSaving}>
               {tCommon("cancel")}
             </Button>
           ) : null}
@@ -128,6 +130,7 @@ export const OnlineStoreTopBar = ({
             <Button
               type="submit"
               size="sm"
+              touch
               disabled={!isDirty}
               isPending={isSaving}
               data-keyboard-shortcut-save={isDirty ? "" : undefined}

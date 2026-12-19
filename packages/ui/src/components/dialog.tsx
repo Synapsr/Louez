@@ -275,11 +275,11 @@ const DialogPopup = ({
                     render={
                       <Button
                         // The bare cross, as on any dialog: a ghost button, grey on hover.
-                        // On a hero's sky it rests as a light grey cross, and its hover
+                        // On a hero's sky it rests as a white cross, and its hover
                         // turns it into a white pill with the cross in ink.
                         className={cn(
                           "max-sm:size-11 max-sm:bg-muted max-sm:text-muted-foreground",
-                          "in-[[data-slot=dialog-popup]:has([data-layout=hero])]:text-white/72 in-[[data-slot=dialog-popup]:has([data-layout=hero])]:hover:bg-white in-[[data-slot=dialog-popup]:has([data-layout=hero])]:hover:text-pierre-950",
+                          "in-[[data-slot=dialog-popup]:has([data-layout=hero])]:text-white in-[[data-slot=dialog-popup]:has([data-layout=hero])]:hover:bg-white in-[[data-slot=dialog-popup]:has([data-layout=hero])]:hover:text-pierre-950",
                         )}
                         size="icon"
                         variant="ghost"
@@ -475,6 +475,7 @@ const DialogHeader = ({
   sky,
   layout = "band",
   heroKey,
+  heroArt,
   children,
   ...props
 }: React.ComponentProps<"div"> & {
@@ -489,6 +490,11 @@ const DialogHeader = ({
   layout?: "band" | "hero";
   /** The glyph of the hero's glass key (an icon, a white logo). */
   heroKey?: React.ReactNode;
+  /**
+   * A picture of its own in place of the glass key (a notification as the
+   * phone shows it), centred both ways on the sky.
+   */
+  heroArt?: React.ReactNode;
 }) => {
   const hero = Boolean(sky) && layout === "hero";
   return (
@@ -518,6 +524,11 @@ const DialogHeader = ({
       {sky && (
         <DialogHeaderSky sky={sky} inset={hero}>
           {hero && heroKey ? <DialogHeroKey>{heroKey}</DialogHeroKey> : null}
+          {hero && heroArt ? (
+            <span className="absolute inset-0 flex items-center justify-center px-l">
+              {heroArt}
+            </span>
+          ) : null}
         </DialogHeaderSky>
       )}
       {children}

@@ -86,6 +86,7 @@ export function ReservationPeriodFields({
             key={chip.id}
             type="button"
             size="sm"
+            touch
             variant={active === chip.id ? "default" : "outline"}
             aria-pressed={active === chip.id}
             data-attr={`reservation-quick-duration-${chip.id}`}
