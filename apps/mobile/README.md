@@ -158,8 +158,9 @@ src/
 - **Platform behaviour.** iOS back swipe in each WebView. Android back:
   close the page's overlay, then go back in the page, then the tab's root,
   then the home tab, then leave the app. Pull to refresh (Android only when
-  the page is at the top). The keyboard pans the window, and the tab bar
-  hides while it is open. Offline banner, error view with retry (a network
+  the page is at the top). The tab bar hides while the keyboard is open; on
+  Android the page then ends above the keyboard and scrolls its field into
+  view (the window never pans for a WebView). Offline banner, error view with retry (a network
   error or a server error of the page), recovery when the WebView's
   renderer dies, reload after a long time in the background. The status bar
   follows the page's theme.

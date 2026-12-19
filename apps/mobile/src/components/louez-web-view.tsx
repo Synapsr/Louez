@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Platform, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import WebView from "react-native-webview";
 import type { DataDetectorTypes } from "react-native-webview/lib/WebViewTypes";
 
@@ -12,6 +13,7 @@ import {
   USER_AGENT_SUFFIX,
   WEBVIEW_DEBUGGING,
 } from "../config";
+import { useKeyboardHeight } from "../hooks/use-keyboard-height";
 import { useNavigationPolicy } from "../hooks/use-navigation-policy";
 import { useOnline } from "../hooks/use-online";
 import { usePalette } from "../hooks/use-palette";
@@ -21,6 +23,7 @@ import { useWebViewPage } from "../hooks/use-web-view-page";
 import { useStrings } from "../i18n/use-strings";
 import { type ScreenKey, kindOf, tabOf } from "../shell-state";
 import { useShell } from "../shell-store";
+import { keyboardCover } from "../tab-bar-layout";
 import { webViews } from "../webview-registry";
 import { ErrorView } from "./error-view";
 import { OfflineBanner } from "./offline-banner";
@@ -53,6 +56,9 @@ export const LouezWebView = ({ screen, initialPath }: LouezWebViewProps) => {
   const online = useOnline();
   const insets = useWebViewInsets(screen);
   const insetsRef = useRef(insets);
+  const keyboardHeight = useKeyboardHeight();
+  const safeAreaBottom = useSafeAreaInsets().bottom;
+  const aboveKeyboard = keyboardCover({ keyboardHeight, safeAreaBottom, platform: PLATFORM });
   const atTop = useShell((state) => state.atTop[screen] !== false);
   const overlayOpen = useShell((state) => state.overlayOpen[screen] === true);
   const tab = tabOf(screen);
@@ -120,7 +126,8 @@ export const LouezWebView = ({ screen, initialPath }: LouezWebViewProps) => {
 
   return (
     <View
-      style={[styles.fill, { backgroundColor: background }]}
+      // Android: the page ends above the keyboard (keyboardCover).
+      style={[styles.fill, { backgroundColor: background, paddingBottom: aboveKeyboard }]}
       // Real touches only: what the app's own check of a request reads.
       onTouchStart={bridge.onTouch}
       onTouchEnd={bridge.onTouch}

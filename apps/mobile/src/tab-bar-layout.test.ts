@@ -9,6 +9,7 @@ import {
   islandBottomOffset,
   islandLayout,
   islandPath,
+  keyboardCover,
   webViewBottomInset,
 } from "./tab-bar-layout";
 
@@ -121,6 +122,24 @@ describe("tab bar visibility and insets", () => {
         tabBarShown: true,
         platform: "ios",
       }),
+      0,
+    );
+  });
+});
+
+describe("keyboardCover", () => {
+  it("ends an Android WebView at the keyboard's top, system navigation included", () => {
+    assert.equal(
+      keyboardCover({ keyboardHeight: 300, safeAreaBottom: 24, platform: "android" }),
+      324,
+    );
+    assert.equal(keyboardCover({ keyboardHeight: 0, safeAreaBottom: 24, platform: "android" }), 0);
+  });
+
+  it("leaves iOS and impossible values alone", () => {
+    assert.equal(keyboardCover({ keyboardHeight: 300, safeAreaBottom: 34, platform: "ios" }), 0);
+    assert.equal(
+      keyboardCover({ keyboardHeight: Number.NaN, safeAreaBottom: 24, platform: "android" }),
       0,
     );
   });

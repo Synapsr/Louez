@@ -157,6 +157,24 @@ export function webViewBottomInset(params: {
   );
 }
 
+/**
+ * Android: how far above the screen's bottom a WebView ends while the
+ * keyboard is up. The window does not pan for a WebView (its focused view is
+ * the whole page, too tall to move into sight): ending above the keyboard,
+ * the page scrolls its field into view as a browser does. React Native's
+ * keyboard height leaves out the system navigation, which the keyboard covers
+ * too. 0 while it is down, and on iOS, where WebKit moves the page itself.
+ */
+export function keyboardCover(params: {
+  keyboardHeight: number;
+  safeAreaBottom: number;
+  platform: ShellPlatform;
+}): number {
+  if (params.platform !== "android") return 0;
+  const keyboard = positive(params.keyboardHeight);
+  return keyboard > 0 ? Math.round(keyboard + positive(params.safeAreaBottom)) : 0;
+}
+
 /** The notch's centre sits this far below the island's top edge (the web's mask: `circle 34px at 50% 6px`). */
 export const NOTCH_CENTER_Y = 6;
 

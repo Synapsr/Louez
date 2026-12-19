@@ -268,8 +268,10 @@ export function buildConfig(env: Record<string, string | undefined>): ExpoConfig
     android: {
       package: "io.louez.app",
       googleServicesFile,
-      // The window slides up with the keyboard instead of resizing: the
-      // floating tab bar (hidden meanwhile) never jumps.
+      // The window does not resize with the keyboard: the floating tab bar
+      // (hidden meanwhile) never jumps. Nor does it pan for a WebView (the
+      // focused view is the whole page): the page ends above the keyboard
+      // instead (`keyboardCover`).
       softwareKeyboardLayoutMode: "pan",
       // No Android backup of the app's data (see `disableBackups`).
       allowBackup: false,
