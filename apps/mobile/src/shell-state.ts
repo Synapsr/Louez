@@ -208,6 +208,16 @@ export function openDestination(
   return { ...opened, destination: { tab, path, openedIn: opened.activeTab } };
 }
 
+/**
+ * Whether the end of these tabs takes the pages' storage with it: only a
+ * session a page confirmed. At launch, before any page did, a sign-in page
+ * coming first ends no session, and the storage keeps the sign-in in
+ * progress (the address a code went to before the phone closed the app).
+ */
+export function hasSessionToForget(state: ShellState): boolean {
+  return state.mode === "tabs" && state.session === "signed-in";
+}
+
 /** A page of `key` showed signed in: the session is known, and a destination opened there was shown. */
 function confirmSession(state: ShellState, key: ScreenKey): ShellState {
   const shown = state.destination !== null && state.destination.openedIn === key;

@@ -13,6 +13,7 @@ import {
   flagSignal,
   fullScreenClosable,
   fullScreenGone,
+  hasSessionToForget,
   initialShellState,
   openDestination,
   openFullScreen,
@@ -474,5 +475,19 @@ describe("destination of a notification or a link", () => {
   it("starts over after a sign-out: the next tabs are not known signed in", () => {
     const state = enterSignedOut(pageSignal(initialShellState(), "home", page()), "/login");
     assert.equal(state.session, "starting");
+  });
+});
+
+describe("what a sign-out forgets", () => {
+  it("keeps the pages' storage when the session was never known (a launch signed out)", () => {
+    assert.equal(hasSessionToForget(initialShellState()), false);
+  });
+
+  it("forgets it once a page confirmed the session", () => {
+    assert.equal(hasSessionToForget(pageSignal(initialShellState(), "home", page())), true);
+  });
+
+  it("has nothing more to forget once signed out", () => {
+    assert.equal(hasSessionToForget(signedOut()), false);
   });
 });

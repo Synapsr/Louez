@@ -21,6 +21,7 @@ import {
   enterSignedOut,
   enterTabs,
   flagSignal,
+  hasSessionToForget,
   openDestination,
   openFullScreen,
   openInTab,
@@ -173,20 +174,22 @@ export function onSessionEnd(cleanup: () => void): void {
 /**
  * What the session left on the phone once it ended: the badge and its
  * notifications, the WebViews' cache and storage, files in transit. Runs
- * while the tabs' WebViews are still there.
+ * while the tabs' WebViews are still there. Without a session confirmed
+ * (`hasSessionToForget`), the pages' storage stays.
  */
-function forgetSession(): void {
+function forgetSession(storage: boolean): void {
   clearAppNotifications();
-  webViews.clearData();
+  webViews.clearData(storage);
   for (const cleanup of sessionEndCleanups) cleanup();
   clearTransferFiles();
 }
 
 /** The session ended: the tabs go, a single WebView shows the sign-in page. */
 export function signOut(path: string): void {
-  if (shellStore.get().mode === "signed-out") return;
+  const before = shellStore.get();
+  if (before.mode === "signed-out") return;
   dismissModals();
-  forgetSession();
+  forgetSession(hasSessionToForget(before));
   shellStore.update((state) => enterSignedOut(state, path));
 }
 
@@ -215,12 +218,12 @@ export function openInAppBrowser(url: string): Promise<unknown> {
 export function applySignal(from: ScreenKey, signal: ShellSignal): void {
   switch (signal.type) {
     case "page": {
-      const wasSignedOut = shellStore.get().mode === "signed-out";
+      const before = shellStore.get();
       shellStore.update((state) => pageSignal(state, from, signal.params));
       // Signed out from a page that said so: the modals over the tabs go too.
-      if (!wasSignedOut && shellStore.get().mode === "signed-out") {
+      if (before.mode !== "signed-out" && shellStore.get().mode === "signed-out") {
         dismissModals();
-        forgetSession();
+        forgetSession(hasSessionToForget(before));
       }
       break;
     }

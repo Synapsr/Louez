@@ -17,8 +17,8 @@ export interface WebViewHandle {
   currentPath(): string | null;
   /** A page of this WebView loaded (no error followed). */
   hasLoaded(): boolean;
-  /** Empties the web engine's HTTP cache and, on iOS, the pages' storage (every WebView's). */
-  clearData(): void;
+  /** Empties the web engine's caches and, with `storage` on iOS, the pages' storage (every WebView's). */
+  clearData(storage: boolean): void;
 }
 
 const handles = new Map<ScreenKey, WebViewHandle>();
@@ -34,7 +34,7 @@ export const webViews = {
   broadcast(message: NativeToWebMessage): void {
     for (const handle of handles.values()) handle.deliver(message);
   },
-  clearData(): void {
-    for (const handle of handles.values()) handle.clearData();
+  clearData(storage: boolean): void {
+    for (const handle of handles.values()) handle.clearData(storage);
   },
 };
