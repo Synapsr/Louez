@@ -11079,6 +11079,7 @@
       "themeLight": "Claro",
       "themeDark": "Oscuro",
       "logoDropTitle": "Arrastra tu logo aquí o <browse>explora</browse>",
+      "logoPickTitle": "Elige tu logotipo",
       "customColor": "Personalizado",
       "hexLabel": "Código hexadecimal"
     },

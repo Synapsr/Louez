@@ -11079,6 +11079,7 @@
       "themeLight": "ライト",
       "themeDark": "暗い",
       "logoDropTitle": "ロゴをここにドロップ、または<browse>ファイルを選択</browse>",
+      "logoPickTitle": "ロゴを選択",
       "customColor": "カスタム",
       "hexLabel": "16進コード"
     },

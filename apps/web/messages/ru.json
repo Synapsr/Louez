@@ -11079,6 +11079,7 @@
       "themeLight": "Свет",
       "themeDark": "Темный",
       "logoDropTitle": "Перетащите логотип сюда или <browse>выберите файл</browse>",
+      "logoPickTitle": "Выберите логотип",
       "customColor": "Свой",
       "hexLabel": "HEX-код"
     },

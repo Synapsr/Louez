@@ -11079,6 +11079,7 @@
       "themeLight": "Clair",
       "themeDark": "Sombre",
       "logoDropTitle": "Glissez votre logo ici, ou <browse>parcourez</browse>",
+      "logoPickTitle": "Choisissez votre logo",
       "customColor": "Personnalisée",
       "hexLabel": "Code hexadécimal"
     },

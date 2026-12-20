@@ -11079,6 +11079,7 @@
       "themeLight": "Light",
       "themeDark": "Dark",
       "logoDropTitle": "Drop your logo here, or <browse>browse</browse>",
+      "logoPickTitle": "Choose your logo",
       "customColor": "Custom",
       "hexLabel": "Hex code"
     },

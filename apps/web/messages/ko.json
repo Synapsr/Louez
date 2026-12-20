@@ -11079,6 +11079,7 @@
       "themeLight": "빛",
       "themeDark": "어둠",
       "logoDropTitle": "로고를 여기로 끌어 놓거나 <browse>파일을 선택하세요</browse>",
+      "logoPickTitle": "로고 선택",
       "customColor": "직접 선택",
       "hexLabel": "16진수 코드"
     },

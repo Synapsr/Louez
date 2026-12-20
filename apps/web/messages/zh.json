@@ -11079,6 +11079,7 @@
       "themeLight": "光",
       "themeDark": "黑暗",
       "logoDropTitle": "将徽标拖到此处，或<browse>浏览文件</browse>",
+      "logoPickTitle": "选择您的标志",
       "customColor": "自定义",
       "hexLabel": "十六进制代码"
     },

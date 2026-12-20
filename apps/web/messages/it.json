@@ -11079,6 +11079,7 @@
       "themeLight": "Chiaro",
       "themeDark": "Scuro",
       "logoDropTitle": "Trascina qui il tuo logo o <browse>sfoglia</browse>",
+      "logoPickTitle": "Scegli il tuo logo",
       "customColor": "Personalizzato",
       "hexLabel": "Codice esadecimale"
     },

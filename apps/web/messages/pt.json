@@ -11079,6 +11079,7 @@
       "themeLight": "Claro",
       "themeDark": "Escuro",
       "logoDropTitle": "Arraste o seu logótipo aqui ou <browse>procure</browse>",
+      "logoPickTitle": "Escolha o seu logótipo",
       "customColor": "Personalizada",
       "hexLabel": "Código hexadecimal"
     },
