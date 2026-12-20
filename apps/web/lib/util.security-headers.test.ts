@@ -28,12 +28,10 @@ test("adds runtime deployment origins to the CSP", () => {
     appDomain: "runtime.example.com",
     fromHelloApiUrl: "https://engagement.runtime.example.com/api",
     isDevelopment: false,
-    openReplayIngestPoint: "https://replay.runtime.example.com/ingest",
   });
   const csp = headers.find((header) => header.key === "Content-Security-Policy")?.value;
 
   assert.match(csp ?? "", /script-src[^;]*https:\/\/engagement\.runtime\.example\.com/);
-  assert.match(csp ?? "", /connect-src[^;]*https:\/\/replay\.runtime\.example\.com/);
   assert.match(csp ?? "", /frame-src[^;]*https:\/\/\*\.runtime\.example\.com/);
 });
 
@@ -42,7 +40,6 @@ test("a runtime URL without an origin adds nothing to the CSP", () => {
 
   for (const url of ["not a url", "javascript:alert(1)", "data:text/javascript,1"]) {
     assert.equal(contentSecurityPolicy({ fromHelloApiUrl: url, isDevelopment: false }), base);
-    assert.equal(contentSecurityPolicy({ isDevelopment: false, openReplayIngestPoint: url }), base);
   }
 });
 
@@ -123,7 +120,6 @@ test("the embed's policy allows no marketing tracker, and keeps PostHog", () => 
     fromHelloApiUrl: "https://engagement.runtime.example.com/api",
     isDevelopment: false,
     klibonEnabled: true,
-    openReplayIngestPoint: "https://replay.runtime.example.com/ingest",
     umamiScriptUrl: "https://stats.runtime.example.com/umami/script.js?v=1",
   };
   const cspOf = (headers: { key: string; value: string }[]) =>
@@ -131,7 +127,7 @@ test("the embed's policy allows no marketing tracker, and keeps PostHog", () => 
   const app = cspOf(buildSecurityHeaders(options));
   const embed = cspOf(buildEmbedSecurityHeaders(options));
 
-  for (const tracker of [/engagement\.runtime/, /replay\.runtime/, /klibon/, /stats\.runtime/]) {
+  for (const tracker of [/engagement\.runtime/, /klibon/, /stats\.runtime/]) {
     assert.match(app, tracker);
     assert.doesNotMatch(embed, tracker);
   }

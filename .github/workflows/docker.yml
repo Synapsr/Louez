@@ -138,6 +138,36 @@ jobs:
           test "$(file --brief --mime-type /tmp/background-removed.png)" = "image/png"
           echo "✅ Background removal worker OK"
 
+      # Stands in for an OpenReplay ingest point: it answers 418 with what it
+      # received, as HTML that sets a cookie, so the proxy check below proves a
+      # request was forwarded, and how, rather than inferring it from a failure.
+      - name: Start OpenReplay ingest stub
+        run: |
+          docker run -d --name louez-openreplay-stub --network louez-net \
+            --entrypoint node louez-web:smoke -e '
+              require("node:http").createServer((req, res) => {
+                console.log(req.method, req.url);
+                let size = 0;
+                req.on("data", (chunk) => { size += chunk.length; });
+                req.on("end", () => {
+                  res.writeHead(418, { "content-type": "text/html", "set-cookie": "openreplay-stub=1" });
+                  res.end(JSON.stringify({ method: req.method, path: req.url, cookie: req.headers.cookie ?? null, size }));
+                });
+              }).listen(8080);
+            '
+          for i in $(seq 1 30); do
+            if docker exec louez-openreplay-stub node -e \
+              'fetch("http://localhost:8080/").then((r) => process.exit(r.status === 418 ? 0 : 1), () => process.exit(1))'; then
+              break
+            fi
+            if [ "$i" = "30" ]; then
+              echo "OpenReplay ingest stub never answered"
+              docker logs louez-openreplay-stub
+              exit 1
+            fi
+            sleep 1
+          done
+
       # The empty NEXT_PUBLIC_* values mirror the bundled Compose file, which
       # declares every optional integration as `${VAR:-}`: a container must
       # treat them as unset, not as invalid URLs or locales (issue #65).
@@ -164,7 +194,7 @@ jobs:
             -e NEXT_PUBLIC_UMAMI_WEBSITE_ID= \
             -e NEXT_PUBLIC_GLEAP_API_KEY=runtime-public-config-smoke-standalone \
             -e NEXT_PUBLIC_FROMHELLO_API_URL=https://runtime-public-config-smoke-standalone.example.invalid \
-            -e NEXT_PUBLIC_OPENREPLAY_INGEST_POINT=https://runtime-public-config-smoke-replay-standalone.example.invalid/ingest \
+            -e NEXT_PUBLIC_OPENREPLAY_INGEST_POINT=http://louez-openreplay-stub:8080/ingest \
             -e AI_IMAGE_BACKGROUND_REMOVAL_URL=http://louez-background-removal:7000 \
             -e AI_IMAGE_BACKGROUND_REMOVAL_TOKEN=smoke-test-background-removal-token \
             louez-web:smoke
@@ -219,9 +249,38 @@ jobs:
             echo "❌ Runtime fromHello origin is absent from the CSP"
             exit 1
           fi
-          if ! echo "$headers" | grep -Fi "content-security-policy:" | \
-            grep -Fq "https://runtime-public-config-smoke-replay-standalone.example.invalid"; then
-            echo "❌ Runtime OpenReplay origin is absent from the CSP"
+          # The tracker sends to the app, which forwards to the container's ingest
+          # point (the stub): same method, under its path, without the visitor's
+          # cookie, and its answer comes back with its status, inert, cookie dropped.
+          replay=$(curl -sS -D /tmp/openreplay-headers -o /tmp/openreplay-body -w '%{http_code}' \
+            -X POST -H 'cookie: better-auth.session_token=smoke' \
+            -H 'content-type: application/json' --data '{"projectKey":"smoke"}' \
+            http://localhost:3000/api/openreplay/v1/web/start)
+          if [ "$replay" != "418" ] || [ "$(cat /tmp/openreplay-body)" != \
+            '{"method":"POST","path":"/ingest/v1/web/start","cookie":null,"size":22}' ]; then
+            echo "❌ The OpenReplay proxy does not forward to the runtime ingest point (got $replay)"
+            cat /tmp/openreplay-body
+            exit 1
+          fi
+          replay_headers=$(tr -d '\r' < /tmp/openreplay-headers)
+          if ! echo "$replay_headers" | grep -Eqi '^content-type: application/octet-stream$' || \
+            ! echo "$replay_headers" | grep -Eqi '^x-content-type-options: nosniff' || \
+            echo "$replay_headers" | grep -Fqi "openreplay-stub"; then
+            echo "❌ The OpenReplay proxy hands back the ingest point's HTML or cookie"
+            echo "$replay_headers"
+            exit 1
+          fi
+          # Only the tracker's endpoints, each with its method, are forwarded.
+          for request in "POST not-an-endpoint" "GET v1/web/start"; do
+            replay=$(curl -s -o /dev/null -w '%{http_code}' -X "${request% *}" \
+              "http://localhost:3000/api/openreplay/${request#* }")
+            if [ "$replay" != "404" ]; then
+              echo "❌ The OpenReplay proxy forwards $request (got $replay)"
+              exit 1
+            fi
+          done
+          if docker logs louez-openreplay-stub 2>&1 | grep -Eq "not-an-endpoint|^GET /ingest/v1/web/start"; then
+            echo "❌ The OpenReplay ingest stub received a request the tracker never sends"
             exit 1
           fi
           echo "✅ Standalone browser config comes from the container runtime"
@@ -298,6 +357,11 @@ jobs:
           if ! echo "$headers" | grep -Fi "content-security-policy:" | \
             grep -Fq "https://runtime-public-config-smoke-platform.example.invalid"; then
             echo "❌ Second runtime origin is absent from the CSP"
+            exit 1
+          fi
+          replay=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:3001/api/openreplay/v1/web/start)
+          if [ "$replay" != "404" ]; then
+            echo "❌ The OpenReplay proxy answers without an ingest point (got $replay)"
             exit 1
           fi
           echo "✅ One image boots with two isolated runtime browser configurations"
@@ -388,6 +452,7 @@ jobs:
           docker logs louez-app 2>&1 || true
           docker logs louez-app-platform 2>&1 || true
           docker logs louez-background-removal 2>&1 || true
+          docker logs louez-openreplay-stub 2>&1 || true
 
   # Runs the README's `docker compose up -d` exactly as a self-hoster would,
   # against the published images. Catches third-party images disappearing or

@@ -7,7 +7,6 @@ export interface SecurityHeadersOptions {
   isDevelopment: boolean;
   /** Klibon's affiliate tag loads (components/klibon-tag.tsx): allow its script and pings. */
   klibonEnabled?: boolean;
-  openReplayIngestPoint?: string;
   /** The Umami script (components/umami-analytics.tsx): its origin also receives the events. */
   umamiScriptUrl?: string;
 }
@@ -49,12 +48,10 @@ const buildContentSecurityPolicy = ({
   fromHelloApiUrl,
   isDevelopment,
   klibonEnabled = false,
-  openReplayIngestPoint,
   umamiScriptUrl,
 }: SecurityHeadersOptions): string => {
   const fromHelloOrigin = getOrigin(fromHelloApiUrl);
   const klibonOrigins = klibonEnabled ? [KLIBON_ORIGIN] : [];
-  const openReplayOrigin = getOrigin(openReplayIngestPoint);
   const storefrontWildcard = getStorefrontWildcard(appDomain);
   const umamiOrigin = getOrigin(umamiScriptUrl);
   const graphicalEditorOrigins = isDevelopment ? [GRAPHICAL_EDITOR_ORIGIN] : [];
@@ -117,7 +114,7 @@ const buildContentSecurityPolicy = ({
       "https://tiles.openfreemap.org",
       ...(isDevelopment ? ["ws://localhost:*", "ws://127.0.0.1:*"] : []),
       ...(fromHelloOrigin ? [fromHelloOrigin] : []),
-      ...(openReplayOrigin ? [openReplayOrigin] : []),
+      // OpenReplay's tracker sends to 'self', which forwards (app/api/openreplay).
       ...klibonOrigins,
       ...(umamiOrigin ? [umamiOrigin] : []),
       ...graphicalEditorOrigins,
@@ -182,8 +179,9 @@ export const buildSecurityHeaders = (options: SecurityHeadersOptions): SecurityH
  * The storefront widget, framed by any site. It loads no marketing tracker
  * (lib/util.client-tracking.ts), and its policy allows none: built from the
  * instance's own settings only, it lets in no tracker's origin (fromHello,
- * Umami, OpenReplay, Klibon, or one added later), so the browser would refuse a
- * tracker that reached the page.
+ * Umami, Klibon, or one added later), so the browser would refuse a tracker
+ * that reached the page. OpenReplay sends to the page's own origin: the
+ * widget's providers leave it out (components/storefront/shell).
  */
 export const buildEmbedSecurityHeaders = ({
   appDomain,
