@@ -61,6 +61,7 @@ import { FormRadioCardGroup } from "@/components/form/form-radio-card-group";
 import { RootError } from "@/components/form/root-error";
 import { useAppForm } from "@/hooks/form/form";
 import { useLeaveGuard } from "@/hooks/use-leave-guard";
+import { usePurchasesAllowed } from "@/hooks/use-purchases-allowed";
 import { localeFlags, localeNames } from "@/i18n/config";
 import { phoneStrings } from "@/lib/ai/phone/messages";
 
@@ -137,6 +138,9 @@ export const VoiceAgentForm = ({
   // The advisor's « Désactivable à tout moment · voir mon solde » line, shared.
   const tAdvisorIntro = useTranslations("dashboard.aiAssistant.intro.advisor");
   const tPages = useTranslations("dashboard.aiAssistant.pages");
+  // No number is rented inside the Louez app (lib/native/purchases.ts): its
+  // monthly price is not shown there either.
+  const purchasesAllowed = usePurchasesAllowed();
 
   const schema = createAiPhoneSettingsSchema(t, tValidation);
   const current = store.aiPhoneSettings || defaultAiPhoneSettings;
@@ -584,7 +588,7 @@ export const VoiceAgentForm = ({
                 note={
                   <>
                     {[
-                      numberRentalCredits !== null
+                      numberRentalCredits !== null && purchasesAllowed
                         ? t("setup.rentalChip", { credits: numberRentalCredits })
                         : null,
                       voiceCreditsPerMinute !== null
