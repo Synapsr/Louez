@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, eq, gt, inArray, lt, lte, notExists, or, sql } from "drizzle-orm";
+import { and, asc, count, eq, gt, inArray, lt, lte, notExists, or, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import {
@@ -8,6 +8,7 @@ import {
   nativePushDeliveries as deliveries,
   nativePushTickets as tickets,
   nativePushTokens as tokens,
+  reservations,
   sessions,
   storeMembers,
 } from "@louez/db";
@@ -44,7 +45,7 @@ const receiptSchema = z.discriminatedUnion("status", [
   z.object({ status: z.literal("error"), details: errorDetails }),
 ]);
 
-type Device = Pick<typeof tokens.$inferSelect, "id" | "token" | "platform">;
+type Device = Pick<typeof tokens.$inferSelect, "id" | "userId" | "token" | "platform">;
 type Ticket = z.infer<typeof ticketSchema>;
 type Message = { title: string; body: string; data: NativePushData };
 
@@ -73,7 +74,12 @@ const expoHeaders = () => ({
   ...(env.EXPO_ACCESS_TOKEN ? { Authorization: `Bearer ${env.EXPO_ACCESS_TOKEN}` } : {}),
 });
 
-async function sendBatch(devices: Device[], message: Message): Promise<Ticket[] | null> {
+async function sendBatch(
+  devices: Device[],
+  message: Message,
+  /** The app icon badge of each recipient; left as it is when unknown. */
+  badges: Map<string, number> | null,
+): Promise<Ticket[] | null> {
   const signal = providerSignal();
   const timeout = AbortSignal.timeout(TIMEOUT_MS);
   try {
@@ -83,13 +89,17 @@ async function sendBatch(devices: Device[], message: Message): Promise<Ticket[] 
       redirect: "error",
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
       body: JSON.stringify(
-        devices.map(({ token, platform }) => ({
+        devices.map(({ token, platform, userId }) => ({
           to: token,
           ...message,
           sound: "default",
+          // Only iOS sets the icon's number from a push; Android shows a dot.
           ...(platform === "android"
             ? { channelId: "reservations" }
-            : { threadId: message.data.storeId }),
+            : {
+                threadId: message.data.storeId,
+                ...(badges ? { badge: badges.get(userId) ?? 0 } : {}),
+              }),
         })),
       ),
     });
@@ -153,6 +163,24 @@ async function recordTickets({ accepted, gone, failed, pending }: ReturnType<typ
 }
 
 /**
+ * Each recipient's pending reservation requests, over every store they belong
+ * to: the app icon badge, counted as the dashboard counts the requests of a
+ * store (`pollReservations`, packages/api). One query for the whole push.
+ */
+async function pendingRequestCounts(userIds: string[]): Promise<Map<string, number>> {
+  const rows = await db
+    .select({ userId: storeMembers.userId, pending: count(reservations.id) })
+    .from(storeMembers)
+    .innerJoin(
+      reservations,
+      and(eq(reservations.storeId, storeMembers.storeId), eq(reservations.status, "pending")),
+    )
+    .where(inArray(storeMembers.userId, userIds))
+    .groupBy(storeMembers.userId);
+  return new Map(rows.map((row) => [row.userId, row.pending]));
+}
+
+/**
  * The phones of the store's current members, like web push: once the app is
  * allowed to notify, a phone gets the events of every store its user belongs
  * to (the link's `?store=` opens the right one), while the session that
@@ -188,7 +216,12 @@ export async function sendNativePush(
     ? and(eq(deliveries.effectId, deliveryKey), eq(deliveries.deviceId, tokens.id))
     : undefined;
   const devices = await db
-    .select({ id: tokens.id, token: tokens.token, platform: tokens.platform })
+    .select({
+      id: tokens.id,
+      userId: tokens.userId,
+      token: tokens.token,
+      platform: tokens.platform,
+    })
     .from(tokens)
     .innerJoin(
       storeMembers,
@@ -209,6 +242,15 @@ export async function sendNativePush(
     );
 
   warnIfAccessTokenMissing(devices.length > 0);
+  let badges: Map<string, number> | null = null;
+  if (devices.length) {
+    try {
+      badges = await pendingRequestCounts([...new Set(devices.map((device) => device.userId))]);
+    } catch {
+      // The push matters more than its badge: the app sets it once opened.
+      log.warn("notifications", "Failed to count the app badge of a native push");
+    }
+  }
 
   let sent = false;
   if (deliveryKey) {
@@ -226,7 +268,7 @@ export async function sendNativePush(
     const batch = devices.slice(i, i + BATCH_SIZE);
     await beforeSend();
     throwIfEffectAborted();
-    const answer = await sendBatch(batch, message);
+    const answer = await sendBatch(batch, message, badges);
     if (!answer) {
       // A transport or configuration failure says nothing about individual
       // tokens: every phone of the batch is still owed the push.

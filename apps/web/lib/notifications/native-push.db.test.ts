@@ -86,7 +86,7 @@ describe("native push delivery", { skip: skipWithoutTestDatabase() }, () => {
     });
     schema = await import("@louez/db");
     dispatcher = await import("./dispatcher");
-    const { db, users, sessions, stores, storeMembers, pushSubscriptions } = schema;
+    const { db, users, sessions, stores, storeMembers, pushSubscriptions, reservations } = schema;
     await db.insert(users).values([
       { id: "alice", email: "alice@example.test" },
       { id: "bob", email: "bob@example.test" },
@@ -113,6 +113,28 @@ describe("native push delivery", { skip: skipWithoutTestDatabase() }, () => {
       { userId: "alice", storeId: "store-b", role: "owner" },
       { userId: "carol", storeId: "store-b", role: "member" },
       { userId: "dave", storeId: "store-a", role: "member" },
+    ]);
+    // Requests waiting for an answer, for the app icon badge. Fixtures written
+    // directly: the push only counts them.
+    const reservation = (id: string, storeId: string, status: "pending" | "confirmed") => ({
+      id,
+      storeId,
+      customerId: "customer",
+      number: id,
+      status,
+      startDate: new Date("2027-01-03"),
+      endDate: new Date("2027-01-06"),
+      subtotalAmount: "10.00",
+      depositAmount: "0.00",
+      totalAmount: "10.00",
+    });
+    await db.insert(reservations).values([
+      reservation("a-1", "store-a", "pending"),
+      reservation("a-2", "store-a", "pending"),
+      reservation("a-3", "store-a", "confirmed"),
+      reservation("b-1", "store-b", "pending"),
+      // The dashboard counts a member's test request too.
+      { ...reservation("b-2", "store-b", "pending"), isTest: true },
     ]);
     await db.insert(pushSubscriptions).values({
       userId: "alice",
@@ -164,6 +186,7 @@ describe("native push delivery", { skip: skipWithoutTestDatabase() }, () => {
     await schema.db.insert(schema.nativePushTokens).values([
       device("owner"),
       { ...device("member", "bob"), platform: "android" },
+      device("member-ios", "bob"),
       // A second phone of the owner, registered from another store: phones are per user.
       device("other"),
       // Not a member of this store.
@@ -189,12 +212,14 @@ describe("native push delivery", { skip: skipWithoutTestDatabase() }, () => {
         url: "/dashboard/reservations/res-1?store=store-a",
       },
     };
+    // The icon shows each recipient's requests over all their stores (iOS only).
     assert.deepEqual(
       messages.sort((a, b) => a.to.localeCompare(b.to)),
       [
+        { ...shared, to: device("member-ios").token, threadId: "store-a", badge: 2 },
         { ...shared, to: device("member").token, channelId: "reservations" },
-        { ...shared, to: device("other").token, threadId: "store-a" },
-        { ...shared, to: device("owner").token, threadId: "store-a" },
+        { ...shared, to: device("other").token, threadId: "store-a", badge: 4 },
+        { ...shared, to: device("owner").token, threadId: "store-a", badge: 4 },
       ],
     );
     assert.deepEqual(browsers, []);
