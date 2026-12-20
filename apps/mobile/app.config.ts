@@ -210,8 +210,10 @@ export function appLinkData(
  */
 export function buildConfig(env: Record<string, string | undefined>): ExpoConfig {
   const profile = env.EAS_BUILD_PROFILE?.trim() || "local";
+  /** Signed for TestFlight, ad hoc testers or the stores: never a dev client. */
+  const releaseBuild = profile === "production" || profile === "preview";
   /** Only development builds (and local runs) may load a local http server. */
-  const allowLocalHttp = profile !== "production" && profile !== "preview";
+  const allowLocalHttp = !releaseBuild;
 
   const backend = resolveBackendOrigin(env.EXPO_PUBLIC_LOUEZ_URL, { allowLocalHttp });
   if (!backend.ok) throw new Error(backend.error);
@@ -221,10 +223,12 @@ export function buildConfig(env: Record<string, string | undefined>): ExpoConfig
 
   /**
    * APNs environment (`aps-environment`): `production` for everything signed
-   * for TestFlight or the App Store, `development` for dev clients only.
+   * for TestFlight, ad hoc testers or the App Store, whatever APS_ENVIRONMENT
+   * says; `development` for dev clients only.
    */
   const apsEnvironment: "development" | "production" =
-    env.APS_ENVIRONMENT === "development" || profile === "development" || localHttp
+    !releaseBuild &&
+    (env.APS_ENVIRONMENT === "development" || profile === "development" || localHttp)
       ? "development"
       : "production";
 

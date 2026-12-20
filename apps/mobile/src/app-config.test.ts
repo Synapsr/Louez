@@ -113,6 +113,18 @@ describe("build profiles", () => {
     assert.equal(dev.ios?.entitlements?.["aps-environment"], "development");
   });
 
+  it("sign release builds for production APNs, whatever APS_ENVIRONMENT says", () => {
+    for (const name of ["production", "preview"]) {
+      const config = buildConfig({ ...profileEnv(name), APS_ENVIRONMENT: "development" });
+      assert.equal(config.ios?.entitlements?.["aps-environment"], "production", name);
+    }
+    const local = buildConfig({
+      EXPO_PUBLIC_LOUEZ_URL: "https://app.louez.app",
+      APS_ENVIRONMENT: "development",
+    });
+    assert.equal(local.ios?.entitlements?.["aps-environment"], "development");
+  });
+
   it("keep the store identity", () => {
     const config = buildConfig(profileEnv("production"));
     assert.equal(config.ios?.bundleIdentifier, "io.louez.app");

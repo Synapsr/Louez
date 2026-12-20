@@ -14,14 +14,14 @@
     "lint": "oxlint",
     "format": "oxfmt --write .",
     "format:check": "oxfmt --check .",
-    "test": "node scripts/sync-protocol.mjs --check && node scripts/extract-messages.mjs --check && tsx --test \"src/**/*.test.ts\" \"scripts/**/*.test.mjs\"",
+    "test": "node scripts/sync-protocol.mjs --check && node scripts/extract-messages.mjs --check && tsx --test \"src/**/*.test.ts\" \"scripts/**/*.test.ts\" \"scripts/**/*.test.mjs\"",
     "test:native": "node native-tests/run.mjs",
     "protocol:sync": "node scripts/sync-protocol.mjs",
     "protocol:check": "node scripts/sync-protocol.mjs --check",
     "messages:sync": "node scripts/extract-messages.mjs",
     "messages:check": "node scripts/extract-messages.mjs --check",
     "assets": "node scripts/generate-assets.mjs",
-    "config:check": "node scripts/config-check.mjs",
+    "config:check": "tsx scripts/config-check.ts",
     "doctor": "expo-doctor"
   },
   "dependencies": {

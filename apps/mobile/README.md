@@ -63,7 +63,13 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 
 `eas.json` has three profiles, plus `development-simulator` (the same dev
 client for the iOS simulator). `pnpm config:check` prints what each one
-resolves to (backend, local http, APNs environment).
+resolves to (backend, local http, APNs environment), and fails when one
+shows another dashboard than its kind of build, lets the WebViews be
+inspected in production, signs a preview or store build for development
+APNs, or lacks the associated domains or the verified Android link filter
+(`scripts/release-checks.ts`). A missing `EAS_PROJECT_ID` is a warning
+locally and an error on EAS (`EAS_BUILD`). Preview and production builds
+always use production APNs, whatever `APS_ENVIRONMENT` says.
 
 | Profile       | Use                                                   | Backend                 |
 | ------------- | ----------------------------------------------------- | ----------------------- |
