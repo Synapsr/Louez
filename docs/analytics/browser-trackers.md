@@ -68,15 +68,26 @@ qui écarte les traceurs tiers laisse passer ces requêtes, et la CSP n'a besoin
 - **Aucune variable de plus.** La route (`apps/web/app/api/openreplay/[...path]/route.ts`) lit
   `NEXT_PUBLIC_OPENREPLAY_INGEST_POINT` au démarrage du conteneur, pas au build. Non renseigné, ou
   autre chose qu'une URL `http(s)` sans identifiants ni paramètres : 404, et le tracker ne démarre pas.
-- **Ce qui part.** Le corps tel quel (lots compressés compris) et les seuls en-têtes qu'OpenReplay
-  lit : `content-type`, `content-encoding`, `accept`, `user-agent`, `datatype` (type de lot),
-  l'adresse du visiteur (`x-forwarded-for`, `x-real-ip`, pour la géolocalisation) et le jeton
-  `Bearer` de la session OpenReplay. Jamais les cookies de l'app, son hôte, un en-tête hop-by-hop
-  ni une autre autorisation (Basic, par exemple). La réponse revient avec son statut (le tracker
-  relance sa session sur un 401) et son seul `content-type`, en `no-store`.
-- **Rien d'autre.** Chaque segment du chemin est vérifié (ni `.`, ni `..`, ni séparateur, échappement
-  ou caractère de contrôle) et l'URL reste sous le chemin du point d'ingestion ; aucune redirection
-  n'est suivie. Injoignable : 502, journalisé.
+- **Les seules requêtes du tracker.** Chacune avec sa méthode : `POST v1/web/start`,
+  `POST v1/web/i` (lots), `POST v1/web/images`, `GET v1/web/tags` et
+  `GET v1/web/conditions/<projet>` (`@openreplay/tracker` 18 ; son module `v1/sdk/*` n'est pas
+  activé). Tout autre chemin ou méthode : 404, sans rien envoyer. Chaque segment est vérifié (ni
+  `.`, ni `..`, ni séparateur, échappement ou caractère de contrôle), l'URL reste sous le chemin du
+  point d'ingestion et aucune redirection n'est suivie.
+- **Ce qui part.** Le corps tel quel (lots compressés compris), 5 Mio au plus : au-delà, 413, qu'un
+  `Content-Length` l'annonce (corps non lu) ou que le corps envoyé sans longueur le dépasse
+  (lecture arrêtée). Et les seuls en-têtes qu'OpenReplay lit : `content-type`, `content-encoding`,
+  `accept`, `user-agent`, `datatype` (type de lot), l'adresse du visiteur (`x-forwarded-for`,
+  `x-real-ip`, pour la géolocalisation) et le jeton `Bearer` de la session OpenReplay. Jamais les
+  cookies de l'app, son hôte, un en-tête hop-by-hop ni une autre autorisation (Basic, par exemple).
+- **Un délai.** 15 secondes pour lire le corps du visiteur et obtenir la réponse du point
+  d'ingestion : 408 si le corps n'arrive pas, 504 si le point d'ingestion ne répond pas.
+  Injoignable : 502, journalisé.
+- **Une réponse inerte.** Elle revient avec son statut (le tracker relance sa session sur un 401) et
+  son corps, en `no-store`, sans cookie. Son type n'est gardé que pour du JSON, du texte ou des
+  octets (`application/octet-stream` sinon : ni HTML ni SVG), avec `nosniff` et
+  `content-security-policy: default-src 'none'; sandbox` : elle ne s'exécute jamais comme une page
+  de l'app.
 - **Partout.** `/api` échappe au proxy de routage (`apps/web/proxy.ts`) : la route répond telle
   quelle sur `app.*`, sur chaque sous-domaine de boutique et en mode standalone.
 
@@ -88,6 +99,15 @@ clair ou un code serait enregistré. `FormPassword` et `FormOtp` (`apps/web/comp
 portent donc `data-openreplay-obscured`, sur le champ et sur les cases du code : partout où ils
 servent, tableau de bord compris. Le lien avec PostHog est décrit dans
 [README.md](README.md#lien-avec-openreplay).
+
+**Un tracker par onglet** (`apps/web/lib/openreplay/tab-tracker.ts`) : OpenReplay refuse d'en créer
+un second dans une fenêtre. Le premier construit garde son projet et ses réglages. Une surface du
+même projet (connexion, puis tableau de bord) poursuit le même enregistrement : quitter une page
+ne l'arrête pas. Là où la boutique et le tableau de bord partagent une origine (instance
+standalone), une surface d'un autre projet, ou sans OpenReplay, l'arrête : ses pages ne sont pas
+enregistrées dans le projet de l'onglet, avec son masquage. Revenir sur le projet de l'onglet le
+relance. Une surface démontée avant que le tracker soit prêt ne le démarre pas. Une page sans
+`OpenReplayProvider` (widget dans sa propre iframe, boutique de démo) n'arrête rien.
 
 ## Tests
 
@@ -102,9 +122,14 @@ servent, tableau de bord compris. Le lien avec PostHog est décrit dans
 - `apps/web/lib/util.security-headers.test.ts` : la CSP du widget n'autorise aucun traceur marketing
   et garde PostHog.
 - `apps/web/app/api/openreplay/[...path]/handler.test.ts` : ce que le proxy d'OpenReplay transmet,
-  refuse (chemins, en-têtes, point d'ingestion absent ou invalide) et renvoie.
+  refuse (chemins, méthodes, en-têtes, corps trop gros, délai, point d'ingestion absent ou
+  invalide) et renvoie, jamais exécutable.
+- `apps/web/lib/openreplay/tab-tracker.test.ts` : un tracker par onglet, poursuivi de la connexion
+  au tableau de bord, arrêté sur un autre projet, jamais démarré pour une surface déjà partie.
 - `apps/web/lib/openreplay/posthog-link.test.ts` : l'adresse des enregistrements et leur lien avec
   PostHog, avant et après la connexion.
+- CI (`.github/workflows/docker.yml`) : l'image transmet au point d'ingestion de son conteneur, un
+  bouchon qui renvoie ce qu'il a reçu, et répond 404 hors des requêtes du tracker.
 - À la main : [storefront-qa.md](../testing/storefront-qa.md), « Widget sur un autre site ».
 
 ## Related

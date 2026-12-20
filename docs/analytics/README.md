@@ -318,7 +318,9 @@ ligne n'a pas ce lien.
   projet ni session, d'où une adresse construite à partir de `getSessionInfo()`.
 - **Envoyé une fois par surface, visiteur et session**, et de nouveau quand PostHog finit de se
   charger ou identifie le loueur (`onPostHogIdentityChange`, `apps/web/lib/posthog-client.ts`) :
-  une session commencée avant n'est pas perdue. Rien ne part si le visiteur a refusé la mesure.
+  une session commencée avant n'est pas perdue. De même quand OpenReplay démarre une nouvelle
+  session de lui-même, jeton refusé ou session trop longue (`onOpenReplaySessionStart`,
+  `apps/web/lib/openreplay/tab-tracker.ts`). Rien ne part si le visiteur a refusé la mesure.
 - La métadonnée `posthogDistinctId` doit être déclarée dans les réglages _Metadata_ du projet
   OpenReplay.
 

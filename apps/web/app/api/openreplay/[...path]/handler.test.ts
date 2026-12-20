@@ -5,7 +5,8 @@ import { forwardOpenReplayRequest } from "./handler";
 
 // The tracker's requests reach the configured ingest point through the app:
 // same endpoint, body and status, none of the app's cookies or credentials,
-// and never another server or another path than the ingest point's.
+// never another server, path or method than the tracker's, a bounded body and
+// a bounded wait, and an answer that cannot run as one of the app's pages.
 
 const INGEST_POINT = "https://replay.example.com/ingest";
 
@@ -20,16 +21,23 @@ const createUpstream = (respond: () => Response | Promise<Response> = () => new 
   return { calls, fetchUpstream };
 };
 
+const MAX_BODY_BYTES = 5 * 1024 * 1024;
+
 const forward = (
   path: string[],
   {
     ingestPoint = INGEST_POINT,
-    request = new Request(`https://app.example.com/api/openreplay/${path.join("/")}`),
+    request = new Request(`https://app.example.com/api/openreplay/${path.join("/")}`, {
+      method: "POST",
+      body: "{}",
+    }),
     upstream = createUpstream(),
+    timeoutMs,
   }: {
     ingestPoint?: string;
     request?: Request;
     upstream?: ReturnType<typeof createUpstream>;
+    timeoutMs?: number;
   } = {},
 ) =>
   forwardOpenReplayRequest({
@@ -37,7 +45,20 @@ const forward = (
     path,
     ingestPoint,
     fetchUpstream: upstream.fetchUpstream,
+    timeoutMs,
   });
+
+/** A body streamed as a chunked upload sends it, `Content-Length` header optional. */
+const streamedRequest = (stream: ReadableStream<Uint8Array>, headers?: HeadersInit) => {
+  // Node needs `duplex` for a stream body; the DOM's RequestInit does not declare it.
+  const init: RequestInit & { duplex: "half" } = {
+    method: "POST",
+    body: stream,
+    headers,
+    duplex: "half",
+  };
+  return new Request("https://app.example.com/api/openreplay/v1/web/i", init);
+};
 
 const forwardedHeaders = (call: UpstreamCall | undefined) => new Headers(call?.init?.headers);
 
@@ -56,7 +77,10 @@ describe("OpenReplay ingest proxy", () => {
     ]) {
       const upstream = createUpstream();
       const response = await forwardOpenReplayRequest({
-        request: new Request("https://app.example.com/api/openreplay/v1/web/start"),
+        request: new Request("https://app.example.com/api/openreplay/v1/web/start", {
+          method: "POST",
+          body: "{}",
+        }),
         path: ["v1", "web", "start"],
         ingestPoint,
         fetchUpstream: upstream.fetchUpstream,
@@ -98,8 +122,8 @@ describe("OpenReplay ingest proxy", () => {
     const call = upstream.calls[0];
     assert.equal(call?.url, "https://replay.example.com/ingest/v1/web/i?batch=1_1");
     assert.equal(call?.init?.method, "POST");
-    assert.ok(call?.init?.body instanceof ArrayBuffer);
-    assert.deepEqual(new Uint8Array(call.init.body), batch);
+    assert.ok(call?.init?.body instanceof Uint8Array);
+    assert.deepEqual(call.init.body, batch);
     assert.equal(forwardedHeaders(call).get("content-encoding"), "gzip");
     assert.equal(forwardedHeaders(call).get("datatype"), "player");
   });
@@ -187,6 +211,157 @@ describe("OpenReplay ingest proxy", () => {
     }
   });
 
+  test("forwards only the tracker's own requests, each with its method", async () => {
+    for (const [method, path] of [
+      ["POST", "v1/web/start"],
+      ["POST", "v1/web/i"],
+      ["POST", "v1/web/images"],
+      ["GET", "v1/web/tags"],
+      ["GET", "v1/web/conditions/3"],
+      ["GET", "v1/web/conditions/a1b2-c3_d4"],
+    ] as const) {
+      const upstream = createUpstream();
+      const response = await forward(path.split("/"), {
+        request: new Request(`https://app.example.com/api/openreplay/${path}`, {
+          method,
+          body: method === "POST" ? "{}" : undefined,
+        }),
+        upstream,
+      });
+
+      assert.equal(response.status, 200, `${method} ${path}`);
+      assert.equal(upstream.calls[0]?.url, `${INGEST_POINT}/${path}`, `${method} ${path}`);
+    }
+
+    for (const [method, path] of [
+      ["GET", "v1/web/start"],
+      ["GET", "v1/web/i"],
+      ["POST", "v1/web/tags"],
+      ["POST", "v1/web/conditions/3"],
+      ["PUT", "v1/web/start"],
+      ["DELETE", "v1/web/i"],
+      ["HEAD", "v1/web/tags"],
+      ["GET", "v1/web/conditions"],
+      ["GET", "v1/web/conditions/3/4"],
+      ["GET", `v1/web/conditions/${"1".repeat(65)}`],
+      ["POST", "v1/web/start/extra"],
+      ["POST", "v1/web/not-started"],
+      ["POST", "v1/sdk/start"],
+      ["POST", "v1/sdk/i"],
+      ["GET", "v1/web"],
+      ["GET", "api/projects"],
+      ["GET", "not-an-endpoint"],
+    ] as const) {
+      const upstream = createUpstream();
+      const response = await forward(path.split("/"), {
+        request: new Request(`https://app.example.com/api/openreplay/${path}`, {
+          method,
+          body: method === "GET" || method === "HEAD" ? undefined : "{}",
+        }),
+        upstream,
+      });
+
+      assert.equal(response.status, 404, `${method} ${path}`);
+      assert.equal(upstream.calls.length, 0, `${method} ${path}`);
+    }
+  });
+
+  test("forwards a body up to 5 MiB", async () => {
+    const upstream = createUpstream();
+    const response = await forward(["v1", "web", "i"], {
+      request: new Request("https://app.example.com/api/openreplay/v1/web/i", {
+        method: "POST",
+        body: new Uint8Array(MAX_BODY_BYTES),
+      }),
+      upstream,
+    });
+
+    assert.equal(response.status, 200);
+    assert.ok(upstream.calls[0]?.init?.body instanceof Uint8Array);
+    assert.equal(upstream.calls[0].init.body.byteLength, MAX_BODY_BYTES);
+  });
+
+  test("answers 413, unread and unsent, when Content-Length announces more than 5 MiB", async () => {
+    const request = streamedRequest(
+      new ReadableStream({ start: (controller) => controller.close() }),
+      {
+        "content-length": String(MAX_BODY_BYTES + 1),
+      },
+    );
+    const upstream = createUpstream();
+    const response = await forward(["v1", "web", "i"], { request, upstream });
+
+    assert.equal(response.status, 413);
+    assert.equal(request.bodyUsed, false);
+    assert.equal(upstream.calls.length, 0);
+  });
+
+  test("answers 413, and stops reading, once a body sent without Content-Length passes 5 MiB", async () => {
+    let read = 0;
+    let cancelled = false;
+    const upstream = createUpstream();
+    const response = await forward(["v1", "web", "i"], {
+      request: streamedRequest(
+        new ReadableStream({
+          pull(controller) {
+            read += 1024 * 1024;
+            controller.enqueue(new Uint8Array(1024 * 1024));
+          },
+          cancel() {
+            cancelled = true;
+          },
+        }),
+      ),
+      upstream,
+    });
+
+    assert.equal(response.status, 413);
+    assert.equal(cancelled, true);
+    assert.ok(read <= MAX_BODY_BYTES + 2 * 1024 * 1024, `read ${read} bytes`);
+    assert.equal(upstream.calls.length, 0);
+  });
+
+  test("answers 408, and sends nothing, when the body does not arrive in time", async () => {
+    let cancelled = false;
+    const upstream = createUpstream();
+    const response = await forward(["v1", "web", "i"], {
+      request: streamedRequest(
+        new ReadableStream({
+          start(controller) {
+            controller.enqueue(new Uint8Array([1, 2, 3]));
+          },
+          cancel() {
+            cancelled = true;
+          },
+        }),
+      ),
+      upstream,
+      timeoutMs: 20,
+    });
+
+    assert.equal(response.status, 408);
+    assert.equal(cancelled, true);
+    assert.equal(upstream.calls.length, 0);
+  });
+
+  test("answers 504 when the ingest point does not answer within the same deadline", async () => {
+    let aborted = false;
+    const upstream = {
+      calls: [],
+      fetchUpstream: (_input, init) =>
+        new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => {
+            aborted = true;
+            reject(init.signal?.reason);
+          });
+        }),
+    } satisfies ReturnType<typeof createUpstream>;
+    const response = await forward(["v1", "web", "start"], { upstream, timeoutMs: 20 });
+
+    assert.equal(response.status, 504);
+    assert.equal(aborted, true);
+  });
+
   test("stays under the ingest point's base path, whatever its trailing slash", async () => {
     for (const [ingestPoint, expected] of [
       ["https://replay.example.com/ingest/", "https://replay.example.com/ingest/v1/web/start"],
@@ -214,7 +389,7 @@ describe("OpenReplay ingest proxy", () => {
     }
   });
 
-  test("streams the answer back with its type only: no cookie, encoding or caching", async () => {
+  test("streams the answer back with its type only: no cookie, encoding or caching, nothing active", async () => {
     const upstream = createUpstream(
       () =>
         new Response('{"token":"t"}', {
@@ -231,9 +406,44 @@ describe("OpenReplay ingest proxy", () => {
 
     assert.deepEqual(Object.fromEntries(response.headers), {
       "cache-control": "no-store",
+      "content-security-policy": "default-src 'none'; sandbox",
       "content-type": "application/json",
+      "x-content-type-options": "nosniff",
     });
     assert.equal(await response.text(), '{"token":"t"}');
+  });
+
+  test("serves any answer but JSON, text or bytes as inert bytes", async () => {
+    for (const [type, expected] of [
+      ["application/json; charset=utf-8", "application/json; charset=utf-8"],
+      ["text/plain", "text/plain"],
+      ["Application/Octet-Stream", "Application/Octet-Stream"],
+      ["text/html; charset=utf-8", "application/octet-stream"],
+      ["image/svg+xml", "application/octet-stream"],
+      ["application/xhtml+xml", "application/octet-stream"],
+      ["text/javascript", "application/octet-stream"],
+      ["application/json-patch+json", "application/octet-stream"],
+      [null, "application/octet-stream"],
+    ] as const) {
+      const upstream = createUpstream(() => {
+        const answer = new Response("<script>alert(document.cookie)</script>");
+        if (type === null) {
+          answer.headers.delete("content-type");
+        } else {
+          answer.headers.set("content-type", type);
+        }
+        return answer;
+      });
+      const response = await forward(["v1", "web", "start"], { upstream });
+
+      assert.equal(response.headers.get("content-type"), expected, String(type));
+      assert.equal(response.headers.get("x-content-type-options"), "nosniff", String(type));
+      assert.equal(
+        response.headers.get("content-security-policy"),
+        "default-src 'none'; sandbox",
+        String(type),
+      );
+    }
   });
 
   test("rejects when the ingest point cannot be reached", async () => {

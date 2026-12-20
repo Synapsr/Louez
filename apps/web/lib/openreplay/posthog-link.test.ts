@@ -23,7 +23,7 @@ type FakeOptions = {
   optedOut?: boolean;
   distinctId?: string;
   /** `null`: OpenReplay has no session yet. */
-  session?: { projectID?: string; sessionID?: string } | null;
+  session?: { projectID?: string | number; sessionID?: string } | null;
 };
 
 type FakeCalls = {
@@ -130,9 +130,30 @@ describe("a session's replay address", () => {
     );
   });
 
-  test("none before OpenReplay has a session", () => {
-    for (const session of [null, {}, { projectID: "3" }, { sessionID: "7311" }]) {
-      assert.equal(resolveOpenReplaySessionUrl(uiUrl, session), undefined);
+  test("takes a project id sent as a number", () => {
+    assert.equal(
+      resolveOpenReplaySessionUrl(uiUrl, { projectID: 3, sessionID: "7311" }),
+      sessionUrl,
+    );
+    assert.equal(
+      resolveOpenReplaySessionUrl(uiUrl, { projectID: 0, sessionID: "7311" }),
+      "https://replay.example.com/0/session/7311",
+    );
+  });
+
+  test("none before OpenReplay has a session, or with no usable project id", () => {
+    for (const session of [
+      null,
+      {},
+      { projectID: "3" },
+      { sessionID: "7311" },
+      { projectID: "", sessionID: "7311" },
+      { projectID: -1, sessionID: "7311" },
+      { projectID: 1.5, sessionID: "7311" },
+      { projectID: Number.NaN, sessionID: "7311" },
+      { projectID: 2 ** 53, sessionID: "7311" },
+    ]) {
+      assert.equal(resolveOpenReplaySessionUrl(uiUrl, session), undefined, JSON.stringify(session));
     }
   });
 });
@@ -235,6 +256,16 @@ describe("linking OpenReplay and PostHog", () => {
       assert.equal(link({ ...fakes, surface: "dashboard", uiUrl }), false);
       assert.deepEqual(fakes.calls, noCalls);
     }
+  });
+
+  test("links a session whose project id the ingest point sent as a number", () => {
+    const link = createOpenReplayPostHogLinker();
+    const { posthog, tracker, calls } = createFakes({
+      session: { projectID: 3, sessionID: "7311" },
+    });
+
+    assert.equal(link({ posthog, tracker, surface: "dashboard", uiUrl }), true);
+    assert.deepEqual(calls.register, [{ openreplay_session_url: sessionUrl }]);
   });
 
   test("sends nothing before OpenReplay has a session", () => {

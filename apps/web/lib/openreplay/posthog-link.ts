@@ -50,9 +50,17 @@ export const resolveOpenReplayUiUrl = ({
 };
 
 type OpenReplaySessionInfo = {
-  projectID?: string;
+  /** Typed a string by the tracker, but kept as the ingest point sends it: a number too. */
+  projectID?: string | number;
   sessionID?: string;
 };
+
+const projectIdOf = (projectID: string | number | undefined): string | undefined =>
+  typeof projectID === "number"
+    ? Number.isSafeInteger(projectID) && projectID >= 0
+      ? String(projectID)
+      : undefined
+    : projectID || undefined;
 
 /**
  * A session's replay page in the OpenReplay UI, in the tracker's own format:
@@ -64,10 +72,13 @@ type OpenReplaySessionInfo = {
 export const resolveOpenReplaySessionUrl = (
   uiUrl: string,
   session: OpenReplaySessionInfo | null,
-): string | undefined =>
-  session?.projectID && session.sessionID
-    ? `${uiUrl}/${encodeURIComponent(session.projectID)}/session/${encodeURIComponent(session.sessionID)}`
+): string | undefined => {
+  const projectId = projectIdOf(session?.projectID);
+
+  return projectId && session?.sessionID
+    ? `${uiUrl}/${encodeURIComponent(projectId)}/session/${encodeURIComponent(session.sessionID)}`
     : undefined;
+};
 
 /**
  * `auth`: a visitor not signed in yet (sign-in, sign-up). The replay goes on
@@ -95,8 +106,8 @@ export const buildOpenReplaySessionProperties = (sessionUrl: string) => ({
 
 /**
  * Returns a linker that sends each (surface, person, session) once: called
- * again when PostHog finishes loading or identifies the user, it links what
- * changed. It sends nothing while PostHog is not loaded or the visitor opted
+ * again when PostHog finishes loading or identifies the user, or when
+ * OpenReplay starts a new session, it links what changed. It sends nothing while PostHog is not loaded or the visitor opted
  * out of capturing, and nothing before OpenReplay has a session.
  */
 export const createOpenReplayPostHogLinker = () => {
