@@ -93,11 +93,12 @@ describe("build profiles", () => {
     const origin = (name: string) => buildConfig(profileEnv(name)).extra?.backendOrigin;
     assert.equal(origin("production"), "https://app.louez.io");
     assert.equal(origin("preview"), "https://app.louez.app");
+    assert.equal(origin("testflight"), "https://app.louez.app");
     assert.equal(origin("development"), "http://localhost:3000");
   });
 
   it("never let a store or preview build load plain http", () => {
-    for (const name of ["production", "preview"]) {
+    for (const name of ["production", "preview", "testflight", "a-new-profile"]) {
       assert.throws(() =>
         buildConfig({ ...profileEnv(name), EXPO_PUBLIC_LOUEZ_URL: "http://localhost:3000" }),
       );
@@ -114,7 +115,7 @@ describe("build profiles", () => {
   });
 
   it("sign release builds for production APNs, whatever APS_ENVIRONMENT says", () => {
-    for (const name of ["production", "preview"]) {
+    for (const name of ["production", "preview", "testflight"]) {
       const config = buildConfig({ ...profileEnv(name), APS_ENVIRONMENT: "development" });
       assert.equal(config.ios?.entitlements?.["aps-environment"], "production", name);
     }

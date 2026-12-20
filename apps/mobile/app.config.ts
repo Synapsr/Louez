@@ -17,6 +17,7 @@ import { LOUEZ_APP_SCHEME, NATIVE_LINK_PATHS } from "./src/bridge/protocol.ts";
  * Build profiles (eas.json) set EXPO_PUBLIC_LOUEZ_URL:
  * - development: dev client against a local `next dev` (http://localhost:3000);
  * - preview: internal builds against preprod (https://app.louez.app);
+ * - testflight: preview signed for the stores (TestFlight, Play internal testing);
  * - production: the stores, against https://app.louez.io.
  * `pnpm config:check` prints what each profile resolves to.
  */
@@ -30,6 +31,13 @@ import { LOUEZ_APP_SCHEME, NATIVE_LINK_PATHS } from "./src/bridge/protocol.ts";
 export const PRODUCTION_URL = "https://app.louez.io";
 export const PREVIEW_URL = "https://app.louez.app";
 export const DEVELOPMENT_URL = "http://localhost:3000";
+
+/** Local runs (no EAS profile) and the dev client profiles of eas.json. */
+const DEVELOPMENT_PROFILES: ReadonlySet<string> = new Set([
+  "local",
+  "development",
+  "development-simulator",
+]);
 
 /** Hosts a development build may reach over plain http (a local `next dev`, through `adb reverse` on Android). */
 const LOCAL_HOSTS: ReadonlySet<string> = new Set(["localhost", "127.0.0.1"]);
@@ -210,8 +218,12 @@ export function appLinkData(
  */
 export function buildConfig(env: Record<string, string | undefined>): ExpoConfig {
   const profile = env.EAS_BUILD_PROFILE?.trim() || "local";
-  /** Signed for TestFlight, ad hoc testers or the stores: never a dev client. */
-  const releaseBuild = profile === "production" || profile === "preview";
+  /**
+   * Signed for TestFlight, ad hoc testers or the stores: never a dev client.
+   * Every EAS profile is one unless it is a development profile, so a new
+   * profile can never load plain http by mistake.
+   */
+  const releaseBuild = !DEVELOPMENT_PROFILES.has(profile);
   /** Only development builds (and local runs) may load a local http server. */
   const allowLocalHttp = !releaseBuild;
 

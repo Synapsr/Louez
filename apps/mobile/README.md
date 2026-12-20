@@ -61,24 +61,27 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 
 ## Builds and releases (EAS)
 
-`eas.json` has three profiles, plus `development-simulator` (the same dev
+`eas.json` has four profiles, plus `development-simulator` (the same dev
 client for the iOS simulator). `pnpm config:check` prints what each one
 resolves to (backend, local http, APNs environment), and fails when one
 shows another dashboard than its kind of build, lets the WebViews be
 inspected in production, signs a preview or store build for development
 APNs, or lacks the associated domains or the verified Android link filter
 (`scripts/release-checks.ts`). A missing `EAS_PROJECT_ID` is a warning
-locally and an error on EAS (`EAS_BUILD`). Preview and production builds
-always use production APNs, whatever `APS_ENVIRONMENT` says.
+locally and an error on EAS (`EAS_BUILD`). Every profile but the
+development ones is a release build: https only, and production APNs
+whatever `APS_ENVIRONMENT` says.
 
 | Profile       | Use                                                   | Backend                 |
 | ------------- | ----------------------------------------------------- | ----------------------- |
 | `development` | dev client, internal distribution                     | `http://localhost:3000` |
 | `preview`     | internal builds for testers (APK, ad hoc)             | `https://app.louez.app` |
+| `testflight`  | preview signed for TestFlight and Play internal tests | `https://app.louez.app` |
 | `production`  | App Store and Google Play, build number bumped by EAS | `https://app.louez.io`  |
 
 ```sh
 eas build --profile preview --platform android
+eas build --profile testflight --platform ios --auto-submit
 eas build --profile production --platform all
 eas submit --profile production --platform ios
 ```

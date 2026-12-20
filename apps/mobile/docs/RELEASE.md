@@ -22,15 +22,20 @@ commands and profiles are in the [README](../README.md#builds-and-releases-eas).
    `NATIVE_APP_ANDROID_SHA256=<sha256,…>`, and `EXPO_ACCESS_TOKEN` with
    Expo's push security turned on for the project (without it, anyone who
    learns a phone's push token can send it a notification); run the database
-   migration (`native_push_tokens`). Check that
+   migrations (`0130` to `0132`: push registrations, push deliveries, AI
+   consents). Check that
    `/.well-known/apple-app-site-association` and
    `/.well-known/assetlinks.json` answer.
 5. **Reviewer account**: a demo store with products, customers and a few
    reservations (one pending request), signed in with e-mail and
    **password**: reviewers do not receive e-mail codes.
-6. **Builds**: `pnpm config:check` must show `https://app.louez.io` for
-   `production`; then `eas build --profile production --platform all` and
-   `eas submit` (Google Play: internal track first).
+6. **Builds**: first a test build against preprod, which needs the same
+   server settings on `app.louez.app`:
+   `eas build --profile testflight --platform ios --auto-submit` sends it to
+   TestFlight (internal testers; never submit it for review). Then
+   `pnpm config:check` must show `https://app.louez.io` for `production`;
+   then `eas build --profile production --platform all` and `eas submit`
+   (Google Play: internal track first).
 7. **Website**: store badges, the `SoftwareApplication` structured data, and
    a link to the account-deletion page, `https://app.louez.io/account/delete`
    (public: how to delete an account, what is kept and for how long; it is the
