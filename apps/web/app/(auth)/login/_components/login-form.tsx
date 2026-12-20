@@ -52,10 +52,9 @@ export const LoginForm = ({
   // A code already sent outlives a reload, or the phone closing the app while the person
   // reads their e-mail: the form opens on it again instead of asking for a new one.
   useEffect(() => {
-    if (!methods.emailOtp) return;
     const email = readPendingSignInCode(pendingSignInCodeStorage());
     if (email) setSelectedStep((current) => current ?? { name: "otp", email });
-  }, [methods.emailOtp]);
+  }, []);
 
   if (step.name === "otp") {
     return (
