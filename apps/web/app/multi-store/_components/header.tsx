@@ -5,12 +5,13 @@ import { useTranslations } from "next-intl";
 import { signOutToLogin } from "@/lib/sign-out/sign-out";
 import { LogOut, Store, ChevronDown, Shield } from "lucide-react";
 
-import { Button } from "@louez/ui";
+import { Button, toastManager } from "@louez/ui";
 import { Logo, LogoIcon } from "@louez/ui";
 import { Avatar, AvatarFallback, AvatarImage } from "@louez/ui";
 import { ThemeToggle } from "@/components/dashboard/theme-toggle";
 import { useInstanceConfig } from "@/components/instance-provider";
 import { LanguageSwitcher } from "@/components/ui/language-switcher";
+import { openStore } from "./util.open-store";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -18,7 +19,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@louez/ui";
-import { setCurrentStoreAction } from "../actions";
 
 interface StoreWithRole {
   id: string;
@@ -46,16 +46,16 @@ export function MultiStoreHeader({
   const t = useTranslations("dashboard.multiStore");
   const tAuth = useTranslations("auth");
   const tSettings = useTranslations("dashboard.settings.accountSettings");
+  const tErrors = useTranslations("errors");
   // The platform admin area is billing only (app/admin): absent when billing is off.
   const { billingEnabled } = useInstanceConfig();
   const initials = userEmail.slice(0, 2).toUpperCase();
 
   const handleStoreSelect = async (storeId: string) => {
     if (readOnly) return;
-    await setCurrentStoreAction(storeId);
-    // A full navigation: nothing of the previous store stays in memory, and
-    // the app sees the page change (it opens the dashboard in its own tab).
-    window.location.assign("/dashboard");
+    if (!(await openStore(storeId))) {
+      toastManager.add({ title: tErrors("generic"), type: "error" });
+    }
   };
 
   return (

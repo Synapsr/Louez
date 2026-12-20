@@ -1,6 +1,6 @@
 "use client";
 
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import {
   Badge,
   Button,
@@ -10,6 +10,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  toastManager,
 } from "@louez/ui";
 import { Avatar, AvatarFallback, AvatarImage } from "@louez/ui";
 import { StoreIcon } from "@louez/ui/icons";
@@ -19,8 +20,8 @@ import { DashboardSectionCard } from "@/components/dashboard/shared/dashboard-se
 import { DashboardTrendBadge } from "@/components/dashboard/shared/dashboard-trend-badge";
 import { useInstanceConfig } from "@/components/instance-provider";
 import type { StorePerformance } from "@/lib/dashboard/multi-store-metrics";
-import { setCurrentStoreAction } from "../actions";
 import { formatCount } from "./format";
+import { openStore } from "./util.open-store";
 
 interface StoresTableProps {
   stores: StorePerformance[];
@@ -69,13 +70,13 @@ export function StoresTable({
   const locale = useLocale();
   // Plans only exist on an instance that bills its stores.
   const { billingEnabled } = useInstanceConfig();
+  const tErrors = useTranslations("errors");
 
   const handleStoreClick = async (storeId: string) => {
     if (readOnly) return;
-    await setCurrentStoreAction(storeId);
-    // A full navigation: nothing of the previous store stays in memory, and
-    // the app sees the page change (it opens the dashboard in its own tab).
-    window.location.assign("/dashboard");
+    if (!(await openStore(storeId))) {
+      toastManager.add({ title: tErrors("generic"), type: "error" });
+    }
   };
 
   return (
