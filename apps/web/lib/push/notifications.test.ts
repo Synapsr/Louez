@@ -6,7 +6,7 @@ import { NOTIFICATION_EVENT_TYPES } from "@louez/types";
 import type { EmailLocale } from "@/lib/email/i18n";
 import type { NotificationContext } from "@/lib/notifications/dispatcher";
 
-import { buildAdminPushPayload } from "./notifications";
+import { buildAdminNativePushPayload, buildAdminPushPayload } from "./notifications";
 
 const LOCALES: EmailLocale[] = [
   "fr",
@@ -91,4 +91,42 @@ test("reminders and payloads without a reservation are not pushed", () => {
     buildAdminPushPayload("reservation_new", { ...ctx, reservation: undefined }, "en"),
     null,
   );
+});
+
+test("a payment push to the app keeps the customer and the amount off the lock screen", () => {
+  for (const event of ["payment_received", "payment_failed", "payment_disputed"] as const) {
+    for (const locale of LOCALES) {
+      const web = buildAdminPushPayload(event, ctx, locale);
+      const native = buildAdminNativePushPayload(event, ctx, locale);
+      assert.ok(web && native, `${locale} ${event}`);
+      // Still says what happened, and opens the reservation.
+      assert.equal(native.title, web.title);
+      assert.equal(native.url, web.url);
+      assert.ok(native.body, `${locale} ${event}`);
+      for (const detail of ["Léa", "Martin", "R-2001", "80"]) {
+        assert.ok(!native.body.includes(detail), `${locale} ${event}: ${native.body}`);
+      }
+    }
+  }
+  // The web push is unchanged.
+  assert.match(buildAdminPushPayload("payment_failed", ctx, "en")?.body ?? "", /^Léa Martin/);
+});
+
+test("a reservation push to the app keeps what the owner needs to answer it", () => {
+  for (const event of PUSHED.filter((event) => event.startsWith("reservation_"))) {
+    assert.equal(
+      buildAdminNativePushPayload(event, ctx, "fr")?.body,
+      buildAdminPushPayload(event, ctx, "fr")?.body,
+    );
+  }
+});
+
+test("a push to the app expires within a day, an hour for news of a change made", () => {
+  const ttl = (event: (typeof PUSHED)[number]) =>
+    buildAdminNativePushPayload(event, ctx, "en")?.ttl;
+  assert.equal(ttl("reservation_new"), 24 * 60 * 60);
+  assert.equal(ttl("payment_failed"), 24 * 60 * 60);
+  assert.equal(ttl("reservation_picked_up"), 60 * 60);
+  for (const event of PUSHED) assert.ok((ttl(event) ?? 0) <= 24 * 60 * 60, event);
+  assert.equal(buildAdminNativePushPayload("reservation_reminder_pickup", ctx, "en"), null);
 });

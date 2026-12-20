@@ -9,7 +9,7 @@ import { createTestDatabase, skipWithoutTestDatabase, type TestDatabase } from "
 import { DEFAULT_NOTIFICATION_SETTINGS } from "@louez/types";
 
 import type { PushPayload } from "@/lib/push/client";
-import { buildAdminPushPayload } from "@/lib/push/notifications";
+import { buildAdminNativePushPayload, buildAdminPushPayload } from "@/lib/push/notifications";
 
 import type { DispatchNotificationDeps, NotificationContext } from "./dispatcher";
 
@@ -204,7 +204,9 @@ describe("native push delivery", { skip: skipWithoutTestDatabase() }, () => {
     const { title, body } = buildAdminPushPayload("reservation_new", context, "fr")!;
     const shared = {
       title,
+      // A request keeps the web push's body; it waits a day for a phone out of reach.
       body,
+      ttl: 24 * 60 * 60,
       sound: "default",
       data: {
         event: "reservation_new",
@@ -244,6 +246,11 @@ describe("native push delivery", { skip: skipWithoutTestDatabase() }, () => {
       event: "payment_received",
       url: browsers[0].url,
     });
+    // The browser shows who paid; the phone's lock screen does not.
+    const native = buildAdminNativePushPayload("payment_received", payment, "fr")!;
+    assert.equal(requests[0].messages[0].body, native.body);
+    assert.ok(browsers[0].body.includes("Anne Dubois"));
+    assert.ok(!requests[0].messages[0].body.includes("Anne"));
     // The app is in use without the token: said once, not on every push.
     await dispatcher.dispatchNotification("payment_received", payment, deps);
     const { collectNativePushReceipts } = await import("@/lib/push/expo");

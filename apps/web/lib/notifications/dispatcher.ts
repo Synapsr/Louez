@@ -59,7 +59,7 @@ import {
 import { sendNativePush } from "@/lib/push/expo";
 import { planReservationDispatch, sendWithTestMark } from "@/lib/test-reservations/message-policy";
 import { log } from "@/lib/evlog";
-import { buildAdminPushPayload } from "@/lib/push/notifications";
+import { buildAdminNativePushPayload, buildAdminPushPayload } from "@/lib/push/notifications";
 import type { NotificationEventType, NotificationSettings } from "@louez/types";
 
 // ============================================================================
@@ -856,8 +856,9 @@ async function pushToStoreMembers(
   deliveryKey?: string,
 ): Promise<PushOutcome> {
   const payload = buildAdminPushPayload(eventType, ctx, locale);
-  if (!payload) return { sent: false, devices: 0, incomplete: false };
-  const { title, body, url } = payload;
+  const native = buildAdminNativePushPayload(eventType, ctx, locale);
+  if (!payload || !native) return { sent: false, devices: 0, incomplete: false };
+  const { title, body, url, ttl } = native;
   const delivered = deliveryKey
     ? await deliveredPushProviders(deliveryKey)
     : new Set<PushProvider>();
@@ -867,7 +868,7 @@ async function pushToStoreMembers(
       provider: "native",
       send: () =>
         sendNativePush(
-          { title, body, data: { storeId: ctx.store.id, event: eventType, url } },
+          { title, body, ttl, data: { storeId: ctx.store.id, event: eventType, url } },
           beforeEach,
           deliveryKey,
         ),

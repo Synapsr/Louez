@@ -47,7 +47,13 @@ const receiptSchema = z.discriminatedUnion("status", [
 
 type Device = Pick<typeof tokens.$inferSelect, "id" | "userId" | "token" | "platform">;
 type Ticket = z.infer<typeof ticketSchema>;
-type Message = { title: string; body: string; data: NativePushData };
+type Message = {
+  title: string;
+  body: string;
+  data: NativePushData;
+  /** Seconds Expo keeps trying a phone that is out of reach. */
+  ttl: number;
+};
 
 let accessTokenWarned = false;
 
