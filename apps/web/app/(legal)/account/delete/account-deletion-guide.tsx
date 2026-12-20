@@ -1,12 +1,13 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ArrowLeft } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button, Card, CardContent, Logo } from "@louez/ui";
 
 import { AccountDeletionDialog } from "@/components/account/account-deletion-dialog";
 import type { AccountDeletionPreview } from "@/lib/account-deletion/account-deletion";
+
+import { LegalBackButton } from "@/app/(legal)/_components/legal-back-button";
 
 /** The sign-in that comes back to this page. */
 export const ACCOUNT_DELETION_SIGN_IN_HREF = "/login?callbackUrl=%2Faccount%2Fdelete";
@@ -38,10 +39,7 @@ export const AccountDeletionGuide = ({ account, verification }: AccountDeletionG
   return (
     <div className="container mx-auto max-w-3xl px-xl py-[calc(var(--space-xxl)*4/3)] md:py-[calc(var(--space-xxl)*2)]">
       <div className="mb-[calc(var(--space-xxl)*4/3)] flex items-center justify-between">
-        <Button variant="ghost" render={<Link href="/" />}>
-          <ArrowLeft className="mr-m h-4 w-4" />
-          {tCommon("back")}
-        </Button>
+        <LegalBackButton fallbackHref="/" label={tCommon("back")} />
         <Link href="/" aria-label={tApp("name")}>
           <Logo className="h-6 w-auto" />
         </Link>
