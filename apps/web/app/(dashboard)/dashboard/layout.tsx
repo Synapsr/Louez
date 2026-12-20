@@ -335,7 +335,7 @@ export default async function DashboardMainLayout({ children }: { children: Reac
                 <Suspense fallback={null}>
                   <SettingsSearchFocus />
                   {/* Self-hosted instances only: the cloud never asks. */}
-                  {isSelfHosted() && !showV3Welcome && <ReviewPrompt />}
+                  {isSelfHosted() && !showV3Welcome && !isNativeApp && <ReviewPrompt />}
                 </Suspense>
               </div>
             </ReservationPollingProvider>
