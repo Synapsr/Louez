@@ -4,12 +4,15 @@ import {
   storeLegalProfiles,
   storeMarketplaceChannels,
   storeMembers,
+  storePlanTerms,
   stores,
   subscriptions,
 } from "@louez/db";
 
 import { normalizeCurrency } from "@louez/utils";
-import { type PlanRow, planInForce } from "@/lib/plan-limits";
+import { env } from "@/env";
+import { receipt, accessExpired } from "../plan-terms";
+import { type PlanRow, planInForce, storePlanOfRow } from "@/lib/plan-limits";
 
 import type { BuiltSnapshot, SnapshotKey, SnapshotReader } from "./build-snapshot";
 import {
@@ -104,6 +107,14 @@ export async function buildStoreSnapshot(
     .where(eq(subscriptions.storeId, key.storeId))
     .limit(1);
 
+  const [terms] =
+    env.BILLING_PLAN_OFFERS === "true"
+      ? await db.select().from(storePlanTerms).where(eq(storePlanTerms.storeId, key.storeId))
+      : [];
+  const base = storePlanOfRow(
+    !subscription?.stripeSubscriptionId && accessExpired(terms, new Date()) ? null : subscription,
+  );
+  const featurePlan = base.slug === "pro" || base.slug === "ultra" ? base.slug : "pay_as_you_go";
   const settings = store.settings;
   const timezone = typeof settings?.timezone === "string" ? settings.timezone : null;
   const data: StoreSnapshotData = {
@@ -141,6 +152,10 @@ export async function buildStoreSnapshot(
     },
     finalReservations: null,
     plan: planSnapshot(checks, subscription ?? null),
+    ...(env.BILLING_PLAN_OFFERS === "true" || env.BILLING_EXTRA_FEATURES === "true"
+      ? { featurePlan }
+      : {}),
+    ...(env.BILLING_PLAN_OFFERS === "true" ? { planOffer: receipt(terms) } : {}),
   };
   return { kind: "snapshot", data };
 }

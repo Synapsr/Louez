@@ -5140,6 +5140,10 @@
           "cancelled": "Cancelled"
         },
         "discount": {
+          "proposal": "Offer for your store",
+          "changed": "This offer has changed. Refresh the page to check the price.",
+          "returnToUsage": "Back to pay as you go on {date}.",
+          "regularPrice": "Regular pricing resumes on {date}.",
           "title": "Special offer active",
           "permanent": "You have a permanent {percent}% discount on your subscription.",
           "limited": "You have a {percent}% discount on your subscription for {months} months."

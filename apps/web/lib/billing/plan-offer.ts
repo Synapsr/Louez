@@ -1,3 +1,4 @@
+import { visiblePlanTerms } from "./plan-terms";
 import { and, count, eq, gte, inArray, lt, notInArray } from "drizzle-orm";
 
 import {
@@ -310,7 +311,8 @@ export async function evaluatePlanOffer(
   // A store with no row is on pay-as-you-go: the new stores the service bills have none.
   if (planInForce(row)) return none("plan_in_force");
   if (row && row.billingMode !== "pay_as_you_go") return none("not_pay_as_you_go");
-  if (store.stripeCouponId || store.discountPercent > 0) return none("admin_discount");
+  if (store.stripeCouponId || store.discountPercent > 0 || (await visiblePlanTerms(storeId)))
+    return none("admin_discount");
   if (!options.ignoreDismissal && isPlanOfferDismissed(store.planOfferDismissedAt, now)) {
     return none("dismissed");
   }

@@ -414,6 +414,8 @@ export const env = createEnv({
     // wrong (instrumentation.ts). Plain strings here, so a self-hosted instance never
     // fails on them.
     BILLING_SERVICE_URL: z.string().optional(),
+    BILLING_PLAN_OFFERS: z.enum(["true", "false", ""]).optional(),
+    BILLING_EXTRA_FEATURES: z.enum(["true", "false", ""]).optional(),
     // JSON {"<kid>": "<secret>"}: request secrets (kids start with louez-req-).
     BILLING_OUTBOUND_KEYS: z.string().optional(),
     BILLING_OUTBOUND_ACTIVE_KID: z.string().optional(),
@@ -551,6 +553,8 @@ export const env = createEnv({
     LOUEZ_HOSTED_BY: process.env.LOUEZ_HOSTED_BY,
     LOUEZ_SEARCH_INDEXING: process.env.LOUEZ_SEARCH_INDEXING,
     BILLING_SERVICE_URL: process.env.BILLING_SERVICE_URL,
+    BILLING_PLAN_OFFERS: process.env.BILLING_PLAN_OFFERS,
+    BILLING_EXTRA_FEATURES: process.env.BILLING_EXTRA_FEATURES,
     BILLING_OUTBOUND_KEYS: process.env.BILLING_OUTBOUND_KEYS,
     BILLING_OUTBOUND_ACTIVE_KID: process.env.BILLING_OUTBOUND_ACTIVE_KID,
     BILLING_RESPONSE_KEYS: process.env.BILLING_RESPONSE_KEYS,

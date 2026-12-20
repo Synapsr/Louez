@@ -17,6 +17,8 @@ import { SettingsRow, SettingsSection } from "@/components/dashboard/settings-se
 import ultraStyles from "@/components/dashboard/ultra/ultra-look.module.css";
 import { UltraMark } from "@/components/dashboard/ultra/ultra-mark";
 import { readAffiliateReferral } from "@/lib/acquisition/klibon-browser";
+import type { VisiblePlanTerms } from "@/lib/billing/plan-terms";
+import { cardPrice, proposalFor } from "./util.offer-price";
 import { formatPlanPrice, type Currency } from "@/lib/plans.shared";
 
 import type { PayAsYouGoPlanOffer } from "./pay-as-you-go-plans";
@@ -54,6 +56,7 @@ interface PayAsYouGoSummaryProps {
   invoices: InvoiceSummary[];
   freeReservationsRemaining: number;
   freeReservationsGranted: number;
+  offer?: VisiblePlanTerms | null;
   /** The paid plans to move to, priced in `planCurrency` (getPayAsYouGoPlanOffers). */
   plans: PayAsYouGoPlanOffer[];
   planCurrency: Currency;
@@ -110,6 +113,7 @@ export function PayAsYouGoSummary({
   freeReservationsRemaining,
   freeReservationsGranted,
   plans,
+  offer = null,
   planCurrency,
   aiCreditsEnabled,
   discountPercent,
@@ -122,12 +126,14 @@ export function PayAsYouGoSummary({
   const [isPending, startTransition] = useTransition();
   const [portalError, setPortalError] = useState(false);
   const tErrors = useTranslations("errors");
-  const [isYearly, setIsYearly] = useState(false);
+  const proposed =
+    !hasLiveSubscription && (offer?.state === "available" || offer?.state === "checkout")
+      ? offer
+      : null;
+  const [isYearly, setIsYearly] = useState(proposed?.interval === "yearly");
   const [checkoutPlan, setCheckoutPlan] = useState<string | null>(null);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
-  const hasDiscount = discountPercent > 0;
-  // As the plan grid rounds it (subscription-management).
-  const discounted = (amount: number) => Math.round(amount * (1 - discountPercent / 100));
+  const hasDiscount = discountPercent > 0 && !proposed;
 
   // The plan's Stripe Checkout, straight from its card.
   const handleCheckout = async (planSlug: string) => {
@@ -137,6 +143,7 @@ export function PayAsYouGoSummary({
       const result = await createCheckoutSession({
         planSlug,
         interval: isYearly ? "yearly" : "monthly",
+        offerVersion: proposalFor(proposed, planSlug, isYearly)?.version,
         affiliateReferral: readAffiliateReferral(),
       });
       if (result.url) {
@@ -145,7 +152,13 @@ export function PayAsYouGoSummary({
       }
       const key = ("error" in result && result.error) || "errors.generic";
       const name = key.replace(/^errors\./, "");
-      setCheckoutError(tErrors.has(name) ? tErrors(name) : tErrors("generic"));
+      setCheckoutError(
+        key === "offer_changed"
+          ? tPlan("discount.changed")
+          : tErrors.has(name)
+            ? tErrors(name)
+            : tErrors("generic"),
+      );
     } catch {
       setCheckoutError(tErrors("generic"));
     }
@@ -410,6 +423,15 @@ export function PayAsYouGoSummary({
               {plans.map((plan) => {
                 const ultra = plan.slug === "ultra";
                 const amount = isYearly ? plan.yearly : plan.monthly;
+                const card = cardPrice(
+                  proposed,
+                  plan.slug,
+                  isYearly,
+                  planCurrency,
+                  amount,
+                  discountPercent,
+                );
+                const specific = card.proposal;
                 const label = t.rich("switchTo", {
                   name: plan.name,
                   plan: (chunks) =>
@@ -446,22 +468,34 @@ export function PayAsYouGoSummary({
                       </p>
                     </div>
                     <div className="space-y-xxs">
+                      {card.stale ? (
+                        <p className="text-body-s">{tPlan("discount.changed")}</p>
+                      ) : (
+                        specific && (
+                          <p className="text-body-s font-medium">
+                            {specific.percentOff === 0
+                              ? tPlan("discount.proposal")
+                              : specific.months === null
+                                ? tPlan("discount.permanent", { percent: specific.percentOff })
+                                : tPlan("discount.limited", {
+                                    percent: specific.percentOff,
+                                    months: specific.months,
+                                  })}
+                          </p>
+                        )
+                      )}
                       <p className="flex flex-wrap items-baseline gap-x-m">
-                        {amount === null ? (
+                        {card.price === null || amount === null ? (
                           <span className="text-display-xxs font-heavy">—</span>
                         ) : (
                           <>
-                            {hasDiscount && (
+                            {card.percent > 0 && (
                               <span className="text-muted-foreground text-body-m line-through">
                                 {formatPlanPrice(amount, planCurrency, locale)}
                               </span>
                             )}
                             <span className="text-display-xxs font-heavy">
-                              {formatPlanPrice(
-                                hasDiscount ? discounted(amount) : amount,
-                                planCurrency,
-                                locale,
-                              )}
+                              {formatPlanPrice(card.price, planCurrency, locale)}
                             </span>
                           </>
                         )}
@@ -497,7 +531,7 @@ export function PayAsYouGoSummary({
                         size="lg"
                         variant={ultra ? "outline" : "default"}
                         className={buttonClass}
-                        disabled={amount === null || checkoutPlan !== null}
+                        disabled={card.disabled || checkoutPlan !== null}
                         isPending={checkoutPlan === plan.slug}
                         onClick={() => void handleCheckout(plan.slug)}
                       >

@@ -5139,6 +5139,10 @@
           "cancelled": "取消"
         },
         "discount": {
+          "proposal": "为您的店铺提供的方案",
+          "changed": "此方案已更改。请刷新页面以确认价格。",
+          "returnToUsage": "将于 {date} 恢复按量付费。",
+          "regularPrice": "将于 {date} 恢复原价。",
           "title": "特价活动中",
           "permanent": "您的订阅可享受永久 {percent}% 折扣。",
           "limited": "您在 {months} 个月的订阅中可享受 {percent}% 的折扣。"

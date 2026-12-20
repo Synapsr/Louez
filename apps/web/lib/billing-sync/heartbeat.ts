@@ -19,6 +19,9 @@ import {
 } from "@louez/db";
 
 import { env } from "@/env";
+import { log } from "@/lib/evlog";
+import { applyPlanReport, expirePlanTerms, planReport, type PlanReport } from "./store-plans";
+import { featureUpdates, planOfferUpdates } from "./plan-terms";
 
 import { type BillingAlerts, createBillingAlerts } from "@/lib/billing-sync/alerts";
 import {
@@ -65,7 +68,7 @@ const POLICY_STALE_MS = 15 * 60 * 1000;
 const HANDLED_KEEP_DAYS = 7;
 const MARK_CHUNK = 1000;
 
-export type HeartbeatRequest = {
+export type HeartbeatRequest = PlanReport & {
   readonly at: string;
   readonly louezVersion: string;
   readonly queue: {
@@ -230,7 +233,7 @@ async function handledRequestIds(state: SyncState): Promise<string[]> {
 export async function buildHeartbeatRequest(state: SyncState): Promise<HeartbeatRequest> {
   const { queue, truncated: queueTruncated } = await queueReport();
   const { invariants, truncated: invariantsTruncated } = await invariantsReport(state);
-  return {
+  const base = {
     at: (await databaseNow()).toISOString(),
     louezVersion: (env.NEXT_PUBLIC_APP_VERSION ?? "unknown").slice(0, 64),
     queue: { ...queue, truncated: queueTruncated || invariantsTruncated },
@@ -239,9 +242,16 @@ export async function buildHeartbeatRequest(state: SyncState): Promise<Heartbeat
     lastSweepAt: iso(state.lastSweepAt),
     handledRequestIds: await handledRequestIds(state),
   };
+  const report = await planReport();
+  const request = { ...base, ...report };
+  if (Buffer.byteLength(JSON.stringify(request)) <= 1_048_576) return request;
+  log.error("billing", "plan report omitted to keep the heartbeat within the request limit");
+  return base;
 }
 
 const heartbeatResponseSchema = z.object({
+  featureUpdates: featureUpdates.optional(),
+  planOfferUpdates: planOfferUpdates.optional(),
   serverTime: contractTimestamp,
   policiesEtag: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/),
   resync: z.array(resyncEntrySchema),
@@ -327,6 +337,7 @@ export async function runHeartbeat(options: HeartbeatOptions = {}): Promise<Hear
   const alerts = options.alerts ?? createBillingAlerts();
   const config = options.client?.config ?? billingSyncConfig();
   const client: BillingClientOptions = { ...options.client, config };
+  await expirePlanTerms().catch(() => alerts.log.error("billing", "plan expiry scan failed"));
   const state = await readSyncState();
   if (isWaitingForRetryAfter(state)) return { outcome: "waiting", detail: null };
 
@@ -355,13 +366,14 @@ export async function runHeartbeat(options: HeartbeatOptions = {}): Promise<Hear
     return { outcome: "failed", detail };
   }
 
-  const result = await handleHeartbeatResponse(body.value, state, alerts, client);
+  const result = await handleHeartbeatResponse(body.value, request, state, alerts, client);
   await purgeHandledRequests();
   return result;
 }
 
 async function handleHeartbeatResponse(
   response: HeartbeatResponse,
+  request: HeartbeatRequest,
   state: SyncState,
   alerts: BillingAlerts,
   client: BillingClientOptions,
@@ -428,6 +440,7 @@ async function handleHeartbeatResponse(
     manifests = run.ran ? run.value : "locked";
   }
 
+  await applyPlanReport(request, response);
   return { outcome: "ok", policies, resync, resyncStores, manifests };
 }
 

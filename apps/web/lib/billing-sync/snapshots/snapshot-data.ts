@@ -17,6 +17,8 @@ export type StorePlanSnapshot = {
 };
 
 export type StoreSnapshotData = {
+  readonly featurePlan?: "pay_as_you_go" | "pro" | "ultra";
+  readonly planOffer?: import("../plan-terms").PlanReceipt | null;
   readonly deleted: boolean;
   readonly slug: string | null;
   readonly createdAt: string;

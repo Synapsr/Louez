@@ -6,6 +6,7 @@ import {
   char,
   customType,
   date,
+  datetime,
   decimal,
   foreignKey,
   index,
@@ -1086,6 +1087,35 @@ export const storeExtraFeatures = mysqlTable(
     createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
   },
   (table) => [primaryKey({ columns: [table.storeId, table.feature] })],
+);
+
+/** Last signed plan instruction and its application in this store. Keep the
+ * version after withdrawal or expiry so a repeated message cannot reopen it. */
+export const storePlanTerms = mysqlTable(
+  "store_plan_terms",
+  {
+    storeId: varchar("store_id", { length: 21 })
+      .primaryKey()
+      .references(() => stores.id, { onDelete: "cascade" }),
+    version: int("version", { unsigned: true }).notNull(),
+    terms: json("terms"),
+    state: mysqlEnum("state", [
+      "available",
+      "checkout",
+      "active",
+      "accepted",
+      "ended",
+      "blocked",
+    ]).notNull(),
+    startedAt: datetime("started_at", { mode: "date", fsp: 3 }),
+    endsAt: datetime("ends_at", { mode: "date", fsp: 3 }),
+    checkoutUntil: datetime("checkout_until", { mode: "date", fsp: 3 }),
+    checkoutId: varchar("checkout_id", { length: 255 }),
+  },
+  (t) => [
+    index("store_plan_terms_expiry").on(t.state, t.endsAt),
+    index("store_plan_terms_checkout").on(t.state, t.checkoutUntil),
+  ],
 );
 
 export const storeLegalProfiles = mysqlTable(

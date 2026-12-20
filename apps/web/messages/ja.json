@@ -5139,6 +5139,10 @@
           "cancelled": "キャンセルされました"
         },
         "discount": {
+          "proposal": "店舗向けのご提案",
+          "changed": "このオファーは変更されました。ページを更新して料金をご確認ください。",
+          "returnToUsage": "{date}に従量課金に戻ります。",
+          "regularPrice": "{date}から通常料金に戻ります。",
           "title": "特別オファーが有効です",
           "permanent": "サブスクリプションには永久 {percent}% 割引が適用されます。",
           "limited": "{months} か月間、サブスクリプションに {percent}% の割引が適用されます。"

@@ -1,3 +1,4 @@
+import { visiblePlanTerms } from "@/lib/billing/plan-terms";
 import { redirect } from "next/navigation";
 import { after, connection } from "next/server";
 
@@ -76,10 +77,11 @@ const SettingsSubscriptionPage = async ({ searchParams }: SettingsSubscriptionPa
     redirect("/onboarding");
   }
 
-  const [t, params, { extraFeatures }] = await Promise.all([
+  const [t, params, { extraFeatures }, terms] = await Promise.all([
     getTranslations("dashboard.settings.subscription"),
     searchParams,
     getStorePlan(store.id),
+    visiblePlanTerms(store.id),
   ]);
   const now = new Date();
 
@@ -112,6 +114,7 @@ const SettingsSubscriptionPage = async ({ searchParams }: SettingsSubscriptionPa
         <SettingsPageShell title={t("label")} description={t("description")}>
           <ExtraFeaturesSection features={extraFeatures} />
           <PayAsYouGoSummary
+            offer={terms}
             billingMonth={usage.billingMonth}
             locationCount={usage.locationCount}
             collectedAtSourceCents={usage.collectedAtSourceCents}
@@ -207,6 +210,7 @@ const SettingsSubscriptionPage = async ({ searchParams }: SettingsSubscriptionPa
     <SettingsPageShell title={t("label")} description={t("description")}>
       <ExtraFeaturesSection features={extraFeatures} />
       <SubscriptionManagement
+        offer={terms}
         {...grid}
         plans={plans}
         aiCreditsEnabled={areAiCreditsEnabled()}

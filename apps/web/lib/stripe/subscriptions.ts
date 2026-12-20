@@ -1,6 +1,14 @@
 import { after } from 'next/server'
 import Stripe from 'stripe'
 import { stripe } from './client'
+import { discountsForNewPrice, planDiscount } from './plan-discount'
+import {
+  reservePlanTerms,
+  rememberPlanCheckout,
+  recordPaidPlan,
+  endPlanTerms,
+  effectiveSubscription,
+} from '@/lib/billing/plan-terms'
 import { db, markSubscriptionRow, type Transaction } from '@louez/db'
 import { stores, subscriptions, users, storeMembers } from '@louez/db'
 import { eq, and } from 'drizzle-orm'
@@ -70,6 +78,7 @@ async function updateStoreSubscription(
   values: SubscriptionColumns,
   at: Date = new Date(),
   lifecycle?: SubscriptionLifecycle,
+  activation?: { version?: string; at: Date },
 ) {
   const planChanged = await db.transaction(async (tx) => {
     await ensurePlanRow(tx, storeId, at)
@@ -79,6 +88,11 @@ async function updateStoreSubscription(
       .update(subscriptions)
       .set({ ...values, updatedAt: new Date() })
       .where(eq(subscriptions.storeId, storeId))
+    if (activation && values.status !== 'cancelled' && values.planSlug) {
+      await recordPaidPlan(tx, storeId, activation.version, activation.at, values.planSlug)
+    } else if (values.planSlug) {
+      await endPlanTerms(tx, storeId, values.planSlug)
+    }
     await markSubscriptionRow(tx, storeId)
     return (await lockPlanInForce(tx, storeId)) !== planBefore
   })
@@ -90,6 +104,7 @@ export async function updateSubscriptionRow(
   row: { id: string; storeId: string },
   values: SubscriptionColumns,
   lifecycle?: SubscriptionLifecycle,
+  interval?: 'monthly' | 'yearly',
 ) {
   const planChanged = await db.transaction(async (tx) => {
     const planBefore = await lockPlanInForce(tx, row.storeId)
@@ -98,6 +113,7 @@ export async function updateSubscriptionRow(
       .update(subscriptions)
       .set({ ...values, updatedAt: new Date() })
       .where(eq(subscriptions.id, row.id))
+    if (values.planSlug) await endPlanTerms(tx, row.storeId, values.planSlug, interval)
     await markSubscriptionRow(tx, row.storeId)
     return (await lockPlanInForce(tx, row.storeId)) !== planBefore
   })
@@ -112,6 +128,7 @@ export async function updateSubscriptionRow(
 export type SubscriptionPlanRefusal =
   /** A checkout while the row holds a live subscription: change its plan instead. */
   | 'live_subscription'
+  | 'offer_changed'
   /**
    * The owner keeps the plan, but no plan change waits for the end of the paid period:
    * it has started, or was dropped, since the page was loaded.
@@ -154,6 +171,7 @@ interface CreateCheckoutSessionOptions {
   currency: Currency
   trialDays?: number
   stripeCouponId?: string
+  offerVersion?: number
   successUrl: string
   cancelUrl: string
   /** The Klibon affiliate code, checked by parseAffiliateReferral (lib/acquisition/klibon.ts). */
@@ -395,7 +413,7 @@ async function currentHeldSubscription(row: {
   readonly stripeSubscriptionId: string
 }) {
   const current = await stripe.subscriptions
-    .retrieve(row.stripeSubscriptionId)
+    .retrieve(row.stripeSubscriptionId, { expand: ['discounts'] })
     .catch((error: unknown) => {
       if (isStripeNotFound(error)) return null
       throw error
@@ -452,6 +470,7 @@ export async function createSubscriptionCheckoutSession({
   currency,
   trialDays,
   stripeCouponId,
+  offerVersion,
   successUrl,
   cancelUrl,
   affiliateReferral,
@@ -487,16 +506,49 @@ export async function createSubscriptionCheckoutSession({
     throw new SubscriptionPlanError('live_subscription')
   }
 
-  // Persisted to the DB at creation, to avoid duplicates on abandoned checkouts.
-  const stripeCustomerId = await getPlanCustomerId(storeId)
-  const hasTrial = Boolean(trialDays && trialDays > 0)
+  const until = Math.floor(Date.now() / 1000) + PLAN_CHECKOUT_LIFETIME_SECONDS
+  const offer = await reservePlanTerms({
+    storeId,
+    planSlug,
+    interval,
+    currency,
+    expectedVersion: offerVersion,
+    until: new Date(until * 1000),
+  })
+  if (offer === 'changed') throw new SubscriptionPlanError('offer_changed')
+  if (offer?.checkoutId) {
+    const open = await stripe.checkout.sessions.retrieve(offer.checkoutId)
+    if (
+      open.status === 'open' &&
+      open.metadata?.storeId === storeId &&
+      open.metadata.planTermsVersion === String(offer.version) &&
+      open.url
+    )
+      return { sessionId: open.id, url: open.url }
+    throw new SubscriptionPlanError('offer_changed')
+  }
+  let customerId: string
+  let coupon = stripeCouponId
+  try {
+    if (offer) {
+      const discount = await planDiscount(storeId, offer, priceId)
+      if (!discount) throw new SubscriptionPlanError('offer_changed')
+      coupon = discount.coupon
+    }
+    customerId = await getPlanCustomerId(storeId)
+  } catch (error) {
+    if (offer) await rememberPlanCheckout(storeId, offer.version, null)
+    throw error
+  }
+  const stripeCustomerId = customerId
+  const hasTrial = !offer && Boolean(trialDays && trialDays > 0)
 
   // One open plan Checkout per store, payable for a short while only.
   await expireOpenPlanCheckouts(storeId, stripeCustomerId)
   const session = await stripe.checkout.sessions.create({
     customer: stripeCustomerId,
     mode: 'subscription',
-    expires_at: Math.floor(Date.now() / 1000) + PLAN_CHECKOUT_LIFETIME_SECONDS,
+    expires_at: until,
     line_items: [
       {
         price: priceId,
@@ -513,12 +565,14 @@ export async function createSubscriptionCheckoutSession({
       metadata: {
         storeId,
         planSlug: plan.slug,
+        ...(offer && coupon ? { planTermsCoupon: coupon, planTermsPrice: priceId } : {}),
       },
-      ...(trialDays && trialDays > 0 ? { trial_period_days: trialDays } : {}),
+      ...(hasTrial ? { trial_period_days: trialDays } : {}),
     },
     metadata: {
       storeId,
       planSlug: plan.slug,
+      ...(offer ? { planTermsVersion: String(offer.version) } : {}),
     },
     // Do not force card collection when trial starts with no immediate amount due.
     payment_method_collection: hasTrial ? 'if_required' : 'always',
@@ -530,9 +584,7 @@ export async function createSubscriptionCheckoutSession({
     },
     // Apply platform admin discount if configured
     // Note: Stripe doesn't allow both discounts and allow_promotion_codes
-    ...(stripeCouponId
-      ? { discounts: [{ coupon: stripeCouponId }] }
-      : { allow_promotion_codes: true }),
+    ...(coupon ? { discounts: [{ coupon }] } : offer ? {} : { allow_promotion_codes: true }),
     billing_address_collection: 'required',
     // Automatically calculate and add tax based on customer location
     automatic_tax: {
@@ -543,6 +595,10 @@ export async function createSubscriptionCheckoutSession({
     },
   })
 
+  if (offer && !(await rememberPlanCheckout(storeId, offer.version, session.id))) {
+    await stripe.checkout.sessions.expire(session.id)
+    throw new SubscriptionPlanError('offer_changed')
+  }
   return {
     sessionId: session.id,
     url: session.url,
@@ -672,6 +728,7 @@ async function schedulePlanChange(
     const discounts = current.discounts.map((discount) => ({
       discount: typeof discount === 'string' ? discount : discount.id,
     }))
+    const nextDiscounts = discountsForNewPrice(current, priceId)
     await stripe.subscriptionSchedules.update(schedule.id, {
       end_behavior: 'release',
       proration_behavior: 'none',
@@ -685,8 +742,11 @@ async function schedulePlanChange(
         {
           items: [{ price: priceId, quantity: 1 }],
           duration: { interval: interval === 'yearly' ? 'year' : 'month', interval_count: 1 },
-          discounts,
-          metadata: { planSlug: plan.slug },
+          discounts: nextDiscounts ?? discounts,
+          metadata: {
+            planSlug: plan.slug,
+            ...(nextDiscounts !== undefined ? { planTermsCoupon: '', planTermsPrice: '' } : {}),
+          },
         },
       ],
     })
@@ -827,7 +887,9 @@ function previewInvoiceNow(
   item: Stripe.SubscriptionItem,
   priceId: string,
 ) {
+  const discounts = discountsForNewPrice(current, priceId)
   return stripe.invoices.createPreview({
+    ...(discounts !== undefined ? { discounts } : {}),
     customer: typeof current.customer === 'string' ? current.customer : current.customer.id,
     subscription: current.id,
     subscription_details: {
@@ -928,13 +990,19 @@ export async function changeSubscriptionPlan(
     return { kind: 'scheduled', planSlug: plan.slug, at }
   }
 
+  const discounts = discountsForNewPrice(current, priceId)
   try {
     await stripe.subscriptions.update(current.id, {
+      ...(discounts !== undefined ? { discounts } : {}),
       items: [{ id: item.id, price: priceId }],
       proration_behavior: 'always_invoice',
       payment_behavior: 'error_if_incomplete',
       cancel_at_period_end: false,
-      metadata: { planSlug: plan.slug, pendingBillingMode: '' },
+      metadata: {
+        planSlug: plan.slug,
+        pendingBillingMode: '',
+        ...(discounts !== undefined ? { planTermsCoupon: '', planTermsPrice: '' } : {}),
+      },
     })
   } catch (error) {
     if (!(error instanceof Stripe.errors.StripeError)) throw error
@@ -948,7 +1016,12 @@ export async function changeSubscriptionPlan(
     await restoreAfterFailedChange(storeId, current, item, { pending, cancellation: false })
     throw new SubscriptionPlanError(refusal)
   }
-  await updateSubscriptionRow(row, { planSlug: plan.slug, cancelAtPeriodEnd: false })
+  await updateSubscriptionRow(
+    row,
+    { planSlug: plan.slug, cancelAtPeriodEnd: false },
+    undefined,
+    interval,
+  )
   return { kind: 'in_place' }
 }
 
@@ -1123,6 +1196,8 @@ export async function switchToPayAsYouGo(storeId: string): Promise<SwitchToPayAs
  * pricing it already pays.
  */
 export async function activatePlanSubscription(input: {
+  offerVersion?: string
+  startedAt?: Date
   storeId: string
   planSlug: string
   stripeSubscriptionId: string
@@ -1146,6 +1221,7 @@ export async function activatePlanSubscription(input: {
     },
     new Date(),
     input.lifecycle,
+    { version: input.offerVersion, at: input.startedAt ?? new Date() },
   )
 }
 
@@ -1215,13 +1291,12 @@ export type PendingPlanChange = {
 }
 
 export async function getSubscriptionWithPlan(storeId: string) {
-  const subscription = await db.query.subscriptions.findFirst({
+  const row = await db.query.subscriptions.findFirst({
     where: eq(subscriptions.storeId, storeId),
   })
 
-  if (!subscription) {
-    return null
-  }
+  if (!row) return null
+  const subscription = await effectiveSubscription(row)
 
   // Get plan from code
   const plan = getPlan(subscription.planSlug)
@@ -1272,22 +1347,28 @@ export async function getCurrentPlanSlug(storeId: string): Promise<string> {
   // Without platform billing every store is on the unlimited plan (see getStorePlan).
   if (!isBillingEnabled()) return 'pay_as_you_go'
 
-  const subscription = await db.query.subscriptions.findFirst({
+  const row = await db.query.subscriptions.findFirst({
     where: eq(subscriptions.storeId, storeId),
-    columns: { planSlug: true, status: true, billingMode: true },
+    columns: {
+      storeId: true,
+      planSlug: true,
+      status: true,
+      billingMode: true,
+      stripeSubscriptionId: true,
+    },
   })
 
   // No subscription, PAYG mode, or a cancelled paid plan all resolve to pay-as-you-go
   // (the free tier no longer exists).
-  if (!subscription || subscription.billingMode === 'pay_as_you_go') {
+  if (!row || row.billingMode === 'pay_as_you_go') {
     return 'pay_as_you_go'
   }
 
-  if (subscription.status === 'cancelled') {
+  if (row.status === 'cancelled') {
     return 'pay_as_you_go'
   }
 
-  return subscription.planSlug
+  return (await effectiveSubscription(row)).planSlug
 }
 
 export { getPlans, getPlan, type Plan }

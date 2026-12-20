@@ -5139,6 +5139,10 @@
           "cancelled": "취소됨"
         },
         "discount": {
+          "proposal": "매장 전용 제안",
+          "changed": "제안이 변경되었습니다. 페이지를 새로고침해 요금을 확인하세요.",
+          "returnToUsage": "{date}부터 다시 사용량에 따라 결제됩니다.",
+          "regularPrice": "{date}부터 정상 요금이 적용됩니다.",
           "title": "특별 제안 활성화",
           "permanent": "구독 시 영구적으로 {percent}% 할인을 받으실 수 있습니다.",
           "limited": "{months}개월 구독 시 {percent}% 할인 혜택을 받으실 수 있습니다."

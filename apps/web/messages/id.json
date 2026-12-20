@@ -5139,6 +5139,10 @@
           "cancelled": "Dibatalkan"
         },
         "discount": {
+          "proposal": "Penawaran untuk toko Anda",
+          "changed": "Penawaran ini telah berubah. Muat ulang halaman untuk memeriksa harga.",
+          "returnToUsage": "Kembali ke pembayaran sesuai pemakaian pada {date}.",
+          "regularPrice": "Harga normal berlaku kembali pada {date}.",
           "title": "Penawaran khusus aktif",
           "permanent": "Anda mendapat diskon permanen {percent}% untuk langganan Anda.",
           "limited": "Anda mendapat diskon {percent}% pada langganan Anda selama {months} bulan."

@@ -4784,6 +4784,10 @@
           "cancelled": "Anulowana"
         },
         "discount": {
+          "proposal": "Oferta dla Twojego sklepu",
+          "changed": "Oferta uległa zmianie. Odśwież stronę, aby sprawdzić cenę.",
+          "returnToUsage": "Od {date} ponownie płacisz za użycie.",
+          "regularPrice": "Od {date} obowiązuje standardowa cena.",
           "title": "Oferta specjalna aktywna",
           "permanent": "Masz stałą zniżkę {percent}% na subskrypcję.",
           "limited": "Masz zniżkę {percent}% na subskrypcję przez {months} miesięcy."

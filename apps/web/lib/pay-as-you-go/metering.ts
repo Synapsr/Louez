@@ -28,6 +28,7 @@ import {
 import type { BillingMode } from "@louez/types";
 
 import { type FeeCharge, feeAtSource } from "@/lib/billing/fees";
+import { effectiveSubscription } from "@/lib/billing/plan-terms";
 import { isBillingEnabled } from "@/lib/billing/mode";
 import { type EffectivePolicy, getCachedPolicy, getEffectivePolicy } from "@/lib/billing/policy";
 import { type BillingAlerts, createBillingAlerts } from "@/lib/billing-sync/alerts";
@@ -132,6 +133,9 @@ export async function getStoreBilling(storeId: string): Promise<StoreBilling> {
       where: eq(subscriptions.storeId, storeId),
       columns: {
         billingMode: true,
+        storeId: true,
+        planSlug: true,
+        stripeSubscriptionId: true,
         payAsYouGoConfig: true,
         freeReservationsGranted: true,
       },
@@ -140,7 +144,10 @@ export async function getStoreBilling(storeId: string): Promise<StoreBilling> {
     countFreeReservationsUsed(storeId),
   ]);
 
-  const pricing = resolveStorePricing(subscription, currency);
+  const pricing = resolveStorePricing(
+    subscription ? await effectiveSubscription(subscription) : subscription,
+    currency,
+  );
   // Only an instance that bills its stores freezes their pricing: without billing, new
   // stores get no row and nothing is charged, so there is nothing to report. Nor for a
   // store the billing service bills, which never has frozen pricing (README §8.3).

@@ -1,3 +1,4 @@
+import { visiblePlanTerms } from "@/lib/billing/plan-terms";
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 import Link from "next/link";
@@ -71,6 +72,7 @@ export default async function SubscriptionPage({
 
   const t = await getTranslations("dashboard.settings.subscription");
   const params = await searchParams;
+  const terms = await visiblePlanTerms(store.id);
 
   // Pay-as-you-go stores get a usage summary instead of the plan grid — unless they
   // explicitly asked to see the plans (?plans=1) to switch to a subscription.
@@ -131,6 +133,7 @@ export default async function SubscriptionPage({
         </PageHeader>
 
         <PayAsYouGoSummary
+          offer={terms}
           billingMonth={usage.billingMonth}
           locationCount={usage.locationCount}
           collectedAtSourceCents={usage.collectedAtSourceCents}
@@ -218,6 +221,7 @@ export default async function SubscriptionPage({
       </PageHeader>
 
       <SubscriptionManagement
+        offer={terms}
         subscription={subscription}
         plans={plans}
         aiCreditsEnabled={areAiCreditsEnabled()}

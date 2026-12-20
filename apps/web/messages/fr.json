@@ -5140,6 +5140,10 @@
           "cancelled": "Annulé"
         },
         "discount": {
+          "proposal": "Offre pour votre boutique",
+          "changed": "Cette offre a changé. Actualisez la page pour vérifier le tarif.",
+          "returnToUsage": "Retour à la formule Usage le {date}.",
+          "regularPrice": "Retour au tarif normal le {date}.",
           "title": "Offre spéciale active",
           "permanent": "Vous bénéficiez d'une remise permanente de {percent}% sur votre abonnement.",
           "limited": "Vous bénéficiez d'une remise de {percent}% sur votre abonnement pendant {months} mois."
