@@ -13,8 +13,6 @@ import { mount, pointerClick, pressKey, settle } from "@/lib/testing/dom";
 import { getWhatsNewDetailHref, V3_RELEASE } from "@/lib/whats-new.constants";
 import messages from "@/messages/fr.json";
 
-import { V3_WELCOME_NOTICE_ID } from "./util.v3-welcome";
-
 const dismiss = mock.fn(async (_input: { noticeId: string }) => ({}));
 mock.module("@/lib/queries/account.queries", {
   namedExports: { accountMutations: { dismissNotice: () => ({ mutationFn: dismiss }) } },
@@ -90,7 +88,7 @@ test("the three screens explain the day, booking and help before finishing", asy
 
   await clickButton(dialog, v3Welcome.finish);
   assert.equal(dismiss.mock.callCount(), 1);
-  assert.deepEqual(dismiss.mock.calls[0].arguments[0], { noticeId: V3_WELCOME_NOTICE_ID });
+  assert.deepEqual(dismiss.mock.calls[0].arguments[0], { noticeId: V3_RELEASE.noticeId });
 });
 
 test("arrow keys stop at both ends and never mark the presentation as read", async () => {
@@ -148,7 +146,7 @@ test("closing midway from the header dismisses the notice once", async () => {
   assert.ok(buttonFor(dialog, messages.common.close).closest('[data-slot="dialog-header"]'));
   await clickButton(dialog, messages.common.close);
   assert.equal(dismiss.mock.callCount(), 1);
-  assert.deepEqual(dismiss.mock.calls[0].arguments[0], { noticeId: V3_WELCOME_NOTICE_ID });
+  assert.deepEqual(dismiss.mock.calls[0].arguments[0], { noticeId: V3_RELEASE.noticeId });
 });
 
 test("opening the announcement from the last screen also dismisses the notice", async () => {
