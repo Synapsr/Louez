@@ -56,7 +56,7 @@ import { startStripeOnboarding, getStripeDashboardUrl, disconnectStripe } from "
 import { StripeBalanceCard } from "./stripe-balance-card";
 import { StripePayoutList } from "./stripe-payout-list";
 import { StripePayoutsDrawer } from "./stripe-payouts-drawer";
-import { startAuthSession } from "@/lib/native/capabilities";
+import { useAuthSession } from "@/hooks/use-auth-session";
 
 /** The payouts listed on the page; the drawer holds them all. */
 const MAX_PAYOUTS_SHOWN = 3;
@@ -111,6 +111,7 @@ export function StripeConnectCard({
   const [isDisconnectOpen, setIsDisconnectOpen] = useState(false);
 
   const [isConnecting, setIsConnecting] = useState(false);
+  const startAuthSession = useAuthSession();
   const syncMutation = useMutation({
     ...stripeFinancesQueries.syncStatus(),
     onSuccess: () => {

@@ -1,5 +1,6 @@
 import {
   NativeBridgeError,
+  isInNativeApp,
   isNativeUnavailable,
   nativeRequest,
   supportsNativeRequest,
@@ -95,13 +96,17 @@ export async function openExternal(url: string): Promise<void> {
   openInBrowser(url);
 }
 
-export type AuthSessionOutcome = "completed" | "cancelled" | "left";
+export type AuthSessionOutcome = "completed" | "cancelled" | "failed" | "left";
 
 /**
  * A flow that leaves the dashboard and comes back (Stripe Connect). In the
  * app: a system browser session ending on /api/native/return, after which the
  * app loads the return page itself (`completed`) or the person closed it
  * (`cancelled`). On the web: the page goes there (`left`).
+ *
+ * In the app the flow never runs in the WebView or the in-app browser, where
+ * its way back to the app would be lost: a session the app refused or could
+ * not run is `failed`, for the caller to offer a retry (hooks/use-auth-session.ts).
  */
 export async function startAuthSession(url: string): Promise<AuthSessionOutcome> {
   if (supportsNativeRequest("browser.authSession")) {
@@ -109,9 +114,11 @@ export async function startAuthSession(url: string): Promise<AuthSessionOutcome>
       const { type } = await nativeRequest("browser.authSession", { url });
       return type === "success" ? "completed" : "cancelled";
     } catch (error) {
-      if (!isNativeUnavailable(error)) return "cancelled";
+      if (error instanceof NativeBridgeError && error.code === "cancelled") return "cancelled";
+      return "failed";
     }
   }
+  if (isInNativeApp()) return "failed";
   window.location.href = url;
   return "left";
 }

@@ -20,7 +20,7 @@ import { getStripeKycReturnPath } from "./steps";
 import { useOnboardingSteps } from "./steps-context";
 import { useOnboardingDraft } from "./use-onboarding-draft";
 import { requestWelcome } from "@/components/dashboard/welcome-overlay";
-import { startAuthSession } from "@/lib/native/capabilities";
+import { useAuthSession } from "@/hooks/use-auth-session";
 
 /**
  * Leaves onboarding for the Stripe-hosted KYC flow, from wherever the step
@@ -33,6 +33,7 @@ export const useStripeConnectStart = ({ fromReeent }: { fromReeent: boolean }) =
   const showError = useOnboardingErrorToast();
   const posthog = usePostHog();
   const steps = useOnboardingSteps();
+  const startAuthSession = useAuthSession();
   const [isConnecting, setIsConnecting] = useState(false);
 
   // A KYC left midway keeps its Connect account: the CTA reads "resume" then.
@@ -71,7 +72,8 @@ export const useStripeConnectStart = ({ fromReeent }: { fromReeent: boolean }) =
       if (result.url) {
         // The Louez app runs Stripe in a browser session and opens the return
         // page itself; a browser simply goes there.
-        if ((await startAuthSession(result.url)) === "cancelled") setIsConnecting(false);
+        const outcome = await startAuthSession(result.url);
+        if (outcome === "cancelled" || outcome === "failed") setIsConnecting(false);
         return;
       }
       toastManager.add({

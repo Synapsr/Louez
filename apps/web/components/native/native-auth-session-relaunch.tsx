@@ -10,7 +10,7 @@ import { Button, Card, CardContent, CardHeader, CardTitle } from "@louez/ui";
 import { WarningIcon } from "@louez/ui/icons";
 
 import { DashboardBreadcrumbLabel } from "@/components/dashboard/dashboard-breadcrumbs-context";
-import { startAuthSession } from "@/lib/native/capabilities";
+import { useAuthSession } from "@/hooks/use-auth-session";
 
 /**
  * Inside the Louez app, a Stripe link that had expired comes back to the
@@ -28,6 +28,7 @@ export const NativeAuthSessionRelaunch = ({
 }) => {
   const t = useTranslations("dashboard.settings.payments.refresh");
   const router = useRouter();
+  const startAuthSession = useAuthSession();
   const [opening, setOpening] = useState(false);
 
   const resume = () => {

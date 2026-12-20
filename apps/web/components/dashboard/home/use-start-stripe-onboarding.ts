@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl";
 import { toastManager } from "@louez/ui";
 
 import { startStripeOnboarding } from "@/app/(dashboard)/dashboard/settings/payments/actions";
-import { startAuthSession } from "@/lib/native/capabilities";
+import { useAuthSession } from "@/hooks/use-auth-session";
 
 /**
  * Starts, or resumes, the Stripe form from the home: the server action hands
@@ -15,6 +15,7 @@ import { startAuthSession } from "@/lib/native/capabilities";
  */
 export const useStartStripeOnboarding = () => {
   const tErrors = useTranslations("errors");
+  const startAuthSession = useAuthSession();
   const [isPending, setIsPending] = useState(false);
 
   const start = async () => {

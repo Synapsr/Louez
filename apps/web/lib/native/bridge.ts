@@ -11,6 +11,7 @@ import {
   type NativeShellSignalMessage,
   type NativeShellSignalType,
   type NativeToWebMessage,
+  parseLouezAppUserAgent,
 } from "@/lib/native/protocol";
 
 /**
@@ -49,6 +50,15 @@ export function isNativeUnavailable(error: unknown): boolean {
 /** True when the page runs inside the app and the app injected its bridge. */
 export function hasNativeBridge(): boolean {
   return typeof window !== "undefined" && typeof window.LouezNative?.postMessage === "function";
+}
+
+/**
+ * True inside the Louez app, its bridge installed or not (a page where the
+ * app could not install it still says so in its User-Agent).
+ */
+export function isInNativeApp(): boolean {
+  if (hasNativeBridge()) return true;
+  return typeof navigator !== "undefined" && parseLouezAppUserAgent(navigator.userAgent) !== null;
 }
 
 /** The protocol version the app announces, or null in a browser. */
