@@ -59,7 +59,7 @@ import { DashboardNavigation } from "./dashboard-navigation";
 import { PlanBadge } from "./plan-badge";
 import { useStorefrontEntry } from "./use-storefront-entry";
 import { toNavigationAiCredits, type NavigationAiCredits } from "./util.navigation-menu";
-import { signOutToLogin } from "./util.sign-out";
+import { signOutToLogin } from "@/lib/sign-out/sign-out";
 
 interface StoreWithRole {
   id: string;

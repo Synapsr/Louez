@@ -1,6 +1,6 @@
 import { authClient } from "@louez/auth/client";
 import { SUPERSEDED, runPasskeyCeremony } from "@/components/auth/util.passkey-ceremony";
-import { forgetNativePushDevice } from "@/lib/native/sign-out";
+import { signOutOfAccount } from "@/lib/sign-out/sign-out";
 import { createAuthMutationError, getAuthErrorCode } from "@/lib/utils/util.auth-error";
 
 const assertSuccess = (result: { data?: unknown; error?: unknown }): void => {
@@ -33,8 +33,7 @@ export const passkeyMutations = {
   }),
   reauthenticate: () => ({
     mutationFn: async () => {
-      await forgetNativePushDevice();
-      assertSuccess(await authClient.signOut());
+      assertSuccess(await signOutOfAccount());
       window.location.assign("/login?callbackUrl=%2Fdashboard%2Faccount");
     },
   }),

@@ -209,3 +209,17 @@ export function forgetNativePushRecords(
   }
   announce();
 }
+
+/**
+ * Once a sign-out's outcome is known. Signed out: the next account starts
+ * fresh (`forgetNativePushRecords`). Still signed in: the user's choices stay,
+ * "turned off" first; only a registration the server confirmed removing is
+ * forgotten, so the next start sends it again.
+ */
+export function settleNativePushRecords(
+  storage: KeyValueStorage & Pick<Storage, "length" | "key">,
+  outcome: { signedOut: boolean; removedOnServer: boolean },
+): void {
+  if (outcome.signedOut) forgetNativePushRecords(storage);
+  else if (outcome.removedOnServer) clearNativePushRegistration(storage);
+}

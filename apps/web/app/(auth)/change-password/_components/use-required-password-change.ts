@@ -18,7 +18,7 @@ import {
 } from "@/lib/utils/util.auth-error";
 
 import { useAppForm } from "@/hooks/form/form";
-import { forgetNativePushDevice } from "@/lib/native/sign-out";
+import { signOutOfAccount } from "@/lib/sign-out/sign-out";
 
 interface UseRequiredPasswordChangeParams {
   /** A path of this app to open once the password is changed; the dashboard when null. */
@@ -54,8 +54,7 @@ export const useRequiredPasswordChange = ({ returnTo }: UseRequiredPasswordChang
 
   const signOutMutation = useMutation({
     mutationFn: async () => {
-      await forgetNativePushDevice();
-      const result = await authClient.signOut();
+      const result = await signOutOfAccount();
       if (result.error) {
         throw createAuthMutationError(getAuthErrorCode(result.error));
       }

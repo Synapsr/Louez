@@ -20,7 +20,7 @@ import { LogoutIcon } from "@louez/ui/icons";
 
 import { GroupedListRow } from "@/components/dashboard/shared/grouped-list-row";
 import { GroupedListSection } from "@/components/dashboard/shared/grouped-list-section";
-import { signOutToLogin } from "@/components/dashboard/util.sign-out";
+import { signOutToLogin } from "@/lib/sign-out/sign-out";
 
 /**
  * The last row of the Menu: signing out, asked first. A row at the foot of a

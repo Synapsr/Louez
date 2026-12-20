@@ -3,8 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { authClient } from "@louez/auth/client";
-import { forgetNativePushDevice } from "@/lib/native/sign-out";
+import { signOutToLogin } from "@/lib/sign-out/sign-out";
 import { LogOut, Store, ChevronDown, Shield } from "lucide-react";
 
 import { Button } from "@louez/ui";
@@ -160,17 +159,7 @@ export function MultiStoreHeader({
               )}
               <DropdownMenuSeparator />
               <DropdownMenuItem
-                onClick={async () => {
-                  // Inside the Louez app, this phone stops receiving the account's notifications.
-                  await forgetNativePushDevice();
-                  await authClient.signOut({
-                    fetchOptions: {
-                      onSuccess: () => {
-                        window.location.href = "/login";
-                      },
-                    },
-                  });
-                }}
+                onClick={() => signOutToLogin()}
                 className="text-destructive cursor-pointer"
               >
                 <LogOut className="h-4 w-4 mr-m" />

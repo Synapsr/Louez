@@ -2,10 +2,9 @@
 
 import { useState } from "react";
 
-import { authClient } from "@louez/auth/client";
 import { Button } from "@louez/ui";
 
-import { forgetNativePushDevice } from "@/lib/native/sign-out";
+import { signOutToLogin } from "@/lib/sign-out/sign-out";
 
 /**
  * The account page's « Se déconnecter » inside the Louez app: the phone's
@@ -17,13 +16,8 @@ export const NativeSignOutButton = ({ label }: { label: string }) => {
 
   const signOut = async () => {
     setPending(true);
-    await forgetNativePushDevice();
-    const { error } = await authClient.signOut();
-    if (error) {
-      setPending(false);
-      return;
-    }
-    window.location.href = "/login";
+    const { error } = await signOutToLogin();
+    if (error) setPending(false);
   };
 
   return (

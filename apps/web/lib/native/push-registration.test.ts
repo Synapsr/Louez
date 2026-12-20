@@ -14,6 +14,7 @@ import {
   registeredInstallationId,
   revokeNativePushOnDenial,
   setNativePushTurnedOff,
+  settleNativePushRecords,
   shouldRegisterNativePush,
 } from "./push-registration";
 
@@ -113,6 +114,37 @@ test("turned off stays off until turned on, and a sign-out forgets it all once t
   assert.equal(storage.getItem("louez:native-push:synced:s1"), null);
   assert.equal(shouldRegisterNativePush(storage, alice, 2), true);
   assert.equal(storage.getItem("other"), "kept");
+});
+
+test("a failed sign-out keeps the phone's choices, and forgets only what the server removed", () => {
+  const storage = memoryStorage();
+  setNativePushTurnedOff(storage, true);
+  markNativePushRevocationPending(storage, alice.installationId);
+  settleNativePushRecords(storage, { signedOut: false, removedOnServer: false });
+  assert.equal(isNativePushTurnedOff(storage), true, "turned off stays off");
+  assert.equal(pendingNativePushRevocation(storage), alice.installationId, "still to remove");
+
+  settleNativePushRecords(storage, { signedOut: false, removedOnServer: true });
+  assert.equal(isNativePushTurnedOff(storage), true, "turned off stays off");
+  assert.equal(pendingNativePushRevocation(storage), null, "the server removed it");
+
+  const on = memoryStorage();
+  markNativePushRegistered(on, alice, 1);
+  settleNativePushRecords(on, { signedOut: false, removedOnServer: false });
+  assert.equal(registeredInstallationId(on), alice.installationId, "nothing changed on the server");
+  settleNativePushRecords(on, { signedOut: false, removedOnServer: true });
+  // Still signed in with notifications on: the next start registers it again.
+  assert.equal(shouldRegisterNativePush(on, alice, 2), true);
+  assert.equal(isNativePushTurnedOff(on), false);
+});
+
+test("a sign-out that went through forgets it all", () => {
+  const storage = memoryStorage();
+  setNativePushTurnedOff(storage, true);
+  markNativePushRegistered(storage, alice, 1);
+  settleNativePushRecords(storage, { signedOut: true, removedOnServer: false });
+  assert.equal(isNativePushTurnedOff(storage), false);
+  assert.equal(registeredInstallationId(storage), null);
 });
 
 test("only a granted permission with a token is registered", () => {
