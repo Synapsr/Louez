@@ -113,12 +113,16 @@ describe("DocumentScope", () => {
   it("forgets the touches seen on the previous document", () => {
     const time = clock();
     const scope = new DocumentScope(time.now);
-    scope.touches.touched();
+    scope.touched();
     assert.equal(touchAllows("share", scope.touches, { now: time.now(), assisted: false }), true);
     scope.next();
     assert.equal(touchAllows("share", scope.touches, { now: time.now(), assisted: false }), false);
-    scope.touches.touched();
+    // The WebView keeps it: a tapped link's redirects follow from it.
+    assert.equal(scope.viewTouches.recent(), true);
+    scope.touched();
     assert.equal(touchAllows("share", scope.touches, { now: time.now(), assisted: false }), true);
+    time.advance(TOUCH_WINDOW_MS + 1);
+    assert.equal(scope.viewTouches.recent(), false);
   });
 });
 

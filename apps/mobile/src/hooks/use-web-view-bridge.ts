@@ -31,8 +31,10 @@ export interface WebViewBridge {
   onMessage(event: WebViewMessageEvent): void;
   /** A real touch on the WebView (its container's touch events). */
   onTouch(): void;
-  /** A real touch in the last seconds (or a screen reader drives the page). */
+  /** A real touch on this page in the last seconds (or a screen reader drives the page). */
   hasRecentTouch(): boolean;
+  /** The same on the WebView, whatever page it showed then (a tap's redirects). */
+  hasRecentViewTouch(): boolean;
 }
 
 /**
@@ -127,8 +129,12 @@ export function useWebViewBridge(options: {
     [nonce, screen, deliver, context, touches, scope],
   );
 
-  const onTouch = useCallback(() => touches.touched(), [touches]);
+  const onTouch = useCallback(() => scope.touched(), [scope]);
   const hasRecentTouch = useCallback(() => touches.recent() || isScreenReaderOn(), [touches]);
+  const hasRecentViewTouch = useCallback(
+    () => scope.viewTouches.recent() || isScreenReaderOn(),
+    [scope],
+  );
 
-  return { nonce, deliver, onMessage, onTouch, hasRecentTouch };
+  return { nonce, deliver, onMessage, onTouch, hasRecentTouch, hasRecentViewTouch };
 }

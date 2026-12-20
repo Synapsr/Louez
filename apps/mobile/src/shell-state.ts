@@ -134,6 +134,29 @@ export function warmTab(state: ShellState, tab: NativeTabId): ShellState {
   return { ...state, mountedTabs: mount(state.mountedTabs, tab) };
 }
 
+/**
+ * A tab behind the screen never showed its first page: its load was refused
+ * (it would have acted over the screen in use, navigation.ts
+ * `guardDecision`). It goes; shown again, it starts over at its root. The
+ * tab on screen (under the full-screen page, say) stays.
+ */
+export function setAsideTab(state: ShellState, tab: NativeTabId): ShellState {
+  if (state.mode !== "tabs" || tab === state.activeTab || !state.mountedTabs.includes(tab)) {
+    return state;
+  }
+  const requests = { ...state.requests };
+  delete requests[tab];
+  return {
+    ...state,
+    mountedTabs: state.mountedTabs.filter((mounted) => mounted !== tab),
+    requests,
+    pages: forget(state.pages, [tab]),
+    overlayOpen: forget(state.overlayOpen, [tab]),
+    tabBarHidden: forget(state.tabBarHidden, [tab]),
+    atTop: forget(state.atTop, [tab]),
+  };
+}
+
 /** Opens a dashboard page in a tab (its owner, or the tab on screen when it has none) and shows it. */
 export function openInTab(state: ShellState, tab: NativeTabId | null, path: string): ShellState {
   if (state.mode !== "tabs") return state;

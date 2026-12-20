@@ -18,6 +18,7 @@ import {
   pageSignal,
   reloadTabs,
   selectTab,
+  setAsideTab,
   visibleScreen,
   warmTab,
 } from "./shell-state";
@@ -90,6 +91,24 @@ describe("tabs", () => {
     assert.equal(state.generations.home, 1);
     assert.equal(state.pages.home, undefined);
     assert.equal(state.overlayOpen.home, undefined);
+  });
+
+  it("sets aside a tab behind the screen, which starts over once shown", () => {
+    let state = warmTab(initialShellState(), "customers");
+    state = flagSignal(state, "atTop", "customers", false);
+    state = setAsideTab(state, "customers");
+    assert.deepEqual(state.mountedTabs, ["home"]);
+    assert.equal(state.atTop.customers, undefined);
+    state = selectTab(state, "customers");
+    assert.deepEqual(state.mountedTabs, ["home", "customers"]);
+    assert.equal(state.requests.customers, undefined);
+  });
+
+  it("never sets aside the tab on screen, nor a tab not mounted", () => {
+    const state = openFullScreen(warmTab(initialShellState(), "customers"), "/onboarding", "home");
+    assert.equal(setAsideTab(state, "home"), state);
+    assert.equal(setAsideTab(state, "menu"), state);
+    assert.equal(setAsideTab(signedOut(), "home").mode, "signed-out");
   });
 });
 

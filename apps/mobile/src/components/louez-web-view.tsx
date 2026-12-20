@@ -73,7 +73,12 @@ export const LouezWebView = ({ screen, initialPath }: LouezWebViewProps) => {
   const { open } = page;
   const context = useMemo(() => ({ owner, openPage: open }), [owner, open]);
   const bridge = useWebViewBridge({ screen, ref, context, mountKey: page.mount.key, scope });
-  const policy = useNavigationPolicy(screen, open, bridge.hasRecentTouch);
+  const policy = useNavigationPolicy(screen, {
+    open,
+    hasLoaded: page.hasLoaded,
+    hasRecentTouch: bridge.hasRecentTouch,
+    hasRecentViewTouch: bridge.hasRecentViewTouch,
+  });
 
   const script = useMemo(
     () =>

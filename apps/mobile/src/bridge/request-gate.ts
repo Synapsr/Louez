@@ -63,10 +63,23 @@ export class TouchClock {
 /** The document one WebView shows, and the real touches on it. */
 export class DocumentScope {
   private generation = 0;
+  /** Touches on the document shown: what its requests need. */
   readonly touches: TouchClock;
+  /**
+   * Touches on the WebView, whatever document they landed on: a tapped link
+   * whose server sends on to another site (a sign-in with a provider) still
+   * follows from that tap.
+   */
+  readonly viewTouches: TouchClock;
 
   constructor(now: () => number = Date.now) {
     this.touches = new TouchClock(now);
+    this.viewTouches = new TouchClock(now);
+  }
+
+  touched(): void {
+    this.touches.touched();
+    this.viewTouches.touched();
   }
 
   /** Another document started, or a new WebView mounted. */

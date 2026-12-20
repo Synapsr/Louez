@@ -143,6 +143,11 @@ src/
   open full screen, leave the signed-in mode, download through the page, block
   a purchase page, open another site in the in-app browser, or hand
   `tel:`/`mailto:`/maps to the system. `about:blank` popups are ignored.
+  Only the WebView on screen acts beyond its page (`guardDecision`): one
+  behind it (a warming tab, the tab under the full-screen page) only loads
+  its pages or ends the session, and a tab whose first page is refused that
+  way starts over at its root once shown. Another site or a system app also
+  needs a touch on the WebView in the last 10 seconds.
   A new window (`window.open`, `target=_blank`) needs a tap the app saw: it
   opens another https site in the in-app browser, hands mail and messages to
   the system, loads a page of the app in place, and never signs out,

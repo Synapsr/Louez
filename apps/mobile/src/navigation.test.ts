@@ -3,8 +3,10 @@ import { describe, it } from "node:test";
 
 import {
   type NavigationContext,
+  type NavigationDecision,
   decideNavigation,
   decideNewWindow,
+  guardDecision,
   isOnTabRoot,
   pageOfUrl,
   readDashboardTarget,
@@ -353,6 +355,49 @@ describe("decideNewWindow", () => {
       "intent://x#Intent;end",
     ]) {
       assert.deepEqual(decideNewWindow(url, home), { action: "block" }, url);
+    }
+  });
+});
+
+describe("guardDecision", () => {
+  const decisions: NavigationDecision[] = [
+    { action: "load" },
+    { action: "block" },
+    { action: "signed-out", path: "/login" },
+    { action: "switch-tab", tab: "customers", path: "/dashboard/customers" },
+    { action: "open-in-tab", tab: null, path: "/dashboard" },
+    { action: "full-screen", path: "/onboarding" },
+    { action: "download", url: `${origin}/api/reservations/r1/contract` },
+    { action: "purchase" },
+    { action: "in-app-browser", url: "https://docs.louez.io" },
+    { action: "system", url: "tel:+33600000000" },
+  ];
+  const block = { action: "block" };
+
+  it("lets the WebView on screen act, a browser or a system app only after a touch", () => {
+    for (const decision of decisions) {
+      assert.deepEqual(guardDecision(decision, { visible: true, recentTouch: true }), decision);
+    }
+    for (const decision of decisions) {
+      const external = decision.action === "in-app-browser" || decision.action === "system";
+      assert.deepEqual(
+        guardDecision(decision, { visible: true, recentTouch: false }),
+        external ? block : decision,
+        decision.action,
+      );
+    }
+  });
+
+  it("lets a WebView behind the screen only load its pages or end the session", () => {
+    for (const decision of decisions) {
+      const kept = ["load", "block", "signed-out"].includes(decision.action);
+      for (const recentTouch of [true, false]) {
+        assert.deepEqual(
+          guardDecision(decision, { visible: false, recentTouch }),
+          kept ? decision : block,
+          decision.action,
+        );
+      }
     }
   });
 });

@@ -7,7 +7,8 @@ import { LouezWebView } from "./louez-web-view";
 
 /**
  * A tab's screen: its WebView once the tab was opened or warmed (it then
- * stays), a fresh one after the user or the store changed.
+ * stays, unless set aside before its first page), a fresh one after the
+ * user or the store changed.
  */
 export const TabScreen = ({ tab }: { tab: NativeTabId }) => {
   const mounted = useShell((state) => state.mountedTabs.includes(tab));

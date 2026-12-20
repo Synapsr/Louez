@@ -183,6 +183,38 @@ export function decideNewWindow(
   }
 }
 
+/** What lets a WebView act beyond its own page. */
+export interface DecisionGuard {
+  /** Its screen is the one on top. */
+  visible: boolean;
+  /** A real touch on it in the last seconds (or a screen reader drives it). */
+  recentTouch: boolean;
+}
+
+/**
+ * What a decision may still do from where it was taken. A WebView not on
+ * screen (a warming tab, a tab behind another one or behind the full-screen
+ * page) only loads its own pages or ends the session: anything else would
+ * act over what the user is doing. A system app or a browser also needs a
+ * recent real touch: no script opens one on its own.
+ */
+export function guardDecision(
+  decision: NavigationDecision,
+  guard: DecisionGuard,
+): NavigationDecision {
+  switch (decision.action) {
+    case "load":
+    case "block":
+    case "signed-out":
+      return decision;
+    case "system":
+    case "in-app-browser":
+      return guard.visible && guard.recentTouch ? decision : { action: "block" };
+    default:
+      return guard.visible ? decision : { action: "block" };
+  }
+}
+
 /**
  * A page of the app given from outside (a notification, a link, a return
  * URL): a path that `accepts` (or the same page as an absolute URL of the

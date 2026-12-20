@@ -42,6 +42,8 @@ export interface WebViewPage {
   refresh(): void;
   canGoBack(): boolean;
   currentPath(): string | null;
+  /** A page of this WebView loaded (no error followed). */
+  hasLoaded(): boolean;
   handlers: {
     onLoadStart(event: WebViewNavigationEvent): void;
     onLoadEnd(event: WebViewNavigationEvent | WebViewErrorEvent): void;
@@ -217,6 +219,7 @@ export function useWebViewPage(options: {
     refresh,
     canGoBack: () => nav.current.canGoBack,
     currentPath: () => pageOfUrl(nav.current.url, BACKEND_ORIGIN),
+    hasLoaded: () => nav.current.loadedThisMount,
     handlers,
   };
 }

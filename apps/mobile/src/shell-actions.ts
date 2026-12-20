@@ -26,7 +26,9 @@ import {
   pageSignal,
   reloadTabs,
   selectTab,
+  setAsideTab,
   tabOf,
+  visibleScreen,
 } from "./shell-state";
 import { shellStore } from "./shell-store";
 import type { TabBarItem } from "./tab-bar-layout";
@@ -96,6 +98,19 @@ export function openPageInTab(tab: NativeTabId | null, path: string): void {
 export function openPageWhenSignedIn(tab: NativeTabId | null, path: string): void {
   uncoverTabs();
   shellStore.update((current) => openDestination(current, tab, path));
+}
+
+/** The screen on top (the full-screen page, the signed-out page or the tab on screen). */
+export function isOnScreen(screen: ScreenKey): boolean {
+  return visibleScreen(shellStore.get()) === screen;
+}
+
+/**
+ * A tab behind the screen had its first page refused: unmounted, it starts
+ * over at its root once shown (shell-state.ts `setAsideTab`).
+ */
+export function setTabAside(tab: NativeTabId): void {
+  shellStore.update((state) => setAsideTab(state, tab));
 }
 
 /** Loads a tab's own root page. */
