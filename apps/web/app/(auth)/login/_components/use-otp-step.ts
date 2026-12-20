@@ -19,6 +19,7 @@ import {
 import { useAppForm } from "@/hooks/form/form";
 
 import { useCallbackUrl } from "./use-callback-url";
+import { forgetPendingSignInCode, pendingSignInCodeStorage } from "./util.pending-sign-in-code";
 
 /**
  * What a valid code does. Signing in consumes it on the spot; a password
@@ -89,6 +90,7 @@ export const useOtpStep = ({ email, flow }: UseOtpStepParams) => {
         flow.onVerified(value.otp);
         return;
       }
+      forgetPendingSignInCode(pendingSignInCodeStorage());
       window.location.href = callbackUrl;
     },
   });
