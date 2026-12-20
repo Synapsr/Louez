@@ -52,3 +52,30 @@ test("a reservation read without customers access stays without a customer", () 
     null,
   );
 });
+
+test("a reservation's history keeps what happened, never whom an e-mail went to", () => {
+  const shared = reservationForAssistant({
+    id: "r1",
+    stripePaymentMethodId: null,
+    customer,
+    activity: [
+      {
+        id: "a1",
+        activityType: "email_sent",
+        description: "Modification sent to ada@example.com",
+        metadata: { templateId: "reservation_modified", to: "ada@example.com" },
+        createdAt: new Date("2030-01-02T10:00:00Z"),
+        user: { name: "Grace", email: "grace@store.example", image: null },
+      },
+    ],
+  });
+  assert.deepEqual(shared.activity, [
+    {
+      id: "a1",
+      activityType: "email_sent",
+      createdAt: new Date("2030-01-02T10:00:00Z"),
+      user: { name: "Grace" },
+    },
+  ]);
+  assert.equal(JSON.stringify(shared).includes("@"), false);
+});

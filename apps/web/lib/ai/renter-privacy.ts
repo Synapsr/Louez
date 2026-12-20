@@ -19,14 +19,38 @@ export function renterForAssistant(customer: RenterIdentity): RenterIdentity {
   return { id, customerType, firstName, lastName, companyName };
 }
 
-/** A reservation's details without its renter's contact details or saved card. */
+/** One entry of a reservation's history, as the API reads it. */
+type ActivityEntry = {
+  description: string | null;
+  metadata: unknown;
+  user: { name: string | null; email: string; image: string | null } | null;
+};
+
+/**
+ * An entry of the history: what happened, when, and the team member's name.
+ * Its text and details go, as they name whom an e-mail or a text message
+ * went to (`metadata.to`).
+ */
+function activityForAssistant<E extends ActivityEntry>(entry: E) {
+  const { description: _text, metadata: _details, user, ...happened } = entry;
+  return { ...happened, user: user && { name: user.name } };
+}
+
+/**
+ * A reservation's details without its renter's contact details or saved
+ * card, its history without the addresses it names.
+ */
 export function reservationForAssistant<
-  R extends { customer: RenterIdentity | null; stripePaymentMethodId: string | null },
->(
-  reservation: R,
-): Omit<R, "customer" | "stripePaymentMethodId"> & {
-  customer: RenterIdentity | null;
-} {
-  const { customer, stripePaymentMethodId: _savedCard, ...details } = reservation;
-  return { ...details, customer: customer && renterForAssistant(customer) };
+  R extends {
+    customer: RenterIdentity | null;
+    stripePaymentMethodId: string | null;
+    activity?: readonly ActivityEntry[];
+  },
+>(reservation: R) {
+  const { customer, stripePaymentMethodId: _savedCard, activity, ...details } = reservation;
+  return {
+    ...details,
+    customer: customer && renterForAssistant(customer),
+    ...(activity && { activity: activity.map((entry) => activityForAssistant(entry)) }),
+  };
 }
