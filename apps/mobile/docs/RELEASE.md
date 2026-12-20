@@ -32,8 +32,10 @@ commands and profiles are in the [README](../README.md#builds-and-releases-eas).
    `production`; then `eas build --profile production --platform all` and
    `eas submit` (Google Play: internal track first).
 7. **Website**: store badges, the `SoftwareApplication` structured data, and
-   an account-deletion page or anchor (Google Play asks for its URL). Update
-   any page that says Louez only runs in the browser.
+   a link to the account-deletion page, `https://app.louez.io/account/delete`
+   (public: how to delete an account, what is kept and for how long; it is the
+   URL Google Play asks for). Update any page that says Louez only runs in the
+   browser.
 
 ## Store listing — French (source text)
 
@@ -92,14 +94,28 @@ The other dashboard languages are translated from the French text.
 
 ## App Review notes (App Store Connect → App Review Information)
 
+The reviewer account is a permanent production account, never deleted or reset between
+reviews, whose store is filled once with products, customers and a few reservations (one of
+them a pending request); the demo seed script is for development only. Its password is a
+permanent one, set before the submission: never a temporary password (that forces a change at
+the first sign-in), never rotated, and the sign-in asks for no e-mail code.
+
 > Louez is a management tool for rental businesses (bike, ski, tool rental shops…). The app is
 > the mobile companion of our web service at louez.io: store owners manage their bookings,
 > planning, customers and products, and get a notification for each new booking.
-> Demo account: `<email>` / `<password>` (sign in with "Password").
-> There is no purchase in the app. Louez subscriptions are not sold or advertised in the app
-> (guideline 3.1.3(f)). Payments the store receives from its own customers for physical rentals
-> go through Stripe Connect (guideline 3.1.5: physical goods and services used outside the
-> app). Account deletion: Menu → Mon compte → Supprimer mon compte.
+> Demo account: `<email>` / `<password>`. On the sign-in screen, tap "Use a password", then
+> enter the e-mail and the password: no e-mail code is needed.
+> There is no purchase in the app. Louez plans, AI credits and phone numbers are not sold or
+> advertised in the app (guideline 3.1.3(f)): when a feature is not included or a balance runs
+> out, the app states it, with no price and no link to buy. Payments the store receives from its
+> own customers for physical rentals go through Stripe Connect (guideline 3.1.3(e): physical
+> goods and services used outside the app).
+> AI and voice features: the assistant and the product photo enhancement use the AI credits the
+> store already has. The voice agent can be set up and managed in the app with a phone number
+> the store already has; renting a new number is not offered in the app.
+> Account deletion: Menu → My account (the row with the account's e-mail) → Delete account. It
+> is also available at https://app.louez.io/account/delete, reachable from the first setup
+> screens before any store exists.
 
 ## Privacy (App Store labels, Google Play Data safety)
 
