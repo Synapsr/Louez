@@ -1238,6 +1238,7 @@
       "locked": {
         "title": "Vista multitienda consolidada",
         "description": "Sigue tus ingresos agregados y compara tus tiendas de un vistazo. Requiere al menos una tienda en el plan Ultra.",
+        "descriptionInApp": "Sigue tus ingresos agregados y compara tus tiendas de un vistazo. No incluido en los planes de tus tiendas.",
         "upgrade": "Pasar al plan Ultra",
         "backToStore": "Volver a la tienda"
       }
@@ -1714,6 +1715,7 @@
         "aiCreditsLearnMoreLink": "Ver mis créditos de IA",
         "aiCreditsExhaustedTitle": "Créditos de IA insuficientes",
         "aiCreditsExhaustedDescription": "La mejora de fotos está en pausa: tu saldo ya no cubre una foto. Recarga tus créditos para continuar.",
+        "aiCreditsExhaustedDescriptionInApp": "La mejora de fotos está en pausa: tu saldo ya no cubre una foto.",
         "aiCreditsRecharge": "Recargar",
         "aiChoiceTitle": "¿Qué hacemos con esta foto?",
         "aiChoiceDescription": "Elige el resultado — siempre podrás cambiarlo después.",
@@ -5423,6 +5425,7 @@
         "error": "Error al guardar",
         "locked": {
           "title": "Desbloquear impulsor de reseñas",
+          "titleInApp": "El impulsor de reseñas no está incluido en tu plan actual",
           "description": "Recopile más reseñas y muéstrelas en su tienda",
           "upgrade": "Actualizar a Pro"
         },
@@ -5449,7 +5452,9 @@
         "searchFailed": "La búsqueda no se ha podido completar. Inténtalo de nuevo en un momento.",
         "lockedAutomation": {
           "title": "Desbloquea las solicitudes automáticas de reseñas",
+          "titleInApp": "Las solicitudes automáticas de reseñas no están incluidas en tu plan actual",
           "description": "Envía automáticamente un correo o SMS tras cada devolución con el plan Pro o Ultra.",
+          "descriptionInApp": "Envía automáticamente un correo o SMS tras cada devolución.",
           "upgrade": "Pasar al plan Pro"
         }
       },

@@ -12,18 +12,23 @@ import { PurchaseEntry } from "@/components/native/purchase-entry";
 
 interface MultiStoreLockedProps {
   title: string;
+  /** Names the plan that opens it: never shown inside the Louez app. */
   description: string;
+  /** The same without the plan, for the Louez app (lib/native/purchases.ts). */
+  inAppDescription: string;
   upgradeLabel: string;
   backLabel: string;
 }
 
 /**
  * Gate shown on /multi-store when the user does not own at least one Ultra store.
- * Switching between stores via the header remains open to everyone.
+ * Switching between stores via the header remains open to everyone. Inside
+ * the Louez app it names no plan and offers none.
  */
 export const MultiStoreLocked = ({
   title,
   description,
+  inAppDescription,
   upgradeLabel,
   backLabel,
 }: MultiStoreLockedProps) => {
@@ -41,7 +46,9 @@ export const MultiStoreLocked = ({
           <UltraMark />
           <div className="space-y-xs">
             <h2 className="text-display-xxs font-heavy text-white">{title}</h2>
-            <p className="text-body-m text-white/75">{description}</p>
+            <p className="text-body-m text-white/75">
+              <PurchaseEntry fallback={inAppDescription}>{description}</PurchaseEntry>
+            </p>
           </div>
         </div>
         <div className="flex w-full shrink-0 flex-col gap-m sm:w-auto sm:flex-row">

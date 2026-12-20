@@ -1238,6 +1238,7 @@
       "locked": {
         "title": "Ringkasan multi-toko terkonsolidasi",
         "description": "Pantau total pendapatan dan bandingkan toko Anda secara sekilas. Memerlukan setidaknya satu toko pada paket Ultra.",
+        "descriptionInApp": "Pantau total pendapatan dan bandingkan toko Anda secara sekilas. Tidak termasuk dalam paket toko Anda.",
         "upgrade": "Upgrade ke Ultra",
         "backToStore": "Kembali ke toko"
       }
@@ -1714,6 +1715,7 @@
         "aiCreditsLearnMoreLink": "Lihat kredit AI saya",
         "aiCreditsExhaustedTitle": "Kredit AI tidak cukup",
         "aiCreditsExhaustedDescription": "Penyempurnaan foto dijeda: saldo Anda tidak lagi mencakup satu foto pun. Isi ulang kredit Anda untuk melanjutkan.",
+        "aiCreditsExhaustedDescriptionInApp": "Penyempurnaan foto dijeda: saldo Anda tidak lagi mencakup satu foto pun.",
         "aiCreditsRecharge": "Isi ulang",
         "aiChoiceTitle": "Apa yang harus kita lakukan dengan foto ini?",
         "aiChoiceDescription": "Coba lihat — Anda selalu dapat mengubahnya setelahnya.",
@@ -5778,6 +5780,7 @@
         "error": "Terjadi kesalahan saat menyimpan setelan",
         "locked": {
           "title": "Buka Kunci Penguat Tinjauan",
+          "titleInApp": "Penguat Tinjauan tidak termasuk dalam paket Anda saat ini",
           "description": "Kumpulkan lebih banyak ulasan dan tampilkan di etalase Anda",
           "upgrade": "Tingkatkan ke Pro"
         },
@@ -5804,7 +5807,9 @@
         "searchFailed": "Pencarian gagal. Coba lagi sebentar lagi.",
         "lockedAutomation": {
           "title": "Buka permintaan ulasan otomatis",
+          "titleInApp": "Permintaan ulasan otomatis tidak termasuk dalam paket Anda saat ini",
           "description": "Kirim email atau SMS secara otomatis setelah setiap pengembalian sewa dengan paket Pro atau Ultra.",
+          "descriptionInApp": "Kirim email atau SMS secara otomatis setelah setiap pengembalian sewa.",
           "upgrade": "Upgrade ke Pro"
         }
       },

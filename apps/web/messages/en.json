@@ -1238,6 +1238,7 @@
       "locked": {
         "title": "Consolidated multi-store overview",
         "description": "Track your aggregated revenue and compare your stores at a glance. Requires at least one store on the Ultra plan.",
+        "descriptionInApp": "Track your aggregated revenue and compare your stores at a glance. Not included in your stores' plans.",
         "upgrade": "Upgrade to Ultra",
         "backToStore": "Back to store"
       }
@@ -1714,6 +1715,7 @@
         "aiCreditsLearnMoreLink": "View my AI credits",
         "aiCreditsExhaustedTitle": "Not enough AI credits",
         "aiCreditsExhaustedDescription": "Photo enhancement is paused: your balance no longer covers a single photo. Top up your credits to resume.",
+        "aiCreditsExhaustedDescriptionInApp": "Photo enhancement is paused: your balance no longer covers a single photo.",
         "aiCreditsRecharge": "Top up",
         "aiChoiceTitle": "What should we do with this photo?",
         "aiChoiceDescription": "Pick a look — you can always change it afterwards.",
@@ -5779,6 +5781,7 @@
         "error": "Error saving settings",
         "locked": {
           "title": "Unlock Review Booster",
+          "titleInApp": "Review Booster isn't included in your current plan",
           "description": "Collect more reviews and display them on your storefront",
           "upgrade": "Upgrade to Pro"
         },
@@ -5805,7 +5808,9 @@
         "searchFailed": "The search didn't go through. Try again in a moment.",
         "lockedAutomation": {
           "title": "Unlock automated review requests",
+          "titleInApp": "Automated review requests aren't included in your current plan",
           "description": "Automatically send an email or SMS after each rental return with the Pro or Ultra plan.",
+          "descriptionInApp": "Automatically send an email or SMS after each rental return.",
           "upgrade": "Upgrade to Pro"
         }
       },

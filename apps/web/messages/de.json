@@ -1238,6 +1238,7 @@
       "locked": {
         "title": "Konsolidierte Multi-Shop-Übersicht",
         "description": "Verfolgen Sie Ihren Gesamtumsatz und vergleichen Sie Ihre Shops auf einen Blick. Erfordert mindestens einen Shop im Ultra-Tarif.",
+        "descriptionInApp": "Verfolgen Sie Ihren Gesamtumsatz und vergleichen Sie Ihre Shops auf einen Blick. In den Tarifen Ihrer Shops nicht enthalten.",
         "upgrade": "Auf Ultra upgraden",
         "backToStore": "Zurück zum Shop"
       }
@@ -1714,6 +1715,7 @@
         "aiCreditsLearnMoreLink": "Meine KI-Credits ansehen",
         "aiCreditsExhaustedTitle": "Nicht genügend KI-Credits",
         "aiCreditsExhaustedDescription": "Die Fotoverbesserung pausiert: Ihr Guthaben reicht nicht mehr für ein Foto. Laden Sie Credits auf, um fortzufahren.",
+        "aiCreditsExhaustedDescriptionInApp": "Die Fotoverbesserung pausiert: Ihr Guthaben reicht nicht mehr für ein Foto.",
         "aiCreditsRecharge": "Aufladen",
         "aiChoiceTitle": "Was soll mit diesem Foto passieren?",
         "aiChoiceDescription": "Wählen Sie das Ergebnis — ändern können Sie es jederzeit.",
@@ -5423,6 +5425,7 @@
         "error": "Fehler beim Speichern",
         "locked": {
           "title": "Bewertungs-Booster freischalten",
+          "titleInApp": "Der Bewertungs-Booster ist in Ihrem aktuellen Tarif nicht enthalten",
           "description": "Sammeln Sie mehr Bewertungen und zeigen Sie sie in Ihrem Shop an",
           "upgrade": "Auf Pro upgraden"
         },
@@ -5449,7 +5452,9 @@
         "searchFailed": "Die Suche ist fehlgeschlagen. Versuchen Sie es gleich noch einmal.",
         "lockedAutomation": {
           "title": "Automatische Bewertungsanfragen freischalten",
+          "titleInApp": "Automatische Bewertungsanfragen sind in Ihrem aktuellen Tarif nicht enthalten",
           "description": "Senden Sie nach jeder Rückgabe automatisch eine E-Mail oder SMS mit dem Pro- oder Ultra-Tarif.",
+          "descriptionInApp": "Senden Sie nach jeder Rückgabe automatisch eine E-Mail oder SMS.",
           "upgrade": "Auf Pro upgraden"
         }
       },

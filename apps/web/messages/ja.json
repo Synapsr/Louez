@@ -1238,6 +1238,7 @@
       "locked": {
         "title": "マルチ店舗統合概要",
         "description": "複数店舗の合計売上と店舗比較を一目で確認できます。Ultraプランの店舗が1つ以上必要です。",
+        "descriptionInApp": "複数店舗の合計売上と店舗比較を一目で確認できます。ご利用中の店舗のプランには含まれていません。",
         "upgrade": "Ultraプランにアップグレード",
         "backToStore": "店舗に戻る"
       }
@@ -1714,6 +1715,7 @@
         "aiCreditsLearnMoreLink": "AI クレジットを表示する",
         "aiCreditsExhaustedTitle": "AI クレジットが足りません",
         "aiCreditsExhaustedDescription": "写真の補正は一時停止されています。残高は 1 枚の写真に適用されなくなります。再開するにはクレジットを補充してください。",
+        "aiCreditsExhaustedDescriptionInApp": "写真の補正は一時停止されています。残高が写真 1 枚分に足りません。",
         "aiCreditsRecharge": "補充する",
         "aiChoiceTitle": "この写真をどうすればいいでしょうか？",
         "aiChoiceDescription": "外観を選択します。後でいつでも変更できます。",
@@ -5778,6 +5780,7 @@
         "error": "設定の保存中にエラーが発生しました",
         "locked": {
           "title": "レビューブースターのロックを解除する",
+          "titleInApp": "レビューブースターは現在のプランに含まれていません",
           "description": "さらに多くのレビューを集めてストアフロントに表示します",
           "upgrade": "プロにアップグレード"
         },
@@ -5804,7 +5807,9 @@
         "searchFailed": "検索できませんでした。しばらくしてからもう一度お試しください。",
         "lockedAutomation": {
           "title": "自動レビュー依頼を解除",
+          "titleInApp": "自動レビュー依頼は現在のプランに含まれていません",
           "description": "ProまたはUltraプランでは、返却完了後に自動でメールやSMSを送信できます。",
+          "descriptionInApp": "返却完了後に自動でメールやSMSを送信できます。",
           "upgrade": "Proプランにアップグレード"
         }
       },

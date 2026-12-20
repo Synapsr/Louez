@@ -1669,6 +1669,7 @@
         "aiCreditsLearnMoreLink": "Zobacz moje kredyty AI",
         "aiCreditsExhaustedTitle": "Za mało kredytów AI",
         "aiCreditsExhaustedDescription": "Ulepszanie zdjęć jest wstrzymane: saldo nie wystarcza już na jedno zdjęcie. Doładuj kredyty, aby kontynuować.",
+        "aiCreditsExhaustedDescriptionInApp": "Ulepszanie zdjęć jest wstrzymane: saldo nie wystarcza już na jedno zdjęcie.",
         "aiCreditsRecharge": "Doładuj",
         "aiChoiceTitle": "Co zrobić z tym zdjęciem?",
         "aiChoiceDescription": "Wybierz efekt — zawsze możesz go później zmienić.",
@@ -4735,6 +4736,7 @@
       "locked": {
         "title": "Skonsolidowany widok wielu sklepów",
         "description": "Śledź łączne przychody i porównuj swoje sklepy na jednym ekranie. Wymaga co najmniej jednego sklepu w planie Ultra.",
+        "descriptionInApp": "Śledź łączne przychody i porównuj swoje sklepy na jednym ekranie. Nie jest uwzględnione w planach Twoich sklepów.",
         "upgrade": "Przejdź na plan Ultra",
         "backToStore": "Powrót do sklepu"
       }
@@ -5423,6 +5425,7 @@
         "error": "Błąd podczas zapisywania",
         "locked": {
           "title": "Odblokuj Wzmacniacz opinii",
+          "titleInApp": "Wzmacniacz opinii nie jest uwzględniony w Twoim obecnym planie",
           "description": "Zbieraj więcej opinii i wyświetlaj je w swoim sklepie",
           "upgrade": "Przejdź na Pro"
         },
@@ -5449,7 +5452,9 @@
         "searchFailed": "Wyszukiwanie nie powiodło się. Spróbuj ponownie za chwilę.",
         "lockedAutomation": {
           "title": "Odblokuj automatyczne prośby o opinie",
+          "titleInApp": "Automatyczne prośby o opinie nie są uwzględnione w Twoim obecnym planie",
           "description": "Automatycznie wysyłaj e-mail lub SMS po każdym zwrocie w planie Pro lub Ultra.",
+          "descriptionInApp": "Automatycznie wysyłaj e-mail lub SMS po każdym zwrocie.",
           "upgrade": "Przejdź na plan Pro"
         }
       },

@@ -48,7 +48,11 @@ export const FeatureLockedCard = ({
   const purchasesAllowed = usePurchasesAllowed();
 
   const title = t("featureLocked");
-  const body = variant === "assistant" ? tChat("upgradeRequired") : tHero(`${variant}.b1`);
+  // Inside the app the assistant's reason names no plan to unlock it with.
+  const body =
+    variant === "assistant"
+      ? tChat(purchasesAllowed ? "upgradeRequired" : "upgradeRequiredInApp")
+      : tHero(`${variant}.b1`);
   // Voice receptionist is Ultra-only; advisor and dashboard assistant unlock on Pro.
   const upgradeHref = variant === "voice" ? ULTRA_UPGRADE_HREF : PRO_UPGRADE_HREF;
   const upgradeLabel =

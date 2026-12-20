@@ -1669,6 +1669,7 @@
         "aiCreditsLearnMoreLink": "Vedi i miei crediti IA",
         "aiCreditsExhaustedTitle": "Crediti IA insufficienti",
         "aiCreditsExhaustedDescription": "Il miglioramento delle foto è in pausa: il saldo non copre più una foto. Ricarica i crediti per riprendere.",
+        "aiCreditsExhaustedDescriptionInApp": "Il miglioramento delle foto è in pausa: il saldo non copre più una foto.",
         "aiCreditsRecharge": "Ricarica",
         "aiChoiceTitle": "Cosa vuoi fare con questa foto?",
         "aiChoiceDescription": "Scegli il risultato — potrai sempre modificarla in seguito.",
@@ -4735,6 +4736,7 @@
       "locked": {
         "title": "Panoramica multi-negozio consolidata",
         "description": "Monitora il fatturato aggregato e confronta i tuoi negozi a colpo d’occhio. Richiede almeno un negozio sul piano Ultra.",
+        "descriptionInApp": "Monitora il fatturato aggregato e confronta i tuoi negozi a colpo d’occhio. Non incluso nei piani dei tuoi negozi.",
         "upgrade": "Passa al piano Ultra",
         "backToStore": "Torna al negozio"
       }
@@ -5423,6 +5425,7 @@
         "error": "Errore nel salvataggio",
         "locked": {
           "title": "Sblocca Booster recensioni",
+          "titleInApp": "Il Booster recensioni non è incluso nel tuo piano attuale",
           "description": "Raccogli più recensioni e mostrali nel tuo negozio",
           "upgrade": "Passa a Pro"
         },
@@ -5449,7 +5452,9 @@
         "searchFailed": "La ricerca non è andata a buon fine. Riprova tra un attimo.",
         "lockedAutomation": {
           "title": "Sblocca le richieste automatiche di recensione",
+          "titleInApp": "Le richieste automatiche di recensione non sono incluse nel tuo piano attuale",
           "description": "Invia automaticamente un’email o un SMS dopo ogni restituzione con il piano Pro o Ultra.",
+          "descriptionInApp": "Invia automaticamente un’email o un SMS dopo ogni restituzione.",
           "upgrade": "Passa al piano Pro"
         }
       },

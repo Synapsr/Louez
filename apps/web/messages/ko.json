@@ -1238,6 +1238,7 @@
       "locked": {
         "title": "통합 멀티 스토어 개요",
         "description": "전체 매출을 집계하고 매장별 성과를 한눈에 비교하세요. Ultra 플랜 매장이 1개 이상 필요합니다.",
+        "descriptionInApp": "전체 매출을 집계하고 매장별 성과를 한눈에 비교하세요. 현재 매장 플랜에는 포함되어 있지 않습니다.",
         "upgrade": "Ultra 플랜으로 업그레이드",
         "backToStore": "매장으로 돌아가기"
       }
@@ -1714,6 +1715,7 @@
         "aiCreditsLearnMoreLink": "내 AI 크레딧 보기",
         "aiCreditsExhaustedTitle": "AI 크레딧이 충분하지 않습니다.",
         "aiCreditsExhaustedDescription": "사진 향상이 일시 중지되었습니다. 잔액에서 더 이상 사진 한 장을 처리할 수 없습니다. 재개하려면 크레딧을 충전하세요.",
+        "aiCreditsExhaustedDescriptionInApp": "사진 향상이 일시 중지되었습니다. 잔액으로 더 이상 사진 한 장을 처리할 수 없습니다.",
         "aiCreditsRecharge": "충전",
         "aiChoiceTitle": "이 사진으로 무엇을 해야 할까요?",
         "aiChoiceDescription": "원하는 룩을 선택하세요. 나중에 언제든지 변경할 수 있습니다.",
@@ -5778,6 +5780,7 @@
         "error": "설정을 저장하는 중에 오류가 발생했습니다.",
         "locked": {
           "title": "리뷰 부스터 잠금 해제",
+          "titleInApp": "리뷰 부스터는 현재 플랜에 포함되어 있지 않습니다",
           "description": "더 많은 리뷰를 수집하여 매장에 표시하세요.",
           "upgrade": "프로로 업그레이드"
         },
@@ -5804,7 +5807,9 @@
         "searchFailed": "검색하지 못했습니다. 잠시 후 다시 시도해 주세요.",
         "lockedAutomation": {
           "title": "자동 리뷰 요청 잠금 해제",
+          "titleInApp": "자동 리뷰 요청은 현재 플랜에 포함되어 있지 않습니다",
           "description": "Pro 또는 Ultra 플랜에서 반납 완료 후 이메일이나 SMS를 자동으로 발송할 수 있습니다.",
+          "descriptionInApp": "반납 완료 후 이메일이나 SMS를 자동으로 발송할 수 있습니다.",
           "upgrade": "Pro 플랜으로 업그레이드"
         }
       },

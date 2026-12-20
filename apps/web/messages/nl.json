@@ -1669,6 +1669,7 @@
         "aiCreditsLearnMoreLink": "Mijn AI-credits bekijken",
         "aiCreditsExhaustedTitle": "Niet genoeg AI-credits",
         "aiCreditsExhaustedDescription": "Fotoverbetering staat op pauze: je saldo dekt geen foto meer. Laad credits op om verder te gaan.",
+        "aiCreditsExhaustedDescriptionInApp": "Fotoverbetering staat op pauze: je saldo dekt geen foto meer.",
         "aiCreditsRecharge": "Opwaarderen",
         "aiChoiceTitle": "Wat doen we met deze foto?",
         "aiChoiceDescription": "Kies het resultaat — je kunt het altijd nog aanpassen.",
@@ -4735,6 +4736,7 @@
       "locked": {
         "title": "Geconsolideerd multi-store overzicht",
         "description": "Volg uw totale omzet en vergelijk uw winkels in één oogopslag. Vereist minimaal één winkel op het Ultra-abonnement.",
+        "descriptionInApp": "Volg uw totale omzet en vergelijk uw winkels in één oogopslag. Niet inbegrepen in de abonnementen van uw winkels.",
         "upgrade": "Upgraden naar Ultra",
         "backToStore": "Terug naar winkel"
       }
@@ -5423,6 +5425,7 @@
         "error": "Fout bij opslaan",
         "locked": {
           "title": "Ontgrendel Review Booster",
+          "titleInApp": "Review Booster zit niet in je huidige abonnement",
           "description": "Verzamel meer reviews en toon ze in uw winkel",
           "upgrade": "Upgrade naar Pro"
         },
@@ -5449,7 +5452,9 @@
         "searchFailed": "Het zoeken is mislukt. Probeer het zo opnieuw.",
         "lockedAutomation": {
           "title": "Ontgrendel automatische beoordelingsverzoeken",
+          "titleInApp": "Automatische beoordelingsverzoeken zitten niet in je huidige abonnement",
           "description": "Stuur automatisch een e-mail of sms na elke retour met het Pro- of Ultra-abonnement.",
+          "descriptionInApp": "Stuur automatisch een e-mail of sms na elke retour.",
           "upgrade": "Upgraden naar Pro"
         }
       },

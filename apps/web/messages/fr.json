@@ -1238,6 +1238,7 @@
       "locked": {
         "title": "Vue multi-boutiques consolidée",
         "description": "Suivez votre chiffre d’affaires agrégé et comparez vos boutiques en un coup d’œil. Nécessite au moins une boutique sur le plan Ultra.",
+        "descriptionInApp": "Suivez votre chiffre d’affaires agrégé et comparez vos boutiques en un coup d’œil. Non inclus dans les plans de vos boutiques.",
         "upgrade": "Passer au plan Ultra",
         "backToStore": "Retour à la boutique"
       }
@@ -1714,6 +1715,7 @@
         "aiCreditsLearnMoreLink": "Voir mes crédits IA",
         "aiCreditsExhaustedTitle": "Crédits IA insuffisants",
         "aiCreditsExhaustedDescription": "L'amélioration des photos est en pause : votre solde ne couvre plus une photo. Rechargez vos crédits pour reprendre.",
+        "aiCreditsExhaustedDescriptionInApp": "L'amélioration des photos est en pause : votre solde ne couvre plus une photo.",
         "aiCreditsRecharge": "Recharger",
         "aiChoiceTitle": "Que faire de cette photo ?",
         "aiChoiceDescription": "Choisissez le rendu — vous pourrez toujours la modifier ensuite.",
@@ -5779,6 +5781,7 @@
         "error": "Erreur lors de l'enregistrement",
         "locked": {
           "title": "Débloquez le Booster d'avis",
+          "titleInApp": "Le Booster d'avis n'est pas inclus dans votre plan actuel",
           "description": "Collectez plus d'avis et affichez-les sur votre boutique",
           "upgrade": "Passer au plan Pro"
         },
@@ -5805,7 +5808,9 @@
         "searchFailed": "La recherche n'a pas abouti. Réessayez dans un instant.",
         "lockedAutomation": {
           "title": "Débloquez les relances automatiques d’avis",
+          "titleInApp": "Les relances automatiques d’avis ne sont pas incluses dans votre plan actuel",
           "description": "Envoyez automatiquement un email ou un SMS après chaque retour de location avec le plan Pro ou Ultra.",
+          "descriptionInApp": "Envoyez automatiquement un email ou un SMS après chaque retour de location.",
           "upgrade": "Passer au plan Pro"
         }
       },

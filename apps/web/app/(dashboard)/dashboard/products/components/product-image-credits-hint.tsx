@@ -136,7 +136,7 @@ interface ProductImageCreditsAlertProps {
 /**
  * Persistent counterpart of the "credits exhausted" toast: a batch that stopped
  * mid-way (or a balance that cannot cover a single photo) must stay visible
- * with its recharge CTA.
+ * with its recharge CTA (inside the Louez app, the pause alone).
  */
 export function ProductImageCreditsAlert({ credits }: ProductImageCreditsAlertProps) {
   const t = useTranslations("dashboard.products.form");
@@ -148,7 +148,12 @@ export function ProductImageCreditsAlert({ credits }: ProductImageCreditsAlertPr
     <Alert variant="warning">
       <TriangleAlert />
       <AlertTitle>{t("aiCreditsExhaustedTitle")}</AlertTitle>
-      <AlertDescription>{t("aiCreditsExhaustedDescription")}</AlertDescription>
+      <AlertDescription>
+        {/* Inside the app, the pause alone: no word of topping up. */}
+        <PurchaseEntry fallback={t("aiCreditsExhaustedDescriptionInApp")}>
+          {t("aiCreditsExhaustedDescription")}
+        </PurchaseEntry>
+      </AlertDescription>
       <AlertAction>
         {/* New tab: topping up must not discard an unsaved product form. */}
         <PurchaseEntry>

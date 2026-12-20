@@ -1238,6 +1238,7 @@
       "locked": {
         "title": "多门店汇总概览",
         "description": "一站式查看总营收并对比各门店表现。需要至少一家门店订阅 Ultra 方案。",
+        "descriptionInApp": "一站式查看总营收并对比各门店表现。您门店的方案不包含此功能。",
         "upgrade": "升级到 Ultra 方案",
         "backToStore": "返回门店"
       }
@@ -1714,6 +1715,7 @@
         "aiCreditsLearnMoreLink": "查看我的 AI 学分",
         "aiCreditsExhaustedTitle": "没有足够的人工智能学分",
         "aiCreditsExhaustedDescription": "照片增强已暂停：您的余额不再覆盖单张照片。充值您的积分以恢复。",
+        "aiCreditsExhaustedDescriptionInApp": "照片增强已暂停：您的余额已不足以处理一张照片。",
         "aiCreditsRecharge": "充值",
         "aiChoiceTitle": "我们应该如何处理这张照片？",
         "aiChoiceDescription": "选择一个外观 - 之后您可以随时更改它。",
@@ -5778,6 +5780,7 @@
         "error": "保存设置时出错",
         "locked": {
           "title": "解锁评论助推器",
+          "titleInApp": "评论助推器不包含在您当前的方案中",
           "description": "收集更多评论并将其显示在您的店面上",
           "upgrade": "升级到专业版"
         },
@@ -5804,7 +5807,9 @@
         "searchFailed": "搜索未成功，请稍后再试。",
         "lockedAutomation": {
           "title": "解锁自动评价邀约",
+          "titleInApp": "自动评价邀约不包含在您当前的方案中",
           "description": "使用 Pro 或 Ultra 方案，在每次归还后自动发送邮件或短信邀请评价。",
+          "descriptionInApp": "在每次归还后自动发送邮件或短信邀请评价。",
           "upgrade": "升级到 Pro 方案"
         }
       },

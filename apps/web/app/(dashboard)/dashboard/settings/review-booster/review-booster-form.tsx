@@ -49,6 +49,7 @@ import type { EmailLocale } from "@/lib/email/i18n";
 import { updateReviewBoosterSettings, updateReviewBoosterTemplate } from "./actions";
 import { type GooglePlace, GooglePlaceSearch } from "./google-place-search";
 import { PurchaseEntry } from "@/components/native/purchase-entry";
+import { usePurchasesAllowed } from "@/hooks/use-purchases-allowed";
 
 interface Store {
   id: string;
@@ -92,6 +93,9 @@ export function ReviewBoosterForm({
   const format = useFormatter();
   const t = useTranslations("dashboard.settings.reviewBooster");
   const tc = useTranslations("common");
+  // Inside the Louez app a locked feature states it is not in the plan, with
+  // no word of unlocking it (lib/native/purchases.ts).
+  const purchasesAllowed = usePurchasesAllowed();
   const fieldId = useId();
 
   // Every change is saved at once: this is what is saved, or being saved.
@@ -170,7 +174,9 @@ export function ReviewBoosterForm({
           <CardContent className="p-xxl">
             <div className="flex flex-col items-start justify-between gap-xl @lg/section:flex-row @lg/section:items-center">
               <div className="min-w-0">
-                <h3 className="text-body-l font-heavy">{t("locked.title")}</h3>
+                <h3 className="text-body-l font-heavy">
+                  {t(purchasesAllowed ? "locked.title" : "locked.titleInApp")}
+                </h3>
                 <p className="text-muted-foreground mt-xs text-body-m">{t("locked.description")}</p>
               </div>
               {/* Straight to Pro's confirmation, the first plan with the booster. */}
@@ -437,9 +443,15 @@ export function ReviewBoosterForm({
             <CardContent className="p-xxl">
               <div className="flex flex-col items-start justify-between gap-xl @lg/section:flex-row @lg/section:items-center">
                 <div className="min-w-0">
-                  <h3 className="text-body-l font-heavy">{t("lockedAutomation.title")}</h3>
+                  <h3 className="text-body-l font-heavy">
+                    {t(purchasesAllowed ? "lockedAutomation.title" : "lockedAutomation.titleInApp")}
+                  </h3>
                   <p className="text-muted-foreground mt-xs text-body-m">
-                    {t("lockedAutomation.description")}
+                    {t(
+                      purchasesAllowed
+                        ? "lockedAutomation.description"
+                        : "lockedAutomation.descriptionInApp",
+                    )}
                   </p>
                 </div>
                 <PurchaseEntry>

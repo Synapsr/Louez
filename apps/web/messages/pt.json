@@ -1669,6 +1669,7 @@
         "aiCreditsLearnMoreLink": "Ver os meus créditos de IA",
         "aiCreditsExhaustedTitle": "Créditos de IA insuficientes",
         "aiCreditsExhaustedDescription": "A melhoria de fotos está em pausa: o seu saldo já não cobre uma foto. Recarregue os créditos para continuar.",
+        "aiCreditsExhaustedDescriptionInApp": "A melhoria de fotos está em pausa: o seu saldo já não cobre uma foto.",
         "aiCreditsRecharge": "Recarregar",
         "aiChoiceTitle": "O que fazer com esta foto?",
         "aiChoiceDescription": "Escolha o resultado — pode sempre alterá-lo depois.",
@@ -4735,6 +4736,7 @@
       "locked": {
         "title": "Vista multiloja consolidada",
         "description": "Acompanhe a receita agregada e compare as suas lojas num relance. Requer pelo menos uma loja no plano Ultra.",
+        "descriptionInApp": "Acompanhe a receita agregada e compare as suas lojas num relance. Não incluído nos planos das suas lojas.",
         "upgrade": "Passar para o plano Ultra",
         "backToStore": "Voltar à loja"
       }
@@ -5423,6 +5425,7 @@
         "error": "Erro ao salvar",
         "locked": {
           "title": "Desbloquear impulsionador de avaliações",
+          "titleInApp": "O impulsionador de avaliações não está incluído no seu plano atual",
           "description": "Colete mais avaliações e exiba-as na sua loja",
           "upgrade": "Atualizar para Pro"
         },
@@ -5449,7 +5452,9 @@
         "searchFailed": "A pesquisa não foi concluída. Tente novamente daqui a pouco.",
         "lockedAutomation": {
           "title": "Desbloqueie os pedidos automáticos de avaliação",
+          "titleInApp": "Os pedidos automáticos de avaliação não estão incluídos no seu plano atual",
           "description": "Envie automaticamente um e-mail ou SMS após cada devolução com o plano Pro ou Ultra.",
+          "descriptionInApp": "Envie automaticamente um e-mail ou SMS após cada devolução.",
           "upgrade": "Passar para o plano Pro"
         }
       },
