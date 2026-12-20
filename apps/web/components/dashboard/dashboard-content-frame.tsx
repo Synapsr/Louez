@@ -30,7 +30,7 @@ export const DashboardContentFrame = ({
       >
         <div className="flex min-w-0 flex-1 items-center gap-m">
           {/* On phones the tab bar's "Menu" opens the sidebar instead. */}
-          <div className="hidden shrink-0 items-center gap-m md:flex">
+          <div data-desktop-nav className="hidden shrink-0 items-center gap-m md:flex">
             {trigger}
             <Separator orientation="vertical" className="h-4 shrink-0" />
           </div>
@@ -38,6 +38,7 @@ export const DashboardContentFrame = ({
               breadcrumb instead, and like the sidebar logo it goes home. */}
           {mobileTrigger ?? (
             <Link
+              data-phone-nav
               href="/dashboard"
               aria-label="Louez"
               className="focus-visible:ring-ring/40 shrink-0 corner-m outline-hidden focus-visible:ring-[3px] md:hidden"

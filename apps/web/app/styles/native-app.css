@@ -143,3 +143,32 @@
     min-height: 100vh;
   }
 }
+
+/* The app has its own navigation (the tab bar, the Menu tab): at any width
+   (an Android tablet) the dashboard keeps its phone frame. No desktop
+   sidebar or its toggle, the monogram leads the header, and the document
+   scrolls under the sticky header, its end clear of the tab bar. */
+@media (min-width: 768px) {
+  [data-native-app] :is([data-slot="sidebar"]:not([data-mobile]), [data-desktop-nav]) {
+    display: none;
+  }
+  [data-native-app] [data-phone-nav] {
+    display: block;
+  }
+  [data-native-app]
+    :is(.dashboard:has(> [data-slot="sidebar-wrapper"]), [data-slot="sidebar-wrapper"]) {
+    height: auto;
+    min-height: 100svh;
+    overflow: visible;
+  }
+  [data-native-app] [data-dashboard-header] {
+    position: sticky;
+    top: 0;
+  }
+  [data-native-app] [data-dashboard-content] {
+    overflow-y: visible;
+  }
+  [data-native-app] [data-dashboard-content] > div {
+    padding-bottom: calc(var(--dashboard-tabbar-h, 0px) + 0.5rem);
+  }
+}
