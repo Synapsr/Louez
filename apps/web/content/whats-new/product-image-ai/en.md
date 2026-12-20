@@ -22,4 +22,5 @@ Every photo keeps all of its versions: the original, the cropped one, the AI-enh
 
 ## About credits
 
-AI enhancement uses AI credits; background removal has its own, lighter price — and when it's included in your plan, that's what the label says instead of a price. If your balance runs short, a link takes you straight to the top-up page, in a new tab, without losing your form.
+AI enhancement uses AI credits; background removal has its own, lighter price — and when it's included in your plan, that's what the label says instead of a price.
+If your balance runs short, a link takes you straight to the top-up page, in a new tab, without losing your form. <!-- purchase -->

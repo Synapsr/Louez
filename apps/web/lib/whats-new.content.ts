@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { marked } from "marked";
 
 import { locales } from "@/i18n/config";
+import { withoutPurchaseLines } from "@/lib/whats-new.purchases";
 
 /**
  * Long-form body of an announcement, one Markdown file per locale:
@@ -55,9 +56,14 @@ const readBody = async (announcementId: string, locale: string) => {
 
 /**
  * `null` when the announcement has no write-up at all — the detail page then
- * renders its header alone instead of an empty prose block.
+ * renders its header alone instead of an empty prose block. Inside the Louez
+ * app, the lines that point to a purchase are left out (whats-new.purchases.ts).
  */
-export const getWhatsNewBodyHtml = async (announcementId: string, locale: string) => {
+export const getWhatsNewBodyHtml = async (
+  announcementId: string,
+  locale: string,
+  { inApp }: { inApp: boolean },
+) => {
   // A locale we never ship must not be turned into a filesystem lookup.
   const safeLocale = (locales as readonly string[]).includes(locale) ? locale : FALLBACK_LOCALE;
 
@@ -65,7 +71,8 @@ export const getWhatsNewBodyHtml = async (announcementId: string, locale: string
     (await readBody(announcementId, safeLocale)) ??
     (safeLocale === FALLBACK_LOCALE ? null : await readBody(announcementId, FALLBACK_LOCALE));
 
-  if (!markdown?.trim()) return null;
+  const shown = markdown && inApp ? withoutPurchaseLines(markdown) : markdown;
+  if (!shown?.trim()) return null;
 
-  return marked.parse(markdown, { async: false });
+  return marked.parse(shown, { async: false });
 };
