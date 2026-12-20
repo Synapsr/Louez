@@ -172,3 +172,14 @@
     padding-bottom: calc(var(--dashboard-tabbar-h, 0px) + 0.5rem);
   }
 }
+
+/* On paper there is no status bar nor screen to fill: a printed page starts
+   at its top and ends with its content (no blank trailing page). */
+@media print {
+  [data-native-app] body:not(:has([data-dashboard-header])) {
+    padding-top: 0;
+  }
+  [data-native-app] body:not(:has([data-dashboard-header])) :is(.min-h-screen, .min-h-svh) {
+    min-height: 0;
+  }
+}
