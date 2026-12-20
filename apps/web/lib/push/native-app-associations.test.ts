@@ -24,7 +24,7 @@ beforeEach(() => {
   });
 });
 
-test("Apple associates the listed apps with credentials and only dashboard links", async () => {
+test("Apple associates the listed apps with credentials and only the app's links", async () => {
   const beta = `${appId}.beta`;
   Reflect.set(env, "NATIVE_APP_IOS_APP_IDS", `${appId}, ${beta}, ${appId}`);
   const result = apple(request("CONSOLE.example.test:443"));
@@ -34,7 +34,15 @@ test("Apple associates the listed apps with credentials and only dashboard links
     webcredentials: { apps: [appId, beta] },
     applinks: {
       details: [
-        { appIDs: [appId, beta], components: [{ "/": "/dashboard" }, { "/": "/dashboard/*" }] },
+        {
+          appIDs: [appId, beta],
+          components: [
+            { "/": "/dashboard" },
+            { "/": "/dashboard/*" },
+            { "/": "/account/delete/confirm" },
+            { "/": "/account/delete/confirm/*" },
+          ],
+        },
       ],
     },
   });
