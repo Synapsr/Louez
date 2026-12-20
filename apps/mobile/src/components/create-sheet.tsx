@@ -16,6 +16,14 @@ export const ANDROID_SHEET_CORNER_RADIUS = 28;
 export const createSheetGround = (palette: Palette): string =>
   palette.scheme === "dark" ? palette.background : palette.muted;
 
+/**
+ * Room under the last row: the web sheet's 24px above the home indicator.
+ * On iOS the system adds the home indicator's area to a sheet fitted to its
+ * contents; Android's sheet runs to the screen's edge.
+ */
+const bottomPadding = (safeAreaBottom: number): number =>
+  Platform.OS === "ios" ? 24 : Math.max(safeAreaBottom, 12) + 12;
+
 interface CreateSheetProps {
   onClose(): void;
 }
@@ -33,7 +41,7 @@ export const CreateSheet = ({ onClose }: CreateSheetProps) => {
       style={[
         styles.root,
         Platform.OS === "android" && styles.androidSurface,
-        { backgroundColor: ground, paddingBottom: Math.max(safeArea.bottom, 12) + 12 },
+        { backgroundColor: ground, paddingBottom: bottomPadding(safeArea.bottom) },
       ]}
     >
       {Platform.OS === "android" && (
@@ -44,7 +52,7 @@ export const CreateSheet = ({ onClose }: CreateSheetProps) => {
           hitSlop={8}
           style={styles.handleTarget}
         >
-          <View style={[styles.handle, { backgroundColor: palette.hairline }]} />
+          <View style={[styles.handle, { backgroundColor: palette.border }]} />
         </Pressable>
       )}
       <Text
@@ -76,7 +84,7 @@ export const CreateSheet = ({ onClose }: CreateSheetProps) => {
         />
         {storeUrl && (
           <>
-            <View style={[styles.separator, { backgroundColor: palette.hairline }]} />
+            <View style={[styles.separator, { backgroundColor: palette.border }]} />
             <CreateActionRow
               label={strings.shareStore}
               icon={LUCIDE_ICONS.share}
@@ -113,10 +121,11 @@ const styles = StyleSheet.create({
     height: 5,
     borderRadius: 3,
   },
+  // The web sheet's title: `text-body-m font-heavy` (14px, 560: the system font's nearest is 600).
   title: {
-    fontSize: 17,
-    lineHeight: 22,
-    fontWeight: "700",
+    fontSize: 14,
+    lineHeight: 21,
+    fontWeight: "600",
     paddingHorizontal: 6,
     paddingBottom: 8,
   },
@@ -124,7 +133,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   separator: {
-    height: StyleSheet.hairlineWidth,
+    height: 1,
     marginHorizontal: 8,
     marginVertical: 4,
   },

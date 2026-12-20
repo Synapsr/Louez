@@ -16,8 +16,12 @@ export interface Palette {
   muted: string;
   /** The active tab's pill over Liquid Glass: the sidebar's current page, translucent (`--sidebar-current`). */
   glassPill: string;
-  /** Hairline edge of what floats. */
+  /** Hairline edge of what floats (the island). */
   hairline: string;
+  /** Edge of a white pill at rest, the Create sheet's rows (`--hairline`). */
+  pillHairline: string;
+  /** Dividers and the sheet's handle (`--border`). */
+  border: string;
   text: string;
   /** Icons and labels at rest (`--muted-foreground`). */
   textMuted: string;
@@ -43,6 +47,8 @@ export const PALETTES: Readonly<Record<ColorScheme, Palette>> = {
     muted: "#f3f1ed",
     glassPill: "rgba(0, 0, 0, 0.075)",
     hairline: "rgba(0, 0, 0, 0.32)",
+    pillHairline: "rgba(0, 0, 0, 0.14)",
+    border: "rgba(136, 134, 130, 0.26)",
     text: "#100e0b",
     textMuted: "#6e6b68",
     accent: "#100e0b",
@@ -59,6 +65,8 @@ export const PALETTES: Readonly<Record<ColorScheme, Palette>> = {
     muted: "#24221f",
     glassPill: "rgba(255, 255, 255, 0.1)",
     hairline: "rgba(255, 255, 255, 0.32)",
+    pillHairline: "rgba(255, 255, 255, 0.16)",
+    border: "rgba(110, 107, 104, 0.26)",
     text: "#f3f1ed",
     textMuted: "#a8a49e",
     accent: "#f3f1ed",

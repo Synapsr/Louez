@@ -33,7 +33,7 @@ export const CreateActionRow = ({
           ? { backgroundColor: palette.ink }
           : {
               backgroundColor: palette.surface,
-              borderColor: palette.hairline,
+              borderColor: palette.pillHairline,
               borderWidth: StyleSheet.hairlineWidth,
             },
         pressed && styles.pressed,
@@ -66,10 +66,11 @@ const styles = StyleSheet.create({
   pressed: {
     opacity: 0.85,
   },
+  // The web's row: `text-body-m font-medium`.
   label: {
     flex: 1,
-    fontSize: 15,
-    lineHeight: 20,
+    fontSize: 14,
+    lineHeight: 21,
     fontWeight: "500",
   },
 });
