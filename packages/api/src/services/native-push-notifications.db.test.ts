@@ -19,7 +19,8 @@ const phone: RegisterNativePushInput = {
   locale: "fr",
 };
 
-const DAY = 24 * 60 * 60 * 1000;
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
 
 describe("native push registrations", { skip: skipWithoutTestDatabase() }, () => {
   let database: TestDatabase;
@@ -48,10 +49,12 @@ describe("native push registrations", { skip: skipWithoutTestDatabase() }, () =>
       { id: "bob", email: "bob@example.test" },
     ]);
     const expiresAt = new Date(Date.now() + DAY);
+    // Signed in one after the other, an hour apart.
+    const signedIn = (hoursAgo: number) => new Date(Date.now() - hoursAgo * HOUR);
     await db.insert(sessions).values([
-      { id: "alice-1", token: "token-alice-1", userId: "alice", expiresAt },
-      { id: "alice-2", token: "token-alice-2", userId: "alice", expiresAt },
-      { id: "bob-1", token: "token-bob-1", userId: "bob", expiresAt },
+      { id: "alice-1", token: "token-alice-1", userId: "alice", expiresAt, createdAt: signedIn(3) },
+      { id: "alice-2", token: "token-alice-2", userId: "alice", expiresAt, createdAt: signedIn(2) },
+      { id: "bob-1", token: "token-bob-1", userId: "bob", expiresAt, createdAt: signedIn(1) },
     ]);
     await db.insert(stores).values([
       { id: "a", userId: "alice", name: "A", slug: "store-a" },
@@ -90,8 +93,11 @@ describe("native push registrations", { skip: skipWithoutTestDatabase() }, () =>
     assert.equal(updated.appVersion, "2");
     assert.equal(updated.locale, "de");
     assert.equal(updated.sessionId, "alice-2", "the row follows the session that registered it");
+    // A late request from the earlier session changes nothing.
+    await register({ ...phone, token: "ExpoPushToken[stale]", appVersion: "0" });
+    assert.deepEqual(await rows(), registrations);
     const token = "ExpoPushToken[ABC12345]";
-    await register({ ...phone, token });
+    await register({ ...phone, token }, "alice", "alice-2");
     const rotated = await rows();
     assert.deepEqual(
       rotated.map((r) => r.token),
@@ -123,12 +129,47 @@ describe("native push registrations", { skip: skipWithoutTestDatabase() }, () =>
     );
   });
 
-  test("on a shared phone, the token moves to the account that registers it", async () => {
+  test("on a shared phone, the token moves to the account signed in last", async () => {
     await register();
     await register(phone, "bob");
     assert.deepEqual(
       (await rows()).map((r) => [r.userId, r.sessionId]),
       [["bob", "bob-1"]],
+    );
+    // A late request from Alice's earlier sign-in cannot take the phone back.
+    await assert.rejects(register(), { code: "FORBIDDEN" });
+    assert.deepEqual(
+      (await rows()).map((r) => [r.userId, r.sessionId]),
+      [["bob", "bob-1"]],
+    );
+    // Alice signs in again on the phone: it is hers.
+    await schema.db.insert(schema.sessions).values({
+      id: "alice-3",
+      token: "token-alice-3",
+      userId: "alice",
+      expiresAt: new Date(Date.now() + DAY),
+    });
+    await register(phone, "alice", "alice-3");
+    assert.deepEqual(
+      (await rows()).map((r) => [r.userId, r.sessionId]),
+      [["alice", "alice-3"]],
+    );
+  });
+
+  test("a token another account holds on another phone is never taken", async () => {
+    await register();
+    await assert.rejects(register({ ...phone, installationId: "phone-999" }, "bob"), {
+      code: "FORBIDDEN",
+    });
+    assert.deepEqual(
+      (await rows()).map((r) => [r.userId, r.installationId]),
+      [["alice", phone.installationId]],
+    );
+    // Within one account, the token follows the installation that sends it.
+    await register({ ...phone, installationId: "phone-002" });
+    assert.deepEqual(
+      (await rows()).map((r) => [r.userId, r.installationId]),
+      [["alice", "phone-002"]],
     );
   });
 

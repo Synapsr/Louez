@@ -5501,10 +5501,11 @@ export const pushSubscriptionsRelations = relations(pushSubscriptions, ({ one })
 /**
  * The Louez app's phones, like web push: one row per user and phone, and a
  * phone gets the events of every store its user belongs to when they go out
- * (the store is never stored here). A token belongs to one row: registered by
- * another account, it moves there. The row lives as long as the session that
- * registered it: a sign-out or a revoked session deletes it, and the sender
- * skips a session that expired.
+ * (the store is never stored here). A token belongs to one row: it moves to
+ * another account only on the same installation, for a sign-in at least as
+ * recent (packages/api services/native-push-notifications.ts). The row lives
+ * as long as the session that registered it: a sign-out or a revoked session
+ * deletes it, and the sender skips a session that expired.
  */
 export const nativePushTokens = mysqlTable(
   "native_push_tokens",

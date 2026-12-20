@@ -1,8 +1,10 @@
-import { and, desc, eq, inArray, ne, or, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, ne, sql } from "drizzle-orm";
 
 import { retryTransactionOnDeadlock, type Database } from "@louez/db";
-import { nativePushTokens as tokens, users } from "@louez/db/schema";
+import { nativePushTokens as tokens, sessions, users } from "@louez/db/schema";
 import type { RegisterNativePushInput } from "@louez/validations";
+
+import { ApiServiceError } from "./errors";
 
 /** Phones per account: registering one more forgets the oldest. */
 export const MAX_NATIVE_PUSH_PHONES = 10;
@@ -12,6 +14,14 @@ export const MAX_NATIVE_PUSH_PHONES = 10;
  * subscription: one row per phone, whatever the store it was sent from, and
  * the phone gets the events of every store the user belongs to. The row lives
  * as long as `sessionId`: a sign-out or a revoked session deletes it.
+ *
+ * The phone is its installation id, and the token never decides alone whose
+ * row it replaces. Another account's row gives up the token only on the same
+ * installation (a shared phone, where one account is signed in at a time),
+ * and only to a sign-in at least as recent as its own: a late request from
+ * the account signed in before cannot take the phone back. A token another
+ * account holds on another installation is refused. Within an account, a
+ * request from an older session than the row's changes nothing.
  */
 export async function registerNativePushToken(params: {
   db: Database;
@@ -27,28 +37,55 @@ export async function registerNativePushToken(params: {
       // Concurrent registrations of one account share the same limit.
       await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for("update");
 
-      // A token belongs to one phone and one account: registered by another
-      // account (a shared phone), it stops receiving the previous one's events.
-      // An installation id alone never revokes another user's row.
-      await tx
-        .delete(tokens)
+      // Each on its unique key, so only these rows are locked.
+      const holderOf = (where: ReturnType<typeof and>) =>
+        tx
+          .select({
+            id: tokens.id,
+            userId: tokens.userId,
+            installationId: tokens.installationId,
+            token: tokens.token,
+            sessionId: tokens.sessionId,
+          })
+          .from(tokens)
+          .where(where)
+          .for("update");
+      const [mine] = await holderOf(
+        and(eq(tokens.userId, userId), eq(tokens.installationId, installationId)),
+      );
+      const [holder] = await holderOf(eq(tokens.token, token));
+
+      const signIns = await tx
+        .select({ id: sessions.id, createdAt: sessions.createdAt })
+        .from(sessions)
         .where(
-          and(
-            eq(tokens.token, token),
-            or(ne(tokens.userId, userId), ne(tokens.installationId, installationId)),
+          inArray(
+            sessions.id,
+            [sessionId, mine?.sessionId, holder?.sessionId].filter((id) => id !== undefined),
           ),
         );
+      const signedInAt = new Map(signIns.map((row) => [row.id, row.createdAt.getTime()]));
+      const current = signedInAt.get(sessionId);
+      // The session ended meanwhile: nothing to bind the phone to.
+      if (current === undefined) throw new ApiServiceError("UNAUTHORIZED", "errors.unauthorized");
+      const notOlderThan = (row: { sessionId: string }) =>
+        current >= (signedInAt.get(row.sessionId) ?? 0);
+
+      if (holder && holder.id !== mine?.id && holder.userId !== userId) {
+        // Another account's phone, or the account signed in on this one since.
+        if (holder.installationId !== installationId || !notOlderThan(holder)) {
+          throw new ApiServiceError("FORBIDDEN", "errors.unauthorized");
+        }
+      }
+      // A late request from an earlier session of this account on this phone.
+      if (mine && !notOlderThan(mine)) return;
+
+      // The token moves here: from another account on this phone (it stops
+      // receiving that account's events), or from this account's other row.
+      if (holder && holder.id !== mine?.id) await tx.delete(tokens).where(eq(tokens.id, holder.id));
       // A new token of this phone replaces the old one under a fresh id, so
       // receipts of pushes to the old token never touch its replacement.
-      await tx
-        .delete(tokens)
-        .where(
-          and(
-            eq(tokens.userId, userId),
-            eq(tokens.installationId, installationId),
-            ne(tokens.token, token),
-          ),
-        );
+      if (mine && mine.token !== token) await tx.delete(tokens).where(eq(tokens.id, mine.id));
 
       const device = {
         sessionId,
