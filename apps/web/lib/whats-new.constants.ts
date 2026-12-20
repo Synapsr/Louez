@@ -101,19 +101,18 @@ export const parseWhatsNewDate = (date: string) => {
   return new Date(year, month - 1, day);
 };
 
-/** The announcement and the welcome tour share one Paris calendar date. */
+/** The Paris rollout determines both the welcome cutoff and the announcement date. */
 export const V3_RELEASE = {
   id: "a-calmer-dashboard",
   noticeId: "v3-welcome" satisfies DismissibleNoticeId,
-  date: "2026-12-20",
-  defaultTime: "09:30",
+  at: "2026-12-20T17:00:00+01:00",
 } as const;
 
 /** Newest first. Declaration order is the changelog order. */
 export const WHATS_NEW_ANNOUNCEMENTS: WhatsNewAnnouncement[] = [
   {
     id: V3_RELEASE.id,
-    date: V3_RELEASE.date,
+    date: V3_RELEASE.at.slice(0, 10),
     category: "improvement",
     titleKey: "announcements.a-calmer-dashboard.title",
     descriptionKey: "announcements.a-calmer-dashboard.description",

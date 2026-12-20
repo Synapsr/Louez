@@ -7,18 +7,15 @@ import { findWhatsNewAnnouncement, V3_RELEASE } from "@/lib/whats-new.constants"
 
 import { isV3WelcomeReplay, shouldShowV3Welcome } from "./util.v3-welcome";
 
-const launch = Date.parse(`${V3_RELEASE.date}T${V3_RELEASE.defaultTime}:00+01:00`);
+const launch = Date.parse(V3_RELEASE.at);
 const returningUser = { createdAt: new Date(launch - 86_400_000), dismissedNotices: null };
 
 test("the Paris switch time includes same-day accounts that saw the previous dashboard", () => {
   const account = (createdAt: string) => ({ ...returningUser, createdAt: new Date(createdAt) });
-  const morning = account("2026-12-20T10:00:00+01:00");
-  assert.equal(shouldShowV3Welcome(morning, false, "09:30"), false);
-  assert.equal(shouldShowV3Welcome(morning, false, "19:15"), true);
-  assert.equal(shouldShowV3Welcome(account("2026-12-20T18:14:59.999Z"), false, "19:15"), true);
-  assert.equal(shouldShowV3Welcome(account("2026-12-20T18:15:00Z"), false, "19:15"), false);
-  assert.equal(shouldShowV3Welcome(account("2026-12-20T18:15:01Z"), false, "19:15"), false);
-  assert.equal(shouldShowV3Welcome(morning, true, "19:15"), false);
+  assert.equal(shouldShowV3Welcome(account("2026-12-20T10:00:00+01:00"), false), true);
+  assert.equal(shouldShowV3Welcome(account("2026-12-20T15:59:59.999Z"), false), true);
+  assert.equal(shouldShowV3Welcome(account("2026-12-20T16:00:00Z"), false), false);
+  assert.equal(shouldShowV3Welcome(account("2026-12-20T16:00:01Z"), false), false);
   assert.equal(findWhatsNewAnnouncement(V3_RELEASE.id)?.date, "2026-12-20");
 });
 
@@ -51,11 +48,7 @@ test("the redesign is explained to returning users, even if they dismissed other
 test("accounts created at or after launch, demos and missing accounts skip the dialog", () => {
   for (const date of [launch, launch + 86_400_000]) {
     assert.equal(
-      shouldShowV3Welcome(
-        { ...returningUser, createdAt: new Date(date) },
-        false,
-        V3_RELEASE.defaultTime,
-      ),
+      shouldShowV3Welcome({ ...returningUser, createdAt: new Date(date) }, false),
       false,
     );
   }

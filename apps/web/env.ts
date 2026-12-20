@@ -408,8 +408,6 @@ export const env = createEnv({
     // search results. Consumed through lib/search-indexing.ts at call time, like
     // LOUEZ_MODE.
     LOUEZ_SEARCH_INDEXING: louezSearchIndexingSchema,
-    // Paris time on the V3 announcement date. Read only by the dashboard server.
-    LOUEZ_V3_RELEASE_TIME: z.iso.time({ precision: -1 }).optional(),
     // The private billing service (louez-billing docs/api, README §4.3 and §12). Ignored
     // unless LOUEZ_BILLING=cloud and BILLING_SERVICE_URL are both set; then
     // lib/billing-sync/config.ts checks them and the server refuses to start when one is
@@ -552,7 +550,6 @@ export const env = createEnv({
     LOUEZ_BILLING: process.env.LOUEZ_BILLING,
     LOUEZ_HOSTED_BY: process.env.LOUEZ_HOSTED_BY,
     LOUEZ_SEARCH_INDEXING: process.env.LOUEZ_SEARCH_INDEXING,
-    LOUEZ_V3_RELEASE_TIME: process.env.LOUEZ_V3_RELEASE_TIME,
     BILLING_SERVICE_URL: process.env.BILLING_SERVICE_URL,
     BILLING_OUTBOUND_KEYS: process.env.BILLING_OUTBOUND_KEYS,
     BILLING_OUTBOUND_ACTIVE_KID: process.env.BILLING_OUTBOUND_ACTIVE_KID,
