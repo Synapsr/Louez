@@ -15,6 +15,8 @@ import type { Transfer } from "./transfers";
 const ROOT = "louez-files";
 
 const root = () => new Directory(Paths.cache, ROOT);
+/** Pages Android rendered to print. Transfer folders are hex ids: no clash. */
+const printedFolder = () => new Directory(Paths.cache, ROOT, "printed");
 const folderOf = (transfer: Transfer) => new Directory(Paths.cache, ROOT, transfer.id);
 export const fileOf = (transfer: Transfer) => new File(folderOf(transfer), transfer.filename);
 
@@ -44,7 +46,10 @@ export function deleteTransferFile(transfer: Transfer): void {
   }
 }
 
-/** Removes every file left by an earlier run (the app was killed mid-transfer). */
+/**
+ * Removes every file left by an earlier run (the app was killed mid-transfer
+ * or while Android printed a page).
+ */
 export function clearTransferFiles(): void {
   try {
     const folder = root();
@@ -91,14 +96,16 @@ export async function printTransferFile(transfer: Transfer): Promise<void> {
  * PDF first (its print service handles a file more reliably), then prints
  * that. Android answers once its dialog shows, and its print service reads
  * the PDF afterwards: the PDF's address is returned for the caller to
- * delete later (null on iOS).
+ * delete later (null on iOS). The PDF is moved into the app's own folder,
+ * so a run that dies before deleting it leaves it for the next start to
+ * clear (clearTransferFiles).
  */
 export async function printHtml(html: string): Promise<string | null> {
   if (Platform.OS === "ios") {
     await Print.printAsync({ html });
     return null;
   }
-  const { uri } = await Print.printToFileAsync({ html });
+  const uri = intoPrintedFolder((await Print.printToFileAsync({ html })).uri);
   try {
     await Print.printAsync({ uri });
   } catch (error) {
@@ -106,6 +113,23 @@ export async function printHtml(html: string): Promise<string | null> {
     throw error;
   }
   return uri;
+}
+
+/**
+ * Moves a rendered PDF out of expo-print's cache folder. If that fails, it
+ * prints from where it is: still deleted after printing, only a killed run
+ * would leave it.
+ */
+function intoPrintedFolder(uri: string): string {
+  try {
+    const folder = printedFolder();
+    if (!folder.exists) folder.create({ intermediates: true, idempotent: true });
+    const file = new File(uri);
+    file.moveSync(folder);
+    return file.uri;
+  } catch {
+    return uri;
+  }
 }
 
 /** Deletes a PDF that printHtml rendered. */
