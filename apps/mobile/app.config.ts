@@ -274,7 +274,9 @@ export function buildConfig(env: Record<string, string | undefined>): ExpoConfig
     // Only for the return of system browser sessions (louez://native-return):
     // every other incoming link is read by src/app/+native-intent.ts.
     scheme: LOUEZ_APP_SCHEME,
-    orientation: "default",
+    // Portrait only: the app is for phones (no iPad), and a phone on its
+    // side would get the dashboard's desktop width.
+    orientation: "portrait",
     icon: "./assets/icon.png",
     userInterfaceStyle: "automatic",
     locales: {

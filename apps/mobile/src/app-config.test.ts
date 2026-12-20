@@ -132,6 +132,7 @@ describe("build profiles", () => {
     assert.equal(config.android?.package, "io.louez.app");
     assert.equal(config.scheme, "louez");
     assert.equal(config.ios?.supportsTablet, false);
+    assert.equal(config.orientation, "portrait");
     assert.ok(config.ios?.associatedDomains?.includes("applinks:app.louez.io"));
     assert.ok(config.ios?.associatedDomains?.includes("webcredentials:app.louez.io"));
     assert.deepEqual(config.android?.intentFilters?.[0]?.data, appLinkData("app.louez.io"));
