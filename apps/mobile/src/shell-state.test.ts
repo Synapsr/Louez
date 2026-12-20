@@ -361,6 +361,17 @@ describe("full-screen page", () => {
     );
   });
 
+  it("locks the setup a tab was sent to without a touch", () => {
+    // The tab finished loading /dashboard before the page sent it on to the setup.
+    const state = dashboardLoaded(initialShellState(), "home", "/dashboard");
+    const sent = openFullScreen(state, "/onboarding", "home", false);
+    assert.equal(sent.fullScreen?.locked, true);
+    assert.equal(fullScreenClosable(sent), false);
+    // The user's own way there (a new store), and other pages, can still be closed.
+    assert.equal(fullScreenClosable(openFullScreen(state, "/onboarding", "home", true)), true);
+    assert.equal(openFullScreen(state, "/online-store", "home", false).fullScreen?.locked, false);
+  });
+
   it("locks the page the closed one went back to sends straight back to", () => {
     let state = dashboardLoaded(initialShellState(), "home", "/dashboard");
     state = openFullScreen(state, "/onboarding", "home");

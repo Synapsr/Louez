@@ -122,10 +122,14 @@ export function openTabRoot(tab: NativeTabId): void {
   webViews.get(tab)?.open(NATIVE_TAB_ROOTS[tab]);
 }
 
-export function openFullScreenPage(path: string, opener: NativeTabId | null): void {
+export function openFullScreenPage(
+  path: string,
+  opener: NativeTabId | null,
+  prompted = true,
+): void {
   if (shellStore.get().mode !== "tabs") return;
   const alreadyShown = shellStore.get().fullScreen !== null;
-  shellStore.update((state) => openFullScreen(state, path, opener));
+  shellStore.update((state) => openFullScreen(state, path, opener, prompted));
   if (!alreadyShown) router.push(FULL_SCREEN_PATH);
 }
 
@@ -245,12 +249,13 @@ function showPurchaseAlert(): void {
 
 /**
  * Carries out a navigation decision (navigation.ts) taken for the WebView of
- * `from`. True when that WebView loads the URL itself.
+ * `from`. True when that WebView loads the URL itself. `prompted`: the user
+ * touched that WebView just before (a page sent there on its own may lock).
  */
 export function runNavigationDecision(
   decision: NavigationDecision,
   from: ScreenKey,
-  options: { sideEffects: boolean },
+  options: { sideEffects: boolean; prompted?: boolean },
 ): boolean {
   if (decision.action === "load") return true;
   // A repeat of a navigation already handled: refused again, nothing else.
@@ -272,7 +277,7 @@ export function runNavigationDecision(
       signOut(decision.path);
       break;
     case "full-screen":
-      openFullScreenPage(decision.path, tabOf(from));
+      openFullScreenPage(decision.path, tabOf(from), options.prompted ?? true);
       break;
     case "download":
       webViews.get(from)?.deliver({ type: "file.download", url: decision.url });

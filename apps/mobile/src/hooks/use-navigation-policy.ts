@@ -53,7 +53,8 @@ export function useNavigationPolicy(
     const isTopFrame = request.isTopFrame ?? true;
     const decided = decideNavigation(request.url, { ...context, isTopFrame });
     if (decided.action === "load") return true;
-    const decision = guard(decided, page.hasRecentViewTouch());
+    const prompted = page.hasRecentViewTouch();
+    const decision = guard(decided, prompted);
     // A tab behind the screen sent to another screen before its first page
     // showed: it starts over once shown.
     const tab = tabOf(screen);
@@ -62,6 +63,7 @@ export function useNavigationPolicy(
     }
     return runNavigationDecision(decision, screen, {
       sideEffects: gate.claim(request.url, request.lockIdentifier),
+      prompted,
     });
   };
 
@@ -93,11 +95,12 @@ export function useNavigationPolicy(
       signIn(decided.path);
       return;
     }
-    const decision = guard(decided, page.hasRecentViewTouch());
+    const prompted = page.hasRecentViewTouch();
+    const decision = guard(decided, prompted);
     const tab = tabOf(screen);
     // A tab behind the screen on a page that is not its own: it starts over once shown.
     if (decision !== decided && tab && !isOnScreen(screen) && setTabAside(tab)) return;
-    runNavigationDecision(decision, screen, { sideEffects: true });
+    runNavigationDecision(decision, screen, { sideEffects: true, prompted });
     const leave = leaveReachedPage(decision);
     if (leave === "stay") return;
     if (page.canGoBack()) page.goBack();

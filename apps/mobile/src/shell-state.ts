@@ -415,19 +415,26 @@ function fullScreenRoot(page: string): string | null {
 
 /**
  * Shows a full-screen page over the tabs, or in place of the one shown (on
- * the same native screen). The page a closed one went back to sends right
- * away (`reopenGuard`) comes back locked: closing it would loop.
+ * the same native screen). It comes back locked, as closing it would loop,
+ * when it is the page a closed one went back to sends right away
+ * (`reopenGuard`), or the setup a tab was sent to with no touch from the
+ * user (`prompted` false): the server's redirect from a store not set up
+ * yet, which the tab finished loading first and so counted as shown.
  */
 export function openFullScreen(
   state: ShellState,
   path: string,
   opener: NativeTabId | null,
+  prompted = true,
 ): ShellState {
   if (state.mode !== "tabs") return state;
   const seq = state.seq + 1;
   const from = opener ?? state.activeTab;
   const guard = state.reopenGuard;
-  const locked = guard !== null && guard.tab === from && guard.root === fullScreenRoot(path);
+  const root = fullScreenRoot(path);
+  const locked =
+    (guard !== null && guard.tab === from && guard.root === root) ||
+    (!prompted && root === "/onboarding");
   return {
     ...state,
     seq,
