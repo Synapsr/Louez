@@ -1071,6 +1071,23 @@ export const storeStripeAccounts = mysqlTable(
 
 export type StoreStripeAccountStatus = (typeof storeStripeAccounts.$inferSelect)["status"];
 
+/**
+ * The features a store has in addition to its plan (`feature`: an on/off key of
+ * PlanFeatures). getStorePlan switches them on (apps/web lib/plan-limits.ts); a key the
+ * app does not know is ignored.
+ */
+export const storeExtraFeatures = mysqlTable(
+  "store_extra_features",
+  {
+    storeId: varchar("store_id", { length: 21 })
+      .notNull()
+      .references(() => stores.id, { onDelete: "cascade" }),
+    feature: varchar("feature", { length: 64 }).notNull(),
+    createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.storeId, table.feature] })],
+);
+
 export const storeLegalProfiles = mysqlTable(
   "store_legal_profiles",
   {

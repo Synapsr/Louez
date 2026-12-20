@@ -4841,6 +4841,12 @@
           "status": "Estado",
           "downloadInvoice": "Descargar factura"
         },
+        "extraFeatures": {
+          "title": "Cortesía de Louez",
+          "description": "Estas funciones están incluidas además de tu plan.",
+          "badge": "Cortesía",
+          "tooltip": "Louez te ofrece esta función."
+        },
         "plans": {
           "title": "Elige tu plan",
           "features": {
@@ -4876,7 +4882,10 @@
             "aiPhoneCard": "Centralita IA para atender a tus clientes",
             "priorityPhoneSupport": "Soporte prioritario con llamada de vuelta",
             "bonusAiCredits": "{count} créditos IA / mes (fotos IA…)",
-            "bonusSms": "{count} SMS de recordatorio / mes"
+            "bonusSms": "{count} SMS de recordatorio / mes",
+            "apiAccess": "Acceso a la API",
+            "phoneSupport": "Soporte telefónico",
+            "dedicatedManager": "Gestor de cuenta dedicado"
           },
           "included": "También incluido: {list}",
           "ultraTagline": "Todo ilimitado",

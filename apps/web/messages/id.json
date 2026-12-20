@@ -5196,6 +5196,12 @@
           "status": "Status",
           "downloadInvoice": "Unduh faktur"
         },
+        "extraFeatures": {
+          "title": "Hadiah dari Louez",
+          "description": "Fitur-fitur ini disertakan sebagai tambahan dari paket Anda.",
+          "badge": "Gratis",
+          "tooltip": "Louez memberikan fitur ini untuk Anda secara gratis."
+        },
         "plans": {
           "title": "Pilih paket Anda",
           "features": {
@@ -5231,7 +5237,10 @@
             "aiPhoneCard": "Resepsionis telepon AI untuk pelanggan Anda",
             "priorityPhoneSupport": "Dukungan prioritas dengan panggilan balik",
             "bonusAiCredits": "{count} kredit AI / bulan (foto AI…)",
-            "bonusSms": "{count} SMS pengingat / bulan"
+            "bonusSms": "{count} SMS pengingat / bulan",
+            "apiAccess": "Akses API",
+            "phoneSupport": "Dukungan telepon",
+            "dedicatedManager": "Manajer akun khusus"
           },
           "included": "Juga termasuk: {list}",
           "ultraTagline": "Semua tanpa batas",

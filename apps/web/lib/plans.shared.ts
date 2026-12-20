@@ -1,4 +1,4 @@
-import type { PlanFeatures } from "@louez/types";
+import type { BooleanPlanFeature, PlanFeatures } from "@louez/types";
 
 /**
  * A currency, as Stripe writes it: ISO 4217, lower case (`eur`, `gbp`). A plan is sold in
@@ -106,6 +106,29 @@ export const SELF_HOSTED_PLAN: Plan = {
     dedicatedManager: false,
   },
 };
+
+/** A store's plan (getStorePlan), with the features the store has in addition to it. */
+export interface StorePlan extends Plan {
+  /** The on/off features the plan lacks and the store has anyway: on in `features`. */
+  extraFeatures: BooleanPlanFeature[];
+}
+
+/**
+ * The plan with the store's extra features switched on. Only an on/off feature the plan
+ * lacks counts, in PlanFeatures order: one the plan has, a limit or an unknown key is
+ * ignored, so an extra feature shows again if the store moves back to a plan without it.
+ */
+export function withExtraFeatures(plan: Plan, storeFeatures: Iterable<string>): StorePlan {
+  const wanted = new Set(storeFeatures);
+  const extraFeatures = (Object.keys(plan.features) as (keyof PlanFeatures)[]).filter(
+    (feature): feature is BooleanPlanFeature =>
+      plan.features[feature] === false && wanted.has(feature),
+  );
+  if (extraFeatures.length === 0) return { ...plan, extraFeatures };
+  const features = { ...plan.features };
+  for (const feature of extraFeatures) features[feature] = true;
+  return { ...plan, features, extraFeatures };
+}
 
 type PlanPriceConfig = Pick<Plan, "stripePrices" | "legacyStripePrices">;
 

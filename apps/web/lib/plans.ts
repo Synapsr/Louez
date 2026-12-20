@@ -11,10 +11,12 @@ export {
   findPlanPrice,
   formatPlanPrice,
   getYearlyPrice,
+  withExtraFeatures,
   type Currency,
   type Plan,
   type PlanPrices,
   type PlanPricing,
+  type StorePlan,
 } from "@/lib/plans.shared";
 
 export { SMS_TOPUP_PRICING } from "@/lib/sms/sms-topup.constants";

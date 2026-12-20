@@ -10,6 +10,7 @@ import { isVoiceAgentConfigured } from "@/lib/ai/phone/eligibility";
 import { isLiveConfigured } from "@/lib/voice/config";
 import { hasNumberRentalFunds } from "@/lib/ai/phone/number-billing";
 import { getNumberRentalCredits, getPhoneCreditsPerMinute } from "@/lib/ai/pricing";
+import { ExtraFeatureBadge } from "@/components/dashboard/extra-feature-badge";
 import { getStorePlan } from "@/lib/plan-limits";
 import { formatPhoneForDisplay } from "@/lib/sms/phone";
 import { getCurrentStore } from "@/lib/store-context";
@@ -72,6 +73,7 @@ export default async function AiVoiceAgentPage({
       topup={topup}
       title={t("voice.title")}
       description={t("voice.description")}
+      actions={plan.extraFeatures.includes("aiPhone") ? <ExtraFeatureBadge /> : undefined}
     >
       <VoiceAgentForm
         store={{ id: store.id, aiPhoneSettings: store.aiPhoneSettings }}

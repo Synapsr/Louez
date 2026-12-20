@@ -4841,6 +4841,12 @@
           "status": "Status",
           "downloadInvoice": "Pobierz fakturę"
         },
+        "extraFeatures": {
+          "title": "Prezent od Louez",
+          "description": "Te funkcje masz dodatkowo, poza swoim planem.",
+          "badge": "Gratis",
+          "tooltip": "Louez daje Ci tę funkcję w prezencie."
+        },
         "plans": {
           "title": "Wybierz plan",
           "features": {
@@ -4876,7 +4882,10 @@
             "aiPhoneCard": "Centrala telefoniczna AI dla klientów",
             "priorityPhoneSupport": "Priorytetowe wsparcie z oddzwonieniem",
             "bonusAiCredits": "{count} kredytów AI / mies. (zdjęcia AI…)",
-            "bonusSms": "{count} SMS z przypomnieniem / mies."
+            "bonusSms": "{count} SMS z przypomnieniem / mies.",
+            "apiAccess": "Dostęp do API",
+            "phoneSupport": "Wsparcie telefoniczne",
+            "dedicatedManager": "Dedykowany opiekun"
           },
           "included": "W zestawie także: {list}",
           "ultraTagline": "Wszystko bez limitu",

@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { codePlanPricing, findPlanPrice, formatPlanPrice } from "./plans.shared";
+import {
+  PAY_AS_YOU_GO_PLAN,
+  SELF_HOSTED_PLAN,
+  codePlanPricing,
+  findPlanPrice,
+  formatPlanPrice,
+  withExtraFeatures,
+} from "./plans.shared";
 
 // The webhook reads a subscription's plan from its price (plans-for-new-stores L10): the
 // plan's own price, in every currency it bills, or one of its earlier ones.
@@ -47,5 +54,44 @@ test("without Stripe, the plans sell in EUR at the code's amounts, ten months a 
   assert.deepEqual(codePlanPricing([...plans, { slug: "free", price: 0 }]), {
     currency: "eur",
     amounts: { pro: { monthly: 49, yearly: 490 }, ultra: { monthly: 159, yearly: 1590 } },
+  });
+});
+
+test("a store's extra features are switched on and listed, in PlanFeatures order", () => {
+  const plan = withExtraFeatures(PAY_AS_YOU_GO_PLAN, ["multiStoreDashboard", "aiPhone"]);
+  assert.deepEqual(plan.extraFeatures, ["aiPhone", "multiStoreDashboard"]);
+  assert.equal(plan.features.aiPhone, true);
+  assert.equal(plan.features.multiStoreDashboard, true);
+  assert.equal(plan.features.whiteLabel, false);
+  assert.equal(plan.slug, "pay_as_you_go");
+  // The plan itself is left as it was.
+  assert.equal(PAY_AS_YOU_GO_PLAN.features.aiPhone, false);
+});
+
+test("a feature the plan has, a limit or an unknown key is not an extra feature", () => {
+  const plan = withExtraFeatures(PAY_AS_YOU_GO_PLAN, [
+    "reviewBooster",
+    "maxSmsPerMonth",
+    "unknownFeature",
+    "constructor",
+    "reviewBoosterAutomation",
+    "reviewBoosterAutomation",
+  ]);
+  assert.deepEqual(plan.extraFeatures, ["reviewBoosterAutomation"]);
+  assert.equal(plan.features.maxSmsPerMonth, 0);
+  assert.deepEqual(
+    { ...plan.features, reviewBoosterAutomation: false },
+    PAY_AS_YOU_GO_PLAN.features,
+  );
+});
+
+test("without extra features, or on a plan that has them all, the plan is unchanged", () => {
+  assert.deepEqual(withExtraFeatures(PAY_AS_YOU_GO_PLAN, []), {
+    ...PAY_AS_YOU_GO_PLAN,
+    extraFeatures: [],
+  });
+  assert.deepEqual(withExtraFeatures(SELF_HOSTED_PLAN, ["aiPhone", "multiStoreDashboard"]), {
+    ...SELF_HOSTED_PLAN,
+    extraFeatures: [],
   });
 });

@@ -3,6 +3,7 @@ import { after, connection } from "next/server";
 
 import { getLocale, getTranslations } from "next-intl/server";
 
+import { ExtraFeaturesSection } from "@/app/(dashboard)/dashboard/subscription/extra-features-section";
 import { PayAsYouGoPreview } from "@/app/(dashboard)/dashboard/subscription/pay-as-you-go-preview";
 import { PayAsYouGoSummary } from "@/app/(dashboard)/dashboard/subscription/pay-as-you-go-summary";
 import { getPayAsYouGoPlanOffers } from "@/app/(dashboard)/dashboard/subscription/pay-as-you-go-plans";
@@ -28,7 +29,12 @@ import {
   getStoreBilling,
   summarizePayAsYouGoBands,
 } from "@/lib/pay-as-you-go";
-import { canAddTeamMember, getSmsQuotaStatus, getStoreUsage } from "@/lib/plan-limits";
+import {
+  canAddTeamMember,
+  getSmsQuotaStatus,
+  getStorePlan,
+  getStoreUsage,
+} from "@/lib/plan-limits";
 import { isCurrentUserPlatformAdmin } from "@/lib/platform-admin";
 import { areAiCreditsEnabled } from "@/lib/plans";
 import { hasLiveSubscription } from "@/lib/stripe/subscription-status";
@@ -70,8 +76,11 @@ const SettingsSubscriptionPage = async ({ searchParams }: SettingsSubscriptionPa
     redirect("/onboarding");
   }
 
-  const t = await getTranslations("dashboard.settings.subscription");
-  const params = await searchParams;
+  const [t, params, { extraFeatures }] = await Promise.all([
+    getTranslations("dashboard.settings.subscription"),
+    searchParams,
+    getStorePlan(store.id),
+  ]);
   const now = new Date();
 
   let grid: Pick<
@@ -101,6 +110,7 @@ const SettingsSubscriptionPage = async ({ searchParams }: SettingsSubscriptionPa
       const paygSubscription = await getSubscriptionWithPlan(store.id);
       return (
         <SettingsPageShell title={t("label")} description={t("description")}>
+          <ExtraFeaturesSection features={extraFeatures} />
           <PayAsYouGoSummary
             billingMonth={usage.billingMonth}
             locationCount={usage.locationCount}
@@ -195,6 +205,7 @@ const SettingsSubscriptionPage = async ({ searchParams }: SettingsSubscriptionPa
   ]);
   return (
     <SettingsPageShell title={t("label")} description={t("description")}>
+      <ExtraFeaturesSection features={extraFeatures} />
       <SubscriptionManagement
         {...grid}
         plans={plans}

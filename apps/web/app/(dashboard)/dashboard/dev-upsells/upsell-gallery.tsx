@@ -85,6 +85,7 @@ export const UpsellGallery = () => {
           store={{} as never}
           hasFeatureAccess={false}
           hasAutomationAccess={false}
+          automationIsExtra={false}
           planSlug="pay_as_you_go"
           storeLocale="fr"
         />

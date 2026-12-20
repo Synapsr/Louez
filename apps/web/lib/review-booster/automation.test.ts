@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { mock, test } from "node:test";
 
-const stores = ["downgraded", "passive", "entitled"].map((id) => ({
+import { PAY_AS_YOU_GO_PLAN, SELF_HOSTED_PLAN, withExtraFeatures } from "@/lib/plans.shared";
+
+const stores = ["downgraded", "passive", "entitled", "extra"].map((id) => ({
   id,
   slug: id,
   reviewBoosterSettings: {
@@ -13,9 +15,15 @@ const stores = ["downgraded", "passive", "entitled"].map((id) => ({
     smsDelayHours: 6,
   },
 }));
-const getStorePlan = mock.fn(async (id: string) => ({
-  features: { reviewBoosterAutomation: id === "entitled" },
-}));
+// Pay-as-you-go lacks the automation; "entitled" has a plan with it, "extra" has it as
+// an extra feature of its pay-as-you-go plan (getStorePlan's merge).
+const plans: Record<string, ReturnType<typeof withExtraFeatures>> = {
+  downgraded: withExtraFeatures(PAY_AS_YOU_GO_PLAN, []),
+  passive: withExtraFeatures(PAY_AS_YOU_GO_PLAN, []),
+  entitled: withExtraFeatures(SELF_HOSTED_PLAN, []),
+  extra: withExtraFeatures(PAY_AS_YOU_GO_PLAN, ["reviewBoosterAutomation"]),
+};
+const getStorePlan = mock.fn(async (id: string) => plans[id]);
 const buildReviewUrl = mock.fn((placeId: string) => `https://example.test/${placeId}`);
 const limit = mock.fn(async () => []);
 const db = {
@@ -41,21 +49,21 @@ mock.module("@/lib/email/i18n", { namedExports: { getLocaleFromCountry: () => "f
 mock.module("@/lib/email/send", { namedExports: { sendThankYouReviewEmail: assert.fail } });
 mock.module("@/lib/sms/send", { namedExports: { sendThankYouReviewSms: assert.fail } });
 
-test("the cron skips old reminders after a downgrade and still processes both entitled channels", async () => {
+test("the cron skips old reminders after a downgrade and processes both channels of a store with the automation, from its plan or as an extra feature", async () => {
   const { processReviewRequests } = await import("./automation");
   assert.deepEqual(await processReviewRequests(), {
-    processed: 1,
+    processed: 2,
     emailsSent: 0,
     smsSent: 0,
     errors: [],
   });
   assert.deepEqual(
     getStorePlan.mock.calls.map((call) => call.arguments[0]),
-    ["downgraded", "entitled"],
+    ["downgraded", "entitled", "extra"],
   );
   assert.deepEqual(
     buildReviewUrl.mock.calls.map((call) => call.arguments[0]),
-    ["entitled"],
+    ["entitled", "extra"],
   );
-  assert.equal(limit.mock.callCount(), 2);
+  assert.equal(limit.mock.callCount(), 4);
 });

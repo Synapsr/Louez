@@ -5,6 +5,8 @@ import {
   customers,
   subscriptions,
   storeMembers,
+  storeExtraFeatures,
+  stores,
   smsLogs,
   smsCredits,
 } from "@louez/db";
@@ -16,7 +18,9 @@ import {
   getPayAsYouGoPlan,
   getSelfHostedPlan,
   SMS_TOPUP_PRICING,
+  withExtraFeatures,
   type Plan,
+  type StorePlan,
 } from "@/lib/plans";
 import { owesPrepaidCredit, paidByPlan } from "@/lib/sms/credit-source";
 
@@ -133,22 +137,37 @@ export function storePlanOfRow(
 }
 
 /**
- * Get the current plan for a store. Without platform billing (LOUEZ_BILLING off) a store
- * has no plan to buy, so every store gets the all-unlocked self-hosted plan, whatever row
- * an earlier version left: no limit, no blur and no upgrade prompt. `executor`: the
- * transaction to read it in, for a caller that holds locks.
+ * Get the current plan for a store, with the features the store has in addition to it
+ * switched on (store_extra_features, withExtraFeatures): every check of a plan feature
+ * reads it here. Without platform billing (LOUEZ_BILLING off) a store has no plan to buy,
+ * so every store gets the all-unlocked self-hosted plan, whatever row an earlier version
+ * left: no limit, no blur and no upgrade prompt. `executor`: the transaction to read it
+ * in, for a caller that holds locks.
  */
 export async function getStorePlan(
   storeId: string,
   executor: Transaction | typeof db = db,
-): Promise<Plan> {
-  if (!isBillingEnabled()) return getSelfHostedPlan();
+): Promise<StorePlan> {
+  if (!isBillingEnabled()) return withExtraFeatures(getSelfHostedPlan(), []);
 
-  const subscription = await executor.query.subscriptions.findFirst({
-    where: eq(subscriptions.storeId, storeId),
-    columns: { planSlug: true, status: true, billingMode: true },
-  });
-  return storePlanOfRow(subscription);
+  // One read: the subscription row (null without one) on each of the store's extra features.
+  const rows = await executor
+    .select({
+      subscription: {
+        planSlug: subscriptions.planSlug,
+        status: subscriptions.status,
+        billingMode: subscriptions.billingMode,
+      },
+      extraFeature: storeExtraFeatures.feature,
+    })
+    .from(stores)
+    .leftJoin(subscriptions, eq(subscriptions.storeId, stores.id))
+    .leftJoin(storeExtraFeatures, eq(storeExtraFeatures.storeId, stores.id))
+    .where(eq(stores.id, storeId));
+  return withExtraFeatures(
+    storePlanOfRow(rows[0]?.subscription),
+    rows.flatMap((row) => row.extraFeature ?? []),
+  );
 }
 
 /**
