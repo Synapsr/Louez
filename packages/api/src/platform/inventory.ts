@@ -146,7 +146,6 @@ const SA = {
   whatsNew: `${DASH}/whats-new/actions.ts`,
   onboardingProfile: `${ONBOARDING}/profile-actions.ts`,
   reeent: `${ONBOARDING}/reeent/actions.ts`,
-  multiStore: "apps/web/app/multi-store/actions.ts",
   invoices: "apps/web/lib/invoicing/actions.ts",
 } as const;
 
@@ -2694,7 +2693,7 @@ export const capabilities = [
   },
   {
     id: "ui.switchStore",
-    sources: [action(SA.dashboard, "switchStore"), action(SA.multiStore, "setCurrentStoreAction")],
+    sources: [action(SA.dashboard, "switchStore")],
     kind: "write",
     plan: { exclude: "Current-store cookie; API callers name the store on each call" },
   },
