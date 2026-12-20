@@ -89,6 +89,17 @@ test("the browser demo uses its validated language or the document's normal pref
   assert.equal((await visit("/demo?locale=de&locale=fr", "en-GB", "it")).locale, "de");
 });
 
+test("legacy trade links start in the demo language before the streamed redirect", async () => {
+  for (const trade of ["velo", "ski", "evenementiel"]) {
+    const path = `/demo/${trade}?locale=de&utm_source=site`;
+    assert.equal((await visit(path, "en", "it")).locale, "de");
+    assert.equal((await visit(path, "en", "it", "shop.example.com")).locale, "it");
+  }
+  for (const path of ["/demo/signup", "/demo/exit", "/demo/rental-side", "/demo/unknown"]) {
+    assert.equal((await visit(`${path}?locale=de`, "en", "it")).locale, "it");
+  }
+});
+
 test("other pages and storefront rewrites retain their own language selection", async () => {
   for (const path of ["/login/reset", "/signup-extra", "/oauth", "/dashboard", "/onboarding"]) {
     assert.equal((await visit(`${path}?locale=de`, "fr", "it")).locale, "it");

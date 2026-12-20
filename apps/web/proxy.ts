@@ -6,6 +6,7 @@ import type { NextRequest } from "next/server";
 
 import { LOUEZ_TERMS_PATH, isBillingOnlyPath } from "@/lib/billing/billing-routes";
 import { isBillingEnabled } from "@/lib/billing/mode";
+import { DEMO_VERTICAL_KEYS } from "@/lib/demo/verticals/types";
 import { isStandaloneMode } from "@/lib/deployment";
 import { NO_INDEX_DIRECTIVE, isSearchIndexingEnabled } from "@/lib/search-indexing";
 import { EMBED_MODE_HEADER } from "@/lib/embed/util.embed-request";
@@ -199,6 +200,9 @@ function createActiveStoreSwitch(request: NextRequest): NextResponse | null {
   return NextResponse.rewrite(url, { request: { headers: routingHeaders(request) } });
 }
 
+// A streamed redirect from a legacy trade link keeps the initial document and its lang.
+const BROWSER_DEMO_PATHS = new Set(["/demo", ...DEMO_VERTICAL_KEYS.map((key) => `/demo/${key}`)]);
+
 /** Derive internal layout markers from routing, never from caller-supplied headers. */
 function routingHeaders(request: NextRequest, storefrontRewrite = false): Headers {
   const headers = new Headers(request.headers);
@@ -211,7 +215,7 @@ function routingHeaders(request: NextRequest, storefrontRewrite = false): Header
     const locale = searchParams.get("locale");
     headers.set(AUTH_LOCALE_HEADER, isLocale(locale) ? locale : "browser");
   }
-  if (!storefrontRewrite && pathname === "/demo") {
+  if (!storefrontRewrite && BROWSER_DEMO_PATHS.has(pathname)) {
     headers.set(DEMO_ROUTE_HEADER, "browser");
     const locale = searchParams.get("locale");
     if (isLocale(locale)) headers.set(DEMO_LOCALE_HEADER, locale);
